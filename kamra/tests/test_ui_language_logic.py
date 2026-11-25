@@ -65,12 +65,13 @@ class UiLanguageLogicTest(unittest.TestCase):
 		with self.assertRaises(UnknownLanguage):
 			clean_requested_disabled({"es": False}, known)
 
-	def test_resolve_falls_back_to_the_property_default_then_english(self):
+	def test_resolve_falls_back_to_the_property_default_then_thai(self):
+		# Thai is the site default (ALWAYS_ON); English is the last resort.
 		enabled = ["en", "pt"]
 		self.assertEqual(resolve_language("es", enabled, "pt"), "pt")
-		self.assertEqual(resolve_language("es", enabled, "ar"), "en")
+		self.assertEqual(resolve_language("es", enabled, "ar"), "th")
 		self.assertEqual(resolve_language("pt", enabled, "en"), "pt")
-		self.assertEqual(resolve_language(None, enabled), "en")
+		self.assertEqual(resolve_language(None, enabled), "th")
 		self.assertEqual(resolve_language("ES", ["en", "es"]), "es")
 
 
