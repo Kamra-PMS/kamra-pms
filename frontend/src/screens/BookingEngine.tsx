@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react"
 import { useParams } from "react-router-dom"
 import { Globe, Plus, Trash2, Eye } from "lucide-react"
 
-import { getCurrentProperty, frappeFetch } from "../lib/api"
+import { call, getCurrentProperty, setCurrentProperty, frappeFetch } from "../lib/api"
 import ImageField from "../components/ImageField"
 import BookingLinks from "../components/BookingLinks"
 import { PRESETS, accentHex } from "../lib/accents"
@@ -63,8 +63,22 @@ export default function BookingEngine() {
           answer: f.answer.trim(),
         }))
 
+      const newName = String(doc?.property_name ?? "").trim()
+      if (!newName) throw new Error("Property name is required")
+
+      // property_name is the autoname field — PUT ignores it; rename first
+      let name = property
+      if (newName !== property) {
+        await call("frappe.client.rename_doc", {
+          doctype: "Property",
+          old_name: property,
+          new_name: newName,
+        })
+        setCurrentProperty(newName)
+        name = newName
+      }
+
       const payload: Record<string, unknown> = {
-        property_name: doc?.property_name,
         legal_name: doc?.legal_name,
         showcase_description: doc?.showcase_description,
         phone: doc?.phone,
@@ -112,8 +126,12 @@ export default function BookingEngine() {
         faqs: cleanFaqs,
       }
 
-      await updateResource("Property", property, payload)
+      await updateResource("Property", name, payload)
       setState("saved")
+      if (name !== property) {
+        window.location.reload()
+        return
+      }
       load()
     } catch (e) {
       setState(serverError(e))
@@ -440,7 +458,7 @@ export default function BookingEngine() {
                         onChange={(e) => updateField("brand_accent", e.target.value)}
                       />
                       <input
-                        className={inputCls + " !w-32 font-mono"}
+                        className={inputCls + " w-32! font-mono"}
                         placeholder="#0f6b54"
                         value={doc.brand_accent ?? ""}
                         onChange={(e) => updateField("brand_accent", e.target.value)}
