@@ -73,7 +73,7 @@ export default function UpdatePassword() {
       setDone(true)
       await refresh()
       if (import.meta.env.PROD) {
-        window.location.assign("/kamra/")
+        window.location.assign("/")
       } else {
         navigate("/", { replace: true })
       }

@@ -207,7 +207,7 @@ export default function App() {
         {/* dedicated login route so signing out changes the URL */}
         <Route path="login" element={<LoginPage />} />
         {/* password reset email lands on /update-password?key=… (redirected
-            into /kamra); signed-in change-password uses the same screen */}
+            into /); signed-in change-password uses the same screen */}
         <Route path="update-password" element={<UpdatePassword />} />
         <Route element={<RequireAuth />}>
           <Route element={<AppShell />}>

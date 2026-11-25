@@ -31,7 +31,7 @@ class TestPrecheckinLink(AuditTestCase):
 		out = send_precheckin_link(self.res)
 		self.assertFalse(out["sent"])
 		self.assertIsNone(out["channel"])
-		self.assertIn("/kamra/checkin/", out["link"])
+		self.assertIn("/checkin/", out["link"])
 		self.assertIsNone(self._marked())
 
 	def test_a_dropped_message_is_not_marked_sent(self):

@@ -43,7 +43,7 @@ import {
   CheckInStepsCard,
   NightAuditScheduleCard,
   HurdleRatesCard,
-  KamraVerifyCard,
+  TravigoPMSVerifyCard,
   LaundryRatesCard,
   PaymentsSection,
   SpeedCheckCard,
@@ -543,7 +543,7 @@ function CustomPageBody({
     case "usage":
       return <UsageReportingPage />
     case "verify":
-      return <KamraVerifyCard />
+      return <TravigoPMSVerifyCard />
     case "zatca":
       return <ZatcaCard property={property} />
     case "languages":

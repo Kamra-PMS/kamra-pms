@@ -210,7 +210,7 @@ def _timezone_check() -> dict:
 			"attention",
 			f"Property timezone differs from site ({site_tz}). "
 			"Set Time zone under Admin → Settings → Property.",
-			link="/kamra/settings",
+			link="/settings",
 		)
 	return _check(
 		"timezone",
