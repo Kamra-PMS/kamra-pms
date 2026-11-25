@@ -21,6 +21,7 @@ kamra/public/node_modules/
 # Local
 .DS_Store
 .env
+.env.devx
 
 # Internal operator plans — keep local only, never publish
 PLAN.md
