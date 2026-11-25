@@ -13,15 +13,13 @@
   --color-brand-700: #008072;
   --color-brand-900: #001828;
 
-  /* CJK fallbacks. Tailwind's default sans stack stops at system-ui, which on
-     some Linux/distro images resolves to a face without Han glyphs. Naming the
-     common Simplified Chinese faces keeps 简体中文 identical across Windows,
-     macOS and the Docker image that renders print/PDF output. Latin text still
-     resolves first, so English typography is unchanged. */
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
-    "Helvetica Neue", Arial, "Noto Sans", "Noto Sans SC", "PingFang SC",
-    "Microsoft YaHei", "Hiragino Sans GB", "Source Han Sans SC",
-    "WenQuanYi Micro Hei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+  /* Thai-first stack (Noto Sans Thai), then Latin / CJK fallbacks. Tailwind's
+     default sans stops at system-ui, which often lacks Thai or Han glyphs. */
+  --font-sans: "Noto Sans Thai", "Noto Sans", ui-sans-serif, system-ui,
+    -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB",
+    "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji";
 
   /* Neutrals carry a faint warm bias so the greys read as chosen, not the
      stock cool zinc. Dark mode + print remap these below. */
@@ -31,7 +29,12 @@
 }
 
 html {
+  font-family: var(--font-sans);
   font-feature-settings: "tnum" 1; /* tabular numbers for counts and money */
+}
+
+body {
+  font-family: var(--font-sans);
 }
 
 /* Dark mode: every utility reads its color from a CSS variable, so
@@ -84,6 +87,9 @@ html {
 
 /* Printables (GRC, invoices) always come out on paper-white. */
 @media print {
+  html, body {
+    font-family: "Noto Sans Thai", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
+  }
   .dark {
     color-scheme: light;
     --color-white: #ffffff;

@@ -6,6 +6,12 @@
     "dir": "ltr"
   },
   {
+    "code": "th",
+    "nativeLabel": "ไทย",
+    "englishLabel": "Thai",
+    "dir": "ltr"
+  },
+  {
     "code": "de",
     "nativeLabel": "Deutsch",
     "englishLabel": "German",

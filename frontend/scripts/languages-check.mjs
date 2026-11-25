@@ -20,11 +20,20 @@ const langs = known.map((code) => ({ code }))
 
 assert.equal(effectiveLanguage("es", null, known), "es", "before the site answers, keep the saved language")
 assert.equal(effectiveLanguage("es", new Set(["en", "pt"]), known, ["pt"]), "pt", "disabled choice falls back to the property language")
-assert.equal(effectiveLanguage("es", new Set(["en"]), known, ["ar"]), "en", "disabled property language falls back to English")
-assert.equal(effectiveLanguage("zz", new Set(["en", "es"]), known), "en", "unknown code falls back to English")
-assert.equal(effectiveLanguage("pt", new Set(["en"]), known), "en", "a switched-off language falls back to English")
+assert.equal(effectiveLanguage("es", new Set(["en"]), known, ["ar"]), "en", "disabled property language falls back to English when Thai not registered")
+assert.equal(effectiveLanguage("zz", new Set(["en", "es"]), known), "en", "unknown code falls back when Thai not registered")
+assert.equal(effectiveLanguage("pt", new Set(["en"]), known), "en", "a switched-off language falls back to English when Thai not registered")
 assert.equal(effectiveLanguage("en", new Set(), known), "en", "English stays available even if the set forgot it")
 assert.equal(effectiveLanguage("PT", new Set(["en", "pt"]), known), "en", "codes are exact; the caller normalises")
+
+const withThai = ["en", "th", "es", "pt", "ar"]
+assert.equal(effectiveLanguage(null, null, withThai), "th", "empty choice defaults to Thai")
+assert.equal(effectiveLanguage("es", new Set(["en", "th"]), withThai), "th", "disabled choice falls back to Thai")
+assert.deepEqual(
+  listedLanguages(withThai.map((code) => ({ code })), new Set(["en", "ar"])).map((lang) => lang.code),
+  ["en", "th", "ar"],
+  "Thai stays listed even when the enabled set omitted it",
+)
 
 const offered = listedLanguages(langs, new Set(["en", "ar"]))
 assert.deepEqual(offered.map((lang) => lang.code), ["en", "ar"])
@@ -32,6 +41,7 @@ assert.deepEqual(listedLanguages(langs, null).map((lang) => lang.code), known)
 
 const catalog = JSON.parse(fs.readFileSync(new URL("../src/i18n/languages.json", import.meta.url), "utf8"))
 assert.equal(catalog[0].code, "en")
+assert.ok(catalog.some((row) => row.code === "th"), "Thai must be registered")
 assert.ok(catalog.every((row) => row.nativeLabel && row.englishLabel && (row.dir === "ltr" || row.dir === "rtl")))
 
 for (const file of [

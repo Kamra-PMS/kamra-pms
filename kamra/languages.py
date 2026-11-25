@@ -111,8 +111,8 @@ def _as_requested(disabled):
 def enabled_ui_languages() -> dict:
 	"""Language codes sign-in, the staff app and guest pages may offer.
 
-	English is always included. With nothing saved, every shipped language
-	is included.
+	English and Thai are always included. With nothing saved, every
+	shipped language is included.
 	"""
 	return {"enabled": enabled_codes()}
 

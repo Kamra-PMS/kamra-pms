@@ -27,14 +27,15 @@ export function LanguagesPage() {
   useEffect(load, [load])
 
   async function toggle(code: string) {
-    if (code === "en" || !enabled || busy) return
+    if (code === "en" || code === "th" || !enabled || busy) return
     const next = new Set(enabled)
     if (next.has(code)) next.delete(code)
     else next.add(code)
     next.add("en")
+    next.add("th")
     const disabled = shipped
       .map((lang) => lang.code)
-      .filter((item) => item !== "en" && !next.has(item))
+      .filter((item) => item !== "en" && item !== "th" && !next.has(item))
     setBusy(true)
     setError(null)
     try {
@@ -60,7 +61,7 @@ export function LanguagesPage() {
         <div>
           <CardTitle>{t("Languages offered")}</CardTitle>
           <p className="mt-0.5 text-xs text-zinc-400">
-            {t("Sign-in, the staff app and guest pages only offer these. Applies to the whole site. English stays on.")}
+            {t("Sign-in, the staff app and guest pages only offer these. Applies to the whole site. Thai and English stay on.")}
           </p>
           <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-zinc-500">
             {t("Changed by")}
@@ -73,7 +74,8 @@ export function LanguagesPage() {
           <p className="mb-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-700">{t(error)}</p>
         )}
         {shipped.map((lang) => {
-          const on = lang.code === "en" || enabled.includes(lang.code)
+          const locked = lang.code === "en" || lang.code === "th"
+          const on = locked || enabled.includes(lang.code)
           return (
             <div key={lang.code} className="flex items-center gap-3 py-3">
               <div className="min-w-0 flex-1">
@@ -84,13 +86,16 @@ export function LanguagesPage() {
                 {lang.code === "en" && (
                   <p className="text-xs text-zinc-400">{t("English is always available.")}</p>
                 )}
+                {lang.code === "th" && (
+                  <p className="text-xs text-zinc-400">{t("Thai is the site default and always available.")}</p>
+                )}
                 {lang.dir === "rtl" && (
                   <p className="text-xs text-zinc-400">{t("Switches the interface to right-to-left.")}</p>
                 )}
               </div>
               <Switch
                 on={on}
-                disabled={lang.code === "en" || busy}
+                disabled={locked || busy}
                 label={lang.nativeLabel}
                 onToggle={() => toggle(lang.code)}
               />

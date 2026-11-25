@@ -5,7 +5,11 @@
  * Which codes a picker offers is the site setting in Settings, Languages. */
 
 import registry from "../i18n/languages.json"
-import { effectiveLanguage, listedLanguages } from "./enabledLanguages"
+import {
+  DEFAULT_UI_LANG,
+  effectiveLanguage,
+  listedLanguages,
+} from "./enabledLanguages"
 
 export interface LangDef {
   code: string
@@ -75,6 +79,7 @@ function storeEnabled(codes: readonly string[]) {
   const next = new Set<string>()
   for (const code of codes) if (known.includes(code)) next.add(code)
   next.add("en")
+  if (known.includes(DEFAULT_UI_LANG)) next.add(DEFAULT_UI_LANG)
   const same =
     enabledCodes !== null &&
     next.size === enabledCodes.size &&

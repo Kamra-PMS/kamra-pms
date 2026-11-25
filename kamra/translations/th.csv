@@ -1,0 +1,48 @@
+AI Provider,ผู้ให้บริการ AI
+Check in,เช็คอิน
+Check out,เช็คเอาต์
+Front Desk,แผนกต้อนรับ
+Housekeeping,แม่บ้าน
+Reservation,การจอง
+Reservations,การจอง
+Today,วันนี้
+Settings,การตั้งค่า
+Billing,การเรียกเก็บเงิน
+Guest,แขก
+Guests,แขก
+Room,ห้อง
+Rooms,ห้องพัก
+Language,ภาษา
+Languages,ภาษา
+Thai,ไทย
+English,อังกฤษ
+Password,รหัสผ่าน
+Login,เข้าสู่ระบบ
+Log out,ออกจากระบบ
+Save,บันทึก
+Cancel,ยกเลิก
+Delete,ลบ
+Confirm,ยืนยัน
+Error,ข้อผิดพลาด
+Success,สำเร็จ
+Not found,ไม่พบ
+Unauthorized,ไม่มีสิทธิ์
+Something went wrong,เกิดข้อผิดพลาด
+Tax Invoice,ใบกำกับภาษี
+Tax ID,เลขประจำตัวผู้เสียภาษี
+VAT,ภาษีมูลค่าเพิ่ม
+Service charge,ค่าบริการ
+Payment,การชำระเงิน
+Deposit,มัดจำ
+Balance,ยอดคงเหลือ
+Night audit,ปิดยอดวัน
+End of day,ปิดยอดวัน
+Folio,โฟลิโอ
+Walk-in,วอล์กอิน
+No-show,ไม่มาตามนัด
+Available,ว่าง
+Occupied,มีแขก
+Clean,สะอาด
+Dirty,สกปรก
+Inspected,ตรวจแล้ว
+Out of order,ปิดปรับปรุง

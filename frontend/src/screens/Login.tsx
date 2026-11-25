@@ -95,7 +95,7 @@ export default function Login(props: { onSuccess: () => void }) {
           <img src={asset("kamra-mark.svg")} alt="TravigoPMS" className="size-16" />
           <span
             className="text-2xl font-semibold tracking-[0.02em] text-[#001828]"
-            style={{ fontFamily: "Montserrat, ui-sans-serif, system-ui, sans-serif" }}
+            style={{ fontFamily: '"Noto Sans Thai", "Noto Sans", ui-sans-serif, system-ui, sans-serif' }}
           >Travigo<span className="ml-1.5 align-middle text-[10px] font-semibold tracking-[0.4em] text-[#00A090]">
               PMS
             </span>
