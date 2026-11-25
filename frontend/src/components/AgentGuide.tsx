@@ -1,4 +1,4 @@
-/** Kamra Agent's guided desk tasks. A tap on "Check in" asks who, lists
+/** Travigo Agent's guided desk tasks. A tap on "Check in" asks who, lists
  *  today's arrivals to tap, and so on step by step, so nobody has to know
  *  what to type. Lists come straight from the desk's own endpoints; the
  *  AI is only handed a finished, plain request at the end (or the normal

@@ -57,7 +57,7 @@ function raw<R>(c: Column<R>, row: R): string | number | null | undefined {
   return typeof v === "number" || typeof v === "string" ? v : v == null ? null : String(v)
 }
 
-/** A table every list in Kamra can share: centred headers, click a header
+/** A table every list in TravigoPMS can share: centred headers, click a header
  *  to sort, choose the columns, export what is shown to CSV, and page
  *  through long lists. */
 export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName, empty, pageSize = 25 }: Props<R>) {

@@ -235,9 +235,9 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   )
 }
 
-/** Kamra Verify: check the bill-to tax ID before the invoice goes out.
+/** Travigo Verify: check the bill-to tax ID before the invoice goes out.
  *  Offered where the country pack has it (India: GSTIN); paid per check
- *  from the Kamra Connect wallet. */
+ *  from the Travigo Connect wallet. */
 function VerifyTaxId({ taxId, name }: { taxId: string; name: string }) {
   const { t } = useT()
   const [busy, setBusy] = useState(false)
@@ -247,7 +247,7 @@ function VerifyTaxId({ taxId, name }: { taxId: string; name: string }) {
       {" "}
       <button type="button" disabled={busy}
         className="text-xs font-medium text-brand-700 hover:underline disabled:opacity-50"
-        title={t("Kamra Verify checks this tax ID with the tax network. Charged per check to your Kamra Connect wallet.")}
+        title={t("Travigo Verify checks this tax ID with the tax network. Charged per check to your Travigo Connect wallet.")}
         onClick={async () => {
           setBusy(true); setRes(null)
           try {

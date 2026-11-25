@@ -1,4 +1,4 @@
-# Hostinger — Kamra install
+# Hostinger — TravigoPMS install
 
 Hostinger has the **strongest affiliate %** for India / SEA hotels and the
 weakest official ISV 1-click. Until they accept a VPS template, the path is:

@@ -1,4 +1,4 @@
-# Kamra deploy — self-host
+# TravigoPMS deploy — self-host
 
 By default the installer builds Frappe + payments + kamra **on the hotel's
 VPS**. With access to the prebuilt image `ghcr.io/kamra-pms/kamra` it can
@@ -37,7 +37,7 @@ echo "$TOKEN" | docker login ghcr.io -u <github-user> --password-stdin   # until
 curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | KAMRA_PULL=1 bash
 ```
 
-- Pulls `ghcr.io/kamra-pms/kamra:stable`, reads the Kamra version inside
+- Pulls `ghcr.io/kamra-pms/kamra:stable`, reads the TravigoPMS version inside
   it, checks `:vX.Y.Z` is the same image, and runs that pinned tag
   (`PULL_POLICY=missing`, so restarts never re-pull). No buildx, no swap.
 - `KAMRA_TAG=v2.6.16` pins a release; `KAMRA_TAG=nightly` follows nightly.

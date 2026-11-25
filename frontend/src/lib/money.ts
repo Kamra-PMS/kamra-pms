@@ -32,7 +32,7 @@ interface Locale {
    *  "all": the country's register covers every guest. */
   minor_ids: "foreign" | "all"
   /** Country integrations this property has - India: Razorpay/Cashfree,
-   *  GSTR-1, Kamra Verify. Off until the pack resolves. */
+   *  GSTR-1, Travigo Verify. Off until the pack resolves. */
   integrations: Integrations
   /** The rate the server puts on any food & beverage charge, whatever the
    *  caller picked, and the words that make a charge F&B. */

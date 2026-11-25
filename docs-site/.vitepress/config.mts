@@ -45,9 +45,9 @@ const SIDEBAR: { text: ReturnType<typeof L>; collapsed?: boolean; items: [Return
     text: L("Getting started", "Primeros pasos", "البداية"),
     items: [
       [L("Introduction", "Introducción", "مقدمة"), ""],
-      [L("Why Kamra", "Por qué Kamra", "لماذا Kamra"), "why-kamra"],
-      [L("Kamra is Apache-2.0", "Kamra es Apache-2.0", "Kamra برخصة Apache-2.0"), "apache-2.0"],
-      [L("How Kamra works", "Cómo funciona Kamra", "كيف يعمل Kamra"), "how-it-works"],
+      [L("Why TravigoPMS", "Por qué TravigoPMS", "لماذا TravigoPMS"), "why-kamra"],
+      [L("TravigoPMS is Apache-2.0", "TravigoPMS es Apache-2.0", "TravigoPMS برخصة Apache-2.0"), "apache-2.0"],
+      [L("How TravigoPMS works", "Cómo funciona TravigoPMS", "كيف يعمل TravigoPMS"), "how-it-works"],
       [L("Features at a glance", "Funciones de un vistazo", "الميزات بنظرة سريعة"), "features"],
       [L("What's new", "Novedades", "الجديد"), "releases"],
       [L("Video course", "Curso en video", "دورة الفيديو"), "video-course"],
@@ -160,7 +160,7 @@ const navFor = (lang: Lang) => [
   },
   { text: L("Website", "Sitio web", "الموقع")[lang], link: "https://kamrapms.com" },
   { text: L("Live demo", "Demo", "العرض الحي")[lang], link: "https://demo.kamrapms.com" },
-  { text: "GitHub", link: "https://github.com/Kamra-PMS/kamra-pms" },
+  { text: "GitHub", link: "https://github.com/TravigoPMS-PMS/kamra-pms" },
 ]
 
 // what VitePress's own theme says, per language
@@ -171,7 +171,7 @@ const themeWords = (lang: Exclude<Lang, "en">) => {
     sidebar: sidebarFor(lang),
     outline: { level: [2, 3] as [number, number], label: es ? "En esta página" : "في هذه الصفحة" },
     editLink: {
-      pattern: "https://github.com/Kamra-PMS/kamra-pms/edit/develop/docs-site/:path",
+      pattern: "https://github.com/TravigoPMS-PMS/kamra-pms/edit/develop/docs-site/:path",
       text: es ? "Sugerir un cambio en esta página" : "اقترح تعديلاً على هذه الصفحة",
     },
     docFooter: es ? { prev: "Anterior", next: "Siguiente" } : { prev: "السابق", next: "التالي" },
@@ -182,17 +182,17 @@ const themeWords = (lang: Exclude<Lang, "en">) => {
     langMenuLabel: es ? "Idioma" : "اللغة",
     footer: {
       message: es
-        ? `Código abierto (Apache-2.0) · documentación de Kamra v${docCurrent} · todas las funciones incluidas, siempre.`
-        : `مفتوح المصدر (Apache-2.0) · توثيق Kamra الإصدار ${docCurrent} · كل الميزات مشمولة دائماً.`,
-      copyright: "Kamra PMS · hello@kamrapms.com",
+        ? `Código abierto (Apache-2.0) · documentación de TravigoPMS v${docCurrent} · todas las funciones incluidas, siempre.`
+        : `مفتوح المصدر (Apache-2.0) · توثيق TravigoPMS الإصدار ${docCurrent} · كل الميزات مشمولة دائماً.`,
+      copyright: "TravigoPMS · hello@kamrapms.com",
     },
   }
 }
 
 export default defineConfig({
-  title: "Kamra Docs",
+  title: "TravigoPMS Docs",
   description:
-    "Kamra docs - the open-source hotel PMS agents can run. Governed MCP tools, deterministic pricing, REST and Postman. Install, self-host, connect Claude.",
+    "TravigoPMS docs - the open-source hotel PMS agents can run. Governed MCP tools, deterministic pricing, REST and Postman. Install, self-host, connect Claude.",
   base,
   outDir,
   cleanUrls: true,
@@ -218,7 +218,7 @@ export default defineConfig({
   },
   head: [
     ["link", { rel: "icon", type: "image/svg+xml", href: `${base}kamra-mark.svg` }],
-    // Ask Kamra: the same drawer as the website, served from kamrapms.com/ask
+    // Ask TravigoPMS: the same drawer as the website, served from kamrapms.com/ask
     ["link", { rel: "stylesheet", href: "/ask/widget.css?v=6" }],
     ["script", { src: "/ask/widget.js?v=6", defer: "", "data-mode": "drawer", "data-endpoint": "/ask" }],
   ],
@@ -226,7 +226,7 @@ export default defineConfig({
     logo: {
       light: "/kamra-horizontal.svg",
       dark: "/kamra-horizontal-white.svg",
-      alt: "Kamra PMS",
+      alt: "TravigoPMS",
       height: 28,
     },
     siteTitle: false,
@@ -247,15 +247,15 @@ export default defineConfig({
     },
     outline: { level: [2, 3], label: "On this page" },
     editLink: {
-      pattern: "https://github.com/Kamra-PMS/kamra-pms/edit/develop/docs-site/:path",
+      pattern: "https://github.com/TravigoPMS-PMS/kamra-pms/edit/develop/docs-site/:path",
       text: "Suggest a change to this page",
     },
     socialLinks: [
-      { icon: "github", link: "https://github.com/Kamra-PMS/kamra-pms" },
+      { icon: "github", link: "https://github.com/TravigoPMS-PMS/kamra-pms" },
     ],
     footer: {
-      message: `Open source (Apache-2.0) · docs for Kamra v${docCurrent} · every feature included, always.`,
-      copyright: "Kamra PMS · hello@kamrapms.com",
+      message: `Open source (Apache-2.0) · docs for TravigoPMS v${docCurrent} · every feature included, always.`,
+      copyright: "TravigoPMS · hello@kamrapms.com",
     },
     // consumed by the version switcher / outdated banner (custom theme fields)
     ...({

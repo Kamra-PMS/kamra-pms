@@ -12,7 +12,7 @@ import { Button } from "../components/ui/button"
 const inputCls =
   "w-full rounded border border-[#E2E8F0] bg-[#ffffff] px-3 py-2 text-sm " +
   "text-[#191c1e] placeholder:text-[#6f7a71] " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-[#1E7B4F]"
+  "focus:outline-2 focus:outline-offset-1 focus:outline-[#00A090]"
 
 export default function UpdatePassword() {
   const { t } = useT()
@@ -44,7 +44,7 @@ export default function UpdatePassword() {
         </p>
         <Link
           to="/login"
-          className="mt-4 inline-block text-sm font-medium text-[#1E7B4F] hover:underline"
+          className="mt-4 inline-block text-sm font-medium text-[#00A090] hover:underline"
         >
           {t("Back to sign in")}
         </Link>
@@ -86,7 +86,7 @@ export default function UpdatePassword() {
 
   return (
     <Shell>
-      <h1 className="mb-1 text-lg font-semibold text-[#1C3F38]">
+      <h1 className="mb-1 text-lg font-semibold text-[#001828]">
         {expired
           ? t("Your password has expired")
           : byKey
@@ -157,11 +157,11 @@ export default function UpdatePassword() {
           </div>
         )}
         {done && (
-          <p className="text-sm text-[#1E7B4F]">{t("Password updated. Signing you in…")}</p>
+          <p className="text-sm text-[#00A090]">{t("Password updated. Signing you in…")}</p>
         )}
 
         <Button
-          className="w-full justify-center rounded bg-[#1E7B4F] py-2 text-white hover:bg-[#00613a]"
+          className="w-full justify-center rounded bg-[#00A090] py-2 text-white hover:bg-[#008072]"
           disabled={
             busy ||
             mismatch ||
@@ -178,7 +178,7 @@ export default function UpdatePassword() {
       {!byKey && (
         <Link
           to="/"
-          className="mt-4 inline-block text-sm text-[#6f7a71] hover:text-[#1E7B4F]"
+          className="mt-4 inline-block text-sm text-[#6f7a71] hover:text-[#00A090]"
         >
           {t("Cancel")}
         </Link>
@@ -193,16 +193,14 @@ function Shell(props: { children: ReactNode }) {
       className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f7f9fb] px-4"
       style={{ colorScheme: "light" }}
     >
-      <div className="fixed inset-x-0 top-0 h-[5px] bg-[#1C3F38]" aria-hidden />
+      <div className="fixed inset-x-0 top-0 h-[5px] bg-[#001828]" aria-hidden />
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-2">
-          <img src={asset("kamra-mark.svg")} alt="Kamra" className="size-16" />
+          <img src={asset("kamra-mark.svg")} alt="TravigoPMS" className="size-16" />
           <span
-            className="text-2xl font-semibold tracking-[0.02em] text-[#1C3F38]"
+            className="text-2xl font-semibold tracking-[0.02em] text-[#001828]"
             style={{ fontFamily: "Montserrat, ui-sans-serif, system-ui, sans-serif" }}
-          >
-            kamra
-            <span className="ml-1.5 align-middle text-[10px] font-semibold tracking-[0.4em] text-[#1E7B4F]">
+          >Travigo<span className="ml-1.5 align-middle text-[10px] font-semibold tracking-[0.4em] text-[#00A090]">
               PMS
             </span>
           </span>

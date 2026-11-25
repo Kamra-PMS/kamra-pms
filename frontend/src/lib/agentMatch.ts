@@ -1,4 +1,4 @@
-/** Matching typed or spoken words to a guided Kamra Agent step.
+/** Matching typed or spoken words to a guided Travigo Agent step.
  *  Pure: no React, no network. The food-order basket uses this so
  *  "complete the order" finishes the basket instead of throwing it away
  *  and asking the AI. */
