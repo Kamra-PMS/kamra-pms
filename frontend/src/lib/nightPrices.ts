@@ -45,6 +45,6 @@ export function typedNights(
     .map((d) => ({ date: d, price: typed[d] }))
 }
 
-/** A price typed equal to what Kamra would charge is not an override. */
+/** A price typed equal to what TravigoPMS would charge is not an override. */
 export const isOverride = (price: number | undefined, rate: number, digits: number) =>
   price !== undefined && toUnits(price, digits) !== toUnits(rate, digits)

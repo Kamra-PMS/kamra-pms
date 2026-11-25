@@ -62,7 +62,7 @@ export function UsageReportingPage() {
         <CardContent className="space-y-3 text-sm">
           <div className="flex items-start justify-between gap-4">
             <p className="text-zinc-600">
-              {t("Once a day Kamra tells kamrapms.com that this install exists, so we can count how many hotels run Kamra. No guest data, hotel name, domain, revenue or emails are sent, and nothing is ever blocked if it fails.")}
+              {t("Once a day TravigoPMS tells kamrapms.com that this install exists, so we can count how many hotels run TravigoPMS. No guest data, hotel name, domain, revenue or emails are sent, and nothing is ever blocked if it fails.")}
             </p>
             <Switch
               on={status.enabled}
@@ -151,7 +151,7 @@ export function RegistrationForm({
       </div>
       <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={reg.list_publicly} onChange={(e) => set("list_publicly", e.target.checked)} />
-        {t("List us on kamrapms.com as a Kamra property")}
+        {t("List us on kamrapms.com as a TravigoPMS property")}
       </label>
       {note && <p className="text-sm text-amber-700">{note}</p>}
       <div className="flex gap-2">
@@ -221,7 +221,7 @@ export function UsageSetupCard({ prefill }: { prefill: Partial<Registration> }) 
         <div>
           <p className="font-semibold text-zinc-800">{t("Anonymous usage heartbeat")}</p>
           <p className="mt-1 text-zinc-600">
-            {t("Once a day Kamra tells kamrapms.com that this install exists, so we can count how many hotels run Kamra. No guest data, hotel name, domain, revenue or emails are sent, and nothing is ever blocked if it fails.")}
+            {t("Once a day TravigoPMS tells kamrapms.com that this install exists, so we can count how many hotels run TravigoPMS. No guest data, hotel name, domain, revenue or emails are sent, and nothing is ever blocked if it fails.")}
           </p>
         </div>
         <Switch on={status.enabled} onToggle={toggle} disabled={status.disabled_by_config} label="Anonymous usage heartbeat" />

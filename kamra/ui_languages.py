@@ -14,6 +14,10 @@ from pathlib import Path
 
 CATALOG_PATH = Path(__file__).resolve().parents[1] / "frontend" / "src" / "i18n" / "languages.json"
 BASE = "en"
+# Site default UI language (always offered; cannot be switched off).
+DEFAULT = "th"
+# Always-on codes: English + the site default.
+ALWAYS_ON = frozenset({BASE, DEFAULT})
 # ponytail: BCP47 primary + optional region (zh-CN); keep catalog casing
 _CODE = re.compile(r"^[a-z]{2,8}(-[a-z0-9]{2,8})?$", re.I)
 
@@ -94,7 +98,7 @@ def parse_stored_disabled(raw, known: list[str]) -> list[str]:
 	found: set[str] = set()
 	for item in items:
 		canon = _canonical(str(item), known)
-		if canon and _norm(canon) != BASE:
+		if canon and _norm(canon) not in {_norm(c) for c in ALWAYS_ON}:
 			found.add(_norm(canon))
 	return [code for code in known if _norm(code) in found]
 
@@ -108,8 +112,8 @@ class UnknownLanguage(ValueError):
 def clean_requested_disabled(items, known: list[str]) -> list[str]:
 	"""The disabled list an admin asked to save, in catalog order.
 
-	English is ignored (it cannot be switched off). Any other code that
-	is not in the catalog raises UnknownLanguage.
+	English and Thai are ignored (they cannot be switched off). Any other
+	code that is not in the catalog raises UnknownLanguage.
 	"""
 	if items is None:
 		items = []
@@ -124,10 +128,11 @@ def clean_requested_disabled(items, known: list[str]) -> list[str]:
 				items = [part.strip() for part in text.split(",")]
 	if not isinstance(items, (list, tuple)):
 		raise UnknownLanguage("")
+	always = {_norm(c) for c in ALWAYS_ON}
 	found: set[str] = set()
 	for item in items:
 		raw = str(item).strip()
-		if not raw or _norm(raw) == BASE:
+		if not raw or _norm(raw) in always:
 			continue
 		canon = _canonical(raw, known)
 		if not canon:
@@ -137,19 +142,25 @@ def clean_requested_disabled(items, known: list[str]) -> list[str]:
 
 
 def enabled_list(known: list[str], disabled: list[str]) -> list[str]:
-	"""Catalog order, English always included. Codes absent from `disabled`
-	stay on, which is how a newly registered language is on by default."""
+	"""Catalog order; English and Thai always included. Codes absent from
+	`disabled` stay on, which is how a newly registered language is on by
+	default."""
 	off = {_norm(code) for code in disabled}
-	return [code for code in known if _norm(code) == BASE or _norm(code) not in off]
+	always = {_norm(c) for c in ALWAYS_ON}
+	return [
+		code for code in known
+		if _norm(code) in always or _norm(code) not in off
+	]
 
 
 def resolve_language(saved: str | None, enabled: list[str] | set[str],
                      *fallbacks: str | None) -> str:
-	"""`saved` when it is still enabled, else the first enabled fallback, else English."""
+	"""`saved` when it is still enabled, else the first enabled fallback,
+	else Thai, else English."""
 	offered = list(enabled)
 	allow = {_norm(code) for code in offered}
-	allow.add(BASE)
-	for code in (saved, *fallbacks, BASE):
+	allow.update(_norm(c) for c in ALWAYS_ON)
+	for code in (saved, *fallbacks, DEFAULT, BASE):
 		if not code:
 			continue
 		key = _norm(code)
@@ -158,6 +169,8 @@ def resolve_language(saved: str | None, enabled: list[str] | set[str],
 		for item in offered:
 			if _norm(item) == key:
 				return item
+		if key == _norm(DEFAULT):
+			return DEFAULT
 		if key == BASE:
 			return BASE
-	return BASE
+	return DEFAULT

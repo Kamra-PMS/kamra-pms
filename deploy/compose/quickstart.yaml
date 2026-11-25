@@ -1,4 +1,4 @@
-# Kamra — run it in 5 minutes (local evaluation, prebuilt image).
+# TravigoPMS — run it in 5 minutes (local evaluation, prebuilt image).
 #
 # Needs pull access to ghcr.io/kamra-pms/kamra. The package is private for
 # now: log in first with a GitHub token that has read:packages —
@@ -16,7 +16,7 @@
 # Pulls ghcr.io/kamra-pms/kamra (Frappe + payments + kamra) with MariaDB and
 # Valkey (Redis-compatible cache/queue), then a one-shot `configurator`
 # writes the bench config and `create-site` creates the site, installs the
-# apps and runs Kamra's first boot (home → /kamra, scheduler on). Same
+# apps and runs TravigoPMS's first boot (home → /kamra, scheduler on). Same
 # pattern as frappe_docker's pwd.yml. Nothing secret is committed here:
 # both passwords come from your shell (or a .env file next to this one)
 # and compose refuses to start without them.

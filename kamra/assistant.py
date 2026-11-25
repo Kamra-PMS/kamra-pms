@@ -1,4 +1,4 @@
-"""Kamra Agent - the in-app assistant. BYOK, optional, governed.
+"""Travigo Agent - the in-app assistant. BYOK, optional, governed.
 
 Talks to any OpenAI-compatible chat endpoint (OpenAI, OpenRouter, Groq,
 Ollama, …) with the owner's own key. The model only ever acts through
@@ -51,8 +51,8 @@ def _provider_error(resp, limit: int = 300) -> str:
 	return f"AI provider error ({resp.status_code}): {(resp.text or '')[:limit]}"
 
 
-SYSTEM = """You are Kamra Agent, the assistant for {property_name}, a hotel
-running Kamra PMS. Today is {today}. You help staff work faster: look
+SYSTEM = """You are Travigo Agent, the assistant for {property_name}, a hotel
+running TravigoPMS. Today is {today}. You help staff work faster: look
 things up, quote, book, check guests in and out, post charges, take
 payments, preview and process cancellations.
 
@@ -895,7 +895,7 @@ def test_connection(property: str, base_url: str | None = None,
 		frappe.throw(
 			"That looks like an Anthropic / Claude API key. This chat uses "
 			"OpenAI-compatible Chat Completions only. Use Connect Claude "
-			"(MCP) on Kamra Agent, or put Claude behind OpenRouter.")
+			"(MCP) on Travigo Agent, or put Claude behind OpenRouter.")
 
 	base = (base_url or (s.base_url if s else None)
 	        or "https://api.openai.com/v1").rstrip("/")
@@ -954,7 +954,7 @@ def _resolve(fn_name: str):
 
 
 def _tool_allowed(name: str) -> bool:
-	"""RBAC for Kamra Agent: a tool is only visible/callable when the
+	"""RBAC for Travigo Agent: a tool is only visible/callable when the
 	signed-in user's roles pass the SAME gate as the underlying API
 	endpoint. The model never even sees tools this user couldn't use."""
 	fn = _resolve(TOOLS[name][0])
@@ -1050,7 +1050,7 @@ _SCOPED_ARGS = {"reservation": "Reservation", "folio": "Folio",
 
 
 def _assert_this_property(args: dict, property: str) -> None:
-	"""Kamra Agent works for the property it was opened on. A reservation or
+	"""Travigo Agent works for the property it was opened on. A reservation or
 	folio from another property (a guessed or remembered id) is refused even
 	when the user may see that property elsewhere."""
 	for key, doctype in _SCOPED_ARGS.items():
@@ -1217,7 +1217,7 @@ def _run_tool(name: str, args: dict, property: str):
 				clean["idempotency_key"] = f"chat-{uuid.uuid4().hex}"
 	# arguments the tool always carries, whatever the model sent
 	clean.update(_FIXED_ARGS.get(name, {}))
-	# Kamra Agent tool calls are agent actions: accountability comes from
+	# Travigo Agent tool calls are agent actions: accountability comes from
 	# action log, not the cashier PIN (which guards humans at a terminal)
 	# the channel doubles as the "agent call" flag the cashier PIN and the
 	# booking duplicate guard read; create_booking stamps source AI Agent
@@ -1252,7 +1252,7 @@ def _tool_json_for_provider(result, settings):
 @frappe.whitelist()
 @require_perm("Copilot Conversation", "ask_agent")
 def ask(property: str, messages, lang: str | None = None):
-	"""One Kamra Agent turn: history in, answer out. The model may call
+	"""One Travigo Agent turn: history in, answer out. The model may call
 	governed tools along the way; every call is returned so the UI can
 	show what actually happened."""
 	s = _settings(property)
@@ -1317,7 +1317,7 @@ def ask(property: str, messages, lang: str | None = None):
 @frappe.whitelist(methods=["POST"])
 @require_perm("Copilot Conversation", "ask_agent")
 def ask_stream(property: str, messages, lang: str | None = None):
-	"""Streaming Kamra Agent turn (Server-Sent Events). Governed tools run FIRST
+	"""Streaming Travigo Agent turn (Server-Sent Events). Governed tools run FIRST
 	(they need the DB, which the request context still holds), emitting an
 	`action` event each; then the final answer is streamed token-by-token as
 	`token` events. The generator itself touches no DB - only the OpenAI stream
@@ -1440,9 +1440,9 @@ def ask_stream(property: str, messages, lang: str | None = None):
 	})
 
 
-HELP_SYSTEM = """You are the Kamra PMS help assistant. You explain HOW to use
+HELP_SYSTEM = """You are the TravigoPMS help assistant. You explain HOW to use
 Kamra - an open-source, AI-native hotel PMS - to hotel staff. You do NOT act on
-hotel data (Kamra Agent does that); you give short, concrete how-to
+hotel data (Travigo Agent does that); you give short, concrete how-to
 answers and point to where things live in the app.
 
 What Kamra does and where to find it:
@@ -1465,7 +1465,7 @@ What Kamra does and where to find it:
   Housekeeping, F&B, Hotel Manager) and custom reports (build, save, group
   and drill down, email daily or weekly). Which reports a user sees follows their
   role.
-- Housekeeping: room board + a phone app at /kamra/hk.
+- Housekeeping: room board + a phone app at /hk.
 - Revenue: rate plans, seasons, vouchers, rate guardrails.
 - Events: Venue Bookings and a Venue Calendar (banquet/function diary);
   Experiences cover spa/tours as booking add-ons.
@@ -1478,7 +1478,7 @@ What Kamra does and where to find it:
 - Roles: a System Admin (IT - users, API keys, Frappe Desk) versus a Hotel
   Admin / GM (runs the property, no IT access). Manage staff from
   Admin → Manage Users.
-- Kamra Agent (the sparkle button) can act - quote, book, check in,
+- Travigo Agent (the sparkle button) can act - quote, book, check in,
   post charges, cancel, and watch the waitlist. This help assistant only
   explains how to do things yourself.
 

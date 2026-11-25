@@ -1,5 +1,5 @@
 /** Talk instead of type. Uses the browser's own speech recognition
- *  (Chrome, Edge, Safari) - no Kamra server, no AI cost. Hidden where the
+ *  (Chrome, Edge, Safari) - no TravigoPMS server, no AI cost. Hidden where the
  *  browser can't do it (Firefox). The words only fill the box: it keeps
  *  listening through pauses, and nothing is sent until the person presses
  *  Send (which stops the mic) or taps the mic again. */
@@ -110,7 +110,7 @@ export default function VoiceButton(props: {
         type="button"
         disabled
         aria-label={translate("Microphone isn't available in this browser")}
-        title={translate("This browser can't use the microphone. Type instead, or open Kamra in Chrome or Safari.")}
+        title={translate("This browser can't use the microphone. Type instead, or open TravigoPMS in Chrome or Safari.")}
         className="flex size-9 items-center justify-center rounded-full text-zinc-300"
       >
         <Mic className="size-4" />

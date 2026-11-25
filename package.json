@@ -1,9 +1,10 @@
 {
   "name": "kamra",
   "private": true,
-  "description": "Build entrypoint for the Kamra front-end SPA. Frappe Cloud runs `yarn build` here on deploy; the built assets are also committed under kamra/public/frontend so a plain `bench get-app` install serves the UI with no node build.",
+  "description": "Build entrypoint for the TravigoPMS front-end SPA. Frappe Cloud runs `yarn build` here on deploy; the built assets are also committed under kamra/public/frontend so a plain `bench get-app` install serves the UI with no node build.",
   "scripts": {
     "build": "cd frontend && npm install && npm run build",
-    "dev": "cd frontend && npm run dev"
+    "dev": "cd frontend && npm run dev",
+    "tunnel": "bash scripts/tunnel-vps-dev.sh"
   }
 }

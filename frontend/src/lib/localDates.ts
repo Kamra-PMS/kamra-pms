@@ -1,7 +1,7 @@
 /** Reception dates in the reader's format.
  *
  * Spanish and Portuguese read the day first, as their date pickers do: a moment as dd-mm (dd-mm-aaaa outside the
- * current year) and hh:mm with no seconds. Other languages keep the format Kamra
+ * current year) and hh:mm with no seconds. Other languages keep the format TravigoPMS
  * already uses (RoomDrawer's useDates): day and short month, and hh:mm, in the browser's locale (Arabic in "ar"),
  * with the year outside the current one.
  *

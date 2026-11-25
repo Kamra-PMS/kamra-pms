@@ -21,7 +21,9 @@ kamra/public/node_modules/
 # Local
 .DS_Store
 .env
-.env.devx
+.env.dev
+!deploy/.env.dev.example
+frontend/scripts/.th-translate-cache.json
 
 # Internal operator plans — keep local only, never publish
 PLAN.md

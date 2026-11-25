@@ -195,7 +195,7 @@ export default function Marketplace() {
                       className="mt-2"
                       onClick={() => {
                         // pairing lives in Connected apps above: paste the
-                        // address the Kamra Enterprise team gives you
+                        // address the Travigo Enterprise team gives you
                         const input = document.getElementById("app-url")
                         input?.scrollIntoView({ behavior: "smooth", block: "center" })
                         input?.focus()

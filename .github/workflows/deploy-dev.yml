@@ -1,0 +1,178 @@
+name: Deploy DEV
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch name (default: develop)"
+        required: false
+        type: string
+        default: develop
+permissions:
+  contents: read
+concurrency:
+  group: pms-dev
+  cancel-in-progress: false
+env:
+  DOCKER_IMAGE: ghcr.io/champ6803/travigo-pms-dev
+  VPS_HOST: 203.170.190.203
+  VPS_USER: root
+  FRAPPE_DOCKER_REF: 3d0a0e53d8ab03903f6c3f125976a37d7a0f9875
+jobs:
+  resolve:
+    name: Resolve source
+    runs-on: ubuntu-latest
+    outputs:
+      branch: ${{ steps.src.outputs.branch }}
+      safe_branch: ${{ steps.src.outputs.safe_branch }}
+      sha: ${{ steps.src.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.inputs.branch || github.ref }}
+          fetch-depth: 0
+      - id: src
+        env:
+          BRANCH_NAME: ${{ github.event.inputs.branch || github.ref_name }}
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse HEAD)"
+          SAFE_BRANCH="$(printf %s "$BRANCH_NAME" | sed 's/[^a-zA-Z0-9._-]/-/g')"
+          echo "branch=$BRANCH_NAME" >> "$GITHUB_OUTPUT"
+          echo "safe_branch=$SAFE_BRANCH" >> "$GITHUB_OUTPUT"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+  test:
+    needs: resolve
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.resolve.outputs.sha }}
+  build:
+    name: Build and Push Docker Image
+    needs: [resolve, test]
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+      packages: write
+    outputs:
+      digest: ${{ steps.image.outputs.digest }}
+    steps:
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.resolve.outputs.sha }}
+          fetch-depth: 0
+      - name: Pin source tag for reproducible apps.json
+        env:
+          TAG: dev-build-${{ github.run_id }}
+          SHA: ${{ needs.resolve.outputs.sha }}
+        run: |
+          set -euo pipefail
+          git tag -f "$TAG" "$SHA"
+          git push -f origin "refs/tags/$TAG"
+      - name: Checkout frappe_docker
+        uses: actions/checkout@v4
+        with:
+          repository: frappe/frappe_docker
+          ref: ${{ env.FRAPPE_DOCKER_REF }}
+          path: frappe_docker
+      - name: Write apps.json
+        working-directory: frappe_docker
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          TAG: dev-build-${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cat > apps.json <<EOF
+          [
+            {"url": "https://github.com/frappe/payments", "branch": "version-16"},
+            {"url": "https://x-access-token:${TOKEN}@github.com/${REPO}.git", "branch": "${TAG}"}
+          ]
+          EOF
+      - uses: docker/setup-buildx-action@v3
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.repository_owner }}
+          password: ${{ github.token }}
+      - name: Build and push
+        id: image
+        uses: docker/build-push-action@v6
+        with:
+          context: frappe_docker
+          file: frappe_docker/images/layered/Containerfile
+          push: true
+          platforms: linux/amd64
+          tags: |
+            ${{ env.DOCKER_IMAGE }}:${{ needs.resolve.outputs.safe_branch }}-${{ needs.resolve.outputs.sha }}
+            ${{ env.DOCKER_IMAGE }}:latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+            org.opencontainers.image.revision=${{ needs.resolve.outputs.sha }}
+          build-args: |
+            FRAPPE_PATH=https://github.com/frappe/frappe
+            FRAPPE_BRANCH=version-16
+            CACHE_BUST=${{ needs.resolve.outputs.sha }}-${{ github.run_id }}
+          secret-files: |
+            apps_json=./frappe_docker/apps.json
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+          provenance: mode=max
+      - name: Remove ephemeral source tag
+        if: always()
+        env:
+          TAG: dev-build-${{ github.run_id }}
+        run: git push origin ":refs/tags/$TAG" || true
+  deploy:
+    name: Deploy DEV
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install SSH transport
+        run: sudo apt-get update && sudo apt-get install -y sshpass
+      - name: Prepare pinned SSH host
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          install -m 600 deploy/known_hosts ~/.ssh/known_hosts
+          ssh-keygen -F "$VPS_HOST" -f ~/.ssh/known_hosts >/dev/null
+      - name: Deploy image
+        env:
+          SSHPASS: ${{ secrets.VPS_PASSWORD }}
+          REGISTRY_TOKEN: ${{ github.token }}
+          IMAGE_DIGEST: ${{ needs.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          umask 077
+          [[ "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          target="$VPS_USER@$VPS_HOST"
+          ssh_options=(-o StrictHostKeyChecking=yes -o UserKnownHostsFile="$HOME/.ssh/known_hosts" -o PubkeyAuthentication=no -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=20)
+          remote_script="$(sshpass -e ssh "${ssh_options[@]}" "$target" 'umask 077; mktemp /tmp/travigo-pms-deploy.XXXXXXXX')"
+          [[ "$remote_script" =~ ^/tmp/travigo-pms-deploy\.[a-zA-Z0-9]{8}$ ]]
+          cleanup() { sshpass -e ssh "${ssh_options[@]}" "$target" "rm -f -- '$remote_script'" </dev/null || true; }
+          trap cleanup EXIT
+          sshpass -e ssh "${ssh_options[@]}" "$target" "cat > '$remote_script'" < deploy/deploy.sh
+          printf '%s\n' "$REGISTRY_TOKEN" | sshpass -e ssh "${ssh_options[@]}" "$target" \
+            "bash '$remote_script' 'dev' '$IMAGE_DIGEST' '$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT'"
+      - name: Verify public HTTPS health
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 8 --retry-delay 5 \
+            -H "Host: travigo-pms-dev.travigo.tech" \
+            https://travigo-pms-dev.travigo.tech/api/method/ping \
+            | grep -Fq '"message":"pong"'

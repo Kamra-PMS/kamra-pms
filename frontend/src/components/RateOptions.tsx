@@ -138,7 +138,7 @@ export function RateOptions({
       ? t("Prices include tax.")
       : t("Prices are before tax.")
 
-  /** Set one night; a price equal to what Kamra charges, or none, is not an override. */
+  /** Set one night; a price equal to what TravigoPMS charges, or none, is not an override. */
   function setNight(x: NightRate, price: number | null) {
     const next = { ...nightPrices }
     if (price === null || !isOverride(price, x.rate, digits)) delete next[x.date]

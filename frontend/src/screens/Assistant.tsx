@@ -934,7 +934,7 @@ export default function Assistant() {
           </div>
           {!voiceSupported && (
             <p className="px-1 pt-1.5 text-xs text-zinc-500">
-              {translate("This browser can't use the microphone. Type instead, or open Kamra in Chrome or Safari.")}
+              {translate("This browser can't use the microphone. Type instead, or open TravigoPMS in Chrome or Safari.")}
             </p>
           )}
         </form>

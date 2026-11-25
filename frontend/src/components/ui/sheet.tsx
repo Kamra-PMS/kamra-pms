@@ -4,7 +4,7 @@ import { Button } from "./button"
 import { t as translate, useUILanguage } from "../../lib/i18n"
 
 /**
- * Right-side drawer for create/edit forms - Kamra's standard form surface.
+ * Right-side drawer for create/edit forms - TravigoPMS's standard form surface.
  * Content scrolls; header and footer stay pinned.
  */
 export function Sheet(props: {

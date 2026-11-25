@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="branding/png/kamra-mark-512.png" width="96" alt="Kamra, free open-source hotel PMS" />
+  <img src="branding/png/kamra-mark-512.png" width="96" alt="TravigoPMS, free open-source hotel PMS" />
 </p>
 
-<h1 align="center">Kamra PMS: the free, open-source hotel PMS</h1>
+<h1 align="center">TravigoPMS: the free, open-source hotel PMS</h1>
 
 <p align="center">
   <b>Stop renting your hotel software.</b><br/>
@@ -12,10 +12,10 @@
 </p>
 
 <p align="center">
-  <a href="https://demo.kamrapms.com"><img src="https://img.shields.io/badge/demo-live-1E7B4F?style=flat-square" alt="Live demo" /></a>
+  <a href="https://demo.kamrapms.com"><img src="https://img.shields.io/badge/demo-live-00A090?style=flat-square" alt="Live demo" /></a>
   <a href="https://github.com/Kamra-PMS/kamra-pms/releases/latest"><img src="https://img.shields.io/github/v/release/Kamra-PMS/kamra-pms?style=flat-square&label=release" alt="Latest release" /></a>
   <a href="license.txt"><img src="https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square" alt="Apache-2.0" /></a>
-  <img src="https://img.shields.io/badge/licence%20fee-%240%20forever-1E7B4F?style=flat-square" alt="Licence fee: $0 forever" />
+  <img src="https://img.shields.io/badge/licence%20fee-%240%20forever-00A090?style=flat-square" alt="Licence fee: $0 forever" />
   <a href="https://cloud.frappe.io/marketplace/apps/kamra"><img src="https://img.shields.io/badge/Frappe%20Cloud-Marketplace-ed8936?style=flat-square" alt="Frappe Cloud Marketplace" /></a>
   <a href="https://github.com/Kamra-PMS/kamra-pms/stargazers"><img src="https://img.shields.io/github/stars/Kamra-PMS/kamra-pms?style=flat-square" alt="GitHub stars" /></a>
 </p>
@@ -28,7 +28,7 @@
   <a href="https://www.youtube.com/@KamraPMS"><b>Videos</b></a>
 </p>
 
-![Kamra's Today screen: arrivals, departures, KPIs, the room board and in-house guests](docs-site/public/img/front-desk/today.png)
+![TravigoPMS Today screen: arrivals, departures, KPIs, the room board and in-house guests](docs-site/public/img/front-desk/today.png)
 
 ---
 
@@ -38,9 +38,9 @@ Most hotels pay their PMS vendor again every year, for the same software. The bi
 
 A PMS is the system your whole hotel runs on. It should belong to the hotel.
 
-Kamra is that PMS. It is open source under Apache-2.0, so every feature is in the free app: no editions, no locked modules, no per-room or per-user fees. You can host it yourself, on Frappe Cloud, or let us host it for you. If you ever leave, the code and the data leave with you.
+TravigoPMS is that PMS. It is open source under Apache-2.0, so every feature is in the free app: no editions, no locked modules, no per-room or per-user fees. You can host it yourself, on Frappe Cloud, or let us host it for you. If you ever leave, the code and the data leave with you.
 
-| | Typical licensed PMS | Kamra |
+| | Typical licensed PMS | TravigoPMS |
 |---|---|---|
 | **Licence** | Paid every year, again and again | **0**, forever |
 | **Pricing grows with** | Rooms, users, properties, modules | Nothing. 10 rooms or 500, same licence: free |
@@ -54,7 +54,7 @@ Kamra is that PMS. It is open source under Apache-2.0, so every feature is in th
 
 **Is open source safe for a hotel?** Your guest data sits on a server you control, not in a vendor's shared cloud. The code is public, so anyone can check it, and it is: every pull request runs Semgrep security rules and a large suite of hotel-flow checks (double booking, folio math, tax, property scope), and outside researchers have reported issues privately and had them fixed and credited (see [Security](#security)). Access is role-based per property, and every change by staff or AI is logged with who, what and why.
 
-[![Star Kamra on GitHub](https://img.shields.io/badge/%E2%AD%90%20Star%20Kamra-help%20other%20hotels%20find%20it-1C3F38?style=for-the-badge)](https://github.com/Kamra-PMS/kamra-pms/stargazers)
+[![Star TravigoPMS on GitHub](https://img.shields.io/badge/%E2%AD%90%20Star%20TravigoPMS-help%20other%20hotels%20find%20it-001828?style=for-the-badge)](https://github.com/Kamra-PMS/kamra-pms/stargazers)
 
 ---
 

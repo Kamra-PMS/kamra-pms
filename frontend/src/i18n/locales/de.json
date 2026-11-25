@@ -311,7 +311,7 @@
   "Identity": "Identität",
   "In the room": "In der Einheit",
   "Interim invoice: freeze this paid folio and keep the stay running on a fresh one - for long stays settled every few days": "Zwischenrechnung: Dieses bezahlte Gästekonto einfrieren und den Aufenthalt auf einem neuen fortführen – für lange Aufenthalte, die alle paar Tage beglichen werden",
-  "Kamra Verify checks this tax ID with the tax network. Charged per check to your Kamra Connect wallet.": "Kamra Verify prüft diese USt-IdNr. über das Steuernetzwerk. Die Abrechnung erfolgt pro Prüfung über dein Kamra-Connect-Guthaben.",
+  "Travigo Verify checks this tax ID with the tax network. Charged per check to your Travigo Connect wallet.": "Travigo Verify prüft diese USt-IdNr. über das Steuernetzwerk. Die Abrechnung erfolgt pro Prüfung über dein TravigoPMS-Connect-Guthaben.",
   "Late check-in, high floor, allergies…": "Später Check-in, hohe Etage, Allergien…",
   "Left {time}": "Abgereist {time}",
   "Left early: booked to {date}.": "Früher abgereist: gebucht bis {date}.",

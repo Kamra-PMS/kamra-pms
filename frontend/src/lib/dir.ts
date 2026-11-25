@@ -5,7 +5,11 @@
  * Which codes a picker offers is the site setting in Settings, Languages. */
 
 import registry from "../i18n/languages.json"
-import { effectiveLanguage, listedLanguages } from "./enabledLanguages"
+import {
+  DEFAULT_UI_LANG,
+  effectiveLanguage,
+  listedLanguages,
+} from "./enabledLanguages"
 
 export interface LangDef {
   code: string
@@ -29,7 +33,7 @@ export type Lang = string
 
 // Guest pages keep their own choice: a guest (or staff previewing /book)
 // picking Spanish there must not switch the desk, and the reverse.
-const GUEST_PAGE = /^(\/kamra)?\/(book|stay|checkin)(\/|$)/
+const GUEST_PAGE = /^\/(book|stay|checkin)(\/|$)/
 const key = () => (GUEST_PAGE.test(window.location.pathname) ? "kamra-guest-lang" : "kamra-lang")
 const known = LANGS.map((l) => l.code)
 
@@ -75,6 +79,7 @@ function storeEnabled(codes: readonly string[]) {
   const next = new Set<string>()
   for (const code of codes) if (known.includes(code)) next.add(code)
   next.add("en")
+  if (known.includes(DEFAULT_UI_LANG)) next.add(DEFAULT_UI_LANG)
   const same =
     enabledCodes !== null &&
     next.size === enabledCodes.size &&

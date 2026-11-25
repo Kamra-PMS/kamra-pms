@@ -1,4 +1,4 @@
-# DigitalOcean Marketplace 1-Click — Kamra
+# DigitalOcean Marketplace 1-Click — TravigoPMS
 
 ## Goal
 
@@ -16,7 +16,7 @@ open `https://<ip>/kamra` (or the domain after DNS).
    - `admin_email` (string)
    - `admin_password` (password, min 10)
 4. First boot writes `/root/kamra-udf.env` from UDFs and runs `install.sh`.
-5. Listing title: **Kamra — open-source hotel PMS**.
+5. Listing title: **TravigoPMS — open-source hotel PMS**.
 6. Create-droplet URL on kamrapms.com **must** use the HeyKoala DigitalOcean
    affiliate / Marketplace vendor link (see website `affiliates.ts`).
 
