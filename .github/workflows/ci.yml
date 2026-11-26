@@ -43,6 +43,20 @@ jobs:
           PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_api.py
           PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_contract.py
           PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_permissions.py
+
+      - name: Install documentation build dependencies
+        working-directory: docs-site
+        run: npm ci
+      - name: Reject em dashes in published markdown
+        run: |
+          if grep -RIn --include='*.md' -e '—' -e '–' docs-site \
+            --exclude-dir=node_modules --exclude-dir=.vitepress --exclude-dir=archives; then
+            echo "Unicode em/en dashes found in docs-site. Use ASCII ' - ' or a colon."
+            exit 1
+          fi
+      - name: Validate built documentation without publishing
+        working-directory: docs-site
+        run: node scripts/build.mjs
       - run: npm ci
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
