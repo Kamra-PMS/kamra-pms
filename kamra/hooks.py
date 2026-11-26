@@ -87,7 +87,8 @@ scheduler_events = {
 		"35 5 * * *": ["kamra.telemetry.send_heartbeat"],
 		# every minute - outbound webhook retries that are due (backoff), and
 		# the ARI outbox: what waited for its batch window, pause or retry
-		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes"],
+		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes",
+		              "kamra.beds24_bookings.retry_due", "kamra.beds24_bookings.poll_all"],
 		# 06:20 - the ARI outbox's nightly sweep: only differences (the day
 		# entering the 500-day horizon, what a trigger missed); never a full
 		# sync on a timer
@@ -269,6 +270,7 @@ _PROPERTY_SCOPED = (
 	"Banquet Service Item", "Cancelled Invoice", "Cash Transfer", "Cashier", "Cashier Session", "Cashier Terminal",
 	"Cashier Transaction", "Channel ARI Outbox", "Channel Manager Connection",
 	"Channel Provider Connection", "City Ledger Account", "City Ledger Entry",
+	"Beds24 Booking Inbox", "Beds24 Booking State", "Beds24 Poll State", "Beds24 DEV Snapshot",
 	"Copilot Conversation", "Credit Note", "Discount Voucher", "ERPNext Sync Log", "Exchange Rate",
 	"Exchange Transaction", "Experience", "External POS Charge", "Floor", "Folio", "Folio Ledger Entry",
 	"Folio Reprint", "Group Booking", "Holiday Package", "Housekeeping Task", "Hurdle Rate",
@@ -310,6 +312,32 @@ has_permission = {
 	**{dt: "kamra.authz.property_has_permission" for dt in _PROPERTY_SCOPED},
 	**{dt: "kamra.authz.connection_has_permission" for dt in _CONNECTION_SCOPED},
 }
+
+# Beds24 credentials are tenant-bound even when the optional global
+# property-scope setting is off. Retain the existing property guard too.
+permission_query_conditions["PMS Company"] = "kamra.beds24_tenant.company_query_conditions"
+has_permission["PMS Company"] = "kamra.beds24_tenant.company_has_permission"
+permission_query_conditions["Channel Manager Connection"] = [
+	"kamra.authz.property_query_conditions", "kamra.beds24_tenant.connection_query_conditions",
+]
+has_permission["Channel Manager Connection"] = [
+	"kamra.authz.property_has_permission", "kamra.beds24_tenant.connection_has_permission",
+]
+for _beds24_record in ("Beds24 Booking Inbox", "Beds24 Booking State", "Beds24 Poll State",
+                       "Beds24 DEV Snapshot", "Channel ARI Outbox"):
+	permission_query_conditions[_beds24_record] = [
+		"kamra.authz.property_query_conditions", "kamra.beds24_tenant.record_query_conditions",
+	]
+	has_permission[_beds24_record] = [
+		"kamra.authz.property_has_permission", "kamra.beds24_tenant.record_has_permission",
+	]
+for _beds24_record in ("Channel Room Mapping", "Channel ARI State"):
+	permission_query_conditions[_beds24_record] = [
+		"kamra.authz.connection_query_conditions", "kamra.beds24_tenant.record_query_conditions",
+	]
+	has_permission[_beds24_record] = [
+		"kamra.authz.connection_has_permission", "kamra.beds24_tenant.record_has_permission",
+	]
 
 # Document Events
 # ---------------

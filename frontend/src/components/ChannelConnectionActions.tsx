@@ -1,10 +1,13 @@
 import { useCallback, useEffect, useState } from "react"
 
 import { call } from "../lib/api"
-import { serverError, type Row } from "../lib/resource"
+import { listResource, serverError, type Row } from "../lib/resource"
 import { Button } from "./ui/button"
 import { t, useUILanguage } from "../lib/i18n"
 import { momentParts } from "../lib/localDates"
+import { beds24PreflightResult, type Beds24Preflight } from "../lib/beds24Preflight"
+import { useAuth } from "../lib/auth"
+import { isBeds24ITAdmin } from "../lib/beds24Settings"
 
 export type OutboxStatus = {
   outbox: boolean
@@ -33,8 +36,12 @@ const heading = "text-xs font-semibold uppercase tracking-wider text-zinc-500"
  *  (preview first, then apply) and the full sync, which asks before a
  *  second one within 24 h (Channex admits one a day). */
 export default function ChannelConnectionActions({ row, reload }: { row: Row; reload: () => void }) {
+  const { roles } = useAuth()
   const lang = useUILanguage()
   const connection = String(row.name)
+  const [savedRow, setSavedRow] = useState<Row>(row)
+  const isBeds24 = savedRow.provider === "Beds24"
+  const canCheckBeds24 = isBeds24 && isBeds24ITAdmin(roles)
   /** A server moment as the reader writes it ("17-11 a las 09:15"); the raw value if it is not a date. */
   const moment = (value: string) => {
     const parts = momentParts(value, lang)
@@ -46,12 +53,28 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [preflight, setPreflight] = useState<Beds24Preflight | null>(null)
 
   const refresh = useCallback(() => {
     call<OutboxStatus>("kamra.channel_ari.outbox_status", { connection }).then(setStatus)
       .catch((e) => setError(serverError(e)))
   }, [connection])
   useEffect(refresh, [refresh])
+  useEffect(() => { setPreflight(null) }, [connection])
+  useEffect(() => {
+    // A deep link opens the drawer with only its name. Read just the saved
+    // non-sensitive fields needed by these actions, never credential fields.
+    let current = true
+    setSavedRow(row)
+    if (!row.provider) {
+      listResource("Channel Manager Connection", {
+        fields: ["name", "provider", "active", "company", "external_property_id"],
+        filters: [["name", "=", connection]], limit: 1,
+      }).then((rows) => { if (current && rows[0]) setSavedRow(rows[0]) })
+        .catch((e) => { if (current) setError(serverError(e)) })
+    }
+    return () => { current = false }
+  }, [connection, row.provider, row.active, row.company, row.external_property_id])
 
   async function run<T>(fn: () => Promise<T>): Promise<T | undefined> {
     setBusy(true)
@@ -80,6 +103,14 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
     reload()
   }
 
+  async function checkBeds24() {
+    setPreflight(null)
+    const out = await run(async () => beds24PreflightResult(
+      await call<unknown>("kamra.beds24_setup.preflight", { connection }),
+    ))
+    if (out) setPreflight(out)
+  }
+
   async function fullSync(confirm: number) {
     const out = await run(() => call<FullSync>("kamra.channel_ari.request_full_sync", { connection, confirm }))
     if (!out) return
@@ -92,11 +123,36 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
     refresh()
   }
 
-  if (status && !status.outbox) return null
+  if (status && !status.outbox && !isBeds24) return null
   const paused = Object.entries(status?.paused ?? {})
+  const showOutbox = status?.outbox !== false
 
   return (
     <div className="space-y-3 border-t border-zinc-200 pt-4">
+      {canCheckBeds24 && (
+        <section aria-label={t("Beds24 connection check")} className="space-y-3 rounded-lg border border-zinc-200 p-3">
+          <div className={heading}>{t("Beds24 connection check")}</div>
+          <p className="text-xs leading-relaxed text-zinc-500">{t("Save changes before checking the connection. This check reads Beds24 property and room settings; it does not publish prices or connect an OTA.")}</p>
+          <Button variant="outline" disabled={busy} onClick={() => { void checkBeds24() }}>
+            {t("Run read-only preflight")}
+          </Button>
+          {preflight && (
+            <div role="status" className="space-y-2 text-sm">
+              <p className="font-medium text-emerald-700">{t("Read-only check passed")}</p>
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-1">
+                <dt className="text-zinc-500">{t("Property")}</dt><dd>{preflight.property_name} · {preflight.property_id}</dd>
+                <dt className="text-zinc-500">{t("Currency")}</dt><dd>{preflight.currency}</dd>
+                <dt className="text-zinc-500">{t("Timezone")}</dt><dd>{preflight.timezone}</dd>
+                <dt className="text-zinc-500">{t("Mapped room types")}</dt><dd>{preflight.mapped_rooms} / {preflight.room_count}</dd>
+              </dl>
+              {preflight.warnings.length > 0 && <ul className="space-y-1 text-xs text-amber-700">
+                {preflight.warnings.map((warning, index) => <li key={index}>{t(warning)}</li>)}
+              </ul>}
+            </div>
+          )}
+        </section>
+      )}
+      {showOutbox && <>
       <div className={heading}>{t("Availability and rates sync")}</div>
       {status && (
         <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-sm">
@@ -117,16 +173,18 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
       ))}
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={busy} onClick={() => { void importMappings(1) }}>
-          {t("Import mapping")}
+          {t(isBeds24 ? "Preview room mapping" : "Import mapping")}
         </Button>
-        <Button variant="outline" disabled={busy} onClick={() => { void fullSync(0) }}>
+        <Button variant="outline" disabled={busy || (isBeds24 && !Number(savedRow.active))} onClick={() => { void fullSync(0) }}>
           {t("Full sync")}
         </Button>
       </div>
 
       {confirmSince !== null && (
         <div role="alertdialog" className="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm">
-          <p>{t("The last full sync went out on {date} at {time}. The channel manager admits one a day: send another anyway?",
+          <p>{t(isBeds24
+            ? "The last full sync went out on {date} at {time}. Queue another full sync?"
+            : "The last full sync went out on {date} at {time}. The channel manager admits one a day: send another anyway?",
             momentParts(confirmSince, lang) ?? { date: confirmSince, time: "" })}</p>
           <div className="flex gap-2">
             <Button disabled={busy} onClick={() => { void fullSync(1) }}>{t("Send it")}</Button>
@@ -170,6 +228,7 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
           </div>
         </div>
       )}
+      </>}
 
       {notice && <p className="text-xs text-emerald-700">{notice}</p>}
       {error && <p className="text-xs text-rose-600">{t(error)}</p>}

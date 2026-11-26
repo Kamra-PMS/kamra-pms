@@ -34,6 +34,8 @@ def default_short_code(name: str, exclude: str | None = None) -> str:
 
 class Property(Document):
 	def validate(self):
+		from kamra.beds24_tenant import validate_property_company
+		validate_property_company(self)
 		self._validate_short_code()
 		self._validate_booking_language()
 		# setup, Settings and the booking engine all save the hotel's phone
@@ -50,6 +52,10 @@ class Property(Document):
 		if not self.is_new() and self.has_value_changed("property_kind"):
 			from kamra.property_presets import apply_kind_change
 			apply_kind_change(self)
+
+	def before_rename(self, old_name, new_name, merge=False):
+		from kamra.beds24_tenant import assert_property_rename_allowed
+		assert_property_rename_allowed(old_name)
 
 	def _validate_short_code(self):
 		# Numbers allowance vouchers (ALW-<code>-YY-#####). The series key

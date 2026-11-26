@@ -67,6 +67,11 @@ def availability_cells(conn, date_from, date_to) -> dict[str, dict[str, dict]]:
 	room type, once per external_room_id however many rate plans it has. It
 	comes from channel_manager.ari_snapshot: the same engine as the
 	double-booking guard, without copying it."""
+	# Beds24 also accounts for bookings. Until the property's inventory
+	# contract has been checked, rate-only sync must not publish a net
+	# inventory count that might be subtracted a second time.
+	if conn.provider == "Beds24" and not conn.get("beds24_inventory_verified"):
+		return {}
 	from kamra.channel_manager import ari_snapshot
 	window = _clip(date_from, date_to)
 	if not window:
@@ -574,7 +579,10 @@ def _flush(conn, rows: list, now: float, result: dict) -> None:
 			continue
 		_count_call(connection, kind, now)
 		try:
-			out = provider.push_ari_changes(conn, kind, changes)
+			if conn.provider == "Beds24":
+				out = provider.push_ari_changes(conn, kind, changes, background=True)
+			else:
+				out = provider.push_ari_changes(conn, kind, changes)
 		except Exception as exc:
 			status = getattr(exc, "status", None)
 			if getattr(exc, "retry_after", None) is not None:
@@ -594,17 +602,39 @@ def _flush(conn, rows: list, now: float, result: dict) -> None:
 			continue
 		rejected = out.get("rejected") or []
 		refused = {_key(c) for c in rejected}
-		_remember(connection, kind, _expand([c for c in changes if _key(c) not in refused]))
+		# Some providers reconcile a partially accepted room/day write and
+		# can acknowledge individual fields. Remember only that explicit
+		# subset; the legacy contract still acknowledges whole changes.
+		accepted = out.get("accepted")
+		if accepted is None:
+			accepted = [c for c in changes if _key(c) not in refused]
+		_remember(connection, kind, _expand(accepted))
 		detail = _rejected_detail(rejected)
-		_done(krows, kind, out.get("task_ids") or [], now, detail)
+		if rejected and "retry_rejected" in out:
+			if out["retry_rejected"]:
+				# A full-sync retry must diff against acknowledged cells too.
+				for row in krows:
+					row.full = 0
+					frappe.db.set_value("Channel ARI Outbox", row.name,
+					                    {"full": 0, "detail": detail[:280]}, update_modified=False)
+				_backoff(krows, bumped, now)
+				result[kind] = {"sent": len(accepted), "retry": min(
+					30 * 2 ** (max(r.attempts for r in krows) - 1), 1800)}
+			else:
+				_fail(krows, detail)
+				failed.append(f"{kind}: {detail}")
+				result[kind] = {"sent": len(accepted), "failed": detail}
+		else:
+			_done(krows, kind, out.get("task_ids") or [], now, detail)
 		if rejected:
 			frappe.log_error(title=f"Channex ARI rejected {conn.name}", message=json.dumps(
 				[dict(c, values={f: _canon(v) for f, v in (c.get("values") or {}).items()}) for c in rejected],
 				default=str)[:4000])
 		if out.get("wait"):
 			_pause(connection, kind, out["wait"], now)
-		sent[kind] = len(changes)
-		result[kind] = {"sent": len(changes)}
+		sent[kind] = len(accepted)
+		if not (rejected and "retry_rejected" in out):
+			result[kind] = {"sent": len(accepted)}
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- ari worker: what the provider accepted is recorded before the next call
 	if sent or failed:
 		_report(conn, sent, failed)
@@ -758,6 +788,9 @@ def request_full_sync(connection: str, confirm: int = 0) -> dict:
 	"last_full_sync"} when the last one is less than 24 h old and confirm is
 	not set (Channex admits one a day)."""
 	conn = frappe.get_doc("Channel Manager Connection", connection)
+	if conn.provider == "Beds24":
+		from kamra.beds24_tenant import assert_connection_scope
+		assert_connection_scope(conn)
 	last = conn.last_full_sync
 	if last and not int(confirm or 0):
 		age = (frappe.utils.now_datetime() - frappe.utils.get_datetime(last)).total_seconds()
@@ -774,6 +807,9 @@ def outbox_status(connection: str) -> dict:
 	rows waiting and failed, pauses per kind (s) and the last push and full
 	sync."""
 	conn = frappe.get_doc("Channel Manager Connection", connection)
+	if conn.provider == "Beds24":
+		from kamra.beds24_tenant import assert_connection_scope
+		assert_connection_scope(conn)
 	now = _now()
 	paused = {}
 	for kind in KINDS:

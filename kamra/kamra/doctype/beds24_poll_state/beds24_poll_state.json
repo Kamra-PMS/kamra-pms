@@ -1,0 +1,96 @@
+{
+ "doctype": "DocType",
+ "name": "Beds24 Poll State",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "autoname": "field:external_key",
+ "track_changes": 0,
+ "description": "Beds24 synchronization metadata only. No raw payload, credentials, guest or payment data.",
+ "field_order": [
+  "external_key",
+  "connection",
+  "property",
+  "watermark",
+  "lease_until",
+  "lease_owner",
+  "last_poll",
+  "last_status"
+ ],
+ "fields": [
+  {
+   "fieldname": "external_key",
+   "fieldtype": "Data",
+   "label": "External Key",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "connection",
+   "fieldtype": "Link",
+   "label": "Connection",
+   "options": "Channel Manager Connection",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "read_only": 1,
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "watermark",
+   "fieldtype": "Datetime",
+   "label": "Complete Through (UTC)",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "lease_until",
+   "fieldtype": "Datetime",
+   "label": "Lease Until (UTC)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "lease_owner",
+   "fieldtype": "Data",
+   "label": "Poll Claim",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "last_poll",
+   "fieldtype": "Datetime",
+   "label": "Last Poll (UTC)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_status",
+   "fieldtype": "Data",
+   "label": "Last Result",
+   "read_only": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "allow_rename": 0
+}

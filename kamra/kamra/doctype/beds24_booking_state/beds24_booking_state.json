@@ -1,0 +1,105 @@
+{
+ "doctype": "DocType",
+ "name": "Beds24 Booking State",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "autoname": "field:external_key",
+ "track_changes": 0,
+ "description": "Beds24 synchronization metadata only. No raw payload, credentials, guest or payment data.",
+ "field_order": [
+  "external_key",
+  "connection",
+  "property",
+  "booking_id",
+  "modified_time",
+  "fingerprint",
+  "external_status",
+  "reservation",
+  "review_required"
+ ],
+ "fields": [
+  {
+   "fieldname": "external_key",
+   "fieldtype": "Data",
+   "label": "External Key",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "connection",
+   "fieldtype": "Link",
+   "label": "Connection",
+   "options": "Channel Manager Connection",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "read_only": 1,
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "booking_id",
+   "fieldtype": "Data",
+   "label": "Beds24 Booking ID",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "modified_time",
+   "fieldtype": "Datetime",
+   "label": "Applied Modified Time (UTC)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "fingerprint",
+   "fieldtype": "Data",
+   "label": "Applied Snapshot Hash",
+   "read_only": 1
+  },
+  {
+   "fieldname": "external_status",
+   "fieldtype": "Data",
+   "label": "Beds24 Status",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reservation",
+   "fieldtype": "Link",
+   "label": "Reservation",
+   "options": "Reservation",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "review_required",
+   "fieldtype": "Check",
+   "label": "Inventory Review Required",
+   "read_only": 1,
+   "default": "0"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "allow_rename": 0
+}

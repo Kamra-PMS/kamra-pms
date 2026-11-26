@@ -22,7 +22,11 @@ export interface LangDef {
 
 /** Supported UI languages. Add a row to i18n/languages.json and a
  * locales/<code>.json to ship another. The Settings toggles read this list. */
-export const LANGS: LangDef[] = registry.map((row) => ({
+// Private deployments already register Thai; keep this additive for upstream checkouts.
+const languageRegistry = registry.some((row) => row.code === "th") ? registry : [
+  ...registry, { code: "th", nativeLabel: "ไทย", englishLabel: "Thai", dir: "ltr" },
+]
+export const LANGS: LangDef[] = languageRegistry.map((row) => ({
   code: row.code,
   nativeLabel: row.nativeLabel,
   englishLabel: row.englishLabel,

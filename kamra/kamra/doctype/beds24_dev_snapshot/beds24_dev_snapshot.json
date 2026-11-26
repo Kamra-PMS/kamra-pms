@@ -1,0 +1,31 @@
+{
+ "doctype": "DocType",
+ "name": "Beds24 DEV Snapshot",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "autoname": "field:preview_digest",
+ "track_changes": 0,
+ "description": "Immutable staged DEV-only Beds24 allowlisted snapshot. No operational import, credentials, guest contact or payment data.",
+ "field_order": ["company", "property", "connection", "external_property_id", "preview_digest", "window_start", "window_end", "snapshot_json", "import_status", "imported_by", "imported_at"],
+ "fields": [
+  {"fieldname": "company", "fieldtype": "Link", "label": "Company", "options": "PMS Company", "read_only": 1, "reqd": 1, "in_standard_filter": 1},
+  {"fieldname": "property", "fieldtype": "Link", "label": "Property", "options": "Property", "read_only": 1, "reqd": 1, "in_standard_filter": 1},
+  {"fieldname": "connection", "fieldtype": "Link", "label": "Connection", "options": "Channel Manager Connection", "read_only": 1, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "external_property_id", "fieldtype": "Data", "label": "Beds24 Property ID", "read_only": 1, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "preview_digest", "fieldtype": "Data", "label": "Preview Digest", "read_only": 1, "reqd": 1, "unique": 1, "in_list_view": 1},
+  {"fieldname": "window_start", "fieldtype": "Date", "label": "Window Start", "read_only": 1, "reqd": 1},
+  {"fieldname": "window_end", "fieldtype": "Date", "label": "Window End", "read_only": 1, "reqd": 1},
+  {"fieldname": "snapshot_json", "fieldtype": "Long Text", "label": "Allowlisted Snapshot JSON", "read_only": 1, "reqd": 1},
+  {"fieldname": "import_status", "fieldtype": "Select", "label": "Import Status", "options": "Staged", "default": "Staged", "read_only": 1, "reqd": 1, "in_list_view": 1},
+  {"fieldname": "imported_by", "fieldtype": "Link", "label": "Imported By", "options": "User", "read_only": 1, "reqd": 1},
+  {"fieldname": "imported_at", "fieldtype": "Datetime", "label": "Imported At", "read_only": 1, "reqd": 1}
+ ],
+ "permissions": [
+  {"role": "System Manager", "read": 1, "report": 1},
+  {"role": "Hotel Admin", "read": 1, "report": 1}
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "allow_rename": 0,
+ "links": [], "actions": [], "states": []
+}

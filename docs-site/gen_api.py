@@ -82,6 +82,18 @@ MODULES = [
     ("night_audit", "Night audit (End of Day checklist, audit pack)", ""),
     ("agents_api", "Activity ledger", ""),
     ("settings", "Settings hub (module settings)", ""),
+    ("beds24_setup", "Beds24 (scoped connection preflight)",
+     "System / site administrators (IT) only, with a valid Company and Property binding. "
+     "Only Beds24 GETs are made; verified currency metadata is saved locally."),
+    ("beds24_import", "Beds24 DEV (minimized snapshot staging)",
+     "Isolated DEV only: exact configured Company and Property, Beds24 property 370692, "
+     "bounded dates and separate staging opt-in. No operational PMS records are imported."),
+    ("beds24_onboarding", "Beds24 OTA onboarding (mock only)",
+     "Permission-scoped Agoda and Booking.com request previews. The reserved .invalid "
+     "recipient is never contacted; no mail, job or request record is created."),
+    ("beds24_bookings", "Beds24 booking webhook",
+     "POST with the saved X-Webhook-Secret header. Queues IDs for canonical reads; "
+     "requires an active, explicitly enabled and correctly bound Beds24 connection."),
     ("languages", "UI languages (which languages sign-in, staff and guests are offered)",
      "The list is the whole site. English stays on. Nothing saved means every shipped language is on."),
     ("rooms", "Rooms (room board, room detail and history, insights)",
@@ -326,9 +338,17 @@ def write_postman(modules):
                         "path": ["api", "method",
                                  f"kamra.{e['module']}.{e['name']}"],
                     },
-                    "description": e["doc"],
+                    "description": (m["note"] + "\n\n" + e["doc"]
+                                    if e["module"] == "beds24_setup" else e["doc"]),
                 },
             }
+            if e["module"] == "beds24_bookings" and e["name"] == "webhook":
+                req["request"]["header"].append({
+                    "key": "X-Webhook-Secret", "value": "{{beds24_webhook_secret}}"})
+                req["request"]["url"]["raw"] += "?connection={{beds24_connection}}"
+                req["request"]["url"]["query"] = [
+                    {"key": "connection", "value": "{{beds24_connection}}"}]
+                body = {"booking": {"id": "{{beds24_booking_id}}"}}
             if body:
                 req["request"]["body"] = {
                     "mode": "raw",
@@ -353,6 +373,9 @@ def write_postman(modules):
             {"key": "base_url", "value": "https://pms.yourhotel.com"},
             {"key": "api_key", "value": ""},
             {"key": "api_secret", "value": ""},
+            {"key": "beds24_connection", "value": ""},
+            {"key": "beds24_booking_id", "value": ""},
+            {"key": "beds24_webhook_secret", "value": ""},
         ],
         "item": items,
     }

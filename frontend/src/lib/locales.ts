@@ -4,6 +4,8 @@
  *  register its name and direction in i18n/languages.json so the pickers
  *  and the Settings toggles offer it. */
 
+import { withBeds24Dictionary } from "../i18n/beds24"
+
 type Dict = Record<string, string>
 
 const cache: Record<string, Dict> = { en: {} }
@@ -45,4 +47,4 @@ export async function ensureDictionary(language: string): Promise<Dict> {
 
 /** Sync lookup used by t()/tn(). Returns {} until ensureDictionary finishes. */
 export const dictionaryFor = (language: string): Dict =>
-	cache[language] ?? cache.en
+	withBeds24Dictionary(language, cache[language] ?? cache.en)

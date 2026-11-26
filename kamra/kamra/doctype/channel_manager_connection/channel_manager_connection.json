@@ -8,6 +8,7 @@
  "autoname": "format:CMC-{#####}",
  "field_order": [
   "property",
+  "company",
   "provider",
   "column_break_a",
   "active",
@@ -19,6 +20,14 @@
   "pms_slug",
   "endpoint",
   "webhook_secret",
+  "sb_beds24",
+  "beds24_refresh_token",
+  "beds24_scope_binding",
+  "beds24_currency",
+  "beds24_timezone",
+  "beds24_inventory_verified",
+  "beds24_inbound_enabled",
+  "beds24_poll_start",
   "sb_sync",
   "sync_days",
   "ari_calls_per_minute",
@@ -40,9 +49,18 @@
    "fieldname": "provider",
    "fieldtype": "Select",
    "label": "Provider",
-   "options": "Channex\nSTAAH\nAioSell\nCustom",
+   "options": "Channex\nSTAAH\nAioSell\nBeds24\nCustom",
    "reqd": 1,
    "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "PMS Company",
+   "depends_on": "eval:doc.provider=='Beds24'",
+   "mandatory_depends_on": "eval:doc.provider=='Beds24'",
+   "description": "Must be the authorized company assigned to this property."
   },
   {
    "fieldname": "column_break_a",
@@ -101,6 +119,59 @@
    "fieldtype": "Password",
    "label": "Webhook Secret",
    "description": "Shared secret the provider sends back on booking webhooks"
+  },
+  {
+   "fieldname": "sb_beds24",
+   "fieldtype": "Section Break",
+   "label": "Beds24",
+   "depends_on": "eval:doc.provider=='Beds24'"
+  },
+  {
+   "fieldname": "beds24_refresh_token",
+   "fieldtype": "Password",
+   "label": "Beds24 Refresh Token",
+   "description": "Stored encrypted. Required for calendar writes; the API Key field may hold a read-only long-life token."
+  },
+  {
+   "fieldname": "beds24_currency",
+   "fieldtype": "Data",
+   "label": "Verified Beds24 Currency",
+   "read_only": 1,
+   "description": "Confirmed by the read-only Beds24 preflight."
+  },
+  {
+   "fieldname": "beds24_scope_binding",
+   "fieldtype": "Data",
+   "label": "Beds24 Credential Binding",
+   "length": 64,
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "beds24_timezone",
+   "fieldtype": "Data",
+   "label": "Confirmed Beds24 Time Zone",
+   "description": "Confirm the Beds24 property time zone manually. API V2 does not return it. Must match the Kamra property."
+  },
+  {
+   "fieldname": "beds24_inventory_verified",
+   "fieldtype": "Check",
+   "label": "Inventory Contract Verified",
+   "default": "0",
+   "description": "Enable inventory publishing only after checking room counts and booking subtraction in an isolated DEV property. Until then only rates are published."
+  },
+  {
+   "fieldname": "beds24_inbound_enabled",
+   "fieldtype": "Check",
+   "label": "Enable Beds24 Booking Import",
+   "default": "0"
+  },
+  {
+   "fieldname": "beds24_poll_start",
+   "fieldtype": "Data",
+   "label": "Initial Booking Sync From (UTC)",
+   "description": "Explicit UTC bootstrap, for example 2026-11-25T00:00:00. Required before enabling polling."
   },
   {
    "fieldname": "sb_sync",

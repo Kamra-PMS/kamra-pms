@@ -6,6 +6,13 @@ seam: adapters ship for **Channex.io** (usable today, self-serve),
 **STAAH** and **AioSell** (ready; they activate with the credentials
 those companies issue to connectivity partners).
 
+The **Beds24 API V2** adapter adds scoped connection setup, daily-price
+mapping, the ARI outbox, canonical booking reads and a bounded DEV
+snapshot path. It is still subject to the contract checks and activation
+limits in [Beds24 setup and verification](/beds24). OTA channel activation
+is a separate provider-side step; adding a connection does not provision
+Agoda or Booking.com.
+
 ## Recommended: Channex.io, bring your own account
 
 [Channex.io](https://channex.io) is API-first channel-manager

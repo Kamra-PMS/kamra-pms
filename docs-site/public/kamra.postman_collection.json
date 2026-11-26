@@ -16,6 +16,18 @@
   {
    "key": "api_secret",
    "value": ""
+  },
+  {
+   "key": "beds24_connection",
+   "value": ""
+  },
+  {
+   "key": "beds24_booking_id",
+   "value": ""
+  },
+  {
+   "key": "beds24_webhook_secret",
+   "value": ""
   }
  ],
  "item": [
@@ -18217,6 +18229,291 @@
    ]
   },
   {
+   "name": "Beds24 (scoped connection preflight)",
+   "item": [
+    {
+     "name": "preflight",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.beds24_setup.preflight",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.beds24_setup.preflight"
+       ]
+      },
+     "description": "System / site administrators (IT) only, with a valid Company and Property binding. Only Beds24 GETs are made; verified currency metadata is saved locally.\n\nCheck the saved binding and persist only verified currency metadata.\n\nCredentials never leave Password storage. The API does not expose the\nproperty time zone, so it is always described as manually confirmed.\nThis method cannot enable synchronization or change a Beds24 setting.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"connection\": \"<connection>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Beds24 DEV (minimized snapshot staging)",
+   "item": [
+    {
+     "name": "dry_run",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.beds24_import.dry_run",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.beds24_import.dry_run"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"connection\": \"<connection>\",\n  \"start\": \"<start>\",\n  \"end\": \"<end>\",\n  \"max_pages\": 3\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "apply_preview",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.beds24_import.apply_preview",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.beds24_import.apply_preview"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"connection\": \"<connection>\",\n  \"start\": \"<start>\",\n  \"end\": \"<end>\",\n  \"preview_digest\": \"<preview_digest>\",\n  \"max_pages\": 3\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Beds24 OTA onboarding (mock only)",
+   "item": [
+    {
+     "name": "onboarding_context",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.beds24_onboarding.onboarding_context",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.beds24_onboarding.onboarding_context"
+       ]
+      },
+      "description": "Read safe saved property/mapping fields for a mock-only onboarding form.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"connection\": \"<connection>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "preview_onboarding",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.beds24_onboarding.preview_onboarding",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.beds24_onboarding.preview_onboarding"
+       ]
+      },
+      "description": "Validate selected connection/mappings and preview a non-deliverable mock mail.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"connection\": \"<connection>\",\n  \"payload\": \"<payload>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "submit_mock_onboarding",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.beds24_onboarding.submit_mock_onboarding",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.beds24_onboarding.submit_mock_onboarding"
+       ]
+      },
+      "description": "Simulate submission after preview; deliberately does not send or persist mail.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"connection\": \"<connection>\",\n  \"payload\": \"<payload>\",\n  \"preview_id\": \"<preview_id>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Beds24 booking webhook",
+   "item": [
+    {
+     "name": "webhook",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "X-Webhook-Secret",
+        "value": "{{beds24_webhook_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.beds24_bookings.webhook?connection={{beds24_connection}}",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.beds24_bookings.webhook"
+       ],
+       "query": [
+        {
+         "key": "connection",
+         "value": "{{beds24_connection}}"
+        }
+       ]
+      },
+      "description": "Configure the Beds24 custom header X-Webhook-Secret; never a URL key.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"booking\": {\n    \"id\": \"{{beds24_booking_id}}\"\n  }\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "UI languages (which languages sign-in, staff and guests are offered)",
    "item": [
     {
@@ -20755,5 +21052,4 @@
     }
    ]
   }
- ]
-}
+ ]}

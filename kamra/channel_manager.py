@@ -259,6 +259,9 @@ def push_ari(connection: str, days: int | None = None):
 	adapter takes changes (Channex) queues a full sync on its outbox instead:
 	one call per kind, through the same cap and retries (kamra.channel_ari)."""
 	conn = frappe.get_doc("Channel Manager Connection", connection)
+	if conn.provider == "Beds24":
+		from kamra.beds24_tenant import assert_connection_scope
+		assert_connection_scope(conn)
 	if not conn.active:
 		frappe.throw("This connection is not active.")
 	from kamra import channel_ari
@@ -361,6 +364,11 @@ def webhook(connection: str | None = None, **kwargs):
 	if not connection:
 		frappe.throw("Missing connection.", frappe.ValidationError)
 	conn = frappe.get_doc("Channel Manager Connection", connection)
+	if conn.provider == "Beds24":
+		# Beds24 notifications are wake-ups, not trusted reservation writes.
+		# Keep the legacy URL from bypassing its durable canonical-read path.
+		from kamra.beds24_bookings import webhook as beds24_webhook
+		return beds24_webhook(connection=connection)
 	if not conn.active:
 		return {"ok": False, "reason": "connection_inactive"}
 	secret = conn.get_password("webhook_secret", raise_exception=False)
@@ -507,7 +515,8 @@ def _kept_contact_line(notes: str | None) -> str | None:
 	return None
 
 
-def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
+def _apply_event(conn, e: dict, requested_reason: str | None = None,
+                 *, issue_credit_note: bool = True) -> dict:
 	"""One normalized OTA event -> the same paths a human would take."""
 	e["channel"] = canonical_channel(e.get("channel")) or "OTA"
 	existing = _locked_live_ota(conn.property, e.get("ota_ref"))
@@ -528,8 +537,10 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 			res = frappe.get_doc("Reservation", r.name)
 			note = (f"Cancelled by {e.get('channel') or 'OTA'} "
 			        f"({e.get('booking_id') or e.get('ota_ref')})")
-			if r.status == "Requested":
+			if r.status == "Requested" or not issue_credit_note:
 				# a retained OTA sale holds no room and took no money
+				# Beds24 cancellation only releases inventory: its financial
+				# settlement is deliberately not an automatic Kamra credit.
 				_release(res, "Booked elsewhere", note)
 				cancelled.append(r.name)
 				continue
@@ -912,6 +923,9 @@ def connection_status(property: str):
 	out = []
 	for name in _connections(property, only_active=False):
 		c = frappe.get_doc("Channel Manager Connection", name)
+		if c.provider == "Beds24":
+			from kamra.beds24_tenant import assert_connection_scope
+			assert_connection_scope(c)
 		out.append({
 			"name": c.name, "provider": c.provider, "active": c.active,
 			"external_property_id": c.external_property_id,

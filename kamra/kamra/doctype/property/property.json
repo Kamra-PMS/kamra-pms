@@ -9,6 +9,7 @@
  "engine": "InnoDB",
  "field_order": [
   "property_name",
+  "company",
   "legal_name",
   "short_code",
   "property_kind",
@@ -113,6 +114,13 @@
   "mcp_blocked_tools"
  ],
  "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "PMS Company",
+   "options": "PMS Company",
+   "description": "Tenant owner. Assigned by an IT administrator; required for Beds24 connections."
+  },
   {
    "fieldname": "property_name",
    "fieldtype": "Data",

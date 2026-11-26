@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **562 endpoints**, generated from the source
+the UI and the AI use. **569 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -7266,6 +7266,106 @@ Switch one module on or off for the property.
 | `property` | yes |  |
 | `module` | yes |  |
 | `enabled` | yes |  |
+
+
+## Beds24 (scoped connection preflight)
+
+> System / site administrators (IT) only, with a valid Company and Property binding. Only Beds24 GETs are made; verified currency metadata is saved locally.
+
+### `kamra.beds24_setup.preflight`
+
+**POST** · roles: `System Manager`, `Administrator`
+
+Check the saved binding and persist only verified currency metadata.
+
+Credentials never leave Password storage. The API does not expose the
+property time zone, so it is always described as manually confirmed.
+This method cannot enable synchronization or change a Beds24 setting.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+
+
+## Beds24 DEV (minimized snapshot staging)
+
+> Isolated DEV only: exact configured Company and Property, Beds24 property 370692, bounded dates and separate staging opt-in. No operational PMS records are imported.
+
+### `kamra.beds24_import.dry_run`
+
+**GET/POST**
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `start` | yes |  |
+| `end` | yes |  |
+| `max_pages` | no | `3` |
+
+### `kamra.beds24_import.apply_preview`
+
+**POST**
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `start` | yes |  |
+| `end` | yes |  |
+| `preview_digest` | yes |  |
+| `max_pages` | no | `3` |
+
+
+## Beds24 OTA onboarding (mock only)
+
+> Permission-scoped Agoda and Booking.com request previews. The reserved .invalid recipient is never contacted; no mail, job or request record is created.
+
+### `kamra.beds24_onboarding.onboarding_context`
+
+**GET/POST** · permission: `Channel Manager Connection: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Read safe saved property/mapping fields for a mock-only onboarding form.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+
+### `kamra.beds24_onboarding.preview_onboarding`
+
+**POST** · permission: `Channel Manager Connection: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Validate selected connection/mappings and preview a non-deliverable mock mail.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `payload` | yes |  |
+
+### `kamra.beds24_onboarding.submit_mock_onboarding`
+
+**POST** · permission: `Channel Manager Connection: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Simulate submission after preview; deliberately does not send or persist mail.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `payload` | yes |  |
+| `preview_id` | yes |  |
+
+
+## Beds24 booking webhook
+
+> POST with the saved X-Webhook-Secret header. Queues IDs for canonical reads; requires an active, explicitly enabled and correctly bound Beds24 connection.
+
+### `kamra.beds24_bookings.webhook` <Badge type='tip' text='public' />
+
+**POST**
+
+Configure the Beds24 custom header X-Webhook-Secret; never a URL key.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | no | `None` |
 
 
 ## UI languages (which languages sign-in, staff and guests are offered)

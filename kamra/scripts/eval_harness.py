@@ -12328,6 +12328,28 @@ def t_card_network_agent_paths():
 	assert (bill().card_network, bill().card_last4) == (None, None), bill()
 
 
+@check("Beds24 OTA onboarding remains deterministic, scoped mock mail without operational effects")
+def t_beds24_mock_onboarding():
+	from kamra.channels.beds24_onboarding import OnboardingValidationError, build_preview
+	context = {"connection": "EVAL-MOCK-CONNECTION", "company": "EVAL-MOCK-COMPANY",
+	           "property": "EVAL-MOCK-PROPERTY", "property_name": "Eval mock property",
+	           "beds24_property_id": "370692", "currency": "THB", "mappings": []}
+	payload = {"channel": "Agoda", "hotel_id": "12345", "contact_name": "Eval mock contact",
+	           "contact_email": "eval@example.invalid", "mapping_ids": []}
+	preview = build_preview(context, payload)
+	assert preview == build_preview(context, payload)
+	assert preview["mock_only"] and not preview["delivered"] and not preview["persisted"]
+	assert preview["mail"]["to"] == ["operations@example.invalid"]
+	assert preview["mail"]["cc"] == [] and preview["mail"]["bcc"] == []
+	assert preview["provider_at_ota"] == "Beds24"
+	try:
+		build_preview(context, {**payload, "mapping_ids": ["OTHER-CONNECTION-MAPPING"]})
+	except OnboardingValidationError:
+		pass
+	else:
+		raise AssertionError("Mock onboarding accepted a foreign connection mapping")
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -12343,7 +12365,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,

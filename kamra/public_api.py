@@ -16,6 +16,12 @@ from kamra.booking_slugs import resolve_public_slug, slugify
 from kamra.install import AGENT_EMAIL
 
 
+class BookingAvailabilityConflict(frappe.ValidationError):
+	"""A concurrent inventory write requires a fresh availability check."""
+
+	http_status_code = 409
+
+
 def _room_type_filters(property: str, listing_slug: str | None = None,
                        location_slug: str | None = None) -> dict:
 	filters: dict = {"property": property, "disabled": 0}
@@ -1010,31 +1016,38 @@ def book(property: str, room_type: str, check_in_date: str,
 		)
 
 	with act_as(GUEST_AGENT):
-		result = create_booking(
-			property=property,
-			room_type=room_type,
-			check_in_date=check_in_date,
-			check_out_date=check_out_date,
-			guest_name=guest_name,
-			phone=phone,
-			adults=adults,
-			# infants are on the booking but free and take no bed
-			children=children + infants,
-			stay_details={"infants": infants} if infants else None,
-			over_capacity_guests=above,
-			over_capacity_reason=(
-				f"Booked online for {above} above capacity - the property "
-				"confirms the sleeping arrangement and price") if above else None,
-			pets=int(pets or 0),
-			meal_plan=meal_plan or None,
-			voucher_code=voucher_code or None,
-			source="Website",
-			addons=safe_addons or None,
-			assign_room=assign_room,
-			status=status,
-			idempotency_key=key,
-			hold_expires_on=str(hold_expires_on) if hold_expires_on else None,
-		)
+		try:
+			result = create_booking(
+				property=property,
+				room_type=room_type,
+				check_in_date=check_in_date,
+				check_out_date=check_out_date,
+				guest_name=guest_name,
+				phone=phone,
+				adults=adults,
+				# infants are on the booking but free and take no bed
+				children=children + infants,
+				stay_details={"infants": infants} if infants else None,
+				over_capacity_guests=above,
+				over_capacity_reason=(
+					f"Booked online for {above} above capacity - the property "
+					"confirms the sleeping arrangement and price") if above else None,
+				pets=int(pets or 0),
+				meal_plan=meal_plan or None,
+				voucher_code=voucher_code or None,
+				source="Website",
+				addons=safe_addons or None,
+				assign_room=assign_room,
+				status=status,
+				idempotency_key=key,
+				hold_expires_on=str(hold_expires_on) if hold_expires_on else None,
+			)
+		except frappe.QueryDeadlockError:
+			# This request has not committed. Do not automatically book again:
+			# the competing request may just have taken the last room.
+			frappe.db.rollback()
+			frappe.throw("Availability changed while you were booking. Refresh availability and try again.",
+			             BookingAvailabilityConflict)
 		# snapshot the advance owed from the policy in force RIGHT NOW, so a
 		# later change to the property's payment config never re-bills this guest
 		total = float(result["amount_after_tax"] or 0)

@@ -56,6 +56,7 @@ import { McpAccessPage } from "./McpAccessPage"
 import { ModulePage, Switch, type OptionSources } from "./ModulePage"
 import { UsageReportingPage } from "./UsageReportingPage"
 import { WebhooksPage } from "./WebhooksPage"
+import Beds24Page from "./Beds24Page"
 
 
 /** Settings hub. One place, one left rail: the property, each module's
@@ -86,6 +87,9 @@ interface CustomPage {
 }
 
 const CUSTOM_PAGES: CustomPage[] = [
+  { id: "integrations/beds24", title: "Beds24", group: "integrations", icon: Globe,
+    description: "IT setup for Beds24 Channel Manager and API credentials, mappings and synchronization checks.",
+    keywords: "beds24 channel manager api token refresh company property rates availability bookings OTA" },
   { id: "languages", title: "Languages", group: "organisation", icon: Languages,
     description: "Which languages sign-in, the staff app and guest pages offer.",
     keywords: "language idioma español arabic portuguese rtl enable disable locale translation" },
@@ -146,9 +150,10 @@ interface SearchHit {
   key?: string
 }
 
-export default function SettingsHub() {
+export default function SettingsHub({ page }: { page?: string }) {
   const { t } = useT()
-  const { section } = useParams()
+  const { section: routeSection } = useParams()
+  const section = page ?? routeSection
   const [search] = useSearchParams()
   const navigate = useNavigate()
   const loc = useLocale()
@@ -206,6 +211,7 @@ export default function SettingsHub() {
     const custom = CUSTOM_PAGES.filter((p) => {
       if (p.group === "personal") return true
       if (!schema.is_admin) return false
+      if (p.id === "integrations/beds24") return schema.is_it_admin
       if (p.id === "zatca") return country === "Saudi Arabia"
       if (p.id === "verify") return verifyOn
       return true
@@ -453,6 +459,7 @@ export default function SettingsHub() {
             schema={schema}
             property={property}
             onModulesChanged={load}
+            onDirtyChange={setDirty}
           />
         )}
       </div>
@@ -512,14 +519,17 @@ function PageHeader({
 }
 
 function CustomPageBody({
-  id, schema, property, onModulesChanged,
+  id, schema, property, onModulesChanged, onDirtyChange,
 }: {
   id: string
   schema: SettingsSchema
   property: string
   onModulesChanged: () => void
+  onDirtyChange: (dirty: boolean) => void
 }) {
   switch (id) {
+    case "integrations/beds24":
+      return <Beds24Page onDirtyChange={onDirtyChange} />
     case "staff":
       return <StaffPage />
     case "roles":

@@ -1,0 +1,22 @@
+{
+ "doctype": "DocType",
+ "name": "PMS Company",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "autoname": "field:company_code",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "description": "Tenant owner of PMS properties. Separate from guest Corporate Accounts and ERPNext Company.",
+ "field_order": ["company_name", "company_code", "disabled"],
+ "fields": [
+  {"fieldname": "company_name", "fieldtype": "Data", "label": "Company Name", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "company_code", "fieldtype": "Data", "label": "Company Code", "reqd": 1, "unique": 1, "in_list_view": 1},
+  {"fieldname": "disabled", "fieldtype": "Check", "label": "Disabled", "default": "0"}
+ ],
+ "title_field": "company_name",
+ "search_fields": "company_name,company_code",
+ "permissions": [
+  {"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1, "select": 1, "report": 1},
+  {"role": "Hotel Admin", "read": 1, "select": 1, "report": 1}
+ ]
+}

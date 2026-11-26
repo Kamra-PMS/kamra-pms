@@ -4,6 +4,8 @@ from frappe.model.document import Document
 
 class ChannelManagerConnection(Document):
 	def validate(self):
+		from kamra.beds24_tenant import validate_connection
+		validate_connection(self)
 		# Inbound webhooks are refused until the connection can authenticate
 		# them - say so up front instead of letting bookings silently bounce.
 		if not self.active:

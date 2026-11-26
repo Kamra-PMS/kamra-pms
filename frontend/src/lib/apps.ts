@@ -270,6 +270,8 @@ export const APPS: AppDef[] = [
         keywords: ["Phone", "Mobile", "Owner", "Flash", "MTD"] },
       { to: "/reports", label: "Reports", icon: ChartLine },
       { to: "/channel-manager", label: "Channel Manager", icon: Share2 },
+      { to: "/sales-channels", label: "Sales Channels", icon: Globe,
+        keywords: ["OTA", "Beds24", "Agoda", "Booking.com", "Connection requests"] },
       { to: "/ota-mappings", label: "OTA Room Mappings", icon: Network },
       { to: "/rate-calendar", label: "Rate Calendar", icon: CalendarDays,
         keywords: ["bar", "best available rate", "base rate", "rack rate", "tariff", "pricing", "price by date"] },

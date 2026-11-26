@@ -32,6 +32,7 @@ _BUILTIN = {
 	"Channex": "kamra.channels.channex",
 	"STAAH": "kamra.channels.staah",
 	"AioSell": "kamra.channels.aiosell",
+	"Beds24": "kamra.channels.beds24",
 }
 
 
