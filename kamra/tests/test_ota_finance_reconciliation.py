@@ -364,7 +364,10 @@ class TestOtaFinanceReconciliation(AuditTestCase):
 		}
 
 	def _privacy_source(self, label):
-		return self.private_file("Bank", [[label, "acct1:" + label, TODAY, "THB", "Credit", "850"]])
+		created = self.private_file("Bank", [[label, "acct1:" + label, TODAY, "THB", "Credit", "850"]])
+		# The uploader's rollback callback owns created's original safe URL.
+		# Mutate only a fresh metadata document in these privacy fixtures.
+		return frappe.get_doc("File", created.name)
 
 	def _privacy_legacy_alias(self, source, mode, *, shared_with=None):
 		"""Seed a legacy unsafe shape through native File.save, not raw SQL.
@@ -492,7 +495,8 @@ class TestOtaFinanceReconciliation(AuditTestCase):
 		# no-grants behavior is a separate deployment policy, not this test.
 		frappe.set_user(uploader)  # nosemgrep: frappe-setuser -- isolated synthetic fixture caller
 		source = self._privacy_source("revoked-uploader-source")
-		recon.import_statement(PROP_A, "Bank", source.name, "travigo-bank-v1", "privacy-revoked-uploader")
+		result = recon.import_statement(PROP_A, "Bank", source.name, "travigo-bank-v1", "privacy-revoked-uploader")
+		self.assertEqual(result["imported_by"], uploader)
 		source.reload()
 		self.assertEqual(source.owner, "Administrator")
 		self.assertTrue(native_file_permission(source, "read", user=uploader))
@@ -628,8 +632,11 @@ class TestOtaFinanceReconciliation(AuditTestCase):
 				with self.assertRaises(frappe.PermissionError):
 					alias.save(ignore_permissions=True)
 				self.assertEqual(self._privacy_snapshot(bound), before)
-				# Seed legacy metadata in this rollback-only fixture. No byte
-				# callback, protected read, move, deletion or write runs here.
+				# A rejected save advances the in-memory modified timestamp.
+				# Re-fetch before seeding only this synthetic legacy metadata.
+				# The upload callback retains its separate, original safe URL.
+				alias = frappe.get_doc("File", alias.name)
+				alias.file_url = local_url(bound, mode)
 				with patch.object(recon, "protect_statement_file", return_value=None):
 					alias.save(ignore_permissions=True)
 				before = self._privacy_snapshot(bound)

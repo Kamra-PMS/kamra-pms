@@ -90,6 +90,8 @@ class MemoryDoc(Row):
 
     def save(self, **kwargs):
         self.validate()
+        if self.doctype == "File" and self._before and self.owner != self._before.get("owner"):
+            raise ValidationError("File Created By is set-only-once through ORM save")
         self._env.docs[(self.doctype, self.name)] = self
         self._env.db.writes.append(("save", self.doctype, self.name))
         object.__setattr__(self, "_before", copy.deepcopy(dict(self)))
@@ -744,6 +746,35 @@ class OtaFinanceReconciliationEntrypointTest(unittest.TestCase):
         remote.file_url = "https://different.test" + source.file_url
         remote.save()
         self.share(remote, "REMOTE-SHARE").insert()
+
+    def test_source_custody_transfer_preserves_uploader_and_follows_binding_save(self):
+        source = self.privacy_source("custody-transfer")
+        uploader = source.owner
+        result = self.service.import_statement("PROP-A", "Bank", source.name, "travigo-bank-v1", "CUSTODY")
+        self.assertEqual(result["imported_by"], uploader)
+        self.assertEqual(source.owner, "Administrator")
+        self.assertEqual(source.attached_to_name, result["name"])
+        binding = self.env.db.writes.index(("save", "File", source.name))
+        custody = self.env.db.writes.index(("File", source.name, "owner", "Administrator"))
+        self.assertLess(binding, custody)
+        self.assertEqual(self.ar(), Decimal("850.00"))
+
+    def test_custody_transfer_failure_rolls_back_binding_and_statement_rows(self):
+        source = self.privacy_source("custody-failure")
+        before = self.privacy_snapshot()
+        real_set = self.env.db.set_value
+        def failed(doctype, name, fieldname, value=None, **kwargs):
+            if doctype == "File" and name == source.name and fieldname == "owner":
+                self.assertIs(kwargs.get("update_modified"), False)
+                raise ValidationError("synthetic custody transfer failure")
+            return real_set(doctype, name, fieldname, value, **kwargs)
+        with patch.object(self.env.db, "set_value", side_effect=failed):
+            with self.assertRaisesRegex(ValidationError, "custody transfer failure"):
+                self.service.import_statement("PROP-A", "Bank", source.name, "travigo-bank-v1", "CUSTODY-FAIL")
+        self.assertEqual(self.privacy_snapshot(), before)
+        restored = self.env.get_doc("File", source.name)
+        self.assertEqual(restored.owner, self.env.frappe.session.user)
+        self.assertFalse(restored.attached_to_doctype)
 
     def test_claim_currency_change_and_wrong_booking_evidence_cannot_be_allocated(self):
         bank, ota = self.payout_evidence(booking="ANOTHER-BOOKING")

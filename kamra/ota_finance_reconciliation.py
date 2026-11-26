@@ -345,10 +345,11 @@ def import_statement(property: str, kind: str, file: str, template: str, idempot
 			_insert(ROW, row_name, {"property": property, "statement_import": name, "kind": kind, **row})
 		with managed_write():
 			source.attached_to_doctype, source.attached_to_name = IMPORT, name
-			# Native File owner access must not survive a later role/property
-			# revocation; attachment permissions now follow the finance record.
-			source.owner = "Administrator"
+			# File.owner is set-only-once in the ORM. Save the managed binding
+			# with its original owner, then transfer custody atomically under
+			# the File lock. imported_by retains the original upload owner.
 			source.save(ignore_permissions=True)
+			frappe.db.set_value("File", source.name, "owner", "Administrator", update_modified=False)
 		return {**_import_dict(doc), "duplicate": False}
 	except Exception:
 		frappe.db.rollback(save_point=savepoint)
