@@ -135,7 +135,12 @@ The business Admin role here is Hotel Admin. Apartment approval endpoints do not
 turn an IT role or Frappe's synthesized Administrator role list into a financial
 approval. Existing site-owner/framework privileges are not redefined by this module.
 
-The PR CI builds the complete canonical source and retains the frontend artifact.
-Generated production assets must be reviewed and committed from that verified
-build before shipping the UI. A Draft PR and a local mocked preview are not a
-production deployment.
+The generated frontend assets in this PR were built from source commit
+[`f2786a839bfc327619d9073f16eeef972029f38c`](https://github.com/champ6803/travigo-pms/tree/f2786a839bfc327619d9073f16eeef972029f38c),
+based on canonical `develop` commit `b5c48e5a3a99d2ba3409d2ae376961d102f94e21`.
+All 323 frontend source files matched that candidate by Git blob SHA before the
+build. TypeScript, the production build and the mocked menu/lease browser flow
+passed. The 205 generated files have verified hashes and 1,164 resolved local JS
+imports; generated assets are kept in a separate commit. A successful frontend
+build and a Draft PR do not establish native financial integration or simultaneous
+database transaction correctness, and do not constitute a production deployment.
