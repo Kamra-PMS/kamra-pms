@@ -7,6 +7,8 @@ import json
 import pathlib
 from collections import defaultdict
 
+from gen_api import decorators, update_constants
+
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PAGE = pathlib.Path(__file__).with_name("roles-and-access.md")
 START, END = "<!-- permissions:start -->", "<!-- permissions:end -->"
@@ -18,18 +20,28 @@ def doctype_json(name):
 	return json.loads((ROOT / "kamra/kamra/doctype" / slug / f"{slug}.json").read_text())
 
 
-def main():
-	actions = defaultdict(list)  # (doctype, ptype) -> endpoints
+def collect_actions():
+	"""Use the API generator's AST-only source-order permission resolution."""
+	actions = defaultdict(list)
+	import_cache = {}
 	for path in sorted((ROOT / "kamra").rglob("*.py")):
 		if any(p in path.parts for p in ("tests", "patches", "scripts")):
 			continue
-		for node in ast.walk(ast.parse(path.read_text())):
+		tree = ast.parse(path.read_text())
+		constants = {}
+		for node in tree.body:
 			if isinstance(node, ast.FunctionDef):
-				for d in node.decorator_list:
-					if isinstance(d, ast.Call) and getattr(d.func, "id", "") == "require_perm":
-						dt, pt = (ast.literal_eval(a) for a in d.args[:2])
-						mod = ".".join(path.relative_to(ROOT / "kamra").with_suffix("").parts)
-						actions[(dt, pt)].append(f"{mod}.{node.name}")
+				checks = []
+				decorators(node, constants, checks)
+				mod = ".".join(path.relative_to(ROOT / "kamra").with_suffix("").parts)
+				for check in checks:
+					actions[(check["doctype"], check["permission"])].append(f"{mod}.{node.name}")
+			update_constants(node, constants, import_cache)
+	return actions
+
+
+def main():
+	actions = collect_actions()
 	ptypes = {(j["doc_type"], j["perm_type"]) for j in (
 		json.loads(p.read_text()) for p in (ROOT / "kamra/kamra/permission_type").glob("*/*.json"))}
 	out = ["| Doctype | Permission | Default roles | Endpoints |", "| --- | --- | --- | --- |"]

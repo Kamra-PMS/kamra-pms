@@ -441,7 +441,7 @@ export const APPS: AppDef[] = [
       { to: "/settings/staff", label: "Staff & Access", icon: UserCog },
       { to: "/finish-setup", label: "Finish setup", icon: ListChecks, keywords: ["onboarding", "checklist", "getting started", "setup wizard"] },
       {
-        href: `${DESK}/app/build`,
+        href: `${DESK}/desk`,
         label: "Frappe Desk",
         icon: ExternalLink,
         roles: ["Administrator", "System Manager"],
