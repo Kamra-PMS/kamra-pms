@@ -299,6 +299,22 @@ def view(): pass
                 self.assertIn("multiple or customized roles", rendered)
                 self.assertIn("Runtime property and object checks", rendered)
 
+    def test_real_finance_upload_retains_mutate_and_statement_read_checks(self):
+        selected = [module for module in gen_api.MODULES if module[0] == "ota_finance_reconciliation"]
+        with patch.object(gen_api, "MODULES", selected):
+            module = gen_api.collect()[0]
+        endpoint = next(e for e in module["endpoints"] if e["name"] == "upload_statement")
+        self.assertEqual(
+            [gen_api.permission_label(check) for check in endpoint["required_permissions"]],
+            ["OTA Finance Claim: create_claim", "OTA Statement Import: read"],
+        )
+        self.assertEqual(endpoint["roles"][0], "OTA Statement Import: read")
+        for check in endpoint["required_permissions"]:
+            self.assertIn("Finance", check["default_roles"])
+        for name in ("import_statement", "review_import", "allocate"):
+            with self.subTest(endpoint=name):
+                other = next(e for e in module["endpoints"] if e["name"] == name)
+                self.assertEqual(other["roles"][0], "OTA Finance Claim: create_claim")
 
     def test_single_permission_outputs_remain_byte_for_byte_compatible(self):
         endpoints = self.collect_source("""

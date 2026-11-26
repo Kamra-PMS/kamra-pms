@@ -1,0 +1,135 @@
+{
+ "doctype": "DocType",
+ "name": "OTA Statement Row",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "field_order": [
+  "property",
+  "statement_import",
+  "kind",
+  "row_id",
+  "batch_ref",
+  "booking_ref",
+  "posting_date",
+  "currency",
+  "entry_kind",
+  "signed_amount",
+  "source_ref",
+  "fingerprint"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "read_only": 1,
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "statement_import",
+   "fieldtype": "Link",
+   "label": "Statement Import",
+   "read_only": 1,
+   "options": "OTA Statement Import",
+   "reqd": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "read_only": 1,
+   "options": "Agoda\nBank",
+   "reqd": 1
+  },
+  {
+   "fieldname": "row_id",
+   "fieldtype": "Data",
+   "label": "Row Id",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "batch_ref",
+   "fieldtype": "Data",
+   "label": "Batch Ref",
+   "read_only": 1
+  },
+  {
+   "fieldname": "booking_ref",
+   "fieldtype": "Data",
+   "label": "Booking Ref",
+   "read_only": 1
+  },
+  {
+   "fieldname": "posting_date",
+   "fieldtype": "Date",
+   "label": "Posting Date",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Data",
+   "label": "Currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "entry_kind",
+   "fieldtype": "Select",
+   "label": "Entry Kind",
+   "read_only": 1,
+   "options": "Payout\nRefund\nAdjustment\nOffset\nCommission\nCredit\nDebit",
+   "reqd": 1
+  },
+  {
+   "fieldname": "signed_amount",
+   "fieldtype": "Data",
+   "label": "Signed Amount",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "source_ref",
+   "fieldtype": "Data",
+   "label": "Source Ref",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "fingerprint",
+   "fieldtype": "Data",
+   "label": "Fingerprint",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1,
+   "hidden": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Finance",
+   "read": 1,
+   "select": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "select": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "select": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "actions": [],
+ "links": [],
+ "states": []
+}

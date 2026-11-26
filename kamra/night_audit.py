@@ -1535,6 +1535,8 @@ def build_pack(property: str, bd: str, *, checks: list[dict],
 	         lambda: _raw(ledger.journal_by_transaction_code)(property, bd))
 	_section(pack, "ledger_balances",
 	         lambda: _raw(ledger.ledger_balances)(property, bd))
+	from kamra.hotel_finance_reports import build_close_summary
+	_section(pack, "hotel_finance", lambda: build_close_summary(property, bd))
 	_section(pack, "in_house", lambda: _in_house(property, bd))
 	_section(pack, "departures", lambda: _movement(property, "check_out_date", bd))
 	_section(pack, "arrivals", lambda: _movement(property, "check_in_date", bd))

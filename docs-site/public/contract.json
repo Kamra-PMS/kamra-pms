@@ -1,0 +1,6219 @@
+{
+ "methods": {
+  "kamra.allocation.apply_allocation": {
+   "params": {
+    "assignments": {
+     "default": false
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.allocation.suggest_allocation": {
+   "params": {
+    "date": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.add_folio_charge": {
+   "params": {
+    "amount": {
+     "default": false
+    },
+    "charge_type": {
+     "default": false
+    },
+    "description": {
+     "default": false
+    },
+    "folio": {
+     "default": false
+    },
+    "gst_rate": {
+     "default": true
+    },
+    "is_alcohol": {
+     "default": true
+    },
+    "posting_date": {
+     "default": true
+    },
+    "reservation": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.add_folio_payment": {
+   "params": {
+    "amount": {
+     "default": false
+    },
+    "card_last4": {
+     "default": true
+    },
+    "card_network": {
+     "default": true
+    },
+    "currency": {
+     "default": true
+    },
+    "folio": {
+     "default": false
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "kind": {
+     "default": true
+    },
+    "mode": {
+     "default": false
+    },
+    "pin": {
+     "default": true
+    },
+    "reference": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.advance_ticket": {
+   "params": {
+    "resolution_note": {
+     "default": true
+    },
+    "status": {
+     "default": false
+    },
+    "ticket": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.allowance_requests": {
+   "params": {
+    "city_ledger_account": {
+     "default": true
+    },
+    "folio": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "status": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.amend_stay": {
+   "params": {
+    "check_in_date": {
+     "default": false
+    },
+    "check_out_date": {
+     "default": false
+    },
+    "confirm_price": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.amend_stay_preview": {
+   "params": {
+    "check_in_date": {
+     "default": false
+    },
+    "check_out_date": {
+     "default": false
+    },
+    "early_arrival": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.availability_calendar": {
+   "params": {
+    "days": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "start_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.booking_options": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.cancel_reservation": {
+   "params": {
+    "agent": {
+     "default": true
+    },
+    "issue_credit_note": {
+     "default": true
+    },
+    "note": {
+     "default": true
+    },
+    "reason": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    },
+    "waive_fee": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.cancellation_preview": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.change_stay_company": {
+   "params": {
+    "company": {
+     "default": true
+    },
+    "move": {
+     "default": true
+    },
+    "override_reason": {
+     "default": true
+    },
+    "reason": {
+     "default": false
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.check_in": {
+   "params": {
+    "confirm_price": {
+     "default": true
+    },
+    "early_arrival": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    },
+    "room": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.check_out": {
+   "params": {
+    "credit_override_reason": {
+     "default": true
+    },
+    "early_fee": {
+     "default": true
+    },
+    "early_reason": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.checkout_context": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.close_folio": {
+   "params": {
+    "folio": {
+     "default": false
+    },
+    "pin": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.collect_security_deposit": {
+   "params": {
+    "amount": {
+     "default": false
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "mode": {
+     "default": true
+    },
+    "pin": {
+     "default": true
+    },
+    "reference": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.correct_folio_charge": {
+   "params": {
+    "amount": {
+     "default": true
+    },
+    "charge_row": {
+     "default": false
+    },
+    "charge_type": {
+     "default": true
+    },
+    "description": {
+     "default": true
+    },
+    "folio": {
+     "default": false
+    },
+    "gst_rate": {
+     "default": true
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "pin": {
+     "default": true
+    },
+    "reason": {
+     "default": true
+    },
+    "reason_code": {
+     "default": true
+    },
+    "supervisor_pin": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.create_booking": {
+   "params": {
+    "addons": {
+     "default": true
+    },
+    "adults": {
+     "default": true
+    },
+    "assign_room": {
+     "default": true
+    },
+    "blacklist_override_reason": {
+     "default": true
+    },
+    "booked_by_name": {
+     "default": true
+    },
+    "booked_by_phone": {
+     "default": true
+    },
+    "booked_via": {
+     "default": true
+    },
+    "booker_relation": {
+     "default": true
+    },
+    "booking_type": {
+     "default": true
+    },
+    "check_in_date": {
+     "default": false
+    },
+    "check_in_time": {
+     "default": true
+    },
+    "check_out_date": {
+     "default": false
+    },
+    "check_out_time": {
+     "default": true
+    },
+    "children": {
+     "default": true
+    },
+    "company": {
+     "default": true
+    },
+    "contact_preference": {
+     "default": true
+    },
+    "credit_override_reason": {
+     "default": true
+    },
+    "group_booking": {
+     "default": true
+    },
+    "guest": {
+     "default": true
+    },
+    "guest_category": {
+     "default": true
+    },
+    "guest_name": {
+     "default": false
+    },
+    "hold_expires_on": {
+     "default": true
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "instructions": {
+     "default": true
+    },
+    "market_segment": {
+     "default": true
+    },
+    "marketing_consent": {
+     "default": true
+    },
+    "meal_plan": {
+     "default": true
+    },
+    "night_prices": {
+     "default": true
+    },
+    "ota_commission_pct": {
+     "default": true
+    },
+    "ota_ref": {
+     "default": true
+    },
+    "ota_total": {
+     "default": true
+    },
+    "over_capacity_charge": {
+     "default": true
+    },
+    "over_capacity_guests": {
+     "default": true
+    },
+    "over_capacity_reason": {
+     "default": true
+    },
+    "pets": {
+     "default": true
+    },
+    "phone": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "rate_plan": {
+     "default": true
+    },
+    "room": {
+     "default": true
+    },
+    "room_type": {
+     "default": false
+    },
+    "source": {
+     "default": true
+    },
+    "status": {
+     "default": true
+    },
+    "stay_details": {
+     "default": true
+    },
+    "travel_agent": {
+     "default": true
+    },
+    "voucher_code": {
+     "default": true
+    },
+    "waitlist": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.create_group_block": {
+   "params": {
+    "attendees": {
+     "default": true
+    },
+    "blocks": {
+     "default": false
+    },
+    "check_in_date": {
+     "default": false
+    },
+    "check_out_date": {
+     "default": false
+    },
+    "company": {
+     "default": true
+    },
+    "customer_phone": {
+     "default": true
+    },
+    "cutoff_date": {
+     "default": true
+    },
+    "event_date": {
+     "default": true
+    },
+    "event_type": {
+     "default": true
+    },
+    "group_name": {
+     "default": false
+    },
+    "notes": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "venue": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.create_group_booking": {
+   "params": {
+    "booked_via": {
+     "default": true
+    },
+    "check_in_date": {
+     "default": false
+    },
+    "check_out_date": {
+     "default": false
+    },
+    "company": {
+     "default": true
+    },
+    "group_name": {
+     "default": false
+    },
+    "group_type": {
+     "default": true
+    },
+    "guest_name": {
+     "default": false
+    },
+    "master_index": {
+     "default": true
+    },
+    "master_pays": {
+     "default": true
+    },
+    "meal_plan": {
+     "default": true
+    },
+    "ota_commission_pct": {
+     "default": true
+    },
+    "ota_ref": {
+     "default": true
+    },
+    "ota_total": {
+     "default": true
+    },
+    "phone": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "rate_plan": {
+     "default": true
+    },
+    "rooms": {
+     "default": false
+    },
+    "stay_details": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.create_ticket": {
+   "params": {
+    "category": {
+     "default": false
+    },
+    "description": {
+     "default": true
+    },
+    "guest": {
+     "default": true
+    },
+    "priority": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "reservation": {
+     "default": true
+    },
+    "room": {
+     "default": true
+    },
+    "source": {
+     "default": true
+    },
+    "subject": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.decide_allowance": {
+   "params": {
+    "allowance_request": {
+     "default": false
+    },
+    "approve": {
+     "default": true
+    },
+    "note": {
+     "default": true
+    },
+    "pin": {
+     "default": true
+    },
+    "supervisor": {
+     "default": true
+    },
+    "supervisor_pin": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.deposit_payment_link": {
+   "params": {
+    "amount": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.early_departure": {
+   "params": {
+    "fee": {
+     "default": true
+    },
+    "reason": {
+     "default": false
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.find_reservations": {
+   "params": {
+    "limit": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "query": {
+     "default": true
+    },
+    "status": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.folio_invoice": {
+   "params": {
+    "folio": {
+     "default": false
+    }
+   },
+   "response_keys": [
+    "bill_to",
+    "document",
+    "folio",
+    "gst_summary",
+    "guest",
+    "lines",
+    "property",
+    "statutory",
+    "stay",
+    "summary_by_head",
+    "tax_summary"
+   ]
+  },
+  "kamra.api.folio_payment_link": {
+   "params": {
+    "folio": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.front_desk_snapshot": {
+   "params": {
+    "date": {
+     "default": true
+    },
+    "property": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.get_folio": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": [
+    "balance",
+    "charges",
+    "charges_total",
+    "folio_type",
+    "grand_total",
+    "guest",
+    "guest_name",
+    "invoice_number",
+    "name",
+    "payments",
+    "payments_total",
+    "property",
+    "reservation",
+    "status",
+    "tax_total"
+   ]
+  },
+  "kamra.api.get_quote": {
+   "params": {
+    "adults": {
+     "default": true
+    },
+    "check_in_date": {
+     "default": false
+    },
+    "check_in_time": {
+     "default": true
+    },
+    "check_out_date": {
+     "default": false
+    },
+    "check_out_time": {
+     "default": true
+    },
+    "children": {
+     "default": true
+    },
+    "company": {
+     "default": true
+    },
+    "meal_plan": {
+     "default": true
+    },
+    "night_prices": {
+     "default": true
+    },
+    "over_capacity_charge": {
+     "default": true
+    },
+    "pets": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "rate_plan": {
+     "default": true
+    },
+    "room_type": {
+     "default": false
+    },
+    "voucher_code": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.group_check_in": {
+   "params": {
+    "group_booking": {
+     "default": false
+    },
+    "reservations": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.group_detail": {
+   "params": {
+    "group_booking": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.group_folios": {
+   "params": {
+    "group_booking": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.guest_journey": {
+   "params": {
+    "guest": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.guests_with_stats": {
+   "params": {
+    "search": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.hk_assign_task": {
+   "params": {
+    "task": {
+     "default": false
+    },
+    "user": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.hk_claim_task": {
+   "params": {
+    "task": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.hk_post_consumable": {
+   "params": {
+    "amount": {
+     "default": false
+    },
+    "charge_type": {
+     "default": false
+    },
+    "description": {
+     "default": false
+    },
+    "room": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.hk_queue": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.hk_update_task": {
+   "params": {
+    "expected": {
+     "default": true
+    },
+    "status": {
+     "default": false
+    },
+    "task": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.import_bookings": {
+   "params": {
+    "bookings": {
+     "default": false
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.move_reservation": {
+   "params": {
+    "agreed_rate": {
+     "default": true
+    },
+    "confirm_price": {
+     "default": true
+    },
+    "new_room": {
+     "default": false
+    },
+    "rate_mode": {
+     "default": true
+    },
+    "reason": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.occupancy_on_books": {
+   "params": {
+    "end_date": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "start_date": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.open_guest_bills": {
+   "params": {
+    "names": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.owner_briefing": {
+   "params": {
+    "date": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.pickup_group_room": {
+   "params": {
+    "adults": {
+     "default": true
+    },
+    "children": {
+     "default": true
+    },
+    "group_booking": {
+     "default": false
+    },
+    "guest_name": {
+     "default": false
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "phone": {
+     "default": true
+    },
+    "room_type": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.position_briefing": {
+   "params": {
+    "date": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.post_allowance": {
+   "params": {
+    "amount": {
+     "default": false
+    },
+    "folio": {
+     "default": false
+    },
+    "gst_rate": {
+     "default": true
+    },
+    "pin": {
+     "default": true
+    },
+    "reason": {
+     "default": true
+    },
+    "reason_code": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.post_stay_charge": {
+   "params": {
+    "amount": {
+     "default": false
+    },
+    "charge_type": {
+     "default": false
+    },
+    "description": {
+     "default": false
+    },
+    "gst_rate": {
+     "default": true
+    },
+    "is_alcohol": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.promote_waitlist": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.property_locale": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": [
+    "currency",
+    "currency_symbol",
+    "fnb_tax_rate",
+    "integrations",
+    "locale",
+    "payment_modes",
+    "sells_alcohol",
+    "tax_id_label",
+    "tax_label",
+    "tax_rates"
+   ]
+  },
+  "kamra.api.refund_folio_payment": {
+   "params": {
+    "amount": {
+     "default": true
+    },
+    "folio": {
+     "default": false
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "mode": {
+     "default": true
+    },
+    "payment_row": {
+     "default": true
+    },
+    "pin": {
+     "default": true
+    },
+    "reason": {
+     "default": true
+    },
+    "reason_code": {
+     "default": true
+    },
+    "supervisor_pin": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.reservation_detail": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.reservation_folios": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.room_move_preview": {
+   "params": {
+    "agreed_rate": {
+     "default": true
+    },
+    "new_room": {
+     "default": false
+    },
+    "rate_mode": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.run_night_audit": {
+   "params": {
+    "acknowledge": {
+     "default": true
+    },
+    "business_date": {
+     "default": true
+    },
+    "note": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.security_deposit": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.set_housekeeping_status": {
+   "params": {
+    "expected": {
+     "default": true
+    },
+    "room": {
+     "default": false
+    },
+    "status": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.set_late_arrival": {
+   "params": {
+    "eta": {
+     "default": true
+    },
+    "late_arrival": {
+     "default": true
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.set_room_rate": {
+   "params": {
+    "agent": {
+     "default": true
+    },
+    "days_of_week": {
+     "default": true
+    },
+    "end_date": {
+     "default": false
+    },
+    "property": {
+     "default": false
+    },
+    "rate": {
+     "default": false
+    },
+    "reason": {
+     "default": true
+    },
+    "room_type": {
+     "default": false
+    },
+    "start_date": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.settle_group_bill": {
+   "params": {
+    "amount": {
+     "default": true
+    },
+    "card_last4": {
+     "default": true
+    },
+    "card_network": {
+     "default": true
+    },
+    "credit_override_reason": {
+     "default": true
+    },
+    "group_booking": {
+     "default": false
+    },
+    "mode": {
+     "default": true
+    },
+    "pin": {
+     "default": true
+    },
+    "reference": {
+     "default": true
+    },
+    "to_city_ledger": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.setup_property": {
+   "params": {
+    "payload": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.share_folio_charges": {
+   "params": {
+    "charge_rows": {
+     "default": false
+    },
+    "from_folio": {
+     "default": false
+    },
+    "shares": {
+     "default": true
+    },
+    "to_folios": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.split_folio_charge": {
+   "params": {
+    "amount": {
+     "default": true
+    },
+    "charge_row": {
+     "default": false
+    },
+    "from_folio": {
+     "default": false
+    },
+    "percent": {
+     "default": true
+    },
+    "to_folio": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.tickets_list": {
+   "params": {
+    "property": {
+     "default": false
+    },
+    "show_closed": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.transfer_folio_charges": {
+   "params": {
+    "charge_rows": {
+     "default": false
+    },
+    "from_folio": {
+     "default": false
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "reason": {
+     "default": true
+    },
+    "to_company": {
+     "default": true
+    },
+    "to_folio": {
+     "default": true
+    },
+    "to_reservation": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.update_occupants": {
+   "params": {
+    "occupants": {
+     "default": false
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.void_folio_charge": {
+   "params": {
+    "charge_row": {
+     "default": false
+    },
+    "folio": {
+     "default": false
+    },
+    "pin": {
+     "default": true
+    },
+    "reason": {
+     "default": true
+    },
+    "reason_code": {
+     "default": true
+    },
+    "supervisor_pin": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.waitlist_ready": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.api.waive_security_deposit": {
+   "params": {
+    "reason": {
+     "default": false
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.apps.property_profile": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.audit_report.night_audit_report": {
+   "params": {
+    "date": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.add_menu": {
+   "params": {
+    "chargeable": {
+     "default": true
+    },
+    "function": {
+     "default": false
+    },
+    "menu": {
+     "default": false
+    },
+    "notes": {
+     "default": true
+    },
+    "qty": {
+     "default": true
+    },
+    "rate": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.add_service": {
+   "params": {
+    "chargeable": {
+     "default": true
+    },
+    "function": {
+     "default": false
+    },
+    "notes": {
+     "default": true
+    },
+    "qty": {
+     "default": true
+    },
+    "rate": {
+     "default": true
+    },
+    "service_item": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.banquet_catalogue": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.banquet_document": {
+   "params": {
+    "function": {
+     "default": false
+    },
+    "kind": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.banquet_pipeline": {
+   "params": {
+    "from_date": {
+     "default": true
+    },
+    "months": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.banquet_register": {
+   "params": {
+    "from_date": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "register": {
+     "default": true
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.banquet_reminders": {
+   "params": {
+    "days": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.close_out": {
+   "params": {
+    "damage_amount": {
+     "default": true
+    },
+    "damage_note": {
+     "default": true
+    },
+    "function": {
+     "default": false
+    },
+    "pax_actual": {
+     "default": true
+    },
+    "refund_deposit": {
+     "default": true
+    },
+    "refund_mode": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.create_enquiry": {
+   "params": {
+    "attendees": {
+     "default": true
+    },
+    "company": {
+     "default": true
+    },
+    "customer_email": {
+     "default": true
+    },
+    "customer_name": {
+     "default": false
+    },
+    "customer_phone": {
+     "default": true
+    },
+    "end_date": {
+     "default": true
+    },
+    "end_time": {
+     "default": true
+    },
+    "event_date": {
+     "default": false
+    },
+    "event_type": {
+     "default": true
+    },
+    "follow_up_days": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "requirements": {
+     "default": true
+    },
+    "sales_owner": {
+     "default": true
+    },
+    "session": {
+     "default": true
+    },
+    "source": {
+     "default": true
+    },
+    "start_time": {
+     "default": true
+    },
+    "venue": {
+     "default": false
+    },
+    "with_venue_line": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.function_sheet": {
+   "params": {
+    "function": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.generate_beo": {
+   "params": {
+    "function": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.generate_quote": {
+   "params": {
+    "function": {
+     "default": false
+    },
+    "note": {
+     "default": true
+    },
+    "valid_days": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.link_group": {
+   "params": {
+    "function": {
+     "default": false
+    },
+    "group_booking": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.menu_card": {
+   "params": {
+    "function": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.month_availability": {
+   "params": {
+    "month": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.negotiate": {
+   "params": {
+    "discount_amount": {
+     "default": true
+    },
+    "function": {
+     "default": false
+    },
+    "note": {
+     "default": true
+    },
+    "rows": {
+     "default": true
+    },
+    "venue_rental": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.receipt_document": {
+   "params": {
+    "function": {
+     "default": false
+    },
+    "receipt": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.record_receipt": {
+   "params": {
+    "amount": {
+     "default": false
+    },
+    "function": {
+     "default": false
+    },
+    "kind": {
+     "default": true
+    },
+    "mode": {
+     "default": true
+    },
+    "receipt_date": {
+     "default": true
+    },
+    "reference": {
+     "default": true
+    },
+    "settle_term": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.set_payment_terms": {
+   "params": {
+    "function": {
+     "default": false
+    },
+    "note": {
+     "default": true
+    },
+    "terms": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.set_status": {
+   "params": {
+    "function": {
+     "default": false
+    },
+    "reason": {
+     "default": true
+    },
+    "status": {
+     "default": false
+    },
+    "tentative_until": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.banquet.venue_availability": {
+   "params": {
+    "end_date": {
+     "default": true
+    },
+    "end_time": {
+     "default": true
+    },
+    "event_date": {
+     "default": false
+    },
+    "exclude": {
+     "default": true
+    },
+    "pax": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "start_time": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.booking_requests.accept_booking_request": {
+   "params": {
+    "reservation": {
+     "default": false
+    },
+    "room": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.booking_requests.booking_requests": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.booking_requests.decline_booking_request": {
+   "params": {
+    "reason": {
+     "default": false
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.books.balance_sheet": {
+   "params": {
+    "as_of": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.books.cash_forecast": {
+   "params": {
+    "days": {
+     "default": true
+    },
+    "opening": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.books.profit_and_loss": {
+   "params": {
+    "from_date": {
+     "default": false
+    },
+    "property": {
+     "default": false
+    },
+    "to_date": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.cashier.approve_variance": {
+   "params": {
+    "note": {
+     "default": true
+    },
+    "session": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.cashier.list_sessions": {
+   "params": {
+    "business_date": {
+     "default": true
+    },
+    "limit": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "status": {
+     "default": true
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": [
+    "business_date",
+    "sessions"
+   ]
+  },
+  "kamra.cashier.session_report": {
+   "params": {
+    "session": {
+     "default": false
+    }
+   },
+   "response_keys": [
+    "business_date",
+    "cashier",
+    "cashier_id",
+    "closed_at",
+    "counted_cash",
+    "expected_cash",
+    "name",
+    "opened_at",
+    "opening_float",
+    "property",
+    "status",
+    "system_cash",
+    "totals",
+    "transactions",
+    "user",
+    "variance"
+   ]
+  },
+  "kamra.cashier.shift_report": {
+   "params": {
+    "business_date": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.checkin.check_in_readiness": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.credit.company_credit_status": {
+   "params": {
+    "amount": {
+     "default": true
+    },
+    "company": {
+     "default": false
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.crs.add_itinerary_leg": {
+   "params": {
+    "adults": {
+     "default": true
+    },
+    "check_in_date": {
+     "default": false
+    },
+    "check_out_date": {
+     "default": false
+    },
+    "children": {
+     "default": true
+    },
+    "itinerary": {
+     "default": false
+    },
+    "meal_plan": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "rate_plan": {
+     "default": true
+    },
+    "room_type": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.crs.cancel_itinerary": {
+   "params": {
+    "itinerary": {
+     "default": false
+    },
+    "note": {
+     "default": true
+    },
+    "reason": {
+     "default": true
+    },
+    "waive_fee": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.crs.cancel_itinerary_preview": {
+   "params": {
+    "itinerary": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.crs.create_itinerary": {
+   "params": {
+    "adults": {
+     "default": true
+    },
+    "booked_by_name": {
+     "default": true
+    },
+    "booked_by_phone": {
+     "default": true
+    },
+    "children": {
+     "default": true
+    },
+    "company": {
+     "default": true
+    },
+    "guest": {
+     "default": true
+    },
+    "guest_name": {
+     "default": true
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "legs": {
+     "default": false
+    },
+    "notes": {
+     "default": true
+    },
+    "phone": {
+     "default": true
+    },
+    "travel_agent": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.crs.get_itinerary": {
+   "params": {
+    "itinerary": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.crs.quote_itinerary": {
+   "params": {
+    "adults": {
+     "default": true
+    },
+    "children": {
+     "default": true
+    },
+    "company": {
+     "default": true
+    },
+    "legs": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.crs.record_trip_advance": {
+   "params": {
+    "amount": {
+     "default": false
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "itinerary": {
+     "default": false
+    },
+    "mode": {
+     "default": true
+    },
+    "pin": {
+     "default": true
+    },
+    "reference": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.crs.trip_advance_preview": {
+   "params": {
+    "amount": {
+     "default": true
+    },
+    "itinerary": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.custom_reports.email_custom_report": {
+   "params": {
+    "attach_format": {
+     "default": true
+    },
+    "columns": {
+     "default": true
+    },
+    "dataset": {
+     "default": true
+    },
+    "filters": {
+     "default": true
+    },
+    "from_date": {
+     "default": true
+    },
+    "group_by": {
+     "default": true
+    },
+    "lang": {
+     "default": true
+    },
+    "name": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "recipients": {
+     "default": false
+    },
+    "sort": {
+     "default": true
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.custom_reports.list_custom_reports": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.custom_reports.list_report_datasets": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.custom_reports.list_report_packs": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.custom_reports.run_custom_report": {
+   "params": {
+    "columns": {
+     "default": true
+    },
+    "compare": {
+     "default": true
+    },
+    "dataset": {
+     "default": true
+    },
+    "filters": {
+     "default": true
+    },
+    "format": {
+     "default": true
+    },
+    "from_date": {
+     "default": true
+    },
+    "group_by": {
+     "default": true
+    },
+    "lang": {
+     "default": true
+    },
+    "name": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "sort": {
+     "default": true
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.custom_reports.run_report_pack": {
+   "params": {
+    "compare": {
+     "default": true
+    },
+    "format": {
+     "default": true
+    },
+    "from_date": {
+     "default": true
+    },
+    "lang": {
+     "default": true
+    },
+    "pack": {
+     "default": false
+    },
+    "property": {
+     "default": false
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.custom_reports.save_custom_report": {
+   "params": {
+    "columns": {
+     "default": true
+    },
+    "dataset": {
+     "default": false
+    },
+    "filters": {
+     "default": true
+    },
+    "group_by": {
+     "default": true
+    },
+    "is_shared": {
+     "default": true
+    },
+    "lang": {
+     "default": true
+    },
+    "name": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "recipients": {
+     "default": true
+    },
+    "schedule_frequency": {
+     "default": true
+    },
+    "schedule_time": {
+     "default": true
+    },
+    "schedule_weekday": {
+     "default": true
+    },
+    "sort": {
+     "default": true
+    },
+    "title": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.guest_booking.confirm": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.guest_booking.hold": {
+   "params": {
+    "adults": {
+     "default": true
+    },
+    "check_in_date": {
+     "default": false
+    },
+    "check_out_date": {
+     "default": false
+    },
+    "child_ages": {
+     "default": true
+    },
+    "children": {
+     "default": true
+    },
+    "email": {
+     "default": true
+    },
+    "guest_name": {
+     "default": false
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "meal_plan": {
+     "default": true
+    },
+    "phone": {
+     "default": false
+    },
+    "property": {
+     "default": false
+    },
+    "room_type": {
+     "default": false
+    },
+    "special_requests": {
+     "default": true
+    },
+    "voucher_code": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.guest_booking.payment_link": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.guest_booking.search": {
+   "params": {
+    "adults": {
+     "default": true
+    },
+    "check_in_date": {
+     "default": false
+    },
+    "check_out_date": {
+     "default": false
+    },
+    "child_ages": {
+     "default": true
+    },
+    "children": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "voucher_code": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.guest_booking.status": {
+   "params": {
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.inventory.wastage_report": {
+   "params": {
+    "days": {
+     "default": true
+    },
+    "outlet": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.laundry.collect_laundry": {
+   "params": {
+    "complimentary": {
+     "default": true
+    },
+    "express": {
+     "default": true
+    },
+    "house_label": {
+     "default": true
+    },
+    "items": {
+     "default": true
+    },
+    "notes": {
+     "default": true
+    },
+    "order": {
+     "default": true
+    },
+    "order_type": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "room": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.laundry.deliver_laundry": {
+   "params": {
+    "order": {
+     "default": false
+    },
+    "shortage_note": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.laundry.laundry_board": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.laundry.laundry_rates": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.laundry.laundry_status": {
+   "params": {
+    "order": {
+     "default": false
+    },
+    "status": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.ledger.city_ledger_account": {
+   "params": {
+    "account": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.ledger.city_ledger_aging": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.ledger.city_ledger_settle": {
+   "params": {
+    "account": {
+     "default": false
+    },
+    "allocations": {
+     "default": true
+    },
+    "amount": {
+     "default": false
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "mode": {
+     "default": true
+    },
+    "pin": {
+     "default": true
+    },
+    "received_on": {
+     "default": true
+    },
+    "reference": {
+     "default": true
+    },
+    "withholdings": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.ledger.folio_in_currency": {
+   "params": {
+    "currency": {
+     "default": false
+    },
+    "folio": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.ledger.list_exchange_rates": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.night_audit.night_audit_precheck": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.night_audit.rebuild_audit_pack": {
+   "params": {
+    "audit": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.night_audit.recover_stuck_business_date": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.payables.create_vendor_bill": {
+   "params": {
+    "amount": {
+     "default": false
+    },
+    "bill_date": {
+     "default": false
+    },
+    "bill_number": {
+     "default": true
+    },
+    "description": {
+     "default": true
+    },
+    "due_date": {
+     "default": true
+    },
+    "expense_category": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "tax_rate": {
+     "default": true
+    },
+    "vendor": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.payables.payables_aging": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.payables.vendor_bills": {
+   "params": {
+    "limit": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "status": {
+     "default": true
+    },
+    "vendor": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.add_items": {
+   "params": {
+    "items": {
+     "default": false
+    },
+    "order": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.cancel_order": {
+   "params": {
+    "order": {
+     "default": false
+    },
+    "reason": {
+     "default": true
+    },
+    "reason_code": {
+     "default": true
+    },
+    "supervisor": {
+     "default": true
+    },
+    "supervisor_pin": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.confirm_order": {
+   "params": {
+    "order": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.create_order": {
+   "params": {
+    "allergy_note": {
+     "default": true
+    },
+    "customer_name": {
+     "default": true
+    },
+    "customer_phone": {
+     "default": true
+    },
+    "delivery_address": {
+     "default": true
+    },
+    "guest": {
+     "default": true
+    },
+    "guests": {
+     "default": true
+    },
+    "items": {
+     "default": false
+    },
+    "notes": {
+     "default": true
+    },
+    "order_type": {
+     "default": true
+    },
+    "outlet": {
+     "default": false
+    },
+    "property": {
+     "default": true
+    },
+    "reservation": {
+     "default": true
+    },
+    "room": {
+     "default": true
+    },
+    "source": {
+     "default": true
+    },
+    "table_no": {
+     "default": true
+    },
+    "waiter": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.fire_kot": {
+   "params": {
+    "course": {
+     "default": true
+    },
+    "order": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.kitchen_queue": {
+   "params": {
+    "outlet": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "station": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.move_room_bill": {
+   "params": {
+    "order": {
+     "default": false
+    },
+    "pin": {
+     "default": true
+    },
+    "reason": {
+     "default": false
+    },
+    "room": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.open_orders": {
+   "params": {
+    "outlet": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.order_detail": {
+   "params": {
+    "order": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.orders_list": {
+   "params": {
+    "date": {
+     "default": true
+    },
+    "limit": {
+     "default": true
+    },
+    "mode": {
+     "default": true
+    },
+    "offset": {
+     "default": true
+    },
+    "order_type": {
+     "default": true
+    },
+    "outlet": {
+     "default": false
+    },
+    "q": {
+     "default": true
+    },
+    "state": {
+     "default": true
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.outlet_dashboard": {
+   "params": {
+    "date": {
+     "default": true
+    },
+    "outlet": {
+     "default": false
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.outlets": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.pay_order": {
+   "params": {
+    "card_last4": {
+     "default": true
+    },
+    "card_network": {
+     "default": true
+    },
+    "mode": {
+     "default": false
+    },
+    "order": {
+     "default": false
+    },
+    "pin": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.pos_menu": {
+   "params": {
+    "outlet": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.remove_item": {
+   "params": {
+    "item_row": {
+     "default": false
+    },
+    "order": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.send_order": {
+   "params": {
+    "allergy_note": {
+     "default": true
+    },
+    "allow_zero": {
+     "default": true
+    },
+    "customer_name": {
+     "default": true
+    },
+    "customer_phone": {
+     "default": true
+    },
+    "delivery_address": {
+     "default": true
+    },
+    "discount": {
+     "default": true
+    },
+    "discount_reason": {
+     "default": true
+    },
+    "guest": {
+     "default": true
+    },
+    "guests": {
+     "default": true
+    },
+    "items": {
+     "default": false
+    },
+    "notes": {
+     "default": true
+    },
+    "order_type": {
+     "default": true
+    },
+    "outlet": {
+     "default": false
+    },
+    "property": {
+     "default": true
+    },
+    "reservation": {
+     "default": true
+    },
+    "room": {
+     "default": true
+    },
+    "table_no": {
+     "default": true
+    },
+    "waiter": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.send_round": {
+   "params": {
+    "allow_zero": {
+     "default": true
+    },
+    "items": {
+     "default": false
+    },
+    "order": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos.table_map": {
+   "params": {
+    "outlet": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos_interface.pos_post_room_charge": {
+   "params": {
+    "amount": {
+     "default": false
+    },
+    "charge_type": {
+     "default": true
+    },
+    "description": {
+     "default": false
+    },
+    "is_alcohol": {
+     "default": true
+    },
+    "outlet_name": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "reservation": {
+     "default": true
+    },
+    "room": {
+     "default": true
+    },
+    "tax_rate": {
+     "default": true
+    },
+    "ticket_id": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.pos_interface.pos_room_lookup": {
+   "params": {
+    "last_name": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "room": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.receivables.ar_accounts": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.receivables.ar_invoice": {
+   "params": {
+    "folio": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.receivables.create_ar_invoice": {
+   "params": {
+    "account": {
+     "default": false
+    },
+    "credit_override_reason": {
+     "default": true
+    },
+    "lines": {
+     "default": false
+    },
+    "reference": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.receivables.save_ar_account": {
+   "params": {
+    "account": {
+     "default": true
+    },
+    "account_number": {
+     "default": true
+    },
+    "billing_address": {
+     "default": true
+    },
+    "company": {
+     "default": true
+    },
+    "credit_days": {
+     "default": true
+    },
+    "credit_limit": {
+     "default": true
+    },
+    "idempotency_key": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "restricted": {
+     "default": true
+    },
+    "restricted_reason": {
+     "default": true
+    },
+    "use_default_credit_days": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.reports.business_date": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": [
+    "business_date",
+    "calendar_date",
+    "property"
+   ]
+  },
+  "kamra.reports.kpi_snapshots": {
+   "params": {
+    "from_date": {
+     "default": false
+    },
+    "property": {
+     "default": false
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": [
+    "from_date",
+    "property",
+    "snapshots",
+    "to_date"
+   ]
+  },
+  "kamra.reports.manager_flash": {
+   "params": {
+    "date": {
+     "default": true
+    },
+    "from_date": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": [
+    "collections",
+    "date",
+    "from_date",
+    "movement",
+    "mtd",
+    "outlook",
+    "today",
+    "total_rooms",
+    "trend"
+   ]
+  },
+  "kamra.reports.sla_report": {
+   "params": {
+    "from_date": {
+     "default": false
+    },
+    "property": {
+     "default": false
+    },
+    "to_date": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.reports.void_allowance_report": {
+   "params": {
+    "from_date": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.rooms.room_availability": {
+   "params": {
+    "days": {
+     "default": true
+    },
+    "room": {
+     "default": false
+    },
+    "start_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.rooms.room_detail": {
+   "params": {
+    "room": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.rooms.room_history": {
+   "params": {
+    "limit": {
+     "default": true
+    },
+    "room": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.rooms.room_insights": {
+   "params": {
+    "days": {
+     "default": true
+    },
+    "from_date": {
+     "default": true
+    },
+    "property": {
+     "default": false
+    },
+    "refresh": {
+     "default": true
+    },
+    "to_date": {
+     "default": true
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.rooms.rooms_board": {
+   "params": {
+    "property": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.statements.company_monthly_bill": {
+   "params": {
+    "account": {
+     "default": false
+    },
+    "format": {
+     "default": true
+    },
+    "lang": {
+     "default": true
+    },
+    "month": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  },
+  "kamra.ttlock.request_guest_pin_delivery": {
+   "params": {
+    "company": {
+     "default": false
+    },
+    "property": {
+     "default": false
+    },
+    "request_id": {
+     "default": false
+    },
+    "reservation": {
+     "default": false
+    }
+   },
+   "response_keys": []
+  }
+ },
+ "scopes": {
+  "approvals.write": {
+   "rest": [
+    "api.decide_allowance",
+    "cashier.approve_variance"
+   ],
+   "tools": [
+    "accept_booking_request",
+    "allowance_requests",
+    "booking_requests",
+    "decline_booking_request"
+   ]
+  },
+  "cashier.read": {
+   "rest": [
+    "api.property_locale",
+    "apps.property_profile",
+    "cashier.list_sessions"
+   ],
+   "tools": [
+    "ar_account_detail",
+    "ar_accounts",
+    "cashier_shift_report",
+    "city_ledger_aging",
+    "get_folio",
+    "stay_folios"
+   ]
+  },
+  "finance.read": {
+   "rest": [
+    "api.folio_invoice",
+    "api.property_locale",
+    "apps.property_profile",
+    "cashier.list_sessions",
+    "cashier.session_report",
+    "receivables.ar_invoice"
+   ],
+   "tools": [
+    "ar_account_detail",
+    "ar_accounts",
+    "cashier_shift_report",
+    "city_ledger_aging",
+    "company_monthly_bill",
+    "get_folio",
+    "stay_folios"
+   ]
+  },
+  "frontdesk.read": {
+   "rest": [
+    "api.property_locale",
+    "apps.property_profile"
+   ],
+   "tools": [
+    "availability",
+    "booking_options",
+    "find_reservations",
+    "front_desk_today",
+    "quote",
+    "stay_detail"
+   ]
+  },
+  "guest.booking": {
+   "rest": [
+    "api.property_locale",
+    "apps.property_profile"
+   ],
+   "tools": [
+    "guest_booking_status",
+    "guest_confirm_booking",
+    "guest_hold_booking",
+    "guest_payment_link",
+    "guest_search_stay"
+   ]
+  },
+  "guest.pin_delivery": {
+   "rest": [
+    "ttlock.request_guest_pin_delivery"
+   ],
+   "tools": []
+  },
+  "reports.read": {
+   "rest": [
+    "api.property_locale",
+    "apps.property_profile"
+   ],
+   "tools": [
+    "balance_sheet",
+    "business_date",
+    "cash_forecast",
+    "kpi_snapshots",
+    "list_custom_reports",
+    "list_report_datasets",
+    "list_report_packs",
+    "manager_flash",
+    "night_audit_report",
+    "profit_and_loss",
+    "run_custom_report",
+    "run_report_pack",
+    "sla_report",
+    "voids_allowances_report"
+   ]
+  }
+ },
+ "tools": {
+  "accept_booking_request": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "reservation": "string",
+    "room": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.booking_requests.accept_booking_request"
+  },
+  "add_folio_charge": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "charge_type": "string",
+    "description": "string",
+    "folio": "string",
+    "gst_rate": "number"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "amount",
+    "charge_type",
+    "description",
+    "folio"
+   ],
+   "target": "kamra.api.add_folio_charge"
+  },
+  "add_itinerary_leg": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "adults": "integer",
+    "check_in_date": "string",
+    "check_out_date": "string",
+    "children": "integer",
+    "itinerary": "string",
+    "property": "string",
+    "room_type": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "check_in_date",
+    "check_out_date",
+    "itinerary",
+    "property",
+    "room_type"
+   ],
+   "target": "kamra.crs.add_itinerary_leg"
+  },
+  "add_to_waitlist": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "adults": "integer",
+    "check_in_date": "string",
+    "check_out_date": "string",
+    "children": "integer",
+    "guest_name": "string",
+    "idempotency_key": "string",
+    "phone": "string",
+    "room_type": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "check_in_date",
+    "check_out_date",
+    "guest_name",
+    "room_type"
+   ],
+   "target": "kamra.api.create_booking"
+  },
+  "advance_ticket": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "resolution_note": "string",
+    "status": "string",
+    "ticket": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "status",
+    "ticket"
+   ],
+   "target": "kamra.api.advance_ticket"
+  },
+  "allowance_requests": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "folio": "string",
+    "status": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.api.allowance_requests"
+  },
+  "amend_stay": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "check_in_date": "string",
+    "check_out_date": "string",
+    "confirm_price": "integer",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "check_in_date",
+    "check_out_date",
+    "reservation"
+   ],
+   "target": "kamra.api.amend_stay"
+  },
+  "amend_stay_preview": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "check_in_date": "string",
+    "check_out_date": "string",
+    "reservation": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "check_in_date",
+    "check_out_date",
+    "reservation"
+   ],
+   "target": "kamra.api.amend_stay_preview"
+  },
+  "apply_allowance": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "folio": "string",
+    "gst_rate": "number",
+    "reason": "string",
+    "reason_code": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "amount",
+    "folio",
+    "reason"
+   ],
+   "target": "kamra.api.post_allowance"
+  },
+  "ar_account_detail": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "account": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "account"
+   ],
+   "target": "kamra.ledger.city_ledger_account"
+  },
+  "ar_accounts": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.receivables.ar_accounts"
+  },
+  "assign_rooms_apply": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "assignments": "array"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "assignments"
+   ],
+   "target": "kamra.allocation.apply_allocation"
+  },
+  "assign_rooms_preview": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.allocation.suggest_allocation"
+  },
+  "availability": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "days": "integer",
+    "start_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.api.availability_calendar"
+  },
+  "balance_sheet": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "as_of": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.books.balance_sheet"
+  },
+  "banquet_add_menu": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "chargeable": "integer",
+    "function": "string",
+    "menu": "string",
+    "qty": "number",
+    "rate": "number"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "function",
+    "menu"
+   ],
+   "target": "kamra.banquet.add_menu"
+  },
+  "banquet_add_service": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "chargeable": "integer",
+    "function": "string",
+    "qty": "number",
+    "rate": "number",
+    "service_item": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "function",
+    "service_item"
+   ],
+   "target": "kamra.banquet.add_service"
+  },
+  "banquet_availability": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "end_date": "string",
+    "end_time": "string",
+    "event_date": "string",
+    "pax": "integer",
+    "start_time": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "event_date"
+   ],
+   "target": "kamra.banquet.venue_availability"
+  },
+  "banquet_catalogue": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.banquet.banquet_catalogue"
+  },
+  "banquet_close_out": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "damage_amount": "number",
+    "damage_note": "string",
+    "function": "string",
+    "pax_actual": "integer",
+    "refund_deposit": "integer"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "function"
+   ],
+   "target": "kamra.banquet.close_out"
+  },
+  "banquet_document": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "function": "string",
+    "kind": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "function"
+   ],
+   "target": "kamra.banquet.banquet_document"
+  },
+  "banquet_enquiry": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "attendees": "integer",
+    "company": "string",
+    "customer_email": "string",
+    "customer_name": "string",
+    "customer_phone": "string",
+    "end_date": "string",
+    "end_time": "string",
+    "event_date": "string",
+    "event_type": "string",
+    "requirements": "string",
+    "session": "string",
+    "source": "string",
+    "start_time": "string",
+    "venue": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "customer_name",
+    "event_date",
+    "venue"
+   ],
+   "target": "kamra.banquet.create_enquiry"
+  },
+  "banquet_event_order": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "function": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "function"
+   ],
+   "target": "kamra.banquet.generate_beo"
+  },
+  "banquet_link_group": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "function": "string",
+    "group_booking": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "function"
+   ],
+   "target": "kamra.banquet.link_group"
+  },
+  "banquet_menu_card": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "function": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "function"
+   ],
+   "target": "kamra.banquet.menu_card"
+  },
+  "banquet_month": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "month": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.banquet.month_availability"
+  },
+  "banquet_negotiate": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "discount_amount": "number",
+    "function": "string",
+    "note": "string",
+    "venue_rental": "number"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "function"
+   ],
+   "target": "kamra.banquet.negotiate"
+  },
+  "banquet_payment_terms": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "function": "string",
+    "note": "string",
+    "terms": "array"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "function"
+   ],
+   "target": "kamra.banquet.set_payment_terms"
+  },
+  "banquet_pipeline": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "from_date": "string",
+    "months": "integer",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.banquet.banquet_pipeline"
+  },
+  "banquet_quote": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "function": "string",
+    "valid_days": "integer"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "function"
+   ],
+   "target": "kamra.banquet.generate_quote"
+  },
+  "banquet_receipt_document": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "function": "string",
+    "receipt": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "function",
+    "receipt"
+   ],
+   "target": "kamra.banquet.receipt_document"
+  },
+  "banquet_record_receipt": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "function": "string",
+    "kind": "string",
+    "mode": "string",
+    "reference": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "amount",
+    "function"
+   ],
+   "target": "kamra.banquet.record_receipt"
+  },
+  "banquet_register": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "from_date": "string",
+    "register": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.banquet.banquet_register"
+  },
+  "banquet_reminders": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "days": "integer"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.banquet.banquet_reminders"
+  },
+  "banquet_sheet": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "function": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "function"
+   ],
+   "target": "kamra.banquet.function_sheet"
+  },
+  "banquet_status": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "function": "string",
+    "reason": "string",
+    "status": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "function",
+    "status"
+   ],
+   "target": "kamra.banquet.set_status"
+  },
+  "booking_options": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.api.booking_options"
+  },
+  "booking_requests": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.booking_requests.booking_requests"
+  },
+  "business_date": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.reports.business_date"
+  },
+  "cancel_booking": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "note": "string",
+    "reason": "string",
+    "reservation": "string",
+    "waive_fee": "boolean"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.cancel_reservation"
+  },
+  "cancel_itinerary": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "itinerary": "string",
+    "note": "string",
+    "reason": "string",
+    "waive_fee": "boolean"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "itinerary"
+   ],
+   "target": "kamra.crs.cancel_itinerary"
+  },
+  "cancel_itinerary_preview": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "itinerary": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "itinerary"
+   ],
+   "target": "kamra.crs.cancel_itinerary_preview"
+  },
+  "cancellation_preview": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.cancellation_preview"
+  },
+  "cash_forecast": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "days": "integer",
+    "opening": "number"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.books.cash_forecast"
+  },
+  "cashier_session_detail": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "session": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "session"
+   ],
+   "target": "kamra.cashier.session_report"
+  },
+  "cashier_shift_report": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "business_date": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.cashier.shift_report"
+  },
+  "change_stay_company": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "company": "string",
+    "move": "string",
+    "reason": "string",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reason",
+    "reservation"
+   ],
+   "target": "kamra.api.change_stay_company"
+  },
+  "check_in": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "reservation": "string",
+    "room": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.check_in"
+  },
+  "check_in_readiness": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.checkin.check_in_readiness"
+  },
+  "check_out": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "early_fee": "string",
+    "early_reason": "string",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.check_out"
+  },
+  "checkout_context": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.checkout_context"
+  },
+  "city_ledger_aging": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.ledger.city_ledger_aging"
+  },
+  "close_folio": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "folio": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "folio"
+   ],
+   "target": "kamra.api.close_folio"
+  },
+  "collect_security_deposit": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "idempotency_key": "string",
+    "mode": "string",
+    "reference": "string",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "amount",
+    "mode",
+    "reservation"
+   ],
+   "target": "kamra.api.collect_security_deposit"
+  },
+  "company_credit_status": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "amount": "number",
+    "company": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "company"
+   ],
+   "target": "kamra.credit.company_credit_status"
+  },
+  "company_monthly_bill": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "account": "string",
+    "month": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "account",
+    "month"
+   ],
+   "target": "kamra.statements.company_monthly_bill"
+  },
+  "correct_folio_charge": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "charge_row": "string",
+    "charge_type": "string",
+    "description": "string",
+    "folio": "string",
+    "gst_rate": "number",
+    "idempotency_key": "string",
+    "reason": "string",
+    "reason_code": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "charge_row",
+    "folio"
+   ],
+   "target": "kamra.api.correct_folio_charge"
+  },
+  "create_ar_account": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "account_number": "string",
+    "billing_address": "string",
+    "company": "string",
+    "credit_days": "integer",
+    "credit_limit": "number",
+    "idempotency_key": "string",
+    "restricted": "boolean",
+    "restricted_reason": "string",
+    "use_default_credit_days": "boolean"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "company"
+   ],
+   "target": "kamra.receivables.save_ar_account"
+  },
+  "create_ar_invoice": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "account": "string",
+    "lines": "array",
+    "reference": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "account",
+    "lines"
+   ],
+   "target": "kamra.receivables.create_ar_invoice"
+  },
+  "create_booking": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "adults": "integer",
+    "check_in_date": "string",
+    "check_in_time": "string",
+    "check_out_date": "string",
+    "check_out_time": "string",
+    "children": "integer",
+    "company": "string",
+    "guest_name": "string",
+    "idempotency_key": "string",
+    "market_segment": "string",
+    "meal_plan": "string",
+    "phone": "string",
+    "rate_plan": "string",
+    "room_type": "string",
+    "voucher_code": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "check_in_date",
+    "check_out_date",
+    "guest_name",
+    "room_type"
+   ],
+   "target": "kamra.api.create_booking"
+  },
+  "create_group_block": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "attendees": "integer",
+    "blocks": "array",
+    "check_in_date": "string",
+    "check_out_date": "string",
+    "company": "string",
+    "customer_phone": "string",
+    "cutoff_date": "string",
+    "event_date": "string",
+    "event_type": "string",
+    "group_name": "string",
+    "venue": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "blocks",
+    "check_in_date",
+    "check_out_date",
+    "group_name"
+   ],
+   "target": "kamra.api.create_group_block"
+  },
+  "create_group_booking": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "check_in_date": "string",
+    "check_out_date": "string",
+    "company": "string",
+    "group_name": "string",
+    "group_type": "string",
+    "guest_name": "string",
+    "master_index": "integer",
+    "master_pays": "string",
+    "meal_plan": "string",
+    "phone": "string",
+    "rooms": "array"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "check_in_date",
+    "check_out_date",
+    "group_name",
+    "guest_name",
+    "rooms"
+   ],
+   "target": "kamra.api.create_group_booking"
+  },
+  "create_itinerary": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "adults": "integer",
+    "booked_by_name": "string",
+    "booked_by_phone": "string",
+    "children": "integer",
+    "company": "string",
+    "guest_name": "string",
+    "idempotency_key": "string",
+    "legs": "array",
+    "notes": "string",
+    "phone": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "guest_name",
+    "legs"
+   ],
+   "target": "kamra.crs.create_itinerary"
+  },
+  "create_ticket": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "category": "string",
+    "description": "string",
+    "priority": "string",
+    "room": "string",
+    "subject": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "category",
+    "subject"
+   ],
+   "target": "kamra.api.create_ticket"
+  },
+  "create_vendor_bill": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "bill_date": "string",
+    "bill_number": "string",
+    "description": "string",
+    "due_date": "string",
+    "expense_category": "string",
+    "tax_rate": "number",
+    "vendor": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "amount",
+    "bill_date",
+    "vendor"
+   ],
+   "target": "kamra.payables.create_vendor_bill"
+  },
+  "decline_booking_request": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "reason": "string",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reason",
+    "reservation"
+   ],
+   "target": "kamra.booking_requests.decline_booking_request"
+  },
+  "early_departure": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "reason": "string",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reason",
+    "reservation"
+   ],
+   "target": "kamra.api.early_departure"
+  },
+  "email_custom_report": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "attach_format": "string",
+    "columns": "string",
+    "dataset": "string",
+    "filters": "string",
+    "from_date": "string",
+    "lang": "string",
+    "name": "string",
+    "recipients": "string",
+    "to_date": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "recipients"
+   ],
+   "target": "kamra.custom_reports.email_custom_report"
+  },
+  "exchange_rates": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.ledger.list_exchange_rates"
+  },
+  "find_reservations": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "limit": "integer",
+    "query": "string",
+    "status": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.api.find_reservations"
+  },
+  "folio_in_currency": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "currency": "string",
+    "folio": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "currency",
+    "folio"
+   ],
+   "target": "kamra.ledger.folio_in_currency"
+  },
+  "folio_statement": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "folio": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "folio"
+   ],
+   "target": "kamra.api.folio_invoice"
+  },
+  "front_desk_today": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.api.front_desk_snapshot"
+  },
+  "get_folio": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.get_folio"
+  },
+  "get_itinerary": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "itinerary": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "itinerary"
+   ],
+   "target": "kamra.crs.get_itinerary"
+  },
+  "group_billing": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "group_booking": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "group_booking"
+   ],
+   "target": "kamra.api.group_folios"
+  },
+  "group_check_in": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "group_booking": "string",
+    "reservations": "array"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "group_booking"
+   ],
+   "target": "kamra.api.group_check_in"
+  },
+  "group_pickup_status": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "group_booking": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "group_booking"
+   ],
+   "target": "kamra.api.group_detail"
+  },
+  "guest_booking_status": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.guest_booking.status"
+  },
+  "guest_confirm_booking": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.guest_booking.confirm"
+  },
+  "guest_hold_booking": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "adults": "integer",
+    "check_in_date": "string",
+    "check_out_date": "string",
+    "child_ages": "array",
+    "children": "integer",
+    "email": "string",
+    "guest_name": "string",
+    "idempotency_key": "string",
+    "meal_plan": "string",
+    "phone": "string",
+    "room_type": "string",
+    "special_requests": "string",
+    "voucher_code": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "check_in_date",
+    "check_out_date",
+    "guest_name",
+    "phone",
+    "room_type"
+   ],
+   "target": "kamra.guest_booking.hold"
+  },
+  "guest_journey": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "guest": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "guest"
+   ],
+   "target": "kamra.api.guest_journey"
+  },
+  "guest_lookup": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "search": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "search"
+   ],
+   "target": "kamra.api.guests_with_stats"
+  },
+  "guest_payment_link": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.guest_booking.payment_link"
+  },
+  "guest_search_stay": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "adults": "integer",
+    "check_in_date": "string",
+    "check_out_date": "string",
+    "child_ages": "array",
+    "children": "integer",
+    "voucher_code": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "check_in_date",
+    "check_out_date"
+   ],
+   "target": "kamra.guest_booking.search"
+  },
+  "hk_assign_task": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "task": "string",
+    "user": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "task",
+    "user"
+   ],
+   "target": "kamra.api.hk_assign_task"
+  },
+  "hk_claim_task": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "task": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "task"
+   ],
+   "target": "kamra.api.hk_claim_task"
+  },
+  "hk_post_consumable": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "charge_type": "string",
+    "description": "string",
+    "room": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "amount",
+    "charge_type",
+    "description",
+    "room"
+   ],
+   "target": "kamra.api.hk_post_consumable"
+  },
+  "hk_queue": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.api.hk_queue"
+  },
+  "hk_update_task": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "status": "string",
+    "task": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "status",
+    "task"
+   ],
+   "target": "kamra.api.hk_update_task"
+  },
+  "import_bookings": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "bookings": "array",
+    "property": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "bookings"
+   ],
+   "target": "kamra.api.import_bookings"
+  },
+  "kpi_snapshots": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "from_date": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "from_date"
+   ],
+   "target": "kamra.reports.kpi_snapshots"
+  },
+  "laundry_board": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.laundry.laundry_board"
+  },
+  "laundry_collect": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "express": "boolean",
+    "items": "array",
+    "notes": "string",
+    "order": "string",
+    "room": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "items"
+   ],
+   "target": "kamra.laundry.collect_laundry"
+  },
+  "laundry_deliver": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "order": "string",
+    "shortage_note": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "order"
+   ],
+   "target": "kamra.laundry.deliver_laundry"
+  },
+  "laundry_rates": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.laundry.laundry_rates"
+  },
+  "laundry_status": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "order": "string",
+    "status": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "order",
+    "status"
+   ],
+   "target": "kamra.laundry.laundry_status"
+  },
+  "list_cashier_sessions": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "business_date": "string",
+    "limit": "integer",
+    "status": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.cashier.list_sessions"
+  },
+  "list_custom_reports": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.custom_reports.list_custom_reports"
+  },
+  "list_report_datasets": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.custom_reports.list_report_datasets"
+  },
+  "list_report_packs": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.custom_reports.list_report_packs"
+  },
+  "list_tickets": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "show_closed": "boolean"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.api.tickets_list"
+  },
+  "manager_flash": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "date": "string",
+    "from_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.reports.manager_flash"
+  },
+  "move_charges": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "charge_rows": "array",
+    "from_folio": "string",
+    "to_folio": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "charge_rows",
+    "from_folio",
+    "to_folio"
+   ],
+   "target": "kamra.api.transfer_folio_charges"
+  },
+  "move_room": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "confirm_price": "integer",
+    "new_room": "string",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "new_room",
+    "reservation"
+   ],
+   "target": "kamra.api.move_reservation"
+  },
+  "night_audit_precheck": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.night_audit.night_audit_precheck"
+  },
+  "night_audit_report": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.audit_report.night_audit_report"
+  },
+  "occupancy_on_books": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "end_date": "string",
+    "start_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "start_date"
+   ],
+   "target": "kamra.api.occupancy_on_books"
+  },
+  "open_guest_bills": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "names": "array",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.open_guest_bills"
+  },
+  "outlet_dashboard": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "date": "string",
+    "outlet": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "outlet"
+   ],
+   "target": "kamra.pos.outlet_dashboard"
+  },
+  "outlets": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.pos.outlets"
+  },
+  "owner_briefing": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.api.owner_briefing"
+  },
+  "payables_aging": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.payables.payables_aging"
+  },
+  "pickup_group_room": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "adults": "integer",
+    "children": "integer",
+    "group_booking": "string",
+    "guest_name": "string",
+    "idempotency_key": "string",
+    "phone": "string",
+    "room_type": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "group_booking",
+    "guest_name",
+    "room_type"
+   ],
+   "target": "kamra.api.pickup_group_room"
+  },
+  "pos_add_items": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "items": "array",
+    "order": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "items",
+    "order"
+   ],
+   "target": "kamra.pos.add_items"
+  },
+  "pos_cancel_order": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "order": "string",
+    "reason": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "order",
+    "reason"
+   ],
+   "target": "kamra.pos.cancel_order"
+  },
+  "pos_confirm_order": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "order": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "order"
+   ],
+   "target": "kamra.pos.confirm_order"
+  },
+  "pos_create_order": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "customer_name": "string",
+    "customer_phone": "string",
+    "guests": "integer",
+    "items": "array",
+    "notes": "string",
+    "order_type": "string",
+    "outlet": "string",
+    "reservation": "string",
+    "room": "string",
+    "table_no": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "items",
+    "outlet"
+   ],
+   "target": "kamra.pos.create_order"
+  },
+  "pos_fire_kot": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "course": "string",
+    "order": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "order"
+   ],
+   "target": "kamra.pos.fire_kot"
+  },
+  "pos_kitchen_queue": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "outlet": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.pos.kitchen_queue"
+  },
+  "pos_menu": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "outlet": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "outlet"
+   ],
+   "target": "kamra.pos.pos_menu"
+  },
+  "pos_move_room_bill": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "order": "string",
+    "reason": "string",
+    "room": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "order",
+    "reason",
+    "room"
+   ],
+   "target": "kamra.pos.move_room_bill"
+  },
+  "pos_open_orders": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "outlet": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "outlet"
+   ],
+   "target": "kamra.pos.open_orders"
+  },
+  "pos_order_detail": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "order": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "order"
+   ],
+   "target": "kamra.pos.order_detail"
+  },
+  "pos_orders": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "date": "string",
+    "outlet": "string",
+    "q": "string",
+    "state": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "outlet"
+   ],
+   "target": "kamra.pos.orders_list"
+  },
+  "pos_outlets": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.pos.outlets"
+  },
+  "pos_pay_order": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "card_last4": "string",
+    "card_network": "string",
+    "mode": "string",
+    "order": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "mode",
+    "order"
+   ],
+   "target": "kamra.pos.pay_order"
+  },
+  "pos_post_room_charge": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "charge_type": "string",
+    "description": "string",
+    "is_alcohol": "boolean",
+    "outlet_name": "string",
+    "reservation": "string",
+    "room": "string",
+    "ticket_id": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "amount",
+    "description",
+    "ticket_id"
+   ],
+   "target": "kamra.pos_interface.pos_post_room_charge"
+  },
+  "pos_remove_item": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "item_row": "string",
+    "order": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "item_row",
+    "order"
+   ],
+   "target": "kamra.pos.remove_item"
+  },
+  "pos_room_lookup": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "last_name": "string",
+    "room": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.pos_interface.pos_room_lookup"
+  },
+  "pos_send_order": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "allergy_note": "string",
+    "customer_name": "string",
+    "customer_phone": "string",
+    "delivery_address": "string",
+    "guests": "integer",
+    "items": "array",
+    "notes": "string",
+    "order_type": "string",
+    "outlet": "string",
+    "reservation": "string",
+    "room": "string",
+    "table_no": "string",
+    "waiter": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "items",
+    "outlet"
+   ],
+   "target": "kamra.pos.send_order"
+  },
+  "pos_send_round": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "items": "array",
+    "order": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "items",
+    "order"
+   ],
+   "target": "kamra.pos.send_round"
+  },
+  "pos_table_map": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "outlet": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "outlet"
+   ],
+   "target": "kamra.pos.table_map"
+  },
+  "position_briefing": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.api.position_briefing"
+  },
+  "post_stay_charge": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "charge_type": "string",
+    "description": "string",
+    "gst_rate": "number",
+    "is_alcohol": "boolean",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "amount",
+    "charge_type",
+    "description",
+    "reservation"
+   ],
+   "target": "kamra.api.post_stay_charge"
+  },
+  "profit_and_loss": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "from_date": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "from_date",
+    "to_date"
+   ],
+   "target": "kamra.books.profit_and_loss"
+  },
+  "promote_waitlist": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.promote_waitlist"
+  },
+  "quote": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "adults": "integer",
+    "check_in_date": "string",
+    "check_in_time": "string",
+    "check_out_date": "string",
+    "check_out_time": "string",
+    "children": "integer",
+    "company": "string",
+    "meal_plan": "string",
+    "rate_plan": "string",
+    "room_type": "string",
+    "voucher_code": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "check_in_date",
+    "check_out_date",
+    "room_type"
+   ],
+   "target": "kamra.api.get_quote"
+  },
+  "quote_itinerary": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "adults": "integer",
+    "children": "integer",
+    "company": "string",
+    "legs": "array"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "legs"
+   ],
+   "target": "kamra.crs.quote_itinerary"
+  },
+  "rebuild_audit_pack": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "audit": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "audit"
+   ],
+   "target": "kamra.night_audit.rebuild_audit_pack"
+  },
+  "record_ar_payment": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "account": "string",
+    "allocations": "array",
+    "amount": "number",
+    "idempotency_key": "string",
+    "mode": "string",
+    "received_on": "string",
+    "reference": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "account",
+    "amount"
+   ],
+   "target": "kamra.ledger.city_ledger_settle"
+  },
+  "record_payment": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "card_last4": "string",
+    "card_network": "string",
+    "currency": "string",
+    "folio": "string",
+    "idempotency_key": "string",
+    "kind": "string",
+    "mode": "string",
+    "reference": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "amount",
+    "folio",
+    "mode"
+   ],
+   "target": "kamra.api.add_folio_payment"
+  },
+  "record_trip_advance": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "idempotency_key": "string",
+    "itinerary": "string",
+    "mode": "string",
+    "reference": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "amount",
+    "itinerary"
+   ],
+   "target": "kamra.crs.record_trip_advance"
+  },
+  "recover_stuck_business_date": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {},
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [],
+   "target": "kamra.night_audit.recover_stuck_business_date"
+  },
+  "refund_payment": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "folio": "string",
+    "idempotency_key": "string",
+    "mode": "string",
+    "payment_row": "string",
+    "reason": "string",
+    "reason_code": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "folio"
+   ],
+   "target": "kamra.api.refund_folio_payment"
+  },
+  "room_availability": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "days": "integer",
+    "room": "string",
+    "start_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "room"
+   ],
+   "target": "kamra.rooms.room_availability"
+  },
+  "room_detail": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "room": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "room"
+   ],
+   "target": "kamra.rooms.room_detail"
+  },
+  "room_history": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "limit": "integer",
+    "room": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "room"
+   ],
+   "target": "kamra.rooms.room_history"
+  },
+  "room_insights": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "days": "integer",
+    "from_date": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.rooms.room_insights"
+  },
+  "room_move_preview": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "new_room": "string",
+    "reservation": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "new_room",
+    "reservation"
+   ],
+   "target": "kamra.api.room_move_preview"
+  },
+  "rooms_board": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.rooms.rooms_board"
+  },
+  "run_custom_report": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "columns": "string",
+    "dataset": "string",
+    "filters": "string",
+    "format": "string",
+    "from_date": "string",
+    "lang": "string",
+    "name": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.custom_reports.run_custom_report"
+  },
+  "run_night_audit": {
+   "destructiveHint": true,
+   "idempotentHint": true,
+   "inputs": {
+    "acknowledge": "array",
+    "business_date": "string",
+    "note": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [],
+   "target": "kamra.api.run_night_audit"
+  },
+  "run_report_pack": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "format": "string",
+    "from_date": "string",
+    "lang": "string",
+    "pack": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "pack"
+   ],
+   "target": "kamra.custom_reports.run_report_pack"
+  },
+  "save_custom_report": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "columns": "string",
+    "dataset": "string",
+    "filters": "string",
+    "is_shared": "integer",
+    "name": "string",
+    "recipients": "string",
+    "schedule_frequency": "string",
+    "schedule_time": "string",
+    "schedule_weekday": "string",
+    "title": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "dataset",
+    "title"
+   ],
+   "target": "kamra.custom_reports.save_custom_report"
+  },
+  "security_deposit_status": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.security_deposit"
+  },
+  "send_deposit_link": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.deposit_payment_link"
+  },
+  "send_payment_link": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "folio": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "folio"
+   ],
+   "target": "kamra.api.folio_payment_link"
+  },
+  "set_late_arrival": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "eta": "string",
+    "late_arrival": "integer",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.set_late_arrival"
+  },
+  "set_room_hk_status": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "room": "string",
+    "status": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "room",
+    "status"
+   ],
+   "target": "kamra.api.set_housekeeping_status"
+  },
+  "set_room_rate": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "end_date": "string",
+    "rate": "number",
+    "reason": "string",
+    "room_type": "string",
+    "start_date": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "end_date",
+    "rate",
+    "room_type",
+    "start_date"
+   ],
+   "target": "kamra.api.set_room_rate"
+  },
+  "settle_group_bill": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "card_last4": "string",
+    "card_network": "string",
+    "group_booking": "string",
+    "mode": "string",
+    "reference": "string",
+    "to_city_ledger": "boolean"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "group_booking"
+   ],
+   "target": "kamra.api.settle_group_bill"
+  },
+  "setup_property": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "payload": "object"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "payload"
+   ],
+   "target": "kamra.api.setup_property"
+  },
+  "share_folio_charges": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "charge_rows": "array",
+    "from_folio": "string",
+    "shares": "array",
+    "to_folios": "array"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "charge_rows",
+    "from_folio",
+    "to_folios"
+   ],
+   "target": "kamra.api.share_folio_charges"
+  },
+  "sla_report": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "from_date": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "from_date",
+    "to_date"
+   ],
+   "target": "kamra.reports.sla_report"
+  },
+  "split_folio_charge": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "amount": "number",
+    "charge_row": "string",
+    "from_folio": "string",
+    "percent": "number",
+    "to_folio": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "charge_row",
+    "from_folio",
+    "to_folio"
+   ],
+   "target": "kamra.api.split_folio_charge"
+  },
+  "stay_detail": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.reservation_detail"
+  },
+  "stay_folios": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "reservation": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "reservation"
+   ],
+   "target": "kamra.api.reservation_folios"
+  },
+  "transfer_folio_charge": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "charge_rows": "array",
+    "from_folio": "string",
+    "idempotency_key": "string",
+    "reason": "string",
+    "to_company": "boolean",
+    "to_folio": "string",
+    "to_reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "charge_rows",
+    "from_folio"
+   ],
+   "target": "kamra.api.transfer_folio_charges"
+  },
+  "trip_advance_preview": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "amount": "number",
+    "itinerary": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "itinerary"
+   ],
+   "target": "kamra.crs.trip_advance_preview"
+  },
+  "update_ar_account": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "account": "string",
+    "account_number": "string",
+    "billing_address": "string",
+    "credit_days": "integer",
+    "credit_limit": "number",
+    "idempotency_key": "string",
+    "restricted": "boolean",
+    "restricted_reason": "string",
+    "use_default_credit_days": "boolean"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "account"
+   ],
+   "target": "kamra.receivables.save_ar_account"
+  },
+  "update_occupants": {
+   "destructiveHint": false,
+   "idempotentHint": false,
+   "inputs": {
+    "occupants": "array",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "occupants",
+    "reservation"
+   ],
+   "target": "kamra.api.update_occupants"
+  },
+  "vendor_bills": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "status": "string",
+    "vendor": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.payables.vendor_bills"
+  },
+  "void_charge": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "charge_row": "string",
+    "folio": "string",
+    "reason": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "charge_row",
+    "folio"
+   ],
+   "target": "kamra.api.void_folio_charge"
+  },
+  "voids_allowances_report": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "from_date": "string",
+    "to_date": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [
+    "from_date",
+    "to_date"
+   ],
+   "target": "kamra.reports.void_allowance_report"
+  },
+  "waitlist_ready": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {},
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.api.waitlist_ready"
+  },
+  "waive_security_deposit": {
+   "destructiveHint": true,
+   "idempotentHint": false,
+   "inputs": {
+    "reason": "string",
+    "reservation": "string"
+   },
+   "mutating": true,
+   "readOnlyHint": false,
+   "required": [
+    "reason",
+    "reservation"
+   ],
+   "target": "kamra.api.waive_security_deposit"
+  },
+  "wastage_report": {
+   "destructiveHint": false,
+   "idempotentHint": true,
+   "inputs": {
+    "days": "integer",
+    "outlet": "string"
+   },
+   "mutating": false,
+   "readOnlyHint": true,
+   "required": [],
+   "target": "kamra.inventory.wastage_report"
+  }
+ },
+ "version": "1.0.0",
+ "webhooks": {
+  "envelope": [
+   "api_version",
+   "created_at",
+   "data",
+   "event",
+   "id",
+   "property"
+  ],
+  "events": {
+   "approval.decided": {
+    "payload_keys": []
+   },
+   "approval.requested": {
+    "payload_keys": []
+   },
+   "ar.bill_created": {
+    "payload_keys": []
+   },
+   "ar.payment_recorded": {
+    "payload_keys": []
+   },
+   "ar.payment_reversed": {
+    "payload_keys": []
+   },
+   "cashier.session_closed": {
+    "payload_keys": []
+   },
+   "deposit.received": {
+    "payload_keys": []
+   },
+   "deposit.refunded": {
+    "payload_keys": []
+   },
+   "folio.charge_voided": {
+    "payload_keys": []
+   },
+   "folio.discount_applied": {
+    "payload_keys": []
+   },
+   "folio.posted": {
+    "payload_keys": [
+     "balance",
+     "charge",
+     "folio",
+     "folio_type",
+     "reservation"
+    ]
+   },
+   "folio.refunded": {
+    "payload_keys": []
+   },
+   "group.block_released": {
+    "payload_keys": []
+   },
+   "guest.checked_in": {
+    "payload_keys": [
+     "actual_check_in",
+     "actual_check_out",
+     "adults",
+     "amount_after_tax",
+     "cancellation_number",
+     "changes",
+     "channel",
+     "check_in_date",
+     "check_out_date",
+     "children",
+     "company",
+     "currency",
+     "group_booking",
+     "guest_name",
+     "meal_plan",
+     "nights",
+     "ota_ref",
+     "rate_plan",
+     "reservation",
+     "room",
+     "room_number",
+     "room_type",
+     "source",
+     "status"
+    ]
+   },
+   "guest.checked_out": {
+    "payload_keys": [
+     "actual_check_in",
+     "actual_check_out",
+     "adults",
+     "amount_after_tax",
+     "cancellation_number",
+     "changes",
+     "channel",
+     "check_in_date",
+     "check_out_date",
+     "children",
+     "company",
+     "currency",
+     "group_booking",
+     "guest_name",
+     "meal_plan",
+     "nights",
+     "ota_ref",
+     "rate_plan",
+     "reservation",
+     "room",
+     "room_number",
+     "room_type",
+     "source",
+     "status"
+    ]
+   },
+   "night_audit.closed": {
+    "payload_keys": [
+     "amount_posted",
+     "audit",
+     "business_date",
+     "exceptions",
+     "next_business_date",
+     "no_shows_flagged",
+     "room_charges_posted",
+     "status"
+    ]
+   },
+   "rate.overridden": {
+    "payload_keys": []
+   },
+   "reservation.cancelled": {
+    "payload_keys": [
+     "actual_check_in",
+     "actual_check_out",
+     "adults",
+     "amount_after_tax",
+     "cancellation_number",
+     "changes",
+     "channel",
+     "check_in_date",
+     "check_out_date",
+     "children",
+     "company",
+     "currency",
+     "group_booking",
+     "guest_name",
+     "meal_plan",
+     "nights",
+     "ota_ref",
+     "rate_plan",
+     "reservation",
+     "room",
+     "room_number",
+     "room_type",
+     "source",
+     "status"
+    ]
+   },
+   "reservation.created": {
+    "payload_keys": [
+     "actual_check_in",
+     "actual_check_out",
+     "adults",
+     "amount_after_tax",
+     "cancellation_number",
+     "channel",
+     "check_in_date",
+     "check_out_date",
+     "children",
+     "company",
+     "currency",
+     "group_booking",
+     "guest_name",
+     "meal_plan",
+     "nights",
+     "ota_ref",
+     "rate_plan",
+     "reservation",
+     "room",
+     "room_number",
+     "room_type",
+     "source",
+     "status"
+    ]
+   },
+   "reservation.modified": {
+    "payload_keys": [
+     "actual_check_in",
+     "actual_check_out",
+     "adults",
+     "amount_after_tax",
+     "cancellation_number",
+     "changes",
+     "channel",
+     "check_in_date",
+     "check_out_date",
+     "children",
+     "company",
+     "currency",
+     "group_booking",
+     "guest_name",
+     "meal_plan",
+     "nights",
+     "ota_ref",
+     "rate_plan",
+     "reservation",
+     "room",
+     "room_number",
+     "room_type",
+     "source",
+     "status"
+    ]
+   }
+  }
+ }
+}
