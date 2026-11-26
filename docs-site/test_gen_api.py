@@ -227,6 +227,100 @@ def view(): pass
             with self.subTest(endpoint=endpoint["name"]):
                 self.assertEqual(endpoint["roles"], ["Kamra Service Account"])
 
+    def test_starred_permission_pair_preserves_capability_and_default_roles(self):
+        endpoints = self.collect_source("""
+            DOCTYPE = "Apartment Work Order"
+            MUTATE = (DOCTYPE,) + ("write",)
+            ALIAS = MUTATE
+            @frappe.whitelist(methods=["POST"])
+            @require_perm(*ALIAS)
+            def first(): pass
+            @frappe.whitelist()
+            @require_perm(*[DOCTYPE], "read")
+            def second(): pass
+        """)
+        self.assertEqual(endpoints[0]["roles"], ["Apartment Work Order: write", "Hotel Admin"])
+        self.assertEqual(endpoints[0]["required_permissions"], [{
+            "doctype": "Apartment Work Order", "permission": "write", "default_roles": ["Hotel Admin"],
+        }])
+        self.assertEqual(endpoints[1]["roles"], [
+            "Apartment Work Order: read", "Front Desk", "Hotel Admin",
+        ])
+
+    def test_invalid_or_unresolved_permission_expansion_fails_closed(self):
+        for binding in (
+            "",
+            "MUTATE = get_permissions()",
+            'MUTATE = "Apartment Work Order"',
+            'MUTATE = ("Apartment Work Order", 7)',
+            'MUTATE = ()',
+            'MUTATE = ("Apartment Work Order",)',
+            'MUTATE = ("Apartment Work Order", "read", "write")',
+        ):
+            with self.subTest(binding=binding), self.assertRaisesRegex(
+                ValueError, "Cannot resolve permission sequence|require_perm needs exactly"
+            ):
+                self.collect_source(binding + """
+@frappe.whitelist()
+@require_perm(*MUTATE)
+def view(): pass
+""")
+
+    def test_stacked_permissions_are_additive_and_rendered_in_both_outputs(self):
+        endpoints = self.collect_source("""
+            READ = ("Apartment Work Order", "read")
+            @frappe.whitelist(methods=["POST"])
+            @require_perm(*READ)
+            @require_perm("Apartment Work Order", "write")
+            def view(property): pass
+        """)
+        endpoint = endpoints[0]
+        # Existing consumers retain their legacy roles field; required_permissions
+        # is the additive representation of every enforced capability.
+        self.assertEqual(endpoint["roles"], ["Apartment Work Order: write", "Hotel Admin"])
+        self.assertEqual(endpoint["required_permissions"], [
+            {"doctype": "Apartment Work Order", "permission": "read",
+             "default_roles": ["Front Desk", "Hotel Admin"]},
+            {"doctype": "Apartment Work Order", "permission": "write",
+             "default_roles": ["Hotel Admin"]},
+        ])
+        modules = [{"module": "example", "folder": "Example", "note": "", "endpoints": endpoints}]
+        with tempfile.TemporaryDirectory() as directory, patch.object(gen_api, "HERE", directory):
+            (Path(directory) / "public").mkdir()
+            gen_api.write_markdown(modules)
+            gen_api.write_postman(modules)
+            markdown = (Path(directory) / "api-reference.md").read_text()
+            collection = json.loads((Path(directory) / "public/kamra.postman_collection.json").read_text())
+            description = collection["item"][0]["item"][0]["request"]["description"]
+            for rendered in (markdown, description):
+                self.assertIn("Apartment Work Order: read", rendered)
+                self.assertIn("Apartment Work Order: write", rendered)
+                self.assertIn("Every listed capability is required.", rendered)
+                self.assertIn("multiple or customized roles", rendered)
+                self.assertIn("Runtime property and object checks", rendered)
+
+
+    def test_single_permission_outputs_remain_byte_for_byte_compatible(self):
+        endpoints = self.collect_source("""
+            @frappe.whitelist()
+            @require_perm("Apartment Work Order", "read")
+            def view(property): pass
+        """)
+        legacy = [{key: value for key, value in endpoint.items() if key != "required_permissions"}
+                  for endpoint in endpoints]
+        rendered = []
+        for rows in (legacy, endpoints):
+            modules = [{"module": "example", "folder": "Example", "note": "", "endpoints": rows}]
+            with tempfile.TemporaryDirectory() as directory, patch.object(gen_api, "HERE", directory):
+                (Path(directory) / "public").mkdir()
+                gen_api.write_markdown(modules)
+                gen_api.write_postman(modules)
+                rendered.append((
+                    (Path(directory) / "api-reference.md").read_bytes(),
+                    (Path(directory) / "public/kamra.postman_collection.json").read_bytes(),
+                ))
+        self.assertEqual(rendered[0], rendered[1])
+
     def test_existing_literal_decorator_output_is_unchanged(self):
         fn = ast.parse("""
 @frappe.whitelist(allow_guest=True, methods=["POST"])

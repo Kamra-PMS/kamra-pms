@@ -285,6 +285,24 @@ def permission_string(node, constants):
     return value
 
 
+def static_arguments(args, constants, *, kind):
+    """Expand only source-verified string arguments and literal string sequences."""
+    values = []
+    for arg in args:
+        if isinstance(arg, ast.Starred):
+            expanded = literal(arg.value, constants)
+            if not isinstance(expanded, (tuple, list)) or any(
+                not isinstance(value, str) or not value for value in expanded
+            ):
+                raise ValueError(
+                    f"Cannot resolve {kind} sequence {ast.unparse(arg)!r} at line {arg.lineno}"
+                )
+            values.extend(expanded)
+        else:
+            values.append(permission_string(arg, constants))
+    return values
+
+
 def perm_roles(doctype, ptype):
     """Default roles for a permission type: the doctype JSON's DocPerm."""
     slug = doctype.replace(" ", "_").lower()
@@ -297,7 +315,7 @@ def perm_roles(doctype, ptype):
     return [p["role"] for p in perms if p.get(ptype) and not p.get("permlevel")]
 
 
-def decorators(fn, constants=None):
+def decorators(fn, constants=None, required_permissions=None):
     """(is_whitelisted, allow_guest, methods, roles)"""
     wl = guest = False
     methods, roles = ["GET", "POST"], []
@@ -313,25 +331,20 @@ def decorators(fn, constants=None):
                     if kw.arg == "methods":
                         methods = literal(kw.value, constants) or methods
         elif name.endswith("require_perm") and isinstance(d, ast.Call):
-            if len(d.args) < 2:
-                raise ValueError(f"require_perm needs a doctype and permission at line {d.lineno}")
-            dt, pt = (permission_string(a, constants) for a in d.args[:2])
-            # the permission, then who holds it by default (Role Permission Manager)
-            roles = [f"{dt}: {pt}", *perm_roles(dt, pt)]
+            args = static_arguments(d.args, constants, kind="permission")
+            if len(args) != 2:
+                raise ValueError(f"require_perm needs exactly a doctype and permission at line {d.lineno}")
+            dt, pt = args
+            defaults = perm_roles(dt, pt)
+            if required_permissions is not None:
+                required_permissions.append({
+                    "doctype": dt, "permission": pt, "default_roles": defaults,
+                })
+            # Preserve the legacy field for existing consumers. The additive
+            # required_permissions records retain every stacked capability.
+            roles = [f"{dt}: {pt}", *defaults]
         elif name.endswith("require_roles") and isinstance(d, ast.Call):
-            roles = []
-            for arg in d.args:
-                if isinstance(arg, ast.Starred):
-                    expanded = literal(arg.value, constants)
-                    if not isinstance(expanded, (tuple, list)) or any(
-                        not isinstance(role, str) or not role for role in expanded
-                    ):
-                        raise ValueError(
-                            f"Cannot resolve role sequence {ast.unparse(arg)!r} at line {arg.lineno}"
-                        )
-                    roles.extend(expanded)
-                else:
-                    roles.append(permission_string(arg, constants))
+            roles = static_arguments(d.args, constants, kind="role")
         elif name.endswith("require_it_admin"):
             roles = ["System Manager", "Administrator"]
     return wl, guest, methods, roles
@@ -373,7 +386,8 @@ def collect():
             if not isinstance(node, ast.FunctionDef):
                 update_constants(node, constants, import_cache)
                 continue
-            wl, guest, methods, roles = decorators(node, constants)
+            required_permissions = []
+            wl, guest, methods, roles = decorators(node, constants, required_permissions)
             update_constants(node, constants, import_cache)
             if not wl or node.name.startswith("_"):
                 continue
@@ -382,6 +396,7 @@ def collect():
                 "module": mod, "name": node.name, "guest": guest,
                 "method": "POST" if methods == ["POST"] else "GET/POST",
                 "roles": roles, "doc": doc.strip(),
+                "required_permissions": required_permissions,
                 "params": params(node),
             })
         modules.append({"module": mod, "folder": folder, "note": note,
@@ -396,6 +411,34 @@ def esc(text):
     text = re.sub(r"<(?=[^`>]*>)", "&lt;", text)
     text = text.replace("{{", "&#123;&#123;")
     return text
+
+
+def permission_label(check):
+    return f"{check['doctype']}: {check['permission']}"
+
+
+def code_span(value):
+    return chr(96) + value + chr(96)
+
+
+def permission_details(endpoint):
+    checks = endpoint.get("required_permissions", [])
+    if len(checks) < 2:
+        return ""
+    lines = [
+        "| Required capability (all required) | Default roles granting this capability |",
+        "| --- | --- |",
+    ]
+    for check in checks:
+        roles = ", ".join(code_span(role) for role in check["default_roles"]) or "None in default DocPerms"
+        lines.append(f"| {code_span(permission_label(check))} | {roles} |")
+    lines.extend([
+        "",
+        "Every listed capability is required. Default roles are shown per capability; "
+        "a user may qualify through multiple or customized roles. Runtime property and "
+        "object checks still determine access.",
+    ])
+    return "\n".join(lines)
 
 
 def write_markdown(modules):
@@ -437,12 +480,19 @@ Content-Type: application/json
             badge = " <Badge type='tip' text='public' />" if e["guest"] else ""
             out.append(f"### `kamra.{e['module']}.{e['name']}`{badge}\n")
             meta = [f"**{e['method']}**"]
-            if e["roles"] and ": " in e["roles"][0]:
+            if len(e.get("required_permissions", [])) > 1:
+                meta.append("required permissions: " + " and ".join(
+                    code_span(permission_label(check)) for check in e["required_permissions"]
+                ))
+            elif e["roles"] and ": " in e["roles"][0]:
                 meta.append(f"permission: `{e['roles'][0]}`")
                 meta.append("default roles: " + ", ".join(f"`{r}`" for r in e["roles"][1:]))
             elif e["roles"]:
                 meta.append("roles: " + ", ".join(f"`{r}`" for r in e["roles"]))
             out.append(" · ".join(meta) + "\n")
+            details = permission_details(e)
+            if details:
+                out.append(details + "\n")
             if e["doc"]:
                 out.append(esc(e["doc"]) + "\n")
             if e["params"]:
@@ -464,6 +514,11 @@ def write_postman(modules):
         for e in m["endpoints"]:
             body = {n: sample_value(n, d, req) for n, d, req in e["params"]}
             body = {k: v for k, v in body.items() if v is not None}
+            description = (m["note"] + "\n\n" + e["doc"]
+                           if e["module"] == "beds24_setup" else e["doc"])
+            details = permission_details(e)
+            if details:
+                description += "\n\n" + details
             req = {
                 "name": e["name"],
                 "request": {
@@ -480,8 +535,7 @@ def write_postman(modules):
                         "path": ["api", "method",
                                  f"kamra.{e['module']}.{e['name']}"],
                     },
-                    "description": (m["note"] + "\n\n" + e["doc"]
-                                    if e["module"] == "beds24_setup" else e["doc"]),
+                    "description": description,
                 },
             }
             if e["module"] == "beds24_bookings" and e["name"] == "webhook":

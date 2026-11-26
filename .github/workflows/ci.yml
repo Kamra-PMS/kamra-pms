@@ -39,7 +39,10 @@ jobs:
       - name: Check API documentation and production publish boundaries
         run: |
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s docs-site -p 'test_*.py'
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_mcp_tools.py
           PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_api.py
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_contract.py
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_permissions.py
       - run: npm ci
         working-directory: frontend
       - run: npx playwright install --with-deps chromium
