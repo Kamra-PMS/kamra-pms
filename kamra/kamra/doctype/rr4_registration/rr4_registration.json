@@ -1,0 +1,211 @@
+{
+ "actions": [],
+ "creation": "2026-11-26 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "reservation",
+  "registration_id",
+  "source_key",
+  "revision",
+  "state",
+  "correction_of_revision",
+  "full_name",
+  "identity_type",
+  "identity_number",
+  "nationality",
+  "room",
+  "check_in",
+  "check_in_date",
+  "completion_due_at",
+  "rr3_recorded_at",
+  "current_address",
+  "current_country",
+  "occupation",
+  "arrived_from",
+  "arrived_from_country",
+  "departing_to",
+  "departing_to_country",
+  "source_present",
+  "pii_erased"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "search_index": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "reservation",
+   "fieldtype": "Link",
+   "label": "Reservation",
+   "options": "Reservation",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "registration_id",
+   "fieldtype": "Data",
+   "label": "Registration ID",
+   "unique": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "source_key",
+   "fieldtype": "Data",
+   "label": "Source Key",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "revision",
+   "fieldtype": "Int",
+   "label": "Revision",
+   "default": "1"
+  },
+  {
+   "fieldname": "state",
+   "fieldtype": "Select",
+   "label": "State",
+   "options": "draft\nexported\naccepted\nrejected",
+   "default": "draft"
+  },
+  {
+   "fieldname": "correction_of_revision",
+   "fieldtype": "Int",
+   "label": "Correction of Revision"
+  },
+  {
+   "fieldname": "full_name",
+   "fieldtype": "Data",
+   "label": "Full Name"
+  },
+  {
+   "fieldname": "identity_type",
+   "fieldtype": "Data",
+   "label": "Identity Type"
+  },
+  {
+   "fieldname": "identity_number",
+   "fieldtype": "Data",
+   "label": "Identity Number"
+  },
+  {
+   "fieldname": "nationality",
+   "fieldtype": "Data",
+   "label": "Nationality"
+  },
+  {
+   "fieldname": "room",
+   "fieldtype": "Data",
+   "label": "Room"
+  },
+  {
+   "fieldname": "check_in",
+   "fieldtype": "Data",
+   "label": "Check-in Timestamp",
+   "description": "ISO 8601 timestamp including the timezone offset."
+  },
+  {
+   "fieldname": "check_in_date",
+   "fieldtype": "Date",
+   "label": "Check-in Date"
+  },
+  {
+   "fieldname": "completion_due_at",
+   "fieldtype": "Data",
+   "label": "Completion Due At",
+   "description": "ISO 8601 timestamp including the timezone offset."
+  },
+  {
+   "fieldname": "rr3_recorded_at",
+   "fieldtype": "Datetime",
+   "label": "RR3 Recorded At"
+  },
+  {
+   "fieldname": "current_address",
+   "fieldtype": "Small Text",
+   "label": "Current Address"
+  },
+  {
+   "fieldname": "current_country",
+   "fieldtype": "Data",
+   "label": "Current Country"
+  },
+  {
+   "fieldname": "occupation",
+   "fieldtype": "Data",
+   "label": "Occupation"
+  },
+  {
+   "fieldname": "arrived_from",
+   "fieldtype": "Data",
+   "label": "Arrived From"
+  },
+  {
+   "fieldname": "arrived_from_country",
+   "fieldtype": "Data",
+   "label": "Arrived From Country"
+  },
+  {
+   "fieldname": "departing_to",
+   "fieldtype": "Data",
+   "label": "Departing To"
+  },
+  {
+   "fieldname": "departing_to_country",
+   "fieldtype": "Data",
+   "label": "Departing To Country"
+  },
+  {
+   "fieldname": "source_present",
+   "fieldtype": "Check",
+   "label": "Source Present",
+   "default": "1"
+  },
+  {
+   "fieldname": "pii_erased",
+   "fieldtype": "Check",
+   "label": "Personal Data Erased",
+   "default": "0"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-26 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "RR4 Registration",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "view_register": 1,
+   "edit_register": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "view_register": 1,
+   "edit_register": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "view_register": 1,
+   "edit_register": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "autoname": "hash"
+}

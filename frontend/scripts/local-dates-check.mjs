@@ -30,6 +30,7 @@ const i18n = load("src/lib/i18n.ts", {
   react: require("react"),
   "./dir": { getLang: () => language },
   "./locales": { dictionaryFor: (key) => dictionaries[key] ?? {} },
+  "../i18n/apartment": load("src/i18n/apartment.ts"),
 })
 const dates = load("src/lib/localDates.ts")
 const { t } = i18n

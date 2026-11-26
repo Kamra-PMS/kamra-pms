@@ -70,6 +70,8 @@ frappe._ = lambda value: value
 frappe.throw = thrown
 frappe.PermissionError = PermissionDenied
 frappe.ValidationError = ValueError
+frappe.QueryTimeoutError = type("ProofBusyTimeout", (Exception,), {})
+frappe.QueryDeadlockError = type("ProofBusyDeadlock", (Exception,), {})
 frappe.DoesNotExistError = LookupError
 frappe._dict = Row
 frappe.session = types.SimpleNamespace(user="requester@example.invalid")
@@ -83,6 +85,7 @@ frappe.enqueue = Mock(side_effect=AssertionError("No queued external work in pay
 frappe.log_error = Mock()
 utils = types.ModuleType("frappe.utils")
 utils.cint = lambda value: int(value or 0)
+utils.get_url = lambda: "https://synthetic.invalid"
 utils.flt = lambda value, precision=None: round(float(value or 0), precision) if precision is not None else float(value or 0)
 utils.nowdate = lambda: "2031-01-02"
 utils.now_datetime = lambda: datetime(2031, 1, 2, 12, 0)
@@ -261,6 +264,11 @@ class Boundary:
             return Row({field: row.get(field) for field in fieldname}) if kwargs.get("as_dict") else tuple(row.get(field) for field in fieldname)
         return row.get(fieldname)
 
+    def get_values(self, doctype, filters, fields, **kwargs):
+        if kwargs.get("for_update"):
+            self.lock((doctype, json.dumps(filters, sort_keys=True)))
+        return self.get_all(doctype, filters=filters, fields=fields, **kwargs)
+
     def get_all(self, doctype, filters=None, fields=None, pluck=None, **kwargs):
         if doctype == "User Permission":
             return [Row(for_value=p, applicable_for="", apply_to_all_doctypes=1) for p in self.scope] if (filters or {}).get("allow") == "Property" else []
@@ -327,7 +335,7 @@ class ManualPayoutTest(unittest.TestCase):
         frappe.has_permission.side_effect = lambda dt, ptype, **kwargs: ptype in self.b.permissions
         frappe.get_roles.side_effect = None
         frappe.get_roles.return_value = ["Finance"]
-        frappe.db = types.SimpleNamespace(get_value=self.b.get_value, exists=self.b.exists,
+        frappe.db = types.SimpleNamespace(get_value=self.b.get_value, get_values=self.b.get_values, exists=self.b.exists,
                                          set_value=self.b.set_value, commit=Mock(side_effect=AssertionError("Endpoint must not commit")),
                                          after_rollback=types.SimpleNamespace(add=self.b.rollback_callbacks.append))
         frappe.get_doc = self.b.get_doc

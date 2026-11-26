@@ -5,6 +5,7 @@
  *  and the Settings toggles offer it. */
 
 import { withBeds24Dictionary } from "../i18n/beds24"
+import { withHotelFinanceDictionary } from "../i18n/hotelFinance"
 
 type Dict = Record<string, string>
 
@@ -47,4 +48,4 @@ export async function ensureDictionary(language: string): Promise<Dict> {
 
 /** Sync lookup used by t()/tn(). Returns {} until ensureDictionary finishes. */
 export const dictionaryFor = (language: string): Dict =>
-	withBeds24Dictionary(language, cache[language] ?? cache.en)
+	withHotelFinanceDictionary(language, withBeds24Dictionary(language, cache[language] ?? cache.en))

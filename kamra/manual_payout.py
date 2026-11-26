@@ -8,14 +8,16 @@ from __future__ import annotations
 import base64
 import hashlib
 import json
+import posixpath
 import uuid
+from urllib.parse import unquote, urlsplit
 from contextlib import contextmanager
 from contextvars import ContextVar
 from decimal import Decimal, InvalidOperation
 
 import frappe
 from frappe import _
-from frappe.utils import cint, getdate, now_datetime, nowdate
+from frappe.utils import cint, getdate, get_url, now_datetime, nowdate
 from kamra.authz import require_perm
 
 BILL = "Vendor Bill"
@@ -296,6 +298,7 @@ def _store_evidence(doc, clean, key):
 	binding = fingerprint([doc.name, key]).encode("ascii")
 	content = clean[:2] + b"\xff\xef" + (len(binding) + 2).to_bytes(2, "big") + binding + clean[2:]
 	filename = "payout-" + uuid.uuid4().hex + ".jpg"
+	_assert_new_proof_bytes(content)
 	# save_file writes disk before File.insert. Register the framework's
 	# shared-content-aware rollback cleanup BEFORE that write, including the
 	# case where File.insert itself fails. Random names cannot overwrite.
@@ -455,30 +458,157 @@ def file_query_conditions(user=None, doctype=None):
 	 "AND vb.`is_manual_payout` = 1))")
 
 
-def protect_evidence(doc, method=None):
+_PROOF_FILE_FIELDS = ["name", "file_name", "file_url", "thumbnail_url", "content_hash",
+ "attached_to_doctype", "attached_to_name", "attached_to_field", "is_private", "owner"]
+
+
+def _proof_canonical_url(value):
+	url = str(value or "")
+	for _ in range(4):
+		decoded = unquote(url)
+		if decoded == url:
+			break
+		url = decoded
+	# Match native get_full_path's same-site handling without making HTTP calls.
+	site_url = str(get_url())
+	if site_url and "/files/" in url and url.startswith(site_url):
+		url = url.split(site_url, 1)[1]
+	parts = urlsplit(url)
+	return posixpath.normpath(parts.path) if not parts.scheme and not parts.netloc else url
+
+
+def _proof_busy():
+	frappe.throw(_("Payment proof is busy. Retry after the other operation finishes."), frappe.ValidationError)
+
+
+def _proof_lock_value(doctype, filters, fields="name", as_dict=False):
+	try:
+		return frappe.db.get_value(doctype, filters, fields, as_dict=as_dict, for_update=True, wait=False)
+	except (frappe.QueryTimeoutError, frappe.QueryDeadlockError):
+		_proof_busy()
+
+
+def _proof_matches(field, value):
+	# Lock ALL matching File rows before inspecting attachment. This also
+	# serializes a pre-binding alias instead of filtering it out of the mutex.
+	try:
+		return frappe.db.get_values("File", {field: value}, _PROOF_FILE_FIELDS,
+		 as_dict=True, for_update=True, wait=False)
+	except (frappe.QueryTimeoutError, frappe.QueryDeadlockError):
+		_proof_busy()
+
+
+def _proof_attachment(row):
+	return (_get(row, "attached_to_doctype") == BILL and bool(cint(
+	 _proof_lock_value(BILL, _get(row, "attached_to_name"), "is_manual_payout"))))
+
+
+def _proof_file_state(doc, method=None):
+	is_new = getattr(doc, "is_new", None)
+	is_new = bool(is_new()) if callable(is_new) else False
+	before = getattr(doc, "get_doc_before_save", None)
+	old = before() if not is_new and callable(before) else None
+	name = _get(doc, "name")
+	stored = _proof_lock_value("File", name, _PROOF_FILE_FIELDS, as_dict=True) if name else None
+	rows = [row for row in (doc, old, stored) if row]
+	references = set()
+	for row in rows:
+		if _get(row, "content_hash"):
+			references.add(("content_hash", _get(row, "content_hash")))
+		for field in ("file_url", "thumbnail_url"):
+			url = _get(row, field)
+			if not url:
+				continue
+			canonical = _proof_canonical_url(url)
+			if "/" not in canonical:
+				canonical = ("/private/files/" if cint(_get(row, "is_private")) else "/files/") + canonical
+			references.add(("file_url", canonical))
+			if method == "on_trash":
+				# Native deletion chooses public only for exactly 'files'; all
+				# other URL directories resolve by basename in private/files.
+				directory, basename = posixpath.split(str(url).strip("/"))
+				prefix = "/files/" if directory == "files" else "/private/files/"
+				references.add(("file_url", prefix + basename))
+		if not _get(row, "file_url") and _get(row, "file_name") and "/" not in str(_get(row, "file_name")):
+			prefix = "/private/files/" if cint(_get(row, "is_private")) else "/files/"
+			references.add(("file_url", prefix + str(_get(row, "file_name"))))
+	prior = old or stored
+	if (prior and cint(_get(prior, "is_private")) != cint(_get(doc, "is_private"))
+	 and not getattr(doc, "is_remote_file", False)):
+		basename = str(_get(doc, "file_url") or "").split("/")[-1]
+		if basename:
+			for prefix in ("/private/files/", "/files/"):
+				references.add(("file_url", prefix + basename))
+	matches = {}
+	if stored:
+		matches[_get(stored, "name")] = stored
+	for field, value in sorted(references):
+		for match in _proof_matches(field, value):
+			matches[_get(match, "name")] = match
+	# The attachment decision happens only after every matching File mutex.
+	protected = any(_proof_attachment(row) for row in [*rows, *matches.values()])
+	return old, protected, bool(matches), is_new
+
+
+def _new_proof_allowed(doc, old, established, is_new):
+	if not (_FILE_WRITE.get() and is_new and not old and not established
+	 and _proof_attachment(doc) and _get(doc, "attached_to_field") == "payments"
+	 and cint(_get(doc, "is_private"))):
+		return False
+	url = _get(doc, "file_url")
+	if url:
+		return (str(url).startswith("/private/files/payout-")
+		 and _proof_canonical_url(url) == url)
+	return str(_get(doc, "file_name") or "").startswith("payout-")
+
+
+def _assert_new_proof_bytes(content):
+	# Reject reuse of established bytes, even if their row is not bound yet.
+	# File-manager creation uses this same current NOWAIT hash mutex first.
+	if _proof_matches("content_hash", hashlib.md5(content, usedforsecurity=False).hexdigest()):
+		_deny("Payment proof bytes already have a File record. Use the existing payment or a new proof.")
+
+
+def _private_share_target(doctype, name):
+	if not name:
+		return False
+	if doctype == BILL:
+		return bool(cint(_proof_lock_value(BILL, name, "is_manual_payout")))
+	if doctype != "File":
+		return False
+	file = _proof_lock_value("File", name, _PROOF_FILE_FIELDS, as_dict=True)
+	return bool(file and _proof_file_state(file)[1])
+
+
+def protect_share(doc, method=None):
+	"""DocShare fallback cannot widen access to private payout evidence."""
+	if method in ("on_trash", "after_delete"):
+		return
 	old = doc.get_doc_before_save() if not doc.is_new() else None
-	protected = _manual_file(doc) or (old and _manual_file(old))
-	# Block an accessible duplicate row referring to a private payout URL/hash.
-	for field in ("file_url", "content_hash"):
-		value = _get(doc, field)
-		if value and not protected:
-			protected = any(_manual_file(row) for row in frappe.get_all("File",
-			 filters={field: value}, fields=["attached_to_doctype", "attached_to_name"]))
+	targets = {(_get(row, "share_doctype"), _get(row, "share_name")) for row in (doc, old) if row}
+	for doctype, name in sorted(targets, key=lambda target: str(target)):
+		if _private_share_target(doctype, name):
+			_deny("Manual payout records and payment proof cannot be shared. Use the scoped payout actions.")
+
+
+def protect_evidence(doc, method=None):
+	old, protected, established, is_new = _proof_file_state(doc, method)
 	if not protected:
 		return
-	if not _FILE_WRITE.get():
-		_deny("Payout evidence can only be stored with its payment record.")
+	# Only the service's NEW, unique, private proof creation may reach native
+	# byte writers. Established proof is immutable even in managed context.
+	if not _new_proof_allowed(doc, old, established, is_new):
+		_deny("Recorded payment proof cannot be changed or overwritten. Use the scoped payout actions.")
 	doc.is_private, doc.owner = 1, "Administrator"
-	if old and any(_get(old, f) != _get(doc, f) for f in
-	 ("attached_to_doctype", "attached_to_name", "attached_to_field", "file_url", "content_hash")):
-		_deny("Payout evidence cannot be rebound or replaced.")
 
 
 def protect_delete(doc, method=None):
-	if (doc.doctype == BILL and cint(doc.get("is_manual_payout"))) or (doc.doctype == "File" and _manual_file(doc)):
+	if ((doc.doctype == BILL and cint(doc.get("is_manual_payout")))
+	 or (doc.doctype == "File" and _proof_file_state(doc, "on_trash")[1])):
 		_deny("Manual payout audit records and evidence cannot be deleted.")
 
 
 def protect_rename(doc, method=None, *args, **kwargs):
-	if (doc.doctype == BILL and cint(doc.get("is_manual_payout"))) or (doc.doctype == "File" and _manual_file(doc)):
+	if ((doc.doctype == BILL and cint(doc.get("is_manual_payout")))
+	 or (doc.doctype == "File" and _proof_file_state(doc, "before_rename")[1])):
 		_deny("Manual payout audit records and evidence cannot be renamed or merged.")

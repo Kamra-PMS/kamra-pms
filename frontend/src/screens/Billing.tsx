@@ -1,9 +1,11 @@
 
-import { useCallback, useEffect, useState } from "react"
-import { MoonStar } from "lucide-react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import { MoonStar, Plus } from "lucide-react"
 import { useNavigate } from "react-router-dom"
-import { call, getCurrentProperty } from "../lib/api"
-import { listResource, type Row } from "../lib/resource"
+import { call, getCurrentProperty, newIdempotencyKey } from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { COUNTER_BILL_ROLES, counterIncomeCategories, counterIncomeIssue, counterIncomeKey, createCounterBill, emptyCounterIncome, type CounterIncomeCategories } from "../lib/counterIncome"
+import { listResource, serverError, type Row } from "../lib/resource"
 import { auditHistory, type RunRow } from "../lib/eod"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
@@ -47,6 +49,66 @@ export default function Billing() {
   const [auditRuns, setAuditRuns] = useState<RunRow[]>([])
   const [owing, setOwing] = useState<GuestOwing[]>([])
   const navigate = useNavigate()
+  const property = getCurrentProperty()
+  const { allowed } = useAuth()
+  const canCounterBill = allowed("Folio", "bill", COUNTER_BILL_ROLES)
+  const [showCounter, setShowCounter] = useState(false)
+  const [counterDraft, setCounterDraft] = useState(emptyCounterIncome)
+  const [counterOptions, setCounterOptions] = useState<CounterIncomeCategories | null>(null)
+  const [counterLoading, setCounterLoading] = useState(false)
+  const [counterBusy, setCounterBusy] = useState(false)
+  const [counterError, setCounterError] = useState("")
+  const counterKeys = useRef(new Map<string, string>())
+  const counterScope = useRef(0)
+  const counterMounted = useRef(true)
+  useEffect(() => { counterMounted.current = true; return () => { counterMounted.current = false } }, [])
+  useEffect(() => {
+    ++counterScope.current
+    setShowCounter(false)
+    setCounterDraft(emptyCounterIncome())
+    setCounterOptions(null)
+    setCounterLoading(false)
+    setCounterBusy(false)
+    setCounterError("")
+    counterKeys.current.clear()
+  }, [property, canCounterBill])
+  useEffect(() => {
+    let current = true
+    if (!showCounter || !canCounterBill) return
+    setCounterLoading(true)
+    setCounterOptions(null)
+    setCounterError("")
+    counterIncomeCategories(property)
+      .then((options) => { if (current && property === getCurrentProperty()) setCounterOptions(options) })
+      .catch((error) => { if (current && property === getCurrentProperty()) setCounterError(serverError(error)) })
+      .finally(() => { if (current) setCounterLoading(false) })
+    return () => { current = false }
+  }, [property, showCounter, canCounterBill])
+
+  async function submitCounter(event: FormEvent) {
+    event.preventDefault()
+    if (counterBusy || counterLoading || !canCounterBill) return
+    const issue = counterIncomeIssue(counterDraft)
+    if (issue) return setCounterError(t(issue))
+    const scope = counterScope.current
+    const draftKey = counterIncomeKey(property, counterDraft)
+    let requestKey = counterKeys.current.get(draftKey)
+    if (!requestKey) { requestKey = newIdempotencyKey(); counterKeys.current.set(draftKey, requestKey) }
+    setCounterBusy(true)
+    setCounterError("")
+    try {
+      const result = await createCounterBill(property, counterDraft, requestKey)
+      if (!counterMounted.current || scope !== counterScope.current || property !== getCurrentProperty()) return
+      counterKeys.current.delete(draftKey)
+      navigate(`/billing/${encodeURIComponent(result.folio)}`)
+    } catch (error) {
+      if (counterMounted.current && scope === counterScope.current && property === getCurrentProperty()) setCounterError(serverError(error))
+    } finally {
+      if (counterMounted.current && scope === counterScope.current && property === getCurrentProperty()) setCounterBusy(false)
+    }
+  }
+  const selectedCounterCategory = counterOptions?.rows.find((row) => row.name === counterDraft.income_category)
+  const counterField = "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm disabled:bg-zinc-50"
 
   const load = useCallback(() => {
     listResource("Folio", {
@@ -69,6 +131,29 @@ export default function Billing() {
 
   return (
     <div className="space-y-4">
+      {canCounterBill && <Card>
+        <CardHeader>
+          <div><CardTitle>{t("Counter income")}</CardTitle><p className="mt-1 text-sm text-zinc-500">{t("Create a standalone bill for laundry, parking or other incidental income. Record money received separately after checking the actual receipt.")}</p></div>
+          <Button variant={showCounter ? "outline" : "primary"} disabled={counterBusy} onClick={() => setShowCounter((value) => !value)}><Plus className="size-4" />{t(showCounter ? "Hide counter form" : "New counter bill")}</Button>
+        </CardHeader>
+        {showCounter && <CardContent>
+          <form onSubmit={(event) => void submitCounter(event)} className="space-y-4">
+            <p className="rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950">{t("Creating this bill records a charge only. It does not mark the bill paid or move money.")}</p>
+            {counterError && <p role="alert" className="text-sm text-rose-700">{t(counterError)}</p>}
+            {counterLoading && <p role="status" className="text-sm text-zinc-500">{t("Loading income categories…")}</p>}
+            <fieldset disabled={counterBusy || counterLoading} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              <label className="space-y-1 text-sm"><span className="font-medium">{t("Income description")}</span><input required maxLength={140} aria-label={t("Income description")} className={counterField} value={counterDraft.description} placeholder={t("For example, laundry service or parking fee")} onChange={(event) => setCounterDraft({ ...counterDraft, description: event.target.value })} /></label>
+              <label className="space-y-1 text-sm"><span className="font-medium">{t("Amount before tax")} {counterOptions?.currency}</span><input required inputMode="decimal" pattern="\d+(\.\d{1,2})?" aria-label={t("Amount before tax")} className={counterField} value={counterDraft.amount} onChange={(event) => setCounterDraft({ ...counterDraft, amount: event.target.value })} /></label>
+              <label className="space-y-1 text-sm"><span className="font-medium">{t("Income category")}</span><select required aria-label={t("Income category")} className={counterField} value={counterDraft.income_category} onChange={(event) => setCounterDraft({ ...counterDraft, income_category: event.target.value, tax_rate: "" })}><option value="">{t("Choose an existing income category")}</option>{counterOptions?.rows.map((row) => <option key={row.name} value={row.name}>{row.description} · {row.name}{row.revenue_group ? ` · ${row.revenue_group}` : ""}</option>)}</select></label>
+              <label className="space-y-1 text-sm"><span className="font-medium">{t("Buyer name (optional)")}</span><input maxLength={140} aria-label={t("Buyer name (optional)")} className={counterField} value={counterDraft.bill_to_name} onChange={(event) => setCounterDraft({ ...counterDraft, bill_to_name: event.target.value })} /></label>
+              <label className="space-y-1 text-sm"><span className="font-medium">{t("Tax rate")}</span><select aria-label={t("Counter income tax rate")} className={counterField} value={counterDraft.tax_rate} onChange={(event) => setCounterDraft({ ...counterDraft, tax_rate: event.target.value })}><option value="">{t("Use category default")}{selectedCounterCategory ? ` (${selectedCounterCategory.default_tax_rate}%)` : ""}</option>{counterOptions?.tax_rates.map((rate) => <option key={rate} value={rate}>{rate}%</option>)}</select></label>
+            </fieldset>
+            {counterOptions && !counterOptions.rows.length && <p className="text-sm text-amber-800">{t("No income categories are available. Configure an enabled revenue transaction code for this property first.")}</p>}
+            <p className="text-xs text-zinc-500">{t("The selected category and the property's existing tax rules determine the final tax and total. The next screen shows the unpaid bill and the existing Record a payment action.")}</p>
+            <Button type="submit" disabled={counterBusy || counterLoading || !counterOptions?.rows.length}>{t(counterBusy ? "Creating bill…" : "Create unpaid counter bill")}</Button>
+          </form>
+        </CardContent>}
+      </Card>}
       <Card>
         <CardHeader>
           <div>

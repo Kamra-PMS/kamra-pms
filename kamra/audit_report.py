@@ -60,12 +60,14 @@ def _folio(property: str, start, end) -> dict:
 
 
 # outlet bills and banquets are counted from their own records, so the folio
-# lines they post are left out here
+# lines they post are left out here. An explicitly sourced Counter bill
+# is independent income: its freeform label may contain those strings.
 _FOLIO_FROM = """
 		FROM `tabFolio Charge` fc JOIN `tabFolio` f ON fc.parent = f.name
 		WHERE f.property = %(p)s AND fc.posting_date BETWEEN %(s)s AND %(e)s
-		  AND IFNULL(fc.description, '') NOT LIKE '%%(ORD-%%'
-		  AND IFNULL(fc.description, '') NOT LIKE 'EVT-%%'
+		  AND ((f.folio_type = 'Counter' AND IFNULL(f.counter_request_hash, '') != '')
+		       OR (IFNULL(fc.description, '') NOT LIKE '%%(ORD-%%'
+		           AND IFNULL(fc.description, '') NOT LIKE 'EVT-%%'))
 """
 
 
@@ -108,11 +110,16 @@ def _outlets(property: str, start, end) -> list[dict]:
 		""", {"p": property, "s": start, "e": end}, as_dict=True)
 	# a bill charged to a room is revenue only while its charge stands on a
 	# folio: a void at the desk reverses the line (a transfer keeps the order
-	# number in it) but leaves the order Delivered, so it counted as sold
+	# number in it) but leaves the order Delivered, so it counted as sold.
+	# A Counter bill's freeform label is never proof of a POS room posting.
 	to_room = [r.bill for r in rows if not r.paid]
 	on_folio = {o for (o,) in frappe.db.sql(
 		"""SELECT o.name FROM `tabPOS Order` o WHERE o.name IN %(b)s AND EXISTS (
-		       SELECT 1 FROM `tabFolio Charge` fc WHERE fc.parenttype = 'Folio'
+		       SELECT 1 FROM `tabFolio Charge` fc
+		       JOIN `tabFolio` source_folio ON source_folio.name = fc.parent
+		       WHERE fc.parenttype = 'Folio'
+		         AND (IFNULL(source_folio.folio_type, '') != 'Counter'
+		              OR IFNULL(source_folio.counter_request_hash, '') = '')
 		         AND fc.description LIKE CONCAT('%%(', o.name, ')%%')
 		         AND """ + NOT_VOIDED + """)""",
 		{"b": tuple(to_room)})} if to_room else set()

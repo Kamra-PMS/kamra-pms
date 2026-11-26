@@ -53,6 +53,17 @@ def _recalculate(folio):
 	folio.grand_total = float(charges + tax)
 	folio.payments_total = float(paid)
 	folio.balance = float(charges + tax - paid)
+	if folio.get("folio_type") == "Counter":
+		# A standalone counter supply uses the existing half-up cents
+		# primitive. Balance follows the rounded invoice, including exact
+		# half-cent tax cases, on creation, later receipts and close.
+		from kamra.ledger import round_cents
+		for charge in folio.charges:
+			charge.gst_amount = round_cents(charge.gst_amount)
+			charge.total = round_cents(charge.total)
+		for field in ("charges_total", "tax_total", "grand_total", "payments_total"):
+			folio.set(field, round_cents(folio.get(field)))
+		folio.balance = round_cents(Decimal(str(folio.grand_total)) - Decimal(str(folio.payments_total)))
 
 
 def open_folio(reservation) -> str:
@@ -1268,6 +1279,8 @@ def part_settle(folio_name: str) -> dict:
 	long-stay pattern (guests settling every N days without checking out).
 	The room stays occupied; only the bill closes."""
 	folio = frappe.get_doc("Folio", folio_name)
+	from kamra.ota_finance import assert_bill_correction_allowed
+	assert_bill_correction_allowed(folio)
 	if folio.status == "Closed":
 		frappe.throw("This folio is already settled.")
 	_recalculate(folio)
@@ -1299,6 +1312,8 @@ def cancel_invoice(folio_name: str, reason: str) -> dict:
 	and the old bill stays printable), then the folio reopens so it can be
 	corrected and re-closed under a fresh number."""
 	folio = frappe.get_doc("Folio", folio_name)
+	from kamra.ota_finance import assert_bill_correction_allowed
+	assert_bill_correction_allowed(folio)
 	if folio.status != "Closed" or not folio.invoice_number:
 		frappe.throw("Only a settled folio with an invoice can be cancelled.")
 	if folio.folio_type == "Account":

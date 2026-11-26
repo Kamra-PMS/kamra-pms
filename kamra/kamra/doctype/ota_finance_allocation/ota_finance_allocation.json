@@ -1,0 +1,187 @@
+{
+ "doctype": "DocType",
+ "name": "OTA Finance Allocation",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "field_order": [
+  "property",
+  "claim",
+  "bank_row",
+  "statement_rows",
+  "kind",
+  "amount",
+  "ledger_effect",
+  "cash_amount",
+  "currency",
+  "business_date",
+  "bank_date",
+  "note",
+  "status",
+  "request_hash",
+  "payload_hash",
+  "posted_by",
+  "posted_at",
+  "ledger_ref"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "read_only": 1,
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "claim",
+   "fieldtype": "Link",
+   "label": "Claim",
+   "read_only": 1,
+   "options": "OTA Finance Claim",
+   "reqd": 1
+  },
+  {
+   "fieldname": "bank_row",
+   "fieldtype": "Link",
+   "label": "Bank Row",
+   "read_only": 1,
+   "options": "OTA Statement Row"
+  },
+  {
+   "fieldname": "statement_rows",
+   "fieldtype": "Long Text",
+   "label": "Statement Rows",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "read_only": 1,
+   "options": "Payout\nRefund\nAdjustment\nOffset",
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Data",
+   "label": "Amount",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "ledger_effect",
+   "fieldtype": "Data",
+   "label": "Ledger Effect",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "cash_amount",
+   "fieldtype": "Data",
+   "label": "Cash Amount",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Data",
+   "label": "Currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "business_date",
+   "fieldtype": "Date",
+   "label": "Business Date",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "bank_date",
+   "fieldtype": "Date",
+   "label": "Bank Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "read_only": 1,
+   "options": "Posted",
+   "reqd": 1
+  },
+  {
+   "fieldname": "request_hash",
+   "fieldtype": "Data",
+   "label": "Request Hash",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "payload_hash",
+   "fieldtype": "Data",
+   "label": "Payload Hash",
+   "read_only": 1,
+   "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "posted_by",
+   "fieldtype": "Link",
+   "label": "Posted By",
+   "read_only": 1,
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "posted_at",
+   "fieldtype": "Datetime",
+   "label": "Posted At",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "ledger_ref",
+   "fieldtype": "Link",
+   "label": "Ledger Ref",
+   "read_only": 1,
+   "options": "Folio Ledger Entry",
+   "reqd": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Finance",
+   "read": 1,
+   "select": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "select": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "select": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "actions": [],
+ "links": [],
+ "states": []
+}

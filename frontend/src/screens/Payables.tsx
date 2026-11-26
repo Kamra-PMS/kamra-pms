@@ -12,10 +12,9 @@ import { t as translate, useUILanguage } from "../lib/i18n"
 
 // Accounts payable: suppliers and the bills the hotel owes them. Every
 // figure (tax, total, still owed, aging) comes from kamra.payables.
-// Finance and Hotel Admin enter and pay approved bills; only Hotel Admin approves.
+// Approval visibility follows the existing Vendor Bill capability; the server still enforces every action.
 
 const ENTER = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
-const APPROVE = ["Hotel Admin", "System Manager", "Administrator"]
 
 type Bill = {
   name: string
@@ -60,9 +59,9 @@ const today = () => new Date().toISOString().slice(0, 10)
 export default function Payables() {
   useUILanguage()
   useLocale()
-  const { roles } = useAuth()
+  const { roles, allowed } = useAuth()
   const canEnter = roles.some((r) => ENTER.includes(r))
-  const canApprove = roles.some((r) => APPROVE.includes(r))
+  const canApprove = allowed("Vendor Bill", "approve_bills")
   const [tab, setTab] = useState<"bills" | "vendors" | "manual">("bills")
   const [status, setStatus] = useState("open")
   const [bills, setBills] = useState<Bill[] | null>(null)

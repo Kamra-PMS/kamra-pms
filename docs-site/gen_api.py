@@ -28,6 +28,7 @@ def _ascii_dashes(text: str) -> str:
 	)
 
 import ast
+import copy
 import json
 import os
 import re
@@ -37,8 +38,21 @@ APP = os.path.join(HERE, "..", "kamra")
 
 # module -> (Postman folder, note)
 MODULES = [
+    ("manual_payout", "Manual payouts", "Property-scoped requests and externally paid evidence. Vendor Bill capabilities control entry, approval and payment; operational work approval does not approve expenditure. No bank transfer or payment-provider call."),
+    ("rr4", "Thailand RR4 manual preparation", "Property-scoped real-person register, revisions and manager-attested outcomes. No live filing. Official Excel export remains closed until the current template and matching codebooks are verified."),
+    ("apartment", "Apartment contracts and handover", "Staff only. Explicit Property permissions; inventory stays held until inspected handover. Schedules do not post invoices."),
+    ("apartment_deposit", "Apartment deposit evidence", "Append-only recorded facts. No bank transfer, Folio payment or GL posting."),
+    ("apartment_meters", "Apartment meter readings", "Readings and unit deltas only; no tariff or automatic charge."),
+    ("apartment_work_orders", "Apartment work approval and inspection", "Operational approval never approves expenditure or marks it paid. Workers see assigned/requested objects only."),
+    ("apartment_billing", "Apartment bills and externally received money", "Requires an explicit existing payer-account binding; delegates to the existing Folio and City Ledger writers."),
+    ("apartment_import", "Apartment migration checkpoint", "Dry-run and reconciliation precede supported facts; unsupported financial opening balances block the complete batch."),
+    ("apartment_portal", "Apartment tenant portal readiness", "Tenant access remains closed until verified identity and object authorization exist; no public access link is issued."),
     ("ttlock", "Guest PIN delivery", "Scoped service authentication and independent verified guest proof required. Outcome only; disabled by default."),
     ("ttlock_settings", "TTLock settings", "IT-only, property-scoped metadata and write-only credentials. No provider calls."),
+    ("counter_income", "Counter income", "Standalone bills and explicitly confirmed receipts; no bank or payment-provider call."),
+    ("ota_finance", "Manual OTA receivables", "Explicit collection evidence and noncash transfers; unsupported source corrections remain gated."),
+    ("ota_finance_reconciliation", "Manual OTA statement reconciliation", "Private Travigo CSV evidence, review and allocations; no live Agoda or bank connection."),
+    ("hotel_finance_reports", "Hotel Finance close and exports", "Business-date review workpapers; not a verified accounting-package import format."),
     ("api", "Core (front desk, folios, guests, rooms)", ""),
     ("booking_requests", "Request to Book (accept / decline)", ""),
     ("pos", "Restaurant POS & kitchen", ""),
@@ -76,7 +90,7 @@ MODULES = [
     ("receivables", "Accounts receivable (account setup, invoices on an account, transfers)",
      "Bills land on the city ledger above; credit control runs on every new invoice."),
     ("payables", "Accounts payable (vendors, supplier bills, approval, payments)",
-     "Finance and Hotel Admin enter vendors and bills; only Hotel Admin approves and pays."),
+     "Supplier bill actions follow the configured Vendor Bill entry, approval and payment capabilities. Finance approval is distinct from operational work approval."),
     ("erpnext_bridge", "ERPNext bridge (daily journal, supplier bills, HR employee link)",
      "Opt-in, and only when ERPNext (and Frappe HR for the employee link) is on the same site."),
     ("books", "Management books (next days of cash, P&L, balance sheet)",
@@ -152,19 +166,153 @@ SAMPLE = {
 }
 
 
-def literal(node):
+class _ConstantNames(ast.NodeTransformer):
+    """Substitute known source literals without importing or executing the module."""
+
+    def __init__(self, constants):
+        self.constants = constants
+
+    def visit_Name(self, node):
+        if node.id in self.constants:
+            return ast.copy_location(ast.Constant(self.constants[node.id]), node)
+        return node
+
+
+def _literal_value(node):
+    if isinstance(node, (ast.Tuple, ast.List)):
+        values = []
+        for item in node.elts:
+            if isinstance(item, ast.Starred):
+                expanded = _literal_value(item.value)
+                if not isinstance(expanded, (tuple, list)):
+                    raise ValueError("Only literal role sequences can be expanded")
+                values.extend(expanded)
+            else:
+                values.append(_literal_value(item))
+        return tuple(values) if isinstance(node, ast.Tuple) else values
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _literal_value(node.left), _literal_value(node.right)
+        if type(left) is type(right) and isinstance(left, (str, tuple, list)):
+            return left + right
+        raise ValueError("Only matching literal sequences can be concatenated")
+    return ast.literal_eval(node)
+
+
+def literal(node, constants=None):
+    if constants:
+        node = _ConstantNames(constants).visit(copy.deepcopy(node))
     try:
-        return ast.literal_eval(node)
-    except Exception:
+        return _literal_value(node)
+    except (ValueError, TypeError, SyntaxError):
         return None
+
+
+class _ModuleBindings(ast.NodeVisitor):
+    """Find module rebindings while ignoring function/class-local assignments."""
+
+    def __init__(self):
+        self.names = set()
+
+    def visit_Name(self, node):
+        if isinstance(node.ctx, (ast.Store, ast.Del)):
+            self.names.add(node.id)
+
+    def visit_FunctionDef(self, node):
+        self.names.add(node.name)
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+    visit_ClassDef = visit_FunctionDef
+
+    def visit_Lambda(self, node):
+        pass
+
+    def visit_Import(self, node):
+        self.names.update(alias.asname or alias.name.split(".")[0] for alias in node.names)
+
+    def visit_ImportFrom(self, node):
+        self.names.update(alias.asname or alias.name for alias in node.names)
+
+
+def source_constants(module, cache):
+    """Read named constants from local app source; never import Python modules."""
+    if not module or not module.startswith("kamra."):
+        return {}
+    if module in cache:
+        return cache[module]  # An in-progress cycle stays unresolved, not guessed.
+    cache[module] = {}
+    path = os.path.join(APP, *module.split(".")[1:]) + ".py"
+    try:
+        with open(path) as source:  # nosemgrep: frappe-security-file-traversal -- module is an AST import in the app source tree, not user input
+            tree = ast.parse(source.read())
+    except OSError:
+        return {}
+    constants = {}
+    for node in tree.body:
+        update_constants(node, constants, cache)
+    cache[module] = constants
+    return constants
+
+
+def update_constants(node, constants, import_cache=None):
+    """Track source strings and string sequences at decorator-definition time."""
+    if isinstance(node, ast.AnnAssign) and node.value is None:
+        return  # An annotation alone does not rebind an existing Python value.
+    imported = {}
+    if isinstance(node, ast.ImportFrom) and node.level == 0 and import_cache is not None:
+        exports = source_constants(node.module, import_cache)
+        imported = {
+            alias.asname or alias.name: exports[alias.name]
+            for alias in node.names if alias.name != "*" and alias.name in exports
+        }
+    bindings = _ModuleBindings()
+    bindings.visit(node)
+    value = literal(node.value, constants) if isinstance(node, (ast.Assign, ast.AnnAssign)) else None
+    for name in bindings.names:
+        constants.pop(name, None)
+    if "*" in bindings.names:
+        constants.clear()
+    constants.update(imported)
+    if isinstance(value, str) or (
+        isinstance(value, (tuple, list)) and all(isinstance(item, str) for item in value)
+    ):
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        for target in targets:
+            if isinstance(target, ast.Name):
+                constants[target.id] = value
+
+
+def permission_string(node, constants):
+    value = literal(node, constants)
+    if not isinstance(value, str) or not value:
+        raise ValueError(
+            f"Cannot resolve permission/role argument {ast.unparse(node)!r} "
+            f"at line {node.lineno}; use a literal or module-level string constant."
+        )
+    return value
+
+
+def static_arguments(args, constants, *, kind):
+    """Expand only source-verified string arguments and literal string sequences."""
+    values = []
+    for arg in args:
+        if isinstance(arg, ast.Starred):
+            expanded = literal(arg.value, constants)
+            if not isinstance(expanded, (tuple, list)) or any(
+                not isinstance(value, str) or not value for value in expanded
+            ):
+                raise ValueError(
+                    f"Cannot resolve {kind} sequence {ast.unparse(arg)!r} at line {arg.lineno}"
+                )
+            values.extend(expanded)
+        else:
+            values.append(permission_string(arg, constants))
+    return values
 
 
 def perm_roles(doctype, ptype):
     """Default roles for a permission type: the doctype JSON's DocPerm."""
-    import os
     slug = doctype.replace(" ", "_").lower()
-    path = os.path.join(os.path.dirname(__file__), "..", "kamra", "kamra", "doctype",
-                        slug, slug + ".json")
+    path = os.path.join(APP, "kamra", "doctype", slug, slug + ".json")
     try:
         with open(path) as f:  # nosemgrep: frappe-security-file-traversal -- path is derived from the app source tree, not from user input
             perms = json.load(f).get("permissions", [])
@@ -173,7 +321,7 @@ def perm_roles(doctype, ptype):
     return [p["role"] for p in perms if p.get(ptype) and not p.get("permlevel")]
 
 
-def decorators(fn):
+def decorators(fn, constants=None, required_permissions=None):
     """(is_whitelisted, allow_guest, methods, roles)"""
     wl = guest = False
     methods, roles = ["GET", "POST"], []
@@ -184,16 +332,25 @@ def decorators(fn):
             wl = True
             if isinstance(d, ast.Call):
                 for kw in d.keywords:
-                    if kw.arg == "allow_guest" and literal(kw.value):
+                    if kw.arg == "allow_guest" and literal(kw.value, constants):
                         guest = True
                     if kw.arg == "methods":
-                        methods = literal(kw.value) or methods
+                        methods = literal(kw.value, constants) or methods
         elif name.endswith("require_perm") and isinstance(d, ast.Call):
-            dt, pt = (literal(a) for a in d.args[:2])
-            # the permission, then who holds it by default (Role Permission Manager)
-            roles = [f"{dt}: {pt}", *perm_roles(dt, pt)]
+            args = static_arguments(d.args, constants, kind="permission")
+            if len(args) != 2:
+                raise ValueError(f"require_perm needs exactly a doctype and permission at line {d.lineno}")
+            dt, pt = args
+            defaults = perm_roles(dt, pt)
+            if required_permissions is not None:
+                required_permissions.append({
+                    "doctype": dt, "permission": pt, "default_roles": defaults,
+                })
+            # Preserve the legacy field for existing consumers. The additive
+            # required_permissions records retain every stacked capability.
+            roles = [f"{dt}: {pt}", *defaults]
         elif name.endswith("require_roles") and isinstance(d, ast.Call):
-            roles = [literal(a) for a in d.args if literal(a)]
+            roles = static_arguments(d.args, constants, kind="role")
         elif name.endswith("require_it_admin"):
             roles = ["System Manager", "Administrator"]
     return wl, guest, methods, roles
@@ -225,16 +382,19 @@ def sample_value(name, default, required):
 
 
 def collect():
-    modules = []
+    modules, import_cache = [], {}
     for mod, folder, note in MODULES:
         path = os.path.join(APP, f"{mod}.py")
         with open(path) as src:  # nosemgrep: frappe-security-file-traversal -- path is derived from the app source tree, not from user input
             tree = ast.parse(src.read())
-        eps = []
+        eps, constants = [], {}
         for node in tree.body:
             if not isinstance(node, ast.FunctionDef):
+                update_constants(node, constants, import_cache)
                 continue
-            wl, guest, methods, roles = decorators(node)
+            required_permissions = []
+            wl, guest, methods, roles = decorators(node, constants, required_permissions)
+            update_constants(node, constants, import_cache)
             if not wl or node.name.startswith("_"):
                 continue
             doc = ast.get_docstring(node) or ""
@@ -242,6 +402,7 @@ def collect():
                 "module": mod, "name": node.name, "guest": guest,
                 "method": "POST" if methods == ["POST"] else "GET/POST",
                 "roles": roles, "doc": doc.strip(),
+                "required_permissions": required_permissions,
                 "params": params(node),
             })
         modules.append({"module": mod, "folder": folder, "note": note,
@@ -256,6 +417,34 @@ def esc(text):
     text = re.sub(r"<(?=[^`>]*>)", "&lt;", text)
     text = text.replace("{{", "&#123;&#123;")
     return text
+
+
+def permission_label(check):
+    return f"{check['doctype']}: {check['permission']}"
+
+
+def code_span(value):
+    return chr(96) + value + chr(96)
+
+
+def permission_details(endpoint):
+    checks = endpoint.get("required_permissions", [])
+    if len(checks) < 2:
+        return ""
+    lines = [
+        "| Required capability (all required) | Default roles granting this capability |",
+        "| --- | --- |",
+    ]
+    for check in checks:
+        roles = ", ".join(code_span(role) for role in check["default_roles"]) or "None in default DocPerms"
+        lines.append(f"| {code_span(permission_label(check))} | {roles} |")
+    lines.extend([
+        "",
+        "Every listed capability is required. Default roles are shown per capability; "
+        "a user may qualify through multiple or customized roles. Runtime property and "
+        "object checks still determine access.",
+    ])
+    return "\n".join(lines)
 
 
 def write_markdown(modules):
@@ -297,12 +486,19 @@ Content-Type: application/json
             badge = " <Badge type='tip' text='public' />" if e["guest"] else ""
             out.append(f"### `kamra.{e['module']}.{e['name']}`{badge}\n")
             meta = [f"**{e['method']}**"]
-            if e["roles"] and ": " in e["roles"][0]:
+            if len(e.get("required_permissions", [])) > 1:
+                meta.append("required permissions: " + " and ".join(
+                    code_span(permission_label(check)) for check in e["required_permissions"]
+                ))
+            elif e["roles"] and ": " in e["roles"][0]:
                 meta.append(f"permission: `{e['roles'][0]}`")
                 meta.append("default roles: " + ", ".join(f"`{r}`" for r in e["roles"][1:]))
             elif e["roles"]:
                 meta.append("roles: " + ", ".join(f"`{r}`" for r in e["roles"]))
             out.append(" · ".join(meta) + "\n")
+            details = permission_details(e)
+            if details:
+                out.append(details + "\n")
             if e["doc"]:
                 out.append(esc(e["doc"]) + "\n")
             if e["params"]:
@@ -324,6 +520,11 @@ def write_postman(modules):
         for e in m["endpoints"]:
             body = {n: sample_value(n, d, req) for n, d, req in e["params"]}
             body = {k: v for k, v in body.items() if v is not None}
+            description = (m["note"] + "\n\n" + e["doc"]
+                           if e["module"] == "beds24_setup" else e["doc"])
+            details = permission_details(e)
+            if details:
+                description += "\n\n" + details
             req = {
                 "name": e["name"],
                 "request": {
@@ -340,8 +541,7 @@ def write_postman(modules):
                         "path": ["api", "method",
                                  f"kamra.{e['module']}.{e['name']}"],
                     },
-                    "description": (m["note"] + "\n\n" + e["doc"]
-                                    if e["module"] == "beds24_setup" else e["doc"]),
+                    "description": description,
                 },
             }
             if e["module"] == "beds24_bookings" and e["name"] == "webhook":

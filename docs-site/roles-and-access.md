@@ -176,14 +176,14 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | Cashier Session | Use pin (`use_pin`) | F&B Manager, Finance, Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Night Auditor, Revenue Manager, System Manager | `api.cashier_pin_status`, `api.set_cashier_pin`, `api.verify_cashier_pin` |
 | Cashier Session | View cash summary (`view_cash_summary`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Night Auditor, Revenue Manager, System Manager | `api.cash_summary`, `cashier.cash_summary_v2` |
 | Cashier Session | View tills (`view_tills`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Night Auditor, System Manager | `cashier.current_session`, `cashier.my_till`, `cashier.close_session` and 6 more |
-| Channel Manager Connection | Configure (`configure`) | Hotel Admin, System Manager | `marketplace.disconnect_channel` |
+| Channel Manager Connection | Configure (`configure`) | Hotel Admin, System Manager | `beds24_onboarding.onboarding_context`, `beds24_onboarding.preview_onboarding`, `beds24_onboarding.submit_mock_onboarding` and 2 more |
 | Channel Manager Connection | Sync channels (`sync_channels`) | Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `channel_manager.push_ari`, `channel_manager.import_room_mappings` |
 | Channel Manager Connection | View channels (`view_channels`) | Front Desk, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `channel_manager.connection_status` |
 | City Ledger Account | Manage accounts (`manage_accounts`) | Finance, Hotel Admin, System Manager | `receivables.save_ar_account`, `receivables.transfer_ar_invoice` |
 | City Ledger Account | Send statements (`send_statements`) | Finance, Hotel Admin, System Manager | `statements.company_statement`, `statements.email_company_statement`, `statements.email_monthly_bill` |
 | City Ledger Account | Settle account (`settle_account`) | Finance, Hotel Admin, Kamra Agent, System Manager | `ledger.city_ledger_settle`, `receivables.create_ar_invoice` |
 | City Ledger Account | View account (`view_account`) | Finance, Front Desk, Hotel Admin, Kamra Agent, System Manager | `ledger.city_ledger_account`, `receivables.ar_accounts`, `receivables.ar_invoice` |
-| City Ledger Entry | View financials (`view_financials`) | Finance, Hotel Admin, Kamra Agent, System Manager | `books.cash_forecast`, `books.profit_and_loss`, `books.balance_sheet` and 2 more |
+| City Ledger Entry | View financials (`view_financials`) | Finance, Hotel Admin, Kamra Agent, System Manager | `books.cash_forecast`, `books.profit_and_loss`, `books.balance_sheet` and 3 more |
 | City Ledger Entry | View ledgers (`view_ledgers`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Night Auditor, System Manager | `ledger.ledger_balances`, `ledger.journal_by_transaction_code`, `ledger.city_ledger_aging` and 1 more |
 | Copilot Conversation | Ask agent (`ask_agent`) | Finance, Front Desk, Hotel Admin, Night Auditor, Revenue Manager, System Manager | `assistant.ask`, `assistant.ask_stream` |
 | Copilot Conversation | Ask help (`ask_help`) | Finance, Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Night Auditor, Revenue Manager, System Manager | `assistant.help_ask` |
@@ -198,14 +198,14 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | Exchange Rate | Use currency desk (`use_currency_desk`) | Finance, Front Desk, Hotel Admin, Kamra Agent, System Manager | `ledger.list_exchange_rates`, `ledger.currency_calculator`, `ledger.exchange_history` |
 | Folio | Approve (`approve`) | Finance, Hotel Admin, System Manager | checked inside Kamra |
 | Folio | Audit voids (`audit_voids`) | Finance, Hotel Admin, System Manager | `payments.gateway_info`, `reports.void_allowance_report` |
-| Folio | Bill (`bill`) | Finance, Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.record_advance`, `api.deposit_payment_link`, `api.security_deposit` and 35 more |
+| Folio | Bill (`bill`) | Finance, Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.record_advance`, `api.deposit_payment_link`, `api.security_deposit` and 37 more |
 | Folio | Correct charges (`correct_charges`) | Finance, Hotel Admin, System Manager | `api.correct_charged_nights` |
 | Folio | Find invoices (`find_invoices`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `api.find_invoices` |
 | Folio | Handle allowances (`handle_allowances`) | Finance, Front Desk, Hotel Admin, System Manager | `api.decide_allowance`, `api.allowance_voucher`, `api.allowance_approvers` |
 | Folio | Issue credit note (`issue_credit_note`) | Finance, Hotel Admin, Kamra Agent, System Manager | `ledger.issue_credit_note` |
 | Folio | Post from pos (`post_from_pos`) | Hotel Admin, Kamra Agent, POS Integrator, System Manager | `pos_interface.pos_room_lookup`, `pos_interface.pos_post_room_charge` |
 | Folio | View folio (`view_folio`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Night Auditor, System Manager | `api.get_folio`, `api.checkout_context`, `checkin.check_in_readiness` and 2 more |
-| Folio Ledger Entry | Export books (`export_books`) | Finance, Hotel Admin, Kamra Agent, System Manager | `accounting.export_invoices` |
+| Folio Ledger Entry | Export books (`export_books`) | Finance, Hotel Admin, Kamra Agent, System Manager | `accounting.export_invoices`, `hotel_finance_reports.export_close` |
 | Group Booking | Bill group (`bill_group`) | Finance, Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.group_master_folio`, `api.group_folios`, `api.settle_group_bill` |
 | Group Booking | Book group (`book_group`) | Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.create_group_booking`, `api.create_group_with_rooming_list`, `api.set_rooming_names` and 6 more |
 | Group Booking | Manage group (`manage_group`) | Front Desk, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `api.set_group_master`, `api.group_price_preview`, `api.group_quotation` and 2 more |
@@ -234,6 +234,7 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | Night Audit Run | Recover date (`recover_date`) | Finance, Hotel Admin, Kamra Agent, Night Auditor, System Manager | `night_audit.recover_stuck_business_date` |
 | Night Audit Run | Run audit (`run_audit`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Night Auditor, System Manager | `api.run_night_audit`, `night_audit.night_audit_precheck`, `night_audit.night_audit_pack` and 6 more |
 | Night Audit Run | Schedule audit (`schedule_audit`) | Finance, Hotel Admin, Night Auditor, System Manager | `night_audit.night_audit_schedule` |
+| OTA Finance Claim | Create claim (`create_claim`) | Finance, Hotel Admin, System Manager | `ota_finance.create_claim`, `ota_finance_reconciliation.upload_statement`, `ota_finance_reconciliation.import_statement` and 2 more |
 | Outbound Webhook | Configure (`configure`) | Hotel Admin, System Manager | `webhooks.webhook_events`, `webhooks.list_webhooks`, `webhooks.save_webhook` and 6 more |
 | POS Order | Approve voids (`approve_voids`) | F&B Manager, Finance, Hotel Admin, System Manager | checked inside Kamra |
 | POS Order | Manage outlet (`manage_outlet`) | Finance, Hotel Admin, System Manager | `pos.speed_check` |
@@ -258,11 +259,15 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | Property | View briefing (`view_briefing`) | Finance, Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.position_briefing`, `onboarding.setup_checklist` |
 | Property | View dashboard (`view_dashboard`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Night Auditor, Revenue Manager, System Manager | `dashboards.property_dashboard` |
 | Property | View flash (`view_flash`) | Finance, Hotel Admin, Kamra Agent, Night Auditor, Revenue Manager, System Manager | `audit_report.night_audit_report`, `dashboards.owner_snapshot`, `reports.manager_flash` |
-| Property | View locale (`view_locale`) | F&B Manager, Finance, Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Kamra Agent, Night Auditor, Revenue Manager, System Manager | `api.property_locale` |
+| Property | View locale (`view_locale`) | F&B Manager, Finance, Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Kamra Agent, Kamra Service Account, Night Auditor, Revenue Manager, System Manager | `api.property_locale` |
 | Property | View modules (`view_modules`) | F&B Manager, Finance, Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Kamra Agent, Night Auditor, Revenue Manager, System Manager | `api.enabled_modules` |
 | Property | View performance (`view_performance`) | Finance, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `dashboards.portfolio_dashboard`, `reports.budget_vs_actual`, `reports.contribution` |
 | Property | View settings (`view_settings`) | F&B Manager, Finance, Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Revenue Manager, System Manager | `settings.settings_schema` |
 | Property | View snapshot (`view_snapshot`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Night Auditor, Revenue Manager, System Manager | `api.front_desk_snapshot` |
+| RR4 Export Batch | Manage batches (`manage_batches`) | Hotel Admin, System Manager | `rr4.create_batch`, `rr4.export_batch`, `rr4.record_result` |
+| RR4 Registration | Edit register (`edit_register`) | Front Desk, Hotel Admin, System Manager | `rr4.save_registration`, `rr4.sync_reservation`, `rr4.sync_range` and 1 more |
+| RR4 Registration | View register (`view_register`) | Front Desk, Hotel Admin, System Manager | `rr4.get_register`, `rr4.get_registration` |
+| RR4 Schedule | Configure schedule (`configure_schedule`) | Hotel Admin, System Manager | `rr4.save_schedule` |
 | Rate Plan | Configure (`configure`) | Hotel Admin, System Manager | `api.owner_briefing` |
 | Rate Plan | Quote (`quote`) | Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.booking_options`, `api.get_quote` |
 | Rate Plan | Set rates (`set_rates`) | Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `api.set_room_rate` |
@@ -290,10 +295,10 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | Service Ticket | Handle requests (`handle_requests`) | Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.create_ticket`, `api.tickets_list`, `api.advance_ticket` and 1 more |
 | Service Ticket | Work requests (`work_requests`) | Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Kamra Agent, System Manager | `tickets.tickets_search`, `tickets.ticket_detail`, `tickets.ticket_assignees` and 6 more |
 | Vendor | Manage vendors (`manage_vendors`) | Finance, Hotel Admin, System Manager | `payables.save_vendor` |
-| Vendor Bill | Approve bills (`approve_bills`) | Hotel Admin, System Manager | `payables.approve_vendor_bill` |
-| Vendor Bill | Enter bills (`enter_bills`) | Finance, Hotel Admin, Kamra Agent, System Manager | `payables.create_vendor_bill` |
-| Vendor Bill | Pay bills (`pay_bills`) | Finance, Hotel Admin, System Manager | `payables.pay_vendor_bill`, `payables.cancel_vendor_bill` |
-| Vendor Bill | View payables (`view_payables`) | Finance, Hotel Admin, Kamra Agent, System Manager | `payables.vendors`, `payables.vendor_bill`, `payables.vendor_bills` and 1 more |
+| Vendor Bill | Approve bills (`approve_bills`) | Finance, Hotel Admin, System Manager | `manual_payout.approve`, `payables.approve_vendor_bill` |
+| Vendor Bill | Enter bills (`enter_bills`) | Finance, Hotel Admin, Kamra Agent, System Manager | `manual_payout.create_request`, `payables.create_vendor_bill` |
+| Vendor Bill | Pay bills (`pay_bills`) | Finance, Hotel Admin, System Manager | `manual_payout.record_payment`, `manual_payout.cancel`, `payables.pay_vendor_bill` and 1 more |
+| Vendor Bill | View payables (`view_payables`) | Finance, Hotel Admin, Kamra Agent, System Manager | `manual_payout.list_requests`, `manual_payout.detail`, `manual_payout.evidence` and 4 more |
 | Venue Booking | Bill functions (`bill_functions`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `banquet.set_payment_terms`, `banquet.default_payment_terms`, `banquet.record_receipt` and 8 more |
 | Venue Booking | Configure (`configure`) | Hotel Admin, System Manager | `banquet_ops.seed_banquet_checklist_templates` |
 | Venue Booking | Issue indent (`issue_indent`) | Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Kamra Agent, Revenue Manager, System Manager | `banquet.issue_indent` |
@@ -318,6 +323,43 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Allowance Request | Hotel Admin | read |
 | Allowance Request | Finance | read |
 | Allowance Request | Front Desk | read |
+| Apartment Billing Binding | Hotel Admin | read, report |
+| Apartment Billing Binding | Finance | read, report |
+| Apartment Billing Binding | Front Desk | read, report |
+| Apartment Billing Binding | Revenue Manager | read, report |
+| Apartment Billing Binding | System Manager | read, report |
+| Apartment Billing Operation | Hotel Admin | read, report |
+| Apartment Billing Operation | Finance | read, report |
+| Apartment Billing Operation | Front Desk | read, report |
+| Apartment Billing Operation | Revenue Manager | read, report |
+| Apartment Billing Operation | System Manager | read, report |
+| Apartment Deposit Entry | System Manager | read, report |
+| Apartment Deposit Entry | Hotel Admin | read, report |
+| Apartment Deposit Entry | Finance | read, report |
+| Apartment Deposit Entry | Front Desk | read, report |
+| Apartment Deposit Entry | Revenue Manager | read, report |
+| Apartment Lease | Finance | read, write, create, report |
+| Apartment Lease | System Manager | read, write, create, report |
+| Apartment Lease | Hotel Admin | read, write, create, report |
+| Apartment Lease | Front Desk | read, write, create, report |
+| Apartment Lease | Revenue Manager | read, report |
+| Apartment Meter Reading | System Manager | read, report |
+| Apartment Meter Reading | Hotel Admin | read, report |
+| Apartment Meter Reading | Finance | read, report |
+| Apartment Meter Reading | Front Desk | read, report |
+| Apartment Meter Reading | Revenue Manager | read, report |
+| Apartment Work Evidence | System Manager | read |
+| Apartment Work Evidence | Hotel Admin | read |
+| Apartment Work Evidence | Finance | read |
+| Apartment Work Evidence | Front Desk | read |
+| Apartment Work Evidence | Housekeeping | read |
+| Apartment Work Evidence | Housekeeping Supervisor | read |
+| Apartment Work Order | System Manager | read, write, report |
+| Apartment Work Order | Hotel Admin | read, write, report |
+| Apartment Work Order | Finance | read, write, report |
+| Apartment Work Order | Front Desk | read, write, report |
+| Apartment Work Order | Housekeeping | read, write, report |
+| Apartment Work Order | Housekeeping Supervisor | read, write, report |
 | Banquet Checklist Template | System Manager | read, write, create, delete, report, export |
 | Banquet Checklist Template | Hotel Admin | read, write, create, delete |
 | Banquet Checklist Template | Front Desk | read |
@@ -349,6 +391,14 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Banquet Service Item | Revenue Manager | read, write, create, report |
 | Banquet Service Item | Finance | read, report |
 | Banquet Service Item | Kamra Agent | read, report |
+| Beds24 Booking Inbox | System Manager | read, report |
+| Beds24 Booking Inbox | Hotel Admin | read, report |
+| Beds24 Booking State | System Manager | read, report |
+| Beds24 Booking State | Hotel Admin | read, report |
+| Beds24 DEV Snapshot | System Manager | read, report |
+| Beds24 DEV Snapshot | Hotel Admin | read, report |
+| Beds24 Poll State | System Manager | read, report |
+| Beds24 Poll State | Hotel Admin | read, report |
 | Cancelled Invoice | System Manager | read, write, create |
 | Cancelled Invoice | Hotel Admin | read |
 | Cancelled Invoice | Finance | read |
@@ -367,10 +417,10 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Cashier | Kamra Agent | read, write, create, report |
 | Cashier PIN | System Manager | read, write, create, delete |
 | Cashier Session | System Manager | read, write, create, delete, report, export |
-| Cashier Session | Hotel Admin | read, report, export |
-| Cashier Session | Finance | read, report, export |
-| Cashier Session | Front Desk | read, report |
-| Cashier Session | Kamra Agent | read, report |
+| Cashier Session | Hotel Admin | read, write, create, delete, report, export |
+| Cashier Session | Finance | read, write, create, report, export |
+| Cashier Session | Front Desk | read, write, create, report |
+| Cashier Session | Kamra Agent | read, write, create, report |
 | Cashier Session | Night Auditor | read, report |
 | Cashier Terminal | System Manager | read, write, create, delete, report, export |
 | Cashier Terminal | Hotel Admin | read, write, create, delete, report |
@@ -379,10 +429,16 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Cashier Terminal | Kamra Agent | read, report |
 | Cashier Terminal | Night Auditor | read, report |
 | Cashier Transaction | System Manager | read, write, create, delete, report, export |
-| Cashier Transaction | Hotel Admin | read, report, export |
-| Cashier Transaction | Finance | read, report, export |
-| Cashier Transaction | Front Desk | read, report |
-| Cashier Transaction | Kamra Agent | read, report |
+| Cashier Transaction | Hotel Admin | read, write, create, delete, report, export |
+| Cashier Transaction | Finance | read, write, create, report, export |
+| Cashier Transaction | Front Desk | read, write, create, report |
+| Cashier Transaction | Kamra Agent | read, write, create, report |
+| Channel ARI Outbox | System Manager | read, write, create, delete, report, export |
+| Channel ARI Outbox | Hotel Admin | read, report, export |
+| Channel ARI Outbox | Revenue Manager | read, report, export |
+| Channel ARI State | System Manager | read, write, create, delete, report, export |
+| Channel ARI State | Hotel Admin | read, report, export |
+| Channel ARI State | Revenue Manager | read, report, export |
 | Channel Manager Connection | System Manager | read, write, create, delete, report, export |
 | Channel Manager Connection | Hotel Admin | read, write, create, delete, report, export |
 | Channel Manager Connection | Revenue Manager | read, write, create, delete, report, export |
@@ -405,6 +461,9 @@ Record access over Desk and REST (standard rights, permission level 0):
 | City Ledger Entry | Finance | read, report, export |
 | City Ledger Entry | Front Desk | read, report |
 | City Ledger Entry | Kamra Agent | read, report |
+| Company Payment Request | System Manager | read, write, create |
+| Company Payment Request | Hotel Admin | read |
+| Company Payment Request | Finance | read |
 | Copilot Conversation | System Manager | read, write, create, delete |
 | Copilot Conversation | Hotel Admin | read, write, create, delete |
 | Copilot Conversation | Front Desk | read, write, create, delete |
@@ -422,11 +481,19 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Credit Note | Finance | read, report, export |
 | Credit Note | Front Desk | read, report |
 | Credit Note | Kamra Agent | read, report |
+| Daily KPI Snapshot | System Manager | read |
+| Daily KPI Snapshot | Hotel Admin | read |
+| Daily KPI Snapshot | Finance | read |
+| Daily KPI Snapshot | Revenue Manager | read |
+| Daily KPI Snapshot | Night Auditor | read |
 | Discount Voucher | System Manager | read, write, create, delete, report, export |
 | Discount Voucher | Hotel Admin | read, write, create, delete, report |
 | Discount Voucher | Front Desk | read, report |
 | Discount Voucher | Revenue Manager | read, write, create, delete, report |
 | Discount Voucher | Kamra Agent | read, report |
+| ERPNext Sync Log | System Manager | read, write, create |
+| ERPNext Sync Log | Hotel Admin | read |
+| ERPNext Sync Log | Finance | read |
 | Exchange Rate | System Manager | read, write, create, delete, report, export |
 | Exchange Rate | Hotel Admin | read, write, create, delete, report, export |
 | Exchange Rate | Finance | read, write, create, report, export |
@@ -445,6 +512,15 @@ Record access over Desk and REST (standard rights, permission level 0):
 | External POS Charge | System Manager | read, report |
 | External POS Charge | Hotel Admin | read, report |
 | External POS Charge | Finance | read, report |
+| Floor | System Manager | read, write, create, delete, report, export |
+| Floor | Hotel Admin | read, write, create, delete, report |
+| Floor | Front Desk | read, report |
+| Floor | Housekeeping | read, report |
+| Floor | Revenue Manager | read, report |
+| Floor | Finance | read, report |
+| Floor | Kamra Agent | read, report |
+| Floor | Housekeeping Supervisor | read, report |
+| Floor | Night Auditor | read, report |
 | Folio | System Manager | read, write, create, delete, report, export |
 | Folio | Hotel Admin | read, write, create, report |
 | Folio | Front Desk | read, write, create, report |
@@ -472,6 +548,11 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Guest | Finance | read, report |
 | Guest | Kamra Agent | read, write, create, report |
 | Guest | Night Auditor | read, report |
+| Holiday Package | System Manager | read, write, create, delete, report, export |
+| Holiday Package | Hotel Admin | read, write, create, delete, report |
+| Holiday Package | Front Desk | read, report |
+| Holiday Package | Revenue Manager | read, write, create, delete, report |
+| Holiday Package | Kamra Agent | read |
 | Hosting Enquiry | System Manager | read, write, create, delete, report, export |
 | Housekeeping Task | System Manager | read, write, create, delete, report, export |
 | Housekeeping Task | Hotel Admin | read, write, create, delete, report |
@@ -506,6 +587,7 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Itinerary | Front Desk | read, report |
 | Itinerary | Finance | read, report |
 | Itinerary | Kamra Agent | read |
+| Kamra App | System Manager | read |
 | Kamra Connect Settings | System Manager | read, write |
 | Kamra Connect Settings | Hotel Admin | read, write |
 | Kamra Custom Report | System Manager | read, write, create, delete, report |
@@ -513,6 +595,10 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Kamra Custom Report | Finance | read, write, create, delete, report |
 | Kamra Custom Report | Front Desk | read |
 | Kamra Custom Report | Revenue Manager | read |
+| Kamra Notification | System Manager | read, delete, report |
+| Kamra Notification | Hotel Admin | read, report |
+| Kamra Notification Read | System Manager | read, delete, report |
+| Kamra Service Account | System Manager | read |
 | Kitchen Printer | System Manager | read, write, create, delete, report, export |
 | Kitchen Printer | Hotel Admin | read, write, create, delete, report, export |
 | Kitchen Printer | Finance | read, write, create, report |
@@ -568,6 +654,18 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Night Audit Run | Finance | read, report |
 | Night Audit Run | Kamra Agent | read, report |
 | Night Audit Run | Night Auditor | read, report |
+| OTA Finance Allocation | Finance | read |
+| OTA Finance Allocation | Hotel Admin | read |
+| OTA Finance Allocation | System Manager | read |
+| OTA Finance Claim | Finance | read |
+| OTA Finance Claim | Hotel Admin | read |
+| OTA Finance Claim | System Manager | read |
+| OTA Statement Import | Finance | read |
+| OTA Statement Import | Hotel Admin | read |
+| OTA Statement Import | System Manager | read |
+| OTA Statement Row | Finance | read |
+| OTA Statement Row | Hotel Admin | read |
+| OTA Statement Row | System Manager | read |
 | Outbound Webhook | System Manager | read, write, create, delete, report |
 | Outbound Webhook | Hotel Admin | read, write, create, delete, report |
 | Outbound Webhook Delivery | System Manager | read, delete, report |
@@ -579,6 +677,8 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Petty Cash Voucher | Finance | read, report, export |
 | Petty Cash Voucher | Front Desk | read, report |
 | Petty Cash Voucher | Kamra Agent | read, report |
+| PMS Company | System Manager | read, write, create, delete, report |
+| PMS Company | Hotel Admin | read, report |
 | POS Order | System Manager | read, write, create, delete, report, export |
 | POS Order | Hotel Admin | read, write, create, delete, report |
 | POS Order | Front Desk | read, write, create, report |
@@ -619,6 +719,8 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Property | Housekeeping Supervisor | read, report |
 | Property | Night Auditor | read, report |
 | Property | F&B Manager | read, report |
+| Property | Kamra Service Account | read, report |
+| Property | Owner | read |
 | Property Setting | System Manager | read, write, create, delete, report |
 | Property Setting | Hotel Admin | read, report |
 | Rate Guardrail | System Manager | read, write, create, delete, report, export |
@@ -630,11 +732,56 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Rate Plan | Front Desk | read, report |
 | Rate Plan | Revenue Manager | read, write, create, delete, report |
 | Rate Plan | Kamra Agent | read, report |
+| Rate Restriction | System Manager | read, write, create, delete, report, export |
+| Rate Restriction | Hotel Admin | read, write, create, delete, report |
+| Rate Restriction | Front Desk | read, report |
+| Rate Restriction | Revenue Manager | read, write, create, delete, report |
+| Rate Restriction | Kamra Agent | read, report |
 | Reason Code | System Manager | read, write, create, delete, report, export |
 | Reason Code | Hotel Admin | read, write, create, delete, report, export |
 | Reason Code | Finance | read, write, create, report, export |
 | Reason Code | Front Desk | read, write, create, report |
 | Reason Code | Kamra Agent | read, write, create, report |
+| Recreation Booking | System Manager | read, write, create, delete, report |
+| Recreation Booking | Hotel Admin | read, write, create, delete, report |
+| Recreation Booking | Front Desk | read, write, create, report |
+| Recreation Booking | F&B Manager | read, write, create, report |
+| Recreation Booking | Finance | read, report |
+| Recreation Customer | System Manager | read, write, create, delete, report |
+| Recreation Customer | Hotel Admin | read, write, create, delete, report |
+| Recreation Customer | Front Desk | read, write, create, report |
+| Recreation Customer | F&B Manager | read, write, create, report |
+| Recreation Customer | Finance | read, report |
+| Recreation Facility | System Manager | read, write, create, delete, report |
+| Recreation Facility | Hotel Admin | read, write, create, delete, report |
+| Recreation Facility | Front Desk | read, report |
+| Recreation Facility | F&B Manager | read, report |
+| Recreation Facility | Finance | read, report |
+| Recreation Membership | System Manager | read, write, create, delete, report |
+| Recreation Membership | Hotel Admin | read, write, create, delete, report |
+| Recreation Membership | Front Desk | read, write, create, report |
+| Recreation Membership | F&B Manager | read, write, create, report |
+| Recreation Membership | Finance | read, report |
+| Recreation Plan | System Manager | read, write, create, delete, report |
+| Recreation Plan | Hotel Admin | read, write, create, delete, report |
+| Recreation Plan | Front Desk | read, report |
+| Recreation Plan | F&B Manager | read, report |
+| Recreation Plan | Finance | read, report |
+| Recreation Therapist | System Manager | read, write, create, delete, report |
+| Recreation Therapist | Hotel Admin | read, write, create, delete, report |
+| Recreation Therapist | Front Desk | read, report |
+| Recreation Therapist | F&B Manager | read, report |
+| Recreation Therapist | Finance | read, report |
+| Recreation Treatment | System Manager | read, write, create, delete, report |
+| Recreation Treatment | Hotel Admin | read, write, create, delete, report |
+| Recreation Treatment | Front Desk | read, report |
+| Recreation Treatment | F&B Manager | read, report |
+| Recreation Treatment | Finance | read, report |
+| Recreation Visit | System Manager | read, write, create, delete, report |
+| Recreation Visit | Hotel Admin | read, write, create, delete, report |
+| Recreation Visit | Front Desk | read, write, create, report |
+| Recreation Visit | F&B Manager | read, write, create, report |
+| Recreation Visit | Finance | read, report |
 | Reservation | System Manager | read, write, create, delete, report, export |
 | Reservation | Hotel Admin | read, write, create, delete, report |
 | Reservation | Front Desk | read, write, create, report |
@@ -657,10 +804,15 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Room | Kamra Agent | read, write, report |
 | Room | Housekeeping Supervisor | read, write, report |
 | Room | Night Auditor | read, report |
+| Room | Owner | read |
 | Room Block | System Manager | read, write, create, delete, report, export |
 | Room Block | Hotel Admin | read, write, create, delete, report |
 | Room Block | Front Desk | read, write, create, report |
 | Room Block | Kamra Agent | read, report |
+| Room Discrepancy | System Manager | read, write, create |
+| Room Discrepancy | Hotel Admin | read |
+| Room Discrepancy | Housekeeping Supervisor | read |
+| Room Discrepancy | Front Desk | read |
 | Room Type | System Manager | read, write, create, delete, report, export |
 | Room Type | Hotel Admin | read, write, create, delete, report |
 | Room Type | Front Desk | read, report |
@@ -669,6 +821,15 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Room Type | Kamra Agent | read, report |
 | Room Type | Housekeeping Supervisor | read, report |
 | Room Type | Night Auditor | read, report |
+| RR4 Export Batch | System Manager | read |
+| RR4 Export Batch | Hotel Admin | read |
+| RR4 Export Batch | Front Desk | read |
+| RR4 Registration | System Manager | read |
+| RR4 Registration | Hotel Admin | read |
+| RR4 Registration | Front Desk | read |
+| RR4 Schedule | System Manager | read |
+| RR4 Schedule | Hotel Admin | read |
+| RR4 Schedule | Front Desk | read |
 | Season | System Manager | read, write, create, delete, report, export |
 | Season | Hotel Admin | read, write, create, delete, report |
 | Season | Front Desk | read, report |
@@ -701,6 +862,9 @@ Record access over Desk and REST (standard rights, permission level 0):
 | SOP Template | System Manager | read, write, create, delete, report |
 | SOP Template | Hotel Admin | read, write, create, report |
 | SOP Template | Front Desk | read |
+| Tax Withheld | System Manager | read, write, create |
+| Tax Withheld | Hotel Admin | read |
+| Tax Withheld | Finance | read |
 | Ticket Event | System Manager | read, write, create, delete, report, export |
 | Ticket Event | Hotel Admin | read, report |
 | Ticket Event | Front Desk | read, report |
@@ -722,6 +886,8 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Turnover Profile | Housekeeping | read, write |
 | Turnover Profile | Front Desk | read |
 | Turnover Profile | Housekeeping Supervisor | read, write |
+| Unit Owner | System Manager | read, write, create, delete |
+| Unit Owner | Hotel Admin | read, write, create, delete |
 | Vendor | System Manager | read, write, create, delete, report, export |
 | Vendor | Hotel Admin | read, report, export |
 | Vendor | Finance | read, report, export |

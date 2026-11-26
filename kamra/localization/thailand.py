@@ -32,6 +32,9 @@ DEFAULT_TIMEZONE = "Asia/Bangkok"
 DEFAULT_NATIONALITY = "Thai"
 # a passport or ID card MRZ names the country by this code
 HOME_COUNTRY_ISO3 = "THA"
+# Manual RR4 preparation is country-specific. Its official workbook export
+# stays disabled until the current template and matching codebooks are verified.
+RR4_REGISTER = True
 ID_TYPES = ["Thai ID Card", "Passport", "Driving License", "Other"]
 PAYMENT_MODES = ["Cash", "Card", "Bank Transfer"]
 # notes and coins the till counts at close, largest first

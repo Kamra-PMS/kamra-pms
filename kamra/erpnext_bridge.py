@@ -164,12 +164,43 @@ def _closed_date(prop: str, business_date: str) -> str:
 	return date
 
 
+def _assert_ota_day_reviewed(property: str, business_date: str) -> None:
+	"""The manual OTA workflow has no verified ERPNext GL mapping yet.
+
+	Refuse the whole date before computing or submitting a journal. Omitting
+	just the unsupported rows would leave a misleading partial accounting
+	transmission and could treat the OTA transfer as cash.
+	"""
+	if frappe.db.exists("Folio Ledger Entry", {
+		"property": property, "business_date": business_date,
+		"source_doctype": ("in", ("OTA Finance Claim", "OTA Finance Allocation")),
+	}):
+		frappe.throw(_(
+			"OTA_FINANCE_GL_REVIEW: This business date contains manual OTA finance "
+			"postings without verified ERPNext GL mappings. Review the Hotel Finance "
+			"workpaper manually; the whole date is blocked from ERPNext transmission."
+		))
+
+
+def _assert_ota_commission_reviewed(property: str, bill: str) -> None:
+	"""A claim's separately payable commission stays in manual review."""
+	if frappe.db.exists("DocType", "OTA Finance Claim") and frappe.db.exists("OTA Finance Claim", {
+		"property": property, "vendor_bill": bill,
+	}):
+		frappe.throw(_(
+			"OTA_FINANCE_GL_REVIEW: This supplier bill is linked to a manual OTA "
+			"commission claim. Its ERPNext bill and payment mappings need review; "
+			"no accounting transmission is allowed for this bill yet."
+		))
+
+
 @frappe.whitelist()
 @require_roles("Finance", "Hotel Admin")
 def preview_daily_journal(property: str, business_date: str):
 	"""The journal entry a closed business date would post, and the account
 	map keys it still needs. Works without ERPNext."""
 	assert_property_access(property)
+	_assert_ota_day_reviewed(property, str(getdate(business_date)))
 	lines, missing = journal_lines(_day_rows(property, str(getdate(business_date))),
 	                               account_map(property))
 	return {"business_date": str(getdate(business_date)), "lines": lines, "missing": missing,
@@ -191,6 +222,7 @@ def _post_day(property: str, business_date: str) -> dict:
 	if not erpnext_installed():
 		frappe.throw(_("ERPNext is not installed on this site."))
 	date = _closed_date(property, business_date)
+	_assert_ota_day_reviewed(property, date)
 	lines, missing = journal_lines(_day_rows(property, date), account_map(property))
 	if missing:
 		frappe.throw(_("Map these in Settings, Finance, ERPNext books first: {0}").format(
@@ -270,6 +302,7 @@ def sync_vendor_bill(bill: str) -> list[dict]:
 		return []
 	if doc.status in ("Awaiting Approval", "Cancelled"):
 		return []
+	_assert_ota_commission_reviewed(prop, doc.name)
 	accounts = account_map(prop)
 	expense = doc.expense_category if doc.expense_category in accounts else "Expense"
 	missing = _need(accounts, expense, "Creditors",

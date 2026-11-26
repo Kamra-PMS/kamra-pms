@@ -1,0 +1,244 @@
+{
+ "doctype": "DocType",
+ "name": "OTA Finance Claim",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "autoname": "hash",
+ "allow_rename": 0,
+ "track_changes": 1,
+ "creation": "2026-11-26 00:00:00",
+ "modified": "2026-11-26 00:00:00",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "field_order": [
+  "property",
+  "reservation",
+  "folio",
+  "channel",
+  "collection_mode",
+  "commission_mode",
+  "gross_amount",
+  "commission_amount",
+  "expected_amount",
+  "currency",
+  "business_date",
+  "source_ref",
+  "evidence",
+  "vendor",
+  "vendor_bill",
+  "status",
+  "request_hash",
+  "payload_hash",
+  "charge_refs",
+  "ledger_refs",
+  "payment_ref",
+  "posted_by",
+  "posted_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "read_only": 1,
+   "options": "Property",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "reservation",
+   "fieldtype": "Link",
+   "label": "Reservation",
+   "read_only": 1,
+   "options": "Reservation",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "folio",
+   "fieldtype": "Link",
+   "label": "Folio",
+   "read_only": 1,
+   "options": "Folio",
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Data",
+   "label": "Channel",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "collection_mode",
+   "fieldtype": "Select",
+   "label": "Collection Mode",
+   "read_only": 1,
+   "options": "Agoda Collect\nProperty Collect",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "commission_mode",
+   "fieldtype": "Select",
+   "label": "Commission Mode",
+   "read_only": 1,
+   "options": "Deducted\nSeparate\nNone",
+   "reqd": 1
+  },
+  {
+   "fieldname": "gross_amount",
+   "fieldtype": "Data",
+   "label": "Gross Amount",
+   "read_only": 1,
+   "reqd": 1,
+   "description": "Exact major-unit decimal string, two decimal places."
+  },
+  {
+   "fieldname": "commission_amount",
+   "fieldtype": "Data",
+   "label": "Commission Amount",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "expected_amount",
+   "fieldtype": "Data",
+   "label": "Expected Amount",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Data",
+   "label": "Currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "business_date",
+   "fieldtype": "Date",
+   "label": "Business Date",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "source_ref",
+   "fieldtype": "Data",
+   "label": "Source Ref",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "evidence",
+   "fieldtype": "Small Text",
+   "label": "Evidence",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "vendor",
+   "fieldtype": "Link",
+   "label": "Vendor",
+   "read_only": 1,
+   "options": "Vendor"
+  },
+  {
+   "fieldname": "vendor_bill",
+   "fieldtype": "Link",
+   "label": "Vendor Bill",
+   "read_only": 1,
+   "options": "Vendor Bill"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "read_only": 1,
+   "options": "Open\nProperty Collect",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "request_hash",
+   "fieldtype": "Data",
+   "label": "Request Hash",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "payload_hash",
+   "fieldtype": "Data",
+   "label": "Payload Hash",
+   "read_only": 1,
+   "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "charge_refs",
+   "fieldtype": "Long Text",
+   "label": "Charge Refs",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "ledger_refs",
+   "fieldtype": "Long Text",
+   "label": "Ledger Refs",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "payment_ref",
+   "fieldtype": "Long Text",
+   "label": "Payment Ref",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "posted_by",
+   "fieldtype": "Link",
+   "label": "Posted By",
+   "read_only": 1,
+   "options": "User",
+   "reqd": 1
+  },
+  {
+   "fieldname": "posted_at",
+   "fieldtype": "Datetime",
+   "label": "Posted At",
+   "read_only": 1,
+   "reqd": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Finance",
+   "read": 1,
+   "select": 1,
+   "create_claim": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "select": 1,
+   "create_claim": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "select": 1,
+   "create_claim": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "actions": [],
+ "links": [],
+ "states": []
+}

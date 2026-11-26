@@ -1,0 +1,260 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-11-26 00:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "room",
+  "tenant_name",
+  "status",
+  "start_date",
+  "end_date",
+  "original_start_date",
+  "original_end_date",
+  "effective_end_date",
+  "billing_interval_months",
+  "monthly_rent",
+  "room_block",
+  "occupancy_segments",
+  "history",
+  "close_date",
+  "close_reason",
+  "closed_by",
+  "closed_on",
+  "ready_date",
+  "ready_reason",
+  "ready_by",
+  "ready_on",
+  "idempotency_key",
+  "request_hash"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "read_only": 1,
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "room",
+   "fieldtype": "Link",
+   "label": "Room",
+   "options": "Room",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "tenant_name",
+   "fieldtype": "Data",
+   "label": "Tenant Name",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Active\nHandover Pending\nClosed",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1,
+   "default": "Active"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Contract Start",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "Current Contract End (exclusive)",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "original_start_date",
+   "fieldtype": "Date",
+   "label": "Original Contract Start",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "original_end_date",
+   "fieldtype": "Date",
+   "label": "Original Contract End (exclusive)",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "effective_end_date",
+   "fieldtype": "Date",
+   "label": "Effective Contract End (exclusive)",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "billing_interval_months",
+   "fieldtype": "Int",
+   "label": "Billing Interval (months)",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "monthly_rent",
+   "fieldtype": "Currency",
+   "label": "Monthly Rent",
+   "read_only": 1,
+   "precision": "2",
+   "description": "Required by the Apartment API; an explicit zero amount is allowed."
+  },
+  {
+   "fieldname": "room_block",
+   "fieldtype": "Link",
+   "label": "Current Room Block",
+   "options": "Room Block",
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "occupancy_segments",
+   "fieldtype": "Code",
+   "label": "Room Occupancy History",
+   "options": "JSON",
+   "read_only": 1,
+   "description": "Read-only tenant occupancy and unit readiness audit. A move keeps the vacated room blocked until its inspected handover."
+  },
+  {
+   "fieldname": "history",
+   "fieldtype": "Code",
+   "label": "Lifecycle Audit History",
+   "options": "JSON",
+   "read_only": 1
+  },
+  {
+   "fieldname": "close_date",
+   "fieldtype": "Date",
+   "label": "Tenant Move-out Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "close_reason",
+   "fieldtype": "Small Text",
+   "label": "Close Reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "closed_by",
+   "fieldtype": "Link",
+   "label": "Closed By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "closed_on",
+   "fieldtype": "Datetime",
+   "label": "Closed On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ready_date",
+   "fieldtype": "Date",
+   "label": "Ready for Sale Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ready_reason",
+   "fieldtype": "Small Text",
+   "label": "Handover Reason",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ready_by",
+   "fieldtype": "Link",
+   "label": "Handover By",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ready_on",
+   "fieldtype": "Datetime",
+   "label": "Handover On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "idempotency_key",
+   "fieldtype": "Data",
+   "label": "Request Key",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "request_hash",
+   "fieldtype": "Data",
+   "label": "Request Digest",
+   "read_only": 1,
+   "reqd": 1,
+   "hidden": 1
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-26 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Apartment Lease",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "Finance",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "report": 1
+  },
+  {
+   "role": "Revenue Manager",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -20,6 +20,7 @@ permissions:
   contents: read
 
 jobs:
+
   manual-payout:
     name: Manual payout boundaries (synthetic only)
     runs-on: ubuntu-latest
@@ -30,8 +31,84 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - run: python -m pip install Pillow
-      - run: python -m unittest kamra.tests.test_manual_payout
+      - run: python -m pip install Pillow==12.2.0
+      - run: python -B -m unittest kamra.tests.test_manual_payout
+      - run: python -B -m unittest kamra.tests.test_manual_payout_file kamra.tests.test_manual_payout_share
+
+  desk-navigation:
+    name: Desk navigation (offline role and DOM fixtures)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python -B -m unittest kamra.tests.test_desk_navigation -v
+      - run: node scripts/test_desk_navigation_mock.mjs
+      - name: Check API documentation and production publish boundaries
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s docs-site -p 'test_*.py'
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_mcp_tools.py
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_api.py
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_contract.py
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_permissions.py
+
+      - name: Install documentation build dependencies
+        working-directory: docs-site
+        run: npm ci
+      - name: Reject em dashes in published markdown
+        run: |
+          if grep -RIn --include='*.md' -e '—' -e '–' docs-site \
+            --exclude-dir=node_modules --exclude-dir=.vitepress --exclude-dir=archives; then
+            echo "Unicode em/en dashes found in docs-site. Use ASCII ' - ' or a colon."
+            exit 1
+          fi
+      - name: Validate built documentation without publishing
+        working-directory: docs-site
+        run: node scripts/build.mjs
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: node scripts/test_desk_navigation.mjs
+
+  hotel-finance-unit:
+    name: Hotel Finance synthetic safety contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run offline source and entrypoint fixtures
+        run: >-
+          python -B -m unittest
+          kamra.tests.test_ota_finance_templates
+          kamra.tests.test_hotel_finance_export
+          kamra.tests.test_hotel_finance_history
+          kamra.tests.test_hotel_finance_entrypoints
+          kamra.tests.test_ota_finance_resource_guards
+          kamra.tests.test_ota_finance_reconciliation_entrypoints
+          -v
+
+  rr4-mock:
+    name: R.R.4 workflow boundaries (local mocks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m unittest kamra.tests.test_rr4_policy kamra.tests.test_rr4_api_mock
 
   ttlock-mock:
     name: TTLock PIN boundaries (mock only)
@@ -68,17 +145,28 @@ jobs:
         run: python3 -m unittest kamra.tests.test_ui_language_logic
       - run: npm run build
         working-directory: frontend
-      - name: Install browser for synthetic payout UI tests
-        run: npx playwright install --with-deps chromium
-        working-directory: frontend
-      - name: Check manual payout UI with synthetic API data
-        run: npm run manual-payout:check
-        working-directory: frontend
-
       - name: Verify production serve base
         # The served SPA must reference its assets under /assets/kamra/frontend/;
         # a wrong base here silently breaks the /kamra install.
         run: grep -q "/assets/kamra/frontend/assets/" kamra/public/frontend/index.html
+
+      - name: Hotel Finance client contracts
+        run: |
+          node scripts/hotel-finance-contract-check.mjs
+          node scripts/counter-income-contract-check.mjs
+          node scripts/manual-payout-contract-check.mjs
+        working-directory: frontend
+
+      - name: Install browser for synthetic Hotel Finance SPA checks
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Hotel Finance normal SPA route with synthetic HTTP fixtures
+        run: |
+          node scripts/hotel-finance-check.mjs
+          node scripts/counter-income-check.mjs
+          node scripts/manual-payout-ui-check.mjs
+        working-directory: frontend
 
       - name: Check international phone handling
         run: npm run phone:check
@@ -86,6 +174,10 @@ jobs:
 
       - name: Check CSV export quoting and the formula guard
         run: npm run csv:check
+        working-directory: frontend
+
+      - name: Check R.R.4 readiness, outcome labels and uncached transport
+        run: node scripts/rr4-check.mjs
         working-directory: frontend
 
       - name: Check booking default room-type picker
@@ -193,6 +285,7 @@ jobs:
             SET GLOBAL collation_server = 'utf8mb4_unicode_ci';"
 
       - name: Init bench
+        timeout-minutes: 10
         run: |
           pip install frappe-bench
           # pinned to the stable release tag: the version-16 branch tip
@@ -216,6 +309,31 @@ jobs:
           bench --site test.localhost install-app kamra
           bench --site test.localhost set-config developer_mode 1
 
+      - name: Hotel Finance installed server entrypoint fixtures
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench --site test.localhost set-config allow_tests true
+          failed=0
+          for m in test_ota_finance_claims test_ota_finance_reconciliation test_hotel_finance_reports test_counter_income; do
+            if ! bench --site test.localhost run-tests --module kamra.tests.$m \
+              2>&1 | tee "$m.out"; then failed=1; fi
+            if ! grep -qE "^OK$" "$m.out"; then failed=1; fi
+          done
+          exit "$failed"
+
+      - name: Manual payout installed handler and immutable proof fixtures
+        env:
+          KAMRA_MANUAL_PAYOUT_NATIVE_SITE: test.localhost
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench --site test.localhost set-config allow_tests true
+          bench --site test.localhost run-tests --module kamra.tests.test_manual_payout_native \
+            2>&1 | tee manual-payout-native.out
+          grep -qE "^Ran 14 tests? in " manual-payout-native.out
+          grep -qE "^OK$" manual-payout-native.out
+
       - name: Run eval harness
         run: |
           cd frappe-bench
@@ -231,10 +349,26 @@ jobs:
             2>&1 | tee banquet.out
           grep -qE "^OK$" banquet.out
 
+      - name: Run Apartment controllers on a separate disposable site
+        env:
+          KAMRA_APARTMENT_TEST_SITE: test_apartment.test
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench new-site test_apartment.test \
+            --mariadb-user-host-login-scope='%' \
+            --db-root-password root --admin-password admin
+          bench --site test_apartment.test install-app kamra
+          bench --site test_apartment.test set-config allow_tests true
+          bench --site test_apartment.test run-tests --module kamra.tests.test_apartment \
+            2>&1 | tee apartment.out
+          # This suite must run its native cases here, not silently skip them.
+          grep -qE '^OK$' apartment.out
+
       - name: Run the night audit, ledger and scheduled-audit unit tests
         run: |
           cd frappe-bench
-          for m in test_assistant_currency test_nicaragua_pack test_night_audit test_ledger_audit test_folio_leaks test_bill_settlement test_health test_scheduled_jobs test_golive test_credit_control test_webhooks test_pos_interface test_mcp test_contract_keys test_seed_history test_rates test_rates_include_levy test_night_prices test_night_prices_booking test_holiday_package test_siu_room_type_sync test_booking_options_order test_payment_idempotency test_ui_languages test_telemetry test_ar_write_off test_ar_withholding test_erpnext_bridge test_hk_cases_and_links test_offline_conflict test_pos_zero_price test_unit_owners test_recreation test_owner_accounts; do
+          for m in test_assistant_currency test_nicaragua_pack test_night_audit test_ledger_audit test_folio_leaks test_bill_settlement test_health test_scheduled_jobs test_golive test_credit_control test_webhooks test_pos_interface test_mcp test_contract_keys test_seed_history test_rates test_rates_include_levy test_night_prices test_night_prices_booking test_holiday_package test_siu_room_type_sync test_booking_options_order test_payment_idempotency test_ui_languages test_telemetry test_ar_write_off test_ar_withholding test_erpnext_bridge test_hk_cases_and_links test_offline_conflict test_pos_zero_price test_unit_owners test_recreation test_owner_accounts test_id_scan_group_checkin; do
             bench --site test.localhost run-tests --module kamra.tests.$m \
               2>&1 | tee "$m.out"
             # known bugs are pinned as expected failures and a few tests skip
