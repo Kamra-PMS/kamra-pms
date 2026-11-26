@@ -8,7 +8,7 @@ from unittest.mock import patch
 
 import frappe
 
-from kamra import api, cashier, counter_income
+from kamra import api, cashier, counter_income, ledger
 from kamra.ota_finance_money import money
 from kamra.tests.audit_fixtures import TODAY, AuditTestCase, ensure_user, make_property
 
@@ -158,6 +158,55 @@ class TestCounterIncome(AuditTestCase):
 				api.add_folio_payment(**payload)
 		self.assertEqual(len(frappe.get_doc("Folio", result["folio"]).payments), 1)
 		self.assertEqual(self.net(result["folio"]), Decimal("57.00"))
+
+	def test_current_counter_child_replay_survives_a_stale_payment_key_lookup(self):
+		result = self.bill()
+		cashier.open_session(PROP_A, opening_float=0)
+		self.pay(result["folio"], "50.00", reference="Synthetic race receipt")
+		cash_before = frappe.db.count("Cashier Transaction", {"property": PROP_A})
+		ledger_before = frappe.db.count("Folio Ledger Entry", {"folio": result["folio"]})
+		# Model the old REPEATABLE READ snapshot missing a committed child
+		# receipt before the parent FOR UPDATE read reloads current children.
+		with patch.object(api, "_paid_with_key", return_value=None):
+			replayed = self.pay(result["folio"], "50.00", reference="Synthetic race receipt")
+			self.assertEqual(replayed["idempotent_replay"], 1)
+			with self.assertRaisesRegex(frappe.ValidationError, "different payment payload"):
+				self.pay(result["folio"], "51.00", reference="Synthetic race receipt")
+		self.assertEqual(len(frappe.get_doc("Folio", result["folio"]).payments), 1)
+		self.assertEqual(frappe.db.count("Cashier Transaction", {"property": PROP_A}), cash_before)
+		self.assertEqual(frappe.db.count("Folio Ledger Entry", {"folio": result["folio"]}), ledger_before)
+		self.assertEqual(self.net(result["folio"]), Decimal("57.00"))
+
+	def test_stale_key_lookup_replay_does_not_recollect_a_fully_paid_counter_bill(self):
+		result = self.bill()
+		cashier.open_session(PROP_A, opening_float=0)
+		self.pay(result["folio"], "107.00")
+		with patch.object(api, "_paid_with_key", return_value=None):
+			replayed = self.pay(result["folio"], "107.00")
+		self.assertEqual(replayed["idempotent_replay"], 1)
+		self.assertEqual(len(frappe.get_doc("Folio", result["folio"]).payments), 1)
+		self.assertEqual(self.net(result["folio"]), Decimal("0.00"))
+
+	def test_counter_corrections_are_rejected_before_notes_registers_or_ar_change(self):
+		result = self.bill()
+		cashier.open_session(PROP_A, opening_float=0)
+		self.pay(result["folio"], "107.00")
+		folio_count = frappe.db.count("Folio", {"property": PROP_A})
+		with self.assertRaisesRegex(frappe.ValidationError, "Counter bill corrections require Finance review"):
+			api.part_settle_folio(result["folio"])
+		self.assertEqual(frappe.db.get_value("Folio", result["folio"], "status"), "Open")
+		self.assertEqual(frappe.db.count("Folio", {"property": PROP_A}), folio_count)
+		api.close_folio(result["folio"])
+		before = {doctype: frappe.db.count(doctype, {"property": PROP_A}) for doctype in
+		          ("Credit Note", "Cancelled Invoice", "City Ledger Entry", "Folio Ledger Entry")}
+		for action in (lambda: ledger.issue_credit_note(result["folio"], 10, "Synthetic correction"),
+		               lambda: api.cancel_invoice(result["folio"], "Synthetic cancellation")):
+			with self.assertRaisesRegex(frappe.ValidationError, "Counter bill corrections require Finance review"):
+				action()
+		self.assertEqual(frappe.db.get_value("Folio", result["folio"], "status"), "Closed")
+		for doctype, count in before.items():
+			self.assertEqual(frappe.db.count(doctype, {"property": PROP_A}), count)
+		self.assertEqual(self.net(result["folio"]), Decimal("0.00"))
 
 	def test_direct_resource_source_or_receipt_forgery_is_rejected(self):
 		result = self.bill()

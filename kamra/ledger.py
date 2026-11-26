@@ -1864,6 +1864,8 @@ def issue_credit_note(folio: str, amount: float, reason: str,
                       pin: str | None = None):
 	from kamra.authz import require_cashier_pin
 	doc = frappe.get_doc("Folio", folio)
+	from kamra.ota_finance import assert_bill_correction_allowed
+	assert_bill_correction_allowed(doc)
 	require_cashier_pin(doc.property, pin)
 	if not doc.invoice_number:
 		frappe.throw("Credit notes need a closed invoice as the original.")

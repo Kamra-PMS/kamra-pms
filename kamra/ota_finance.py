@@ -370,6 +370,23 @@ def assert_claim_sources(doc) -> None:
 	_assert_claimed_totals(doc)
 
 
+
+def assert_bill_correction_allowed(doc) -> None:
+	"""Hold source-backed bills for Finance review before corrective writes.
+
+	Only the exact OTA claim source folio is held. A separate ancillary
+	folio on the same reservation keeps its ordinary correction workflow.
+	The folio lock serializes this check with creation of an OTA claim.
+	"""
+	if doc.get("folio_type") == "Counter" or doc.get("counter_request_hash"):
+		frappe.throw("Counter bill corrections require Finance review of the original source; credit notes, invoice cancellation and interim settlement are blocked.")
+	if not frappe.db.exists("DocType", CLAIM):
+		return
+	frappe.db.get_value("Folio", doc.name, "name", for_update=True)
+	if frappe.db.get_value(CLAIM, {"property": doc.property, "folio": doc.name}, "name", for_update=True):
+		frappe.throw("This bill is the source of an OTA Finance claim. Review the claim, allocations and original source in Finance before any credit note, invoice cancellation or interim settlement.")
+
+
 def assert_guest_receipt(folio_doc, mode: str, amount, kind: str = "Payment") -> None:
 	"""Ordinary receipt API guard; a claim transfer is never cash received."""
 	if mode == "OTA Prepaid":

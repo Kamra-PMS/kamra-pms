@@ -1683,7 +1683,15 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	# Current locking read keeps the accepted payment source fresh after
 	# a concurrent request with the same folio/idempotency key completes.
 	doc = frappe.get_doc("Folio", folio, for_update=True)
-	from kamra.counter_income import assert_counter_receipt, counter_receipt_scope, counter_receipt_transaction
+	from kamra.counter_income import assert_counter_receipt, assert_counter_replay, counter_receipt_scope, counter_receipt_transaction
+	# A prior nonlocking lookup may have used a snapshot from before the
+	# folio lock was acquired. Recheck the current Counter child sources.
+	if assert_counter_replay(doc, mode, amount, kind, currency,
+		reference=reference, idempotency_key=key,
+		card_network=card_network, card_last4=card_last4):
+		out = doc.as_dict()
+		out["idempotent_replay"] = 1
+		return out
 	assert_counter_receipt(doc, mode, amount, kind, currency,
 		reference=reference, idempotency_key=key,
 		card_network=card_network, card_last4=card_last4)

@@ -13,7 +13,7 @@ from unittest.mock import patch
 
 import frappe
 
-from kamra import api, cashier, folio as folio_mod, ota_finance, payables
+from kamra import api, cashier, folio as folio_mod, ledger, ota_finance, payables
 from kamra.ota_finance_money import amount, money
 from kamra.tests.audit_fixtures import (
 	TODAY,
@@ -315,6 +315,38 @@ class TestOtaFinanceClaims(AuditTestCase):
 		with self.assertRaisesRegex(frappe.ValidationError, "already has an OTA claim"):
 			api.add_folio_charge(extra, "Room", "Synthetic duplicate room charge", 1000, gst_rate=0)
 		self.assertEqual(amount(frappe.get_doc("Folio", extra).grand_total), "0.00")
+
+	def test_claimed_bill_corrections_are_blocked_before_register_or_ar_change(self):
+		self.claim()
+		folio_count = frappe.db.count("Folio", {"property": PROP_A})
+		with self.assertRaisesRegex(frappe.ValidationError, "source of an OTA Finance claim"):
+			api.part_settle_folio(self.folio)
+		self.assertEqual(frappe.db.get_value("Folio", self.folio, "status"), "Open")
+		self.assertEqual(frappe.db.count("Folio", {"property": PROP_A}), folio_count)
+		folio_mod.close_folio(self.folio)
+		before = {doctype: frappe.db.count(doctype, {"property": PROP_A}) for doctype in
+		          ("Credit Note", "Cancelled Invoice", "City Ledger Entry", "Folio Ledger Entry")}
+		for action in (lambda: ledger.issue_credit_note(self.folio, 10, "Synthetic room correction"),
+		               lambda: api.cancel_invoice(self.folio, "Synthetic invoice cancellation")):
+			with self.assertRaisesRegex(frappe.ValidationError, "source of an OTA Finance claim"):
+				action()
+		self.assertEqual(frappe.db.get_value("Folio", self.folio, "status"), "Closed")
+		for doctype, count in before.items():
+			self.assertEqual(frappe.db.count(doctype, {"property": PROP_A}), count)
+		self.assertEqual(self.ledger_balance("AR"), Decimal("850.00"))
+
+	def test_separate_unclaimed_guest_extra_keeps_ordinary_interim_invoice_and_cancellation(self):
+		self.claim()
+		extra = api.split_folio(self.res.name)["folio"]
+		api.add_folio_charge(extra, "Laundry", "Synthetic separate extra", 100, gst_rate=0)
+		cashier.open_session(PROP_A, opening_float=0)
+		api.add_folio_payment(extra, "Cash", 100, idempotency_key="ut-extra-correction-control")
+		settled = api.part_settle_folio(extra)
+		self.assertEqual(settled["closed_folio"], extra)
+		self.assertEqual(frappe.db.get_value("Folio", extra, "status"), "Closed")
+		api.cancel_invoice(extra, "Synthetic ordinary extra invoice cancellation")
+		self.assertEqual(frappe.db.get_value("Folio", extra, "status"), "Open")
+		self.assertEqual(self.ledger_balance("AR"), Decimal("850.00"))
 
 	def test_role_and_property_scopes_apply_to_normal_endpoints(self):
 		ensure_user(FINANCE, ["Finance"])

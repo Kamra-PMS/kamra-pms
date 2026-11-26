@@ -1279,6 +1279,8 @@ def part_settle(folio_name: str) -> dict:
 	long-stay pattern (guests settling every N days without checking out).
 	The room stays occupied; only the bill closes."""
 	folio = frappe.get_doc("Folio", folio_name)
+	from kamra.ota_finance import assert_bill_correction_allowed
+	assert_bill_correction_allowed(folio)
 	if folio.status == "Closed":
 		frappe.throw("This folio is already settled.")
 	_recalculate(folio)
@@ -1310,6 +1312,8 @@ def cancel_invoice(folio_name: str, reason: str) -> dict:
 	and the old bill stays printable), then the folio reopens so it can be
 	corrected and re-closed under a fresh number."""
 	folio = frappe.get_doc("Folio", folio_name)
+	from kamra.ota_finance import assert_bill_correction_allowed
+	assert_bill_correction_allowed(folio)
 	if folio.status != "Closed" or not folio.invoice_number:
 		frappe.throw("Only a settled folio with an invoice can be cancelled.")
 	if folio.folio_type == "Account":

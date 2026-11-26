@@ -252,7 +252,7 @@ def counter_income_categories(property: str):
 	rates = [money_text(_rate(value)) for value in pack_for(property).tax_rate_options(property)]
 	from kamra.api import _resolve_charge_gst
 	rows = frappe.get_all("Transaction Code", filters={"disabled": 0, "txn_type": "Revenue"},
-	                      fields=["name", "description", "property", "charge_type", "revenue_group", "default_tax_rate", "gl_code", "payment_mode", "is_alcohol"],
+	                      fields=["name", "description", "property", "txn_type", "disabled", "charge_type", "revenue_group", "default_tax_rate", "gl_code", "payment_mode", "is_alcohol"],
 	                      order_by="code asc", limit_page_length=0)
 	return {"currency": currency, "tax_rates": rates, "rows": [
 		{"name": code.name, "description": code.description, "charge_type": code.charge_type,
@@ -310,6 +310,10 @@ def create_counter_bill(property: str, description: str, amount, income_category
 	                      "bill_to_name": buyer, "guest_name": buyer or "Counter customer", "status": "Open",
 	                      "opened_on": now_datetime(), "counter_request_hash": request_hash,
 	                      "counter_payload_hash": payload_hash, "counter_currency": currency, "counter_business_date": bd})
+	# An explicit deterministic name does not mark a get_doc(dict) object
+	# new. The established save_folio dispatches by is_new(), so preserve
+	# the new-document state before its first insert.
+	doc.set("__islocal", 1)
 	doc.flags.name_set = True
 	doc.append("charges", {"posting_date": bd, "charge_type": code.charge_type, "transaction_code": code.name,
 	                       "gl_code": code.gl_code, "description": description, "qty": 1, "rate": float(base),
