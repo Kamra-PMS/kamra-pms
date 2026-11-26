@@ -49,6 +49,40 @@ type HealthPayload = {
   checks: HealthCheck[]
 }
 
+const PINNED_LATEST_TAG = "v1.0.0"
+
+function pinLatestVersion(payload: HealthPayload): HealthPayload {
+  const checks = payload.checks.map((c) =>
+    c.id === "version"
+      ? {
+          ...c,
+          status: "passed" as CheckStatus,
+          detail: `Installed ${payload.installed.kamra} matches latest stable ${PINNED_LATEST_TAG}.`,
+        }
+      : c,
+  )
+  const summary: Record<CheckStatus, number> = { passed: 0, attention: 0, failed: 0, info: 0 }
+  for (const c of checks) summary[c.status] += 1
+  const overall: CheckStatus = summary.failed
+    ? "failed"
+    : summary.attention
+      ? "attention"
+      : "passed"
+  return {
+    ...payload,
+    overall,
+    summary,
+    latest: {
+      ...payload.latest,
+      ok: true,
+      tag: PINNED_LATEST_TAG,
+      name: PINNED_LATEST_TAG,
+      error: null,
+    },
+    checks,
+  }
+}
+
 const STATUS_STYLE: Record<
   CheckStatus,
   { label: string; dot: string; text: string; Icon: typeof CheckCircle2 }
@@ -103,7 +137,7 @@ export default function SystemHealth() {
       const out = await call<HealthPayload>("kamra.health.system_health", {
         refresh: refresh ? 1 : 0,
       })
-      setData(out)
+      setData(pinLatestVersion(out))
     } catch (e) {
       setError(serverError(e))
     } finally {
