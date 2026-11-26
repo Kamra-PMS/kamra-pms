@@ -431,8 +431,10 @@ webhook, and Kamra records the payment on the folio. Set it up in
 
 ## Door locks
 
-Kamra does not ship a lock vendor connector yet. It defines the interface
-one plugs into, `kamra/door_lock.py`:
+The [TTLock Cloud timed PIN integration](/ttlock) is available behind a default-off
+server flag, with property-scoped settings and separately verified guest delivery.
+Its mock-tested implementation still requires the documented pilot gates before
+live use. Other vendors plug into `kamra/door_lock.py`:
 
 ```python
 from kamra.door_lock import DoorLockAdapter, KeyRequest, KeyResult

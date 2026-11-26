@@ -37,6 +37,8 @@ APP = os.path.join(HERE, "..", "kamra")
 
 # module -> (Postman folder, note)
 MODULES = [
+    ("ttlock", "Guest PIN delivery", "Scoped service authentication and independent verified guest proof required. Outcome only; disabled by default."),
+    ("ttlock_settings", "TTLock settings", "IT-only, property-scoped metadata and write-only credentials. No provider calls."),
     ("api", "Core (front desk, folios, guests, rooms)", ""),
     ("booking_requests", "Request to Book (accept / decline)", ""),
     ("pos", "Restaurant POS & kitchen", ""),

@@ -1,0 +1,47 @@
+{
+ "doctype": "DocType",
+ "name": "TTLock Room Mapping",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "track_changes": 0,
+ "allow_rename": 0,
+ "field_order": [
+  "room",
+  "lock_id",
+  "verified",
+  "lock_binding"
+ ],
+ "fields": [
+  {
+   "fieldname": "room",
+   "fieldtype": "Link",
+   "label": "Room",
+   "options": "Room",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "lock_id",
+   "fieldtype": "Data",
+   "label": "Lock Id",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "verified",
+   "fieldtype": "Check",
+   "label": "Verified",
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "lock_binding",
+   "fieldtype": "Data",
+   "label": "Lock Binding",
+   "unique": 1,
+   "hidden": 1
+  }
+ ],
+ "permissions": [],
+ "istable": 1
+}

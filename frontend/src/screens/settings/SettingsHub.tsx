@@ -57,6 +57,7 @@ import { ModulePage, Switch, type OptionSources } from "./ModulePage"
 import { UsageReportingPage } from "./UsageReportingPage"
 import { WebhooksPage } from "./WebhooksPage"
 import Beds24Page from "./Beds24Page"
+import TTLockPage from "./TTLockPage"
 
 
 /** Settings hub. One place, one left rail: the property, each module's
@@ -87,6 +88,9 @@ interface CustomPage {
 }
 
 const CUSTOM_PAGES: CustomPage[] = [
+  { id: "integrations/ttlock", title: "TTLock", group: "integrations", icon: ShieldCheck,
+    description: "Property-scoped timed guest PINs, lock mapping and delivery status.",
+    keywords: "ttlock door lock pin guest access" },
   { id: "integrations/beds24", title: "Beds24", group: "integrations", icon: Globe,
     description: "IT setup for Beds24 Channel Manager and API credentials, mappings and synchronization checks.",
     keywords: "beds24 channel manager api token refresh company property rates availability bookings OTA" },
@@ -211,7 +215,7 @@ export default function SettingsHub({ page }: { page?: string }) {
     const custom = CUSTOM_PAGES.filter((p) => {
       if (p.group === "personal") return true
       if (!schema.is_admin) return false
-      if (p.id === "integrations/beds24") return schema.is_it_admin
+      if (["integrations/beds24", "integrations/ttlock"].includes(p.id)) return schema.is_it_admin
       if (p.id === "zatca") return country === "Saudi Arabia"
       if (p.id === "verify") return verifyOn
       return true
@@ -528,6 +532,8 @@ function CustomPageBody({
   onDirtyChange: (dirty: boolean) => void
 }) {
   switch (id) {
+      case "integrations/ttlock":
+        return <TTLockPage key={property} onDirtyChange={onDirtyChange} />
     case "integrations/beds24":
       return <Beds24Page onDirtyChange={onDirtyChange} />
     case "staff":

@@ -341,6 +341,7 @@ export default function App() {
           <Route path="settings" element={<Settings />} />
           <Route path="settings/:section" element={<Settings />} />
           <Route path="settings/integrations/beds24" element={<Settings page="integrations/beds24" />} />
+          <Route path="settings/integrations/ttlock" element={<Settings page="integrations/ttlock" />} />
           <Route path="sales-channels" element={<SalesChannels />} />
           <Route path="health" element={<SystemHealth />} />
           <Route path="booking-settings" element={<BookingEngine />} />

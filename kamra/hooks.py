@@ -87,7 +87,7 @@ scheduler_events = {
 		"35 5 * * *": ["kamra.telemetry.send_heartbeat"],
 		# every minute - outbound webhook retries that are due (backoff), and
 		# the ARI outbox: what waited for its batch window, pause or retry
-		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes",
+		"* * * * *": ["kamra.ttlock.sweep", "kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes",
 		              "kamra.beds24_bookings.retry_due", "kamra.beds24_bookings.poll_all"],
 		# 06:20 - the ARI outbox's nightly sweep: only differences (the day
 		# entering the 500-day horizon, what a trigger missed); never a full
@@ -392,8 +392,9 @@ doc_events["Reservation"] = {
 	"on_update": ["kamra.realtime.notify",
 	              "kamra.channel_manager.on_reservation_change",
 	              "kamra.webhooks.on_reservation_update",
+	              "kamra.ttlock.on_reservation_change",
 	              "kamra.notifications.on_reservation_update"],
-	"on_trash": "kamra.realtime.notify",
+	"on_trash": ["kamra.ttlock.protect_reservation_delete", "kamra.realtime.notify"],
 }
 
 # What moves availability or price queues an ARI change for the connections
@@ -481,7 +482,13 @@ override_whitelisted_methods = {
 
 # Door lock connectors (kamra.door_lock). A vendor app adds its own:
 # kamra_door_lock_adapters = {"acme": "acme_kamra.locks.AcmeAdapter"}
-kamra_door_lock_adapters = {"manual": "kamra.door_lock.ManualAdapter"}
+kamra_door_lock_adapters = {"manual": "kamra.door_lock.ManualAdapter", "ttlock": "kamra.ttlock.TTLockAdapter"}
+
+# Credentials/credential journals have an allowlisted Settings API, never raw REST.
+for _ttlock_record in ("TTLock Connection", "TTLock Guest PIN"):
+	permission_query_conditions[_ttlock_record] = "kamra.ttlock.no_raw_records"
+	has_permission[_ttlock_record] = "kamra.ttlock.deny_raw_record"
+del _ttlock_record
 
 # Remote MCP + OAuth live at /mcp and /mcp/oauth/* (not the SPA).
 page_renderer = ["kamra.mcp_http.MCPPageRenderer"]

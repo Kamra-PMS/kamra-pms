@@ -32,6 +32,127 @@
  ],
  "item": [
   {
+   "name": "Guest PIN delivery",
+   "item": [
+    {
+     "name": "request_guest_pin_delivery",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.ttlock.request_guest_pin_delivery",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.ttlock.request_guest_pin_delivery"
+       ]
+      },
+      "description": "Request delivery to a separately verified guest channel; returns outcome only.\n\nRequires scoped service API authentication and an opaque guest proof in\nX-Kamra-Guest-Proof. The proof must originate outside model context. Missing\nserver verification/delivery infrastructure denies the request. No minting.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"company\": \"<company>\",\n  \"property\": \"Your Property\",\n  \"reservation\": \"RES-2026-00001\",\n  \"request_id\": \"<request_id>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "TTLock settings",
+   "item": [
+    {
+     "name": "get_settings",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.ttlock_settings.get_settings",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.ttlock_settings.get_settings"
+       ]
+      },
+      "description": "Read metadata and status only; no PINs, credentials or guest proof.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "save_settings",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.ttlock_settings.save_settings",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.ttlock_settings.save_settings"
+       ]
+      },
+      "description": "Stage scoped settings. Blank secrets keep existing Password values.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"settings\": \"<settings>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "Core (front desk, folios, guests, rooms)",
    "item": [
     {
@@ -1560,7 +1681,7 @@
         "kamra.api.add_folio_payment"
        ]
       },
-      "description": "Record money received on the stay ledger. kind labels WHY it came\nin - Payment (against the bill), Advance (collected before/at\ncheck-in) or Security Deposit (held, refundable). Refunds go through\nrefund_folio_payment so they can never be entered by accident.\n\ncurrency: leave out (or pass the home currency) for a normal payment.\nA foreign code means `amount` is the foreign money received (cash or a\nbank transfer); the server converts it at today's buy rate, posts the\nhome amount and keeps the foreign amount and rate on the row.\nA retry with the same idempotency_key returns the folio without\nposting again.",
+      "description": "Record money received on the stay ledger. kind labels WHY it came\nin - Payment (against the bill), Advance (collected before/at\ncheck-in) or Security Deposit (held, refundable). Refunds go through\nrefund_folio_payment so they can never be entered by accident.\n\ncurrency: leave out (or pass the home currency) for a normal payment.\nA foreign code means `amount` is the foreign money received (cash or a\nbank transfer); the server converts it at today's buy rate, posts the\nhome amount and keeps the foreign amount and rate on the row.\nA retry with the same idempotency_key returns the folio without\nposting again.\n\ncard_network / card_last4: for a Card payment, the network from the card\nmachine slip (Visa, RuPay, ...) and optionally the last 4 digits. Kept on\nthe payment and the till entry so collections can be split by network.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"mode\": \"<mode>\",\n  \"amount\": 1000,\n  \"kind\": \"Payment\"\n}",
@@ -1597,7 +1718,7 @@
         "kamra.api.add_folio_payments"
        ]
       },
-      "description": "Record several payments in one request: one guest settling a bill\npart by cash, part by card, part by UPI.\n\n`payments` is a list of {folio, mode, amount, reference?, kind?,\nidempotency_key?}. Each row is posted exactly as add_folio_payment\nposts it (till, ledger, activity log), and all rows share one\ntransaction, so if any row is refused none is kept and the folio is\nnever left half-paid. Returns the folios touched and how many rows\nwere posted.",
+      "description": "Record several payments in one request: one guest settling a bill\npart by cash, part by card, part by UPI.\n\n`payments` is a list of {folio, mode, amount, reference?, kind?,\nidempotency_key?, card_network?, card_last4?}. Each row is posted exactly as add_folio_payment\nposts it (till, ledger, activity log), and all rows share one\ntransaction, so if any row is refused none is kept and the folio is\nnever left half-paid. Returns the folios touched and how many rows\nwere posted.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"payments\": \"<payments>\"\n}",
@@ -3651,10 +3772,10 @@
         "kamra.api.check_in"
        ]
       },
-      "description": "Check the guest in: the last step of the guided check-in.\n\nHard gate: a room must be assigned (or passed here). Soft-required\nsteps (ID, deposit, registration card, \u2026) may still be open \u2014 the desk\nis warned and finishes them later. kamra.checkin.check_in_readiness\nlists hard blockers and pending backfill. Records who checked the guest\nin and when; a connected door-lock system then makes the keys recorded\nin the Keys step.",
+      "description": "Check the guest in: the last step of the guided check-in.\n\nHard gate: a room must be assigned (or passed here). Soft-required\nsteps (ID, deposit, registration card, \u2026) may still be open \u2014 the desk\nis warned and finishes them later. kamra.checkin.check_in_readiness\nlists hard blockers and pending backfill. Records who checked the guest\nin and when; a connected door-lock system then makes the keys recorded\nin the Keys step.\n\nA stay booked to arrive after today is refused (EarlyArrival) unless\nearly_arrival=1: the arrival then moves to today, the nights it was\nbooked for keep their booked rate and the extra nights take today's\nprice. A stay with a voucher, an Amount or Absolute rate plan, or a\nholiday package is re-quoted for all nights. Call amend_stay_preview\nwith early_arrival=1 first and pass confirm_price=1 when the total\nchanges. A fixed price stay (an OTA total, a hand-set amount) or a\nday-use stay cannot arrive early here.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"room\": \"Your Property-101\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"room\": \"Your Property-101\",\n  \"early_arrival\": 0,\n  \"confirm_price\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -4724,10 +4845,10 @@
         "kamra.api.amend_stay_preview"
        ]
       },
-      "description": "What new dates would do to the bill, before anything changes: the\ncurrent and new totals and the new nightly rates, priced by the engine\nfrom today's rules. amend_stay needs confirm_price=1 when the total\nchanges. For a stay in house, `charged_nights` says what the property's\nrate-change policy does to nights already on the folio: kept at their\ncharged rate (kept_difference is what the desk may give back as an\nallowance) or credited (credit_total, posted by Kamra).",
+      "description": "What new dates would do to the bill, before anything changes: the\ncurrent and new totals and the new nightly rates, priced by the engine\nfrom today's rules. amend_stay needs confirm_price=1 when the total\nchanges. For a stay in house, `charged_nights` says what the property's\nrate-change policy does to nights already on the folio: kept at their\ncharged rate (kept_difference is what the desk may give back as an\nallowance) or credited (credit_total, posted by Kamra).\n\nearly_arrival=1 previews check_in(early_arrival=1) instead: the arrival\nmoves to today and the passed dates are not used.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"early_arrival\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -7574,7 +7695,7 @@
         "kamra.pos.pay_order"
        ]
       },
-      "description": "Settle a bill at the outlet (walk-ins, takeaway - or a guest who'd\nrather pay now than post to the room). Records the payment mode and\ncloses the order without touching any folio. Posts into the open\ncashier session so FO + POS cash reconcile together.",
+      "description": "Settle a bill at the outlet (walk-ins, takeaway - or a guest who'd\nrather pay now than post to the room). Records the payment mode and\ncloses the order without touching any folio. For a Card payment,\ncard_network / card_last4 record the network from the slip. Posts into the open\ncashier session so FO + POS cash reconcile together.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"order\": \"ORD-2026-00001\",\n  \"mode\": \"<mode>\"\n}",
@@ -7611,7 +7732,7 @@
         "kamra.pos.change_payment_mode"
        ]
       },
-      "description": "Correct the tender on a bill that was settled with the wrong mode (Card\npressed for Cash). The till keeps its history: a reversing entry for the\nold mode and a new entry for the right one, same till session, with a\ncomment on the bill. Only while that till is still open - once it is\ncounted and closed, the day's cash is final and a manager must correct it\nfrom the till screens.",
+      "description": "Correct the tender on a bill that was settled with the wrong mode (Card\npressed for Cash). The till keeps its history: a reversing entry for the\nold mode and a new entry for the right one, same till session, with a\ncomment on the bill. Only while that till is still open - once it is\ncounted and closed, the day's cash is final and a manager must correct it\nfrom the till screens. Changing to Card can carry the card network (and\nlast 4) from the slip; the old mode's card details always go with it.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"order\": \"ORD-2026-00001\",\n  \"mode\": \"<mode>\",\n  \"reason\": \"\"\n}",
@@ -18256,7 +18377,7 @@
         "kamra.beds24_setup.preflight"
        ]
       },
-     "description": "System / site administrators (IT) only, with a valid Company and Property binding. Only Beds24 GETs are made; verified currency metadata is saved locally.\n\nCheck the saved binding and persist only verified currency metadata.\n\nCredentials never leave Password storage. The API does not expose the\nproperty time zone, so it is always described as manually confirmed.\nThis method cannot enable synchronization or change a Beds24 setting.",
+      "description": "System / site administrators (IT) only, with a valid Company and Property binding. Only Beds24 GETs are made; verified currency metadata is saved locally.\n\nCheck the saved binding and persist only verified currency metadata.\n\nCredentials never leave Password storage. The API does not expose the\nproperty time zone, so it is always described as manually confirmed.\nThis method cannot enable synchronization or change a Beds24 setting.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"connection\": \"<connection>\"\n}",
@@ -18537,7 +18658,7 @@
         "kamra.languages.enabled_ui_languages"
        ]
       },
-      "description": "Language codes sign-in, the staff app and guest pages may offer.\n\nEnglish is always included. With nothing saved, every shipped language\nis included."
+      "description": "Language codes sign-in, the staff app and guest pages may offer.\n\nEnglish and Thai are always included. With nothing saved, every\nshipped language is included."
      }
     },
     {
@@ -21052,4 +21173,5 @@
     }
    ]
   }
- ]}
+ ]
+}

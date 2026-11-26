@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **569 endpoints**, generated from the source
+the UI and the AI use. **572 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -26,6 +26,54 @@ Content-Type: application/json
 - What we promise not to break, and how a name is retired:
   [API stability](/api-stability) and the machine-readable
   [contract.json](/contract.json).
+
+
+## Guest PIN delivery
+
+> Scoped service authentication and independent verified guest proof required. Outcome only; disabled by default.
+
+### `kamra.ttlock.request_guest_pin_delivery`
+
+**POST**
+
+Request delivery to a separately verified guest channel; returns outcome only.
+
+Requires scoped service API authentication and an opaque guest proof in
+X-Kamra-Guest-Proof. The proof must originate outside model context. Missing
+server verification/delivery infrastructure denies the request. No minting.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `company` | yes |  |
+| `property` | yes |  |
+| `reservation` | yes |  |
+| `request_id` | yes |  |
+
+
+## TTLock settings
+
+> IT-only, property-scoped metadata and write-only credentials. No provider calls.
+
+### `kamra.ttlock_settings.get_settings`
+
+**GET/POST** · roles: `System Manager`, `Administrator`
+
+Read metadata and status only; no PINs, credentials or guest proof.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.ttlock_settings.save_settings`
+
+**POST** · roles: `System Manager`, `Administrator`
+
+Stage scoped settings. Blank secrets keep existing Password values.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `settings` | yes |  |
 
 
 ## Core (front desk, folios, guests, rooms)
@@ -204,6 +252,8 @@ same key returns the first result instead of posting again.
 | `reference` | no | `None` |
 | `pin` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `card_network` | no | `None` |
+| `card_last4` | no | `None` |
 
 ### `kamra.api.deposit_payment_link`
 
@@ -575,6 +625,10 @@ home amount and keeps the foreign amount and rate on the row.
 A retry with the same idempotency_key returns the folio without
 posting again.
 
+card_network / card_last4: for a Card payment, the network from the card
+machine slip (Visa, RuPay, ...) and optionally the last 4 digits. Kept on
+the payment and the till entry so collections can be split by network.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `folio` | yes |  |
@@ -585,16 +639,18 @@ posting again.
 | `kind` | no | `'Payment'` |
 | `currency` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `card_network` | no | `None` |
+| `card_last4` | no | `None` |
 
 ### `kamra.api.add_folio_payments`
 
-**POST** · roles: `Finance`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
 
 Record several payments in one request: one guest settling a bill
 part by cash, part by card, part by UPI.
 
 `payments` is a list of {folio, mode, amount, reference?, kind?,
-idempotency_key?}. Each row is posted exactly as add_folio_payment
+idempotency_key?, card_network?, card_last4?}. Each row is posted exactly as add_folio_payment
 posts it (till, ledger, activity log), and all rows share one
 transaction, so if any row is refused none is kept and the folio is
 never left half-paid. Returns the folios touched and how many rows
@@ -607,7 +663,7 @@ were posted.
 
 ### `kamra.api.refund_folio_payment`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST**
 
 Give money back on an open folio - a held security deposit at
 checkout, or an over-collected advance. Stored as a negative ledger
@@ -955,6 +1011,8 @@ house: the reply warns, and their later charges open a new group bill.
 | `reference` | no | `None` |
 | `pin` | no | `None` |
 | `credit_override_reason` | no | `None` |
+| `card_network` | no | `None` |
+| `card_last4` | no | `None` |
 
 ### `kamra.api.close_folio`
 
@@ -1424,10 +1482,21 @@ lists hard blockers and pending backfill. Records who checked the guest
 in and when; a connected door-lock system then makes the keys recorded
 in the Keys step.
 
+A stay booked to arrive after today is refused (EarlyArrival) unless
+early_arrival=1: the arrival then moves to today, the nights it was
+booked for keep their booked rate and the extra nights take today's
+price. A stay with a voucher, an Amount or Absolute rate plan, or a
+holiday package is re-quoted for all nights. Call amend_stay_preview
+with early_arrival=1 first and pass confirm_price=1 when the total
+changes. A fixed price stay (an OTA total, a hand-set amount) or a
+day-use stay cannot arrive early here.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `room` | no | `None` |
+| `early_arrival` | no | `0` |
+| `confirm_price` | no | `0` |
 
 ### `kamra.api.walk_in`
 
@@ -1477,6 +1546,8 @@ books nights at the desk's own prices, as in create_booking.
 | `payment_reference` | no | `None` |
 | `pin` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `payment_card_network` | no | `None` |
+| `payment_card_last4` | no | `None` |
 | `check_in_time` | no | `None` |
 | `check_out_time` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
@@ -1913,11 +1984,15 @@ rate-change policy does to nights already on the folio: kept at their
 charged rate (kept_difference is what the desk may give back as an
 allowance) or credited (credit_total, posted by Kamra).
 
+early_arrival=1 previews check_in(early_arrival=1) instead: the arrival
+moves to today and the passed dates are not used.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `check_in_date` | yes |  |
 | `check_out_date` | yes |  |
+| `early_arrival` | no | `0` |
 
 ### `kamra.api.amend_stay`
 
@@ -2576,7 +2651,7 @@ can offer one-tap paths to billing and editing. One endpoint, all types.
 
 ### `kamra.api.property_locale`
 
-**GET/POST** · permission: `Property: view_locale` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
+**GET/POST** · permission: `Property: view_locale` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`, `Kamra Service Account`
 
 Currency, number locale and tax vocabulary for this property, from its
 localization pack. Drives the frontend's money formatting and tax dropdowns
@@ -3159,7 +3234,8 @@ Order served - moves to Delivered, which posts it to the room folio
 
 Settle a bill at the outlet (walk-ins, takeaway - or a guest who'd
 rather pay now than post to the room). Records the payment mode and
-closes the order without touching any folio. Posts into the open
+closes the order without touching any folio. For a Card payment,
+card_network / card_last4 record the network from the slip. Posts into the open
 cashier session so FO + POS cash reconcile together.
 
 | Param | Required | Default |
@@ -3167,6 +3243,8 @@ cashier session so FO + POS cash reconcile together.
 | `order` | yes |  |
 | `mode` | yes |  |
 | `pin` | no | `None` |
+| `card_network` | no | `None` |
+| `card_last4` | no | `None` |
 
 ### `kamra.pos.change_payment_mode`
 
@@ -3177,7 +3255,8 @@ pressed for Cash). The till keeps its history: a reversing entry for the
 old mode and a new entry for the right one, same till session, with a
 comment on the bill. Only while that till is still open - once it is
 counted and closed, the day's cash is final and a manager must correct it
-from the till screens.
+from the till screens. Changing to Card can carry the card network (and
+last 4) from the slip; the old mode's card details always go with it.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -3185,6 +3264,8 @@ from the till screens.
 | `mode` | yes |  |
 | `reason` | no | `''` |
 | `pin` | no | `None` |
+| `card_network` | no | `None` |
+| `card_last4` | no | `None` |
 
 ### `kamra.pos.mark_nc`
 
@@ -7378,8 +7459,8 @@ Configure the Beds24 custom header X-Webhook-Secret; never a URL key.
 
 Language codes sign-in, the staff app and guest pages may offer.
 
-English is always included. With nothing saved, every shipped language
-is included.
+English and Thai are always included. With nothing saved, every
+shipped language is included.
 
 ### `kamra.languages.set_disabled_ui_languages`
 

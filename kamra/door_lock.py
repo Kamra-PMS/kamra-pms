@@ -1,9 +1,9 @@
 """Door lock interface - the contract a lock vendor connector implements.
 
-Kamra ships no vendor connector yet. This module fixes the seam so one can
-be added (in this app or a separate Frappe app) without touching the front
-desk: a connector subclasses DoorLockAdapter, registers itself, and the
-property picks it in Settings -> Front Desk -> Door locks.
+The optional TTLock Cloud timed-PIN connector is configured in Settings ->
+Integrations -> TTLock and is off by default. Other connectors can be added
+in this app or a separate Frappe app: subclass DoorLockAdapter, register it,
+and select it in Settings -> Front Desk -> Door locks.
 
     class AcmeAdapter(DoorLockAdapter):
         key = "acme"

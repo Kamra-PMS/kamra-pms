@@ -4799,6 +4799,8 @@ def check_in(reservation: str, room: str | None = None,
 	if room:
 		doc.room = room
 	doc.status = "Checked In"
+	from kamra.ttlock import mark_staff_issue
+	mark_staff_issue(doc)
 	doc.save(ignore_permissions=True)
 	from kamra.savings import log_action
 	if doc.room:
@@ -6068,6 +6070,8 @@ def set_stay_times(reservation: str, eta: str | None = None,
 	if cint(doc.is_day_use):
 		doc.planned_check_in_time = eta or None
 		doc.planned_check_out_time = etd or None
+		from kamra.ttlock import mark_staff_issue
+		mark_staff_issue(doc)
 		doc.save(ignore_permissions=True)
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
 		return {"ok": True, "amount_after_tax": float(doc.amount_after_tax or 0)}
@@ -6075,6 +6079,10 @@ def set_stay_times(reservation: str, eta: str | None = None,
 		"planned_check_in_time": eta or None,
 		"planned_check_out_time": etd or None,
 	})
+	from kamra.ttlock import mark_staff_issue, on_reservation_change
+	doc.reload()
+	mark_staff_issue(doc)
+	on_reservation_change(doc)
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
 	return {"ok": True}
 
@@ -6399,6 +6407,8 @@ def move_reservation(reservation: str, new_room: str,
 	_require_price_confirmation(
 		_move_price(doc, new_type, rate_mode, agreed_rate), confirm_price)
 	doc.room = new_room
+	from kamra.ttlock import mark_staff_issue
+	mark_staff_issue(doc)
 	if rate_mode == "source":
 		# keep what the guest pays: re-key the lock so the save keeps the rates
 		doc.rate_lock_key = doc.rate_lock_key_for(doc.quote_inputs())
@@ -6750,6 +6760,8 @@ def _amend_dates(doc, check_in_date: str, check_out_date: str,
 	_require_price_confirmation(
 		_reprice_preview(doc, check_in_date=check_in_date,
 		                 check_out_date=check_out_date), confirm_price)
+	from kamra.ttlock import mark_staff_issue
+	mark_staff_issue(doc)
 	doc.save()
 	from kamra.savings import log_action
 	log_action("amend_stay", "Reservation", doc.name, doc.property,

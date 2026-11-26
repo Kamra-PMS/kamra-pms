@@ -174,7 +174,7 @@ MODULES: tuple[Module, ...] = (
 			)),
 			Section("door_locks", "Door locks", "How room keys are issued at check-in and cancelled at check-out.", (
 				S("door_lock_adapter", "Door lock system", "select", "manual",
-				  options=("manual",),
+				  options=("manual", "ttlock"),
 				  hint="Manual: staff encode key cards at the lock's own encoder. Lock vendor "
 				       "connectors plug in here (see the integrations docs)."),
 			)),

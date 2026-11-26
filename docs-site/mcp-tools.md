@@ -574,7 +574,7 @@ balances - plus the group master when the stay is on a block.
 
 Endpoint: `kamra.api.reservation_folios`.
 
-### `record_payment(folio, mode, amount, reference, kind, currency, idempotency_key)`
+### `record_payment(folio, mode, amount, reference, kind, currency, idempotency_key, card_network, card_last4)`
 
 Record money received on a folio. mode: one of the
 property's payment modes, or Payment Link. kind: Payment
@@ -1189,7 +1189,7 @@ and reported. Prices come from the rate card.
 Endpoint: `kamra.api.create_group_booking`.
 Mutating - logged to the activity ledger.
 
-### `settle_group_bill(group_booking, mode, amount, to_city_ledger, reference)`
+### `settle_group_bill(group_booking, mode, amount, to_city_ledger, reference, card_network, card_last4)`
 
 Settle a group's bill (the main room's master folio): take a payment
 by mode (amount defaults to the whole balance) or, for a company group
@@ -1482,7 +1482,7 @@ KDS view: tickets waiting / cooking for the property (optional outlet).
 
 Endpoint: `kamra.pos.kitchen_queue`.
 
-### `pos_pay_order(order, mode)`
+### `pos_pay_order(order, mode, card_network, card_last4)`
 
 Settle a POS check. mode: a payment mode the property offers (Cash, Card, ...) or Room Charge.
 Confirm the total with staff before calling.

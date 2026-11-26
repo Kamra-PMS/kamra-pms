@@ -12350,6 +12350,17 @@ def t_beds24_mock_onboarding():
 		raise AssertionError("Mock onboarding accepted a foreign connection mapping")
 
 
+@check("TTLock PIN endpoint is fail-closed by default and PIN storage is encrypted")
+def t_ttlock_pin_default_off():
+	from kamra.ttlock import request_guest_pin_delivery
+	assert frappe.get_meta("TTLock Guest PIN").get_field("pin").fieldtype == "Password"
+	assert frappe.get_meta("TTLock Connection").get_field("access_token").fieldtype == "Password"
+	# Epoch milliseconds exceed the integer range of Frappe's default Decimal Float.
+	assert frappe.get_meta("TTLock Guest PIN").get_field("end_ms").fieldtype == "Long Int"
+	assert request_guest_pin_delivery("EVAL-NO-TENANT", "EVAL-NO-HOTEL", "EVAL-NO-STAY",
+	                                 "eval-synthetic-request") == {"outcome": "denied"}
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -12365,7 +12376,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,

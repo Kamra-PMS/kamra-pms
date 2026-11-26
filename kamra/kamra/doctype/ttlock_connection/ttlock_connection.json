@@ -1,0 +1,86 @@
+{
+ "doctype": "DocType",
+ "name": "TTLock Connection",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "track_changes": 0,
+ "allow_rename": 0,
+ "field_order": [
+  "company",
+  "property",
+  "enabled",
+  "region",
+  "account_ref",
+  "client_id",
+  "access_token",
+  "token_expires_ms",
+  "service_user",
+  "mappings"
+ ],
+ "fields": [
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "PMS Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "0"
+  },
+  {
+   "fieldname": "region",
+   "fieldtype": "Select",
+   "label": "Region",
+   "options": "EU",
+   "default": "EU",
+   "reqd": 1
+  },
+  {
+   "fieldname": "account_ref",
+   "fieldtype": "Data",
+   "label": "Account Ref",
+   "reqd": 1
+  },
+  {
+   "fieldname": "client_id",
+   "fieldtype": "Password",
+   "label": "Client Id"
+  },
+  {
+   "fieldname": "access_token",
+   "fieldtype": "Password",
+   "label": "Access Token"
+  },
+  {
+   "fieldname": "token_expires_ms",
+   "fieldtype": "Data",
+   "label": "Token Expires Ms"
+  },
+  {
+   "fieldname": "service_user",
+   "fieldtype": "Link",
+   "label": "Service User",
+   "options": "User"
+  },
+  {
+   "fieldname": "mappings",
+   "fieldtype": "Table",
+   "label": "Mappings",
+   "options": "TTLock Room Mapping"
+  }
+ ],
+ "permissions": [],
+ "autoname": "field:property"
+}

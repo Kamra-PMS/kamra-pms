@@ -50,6 +50,11 @@ _ROLE_PREFERENCE = (ROLE, "Finance", "Front Desk", "Revenue Manager", "Night Aud
 # with ast.literal_eval (every read scope opens property_profile + property_locale
 # so a paired app can brand and format money without asking for a folio).
 SCOPES: dict[str, dict] = {
+	"guest.pin_delivery": {
+		"label": "Request guest PIN delivery (verified identity required; outcome only)",
+		"tools": (),
+		"rest": ("ttlock.request_guest_pin_delivery",),
+	},
 	"frontdesk.read": {
 		"label": "Read front desk: today, availability, quotes, bookings",
 		"tools": ("front_desk_today", "availability", "quote", "booking_options",

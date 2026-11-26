@@ -1,0 +1,162 @@
+{
+ "doctype": "DocType",
+ "name": "TTLock Guest PIN",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "track_changes": 0,
+ "allow_rename": 0,
+ "field_order": [
+  "dedupe_key",
+  "company",
+  "property",
+  "reservation",
+  "connection",
+  "room",
+  "lock_id",
+  "guest",
+  "start_ms",
+  "end_ms",
+  "check_in_stamp",
+  "authorized_by",
+  "provider_id",
+  "pin",
+  "status",
+  "revocation_requested",
+  "delivery_status",
+  "delivery_request",
+  "binding_ref",
+  "channel_ref",
+  "service_user"
+ ],
+ "fields": [
+  {
+   "fieldname": "dedupe_key",
+   "fieldtype": "Data",
+   "label": "Dedupe Key",
+   "unique": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "label": "Company",
+   "options": "PMS Company",
+   "reqd": 1
+  },
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "reservation",
+   "fieldtype": "Link",
+   "label": "Reservation",
+   "options": "Reservation",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "connection",
+   "fieldtype": "Link",
+   "label": "Connection",
+   "options": "TTLock Connection",
+   "reqd": 1
+  },
+  {
+   "fieldname": "room",
+   "fieldtype": "Link",
+   "label": "Room",
+   "options": "Room",
+   "reqd": 1
+  },
+  {
+   "fieldname": "lock_id",
+   "fieldtype": "Data",
+   "label": "Lock Id"
+  },
+  {
+   "fieldname": "guest",
+   "fieldtype": "Link",
+   "label": "Guest",
+   "options": "Guest",
+   "reqd": 1
+  },
+  {
+   "fieldname": "start_ms",
+   "fieldtype": "Long Int",
+   "label": "Start Ms"
+  },
+  {
+   "fieldname": "end_ms",
+   "fieldtype": "Long Int",
+   "label": "End Ms"
+  },
+  {
+   "fieldname": "check_in_stamp",
+   "fieldtype": "Data",
+   "label": "Check In Stamp"
+  },
+  {
+   "fieldname": "authorized_by",
+   "fieldtype": "Link",
+   "label": "Authorized By",
+   "options": "User"
+  },
+  {
+   "fieldname": "provider_id",
+   "fieldtype": "Data",
+   "label": "Provider Id"
+  },
+  {
+   "fieldname": "pin",
+   "fieldtype": "Password",
+   "label": "Pin"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Queued\nAdding\nActive\nRevokePending\nRevoking\nRevoked\nExpired\nCancelled\nIssueUnknown\nRevokeUnknown\nFailed",
+   "default": "Queued",
+   "search_index": 1
+  },
+  {
+   "fieldname": "revocation_requested",
+   "fieldtype": "Check",
+   "label": "Revocation Requested",
+   "default": "0"
+  },
+  {
+   "fieldname": "delivery_status",
+   "fieldtype": "Select",
+   "label": "Delivery Status",
+   "options": "\nRequested\nSending\nDelivered\nDenied\nUnknown"
+  },
+  {
+   "fieldname": "delivery_request",
+   "fieldtype": "Data",
+   "label": "Delivery Request"
+  },
+  {
+   "fieldname": "binding_ref",
+   "fieldtype": "Data",
+   "label": "Binding Ref"
+  },
+  {
+   "fieldname": "channel_ref",
+   "fieldtype": "Data",
+   "label": "Channel Ref"
+  },
+  {
+   "fieldname": "service_user",
+   "fieldtype": "Link",
+   "label": "Service User",
+   "options": "User"
+  }
+ ],
+ "permissions": [],
+ "autoname": "field:dedupe_key"
+}
