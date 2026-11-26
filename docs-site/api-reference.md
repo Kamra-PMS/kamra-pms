@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **572 endpoints**, generated from the source
+the UI and the AI use. **582 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -26,6 +26,109 @@ Content-Type: application/json
 - What we promise not to break, and how a name is retired:
   [API stability](/api-stability) and the machine-readable
   [contract.json](/contract.json).
+
+
+## Thailand RR4 manual preparation
+
+> Property-scoped real-person register, revisions and manager-attested outcomes. No live filing. Official Excel export remains closed until the current template and matching codebooks are verified.
+
+### `kamra.rr4.get_register`
+
+**POST** · permission: `RR4 Registration: view_register` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
+
+### `kamra.rr4.get_registration`
+
+**POST** · permission: `RR4 Registration: view_register` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `name` | yes |  |
+
+### `kamra.rr4.save_registration`
+
+**POST** · permission: `RR4 Registration: edit_register` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `name` | yes |  |
+| `expected_revision` | yes |  |
+| `values` | yes |  |
+
+### `kamra.rr4.sync_reservation`
+
+**POST** · permission: `RR4 Registration: edit_register` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+
+### `kamra.rr4.sync_range`
+
+**POST** · permission: `RR4 Registration: edit_register` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
+
+### `kamra.rr4.create_batch`
+
+**POST** · permission: `RR4 Export Batch: manage_batches` · default roles: `System Manager`, `Hotel Admin`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
+| `registrations` | yes |  |
+
+### `kamra.rr4.export_batch`
+
+**POST** · permission: `RR4 Export Batch: manage_batches` · default roles: `System Manager`, `Hotel Admin`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `batch` | yes |  |
+| `expected_revision` | yes |  |
+
+### `kamra.rr4.record_result`
+
+**POST** · permission: `RR4 Export Batch: manage_batches` · default roles: `System Manager`, `Hotel Admin`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `batch` | yes |  |
+| `expected_revision` | yes |  |
+| `outcomes` | yes |  |
+| `evidence_confirmed` | no | `False` |
+
+### `kamra.rr4.create_correction`
+
+**POST** · permission: `RR4 Registration: edit_register` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `registration` | yes |  |
+| `expected_revision` | yes |  |
+
+### `kamra.rr4.save_schedule`
+
+**POST** · permission: `RR4 Schedule: configure_schedule` · default roles: `System Manager`, `Hotel Admin`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `expected_revision` | yes |  |
+| `mode` | yes |  |
+| `instruction` | no | `''` |
+| `due_at` | no | `None` |
 
 
 ## Guest PIN delivery

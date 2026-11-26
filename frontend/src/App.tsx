@@ -27,6 +27,7 @@ const FolioView = lazy(() => import("./screens/FolioView"))
 const GuestJourney = lazy(() => import("./screens/GuestJourney"))
 const HkApp = lazy(() => import("./screens/HkApp"))
 const Guests = lazy(() => import("./screens/Guests"))
+const RR4Register = lazy(() => import("./screens/RR4Register"))
 const RegistrationCard = lazy(() => import("./screens/RegistrationCard"))
 const GroupQuotation = lazy(() => import("./screens/GroupQuotation"))
 const CancellationLetter = lazy(() => import("./screens/CancellationLetter"))
@@ -174,6 +175,13 @@ function CalendarScreen() {
   )
 }
 
+function RR4Screen() {
+  const { allowed } = useAuth()
+  if (!allowed("RR4 Registration", "view_register"))
+    return <p role="alert" className="p-6 text-sm text-zinc-600">ไม่มีสิทธิ์ดูทะเบียน ร.ร.4 ของโรงแรมนี้</p>
+  return <RR4Register />
+}
+
 export default function App() {
   useUILanguage()
   // guest pages and the desk keep separate languages; re-apply on crossing
@@ -229,6 +237,7 @@ export default function App() {
           <Route path="cancelled/:name" element={<CancellationLetter />} />
           <Route path="trip/:name" element={<TripConfirmation />} />
           <Route path="guests" element={<Guests />} />
+          <Route path="rr4" element={<RR4Screen />} />
           <Route path="guests/:name" element={<GuestJourney />} />
           <Route path="rooms" element={<RoomsSetup />} />
           <Route

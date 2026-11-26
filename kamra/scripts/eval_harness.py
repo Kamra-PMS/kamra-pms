@@ -12361,6 +12361,34 @@ def t_ttlock_pin_default_off():
 	                                 "eval-synthetic-request") == {"outcome": "denied"}
 
 
+@check("RR4 uses scoped manual preparation, opaque history and a closed official export gate")
+def t_rr4_manual_register_closed_export():
+	from kamra.rr4_models import internal_write, no_public_access, no_public_query, require_internal_write
+	from kamra.rr4_policy import RR4PolicyError, assert_official_export_available, export_gate
+	assert not export_gate()["enabled"]
+	try:
+		assert_official_export_available()
+	except RR4PolicyError as error:
+		assert error.code == "official_template_unverified"
+	else:
+		raise AssertionError("An unverified official workbook was enabled")
+	assert frappe.get_meta("RR4 Registration").get_field("registration_id").unique
+	assert frappe.get_meta("RR4 Export Batch").get_field("selection_key").unique
+	assert frappe.get_meta("RR4 Schedule").get_field("property").unique
+	assert frappe.get_meta("Stay Occupant").has_field("rr4_registration_key")
+	assert not frappe.get_meta("RR4 Batch Row").has_field("identity_number")
+	assert no_public_query() == "1=0" and no_public_access(None) is False
+	with internal_write():
+		require_internal_write()
+	if getattr(frappe.local, "rr4_write", False) is not True:
+		try:
+			require_internal_write()
+		except frappe.PermissionError:
+			pass
+		else:
+			raise AssertionError("Raw RR4 writes bypassed the service")
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -12376,7 +12404,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,

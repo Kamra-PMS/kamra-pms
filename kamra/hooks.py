@@ -284,7 +284,7 @@ _PROPERTY_SCOPED = (
 	"Recreation Booking", "Recreation Customer", "Recreation Facility",
 	"Recreation Membership", "Recreation Plan", "Recreation Therapist",
 	"Recreation Treatment", "Recreation Visit",
-	"Reservation",
+	"Reservation", "RR4 Registration", "RR4 Export Batch", "RR4 Schedule",
 	"Long Stay Discount", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season",
 	"Security Deposit", "Sellable Unit", "Service Ticket", "Shift Handover", "SOP Template", "Ticket Event",
 	"Tax Withheld", "Transaction Code", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
@@ -312,6 +312,18 @@ has_permission = {
 	**{dt: "kamra.authz.property_has_permission" for dt in _PROPERTY_SCOPED},
 	**{dt: "kamra.authz.connection_has_permission" for dt in _CONNECTION_SCOPED},
 }
+
+# RR4 lists and personal details only travel through the capability-gated
+# service API (no raw Desk/REST escape around masking or revoked rights).
+for _rr4_record in ("RR4 Registration", "RR4 Export Batch", "RR4 Schedule"):
+	permission_query_conditions[_rr4_record] = [
+		"kamra.authz.property_query_conditions", "kamra.rr4_models.no_public_query",
+	]
+	has_permission[_rr4_record] = [
+		"kamra.authz.property_has_permission", "kamra.rr4_models.no_public_access",
+	]
+permission_query_conditions["RR4 Batch Row"] = "kamra.rr4_models.no_public_query"
+has_permission["RR4 Batch Row"] = "kamra.rr4_models.no_public_access"
 
 # Beds24 credentials are tenant-bound even when the optional global
 # property-scope setting is off. Retain the existing property guard too.
@@ -385,6 +397,7 @@ doc_events["Kamra Notification"] = {"after_insert": "kamra.realtime.notify"}
 # (reservation.*, guest.checked_in/out): queued in the transaction, sent
 # after commit (kamra.webhooks).
 doc_events["Reservation"] = {
+	"validate": "kamra.rr4.protect_source_history",
 	"after_insert": ["kamra.realtime.notify",
 	                 "kamra.channel_manager.on_reservation_change",
 	                 "kamra.webhooks.on_reservation_insert",
