@@ -12407,6 +12407,7 @@ def t_agoda_daily_quota_guard():
 
 @check("Nightly pilot native document admission, late assignment and emergency zero")
 def t_agoda_native_admission():
+	from kamra import api
 	from contextlib import ExitStack
 	from unittest.mock import patch
 	from kamra.kamra.doctype.reservation.reservation import InventoryRefused
