@@ -228,7 +228,9 @@ def apply_allocation(property: str, assignments):
 		assignments = frappe.parse_json(assignments)
 
 	from kamra.api import available_rooms
+	from kamra.occupancy import lock_property
 	from kamra.savings import log_action
+	lock_property(property)
 	executed, skipped = [], []
 	taken: set[str] = set()
 	for a in assignments or []:
@@ -240,7 +242,7 @@ def apply_allocation(property: str, assignments):
 		doc = frappe.db.get_value(
 			"Reservation", res,
 			["property", "room", "status", "room_type", "check_in_date",
-			 "check_out_date", "group_booking"], as_dict=True)
+			 "check_out_date", "group_booking"], as_dict=True, for_update=True)
 		why = None
 		if not doc or doc.property != property:
 			why = "Not a booking at this property"
@@ -253,7 +255,7 @@ def apply_allocation(property: str, assignments):
 		elif room in taken:
 			why = "That room was just given to another arrival"
 		else:
-			r = frappe.db.get_value("Room", room, ["property", "room_type"], as_dict=True)
+			r = frappe.db.get_value("Room", room, ["property", "room_type"], as_dict=True, for_update=True)
 			if not r or r.property != property:
 				why = "Not a room at this property"
 			elif r.room_type != doc.room_type:
@@ -267,7 +269,16 @@ def apply_allocation(property: str, assignments):
 		if why:
 			skipped.append({"reservation": res, "room": room, "reason": why})
 			continue
-		frappe.db.set_value("Reservation", res, "room", room)
+		point = "allocation_" + str(len(executed))
+		frappe.db.savepoint(point)
+		try:
+			stay = frappe.get_doc("Reservation", res, for_update=True)
+			stay.room = room
+			stay.save(ignore_permissions=True)
+		except frappe.ValidationError as exc:
+			frappe.db.rollback(save_point=point)
+			skipped.append({"reservation": res, "room": room, "reason": str(exc)})
+			continue
 		taken.add(room)
 		log_action("allocate_room", "Reservation", res, property,
 		           minutes_saved=2,

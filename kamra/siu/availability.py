@@ -49,8 +49,11 @@ def availability(
 		return []
 
 	nights = _nights(check_in_date, check_out_date)
-	bookings = _load_bookings(property, check_in_date, check_out_date)
-	blocks = _load_room_blocks(property, check_in_date, check_out_date)
+	# Day-use still consumes its arrival night; include blocks beginning that
+	# day instead of querying an empty [arrival, arrival) window.
+	window_end = str(add_days(nights[-1], 1))
+	bookings = _load_bookings(property, check_in_date, window_end)
+	blocks = _load_room_blocks(property, check_in_date, window_end)
 
 	# Pre-index bookings / blocks by room and by room_type for competition.
 	by_room = defaultdict(list)
@@ -62,7 +65,7 @@ def availability(
 			by_room_type[b["room_type"]].append(b)
 
 	# Competition state per night per group (ADR-004).
-	group_state = _competition_state(units, bookings, nights)
+	group_state = _competition_state(units, bookings, nights, property=property)
 	# Villa <-> room lockout per night, whether or not the units share a
 	# competition group (the same rule validate_villa_lockout enforces).
 	villa_lock = _villa_lockout_state(bookings, nights)
@@ -210,10 +213,22 @@ def _load_units(
 	)
 	if not units:
 		return []
-	# Attach physical rooms
+	# A whole-property listing without explicit rooms also takes its group's
+	# physical member rooms. Load those even when search selected only the whole
+	# listing; competition-group names are not a property boundary.
+	whole_groups = {u.competition_group for u in units
+		if u.unit_kind == "whole_property" and u.competition_group}
+	members = frappe.get_all(
+		"Sellable Unit",
+		filters={"property": property, "is_active": 1,
+			"competition_group": ("in", sorted(whole_groups)),
+			"unit_kind": ("in", ["individual", "composite"])},
+		fields=["name", "competition_group"],
+	) if whole_groups else []
+	# Attach only rooms belonging to this property, including group members.
 	room_rows = frappe.get_all(
 		"Sellable Unit Room",
-		filters={"parent": ("in", [u.name for u in units])},
+		filters={"parent": ("in", sorted({u.name for u in units} | {m.name for m in members}))},
 		fields=["parent", "room"],
 	)
 	rooms_by_parent = defaultdict(list)
@@ -222,8 +237,8 @@ def _load_units(
 	if room_names:
 		for rm in frappe.get_all(
 			"Room",
-			filters={"name": ("in", room_names)},
-			fields=["name", "room_number", "housekeeping_status"],
+			filters={"property": property, "name": ("in", room_names)},
+			fields=["name", "room_number", "housekeeping_status", "room_type"],
 		):
 			room_meta[rm.name] = rm
 	for rr in room_rows:
@@ -232,6 +247,32 @@ def _load_units(
 			rooms_by_parent[rr.parent].append(meta)
 	for u in units:
 		u["rooms"] = rooms_by_parent.get(u.name, [])
+	# Keep `rooms` as the listing's explicit physical links: consumers use that
+	# shape for room assignment. The larger block scope is read-only metadata.
+	property_rooms = None
+	from kamra.kamra.doctype.reservation.reservation import is_entire_place
+	for u in units:
+		if u.unit_kind != "whole_property":
+			continue
+		block_rooms = {r.name: r for r in u["rooms"]}
+		if not block_rooms:
+			block_rooms = {r.name: r for m in members if m.competition_group == u.competition_group
+				for r in rooms_by_parent.get(m.name, [])}
+		if not block_rooms:
+			if property_rooms is None:
+				property_rooms = frappe.get_all("Room", filters={"property": property},
+					fields=["name", "room_number", "housekeeping_status", "room_type"])
+			own_rooms = [r for r in property_rooms if r.room_type == u.room_type]
+			if is_entire_place(u.room_type):
+				# The legacy hybrid villa consumes non-villa member rooms only
+				# when it has no Room inventory of its own.
+				fallback = own_rooms or [r for r in property_rooms if not is_entire_place(r.room_type)]
+			else:
+				# An unmapped whole-property listing conservatively takes the
+				# property's rooms rather than advertising blocked inventory.
+				fallback = property_rooms
+			block_rooms = {r.name: r for r in fallback}
+		u["_block_rooms"] = list(block_rooms.values())
 	return units
 
 
@@ -291,7 +332,7 @@ def _covers(booking: dict, night: str) -> bool:
 
 
 def _competition_state(
-	units: list[dict], bookings: list[dict], nights: list[str]
+	units: list[dict], bookings: list[dict], nights: list[str], *, property: str
 ) -> dict[str, dict[str, dict[str, int]]]:
 	"""group → night → {individual_booked, whole_booked, individual_total}."""
 	units_by_group: dict[str, list[dict]] = defaultdict(list)
@@ -305,6 +346,7 @@ def _competition_state(
 		siblings = frappe.get_all(
 			"Sellable Unit",
 			filters={
+				"property": property,
 				"competition_group": ("in", groups),
 				"is_active": 1,
 			},
@@ -453,20 +495,17 @@ def _unit_availability(
 									"reference": b["name"],
 								}
 							)
-					for blk in blocks.get(rm.name, []):
-						bf, bt = getdate(blk.from_date), getdate(blk.to_date)
-						d = getdate(night)
-						if bf <= d < bt:
-							free = 0
-							reasons.append(
-								{
-									"date": night,
-									"reason": "owner_block"
-									if (blk.reason or "").lower().startswith("owner")
-									else "room_block",
-									"reference": blk.name,
-								}
-							)
+		# Every listing that consumes a room must respect its Room Blocks,
+		# including a whole-property listing offered alongside member rooms.
+		for rm in unit.get("_block_rooms", rooms):
+			for blk in blocks.get(rm.name, []):
+				if getdate(blk.from_date) <= getdate(night) < getdate(blk.to_date):
+					free = 0
+					reasons.append({
+						"date": night,
+						"reason": "owner_block" if (blk.reason or "").lower().startswith("owner") else "room_block",
+						"reference": blk.name,
+					})
 
 		# Competition group (ADR-004).
 		gs = group_state.get(unit["competition_group"], {}).get(night)

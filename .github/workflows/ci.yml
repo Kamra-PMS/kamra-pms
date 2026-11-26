@@ -211,6 +211,22 @@ jobs:
             2>&1 | tee banquet.out
           grep -qE "^OK$" banquet.out
 
+      - name: Run Apartment controllers on a separate disposable site
+        env:
+          KAMRA_APARTMENT_TEST_SITE: test_apartment.test
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench new-site test_apartment.test \
+            --mariadb-user-host-login-scope='%' \
+            --db-root-password root --admin-password admin
+          bench --site test_apartment.test install-app kamra
+          bench --site test_apartment.test set-config allow_tests true
+          bench --site test_apartment.test run-tests --module kamra.tests.test_apartment \
+            2>&1 | tee apartment.out
+          # This suite must run its native cases here, not silently skip them.
+          grep -qE '^OK$' apartment.out
+
       - name: Run the night audit, ledger and scheduled-audit unit tests
         run: |
           cd frappe-bench

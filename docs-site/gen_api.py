@@ -37,6 +37,13 @@ APP = os.path.join(HERE, "..", "kamra")
 
 # module -> (Postman folder, note)
 MODULES = [
+    ("apartment", "Apartment contracts and handover", "Staff only. Explicit Property permissions; inventory stays held until inspected handover. Schedules do not post invoices."),
+    ("apartment_deposit", "Apartment deposit evidence", "Append-only recorded facts. No bank transfer, Folio payment or GL posting."),
+    ("apartment_meters", "Apartment meter readings", "Readings and unit deltas only; no tariff or automatic charge."),
+    ("apartment_work_orders", "Apartment work approval and inspection", "Operational approval never approves expenditure or marks it paid. Workers see assigned/requested objects only."),
+    ("apartment_billing", "Apartment bills and externally received money", "Requires an explicit existing payer-account binding; delegates to the existing Folio and City Ledger writers."),
+    ("apartment_import", "Apartment migration checkpoint", "Dry-run and reconciliation precede supported facts; unsupported financial opening balances block the complete batch."),
+    ("apartment_portal", "Apartment tenant portal readiness", "Tenant access remains closed until verified identity and object authorization exist; no public access link is issued."),
     ("ttlock", "Guest PIN delivery", "Scoped service authentication and independent verified guest proof required. Outcome only; disabled by default."),
     ("ttlock_settings", "TTLock settings", "IT-only, property-scoped metadata and write-only credentials. No provider calls."),
     ("api", "Core (front desk, folios, guests, rooms)", ""),
