@@ -864,10 +864,22 @@ def save_settings(property: str, module: str, changes) -> dict:
 	for key, val in clean.items():
 		by_store.setdefault(SETTINGS[key][1].store, {})[key] = val
 
+	old_property = property
 	if by_store.get(P):
-		doc = frappe.get_doc("Property", property)
-		doc.update(by_store[P])
-		doc.save(ignore_permissions=True)  # role checked above; controller validation still runs
+		prop_updates = dict(by_store[P])
+		if "property_name" in prop_updates:
+			new_name = str(prop_updates.pop("property_name") or "").strip()
+			if not new_name:
+				frappe.throw(_("Property name is required."))
+			if new_name != property:
+				property = frappe.rename_doc(
+					"Property", property, new_name, force=True, show_alert=False
+				)
+				clear_cache(old_property)
+		if prop_updates:
+			doc = frappe.get_doc("Property", property)
+			doc.update(prop_updates)
+			doc.save(ignore_permissions=True)  # role checked above; controller validation still runs
 	if by_store.get("turnover"):
 		from kamra.turnover import ensure_default_profile
 		name = ensure_default_profile(property)
@@ -888,9 +900,12 @@ def save_settings(property: str, module: str, changes) -> dict:
 		           rationale=f"{mod.title} settings: {labels}",
 		           before_snapshot={k: before_all.get(k) for k in changed},
 		           after_snapshot=changed)
-	if "country" in changed or "currency" in changed:
+	if "country" in changed or "currency" in changed or property != old_property:
 		frappe.clear_cache()
-	return {"ok": True, "values": after_all, "changed": list(changed)}
+	out = {"ok": True, "values": after_all, "changed": list(changed)}
+	if property != old_property:
+		out["property"] = property
+	return out
 
 
 @frappe.whitelist(methods=["POST"])
