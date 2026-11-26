@@ -2392,9 +2392,16 @@ def update_occupants(reservation: str, occupants):
 	               for o in (doc.get("occupants") or [])}
 	existing_photos = {o.name: o.get("photo")
 	                   for o in (doc.get("occupants") or [])}
-	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone")
+	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone", "rr4_registration_key")
 	existing_rows = {o.name: {k: o.get(k) for k in carried}
 	                 for o in (doc.get("occupants") or [])}
+	# An RR4 person keeps an opaque identity when Frappe recreates child rows.
+	# Never trust a client-supplied key or merge two guests with the same name.
+	from collections import Counter
+	person_names = Counter((o.full_name or "").strip().casefold() for o in doc.get("occupants") or [])
+	registration_keys = {(o.full_name or "").strip().casefold(): o.get("rr4_registration_key")
+	                     for o in doc.get("occupants") or []
+	                     if person_names[(o.full_name or "").strip().casefold()] == 1}
 	# who arrived (or left) when: kept for rows the client sends back without
 	# it; a guest added to a stay already in house arrived now
 	existing_times = {o.name: (o.get("arrived_at"), o.get("left_at"))
@@ -2411,6 +2418,8 @@ def update_occupants(reservation: str, occupants):
 		# a saved row keeps what the client left out, and the stored ID
 		# number when the client only has the masked one (check-in shows it so)
 		prev = existing_rows.get(o.get("row")) or {}
+		if not prev and person_names[(o.get("full_name") or "").strip().casefold()] > 1:
+			frappe.throw(_("Two guests share this name. Reload and edit their existing rows separately."))
 		o = {**prev, **{k: v for k, v in o.items() if v is not None}}
 		stored = store_id_number(pack, o.get("id_type"), o.get("id_number"))
 		if stored is not None:
@@ -2424,6 +2433,8 @@ def update_occupants(reservation: str, occupants):
 			continue
 		nationality = o.get("nationality") or default_nat
 		row = {
+			"rr4_registration_key": prev.get("rr4_registration_key")
+			    or registration_keys.get(o["full_name"].strip().casefold()) or "",
 			"full_name": o["full_name"].strip(),
 			"age": o.get("age") or None,
 			"gender": o.get("gender") or "",
@@ -5116,6 +5127,8 @@ def _scrub_stay_ids(res):
 	if frappe.db.get_value("Property", res.property, "id_retention") \
 			!= "Verify & Discard":
 		return
+	from kamra.rr4 import scrub_reservation
+	scrub_reservation(res.name)
 	for o in res.get("occupants") or []:
 		if o.id_number:
 			frappe.db.set_value("Stay Occupant", o.name, "id_number",

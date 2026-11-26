@@ -38,6 +38,7 @@ APP = os.path.join(HERE, "..", "kamra")
 
 # module -> (Postman folder, note)
 MODULES = [
+    ("rr4", "Thailand RR4 manual preparation", "Property-scoped real-person register, revisions and manager-attested outcomes. No live filing. Official Excel export remains closed until the current template and matching codebooks are verified."),
     ("apartment", "Apartment contracts and handover", "Staff only. Explicit Property permissions; inventory stays held until inspected handover. Schedules do not post invoices."),
     ("apartment_deposit", "Apartment deposit evidence", "Append-only recorded facts. No bank transfer, Folio payment or GL posting."),
     ("apartment_meters", "Apartment meter readings", "Readings and unit deltas only; no tariff or automatic charge."),

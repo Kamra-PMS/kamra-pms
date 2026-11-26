@@ -264,6 +264,10 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | Property | View performance (`view_performance`) | Finance, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `dashboards.portfolio_dashboard`, `reports.budget_vs_actual`, `reports.contribution` |
 | Property | View settings (`view_settings`) | F&B Manager, Finance, Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Revenue Manager, System Manager | `settings.settings_schema` |
 | Property | View snapshot (`view_snapshot`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Night Auditor, Revenue Manager, System Manager | `api.front_desk_snapshot` |
+| RR4 Export Batch | Manage batches (`manage_batches`) | Hotel Admin, System Manager | `rr4.create_batch`, `rr4.export_batch`, `rr4.record_result` |
+| RR4 Registration | Edit register (`edit_register`) | Front Desk, Hotel Admin, System Manager | `rr4.save_registration`, `rr4.sync_reservation`, `rr4.sync_range` and 1 more |
+| RR4 Registration | View register (`view_register`) | Front Desk, Hotel Admin, System Manager | `rr4.get_register`, `rr4.get_registration` |
+| RR4 Schedule | Configure schedule (`configure_schedule`) | Hotel Admin, System Manager | `rr4.save_schedule` |
 | Rate Plan | Configure (`configure`) | Hotel Admin, System Manager | `api.owner_briefing` |
 | Rate Plan | Quote (`quote`) | Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.booking_options`, `api.get_quote` |
 | Rate Plan | Set rates (`set_rates`) | Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `api.set_room_rate` |
@@ -387,6 +391,14 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Banquet Service Item | Revenue Manager | read, write, create, report |
 | Banquet Service Item | Finance | read, report |
 | Banquet Service Item | Kamra Agent | read, report |
+| Beds24 Booking Inbox | System Manager | read, report |
+| Beds24 Booking Inbox | Hotel Admin | read, report |
+| Beds24 Booking State | System Manager | read, report |
+| Beds24 Booking State | Hotel Admin | read, report |
+| Beds24 DEV Snapshot | System Manager | read, report |
+| Beds24 DEV Snapshot | Hotel Admin | read, report |
+| Beds24 Poll State | System Manager | read, report |
+| Beds24 Poll State | Hotel Admin | read, report |
 | Cancelled Invoice | System Manager | read, write, create |
 | Cancelled Invoice | Hotel Admin | read |
 | Cancelled Invoice | Finance | read |
@@ -665,6 +677,8 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Petty Cash Voucher | Finance | read, report, export |
 | Petty Cash Voucher | Front Desk | read, report |
 | Petty Cash Voucher | Kamra Agent | read, report |
+| PMS Company | System Manager | read, write, create, delete, report |
+| PMS Company | Hotel Admin | read, report |
 | POS Order | System Manager | read, write, create, delete, report, export |
 | POS Order | Hotel Admin | read, write, create, delete, report |
 | POS Order | Front Desk | read, write, create, report |
@@ -807,6 +821,15 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Room Type | Kamra Agent | read, report |
 | Room Type | Housekeeping Supervisor | read, report |
 | Room Type | Night Auditor | read, report |
+| RR4 Export Batch | System Manager | read |
+| RR4 Export Batch | Hotel Admin | read |
+| RR4 Export Batch | Front Desk | read |
+| RR4 Registration | System Manager | read |
+| RR4 Registration | Hotel Admin | read |
+| RR4 Registration | Front Desk | read |
+| RR4 Schedule | System Manager | read |
+| RR4 Schedule | Hotel Admin | read |
+| RR4 Schedule | Front Desk | read |
 | Season | System Manager | read, write, create, delete, report, export |
 | Season | Hotel Admin | read, write, create, delete, report |
 | Season | Front Desk | read, report |

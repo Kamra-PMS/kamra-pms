@@ -18,9 +18,18 @@
   "id_file",
   "photo",
   "arrived_at",
-  "left_at"
+  "left_at",
+  "rr4_registration_key"
  ],
  "fields": [
+  {
+   "fieldname": "rr4_registration_key",
+   "fieldtype": "Data",
+   "label": "RR4 Registration Key",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
   {
    "description": "The age the guest gave online. Not confirmed, so it does not affect the price; the desk enters Age at check-in.",
    "fieldname": "guest_stated_age",
