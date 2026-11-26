@@ -15,11 +15,13 @@ SPEC.loader.exec_module(gen_api)
 
 
 class ApiGeneratorTests(unittest.TestCase):
-    def collect_source(self, source):
+    def collect_source(self, source, dependencies=None):
         with tempfile.TemporaryDirectory() as directory:
             app = Path(directory) / "kamra"
             app.mkdir()
             (app / "example.py").write_text(textwrap.dedent(source))
+            for module, content in (dependencies or {}).items():
+                (app / (module + ".py")).write_text(textwrap.dedent(content))
             schema = app / "kamra/doctype/apartment_work_order"
             schema.mkdir(parents=True)
             (schema / "apartment_work_order.json").write_text(json.dumps({
@@ -122,6 +124,108 @@ def view(): pass
                 @require_roles("Hotel Admin", ROLE)
                 def view(): pass
             """)
+
+    def test_starred_role_tuples_lists_aliases_and_composition_are_preserved(self):
+        endpoints = self.collect_source("""
+            BASE = ("Front Desk", "Night Auditor")
+            STAFF: tuple = BASE + ("Finance",)
+            ALIAS = STAFF
+            READ_ROLES = (*ALIAS, "Housekeeping")
+            METHODS = ["POST"]
+            @frappe.whitelist(methods=METHODS)
+            @require_roles(*READ_ROLES, "Hotel Admin")
+            def first(): pass
+            STAFF = ["Finance", "Hotel Admin"]
+            @frappe.whitelist()
+            @require_roles(*STAFF)
+            def second(): pass
+        """)
+        self.assertEqual(endpoints[0]["roles"], [
+            "Front Desk", "Night Auditor", "Finance", "Housekeeping", "Hotel Admin"
+        ])
+        self.assertEqual(endpoints[0]["method"], "POST")
+        self.assertEqual(endpoints[1]["roles"], ["Finance", "Hotel Admin"])
+
+    def test_unresolved_or_invalid_starred_roles_fail_closed(self):
+        for binding in (
+            "",
+            "STAFF = get_roles()",
+            'STAFF = "Finance"',
+            'STAFF = ("Finance", 42)',
+            'STAFF = ["Finance", ""]',
+            'STAFF = ("Finance",)\nSTAFF = get_roles()',
+            'STAFF = ("Finance",)\nif enabled:\n    STAFF = ("Other",)',
+            'from external_roles import STAFF',
+        ):
+            with self.subTest(binding=binding), self.assertRaisesRegex(
+                ValueError, "Cannot resolve role sequence"
+            ):
+                self.collect_source(binding + """
+@frappe.whitelist()
+@require_roles(*STAFF, "Hotel Admin")
+def view(): pass
+""")
+
+    def test_permission_requires_one_string_even_when_a_sequence_is_known(self):
+        with self.assertRaisesRegex(ValueError, "Cannot resolve permission/role argument"):
+            self.collect_source("""
+                DOCTYPE = ("Apartment Work Order",)
+                @frappe.whitelist()
+                @require_perm(DOCTYPE, "read")
+                def view(): pass
+            """)
+
+    def test_real_notifications_staff_roles_are_not_silently_omitted(self):
+        selected = [module for module in gen_api.MODULES if module[0] == "notifications"]
+        with patch.object(gen_api, "MODULES", selected):
+            module = gen_api.collect()[0]
+        expected = [
+            "Front Desk", "Night Auditor", "Housekeeping", "Housekeeping Supervisor",
+            "Finance", "F&B Manager", "Revenue Manager",
+        ]
+        staff_endpoints = [
+            endpoint for endpoint in module["endpoints"]
+            if endpoint["name"] in ("bell", "open_one", "mark_read")
+        ]
+        self.assertEqual(len(staff_endpoints), 3)
+        for endpoint in staff_endpoints:
+            with self.subTest(endpoint=endpoint["name"]):
+                self.assertEqual(endpoint["roles"], expected)
+
+    def test_named_local_role_imports_and_aliases_are_parsed_without_execution(self):
+        endpoints = self.collect_source("""
+            from kamra.roles import ROLE as SERVICE_ROLE, STAFF
+            @frappe.whitelist()
+            @require_roles(SERVICE_ROLE, *STAFF)
+            def view(): pass
+        """, dependencies={"roles": """
+            import module_that_must_not_be_imported
+            raise RuntimeError("AST resolution must never execute the dependency")
+            ROLE = "Kamra Service Account"
+            STAFF = ("Finance", "Hotel Admin")
+        """})
+        self.assertEqual(endpoints[0]["roles"], ["Kamra Service Account", "Finance", "Hotel Admin"])
+
+    def test_unresolved_local_import_cycle_fails_closed(self):
+        with self.assertRaisesRegex(ValueError, "Cannot resolve permission/role argument"):
+            self.collect_source("""
+                from kamra.roles_a import ROLE
+                @frappe.whitelist()
+                @require_roles(ROLE)
+                def view(): pass
+            """, dependencies={
+                "roles_a": "from kamra.roles_b import ROLE",
+                "roles_b": "from kamra.roles_a import ROLE",
+            })
+
+    def test_real_guest_booking_imported_service_role_is_documented(self):
+        selected = [module for module in gen_api.MODULES if module[0] == "guest_booking"]
+        with patch.object(gen_api, "MODULES", selected):
+            module = gen_api.collect()[0]
+        self.assertEqual(len(module["endpoints"]), 5)
+        for endpoint in module["endpoints"]:
+            with self.subTest(endpoint=endpoint["name"]):
+                self.assertEqual(endpoint["roles"], ["Kamra Service Account"])
 
     def test_existing_literal_decorator_output_is_unchanged(self):
         fn = ast.parse("""

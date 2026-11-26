@@ -160,8 +160,8 @@ SAMPLE = {
 }
 
 
-class _StringNames(ast.NodeTransformer):
-    """Substitute known source strings without importing or executing the module."""
+class _ConstantNames(ast.NodeTransformer):
+    """Substitute known source literals without importing or executing the module."""
 
     def __init__(self, constants):
         self.constants = constants
@@ -172,11 +172,31 @@ class _StringNames(ast.NodeTransformer):
         return node
 
 
+def _literal_value(node):
+    if isinstance(node, (ast.Tuple, ast.List)):
+        values = []
+        for item in node.elts:
+            if isinstance(item, ast.Starred):
+                expanded = _literal_value(item.value)
+                if not isinstance(expanded, (tuple, list)):
+                    raise ValueError("Only literal role sequences can be expanded")
+                values.extend(expanded)
+            else:
+                values.append(_literal_value(item))
+        return tuple(values) if isinstance(node, ast.Tuple) else values
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left, right = _literal_value(node.left), _literal_value(node.right)
+        if type(left) is type(right) and isinstance(left, (str, tuple, list)):
+            return left + right
+        raise ValueError("Only matching literal sequences can be concatenated")
+    return ast.literal_eval(node)
+
+
 def literal(node, constants=None):
     if constants:
-        node = _StringNames(constants).visit(copy.deepcopy(node))
+        node = _ConstantNames(constants).visit(copy.deepcopy(node))
     try:
-        return ast.literal_eval(node)
+        return _literal_value(node)
     except (ValueError, TypeError, SyntaxError):
         return None
 
@@ -207,10 +227,37 @@ class _ModuleBindings(ast.NodeVisitor):
         self.names.update(alias.asname or alias.name for alias in node.names)
 
 
-def update_constants(node, constants):
-    """Track only straight-line string assignments, at decorator-definition time."""
+def source_constants(module, cache):
+    """Read named constants from local app source; never import Python modules."""
+    if not module or not module.startswith("kamra."):
+        return {}
+    if module in cache:
+        return cache[module]  # An in-progress cycle stays unresolved, not guessed.
+    cache[module] = {}
+    path = os.path.join(APP, *module.split(".")[1:]) + ".py"
+    try:
+        with open(path) as source:  # nosemgrep: frappe-security-file-traversal -- module is an AST import in the app source tree, not user input
+            tree = ast.parse(source.read())
+    except OSError:
+        return {}
+    constants = {}
+    for node in tree.body:
+        update_constants(node, constants, cache)
+    cache[module] = constants
+    return constants
+
+
+def update_constants(node, constants, import_cache=None):
+    """Track source strings and string sequences at decorator-definition time."""
     if isinstance(node, ast.AnnAssign) and node.value is None:
         return  # An annotation alone does not rebind an existing Python value.
+    imported = {}
+    if isinstance(node, ast.ImportFrom) and node.level == 0 and import_cache is not None:
+        exports = source_constants(node.module, import_cache)
+        imported = {
+            alias.asname or alias.name: exports[alias.name]
+            for alias in node.names if alias.name != "*" and alias.name in exports
+        }
     bindings = _ModuleBindings()
     bindings.visit(node)
     value = literal(node.value, constants) if isinstance(node, (ast.Assign, ast.AnnAssign)) else None
@@ -218,7 +265,10 @@ def update_constants(node, constants):
         constants.pop(name, None)
     if "*" in bindings.names:
         constants.clear()
-    if isinstance(value, str):
+    constants.update(imported)
+    if isinstance(value, str) or (
+        isinstance(value, (tuple, list)) and all(isinstance(item, str) for item in value)
+    ):
         targets = node.targets if isinstance(node, ast.Assign) else [node.target]
         for target in targets:
             if isinstance(target, ast.Name):
@@ -269,7 +319,19 @@ def decorators(fn, constants=None):
             # the permission, then who holds it by default (Role Permission Manager)
             roles = [f"{dt}: {pt}", *perm_roles(dt, pt)]
         elif name.endswith("require_roles") and isinstance(d, ast.Call):
-            roles = [permission_string(a, constants) for a in d.args]
+            roles = []
+            for arg in d.args:
+                if isinstance(arg, ast.Starred):
+                    expanded = literal(arg.value, constants)
+                    if not isinstance(expanded, (tuple, list)) or any(
+                        not isinstance(role, str) or not role for role in expanded
+                    ):
+                        raise ValueError(
+                            f"Cannot resolve role sequence {ast.unparse(arg)!r} at line {arg.lineno}"
+                        )
+                    roles.extend(expanded)
+                else:
+                    roles.append(permission_string(arg, constants))
         elif name.endswith("require_it_admin"):
             roles = ["System Manager", "Administrator"]
     return wl, guest, methods, roles
@@ -301,7 +363,7 @@ def sample_value(name, default, required):
 
 
 def collect():
-    modules = []
+    modules, import_cache = [], {}
     for mod, folder, note in MODULES:
         path = os.path.join(APP, f"{mod}.py")
         with open(path) as src:  # nosemgrep: frappe-security-file-traversal -- path is derived from the app source tree, not from user input
@@ -309,10 +371,10 @@ def collect():
         eps, constants = [], {}
         for node in tree.body:
             if not isinstance(node, ast.FunctionDef):
-                update_constants(node, constants)
+                update_constants(node, constants, import_cache)
                 continue
             wl, guest, methods, roles = decorators(node, constants)
-            update_constants(node, constants)
+            update_constants(node, constants, import_cache)
             if not wl or node.name.startswith("_"):
                 continue
             doc = ast.get_docstring(node) or ""
