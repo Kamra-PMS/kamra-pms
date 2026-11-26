@@ -12405,6 +12405,68 @@ def t_agoda_daily_quota_guard():
 	# This check has no writes, settings changes, provider traffic or guest data.
 
 
+@check("Nightly pilot native document admission, late assignment and emergency zero")
+def t_agoda_native_admission():
+	from contextlib import ExitStack
+	from unittest.mock import patch
+	from kamra.kamra.doctype.reservation.reservation import InventoryRefused
+	from kamra.tests.audit_fixtures import make_property, make_room_type, make_room, make_reservation
+	from kamra.nightly_quota import PILOT_KEY
+	# Isolated synthetic site fixtures only; restore memory configuration and
+	# roll back even a passing check. No channel or provider is configured.
+	sentinel = object()
+	old_allowlist = frappe.conf.get(PILOT_KEY, sentinel)
+	effects = ExitStack()
+	prop = rt_a = rt_b = None
+	frappe.db.savepoint("eval_nightly_native")
+	try:
+		effects.enter_context(patch("frappe.sendmail", side_effect=AssertionError("Unexpected mail in quota fixture")))
+		effects.enter_context(patch("requests.sessions.Session.request", side_effect=AssertionError("Unexpected HTTP in quota fixture")))
+		prop = make_property("EVAL Nightly Quota")
+		rt_a = make_room_type(prop, "NQA")
+		rt_b = make_room_type(prop, "NQB")
+		room_a = make_room(prop, rt_a, "NQA1")
+		make_room(prop, rt_b, "NQB1")
+		frappe.conf[PILOT_KEY] = [prop]
+		policy = frappe.get_doc({
+			"doctype": "Nightly Sales Policy", "property": prop,
+			"enabled": 1, "global_limit": 1,
+			"type_quotas": [{"room_type": rt_a, "nightly_limit": 1},
+			                {"room_type": rt_b, "nightly_limit": 1}],
+		}).insert(ignore_permissions=True)
+		first = make_reservation(prop, rt_a, "2034-08-01", "2034-08-03", status="Held")
+		try:
+			make_reservation(prop, rt_b, "2034-08-01", "2034-08-03", status="Held")
+		except InventoryRefused:
+			pass
+		else:
+			raise AssertionError("Native document save bypassed the shared nightly cap")
+		assert api.available_rooms(prop, rt_b, "2034-08-01", "2034-08-03") == []
+		# Assignment consumes no second business slot for an admitted stay.
+		first.room = room_a
+		first.save(ignore_permissions=True)
+		assert frappe.db.get_value("Reservation", first.name, "room") == room_a
+		policy.global_limit = 0
+		policy.type_quotas[0].nightly_limit = 0
+		policy.save(ignore_permissions=True)
+		first.special_requests = "Synthetic quota replay at emergency zero"
+		first.save(ignore_permissions=True)
+		assert api.available_rooms(prop, rt_a, "2034-08-01", "2034-08-03") == []
+	finally:
+		effects.close()
+		if old_allowlist is sentinel:
+			frappe.conf.pop(PILOT_KEY, None)
+		else:
+			frappe.conf[PILOT_KEY] = old_allowlist
+		try:
+			frappe.db.rollback(save_point="eval_nightly_native")
+		finally:
+			# Document caches outlive SQL savepoint rollback on a reused site.
+			for doctype, name in (("Property", prop), ("Room Type", rt_a), ("Room Type", rt_b)):
+				if name:
+					frappe.clear_document_cache(doctype, name)
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -12420,7 +12482,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t_agoda_daily_quota_guard, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_agoda_daily_quota_guard, t_agoda_native_admission, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,

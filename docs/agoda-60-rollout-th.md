@@ -168,6 +168,7 @@ N_t(d) + E_t(d) <= Q_t(d)
 | --- | --- | --- |
 | `python -B -m unittest discover -s kamra/tests -p 'test_nightly_quota*.py'`, Python 3.12.14 | **147 tests, OK**, 2.236 วินาที | Math 29, service 32, Reservation entrypoint 6, lifecycle 33, SIU 18, API/publication surfaces 19, pre-parent-save mixin 10; ทุกชุด pure/mock boundary ไม่มี network/provider/guest fixtures จริง |
 | `t_agoda_daily_quota_guard` check body ผ่าน isolated runner | **ผ่าน**; เรียก suite เดียวกัน 147 tests และ boundary assertions โดย mock เฉพาะ metadata | ต่อเข้ากับ `eval_harness.execute()` ที่ CI เดิมเรียก ไม่มีการแก้ workflow; **ยังไม่ใช่การรัน native harness ทั้งชุด** |
+| `t_agoda_native_admission` ใน native eval harness | เพิ่มกรณีไว้ให้ CI ตรวจ; **รัน locally ไม่ได้** เพราะไม่มี Frappe site | สร้าง Property/2 types/rooms สังเคราะห์ใน savepoint; เปิด cap 1 ชั่วคราวเพื่อพิสูจน์ shared cap, Held, assign เดิมเมื่อเต็ม, emergency zero และ replay ผ่าน ORM จริง; rollback และ restore allowlist ทุกครั้ง พร้อมบล็อก mail/HTTP; ไม่ใช่การทดสอบ transaction แข่งกัน |
 | AST parse และ JSON parse บน staged files | **ผ่าน 32 Python files และ 4 schemas** | ตรวจ syntax/schema JSON ที่ materialize; ไม่ใช่ fresh-install migration proof |
 | Native Frappe/DB และ transaction concurrency | **ยังไม่ได้รัน**; runtime นี้ไม่มี `frappe`/`bench` และไม่ได้ติดตั้งเพิ่ม | ยังพิสูจน์ payment callback, row locks จริง, isolation/deadlock และ same-slot race ไม่ได้ |
 | Vendor/Stay bridge/live OTA/production | **ยังไม่ได้รันและไม่เปิดใช้** | ไม่มีหลักฐานรวม inventory หรือ close-out จริง |

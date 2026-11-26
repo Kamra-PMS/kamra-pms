@@ -5,6 +5,7 @@ sufficient, not necessary: refusal means assignment was not proved, not that
 every possible physical assignment is exhausted. No room is assigned here.
 """
 
+from collections import deque
 from datetime import date, datetime, timedelta
 
 LIVE = frozenset(("Confirmed", "Checked In", "Held", "Pending Payment"))
@@ -153,11 +154,14 @@ def check_physical(candidate, rooms, reservations, blocks):
 	# Every directly affected flexible stay, then full transitive overlap closure.
 	component = [r for r in flexible if overlaps(span(r), span(candidate))]
 	seen = {r["name"] for r in component}
-	for current in component:
+	pending = deque(component)
+	while pending:
+		current = pending.popleft()
 		for row in flexible:
 			if row["name"] not in seen and overlaps(span(current), span(row)):
 				seen.add(row["name"])
 				component.append(row)
+				pending.append(row)
 		if len(component) > MAX_COMPONENT:
 			raise QuotaError("component_bound_exceeded")
 	if component:
