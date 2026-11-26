@@ -11,6 +11,15 @@ OPERATIONS_APPROVERS = frozenset({"Hotel Admin", "Finance", "Front Desk"})
 FINANCE_APPROVERS = frozenset({"Hotel Admin", "Finance"})
 
 
+def business_roles(user=None):
+	"""Administrator's synthesized all-role set is not a business assignment."""
+	user = user or frappe.session.user
+	if user == "Administrator":
+		return set(frappe.get_all("Has Role", filters={"parent": user, "parenttype": "User"},
+			pluck="role", limit_page_length=0))
+	return set(frappe.get_roles(user))
+
+
 def permitted_properties(user=None):
 	from frappe.core.doctype.user_permission.user_permission import get_user_permissions
 
@@ -40,7 +49,7 @@ def property_has_permission(doc, ptype=None, user=None, debug=False):
 
 def can_approve(kind, property, user=None):
 	user = user or frappe.session.user
-	roles = set(frappe.get_roles(user))
+	roles = business_roles(user)
 	allowed_roles = OPERATIONS_APPROVERS if kind == "operations" else FINANCE_APPROVERS if kind == "finance" else frozenset()
 	return bool(roles & allowed_roles) and property in permitted_properties(user)
 

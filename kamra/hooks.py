@@ -318,12 +318,15 @@ has_permission = {
 _APARTMENT_SCOPED = (
 	"Apartment Lease", "Apartment Deposit Entry", "Apartment Meter Reading",
 	"Apartment Work Order", "Apartment Billing Binding", "Apartment Billing Operation",
+	"Apartment Work Evidence",
 )
 for _dt in _APARTMENT_SCOPED:
 	permission_query_conditions[_dt] = "kamra.apartment_access.property_query_conditions"
 	has_permission[_dt] = "kamra.apartment_access.property_has_permission"
 permission_query_conditions["Apartment Work Order"] = "kamra.apartment_work_orders.work_order_query_conditions"
 has_permission["Apartment Work Order"] = "kamra.apartment_work_orders.work_order_has_permission"
+permission_query_conditions["Apartment Work Evidence"] = "kamra.apartment_work_orders.evidence_query_conditions"
+has_permission["Apartment Work Evidence"] = "kamra.apartment_work_orders.evidence_has_permission"
 
 # Beds24 credentials are tenant-bound even when the optional global
 # property-scope setting is off. Retain the existing property guard too.

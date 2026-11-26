@@ -23,6 +23,7 @@ from kamra.kamra.doctype.reservation.reservation import lock_property_for_invent
 
 
 OPEN_END = "9999-12-31"
+_ACTIONS = frozenset({"create", "renew", "move", "close", "handover", "unit_handover"})
 _ACTION = ContextVar("kamra_apartment_action", default=None)
 _IDENTITY_FIELDS = (
 	"property", "tenant_name", "start_date", "original_start_date", "original_end_date",
@@ -40,11 +41,13 @@ _SUMMARY_FIELDS = [
 def apartment_action_allowed(doc) -> bool:
 	"""A REST payload's flags alone cannot authorize a managed document write."""
 	action = _ACTION.get()
-	return bool(action and getattr(doc.flags, "apartment_action", None) == action)
+	return bool(action in _ACTIONS and getattr(doc.flags, "apartment_action", None) == action)
 
 
 @contextmanager
 def _action(action: str):
+	if action not in _ACTIONS:
+		frappe.throw(_("Invalid apartment lifecycle action."))
 	token = _ACTION.set(action)
 	try:
 		yield
@@ -206,6 +209,8 @@ def _detail(doc):
 		row.update(schedule=plan["schedule"], schedule_total=plan["total"])
 	row["history"] = _history(doc)
 	row["occupancy_segments"] = lease_segments(doc)
+	row["pending_unit_handovers"] = [segment for segment in row["occupancy_segments"][:-1]
+		if segment.get("handover_status") == "Pending"]
 	row["planning_only"] = True
 	row["occupancy_warning"] = (
 		"Room remains unavailable until handover is confirmed ready for sale."
@@ -221,7 +226,7 @@ def _owned_block(doc, segment):
 	return block
 
 
-def _finish_segment(doc, segment, end):
+def _finish_segment(doc, segment, end, *, record_occupancy_end=True):
 	"""Keep historical occupied dates; an empty segment releases its whole block."""
 	block = _owned_block(doc, segment)
 	block.flags.apartment_action = _ACTION.get()
@@ -232,7 +237,13 @@ def _finish_segment(doc, segment, end):
 	else:
 		block.to_date = end
 	block.save(ignore_permissions=True)
-	segment["to_date"] = end
+	if record_occupancy_end:
+		segment["to_date"] = end
+
+
+def _mark_ready(segment, ready_date, reason):
+	segment.update(handover_status="Ready", ready_date=ready_date, ready_reason=reason,
+		ready_by=frappe.session.user, ready_on=str(now_datetime()))
 
 
 def _assert_meter_segments(doc, segments):
@@ -330,7 +341,8 @@ def create_lease(property: str, room: str, tenant_name: str, start_date: str,
 		block.insert(ignore_permissions=True)
 		doc.room_block = block.name
 		_store_rows(doc, "occupancy_segments", [{
-			"room": room, "from_date": values["start_date"], "to_date": OPEN_END, "room_block": block.name,
+			"room": room, "from_date": values["start_date"], "to_date": OPEN_END,
+			"room_block": block.name, "handover_status": "Current",
 		}])
 		return _save(doc)
 
@@ -374,11 +386,11 @@ def move_lease(lease: str, room: str, move_date: str, reason: str):
 			frappe.throw(_("Move date cannot precede the current room occupancy."))
 		_room(doc.property, room, for_update=True)
 		old_room = doc.room
-		old = dict(segments[-1])
-		segments[-1]["to_date"] = move_date
-		segments.append({"room": room, "from_date": move_date, "to_date": OPEN_END, "room_block": None})
+		_owned_block(doc, segments[-1])
+		segments[-1].update(to_date=move_date, handover_status="Pending", vacated_on=str(now_datetime()))
+		segments.append({"room": room, "from_date": move_date, "to_date": OPEN_END,
+			"room_block": None, "handover_status": "Current"})
 		_assert_meter_segments(doc, segments)
-		_finish_segment(doc, old, move_date)
 		block = frappe.get_doc({
 			"doctype": "Room Block", "property": doc.property, "room": room,
 			"from_date": move_date, "to_date": OPEN_END, "block_status": "Active", "reason": "Other",
@@ -390,6 +402,38 @@ def move_lease(lease: str, room: str, move_date: str, reason: str):
 		doc.room, doc.room_block = room, block.name
 		_store_rows(doc, "occupancy_segments", segments)
 		_event(doc, "move", reason, previous_room=old_room, room=room, move_date=move_date)
+		return _save(doc)
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Apartment Lease", "write", scope={"lease": "Apartment Lease", "room_block": "Room Block"})
+def handover_unit(lease: str, room_block: str, ready_date: str, reason: str):
+	"""Release only one vacated unit, after its own work and physical inspection."""
+	ready_date = _iso(ready_date, _("Ready-for-sale date"))
+	reason = _text(reason, _("Unit handover reason"), 1000)
+	with _atomic(), _action("unit_handover"):
+		doc = _locked_lease(lease)
+		segments = lease_segments(doc)
+		segment = next((row for row in segments[:-1] if row["room_block"] == room_block), None)
+		if not segment:
+			frappe.throw(_("Select a vacated unit from this lease's occupancy history."))
+		if segment.get("handover_status") == "Ready":
+			if segment.get("ready_date") == ready_date and segment.get("ready_reason") == reason:
+				return _detail(doc)
+			frappe.throw(_("A completed unit handover cannot be changed."))
+		if doc.status not in ("Active", "Handover Pending") or segment.get("handover_status") != "Pending":
+			frappe.throw(_("This unit is not awaiting handover."))
+		if ready_date < segment["to_date"] or ready_date > nowdate():
+			frappe.throw(_("Unit ready date must be on or after move-out and not in the future."))
+		_room(doc.property, segment["room"], for_update=True)
+		from kamra.apartment_work_orders import assert_unit_handover_ready
+		assert_unit_handover_ready(doc, segment["room"], segment.get("vacated_on"))
+		if frappe.db.get_value("Room", segment["room"], "housekeeping_status", for_update=True) == "Out of Order":
+			frappe.throw(_("The room is Out of Order. Resolve it through housekeeping before handover."))
+		_finish_segment(doc, segment, ready_date, record_occupancy_end=False)
+		_mark_ready(segment, ready_date, reason)
+		_store_rows(doc, "occupancy_segments", segments)
+		_event(doc, "unit_handover", reason, room_block=room_block, room=segment["room"], ready_date=ready_date)
 		return _save(doc)
 
 
@@ -433,14 +477,17 @@ def handover_lease(lease: str, ready_date: str, reason: str):
 			frappe.throw(_("Close the lease before recording handover."))
 		if ready_date < str(getdate(doc.close_date)) or ready_date > nowdate():
 			frappe.throw(_("Ready-for-sale date must be on or after close and not in the future."))
+		segments = lease_segments(doc)
+		if any(segment.get("handover_status") != "Ready" for segment in segments[:-1]):
+			frappe.throw(_("Inspect and hand over every previously vacated unit before completing this lease."))
 		from kamra.apartment_work_orders import assert_handover_ready
 		assert_handover_ready(doc)
 		if frappe.db.get_value("Room", doc.room, "housekeeping_status", for_update=True) == "Out of Order":
 			frappe.throw(_("The room is Out of Order. Resolve it through housekeeping before handover."))
-		segments = lease_segments(doc)
 		segments[-1]["to_date"] = ready_date
 		_assert_meter_segments(doc, segments)
 		_finish_segment(doc, segments[-1], ready_date)
+		_mark_ready(segments[-1], ready_date, reason)
 		_store_rows(doc, "occupancy_segments", segments)
 		doc.status = "Closed"
 		doc.ready_date, doc.ready_reason = ready_date, reason
@@ -469,17 +516,32 @@ def _validate_projection(doc):
 			frappe.throw(_("Room occupancy segments must be contiguous."))
 		_room(doc.property, segment["room"], for_update=True)
 		block = _owned_block(doc, segment)
-		empty = segment["to_date"] <= segment["from_date"]
-		expected_status = "Released" if empty else "Active"
-		expected_end = OPEN_END if empty else segment["to_date"]
+		state = segment.get("handover_status")
+		if state not in ("Current", "Pending", "Ready"):
+			frappe.throw(_("Invalid unit handover status."))
+		if i < len(segments) - 1 and (state == "Current" or not segment.get("vacated_on")):
+			frappe.throw(_("A vacated unit must retain its move-out audit."))
+		if state == "Ready":
+			if not all(segment.get(field) for field in ("ready_date", "ready_reason", "ready_by", "ready_on")):
+				frappe.throw(_("Unit handover audit must be retained."))
+			if segment["ready_date"] < segment["to_date"]:
+				frappe.throw(_("Unit readiness cannot precede its occupied period."))
+			empty = segment["ready_date"] <= segment["from_date"]
+			expected_status = "Released" if empty else "Active"
+			expected_end = OPEN_END if empty else segment["ready_date"]
+		else:
+			expected_status, expected_end = "Active", OPEN_END
 		if (str(getdate(block.from_date)), str(getdate(block.to_date)), block.block_status) != (
 			segment["from_date"], expected_end, expected_status
 		):
 			frappe.throw(_("The occupancy dates and room block must stay synchronized."))
-	if doc.status != "Closed" and segments[-1]["to_date"] != OPEN_END:
+	if doc.status != "Closed" and (segments[-1]["to_date"] != OPEN_END
+			or segments[-1].get("handover_status") != "Current"):
 		frappe.throw(_("The current room stays held until handover is confirmed."))
 	if doc.status == "Closed" and segments[-1]["to_date"] != str(getdate(doc.ready_date)):
 		frappe.throw(_("The final occupancy end must match completed handover."))
+	if doc.status == "Closed" and any(segment.get("handover_status") != "Ready" for segment in segments):
+		frappe.throw(_("Every occupied unit must be inspected and handed over before the lease is closed."))
 
 
 def _validate_segment_history(old, doc, action, linking):
@@ -489,12 +551,25 @@ def _validate_segment_history(old, doc, action, linking):
 	if action == "move":
 		valid = len(after) == len(before) + 1 and after[:-2] == before[:-1]
 		if valid:
-			expected = dict(before[-1], to_date=after[-1]["from_date"])
-			valid = after[-2] == expected and after[-1]["to_date"] == OPEN_END
+			expected = dict(before[-1], to_date=after[-1]["from_date"], handover_status="Pending",
+				vacated_on=after[-2].get("vacated_on"))
+			valid = (after[-2] == expected and bool(after[-2].get("vacated_on"))
+				and after[-1]["to_date"] == OPEN_END and after[-1].get("handover_status") == "Current")
 	elif action == "handover":
 		valid = len(after) == len(before) and after[:-1] == before[:-1]
 		if valid:
-			valid = after[-1] == dict(before[-1], to_date=str(getdate(doc.ready_date)))
+			ready = {field: after[-1].get(field) for field in (
+				"handover_status", "ready_date", "ready_reason", "ready_by", "ready_on")}
+			valid = after[-1] == dict(before[-1], to_date=str(getdate(doc.ready_date)), **ready)
+	elif action == "unit_handover":
+		changed = [i for i, (a, b) in enumerate(zip(before, after)) if a != b]
+		valid = len(before) == len(after) and len(changed) == 1 and changed[0] < len(before) - 1
+		if valid:
+			i = changed[0]
+			ready = {field: after[i].get(field) for field in (
+				"handover_status", "ready_date", "ready_reason", "ready_by", "ready_on")}
+			valid = (before[i].get("handover_status") == "Pending" and ready["handover_status"] == "Ready"
+				and after[i] == dict(before[i], **ready))
 	else:
 		valid = before == after
 	if not valid:
@@ -550,6 +625,8 @@ def validate_lease(doc):
 			"move": ("Active", "Active"), "close": ("Active", "Handover Pending"),
 			"handover": ("Handover Pending", "Closed"),
 		}
+		if action == "unit_handover" and old.status in ("Active", "Handover Pending"):
+			transitions[action] = (old.status, old.status)
 		if (old.status, doc.status) != transitions.get(action):
 			frappe.throw(_("Invalid apartment lease transition."))
 	if doc.status == "Active":

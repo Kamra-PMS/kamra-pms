@@ -392,6 +392,15 @@ class ApartmentDepositTestCase(unittest.TestCase):
 		self.env.roles = ["Front Desk"]
 		self.assertEqual(self.env.module.deposit_position("L1")["allowed_event_types"], [])
 
+	def test_it_only_role_cannot_record_even_receipt_with_native_write_and_property(self):
+		self.env.roles = ["System Manager"]
+		out = self.env.module.deposit_position("L1")
+		self.assertFalse(out["can_manage"])
+		self.assertEqual(out["allowed_event_types"], [])
+		with self.assertRaises(PermissionDenied):
+			self.env.record()
+		self.assertEqual(self.env.events, [])
+
 
 if __name__ == "__main__":
 	unittest.main()

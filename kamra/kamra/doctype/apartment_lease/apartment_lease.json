@@ -132,7 +132,8 @@
    "fieldtype": "Code",
    "label": "Room Occupancy History",
    "options": "JSON",
-   "read_only": 1
+   "read_only": 1,
+   "description": "Read-only tenant occupancy and unit readiness audit. A move keeps the vacated room blocked until its inspected handover."
   },
   {
    "fieldname": "history",

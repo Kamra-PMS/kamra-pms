@@ -21,12 +21,11 @@ from frappe.utils import getdate, now_datetime
 
 from kamra.apartment_schedule import MAX_MONTHLY_RENT, plan_schedule
 from kamra.authz import require_perm
-from kamra.apartment_access import assert_property_access, assert_approval, can_approve
+from kamra.apartment_access import assert_property_access, assert_approval, business_roles, can_approve
 
 _WRITE = ContextVar("apartment_billing_document", default=None)
 _DT_BINDING = "Apartment Billing Binding"
 _DT_OPERATION = "Apartment Billing Operation"
-_KINDS = ("Rent", "Charge", "Receipt")
 _CENT = Decimal("0.01")
 
 
@@ -82,7 +81,8 @@ def _can_bind(property):
 
 
 def _can_post():
-	return (_perm("Folio", "bill") and _perm("City Ledger Account", "settle_account")
+	return (bool(business_roles() & {"Hotel Admin", "Finance", "Front Desk"})
+		and _perm("Folio", "bill") and _perm("City Ledger Account", "settle_account")
 		and _perm("City Ledger Account", "view_account") and _perm("Apartment Lease", "write"))
 
 
@@ -113,7 +113,15 @@ def _rows(doctype, lease, *, lock=False):
 	if lock:
 		# The lease lock serializes all lease operations. This must be a
 		# current read after the wait, never the earlier request snapshot.
-		return frappe.db.sql(f"SELECT * FROM `tab{doctype}` WHERE lease = %s ORDER BY creation, name FOR UPDATE", (lease,), as_dict=True)
+		if doctype == _DT_BINDING:
+			return frappe.db.sql(
+				"SELECT * FROM `tabApartment Billing Binding` WHERE lease = %s ORDER BY creation, name FOR UPDATE",
+				(lease,), as_dict=True,
+			)
+		return frappe.db.sql(
+			"SELECT * FROM `tabApartment Billing Operation` WHERE lease = %s ORDER BY creation, name FOR UPDATE",
+			(lease,), as_dict=True,
+		)
 	return frappe.get_all(doctype, filters={"lease": lease}, fields=["*"], order_by="creation asc, name asc", limit_page_length=0)
 
 

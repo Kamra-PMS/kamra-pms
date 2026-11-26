@@ -11,11 +11,13 @@ from unittest.mock import patch
 class ApartmentAccessTests(unittest.TestCase):
 	def setUp(self):
 		self.roles = []
+		self.assigned_roles = []
 		self.grants = {"Property": [{"doc": "PROPERTY-A"}]}
 		self.frappe = ModuleType("frappe")
 		self.frappe.session = SimpleNamespace(user="staff@example.test")
 		self.frappe.PermissionError = PermissionError
 		self.frappe.get_roles = lambda user=None: self.roles
+		self.frappe.get_all = lambda *args, **kwargs: self.assigned_roles
 		self.frappe.db = SimpleNamespace(escape=lambda value: "'" + value.replace("'", "''") + "'")
 		def fail(message, exception=None):
 			raise (exception or ValueError)(message)
@@ -67,6 +69,15 @@ class ApartmentAccessTests(unittest.TestCase):
 	def test_guest_is_always_denied(self):
 		self.frappe.session.user = "Guest"
 		self.assertFalse(self.module.property_has_permission({"property": "PROPERTY-A"}))
+
+	def test_administrator_synthetic_all_roles_do_not_approve_business_actions(self):
+		self.frappe.session.user = "Administrator"
+		self.roles = ["System Manager", "Hotel Admin", "Finance", "Front Desk"]
+		self.assertFalse(self.module.can_approve("finance", "PROPERTY-A"))
+		self.assertFalse(self.module.can_approve("operations", "PROPERTY-A"))
+		self.assigned_roles = ["System Manager", "Finance"]
+		self.assertTrue(self.module.can_approve("finance", "PROPERTY-A"))
+		self.assertFalse(self.module.can_approve("finance", "PROPERTY-B"))
 
 
 if __name__ == "__main__":

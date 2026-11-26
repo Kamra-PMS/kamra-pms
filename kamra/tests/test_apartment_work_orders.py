@@ -1,6 +1,8 @@
 """Synthetic workflow/authorization tests; no site, DB, network or payments."""
 
+import base64
 import copy
+import io
 import importlib.util
 import json
 import sys
@@ -29,21 +31,31 @@ class Doc(Row):
 	def get_doc_before_save(self):
 		return copy.deepcopy(self._owner.records.get(self.get("name")))
 
+	def is_new(self):
+		storage = self._owner.images if self.get("doctype") == "Apartment Work Evidence" else self._owner.records
+		return self.get("name") not in storage
+
 	def insert(self, **kw):
-		self.name = "WORK-" + str(len(self._owner.records) + 1)
+		self.name = ("IMAGE-" + str(len(self._owner.images) + 1) if self.get("doctype") == "Apartment Work Evidence"
+			else "WORK-" + str(len(self._owner.records) + 1))
 		return self.save(**kw)
 
 	def save(self, **kw):
-		self._owner.api.validate_order(self)
+		is_image = self.get("doctype") == "Apartment Work Evidence"
+		if is_image:
+			self._owner.api.validate_evidence(self)
+		else:
+			self._owner.api.validate_order(self)
 		if self._owner.fail_save:
 			raise Refused("Synthetic save failure")
-		self._owner.records[self.name] = Row(copy.deepcopy(dict(self)))
+		storage = self._owner.images if is_image else self._owner.records
+		storage[self.name] = Row(copy.deepcopy(dict(self)))
 		return self
 
 
 class ApartmentWorkOrderTests(unittest.TestCase):
 	def setUp(self):
-		self.records, self.events = {}, []
+		self.records, self.images, self.events = {}, {}, []
 		self.fail_save = False
 		self.user = "front"
 		self.roles = {"front": {"Front Desk"}, "hotel": {"Hotel Admin"}, "finance": {"Finance"},
@@ -51,11 +63,14 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 			"foreign": {"Housekeeping"}, "Guest": set(), "it": {"System Manager"}, "disabled": {"Housekeeping"}}
 		self.grants = {name: {"P"} for name in self.roles}
 		self.grants["foreign"] = {"Q"}
+		self.actual_roles = {}
 		self.lease = Row(name="LEASE-1", property="P", room="101", status="Handover Pending",
 			start_date="2026-01-01", close_date="2026-11-25", closed_on="2026-11-25 12:00:00")
+		self.segments = [{"room": "101", "handover_status": "Pending"}, {"room": "102", "handover_status": "Pending"}]
 		self.frappe = types.ModuleType("frappe")
 		self.frappe._ = lambda text: text
 		self.frappe.PermissionError = self.frappe.DoesNotExistError = Refused
+		self.frappe.ValidationError = Refused
 		self.frappe.throw = lambda message, *a, **k: self.refuse(message)
 		self.frappe.whitelist = lambda **kw: lambda fn: fn
 		self.frappe.session = Row(user=self.user)
@@ -77,11 +92,12 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		access.can_approve = lambda kind, property, user=None: (property in access.permitted_properties(user)
 			and bool(set(self.frappe.get_roles(user)) & ({"Hotel Admin", "Finance", "Front Desk"}
 			if kind == "operations" else {"Hotel Admin", "Finance"})))
+		access.business_roles = lambda user=None: set(self.frappe.get_roles(user))
 		apartment = types.ModuleType("kamra.apartment")
 		apartment._atomic = self.atomic
 		apartment._locked_lease = self.locked_lease
 		apartment._room = self.room
-		apartment.lease_segments = lambda doc: [{"room": "101"}, {"room": "102"}]
+		apartment.lease_segments = lambda doc: copy.deepcopy(self.segments)
 		reservation = types.ModuleType("kamra.kamra.doctype.reservation.reservation")
 		reservation.lock_property_for_inventory = lambda property: self.events.append("property_lock")
 		self.modules = patch.dict(sys.modules, {"frappe": self.frappe, "frappe.utils": utils,
@@ -104,10 +120,12 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 	@contextmanager
 	def atomic(self):
 		before = copy.deepcopy(self.records)
+		before_images = copy.deepcopy(self.images)
 		try:
 			yield
 		except Exception:
 			self.records = before
+			self.images = before_images
 			self.events.append("rollback")
 			raise
 
@@ -126,10 +144,12 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 
 	def get_doc(self, doctype, name=None, **kw):
 		if isinstance(doctype, dict):
-			self.assertEqual(doctype["doctype"], "Apartment Work Order")
+			self.assertIn(doctype["doctype"], ("Apartment Work Order", "Apartment Work Evidence"))
 			return Doc(self, copy.deepcopy(doctype))
 		if doctype == "Apartment Lease":
 			return self.locked_lease(name)
+		if doctype == "Apartment Work Evidence":
+			return Doc(self, copy.deepcopy(self.images[name]))
 		self.assertEqual(doctype, "Apartment Work Order")
 		return Doc(self, copy.deepcopy(self.records[name]))
 
@@ -141,11 +161,14 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		self.assertEqual(doctype, "Apartment Work Order")
 		return self.records.get(name, {}).get(fields)
 
-	def get_all(self, doctype, *, filters, fields, **kw):
+	def get_all(self, doctype, *, filters, fields=None, **kw):
+		if doctype == "Has Role":
+			return list(self.actual_roles.get(filters["parent"], self.roles.get(filters["parent"], set())))
 		if doctype == "User":
 			return [Row(name=name, full_name=name) for name in self.roles if name not in ("Guest", "disabled")]
-		self.assertEqual(doctype, "Apartment Work Order")
-		return [Row({key: row.get(key) for key in fields}) for row in self.records.values()
+		self.assertIn(doctype, ("Apartment Work Order", "Apartment Work Evidence"))
+		storage = self.images if doctype == "Apartment Work Evidence" else self.records
+		return [Row({key: row.get(key) for key in fields}) for row in storage.values()
 			if all(row.get(key) == value for key, value in filters.items())]
 
 	def current_rows(self, doctype, filters, fields, *, for_update, **kw):
@@ -204,6 +227,38 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 				self.as_user(user)
 				self.assertEqual(self.api._is_ops("P"), ops)
 				self.assertEqual(self.api.can_approve_finance("P"), finance)
+
+	def test_real_shared_business_roles_does_not_treat_admin_synthetic_roles_as_agent_or_approver(self):
+		spec = importlib.util.spec_from_file_location("actual_apartment_access_for_work_test", Path(__file__).parents[1] / "apartment_access.py")
+		shared = importlib.util.module_from_spec(spec)
+		spec.loader.exec_module(shared)
+		self.roles["Administrator"] = {"System Manager", "Kamra Agent", "Hotel Admin", "Finance", "Front Desk"}
+		self.actual_roles["Administrator"] = {"System Manager"}
+		self.grants["Administrator"] = {"P"}
+		self.as_user("Administrator")
+		with patch.object(shared, "permitted_properties", side_effect=lambda user=None: self.grants.get(user or self.frappe.session.user, set())), \
+			patch.object(self.api, "business_roles", shared.business_roles), patch.object(self.api, "can_approve", shared.can_approve):
+			self.assertEqual(self.api._staff(), "Administrator")
+			self.assertFalse(self.api._is_ops("P"))
+			self.actual_roles["Administrator"] = {"Finance"}
+			self.assertTrue(self.api._is_ops("P"))
+			self.assertTrue(self.api.can_approve_finance("P"))
+			self.grants["Administrator"] = set()
+			self.assertFalse(self.api._is_ops("P"))
+
+	def test_work_request_can_target_only_a_unit_in_this_lease_history(self):
+		self.lease.room = "102"
+		self.create(room="101")
+		self.assertEqual(self.records["WORK-1"].room, "101")
+		with self.assertRaisesRegex(Refused, "different work request"):
+			self.create(room="102")
+		with self.assertRaisesRegex(Refused, "occupancy history"):
+			self.create(room="FOREIGN", idempotency_key="another-room-request")
+		self.segments[0]["handover_status"] = "Ready"
+		# An uncertain old request still replays, but a new request cannot target a released unit.
+		self.create(room="101")
+		with self.assertRaisesRegex(Refused, "awaiting handover"):
+			self.create(room="101", idempotency_key="new-released-unit-request")
 
 	def test_rejected_request_never_assigns_and_does_not_block_cancelled_lease(self):
 		self.create()
@@ -288,6 +343,19 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		with self.assertRaisesRegex(Refused, "after move-out"):
 			self.api.assert_handover_ready(self.lease)
 
+	def test_moved_unit_handover_checks_its_own_cleaning_and_unresolved_work(self):
+		name = self.completed()
+		self.api.inspect_order(name, "close", "Accepted unit cleaning")
+		self.lease.room = "102"
+		self.api.assert_unit_handover_ready(self.lease, "101", "2026-11-25 12:00:00")
+		self.create(kind="issue", room="102", idempotency_key="new-unit-open-request")
+		# Work in the new unit does not release or block the old unit's inspected hold.
+		self.api.assert_unit_handover_ready(self.lease, "101", "2026-11-25 12:00:00")
+		with self.assertRaisesRegex(Refused, "finish all work orders for this unit"):
+			self.api.assert_unit_handover_ready(self.lease, "102", "2026-11-25 12:00:00")
+		with self.assertRaisesRegex(Refused, "after its recorded move-out"):
+			self.api.assert_unit_handover_ready(self.lease, "101", "2026-11-27 12:00:00")
+
 	def test_raw_rest_write_and_history_rewrite_are_refused(self):
 		self.create()
 		doc = self.get_doc("Apartment Work Order", "WORK-1")
@@ -339,6 +407,172 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		fields = {row["fieldname"] for row in schema["fields"]}
 		self.assertFalse(fields & {"amount", "paid", "payment", "vendor_bill", "account_payable"})
 		self.assertTrue(all(not row.get("delete") for row in schema["permissions"]))
+
+	@staticmethod
+	def photo(color="red", format="PNG"):
+		from PIL import Image, PngImagePlugin
+		out = io.BytesIO()
+		info = PngImagePlugin.PngInfo()
+		info.add_text("SyntheticPrivateMetadata", "remove-this-metadata")
+		Image.new("RGB", (3, 3), color).save(out, format=format, **({"pnginfo": info} if format == "PNG" else {}))
+		return "data:image/" + format.lower() + ";base64," + base64.b64encode(out.getvalue()).decode()
+
+	def working_order(self):
+		name = self.approved()
+		self.api.assign_order(name, "hk")
+		self.as_user("hk")
+		self.api.update_order(name, "InProgress", "Started")
+		return name
+
+	def test_photo_is_reencoded_private_object_and_only_metadata_is_listed(self):
+		from PIL import Image
+		name = self.working_order()
+		meta = self.api.upload_evidence(name, self.photo(), "photo-request-001")
+		self.assertEqual(meta["purpose"], "completion")
+		self.assertEqual(meta["reference"], "work-evidence:IMAGE-1")
+		self.assertNotIn("image_data", meta)
+		image = self.images[meta["name"]]
+		raw = base64.b64decode(image.image_data)
+		with Image.open(io.BytesIO(raw)) as picture:
+			self.assertEqual(picture.format, "JPEG")
+			self.assertNotIn("SyntheticPrivateMetadata", picture.info)
+		self.assertNotIn(b"remove-this-metadata", raw)
+		queue = self.api.list_my_orders("P")
+		self.assertEqual(queue["orders"][0]["attachments"], [meta])
+		self.assertNotIn(image.image_data, json.dumps(queue))
+		self.assertNotIn(image.image_data, self.records[name].history)
+		self.assertEqual(self.api.evidence_image(name, meta["name"])["data_url"], "data:image/jpeg;base64," + image.image_data)
+
+	def test_photo_idempotency_survives_status_change_and_conflicting_replay_refuses(self):
+		name = self.working_order()
+		photo = self.photo()
+		meta = self.api.upload_evidence(name, photo, "photo-request-001")
+		self.api.update_order(name, "ReadyForInspection", "Completed", meta["reference"])
+		self.assertEqual(self.api.upload_evidence(name, photo, "photo-request-001"), meta)
+		self.assertEqual(len(self.images), 1)
+		with self.assertRaisesRegex(Refused, "different evidence"):
+			self.api.upload_evidence(name, self.photo("blue"), "photo-request-001")
+
+	def test_request_photo_cannot_be_used_as_worker_completion_proof(self):
+		self.create(kind="issue")
+		photo = self.api.upload_evidence("WORK-1", self.photo(), "request-photo-001")
+		self.assertEqual(photo["purpose"], "request")
+		self.api.approve_order("WORK-1", "approve", "Review")
+		self.api.assign_order("WORK-1", "front")
+		self.api.update_order("WORK-1", "InProgress", "Started")
+		with self.assertRaisesRegex(Refused, "Completion photos"):
+			self.api.update_order("WORK-1", "ReadyForInspection", "Complete", photo["reference"])
+
+	def test_foreign_work_order_photo_cannot_be_viewed_or_reused_for_completion(self):
+		name = self.working_order()
+		photo = self.api.upload_evidence(name, self.photo(), "photo-request-001")
+		self.as_user("front")
+		self.create(idempotency_key="request-cleaning-2")
+		self.api.approve_order("WORK-2", "approve", "Review")
+		self.api.assign_order("WORK-2", "hk")
+		self.as_user("hk")
+		self.api.update_order("WORK-2", "InProgress", "Started")
+		with self.assertRaisesRegex(Refused, "belong to this work order"):
+			self.api.evidence_image("WORK-2", photo["name"])
+		with self.assertRaisesRegex(Refused, "belong to this work order"):
+			self.api.update_order("WORK-2", "ReadyForInspection", "Complete", photo["reference"])
+
+	def test_unassigned_guest_or_foreign_property_cannot_read_or_upload_photo(self):
+		name = self.working_order()
+		photo = self.api.upload_evidence(name, self.photo(), "photo-request-001")
+		for user in ("other", "Guest", "foreign"):
+			with self.subTest(user=user):
+				self.as_user(user)
+				with self.assertRaises(Refused):
+					self.api.evidence_image(name, photo["name"])
+				with self.assertRaises(Refused):
+					self.api.upload_evidence(name, self.photo(), "photo-request-002")
+		self.assertEqual(len(self.images), 1)
+
+	def test_object_authorization_precedes_photo_decoding(self):
+		name = self.working_order()
+		self.as_user("other")
+		with patch.object(self.api, "_clean_evidence_image", side_effect=AssertionError("Must authorize first")):
+			with self.assertRaises(Refused):
+				self.api.upload_evidence(name, "not-even-an-image", "photo-request-001")
+
+	def test_reassigned_worker_cannot_submit_previous_assignees_photo(self):
+		name = self.working_order()
+		photo = self.api.upload_evidence(name, self.photo(), "photo-request-001")
+		self.as_user("front")
+		self.api.assign_order(name, "other")
+		self.as_user("other")
+		self.api.update_order(name, "InProgress", "Started re-assigned work")
+		with self.assertRaisesRegex(Refused, "assigned worker"):
+			self.api.update_order(name, "ReadyForInspection", "Complete", photo["reference"])
+
+	def test_photo_count_is_bounded_without_omitting_replay(self):
+		name = self.working_order()
+		photo = self.photo()
+		for index in range(self.api.MAX_EVIDENCE_IMAGES):
+			self.api.upload_evidence(name, photo, f"photo-request-{index:03d}")
+		self.api.upload_evidence(name, photo, "photo-request-000")
+		with self.assertRaisesRegex(Refused, "at most ten"):
+			self.api.upload_evidence(name, photo, "photo-extra-request")
+		self.assertEqual(len(self.images), self.api.MAX_EVIDENCE_IMAGES)
+
+	def test_photo_size_invalid_formats_and_non_base64_fail_before_storage(self):
+		name = self.working_order()
+		for data in ("data:image/png;base64," + "A" * (self.api.MAX_EVIDENCE_BYTES * 4 // 3 + 1025),
+			"data:image/png;base64,@@@@", "data:image/svg+xml;base64," + base64.b64encode(b"<svg/>").decode(),
+			self.photo(format="GIF")):
+			with self.subTest(prefix=data[:30]), self.assertRaises(Refused):
+				self.api.upload_evidence(name, data, "photo-request-001")
+		self.assertEqual(self.images, {})
+
+	def test_generic_evidence_scope_uses_parent_not_forged_owner(self):
+		name = self.working_order()
+		photo = self.api.upload_evidence(name, self.photo(), "photo-request-001")
+		row = self.images[photo["name"]]
+		self.assertTrue(self.api.evidence_has_permission(row))
+		row.owner = "other"
+		self.as_user("other")
+		self.assertFalse(self.api.evidence_has_permission(row))
+		condition = self.api.evidence_query_conditions()
+		self.assertIn("`work_order` IN (SELECT", condition)
+		self.assertIn("`assigned_to` = 'other'", condition)
+		self.assertIn("`property` IN ('P')", condition)
+		self.as_user("hk")
+		row.property = "Q"
+		self.assertFalse(self.api.evidence_has_permission(row))
+
+	def test_evidence_cannot_be_edited_and_raw_generic_create_has_no_context(self):
+		name = self.working_order()
+		photo = self.api.upload_evidence(name, self.photo(), "photo-request-001")
+		doc = self.get_doc("Apartment Work Evidence", photo["name"])
+		with self.assertRaisesRegex(Refused, "immutable"):
+			self.api.validate_evidence(doc)
+		doc.name = "NEW-FORGED"
+		with self.assertRaisesRegex(Refused, "immutable"):
+			self.api.validate_evidence(doc)
+
+	def test_photo_upload_order_history_failure_rolls_back_photo_and_resets_context(self):
+		name = self.working_order()
+		previous = copy.deepcopy(self.records)
+		original = self.api._save
+		def fail_parent(doc, **kw):
+			if doc.get("name") == name:
+				raise Refused("Synthetic history failure")
+			return original(doc, **kw)
+		with patch.object(self.api, "_save", side_effect=fail_parent), self.assertRaisesRegex(Refused, "history failure"):
+			self.api.upload_evidence(name, self.photo(), "photo-request-001")
+		self.assertEqual(self.images, {})
+		self.assertEqual(self.records, previous)
+		self.assertIsNone(self.api._EVIDENCE_CONTEXT.get())
+
+	def test_image_data_is_hidden_at_ungranted_permission_level_and_no_delete(self):
+		path = Path(__file__).parents[1] / "kamra/doctype/apartment_work_evidence/apartment_work_evidence.json"
+		schema = json.loads(path.read_text())
+		image_field = next(field for field in schema["fields"] if field["fieldname"] == "image_data")
+		self.assertEqual(image_field["permlevel"], 1)
+		self.assertTrue(image_field["hidden"] and image_field["read_only"])
+		self.assertTrue(all(not permission.get("delete") and not permission.get("write")
+			and not permission.get("permlevel") for permission in schema["permissions"]))
 
 
 if __name__ == "__main__":

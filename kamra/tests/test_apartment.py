@@ -163,6 +163,7 @@ class ApartmentSyntheticTests(unittest.TestCase):
 		access.assert_property_access = self.scope
 		work_orders = types.ModuleType("kamra.apartment_work_orders")
 		work_orders.assert_handover_ready = lambda doc: None
+		work_orders.assert_unit_handover_ready = lambda doc, room, vacated_on: None
 		self.modules = patch.dict(sys.modules, {
 			"frappe": frappe, "frappe.utils": utils, "kamra.authz": authz,
 			"kamra.kamra.doctype.reservation.reservation": reservation,
@@ -343,10 +344,91 @@ class ApartmentSyntheticTests(unittest.TestCase):
 			("101", "2027-01-31", "2027-03-01"))
 		self.assertEqual((current["room"], current["from_date"], current["to_date"]),
 			("102", "2027-03-01", "9999-12-31"))
-		self.assertEqual(self.store.records[("Room Block", old["room_block"])]["to_date"], "2027-03-01")
+		self.assertEqual(self.store.records[("Room Block", old["room_block"])]["to_date"], "9999-12-31")
+		self.assertEqual(old["handover_status"], "Pending")
+		self.assertEqual(len(moved["pending_unit_handovers"]), 1)
 		self.assertEqual(moved["schedule_total"], lease["schedule_total"])
 		self.assertEqual(self.api.move_lease(lease["name"], "102", self.today, "Tenant changed unit"), moved)
 		self.assertEqual(sum(dt == "Apartment Lease" for dt, _ in self.store.records), 1)
+
+	def moved_lease(self):
+		lease = self.create()
+		self.today = "2027-03-01"
+		moved = self.api.move_lease(lease["name"], "102", self.today, "Actual unit move")
+		return moved, moved["occupancy_segments"][0]
+
+	def test_vacated_unit_requires_separate_handover_while_new_unit_remains_held(self):
+		moved, old = self.moved_lease()
+		self.today = "2027-03-02"
+		self.store.events = []
+		ready = self.api.handover_unit(moved["name"], old["room_block"], self.today, "Old unit inspected ready")
+		prior, current = ready["occupancy_segments"]
+		self.assertEqual(prior["to_date"], "2027-03-01")  # actual meter occupancy is unchanged
+		self.assertEqual((prior["handover_status"], prior["ready_date"]), ("Ready", "2027-03-02"))
+		self.assertEqual(self.store.records[("Room Block", prior["room_block"])]["to_date"], "2027-03-02")
+		self.assertEqual(self.store.records[("Room Block", current["room_block"])]["to_date"], "9999-12-31")
+		self.assertEqual((ready["status"], ready["room"]), ("Active", "102"))
+		self.assertEqual(ready["pending_unit_handovers"], [])
+		self.assertEqual([event["action"] for event in ready["history"]], ["create", "move", "unit_handover"])
+		events = self.store.events
+		self.assertLess(events.index(("property_lock", "P")), events.index(("current_doc", "Room Block", old["room_block"])))
+		self.assertEqual(self.api.handover_unit(moved["name"], old["room_block"], self.today, "Old unit inspected ready"), ready)
+		with self.assertRaisesRegex(Refused, "cannot be changed"):
+			self.api.handover_unit(moved["name"], old["room_block"], self.today, "Rewrite completed audit")
+
+	def test_unresolved_work_or_ooo_cannot_release_vacated_unit(self):
+		moved, old = self.moved_lease()
+		before = copy.deepcopy(self.store.records)
+		with patch.object(sys.modules["kamra.apartment_work_orders"], "assert_unit_handover_ready",
+				side_effect=Refused("Old unit cleaning inspection is incomplete")):
+			with self.assertRaisesRegex(Refused, "inspection"):
+				self.api.handover_unit(moved["name"], old["room_block"], self.today, "Try release")
+		self.assertEqual(self.store.records, before)
+		self.store.records[("Room", "101")]["housekeeping_status"] = "Out of Order"
+		before = copy.deepcopy(self.store.records)
+		with self.assertRaisesRegex(Refused, "Out of Order"):
+			self.api.handover_unit(moved["name"], old["room_block"], self.today, "Cleaning inspected")
+		self.assertEqual(self.store.records, before)
+
+	def test_unit_handover_cannot_target_current_unit_or_change_scope(self):
+		moved, old = self.moved_lease()
+		with self.assertRaisesRegex(Refused, "vacated unit"):
+			self.api.handover_unit(moved["name"], moved["room_block"], self.today, "Do not release current unit")
+		self.can_write = False
+		with self.assertRaises(Refused):
+			self.api.handover_unit(moved["name"], old["room_block"], self.today, "Read only")
+		self.can_write, self.allowed = True, {"Q"}
+		with self.assertRaises(Refused):
+			self.api.handover_unit(moved["name"], old["room_block"], self.today, "Foreign property")
+
+	def test_unit_handover_cannot_target_another_lease_block_at_same_property(self):
+		moved, _ = self.moved_lease()
+		self.store.records[("Room", "103")] = dict(name="103", property="P", room_number="103", room_type="RT")
+		other = self.create(room="103", idempotency_key="another-lease-request")
+		before = copy.deepcopy(self.store.records)
+		with self.assertRaisesRegex(Refused, "vacated unit"):
+			self.api.handover_unit(moved["name"], other["room_block"], self.today, "Foreign lease block")
+		self.assertEqual(self.store.records, before)
+
+	def test_unit_ready_date_cannot_precede_move_or_be_in_future(self):
+		moved, old = self.moved_lease()
+		before = copy.deepcopy(self.store.records)
+		for day in ("2027-02-28", "2027-03-02"):
+			with self.assertRaises(Refused):
+				self.api.handover_unit(moved["name"], old["room_block"], day, "Invalid readiness date")
+		self.assertEqual(self.store.records, before)
+
+	def test_final_handover_cannot_silently_free_pending_old_units(self):
+		moved, old = self.moved_lease()
+		self.api.close_lease(moved["name"], self.today, "Tenant vacated current unit")
+		before = copy.deepcopy(self.store.records)
+		with self.assertRaisesRegex(Refused, "previously vacated"):
+			self.api.handover_lease(moved["name"], self.today, "Try final release")
+		self.assertEqual(self.store.records, before)
+		self.api.handover_unit(moved["name"], old["room_block"], self.today, "Old unit inspected ready")
+		closed = self.api.handover_lease(moved["name"], self.today, "Current unit inspected ready")
+		self.assertEqual(closed["status"], "Closed")
+		self.assertTrue(all(row["handover_status"] == "Ready" for row in closed["occupancy_segments"]))
 
 	def test_failed_move_restores_old_hold_and_contract(self):
 		lease = self.create()
@@ -423,8 +505,8 @@ class ApartmentSyntheticTests(unittest.TestCase):
 		lease = self.create()
 		doc = self.store.get_doc("Apartment Lease", lease["name"])
 		doc.tenant_name = "Mutated tenant"
-		doc.flags.apartment_action = "release"
-		with self.api._action("release"), self.assertRaisesRegex(Refused, "immutable"):
+		doc.flags.apartment_action = "close"
+		with self.api._action("close"), self.assertRaisesRegex(Refused, "immutable"):
 			doc.save()
 
 	def test_schema_keeps_lease_unshareable_and_non_deletable(self):
@@ -478,12 +560,12 @@ class ApartmentIntegrationTests(IntegrationTestCase):
 			"for_value": self.property, "apply_to_all_doctypes": 1}).insert(ignore_permissions=True)
 		site_frappe.set_user(self.user)  # nosemgrep: frappe-setuser -- explicitly property-granted synthetic staff
 
-	def inspected_cleaning(self, lease):
+	def inspected_cleaning(self, lease, room=None):
 		from kamra.apartment_work_orders import (
 			approve_order, assign_order, create_order, inspect_order, update_order,
 		)
 		result = create_order(lease, "cleaning", "TEST move-out cleaning", "TEST disposable-site fixture",
-			idempotency_key="test-cleaning-" + site_frappe.generate_hash(length=16))
+			idempotency_key="test-cleaning-" + site_frappe.generate_hash(length=16), room=room)
 		order = next(row["name"] for row in result["orders"] if row["status"] == "PendingApproval")
 		approve_order(order, "approve", "TEST office review")
 		assign_order(order, self.user)
@@ -572,6 +654,28 @@ class ApartmentIntegrationTests(IntegrationTestCase):
 			1, "0.00", "test-zero-rent-" + site_frappe.generate_hash(length=16))
 		self.assertEqual(lease["monthly_rent"], "0.00")
 		self.assertEqual(lease["schedule_total"], "0.00")
+
+	def test_room_move_retains_old_unit_until_its_inspected_handover(self):
+		from kamra.apartment import handover_unit, move_lease
+		from kamra.api import available_rooms
+		new_room = site_frappe.get_doc({"doctype": "Room", "property": self.property,
+			"room_type": self.room_type, "room_number": "102"}).insert(ignore_permissions=True).name
+		lease = self.lease()
+		move_date = add_days(self.start, 50)
+		with patch("kamra.apartment.nowdate", return_value=move_date):
+			moved = move_lease(lease["name"], new_room, move_date, "TEST actual room move")
+			old = moved["occupancy_segments"][0]
+			self.assertEqual(str(site_frappe.db.get_value("Room Block", old["room_block"], "to_date")), "9999-12-31")
+			self.assertEqual(available_rooms(self.property, self.room_type, add_days(self.end, 10), add_days(self.end, 11)), [])
+			with self.assertRaises(site_frappe.ValidationError):
+				self.reservation(room=self.room, offset=800).insert(ignore_permissions=True)
+			with self.assertRaises(site_frappe.ValidationError):
+				handover_unit(lease["name"], old["room_block"], move_date, "TEST inspection missing")
+			self.inspected_cleaning(lease["name"], room=self.room)
+			handover_unit(lease["name"], old["room_block"], move_date, "TEST old unit ready")
+		self.reservation(room=self.room, offset=800).insert(ignore_permissions=True)
+		with self.assertRaises(site_frappe.ValidationError):
+			self.reservation(room=new_room, offset=800).insert(ignore_permissions=True)
 
 
 if __name__ == "__main__":

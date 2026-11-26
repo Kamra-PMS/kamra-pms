@@ -130,7 +130,8 @@ def _position_for_doc(doc, rows=None):
 		position = summarize_events(rows)
 	except ValueError as exc:
 		frappe.throw(str(exc))
-	can_manage = bool(frappe.has_permission("Apartment Lease", "write", ignore_share_permissions=True))
+	can_manage = bool(frappe.has_permission("Apartment Lease", "write", ignore_share_permissions=True)
+		and can_approve("operations", doc.property))
 	can_approve_finance = can_manage and can_approve("finance", doc.property)
 	allowed_event_types = []
 	if can_manage and doc.status == "Active":
@@ -212,6 +213,9 @@ def record_deposit_event(lease: str, event_type: str, amount, reference: str,
 		frappe.throw(str(exc))
 	with _atomic():
 		doc = _locked_lease(lease)
+		if not can_approve("operations", doc.property):
+			frappe.throw(_("Deposit recording requires a permitted Apartment business role at this property."),
+				frappe.PermissionError)
 		try:
 			payload = _payload(doc.name, doc.property, event_type, amount, reference, reason, evidence)
 		except ValueError as exc:

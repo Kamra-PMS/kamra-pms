@@ -88,6 +88,7 @@ class DB:
 class Environment:
 	def __init__(self):
 		self.roles = {"Finance"}
+		self.assigned_roles = set()
 		self.allowed = {"P1"}
 		self.permissions = {("Apartment Lease", "read"), ("Apartment Lease", "write"), ("Folio", "bill"),
 			("City Ledger Account", "manage_accounts"), ("City Ledger Account", "settle_account"), ("City Ledger Account", "view_account")}
@@ -116,6 +117,7 @@ class Environment:
 		frappe._ = lambda value: value
 		frappe.PermissionError = Denied
 		frappe.session = Row(user="synthetic-staff@example.invalid")
+		self.session = frappe.session
 		frappe.db = self.db
 		frappe.throw = lambda message, exc=Refused: (_ for _ in ()).throw(exc(message))
 		frappe.whitelist = lambda *args, **kwargs: lambda fn: fn
@@ -130,7 +132,8 @@ class Environment:
 		authz.require_perm = self.require_perm
 		access = types.ModuleType("kamra.apartment_access")
 		access.assert_property_access = self.property
-		access.can_approve = lambda kind, property, **kwargs: property in self.allowed and bool(self.roles & {"Finance", "Hotel Admin"})
+		access.business_roles = lambda *args, **kwargs: self.assigned_roles if self.session.user == "Administrator" else self.roles
+		access.can_approve = lambda kind, property, **kwargs: property in self.allowed and bool(access.business_roles() & {"Finance", "Hotel Admin"})
 		access.assert_approval = self.approval
 		apartment = types.ModuleType("kamra.apartment")
 		apartment._locked_lease = lambda lease: self.get_doc("Apartment Lease", lease, for_update=True)
@@ -158,7 +161,8 @@ class Environment:
 
 	def approval(self, kind, property):
 		self.property(property)
-		if not self.roles & {"Finance", "Hotel Admin"}:
+		roles = self.assigned_roles if self.session.user == "Administrator" else self.roles
+		if not roles & {"Finance", "Hotel Admin"}:
 			raise Denied("Financial approval denied")
 
 	def require_perm(self, doctype, permission, scope=None):
@@ -174,6 +178,8 @@ class Environment:
 		return decorate
 
 	def get_all(self, doctype, filters, **kwargs):
+		if doctype == "Has Role":
+			return list(self.assigned_roles)
 		rows = self.tables.get(doctype, list(self.docs.get(doctype, {}).values()))
 		return [Row(row) for row in rows if all(row.get(key) == value for key, value in filters.items())]
 
@@ -401,6 +407,34 @@ class ApartmentBillingTestCase(unittest.TestCase):
 		self.env.permissions.remove(("Apartment Lease", "write"))
 		with self.assertRaises(Denied): self.env.bind()
 		with self.assertRaises(Denied): self.env.rent()
+
+	def test_system_manager_alone_has_no_implicit_apartment_financial_writer(self):
+		self.env.bind()
+		self.env.roles = {"System Manager"}
+		self.assertFalse(self.env.call("billing_status", "L1")["can_post"])
+		with self.assertRaises(Denied): self.env.rent()
+
+	def test_administrator_synthetic_all_roles_do_not_grant_implicit_money_actions(self):
+		self.env.bind()
+		self.env.session.user = "Administrator"
+		self.env.roles = {"Administrator", "System Manager", "Finance", "Front Desk", "Hotel Admin"}
+		self.assertFalse(self.env.call("billing_status", "L1")["can_post"])
+		self.assertFalse(self.env.call("billing_status", "L1")["can_bind"])
+		with self.assertRaises(Denied): self.env.rent()
+		with self.assertRaises(Denied): self.env.bind(lease="L2", account="A2")
+		self.env.assigned_roles = {"Finance"}
+		self.assertTrue(self.env.call("billing_status", "L1")["can_post"])
+
+	def test_front_native_data_entry_is_separate_from_financial_approval(self):
+		self.env.bind()
+		self.env.roles = {"Front Desk"}
+		self.assertFalse(self.env.call("billing_status", "L1")["can_bind"])
+		with self.assertRaises(Denied): self.env.bind(lease="L2", account="A2")
+		self.env.rent()
+		self.env.receipt("100")
+		self.env.permissions.remove(("City Ledger Account", "settle_account"))
+		self.assertFalse(self.env.call("billing_status", "L1")["can_receive"])
+		with self.assertRaises(Denied): self.env.receipt("100", key="second", reference="second-external")
 
 	def test_primitive_pending_or_wrong_allocations_roll_back(self):
 		self.env.bind(); self.env.rent()

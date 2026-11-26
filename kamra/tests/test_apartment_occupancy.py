@@ -263,6 +263,18 @@ class OccupancyTests(unittest.TestCase):
 		with self.assertRaises(self.api.InventoryRefused):
 			self.api.assert_reservation_inventory(self.doc(self.booking()))
 
+	def test_move_cleaning_hold_blocks_old_and_current_unit_until_specific_release(self):
+		self.second_room()
+		self.store.blocks = [self.block(name="VACATED", room="101"), self.block(name="CURRENT", room="102")]
+		for room in ("101", "102", None):
+			with self.subTest(room=room), self.assertRaises(self.api.InventoryRefused):
+				self.api.assert_reservation_inventory(self.doc(self.booking(room=room,
+					check_in_date="9000-01-01", check_out_date="9000-01-02")))
+		self.store.blocks[0]["to_date"] = "2027-03-02"  # authorized old-unit readiness only
+		self.api.assert_reservation_inventory(self.doc(self.booking(room="101")))
+		with self.assertRaises(self.api.InventoryRefused):
+			self.api.assert_reservation_inventory(self.doc(self.booking(room="102")))
+
 	def test_block_must_preserve_unassigned_capacity(self):
 		self.store.bookings = [self.booking()]
 		with self.assertRaises(self.api.InventoryRefused):
