@@ -36,6 +36,8 @@ older sample or third-party PMS export is insufficient to open the gate.
    Missing fields explain readiness. Staff can save an incomplete draft and
    return later. No date of birth is inferred from age and no official country,
    nationality or occupation code is guessed.
+   A changed source arrival blocks readiness until refresh corrects that time
+   in a draft revision; it never rewrites an exported or accepted revision.
 3. A manager selects ready rows and reviews the names, rooms, arrival times and
    revisions. Repeating Prepare for the same selection reuses the draft batch.
 4. Official Excel export remains disabled. Calling the endpoint directly also

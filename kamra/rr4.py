@@ -277,9 +277,11 @@ def _is_actual(reg):
 	if _aware(res.actual_check_in, reg.property) > _aware(now_datetime(), reg.property):
 		return False
 	if str(reg.source_key or "").startswith("primary:"):
-		return reg.source_key == f"primary:{res.guest}" and bool(res.guest)
+		return reg.source_key == f"primary:{res.guest}" and bool(res.guest) and (
+			_aware(res.actual_check_in, reg.property) == _aware(reg.check_in, reg.property))
 	return any(o.get("rr4_registration_key") == reg.source_key and o.get("arrived_at")
 	           and _aware(o.arrived_at, reg.property) <= _aware(now_datetime(), reg.property)
+	           and _aware(o.arrived_at, reg.property) == _aware(reg.check_in, reg.property)
 	           for o in res.get("occupants") or [])
 
 
@@ -322,7 +324,18 @@ def _sync(res, date_range=None):
 			continue
 		existing = frappe.db.get_value(REG, {"registration_id": identity}, "name", for_update=True)
 		if existing:
-			continue  # explicit edits are never overwritten by a shared Guest profile
+			# Arrival time belongs to the source. Correct a draft after an undone
+			# check-in or source timestamp correction, while preserving desk edits
+			# and all immutable exported/accepted revisions.
+			current = frappe.get_doc(REG, existing, for_update=True)
+			arrival = _aware(arrived, res.property).isoformat()
+			if current.state == "draft" and not current.pii_erased and current.check_in != arrival:
+				current.check_in = arrival
+				_set_time(current)
+				current.revision = cint(current.revision) + 1
+				_save(current)
+				_audit("rr4_source_arrival_corrected", current)
+			continue  # explicit personal edits are never overwritten by a shared Guest profile
 		doc = frappe.get_doc({"doctype": REG, "property": res.property, "reservation": res.name,
 			"registration_id": identity, "source_key": key, "revision": 1, "state": "draft",
 			"full_name": source.get("full_name") or "", "identity_type": source.get("id_type") or "",

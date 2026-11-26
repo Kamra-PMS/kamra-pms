@@ -462,6 +462,24 @@ class RR4APIMockTests(unittest.TestCase):
         with self.assertRaises(ValidationError):
             self.prepare([self.fake.get_doc(REG, old.name)])
 
+    def test_source_arrival_correction_invalidates_then_refreshes_only_the_draft(self):
+        primary = next(row for row in self.sync() if row.source_key.startswith("primary:"))
+        primary = self.complete(primary)
+        res = self.fake.get_doc("Reservation", STAY_A)
+        res.actual_check_in = "2026-11-26 03:45:00"
+        res.save()
+        self.assertIn("source_unavailable", {item["code"] for item in self.api.get_registration(primary.name)["errors"]})
+        with self.assertRaises(ValidationError):
+            self.prepare([primary])
+        self.api.sync_reservation(STAY_A)
+        current = self.fake.get_doc(REG, primary.name)
+        self.assertEqual(current.registration_id, primary.registration_id)
+        self.assertEqual(current.revision, primary.revision + 1)
+        self.assertEqual(current.check_in, "2026-11-26T10:45:00+07:00")
+        self.assertEqual(current.current_address, primary.current_address)
+        self.assertEqual(self.api.get_registration(current.name)["errors"], [])
+        self.assertEqual(self.prepare([current])["status"], "draft")
+
     def test_missing_and_masked_fields_stay_visible_and_cannot_prepare(self):
         reg = self.sync()[0]
         row = self.api.get_registration(reg.name)
