@@ -91,6 +91,10 @@ def _sellable(property: str, room_type: str, check_in, check_out) -> int:
 	without a room number, and it must still lower what we offer the OTAs, or
 	the same room sells twice. (The front-desk availability query is a separate
 	path and is unchanged.)"""
+	from kamra.nightly_quota import enabled as quota_enabled
+	if quota_enabled(property):
+		from kamra.api import _nightly_quota_read_limit
+		return _nightly_quota_read_limit(property, room_type, check_in, check_out) or 0
 	from kamra.api import _block_hold
 	from kamra.kamra.doctype.reservation.reservation import villa_lockout_conflict
 	# the villa <-> room lockout: a booked whole villa leaves its member
@@ -125,6 +129,8 @@ def ari_snapshot(property: str, connection: str, days: int = 90, start=None,
 	rate out (None) and gives one row per room type and provider room id,
 	however many rate plans are mapped to it: the outbox prices each mapped
 	plan on its own (kamra.channel_ari)."""
+	from kamra.nightly_quota import assert_publication_allowed
+	assert_publication_allowed(property)
 	from kamra.api import _available_rooms_raw, _block_hold
 	from kamra.kamra.doctype.reservation.reservation import villa_locked_nights
 	from kamra.siu.availability import capacity_by_night, has_active_sius
@@ -259,6 +265,8 @@ def push_ari(connection: str, days: int | None = None):
 	adapter takes changes (Channex) queues a full sync on its outbox instead:
 	one call per kind, through the same cap and retries (kamra.channel_ari)."""
 	conn = frappe.get_doc("Channel Manager Connection", connection)
+	from kamra.nightly_quota import assert_publication_allowed
+	assert_publication_allowed(conn.property)
 	if conn.provider == "Beds24":
 		from kamra.beds24_tenant import assert_connection_scope
 		assert_connection_scope(conn)

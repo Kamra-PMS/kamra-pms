@@ -271,7 +271,8 @@ class Reservation(Document):
 		from frappe.utils import add_days, date_diff
 		nights = max(1, date_diff(self.check_out_date, self.check_in_date))
 		dates = [str(add_days(self.check_in_date, i))
-		         for i in range(min(int(nights), 366))]
+		         for i in range(int(nights) if self.flags.get("nightly_quota_checked")
+		                        else min(int(nights), 366))]
 		# rooms a confirmed group block holds back (until its cutoff) are
 		# not for general sale; a pickup books against its own block. Only
 		# a stay taking NEW inventory is held to this - a block made after
@@ -332,7 +333,8 @@ class Reservation(Document):
 		if not old or old.room_type != self.room_type or not holds_inventory(old.status):
 			return set()
 		n = max(1, date_diff(old.check_out_date, old.check_in_date))
-		return {str(add_days(old.check_in_date, i)) for i in range(min(int(n), 366))}
+		limit = int(n) if self.flags.get("nightly_quota_checked") else min(int(n), 366)
+		return {str(add_days(old.check_in_date, i)) for i in range(limit)}
 
 	def _rooms_out_of_sale(self, dates: list[str]) -> dict[str, int]:
 		"""Rooms of this type that can't be sold on each night: Out of Order,
@@ -390,6 +392,11 @@ class Reservation(Document):
 		self.validate_itinerary_leg()
 		self.validate_room_vacant()
 		self.validate_villa_lockout()
+		# The opt-in pilot shares the Property inventory lock with every
+		# normal Reservation save. It checks global/type budget and a
+		# conservative whole-stay assignment proof before existing guards.
+		from kamra.nightly_quota import validate_reservation
+		self.flags.nightly_quota_checked = validate_reservation(self)
 		self.validate_type_capacity()
 		self.validate_cancellation_path()
 		self.apply_negotiated_rate_plan()

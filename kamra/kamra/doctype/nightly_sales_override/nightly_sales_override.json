@@ -1,0 +1,12 @@
+{
+ "doctype": "DocType", "name": "Nightly Sales Override", "module": "Kamra",
+ "istable": 1, "engine": "InnoDB",
+ "field_order": ["scope", "room_type", "from_date", "to_date", "nightly_limit"],
+ "fields": [
+  {"fieldname": "scope", "label": "Scope", "fieldtype": "Select", "options": "Global\nType", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "room_type", "label": "Room type", "fieldtype": "Link", "options": "Room Type", "depends_on": "eval:doc.scope==='Type'", "in_list_view": 1},
+  {"fieldname": "from_date", "label": "From (inclusive)", "fieldtype": "Date", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "to_date", "label": "To (exclusive)", "fieldtype": "Date", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "nightly_limit", "label": "Nightly limit", "fieldtype": "Int", "default": "0", "reqd": 1, "in_list_view": 1}
+ ], "permissions": []
+}

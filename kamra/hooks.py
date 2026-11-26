@@ -276,7 +276,7 @@ _PROPERTY_SCOPED = (
 	"Folio Reprint", "Group Booking", "Holiday Package", "Housekeeping Task", "Hurdle Rate",
 	"Ingredient", "Ingredient Ledger Entry", "Ingredient Stock", "Kamra Custom Report", "Kamra Notification", "Kitchen Printer",
 	"Laundry Order", "Laundry Rate", "Lost And Found Item", "MCP OAuth Grant",
-	"Meal Plan", "Menu Item", "Night Audit Log", "Night Audit Run", "Outbound Webhook",
+	"Meal Plan", "Menu Item", "Night Audit Log", "Night Audit Run", "Nightly Sales Policy", "Outbound Webhook",
 	"Outbound Webhook Delivery", "Payment Gateway Settings",
 	"Petty Cash Voucher", "POS Order", "POS Outlet", "POS Table Reservation",
 	"Print Job",
@@ -342,6 +342,15 @@ for _beds24_record in ("Channel Room Mapping", "Channel ARI State"):
 # Document Events
 # ---------------
 # Hook on document methods and events
+
+# Frappe v16 checks/locks the previous document before validation hooks.
+# Acquire the inventory Property locks before that parent save/insert path;
+# before_validate alone cannot establish this order on existing documents.
+extend_doctype_class = {
+	dt: ["kamra.inventory_lock.InventoryLockMixin"]
+	for dt in ("Reservation", "Nightly Sales Policy", "Room", "Room Type",
+	           "Room Block", "Sellable Unit", "Group Booking", "Channel Manager Connection")
+}
 
 doc_events = {
 	doctype: {
@@ -417,6 +426,18 @@ for _event in ("after_insert", "on_update"):
 	_room[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [
 		"kamra.owners.on_room_change"]
 del _room, _event, _current
+
+# Pilot inventory configuration cannot invalidate an admitted stay behind
+# the reservation guard. Preserve each existing hook and take the shared
+# Property lock before relevant configuration edits or deletion.
+for _quota_dt in ("Room", "Room Block", "Room Type", "Sellable Unit",
+                  "Group Booking", "Channel Manager Connection"):
+	_quota_events = doc_events.setdefault(_quota_dt, {})
+	for _quota_event in ("before_validate", "on_trash"):
+		_quota_existing = _quota_events.get(_quota_event) or []
+		_quota_events[_quota_event] = ["kamra.nightly_quota.guard_inventory_mutation"] + (
+			[_quota_existing] if isinstance(_quota_existing, str) else list(_quota_existing))
+del _quota_dt, _quota_events, _quota_event, _quota_existing
 
 # Scheduled Tasks
 # ---------------

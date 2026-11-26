@@ -67,6 +67,8 @@ def availability_cells(conn, date_from, date_to) -> dict[str, dict[str, dict]]:
 	room type, once per external_room_id however many rate plans it has. It
 	comes from channel_manager.ari_snapshot: the same engine as the
 	double-booking guard, without copying it."""
+	from kamra.nightly_quota import assert_publication_allowed
+	assert_publication_allowed(conn.property)
 	# Beds24 also accounts for bookings. Until the property's inventory
 	# contract has been checked, rate-only sync must not publish a net
 	# inventory count that might be subtracted a second time.
@@ -120,6 +122,8 @@ def restriction_cells(conn, date_from, date_to) -> dict[str, dict[str, dict]]:
 	"""{external_rate_id: {"YYYY-MM-DD": {"rate": Decimal, "stop_sell": False}}}
 	for each mapping with a provider rate plan id, priced by _plan_night_rate;
 	a day without a price is {"stop_sell": True} and carries no rate."""
+	from kamra.nightly_quota import assert_publication_allowed
+	assert_publication_allowed(conn.property)
 	from kamra.channel_manager import _mappings
 	window = _clip(date_from, date_to)
 	if not window:
@@ -537,7 +541,11 @@ def flush_outbox(connection: str) -> dict:
 	{"waiting": s} | {"retry": s} | {"failed": detail} | {"nothing": True}}."""
 	conn = frappe.get_doc("Channel Manager Connection", connection)
 	result = {kind: {"nothing": True} for kind in KINDS}
-	if not conn.active or not _supports_outbox(conn.provider):
+	if not conn.active:
+		return result
+	from kamra.nightly_quota import assert_publication_allowed
+	assert_publication_allowed(conn.property)
+	if not _supports_outbox(conn.provider):
 		return result
 	now = _now()
 	rows = _claim(connection, now)
@@ -556,6 +564,8 @@ def flush_outbox(connection: str) -> dict:
 
 
 def _flush(conn, rows: list, now: float, result: dict) -> None:
+	from kamra.nightly_quota import assert_publication_allowed
+	assert_publication_allowed(conn.property)
 	from kamra.channels import provider_for
 	provider = provider_for(conn.provider)
 	connection = conn.name
@@ -768,6 +778,8 @@ def on_ari_source_change(doc, method=None) -> None:
 
 def queue_full_sync(conn) -> None:
 	"""Everything, today .. today + ARI_HORIZON_DAYS, in one call per kind."""
+	from kamra.nightly_quota import assert_publication_allowed
+	assert_publication_allowed(conn.property)
 	if not conn.active:
 		frappe.throw(_("This connection is not active."))
 	if not _supports_outbox(conn.provider):

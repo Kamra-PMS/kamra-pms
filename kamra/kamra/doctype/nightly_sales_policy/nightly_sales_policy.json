@@ -1,0 +1,13 @@
+{
+ "doctype": "DocType", "name": "Nightly Sales Policy", "module": "Kamra",
+ "autoname": "field:property", "engine": "InnoDB", "track_changes": 1,
+ "field_order": ["property", "enabled", "global_limit", "type_quotas", "overrides"],
+ "fields": [
+  {"fieldname": "property", "label": "Property", "fieldtype": "Link", "options": "Property", "reqd": 1, "unique": 1},
+  {"fieldname": "enabled", "label": "Enabled", "fieldtype": "Check", "default": "0", "description": "PMS-only pilot. Requires exact server property allowlist and no active channel manager."},
+  {"fieldname": "global_limit", "label": "Total nightly sales limit", "fieldtype": "Int", "default": "0", "reqd": 1, "description": "0 closes new sales; maximum 60. Residents still consume physical inventory."},
+  {"fieldname": "type_quotas", "label": "Room type limits", "fieldtype": "Table", "options": "Nightly Sales Type Quota", "description": "Every omitted type is closed."},
+  {"fieldname": "overrides", "label": "Dated limits", "fieldtype": "Table", "options": "Nightly Sales Override"}
+ ],
+ "permissions": [{"role": "System Manager", "read": 1, "write": 1, "create": 1, "delete": 1}]
+}

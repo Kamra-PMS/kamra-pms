@@ -12361,6 +12361,50 @@ def t_ttlock_pin_default_off():
 	                                 "eval-synthetic-request") == {"outcome": "denied"}
 
 
+@check("Nightly pilot enforces shared quota, explicit zero and whole-stay room continuity")
+def t_agoda_daily_quota_guard():
+	from kamra import quota_math as quota
+	assert frappe.get_meta("Nightly Sales Policy").get_field("enabled").default == "0"
+	# The existing CI already calls this harness. Keep the boundary suite
+	# on that normal entry point without changing any workflow or enabling
+	# a provider. Tests replace framework/storage boundaries and restore them.
+	import unittest
+	from pathlib import Path
+	suite = unittest.defaultTestLoader.discover(
+		str(Path(__file__).resolve().parents[1] / "tests"), pattern="test_nightly_quota*.py")
+	result = unittest.TextTestRunner(verbosity=0).run(suite)
+	assert result.wasSuccessful(), "Nightly quota synthetic boundary suite failed"
+	policy = {"global_limit": 60, "types": {"A": 60, "B": 60}}
+	def stay(name, room_type="A", **extra):
+		return dict(name=name, room_type=room_type, status="Confirmed",
+		            check_in_date="2034-08-01", check_out_date="2034-08-03",
+		            room=None, **extra)
+	rows = [stay(f"eval-quota-{i}", "A" if i % 2 else "B") for i in range(60)]
+	for candidate, expected in ((stay("eval-extra"), "global_quota_exhausted"),
+	                            (stay("eval-zero"), "type_quota_exhausted")):
+		active_policy = policy if expected.startswith("global") else {
+			"global_limit": 60, "types": {"A": 0}}
+		try:
+			quota.check_business(active_policy, candidate, rows if expected.startswith("global") else [])
+		except quota.QuotaError as exc:
+			assert exc.code == expected, exc.code
+		else:
+			raise AssertionError("Nightly quota admitted exhausted inventory")
+	# A replay at emergency zero takes no new capacity.
+	quota.check_business({"global_limit": 0, "types": {"A": 0}}, rows[1], rows, rows[1])
+	rooms = [{"name": "eval-unit-1", "room_type": "A"},
+	         {"name": "eval-unit-2", "room_type": "A"}]
+	blocks = [{"room": "eval-unit-1", "from_date": "2034-08-01", "to_date": "2034-08-02"},
+	          {"room": "eval-unit-2", "from_date": "2034-08-02", "to_date": "2034-08-03"}]
+	try:
+		quota.check_physical(stay("eval-continuous"), rooms, [], blocks)
+	except quota.QuotaError as exc:
+		assert exc.code == "assignment_not_proven", exc.code
+	else:
+		raise AssertionError("Nightly quota admitted a stay with no continuous physical unit")
+	# This check has no writes, settings changes, provider traffic or guest data.
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -12376,7 +12420,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_agoda_daily_quota_guard, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,

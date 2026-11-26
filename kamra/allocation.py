@@ -99,6 +99,8 @@ def suggest_allocation(property: str, date: str | None = None):
 	from frappe.utils import nowdate
 
 	from kamra.api import available_rooms
+	from kamra import nightly_quota
+	use_quota = nightly_quota.enabled(property)
 
 	d = date or nowdate()
 	arrivals = frappe.get_all(
@@ -126,11 +128,22 @@ def suggest_allocation(property: str, date: str | None = None):
 	def free_for(a):
 		# the room is wanted today: one whose guest has not checked out yet
 		# is not on offer (ready_now), even on that guest's departure date
-		free = available_rooms(property, a.room_type, a.check_in_date,
-		                       a.check_out_date, group_booking=a.group_booking,
-		                       ready_now=1)
-		cands = [by_name[r["name"]] for r in free
-		         if r["name"] in by_name and r["name"] not in taken]
+		if use_quota:
+			# This stay already holds inventory. A new-admission read would
+			# wrongly hide its room choices at a full or closed sales quota.
+			from frappe.utils import getdate
+			from kamra.api import in_house_rooms
+			free = nightly_quota.eligible_rooms(property, a.room_type, a.check_in_date,
+			    a.check_out_date, exclude=a.name)
+			occupied = in_house_rooms(property) if getdate(a.check_in_date) <= getdate(nowdate()) else set()
+			cands = [room for name, room in by_name.items()
+			         if name in free and name not in taken and name not in occupied]
+		else:
+			free = available_rooms(property, a.room_type, a.check_in_date,
+			                       a.check_out_date, group_booking=a.group_booking,
+			                       ready_now=1)
+			cands = [by_name[r["name"]] for r in free
+			         if r["name"] in by_name and r["name"] not in taken]
 		if a.needs_accessible:
 			# a need, not a wish: only accessible rooms, when there is one
 			cands = [r for r in cands if r.accessible] or cands
@@ -227,6 +240,14 @@ def apply_allocation(property: str, assignments):
 	if isinstance(assignments, str):
 		assignments = frappe.parse_json(assignments)
 
+	# Serialize policy dispatch with Property configuration changes as well
+	# as allocations, so an OFF → ON transition cannot retain a raw path.
+	if not frappe.db.get_value("Property", property, "name", for_update=True):
+		frappe.throw("Property was not found.")
+	from kamra import nightly_quota
+	if nightly_quota.enabled(property):
+		return _apply_quota_allocation(property, assignments)
+
 	from kamra.api import available_rooms
 	from kamra.savings import log_action
 	executed, skipped = [], []
@@ -275,4 +296,71 @@ def apply_allocation(property: str, assignments):
 		executed.append({"reservation": res, "room": room})
 
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
+	return {"executed": executed, "skipped": skipped}
+
+
+def _apply_quota_allocation(property: str, assignments):
+	"""Revalidate and save assignments under the quota's inventory lock."""
+	from frappe.utils import getdate, nowdate
+
+	from kamra import nightly_quota
+	from kamra.savings import log_action
+
+	executed, skipped = [], []
+	taken: set[str] = set()
+	for assignment in assignments or []:
+		res = assignment.get("reservation")
+		room = assignment.get("room") or assignment.get("suggested_room")
+		if not (res and room):
+			skipped.append({"reservation": res, "room": room,
+			                "reason": "Needs a reservation and a room"})
+			continue
+		# Keep earlier successful pairs if a later document fails its guard.
+		# The Property lock precedes this savepoint and remains held.
+		savepoint = "kamra_quota_allocate"
+		frappe.db.savepoint(savepoint)
+		try:
+			doc = frappe.get_doc("Reservation", res, for_update=True)
+			why = None
+			if doc.property != property:
+				why = "Not a booking at this property"
+			elif doc.room == room:
+				why = "Already in that room"
+			elif doc.status != "Confirmed":
+				why = f"The stay is {doc.status}, not waiting for arrival"
+			elif doc.room:
+				why = "The stay already has a room; use a room move to change it"
+			elif room in taken:
+				why = "That room was just given to another arrival"
+			else:
+				r = frappe.db.get_value("Room", room, ["property", "room_type"], as_dict=True)
+				if not r or r.property != property:
+					why = "Not a room at this property"
+				elif r.room_type != doc.room_type:
+					why = "That room is another type; use a room move so the price is shown first"
+				elif room not in nightly_quota.eligible_rooms(
+						property, doc.room_type, doc.check_in_date, doc.check_out_date, exclude=res):
+					why = "That room is no longer free or ready for these nights"
+				elif getdate(doc.check_in_date) <= getdate(nowdate()) and frappe.db.get_value(
+						"Reservation", {"property": property, "room": room, "status": "Checked In",
+						                "check_in_date": ("<=", nowdate())}, "name", for_update=True):
+					# Today's departing guest still owns the room until checkout,
+					# even though half-open nightly intervals no longer overlap.
+					why = "That room is still occupied; check its guest out first"
+			if why:
+				skipped.append({"reservation": res, "room": room, "reason": why})
+				continue
+			doc.room = room
+			# Native validation checks physical overlap and the remaining
+			# unassigned component; a raw room update would bypass both.
+			doc.save()
+		except frappe.ValidationError as exc:
+			frappe.db.rollback(save_point=savepoint)
+			skipped.append({"reservation": res, "room": room, "reason": str(exc)})
+			continue
+		taken.add(room)
+		log_action("allocate_room", "Reservation", res, property, minutes_saved=2,
+		           rationale=f"→ room {room}. {assignment.get('why') or ''}".strip())
+		executed.append({"reservation": res, "room": room})
+	# The request transaction owns commit/rollback and the Property lock.
 	return {"executed": executed, "skipped": skipped}
