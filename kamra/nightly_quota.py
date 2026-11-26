@@ -1,6 +1,8 @@
 """Opt-in PMS-only nightly quotas. No provider HTTP, writes or auto-assignment.
 
-Every read is current and Property-first locked, including availability reads.
+Activation is unconditionally unavailable in this preparation-only stage.
+The runtime OFF/absent check is nonlocking; the future locked engine below
+is unwired and its pure tests are algorithm evidence only.
 The caller owns the transaction; this module never commits. Enabled policies
 with missing pilot authority or unsupported liabilities close new admission.
 """
@@ -28,7 +30,71 @@ def _table(doctype):
 	return frappe.db.table_exists(doctype)
 
 
+def _assert_preparation_rows(rows):
+	"""Only persisted OFF policies are valid in this source-closed stage."""
+	seen = set()
+	for row in rows:
+		property = row.get("property")
+		if not isinstance(property, str) or not property or property != property.strip() or not row.get("name"):
+			raise math.QuotaError("malformed_policy")
+		if property in seen:
+			raise math.QuotaError("duplicate_policy")
+		seen.add(property)
+		value = row.get("enabled")
+		if value is True or type(value) is int and value == 1 or value == "1":
+			raise math.QuotaError("quota_implementation_closed")
+		if not (value is False or type(value) is int and value == 0 or value == "0"):
+			raise math.QuotaError("malformed_policy")
+
+
 def _policy(property):
+	"""Nonlocking closed-stage check, never authority to activate the engine.
+
+	There is no config, role, request flag or test switch that opens quota.
+	Unconditional before_validate denial excludes cooperative activation
+	races. Existing ON, duplicate or malformed rows refuse legacy fallback.
+	"""
+	if not _table(POLICY):
+		return None
+	rows = frappe.db.sql("""SELECT name, property, enabled FROM `tabNightly Sales Policy`
+		WHERE property=%s ORDER BY name LIMIT 2""", (property,), as_dict=True)
+	if len(rows) > 1:
+		raise math.QuotaError("duplicate_policy")
+	_assert_preparation_rows(rows)
+	return None
+
+
+def assert_preparation_migration_safe():
+	"""Read-only rollout preflight. Never reset policies or liabilities."""
+	if not _table(POLICY):
+		return
+	# Before schema synchronization, reject a legacy shape whose comparison
+	# semantics differ from pinned Frappe v16.25 Link/Property-name collation.
+	# Its MariaDBTable.create hardcodes utf8mb4_unicode_ci, independent of
+	# the database default. No dynamic/guessed COLLATE clause is accepted.
+	# GROUP BY below must use the same collation as the future unique Link.
+	schema = frappe.db.sql("""SELECT p.DATA_TYPE AS data_type,
+		p.CHARACTER_MAXIMUM_LENGTH AS max_length, p.COLLATION_NAME AS policy_collation,
+		n.COLLATION_NAME AS property_collation
+		FROM information_schema.COLUMNS p
+		INNER JOIN information_schema.COLUMNS n ON n.TABLE_SCHEMA=p.TABLE_SCHEMA
+			AND n.TABLE_NAME='tabProperty' AND n.COLUMN_NAME='name'
+		WHERE p.TABLE_SCHEMA=DATABASE() AND p.TABLE_NAME='tabNightly Sales Policy'
+			AND p.COLUMN_NAME='property'""", as_dict=True)
+	if (len(schema) != 1 or schema[0].get("data_type") != "varchar"
+			or schema[0].get("max_length") != 140
+			or schema[0].get("policy_collation") != "utf8mb4_unicode_ci"
+			or schema[0].get("property_collation") != "utf8mb4_unicode_ci"):
+		raise math.QuotaError("policy_schema_unexpected")
+	if frappe.db.sql("""SELECT property FROM `tabNightly Sales Policy`
+		GROUP BY property HAVING COUNT(*) > 1 LIMIT 1""", as_dict=True):
+		raise math.QuotaError("duplicate_policy")
+	rows = frappe.db.sql("""SELECT name, property, enabled FROM `tabNightly Sales Policy`
+		ORDER BY property, name""", as_dict=True)
+	_assert_preparation_rows(rows)
+
+
+def _prepared_policy(property):
 	_lock_property(property)
 	if not _table(POLICY):
 		return None
@@ -157,7 +223,7 @@ def _snapshot(property):
 		WHERE property=%s ORDER BY name LIMIT 1001 FOR UPDATE""", (property,), as_dict=True)
 	if len(reservations) > math.MAX_RESERVATIONS or len(rooms) > math.MAX_ROOMS:
 		raise math.QuotaError("snapshot_bound_exceeded")
-	blocks = frappe.db.sql("""SELECT b.room, b.from_date, b.to_date, b.block_status
+	blocks = frappe.db.sql("""SELECT b.name, b.room, b.from_date, b.to_date, b.block_status
 		FROM `tabRoom Block` b INNER JOIN `tabRoom` r ON r.name=b.room
 		WHERE r.property=%s AND b.block_status='Active' ORDER BY b.name LIMIT 4001 FOR UPDATE""",
 		(property,), as_dict=True) if _table("Room Block") else []
@@ -223,25 +289,8 @@ def validate_reservation(doc):
 	try:
 		policy = _policy(doc.property)
 		if not policy:
-			# A move out of an enabled property must not escape through legacy.
-			hint = None
-			if doc.get("name") and not doc.is_new():
-				hint = frappe.db.get_value("Reservation", doc.name, ["property", "inventory_purpose"],
-				                           as_dict=True, for_update=True)
-				if hint and hint.property != doc.property and _policy(hint.property):
-					raise math.QuotaError("property_change_unsupported")
-			# This new explicit classification must never become a quota
-			# exemption seeded by an unprivileged user before activation.
-			candidate = _candidate(doc)
-			if math.purpose(candidate) == "Resident" or (hint and math.purpose(hint) == "Resident"):
-				previous = _previous(doc)
-				_resident_permission(candidate, previous)
-				if math.purpose(candidate) == "Resident" and candidate.get("status") in math.LIVE:
-					bound = frappe.db.get_value("Room", candidate.get("room"), ["property", "room_type"],
-					                            as_dict=True, for_update=True)
-					if not bound or bound.property != doc.property or bound.room_type != doc.room_type:
-						raise math.QuotaError("resident_room_type_mismatch")
 			return False
+
 		candidate, previous = _candidate(doc), _previous(doc)
 		_resident_permission(candidate, previous)
 		# Emergency closure must not prevent cancellation, replay or shortening.
@@ -333,7 +382,20 @@ def assert_publication_allowed(property):
 		frappe.throw("Nightly quota pilot does not permit channel publication.", frappe.ValidationError)
 
 
-def validate_policy(doc):
+def validate_policy(doc, method=None):
+	"""Unconditional closure plus retained configuration/liability protection.
+
+	Registered before_validate, which ignore_validate cannot bypass. The
+	prepared validator is not an activation API and cannot save a policy.
+	"""
+	if not set(frappe.get_roles()).intersection({"System Manager", "Administrator"}):
+		frappe.throw("Nightly Sales Policy requires IT administration.", frappe.PermissionError)
+	if doc.get("enabled") not in (None, False, 0, "", "0"):
+		frappe.throw("Nightly quota implementation is unavailable; activation is closed.", frappe.ValidationError)
+	_validate_prepared_policy(doc)
+
+
+def _validate_prepared_policy(doc):
 	"""IT-only configuration with Property-first serial activation checks."""
 	if not set(frappe.get_roles()).intersection({"System Manager", "Administrator"}):
 		frappe.throw("Nightly Sales Policy requires IT administration.", frappe.PermissionError)
@@ -402,7 +464,7 @@ def _has_live(property):
 		LIMIT 1 FOR UPDATE""", (property,)))
 
 
-def guard_policy_delete(doc):
+def guard_policy_delete(doc, method=None):
 	_lock_property(doc.property, wait=False)
 	stored = frappe.db.get_value(POLICY, doc.name, "enabled", for_update=True)
 	if stored or _has_live(doc.property):
@@ -435,6 +497,8 @@ def guard_inventory_mutation(doc, method=None):
 		if old:
 			properties.add(property_of(old))
 	properties.discard(None)
+	if not any(enabled(property) for property in sorted(properties)):
+		return
 	for property in sorted(properties):
 		_lock_property(property, wait=method not in ("on_trash", "before_trash"))
 	if old:
@@ -451,8 +515,40 @@ def guard_inventory_mutation(doc, method=None):
 			return
 	for property in sorted(properties):
 		if enabled(property):
+			if _governed_apartment_block(doc, method):
+				return
 			frappe.throw("Nightly quota pilot freezes physical inventory and channel/group configuration changes.",
 			             frappe.ValidationError)
+
+
+def _governed_apartment_block(doc, method=None):
+	"""Keep Apartment's governed block lifecycle without losing quota feasibility.
+
+	Lease occupancy already uses Active Room Blocks, including the old room
+	until inspected handover. Never count a lease again as a reservation.
+	A payload flag alone is insufficient: Apartment requires its server-side
+	ContextVar action, and its native RoomBlock controller still validates
+	ownership and complete interval capacity after this before_validate hook.
+	"""
+	if (doc.doctype != "Room Block" or not doc.get("apartment_lease")
+			or method != "before_validate"):
+		return False
+	from kamra.apartment import apartment_action_allowed
+	if not apartment_action_allowed(doc):
+		return False
+	try:
+		_assert_safe(doc.property)
+		rows, rooms, blocks = _snapshot(doc.property)
+		# Replace only this exact block; another lease's hold must survive.
+		post_blocks = [dict(block) for block in blocks if block.get("name") != doc.get("name")]
+		if doc.block_status == "Active":
+			post_blocks.append({"name": doc.get("name"), "room": doc.room,
+				"from_date": doc.from_date, "to_date": doc.to_date, "block_status": "Active"})
+		for row in rows:
+			math.check_physical(row, rooms, rows, post_blocks)
+	except math.QuotaError as exc:
+		_refuse(exc)
+	return True
 
 
 def _validate_existing(doc, overrides):

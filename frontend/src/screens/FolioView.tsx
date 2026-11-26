@@ -23,6 +23,7 @@ import {
 } from "../components/ui/card"
 import { CardNetworkPicker } from "../components/CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
+import { COUNTER_BILL_ROLES } from "../lib/counterIncome"
 
 
 const inr = (n: unknown) =>
@@ -276,6 +277,7 @@ export default function FolioView() {
   const { name } = useParams()
   const navigate = useNavigate()
   const [data, setData] = useState<InvoiceData | null>(null)
+  const isCounter = data?.folio.folio_type === "Counter"
   const [siblings, setSiblings] = useState<SiblingFolio[]>([])
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -290,7 +292,7 @@ export default function FolioView() {
   const [partVal, setPartVal] = useState("")
   // ways to pay follow the country pack; Payment Link is the gateway, anywhere
   const loc = useLocale()
-  const PAY_MODES = [...loc.payment_modes, "Payment Link"]
+  const PAY_MODES = [...loc.payment_modes, ...(isCounter ? [] : ["Payment Link"])]
   const [payment, setPayment] = useState({
     mode: locale().payment_modes[0] ?? "Cash",
     amount: "",
@@ -332,7 +334,8 @@ export default function FolioView() {
   const { ensureUnlocked, status: pinStatus } = useCashierAuth()
   // Correct charged nights: Finance / Hotel Admin, when the property's
   // rate-change policy allows it (the dry run refuses otherwise)
-  const { roles } = useAuth()
+  const { roles, allowed } = useAuth()
+  const canCounterBill = allowed("Folio", "bill", COUNTER_BILL_ROLES)
   const canCorrect = roles.some((r) =>
     ["Finance", "Hotel Admin", "System Manager", "Administrator"].includes(r))
   const [toCorrect, setToCorrect] = useState<
@@ -345,7 +348,7 @@ export default function FolioView() {
         .then((d) => {
           setData(d)
           // the balance prefill is home money; a foreign amount is typed in
-          setPayment((p) => ({ ...p, amount: p.currency ? "" : String(d.folio.balance || "") }))
+          setPayment((p) => ({ ...p, kind: d.folio.folio_type === "Counter" ? "Payment" : p.kind, amount: p.currency ? "" : String(d.folio.balance || "") }))
           return d.stay.reservation
             ? call<SiblingFolio[]>("kamra.api.reservation_folios", {
                 reservation: d.stay.reservation,
@@ -500,7 +503,7 @@ export default function FolioView() {
               })}
             </div>
           )}
-          {open && folio.balance > 0 && loc.integrations.payment_gateways.length > 0 && (
+          {open && !isCounter && folio.balance > 0 && loc.integrations.payment_gateways.length > 0 && (
             <Button
               variant="outline"
               disabled={busy}
@@ -524,7 +527,7 @@ export default function FolioView() {
               {t("Payment link")}
             </Button>
           )}
-          {open && (
+          {open && stay.reservation && (
             <Button
               variant="outline"
               disabled={busy}
@@ -599,7 +602,7 @@ export default function FolioView() {
               {t("Advance bill")}
             </Button>
           ) : null}
-          {!open && folio.invoice_number ? (
+          {!isCounter && !open && folio.invoice_number ? (
             <Button variant="outline" disabled={busy} onClick={() => {
               const amt = window.prompt(t("Credit note amount"))
               const reason = window.prompt(t("Reason"))
@@ -619,7 +622,7 @@ export default function FolioView() {
             <Printer className="size-4" aria-hidden />
             {folio.invoice_number ? t("Print invoice") : t("Print folio")}
           </Button>
-          {open &&
+          {open && stay.reservation &&
             folio.balance === 0 &&
             folio.charges.length > 0 && (
               <Button
@@ -639,7 +642,7 @@ export default function FolioView() {
                 {t("Settle & continue stay")}
               </Button>
             )}
-          {!open && folio.invoice_number && folio.folio_type !== "Account" && (
+          {!isCounter && !open && folio.invoice_number && folio.folio_type !== "Account" && (
             <Button
               variant="outline"
               disabled={busy}
@@ -648,7 +651,7 @@ export default function FolioView() {
               {t("Cancel invoice")}
             </Button>
           )}
-          {open && (
+          {open && (!isCounter || canCounterBill) && (
             <Button
               disabled={busy}
               onClick={() =>
@@ -660,6 +663,8 @@ export default function FolioView() {
           )}
         </div>
       </div>
+
+      {isCounter && open && <p className="mb-4 rounded-lg border border-sky-200 bg-sky-50 p-3 text-sm text-sky-950 print:hidden">{t("Counter bill: the charge is recorded. Record a payment only after confirming money was actually received; unpaid bills can be left open for later.")} {t("Corrections or refunds for counter income require Finance to review the original source.")}</p>}
 
       {showCancel && !open && (
         <div className="mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-4 py-2.5 text-sm print:hidden">
@@ -947,10 +952,10 @@ export default function FolioView() {
             )
             // moving is always possible on an open folio - the Move panel
             // can mint a fresh Extra/Company folio as the destination
-            const editable = open // charges can be voided on any open folio
+            const editable = open && !isCounter // Counter source corrections require Finance review
             return (
               <>
-                {open && selected.size > 0 && (() => {
+                {open && stay.reservation && selected.size > 0 && (() => {
                   const sel = folio.charges.filter((c) => selected.has(c.name))
                   const selTotal = sel.reduce((s, c) => s + (c.total || 0), 0)
                   const one = sel.length === 1 ? sel[0] : null
@@ -1125,7 +1130,7 @@ export default function FolioView() {
                         <tr className={voided ? "text-zinc-400" : undefined}>
                           {open && (
                             <td className="py-2 pr-2 print:hidden">
-                              {!voided && <input
+                              {!voided && stay.reservation && <input
                                 type="checkbox"
                                 className="size-3.5 accent-brand-600"
                                 aria-label={t("Select charge")}
@@ -1399,7 +1404,7 @@ export default function FolioView() {
                   </li>
                 ))}
               </ul>
-              {refund ? (
+              {!isCounter && refund ? (
                 <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2">
                   <input className={`${inputCls} w-24`} type="number" placeholder={translate(cur())}
                     value={refund.amount} onChange={(e) => setRefund({ ...refund, amount: e.target.value })} />
@@ -1421,7 +1426,7 @@ export default function FolioView() {
                   </Button>
                   <Button variant="ghost" onClick={() => setRefund(null)}>✕</Button>
                 </div>
-              ) : folio.balance < 0 && (
+              ) : !isCounter && folio.balance < 0 && (
                 /* only money the guest is owed goes back; a guest who still
                    owes settles first (the server refuses it too) */
                 <button className="mt-1 text-xs font-medium text-rose-600 hover:underline"
@@ -1461,9 +1466,9 @@ export default function FolioView() {
         </CardContent>
       </Card>
 
-      {open && (
-        <div className="mt-4 grid gap-4 md:grid-cols-2 print:hidden">
-          <Card>
+      {open && (!isCounter || canCounterBill) && (
+        <div className={`mt-4 grid gap-4 print:hidden ${isCounter ? "" : "md:grid-cols-2"}`}>
+          {!isCounter && <Card>
             <CardHeader>
               <CardTitle>{t("Post a charge")}</CardTitle>
             </CardHeader>
@@ -1716,26 +1721,28 @@ export default function FolioView() {
                 </div>
               )}
             </CardContent>
-          </Card>
+          </Card>}
 
           <Card>
             <CardHeader>
-              <CardTitle>{t("Record a payment")}</CardTitle>
+              <CardTitle>{t(isCounter ? "Record actual receipt" : "Record a payment")}</CardTitle>
             </CardHeader>
             <CardContent className="flex flex-wrap items-end gap-2">
               <select
                 className={inputCls}
                 value={payment.kind}
-                title={t("What this money is: against the bill, an advance, or a refundable deposit")}
+                aria-label={t("Payment kind")}
+                title={t(isCounter ? "Payment against this counter bill" : "What this money is: against the bill, an advance, or a refundable deposit")}
                 onChange={(e) => setPayment({ ...payment, kind: e.target.value })}
               >
-                {["Payment", "Advance", ...(fxRate ? [] : ["Security Deposit"])].map((k) => (
+                {(isCounter ? ["Payment"] : ["Payment", "Advance", ...(fxRate ? [] : ["Security Deposit"])]).map((k) => (
                   <option key={k} value={k}>{t(k)}</option>
                 ))}
               </select>
               <select
                 className={inputCls}
                 value={payment.mode}
+                aria-label={t("Payment method")}
                 onChange={(e) => setPayment({ ...payment, mode: e.target.value })}
               >
                 {payModes.map((m) => (
@@ -1767,6 +1774,7 @@ export default function FolioView() {
               <input
                 className={`${inputCls} w-28`}
                 type="number"
+                aria-label={t("Payment amount")}
                 placeholder={fxRate ? payment.currency : translate(`${cur()}`)}
                 value={payment.amount}
                 onChange={(e) =>
@@ -1776,6 +1784,7 @@ export default function FolioView() {
               <input
                 className={`${inputCls} flex-1`}
                 placeholder={t("Reference (optional)")}
+                aria-label={t("Payment reference")}
                 value={payment.reference}
                 onChange={(e) =>
                   setPayment({ ...payment, reference: e.target.value })
@@ -1790,13 +1799,14 @@ export default function FolioView() {
               )}
               <Button
                 disabled={busy || !payment.amount || !!cardProblem(payment.mode, payment.network, payment.last4)}
-                onClick={() =>
-                  act(async () => {
+                onClick={() => {
+                  if (isCounter && !window.confirm(t("Confirm actual receipt of {currency} {amount} by {mode}. Continue only if staff has checked that this money was received.", { currency: payment.currency || loc.currency, amount: payment.amount, mode: t(payment.mode) }))) return
+                  void act(async () => {
                     await call("kamra.api.add_folio_payment", withPin({
                       folio: folio.name,
                       mode: payment.mode,
-                      kind: payment.kind,
-                      amount: Number(payment.amount),
+                      kind: isCounter ? "Payment" : payment.kind,
+                      amount: isCounter ? payment.amount : Number(payment.amount),
                       reference: payment.reference || undefined,
                       currency: payment.currency || undefined,
                       ...cardArgs(payment.mode, payment.network, payment.last4),
@@ -1806,9 +1816,9 @@ export default function FolioView() {
                     setPayment((p) => ({ ...p, network: "", last4: "" }))
                     setPaymentKey(newIdempotencyKey())
                   })
-                }
+                }}
               >
-                {t("Record")}
+                {t(isCounter ? "Confirm actual receipt" : "Record")}
               </Button>
             </CardContent>
           </Card>

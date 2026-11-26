@@ -858,7 +858,7 @@ def cash_summary_v2(property: str, date: str | None = None,
 	if rows:
 		by_mode: dict[str, dict] = {}
 		for r in rows:
-			if r.kind in ("Paid Out", "Drop", "Petty Cash"):
+			if r.kind in ("Paid Out", "Drop", "Petty Cash") or r.mode in ("OTA Prepaid", "Company Credit"):
 				continue
 			m = r.mode or "Other"
 			slot = by_mode.setdefault(m, {"mode": m, "txns": 0, "total": 0.0})
@@ -879,6 +879,7 @@ def cash_summary_v2(property: str, date: str | None = None,
 		FROM `tabFolio Payment` fp
 		JOIN `tabFolio` f ON fp.parent = f.name
 		WHERE f.property = %(property)s AND fp.posting_date BETWEEN %(date)s AND %(to)s
+		  AND COALESCE(fp.mode, '') NOT IN ('OTA Prepaid', 'Company Credit')
 		GROUP BY fp.mode ORDER BY total DESC
 		""",
 		{"property": property, "date": date, "to": to}, as_dict=True,

@@ -14,6 +14,8 @@ class GroupBooking(Document):
 			self.cutoff_date = default_cutoff(self.check_in_date)
 
 	def validate(self):
+		from kamra.occupancy import assert_group_inventory
+		assert_group_inventory(self)
 		# the block rate is billed (Reservation.agreed_rate), so setting or
 		# changing it is a rate decision on every write path, REST included
 		before = self.get_doc_before_save()

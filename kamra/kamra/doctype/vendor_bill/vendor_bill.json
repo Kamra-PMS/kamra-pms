@@ -5,6 +5,16 @@
  "engine": "InnoDB",
  "field_order": [
   "property",
+  "is_manual_payout",
+  "recipient_type",
+  "recipient_name",
+  "currency",
+  "source_reference",
+  "source_doctype",
+  "source_name",
+  "reference_only",
+  "request_key",
+  "request_fingerprint",
   "vendor",
   "vendor_name",
   "bill_number",
@@ -26,7 +36,10 @@
   "approved_on",
   "cancel_reason",
   "section_payments",
-  "payments"
+  "payments",
+  "cancelled_by",
+  "cancelled_on",
+  "source_reference_key"
  ],
  "fields": [
   {
@@ -42,9 +55,9 @@
    "fieldtype": "Link",
    "label": "Vendor",
    "options": "Vendor",
-   "reqd": 1,
    "in_list_view": 1,
-   "in_standard_filter": 1
+   "in_standard_filter": 1,
+   "mandatory_depends_on": "eval:!doc.is_manual_payout"
   },
   {
    "fieldname": "vendor_name",
@@ -94,7 +107,8 @@
    "fieldname": "amount",
    "fieldtype": "Currency",
    "label": "Amount before tax",
-   "reqd": 1
+   "reqd": 1,
+   "options": "currency"
   },
   {
    "fieldname": "tax_rate",
@@ -105,26 +119,30 @@
    "fieldname": "tax_amount",
    "fieldtype": "Currency",
    "label": "Tax",
-   "read_only": 1
+   "read_only": 1,
+   "options": "currency"
   },
   {
    "fieldname": "total",
    "fieldtype": "Currency",
    "label": "Total",
    "read_only": 1,
-   "in_list_view": 1
+   "in_list_view": 1,
+   "options": "currency"
   },
   {
    "fieldname": "paid",
    "fieldtype": "Currency",
    "label": "Paid",
-   "read_only": 1
+   "read_only": 1,
+   "options": "currency"
   },
   {
    "fieldname": "outstanding",
    "fieldtype": "Currency",
    "label": "Still owed",
-   "read_only": 1
+   "read_only": 1,
+   "options": "currency"
   },
   {
    "fieldname": "status",
@@ -176,6 +194,95 @@
    "fieldtype": "Table",
    "label": "Payments",
    "options": "Vendor Bill Payment"
+  },
+  {
+   "fieldname": "is_manual_payout",
+   "fieldtype": "Check",
+   "label": "Manual payout record",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "recipient_type",
+   "fieldtype": "Select",
+   "label": "Recipient type",
+   "options": "Technician\nHousekeeper\nGuest\nOther",
+   "read_only": 1
+  },
+  {
+   "fieldname": "recipient_name",
+   "fieldtype": "Data",
+   "label": "Recipient",
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Link",
+   "label": "Currency",
+   "options": "Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_reference",
+   "fieldtype": "Small Text",
+   "label": "Supporting document reference",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_doctype",
+   "fieldtype": "Data",
+   "label": "Refund source type",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_name",
+   "fieldtype": "Data",
+   "label": "Refund source record",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reference_only",
+   "fieldtype": "Check",
+   "label": "Reference only; no folio or deposit posting",
+   "default": "0",
+   "read_only": 1
+  },
+  {
+   "fieldname": "request_key",
+   "fieldtype": "Data",
+   "label": "Request retry key",
+   "unique": 1,
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "request_fingerprint",
+   "fieldtype": "Data",
+   "label": "Request fingerprint",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancelled_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Cancelled by",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cancelled_on",
+   "fieldtype": "Datetime",
+   "label": "Cancelled on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_reference_key",
+   "fieldtype": "Data",
+   "label": "Supporting reference key",
+   "read_only": 1,
+   "hidden": 1
   }
  ],
  "index_web_pages_for_search": 0,
@@ -228,7 +335,8 @@
    "email": 1,
    "view_payables": 1,
    "enter_bills": 1,
-   "pay_bills": 1
+   "pay_bills": 1,
+   "approve_bills": 1
   },
   {
    "role": "Kamra Agent",

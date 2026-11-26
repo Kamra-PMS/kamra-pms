@@ -33,7 +33,12 @@
   "balance",
   "payment_link_url",
   "payment_link_id",
-  "payment_link_amount"
+  "payment_link_amount",
+  "counter_request_hash",
+  "counter_payload_hash",
+  "counter_source",
+  "counter_currency",
+  "counter_business_date"
  ],
  "fields": [
   {
@@ -48,7 +53,7 @@
    "fieldtype": "Link",
    "label": "Reservation",
    "options": "Reservation",
-   "description": "Empty on an Account folio (an invoice raised on a company's AR account, not a stay)."
+   "description": "Empty on standalone Account and Counter folios."
   },
   {
    "fieldname": "guest",
@@ -174,7 +179,7 @@
    "fieldname": "folio_type",
    "fieldtype": "Select",
    "label": "Folio Type",
-   "options": "Guest\nExtra\nCompany\nGroup\nAccount"
+   "options": "Guest\nExtra\nCompany\nGroup\nAccount\nCounter"
   },
   {
    "fieldname": "payment_link_url",
@@ -200,6 +205,44 @@
    "fieldtype": "Link",
    "label": "Group Booking",
    "options": "Group Booking"
+  },
+  {
+   "fieldname": "counter_request_hash",
+   "fieldtype": "Data",
+   "label": "Counter Request Hash",
+   "read_only": 1,
+   "hidden": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "counter_payload_hash",
+   "fieldtype": "Data",
+   "label": "Counter Payload Hash",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "counter_source",
+   "fieldtype": "Long Text",
+   "label": "Counter Source Evidence",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "counter_currency",
+   "fieldtype": "Data",
+   "label": "Counter Source Currency",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "counter_business_date",
+   "fieldtype": "Date",
+   "label": "Counter Business Date",
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "grid_page_length": 50,

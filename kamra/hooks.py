@@ -157,8 +157,10 @@ website_redirects = [
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/kamra/css/kamra.css"
-# app_include_js = "/assets/kamra/js/kamra.js"
+# Compact Desk menus are presentation only; native routes/permissions stay intact.
+boot_session = "kamra.desk_navigation.boot_session"
+app_include_css = "/assets/kamra/css/desk_navigation.css"
+app_include_js = "/assets/kamra/js/desk_navigation.js"
 
 # include js, css files in header of web template
 # web_include_css = "/assets/kamra/css/kamra.css"
@@ -278,13 +280,14 @@ _PROPERTY_SCOPED = (
 	"Laundry Order", "Laundry Rate", "Lost And Found Item", "MCP OAuth Grant",
 	"Meal Plan", "Menu Item", "Night Audit Log", "Night Audit Run", "Nightly Sales Policy", "Outbound Webhook",
 	"Outbound Webhook Delivery", "Payment Gateway Settings",
+	"OTA Finance Claim", "OTA Statement Import", "OTA Statement Row", "OTA Finance Allocation",
 	"Petty Cash Voucher", "POS Order", "POS Outlet", "POS Table Reservation",
 	"Print Job",
 	"Proforma Folio", "Property Setting", "Rate Guardrail", "Rate Plan", "Rate Restriction",
 	"Recreation Booking", "Recreation Customer", "Recreation Facility",
 	"Recreation Membership", "Recreation Plan", "Recreation Therapist",
 	"Recreation Treatment", "Recreation Visit",
-	"Reservation",
+	"Reservation", "RR4 Registration", "RR4 Export Batch", "RR4 Schedule",
 	"Long Stay Discount", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season",
 	"Security Deposit", "Sellable Unit", "Service Ticket", "Shift Handover", "SOP Template", "Ticket Event",
 	"Tax Withheld", "Transaction Code", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
@@ -312,6 +315,33 @@ has_permission = {
 	**{dt: "kamra.authz.property_has_permission" for dt in _PROPERTY_SCOPED},
 	**{dt: "kamra.authz.connection_has_permission" for dt in _CONNECTION_SCOPED},
 }
+
+# Apartment access always requires explicit Property User Permissions, including
+# generic REST/list/report reads; the legacy opt-in scope switch is irrelevant.
+_APARTMENT_SCOPED = (
+	"Apartment Lease", "Apartment Deposit Entry", "Apartment Meter Reading",
+	"Apartment Work Order", "Apartment Billing Binding", "Apartment Billing Operation",
+	"Apartment Work Evidence",
+)
+for _dt in _APARTMENT_SCOPED:
+	permission_query_conditions[_dt] = "kamra.apartment_access.property_query_conditions"
+	has_permission[_dt] = "kamra.apartment_access.property_has_permission"
+permission_query_conditions["Apartment Work Order"] = "kamra.apartment_work_orders.work_order_query_conditions"
+has_permission["Apartment Work Order"] = "kamra.apartment_work_orders.work_order_has_permission"
+permission_query_conditions["Apartment Work Evidence"] = "kamra.apartment_work_orders.evidence_query_conditions"
+has_permission["Apartment Work Evidence"] = "kamra.apartment_work_orders.evidence_has_permission"
+
+# RR4 lists and personal details only travel through the capability-gated
+# service API (no raw Desk/REST escape around masking or revoked rights).
+for _rr4_record in ("RR4 Registration", "RR4 Export Batch", "RR4 Schedule"):
+	permission_query_conditions[_rr4_record] = [
+		"kamra.authz.property_query_conditions", "kamra.rr4_models.no_public_query",
+	]
+	has_permission[_rr4_record] = [
+		"kamra.authz.property_has_permission", "kamra.rr4_models.no_public_access",
+	]
+permission_query_conditions["RR4 Batch Row"] = "kamra.rr4_models.no_public_query"
+has_permission["RR4 Batch Row"] = "kamra.rr4_models.no_public_access"
 
 # Beds24 credentials are tenant-bound even when the optional global
 # property-scope setting is off. Retain the existing property guard too.
@@ -343,15 +373,6 @@ for _beds24_record in ("Channel Room Mapping", "Channel ARI State"):
 # ---------------
 # Hook on document methods and events
 
-# Frappe v16 checks/locks the previous document before validation hooks.
-# Acquire the inventory Property locks before that parent save/insert path;
-# before_validate alone cannot establish this order on existing documents.
-extend_doctype_class = {
-	dt: ["kamra.inventory_lock.InventoryLockMixin"]
-	for dt in ("Reservation", "Nightly Sales Policy", "Room", "Room Type",
-	           "Room Block", "Sellable Unit", "Group Booking", "Channel Manager Connection")
-}
-
 doc_events = {
 	doctype: {
 		"on_update": "kamra.realtime.notify",
@@ -362,6 +383,44 @@ doc_events = {
 	                "Venue Booking", "Group Booking", "POS Order",
 	                "Service Ticket", "Laundry Order", "Agent Action Log")
 }
+
+# Guard original statement bytes before native File methods can move or
+# delete them; doc_events alone run after those native side effects.
+# Preserve cooperative inventory/payout mixins and all existing File events.
+extend_doctype_class = globals().get("extend_doctype_class", {})
+_statement_file_mixin = "kamra.ota_finance_file.ProtectedStatementFile"
+_statement_file_mixins = extend_doctype_class.get("File")
+_statement_file_mixins = ([_statement_file_mixins] if isinstance(_statement_file_mixins, str)
+                          else list(_statement_file_mixins or []))
+if _statement_file_mixin not in _statement_file_mixins:
+	_statement_file_mixins.append(_statement_file_mixin)
+extend_doctype_class["File"] = _statement_file_mixins
+_statement_file_events = doc_events.setdefault("File", {})
+_statement_file_guard = "kamra.ota_finance_reconciliation.protect_statement_file"
+for _statement_file_event in ("validate", "on_trash", "before_rename"):
+	_statement_file_handlers = _statement_file_events.get(_statement_file_event)
+	_statement_file_handlers = ([_statement_file_handlers] if isinstance(_statement_file_handlers, str)
+	                            else list(_statement_file_handlers or []))
+	if _statement_file_guard not in _statement_file_handlers:
+		_statement_file_handlers.append(_statement_file_guard)
+	_statement_file_events[_statement_file_event] = _statement_file_handlers
+del (_statement_file_mixin, _statement_file_mixins, _statement_file_events,
+     _statement_file_guard, _statement_file_event, _statement_file_handlers)
+
+
+# Financial evidence never inherits an explicit File share. These guards
+# cover creation and retargeting, while ordinary File sharing is unchanged.
+_statement_share_events = doc_events.setdefault("DocShare", {})
+_statement_share_guard = "kamra.ota_finance_reconciliation.protect_statement_share"
+for _statement_share_event in ("before_insert", "before_validate", "validate"):
+	_statement_share_handlers = _statement_share_events.get(_statement_share_event)
+	_statement_share_handlers = ([_statement_share_handlers] if isinstance(_statement_share_handlers, str)
+	                             else list(_statement_share_handlers or []))
+	if _statement_share_guard not in _statement_share_handlers:
+		_statement_share_handlers.append(_statement_share_guard)
+	_statement_share_events[_statement_share_event] = _statement_share_handlers
+del (_statement_share_events, _statement_share_guard,
+     _statement_share_event, _statement_share_handlers)
 
 # The notification bell (kamra.notifications): a short line for the module
 # that should know, written next to the realtime ping. The bell itself
@@ -394,6 +453,7 @@ doc_events["Kamra Notification"] = {"after_insert": "kamra.realtime.notify"}
 # (reservation.*, guest.checked_in/out): queued in the transaction, sent
 # after commit (kamra.webhooks).
 doc_events["Reservation"] = {
+	"validate": "kamra.rr4.protect_source_history",
 	"after_insert": ["kamra.realtime.notify",
 	                 "kamra.channel_manager.on_reservation_change",
 	                 "kamra.webhooks.on_reservation_insert",
@@ -426,18 +486,6 @@ for _event in ("after_insert", "on_update"):
 	_room[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [
 		"kamra.owners.on_room_change"]
 del _room, _event, _current
-
-# Pilot inventory configuration cannot invalidate an admitted stay behind
-# the reservation guard. Preserve each existing hook and take the shared
-# Property lock before relevant configuration edits or deletion.
-for _quota_dt in ("Room", "Room Block", "Room Type", "Sellable Unit",
-                  "Group Booking", "Channel Manager Connection"):
-	_quota_events = doc_events.setdefault(_quota_dt, {})
-	for _quota_event in ("before_validate", "on_trash"):
-		_quota_existing = _quota_events.get(_quota_event) or []
-		_quota_events[_quota_event] = ["kamra.nightly_quota.guard_inventory_mutation"] + (
-			[_quota_existing] if isinstance(_quota_existing, str) else list(_quota_existing))
-del _quota_dt, _quota_events, _quota_event, _quota_existing
 
 # Scheduled Tasks
 # ---------------
@@ -580,3 +628,67 @@ auth_hooks = [
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+# Manual payout records contain private recipient/proof data. Custom endpoints
+# enforce AP action permissions plus fail-closed Property grants; raw access
+# cannot expose the record or bypass the approval/payment actions.
+permission_query_conditions["Vendor Bill"] = [
+    "kamra.authz.property_query_conditions", "kamra.manual_payout.bill_query_conditions",
+]
+has_permission["Vendor Bill"] = [
+    "kamra.authz.property_has_permission", "kamra.manual_payout.bill_has_permission",
+]
+permission_query_conditions["File"] = "kamra.manual_payout.file_query_conditions"
+has_permission["File"] = "kamra.manual_payout.file_has_permission"
+for _event in ("before_insert", "before_validate", "validate"):
+    _existing = doc_events.setdefault("File", {}).get(_event)
+    doc_events["File"][_event] = ([_existing] if isinstance(_existing, str) else list(_existing or [])) + [
+        "kamra.manual_payout.protect_evidence",
+    ]
+for _doctype in ("File", "Vendor Bill"):
+    _existing = doc_events.setdefault(_doctype, {}).get("on_trash")
+    doc_events[_doctype]["on_trash"] = ([_existing] if isinstance(_existing, str) else list(_existing or [])) + [
+        "kamra.manual_payout.protect_delete",
+    ]
+for _doctype in ("File", "Vendor Bill"):
+    _existing = doc_events.setdefault(_doctype, {}).get("before_rename")
+    doc_events[_doctype]["before_rename"] = ([_existing] if isinstance(_existing, str) else list(_existing or [])) + [
+        "kamra.manual_payout.protect_rename",
+    ]
+del _event, _existing, _doctype
+
+# File doc_events run after the native controller. Guard proof bytes first,
+# preserving cooperative extensions such as Hotel Finance's statement guard.
+extend_doctype_class = globals().get("extend_doctype_class", {})
+_payout_file_mixin = "kamra.manual_payout_file.ProtectedManualPayoutFile"
+_file_mixins = extend_doctype_class.get("File", [])
+_file_mixins = [_file_mixins] if isinstance(_file_mixins, str) else list(_file_mixins)
+if _payout_file_mixin not in _file_mixins:
+	_file_mixins.append(_payout_file_mixin)
+extend_doctype_class["File"] = _file_mixins
+del _payout_file_mixin, _file_mixins
+
+
+# DocShare read fallback must not expose private manual payout records/proof.
+# Preserve other bounded guards, including Hotel Finance statement protection.
+_payout_share_events = doc_events.setdefault("DocShare", {})
+for _payout_share_event in ("before_insert", "before_validate", "validate"):
+	_payout_share_handlers = _payout_share_events.get(_payout_share_event)
+	_payout_share_handlers = ([_payout_share_handlers] if isinstance(_payout_share_handlers, str)
+	 else list(_payout_share_handlers or []))
+	if "kamra.manual_payout.protect_share" not in _payout_share_handlers:
+		_payout_share_handlers.append("kamra.manual_payout.protect_share")
+	_payout_share_events[_payout_share_event] = _payout_share_handlers
+del _payout_share_events, _payout_share_event, _payout_share_handlers
+
+# Preparation-only quota: no inventory class mixin or mutation events are wired.
+# before_validate runs even for ignore_validate and on custom controllers.
+_policy_events = doc_events.setdefault("Nightly Sales Policy", {})
+for _event, _handler in (("before_validate", "kamra.nightly_quota.validate_policy"),
+                         ("on_trash", "kamra.nightly_quota.guard_policy_delete")):
+	_handlers = _policy_events.get(_event) or []
+	_handlers = [_handlers] if isinstance(_handlers, str) else list(_handlers)
+	if _handler not in _handlers:
+		_handlers.append(_handler)
+	_policy_events[_event] = _handlers
+before_migrate = ["kamra.nightly_quota.assert_preparation_migration_safe"]
+del _policy_events, _event, _handler, _handlers

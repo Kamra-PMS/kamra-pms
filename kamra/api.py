@@ -769,6 +769,7 @@ def cash_summary(property: str, date: str | None = None,
 		FROM `tabFolio Payment` fp
 		JOIN `tabFolio` f ON fp.parent = f.name
 		WHERE f.property = %(property)s AND fp.posting_date BETWEEN %(date)s AND %(to)s
+		  AND COALESCE(fp.mode, '') NOT IN ('OTA Prepaid', 'Company Credit')
 		GROUP BY fp.mode ORDER BY total DESC
 		""",
 		{"property": property, "date": date, "to": to_date or date}, as_dict=True,
@@ -856,8 +857,8 @@ def _paid_with_key(key: str, *, reservation: str | None = None,
 		or [[None]])[0][0]
 
 
-def _deposit_reservation(reservation: str, *, locked_res=None):
-	res = locked_res if locked_res is not None else frappe.get_doc("Reservation", reservation)
+def _deposit_reservation(reservation: str):
+	res = frappe.get_doc("Reservation", reservation)
 	from kamra.crs import assert_property_access
 	assert_property_access(res.property)
 	if res.status not in _DEPOSIT_STATUSES:
@@ -882,25 +883,19 @@ def record_advance(reservation: str, amount: float, mode: str = "Cash",
 
 	Pass idempotency_key (one per "Take advance" press): a retry with the
 	same key returns the first result instead of posting again."""
-	# Inventory-changing transitions use the same Property -> Reservation
-	# lock order as hold expiry and booking. The first read is a locator,
-	# never authority for the status/payment decision under the locks.
-	from kamra.crs import assert_property_access
-	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
-	property_name = frappe.db.get_value("Reservation", reservation, "property")
-	assert_property_access(property_name)
-	lock_property_for_inventory(property_name)
-	res = frappe.get_doc("Reservation", reservation, for_update=True)
-	if res.property != property_name:
-		frappe.throw(_("The reservation property changed. Reload and try again."))
+	# one advance at a time per booking: the lock serializes a double
+	# submit, so advance_paid and the key check below see the first post
+	frappe.db.get_value("Reservation", reservation, "name", for_update=True)
 	key = (idempotency_key or "").strip() or None
 	if key:
+		res = frappe.get_doc("Reservation", reservation)
+		from kamra.crs import assert_property_access
 		assert_property_access(res.property)
 		folio = _paid_with_key(key, reservation=res.name)
 		if folio:
 			return {"folio": folio, "status": res.status,
 			        "deposit": _deposit_state(res), "idempotent_replay": 1}
-	res = _deposit_reservation(reservation, locked_res=res)
+	res = _deposit_reservation(reservation)
 	amount = float(amount or 0)
 	if amount <= 0:
 		frappe.throw(_("Enter the deposit amount."))
@@ -1677,10 +1672,32 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 		# serialize posts on this folio so a double submit sees the first
 		frappe.db.get_value("Folio", folio, "name", for_update=True)
 		if _paid_with_key(key, folio=folio):
-			out = frappe.get_doc("Folio", folio).as_dict()
+			replay_doc = frappe.get_doc("Folio", folio, for_update=True)
+			from kamra.counter_income import assert_counter_replay
+			assert_counter_replay(replay_doc, mode, amount, kind, currency,
+				reference=reference, idempotency_key=key,
+				card_network=card_network, card_last4=card_last4)
+			out = replay_doc.as_dict()
 			out["idempotent_replay"] = 1
 			return out
-	doc = frappe.get_doc("Folio", folio)
+	# Current locking read keeps the accepted payment source fresh after
+	# a concurrent request with the same folio/idempotency key completes.
+	doc = frappe.get_doc("Folio", folio, for_update=True)
+	from kamra.counter_income import assert_counter_receipt, assert_counter_replay, counter_receipt_scope, counter_receipt_transaction
+	# A prior nonlocking lookup may have used a snapshot from before the
+	# folio lock was acquired. Recheck the current Counter child sources.
+	if assert_counter_replay(doc, mode, amount, kind, currency,
+		reference=reference, idempotency_key=key,
+		card_network=card_network, card_last4=card_last4):
+		out = doc.as_dict()
+		out["idempotent_replay"] = 1
+		return out
+	assert_counter_receipt(doc, mode, amount, kind, currency,
+		reference=reference, idempotency_key=key,
+		card_network=card_network, card_last4=card_last4)
+	is_counter = doc.folio_type == "Counter"
+	from kamra.ota_finance import assert_guest_receipt
+	assert_guest_receipt(doc, mode, amount, kind)
 	from kamra.localization import assert_payment_mode
 	assert_payment_mode(doc.property, mode)
 	from kamra.card_network import clean as clean_card
@@ -1715,63 +1732,72 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 		# foreign notes are not home cash: their own mode on the folio and
 		# the till, so reports agree and the drawer count stays home cash
 		mode = "Foreign Cash"
-	sess = None
-	try:
-		sess = require_open_session(doc.property)
-	except Exception:
-		if "Kamra Agent" not in frappe.get_roles() and \
-		   frappe.session.user != "Administrator":
-			raise
-	doc.append("payments", {
-		"posting_date": bd,
-		"payment_kind": kind,
-		"mode": mode,
-		"amount": float(amount),
-		"reference": reference,
-		"card_network": card_network,
-		"card_last4": card_last4,
-		"currency": currency,
-		**(fx or {}),  # an FX row keeps the foreign currency, amount and rate
-		"idempotency_key": key,
-	})
-	from kamra.folio import _recalculate
-	_recalculate(doc)
-	doc.save()
-	pay = doc.payments[-1]
-	fx_note = (f"{fx['currency']} {fx['fx_amount']:,.2f} @ {fx['exchange_rate']}"
-	           if fx else None)
-	record_cashier_txn(
-		doc.property, "Payment", mode, float(amount),
-		folio=doc.name, reference=reference, notes=fx_note, session=sess,
-		card_network=card_network, card_last4=card_last4)
-	try:
-		from kamra.ledger import record_payment_ledger
-		record_payment_ledger(doc, pay.as_dict(), session=sess)
-	except Exception:
-		frappe.log_error(title="ledger payment write failed")
-	if kind in ("Advance", "Security Deposit"):
-		from kamra.webhooks import emit_payment
-		emit_payment("deposit.received", doc, pay)
-	if kind == "Advance" and doc.reservation and frappe.db.get_value(
-			"Reservation", doc.reservation, "status") == "Checked In":
-		# an advance taken from a guest already in house pays the stay
-		from kamra.ledger import transfer_advances_to_guest
-		transfer_advances_to_guest(doc.reservation)
-	if kind == "Security Deposit" and doc.reservation and \
-	   (doc.folio_type or "Guest") == "Guest":
-		# keep the stay's Security Deposit record in step, whichever screen
-		# took the money (the deposit panel or the folio's own payment form)
-		from kamra.deposit import record_collected
-		record_collected(doc.reservation, float(amount), mode)
-	elif kind != "Security Deposit":
-		# who took which money, for the activity log (a deposit logs its own)
-		from kamra.localization import money_text
-		from kamra.savings import log_action
-		log_action("folio_payment", "Folio", doc.name, doc.property,
-		           rationale=f"{kind} {money_text(doc.property, amount)} by {mode}"
-		                     + (f" ({fx_note})" if fx_note else "")
-		                     + (f" ({reference})" if reference else ""))
-	return doc.as_dict()
+	with counter_receipt_transaction(doc):
+		sess = None
+		try:
+			sess = require_open_session(doc.property)
+		except Exception:
+			if "Kamra Agent" not in frappe.get_roles() and \
+			   frappe.session.user != "Administrator":
+				raise
+		doc.append("payments", {
+			"posting_date": bd,
+			"payment_kind": kind,
+			"mode": mode,
+			"amount": float(amount),
+			"reference": reference,
+			"card_network": card_network,
+			"card_last4": card_last4,
+			"currency": currency,
+			**(fx or {}),  # an FX row keeps the foreign currency, amount and rate
+			"idempotency_key": key,
+		})
+		from kamra.folio import _recalculate
+		_recalculate(doc)
+		if is_counter:
+			with counter_receipt_scope(doc.name):
+				doc.save()
+		else:
+			doc.save()
+		pay = doc.payments[-1]
+		fx_note = (f"{fx['currency']} {fx['fx_amount']:,.2f} @ {fx['exchange_rate']}"
+		           if fx else None)
+		record_cashier_txn(
+			doc.property, "Payment", mode, float(amount),
+			folio=doc.name, reference=reference, notes=fx_note, session=sess,
+			card_network=card_network, card_last4=card_last4)
+		try:
+			from kamra.ledger import record_payment_ledger
+			record_payment_ledger(doc, pay.as_dict(), session=sess)
+		except Exception:
+			frappe.log_error(title="ledger payment write failed")
+			if is_counter:
+				# A counter receipt must never succeed without its existing
+				# ledger posting. The Counter receipt scope rolls back the request.
+				raise
+		if kind in ("Advance", "Security Deposit"):
+			from kamra.webhooks import emit_payment
+			emit_payment("deposit.received", doc, pay)
+		if kind == "Advance" and doc.reservation and frappe.db.get_value(
+				"Reservation", doc.reservation, "status") == "Checked In":
+			# an advance taken from a guest already in house pays the stay
+			from kamra.ledger import transfer_advances_to_guest
+			transfer_advances_to_guest(doc.reservation)
+		if kind == "Security Deposit" and doc.reservation and \
+		   (doc.folio_type or "Guest") == "Guest":
+			# keep the stay's Security Deposit record in step, whichever screen
+			# took the money (the deposit panel or the folio's own payment form)
+			from kamra.deposit import record_collected
+			record_collected(doc.reservation, float(amount), mode)
+		elif kind != "Security Deposit":
+			# who took which money, for the activity log (a deposit logs its own)
+			from kamra.localization import money_text
+			from kamra.savings import log_action
+			log_action("folio_payment", "Folio", doc.name, doc.property,
+			           rationale=f"{kind} {money_text(doc.property, amount)} by {mode}"
+			                     + (f" ({fx_note})" if fx_note else "")
+			                     + (f" ({reference})" if reference else ""))
+		return doc.as_dict()
 
 
 MAX_SPLIT_LINES = 20
@@ -1851,6 +1877,8 @@ def refund_folio_payment(folio: str, amount: float | None = None,
 		pay = next((p for p in doc.payments if p.name == payment_row), None)
 		if not pay or float(pay.amount or 0) <= 0:
 			frappe.throw(_("That payment is not on this folio."))
+		if pay.mode in ("OTA Prepaid", "Company Credit"):
+			frappe.throw(_("This is a receivable transfer, not money received from the guest. Review it in Finance."))
 		if pay.payment_kind == "Security Deposit":
 			frappe.throw(_("A security deposit is refunded from the stay's "
 			               "deposit (refund_deposit), not from the bill."))
@@ -1900,8 +1928,10 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 	reason_text = require_reason(
 		"Refund", reason_code, reason or "",
 		supervisor_pin=supervisor_pin, property=doc.property)
+	# Receivable transfers never provide cash that can be refunded to a guest.
 	received = sum(float(p.amount or 0) for p in doc.payments
-	               if float(p.amount or 0) > 0)
+	               if float(p.amount or 0) > 0
+	               and p.mode not in ("OTA Prepaid", "Company Credit"))
 	refunded = -sum(float(p.amount or 0) for p in doc.payments
 	                if float(p.amount or 0) < 0)
 	if float(amount) > received - refunded:
@@ -1968,7 +1998,12 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 	})
 	from kamra.folio import _recalculate
 	_recalculate(doc)
-	doc.save()
+	if ledger == "Deposit":
+		from kamra.ota_finance import deposit_refund_scope
+		with deposit_refund_scope(doc.name):
+			doc.save()
+	else:
+		doc.save()
 	pay = doc.payments[-1]
 	record_cashier_txn(
 		doc.property, "Refund", mode, -float(amount),
@@ -2357,9 +2392,16 @@ def update_occupants(reservation: str, occupants):
 	               for o in (doc.get("occupants") or [])}
 	existing_photos = {o.name: o.get("photo")
 	                   for o in (doc.get("occupants") or [])}
-	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone")
+	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone", "rr4_registration_key")
 	existing_rows = {o.name: {k: o.get(k) for k in carried}
 	                 for o in (doc.get("occupants") or [])}
+	# An RR4 person keeps an opaque identity when Frappe recreates child rows.
+	# Never trust a client-supplied key or merge two guests with the same name.
+	from collections import Counter
+	person_names = Counter((o.full_name or "").strip().casefold() for o in doc.get("occupants") or [])
+	registration_keys = {(o.full_name or "").strip().casefold(): o.get("rr4_registration_key")
+	                     for o in doc.get("occupants") or []
+	                     if person_names[(o.full_name or "").strip().casefold()] == 1}
 	# who arrived (or left) when: kept for rows the client sends back without
 	# it; a guest added to a stay already in house arrived now
 	existing_times = {o.name: (o.get("arrived_at"), o.get("left_at"))
@@ -2376,6 +2418,8 @@ def update_occupants(reservation: str, occupants):
 		# a saved row keeps what the client left out, and the stored ID
 		# number when the client only has the masked one (check-in shows it so)
 		prev = existing_rows.get(o.get("row")) or {}
+		if not prev and person_names[(o.get("full_name") or "").strip().casefold()] > 1:
+			frappe.throw(_("Two guests share this name. Reload and edit their existing rows separately."))
 		o = {**prev, **{k: v for k, v in o.items() if v is not None}}
 		stored = store_id_number(pack, o.get("id_type"), o.get("id_number"))
 		if stored is not None:
@@ -2389,6 +2433,8 @@ def update_occupants(reservation: str, occupants):
 			continue
 		nationality = o.get("nationality") or default_nat
 		row = {
+			"rr4_registration_key": prev.get("rr4_registration_key")
+			    or registration_keys.get(o["full_name"].strip().casefold()) or "",
 			"full_name": o["full_name"].strip(),
 			"age": o.get("age") or None,
 			"gender": o.get("gender") or "",
@@ -5078,6 +5124,8 @@ def _scrub_stay_ids(res):
 	if frappe.db.get_value("Property", res.property, "id_retention") \
 			!= "Verify & Discard":
 		return
+	from kamra.rr4 import scrub_reservation
+	scrub_reservation(res.name)
 	for o in res.get("occupants") or []:
 		if o.id_number:
 			frappe.db.set_value("Stay Occupant", o.name, "id_number",
@@ -5719,19 +5767,6 @@ def set_housekeeping_status(room: str, status: str, expected: str | None = None)
 		frappe.throw(
 			_("Only a housekeeping supervisor can set a room to {0}.").format(status),
 			frappe.PermissionError)
-	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
-	from kamra.nightly_quota import enabled as quota_enabled
-	# This raw setter bypasses Room Document hooks. Serialize against policy
-	# activation and inventory writers, then re-read the row under its lock.
-	property_name = r.property
-	lock_property_for_inventory(property_name)
-	r = frappe.db.get_value("Room", room, ["property", "housekeeping_status"],
-		as_dict=True, for_update=True)
-	if not r or r.property != property_name:
-		frappe.throw(_("The room property changed. Reload and try again."))
-	if quota_enabled(property_name) and (
-		(status == "Out of Order") != (r.housekeeping_status == "Out of Order")):
-		frappe.throw(_("Nightly quota pilot freezes changes into or out of Out of Order."))
 	_offline_conflict(_("Room {0}").format(room), expected, r.housekeeping_status, status)
 	if status == r.housekeeping_status:
 		return {"ok": True, "room": room, "status": status}
@@ -8384,7 +8419,8 @@ def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
 			SELECT 1 FROM `tabRoom Block` k
 			WHERE k.room = r.name
 			  AND k.block_status = 'Active'
-			  AND k.from_date < %(check_out)s
+			  AND k.from_date < GREATEST(%(check_out)s,
+			                           DATE_ADD(%(check_in)s, INTERVAL 1 DAY))
 			  AND k.to_date > %(check_in)s
 		  )
 		ORDER BY r.room_number
@@ -8394,7 +8430,7 @@ def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
 			"room_type": room_type,
 			"check_in": check_in_date,
 			"check_out": check_out_date,
-			"live_statuses": tuple(LIVE_STATUSES) if use_quota else ("Confirmed", "Checked In"),
+			"live_statuses": tuple(LIVE_STATUSES),
 		},
 		as_dict=True,
 	)
@@ -9450,38 +9486,38 @@ def localization_countries():
 @frappe.whitelist()
 @require_perm("Security Deposit", "view_refunds")
 def pending_deposit_refunds(property: str):
-	"""Returns a list of checked-out reservations with pending security deposit refunds
-	for NEFT processing (e.g. Tuesday/Saturday payout batches).
-	"""
+	"""Recorded deposit balances still held after checkout; no payout is initiated."""
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
+	if not frappe.db.exists("DocType", "Security Deposit"):
+		return []
 	reservations = frappe.get_all(
 		"Reservation",
 		filters={"property": property, "status": "Checked Out"},
 		fields=["name", "guest_name", "check_in_date", "check_out_date"]
 	)
-
+	by_reservation = {row.name: row for row in reservations}
+	if not by_reservation:
+		return []
+	deposits = frappe.get_all(
+		"Security Deposit",
+		filters={"property": property, "reservation": ("in", list(by_reservation)),
+			"balance": (">", 0.009)},
+		fields=["name", "reservation", "collected_amount", "refunded_amount", "withheld_amount", "balance"],
+	)
 	pending = []
-	for res in reservations:
-		folio_name = frappe.db.get_value("Folio", {"reservation": res.name}, "name")
-		if not folio_name:
-			continue
-
-		payments = frappe.get_all(
-			"Folio Payment",
-			filters={"parent": folio_name, "parenttype": "Folio"},
-			fields=["payment_kind", "amount"]
-		)
-
-		deposits_sum = sum(p.amount for p in payments if p.payment_kind == "Security Deposit")
-		refunds_sum = sum(p.amount for p in payments if p.payment_kind == "Refund")
-
-		if deposits_sum > refunds_sum:
-			pending.append({
-				"reservation": res.name,
-				"guest_name": res.guest_name,
-				"check_out_date": res.check_out_date,
-				"deposit_amount": float(deposits_sum),
-				"refunded_amount": float(refunds_sum),
-				"pending_refund": float(deposits_sum - refunds_sum)
-			})
-
+	seen = set()
+	for deposit in deposits:
+		if deposit.reservation in seen:
+			frappe.throw(_("More than one security deposit remains for a reservation. Reconcile the records before refunding."))
+		seen.add(deposit.reservation)
+		res = by_reservation[deposit.reservation]
+		pending.append({
+			"reservation": res.name, "guest_name": res.guest_name,
+			"check_out_date": res.check_out_date, "security_deposit": deposit.name,
+			"deposit_amount": float(deposit.collected_amount or 0),
+			"refunded_amount": float(deposit.refunded_amount or 0),
+			"withheld_amount": float(deposit.withheld_amount or 0),
+			"pending_refund": float(deposit.balance),
+		})
 	return pending

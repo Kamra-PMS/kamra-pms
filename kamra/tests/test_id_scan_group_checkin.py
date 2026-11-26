@@ -140,6 +140,44 @@ class IdScanTestCase(AuditTestCase):
 		self.assertEqual((saved["id_number"], saved["phone"], saved["age"]),
 		                 ("Z1234567", "999", 31))
 
+	def test_same_named_guest_edits_keep_distinct_person_keys_with_row_ids(self):
+		res = make_reservation(PROP_A, self.rt, TODAY, d(2), adults=3)
+		created = api.update_occupants(res.name, [
+			{"full_name": "UT Same Name", "age": 30, "id_type": "Passport", "id_number": "Z1234567"},
+			{"full_name": "UT Same Name", "age": 31, "id_type": "Passport", "id_number": "Y7654321"},
+		])["rows"]
+		# Synthetic durable identities stand in for keys assigned when RR4
+		# prepares the register. Ordinary clients never receive or set them.
+		expected = {"Z1234567": ("synthetic-person-one", 31),
+		            "Y7654321": ("synthetic-person-two", 32)}
+		for row in created:
+			frappe.db.set_value("Stay Occupant", row["row"], "rr4_registration_key",
+			                    expected[row["id_number"]][0], update_modified=False)
+		# CheckInGuests preserves the row from this response and sends the
+		# displayed masked ID. Reordering two identical names must not swap
+		# their full ID values or opaque register identities.
+		shown = checkin.checkin_flow(res.name)["ids"]["occupants"]
+		self.assertEqual({row["row"] for row in shown}, {row["row"] for row in created})
+		self.assertTrue(all(row["id_number"].startswith("•") for row in shown))
+		updated = api.update_occupants(res.name, [
+			{"row": row["row"], "full_name": row["full_name"], "age": row["age"] + 1,
+			 "id_type": row["id_type"], "id_number": row["id_number"]}
+			for row in reversed(shown)
+		])["rows"]
+		self.assertEqual([row["id_number"] for row in updated], ["Y7654321", "Z1234567"])
+		res.reload()
+		self.assertEqual({row.id_number: (row.rr4_registration_key, row.age)
+		                  for row in res.occupants}, expected)
+		# Returned row IDs are the IDs for the next edit, not stale IDs from
+		# before Frappe recreated the child table.
+		refreshed = checkin.checkin_flow(res.name)["ids"]["occupants"]
+		self.assertEqual({row["row"] for row in refreshed}, {row["row"] for row in updated})
+		before = [(row.id_number, row.rr4_registration_key) for row in res.occupants]
+		with self.assertRaisesRegex(frappe.ValidationError, "Two guests share this name"):
+			api.update_occupants(res.name, [{"full_name": "UT Same Name", "age": 40}])
+		res.reload()
+		self.assertEqual([(row.id_number, row.rr4_registration_key) for row in res.occupants], before)
+
 	def test_aadhaar_is_kept_as_its_last_four(self):
 		res = make_reservation(PROP_A, self.rt, TODAY, d(2))
 		row = api.update_occupants(res.name, [

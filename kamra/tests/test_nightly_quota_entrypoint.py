@@ -80,10 +80,14 @@ def model_seam(guard_result=True, reject=False):
 	quota_service = ModuleType("kamra.nightly_quota")
 	state = ModuleType("kamra.reservation_state")
 	state.holds_inventory = lambda status: status in {"Confirmed", "Checked In", "Held", "Pending Payment"}
+	occupancy = ModuleType("kamra.occupancy")
+	occupancy.InventoryRefused = type("InventoryRefused", (frappe.ValidationError,), {})
+	occupancy.assert_reservation_inventory = Mock(side_effect=lambda doc: events.append(("occupancy", doc.name)))
+	frappe.occupancy_assert = occupancy.assert_reservation_inventory
 	modules = {"frappe": frappe, "frappe.model": frappe_model,
 	           "frappe.model.document": frappe_document, "frappe.utils": utils,
 	           "kamra": kamra, "kamra.nightly_quota": quota_service,
-	           "kamra.reservation_state": state}
+	           "kamra.reservation_state": state, "kamra.occupancy": occupancy}
 	with patch.dict(sys.modules, modules):
 		spec = importlib.util.spec_from_file_location("nightly_reservation_entrypoint_under_test", MODEL)
 		model = importlib.util.module_from_spec(spec)
@@ -161,29 +165,28 @@ class NightlyQuotaEntrypointTestCase(unittest.TestCase):
 			frappe.db.commit.assert_not_called()
 			frappe.db.set_value.assert_not_called()
 
-	def test_enabled_model_checks_all_730_capacity_nights_and_legacy_stays_at_366(self):
-		for enabled, expected in ((True, 730), (False, 366)):
+	def test_quota_on_and_off_both_retain_apartment_current_interval_occupancy_guard(self):
+		for enabled in (True, False):
 			with self.subTest(enabled=enabled), model_seam(guard_result=enabled) as (model, frappe, guard, events):
 				doc = make_doc(model, events, days=730, retain_capacity=True)
 				doc.validate()
-				self.assertEqual(frappe.db.sql.call_count, expected)
-				self.assertEqual(frappe.db.sql.call_args.args[1]["d"],
-				                 str(START + timedelta(days=expected - 1)))
-				doc.apply_pricing.assert_called_once_with()
+				frappe.occupancy_assert.assert_called_once_with(doc)
+				self.assertLess(events.index(("quota", "PROP")), events.index(("occupancy", "RES-test")))
+				self.assertLess(events.index(("occupancy", "RES-test")), events.index(("apply_pricing",)))
 				self.assertIs(doc.flags.nightly_quota_checked, enabled)
 
-	def test_enabled_model_detects_capacity_conflict_on_night_730_before_pricing(self):
+	def test_apartment_occupancy_refusal_still_stops_pricing_after_quota_guard(self):
 		with model_seam() as (model, frappe, guard, events):
 			doc = make_doc(model, events, days=730, retain_capacity=True)
-			last_night = str(START + timedelta(days=729))
-			frappe.db.sql.side_effect = lambda query, values: [("other",)] if values["d"] == last_night else []
+			frappe.occupancy_assert.side_effect = model.InventoryRefused("synthetic tail block conflict")
 			with self.assertRaises(model.InventoryRefused):
 				doc.validate()
-			self.assertEqual(frappe.db.sql.call_count, 730)
+			guard.assert_called_once_with(doc)
+			frappe.occupancy_assert.assert_called_once_with(doc)
 			doc.apply_pricing.assert_not_called()
 
-	def test_previous_held_nights_expand_only_for_enabled_guard(self):
-		for enabled, expected in ((True, 730), (False, 366)):
+	def test_previous_held_nights_preserve_apartment_whole_interval_with_quota_on_or_off(self):
+		for enabled, expected in ((True, 730), (False, 730)):
 			with self.subTest(enabled=enabled), model_seam() as (model, frappe, guard, events):
 				doc = make_doc(model, events, days=730)
 				doc.flags.nightly_quota_checked = enabled

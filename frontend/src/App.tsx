@@ -27,6 +27,7 @@ const FolioView = lazy(() => import("./screens/FolioView"))
 const GuestJourney = lazy(() => import("./screens/GuestJourney"))
 const HkApp = lazy(() => import("./screens/HkApp"))
 const Guests = lazy(() => import("./screens/Guests"))
+const RR4Register = lazy(() => import("./screens/RR4Register"))
 const RegistrationCard = lazy(() => import("./screens/RegistrationCard"))
 const GroupQuotation = lazy(() => import("./screens/GroupQuotation"))
 const CancellationLetter = lazy(() => import("./screens/CancellationLetter"))
@@ -52,6 +53,8 @@ const BanquetDocument = lazy(() => import("./screens/BanquetDocument"))
 const Agents = lazy(() => import("./screens/Agents"))
 const Activity = lazy(() => import("./screens/Activity"))
 const AppLauncher = lazy(() => import("./screens/AppLauncher"))
+const Apartment = lazy(() => import("./screens/Apartment"))
+const ApartmentWork = lazy(() => import("./screens/ApartmentWork"))
 const Marketplace = lazy(() => import("./screens/Marketplace"))
 const Reports = lazy(() => import("./screens/Reports"))
 const ReportsHub = lazy(() => import("./screens/ReportsHub"))
@@ -67,6 +70,7 @@ const Kitchen = lazy(() => import("./screens/Kitchen"))
 const PosDashboard = lazy(() => import("./screens/PosDashboard"))
 const Inventory = lazy(() => import("./screens/Inventory"))
 const AccountingExport = lazy(() => import("./screens/AccountingExport"))
+const HotelFinance = lazy(() => import("./screens/HotelFinance"))
 const Payables = lazy(() => import("./screens/Payables"))
 const CashForecast = lazy(() => import("./screens/CashForecast"))
 const ManagementBooks = lazy(() => import("./screens/ManagementBooks"))
@@ -174,6 +178,13 @@ function CalendarScreen() {
   )
 }
 
+function RR4Screen() {
+  const { allowed } = useAuth()
+  if (!allowed("RR4 Registration", "view_register"))
+    return <p role="alert" className="p-6 text-sm text-zinc-600">ไม่มีสิทธิ์ดูทะเบียน ร.ร.4 ของโรงแรมนี้</p>
+  return <RR4Register />
+}
+
 export default function App() {
   useUILanguage()
   // guest pages and the desk keep separate languages; re-apply on crossing
@@ -214,6 +225,8 @@ export default function App() {
           <Route element={<AppShell />}>
           <Route index element={<Home />} />
           <Route path="apps" element={<AppLauncher />} />
+          <Route path="apartment" element={<Apartment />} />
+          <Route path="apartment-work" element={<ApartmentWork />} />
           <Route path="marketplace" element={<Marketplace />} />
           <Route path="agents" element={<Agents />} />
           <Route path="activity" element={<Activity />} />
@@ -229,6 +242,7 @@ export default function App() {
           <Route path="cancelled/:name" element={<CancellationLetter />} />
           <Route path="trip/:name" element={<TripConfirmation />} />
           <Route path="guests" element={<Guests />} />
+          <Route path="rr4" element={<RR4Screen />} />
           <Route path="guests/:name" element={<GuestJourney />} />
           <Route path="rooms" element={<RoomsSetup />} />
           <Route
@@ -386,6 +400,7 @@ export default function App() {
           <Route path="printers" element={<KitchenPrinters />} />
           <Route path="outlets" element={<ConfiguredScreen config="outletsConfig" />} />
           <Route path="accounting-export" element={<AccountingExport />} />
+          <Route path="hotel-finance" element={<HotelFinance />} />
           <Route path="payables" element={<Payables />} />
           <Route path="cash-forecast" element={<CashForecast />} />
           <Route path="profit-and-loss" element={<ManagementBooks view="pnl" />} />

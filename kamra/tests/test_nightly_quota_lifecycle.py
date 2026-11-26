@@ -188,6 +188,8 @@ class AllocationTest(unittest.TestCase):
 		self.savings.log_action = Mock()
 		authz = types.ModuleType("kamra.authz")
 		authz.require_perm = lambda *args: lambda fn: fn
+		occupancy = types.ModuleType("kamra.occupancy")
+		occupancy.lock_property = lambda prop: self.frappe.db.get_value("Property", prop, "name", for_update=True)
 		utils = types.ModuleType("frappe.utils")
 		utils.nowdate = lambda: str(NOW.date())
 		utils.getdate = lambda value: value if isinstance(value, date) else date.fromisoformat(value)
@@ -196,14 +198,14 @@ class AllocationTest(unittest.TestCase):
 		kamra.nightly_quota = self.quota
 		self.enterContext(patch.dict(sys.modules, {"frappe": self.frappe, "frappe.utils": utils,
 		    "kamra": kamra, "kamra.authz": authz, "kamra.nightly_quota": self.quota,
-		    "kamra.api": self.api, "kamra.savings": self.savings}))
+		    "kamra.api": self.api, "kamra.savings": self.savings, "kamra.occupancy": occupancy}))
 		self.allocation = load("nightly_lifecycle_allocation", ROOT / "allocation.py")
 
 	def reservation(self, name, **updates):
 		doc = D(name=name, property="PILOT", room=None, status="Confirmed", room_type="STD",
 		        check_in_date="2031-03-12", check_out_date="2031-03-15", group_booking=None)
 		doc.update(updates)
-		doc.save = Mock(side_effect=lambda: self.events.append("save:" + name))
+		doc.save = Mock(side_effect=lambda **kwargs: self.events.append("save:" + name))
 		return doc
 
 	def read(self, doctype, name, fields, **kwargs):
@@ -247,17 +249,18 @@ class AllocationTest(unittest.TestCase):
 		    "whole-stay-eligible", "occupied-lock", "save:RES-1"])
 		self.quota.eligible_rooms.assert_called_once_with("PILOT", "STD", "2031-03-12",
 		    "2031-03-15", exclude="RES-1")
-		self.docs["RES-1"].save.assert_called_once_with()
+		self.docs["RES-1"].save.assert_called_once_with(ignore_permissions=True)
 		self.frappe.db.set_value.assert_not_called()
 		self.frappe.db.commit.assert_not_called()
 		self.savings.log_action.assert_called_once()
 
-	def test_quota_off_retains_legacy_room_update_and_commit(self):
+	def test_quota_off_retains_current_controller_validation_and_commit(self):
 		self.use_quota = False
 		self.assertEqual(len(self.apply()["executed"]), 1)
-		self.frappe.db.set_value.assert_called_once_with("Reservation", "RES-1", "room", "ROOM-1")
+		self.frappe.db.set_value.assert_not_called()
+		self.docs["RES-1"].save.assert_called_once_with(ignore_permissions=True)
 		self.frappe.db.commit.assert_called_once_with()
-		self.frappe.get_doc.assert_not_called()
+		self.frappe.get_doc.assert_called_once_with("Reservation", "RES-1", for_update=True)
 		self.quota.eligible_rooms.assert_not_called()
 		self.assertEqual(self.events[:2], ["property-lock", "policy-read"])
 
@@ -305,7 +308,7 @@ class AllocationTest(unittest.TestCase):
 		self.savings.log_action.assert_not_called()
 		self.frappe.db.set_value.assert_not_called()
 
-	def test_document_permission_checks_are_not_bypassed(self):
+	def test_governed_native_save_errors_propagate_without_raw_write(self):
 		self.docs["RES-1"].save.side_effect = PermissionError("synthetic denied write")
 		with self.assertRaises(PermissionError):
 			self.apply()

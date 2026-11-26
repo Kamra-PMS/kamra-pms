@@ -1,0 +1,124 @@
+{
+ "actions": [],
+ "creation": "2026-11-26 00:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "start_date",
+  "end_date",
+  "status",
+  "revision",
+  "selection_key",
+  "rows",
+  "template_version",
+  "template_sha256",
+  "exported_at",
+  "manager_confirmed_at",
+  "created_by"
+ ],
+ "fields": [
+  {
+   "fieldname": "selection_key",
+   "fieldtype": "Data",
+   "label": "Selection Key",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "search_index": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Start Date"
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "End Date"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "draft\nexported\naccepted\nrejected\npartial",
+   "default": "draft"
+  },
+  {
+   "fieldname": "revision",
+   "fieldtype": "Int",
+   "label": "Revision",
+   "default": "1"
+  },
+  {
+   "fieldname": "rows",
+   "fieldtype": "Table",
+   "label": "Rows",
+   "options": "RR4 Batch Row"
+  },
+  {
+   "fieldname": "template_version",
+   "fieldtype": "Data",
+   "label": "Template Version"
+  },
+  {
+   "fieldname": "template_sha256",
+   "fieldtype": "Data",
+   "label": "Template SHA256"
+  },
+  {
+   "fieldname": "exported_at",
+   "fieldtype": "Datetime",
+   "label": "Exported At"
+  },
+  {
+   "fieldname": "manager_confirmed_at",
+   "fieldtype": "Datetime",
+   "label": "Manager Confirmed At"
+  },
+  {
+   "fieldname": "created_by",
+   "fieldtype": "Link",
+   "label": "User",
+   "options": "User"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-11-26 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "RR4 Export Batch",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "manage_batches": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "manage_batches": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 0,
+ "autoname": "hash"
+}

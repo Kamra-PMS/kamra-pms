@@ -12361,111 +12361,46 @@ def t_ttlock_pin_default_off():
 	                                 "eval-synthetic-request") == {"outcome": "denied"}
 
 
-@check("Nightly pilot enforces shared quota, explicit zero and whole-stay room continuity")
-def t_agoda_daily_quota_guard():
-	from kamra import quota_math as quota
-	assert frappe.get_meta("Nightly Sales Policy").get_field("enabled").default == "0"
-	# The existing CI already calls this harness. Keep the boundary suite
-	# on that normal entry point without changing any workflow or enabling
-	# a provider. Tests replace framework/storage boundaries and restore them.
-	import unittest
-	from pathlib import Path
-	suite = unittest.defaultTestLoader.discover(
-		str(Path(__file__).resolve().parents[1] / "tests"), pattern="test_nightly_quota*.py")
-	result = unittest.TextTestRunner(verbosity=0).run(suite)
-	assert result.wasSuccessful(), "Nightly quota synthetic boundary suite failed"
-	policy = {"global_limit": 60, "types": {"A": 60, "B": 60}}
-	def stay(name, room_type="A", **extra):
-		return dict(name=name, room_type=room_type, status="Confirmed",
-		            check_in_date="2034-08-01", check_out_date="2034-08-03",
-		            room=None, **extra)
-	rows = [stay(f"eval-quota-{i}", "A" if i % 2 else "B") for i in range(60)]
-	for candidate, expected in ((stay("eval-extra"), "global_quota_exhausted"),
-	                            (stay("eval-zero"), "type_quota_exhausted")):
-		active_policy = policy if expected.startswith("global") else {
-			"global_limit": 60, "types": {"A": 0}}
-		try:
-			quota.check_business(active_policy, candidate, rows if expected.startswith("global") else [])
-		except quota.QuotaError as exc:
-			assert exc.code == expected, exc.code
-		else:
-			raise AssertionError("Nightly quota admitted exhausted inventory")
-	# A replay at emergency zero takes no new capacity.
-	quota.check_business({"global_limit": 0, "types": {"A": 0}}, rows[1], rows, rows[1])
-	rooms = [{"name": "eval-unit-1", "room_type": "A"},
-	         {"name": "eval-unit-2", "room_type": "A"}]
-	blocks = [{"room": "eval-unit-1", "from_date": "2034-08-01", "to_date": "2034-08-02"},
-	          {"room": "eval-unit-2", "from_date": "2034-08-02", "to_date": "2034-08-03"}]
+@check("RR4 uses scoped manual preparation, opaque history and a closed official export gate")
+def t_rr4_manual_register_closed_export():
+	from kamra.rr4_models import internal_write, no_public_access, no_public_query, require_internal_write
+	from kamra.rr4_policy import RR4PolicyError, assert_official_export_available, export_gate
+	assert not export_gate()["enabled"]
 	try:
-		quota.check_physical(stay("eval-continuous"), rooms, [], blocks)
-	except quota.QuotaError as exc:
-		assert exc.code == "assignment_not_proven", exc.code
+		assert_official_export_available()
+	except RR4PolicyError as error:
+		assert error.code == "official_template_unverified"
 	else:
-		raise AssertionError("Nightly quota admitted a stay with no continuous physical unit")
-	# This check has no writes, settings changes, provider traffic or guest data.
-
-
-@check("Nightly pilot native document admission, late assignment and emergency zero")
-def t_agoda_native_admission():
-	from kamra import api
-	from contextlib import ExitStack
-	from unittest.mock import patch
-	from kamra.kamra.doctype.reservation.reservation import InventoryRefused
-	from kamra.tests.audit_fixtures import make_property, make_room_type, make_room, make_reservation
-	from kamra.nightly_quota import PILOT_KEY
-	# Isolated synthetic site fixtures only; restore memory configuration and
-	# roll back even a passing check. No channel or provider is configured.
-	sentinel = object()
-	old_allowlist = frappe.conf.get(PILOT_KEY, sentinel)
-	effects = ExitStack()
-	prop = rt_a = rt_b = None
-	frappe.db.savepoint("eval_nightly_native")
-	try:
-		effects.enter_context(patch("frappe.sendmail", side_effect=AssertionError("Unexpected mail in quota fixture")))
-		effects.enter_context(patch("requests.sessions.Session.request", side_effect=AssertionError("Unexpected HTTP in quota fixture")))
-		prop = make_property("EVAL Nightly Quota")
-		rt_a = make_room_type(prop, "NQA")
-		rt_b = make_room_type(prop, "NQB")
-		room_a = make_room(prop, rt_a, "NQA1")
-		make_room(prop, rt_b, "NQB1")
-		frappe.conf[PILOT_KEY] = [prop]
-		policy = frappe.get_doc({
-			"doctype": "Nightly Sales Policy", "property": prop,
-			"enabled": 1, "global_limit": 1,
-			"type_quotas": [{"room_type": rt_a, "nightly_limit": 1},
-			                {"room_type": rt_b, "nightly_limit": 1}],
-		}).insert(ignore_permissions=True)
-		first = make_reservation(prop, rt_a, "2034-08-01", "2034-08-03", status="Held")
+		raise AssertionError("An unverified official workbook was enabled")
+	assert frappe.get_meta("RR4 Registration").get_field("registration_id").unique
+	assert frappe.get_meta("RR4 Export Batch").get_field("selection_key").unique
+	assert frappe.get_meta("RR4 Schedule").get_field("property").unique
+	assert frappe.get_meta("Stay Occupant").has_field("rr4_registration_key")
+	assert not frappe.get_meta("RR4 Batch Row").has_field("identity_number")
+	assert no_public_query() == "1=0" and no_public_access(None) is False
+	with internal_write():
+		require_internal_write()
+	if getattr(frappe.local, "rr4_write", False) is not True:
 		try:
-			make_reservation(prop, rt_b, "2034-08-01", "2034-08-03", status="Held")
-		except InventoryRefused:
+			require_internal_write()
+		except frappe.PermissionError:
 			pass
 		else:
-			raise AssertionError("Native document save bypassed the shared nightly cap")
-		assert api.available_rooms(prop, rt_b, "2034-08-01", "2034-08-03") == []
-		# Assignment consumes no second business slot for an admitted stay.
-		first.room = room_a
-		first.save(ignore_permissions=True)
-		assert frappe.db.get_value("Reservation", first.name, "room") == room_a
-		policy.global_limit = 0
-		policy.type_quotas[0].nightly_limit = 0
-		policy.save(ignore_permissions=True)
-		first.special_requests = "Synthetic quota replay at emergency zero"
-		first.save(ignore_permissions=True)
-		assert api.available_rooms(prop, rt_a, "2034-08-01", "2034-08-03") == []
-	finally:
-		effects.close()
-		if old_allowlist is sentinel:
-			frappe.conf.pop(PILOT_KEY, None)
-		else:
-			frappe.conf[PILOT_KEY] = old_allowlist
-		try:
-			frappe.db.rollback(save_point="eval_nightly_native")
-		finally:
-			# Document caches outlive SQL savepoint rollback on a reused site.
-			for doctype, name in (("Property", prop), ("Room Type", rt_a), ("Room Type", rt_b)):
-				if name:
-					frappe.clear_document_cache(doctype, name)
+			raise AssertionError("Raw RR4 writes bypassed the service")
+
+
+
+@check("Nightly quota is preparation only: OFF, closed activation, no inventory lock wiring")
+def t_nightly_preparation_closed():
+	from kamra import nightly_quota
+	assert frappe.get_meta("Nightly Sales Policy").get_field("enabled").default == "0"
+	assert nightly_quota._policy(P) is None
+	assert nightly_quota.enabled(P) is False
+	hooks = frappe.get_hooks("extend_doctype_class")
+	for doctype in ("Reservation", "Nightly Sales Policy", "Room", "Room Type", "Room Block",
+	                "Sellable Unit", "Group Booking", "Channel Manager Connection"):
+		assert "kamra.inventory_lock.InventoryLockMixin" not in (hooks.get(doctype) or [])
+
 
 
 def execute():
@@ -12483,7 +12418,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t_agoda_daily_quota_guard, t_agoda_native_admission, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_nightly_preparation_closed, t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,

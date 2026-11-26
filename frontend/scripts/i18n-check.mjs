@@ -27,6 +27,33 @@ for (const filename of fs.readdirSync(localeDirectory).filter((name) => name.end
   }
 }
 
+// The Apartment supplement is an actual translator dependency, not a replacement
+// for the canonical locale dictionaries. Check its source and values as well.
+const apartmentFilename = path.join(root, "src/i18n/apartment.ts")
+const apartmentSource = fs.readFileSync(apartmentFilename, "utf8")
+const apartmentDocument = ts.createSourceFile(apartmentFilename, apartmentSource, ts.ScriptTarget.Latest, true)
+const apartmentDeclaration = apartmentDocument.statements
+  .filter(ts.isVariableStatement)
+  .flatMap((statement) => [...statement.declarationList.declarations])
+  .find((declaration) => ts.isIdentifier(declaration.name) && declaration.name.text === "APARTMENT_THAI")
+assert.ok(apartmentDeclaration?.initializer && ts.isObjectLiteralExpression(apartmentDeclaration.initializer), "Apartment: translation map must be an object literal")
+const apartmentNames = apartmentDeclaration.initializer.properties.map((property) => {
+  assert.ok(ts.isPropertyAssignment(property) && (ts.isStringLiteral(property.name) || ts.isIdentifier(property.name)), "Apartment: translation keys must be explicit")
+  return property.name.text
+})
+assert.equal(new Set(apartmentNames).size, apartmentNames.length, "Apartment: duplicate dictionary keys")
+const apartmentModule = {}
+new Function("exports", ts.transpileModule(apartmentSource, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText)(apartmentModule)
+const apartmentThai = apartmentModule.APARTMENT_THAI
+assert.ok(apartmentThai && typeof apartmentThai === "object", "Apartment: actual translation map is exported")
+for (const [key, value] of Object.entries(apartmentThai)) {
+  assert.equal(typeof value, "string", `Apartment: non-string translation for ${key}`)
+  assert.ok(value.trim(), `Apartment: empty translation for ${key}`)
+  assert.deepEqual(parameters(value), parameters(key), `Apartment: placeholder mismatch for ${key}`)
+}
+
 const translatorNames = new Set(["t", "tn", "translate", "translateUI"])
 function isTranslation(node) {
   return ts.isCallExpression(node) && ts.isIdentifier(node.expression) && translatorNames.has(node.expression.text)
@@ -65,12 +92,25 @@ new Function("require", "exports", output)((name) => {
   if (name === "react") return require("react")
   if (name === "./dir") return { getLang: () => language }
   if (name === "./locales") return { dictionaryFor: (key) => dictionaries[key] ?? {} }
+  if (name === "../i18n/apartment") return apartmentModule
   throw new Error(`Unexpected translator import: ${name}`)
 }, api)
 assert.equal(api.t("Phone"), "Phone")
 assert.equal(api.t("Room {n}", { n: 12 }), "Room 12")
 assert.equal(api.tn(1, "{n} night", "{n} nights"), "1 night")
 assert.equal(api.tn(2, "{n} night", "{n} nights"), "2 nights")
+const canonicalThai = dictionaries.th
+dictionaries.th = {}
+language = "th"
+assert.equal(api.t("Apartment"), apartmentThai.Apartment, "Thai falls back to the actual Apartment supplement")
+assert.equal(api.t("Every {n} months", { n: 6 }), apartmentThai["Every {n} months"].replace("{n}", "6"), "Apartment fallback interpolates parameters")
+assert.equal(api.t("Unknown runtime apartment text"), "Unknown runtime apartment text", "Supplement does not translate unknown runtime text")
+dictionaries.th = { ...(canonicalThai ?? {}), Apartment: "คำแปลจากพจนานุกรมหลัก" }
+assert.equal(api.t("Apartment"), "คำแปลจากพจนานุกรมหลัก", "Canonical translations take precedence over the supplement")
+if (canonicalThai === undefined) delete dictionaries.th
+else dictionaries.th = canonicalThai
+language = "en"
+assert.equal(api.t("Apartment"), "Apartment", "Thai supplement does not leak into English")
 language = "es"
 assert.equal(api.t("Phone"), "Teléfono")
 assert.equal(api.tn(2, "{n} night", "{n} nights"), "2 noches")
@@ -108,4 +148,4 @@ language = "unknown"
 assert.equal(api.t("Phone"), "Phone")
 const app = fs.readFileSync(path.join(root, "src/App.tsx"), "utf8")
 assert.ok(!/(?:translate|translateUI|t)\(this\.state\.error\.message\)/.test(app), "Keep raw ErrorBoundary diagnostics intact")
-console.log("i18n checks passed: dictionaries, placeholders, duplicate calls, English/Spanish/Arabic/Portuguese/Indonesian/German/Filipino/Vietnamese/Swahili and fallback behavior")
+console.log("i18n checks passed: dictionaries, placeholders, duplicate calls, English/Spanish/Arabic/Portuguese/Indonesian/German/Filipino/Vietnamese/Swahili, actual Apartment Thai supplement, canonical precedence and fallback behavior")

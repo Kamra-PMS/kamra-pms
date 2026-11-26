@@ -1,8 +1,8 @@
 """Real quota service with synthetic Frappe transaction boundaries, no DB/HTTP.
 
-These tests verify current locking reads and admission orchestration. They do
-not prove native database serialization; run native integration tests before
-any pilot activation.
+Prepared-engine algorithm tests inject synthetic policy data explicitly.
+They do not open the source-closed production gate or prove active quota.
+The preparation suite and installed native suite test the real closed gate.
 """
 import importlib.util
 from pathlib import Path
@@ -82,19 +82,15 @@ class ServiceTests(unittest.TestCase):
 			self.assertFalse(self.q.validate_reservation(stay()))
 			snapshot.assert_not_called()
 
-	def test_off_policy_cannot_seed_unprivileged_resident(self):
+	def test_prepared_resident_classification_requires_it_admin(self):
 		self.frappe.get_roles.return_value = ["Front Desk"]
-		with patch.object(self.q, "_policy", return_value=None), patch.object(
-			self.q, "_refuse", side_effect=lambda exc: (_ for _ in ()).throw(exc)):
-			self.assert_code("resident_requires_it_admin", self.q.validate_reservation,
-			                 stay(inventory_purpose="Resident", room="R"))
+		self.assert_code("resident_requires_it_admin", self.q._resident_permission,
+		                 stay(inventory_purpose="Resident", room="R"), None)
 
-	def test_off_policy_resident_checks_room_property_and_type(self):
-		self.frappe.db.get_value.return_value = D(property="OTHER", room_type="STD")
-		with patch.object(self.q, "_policy", return_value=None), patch.object(
-			self.q, "_refuse", side_effect=lambda exc: (_ for _ in ()).throw(exc)):
-			self.assert_code("resident_room_type_mismatch", self.q.validate_reservation,
-			                 stay(inventory_purpose="Resident", room="R"))
+	def test_prepared_resident_classification_checks_room_type(self):
+		self.assert_code("resident_room_type_mismatch", self.q._resident_permission,
+		                 stay(inventory_purpose="Resident", room="R"), None,
+		                 [room(name="OTHER")])
 
 	def test_persisted_previous_is_fresh_locking_read(self):
 		old = stay(room="R")
@@ -144,11 +140,11 @@ class ServiceTests(unittest.TestCase):
 		                 stay(inventory_purpose="Resident", room="R"),
 		                 rows=[stay(name="OLD", room="R")])
 
-	def test_current_policy_lock_order_and_children_are_locking(self):
+	def test_prepared_reader_lock_order_and_children_are_locking(self):
 		self.frappe.db.table_exists.return_value = True
 		self.frappe.db.sql.side_effect = [[D(name="POL", enabled=1, global_limit=60)],
 		                                [D(room_type="STD", nightly_limit=2)], []]
-		self.assertEqual(self.q._policy("P")["types"], {"STD": 2})
+		self.assertEqual(self.q._prepared_policy("P")["types"], {"STD": 2})
 		self.frappe.db.get_value.assert_called_once_with("Property", "P", "name", for_update=True)
 		for call in self.frappe.db.sql.call_args_list:
 			self.assertIn("FOR UPDATE", call.args[0])
@@ -245,10 +241,10 @@ class ServiceTests(unittest.TestCase):
 			return "P"
 		self.frappe.db.get_value.side_effect = values
 		with patch.object(self.q, "_assert_safe"), patch.object(self.q, "_validate_existing") as validate:
-			self.q.validate_policy(self.policy_doc())
+			self.q._validate_prepared_policy(self.policy_doc())
 			validate.assert_called_once()
 			validate.reset_mock()
-			self.q.validate_policy(self.policy_doc(_new=False, global_limit=0))
+			self.q._validate_prepared_policy(self.policy_doc(_new=False, global_limit=0))
 			validate.assert_not_called()
 
 	def test_conservative_emergency_freeze_allowed_even_with_unsafe_pilot(self):
@@ -256,7 +252,7 @@ class ServiceTests(unittest.TestCase):
 			D(property="P", enabled=1) if isinstance(field, list) else "P")
 		with patch.object(self.q, "_policy", return_value=policy()), patch.object(
 			self.q, "_assert_safe", side_effect=self.q.math.QuotaError("unresolved_channel_liability")) as safe:
-			self.q.validate_policy(self.policy_doc(_new=False, global_limit=0))
+			self.q._validate_prepared_policy(self.policy_doc(_new=False, global_limit=0))
 			safe.assert_not_called()
 
 	def test_dated_limit_increases_are_not_conservative(self):

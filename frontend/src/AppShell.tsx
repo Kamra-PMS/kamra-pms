@@ -16,7 +16,6 @@ import {
   X,
 } from "lucide-react"
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
-import UpdateNag from "./components/UpdateNag"
 import ErrorBoundary from "./components/ErrorBoundary"
 import SetupNag from "./components/SetupNag"
 import { Avatar } from "./components/ui/avatar"
@@ -662,7 +661,6 @@ export default function AppShell() {
           </a>
         </div>
       )}
-      {!kiosk && !demoMode && <UpdateNag />}
       {!kiosk && !demoMode && <SetupNag />}
       <div className="flex min-h-0 flex-1">
       {!kiosk && (

@@ -1,5 +1,8 @@
 """Bounded synthetic tests of the real API and publication functions.
 
+ON branches below are prepared algorithm evidence only: their synthetic
+policy seam does not open the production gate. Withheld advance/housekeeping
+locking changes are tested against the retained baseline contract.
 The large desk API depends on the full Frappe app. Load only the actual
 function ASTs here and replace framework/storage boundaries; no copied
 implementation, provider HTTP, payment gateway or SMTP is executed.
@@ -147,15 +150,24 @@ class SurfaceTests(unittest.TestCase):
 		with self.assertRaisesRegex(ValueError, "730"):
 			self.api._nightly_quota_read_limit("PILOT", "TWIN", "2031-02-01", add_days(end, 1))
 
-	def test_legacy_siu_path_and_legacy_two_status_sql_remain(self):
+	def test_policy_off_preserves_siu_and_all_live_inventory_statuses(self):
 		self.quota.enabled.return_value = False
 		self.ns["_block_hold"].return_value = 0
 		rows = self.api.available_rooms("LEGACY", "TWIN", "2031-02-01", "2031-02-02")
 		self.assertEqual([r.name for r in rows], ["SIU-LEGACY"])
 		self.api._available_rooms_raw("LEGACY", "TWIN", "2031-02-01", "2031-02-02")
-		self.assertEqual(self.frappe.db.sql.call_args.args[1]["live_statuses"], ("Confirmed", "Checked In"))
+		self.assertEqual(self.frappe.db.sql.call_args.args[1]["live_statuses"], LIVE)
 		self.quota.remaining.assert_not_called()
 		self.quota.can_admit.assert_not_called()
+
+	def test_policy_off_day_use_keeps_arrival_night_room_blocks(self):
+		self.quota.enabled.return_value = False
+		self.api._available_rooms_raw("LEGACY", "TWIN", "2031-02-01", "2031-02-01")
+		query, values = self.frappe.db.sql.call_args.args
+		block_clause = query[query.index("FROM `tabRoom Block`"):]
+		self.assertIn("k.from_date < GREATEST(%(check_out)s", block_clause)
+		self.assertIn("DATE_ADD(%(check_in)s, INTERVAL 1 DAY)", block_clause)
+		self.assertEqual(values["live_statuses"], LIVE)
 
 	def test_calendar_uses_same_residual_instead_of_legacy_siu_or_hold_subtraction(self):
 		self.frappe.get_all.return_value = [D(name="TWIN", room_type_name="Twin", base_price=123)]
@@ -221,34 +233,27 @@ class SurfaceTests(unittest.TestCase):
 			self.assertEqual(self.api._existing_reservation_rooms("RES"), [])
 		self.quota.eligible_rooms.assert_not_called()
 
-	def test_housekeeping_cannot_enter_or_leave_oos_during_quota_pilot(self):
+	def test_closed_stage_housekeeping_retains_baseline_without_new_locks(self):
+		self.quota.enabled.return_value = False
 		for old, new in [("Ready", "Out of Order"), ("Out of Order", "Ready")]:
-			events = []
-			def room_read(*args, **kwargs):
-				events.append("room-lock" if kwargs.get("for_update") else "locate")
-				return D(property="PILOT", housekeeping_status=old)
-			self.frappe.db.get_value.side_effect = room_read
-			self.reservation.lock_property_for_inventory.side_effect = lambda p: events.append("property-lock")
-			with patch.dict(sys.modules, {"kamra.crs": types.SimpleNamespace(assert_property_access=Mock())}):
-				with self.assertRaisesRegex(ValueError, "Out of Order"):
-					self.api.set_housekeeping_status("R1", new)
-			self.assertEqual(events, ["locate", "property-lock", "room-lock"])
-			self.frappe.db.set_value.assert_not_called()
+			with self.subTest(old=old, new=new):
+				self.frappe.db.get_value.reset_mock()
+				self.frappe.db.get_value.return_value = D(property="PILOT", housekeeping_status=old)
+				with patch.dict(sys.modules, {"kamra.crs": types.SimpleNamespace(assert_property_access=Mock()),
+					"kamra.savings": types.SimpleNamespace(log_action=Mock()),
+					"kamra.notifications": types.SimpleNamespace(room_out_of_order=Mock())}):
+					self.assertTrue(self.api.set_housekeeping_status("R1", new)["ok"])
+				self.frappe.db.get_value.assert_called_once_with("Room", "R1", ["property", "housekeeping_status"], as_dict=True)
+		self.reservation.lock_property_for_inventory.assert_not_called()
 
-	def test_housekeeping_uses_fresh_oos_status_and_allows_routine_changes(self):
-		self.frappe.db.get_value.side_effect = [D(property="PILOT", housekeeping_status="Clean"),
-			D(property="PILOT", housekeeping_status="Out of Order")]
-		with patch.dict(sys.modules, {"kamra.crs": types.SimpleNamespace(assert_property_access=Mock())}):
-			with self.assertRaisesRegex(ValueError, "Out of Order"):
-				self.api.set_housekeeping_status("R1", "Dirty")
-		self.frappe.db.set_value.assert_not_called()
-		self.frappe.db.get_value.side_effect = [D(property="PILOT", housekeeping_status="Ready"),
-			D(property="PILOT", housekeeping_status="Clean")]
+	def test_closed_stage_routine_housekeeping_uses_existing_status_contract(self):
+		self.frappe.db.get_value.return_value = D(property="PILOT", housekeeping_status="Clean")
 		with patch.dict(sys.modules, {"kamra.crs": types.SimpleNamespace(assert_property_access=Mock()),
 			"kamra.savings": types.SimpleNamespace(log_action=Mock())}):
-			self.assertTrue(self.api.set_housekeeping_status("R1", "Dirty")["ok"])
+			self.assertTrue(self.api.set_housekeeping_status("R1", "Dirty", expected="Clean")["ok"])
 		self.frappe.db.set_value.assert_called_once_with("Room", "R1", "housekeeping_status", "Dirty")
-		self.ns["_offline_conflict"].assert_called_with("Room R1", None, "Clean", "Dirty")
+		self.ns["_offline_conflict"].assert_called_with("Room R1", "Clean", "Clean", "Dirty")
+		self.reservation.lock_property_for_inventory.assert_not_called()
 
 	def test_all_publication_boundaries_fail_before_provider_or_queue(self):
 		conn = D(name="CONN", property="PILOT", provider="Beds24", active=1, beds24_inventory_verified=0)
@@ -269,34 +274,29 @@ class SurfaceTests(unittest.TestCase):
 		ns["_claim"].assert_not_called()
 		self.frappe.db.set_value.assert_not_called()
 
-	def test_advance_property_lock_precedes_full_reservation_lock(self):
-		events = []
-		self.frappe.db.get_value.side_effect = lambda *a, **k: events.append("locate") or "PILOT"
-		self.reservation.lock_property_for_inventory.side_effect = lambda p: events.append("property-lock")
+	def test_closed_stage_advance_retains_baseline_reservation_lock(self):
 		res = D(name="RES", property="PILOT", status="Held")
-		def get_doc(doctype, name, **kwargs):
-			self.assertEqual(kwargs, {"for_update": True})
-			events.append("reservation-lock")
-			return res
-		self.frappe.get_doc.side_effect = get_doc
+		self.frappe.get_doc.return_value = res
 		self.ns["_paid_with_key"] = Mock(return_value="FOLIO")
 		self.ns["_deposit_state"] = lambda doc: {"status": doc.status}
-		crs = types.SimpleNamespace(assert_property_access=Mock())
-		with patch.dict(sys.modules, {"kamra.crs": crs}):
+		with patch.dict(sys.modules, {"kamra.crs": types.SimpleNamespace(assert_property_access=Mock())}):
 			result = self.api.record_advance("RES", 100, idempotency_key="same-press")
-		self.assertEqual(events, ["locate", "property-lock", "reservation-lock"])
 		self.assertEqual(result["idempotent_replay"], 1)
+		self.frappe.db.get_value.assert_called_once_with("Reservation", "RES", "name", for_update=True)
+		self.frappe.get_doc.assert_called_once_with("Reservation", "RES")
 		self.ns["_paid_with_key"].assert_called_once_with("same-press", reservation="RES")
+		self.reservation.lock_property_for_inventory.assert_not_called()
 		self.frappe.db.set_value.assert_not_called()
 
-	def test_advance_moved_property_stops_before_payment_or_idempotency(self):
-		self.frappe.db.get_value.return_value = "OLD"
-		self.frappe.get_doc.return_value = D(name="RES", property="NEW", status="Held")
-		self.ns["_paid_with_key"] = Mock()
-		with patch.dict(sys.modules, {"kamra.crs": types.SimpleNamespace(assert_property_access=Mock())}):
-			with self.assertRaisesRegex(ValueError, "property changed"):
-				self.api.record_advance("RES", 100, idempotency_key="same-press")
-		self.ns["_paid_with_key"].assert_not_called()
+	def test_closed_stage_advance_still_scopes_idempotent_replay(self):
+		self.frappe.get_doc.return_value = D(name="RES", property="PILOT", status="Held")
+		self.ns["_paid_with_key"] = Mock(return_value="FOLIO")
+		self.ns["_deposit_state"] = lambda doc: {}
+		access = Mock()
+		with patch.dict(sys.modules, {"kamra.crs": types.SimpleNamespace(assert_property_access=access)}):
+			self.assertEqual(self.api.record_advance("RES", 100, idempotency_key="same-press")["folio"], "FOLIO")
+		access.assert_called_once_with("PILOT")
+		self.ns["_paid_with_key"].assert_called_once_with("same-press", reservation="RES")
 		self.frappe.db.set_value.assert_not_called()
 
 	def test_advance_uses_locked_fresh_status_not_stale_followup_read(self):

@@ -1,0 +1,10 @@
+{
+ "doctype": "Permission Type",
+ "name": "ota_finance_claim_create_claim",
+ "doc_type": "OTA Finance Claim",
+ "perm_type": "create_claim",
+ "creation": "2026-11-26 00:00:00",
+ "modified": "2026-11-26 00:00:00",
+ "modified_by": "Administrator",
+ "owner": "Administrator"
+}

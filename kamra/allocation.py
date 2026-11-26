@@ -240,16 +240,14 @@ def apply_allocation(property: str, assignments):
 	if isinstance(assignments, str):
 		assignments = frappe.parse_json(assignments)
 
-	# Serialize policy dispatch with Property configuration changes as well
-	# as allocations, so an OFF → ON transition cannot retain a raw path.
-	if not frappe.db.get_value("Property", property, "name", for_update=True):
-		frappe.throw("Property was not found.")
+	from kamra.api import available_rooms
+	from kamra.occupancy import lock_property
+	from kamra.savings import log_action
+	lock_property(property)
 	from kamra import nightly_quota
 	if nightly_quota.enabled(property):
 		return _apply_quota_allocation(property, assignments)
 
-	from kamra.api import available_rooms
-	from kamra.savings import log_action
 	executed, skipped = [], []
 	taken: set[str] = set()
 	for a in assignments or []:
@@ -261,7 +259,7 @@ def apply_allocation(property: str, assignments):
 		doc = frappe.db.get_value(
 			"Reservation", res,
 			["property", "room", "status", "room_type", "check_in_date",
-			 "check_out_date", "group_booking"], as_dict=True)
+			 "check_out_date", "group_booking"], as_dict=True, for_update=True)
 		why = None
 		if not doc or doc.property != property:
 			why = "Not a booking at this property"
@@ -274,7 +272,7 @@ def apply_allocation(property: str, assignments):
 		elif room in taken:
 			why = "That room was just given to another arrival"
 		else:
-			r = frappe.db.get_value("Room", room, ["property", "room_type"], as_dict=True)
+			r = frappe.db.get_value("Room", room, ["property", "room_type"], as_dict=True, for_update=True)
 			if not r or r.property != property:
 				why = "Not a room at this property"
 			elif r.room_type != doc.room_type:
@@ -288,7 +286,16 @@ def apply_allocation(property: str, assignments):
 		if why:
 			skipped.append({"reservation": res, "room": room, "reason": why})
 			continue
-		frappe.db.set_value("Reservation", res, "room", room)
+		point = "allocation_" + str(len(executed))
+		frappe.db.savepoint(point)
+		try:
+			stay = frappe.get_doc("Reservation", res, for_update=True)
+			stay.room = room
+			stay.save(ignore_permissions=True)
+		except frappe.ValidationError as exc:
+			frappe.db.rollback(save_point=point)
+			skipped.append({"reservation": res, "room": room, "reason": str(exc)})
+			continue
 		taken.add(room)
 		log_action("allocate_room", "Reservation", res, property,
 		           minutes_saved=2,
@@ -333,7 +340,7 @@ def _apply_quota_allocation(property: str, assignments):
 			elif room in taken:
 				why = "That room was just given to another arrival"
 			else:
-				r = frappe.db.get_value("Room", room, ["property", "room_type"], as_dict=True)
+				r = frappe.db.get_value("Room", room, ["property", "room_type"], as_dict=True, for_update=True)
 				if not r or r.property != property:
 					why = "Not a room at this property"
 				elif r.room_type != doc.room_type:
@@ -353,7 +360,8 @@ def _apply_quota_allocation(property: str, assignments):
 			doc.room = room
 			# Native validation checks physical overlap and the remaining
 			# unassigned component; a raw room update would bypass both.
-			doc.save()
+			# The plan_stays business capability is checked by the caller, as in the quota-off path.
+			doc.save(ignore_permissions=True)
 		except frappe.ValidationError as exc:
 			frappe.db.rollback(save_point=savepoint)
 			skipped.append({"reservation": res, "room": room, "reason": str(exc)})
