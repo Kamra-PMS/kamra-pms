@@ -11,7 +11,6 @@ from kamra import quota_math as math
 
 POLICY = "Nightly Sales Policy"
 PILOT_KEY = "nightly_sales_pilot_properties"
-_LIVE_SQL = "('Confirmed', 'Checked In', 'Held', 'Pending Payment')"
 _FIELDS = "name, property, room_type, room, check_in_date, check_out_date, status, inventory_purpose"
 
 
@@ -149,8 +148,10 @@ def _assert_save_extensions():
 
 
 def _snapshot(property):
-	reservations = frappe.db.sql(f"""SELECT {_FIELDS} FROM `tabReservation`
-		WHERE property=%s AND status IN {_LIVE_SQL} ORDER BY name LIMIT 2001 FOR UPDATE""",
+	reservations = frappe.db.sql("""SELECT name, property, room_type, room,
+		check_in_date, check_out_date, status, inventory_purpose FROM `tabReservation`
+		WHERE property=%s AND status IN ('Confirmed', 'Checked In', 'Held', 'Pending Payment')
+		ORDER BY name LIMIT 2001 FOR UPDATE""",
 		(property,), as_dict=True)
 	rooms = frappe.db.sql("""SELECT name, room_type, housekeeping_status FROM `tabRoom`
 		WHERE property=%s ORDER BY name LIMIT 1001 FOR UPDATE""", (property,), as_dict=True)
@@ -174,7 +175,9 @@ def _candidate(doc):
 def _previous(doc):
 	if not doc.get("name") or doc.is_new():
 		return None
-	rows = frappe.db.sql(f"SELECT {_FIELDS} FROM `tabReservation` WHERE name=%s FOR UPDATE",
+	rows = frappe.db.sql("""SELECT name, property, room_type, room, check_in_date,
+	                     check_out_date, status, inventory_purpose FROM `tabReservation`
+	                     WHERE name=%s FOR UPDATE""",
 	                     (doc.name,), as_dict=True)
 	if not rows:
 		raise math.QuotaError("reservation_missing")
@@ -394,8 +397,9 @@ def _conservative_change(old, new):
 
 
 def _has_live(property):
-	return bool(frappe.db.sql(f"""SELECT name FROM `tabReservation` WHERE property=%s
-		AND status IN {_LIVE_SQL} LIMIT 1 FOR UPDATE""", (property,)))
+	return bool(frappe.db.sql("""SELECT name FROM `tabReservation` WHERE property=%s
+		AND status IN ('Confirmed', 'Checked In', 'Held', 'Pending Payment')
+		LIMIT 1 FOR UPDATE""", (property,)))
 
 
 def guard_policy_delete(doc):
