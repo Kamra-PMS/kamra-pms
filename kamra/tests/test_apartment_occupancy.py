@@ -242,8 +242,14 @@ class OccupancyTests(unittest.TestCase):
 		for status in ("Confirmed", "Checked In", "Held", "Pending Payment"):
 			with self.subTest(status=status):
 				self.store.bookings = [self.booking(room="101", status=status)]
-				with self.assertRaises(self.api.InventoryRefused):
+				with self.assertRaisesRegex(self.api.InventoryRefused, "already booked"):
 					self.doc(self.block(), self.block_class).validate()
+
+	def test_owner_facing_block_refusal_does_not_reveal_guest_identity(self):
+		self.store.bookings = [self.booking(room="101", guest_name="Private Synthetic Guest")]
+		with self.assertRaisesRegex(self.api.InventoryRefused, "already booked") as caught:
+			self.doc(self.block(), self.block_class).validate()
+		self.assertNotIn("Private Synthetic Guest", str(caught.exception))
 
 	def test_released_blocks_and_non_inventory_bookings_do_not_hold(self):
 		self.store.blocks = [self.block(block_status="Released")]
@@ -381,6 +387,60 @@ class OccupancyTests(unittest.TestCase):
 		self.store.on_lock = lambda: self.store.blocks.append(self.block())
 		with self.assertRaises(self.api.InventoryRefused):
 			self.doc(self.booking(), self.reservation_class).validate_type_capacity()
+
+	def test_departure_day_can_be_booked_but_actual_occupant_prevents_room_block(self):
+		self.store.bookings = [self.booking(name="DEPARTING", room="101", status="Checked In",
+			check_in_date="2026-12-31", check_out_date="2027-01-01")]
+		self.api.assert_reservation_inventory(self.doc(self.booking(name="ARRIVING", room="101",
+			check_in_date="2027-01-01", check_out_date="2027-01-02")))
+		with self.assertRaises(self.api.InventoryRefused):
+			self.doc(self.block(from_date="2027-01-01", to_date="2027-01-02"), self.block_class).validate()
+
+	def test_implicit_villa_can_omit_ooo_member_but_any_explicit_block_still_vetoes(self):
+		self.second_room()
+		self.villa()
+		self.store.rooms[1]["housekeeping_status"] = "Out of Order"
+		for siu in (False, True):
+			with self.subTest(siu=siu):
+				if siu:
+					self.unit("WHOLE", "whole_property", "VILLA", [])
+				self.store.blocks = []
+				self.api.assert_reservation_inventory(self.doc(self.booking(room_type="VILLA")))
+				for room in ("101", "102"):
+					self.store.blocks = [self.block(room=room)]
+					with self.assertRaises(self.api.InventoryRefused):
+						self.api.assert_reservation_inventory(self.doc(self.booking(room_type="VILLA")))
+
+	def test_explicit_composite_still_requires_all_linked_rooms_to_be_operational(self):
+		self.second_room()
+		self.store.types.append(Row(name="COMBO", property="P", room_category="Room", overbooking_pct=0))
+		self.unit("COMPOSITE", "composite", "COMBO", ["101", "102"])
+		self.store.rooms[1]["housekeeping_status"] = "Out of Order"
+		with self.assertRaises(self.api.InventoryRefused):
+			self.api.assert_reservation_inventory(self.doc(self.booking(room_type="COMBO", sellable_unit="COMPOSITE")))
+
+	def test_group_and_ooo_capacity_refusals_keep_the_existing_operator_reasons(self):
+		self.store.groups = [self.group()]
+		self.store.group_blocks = [Row(parent="GROUP", room_type="RT", rooms_blocked=1, nightly_counts=None)]
+		with self.assertRaisesRegex(self.api.InventoryRefused, "held for group blocks"):
+			self.api.assert_reservation_inventory(self.doc(self.booking()))
+		self.store.groups, self.store.group_blocks = [], []
+		self.store.rooms[0]["housekeeping_status"] = "Out of Order"
+		with self.assertRaisesRegex(self.api.InventoryRefused, "out of order or blocked"):
+			self.api.assert_reservation_inventory(self.doc(self.booking()))
+
+	def test_existing_unassigned_nights_can_be_edited_after_ooo_then_extended_to_free_night(self):
+		self.second_room()
+		self.store.rooms.append(Row(name="103", property="P", room_type="RT", housekeeping_status="Out of Order"))
+		self.store.rooms[0]["housekeeping_status"] = "Out of Order"
+		long = self.booking(name="LONG", check_in_date="2028-06-01", check_out_date="2028-06-03")
+		short = self.booking(name="SHORT", check_in_date="2028-06-01", check_out_date="2028-06-02")
+		self.store.bookings = [long, short]
+		self.api.assert_reservation_inventory(self.doc(dict(short, _old=copy.deepcopy(short))))
+		shortened = dict(long, check_out_date="2028-06-02")
+		self.api.assert_reservation_inventory(self.doc(dict(shortened, _old=copy.deepcopy(long))))
+		self.store.bookings = [Row(shortened), short]
+		self.api.assert_reservation_inventory(self.doc(dict(short, check_out_date="2028-06-03", _old=copy.deepcopy(short))))
 
 	def test_same_type_room_move_rechecks_physical_block(self):
 		self.second_room()

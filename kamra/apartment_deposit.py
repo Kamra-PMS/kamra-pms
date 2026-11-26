@@ -130,8 +130,8 @@ def _position_for_doc(doc, rows=None):
 		position = summarize_events(rows)
 	except ValueError as exc:
 		frappe.throw(str(exc))
-	can_manage = bool(frappe.has_permission("Apartment Lease", "write", ignore_share_permissions=True)
-		and can_approve("operations", doc.property))
+	can_write = frappe.has_permission("Apartment Lease", "write", ignore_share_permissions=True)
+	can_manage = bool(can_write and can_approve("operations", doc.property))
 	can_approve_finance = can_manage and can_approve("finance", doc.property)
 	allowed_event_types = []
 	if can_manage and doc.status == "Active":

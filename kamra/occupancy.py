@@ -29,12 +29,12 @@ def lock_property(property):
 	lock_property_for_inventory(property)
 
 
-def _period(row, start="check_in_date", end="check_out_date", *, reservation=False):
+def _period(row, start="check_in_date", end="check_out_date", *, reservation=False, actual_occupancy=False):
 	lo, hi = getdate(row[start]), getdate(row[end])
 	if reservation:
 		try:
 			hi = max(hi, lo + timedelta(days=1))
-			if row.get("status") == "Checked In":
+			if actual_occupancy and row.get("status") == "Checked In":
 				hi = max(hi, getdate(nowdate()) + timedelta(days=1))
 		except OverflowError:
 			_refuse("The occupied night exceeds the supported calendar range.")
@@ -220,8 +220,9 @@ def _holds(state, room_type, day, for_group=None):
 def _capacity(state, room_type, day, *, exclude=None, blocked=True):
 	"""Physical capacity after blocks/OOO and another listing's room consumption."""
 	unavailable = set()
+	out_of_order = set()
 	if blocked:
-		unavailable = {name for name, room in state["rooms"].items()
+		out_of_order = {name for name, room in state["rooms"].items()
 			if room.get("housekeeping_status") == "Out of Order"}
 		unavailable.update(row["room"] for row in state["blocks"]
 			if _covers(row, day, "from_date", "to_date"))
@@ -239,12 +240,25 @@ def _capacity(state, room_type, day, *, exclude=None, blocked=True):
 				unavailable.update(_implicit_rooms(state, rt))
 	units = _critical_units(state, room_type)
 	if units:
-		return sum(bool(_unit_rooms(state, u)) and not (_unit_rooms(state, u) & unavailable) for u in units)
+		available = 0
+		for unit in units:
+			footprint = _unit_rooms(state, unit)
+			implicit_villa = (unit["unit_kind"] == "whole_property"
+				and state["types"].get(room_type, {}).get("room_category") == "Villa"
+				and not any(row["room_type"] == room_type for row in state["rooms"].values())
+				and not any(link.parent == unit["name"] for link in state["links"]))
+			if implicit_villa:
+				# The legacy villa fallback occupies only operational member rooms.
+				# Explicit Room Blocks still veto the whole listing, including leases.
+				available += bool(footprint - out_of_order) and not (footprint & unavailable)
+			else:
+				available += bool(footprint) and not (footprint & (unavailable | out_of_order))
+		return available
 	own = {name for name, row in state["rooms"].items() if row["room_type"] == room_type}
 	if own:
-		return len(own - unavailable)
+		return len(own - (unavailable | out_of_order))
 	implicit = _implicit_rooms(state, room_type)
-	return int(bool(implicit) and not (implicit & unavailable)) if implicit else None
+	return int(bool(implicit - out_of_order) and not (implicit & unavailable)) if implicit else None
 
 
 def _demand(state, room_type, day, exclude=None):
@@ -288,7 +302,8 @@ def assert_reservation_inventory(doc):
 			_refuse("The selected room or sellable unit is held by an active Room Block.")
 	for row in state["bookings"]:
 		if row["name"] != doc.name and row["status"] in LIVE_STATUSES:
-			if footprint and footprint & _consumed_rooms(state, row):
+			row_start, row_end = _period(row, reservation=True)
+			if row_start < end and row_end > start and footprint and footprint & _consumed_rooms(state, row):
 				_refuse("This room or sellable unit overlaps another live reservation.")
 	old_period = None
 	if old and old.status in LIVE_STATUSES and old.room_type == doc.room_type:
@@ -306,13 +321,20 @@ def assert_reservation_inventory(doc):
 		):
 			pct = 0  # one exclusive composite / entire-place unit cannot be sold twice
 		limit = int(capacity * (1 + pct / 100))
-		if _demand(state, doc.room_type, day, doc.name) + _holds(state, doc.room_type, day, doc.group_booking) + 1 > limit:
+		hold = _holds(state, doc.room_type, day, doc.group_booking)
+		if _demand(state, doc.room_type, day, doc.name) + hold + 1 > limit:
+			if hold:
+				_refuse("The room type has no remaining capacity: rooms are held for group blocks until their cutoff.")
+			if not already_held and capacity < (_capacity(state, doc.room_type, day,
+					exclude=doc.name, blocked=False) or 0):
+				_refuse("The room type has no remaining sellable capacity: rooms are out of order or blocked.")
 			_refuse("The room type has no remaining capacity after active room and group blocks.")
 
 
 def assert_room_block_inventory(doc, extra_blocks=None):
 	_scope_doc(doc)
-	state = _snapshot(doc.property, getdate(doc.from_date), getdate(doc.to_date))
+	start, end = getdate(doc.from_date), getdate(doc.to_date)
+	state = _snapshot(doc.property, start, end)
 	if any(row.get("property", doc.property) != doc.property or row["room"] not in state["rooms"]
 			for row in extra_blocks or []):
 		_refuse("Every preview block must belong to this property.")
@@ -329,12 +351,13 @@ def assert_room_block_inventory(doc, extra_blocks=None):
 		if row["name"] != doc.name and row["room"] == doc.room:
 			_refuse("The room already has an overlapping active Room Block.")
 	for row in state["bookings"]:
-		if row["status"] in LIVE_STATUSES and doc.room in _consumed_rooms(state, row):
-			_refuse("The room is already consumed by a live reservation or entire-place booking.")
+		row_start, row_end = _period(row, reservation=True, actual_occupancy=True)
+		if (row["status"] in LIVE_STATUSES and row_start < end and row_end > start
+				and doc.room in _consumed_rooms(state, row)):
+			_refuse("The room is already booked by a live reservation or entire-place booking.")
 	state["blocks"] = [row for row in state["blocks"] if row["name"] != doc.name]
 	state["blocks"].append({"name": doc.name, "room": doc.room, "from_date": doc.from_date,
 		"to_date": doc.to_date, "block_status": "Active"})
-	start, end = getdate(doc.from_date), getdate(doc.to_date)
 	impacted = {room["room_type"]}
 	for rt in state["types"]:
 		units = _critical_units(state, rt)
