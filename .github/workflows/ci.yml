@@ -216,6 +216,7 @@ jobs:
             SET GLOBAL collation_server = 'utf8mb4_unicode_ci';"
 
       - name: Init bench
+        timeout-minutes: 10
         run: |
           pip install frappe-bench
           # pinned to the stable release tag: the version-16 branch tip
