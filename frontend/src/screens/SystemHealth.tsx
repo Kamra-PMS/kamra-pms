@@ -194,7 +194,7 @@ export default function SystemHealth() {
                   {t("Installed")}
                 </p>
                 <p className="mt-0.5 font-mono text-sm font-semibold">
-                  kamra {data.installed.kamra}
+                  TravigoPMS {data.installed.kamra}
                 </p>
                 <p className="text-xs text-zinc-500">
                   Frappe {data.installed.frappe ?? "-"}
