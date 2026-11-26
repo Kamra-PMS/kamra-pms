@@ -17,7 +17,8 @@
   "sb_detail",
   "note",
   "released_by",
-  "released_on"
+  "released_on",
+  "apartment_lease"
  ],
  "fields": [
   {
@@ -94,6 +95,13 @@
    "fieldname": "released_on",
    "fieldtype": "Datetime",
    "label": "Released On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "apartment_lease",
+   "fieldtype": "Link",
+   "label": "Apartment Lease",
+   "options": "Apartment Lease",
    "read_only": 1
   }
  ],

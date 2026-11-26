@@ -7,8 +7,7 @@ from frappe.model.document import Document
 from frappe.utils import cint, date_diff, flt, formatdate, getdate, now_datetime, today
 
 
-class InventoryRefused(frappe.ValidationError):
-	"""No room left to sell: category sold out, room or villa already taken."""
+from kamra.occupancy import InventoryRefused
 
 
 # The SQL test for "a room type that is not a whole villa" (rt = Room Type).
@@ -239,87 +238,9 @@ class Reservation(Document):
 			frappe.log_error(title="Security deposit ensure failed")
 
 	def validate_type_capacity(self):
-		"""Room-type capacity with a controlled overbooking allowance.
-
-		The room-level overlap guard below stops physical double-booking;
-		this stops UNASSIGNED bookings quietly over-selling a category. The
-		allowance (room type override, else property-wide, default 0%) is a
-		revenue-management decision made in Settings - never implicit.
-		"""
-		# waitlisted / inquiry stays hold no inventory
-		from kamra.reservation_state import holds_inventory
-		if not holds_inventory(self.status):
-			return
-		# also skip classic non-inventory statuses not in LIVE
-		if self.status in ("Cancelled", "No Show", "Checked Out", "Waitlist"):
-			return
-		# Serialize bookings of a category, even before a room is assigned.
-		# The property lock in validate() is already held; this lock orders
-		# category checks. The count below is a locking read so it sees a
-		# booking that committed while this one waited.
-		frappe.db.get_value("Room Type", self.room_type, "name", for_update=True)
-		total = frappe.db.count("Room", {"room_type": self.room_type})
-		if not total:
-			return  # setup-time bookings before rooms exist
-		pct = float(frappe.db.get_value(
-			"Room Type", self.room_type, "overbooking_pct") or 0)
-		if not pct:
-			# db read, not the document cache - enforcement must see the
-			# committed value, not a stale cached doc
-			pct = float(frappe.db.get_value(
-				"Property", self.property, "overbooking_pct") or 0)
-		from frappe.utils import add_days, date_diff
-		nights = max(1, date_diff(self.check_out_date, self.check_in_date))
-		dates = [str(add_days(self.check_in_date, i))
-		         for i in range(min(int(nights), 366))]
-		# rooms a confirmed group block holds back (until its cutoff) are
-		# not for general sale; a pickup books against its own block. Only
-		# a stay taking NEW inventory is held to this - a block made after
-		# a booking never stops that booking being edited.
-		# Out of order and blocked rooms are not for sale either, on the
-		# nights this stay newly takes; a night it already held is not
-		# re-checked, so shortening or extending a stay still works
-		held, out = {}, {}
-		if self._takes_new_inventory():
-			from kamra.group_blocks import block_hold_by_night
-			held = block_hold_by_night(self.property, self.room_type, dates,
-			                           for_group=self.group_booking, for_update=True)
-			before = self._nights_held_before()
-			new_nights = [d for d in dates if d not in before]
-			if new_nights:
-				out = self._rooms_out_of_sale(new_nights)
-		for d in dates:
-			cnt = len(frappe.db.sql(
-				"""SELECT name FROM `tabReservation`
-				   WHERE room_type = %(rt)s AND name != %(name)s
-				     AND status IN ('Confirmed', 'Checked In', 'Held', 'Pending Payment')
-				     AND check_in_date <= %(d)s
-				     AND GREATEST(check_out_date,
-				                  DATE_ADD(check_in_date, INTERVAL 1 DAY)) > %(d)s
-				   FOR UPDATE""",
-				{"rt": self.room_type, "name": self.name or "new", "d": d},
-			))
-			hold = held.get(d, 0)
-			rooms = total - out.get(d, 0)
-			limit = int(rooms * (1 + pct / 100))
-			if cnt + hold + 1 > limit:
-				if hold:
-					frappe.throw(
-						_("{0} is sold out for {1}: {2} of {3} rooms sold and "
-						  "{4} held for group blocks until their cutoff.").format(
-							self.room_type, d, cnt, rooms, hold),
-						title=_("Held for a group"), exc=InventoryRefused)
-				if out.get(d):
-					frappe.throw(
-						_("{0} is sold out for {1}: {2} of {3} sellable rooms sold "
-						  "({4} out of order or blocked).").format(
-							self.room_type, d, cnt, rooms, out[d]),
-						title=_("Overbooking limit"), exc=InventoryRefused)
-				frappe.throw(
-					_("{0} is sold out for {1}: {2} of {3} rooms sold and "
-					  "the overbooking allowance ({4}%) is used up.").format(
-						self.room_type, d, cnt, rooms, pct),
-					title=_("Overbooking limit"), exc=InventoryRefused)
+		"""Current-read, whole-interval capacity and physical block enforcement."""
+		from kamra.occupancy import assert_reservation_inventory
+		assert_reservation_inventory(self)
 
 	def _nights_held_before(self) -> set[str]:
 		"""Nights this stay already held in this room type before this save.
@@ -332,7 +253,7 @@ class Reservation(Document):
 		if not old or old.room_type != self.room_type or not holds_inventory(old.status):
 			return set()
 		n = max(1, date_diff(old.check_out_date, old.check_in_date))
-		return {str(add_days(old.check_in_date, i)) for i in range(min(int(n), 366))}
+		return {str(add_days(old.check_in_date, i)) for i in range(int(n))}
 
 	def _rooms_out_of_sale(self, dates: list[str]) -> dict[str, int]:
 		"""Rooms of this type that can't be sold on each night: Out of Order,
@@ -933,6 +854,16 @@ class Reservation(Document):
 			self.commission_amount = 0
 
 	def validate_room_belongs_to_type(self):
+		from kamra.authz import assert_property_access
+		assert_property_access(self.property)
+		old = self.get_doc_before_save()
+		if old and old.property != self.property:
+			frappe.throw(_("A reservation cannot be moved to another property."), frappe.PermissionError)
+		if frappe.db.get_value("Room Type", self.room_type, "property", for_update=True) != self.property:
+			frappe.throw(_("The room type must belong to this property."), frappe.PermissionError)
+		if self.room and frappe.db.get_value("Room", self.room, "property", for_update=True) != self.property:
+			frappe.throw(_("The room must belong to this property."), frappe.PermissionError)
+
 		if not self.room:
 			return
 		room_type = frappe.db.get_value("Room", self.room, "room_type")

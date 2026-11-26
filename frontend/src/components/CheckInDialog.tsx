@@ -219,7 +219,7 @@ const BUILT_IN: Record<string, { title: string; instruction: string }> = {
 }
 
 const PAYER_LABEL: Record<string, string> = {
-  "OTA prepaid": translate("OTA has paid the room"),
+  "OTA prepaid": translate("OTA collected from guest; payout may be pending"),
   "OTA, guest pays here": translate("OTA booking, guest pays here"),
   Guest: translate("Guest pays"),
   Company: translate("Company pays"),

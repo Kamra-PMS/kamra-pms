@@ -53,6 +53,8 @@ const BanquetDocument = lazy(() => import("./screens/BanquetDocument"))
 const Agents = lazy(() => import("./screens/Agents"))
 const Activity = lazy(() => import("./screens/Activity"))
 const AppLauncher = lazy(() => import("./screens/AppLauncher"))
+const Apartment = lazy(() => import("./screens/Apartment"))
+const ApartmentWork = lazy(() => import("./screens/ApartmentWork"))
 const Marketplace = lazy(() => import("./screens/Marketplace"))
 const Reports = lazy(() => import("./screens/Reports"))
 const ReportsHub = lazy(() => import("./screens/ReportsHub"))
@@ -68,6 +70,7 @@ const Kitchen = lazy(() => import("./screens/Kitchen"))
 const PosDashboard = lazy(() => import("./screens/PosDashboard"))
 const Inventory = lazy(() => import("./screens/Inventory"))
 const AccountingExport = lazy(() => import("./screens/AccountingExport"))
+const HotelFinance = lazy(() => import("./screens/HotelFinance"))
 const Payables = lazy(() => import("./screens/Payables"))
 const CashForecast = lazy(() => import("./screens/CashForecast"))
 const ManagementBooks = lazy(() => import("./screens/ManagementBooks"))
@@ -222,6 +225,8 @@ export default function App() {
           <Route element={<AppShell />}>
           <Route index element={<Home />} />
           <Route path="apps" element={<AppLauncher />} />
+          <Route path="apartment" element={<Apartment />} />
+          <Route path="apartment-work" element={<ApartmentWork />} />
           <Route path="marketplace" element={<Marketplace />} />
           <Route path="agents" element={<Agents />} />
           <Route path="activity" element={<Activity />} />
@@ -395,6 +400,7 @@ export default function App() {
           <Route path="printers" element={<KitchenPrinters />} />
           <Route path="outlets" element={<ConfiguredScreen config="outletsConfig" />} />
           <Route path="accounting-export" element={<AccountingExport />} />
+          <Route path="hotel-finance" element={<HotelFinance />} />
           <Route path="payables" element={<Payables />} />
           <Route path="cash-forecast" element={<CashForecast />} />
           <Route path="profit-and-loss" element={<ManagementBooks view="pnl" />} />

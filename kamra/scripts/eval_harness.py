@@ -12389,6 +12389,7 @@ def t_rr4_manual_register_closed_export():
 			raise AssertionError("Raw RR4 writes bypassed the service")
 
 
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
