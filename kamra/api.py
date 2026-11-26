@@ -9345,38 +9345,38 @@ def localization_countries():
 @frappe.whitelist()
 @require_perm("Security Deposit", "view_refunds")
 def pending_deposit_refunds(property: str):
-	"""Returns a list of checked-out reservations with pending security deposit refunds
-	for NEFT processing (e.g. Tuesday/Saturday payout batches).
-	"""
+	"""Recorded deposit balances still held after checkout; no payout is initiated."""
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
+	if not frappe.db.exists("DocType", "Security Deposit"):
+		return []
 	reservations = frappe.get_all(
 		"Reservation",
 		filters={"property": property, "status": "Checked Out"},
 		fields=["name", "guest_name", "check_in_date", "check_out_date"]
 	)
-
+	by_reservation = {row.name: row for row in reservations}
+	if not by_reservation:
+		return []
+	deposits = frappe.get_all(
+		"Security Deposit",
+		filters={"property": property, "reservation": ("in", list(by_reservation)),
+			"balance": (">", 0.009)},
+		fields=["name", "reservation", "collected_amount", "refunded_amount", "withheld_amount", "balance"],
+	)
 	pending = []
-	for res in reservations:
-		folio_name = frappe.db.get_value("Folio", {"reservation": res.name}, "name")
-		if not folio_name:
-			continue
-
-		payments = frappe.get_all(
-			"Folio Payment",
-			filters={"parent": folio_name, "parenttype": "Folio"},
-			fields=["payment_kind", "amount"]
-		)
-
-		deposits_sum = sum(p.amount for p in payments if p.payment_kind == "Security Deposit")
-		refunds_sum = sum(p.amount for p in payments if p.payment_kind == "Refund")
-
-		if deposits_sum > refunds_sum:
-			pending.append({
-				"reservation": res.name,
-				"guest_name": res.guest_name,
-				"check_out_date": res.check_out_date,
-				"deposit_amount": float(deposits_sum),
-				"refunded_amount": float(refunds_sum),
-				"pending_refund": float(deposits_sum - refunds_sum)
-			})
-
+	seen = set()
+	for deposit in deposits:
+		if deposit.reservation in seen:
+			frappe.throw(_("More than one security deposit remains for a reservation. Reconcile the records before refunding."))
+		seen.add(deposit.reservation)
+		res = by_reservation[deposit.reservation]
+		pending.append({
+			"reservation": res.name, "guest_name": res.guest_name,
+			"check_out_date": res.check_out_date, "security_deposit": deposit.name,
+			"deposit_amount": float(deposit.collected_amount or 0),
+			"refunded_amount": float(deposit.refunded_amount or 0),
+			"withheld_amount": float(deposit.withheld_amount or 0),
+			"pending_refund": float(deposit.balance),
+		})
 	return pending
