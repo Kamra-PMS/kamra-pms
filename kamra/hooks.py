@@ -559,3 +559,31 @@ auth_hooks = [
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+
+# Manual payout records contain private recipient/proof data. Custom endpoints
+# enforce AP action permissions plus fail-closed Property grants; raw access
+# cannot expose the record or bypass the approval/payment actions.
+permission_query_conditions["Vendor Bill"] = [
+    "kamra.authz.property_query_conditions", "kamra.manual_payout.bill_query_conditions",
+]
+has_permission["Vendor Bill"] = [
+    "kamra.authz.property_has_permission", "kamra.manual_payout.bill_has_permission",
+]
+permission_query_conditions["File"] = "kamra.manual_payout.file_query_conditions"
+has_permission["File"] = "kamra.manual_payout.file_has_permission"
+for _event in ("before_insert", "before_validate", "validate"):
+    _existing = doc_events.setdefault("File", {}).get(_event)
+    doc_events["File"][_event] = ([_existing] if isinstance(_existing, str) else list(_existing or [])) + [
+        "kamra.manual_payout.protect_evidence",
+    ]
+for _doctype in ("File", "Vendor Bill"):
+    _existing = doc_events.setdefault(_doctype, {}).get("on_trash")
+    doc_events[_doctype]["on_trash"] = ([_existing] if isinstance(_existing, str) else list(_existing or [])) + [
+        "kamra.manual_payout.protect_delete",
+    ]
+for _doctype in ("File", "Vendor Bill"):
+    _existing = doc_events.setdefault(_doctype, {}).get("before_rename")
+    doc_events[_doctype]["before_rename"] = ([_existing] if isinstance(_existing, str) else list(_existing or [])) + [
+        "kamra.manual_payout.protect_rename",
+    ]
+del _event, _existing, _doctype

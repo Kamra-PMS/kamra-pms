@@ -8,7 +8,12 @@
   "amount",
   "mode",
   "reference",
-  "paid_by"
+  "paid_by",
+  "payment_key",
+  "payment_fingerprint",
+  "evidence_file",
+  "recorded_on",
+  "payment_reference_key"
  ],
  "fields": [
   {
@@ -42,6 +47,42 @@
    "fieldtype": "Link",
    "label": "Recorded by",
    "options": "User"
+  },
+  {
+   "fieldname": "payment_key",
+   "fieldtype": "Data",
+   "label": "Payment retry key",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "payment_fingerprint",
+   "fieldtype": "Data",
+   "label": "Payment fingerprint",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "evidence_file",
+   "fieldtype": "Link",
+   "options": "File",
+   "label": "Private payment evidence",
+   "read_only": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "recorded_on",
+   "fieldtype": "Datetime",
+   "label": "Recorded on",
+   "read_only": 1
+  },
+  {
+   "fieldname": "payment_reference_key",
+   "fieldtype": "Data",
+   "label": "External payment reference key",
+   "read_only": 1,
+   "hidden": 1,
+   "unique": 1
   }
  ],
  "index_web_pages_for_search": 0,

@@ -195,6 +195,8 @@ def create_vendor_bill(property: str, vendor: str, bill_date: str, amount: float
 
 def _open_bill(bill: str):
 	doc = frappe.get_doc("Vendor Bill", bill)
+	from kamra.manual_payout import reject_legacy
+	reject_legacy(doc)
 	if doc.status not in OPEN:
 		frappe.throw(_("Bill {0} is {1}.").format(doc.name, _(doc.status).lower()))
 	return doc
@@ -280,6 +282,8 @@ def cancel_vendor_bill(bill: str, reason: str):
 def vendor_bill(bill: str):
 	"""One bill with its payments."""
 	doc = frappe.get_doc("Vendor Bill", bill)
+	from kamra.manual_payout import reject_legacy
+	reject_legacy(doc)
 	out = _bill_row(doc)
 	out["cancel_reason"] = doc.cancel_reason
 	out["approved_on"] = str(doc.approved_on) if doc.approved_on else None
@@ -295,7 +299,7 @@ def vendor_bills(property: str, status: str = "open", vendor: str | None = None,
                  limit: int = 500):
 	"""Bills at the property, most urgent first. `status` is "open"
 	(not paid or cancelled, the default), "all", or one status."""
-	filters = {"property": property}
+	filters = {"property": property, "is_manual_payout": 0}
 	if status == "open":
 		filters["status"] = ("in", OPEN)
 	elif status and status != "all":
@@ -320,7 +324,8 @@ def payables_aging(property: str):
 	d31_60, d61_90, d90p and their sum `overdue`, plus totals."""
 	rows = frappe.get_all(
 		"Vendor Bill",
-		filters={"property": property, "status": ("in", OPEN), "outstanding": (">", 0)},
+		filters={"property": property, "is_manual_payout": 0,
+		         "status": ("in", OPEN), "outstanding": (">", 0)},
 		fields=["vendor", "vendor_name", "due_date", "outstanding"],
 		limit_page_length=0)
 	today = getdate(nowdate())

@@ -7,6 +7,8 @@ from frappe.utils import flt
 
 class VendorBill(Document):
 	def validate(self):
+		from kamra.manual_payout import validate_manual_payout
+		validate_manual_payout(self)
 		# the money on a bill is always worked out here, never taken as typed
 		self.amount = flt(self.amount, 2)
 		self.tax_amount = flt(self.amount * flt(self.tax_rate) / 100, 2)

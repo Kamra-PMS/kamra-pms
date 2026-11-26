@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { Plus } from "lucide-react"
+import ManualPayouts from "./ManualPayouts"
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
@@ -62,7 +63,7 @@ export default function Payables() {
   const { roles } = useAuth()
   const canEnter = roles.some((r) => ENTER.includes(r))
   const canApprove = roles.some((r) => APPROVE.includes(r))
-  const [tab, setTab] = useState<"bills" | "vendors">("bills")
+  const [tab, setTab] = useState<"bills" | "vendors" | "manual">("bills")
   const [status, setStatus] = useState("open")
   const [bills, setBills] = useState<Bill[] | null>(null)
   const [vendors, setVendors] = useState<Vendor[]>([])
@@ -119,7 +120,7 @@ export default function Payables() {
           <h1 className="text-2xl font-semibold">{translate("Payables")}</h1>
           <p className="text-sm text-zinc-500">{translate("Supplier bills the hotel pays later. Cash paid from the till stays in Petty Cash.")}</p>
         </div>
-        {canEnter ? (
+        {canEnter && tab !== "manual" ? (
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => setSheet({})}>
               <Plus className="size-4" />{translate("New vendor")}
@@ -159,13 +160,13 @@ export default function Payables() {
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center gap-3">
           <div className="inline-flex rounded-lg border border-zinc-200 p-0.5 text-sm">
-            {(["bills", "vendors"] as const).map((k) => (
+            {(["bills", "vendors", "manual"] as const).map((k) => (
               <button
                 key={k}
                 className={`rounded-md px-3 py-1 ${tab === k ? "bg-zinc-900 text-white" : "text-zinc-600"}`}
                 onClick={() => setTab(k)}
               >
-                {translate(k === "bills" ? "Bills" : "Vendors")}
+                {translate(k === "bills" ? "Bills" : k === "vendors" ? "Vendors" : "Manual payouts")}
               </button>
             ))}
           </div>
@@ -180,7 +181,7 @@ export default function Payables() {
           ) : null}
         </CardHeader>
         <CardContent className="overflow-x-auto">
-          {tab === "bills" ? (
+          {tab === "manual" ? <ManualPayouts /> : tab === "bills" ? (
             <table className="w-full text-left text-sm">
               <thead className="text-xs uppercase text-zinc-400">
                 <tr>

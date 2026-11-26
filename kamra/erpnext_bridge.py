@@ -261,6 +261,10 @@ def sync_vendor_bill(bill: str) -> list[dict]:
 	"""Post an approved supplier bill and its payments that are not in
 	ERPNext yet. Safe to call again: each posts once."""
 	doc = frappe.get_doc("Vendor Bill", bill)
+	# External manual payouts are reference records, including guest refunds.
+	# They must never create a supplier, expense or second refund in ERPNext.
+	if doc.get("is_manual_payout"):
+		return []
 	prop = doc.property
 	if not (int(_setting(prop, "erpnext_purchase_sync") or 0) and erpnext_installed()):
 		return []
