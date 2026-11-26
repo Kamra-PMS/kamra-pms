@@ -18,6 +18,7 @@ import types
 import unittest
 from decimal import Decimal
 from pathlib import Path
+from unittest.mock import patch
 
 from kamra.tests.test_hotel_finance_entrypoints import (
     FakeDB, OfflineEnvironment, PermissionError, Row, ValidationError,
@@ -69,6 +70,8 @@ class MemoryDoc(Row):
             getattr(module, classname).validate(self)
         elif self.doctype == "File":
             self._env.service.protect_statement_file(self, "validate")
+        elif self.doctype == "DocShare":
+            self._env.service.protect_statement_share(self, "validate")
 
     def insert(self, **kwargs):
         self.validate()
@@ -111,6 +114,13 @@ class ReconDB(FakeDB):
             prop, folio = params
             return [Row(debit=row.debit, credit=row.credit) for row in self.env.select("Folio Ledger Entry", {"property": prop, "folio": folio, "ledger": "AR"})]
         if "FROM `tabFile`" in query:
+            if "WHERE name!=%s" in query:
+                own_name, private_prefix, public_prefix, site_prefix, native_hash = params
+                prefixes = tuple(prefix[:-1] for prefix in (private_prefix, public_prefix, site_prefix))
+                return [Row(name=row.name, file_url=row.file_url, content_hash=row.content_hash)
+                        for row in self.env.select("File") if row.name != own_name and
+                        ((row.file_url or "").startswith(prefixes) or
+                         (native_hash is not None and row.content_hash == native_hash))]
             if "content_hash=%s" in query:
                 owner, native_hash = params
                 rows = self.env.select("File", {"owner": owner, "is_private": 1, "content_hash": native_hash})
@@ -118,6 +128,12 @@ class ReconDB(FakeDB):
             url, own_name = params
             return [Row(name=row.name) for row in self.env.select("File", {"file_url": url}) if row.name != own_name]
         raise AssertionError(f"Unexpected SQL in reconciliation contract double: {query}")
+
+    def get_values(self, doctype, filters=None, fieldname="name", as_dict=False, **kwargs):
+        fields = fieldname if isinstance(fieldname, (tuple, list)) else [fieldname]
+        rows = self.env.select(doctype, filters)
+        return [Row({field: row.get(field) for field in fields}) if as_dict else
+                tuple(row.get(field) for field in fields) for row in rows]
 
     def savepoint(self, name):
         self.savepoints[name] = (copy.deepcopy(self.env.docs), len(self.writes))
@@ -134,6 +150,9 @@ class ReconEnvironment(OfflineEnvironment):
         self.db = ReconDB(self)
         self.frappe.db = self.db
         self.frappe._dict = Row
+        self.utils.get_url = lambda: "https://synthetic.test"
+        self.frappe.QueryTimeoutError = type("QueryTimeoutError", (Exception,), {})
+        self.frappe.QueryDeadlockError = type("QueryDeadlockError", (Exception,), {})
         self.frappe.get_meta = self.meta
         self.frappe.request = None
         self.fail_insert = None
@@ -459,6 +478,272 @@ class OtaFinanceReconciliationEntrypointTest(unittest.TestCase):
         self.env.allowed = {"PROP-B"}
         with self.assertRaises(PermissionError):
             self.service.list_statements("PROP-A")
+
+    def privacy_source(self, label="private-source", **fields):
+        content = ("row_id,bank_ref,posting_date,currency,direction,amount\n"
+                   f"{label},ref:{label},{TODAY},THB,Credit,850.00\n").encode()
+        return self.file(content, content_hash=hashlib.md5(content).hexdigest(), **fields)
+
+    def privacy_snapshot(self):
+        return copy.deepcopy(dict(self.env.docs)), copy.deepcopy(self.env.db.writes)
+
+    def share(self, file, name="NEW-SHARE", **fields):
+        values = {"doctype": "DocShare", "name": name, "share_doctype": "File",
+                  "share_name": file.name, "user": "other-property@test.invalid", "read": 1}
+        values.update(fields)
+        return MemoryDoc(self.env, values, new=True)
+
+    def test_preshared_source_refuses_before_owner_share_or_financial_mutations(self):
+        source = self.privacy_source()
+        share = self.share(source).insert()
+        before = self.privacy_snapshot()
+        with self.assertRaisesRegex(PermissionError, "already shared"):
+            self.service.import_statement("PROP-A", "Bank", source.name, "travigo-bank-v1", "PRESHARED")
+        self.assertEqual(self.privacy_snapshot(), before)
+        self.assertEqual(source.owner, self.env.frappe.session.user)
+        self.assertEqual(self.env.docs[("DocShare", share.name)].share_name, source.name)
+        self.assertFalse(source.attached_to_doctype)
+
+    def test_synthetic_old_import_path_retained_explicit_share_after_rebinding(self):
+        # Reproduce the prior path only against the dependency double. No
+        # installed-site/customer share is created, changed, or inferred here.
+        source = self.privacy_source()
+        share = self.share(source).insert()
+        with patch.object(self.service, "_assert_source_unshared", return_value=None):
+            result = self.service.import_statement("PROP-A", "Bank", source.name, "travigo-bank-v1", "LEGACY")
+        self.assertEqual(source.owner, "Administrator")
+        self.assertEqual(source.attached_to_name, result["name"])
+        self.assertEqual(self.env.docs[("DocShare", share.name)].share_name, source.name)
+
+    def test_preexisting_content_hash_alias_refuses_before_any_mutation(self):
+        source = self.privacy_source()
+        alias = self.privacy_source("different-bytes", owner="other@test.invalid", is_private=0)
+        alias.content_hash = source.content_hash
+        self.assertNotEqual(source.file_url, alias.file_url)
+        before = self.privacy_snapshot()
+        with self.assertRaisesRegex(ValidationError, "another File alias"):
+            self.service.import_statement("PROP-A", "Bank", source.name, "travigo-bank-v1", "HASH-ALIAS")
+        self.assertEqual(self.privacy_snapshot(), before)
+
+    def test_bound_file_and_legacy_alias_docshare_insert_are_denied(self):
+        _result, _rows, source = self.imported("Bank", [("S-1", "SHARE-1", "Credit", "850.00")])
+        source.content_hash = "native-hash-synthetic"
+        aliases = [source]
+        for mode in ("url", "hash"):
+            alias = self.privacy_source("alias-" + mode)
+            if mode == "url":
+                alias.file_url = source.file_url.replace("/files/", "/files/%2e/")
+            else:
+                alias.content_hash = source.content_hash
+            aliases.append(alias)
+        before = self.privacy_snapshot()
+        for index, target in enumerate(aliases):
+            with self.subTest(file=target.name), self.assertRaises(PermissionError):
+                self.share(target, "DENIED-" + str(index)).insert()
+        self.assertEqual(self.privacy_snapshot(), before)
+        ordinary = self.privacy_source("ordinary")
+        allowed = self.share(ordinary).insert()
+        self.assertEqual(allowed.share_name, ordinary.name)
+
+    def test_docshare_update_checks_current_and_previous_protected_targets(self):
+        _result, _rows, source = self.imported("Bank", [("S-1", "SHARE-1", "Credit", "850.00")])
+        ordinary = self.privacy_source("ordinary")
+        ordinary_share = self.share(ordinary, "ORDINARY").insert()
+        # Seed a historical share only in the synthetic dependency double.
+        legacy = self.env.add("DocShare", "LEGACY", share_doctype="File", share_name=source.name, read=1)
+        before = self.privacy_snapshot()
+        for prior, changes in ((ordinary_share, {"share_name": source.name}),
+                               (legacy, {"share_name": ordinary.name}),
+                               (legacy, {"write": 1})):
+            edited = MemoryDoc(self.env, copy.deepcopy(dict(prior)))
+            edited.update(changes)
+            with self.subTest(changes=changes), self.assertRaises(PermissionError):
+                edited.save()
+        self.assertEqual(self.privacy_snapshot(), before)
+        unrelated = MemoryDoc(self.env, {"doctype": "DocShare", "name": "ORDINARY-DOC",
+                              "share_doctype": "Reservation", "share_name": "R-A"}, new=True)
+        unrelated.insert()
+        self.assertIn(("DocShare", "ORDINARY-DOC"), self.env.docs)
+
+    def test_canonical_preexisting_alias_is_rejected_without_import_mutation(self):
+        source = self.privacy_source("canonical-source")
+        alias = self.privacy_source("canonical-alias")
+        alias.file_url = source.file_url.replace("/files/", "/files/./")
+        self.assertNotEqual(alias.content_hash, source.content_hash)
+        self.share(alias).insert()
+        before = self.privacy_snapshot()
+        with self.assertRaisesRegex(ValidationError, "another File alias"):
+            self.service.import_statement("PROP-A", "Bank", source.name, "travigo-bank-v1", "CANONICAL")
+        self.assertEqual(self.privacy_snapshot(), before)
+        candidate_read = next(query for query, _params in self.env.db.queries
+                              if "SELECT name, file_url, content_hash" in query)
+        self.assertIn("FOR UPDATE NOWAIT", candidate_read)
+
+    def test_file_guard_keeps_old_url_hash_and_thumbnail_references_protected(self):
+        _result, _rows, source = self.imported("Bank", [("OLD-1", "OLD-REF", "Credit", "850.00")])
+        source.content_hash = "source-native-hash"
+        for field in ("file_url", "content_hash", "thumbnail_url"):
+            values = dict(self.privacy_source("old-" + field))
+            values[field] = source.content_hash if field == "content_hash" else source.file_url
+            alias = MemoryDoc(self.env, values)
+            alias[field] = "unrelated-current-value"
+            with self.subTest(field=field), self.assertRaises(PermissionError):
+                alias.save()
+
+    def test_native_file_side_effect_sentinels_are_not_reached_for_protected_targets(self):
+        from kamra.ota_finance_file import ProtectedStatementFile
+        _result, _rows, source = self.imported("Bank", [("BYTES-1", "BYTES-REF", "Credit", "850.00")])
+        basename = source.file_url.rsplit("/", 1)[-1]
+        class NativeSentinel(MemoryDoc):
+            def validate(self):
+                raise AssertionError("Native File.validate side effects must not be reached")
+            def on_trash(self):
+                raise AssertionError("Native File.on_trash side effects must not be reached")
+        class GuardedFile(ProtectedStatementFile, NativeSentinel):
+            pass
+        privacy = GuardedFile(self.env, dict(self.privacy_source("ordinary-transition")))
+        privacy.file_url = "/private/files/fixture-subdir/" + basename
+        privacy.is_private = 0
+        with self.assertRaises(PermissionError):
+            privacy.validate()
+        thumbnail = GuardedFile(self.env, dict(self.privacy_source("ordinary-thumbnail")))
+        thumbnail.thumbnail_url = "/private/files/fixture-subdir/" + basename
+        with self.assertRaises(PermissionError):
+            thumbnail.on_trash()
+        ordinary = GuardedFile(self.env, dict(self.privacy_source("ordinary-unchanged")))
+        with self.assertRaisesRegex(AssertionError, "Native File.validate"):
+            ordinary.validate()
+
+    def test_busy_canonical_file_scan_is_retryable_before_any_import_mutation(self):
+        source = self.privacy_source("busy-source")
+        before = self.privacy_snapshot()
+        real_sql = self.env.db.sql
+        def busy(query, params=None, **kwargs):
+            if "SELECT name, file_url, content_hash" in query:
+                self.assertIn("FOR UPDATE NOWAIT", query)
+                raise self.env.frappe.QueryTimeoutError("synthetic NOWAIT conflict")
+            return real_sql(query, params, **kwargs)
+        with patch.object(self.env.db, "sql", side_effect=busy):
+            with self.assertRaisesRegex(ValidationError, "evidence is busy.*Retry"):
+                self.service.import_statement("PROP-A", "Bank", source.name, "travigo-bank-v1", "BUSY")
+        self.assertEqual(self.privacy_snapshot(), before)
+        self.assertFalse(source.attached_to_doctype)
+        self.assertEqual(source.owner, self.env.frappe.session.user)
+
+    def test_cross_file_and_share_guards_never_wait_and_preserve_state_when_busy(self):
+        _result, _rows, source = self.imported("Bank", [("LOCK-1", "LOCK-REF", "Credit", "850.00")])
+        alias = self.privacy_source("busy-alias")
+        alias.thumbnail_url = source.file_url
+        before = self.privacy_snapshot()
+        real_get = self.env.db.get_value
+        lock_calls = []
+        def busy(doctype, filters, fieldname="name", **kwargs):
+            if doctype == "File" and kwargs.get("for_update"):
+                self.assertIs(kwargs.get("wait"), False)
+                lock_calls.append((doctype, filters))
+                raise self.env.frappe.QueryDeadlockError("synthetic lock conflict")
+            return real_get(doctype, filters, fieldname, **kwargs)
+        with patch.object(self.env.db, "get_value", side_effect=busy), \
+                patch.object(self.env.db, "get_values", side_effect=busy):
+            for action in (alias.save, self.share(source).insert):
+                with self.assertRaisesRegex(ValidationError, "evidence is busy.*Retry"):
+                    action()
+        self.assertEqual(self.privacy_snapshot(), before)
+        self.assertEqual(len(lock_calls), 2)
+
+    def test_unbound_source_mutex_is_locked_before_alias_mutation(self):
+        source = self.privacy_source("unbound-source")
+        alias = self.privacy_source("unbound-alias")
+        alias.file_url = source.file_url
+        before = self.privacy_snapshot()
+        real_values = self.env.db.get_values
+        calls = []
+        def source_busy(doctype, filters=None, fieldname="name", **kwargs):
+            if doctype == "File" and filters.get("file_url") == source.file_url:
+                self.assertEqual(filters, {"file_url": source.file_url})
+                self.assertIs(kwargs.get("wait"), False)
+                self.assertTrue(kwargs.get("for_update"))
+                calls.append(filters)
+                raise self.env.frappe.QueryTimeoutError("synthetic unbound source owner")
+            return real_values(doctype, filters, fieldname, **kwargs)
+        with patch.object(self.env.db, "get_values", side_effect=source_busy):
+            with self.assertRaisesRegex(ValidationError, "evidence is busy.*Retry"):
+                alias.save()
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(self.privacy_snapshot(), before)
+        # Every match matters: an unbound row appearing before a protected
+        # row must not hide the protected record behind a first-match lookup.
+        _result, _rows, bound = self.imported("Bank", [("ALL-1", "ALL-REF", "Credit", "850.00")])
+        rows = [Row(name="UNBOUND-FIRST", attached_to_doctype=None),
+                Row(name=bound.name, attached_to_doctype=IMPORT)]
+        with patch.object(self.env.db, "get_values", return_value=rows):
+            with self.assertRaises(PermissionError):
+                alias.save()
+
+    def test_byte_writer_guards_precede_callbacks_even_inside_managed_context(self):
+        from kamra.ota_finance_file import ProtectedStatementFile
+        _result, _rows, source = self.imported("Bank", [("WRITE-1", "WRITE-REF", "Credit", "850.00")])
+        calls = []
+        class NativeWriter(MemoryDoc):
+            def save_file(self, *args, **kwargs):
+                calls.append(("save_file", args, kwargs))
+                return "ordinary-save"
+            def write_file(self, *args, **kwargs):
+                calls.append(("write_file", args, kwargs))
+                return "ordinary-write"
+        class GuardedFile(ProtectedStatementFile, NativeWriter):
+            pass
+        protected = GuardedFile(self.env, dict(source))
+        before = self.privacy_snapshot()
+        with self.service.managed_write():
+            for action in (lambda: protected.save_file(content=b"fixture", overwrite=True),
+                           protected.write_file):
+                with self.assertRaisesRegex(PermissionError, "cannot be overwritten"):
+                    action()
+        self.assertEqual(calls, [])
+        self.assertEqual(self.privacy_snapshot(), before)
+        ordinary = GuardedFile(self.env, dict(self.privacy_source("ordinary-writer")))
+        self.assertEqual(ordinary.save_file(b"fixture", overwrite=True), "ordinary-save")
+        self.assertEqual(ordinary.write_file(), "ordinary-write")
+        self.assertEqual(calls, [("save_file", (b"fixture",), {"overwrite": True}),
+                                 ("write_file", (), {})])
+        # The filesystem writer sees the final resolved URL, even if the
+        # earlier ordinary-file save guard accepted its unrelated metadata.
+        ordinary.file_url = source.file_url
+        with self.assertRaisesRegex(PermissionError, "cannot be overwritten"):
+            ordinary.write_file()
+        self.assertEqual(len(calls), 2)
+
+    def test_native_local_alias_spellings_are_gated_before_admission_without_mutation(self):
+        for mode in ("same_site", "public_relative"):
+            source = self.privacy_source("local-source-" + mode)
+            alias = self.privacy_source("local-alias-" + mode)
+            alias.file_url = (self.service.get_url() + source.file_url if mode == "same_site" else
+                              "/files/../../private/files/" + source.file_url.rsplit("/", 1)[-1])
+            self.assertEqual(self.service._canonical_file_url(alias.file_url), source.file_url)
+            self.share(alias, "SHARE-" + mode).insert()
+            before = self.privacy_snapshot()
+            with self.subTest(mode=mode), self.assertRaisesRegex(ValidationError, "another File alias"):
+                self.service.import_statement("PROP-A", "Bank", source.name, "travigo-bank-v1", "LOCAL-" + mode)
+            self.assertEqual(self.privacy_snapshot(), before)
+
+    def test_native_local_alias_new_file_and_share_guards_preserve_unrelated_remote_files(self):
+        _result, _rows, source = self.imported("Bank", [("LOCAL-1", "LOCAL-REF", "Credit", "850.00")])
+        for index, url in enumerate((self.service.get_url() + source.file_url,
+                                    "/files/../../private/files/" + source.file_url.rsplit("/", 1)[-1])):
+            values = dict(self.privacy_source("local-writer-" + str(index)))
+            values.update(name="NEW-LOCAL-" + str(index), file_url=url)
+            with self.subTest(url=url), self.assertRaises(PermissionError):
+                MemoryDoc(self.env, values, new=True).insert()
+            alias = self.env.add("File", "LEGACY-LOCAL-" + str(index), **{k: v for k, v in values.items() if k not in ("doctype", "name")})
+            before = self.privacy_snapshot()
+            with self.assertRaises(PermissionError):
+                self.share(alias, "LOCAL-SHARE-" + str(index)).insert()
+            self.assertEqual(self.privacy_snapshot(), before)
+        remote = self.privacy_source("unrelated-remote")
+        remote.file_url = "https://different.test" + source.file_url
+        remote.save()
+        self.share(remote, "REMOTE-SHARE").insert()
 
     def test_claim_currency_change_and_wrong_booking_evidence_cannot_be_allocated(self):
         bank, ota = self.payout_evidence(booking="ANOTHER-BOOKING")

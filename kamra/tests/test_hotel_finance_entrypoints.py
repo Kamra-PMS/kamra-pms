@@ -513,5 +513,175 @@ class HotelFinanceEntrypointContractTest(unittest.TestCase):
             helper.assert_managed(Row(_new=False), immutable=True)
 
 
+
+class HotelFinanceHookCompositionTests(unittest.TestCase):
+    """Registration metadata stays additive across the sibling PMS features."""
+
+    _inventory_types = (
+        "Reservation", "Nightly Sales Policy", "Room", "Room Type",
+        "Room Block", "Sellable Unit", "Group Booking", "Channel Manager Connection",
+    )
+    _inventory_mixin = "kamra.inventory_lock.InventoryLockMixin"
+    _payout_mixin = "kamra.manual_payout_file.ProtectedManualPayoutFile"
+    _statement_mixin = "kamra.ota_finance_file.ProtectedStatementFile"
+    _statement_handler = "kamra.ota_finance_reconciliation.protect_statement_file"
+    _guarded_events = ("validate", "on_trash", "before_rename")
+    _share_events = ("before_insert", "before_validate", "validate")
+    _share_handler = "kamra.ota_finance_reconciliation.protect_statement_share"
+
+    @staticmethod
+    def _production_registration():
+        import ast
+        from pathlib import Path
+
+        path = Path(__file__).resolve().parents[1] / "hooks.py"
+        source = path.read_text()
+        start = source.index("# Guard original statement bytes")
+        end = source.index("# The notification bell (kamra.notifications):", start)
+        tree = ast.parse(source[start:end], filename=str(path))
+        first = next(
+            index for index, node in enumerate(tree.body)
+            if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "extend_doctype_class"
+                    for target in node.targets)
+        )
+        # Execute the real registration statements, including their cleanup,
+        # without importing hooks.py or a Frappe/site dependency.
+        selected = ast.Module(body=tree.body[first:], type_ignores=[])
+        return compile(ast.fix_missing_locations(selected), str(path), "exec")
+
+    def _namespace(self):
+        classes = {doctype: [self._inventory_mixin] for doctype in self._inventory_types}
+        classes.update({"File": [self._payout_mixin, "other.FileMixin"],
+                        "Other DocType": ["other.KeepMixin"]})
+        return {
+            "extend_doctype_class": classes,
+            "doc_events": {
+                "File": {
+                    "validate": ["kamra.manual_payout.protect_evidence", "other.validate"],
+                    "on_trash": "kamra.manual_payout.protect_delete",
+                    "before_rename": ("kamra.manual_payout.protect_rename", "other.rename"),
+                    "before_insert": ["kamra.manual_payout.protect_evidence"],
+                    "after_insert": "other.after_insert",
+                },
+                "DocShare": {"before_insert": ["kamra.manual_payout.protect_share"],
+                             "before_validate": "other.share_guard",
+                             "validate": ("other.validate_share",),
+                             "on_trash": "other.share_cleanup"},
+                "Reservation": {"before_save": "other.inventory_guard"},
+                "Other DocType": {"on_update": ["other.keep_event"]},
+            },
+            "has_permission": {
+                "File": ["frappe.core.doctype.file.file.has_permission",
+                         "kamra.manual_payout.file_has_permission"],
+                "Reservation": "kamra.authz.property_has_permission",
+            },
+            "permission_query_conditions": {
+                "File": ["frappe.core.doctype.file.file.get_permission_query_conditions",
+                         "kamra.manual_payout.file_query_conditions"],
+                "Other DocType": "other.query",
+            },
+        }
+
+    def test_inventory_and_unrelated_class_extensions_survive_statement_registration(self):
+        space = self._namespace()
+        exec(self._production_registration(), space)
+        for doctype in self._inventory_types:
+            with self.subTest(doctype=doctype):
+                self.assertEqual(space["extend_doctype_class"].get(doctype), [self._inventory_mixin])
+        self.assertEqual(space["extend_doctype_class"].get("Other DocType"), ["other.KeepMixin"])
+        self.assertEqual(space["extend_doctype_class"]["File"],
+                         [self._payout_mixin, "other.FileMixin", self._statement_mixin])
+
+    def test_existing_file_lifecycle_guards_and_other_events_survive(self):
+        space = self._namespace()
+        exec(self._production_registration(), space)
+        events = space["doc_events"]["File"]
+        self.assertEqual(events["validate"],
+                         ["kamra.manual_payout.protect_evidence", "other.validate", self._statement_handler])
+        self.assertEqual(events["on_trash"],
+                         ["kamra.manual_payout.protect_delete", self._statement_handler])
+        self.assertEqual(events["before_rename"],
+                         ["kamra.manual_payout.protect_rename", "other.rename", self._statement_handler])
+        self.assertEqual(events["before_insert"], ["kamra.manual_payout.protect_evidence"])
+        self.assertEqual(events["after_insert"], "other.after_insert")
+        shares = space["doc_events"]["DocShare"]
+        self.assertEqual(shares["before_insert"], ["kamra.manual_payout.protect_share", self._share_handler])
+        self.assertEqual(shares["before_validate"], ["other.share_guard", self._share_handler])
+        self.assertEqual(shares["validate"], ["other.validate_share", self._share_handler])
+        self.assertEqual(shares["on_trash"], "other.share_cleanup")
+        self.assertEqual(space["doc_events"]["Reservation"], {"before_save": "other.inventory_guard"})
+        self.assertEqual(space["doc_events"]["Other DocType"], {"on_update": ["other.keep_event"]})
+
+    def test_registration_is_idempotent_when_run_again(self):
+        import copy
+
+        space = self._namespace()
+        block = self._production_registration()
+        exec(block, space)
+        first_classes = copy.deepcopy(space["extend_doctype_class"])
+        first_events = copy.deepcopy(space["doc_events"])
+        exec(block, space)
+        self.assertEqual(space["extend_doctype_class"], first_classes)
+        self.assertEqual(space["doc_events"], first_events)
+        self.assertEqual(space["extend_doctype_class"]["File"].count(self._statement_mixin), 1)
+        for event in self._guarded_events:
+            self.assertEqual(space["doc_events"]["File"][event].count(self._statement_handler), 1)
+        for event in self._share_events:
+            self.assertEqual(space["doc_events"]["DocShare"][event].count(self._share_handler), 1)
+
+    def test_string_list_tuple_and_none_inputs_keep_every_prior_handler(self):
+        block = self._production_registration()
+        for class_value in ("other.FileMixin", ["other.FileMixin"],
+                            ("other.FileMixin",), None):
+            for event_value in ("other.guard", ["other.guard"], ("other.guard",), None):
+                with self.subTest(classes=class_value, event=event_value):
+                    space = self._namespace()
+                    space["extend_doctype_class"]["File"] = class_value
+                    space["doc_events"]["File"] = dict.fromkeys(self._guarded_events, event_value)
+                    space["doc_events"]["DocShare"] = dict.fromkeys(self._share_events, event_value)
+                    exec(block, space)
+                    expected_classes = ([] if class_value is None else ["other.FileMixin"])
+                    self.assertEqual(space["extend_doctype_class"]["File"],
+                                     expected_classes + [self._statement_mixin])
+                    expected_handlers = ([] if event_value is None else ["other.guard"])
+                    for event in self._guarded_events:
+                        self.assertEqual(space["doc_events"]["File"][event],
+                                         expected_handlers + [self._statement_handler])
+                    for event in self._share_events:
+                        self.assertEqual(space["doc_events"]["DocShare"][event],
+                                         expected_handlers + [self._share_handler])
+
+    def test_missing_file_maps_are_created_without_repeating_existing_statement_guards(self):
+        space = {"doc_events": {}, "has_permission": {}, "permission_query_conditions": {}}
+        block = self._production_registration()
+        exec(block, space)
+        self.assertEqual(space["extend_doctype_class"], {"File": [self._statement_mixin]})
+        self.assertEqual(space["doc_events"],
+                         {"File": {event: [self._statement_handler] for event in self._guarded_events},
+                          "DocShare": {event: [self._share_handler] for event in self._share_events}})
+        # Preexisting registration from another merge must also deduplicate.
+        space["extend_doctype_class"]["File"] = (self._statement_mixin, self._payout_mixin)
+        space["doc_events"]["File"]["validate"] = (self._statement_handler, "other.guard")
+        exec(block, space)
+        self.assertEqual(space["extend_doctype_class"]["File"],
+                         [self._statement_mixin, self._payout_mixin])
+        self.assertEqual(space["doc_events"]["File"]["validate"],
+                         [self._statement_handler, "other.guard"])
+
+    def test_registration_does_not_replace_or_mutate_permission_hook_maps(self):
+        import copy
+
+        space = self._namespace()
+        permissions = space["has_permission"]
+        queries = space["permission_query_conditions"]
+        before_permissions, before_queries = copy.deepcopy(permissions), copy.deepcopy(queries)
+        exec(self._production_registration(), space)
+        self.assertIs(space["has_permission"], permissions)
+        self.assertIs(space["permission_query_conditions"], queries)
+        self.assertEqual(permissions, before_permissions)
+        self.assertEqual(queries, before_queries)
+
+
 if __name__ == "__main__":
     unittest.main()

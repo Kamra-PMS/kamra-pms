@@ -1,0 +1,41 @@
+{
+ "actions": [], "allow_rename": 0, "autoname": "hash", "doctype": "DocType", "editable_grid": 0, "engine": "InnoDB",
+ "field_order": ["lease", "property", "room", "kind", "title", "description", "priority", "status", "requested_by", "requested_at", "approved_by", "approved_at", "approval_reason", "assigned_to", "assigned_by", "assigned_at", "work_note", "evidence", "inspected_by", "inspected_at", "inspection_note", "expense_request_reference", "history", "idempotency_key", "request_hash"],
+ "fields": [
+  {"fieldname":"lease","label":"Lease","fieldtype":"Link","options":"Apartment Lease","reqd":1,"read_only":1,"in_list_view":1},
+  {"fieldname":"property","label":"Property","fieldtype":"Link","options":"Property","reqd":1,"read_only":1,"in_standard_filter":1},
+  {"fieldname":"room","label":"Room","fieldtype":"Link","options":"Room","reqd":1,"read_only":1,"in_list_view":1},
+  {"fieldname":"kind","label":"Work Type","fieldtype":"Select","options":"issue\ncleaning","reqd":1,"read_only":1},
+  {"fieldname":"title","label":"Title","fieldtype":"Data","reqd":1,"read_only":1,"in_list_view":1},
+  {"fieldname":"description","label":"Issue or Cleaning Request","fieldtype":"Small Text","reqd":1,"read_only":1},
+  {"fieldname":"priority","label":"Queue Priority","fieldtype":"Select","options":"normal\nhigh\nurgent","reqd":1,"read_only":1,"description":"Priority orders the queue; office approval is always required."},
+  {"fieldname":"status","label":"Status","fieldtype":"Select","options":"PendingApproval\nApproved\nAssigned\nInProgress\nReadyForInspection\nClosed\nRejected","reqd":1,"read_only":1,"in_list_view":1},
+  {"fieldname":"requested_by","label":"Requested By","fieldtype":"Link","options":"User","reqd":1,"read_only":1},
+  {"fieldname":"requested_at","label":"Requested At","fieldtype":"Datetime","reqd":1,"read_only":1},
+  {"fieldname":"approved_by","label":"Approved By","fieldtype":"Link","options":"User","read_only":1},
+  {"fieldname":"approved_at","label":"Approved At","fieldtype":"Datetime","read_only":1},
+  {"fieldname":"approval_reason","label":"Approval or Rejection Reason","fieldtype":"Small Text","read_only":1},
+  {"fieldname":"assigned_to","label":"Assigned Staff","fieldtype":"Link","options":"User","read_only":1},
+  {"fieldname":"assigned_by","label":"Assigned By","fieldtype":"Link","options":"User","read_only":1},
+  {"fieldname":"assigned_at","label":"Assigned At","fieldtype":"Datetime","read_only":1},
+  {"fieldname":"work_note","label":"Work Note","fieldtype":"Small Text","read_only":1},
+  {"fieldname":"evidence","label":"Completion Evidence Reference","fieldtype":"Small Text","read_only":1},
+  {"fieldname":"inspected_by","label":"Inspected By","fieldtype":"Link","options":"User","read_only":1},
+  {"fieldname":"inspected_at","label":"Inspected At","fieldtype":"Datetime","read_only":1},
+  {"fieldname":"inspection_note","label":"Inspection Note","fieldtype":"Small Text","read_only":1},
+  {"fieldname":"expense_request_reference","label":"External Expense Request Reference","fieldtype":"Data","read_only":1,"description":"Manual reference only; no expenditure approval or payment."},
+  {"fieldname":"history","label":"Audit History","fieldtype":"Long Text","reqd":1,"read_only":1},
+  {"fieldname":"idempotency_key","label":"Request Key","fieldtype":"Data","unique":1,"reqd":1,"read_only":1,"hidden":1},
+  {"fieldname":"request_hash","label":"Request Digest","fieldtype":"Data","reqd":1,"read_only":1,"hidden":1}
+ ],
+ "index_web_pages_for_search":0,"links":[],"module":"Kamra","name":"Apartment Work Order",
+ "permissions":[
+  {"role":"System Manager","read":1,"write":1,"report":1},
+  {"role":"Hotel Admin","read":1,"write":1,"report":1},
+  {"role":"Finance","read":1,"write":1,"report":1},
+  {"role":"Front Desk","read":1,"write":1,"report":1},
+  {"role":"Housekeeping","read":1,"write":1,"report":1},
+  {"role":"Housekeeping Supervisor","read":1,"write":1,"report":1}
+ ],
+ "sort_field":"creation","sort_order":"DESC","states":[],"title_field":"title","track_changes":1
+}

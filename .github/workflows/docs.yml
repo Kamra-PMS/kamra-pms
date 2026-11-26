@@ -1,7 +1,8 @@
 name: Docs
 
-# Build and publish kamrapms.com/docs whenever docs-site (or the generators)
-# change on develop, and whenever a stable Release is published.
+# Build docs when develop or a stable Release changes.
+# Production publication is restricted to an explicit main-branch run;
+# develop and tag refs only build, even when deployment secrets are present.
 #
 # Versioning:
 #   /docs/           → latest (from develop, or release tip)
@@ -63,6 +64,7 @@ jobs:
       - name: Regenerate MCP + API reference from code
         working-directory: docs-site
         run: |
+          python3 -m unittest discover -s . -p 'test_*.py'
           python3 gen_mcp_tools.py
           python3 gen_api.py
           python3 gen_contract.py
@@ -148,6 +150,7 @@ jobs:
             || echo "::warning::Could not open the versions.json PR; register v$V by hand."
 
       - name: Publish to kamrapms.com/docs
+        if: github.ref == 'refs/heads/main'
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}

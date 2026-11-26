@@ -322,3 +322,317 @@ class TestOtaFinanceReconciliation(AuditTestCase):
 				doc.save(ignore_permissions=True)
 			with self.assertRaises(frappe.PermissionError):
 				frappe.delete_doc(doctype, name, ignore_permissions=True)
+
+
+	# The following native privacy cases use only this class's rollback-only
+	# synthetic hotels, users and generated CSV paths on a fresh CI test site.
+	def _privacy_user(self, email, property):
+		ensure_user(email, ["Finance"])
+		self.addCleanup(lambda: frappe.clear_cache(user=email))
+		filters = {"user": email, "allow": "Property", "for_value": property}
+		grant = frappe.db.get_value("User Permission", filters, "name")
+		if not grant:
+			grant = frappe.get_doc({"doctype": "User Permission", **filters,
+				"apply_to_all_doctypes": 1}).insert(ignore_permissions=True).name
+		frappe.clear_cache(user=email)
+		return grant
+
+	def _privacy_share(self, file, user):
+		"""Use the real DocShare insert/controller/event path; never send mail."""
+		return frappe.get_doc({"doctype": "DocShare", "share_doctype": "File",
+			"share_name": file.name, "user": user, "everyone": 0, "read": 1,
+			"write": 0, "share": 0, "notify_by_email": 0}).insert(ignore_permissions=True)
+
+	def _privacy_snapshot(self, source):
+		import hashlib
+		source.reload()
+		return {
+			"source": tuple(source.get(field) for field in (
+				"owner", "is_private", "attached_to_doctype", "attached_to_name", "file_url", "content_hash")),
+			"shares": [tuple(row.get(field) for field in (
+				"name", "share_doctype", "share_name", "user", "everyone", "read", "write", "share"))
+				for row in frappe.get_all("DocShare", filters={"share_doctype": "File"},
+					fields=["name", "share_doctype", "share_name", "user", "everyone", "read", "write", "share"],
+					order_by="name")],
+			"files": frappe.db.count("File"),
+			"imports": frappe.db.count(recon.IMPORT, {"property": PROP_A}),
+			"rows": frappe.db.count(recon.ROW, {"property": PROP_A}),
+			"allocations": frappe.db.count(recon.ALLOCATION, {"property": PROP_A}),
+			"ar": self.ar(),
+			"bytes": sorted((str(path), hashlib.sha256(path.read_bytes()).hexdigest())
+				for path in self.private_paths if path.exists()),
+		}
+
+	def _privacy_source(self, label):
+		return self.private_file("Bank", [[label, "acct1:" + label, TODAY, "THB", "Credit", "850"]])
+
+	def _privacy_legacy_alias(self, source, mode, *, shared_with=None):
+		"""Seed a legacy unsafe shape through native File.save, not raw SQL.
+
+		Only this setup temporarily disables the custom File mutation guard.
+		The native File controller still runs. Every DocShare action under test
+		runs after the real guard is restored.
+		"""
+		alias = self._privacy_source("legacy-alias-" + str(self.counter))
+		share = self._privacy_share(alias, shared_with) if shared_with else None
+		with patch.object(recon, "protect_statement_file", return_value=None):
+			alias = frappe.get_doc("File", alias.name)
+			if mode == "url":
+				alias.file_url = source.file_url
+			elif mode == "hash":
+				alias.content_hash = source.content_hash
+			else:
+				raise AssertionError("Unsupported synthetic legacy alias mode")
+			alias.save(ignore_permissions=True)
+		alias.reload()
+		return alias, share
+
+	def test_preshared_private_import_refuses_without_owner_share_money_or_file_changes(self):
+		uploader = "ut-ota-privacy-uploader@example.com"
+		reader = "ut-ota-privacy-reader@example.com"
+		self._privacy_user(uploader, PROP_A)
+		self._privacy_user(reader, PROP_B)
+		frappe.set_user(uploader)  # nosemgrep: frappe-setuser -- isolated synthetic fixture caller
+		source = self._privacy_source("preshared-source")
+		self.assertEqual(source.owner, uploader)
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- isolated fixture setup
+		share = self._privacy_share(source, reader)
+		before = self._privacy_snapshot(source)
+		frappe.set_user(uploader)  # nosemgrep: frappe-setuser -- isolated synthetic fixture caller
+		with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+			recon.import_statement(PROP_A, "Bank", source.name, "travigo-bank-v1", "privacy-preshared")
+		self.assertEqual(self._privacy_snapshot(source), before)
+		self.assertTrue(frappe.db.exists("DocShare", share.name))
+		self.assertEqual(source.owner, uploader)
+		self.assertFalse(source.attached_to_doctype)
+
+	def test_preimport_url_and_content_hash_aliases_are_review_gates_without_mutations(self):
+		for mode in ("url", "hash"):
+			with self.subTest(mode=mode):
+				source = self._privacy_source("preimport-alias-" + mode)
+				alias, _share = self._privacy_legacy_alias(source, mode)
+				if mode == "url":
+					self.assertEqual(alias.file_url, source.file_url)
+				else:
+					self.assertNotEqual(alias.file_url, source.file_url)
+					self.assertEqual(alias.content_hash, source.content_hash)
+				before = self._privacy_snapshot(source)
+				with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+					recon.import_statement(PROP_A, "Bank", source.name, "travigo-bank-v1",
+						"privacy-preimport-alias-" + mode)
+				self.assertEqual(self._privacy_snapshot(source), before)
+				self.assertFalse(source.attached_to_doctype)
+
+	def test_bound_statement_docshare_insert_is_blocked_but_ordinary_file_share_works(self):
+		reader = "ut-ota-privacy-reader@example.com"
+		self._privacy_user(reader, PROP_B)
+		_result, _rows, source = self.statement("Bank",
+			[["bound-source", "acct1:bound-source", TODAY, "THB", "Credit", "850"]], approve=False)
+		before = self._privacy_snapshot(source)
+		with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+			self._privacy_share(source, reader)
+		self.assertEqual(self._privacy_snapshot(source), before)
+		ordinary = self._privacy_source("ordinary-share")
+		share = self._privacy_share(ordinary, reader)
+		self.assertEqual((share.share_doctype, share.share_name, share.user), ("File", ordinary.name, reader))
+		from frappe.core.doctype.file.file import has_permission as native_file_permission
+		self.assertTrue(native_file_permission(ordinary, "read", user=reader))
+		frappe.set_user(reader)  # nosemgrep: frappe-setuser -- isolated synthetic fixture caller
+		self.assertTrue(frappe.get_doc("File", ordinary.name).is_downloadable())
+
+	def test_native_docshare_insert_rejects_bound_url_and_hash_aliases(self):
+		reader = "ut-ota-privacy-reader@example.com"
+		self._privacy_user(reader, PROP_B)
+		_result, _rows, source = self.statement("Bank",
+			[["protected-alias-source", "acct1:protected-alias-source", TODAY, "THB", "Credit", "850"]], approve=False)
+		for mode in ("url", "hash"):
+			with self.subTest(mode=mode):
+				alias, _share = self._privacy_legacy_alias(source, mode)
+				before = self._privacy_snapshot(source)
+				with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+					self._privacy_share(alias, reader)
+				self.assertEqual(self._privacy_snapshot(source), before)
+
+	def test_native_docshare_update_checks_new_and_previous_protected_file_targets(self):
+		reader = "ut-ota-privacy-reader@example.com"
+		self._privacy_user(reader, PROP_B)
+		_result, _rows, source = self.statement("Bank",
+			[["share-update-source", "acct1:share-update-source", TODAY, "THB", "Credit", "850"]], approve=False)
+		ordinary = self._privacy_source("share-update-ordinary")
+		ordinary_share = self._privacy_share(ordinary, reader)
+		before = self._privacy_snapshot(source)
+		move = frappe.get_doc("DocShare", ordinary_share.name)
+		move.share_name = source.name
+		with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+			move.save(ignore_permissions=True)
+		self.assertEqual(self._privacy_snapshot(source), before)
+		self.assertEqual(frappe.db.get_value("DocShare", ordinary_share.name, "share_name"), ordinary.name)
+		# The share existed while the File was ordinary. Seed only the legacy
+		# File alias, then exercise the real current/old DocShare guards.
+		alias, legacy_share = self._privacy_legacy_alias(source, "url", shared_with=reader)
+		for changes in ({"share_name": ordinary.name}, {"write": 1}):
+			with self.subTest(changes=changes):
+				before = self._privacy_snapshot(source)
+				share = frappe.get_doc("DocShare", legacy_share.name)
+				share.update(changes)
+				with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+					share.save(ignore_permissions=True)
+				self.assertEqual(self._privacy_snapshot(source), before)
+				self.assertEqual(frappe.db.get_value("DocShare", legacy_share.name, "share_name"), alias.name)
+
+	def test_native_private_file_permission_denies_revoked_uploader_and_other_property(self):
+		from frappe.core.doctype.file.file import has_permission as native_file_permission
+		uploader = "ut-ota-privacy-uploader@example.com"
+		reader = "ut-ota-privacy-reader@example.com"
+		grant = self._privacy_user(uploader, PROP_A)
+		self._privacy_user(uploader, PROP_B)
+		self._privacy_user(reader, PROP_B)
+		# Keep an explicit B grant after revoking A. This exercises the
+		# existing scoped policy without changing any site flag. Legacy
+		# no-grants behavior is a separate deployment policy, not this test.
+		frappe.set_user(uploader)  # nosemgrep: frappe-setuser -- isolated synthetic fixture caller
+		source = self._privacy_source("revoked-uploader-source")
+		recon.import_statement(PROP_A, "Bank", source.name, "travigo-bank-v1", "privacy-revoked-uploader")
+		source.reload()
+		self.assertEqual(source.owner, "Administrator")
+		self.assertTrue(native_file_permission(source, "read", user=uploader))
+		self.assertTrue(source.is_downloadable())
+		before = self._privacy_snapshot(source)
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- isolated fixture revocation
+		frappe.delete_doc("User Permission", grant, ignore_permissions=True)
+		frappe.clear_cache(user=uploader)
+		frappe.set_user(uploader)  # nosemgrep: frappe-setuser -- isolated synthetic fixture caller
+		source = frappe.get_doc("File", source.name)
+		self.assertFalse(native_file_permission(source, "read", user=uploader))
+		self.assertFalse(source.is_downloadable())
+		frappe.set_user(reader)  # nosemgrep: frappe-setuser -- isolated cross-property fixture caller
+		self.assertFalse(native_file_permission(source, "read", user=reader))
+		self.assertFalse(frappe.get_doc("File", source.name).is_downloadable())
+		self.assertEqual(self._privacy_snapshot(source), before)
+
+	def test_native_canonical_alias_import_refuses_without_metadata_or_byte_changes(self):
+		# Both files are ordinary, unbound fixture uploads during setup.
+		source = self._privacy_source("canonical-source")
+		alias = self._privacy_source("canonical-alias")
+		alias.file_url = source.file_url.replace("/files/", "/files/./")
+		alias.save(ignore_permissions=True)
+		self.assertNotEqual(alias.content_hash, source.content_hash)
+		before = self._privacy_snapshot(source)
+		with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+			recon.import_statement(PROP_A, "Bank", source.name, "travigo-bank-v1", "privacy-canonical")
+		self.assertEqual(self._privacy_snapshot(source), before)
+
+	def test_native_protected_file_privacy_callback_is_not_reached(self):
+		from frappe.core.doctype.file.file import File
+		_result, _rows, source = self.statement("Bank",
+			[["transition-source", "acct1:transition-source", TODAY, "THB", "Credit", "850"]], approve=False)
+		ordinary = self._privacy_source("ordinary-transition")
+		basename = source.file_url.rsplit("/", 1)[-1]
+		before = self._privacy_snapshot(source)
+		ordinary.file_url = "/private/files/fixture-subdir/" + basename
+		ordinary.is_private = 0
+		# SAFE ordering proof: the native callback is an assertion sentinel.
+		# No protected bytes are ever moved, even if the guard regresses.
+		with patch.object(File, "handle_is_private_changed",
+			side_effect=AssertionError("native privacy callback reached")) as callback:
+			with self.assertRaises(frappe.PermissionError):
+				ordinary.save(ignore_permissions=True)
+			callback.assert_not_called()
+		self.assertEqual(self._privacy_snapshot(source), before)
+		ordinary.reload()
+		self.assertEqual(ordinary.is_private, 1)
+		self.assertNotEqual(ordinary.file_url, "/private/files/fixture-subdir/" + basename)
+
+	def test_native_protected_thumbnail_delete_callback_is_not_reached(self):
+		from frappe.core.doctype.file.file import File
+		_result, _rows, source = self.statement("Bank",
+			[["thumbnail-source", "acct1:thumbnail-source", TODAY, "THB", "Credit", "850"]], approve=False)
+		ordinary = self._privacy_source("ordinary-thumbnail")
+		before = self._privacy_snapshot(source)
+		ordinary.thumbnail_url = source.file_url
+		with self.assertRaises(frappe.PermissionError):
+			ordinary.save(ignore_permissions=True)
+		self.assertEqual(self._privacy_snapshot(source), before)
+		# Seed only legacy reference metadata on this rollback-only fixture.
+		# No privacy transition runs and no bytes are moved or removed.
+		ordinary = frappe.get_doc("File", ordinary.name)
+		ordinary.thumbnail_url = source.file_url
+		with patch.object(recon, "protect_statement_file", return_value=None):
+			ordinary.save(ignore_permissions=True)
+		before = self._privacy_snapshot(source)
+		with patch.object(File, "_delete_file_on_disk",
+			side_effect=AssertionError("native deletion callback reached")) as callback:
+			with self.assertRaises(frappe.PermissionError):
+				ordinary.delete(ignore_permissions=True)
+			callback.assert_not_called()
+		self.assertEqual(self._privacy_snapshot(source), before)
+		self.assertTrue(frappe.db.exists("File", ordinary.name))
+
+	def test_native_statement_byte_writer_callbacks_are_never_reached(self):
+		from frappe.core.doctype.file.file import File
+		_result, _rows, source = self.statement("Bank",
+			[["writer-source", "acct1:writer-source", TODAY, "THB", "Credit", "850"]], approve=False)
+		source.reload()
+		before = self._privacy_snapshot(source)
+		with recon.managed_write():
+			for method, kwargs in (("save_file", {"content": b"fixture", "overwrite": True}), ("write_file", {})):
+				with self.subTest(method=method), patch.object(File, method,
+					side_effect=AssertionError("native byte writer reached")) as callback:
+					with self.assertRaises(frappe.PermissionError):
+						getattr(source, method)(**kwargs)
+					callback.assert_not_called()
+		self.assertEqual(self._privacy_snapshot(source), before)
+		ordinary = self._privacy_source("ordinary-final-target")
+		original_url = ordinary.file_url
+		ordinary.file_name = source.file_name
+		before = self._privacy_snapshot(source)
+		# The actual native save path may resolve a final target URL, but
+		# its filesystem writer is a SAFE assertion sentinel throughout.
+		with patch.object(File, "write_file",
+			side_effect=AssertionError("native final-target writer reached")) as callback:
+			with self.assertRaises(frappe.PermissionError):
+				ordinary.save_file(content=b"synthetic replacement", overwrite=True)
+			callback.assert_not_called()
+		self.assertEqual(self._privacy_snapshot(source), before)
+		ordinary.reload()
+		self.assertEqual(ordinary.file_url, original_url)
+
+	def test_native_local_url_aliases_are_metadata_only_privacy_gates(self):
+		reader = "ut-ota-privacy-reader@example.com"
+		self._privacy_user(reader, PROP_B)
+		def local_url(source, mode):
+			return (recon.get_url() + source.file_url if mode == "same_site" else
+				"/files/../../private/files/" + source.file_url.rsplit("/", 1)[-1])
+		for mode in ("same_site", "public_relative"):
+			with self.subTest(mode=mode):
+				# Only ordinary unbound fixture metadata changes during setup.
+				source = self._privacy_source("local-source-" + mode)
+				alias = self._privacy_source("local-alias-" + mode)
+				alias.file_url = local_url(source, mode)
+				alias.save(ignore_permissions=True)
+				self.assertNotEqual(alias.content_hash, source.content_hash)
+				# Compare resolution only; never read the source through alias.
+				self.assertEqual(Path(alias.get_full_path()).resolve(), Path(source.get_full_path()).resolve())
+				self._privacy_share(alias, reader)
+				before = self._privacy_snapshot(source)
+				with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+					recon.import_statement(PROP_A, "Bank", source.name, "travigo-bank-v1", "native-local-" + mode)
+				self.assertEqual(self._privacy_snapshot(source), before)
+		_result, _rows, bound = self.statement("Bank",
+			[["local-bound", "acct1:local-bound", TODAY, "THB", "Credit", "850"]], approve=False)
+		for mode in ("same_site", "public_relative"):
+			with self.subTest(bound_mode=mode):
+				alias = self._privacy_source("bound-local-" + mode)
+				alias.file_url = local_url(bound, mode)
+				before = self._privacy_snapshot(bound)
+				with self.assertRaises(frappe.PermissionError):
+					alias.save(ignore_permissions=True)
+				self.assertEqual(self._privacy_snapshot(bound), before)
+				# Seed legacy metadata in this rollback-only fixture. No byte
+				# callback, protected read, move, deletion or write runs here.
+				with patch.object(recon, "protect_statement_file", return_value=None):
+					alias.save(ignore_permissions=True)
+				before = self._privacy_snapshot(bound)
+				with self.assertRaises(frappe.PermissionError):
+					self._privacy_share(alias, reader)
+				self.assertEqual(self._privacy_snapshot(bound), before)

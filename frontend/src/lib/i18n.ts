@@ -1,6 +1,7 @@
 import { useCallback, useSyncExternalStore } from "react"
 import { LANGS, getLang, offeredLangs, type LangDef } from "./dir"
 import { dictionaryFor } from "./locales"
+import { APARTMENT_THAI } from "../i18n/apartment"
 
 export type Vars = Record<string, string | number>
 
@@ -19,7 +20,9 @@ function interpolate(template: string, vars?: Vars): string {
  * prefix is dropped. */
 function translated(source: string, language: string): string {
   const dictionary = dictionaryFor(language)
-  return Object.hasOwn(dictionary, source) ? dictionary[source] : source.replace(/^[a-z]+\|/, "")
+  const fallback = language === "th" && Object.hasOwn(APARTMENT_THAI, source)
+    ? APARTMENT_THAI[source] : source.replace(/^[a-z]+\|/, "")
+  return Object.hasOwn(dictionary, source) ? dictionary[source] : fallback
 }
 
 /** Translate UI text; non-string React content and missing labels pass through. */

@@ -13,7 +13,7 @@ from decimal import Decimal
 from urllib.parse import unquote, urlsplit
 
 import frappe
-from frappe.utils import cint, now_datetime
+from frappe.utils import cint, get_url, now_datetime
 
 from kamra.authz import assert_property_access, require_perm
 from kamra.business_date import get_business_date
@@ -100,31 +100,117 @@ def _canonical_file_url(value) -> str:
 		if decoded == url:
 			break
 		url = decoded
+	# Pinned native get_full_path treats current-site URLs as local after
+	# stripping this prefix. Mirror that resolution without any HTTP call.
+	site_url = str(get_url())
+	if site_url and "/files/" in url and url.startswith(site_url):
+		url = url.split(site_url, 1)[1]
 	parts = urlsplit(url)
 	return posixpath.normpath(parts.path) if not parts.scheme and not parts.netloc else url
 
 
-def protect_statement_file(doc, method=None, *args, **kwargs) -> None:
-	"""File hook: original financial evidence cannot be reparented or erased."""
+def _evidence_lock_value(doctype, filters, fieldname="name"):
+	"""Cross-evidence reads never wait while another File may be held."""
+	try:
+		return frappe.db.get_value(doctype, filters, fieldname, for_update=True, wait=False)
+	except (frappe.QueryTimeoutError, frappe.QueryDeadlockError):
+		frappe.throw("Statement file evidence is busy. Retry after the other operation finishes.", frappe.ValidationError)
+
+
+def _locked_evidence_file(name):
+	# get_doc does not expose wait=False in the pinned controller loader.
+	# Acquire the exact row NOWAIT first; the subsequent current read owns it.
+	_evidence_lock_value("File", name)
+	return frappe.get_doc("File", name, for_update=True)
+
+
+def protected_statement_file(doc, method=None) -> bool:
+	"""Recognize references to financial evidence before native File effects."""
 	if not frappe.db.exists("DocType", IMPORT):
-		return
-	referenced = doc.name and frappe.db.exists(IMPORT, {"file": doc.name})
-	bound = doc.get("attached_to_doctype") == IMPORT
+		return False
+	if doc.name and frappe.db.exists(IMPORT, {"file": doc.name}):
+		return True
 	old = doc.get_doc_before_save() if not doc.is_new() else None
-	was_bound = old and old.get("attached_to_doctype") == IMPORT
-	# A second generic File document pointing at the same private URL must
-	# not grant Property/other broad readers access to the original bytes.
-	protected_url = doc.get("file_url") and frappe.db.get_value("File", {
-		"file_url": _canonical_file_url(doc.file_url), "attached_to_doctype": IMPORT,
-	}, "name", for_update=True)
-	if referenced or bound or was_bound or protected_url:
+	references = set()
+	for row in (doc, old):
+		if not row:
+			continue
+		if row.get("attached_to_doctype") == IMPORT:
+			return True
+		if row.get("content_hash"):
+			references.add(("content_hash", row.get("content_hash")))
+		for field in ("file_url", "thumbnail_url"):
+			url = row.get(field)
+			if not url:
+				continue
+			references.add(("file_url", _canonical_file_url(url)))
+			if method == "on_trash":
+				# Pinned native deletion resolves each URL by basename,
+				# including thumbnails, rather than its full URL path.
+				path = str(url).strip("/")
+				directory, basename = posixpath.split(path)
+				prefix = "/files/" if directory == "files" else "/private/files/"
+				references.add(("file_url", prefix + basename))
+	if (old and cint(old.get("is_private")) != cint(doc.get("is_private"))
+		and not getattr(doc, "is_remote_file", False)):
+		# Native privacy changes derive the physical move paths from the
+		# proposed URL basename before checking the proposed URL itself.
+		basename = str(doc.get("file_url") or "").split("/")[-1]
+		if basename:
+			for prefix in ("/private/files/", "/files/"):
+				references.add(("file_url", prefix + basename))
+	for field, value in sorted(references):
+		# Lock every exact byte reference before inspecting its attachment.
+		# Unbound sources use this same mutex during import admission; an
+		# attachment-filtered lookup would not serialize a new alias writer.
+		try:
+			matches = frappe.db.get_values("File", {field: value},
+				["name", "attached_to_doctype"], as_dict=True, for_update=True, wait=False)
+		except (frappe.QueryTimeoutError, frappe.QueryDeadlockError):
+			frappe.throw("Statement file evidence is busy. Retry after the other operation finishes.", frappe.ValidationError)
+		for match in matches:
+			if match.attached_to_doctype == IMPORT or frappe.db.exists(IMPORT, {"file": match.name}):
+				return True
+	return False
+
+
+def protect_statement_file(doc, method=None, *args, **kwargs) -> None:
+	"""File hook: original evidence and byte aliases cannot widen access."""
+	if protected_statement_file(doc, method):
+		if method in ("save_file", "write_file"):
+			frappe.throw("Original statement bytes cannot be overwritten.", frappe.PermissionError)
 		if method in ("on_trash", "before_rename"):
 			frappe.throw("Original statement files cannot be deleted or renamed.", frappe.PermissionError)
 		assert_managed(doc)
 
 
+def protect_statement_share(doc, method=None) -> None:
+	"""Reject sharing protected statement bytes before a DocShare write."""
+	old = doc.get_doc_before_save() if not doc.is_new() else None
+	targets = {
+		(row.get("share_doctype"), row.get("share_name"))
+		for row in (doc, old) if row
+	}
+	for doctype, name in sorted(targets, key=lambda target: str(target)):
+		if doctype != "File" or not name:
+			continue
+		# The import and every cooperative share writer lock the same File.
+		# A busy share fails immediately; a retry reads its current attachment.
+		file = _locked_evidence_file(name)
+		if protected_statement_file(file):
+			frappe.throw("Original statement files and their aliases cannot be shared.", frappe.PermissionError)
+
+
+def _assert_source_unshared(doc) -> None:
+	"""A previously shared upload is not private financial evidence."""
+	if _evidence_lock_value("DocShare", {
+		"share_doctype": "File", "share_name": doc.name,
+	}):
+		frappe.throw("This private file is already shared. Remove its shares before importing financial evidence.", frappe.PermissionError)
+
+
 def _private_content(property: str, file: str) -> tuple[bytes, object]:
-	doc = frappe.get_doc("File", file, for_update=True)
+	doc = _locked_evidence_file(file)
 	doc.check_permission("read")
 	if not cint(doc.is_private) or not (doc.file_url or "").startswith("/private/files/") or _canonical_file_url(doc.file_url) != doc.file_url:
 		frappe.throw("Only locally stored private statement files are supported.", frappe.PermissionError)
@@ -136,10 +222,22 @@ def _private_content(property: str, file: str) -> tuple[bytes, object]:
 			frappe.throw("The private source file does not match this statement.", frappe.PermissionError)
 	elif doc.owner != frappe.session.user:
 		frappe.throw("Import only your own unattached private upload.", frappe.PermissionError)
+	_assert_source_unshared(doc)
 	if cint(doc.file_size) > MAX_BYTES:
 		frappe.throw("Statements may not exceed 1 MiB.")
-	aliases = frappe.db.sql("""SELECT name FROM `tabFile`
-		WHERE file_url=%s AND name!=%s FOR UPDATE""", (doc.file_url, doc.name), as_dict=True)
+	# A current locking read includes established dot-path aliases whose
+	# stored spelling/hash differs. Admission is a manual, bounded CSV
+	# operation; NOWAIT prevents inversions with another source/alias owner.
+	try:
+		candidates = frappe.db.sql("""SELECT name, file_url, content_hash FROM `tabFile`
+			WHERE name!=%s AND (file_url LIKE %s OR file_url LIKE %s
+			OR file_url LIKE %s OR content_hash=%s) FOR UPDATE NOWAIT""",
+			(doc.name, "/private/files/%", "/files/%", str(get_url()) + "%", doc.get("content_hash")), as_dict=True)
+	except (frappe.QueryTimeoutError, frappe.QueryDeadlockError):
+		frappe.throw("Statement file evidence is busy. Retry after the other operation finishes.", frappe.ValidationError)
+	aliases = [row for row in candidates
+		if _canonical_file_url(row.file_url) == doc.file_url
+		or (doc.get("content_hash") and row.content_hash == doc.content_hash)]
 	if aliases:
 		frappe.throw("This private file has another File alias. Remove the duplicate attachment before importing financial evidence.")
 	content = doc.get_content()

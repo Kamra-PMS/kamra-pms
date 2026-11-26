@@ -157,8 +157,10 @@ website_redirects = [
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/kamra/css/kamra.css"
-# app_include_js = "/assets/kamra/js/kamra.js"
+# Compact Desk menus are presentation only; native routes/permissions stay intact.
+boot_session = "kamra.desk_navigation.boot_session"
+app_include_css = "/assets/kamra/css/desk_navigation.css"
+app_include_js = "/assets/kamra/js/desk_navigation.js"
 
 # include js, css files in header of web template
 # web_include_css = "/assets/kamra/css/kamra.css"
@@ -314,6 +316,21 @@ has_permission = {
 	**{dt: "kamra.authz.connection_has_permission" for dt in _CONNECTION_SCOPED},
 }
 
+# Apartment access always requires explicit Property User Permissions, including
+# generic REST/list/report reads; the legacy opt-in scope switch is irrelevant.
+_APARTMENT_SCOPED = (
+	"Apartment Lease", "Apartment Deposit Entry", "Apartment Meter Reading",
+	"Apartment Work Order", "Apartment Billing Binding", "Apartment Billing Operation",
+	"Apartment Work Evidence",
+)
+for _dt in _APARTMENT_SCOPED:
+	permission_query_conditions[_dt] = "kamra.apartment_access.property_query_conditions"
+	has_permission[_dt] = "kamra.apartment_access.property_has_permission"
+permission_query_conditions["Apartment Work Order"] = "kamra.apartment_work_orders.work_order_query_conditions"
+has_permission["Apartment Work Order"] = "kamra.apartment_work_orders.work_order_has_permission"
+permission_query_conditions["Apartment Work Evidence"] = "kamra.apartment_work_orders.evidence_query_conditions"
+has_permission["Apartment Work Evidence"] = "kamra.apartment_work_orders.evidence_has_permission"
+
 # Beds24 credentials are tenant-bound even when the optional global
 # property-scope setting is off. Retain the existing property guard too.
 permission_query_conditions["PMS Company"] = "kamra.beds24_tenant.company_query_conditions"
@@ -357,12 +374,41 @@ doc_events = {
 
 # Guard original statement bytes before native File methods can move or
 # delete them; doc_events alone run after those native side effects.
-extend_doctype_class = {"File": ["kamra.ota_finance_file.ProtectedStatementFile"]}
-doc_events["File"] = {
-	"validate": "kamra.ota_finance_reconciliation.protect_statement_file",
-	"on_trash": "kamra.ota_finance_reconciliation.protect_statement_file",
-	"before_rename": "kamra.ota_finance_reconciliation.protect_statement_file",
-}
+# Preserve cooperative inventory/payout mixins and all existing File events.
+extend_doctype_class = globals().get("extend_doctype_class", {})
+_statement_file_mixin = "kamra.ota_finance_file.ProtectedStatementFile"
+_statement_file_mixins = extend_doctype_class.get("File")
+_statement_file_mixins = ([_statement_file_mixins] if isinstance(_statement_file_mixins, str)
+                          else list(_statement_file_mixins or []))
+if _statement_file_mixin not in _statement_file_mixins:
+	_statement_file_mixins.append(_statement_file_mixin)
+extend_doctype_class["File"] = _statement_file_mixins
+_statement_file_events = doc_events.setdefault("File", {})
+_statement_file_guard = "kamra.ota_finance_reconciliation.protect_statement_file"
+for _statement_file_event in ("validate", "on_trash", "before_rename"):
+	_statement_file_handlers = _statement_file_events.get(_statement_file_event)
+	_statement_file_handlers = ([_statement_file_handlers] if isinstance(_statement_file_handlers, str)
+	                            else list(_statement_file_handlers or []))
+	if _statement_file_guard not in _statement_file_handlers:
+		_statement_file_handlers.append(_statement_file_guard)
+	_statement_file_events[_statement_file_event] = _statement_file_handlers
+del (_statement_file_mixin, _statement_file_mixins, _statement_file_events,
+     _statement_file_guard, _statement_file_event, _statement_file_handlers)
+
+
+# Financial evidence never inherits an explicit File share. These guards
+# cover creation and retargeting, while ordinary File sharing is unchanged.
+_statement_share_events = doc_events.setdefault("DocShare", {})
+_statement_share_guard = "kamra.ota_finance_reconciliation.protect_statement_share"
+for _statement_share_event in ("before_insert", "before_validate", "validate"):
+	_statement_share_handlers = _statement_share_events.get(_statement_share_event)
+	_statement_share_handlers = ([_statement_share_handlers] if isinstance(_statement_share_handlers, str)
+	                             else list(_statement_share_handlers or []))
+	if _statement_share_guard not in _statement_share_handlers:
+		_statement_share_handlers.append(_statement_share_guard)
+	_statement_share_events[_statement_share_event] = _statement_share_handlers
+del (_statement_share_events, _statement_share_guard,
+     _statement_share_event, _statement_share_handlers)
 
 # The notification bell (kamra.notifications): a short line for the module
 # that should know, written next to the realtime ping. The bell itself

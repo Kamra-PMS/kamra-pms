@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **572 endpoints**, generated from the source
+the UI and the AI use. **618 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -26,6 +26,424 @@ Content-Type: application/json
 - What we promise not to break, and how a name is retired:
   [API stability](/api-stability) and the machine-readable
   [contract.json](/contract.json).
+
+
+## Apartment contracts and handover
+
+> Staff only. Explicit Property permissions; inventory stays held until inspected handover. Schedules do not post invoices.
+
+### `kamra.apartment.options`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.apartment.list_leases`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.apartment.get_lease`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+
+### `kamra.apartment.preview_schedule`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | no | `None` |
+| `billing_interval_months` | no | `1` |
+| `monthly_rent` | no | `None` |
+| `term_months` | no | `None` |
+
+### `kamra.apartment.create_lease`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `room` | yes |  |
+| `tenant_name` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
+| `billing_interval_months` | yes |  |
+| `monthly_rent` | yes |  |
+| `idempotency_key` | yes |  |
+
+### `kamra.apartment.renew_lease`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `end_date` | yes |  |
+| `reason` | yes |  |
+
+### `kamra.apartment.move_lease`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `room` | yes |  |
+| `move_date` | yes |  |
+| `reason` | yes |  |
+
+### `kamra.apartment.handover_unit`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+Release only one vacated unit, after its own work and physical inspection.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `room_block` | yes |  |
+| `ready_date` | yes |  |
+| `reason` | yes |  |
+
+### `kamra.apartment.close_lease`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `close_date` | yes |  |
+| `reason` | yes |  |
+
+### `kamra.apartment.handover_lease`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `ready_date` | yes |  |
+| `reason` | yes |  |
+
+### `kamra.apartment.release_lease`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+Compatibility action: request close; only handover returns the room to sale.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `release_date` | yes |  |
+| `reason` | yes |  |
+
+
+## Apartment deposit evidence
+
+> Append-only recorded facts. No bank transfer, Folio payment or GL posting.
+
+### `kamra.apartment_deposit.deposit_position`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+Read manually evidenced deposit totals and immutable history; no money is moved.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+
+### `kamra.apartment_deposit.record_deposit_event`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+Record one externally confirmed fact, with proof reference and reason.
+
+Receipt confirms staff received money. RefundConfirmed confirms staff
+already returned it outside this module. No action here sends money or
+creates a financial posting. Retry the same key and exact payload safely;
+a key reused for different facts is rejected.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `event_type` | yes |  |
+| `amount` | yes |  |
+| `reference` | yes |  |
+| `reason` | yes |  |
+| `idempotency_key` | yes |  |
+| `evidence` | no | `None` |
+
+
+## Apartment meter readings
+
+> Readings and unit deltas only; no tariff or automatic charge.
+
+### `kamra.apartment_meters.list_readings`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+
+### `kamra.apartment_meters.record_reading`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `reading_date` | yes |  |
+| `water` | yes |  |
+| `electricity` | yes |  |
+| `kind` | no | `'period'` |
+| `reference` | no | `None` |
+| `idempotency_key` | no | `None` |
+
+
+## Apartment work approval and inspection
+
+> Operational approval never approves expenditure or marks it paid. Workers see assigned/requested objects only.
+
+### `kamra.apartment_work_orders.list_orders`
+
+**GET/POST** · permission: `Apartment Work Order: read` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+
+### `kamra.apartment_work_orders.list_my_orders`
+
+**GET/POST** · permission: `Apartment Work Order: read` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`
+
+Worker queue: no Apartment Lease read permission or financial data.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.apartment_work_orders.upload_evidence`
+
+**POST** · permission: `Apartment Work Order: write` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`
+
+Store a sanitized private object, never a File or a public/private-file URL.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `order` | yes |  |
+| `data` | yes |  |
+| `idempotency_key` | yes |  |
+
+### `kamra.apartment_work_orders.evidence_image`
+
+**GET/POST** · permission: `Apartment Work Order: read` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `order` | yes |  |
+| `evidence` | yes |  |
+
+### `kamra.apartment_work_orders.create_order`
+
+**POST** · permission: `Apartment Work Order: write` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `kind` | yes |  |
+| `title` | yes |  |
+| `description` | yes |  |
+| `priority` | no | `'normal'` |
+| `idempotency_key` | no | `None` |
+| `room` | no | `None` |
+
+### `kamra.apartment_work_orders.approve_order`
+
+**POST** · permission: `Apartment Work Order: write` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `order` | yes |  |
+| `decision` | yes |  |
+| `reason` | yes |  |
+| `expense_request_reference` | no | `''` |
+
+### `kamra.apartment_work_orders.assign_order`
+
+**POST** · permission: `Apartment Work Order: write` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `order` | yes |  |
+| `assignee` | yes |  |
+
+### `kamra.apartment_work_orders.update_order`
+
+**POST** · permission: `Apartment Work Order: write` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `order` | yes |  |
+| `status` | yes |  |
+| `note` | yes |  |
+| `evidence` | no | `''` |
+
+### `kamra.apartment_work_orders.inspect_order`
+
+**POST** · permission: `Apartment Work Order: write` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `order` | yes |  |
+| `decision` | yes |  |
+| `note` | yes |  |
+
+
+## Apartment bills and externally received money
+
+> Requires an explicit existing payer-account binding; delegates to the existing Folio and City Ledger writers.
+
+### `kamra.apartment_billing.billing_status`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+
+### `kamra.apartment_billing.financial_attention`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+Only posted lease-owned AR is counted, never the planned rent schedule.
+
+Account locks are acquired in sorted order, as the existing AR transfer
+writer does. An inconsistent/externally transferred bill fails the whole
+financial summary closed instead of silently under-reporting debt.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.apartment_billing.bind_account`
+
+**POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `account` | yes |  |
+| `reason` | yes |  |
+| `confirmed_payer` | no | `0` |
+
+### `kamra.apartment_billing.post_rent_bill`
+
+**POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `period_start` | yes |  |
+| `gst_rate` | yes |  |
+| `reason` | yes |  |
+| `idempotency_key` | yes |  |
+
+### `kamra.apartment_billing.post_charge`
+
+**POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `description` | yes |  |
+| `charge_type` | yes |  |
+| `amount` | yes |  |
+| `gst_rate` | yes |  |
+| `reference` | yes |  |
+| `reason` | yes |  |
+| `idempotency_key` | yes |  |
+
+### `kamra.apartment_billing.record_receipt`
+
+**POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `lease` | yes |  |
+| `amount` | yes |  |
+| `mode` | yes |  |
+| `reference` | yes |  |
+| `received_on` | yes |  |
+| `allocations` | yes |  |
+| `idempotency_key` | yes |  |
+| `pin` | no | `None` |
+
+
+## Apartment migration checkpoint
+
+> Dry-run and reconciliation precede supported facts; unsupported financial opening balances block the complete batch.
+
+### `kamra.apartment_import.preview_import`
+
+**POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+Validate a proposed batch without inserting or changing documents.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `rows` | yes |  |
+| `reconciliation` | no | `None` |
+
+### `kamra.apartment_import.apply_import`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+Finance/Hotel Admin explicitly approves a reconciled preview; all facts or none.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `rows` | yes |  |
+| `preview_hash` | yes |  |
+| `reconciliation` | no | `None` |
+
+
+## Apartment tenant portal readiness
+
+> Tenant access remains closed until verified identity and object authorization exist; no public access link is issued.
+
+### `kamra.apartment_portal.capabilities`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.apartment_portal.attention`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+Staff-only upcoming expiry/handover facts; never invent unpaid balances.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
 
 
 ## Guest PIN delivery
@@ -74,6 +492,204 @@ Stage scoped settings. Blank secrets keep existing Password values.
 | --- | --- | --- |
 | `property` | yes |  |
 | `settings` | yes |  |
+
+
+## Counter income
+
+> Standalone bills and explicitly confirmed receipts; no bank or payment-provider call.
+
+### `kamra.counter_income.counter_income_categories`
+
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.counter_income.create_counter_bill`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Post one counter supply charge; receiving money is a separate staff action.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `description` | yes |  |
+| `amount` | yes |  |
+| `income_category` | yes |  |
+| `idempotency_key` | yes |  |
+| `bill_to_name` | no | `None` |
+| `tax_rate` | no | `None` |
+
+
+## Manual OTA receivables
+
+> Explicit collection evidence and noncash transfers; unsupported source corrections remain gated.
+
+### `kamra.ota_finance.list_claims`
+
+**GET/POST** · permission: `OTA Finance Claim: read` · default roles: `Finance`, `Hotel Admin`, `System Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.ota_finance.preview_claim`
+
+**GET/POST** · permission: `OTA Finance Claim: read` · default roles: `Finance`, `Hotel Admin`, `System Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `folio` | yes |  |
+
+### `kamra.ota_finance.create_claim`
+
+**POST** · permission: `OTA Finance Claim: create_claim` · default roles: `Finance`, `Hotel Admin`, `System Manager`
+
+Create a claim once; transfer Agoda Collect to AR without receiving money.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `folio` | yes |  |
+| `collection_mode` | yes |  |
+| `gross_amount` | yes |  |
+| `commission_amount` | yes |  |
+| `commission_mode` | yes |  |
+| `source_ref` | yes |  |
+| `evidence` | yes |  |
+| `idempotency_key` | yes |  |
+| `vendor` | no | `None` |
+
+
+## Manual OTA statement reconciliation
+
+> Private Travigo CSV evidence, review and allocations; no live Agoda or bank connection.
+
+### `kamra.ota_finance_reconciliation.upload_statement`
+
+**POST** · required permissions: `OTA Finance Claim: create_claim` and `OTA Statement Import: read`
+
+| Required capability (all required) | Default roles granting this capability |
+| --- | --- |
+| `OTA Finance Claim: create_claim` | `Finance`, `Hotel Admin`, `System Manager` |
+| `OTA Statement Import: read` | `Finance`, `Hotel Admin`, `System Manager` |
+
+Every listed capability is required. Default roles are shown per capability; a user may qualify through multiple or customized roles. Runtime property and object checks still determine access.
+
+Store a private owner-only upload without Property write permission.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.ota_finance_reconciliation.import_statement`
+
+**POST** · permission: `OTA Finance Claim: create_claim` · default roles: `Finance`, `Hotel Admin`, `System Manager`
+
+Preserve immutable evidence and queue review; this posts no money.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `kind` | yes |  |
+| `file` | yes |  |
+| `template` | yes |  |
+| `idempotency_key` | yes |  |
+
+### `kamra.ota_finance_reconciliation.review_import`
+
+**POST** · permission: `OTA Finance Claim: create_claim` · default roles: `Finance`, `Hotel Admin`, `System Manager`
+
+One permanent review decision; posted evidence cannot be rewritten.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `statement_import` | yes |  |
+| `approve` | yes |  |
+| `note` | yes |  |
+
+### `kamra.ota_finance_reconciliation.allocate`
+
+**POST** · permission: `OTA Finance Claim: create_claim` · default roles: `Finance`, `Hotel Admin`, `System Manager`
+
+Post reviewed evidence, never a transfer. Payout/Refund use positive
+amounts; signed Adjustment increases AR and signed Offset reduces AR.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `claim` | yes |  |
+| `bank_row` | no | `None` |
+| `statement_rows` | no | `None` |
+| `amount` | no | `None` |
+| `kind` | no | `'Payout'` |
+| `note` | no | `''` |
+| `idempotency_key` | no | `''` |
+
+### `kamra.ota_finance_reconciliation.list_statements`
+
+**GET/POST** · required permissions: `OTA Finance Claim: read` and `OTA Statement Import: read` and `OTA Statement Row: read` and `OTA Finance Allocation: read`
+
+| Required capability (all required) | Default roles granting this capability |
+| --- | --- |
+| `OTA Finance Claim: read` | `Finance`, `Hotel Admin`, `System Manager` |
+| `OTA Statement Import: read` | `Finance`, `Hotel Admin`, `System Manager` |
+| `OTA Statement Row: read` | `Finance`, `Hotel Admin`, `System Manager` |
+| `OTA Finance Allocation: read` | `Finance`, `Hotel Admin`, `System Manager` |
+
+Every listed capability is required. Default roles are shown per capability; a user may qualify through multiple or customized roles. Runtime property and object checks still determine access.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+
+## Hotel Finance close and exports
+
+> Business-date review workpapers; not a verified accounting-package import format.
+
+### `kamra.hotel_finance_reports.daily_close`
+
+**GET/POST** · required permissions: `City Ledger Entry: view_financials` and `OTA Finance Claim: read` and `OTA Statement Import: read`
+
+| Required capability (all required) | Default roles granting this capability |
+| --- | --- |
+| `City Ledger Entry: view_financials` | `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent` |
+| `OTA Finance Claim: read` | `Finance`, `Hotel Admin`, `System Manager` |
+| `OTA Statement Import: read` | `Finance`, `Hotel Admin`, `System Manager` |
+
+Every listed capability is required. Default roles are shown per capability; a user may qualify through multiple or customized roles. Runtime property and object checks still determine access.
+
+Finance workpaper for one property and business date, with source rows.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `business_date` | no | `None` |
+
+### `kamra.hotel_finance_reports.export_close`
+
+**GET/POST** · required permissions: `Folio Ledger Entry: export_books` and `OTA Finance Claim: read` and `OTA Statement Import: read`
+
+| Required capability (all required) | Default roles granting this capability |
+| --- | --- |
+| `Folio Ledger Entry: export_books` | `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent` |
+| `OTA Finance Claim: read` | `Finance`, `Hotel Admin`, `System Manager` |
+| `OTA Statement Import: read` | `Finance`, `Hotel Admin`, `System Manager` |
+
+Every listed capability is required. Default roles are shown per capability; a user may qualify through multiple or customized roles. Runtime property and object checks still determine access.
+
+Download a manual review workpaper; never sends accounting entries.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `business_date` | no | `None` |
+| `format` | no | `'csv'` |
 
 
 ## Core (front desk, folios, guests, rooms)
@@ -2727,8 +3343,7 @@ data for the setup wizard and Settings.
 
 **GET/POST** · permission: `Security Deposit: view_refunds` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
-Returns a list of checked-out reservations with pending security deposit refunds
-for NEFT processing (e.g. Tuesday/Saturday payout batches).
+Recorded deposit balances still held after checkout; no payout is initiated.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -3662,7 +4277,7 @@ A solved ticket that came back. Needs a reason; it is kept in the timeline.
 
 ### `kamra.notifications.bell`
 
-**GET/POST**
+**GET/POST** · roles: `Front Desk`, `Night Auditor`, `Housekeeping`, `Housekeeping Supervisor`, `Finance`, `F&B Manager`, `Revenue Manager`
 
 What this person hasn't opened yet, newest first, and how many. An
 opened notification leaves the list (open_one); "Mark all read" clears
@@ -3675,7 +4290,7 @@ everything up to now (mark_read).
 
 ### `kamra.notifications.open_one`
 
-**POST**
+**POST** · roles: `Front Desk`, `Night Auditor`, `Housekeeping`, `Housekeeping Supervisor`, `Finance`, `F&B Manager`, `Revenue Manager`
 
 This person opened one notification: it leaves their list only.
 
@@ -3686,7 +4301,7 @@ This person opened one notification: it leaves their list only.
 
 ### `kamra.notifications.mark_read`
 
-**POST**
+**POST** · roles: `Front Desk`, `Night Auditor`, `Housekeeping`, `Housekeeping Supervisor`, `Finance`, `F&B Manager`, `Revenue Manager`
 
 Everything up to now counts as read for this person.
 
@@ -4023,7 +4638,7 @@ complimentary bags are counted as volume but earn nothing.
 
 ### `kamra.housekeeping.room_discrepancies`
 
-**GET/POST** · roles: `Front Desk`, `Housekeeping`, `Hotel Admin`, `Kamra Agent`
+**GET/POST** · roles: `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`, `Hotel Admin`, `Kamra Agent`
 
 Rooms where the front office and housekeeping disagree now (the night
 audit's room status check) that have no open case yet, and the open
@@ -4035,7 +4650,7 @@ cases with their owner.
 
 ### `kamra.housekeeping.open_room_discrepancy`
 
-**POST** · roles: `Front Desk`, `Housekeeping`, `Hotel Admin`
+**POST** · roles: `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`, `Hotel Admin`
 
 Open a case for a room the front office and housekeeping disagree on,
 with an owner (default: whoever opens it). One open case per room.
@@ -4049,7 +4664,7 @@ with an owner (default: whoever opens it). One open case per room.
 
 ### `kamra.housekeeping.close_room_discrepancy`
 
-**POST** · roles: `Front Desk`, `Housekeeping`, `Hotel Admin`
+**POST** · roles: `Front Desk`, `Housekeeping`, `Housekeeping Supervisor`, `Hotel Admin`
 
 Close a room status case with what was found (the reason is required).
 
@@ -4060,7 +4675,7 @@ Close a room status case with what was found (the reason is required).
 
 ### `kamra.housekeeping.hk_fail_inspection`
 
-**POST** · roles: `Hotel Admin`
+**POST** · roles: `Housekeeping Supervisor`, `Hotel Admin`
 
 A supervisor fails an inspection: the room goes back to Dirty and a
 re-clean is handed to the attendant whose clean failed. The reason is
@@ -4073,7 +4688,7 @@ kept; it counts against that attendant's pass rate.
 
 ### `kamra.housekeeping.hk_quality`
 
-**GET/POST** · roles: `Hotel Admin`, `Kamra Agent`
+**GET/POST** · roles: `Housekeeping Supervisor`, `Hotel Admin`, `Kamra Agent`
 
 Inspection pass rate and checkout-clean turn time (task made to task
 done, in minutes) by attendant and by room type, over inspections and
@@ -4876,7 +5491,7 @@ to open, and which other spaces it shares its floor with.
 
 ### `kamra.recreation.desk`
 
-**GET/POST**
+**GET/POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 Facilities, who is inside, plans and customers for the desk.
 
@@ -4921,7 +5536,7 @@ only. Leave it and `facility` blank for every facility.
 
 ### `kamra.recreation.register_customer`
 
-**POST**
+**POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 An external customer. This is not a hotel guest and not a stay.
 
@@ -4933,7 +5548,7 @@ An external customer. This is not a hotel guest and not a stay.
 
 ### `kamra.recreation.sell_membership`
 
-**POST**
+**POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4945,7 +5560,7 @@ An external customer. This is not a hotel guest and not a stay.
 
 ### `kamra.recreation.renew_membership`
 
-**POST**
+**POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 The same plan again, from the day after this one ends (or today,
 when it has already lapsed).
@@ -4958,7 +5573,7 @@ when it has already lapsed).
 
 ### `kamra.recreation.check_in`
 
-**POST**
+**POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 One person into a facility. In-house guests are a reservation that
 is checked in. External customers are a recreation customer, usually
@@ -4975,7 +5590,7 @@ on a membership. Capacity and hours are enforced. A walk-in pays by
 
 ### `kamra.recreation.check_out`
 
-**POST**
+**POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4983,7 +5598,7 @@ on a membership. Capacity and hours are enforced. A walk-in pays by
 
 ### `kamra.recreation.revenue`
 
-**GET/POST** · roles: `Finance`
+**GET/POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`, `Finance`
 
 What the desk took on one day: folio, cash and membership fees.
 Cash and membership fees are operational totals. Folio amounts are
@@ -4996,7 +5611,7 @@ also on the guest bill.
 
 ### `kamra.recreation.facility_slots`
 
-**GET/POST**
+**GET/POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5005,7 +5620,7 @@ also on the guest bill.
 
 ### `kamra.recreation.book`
 
-**POST**
+**POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 Book a treatment (with a therapist, in a treatment room) or a pool /
 court session. The end comes from the treatment's minutes or the
@@ -5023,7 +5638,7 @@ facility's session minutes unless given.
 
 ### `kamra.recreation.arrive`
 
-**POST**
+**POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 The booked guest or customer is here: it becomes a visit, paid like
 one (the treatment's price, else the facility's).
@@ -5036,7 +5651,7 @@ one (the treatment's price, else the facility's).
 
 ### `kamra.recreation.cancel_booking`
 
-**POST**
+**POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5045,7 +5660,7 @@ one (the treatment's price, else the facility's).
 
 ### `kamra.recreation.bookings`
 
-**GET/POST**
+**GET/POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5079,7 +5694,7 @@ one (the treatment's price, else the facility's).
 
 ### `kamra.recreation.spa_setup`
 
-**GET/POST**
+**GET/POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5087,7 +5702,7 @@ one (the treatment's price, else the facility's).
 
 ### `kamra.recreation.entry_pass`
 
-**GET/POST**
+**GET/POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 A member's or an in-house guest's pass: the code and its QR (data URI).
 
@@ -5098,7 +5713,7 @@ A member's or an in-house guest's pass: the code and its QR (data URI).
 
 ### `kamra.recreation.check_in_by_pass`
 
-**POST**
+**POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5108,7 +5723,7 @@ A member's or an in-house guest's pass: the code and its QR (data URI).
 
 ### `kamra.recreation.receipt`
 
-**GET/POST** · roles: `Finance`
+**GET/POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`, `Finance`
 
 A walk-in's or a membership's receipt: the record's number is the
 receipt number. An operational receipt, not a tax invoice.
@@ -5119,7 +5734,7 @@ receipt number. An operational receipt, not a tax invoice.
 
 ### `kamra.recreation.report`
 
-**GET/POST** · roles: `Finance`
+**GET/POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`, `Finance`
 
 Attendance, memberships, revenue by facility and by customer type,
 and hotel-guest against outside use, for a date range (default: this
@@ -5133,7 +5748,7 @@ month so far).
 
 ### `kamra.recreation.membership_ledger`
 
-**GET/POST** · roles: `Finance`
+**GET/POST** · roles: `Front Desk`, `Hotel Admin`, `F&B Manager`, `Finance`
 
 Everything one customer bought and used, oldest first: each
 membership (and renewal) with its fee, each visit against it with the
@@ -5707,7 +6322,7 @@ idempotency_key returns the trip without posting again.
 
 ### `kamra.guest_booking.search`
 
-**GET/POST**
+**GET/POST** · roles: `Kamra Service Account`
 
 Room types free for the stay, each with the real quoted total per
 meal plan and what is due now under the property's payment policy.
@@ -5724,7 +6339,7 @@ meal plan and what is due now under the property's payment policy.
 
 ### `kamra.guest_booking.hold`
 
-**POST**
+**POST** · roles: `Kamra Service Account`
 
 Book the stay for the guest. Pay-at-hotel properties confirm it at
 once; with an advance due it is held (Pending Payment) until
@@ -5749,7 +6364,7 @@ hold_expires_on - send the payment link before then.
 
 ### `kamra.guest_booking.payment_link`
 
-**POST**
+**POST** · roles: `Kamra Service Account`
 
 A payment link for the advance still due on this booking.
 
@@ -5759,7 +6374,7 @@ A payment link for the advance still due on this booking.
 
 ### `kamra.guest_booking.confirm`
 
-**POST**
+**POST** · roles: `Kamra Service Account`
 
 Confirm the booking - only once the property's policy is met: the
 advance is paid, or nothing was due now. Never on the model's say-so.
@@ -5770,7 +6385,7 @@ advance is paid, or nothing was due now. Never on the model's say-so.
 
 ### `kamra.guest_booking.status`
 
-**GET/POST**
+**GET/POST** · roles: `Kamra Service Account`
 
 Where a booking this connection made stands.
 
@@ -7199,7 +7814,7 @@ Who and when are recorded on the run and in the Activity log.
 
 ### `kamra.night_audit.no_show_preview`
 
-**GET/POST**
+**GET/POST** · roles: `Front Desk`, `Night Auditor`, `Hotel Admin`, `Kamra Agent`
 
 What marking this arrival a no-show will do, for the confirm step on
 Today, the reservation and End of Day: the fee the policy posts (pre-tax
@@ -8169,7 +8784,7 @@ manifest sets "switcher": false are left out.
 
 ### `kamra.apps.property_profile`
 
-**GET/POST**
+**GET/POST** · roles: `Front Desk`, `Finance`, `Revenue Manager`, `Night Auditor`, `Housekeeping`, `Kamra Agent`, `Kamra Service Account`
 
 Read-only branding and locale for one property: name, logo, address,
 tax ID, currency, language, time zone, check-in and check-out times.

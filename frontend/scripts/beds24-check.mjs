@@ -53,6 +53,7 @@ let language = "en"
 const translator = source("../src/lib/i18n.ts", {
   "./dir": { getLang: () => language },
   "./locales": { dictionaryFor: (code) => withBeds24Dictionary(code, {}) },
+  "../i18n/apartment": source("../src/i18n/apartment.ts"),
 })
 assert.equal(translator.t("Save Beds24 settings"), "Save Beds24 settings")
 language = "th"
@@ -172,7 +173,28 @@ assert.match(appSource, /path="settings\/integrations\/beds24"/)
 assert.match(appSource, /path="sales-channels"/)
 const hub = fs.readFileSync(new URL("../src/screens/settings/SettingsHub.tsx", import.meta.url), "utf8")
 assert.match(hub, /id: "integrations\/beds24", title: "Beds24", group: "integrations"/)
-assert.match(hub, /if \(p\.id === "integrations\/beds24"\) return schema\.is_it_admin/)
+// Exercise the actual navigation predicate: canonical SettingsHub groups
+// Beds24 and TTLock under the same IT gate rather than spelling two ifs.
+const hubAst = ts.createSourceFile("SettingsHub.tsx", hub, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX)
+let customPageFilter
+function findCustomPageFilter(node) {
+  if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)
+    && ts.isIdentifier(node.expression.expression) && node.expression.expression.text === "CUSTOM_PAGES"
+    && node.expression.name.text === "filter") customPageFilter = node.arguments[0]
+  ts.forEachChild(node, findCustomPageFilter)
+}
+findCustomPageFilter(hubAst)
+assert.ok(customPageFilter && ts.isArrowFunction(customPageFilter), "settings navigation must filter custom integration pages")
+const customPageCode = ts.transpileModule(`export const visible = ${customPageFilter.getText(hubAst)}`, {
+  compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+}).outputText
+for (const id of ["integrations/beds24", "integrations/ttlock"]) {
+  for (const [is_admin, is_it_admin, expected] of [[false, false, false], [false, true, false], [true, false, false], [true, true, true]]) {
+    const navigation = {}
+    new Function("schema", "country", "verifyOn", "exports", customPageCode)({ is_admin, is_it_admin }, "", false, navigation)
+    assert.equal(navigation.visible({ id, group: "integrations" }), expected, `${id} requires both admin and IT capability`)
+  }
+}
 const configured = fs.readFileSync(new URL("../src/screens/ConfiguredScreen.tsx", import.meta.url), "utf8")
 assert.match(configured, /config === "channelManagerConfig" && !isBeds24ITAdmin\(roles\)/, "generic credential drawer must not be reachable by hotel staff")
 let configuredRoles = ["Hotel Admin"]

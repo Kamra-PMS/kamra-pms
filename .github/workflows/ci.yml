@@ -20,6 +20,49 @@ permissions:
   contents: read
 
 jobs:
+
+  desk-navigation:
+    name: Desk navigation (offline role and DOM fixtures)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: python -B -m unittest kamra.tests.test_desk_navigation -v
+      - run: node scripts/test_desk_navigation_mock.mjs
+      - name: Check API documentation and production publish boundaries
+        run: |
+          PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s docs-site -p 'test_*.py'
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_mcp_tools.py
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_api.py
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_contract.py
+          PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_permissions.py
+
+      - name: Install documentation build dependencies
+        working-directory: docs-site
+        run: npm ci
+      - name: Reject em dashes in published markdown
+        run: |
+          if grep -RIn --include='*.md' -e '—' -e '–' docs-site \
+            --exclude-dir=node_modules --exclude-dir=.vitepress --exclude-dir=archives; then
+            echo "Unicode em/en dashes found in docs-site. Use ASCII ' - ' or a colon."
+            exit 1
+          fi
+      - name: Validate built documentation without publishing
+        working-directory: docs-site
+        run: node scripts/build.mjs
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: node scripts/test_desk_navigation.mjs
+
   hotel-finance-unit:
     name: Hotel Finance synthetic safety contracts
     runs-on: ubuntu-latest
@@ -210,6 +253,7 @@ jobs:
             SET GLOBAL collation_server = 'utf8mb4_unicode_ci';"
 
       - name: Init bench
+        timeout-minutes: 10
         run: |
           pip install frappe-bench
           # pinned to the stable release tag: the version-16 branch tip
@@ -260,6 +304,22 @@ jobs:
           bench --site test.localhost run-tests --module kamra.tests.test_banquet \
             2>&1 | tee banquet.out
           grep -qE "^OK$" banquet.out
+
+      - name: Run Apartment controllers on a separate disposable site
+        env:
+          KAMRA_APARTMENT_TEST_SITE: test_apartment.test
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench new-site test_apartment.test \
+            --mariadb-user-host-login-scope='%' \
+            --db-root-password root --admin-password admin
+          bench --site test_apartment.test install-app kamra
+          bench --site test_apartment.test set-config allow_tests true
+          bench --site test_apartment.test run-tests --module kamra.tests.test_apartment \
+            2>&1 | tee apartment.out
+          # This suite must run its native cases here, not silently skip them.
+          grep -qE '^OK$' apartment.out
 
       - name: Run the night audit, ledger and scheduled-audit unit tests
         run: |

@@ -31,3 +31,13 @@ class ProtectedStatementFile:
 		parent = getattr(super(), "before_rename", None)
 		if parent:
 			return parent(*args, **kwargs)
+
+	def save_file(self, *args, **kwargs):
+		# Native optimize_file reaches this before Document.save/validate.
+		self._statement_guard("save_file")
+		return super().save_file(*args, **kwargs)
+
+	def write_file(self, *args, **kwargs):
+		# Native save_file_on_filesystem has resolved its final target URL.
+		self._statement_guard("write_file")
+		return super().write_file(*args, **kwargs)

@@ -1,0 +1,41 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "doctype": "DocType",
+ "editable_grid": 0,
+ "engine": "InnoDB",
+ "field_order": ["lease", "property", "room", "room_block", "segment_start", "reading_date", "kind", "water", "electricity", "reference", "recorded_by", "recorded_at", "idempotency_key", "request_hash", "reading_key"],
+ "fields": [
+  {"fieldname": "lease", "fieldtype": "Link", "label": "Lease", "options": "Apartment Lease", "reqd": 1, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "property", "fieldtype": "Link", "label": "Property", "options": "Property", "reqd": 1, "read_only": 1, "in_standard_filter": 1},
+  {"fieldname": "room", "fieldtype": "Link", "label": "Room", "options": "Room", "reqd": 1, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "room_block", "fieldtype": "Link", "label": "Occupancy Block", "options": "Room Block", "reqd": 1, "read_only": 1},
+  {"fieldname": "segment_start", "fieldtype": "Date", "label": "Unit Occupancy Start", "reqd": 1, "read_only": 1},
+  {"fieldname": "reading_date", "fieldtype": "Date", "label": "Reading Date", "reqd": 1, "read_only": 1, "in_list_view": 1},
+  {"fieldname": "kind", "fieldtype": "Select", "label": "Reading Kind", "options": "initial\nperiod\nfinal", "reqd": 1, "read_only": 1},
+  {"fieldname": "water", "fieldtype": "Data", "label": "Water Meter", "reqd": 1, "read_only": 1, "description": "Raw cumulative units, at most three decimals. No tariff or charge."},
+  {"fieldname": "electricity", "fieldtype": "Data", "label": "Electricity Meter", "reqd": 1, "read_only": 1, "description": "Raw cumulative units, at most three decimals. No tariff or charge."},
+  {"fieldname": "reference", "fieldtype": "Data", "label": "Reference", "read_only": 1},
+  {"fieldname": "recorded_by", "fieldtype": "Link", "label": "Recorded By", "options": "User", "reqd": 1, "read_only": 1},
+  {"fieldname": "recorded_at", "fieldtype": "Datetime", "label": "Recorded At", "reqd": 1, "read_only": 1},
+  {"fieldname": "idempotency_key", "fieldtype": "Data", "label": "Request Key", "unique": 1, "reqd": 1, "read_only": 1, "hidden": 1},
+  {"fieldname": "request_hash", "fieldtype": "Data", "label": "Request Digest", "reqd": 1, "read_only": 1, "hidden": 1},
+  {"fieldname": "reading_key", "fieldtype": "Data", "label": "Reading Identity", "unique": 1, "reqd": 1, "read_only": 1, "hidden": 1}
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "module": "Kamra",
+ "name": "Apartment Meter Reading",
+ "permissions": [
+  {"role": "System Manager", "read": 1, "report": 1},
+  {"role": "Hotel Admin", "read": 1, "report": 1},
+  {"role": "Finance", "read": 1, "report": 1},
+  {"role": "Front Desk", "read": 1, "report": 1},
+  {"role": "Revenue Manager", "read": 1, "report": 1}
+ ],
+ "sort_field": "reading_date",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
