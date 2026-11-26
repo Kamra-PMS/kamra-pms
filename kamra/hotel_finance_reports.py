@@ -152,7 +152,7 @@ def _counter(property: str, bd: str, currency: str, cashier: dict) -> dict:
 	folios = _rows("Folio", {"property": property, "folio_type": "Counter",
 		"counter_business_date": ("<=", bd), "counter_request_hash": ("is", "set")},
 		["name", "property", "folio_type", "counter_request_hash", "counter_source",
-		 "counter_currency", "counter_business_date", "invoice_number"])
+		 "counter_currency", "counter_business_date"])
 	basis = "Informational Counter sources; already included once in existing sales and cashier totals."
 	result = {"charges": [], "payments": [], "folios": [], "checks": [], "basis": basis,
 		"scope": "Charge/cashier movements on the selected business date; unpaid balances and their source references as of that date."}
@@ -207,7 +207,7 @@ def _counter(property: str, bd: str, currency: str, cashier: dict) -> dict:
 				"category_code": source.get("income_category"), "gl_code": source.get("gl_code"),
 				"amount": _amount(source.get("amount")), "tax_amount": _amount(source.get("tax_amount")), "grand_total": _amount(source.get("grand_total")),
 				"paid_amount": _amount(paid), "balance": _amount(balance), "payment_status": payment_status,
-				"source_ref": folio["counter_request_hash"], "invoice_number": folio["invoice_number"],
+				"source_ref": folio["counter_request_hash"],
 				"charge_refs": [row["name"] for row in fcharges], "payment_refs": [row["name"] for row in fpayments],
 				"ledger_refs": [row["name"] for row in fentries]})
 	for receipt in actual_receipts:
