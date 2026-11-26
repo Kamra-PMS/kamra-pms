@@ -183,7 +183,7 @@ DATASETS: dict[str, Dataset] = {
 	"payments": {
 		"id": "payments",
 		"label": "Payments",
-		"description": "Folio payments by payment date.",
+		"description": "Guest receipts and refunds by payment date, excluding OTA and company receivable transfers.",
 		"module": "finance",
 		"roles": ("Finance", "Hotel Admin", "Kamra Agent", "Night Auditor"),
 		"date_field": "posting_date",
@@ -809,6 +809,7 @@ def _fetch_payments(property: str, from_date: str, to_date: str,
 		JOIN `tabFolio` f ON fp.parent = f.name
 		WHERE f.property = %(p)s
 		  AND DATE(fp.posting_date) BETWEEN %(f)s AND %(t)s
+		  AND COALESCE(fp.mode, '') NOT IN ('OTA Prepaid', 'Company Credit')
 		ORDER BY fp.posting_date, f.name
 		LIMIT %(lim)s
 		""",

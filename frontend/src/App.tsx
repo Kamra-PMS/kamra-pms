@@ -67,6 +67,7 @@ const Kitchen = lazy(() => import("./screens/Kitchen"))
 const PosDashboard = lazy(() => import("./screens/PosDashboard"))
 const Inventory = lazy(() => import("./screens/Inventory"))
 const AccountingExport = lazy(() => import("./screens/AccountingExport"))
+const HotelFinance = lazy(() => import("./screens/HotelFinance"))
 const Payables = lazy(() => import("./screens/Payables"))
 const CashForecast = lazy(() => import("./screens/CashForecast"))
 const ManagementBooks = lazy(() => import("./screens/ManagementBooks"))
@@ -386,6 +387,7 @@ export default function App() {
           <Route path="printers" element={<KitchenPrinters />} />
           <Route path="outlets" element={<ConfiguredScreen config="outletsConfig" />} />
           <Route path="accounting-export" element={<AccountingExport />} />
+          <Route path="hotel-finance" element={<HotelFinance />} />
           <Route path="payables" element={<Payables />} />
           <Route path="cash-forecast" element={<CashForecast />} />
           <Route path="profit-and-loss" element={<ManagementBooks view="pnl" />} />

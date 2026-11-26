@@ -184,6 +184,8 @@ def on_folio_update(doc, method=None):
 		mode = f" {p.mode}" if p.get("mode") else ""
 		text = (f"Refund - {_money(p.amount)}{mode} - {who}" if kind == "Refund"
 		        else f"{kind} received - {_money(p.amount)}{mode} - {who}")
+		if p.get("mode") == "OTA Prepaid":
+			text = f"OTA amount transferred to receivable - {_money(p.amount)} - {who}"
 		record(doc.property, "finance", text, doctype=doc.doctype, name=doc.name, route=route)
 	old_charge = {r.name for r in before.get("charges") or []}
 	for c in doc.get("charges") or []:

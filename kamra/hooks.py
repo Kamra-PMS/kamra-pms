@@ -278,6 +278,7 @@ _PROPERTY_SCOPED = (
 	"Laundry Order", "Laundry Rate", "Lost And Found Item", "MCP OAuth Grant",
 	"Meal Plan", "Menu Item", "Night Audit Log", "Night Audit Run", "Outbound Webhook",
 	"Outbound Webhook Delivery", "Payment Gateway Settings",
+	"OTA Finance Claim", "OTA Statement Import", "OTA Statement Row", "OTA Finance Allocation",
 	"Petty Cash Voucher", "POS Order", "POS Outlet", "POS Table Reservation",
 	"Print Job",
 	"Proforma Folio", "Property Setting", "Rate Guardrail", "Rate Plan", "Rate Restriction",
@@ -352,6 +353,15 @@ doc_events = {
 	for doctype in ("Reservation", "Folio", "Room", "Housekeeping Task",
 	                "Venue Booking", "Group Booking", "POS Order",
 	                "Service Ticket", "Laundry Order", "Agent Action Log")
+}
+
+# Guard original statement bytes before native File methods can move or
+# delete them; doc_events alone run after those native side effects.
+extend_doctype_class = {"File": ["kamra.ota_finance_file.ProtectedStatementFile"]}
+doc_events["File"] = {
+	"validate": "kamra.ota_finance_reconciliation.protect_statement_file",
+	"on_trash": "kamra.ota_finance_reconciliation.protect_statement_file",
+	"before_rename": "kamra.ota_finance_reconciliation.protect_statement_file",
 }
 
 # The notification bell (kamra.notifications): a short line for the module

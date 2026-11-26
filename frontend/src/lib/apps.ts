@@ -328,6 +328,10 @@ export const APPS: AppDef[] = [
         perm: ["Folio", "bill"],
         keywords: ["Allowance approval", "Write-off", "Manager approval"] },
       // Books
+      { to: "/hotel-finance", label: "Hotel Finance", icon: Landmark, group: "Books",
+        perm: ["OTA Finance Claim", "read"],
+        roles: ["Finance", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["OTA", "Agoda", "Reconciliation", "Daily close", "Statement"] },
       { to: "/receivables", label: "Receivables", icon: Building2, group: "Books",
         perm: ["City Ledger Account", "view_account"],
         keywords: ["AR", "Accounts receivable", "City ledger", "Direct bill", "Company invoice"] },

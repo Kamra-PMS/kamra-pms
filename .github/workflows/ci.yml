@@ -20,6 +20,27 @@ permissions:
   contents: read
 
 jobs:
+  hotel-finance-unit:
+    name: Hotel Finance synthetic safety contracts
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run offline source and entrypoint fixtures
+        run: >-
+          python -B -m unittest
+          kamra.tests.test_ota_finance_templates
+          kamra.tests.test_hotel_finance_export
+          kamra.tests.test_hotel_finance_history
+          kamra.tests.test_hotel_finance_entrypoints
+          kamra.tests.test_ota_finance_resource_guards
+          kamra.tests.test_ota_finance_reconciliation_entrypoints
+          -v
+
   ttlock-mock:
     name: TTLock PIN boundaries (mock only)
     runs-on: ubuntu-latest
@@ -59,6 +80,22 @@ jobs:
         # The served SPA must reference its assets under /assets/kamra/frontend/;
         # a wrong base here silently breaks the /kamra install.
         run: grep -q "/assets/kamra/frontend/assets/" kamra/public/frontend/index.html
+
+      - name: Hotel Finance client contracts
+        run: |
+          node scripts/hotel-finance-contract-check.mjs
+          node scripts/counter-income-contract-check.mjs
+        working-directory: frontend
+
+      - name: Install browser for synthetic Hotel Finance SPA checks
+        run: npx playwright install --with-deps chromium
+        working-directory: frontend
+
+      - name: Hotel Finance normal SPA route with synthetic HTTP fixtures
+        run: |
+          node scripts/hotel-finance-check.mjs
+          node scripts/counter-income-check.mjs
+        working-directory: frontend
 
       - name: Check international phone handling
         run: npm run phone:check
@@ -195,6 +232,19 @@ jobs:
             --db-root-password root --admin-password admin
           bench --site test.localhost install-app kamra
           bench --site test.localhost set-config developer_mode 1
+
+      - name: Hotel Finance installed server entrypoint fixtures
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench --site test.localhost set-config allow_tests true
+          failed=0
+          for m in test_ota_finance_claims test_ota_finance_reconciliation test_hotel_finance_reports test_counter_income; do
+            if ! bench --site test.localhost run-tests --module kamra.tests.$m \
+              2>&1 | tee "$m.out"; then failed=1; fi
+            if ! grep -qE "^OK$" "$m.out"; then failed=1; fi
+          done
+          exit "$failed"
 
       - name: Run eval harness
         run: |
