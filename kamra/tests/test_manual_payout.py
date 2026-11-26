@@ -95,6 +95,7 @@ utils.add_to_date = Mock()
 utils.date_diff = lambda end, start: (utils.getdate(end) - utils.getdate(start)).days
 utils.get_first_day = lambda value: utils.getdate(value).replace(day=1)
 files = types.ModuleType("frappe.utils.file_manager")
+image_utils = types.ModuleType("frappe.utils.image")
 savings = types.ModuleType("kamra.savings")
 savings.log_action = Mock()
 bridge = types.ModuleType("kamra.erpnext_bridge")
@@ -202,6 +203,7 @@ class Boundary:
         self.calls = []
         self.scope = {"PROP-A"}
         self.permissions = {"enter_bills", "view_payables", "approve_bills", "pay_bills", "read"}
+        self.strip_exif = False
 
     def next_name(self, doctype):
         self.sequence += 1
@@ -269,6 +271,16 @@ class Boundary:
             self.lock((doctype, json.dumps(filters, sort_keys=True)))
         return self.get_all(doctype, filters=filters, fields=fields, **kwargs)
 
+    def sql(self, query, values, **kwargs):
+        # Current canonical-alias admission scan: same predicates as the native
+        # query, without touching a real database or skipping its NOWAIT mutex.
+        assert "FROM `tabFile`" in query and "FOR UPDATE NOWAIT" in query
+        assert kwargs.get("as_dict")
+        self.calls.append(("alias_scan", values))
+        name, digest = values
+        return [copy.deepcopy(row) for row in self.find("File") if row.name != name and
+            (row.content_hash == digest or any(row.get(field) for field in ("file_url", "thumbnail_url", "file_name")))]
+
     def get_all(self, doctype, filters=None, fields=None, pluck=None, **kwargs):
         if doctype == "User Permission":
             return [Row(for_value=p, applicable_for="", apply_to_all_doctypes=1) for p in self.scope] if (filters or {}).get("allow") == "Property" else []
@@ -293,8 +305,13 @@ class Boundary:
 
     def save_file(self, fname, content, dt=None, dn=None, **kwargs):
         self.calls.append(("save_file", fname, dt, dn, kwargs))
-        self.disk[f"/private/files/{fname}"] = content
-        doc = Document(self, doctype="File", file_name=fname, content=content, is_private=kwargs.get("is_private"), attached_to_doctype=dt, attached_to_name=dn, attached_to_field=kwargs.get("df"), file_url=f"/private/files/{fname}", owner="Administrator", payments=[])
+        if self.strip_exif:
+            content = image_utils.strip_exif_data(content, "image/jpeg")
+        digest = hashlib.md5(content, usedforsecurity=False).hexdigest()
+        existing = self.find("File", {"content_hash": digest})
+        url = existing[0].file_url if existing else f"/private/files/{fname}"
+        self.disk[url] = content
+        doc = Document(self, doctype="File", file_name=fname, content=content, content_hash=digest, is_private=kwargs.get("is_private"), attached_to_doctype=dt, attached_to_name=dn, attached_to_field=kwargs.get("df"), file_url=url, owner="Administrator", payments=[])
         return doc.insert()
 
     def exists(self, doctype, filters=None, **kwargs):
@@ -312,6 +329,7 @@ class Boundary:
 
 
 MODULES = {"frappe": frappe, "frappe.utils": utils, "frappe.utils.file_manager": files,
+           "frappe.utils.image": image_utils,
            "frappe.core.doctype.user_permission.user_permission": file_perms,
            "kamra.authz": authz, "kamra.id_documents": ids, "kamra.savings": savings,
            "kamra.erpnext_bridge": bridge, "kamra.ledger": ledger}
@@ -321,6 +339,15 @@ MODULES["kamra.manual_payout"] = api
 
 
 from PIL import Image
+
+def native_strip_exif(content, content_type):
+    # Pinned Frappe native transformation, including its default JPEG quality.
+    output = io.BytesIO()
+    with Image.open(io.BytesIO(content)) as image:
+        image.save(output, format=content_type.split("/")[1], exif=b"")
+    return output.getvalue()
+
+image_utils.strip_exif_data = native_strip_exif
 proof_buffer = io.BytesIO()
 Image.new("RGB", (4, 4), color="white").save(proof_buffer, format="PNG")
 PROOF = "data:image/png;base64," + base64.b64encode(proof_buffer.getvalue()).decode()
@@ -335,7 +362,8 @@ class ManualPayoutTest(unittest.TestCase):
         frappe.has_permission.side_effect = lambda dt, ptype, **kwargs: ptype in self.b.permissions
         frappe.get_roles.side_effect = None
         frappe.get_roles.return_value = ["Finance"]
-        frappe.db = types.SimpleNamespace(get_value=self.b.get_value, get_values=self.b.get_values, exists=self.b.exists,
+        frappe.get_system_settings = lambda key: self.b.strip_exif if key == "strip_exif_metadata_from_uploaded_images" else None
+        frappe.db = types.SimpleNamespace(get_value=self.b.get_value, get_values=self.b.get_values, sql=self.b.sql, exists=self.b.exists,
                                          set_value=self.b.set_value, commit=Mock(side_effect=AssertionError("Endpoint must not commit")),
                                          after_rollback=types.SimpleNamespace(add=self.b.rollback_callbacks.append))
         frappe.get_doc = self.b.get_doc
@@ -453,6 +481,91 @@ class ManualPayoutTest(unittest.TestCase):
         self.assertTrue(savings.log_action.called)
         bridge.after_vendor_bill_change.assert_not_called()
         self.assertTrue(any(call[:2] == ("lock", ("Vendor Bill", bill)) for call in self.b.calls))
+
+    def exif_first_payment(self):
+        self.b.strip_exif = True
+        bill = self.approved()
+        self.pay(bill)
+        return bill, self.b.find("File")[0]
+
+    def final_payment(self, bill):
+        return self.pay(bill, amount="60", payment_key="payment-key-final", reference="FINAL-TRANSFER")
+
+    def test_exif_final_partial_reuses_exact_same_bill_proof_without_file_effects(self):
+        bill, proof = self.exif_first_payment()
+        callbacks = len(self.b.rollback_callbacks)
+        with patch.object(files, "save_file", side_effect=AssertionError("reuse must not write a File")):
+            result = self.final_payment(bill)
+        self.assertEqual((result["status"], result["paid"], result["outstanding"]), ("Paid", 100, 0))
+        self.assertEqual(len(self.b.find("File")), 1)
+        self.assertEqual([p.evidence_file for p in self.b.rows[("Vendor Bill", bill)].payments], [proof.name, proof.name])
+        self.assertEqual(len(self.b.rollback_callbacks), callbacks)
+        self.assertTrue(any(call[0] == "alias_scan" for call in self.b.calls))
+
+    def test_exif_proof_cannot_be_reused_across_bill_or_property(self):
+        first, proof = self.exif_first_payment()
+        for prop in ("PROP-A", "PROP-B"):
+            self.b.scope.add(prop)
+            frappe.session.user = "requester@example.invalid"
+            other = self.approved(property=prop, request_key="request-"+prop, source_reference="source-"+prop)
+            with self.subTest(property=prop), patch.object(files, "save_file", side_effect=AssertionError("foreign proof write")), self.assertRaises(PermissionDenied):
+                self.pay(other, reference="TRANSFER-"+prop, payment_key="payment-"+prop)
+            self.assertEqual(self.b.rows[("Vendor Bill", other)].payments, [])
+        self.assertEqual(len(self.b.find("File")), 1)
+
+    def test_exif_reuse_refuses_unbound_public_owner_or_field_mismatch(self):
+        bill, proof = self.exif_first_payment()
+        original = copy.deepcopy(dict(proof))
+        for fields in ({"attached_to_name": None}, {"attached_to_doctype": "Property"},
+                       {"attached_to_field": None}, {"is_private": 0}, {"owner": "approver@example.invalid"},
+                       {"file_url": "https://synthetic.invalid"+proof.file_url}, {"thumbnail_url": "/private/files/extra.jpg"}):
+            proof.update(original); proof.update(fields)
+            with self.subTest(fields=fields), patch.object(files, "save_file", side_effect=AssertionError("invalid reuse write")), self.assertRaises(PermissionDenied):
+                self.final_payment(bill)
+        proof.update(original)
+        self.assertEqual(len(self.b.rows[("Vendor Bill", bill)].payments), 1)
+
+    def test_exif_reuse_refuses_shared_file_or_shared_bill(self):
+        bill, proof = self.exif_first_payment()
+        for dt, name in (("File", proof.name), ("Vendor Bill", bill)):
+            self.b.add("DocShare", "synthetic-share", share_doctype=dt, share_name=name)
+            with self.subTest(doctype=dt), patch.object(files, "save_file", side_effect=AssertionError("shared reuse write")), self.assertRaises(PermissionDenied):
+                self.final_payment(bill)
+            del self.b.rows[("DocShare", "synthetic-share")]
+
+    def test_exif_reuse_refuses_url_hash_thumbnail_and_canonical_aliases(self):
+        bill, proof = self.exif_first_payment()
+        for fields in ({"file_url": proof.file_url}, {"content_hash": proof.content_hash},
+                       {"thumbnail_url": proof.file_url}, {"file_url": "https://synthetic.invalid"+proof.file_url},
+                       {"file_url": "/files/../../private/files/"+proof.file_url.rsplit("/",1)[1]},
+                       {"file_url": proof.file_url.replace("/", "%2f")},
+                       {"file_url": proof.file_url.replace("/", "%252f")},
+                       {"thumbnail_url": proof.file_url.replace("/", "%252f")},
+                       {"file_url": None, "file_name": proof.file_url.rsplit("/",1)[1], "is_private": 1},
+                       {"thumbnail_url": proof.file_url.rsplit("/",1)[1], "is_private": 1},
+                       {"file_url": proof.file_url.rsplit("/",1)[1], "is_private": 1}):
+            values = {"file_url": "/private/files/ordinary.jpg", "content_hash": "other"}
+            values.update(fields)
+            self.b.add("File", "synthetic-alias", **values)
+            with self.subTest(fields=fields), patch.object(files, "save_file", side_effect=AssertionError("alias reuse write")), self.assertRaises(PermissionDenied):
+                self.final_payment(bill)
+            del self.b.rows[("File", "synthetic-alias")]
+
+    def test_exif_reuse_requires_actual_bytes_and_existing_payment_reference(self):
+        bill, proof = self.exif_first_payment()
+        content = proof.content; proof.content = b"synthetic different bytes with same metadata hash"
+        with patch.object(files, "save_file", side_effect=AssertionError("mismatch write")), self.assertRaises(PermissionDenied):
+            self.final_payment(bill)
+        proof.content = content
+        self.b.rows[("Vendor Bill", bill)].payments[0].evidence_file = "missing-proof-reference"
+        with patch.object(files, "save_file", side_effect=AssertionError("unreferenced write")), self.assertRaises(PermissionDenied):
+            self.final_payment(bill)
+
+    def test_exif_reuse_alias_mutex_busy_fails_before_file_or_payment_effects(self):
+        bill, proof = self.exif_first_payment()
+        with patch.object(frappe.db, "sql", side_effect=frappe.QueryTimeoutError("synthetic busy")), patch.object(files, "save_file", side_effect=AssertionError("busy write")), self.assertRaisesRegex(ValueError,"busy"):
+            self.final_payment(bill)
+        self.assertEqual(len(self.b.rows[("Vendor Bill", bill)].payments), 1)
 
     def test_payment_retry_survives_final_status_without_a_second_proof_or_row(self):
         bill = self.approved()

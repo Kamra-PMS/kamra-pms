@@ -183,6 +183,12 @@ class ManualPayoutNativeTest(IntegrationTestCase):
         self.assert_no_money_posting()
 
     def test_native_partial_payment_replay_and_overpay_do_not_duplicate_proof(self):
+        # Reproduce the native EXIF transformation that removes the per-key
+        # JPEG marker. Keep the real File controller and all immutable guards.
+        frappe.db.set_single_value("System Settings", "strip_exif_metadata_from_uploaded_images", 1)
+        frappe.clear_document_cache("System Settings", "System Settings")
+        self.stack.callback(frappe.clear_document_cache, "System Settings", "System Settings")
+        self.assertTrue(frappe.get_system_settings("strip_exif_metadata_from_uploaded_images"))
         bill = self.request()["name"]
         self.approve(bill)
         first = self.pay(bill)
@@ -201,7 +207,10 @@ class ManualPayoutNativeTest(IntegrationTestCase):
         self.assertEqual(len(self.track_proofs(bill).payments), 1)
         final = self.pay(bill, amount="500.00", suffix="two")
         self.assertEqual((final["status"], final["paid"], final["outstanding"]), ("Paid", 1000.0, 0.0))
-        self.assertEqual(len(self.track_proofs(bill).payments), 2)
+        payments = self.track_proofs(bill).payments
+        self.assertEqual(len(payments), 2)
+        self.assertEqual([row.evidence_file for row in payments], [first_file, first_file])
+        self.assertEqual(frappe.db.count("File", {"attached_to_doctype": "Vendor Bill", "attached_to_name": bill}), files_before)
         self.assert_no_money_posting()
 
     @contextmanager

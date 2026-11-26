@@ -291,12 +291,77 @@ def _clean_evidence(data):
 		frappe.throw(_("Upload a valid JPG or PNG payment proof up to 4 MB."))
 
 
+def _reuse_evidence(doc, content):
+	"""Reuse this bill's immutable proof only when native stored bytes match."""
+	digest = hashlib.md5(content, usedforsecurity=False).hexdigest()
+	matches = _proof_matches("content_hash", digest)
+	if not matches:
+		return
+	if len(matches) != 1:
+		_deny("Payment proof has another File record and cannot be reused.")
+	row = matches[0]
+	url = _get(row, "file_url")
+	# Take current alias mutexes before inspecting any attachment. A File
+	# being bound or shared elsewhere must fail closed instead of deduplicating.
+	try:
+		# A leading slash may itself be percent-encoded. Prefix-filtering raw
+		# URLs would miss a legacy alias that native/local canonicalization uses.
+		candidates = frappe.db.sql("""SELECT name, file_name, file_url, thumbnail_url,
+			is_private, content_hash FROM `tabFile` WHERE name!=%s AND
+			(COALESCE(file_url, '')!='' OR COALESCE(thumbnail_url, '')!=''
+			OR COALESCE(file_name, '')!='' OR content_hash=%s) FOR UPDATE NOWAIT""",
+			(_get(row, "name"), digest), as_dict=True)
+	except (frappe.QueryTimeoutError, frappe.QueryDeadlockError):
+		_proof_busy()
+	for other in candidates:
+		references = [_get(other, field) for field in ("file_url", "thumbnail_url")]
+		if not _get(other, "file_url") and _get(other, "file_name") and "/" not in str(_get(other, "file_name")):
+			prefix = "/private/files/" if cint(_get(other, "is_private")) else "/files/"
+			references.append(prefix + str(_get(other, "file_name")))
+		canonical = set()
+		for reference in references:
+			if reference:
+				value = _proof_canonical_url(reference)
+				if "/" not in value:
+					value = ("/private/files/" if cint(_get(other, "is_private")) else "/files/") + value
+				canonical.add(value)
+		if _get(other, "content_hash") == digest or url in canonical:
+			_deny("Payment proof has another File alias and cannot be reused.")
+	assert_scope(doc.property)
+	if (not cint(_get(doc, "is_manual_payout")) or not _proof_attachment(row)
+	 or _get(row, "attached_to_name") != doc.name or _get(row, "attached_to_field") != "payments"
+	 or not cint(_get(row, "is_private")) or _get(row, "owner") != "Administrator"
+	 or not url or not str(url).startswith("/private/files/payout-") or _proof_canonical_url(url) != url
+	 or _get(row, "thumbnail_url") or not any(_get(p, "evidence_file") == _get(row, "name") for p in doc.payments)):
+		_deny("Payment proof is not bound to this request.")
+	for doctype, name in (("File", _get(row, "name")), (BILL, doc.name)):
+		if _proof_lock_value("DocShare", {"share_doctype": doctype, "share_name": name}):
+			_deny("Shared payment proof cannot be reused.")
+	file = frappe.get_doc("File", _get(row, "name"), for_update=True)
+	if any(_get(file, field) != _get(row, field) for field in _PROOF_FILE_FIELDS):
+		_deny("Payment proof changed while being read. Retry the payment.")
+	if file.get_content() != content:
+		_deny("Payment proof bytes do not match the recorded File.")
+	# No File save/insert/owner change or rollback deletion belongs to reuse.
+	return file.name
+
+
 def _store_evidence(doc, clean, key):
 	from frappe.utils.file_manager import save_file
 	# Preserve a valid JPEG APP15 binding. File(content=...) can strip this
 	# marker under the site's EXIF setting and deduplicate across properties.
 	binding = fingerprint([doc.name, key]).encode("ascii")
 	content = clean[:2] + b"\xff\xef" + (len(binding) + 2).to_bytes(2, "big") + binding + clean[2:]
+	# Mirror the native File.save_file transformation before it can deduplicate
+	# a new File onto established proof. Reuse the existing same-bill File,
+	# never create an alias or relax the immutable File controller guards.
+	effective = content
+	if frappe.get_system_settings("strip_exif_metadata_from_uploaded_images"):
+		from frappe.utils.image import strip_exif_data
+		effective = strip_exif_data(content, "image/jpeg")
+	existing = _reuse_evidence(doc, effective)
+	if existing:
+		return existing
 	filename = "payout-" + uuid.uuid4().hex + ".jpg"
 	_assert_new_proof_bytes(content)
 	# save_file writes disk before File.insert. Register the framework's
