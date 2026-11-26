@@ -109,6 +109,21 @@ def _canonical_file_url(value) -> str:
 	return posixpath.normpath(parts.path) if not parts.scheme and not parts.netloc else url
 
 
+def _file_reference_urls(row) -> set[str]:
+	"""Local native references, including a private basename without a URL."""
+	prefix = "/private/files/" if cint(row.get("is_private")) else "/files/"
+	references = set()
+	for field in ("file_url", "thumbnail_url"):
+		if row.get(field):
+			value = _canonical_file_url(row.get(field))
+			references.add(prefix + value if "/" not in value else value)
+	# Native File.get_full_path falls back to file_name even when its
+	# is_remote_file property is true. A slash in file_name is rejected there.
+	if not row.get("file_url") and row.get("file_name") and "/" not in str(row.get("file_name")):
+		references.add(prefix + str(row.get("file_name")))
+	return references
+
+
 def _evidence_lock_value(doctype, filters, fieldname="name"):
 	"""Cross-evidence reads never wait while another File may be held."""
 	try:
@@ -139,11 +154,11 @@ def protected_statement_file(doc, method=None) -> bool:
 			return True
 		if row.get("content_hash"):
 			references.add(("content_hash", row.get("content_hash")))
+		references.update(("file_url", url) for url in _file_reference_urls(row))
 		for field in ("file_url", "thumbnail_url"):
 			url = row.get(field)
 			if not url:
 				continue
-			references.add(("file_url", _canonical_file_url(url)))
 			if method == "on_trash":
 				# Pinned native deletion resolves each URL by basename,
 				# including thumbnails, rather than its full URL path.
@@ -229,14 +244,17 @@ def _private_content(property: str, file: str) -> tuple[bytes, object]:
 	# stored spelling/hash differs. Admission is a manual, bounded CSV
 	# operation; NOWAIT prevents inversions with another source/alias owner.
 	try:
-		candidates = frappe.db.sql("""SELECT name, file_url, content_hash FROM `tabFile`
-			WHERE name!=%s AND (file_url LIKE %s OR file_url LIKE %s
-			OR file_url LIKE %s OR content_hash=%s) FOR UPDATE NOWAIT""",
-			(doc.name, "/private/files/%", "/files/%", str(get_url()) + "%", doc.get("content_hash")), as_dict=True)
+		# Raw-prefix filters miss blank-URL basenames and encoded leading
+		# slashes. Lock every possible native reference before canonical checks.
+		candidates = frappe.db.sql("""SELECT name, file_url, content_hash, file_name,
+			thumbnail_url, is_private FROM `tabFile` WHERE name!=%s AND
+			(COALESCE(file_url, '')!='' OR COALESCE(thumbnail_url, '')!=''
+			OR COALESCE(file_name, '')!='' OR content_hash=%s) FOR UPDATE NOWAIT""",
+			(doc.name, doc.get("content_hash")), as_dict=True)
 	except (frappe.QueryTimeoutError, frappe.QueryDeadlockError):
 		frappe.throw("Statement file evidence is busy. Retry after the other operation finishes.", frappe.ValidationError)
 	aliases = [row for row in candidates
-		if _canonical_file_url(row.file_url) == doc.file_url
+		if doc.file_url in _file_reference_urls(row)
 		or (doc.get("content_hash") and row.content_hash == doc.content_hash)]
 	if aliases:
 		frappe.throw("This private file has another File alias. Remove the duplicate attachment before importing financial evidence.")
