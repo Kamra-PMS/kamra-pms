@@ -28,6 +28,7 @@ def _ascii_dashes(text: str) -> str:
 	)
 
 import ast
+import copy
 import json
 import os
 import re
@@ -37,6 +38,13 @@ APP = os.path.join(HERE, "..", "kamra")
 
 # module -> (Postman folder, note)
 MODULES = [
+    ("apartment", "Apartment contracts and handover", "Staff only. Explicit Property permissions; inventory stays held until inspected handover. Schedules do not post invoices."),
+    ("apartment_deposit", "Apartment deposit evidence", "Append-only recorded facts. No bank transfer, Folio payment or GL posting."),
+    ("apartment_meters", "Apartment meter readings", "Readings and unit deltas only; no tariff or automatic charge."),
+    ("apartment_work_orders", "Apartment work approval and inspection", "Operational approval never approves expenditure or marks it paid. Workers see assigned/requested objects only."),
+    ("apartment_billing", "Apartment bills and externally received money", "Requires an explicit existing payer-account binding; delegates to the existing Folio and City Ledger writers."),
+    ("apartment_import", "Apartment migration checkpoint", "Dry-run and reconciliation precede supported facts; unsupported financial opening balances block the complete batch."),
+    ("apartment_portal", "Apartment tenant portal readiness", "Tenant access remains closed until verified identity and object authorization exist; no public access link is issued."),
     ("ttlock", "Guest PIN delivery", "Scoped service authentication and independent verified guest proof required. Outcome only; disabled by default."),
     ("ttlock_settings", "TTLock settings", "IT-only, property-scoped metadata and write-only credentials. No provider calls."),
     ("api", "Core (front desk, folios, guests, rooms)", ""),
@@ -152,19 +160,85 @@ SAMPLE = {
 }
 
 
-def literal(node):
+class _StringNames(ast.NodeTransformer):
+    """Substitute known source strings without importing or executing the module."""
+
+    def __init__(self, constants):
+        self.constants = constants
+
+    def visit_Name(self, node):
+        if node.id in self.constants:
+            return ast.copy_location(ast.Constant(self.constants[node.id]), node)
+        return node
+
+
+def literal(node, constants=None):
+    if constants:
+        node = _StringNames(constants).visit(copy.deepcopy(node))
     try:
         return ast.literal_eval(node)
-    except Exception:
+    except (ValueError, TypeError, SyntaxError):
         return None
+
+
+class _ModuleBindings(ast.NodeVisitor):
+    """Find module rebindings while ignoring function/class-local assignments."""
+
+    def __init__(self):
+        self.names = set()
+
+    def visit_Name(self, node):
+        if isinstance(node.ctx, (ast.Store, ast.Del)):
+            self.names.add(node.id)
+
+    def visit_FunctionDef(self, node):
+        self.names.add(node.name)
+
+    visit_AsyncFunctionDef = visit_FunctionDef
+    visit_ClassDef = visit_FunctionDef
+
+    def visit_Lambda(self, node):
+        pass
+
+    def visit_Import(self, node):
+        self.names.update(alias.asname or alias.name.split(".")[0] for alias in node.names)
+
+    def visit_ImportFrom(self, node):
+        self.names.update(alias.asname or alias.name for alias in node.names)
+
+
+def update_constants(node, constants):
+    """Track only straight-line string assignments, at decorator-definition time."""
+    if isinstance(node, ast.AnnAssign) and node.value is None:
+        return  # An annotation alone does not rebind an existing Python value.
+    bindings = _ModuleBindings()
+    bindings.visit(node)
+    value = literal(node.value, constants) if isinstance(node, (ast.Assign, ast.AnnAssign)) else None
+    for name in bindings.names:
+        constants.pop(name, None)
+    if "*" in bindings.names:
+        constants.clear()
+    if isinstance(value, str):
+        targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+        for target in targets:
+            if isinstance(target, ast.Name):
+                constants[target.id] = value
+
+
+def permission_string(node, constants):
+    value = literal(node, constants)
+    if not isinstance(value, str) or not value:
+        raise ValueError(
+            f"Cannot resolve permission/role argument {ast.unparse(node)!r} "
+            f"at line {node.lineno}; use a literal or module-level string constant."
+        )
+    return value
 
 
 def perm_roles(doctype, ptype):
     """Default roles for a permission type: the doctype JSON's DocPerm."""
-    import os
     slug = doctype.replace(" ", "_").lower()
-    path = os.path.join(os.path.dirname(__file__), "..", "kamra", "kamra", "doctype",
-                        slug, slug + ".json")
+    path = os.path.join(APP, "kamra", "doctype", slug, slug + ".json")
     try:
         with open(path) as f:  # nosemgrep: frappe-security-file-traversal -- path is derived from the app source tree, not from user input
             perms = json.load(f).get("permissions", [])
@@ -173,7 +247,7 @@ def perm_roles(doctype, ptype):
     return [p["role"] for p in perms if p.get(ptype) and not p.get("permlevel")]
 
 
-def decorators(fn):
+def decorators(fn, constants=None):
     """(is_whitelisted, allow_guest, methods, roles)"""
     wl = guest = False
     methods, roles = ["GET", "POST"], []
@@ -184,16 +258,18 @@ def decorators(fn):
             wl = True
             if isinstance(d, ast.Call):
                 for kw in d.keywords:
-                    if kw.arg == "allow_guest" and literal(kw.value):
+                    if kw.arg == "allow_guest" and literal(kw.value, constants):
                         guest = True
                     if kw.arg == "methods":
-                        methods = literal(kw.value) or methods
+                        methods = literal(kw.value, constants) or methods
         elif name.endswith("require_perm") and isinstance(d, ast.Call):
-            dt, pt = (literal(a) for a in d.args[:2])
+            if len(d.args) < 2:
+                raise ValueError(f"require_perm needs a doctype and permission at line {d.lineno}")
+            dt, pt = (permission_string(a, constants) for a in d.args[:2])
             # the permission, then who holds it by default (Role Permission Manager)
             roles = [f"{dt}: {pt}", *perm_roles(dt, pt)]
         elif name.endswith("require_roles") and isinstance(d, ast.Call):
-            roles = [literal(a) for a in d.args if literal(a)]
+            roles = [permission_string(a, constants) for a in d.args]
         elif name.endswith("require_it_admin"):
             roles = ["System Manager", "Administrator"]
     return wl, guest, methods, roles
@@ -230,11 +306,13 @@ def collect():
         path = os.path.join(APP, f"{mod}.py")
         with open(path) as src:  # nosemgrep: frappe-security-file-traversal -- path is derived from the app source tree, not from user input
             tree = ast.parse(src.read())
-        eps = []
+        eps, constants = [], {}
         for node in tree.body:
             if not isinstance(node, ast.FunctionDef):
+                update_constants(node, constants)
                 continue
-            wl, guest, methods, roles = decorators(node)
+            wl, guest, methods, roles = decorators(node, constants)
+            update_constants(node, constants)
             if not wl or node.name.startswith("_"):
                 continue
             doc = ast.get_docstring(node) or ""

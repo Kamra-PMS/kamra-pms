@@ -82,6 +82,23 @@ try {
       assert.equal(await page.locator('.desktop-wrapper[data-kamra-desk-compact="desktop"]').count(), 0); checks++;
     }
     assert.equal(await page.evaluate(() => JSON.stringify(window.frappe.boot) === window.originalBoot), true); checks++;
+    // A theme may reuse a recognized container with unknown menu markup.
+    // Remove stale markers so the replacement native menus remain usable.
+    await page.evaluate(() => {
+      document.querySelector(".body-sidebar-top").innerHTML = '<a id="unknown-build">Native unknown menu</a>';
+      const user = document.querySelector("#desk-dock .dock-user");
+      if (user) user.className = "custom-dock-user";
+    });
+    await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await page.locator('.body-sidebar-container[data-kamra-desk-compact]').count(), 0); checks++;
+    await visible(page, "#unknown-build", true);
+    await visible(page, "#search", true);
+    await visible(page, "#avatar", true);
+    if (current) {
+      assert.equal(await page.locator('#desk-dock[data-kamra-desk-compact]').count(), 0); checks++;
+      await visible(page, "#dock-build", true);
+      await page.evaluate(() => { document.querySelector("#desk-dock .custom-dock-user").className = "dock-user"; });
+    }
     // Dynamic re-renders retain one panel and filter replacement menu DOM.
     await page.evaluate(() => {
       document.querySelector(".body-sidebar-top").innerHTML = '<div class="sidebar-items"><a id="replacement-build">Build</a></div>';
@@ -90,6 +107,7 @@ try {
     await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
     assert.equal(await page.locator("#kamra-desk-navigation").count(), 1); checks++;
     await visible(page, "#replacement-build", false);
+    if (current) await visible(page, "#dock-build", false);
     await page.setViewportSize({ width: 375, height: 812 });
     await visible(page, "#kamra-desk-navigation", true);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true); checks++;

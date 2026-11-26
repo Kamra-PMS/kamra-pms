@@ -61,10 +61,18 @@
 			// Only mark the known v16 DOM after a usable replacement has mounted.
 			// Unknown/future markup keeps its native navigation.
 			for (const sidebar of doc.querySelectorAll(".body-sidebar-container")) {
-				if (sidebar.querySelector(".body-sidebar-top .sidebar-items")) sidebar.setAttribute(MARKER, "sidebar");
+				if (sidebar.querySelector(".body-sidebar-top .sidebar-items")) {
+					sidebar.setAttribute(MARKER, "sidebar");
+				} else {
+					sidebar.removeAttribute(MARKER);
+				}
 			}
 			for (const dock of doc.querySelectorAll("#desk-dock")) {
-				if (dock.querySelector(".dock-items") && dock.querySelector(".dock-user")) dock.setAttribute(MARKER, "dock");
+				if (dock.querySelector(".dock-items") && dock.querySelector(".dock-user")) {
+					dock.setAttribute(MARKER, "dock");
+				} else {
+					dock.removeAttribute(MARKER);
+				}
 			}
 			const route = win.frappe?.get_route?.();
 			const isDesktop = Array.isArray(route) && route.length === 1 && route[0] === "desktop";

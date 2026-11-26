@@ -1,0 +1,172 @@
+"""AST-only API documentation regressions; no Frappe or app imports."""
+
+import ast
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import textwrap
+import unittest
+from unittest.mock import patch
+
+SPEC = importlib.util.spec_from_file_location("gen_api", Path(__file__).with_name("gen_api.py"))
+gen_api = importlib.util.module_from_spec(SPEC)
+SPEC.loader.exec_module(gen_api)
+
+
+class ApiGeneratorTests(unittest.TestCase):
+    def collect_source(self, source):
+        with tempfile.TemporaryDirectory() as directory:
+            app = Path(directory) / "kamra"
+            app.mkdir()
+            (app / "example.py").write_text(textwrap.dedent(source))
+            schema = app / "kamra/doctype/apartment_work_order"
+            schema.mkdir(parents=True)
+            (schema / "apartment_work_order.json").write_text(json.dumps({
+                "permissions": [
+                    {"role": "Front Desk", "read": 1},
+                    {"role": "Hotel Admin", "read": 1, "write": 1},
+                    {"role": "Hidden", "read": 1, "permlevel": 1},
+                ],
+            }))
+            with patch.object(gen_api, "APP", str(app)), patch.object(
+                gen_api, "MODULES", [("example", "Example", "")]
+            ):
+                return gen_api.collect()[0]["endpoints"]
+
+    def test_module_string_constant_preserves_permission_and_default_roles_without_import(self):
+        endpoints = self.collect_source("""
+            import module_that_must_never_be_imported
+            raise RuntimeError("The generator must not execute this module")
+            DOCTYPE = "Apartment Work Order"
+            @frappe.whitelist(methods=["POST"])
+            @require_perm(DOCTYPE, "read")
+            def view(property):
+                "Return assigned work."
+        """)
+        self.assertEqual(endpoints[0]["roles"], [
+            "Apartment Work Order: read", "Front Desk", "Hotel Admin"
+        ])
+        self.assertEqual(endpoints[0]["method"], "POST")
+        self.assertFalse(endpoints[0]["guest"])
+        self.assertEqual(endpoints[0]["params"], [("property", None, True)])
+
+    def test_aliases_annotations_and_reassignments_use_values_at_definition_time(self):
+        endpoints = self.collect_source("""
+            DOCTYPE: str = "Apartment Work Order"
+            ALIAS = OTHER = DOCTYPE
+            PERMISSION = "read"
+            @frappe.whitelist()
+            @require_perm(ALIAS, PERMISSION)
+            def first(): pass
+            PERMISSION = "write"
+            DOCTYPE = "Different DocType"
+            @frappe.whitelist()
+            @require_perm(OTHER, PERMISSION)
+            def second(): pass
+        """)
+        self.assertEqual(endpoints[0]["roles"], [
+            "Apartment Work Order: read", "Front Desk", "Hotel Admin"
+        ])
+        self.assertEqual(endpoints[1]["roles"], ["Apartment Work Order: write", "Hotel Admin"])
+
+    def test_role_and_method_constants_are_resolved_in_other_decorators(self):
+        endpoints = self.collect_source("""
+            ROLE = "Finance"
+            POST = "POST"
+            @frappe.whitelist(methods=[POST])
+            @require_roles("Hotel Admin", ROLE)
+            def collect(): pass
+        """)
+        self.assertEqual(endpoints[0]["roles"], ["Hotel Admin", "Finance"])
+        self.assertEqual(endpoints[0]["method"], "POST")
+
+    def test_function_local_rebindings_do_not_change_module_constants(self):
+        endpoints = self.collect_source("""
+            DOCTYPE = "Apartment Work Order"
+            def helper():
+                DOCTYPE = "Local only"
+            class Helper:
+                DOCTYPE = "Class only"
+            DOCTYPE: str
+            @frappe.whitelist()
+            @require_perm(DOCTYPE, "read")
+            def view(): pass
+        """)
+        self.assertEqual(endpoints[0]["roles"][0], "Apartment Work Order: read")
+
+    def test_unresolved_or_dynamic_permissions_fail_clearly_instead_of_dropping_roles(self):
+        for binding in (
+            "",
+            "DOCTYPE = build_doctype()",
+            'DOCTYPE = "Apartment Work Order"\nDOCTYPE = build_doctype()',
+            'DOCTYPE = "Apartment Work Order"\nif enabled:\n    DOCTYPE = "Other"',
+            'DOCTYPE = "Apartment Work Order"\nDOCTYPE += "Other"',
+            'DOCTYPE = "Apartment Work Order"\nfrom elsewhere import DOCTYPE',
+            'DOCTYPE = "Apartment Work Order"\nfrom elsewhere import *',
+            'DOCTYPE = "Apartment Work Order"\ndel DOCTYPE',
+        ):
+            with self.subTest(binding=binding), self.assertRaisesRegex(
+                ValueError, r"Cannot resolve permission/role argument 'DOCTYPE'.*line"
+            ):
+                self.collect_source(binding + """
+@frappe.whitelist()
+@require_perm(DOCTYPE, "read")
+def view(): pass
+""")
+
+    def test_unresolved_require_roles_is_not_silently_omitted(self):
+        with self.assertRaisesRegex(ValueError, "Cannot resolve permission/role argument 'ROLE'"):
+            self.collect_source("""
+                @frappe.whitelist()
+                @require_roles("Hotel Admin", ROLE)
+                def view(): pass
+            """)
+
+    def test_existing_literal_decorator_output_is_unchanged(self):
+        fn = ast.parse("""
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@require_roles("Finance", "Hotel Admin")
+def view(): pass
+""").body[0]
+        self.assertEqual(gen_api.decorators(fn), (True, True, ["POST"], ["Finance", "Hotel Admin"]))
+
+    def test_generated_reference_keeps_permission_and_postman_authentication(self):
+        endpoints = self.collect_source("""
+            DOCTYPE = "Apartment Work Order"
+            @frappe.whitelist(methods=["POST"])
+            @require_perm(DOCTYPE, "read")
+            def view(property): pass
+        """)
+        modules = [{"module": "example", "folder": "Example", "note": "", "endpoints": endpoints}]
+        with tempfile.TemporaryDirectory() as directory, patch.object(gen_api, "HERE", directory):
+            (Path(directory) / "public").mkdir()
+            self.assertEqual(gen_api.write_markdown(modules), 1)
+            gen_api.write_postman(modules)
+            markdown = (Path(directory) / "api-reference.md").read_text()
+            self.assertIn("permission: " + chr(96) + "Apartment Work Order: read" + chr(96), markdown)
+            self.assertIn("default roles: " + chr(96) + "Front Desk" + chr(96), markdown)
+            self.assertIn(chr(96) + "Hotel Admin" + chr(96), markdown)
+            collection = json.loads((Path(directory) / "public/kamra.postman_collection.json").read_text())
+            request = collection["item"][0]["item"][0]["request"]
+            self.assertEqual(request["method"], "POST")
+            self.assertIn(
+                {"key": "Authorization", "value": "token {{api_key}}:{{api_secret}}"},
+                request["header"],
+            )
+
+    def test_real_work_order_module_has_documented_permission_and_default_roles(self):
+        work_modules = [module for module in gen_api.MODULES if module[0] == "apartment_work_orders"]
+        with patch.object(gen_api, "MODULES", work_modules):
+            modules = gen_api.collect()
+        work = modules[0]
+        self.assertTrue(work["endpoints"])
+        for endpoint in work["endpoints"]:
+            with self.subTest(endpoint=endpoint["name"]):
+                self.assertTrue(endpoint["roles"])
+                self.assertTrue(endpoint["roles"][0].startswith("Apartment Work Order: "))
+                self.assertGreater(len(endpoint["roles"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

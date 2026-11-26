@@ -58,6 +58,21 @@ for (const mode of ["product", "setup"]) {
     assert.equal(JSON.stringify(f.boot), f.original); checks++;
     assert.deepEqual(f.win.route, route); checks++;
   }
+  // A known container can be reused by a theme with an unknown structure.
+  // Its old marker must not keep the new native menu hidden.
+  f.sidebar.selectors = {};
+  f.dock.selectors = { ".dock-items": {} };
+  f.change(["List", "Property"]);
+  assert.equal(f.sidebar.attrs["data-kamra-desk-compact"], undefined); checks++;
+  assert.equal(f.dock.attrs["data-kamra-desk-compact"], undefined); checks++;
+  assert.equal(JSON.stringify(f.boot), f.original); checks++;
+  assert.equal(f.main.children.length, 1); checks++;
+  // Recognized markup returning should reapply compact presentation.
+  f.sidebar.selectors = { ".body-sidebar-top .sidebar-items": {} };
+  f.dock.selectors = { ".dock-items": {}, ".dock-user": {} };
+  f.change(["List", "Property"]);
+  assert.equal(f.sidebar.attrs["data-kamra-desk-compact"], "sidebar"); checks++;
+  assert.equal(f.dock.attrs["data-kamra-desk-compact"], "dock"); checks++;
   delete f.boot.kamra_desk_navigation;
   f.change(["desktop"]);
   assert.equal(f.main.children.length, 0); checks++;
