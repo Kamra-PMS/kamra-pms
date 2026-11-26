@@ -117,11 +117,12 @@ class ReconDB(FakeDB):
             return [Row(debit=row.debit, credit=row.credit) for row in self.env.select("Folio Ledger Entry", {"property": prop, "folio": folio, "ledger": "AR"})]
         if "FROM `tabFile`" in query:
             if "WHERE name!=%s" in query:
-                own_name, private_prefix, public_prefix, site_prefix, native_hash = params
-                prefixes = tuple(prefix[:-1] for prefix in (private_prefix, public_prefix, site_prefix))
-                return [Row(name=row.name, file_url=row.file_url, content_hash=row.content_hash)
+                own_name, native_hash = params
+                assert "FOR UPDATE NOWAIT" in query
+                return [Row(name=row.name, file_url=row.file_url, content_hash=row.content_hash,
+                            file_name=row.file_name, thumbnail_url=row.thumbnail_url, is_private=row.is_private)
                         for row in self.env.select("File") if row.name != own_name and
-                        ((row.file_url or "").startswith(prefixes) or
+                        (any(row.get(field) for field in ("file_url", "thumbnail_url", "file_name")) or
                          (native_hash is not None and row.content_hash == native_hash))]
             if "content_hash=%s" in query:
                 owner, native_hash = params
@@ -746,6 +747,69 @@ class OtaFinanceReconciliationEntrypointTest(unittest.TestCase):
         remote.file_url = "https://different.test" + source.file_url
         remote.save()
         self.share(remote, "REMOTE-SHARE").insert()
+
+    def test_blank_url_basename_alias_blocks_admission_before_content_read(self):
+        for value in (None, ""):
+            source = self.privacy_source("blank-source-" + str(value))
+            alias = self.privacy_source("blank-alias-" + str(value))
+            alias.file_url = value
+            alias.file_name = source.file_url.rsplit("/", 1)[1]
+            alias.is_private = 1
+            self.assertNotEqual(alias.content_hash, source.content_hash)
+            self.share(alias, "BLANK-SHARE-" + str(value)).insert()
+            before = self.privacy_snapshot()
+            with self.subTest(blank=value), patch.object(MemoryDoc, "get_content",
+                    side_effect=AssertionError("Admission must refuse before any content read")):
+                with self.assertRaisesRegex(ValidationError, "another File alias"):
+                    self.service.import_statement("PROP-A", "Bank", source.name, "travigo-bank-v1", "BLANK-" + str(value))
+            self.assertEqual(self.privacy_snapshot(), before)
+
+    def test_blank_url_new_and_old_references_refuse_before_native_callbacks(self):
+        from kamra.ota_finance_file import ProtectedStatementFile
+        _result, _rows, source = self.imported("Bank", [("BASENAME-1", "BASENAME-REF", "Credit", "850.00")])
+        class NativeSentinel(MemoryDoc):
+            def before_insert(self): raise AssertionError("Native insertion callback reached")
+            def validate(self): raise AssertionError("Native validation callback reached")
+            def on_trash(self): raise AssertionError("Native deletion callback reached")
+            def before_rename(self): raise AssertionError("Native rename callback reached")
+            def save_file(self, *args, **kwargs): raise AssertionError("Native save callback reached")
+            def write_file(self, *args, **kwargs): raise AssertionError("Native writer callback reached")
+        class Guarded(ProtectedStatementFile, NativeSentinel): pass
+        values = dict(self.privacy_source("basename-ordinary"))
+        values.update(file_url="", file_name=source.file_url.rsplit("/", 1)[1], is_private=1)
+        for method in ("before_insert", "validate", "on_trash", "before_rename", "save_file", "write_file"):
+            doc = Guarded(self.env, values, new=method == "before_insert")
+            with self.subTest(method=method), self.assertRaises(PermissionError):
+                getattr(doc, method)()
+        old = Guarded(self.env, values)
+        old.file_url, old.file_name = "/private/files/ordinary.csv", "ordinary.csv"
+        with self.assertRaises(PermissionError): old.validate()
+        ordinary = Guarded(self.env, dict(self.privacy_source("basename-unrelated")))
+        with self.assertRaisesRegex(AssertionError, "Native validation"):
+            ordinary.validate()
+
+    def test_blank_url_legacy_alias_share_is_denied_without_reading_content(self):
+        _result, _rows, source = self.imported("Bank", [("LEGACY-BASENAME", "LEGACY-REF", "Credit", "850.00")])
+        alias = self.privacy_source("legacy-basename")
+        alias.file_url, alias.file_name, alias.is_private = "", source.file_url.rsplit("/", 1)[1], 1
+        before = self.privacy_snapshot()
+        with patch.object(MemoryDoc, "get_content", side_effect=AssertionError("No alias content read")):
+            with self.assertRaises(PermissionError): self.share(alias).insert()
+        self.assertEqual(self.privacy_snapshot(), before)
+
+    def test_encoded_and_bare_thumbnail_aliases_are_in_current_admission_scan(self):
+        for field, transform in (("file_url", lambda url: url.replace("/", "%252f")),
+                ("thumbnail_url", lambda url: url),
+                ("thumbnail_url", lambda url: url.rsplit("/", 1)[1])):
+            source = self.privacy_source("scan-source-" + str(len(self.env.docs)))
+            alias = self.privacy_source("scan-alias-" + str(len(self.env.docs)))
+            alias[field], alias.is_private = transform(source.file_url), 1
+            before = self.privacy_snapshot()
+            with self.subTest(field=field, value=alias[field]), patch.object(MemoryDoc, "get_content",
+                    side_effect=AssertionError("No source read before alias admission")):
+                with self.assertRaisesRegex(ValidationError, "another File alias"):
+                    self.service.import_statement("PROP-A", "Bank", source.name, "travigo-bank-v1", "SCAN-" + str(len(self.env.docs)))
+            self.assertEqual(self.privacy_snapshot(), before)
 
     def test_source_custody_transfer_preserves_uploader_and_follows_binding_save(self):
         source = self.privacy_source("custody-transfer")
