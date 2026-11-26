@@ -44,9 +44,15 @@ def availability(
 	  }
 	"""
 	_assert_dates(check_in_date, check_out_date)
+	from kamra import nightly_quota
+	use_quota = nightly_quota.enabled(property)
+	if use_quota and date_diff(check_out_date, check_in_date) > 730:
+		frappe.throw("Nightly quota availability supports stays of at most 730 nights.")
 	units = _load_units(property, siu=siu, room_type=room_type)
 	if not units:
 		return []
+	if use_quota:
+		return _quota_availability(property, units, check_in_date, check_out_date, include_reasons)
 
 	nights = _nights(check_in_date, check_out_date)
 	# Day-use still consumes its arrival night; include blocks beginning that
@@ -174,6 +180,80 @@ def available_rooms_via_siu(
 # ---------------------------------------------------------------------------
 # Internals
 # ---------------------------------------------------------------------------
+
+
+def _quota_availability(property, units, check_in_date, check_out_date, include_reasons):
+	"""A bounded snapshot view of shared quota, not per-type allotments.
+
+	The core already accounts for every LIVE stay, Resident occupancy, OOS
+	and dated room blocks. Do not subtract them again through the legacy SIU
+	competition path. The deterministic row budget is shared across types;
+	separately filtered views remain alternatives, never provider inventory.
+	"""
+	from kamra import nightly_quota
+	from kamra.api import _nightly_quota_read_limit
+
+	nights = _nights(check_in_date, check_out_date)
+	global_left = [max(0, int(nightly_quota.remaining(property, None, night) or 0)) for night in nights]
+	limits, eligible = {}, {}
+
+	def choices(room_type, start, end):
+		key = (room_type, str(start), str(end))
+		if key not in limits:
+			limits[key] = max(0, int(_nightly_quota_read_limit(property, room_type, start, end) or 0))
+			eligible[key] = nightly_quota.eligible_rooms(property, room_type, start, end) if limits[key] else set()
+		return limits[key], eligible[key]
+
+	rows = []
+	for unit in units:
+		rooms = unit.get("rooms") or []
+		row = {"siu": unit["name"], "unit_name": unit["unit_name"], "unit_kind": unit["unit_kind"],
+		       "room_type": unit["room_type"], "competition_group": unit["competition_group"],
+		       "sellable": 0, "sellable_per_night": [0] * len(nights),
+		       "rooms": [{key: room.get(key) for key in ("name", "room_number", "housekeeping_status")}
+		                 for room in rooms]}
+		if include_reasons:
+			row["blocked"] = []
+		rows.append(row)
+
+	# Only one physical room per individual SIU is supported in this pilot.
+	valid = [index for index, row in enumerate(rows) if row["unit_kind"] == "individual"
+	         and len(row["rooms"]) == 1 and row["rooms"][0].get("name")]
+	whole_left, type_left, seen, whole = min(global_left, default=0), {}, set(), set()
+	for index in valid:
+		row = rows[index]
+		room_type, room = row["room_type"], row["rooms"][0]["name"]
+		limit, free = choices(room_type, check_in_date, check_out_date)
+		type_left.setdefault(room_type, limit)
+		if whole_left and type_left[room_type] and room in free and room not in seen:
+			whole.add(index)
+			seen.add(room)
+			whole_left -= 1
+			type_left[room_type] -= 1
+
+	# Prioritize full-stay choices so nightly clamping cannot accidentally
+	# consume their slots on different rooms on alternating nights.
+	ordered = sorted(valid, key=lambda index: index not in whole)
+	for offset, night in enumerate(nights):
+		left, type_left, seen = global_left[offset], {}, set()
+		for index in ordered:
+			row = rows[index]
+			room_type, room = row["room_type"], row["rooms"][0]["name"]
+			limit, free = choices(room_type, night, str(add_days(night, 1)))
+			type_left.setdefault(room_type, limit)
+			if left and type_left[room_type] and room in free and room not in seen:
+				row["sellable_per_night"][offset] = 1
+				seen.add(room)
+				left -= 1
+				type_left[room_type] -= 1
+	for index, row in enumerate(rows):
+		row["sellable"] = int(index in whole and all(row["sellable_per_night"]))
+		if include_reasons:
+			row["blocked"] = [{"date": night, "reason": "nightly_quota", "reference": None}
+			                  for night, free in zip(nights, row["sellable_per_night"], strict=True) if not free]
+			if not row["sellable"] and all(row["sellable_per_night"]):
+				row["blocked"].append({"date": nights[0], "reason": "whole_stay_quota", "reference": None})
+	return rows
 
 
 def _assert_dates(check_in_date: str, check_out_date: str):

@@ -311,6 +311,9 @@ class Reservation(Document):
 		self.validate_itinerary_leg()
 		self.validate_room_vacant()
 		self.validate_villa_lockout()
+		from kamra.nightly_quota import validate_reservation
+		self.flags.nightly_quota_checked = validate_reservation(self)
+		# Retain Apartment whole-interval/current-read occupancy enforcement.
 		self.validate_type_capacity()
 		self.validate_cancellation_path()
 		self.apply_negotiated_rate_plan()

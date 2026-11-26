@@ -70,7 +70,7 @@ try {
   await server.listen()
   const address = server.httpServer.address()
   const baseUrl = `http://127.0.0.1:${address.port}`
-  browser = await chromium.launch({ channel: "chrome", headless: true })
+  browser = await chromium.launch({ channel: process.env.RR4_BROWSER_CHANNEL || undefined, headless: true })
   const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, locale: "th-TH" })
   await context.route("**/*", async route => {
     const url = new URL(route.request().url())

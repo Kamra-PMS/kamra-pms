@@ -506,7 +506,10 @@ class OccupancyTests(unittest.TestCase):
 		self.store.bookings = [self.booking()]
 		self.store.blocks = [self.block()]
 		allocation = self.load("allocation.py")
-		result = allocation.apply_allocation("P", [{"reservation": "BOOK", "room": "101"}])
+		# This existing occupancy fixture has no pilot policy; retain the actual
+		# controller save and its stale-preview refusal in the default branch.
+		with patch("kamra.nightly_quota.enabled", return_value=False):
+			result = allocation.apply_allocation("P", [{"reservation": "BOOK", "room": "101"}])
 		self.assertEqual(result["executed"], [])
 		self.assertEqual(len(result["skipped"]), 1)
 		self.assertIsNone(self.store.bookings[0].room)

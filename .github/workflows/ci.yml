@@ -50,6 +50,8 @@ jobs:
           node-version: 24
       - run: python -B -m unittest kamra.tests.test_desk_navigation -v
       - run: node scripts/test_desk_navigation_mock.mjs
+      - name: Quota prepared algorithms and source-closed runtime guard
+        run: python -B -m unittest discover -s kamra/tests -p 'test_nightly_quota*.py'
       - name: Check API documentation and production publish boundaries
         run: |
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s docs-site -p 'test_*.py'
@@ -167,6 +169,10 @@ jobs:
           node scripts/counter-income-check.mjs
           node scripts/manual-payout-ui-check.mjs
         working-directory: frontend
+
+      - name: R.R.4 real route harness with synthetic HTTP isolation
+        working-directory: frontend
+        run: node scripts/rr4-ui-check.mjs
 
       - name: Check international phone handling
         run: npm run phone:check
@@ -364,6 +370,23 @@ jobs:
             2>&1 | tee apartment.out
           # This suite must run its native cases here, not silently skip them.
           grep -qE '^OK$' apartment.out
+
+      - name: Run source-closed quota on a separate disposable site
+        env:
+          KAMRA_QUOTA_PREPARATION_TEST_SITE: test_quota_preparation.test
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench new-site test_quota_preparation.test \
+            --mariadb-user-host-login-scope='%' \
+            --db-root-password root --admin-password admin
+          bench --site test_quota_preparation.test install-app kamra
+          bench --site test_quota_preparation.test set-config allow_tests true
+          bench --site test_quota_preparation.test run-tests --module kamra.tests.test_quota_preparation_integration \
+            2>&1 | tee quota_preparation.out
+          # Every native case must execute; skips do not satisfy this job.
+          grep -qE '^Ran 8 tests? in ' quota_preparation.out
+          grep -qE '^OK$' quota_preparation.out
 
       - name: Run the night audit, ledger and scheduled-audit unit tests
         run: |

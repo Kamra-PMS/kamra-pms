@@ -78,7 +78,8 @@ class Store:
 			room=room, property=property, from_date=start, to_date=end, block_status=status, reason=reason))
 
 	def search(self, start="2028-06-01", end="2028-06-02", **kwargs):
-		with patch.dict(sys.modules, self.modules):
+		# This synthetic SIU fixture represents the default policy-absent branch.
+		with patch.dict(sys.modules, self.modules), patch("kamra.nightly_quota.enabled", return_value=False):
 			return self.api.availability("P", check_in_date=start, check_out_date=end, **kwargs)
 
 

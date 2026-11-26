@@ -1,0 +1,8 @@
+{
+ "doctype": "DocType", "name": "Nightly Sales Type Quota", "module": "Kamra",
+ "istable": 1, "engine": "InnoDB", "field_order": ["room_type", "nightly_limit"],
+ "fields": [
+  {"fieldname": "room_type", "label": "Room type", "fieldtype": "Link", "options": "Room Type", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "nightly_limit", "label": "Nightly limit", "fieldtype": "Int", "default": "0", "reqd": 1, "in_list_view": 1}
+ ], "permissions": []
+}

@@ -12390,6 +12390,19 @@ def t_rr4_manual_register_closed_export():
 
 
 
+@check("Nightly quota is preparation only: OFF, closed activation, no inventory lock wiring")
+def t_nightly_preparation_closed():
+	from kamra import nightly_quota
+	assert frappe.get_meta("Nightly Sales Policy").get_field("enabled").default == "0"
+	assert nightly_quota._policy(P) is None
+	assert nightly_quota.enabled(P) is False
+	hooks = frappe.get_hooks("extend_doctype_class")
+	for doctype in ("Reservation", "Nightly Sales Policy", "Room", "Room Type", "Room Block",
+	                "Sellable Unit", "Group Booking", "Channel Manager Connection"):
+		assert "kamra.inventory_lock.InventoryLockMixin" not in (hooks.get(doctype) or [])
+
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -12405,7 +12418,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_nightly_preparation_closed, t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,

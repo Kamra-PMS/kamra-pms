@@ -35,6 +35,7 @@
   "contact_preference",
   "sb_stay",
   "room_type",
+  "inventory_purpose",
   "room",
   "sellable_unit",
   "meal_plan",
@@ -239,6 +240,14 @@
    "label": "Room Type",
    "options": "Room Type",
    "reqd": 1
+  },
+  {
+   "default": "Nightly",
+   "description": "Pilot quota classification. Resident requires an assigned physical room and IT approval; duration alone never marks a resident.",
+   "fieldname": "inventory_purpose",
+   "fieldtype": "Select",
+   "label": "Inventory Purpose",
+   "options": "Nightly\nResident"
   },
   {
    "fieldname": "room",

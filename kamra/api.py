@@ -346,9 +346,9 @@ def owner_briefing(property: str, date: str | None = None):
 	next_7 = availability_calendar(property, date, 7)
 	pickup = [
 		{"date": c["date"],
-		 "rooms_available": sum(
+		 "rooms_available": _nightly_quota_global_count(property, c["date"], sum(
 			 rt["cells"][i]["available"] for rt in next_7["room_types"]
-		 )}
+		 ))}
 		for i, c in enumerate(next_7["room_types"][0]["cells"])
 	] if next_7["room_types"] else []
 
@@ -4762,10 +4762,7 @@ def checkin_context(reservation: str):
 		rooms = [
 			{"name": r["name"], "room_number": r["room_number"],
 			 "housekeeping_status": r["housekeeping_status"]}
-			for r in available_rooms(res.property, res.room_type,
-			                         res.check_in_date, res.check_out_date,
-			                         group_booking=res.group_booking,
-			                         ready_now=1)]
+			for r in _existing_reservation_rooms(res.name, ready_now=1)]
 		from kamra.allocation import suggest_allocation
 		for p_ in suggest_allocation(
 				res.property, str(res.check_in_date))["proposals"]:
@@ -5863,6 +5860,8 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 	from kamra.kamra.doctype.reservation.reservation import villa_locked_nights
 	from kamra.pricing import occupancy_rate, season_adjust
 	from kamra.siu.availability import capacity_by_night, has_active_sius
+	from kamra.nightly_quota import enabled as quota_enabled
+	use_quota = quota_enabled(property)
 
 	start = start_date or nowdate()
 	days = min(int(days), 31)
@@ -5887,6 +5886,16 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 			pricing, a weekend season) shows on the right columns."""
 			return float(season_adjust(
 				property, date, occupancy_rate(rt_doc, 2, 0, date), rt_name))
+
+		if use_quota:
+			# remaining() already includes live unassigned stays, physical
+			# exclusions and quota policy. Never subtract holds a second time.
+			total = frappe.db.count("Room", {"property": property, "room_type": rt.name})
+			cells = [{"date": str(day), "available": _nightly_quota_read_limit(
+				property, rt.name, day, add_days(day, 1)), "rate": _display_rate(day)} for day in dates]
+			rows.append({"room_type": rt.name, "room_type_name": rt.room_type_name,
+				"total_rooms": total, "cells": cells})
+			continue
 
 		# nights the villa <-> room lockout or a group block takes off sale
 		locked = villa_locked_nights(property, rt.name, start, end)
@@ -8267,11 +8276,16 @@ def available_rooms(property: str, room_type: str, check_in_date: str,
 	check out - the same rule Reservation.validate_room_vacant enforces.
 
 	accessible=1 keeps only rooms marked Accessible (#536)."""
+	from kamra.nightly_quota import enabled as quota_enabled
+	use_quota = quota_enabled(property)
 	# Prefer Sellable Unit availability when SIUs exist for this type
 	# (ADR-003). Fall back to legacy Room SQL during migration.
 	rooms = None
 	from kamra.siu.availability import has_active_sius
-	if has_active_sius(property, room_type):
+	if use_quota:
+		rooms = _available_rooms_raw(property, room_type, check_in_date,
+			check_out_date, _apply_quota=False)
+	elif has_active_sius(property, room_type):
 		from kamra.siu.availability import available_rooms_via_siu
 		rooms = available_rooms_via_siu(
 			property, room_type, check_in_date, check_out_date
@@ -8282,14 +8296,16 @@ def available_rooms(property: str, room_type: str, check_in_date: str,
 	if int(ready_now or 0) and getdate(check_in_date) <= getdate(nowdate()):
 		occupied = in_house_rooms(property)
 		rooms = [r for r in (rooms or []) if r["name"] not in occupied]
-	hold = _block_hold(property, room_type, check_in_date, check_out_date,
-	                   for_group=group_booking)
+	hold = 0 if use_quota else _block_hold(property, room_type, check_in_date, check_out_date,
+		for_group=group_booking)
 	if hold:
 		rooms = rooms[:max(0, len(rooms) - hold)]
 	if int(accessible or 0):
 		ok = set(frappe.get_all("Room", pluck="name",
 		                        filters={"property": property, "accessible": 1}))
 		rooms = [r for r in rooms or [] if r["name"] in ok]
+	if use_quota:
+		rooms = _nightly_quota_filter_rooms(property, room_type, check_in_date, check_out_date, rooms)
 	# Always frappe._dict so callers can use row["name"] or row.name.
 	return [frappe._dict(r) for r in (rooms or [])]
 
@@ -8305,15 +8321,85 @@ def in_house_rooms(property: str) -> set[str]:
 		pluck="room"))
 
 
+def _nightly_quota_read_limit(property, room_type, check_in_date, check_out_date):
+	"""Conservative whole-stay quota/physical ceiling; None preserves legacy."""
+	from kamra.nightly_quota import can_admit, enabled, remaining
+	if not enabled(property):
+		return None
+	start, end = getdate(check_in_date), getdate(check_out_date)
+	nights = (end - start).days
+	if nights < 0 or nights > 730:
+		frappe.throw(_("Nightly quota availability supports stays of at most 730 nights."))
+	nights = max(1, nights)
+	if not can_admit(property, room_type, str(start), str(end)):
+		return 0
+	values = [remaining(property, room_type, str(add_days(start, offset))) for offset in range(nights)]
+	# An enabled policy becoming unavailable mid-read is a closed result,
+	# never permission to fall back to unconstrained physical inventory.
+	return max(0, min(int(value) for value in values)) if all(value is not None for value in values) else 0
+
+
+def _nightly_quota_global_count(property, day, count):
+	"""Per-type alternatives share one global budget; their sum is not stock."""
+	from kamra.nightly_quota import enabled, remaining
+	if not enabled(property):
+		return count
+	limit = remaining(property, None, str(day))
+	return max(0, min(int(count), int(limit))) if limit is not None else 0
+
+
+def _nightly_quota_filter_rooms(property, room_type, check_in_date, check_out_date, rooms):
+	from kamra.nightly_quota import eligible_rooms
+	limit = _nightly_quota_read_limit(property, room_type, check_in_date, check_out_date)
+	if limit is None:
+		return rooms
+	if not limit:
+		return []
+	eligible = eligible_rooms(property, room_type, check_in_date, check_out_date)
+	return [room for room in rooms or [] if room["name"] in eligible][:limit]
+
+
+def _existing_reservation_rooms(reservation, *, ready_now=0):
+	"""Room choices for a stay already consuming inventory, not a new sale.
+
+	The reservation is loaded and scoped internally; callers cannot choose
+	an arbitrary exclusion through the public availability endpoint.
+	"""
+	from kamra.crs import assert_property_access
+	from kamra.nightly_quota import eligible_rooms, enabled
+	from kamra.reservation_state import LIVE_STATUSES
+	res = frappe.get_doc("Reservation", reservation)
+	assert_property_access(res.property)
+	if not enabled(res.property):
+		return available_rooms(res.property, res.room_type, res.check_in_date, res.check_out_date,
+			group_booking=res.get("group_booking"), ready_now=ready_now)
+	if res.status not in LIVE_STATUSES:
+		return []
+	eligible = eligible_rooms(res.property, res.room_type, res.check_in_date,
+		res.check_out_date, exclude=res.name)
+	if not eligible:
+		return []
+	rooms = frappe.get_all("Room", filters={"property": res.property, "room_type": res.room_type,
+		"name": ("in", sorted(eligible))}, fields=["name", "room_number", "housekeeping_status"],
+		order_by="room_number")
+	if int(ready_now or 0) and getdate(res.check_in_date) <= getdate(nowdate()):
+		occupied = in_house_rooms(res.property)
+		rooms = [room for room in rooms if room["name"] not in occupied]
+	return [frappe._dict(room) for room in rooms]
+
+
 def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
-                         check_out_date: str):
+                         check_out_date: str, *, _apply_quota=True):
 	# villa <-> room lockout: a booked whole villa takes its member rooms off
 	# sale and any booked member room takes the villa off sale - the same
 	# query validate_villa_lockout refuses a booking on
 	from kamra.kamra.doctype.reservation.reservation import villa_lockout_conflict
 	if villa_lockout_conflict(property, room_type, check_in_date, check_out_date):
 		return []
-	return frappe.db.sql(
+	from kamra.nightly_quota import enabled as quota_enabled
+	from kamra.reservation_state import LIVE_STATUSES
+	use_quota = quota_enabled(property)
+	rooms = frappe.db.sql(
 		"""
 		SELECT r.name, r.room_number, r.housekeeping_status
 		FROM `tabRoom` r
@@ -8323,7 +8409,7 @@ def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
 		  AND NOT EXISTS (
 			SELECT 1 FROM `tabReservation` b
 			WHERE b.room = r.name
-			  AND b.status IN ('Confirmed', 'Checked In', 'Held', 'Pending Payment')
+			  AND b.status IN %(live_statuses)s
 			  AND b.check_in_date < GREATEST(%(check_out)s,
 			                                 DATE_ADD(%(check_in)s, INTERVAL 1 DAY))
 			  AND GREATEST(b.check_out_date,
@@ -8344,9 +8430,13 @@ def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
 			"room_type": room_type,
 			"check_in": check_in_date,
 			"check_out": check_out_date,
+			"live_statuses": tuple(LIVE_STATUSES),
 		},
 		as_dict=True,
 	)
+	if use_quota and _apply_quota:
+		return _nightly_quota_filter_rooms(property, room_type, check_in_date, check_out_date, rooms)
+	return rooms
 
 
 @frappe.whitelist()
@@ -8884,10 +8974,7 @@ def _assign_free_room(reservation: str) -> str | None:
 	res = frappe.get_doc("Reservation", reservation)
 	if res.room:
 		return res.room
-	free = available_rooms(
-		res.property, res.room_type, str(res.check_in_date),
-		str(res.check_out_date), group_booking=res.get("group_booking"),
-		ready_now=1)
+	free = _existing_reservation_rooms(res.name, ready_now=1)
 	if not free:
 		return None
 	res.room = free[0]["name"]

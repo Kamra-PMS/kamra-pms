@@ -654,6 +654,7 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Night Audit Run | Finance | read, report |
 | Night Audit Run | Kamra Agent | read, report |
 | Night Audit Run | Night Auditor | read, report |
+| Nightly Sales Policy | System Manager | read, write, create, delete |
 | OTA Finance Allocation | Finance | read |
 | OTA Finance Allocation | Hotel Admin | read |
 | OTA Finance Allocation | System Manager | read |

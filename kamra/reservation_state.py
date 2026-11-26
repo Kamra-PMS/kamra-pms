@@ -160,7 +160,7 @@ HOLD_EXPIRY_NOTE = "Hold / payment window expired"
 def expire_holds() -> dict:
 	"""Release Held / Pending Payment reservations past hold_expires_on."""
 	import frappe
-	from frappe.utils import now_datetime
+	from frappe.utils import get_datetime, now_datetime
 
 	if not frappe.db.has_column("Reservation", "hold_expires_on"):
 		return {"expired": 0}
@@ -171,19 +171,35 @@ def expire_holds() -> dict:
 			"status": ("in", ["Held", "Pending Payment"]),
 			"hold_expires_on": ("<", now),
 		},
-		pluck="name",
+		fields=["name", "property"],
 		limit=200,
 	)
 	expired = 0
-	for name in rows:
+	for row in rows:
+		name = row.name
 		# one savepoint per hold: a hold that fails to save is rolled back on
 		# its own and logged, and the job carries on releasing the others
 		savepoint = "kamra_expire_hold"
+		previous_transition = frappe.flags.get("kamra_status_transition")
+		previous_cancelling = frappe.flags.get("kamra_cancelling")
 		try:
 			frappe.db.savepoint(savepoint)
+			# The scan is only a hint. Serialize with inventory admissions,
+			# then load current status/payment/expiry using a locking read.
+			if not row.property or not frappe.db.get_value(
+					"Property", row.property, "name", for_update=True):
+				continue
+			doc = frappe.get_doc("Reservation", name, for_update=True)
+			# A moved reservation is handled by a later scan; never acquire a
+			# second Property lock while already holding its Reservation lock.
+			if doc.property != row.property or doc.status not in ("Held", "Pending Payment"):
+				continue
+			if not doc.hold_expires_on or get_datetime(doc.hold_expires_on) >= get_datetime(now):
+				continue
+			if float(doc.get("advance_paid") or 0) > 0:
+				continue
 			frappe.flags.kamra_status_transition = True
 			frappe.flags.kamra_cancelling = True
-			doc = frappe.get_doc("Reservation", name)
 			doc.status = "Cancelled"
 			# cancellation_reason is a fixed list (reports group by it); the
 			# specific cause goes in the free-text note
@@ -202,7 +218,7 @@ def expire_holds() -> dict:
 			                 reference_doctype="Reservation",
 			                 reference_name=name)
 		finally:
-			frappe.flags.kamra_status_transition = False
-			frappe.flags.kamra_cancelling = False
+			frappe.flags.kamra_status_transition = previous_transition
+			frappe.flags.kamra_cancelling = previous_cancelling
 	# Scheduler commits at end of the job; do not frappe.db.commit() here.
 	return {"expired": expired}

@@ -278,7 +278,7 @@ _PROPERTY_SCOPED = (
 	"Folio Reprint", "Group Booking", "Holiday Package", "Housekeeping Task", "Hurdle Rate",
 	"Ingredient", "Ingredient Ledger Entry", "Ingredient Stock", "Kamra Custom Report", "Kamra Notification", "Kitchen Printer",
 	"Laundry Order", "Laundry Rate", "Lost And Found Item", "MCP OAuth Grant",
-	"Meal Plan", "Menu Item", "Night Audit Log", "Night Audit Run", "Outbound Webhook",
+	"Meal Plan", "Menu Item", "Night Audit Log", "Night Audit Run", "Nightly Sales Policy", "Outbound Webhook",
 	"Outbound Webhook Delivery", "Payment Gateway Settings",
 	"OTA Finance Claim", "OTA Statement Import", "OTA Statement Row", "OTA Finance Allocation",
 	"Petty Cash Voucher", "POS Order", "POS Outlet", "POS Table Reservation",
@@ -679,3 +679,16 @@ for _payout_share_event in ("before_insert", "before_validate", "validate"):
 		_payout_share_handlers.append("kamra.manual_payout.protect_share")
 	_payout_share_events[_payout_share_event] = _payout_share_handlers
 del _payout_share_events, _payout_share_event, _payout_share_handlers
+
+# Preparation-only quota: no inventory class mixin or mutation events are wired.
+# before_validate runs even for ignore_validate and on custom controllers.
+_policy_events = doc_events.setdefault("Nightly Sales Policy", {})
+for _event, _handler in (("before_validate", "kamra.nightly_quota.validate_policy"),
+                         ("on_trash", "kamra.nightly_quota.guard_policy_delete")):
+	_handlers = _policy_events.get(_event) or []
+	_handlers = [_handlers] if isinstance(_handlers, str) else list(_handlers)
+	if _handler not in _handlers:
+		_handlers.append(_handler)
+	_policy_events[_event] = _handlers
+before_migrate = ["kamra.nightly_quota.assert_preparation_migration_safe"]
+del _policy_events, _event, _handler, _handlers
