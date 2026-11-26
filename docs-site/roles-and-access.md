@@ -295,10 +295,10 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | Service Ticket | Handle requests (`handle_requests`) | Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.create_ticket`, `api.tickets_list`, `api.advance_ticket` and 1 more |
 | Service Ticket | Work requests (`work_requests`) | Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Kamra Agent, System Manager | `tickets.tickets_search`, `tickets.ticket_detail`, `tickets.ticket_assignees` and 6 more |
 | Vendor | Manage vendors (`manage_vendors`) | Finance, Hotel Admin, System Manager | `payables.save_vendor` |
-| Vendor Bill | Approve bills (`approve_bills`) | Hotel Admin, System Manager | `payables.approve_vendor_bill` |
-| Vendor Bill | Enter bills (`enter_bills`) | Finance, Hotel Admin, Kamra Agent, System Manager | `payables.create_vendor_bill` |
-| Vendor Bill | Pay bills (`pay_bills`) | Finance, Hotel Admin, System Manager | `payables.pay_vendor_bill`, `payables.cancel_vendor_bill` |
-| Vendor Bill | View payables (`view_payables`) | Finance, Hotel Admin, Kamra Agent, System Manager | `payables.vendors`, `payables.vendor_bill`, `payables.vendor_bills` and 1 more |
+| Vendor Bill | Approve bills (`approve_bills`) | Finance, Hotel Admin, System Manager | `manual_payout.approve`, `payables.approve_vendor_bill` |
+| Vendor Bill | Enter bills (`enter_bills`) | Finance, Hotel Admin, Kamra Agent, System Manager | `manual_payout.create_request`, `payables.create_vendor_bill` |
+| Vendor Bill | Pay bills (`pay_bills`) | Finance, Hotel Admin, System Manager | `manual_payout.record_payment`, `manual_payout.cancel`, `payables.pay_vendor_bill` and 1 more |
+| Vendor Bill | View payables (`view_payables`) | Finance, Hotel Admin, Kamra Agent, System Manager | `manual_payout.list_requests`, `manual_payout.detail`, `manual_payout.evidence` and 4 more |
 | Venue Booking | Bill functions (`bill_functions`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `banquet.set_payment_terms`, `banquet.default_payment_terms`, `banquet.record_receipt` and 8 more |
 | Venue Booking | Configure (`configure`) | Hotel Admin, System Manager | `banquet_ops.seed_banquet_checklist_templates` |
 | Venue Booking | Issue indent (`issue_indent`) | Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Kamra Agent, Revenue Manager, System Manager | `banquet.issue_indent` |

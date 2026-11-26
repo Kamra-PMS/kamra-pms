@@ -566,6 +566,7 @@ export function getCurrentProperty() {
 export function setCurrentProperty(p: string) {
   currentProperty = p
   localStorage.setItem("kamra_property", p)
+  window.dispatchEvent(new CustomEvent("kamra:property", { detail: p }))
 }
 
 export interface PropertyRow {

@@ -142,7 +142,7 @@ def cash_forecast(property: str, days: int = 5, opening: float | None = None):
 
 	for b in frappe.get_all(
 			"Vendor Bill",
-			filters={"property": property,
+			filters={"property": property, "is_manual_payout": 0,
 			         "status": ("in", ("Awaiting Approval", "Approved", "Part Paid")),
 			         "outstanding": (">", 0), "due_date": ("<=", end)},
 			fields=["name", "vendor_name", "bill_number", "due_date", "outstanding",
@@ -255,7 +255,7 @@ def _bills_in(property: str, start, end):
 		f"""SELECT expense_category AS category, COALESCE(SUM(amount), 0) AS amount,
 		          COALESCE(SUM(tax_amount), 0) AS tax, COUNT(*) AS bills
 		   FROM `tabVendor Bill`
-		   WHERE property = %(p)s AND {BILL_COUNTS}
+		   WHERE property = %(p)s AND IFNULL(is_manual_payout, 0) = 0 AND {BILL_COUNTS}
 		     AND bill_date BETWEEN %(s)s AND %(e)s
 		   GROUP BY expense_category ORDER BY amount DESC""",
 		{"p": property, "s": start, "e": end}, as_dict=True)
@@ -329,12 +329,12 @@ def payables_at(property: str, as_of) -> float:
 	them by then."""
 	billed = frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; the interpolated text is a module constant
 		f"""SELECT COALESCE(SUM(total), 0) FROM `tabVendor Bill`
-		   WHERE property = %s AND {BILL_COUNTS} AND bill_date <= %s""",
+		   WHERE property = %s AND IFNULL(is_manual_payout, 0) = 0 AND {BILL_COUNTS} AND bill_date <= %s""",
 		(property, as_of))[0][0]
 	paid = frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; the interpolated text is a module constant
 		f"""SELECT COALESCE(SUM(p.amount), 0) FROM `tabVendor Bill Payment` p
 		   JOIN `tabVendor Bill` b ON b.name = p.parent
-		   WHERE b.property = %s AND b.{BILL_COUNTS}
+		   WHERE b.property = %s AND IFNULL(b.is_manual_payout, 0) = 0 AND b.{BILL_COUNTS}
 		     AND b.bill_date <= %s AND p.payment_date <= %s""",
 		(property, as_of, as_of))[0][0]
 	return _r(flt(billed) - flt(paid))

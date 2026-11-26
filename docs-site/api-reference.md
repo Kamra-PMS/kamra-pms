@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **628 endpoints**, generated from the source
+the UI and the AI use. **635 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -26,6 +26,87 @@ Content-Type: application/json
 - What we promise not to break, and how a name is retired:
   [API stability](/api-stability) and the machine-readable
   [contract.json](/contract.json).
+
+
+## Manual payouts
+
+> Property-scoped requests and externally paid evidence. Vendor Bill capabilities control entry, approval and payment; operational work approval does not approve expenditure. No bank transfer or payment-provider call.
+
+### `kamra.manual_payout.create_request`
+
+**POST** · permission: `Vendor Bill: enter_bills` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `recipient_type` | yes |  |
+| `recipient_name` | yes |  |
+| `reason` | yes |  |
+| `expense_category` | yes |  |
+| `amount` | yes |  |
+| `currency` | yes |  |
+| `source_reference` | yes |  |
+| `request_key` | yes |  |
+| `source_doctype` | no | `None` |
+| `source_name` | no | `None` |
+| `reference_only` | no | `0` |
+
+### `kamra.manual_payout.list_requests`
+
+**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `status` | no | `'all'` |
+
+### `kamra.manual_payout.detail`
+
+**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `bill` | yes |  |
+
+### `kamra.manual_payout.approve`
+
+**POST** · permission: `Vendor Bill: approve_bills` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `bill` | yes |  |
+
+### `kamra.manual_payout.record_payment`
+
+**POST** · permission: `Vendor Bill: pay_bills` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `bill` | yes |  |
+| `amount` | yes |  |
+| `mode` | yes |  |
+| `reference` | yes |  |
+| `payment_date` | yes |  |
+| `payment_key` | yes |  |
+| `evidence_data` | yes |  |
+
+### `kamra.manual_payout.evidence`
+
+**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `bill` | yes |  |
+| `payment` | yes |  |
+
+### `kamra.manual_payout.cancel`
+
+**POST** · permission: `Vendor Bill: pay_bills` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `bill` | yes |  |
+| `reason` | yes |  |
 
 
 ## Thailand RR4 manual preparation
@@ -7529,7 +7610,7 @@ still waiting for a certificate, oldest first, with totals per tax.
 
 ## Accounts payable (vendors, supplier bills, approval, payments)
 
-> Finance and Hotel Admin enter vendors and bills; only Hotel Admin approves and pays.
+> Supplier bill actions follow the configured Vendor Bill entry, approval and payment capabilities. Finance approval is distinct from operational work approval.
 
 ### `kamra.payables.vendors`
 
@@ -7587,7 +7668,7 @@ Hotel Admin to approve it.
 
 ### `kamra.payables.approve_vendor_bill`
 
-**POST** · permission: `Vendor Bill: approve_bills` · default roles: `System Manager`, `Hotel Admin`
+**POST** · permission: `Vendor Bill: approve_bills` · default roles: `System Manager`, `Hotel Admin`, `Finance`
 
 Approve a bill so it can be paid.
 

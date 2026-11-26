@@ -38,6 +38,7 @@ APP = os.path.join(HERE, "..", "kamra")
 
 # module -> (Postman folder, note)
 MODULES = [
+    ("manual_payout", "Manual payouts", "Property-scoped requests and externally paid evidence. Vendor Bill capabilities control entry, approval and payment; operational work approval does not approve expenditure. No bank transfer or payment-provider call."),
     ("rr4", "Thailand RR4 manual preparation", "Property-scoped real-person register, revisions and manager-attested outcomes. No live filing. Official Excel export remains closed until the current template and matching codebooks are verified."),
     ("apartment", "Apartment contracts and handover", "Staff only. Explicit Property permissions; inventory stays held until inspected handover. Schedules do not post invoices."),
     ("apartment_deposit", "Apartment deposit evidence", "Append-only recorded facts. No bank transfer, Folio payment or GL posting."),
@@ -89,7 +90,7 @@ MODULES = [
     ("receivables", "Accounts receivable (account setup, invoices on an account, transfers)",
      "Bills land on the city ledger above; credit control runs on every new invoice."),
     ("payables", "Accounts payable (vendors, supplier bills, approval, payments)",
-     "Finance and Hotel Admin enter vendors and bills; only Hotel Admin approves and pays."),
+     "Supplier bill actions follow the configured Vendor Bill entry, approval and payment capabilities. Finance approval is distinct from operational work approval."),
     ("erpnext_bridge", "ERPNext bridge (daily journal, supplier bills, HR employee link)",
      "Opt-in, and only when ERPNext (and Frappe HR for the employee link) is on the same site."),
     ("books", "Management books (next days of cash, P&L, balance sheet)",

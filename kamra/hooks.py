@@ -628,3 +628,54 @@ auth_hooks = [
 # List of apps whose translatable strings should be excluded from this app's translations.
 # ignore_translatable_strings_from = []
 
+# Manual payout records contain private recipient/proof data. Custom endpoints
+# enforce AP action permissions plus fail-closed Property grants; raw access
+# cannot expose the record or bypass the approval/payment actions.
+permission_query_conditions["Vendor Bill"] = [
+    "kamra.authz.property_query_conditions", "kamra.manual_payout.bill_query_conditions",
+]
+has_permission["Vendor Bill"] = [
+    "kamra.authz.property_has_permission", "kamra.manual_payout.bill_has_permission",
+]
+permission_query_conditions["File"] = "kamra.manual_payout.file_query_conditions"
+has_permission["File"] = "kamra.manual_payout.file_has_permission"
+for _event in ("before_insert", "before_validate", "validate"):
+    _existing = doc_events.setdefault("File", {}).get(_event)
+    doc_events["File"][_event] = ([_existing] if isinstance(_existing, str) else list(_existing or [])) + [
+        "kamra.manual_payout.protect_evidence",
+    ]
+for _doctype in ("File", "Vendor Bill"):
+    _existing = doc_events.setdefault(_doctype, {}).get("on_trash")
+    doc_events[_doctype]["on_trash"] = ([_existing] if isinstance(_existing, str) else list(_existing or [])) + [
+        "kamra.manual_payout.protect_delete",
+    ]
+for _doctype in ("File", "Vendor Bill"):
+    _existing = doc_events.setdefault(_doctype, {}).get("before_rename")
+    doc_events[_doctype]["before_rename"] = ([_existing] if isinstance(_existing, str) else list(_existing or [])) + [
+        "kamra.manual_payout.protect_rename",
+    ]
+del _event, _existing, _doctype
+
+# File doc_events run after the native controller. Guard proof bytes first,
+# preserving cooperative extensions such as Hotel Finance's statement guard.
+extend_doctype_class = globals().get("extend_doctype_class", {})
+_payout_file_mixin = "kamra.manual_payout_file.ProtectedManualPayoutFile"
+_file_mixins = extend_doctype_class.get("File", [])
+_file_mixins = [_file_mixins] if isinstance(_file_mixins, str) else list(_file_mixins)
+if _payout_file_mixin not in _file_mixins:
+	_file_mixins.append(_payout_file_mixin)
+extend_doctype_class["File"] = _file_mixins
+del _payout_file_mixin, _file_mixins
+
+
+# DocShare read fallback must not expose private manual payout records/proof.
+# Preserve other bounded guards, including Hotel Finance statement protection.
+_payout_share_events = doc_events.setdefault("DocShare", {})
+for _payout_share_event in ("before_insert", "before_validate", "validate"):
+	_payout_share_handlers = _payout_share_events.get(_payout_share_event)
+	_payout_share_handlers = ([_payout_share_handlers] if isinstance(_payout_share_handlers, str)
+	 else list(_payout_share_handlers or []))
+	if "kamra.manual_payout.protect_share" not in _payout_share_handlers:
+		_payout_share_handlers.append("kamra.manual_payout.protect_share")
+	_payout_share_events[_payout_share_event] = _payout_share_handlers
+del _payout_share_events, _payout_share_event, _payout_share_handlers
