@@ -602,44 +602,72 @@ class TestOtaFinanceReconciliation(AuditTestCase):
 		self.assertEqual(ordinary.file_url, original_url)
 
 	def test_native_local_url_aliases_are_metadata_only_privacy_gates(self):
+		from frappe.core.doctype.file.file import File
 		reader = "ut-ota-privacy-reader@example.com"
 		self._privacy_user(reader, PROP_B)
 		def local_url(source, mode):
+			if mode == "basename":
+				return ""
 			return (recon.get_url() + source.file_url if mode == "same_site" else
 				"/files/../../private/files/" + source.file_url.rsplit("/", 1)[-1])
-		for mode in ("same_site", "public_relative"):
+		for mode in ("same_site", "public_relative", "basename"):
 			with self.subTest(mode=mode):
 				# Only ordinary unbound fixture metadata changes during setup.
 				source = self._privacy_source("local-source-" + mode)
 				alias = self._privacy_source("local-alias-" + mode)
 				alias.file_url = local_url(source, mode)
+				if mode == "basename":
+					alias.file_name = source.file_url.rsplit("/", 1)[-1]
 				alias.save(ignore_permissions=True)
 				self.assertNotEqual(alias.content_hash, source.content_hash)
 				# Compare resolution only; never read the source through alias.
 				self.assertEqual(Path(alias.get_full_path()).resolve(), Path(source.get_full_path()).resolve())
 				self._privacy_share(alias, reader)
 				before = self._privacy_snapshot(source)
-				with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
-					recon.import_statement(PROP_A, "Bank", source.name, "travigo-bank-v1", "native-local-" + mode)
+				# The admission decision must precede every byte read. Even a
+				# regression cannot open a source through this fixture alias.
+				with patch.object(File, "get_content", side_effect=AssertionError("admission content callback reached")) as callback:
+					with self.assertRaises((frappe.PermissionError, frappe.ValidationError)):
+						recon.import_statement(PROP_A, "Bank", source.name, "travigo-bank-v1", "native-local-" + mode)
+					callback.assert_not_called()
 				self.assertEqual(self._privacy_snapshot(source), before)
 		_result, _rows, bound = self.statement("Bank",
 			[["local-bound", "acct1:local-bound", TODAY, "THB", "Credit", "850"]], approve=False)
-		for mode in ("same_site", "public_relative"):
+		for mode in ("same_site", "public_relative", "basename"):
 			with self.subTest(bound_mode=mode):
 				alias = self._privacy_source("bound-local-" + mode)
 				alias.file_url = local_url(bound, mode)
+				if mode == "basename":
+					alias.file_name = bound.file_url.rsplit("/", 1)[-1]
 				before = self._privacy_snapshot(bound)
-				with self.assertRaises(frappe.PermissionError):
-					alias.save(ignore_permissions=True)
+				with patch.object(File, "validate", side_effect=AssertionError("native validation callback reached")) as callback:
+					with self.assertRaises(frappe.PermissionError):
+						alias.save(ignore_permissions=True)
+					callback.assert_not_called()
 				self.assertEqual(self._privacy_snapshot(bound), before)
 				# A rejected save advances the in-memory modified timestamp.
 				# Re-fetch before seeding only this synthetic legacy metadata.
 				# The upload callback retains its separate, original safe URL.
 				alias = frappe.get_doc("File", alias.name)
 				alias.file_url = local_url(bound, mode)
+				if mode == "basename":
+					alias.file_name = bound.file_url.rsplit("/", 1)[-1]
 				with patch.object(recon, "protect_statement_file", return_value=None):
 					alias.save(ignore_permissions=True)
 				before = self._privacy_snapshot(bound)
 				with self.assertRaises(frappe.PermissionError):
 					self._privacy_share(alias, reader)
 				self.assertEqual(self._privacy_snapshot(bound), before)
+				if mode == "basename":
+					caller = frappe.session.user
+					frappe.set_user(reader)  # nosemgrep: frappe-setuser -- synthetic Finance-only fixture actor
+					try:
+						self.assertTrue(frappe.has_permission("File", "create"))
+						with patch.object(File, "before_insert", side_effect=AssertionError("native insertion callback reached")) as callback:
+							with self.assertRaises(frappe.PermissionError):
+								frappe.get_doc({"doctype": "File", "file_name": bound.file_url.rsplit("/", 1)[-1],
+									"file_url": "", "is_private": 1}).insert()
+							callback.assert_not_called()
+					finally:
+						frappe.set_user(caller)  # nosemgrep: frappe-setuser -- restore isolated fixture caller
+					self.assertEqual(self._privacy_snapshot(bound), before)
