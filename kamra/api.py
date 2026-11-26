@@ -8269,7 +8269,7 @@ def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
 		  AND NOT EXISTS (
 			SELECT 1 FROM `tabReservation` b
 			WHERE b.room = r.name
-			  AND b.status IN ('Confirmed', 'Checked In')
+			  AND b.status IN ('Confirmed', 'Checked In', 'Held', 'Pending Payment')
 			  AND b.check_in_date < GREATEST(%(check_out)s,
 			                                 DATE_ADD(%(check_in)s, INTERVAL 1 DAY))
 			  AND GREATEST(b.check_out_date,
@@ -8279,7 +8279,8 @@ def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
 			SELECT 1 FROM `tabRoom Block` k
 			WHERE k.room = r.name
 			  AND k.block_status = 'Active'
-			  AND k.from_date < %(check_out)s
+			  AND k.from_date < GREATEST(%(check_out)s,
+			                           DATE_ADD(%(check_in)s, INTERVAL 1 DAY))
 			  AND k.to_date > %(check_in)s
 		  )
 		ORDER BY r.room_number
