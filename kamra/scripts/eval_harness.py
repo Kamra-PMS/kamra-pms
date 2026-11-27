@@ -12403,6 +12403,51 @@ def t_nightly_preparation_closed():
 
 
 
+@check("Hybrid defaults only unset native Desk themes before rendering")
+def t_desk_hybrid_default():
+	from frappe.website.page_renderers.base_template_page import BaseTemplatePage
+	assert frappe.get_meta("User").get_field("desk_theme").default == "Hybrid"
+	assert frappe.new_doc("User").desk_theme == "Hybrid"
+	for saved in ("Light", "Dark", "Automatic", "Hybrid"):
+		doc = frappe.get_doc({"doctype": "User", "__islocal": 1, "desk_theme": saved})
+		assert doc.is_new()
+		doc._set_defaults()
+		assert doc.desk_theme == saved
+	assert "kamra.desk_theme.apply_default_theme" in frappe.get_hooks("update_website_context")
+	user = frappe.session.user
+	original = frappe.db.get_value("User", user, "desk_theme")
+	try:
+		for saved in (None, "", "Light", "Dark", "Automatic", "Hybrid"):
+			frappe.db.set_value("User", user, "desk_theme", saved, update_modified=False)
+			# Native sessions.get has already replaced an unset value with Light.
+			native = saved or "Light"
+			cached_boot = {"desk_theme": native}
+			context = frappe._dict(path="desk", template="www/desk.html", boot=cached_boot, desk_theme=native)
+			renderer = object.__new__(BaseTemplatePage)
+			renderer.context = context
+			renderer.update_website_context()
+			expected = "Hybrid" if saved in (None, "") else saved
+			assert context.desk_theme == expected and context.boot["desk_theme"] == expected
+			assert cached_boot["desk_theme"] == native
+			assert frappe.db.get_value("User", user, "desk_theme") == saved
+	finally:
+		frappe.db.set_value("User", user, "desk_theme", original, update_modified=False)
+
+
+@check("Hybrid Desk theme persists per user and preserves native theme choices")
+def t_desk_hybrid_preference():
+	from kamra.desk_theme import switch_theme
+	assert "Hybrid" in frappe.get_meta("User").get_field("desk_theme").options.splitlines()
+	user = frappe.session.user
+	original = frappe.db.get_value("User", user, "desk_theme")
+	try:
+		for theme in ("Hybrid", "Light", "Dark", "Automatic"):
+			switch_theme(theme)
+			assert frappe.db.get_value("User", user, "desk_theme") == theme
+	finally:
+		frappe.db.set_value("User", user, "desk_theme", original, update_modified=False)
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -12418,7 +12463,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t_nightly_preparation_closed, t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_desk_hybrid_default, t_desk_hybrid_preference, t_nightly_preparation_closed, t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,

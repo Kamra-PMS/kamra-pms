@@ -1,0 +1,152 @@
+/* Only native Desk chrome receives dark tokens. Forms and lists remain light. */
+html[data-theme="hybrid"] .body-sidebar,
+html[data-theme="hybrid"] .main-section > header,
+html[data-theme="hybrid"] :is(.desk-mobile-sheet, .es-bottom-sheet):has(.desk-mobile-sheet-sidebar) {
+	color-scheme: dark;
+	color: #f8f8f8;
+	--surface-menu-bar: #0f0f0f;
+	--surface-base: #1c1c1c;
+	--surface-sidebar: #0f0f0f;
+	--desk-sidebar-bg: #0f0f0f;
+	--surface-elevation-1: #1c1c1c;
+	--surface-elevation-2: #232323;
+	--surface-elevation-3: #424242;
+	--ink-base: #f8f8f8;
+	--navbar-bg: #0f0f0f;
+	--surface-white: #1c1c1c;
+	--surface-gray-1: #232323;
+	--surface-gray-2: #2b2b2b;
+	--surface-gray-3: #343434;
+	--surface-gray-4: #424242;
+	--surface-selected: #424242;
+	--surface-modal: #232323;
+	--bg-color: #0f0f0f;
+	--fg-color: #1c1c1c;
+	--card-bg: #1c1c1c;
+	--popover-bg: #232323;
+	--modal-bg: #232323;
+	--subtle-accent: #232323;
+	--subtle-fg: #343434;
+	--fg-hover-color: #2b2b2b;
+	--text-color: #f8f8f8;
+	--text-neutral: #f8f8f8;
+	--heading-color: #f8f8f8;
+	--text-muted: #b5b5b5;
+	--text-light: #c7c7c7;
+	--disabled-text-color: #999999;
+	--ink-gray-4: #999999;
+	--ink-gray-5: #b5b5b5;
+	--ink-gray-6: #d4d4d4;
+	--ink-gray-7: #d4d4d4;
+	--ink-gray-8: #ededed;
+	--ink-gray-9: #f8f8f8;
+	--icon-stroke: #d4d4d4;
+	--icon-fill: transparent;
+	--sidebar-hover-color: #2b2b2b;
+	--sidebar-active-color: #424242;
+	--sidebar-select-color: #424242;
+	--sidebar-border-color: #343434;
+	--divider-color: #343434;
+	--border-color: #343434;
+	--dark-border-color: #525252;
+	--outline-gray-1: #343434;
+	--outline-gray-2: #424242;
+	--outline-gray-3: #707070;
+	--control-bg: #232323;
+	--control-bg-on-gray: #232323;
+	--disabled-control-bg: #232323;
+	--awesomebar-focus-bg: #232323;
+	--awesomplete-hover-bg: #343434;
+	--placeholder-color: #b5b5b5;
+	--btn-default-bg: #232323;
+	--btn-default-hover-bg: #343434;
+	--btn-ghost-hover-bg: #343434;
+}
+
+html[data-theme="hybrid"] .body-sidebar,
+html[data-theme="hybrid"] .main-section > header .navbar,
+html[data-theme="hybrid"] :is(.desk-mobile-sheet, .es-bottom-sheet):has(.desk-mobile-sheet-sidebar) {
+	background-color: #0f0f0f;
+}
+
+html[data-theme="hybrid"] .body-sidebar :is(a, button, input, select, [tabindex]):focus-visible,
+html[data-theme="hybrid"] .main-section > header :is(a, button, input, select, [tabindex]):focus-visible,
+html[data-theme="hybrid"] .desk-mobile-sheet-sidebar :is(a, button, input, select, [tabindex]):focus-visible {
+	outline: 2px solid #70b6f0;
+	outline-offset: 2px;
+}
+
+html[data-theme="hybrid"] .body-sidebar input::placeholder,
+html[data-theme="hybrid"] .main-section > header input::placeholder {
+	color: #b5b5b5;
+	opacity: 1;
+}
+
+/* Four native theme cards, scoped so other Frappe dialogs are unchanged. */
+.modal-body .theme-grid.kamra-theme-grid {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.kamra-theme-grid [data-kamra-theme]:focus-visible,
+.kamra-theme-grid [data-kamra-theme] .theme-card:focus-visible {
+	outline: 2px solid #0289f7;
+	outline-offset: 4px;
+	border-radius: 8px;
+}
+
+/* Native v16.25 preview: dark top/left chrome, light central panel. */
+.kamra-theme-grid [data-kamra-theme="hybrid"] .background {
+	position: relative;
+	overflow: hidden;
+}
+
+.kamra-theme-grid [data-kamra-theme="hybrid"] > [data-theme="hybrid"] {
+	color-scheme: light;
+	--bg-color: #f8f8f8;
+	--card-bg: #ffffff;
+	--text-light: #7c7c7c;
+	--primary-color: #171717;
+	--bg-light-gray: #ededed;
+	--text-on-light-gray: #171717;
+}
+
+.kamra-theme-grid [data-kamra-theme="hybrid"] .background .navbar {
+	background: #0f0f0f;
+}
+
+.kamra-theme-grid [data-kamra-theme="hybrid"] .background::before {
+	content: "";
+	position: absolute;
+	inset-block: 10px 0;
+	inset-inline-start: 0;
+	width: 14px;
+	background: #0f0f0f;
+}
+
+.kamra-theme-grid [data-kamra-theme="hybrid"] .background > .p-2 {
+	margin-inline-start: 14px;
+}
+
+@media (max-width: 575px) {
+	.modal-body .theme-grid.kamra-theme-grid {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+/* Current native Desk uses window previews with real button controls. */
+.kamra-theme-grid .theme-preview-container[data-theme="hybrid"] {
+	--surface-base: #ffffff;
+	--surface-gray-2: #f3f3f3;
+	--surface-gray-3: #ededed;
+	--surface-gray-4: #e2e2e2;
+	--outline-gray-1: #ededed;
+	--outline-gray-2: #e2e2e2;
+}
+.kamra-theme-grid [data-kamra-theme="hybrid"] :is(.theme-preview-titlebar, .theme-preview-sidebar, .theme-preview-header) {
+	background-color: #0f0f0f;
+	border-color: #343434;
+}
+.kamra-theme-grid [data-kamra-theme="hybrid"] :is(.theme-preview-header-title, .theme-preview-header-action) {
+	background-color: #c7c7c7;
+}

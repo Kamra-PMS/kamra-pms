@@ -157,8 +157,9 @@ website_redirects = [
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/kamra/css/kamra.css"
-# app_include_js = "/assets/kamra/js/kamra.js"
+update_website_context = ["kamra.desk_theme.apply_default_theme"]
+app_include_css = ["/assets/kamra/css/desk_theme.css"]
+app_include_js = ["/assets/kamra/js/desk_theme.js"]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/kamra/css/kamra.css"
@@ -218,8 +219,8 @@ website_redirects = [
 # ------------
 
 # before_install = "kamra.install.before_install"
-after_install = "kamra.install.after_install"
-after_migrate = ["kamra.install.after_migrate"]
+after_install = ["kamra.install.after_install", "kamra.desk_theme.ensure_hybrid_theme_option"]
+after_migrate = ["kamra.install.after_migrate", "kamra.desk_theme.ensure_hybrid_theme_option"]
 
 # Uninstallation
 # ------------
@@ -525,6 +526,7 @@ del _room, _event, _current
 # Frappe's setup wizard writes settings and a System Manager user; on a Kamra
 # site only a System Manager may call it (see kamra.setup_guard).
 override_whitelisted_methods = {
+	"frappe.core.doctype.user.user.switch_theme": "kamra.desk_theme.switch_theme",
 	"frappe.desk.page.setup_wizard.setup_wizard.setup_complete":
 		"kamra.setup_guard.setup_complete",
 	"frappe.desk.page.setup_wizard.setup_wizard.initialize_system_settings_and_user":
