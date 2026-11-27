@@ -37,10 +37,11 @@ body {
   font-family: var(--font-sans);
 }
 
-/* Dark mode: every utility reads its color from a CSS variable, so
-   remapping the palette on .dark themes the whole app. Scrims/overlays
-   use bg-black so they stay dark in both themes. */
-.dark {
+/* Dark mode remaps the whole app. Hybrid remaps only AppShell chrome,
+   including the responsive drawer; content keeps the light palette.
+   Scrims/overlays use bg-black so they stay dark in every theme. */
+.dark,
+.hybrid .pms-chrome {
   color-scheme: dark;
   --color-white: #1c1c1f;
   --color-zinc-50: #151517;
@@ -85,12 +86,30 @@ body {
   --color-sky-900: #cfeeff;
 }
 
+/* Inherited text was resolved outside this palette boundary. Give chrome
+   its own foreground and solid background, including the translucent header. */
+.hybrid .pms-chrome {
+  color: var(--color-zinc-900);
+  background-color: var(--color-white);
+}
+
+.hybrid .pms-chrome :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--color-brand-700);
+  outline-offset: 2px;
+}
+
+.hybrid .pms-chrome select option {
+  color: var(--color-zinc-900);
+  background-color: var(--color-white);
+}
+
 /* Printables (GRC, invoices) always come out on paper-white. */
 @media print {
   html, body {
     font-family: "Noto Sans Thai", "Noto Sans", ui-sans-serif, system-ui, sans-serif;
   }
-  .dark {
+  .dark,
+  .hybrid .pms-chrome {
     color-scheme: light;
     --color-white: #ffffff;
     --color-zinc-50: #fafafa;
@@ -157,7 +176,8 @@ select:not([multiple]):not([size]) {
 [dir="rtl"] select:not([multiple]):not([size]) {
   background-position: left 0.7rem center;
 }
-.dark select:not([multiple]):not([size]) {
+.dark select:not([multiple]):not([size]),
+.hybrid .pms-chrome select:not([multiple]):not([size]) {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a8a29e' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
 }
 select:disabled {

@@ -24,7 +24,8 @@
     "offline:check": "node scripts/offline-check.mjs",
     "bill:check": "node scripts/bill-check.mjs",
     "manual-payout:check": "node scripts/manual-payout-ui-check.mjs",
-    "manual-payout:contract-check": "node scripts/manual-payout-contract-check.mjs"
+    "manual-payout:contract-check": "node scripts/manual-payout-contract-check.mjs",
+    "theme:check": "node scripts/theme-ui-check.mjs"
   },
   "dependencies": {
     "libphonenumber-js": "^1.13.15",

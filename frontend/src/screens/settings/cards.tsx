@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { Link } from "react-router-dom"
 import { call } from "../../lib/api"
 import { useAuth } from "../../lib/auth"
@@ -8,7 +8,7 @@ import {
   serverError,
   updateResource,
 } from "../../lib/resource"
-import { getTheme, setTheme, type Theme } from "../../lib/theme"
+import { getTheme, setTheme, subscribeTheme, type Theme } from "../../lib/theme"
 import { getLang, setLang, langDef, type Lang } from "../../lib/dir"
 import { useOfferedLanguages, useT, t as translateUI, useUILanguage } from "../../lib/i18n"
 import { probeSocket } from "../../lib/realtime"
@@ -862,7 +862,7 @@ export function AgentAccessCard() {
 export function AppearanceCard() {
   const { t } = useT()
   const langs = useOfferedLanguages()
-  const [theme, setThemeState] = useState<Theme>(getTheme())
+  const theme = useSyncExternalStore(subscribeTheme, getTheme)
   const [lang, setLangState] = useState<Lang>(getLang())
   const selectCls =
     "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
@@ -883,12 +883,12 @@ export function AppearanceCard() {
             onChange={(e) => {
               const next = e.target.value as Theme
               setTheme(next)
-              setThemeState(next)
             }}
           >
             <option value="light">{t("Light")}</option>
             <option value="dark">{t("Dark")}</option>
             <option value="system">{t("System")}</option>
+            <option value="hybrid">{t("Hybrid")}</option>
           </select>
         </label>
         <label className="flex flex-wrap items-center gap-3">

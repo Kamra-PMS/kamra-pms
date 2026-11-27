@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react"
+import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react"
 import {
   ChevronDown,
   Globe,
@@ -40,7 +40,7 @@ import {
 import { asset } from "./lib/asset"
 import { useAuth } from "./lib/auth"
 import { subscribeRealtime } from "./lib/realtime"
-import { getTheme, setTheme } from "./lib/theme"
+import { getTheme, isDarkTheme, setTheme, subscribeTheme } from "./lib/theme"
 import { setLang } from "./lib/dir"
 import { useOfferedLanguages, useT } from "./lib/i18n"
 import { loadLocale } from "./lib/money"
@@ -126,9 +126,8 @@ function AccountMenu({
   const { t } = useT()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
-  const [dark, setDark] = useState(() =>
-    document.documentElement.classList.contains("dark"),
-  )
+  const theme = useSyncExternalStore(subscribeTheme, getTheme)
+  const dark = useSyncExternalStore(subscribeTheme, isDarkTheme)
   const ref = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -187,7 +186,6 @@ function AccountMenu({
             className={itemCls}
             onClick={() => {
               setTheme(dark ? "light" : "dark")
-              setDark(!dark)
             }}
           >
             {dark ? (
@@ -198,7 +196,7 @@ function AccountMenu({
             <span className="min-w-0 flex-1 text-start">
               {dark ? t("Switch to light mode") : t("Switch to dark mode")}
             </span>
-            {getTheme() === "system" ? (
+            {theme === "system" ? (
               <span className="text-[10px] text-zinc-400">{t("System")}</span>
             ) : null}
           </button>
@@ -664,7 +662,7 @@ export default function AppShell() {
       {!kiosk && !demoMode && <SetupNag />}
       <div className="flex min-h-0 flex-1">
       {!kiosk && (
-      <aside className="hidden w-56 shrink-0 flex-col border-r border-zinc-200 bg-white px-3 py-5 sm:sticky sm:top-0 sm:flex sm:h-screen sm:overflow-y-auto sm:overscroll-contain">
+      <aside className="pms-chrome hidden w-56 shrink-0 flex-col border-r border-zinc-200 bg-white px-3 py-5 sm:sticky sm:top-0 sm:flex sm:h-screen sm:overflow-y-auto sm:overscroll-contain">
         <div className="mb-5">{navBrand}</div>
         {navAppLabel}
         <nav className="space-y-0.5">{navGroups}</nav>
@@ -680,7 +678,7 @@ export default function AppShell() {
             onClick={() => setNavOpen(false)}
             aria-hidden
           />
-          <aside className="absolute inset-y-0 start-0 flex w-64 max-w-[85vw] flex-col border-e border-zinc-200 bg-white px-3 py-5 shadow-2xl animate-fade-in">
+          <aside className="pms-chrome absolute inset-y-0 start-0 flex w-64 max-w-[85vw] flex-col border-e border-zinc-200 bg-white px-3 py-5 shadow-2xl animate-fade-in">
             <div className="mb-5 flex items-center justify-between gap-2">
               <div className="min-w-0 flex-1">{navBrand}</div>
               <button
@@ -701,7 +699,7 @@ export default function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {!kiosk && (
-        <header className="sticky top-0 z-40 flex min-w-0 items-center gap-2 border-b border-zinc-200 bg-white/90 px-4 py-2.5 backdrop-blur">
+        <header className="pms-chrome sticky top-0 z-40 flex min-w-0 items-center gap-2 border-b border-zinc-200 bg-white/90 px-4 py-2.5 backdrop-blur">
           <button
             type="button"
             className="grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:hidden"

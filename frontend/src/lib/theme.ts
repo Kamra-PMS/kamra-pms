@@ -1,10 +1,11 @@
-export type Theme = "light" | "dark" | "system"
+export type Theme = "light" | "dark" | "system" | "hybrid"
 
 const KEY = "kamra-theme"
+const listeners = new Set<() => void>()
 
 export const getTheme = (): Theme => {
   const t = localStorage.getItem(KEY)
-  return t === "dark" || t === "system" ? t : "light"
+  return t === "dark" || t === "system" || t === "hybrid" ? t : "light"
 }
 
 const resolve = (t: Theme) =>
@@ -14,8 +15,20 @@ const resolve = (t: Theme) =>
       : "light"
     : t
 
+/** Keep the Appearance select and account toggle in sync, including OS changes. */
+export function subscribeTheme(listener: () => void) {
+  listeners.add(listener)
+  return () => {
+    listeners.delete(listener)
+  }
+}
+
+export const isDarkTheme = () => document.documentElement.classList.contains("dark")
+
 export function applyTheme(t: Theme) {
   document.documentElement.classList.toggle("dark", resolve(t) === "dark")
+  document.documentElement.classList.toggle("hybrid", t === "hybrid")
+  listeners.forEach((listener) => listener())
 }
 
 export function setTheme(t: Theme) {
