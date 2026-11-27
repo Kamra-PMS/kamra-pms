@@ -314,13 +314,19 @@ def _public_locale(property: str) -> dict:
 	        **privacy_terms(pack)}
 
 
+def _public_property(prop):
+	"""The property, if its public booking page is live (catalog_index's rule);
+	every guest-facing read and write goes through this."""
+	if not prop.get("booking_engine_enabled") or prop.get("disabled"):
+		frappe.throw("Online booking is not enabled for this property.")
+	return prop
+
+
 @frappe.whitelist(allow_guest=True)
 def showcase(property: str, listing_slug: str | None = None,
              location_slug: str | None = None):
 	"""Everything the public booking page needs to render."""
-	prop = frappe.get_doc("Property", property)
-	if not prop.get("booking_engine_enabled"):
-		frappe.throw("Online booking is not enabled for this property.")
+	prop = _public_property(frappe.get_doc("Property", property))
 
 	room_types = []
 	for rt_name in frappe.get_all(
@@ -392,10 +398,10 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 		frappe.throw("Check-out must be after check-in.")
 	if nights > 30:
 		frappe.throw("Stays longer than 30 nights: please contact the hotel.")
+	prop = _public_property(frappe.get_cached_doc("Property", property))
 	ages = _child_ages(child_ages)
 	_party(None, adults, children, None)  # at least one adult, before any work
 
-	prop = frappe.get_cached_doc("Property", property)
 	voucher = _usable_voucher(property, voucher_code, nights)
 	# the first plan is the room-only price: a free plan (EP) when the
 	# property has one, else no meal plan at all
@@ -666,8 +672,15 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
 	photo of their ID - camera capture or upload - stored privately."""
 	if not id_type or not id_number.strip():
 		frappe.throw("ID type and number are required.")
+	from kamra.id_documents import ACTIVE_STATUSES
 	res = _res_by_token(token)
-	if res.precheckin_status == "Verified":
+	if res.status not in ACTIVE_STATUSES:
+		frappe.throw("This booking is no longer active.")
+	# the Guest profile is shared by all their stays: identity the desk
+	# verified on any current stay stays locked, not only on this one
+	if res.precheckin_status == "Verified" or frappe.db.exists("Reservation", {
+			"guest": res.guest, "precheckin_status": "Verified",
+			"status": ("in", ACTIVE_STATUSES)}):
 		frappe.throw("Check-in details were already verified by the desk.")
 	if id_type != frappe.db.get_value("Guest", res.guest, "id_type"):
 		from kamra.localization import validate_id_type
@@ -872,6 +885,8 @@ def _party(rt_doc, adults, children, ages) -> tuple[int, int, int]:
 
 	if cint(adults) < 1:
 		frappe.throw("At least one adult is required.")
+	if cint(children) < 0:
+		frappe.throw("The number of children cannot be negative.")
 	if ages is None:
 		return cint(adults), cint(children), 0
 	return party_by_age(rt_doc, cint(adults), ages)
@@ -962,7 +977,7 @@ def book(property: str, room_type: str, check_in_date: str,
 
 	from kamra.pricing import capacity_overflow
 
-	prop = frappe.get_cached_doc("Property", property)
+	prop = _public_property(frappe.get_cached_doc("Property", property))
 	rtd = frappe.get_cached_doc("Room Type", room_type)
 	adults, children, infants = _party(rtd, adults, children, _child_ages(child_ages))
 	above, beds = capacity_overflow(rtd, adults, children)
@@ -1016,31 +1031,38 @@ def book(property: str, room_type: str, check_in_date: str,
 		)
 
 	with act_as(GUEST_AGENT):
-		result = create_booking(
-			property=property,
-			room_type=room_type,
-			check_in_date=check_in_date,
-			check_out_date=check_out_date,
-			guest_name=guest_name,
-			phone=phone,
-			adults=adults,
-			# infants are on the booking but free and take no bed
-			children=children + infants,
-			stay_details={"infants": infants} if infants else None,
-			over_capacity_guests=above,
-			over_capacity_reason=(
-				f"Booked online for {above} above capacity - the property "
-				"confirms the sleeping arrangement and price") if above else None,
-			pets=int(pets or 0),
-			meal_plan=meal_plan or None,
-			voucher_code=voucher_code or None,
-			source="Website",
-			addons=safe_addons or None,
-			assign_room=assign_room,
-			status=status,
-			idempotency_key=key,
-			hold_expires_on=str(hold_expires_on) if hold_expires_on else None,
-		)
+		# the agent may see every guest profile, the anonymous caller may not:
+		# a blacklisted number gets the hidden refusal (validate_blacklist)
+		frappe.flags.kamra_public_booking = True
+		started = frappe.utils.now_datetime().replace(microsecond=0)
+		try:
+			result = create_booking(
+				property=property,
+				room_type=room_type,
+				check_in_date=check_in_date,
+				check_out_date=check_out_date,
+				guest_name=guest_name,
+				phone=phone,
+				adults=adults,
+				# infants are on the booking but free and take no bed
+				children=children + infants,
+				stay_details={"infants": infants} if infants else None,
+				over_capacity_guests=above,
+				over_capacity_reason=(
+					f"Booked online for {above} above capacity - the property "
+					"confirms the sleeping arrangement and price") if above else None,
+				pets=int(pets or 0),
+				meal_plan=meal_plan or None,
+				voucher_code=voucher_code or None,
+				source="Website",
+				addons=safe_addons or None,
+				assign_room=assign_room,
+				status=status,
+				idempotency_key=key,
+				hold_expires_on=str(hold_expires_on) if hold_expires_on else None,
+			)
+		finally:
+			frappe.flags.kamra_public_booking = False
 		# snapshot the advance owed from the policy in force RIGHT NOW, so a
 		# later change to the property's payment config never re-bills this guest
 		total = float(result["amount_after_tax"] or 0)
@@ -1071,9 +1093,14 @@ def book(property: str, room_type: str, check_in_date: str,
 			finally:
 				frappe.flags.kamra_status_transition = False
 		frappe.db.set_value("Reservation", result["reservation"], updates)
-		if email:
+		# a profile reused on phone + name is not proof of identity: never
+		# replace its email or record consent on that person's behalf
+		guest_email, created = frappe.db.get_value(
+			"Guest", result["guest"], ["email", "creation"])
+		new_guest = created >= started
+		if email and (new_guest or not guest_email):
 			frappe.db.set_value("Guest", result["guest"], "email", email)
-		if cint(marketing_consent):
+		if cint(marketing_consent) and new_guest:
 			# the guest ticked the (unticked by default) offers box
 			from kamra.privacy import set_marketing_consent
 			set_marketing_consent(result["guest"], 1, "Booking Page", property)
