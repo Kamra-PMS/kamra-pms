@@ -35,8 +35,20 @@ jobs:
       - run: python -B -m unittest kamra.tests.test_manual_payout
       - run: python -B -m unittest kamra.tests.test_manual_payout_file kamra.tests.test_manual_payout_share
 
-  desk-navigation:
-    name: Desk navigation (offline role and DOM fixtures)
+  nightly-quota:
+    name: Nightly quota prepared algorithms (source-closed guard)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -B -m unittest discover -s kamra/tests -p 'test_nightly_quota*.py'
+
+  documentation-boundaries:
+    name: API documentation and production publish boundaries
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -48,11 +60,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-      - run: python -B -m unittest kamra.tests.test_desk_navigation -v
-      - run: node scripts/test_desk_navigation_mock.mjs
-      - name: Quota prepared algorithms and source-closed runtime guard
-        run: python -B -m unittest discover -s kamra/tests -p 'test_nightly_quota*.py'
-      - name: Check API documentation and production publish boundaries
+      - name: Check API documentation generators
         run: |
           PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s docs-site -p 'test_*.py'
           PYTHONDONTWRITEBYTECODE=1 python3 docs-site/gen_mcp_tools.py
@@ -73,11 +81,6 @@ jobs:
       - name: Validate built documentation without publishing
         working-directory: docs-site
         run: node scripts/build.mjs
-      - run: npm ci
-        working-directory: frontend
-      - run: npx playwright install --with-deps chromium
-        working-directory: frontend
-      - run: node scripts/test_desk_navigation.mjs
 
   hotel-finance-unit:
     name: Hotel Finance synthetic safety contracts

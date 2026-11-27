@@ -157,10 +157,8 @@ website_redirects = [
 # ------------------
 
 # include js, css files in header of desk.html
-# Compact Desk menus are presentation only; native routes/permissions stay intact.
-boot_session = "kamra.desk_navigation.boot_session"
-app_include_css = "/assets/kamra/css/desk_navigation.css"
-app_include_js = "/assets/kamra/js/desk_navigation.js"
+# app_include_css = "/assets/kamra/css/kamra.css"
+# app_include_js = "/assets/kamra/js/kamra.js"
 
 # include js, css files in header of web template
 # web_include_css = "/assets/kamra/css/kamra.css"
