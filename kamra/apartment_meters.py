@@ -260,6 +260,212 @@ def validate_reading(doc):
 		frappe.throw(_("Meter reading actor and timestamp are required."), frappe.PermissionError)
 
 
+def _is_blank(value):
+	return value is None or (isinstance(value, str) and not value.strip())
+
+
+def _natural_room_key(row):
+	number = str(row.get("room_number") or row.get("name") or "")
+	parts = []
+	buf = ""
+	is_digit = None
+	for ch in number:
+		d = ch.isdigit()
+		if is_digit is not None and d != is_digit:
+			parts.append((0, int(buf)) if is_digit else (1, buf.lower()))
+			buf = ""
+		buf += ch
+		is_digit = d
+	if buf:
+		parts.append((0, int(buf)) if is_digit else (1, buf.lower()))
+	return parts, str(row.get("name") or "")
+
+
+def _match_room_occupancy(leases, day):
+	matches = {}
+	for lease in leases:
+		for segment in _occupancies(lease):
+			start = _date(segment["from_date"], "occupancy start").isoformat()
+			end = _date(segment["to_date"], "occupancy end").isoformat()
+			if end <= start:
+				continue
+			room = segment["room"]
+			kind = None
+			if day == start:
+				kind = "initial"
+			elif day == end:
+				kind = "final"
+			elif start < day < end:
+				kind = "period"
+			if kind:
+				matches.setdefault(room, []).append((lease, segment, kind))
+	return matches
+
+
+@frappe.whitelist()
+@require_perm("Apartment Lease", "read", scope={"property": "Property"})
+def list_building_meters(property: str, reading_date: str):
+	assert_property_access(property)
+	try:
+		day = _date(reading_date, "reading_date").isoformat()
+	except (ValueError, TypeError) as exc:
+		frappe.throw(str(exc))
+	rooms = frappe.get_all(
+		"Room",
+		filters={"property": property},
+		fields=["name", "room_number", "floor", "room_type"],
+		order_by="room_number asc, name asc",
+	)
+	rooms = sorted(rooms, key=_natural_room_key)
+	lease_rows = frappe.get_all(
+		"Apartment Lease",
+		filters={"property": property},
+		fields=["name"],
+	)
+	leases = [frappe.get_doc("Apartment Lease", row["name"]) for row in lease_rows]
+	occupancy_map = _match_room_occupancy(leases, day)
+	all_readings = frappe.get_all(
+		DOCTYPE,
+		filters={"property": property},
+		fields=_FIELDS,
+		order_by="reading_date asc, creation asc, name asc",
+	)
+	by_group = {}
+	for row in all_readings:
+		key = (row["lease"], row["room"], str(row["segment_start"]))
+		by_group.setdefault(key, []).append(row)
+	output = []
+	for room in rooms:
+		room_name = room["name"]
+		candidates = occupancy_map.get(room_name) or []
+		matched = candidates[0] if len(candidates) == 1 else None
+		lease_name = matched[0].name if matched else None
+		segment_start = str(matched[1]["from_date"]) if matched else None
+		kind = matched[2] if matched else None
+		existing = None
+		previous = None
+		if matched:
+			group_rows = by_group.get((lease_name, room_name, segment_start), [])
+			for row in group_rows:
+				rday = str(row["reading_date"])
+				if rday == day:
+					existing = row
+				elif rday < day:
+					previous = row
+		output.append({
+			"room": room_name,
+			"room_number": room.get("room_number") or room_name,
+			"floor": room.get("floor") or "",
+			"lease": lease_name,
+			"kind": existing["kind"] if existing else kind,
+			"water": _quantity(existing["water"], "water") if existing else None,
+			"electricity": _quantity(existing["electricity"], "electricity") if existing else None,
+			"reading_name": existing["name"] if existing else None,
+			"previous_water": _quantity(previous["water"], "water") if previous else None,
+			"previous_electricity": _quantity(previous["electricity"], "electricity") if previous else None,
+			"previous_date": str(previous["reading_date"]) if previous else None,
+		})
+	return {
+		"property": property,
+		"reading_date": day,
+		"can_manage": bool(frappe.has_permission("Apartment Lease", "write", ignore_share_permissions=True)),
+		"rooms": output,
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Apartment Lease", "write", scope={"property": "Property"})
+def record_building_readings(property: str, reading_date: str, entries):
+	from kamra.apartment import _room
+	assert_property_access(property)
+	try:
+		day = _date(reading_date, "reading_date").isoformat()
+	except (ValueError, TypeError) as exc:
+		frappe.throw(str(exc))
+	if isinstance(entries, str):
+		try:
+			entries = json.loads(entries)
+		except ValueError:
+			frappe.throw(_("Invalid meter entries payload."))
+	if not isinstance(entries, list):
+		frappe.throw(_("Entries must be a list."))
+	lease_rows = frappe.get_all(
+		"Apartment Lease",
+		filters={"property": property},
+		fields=["name"],
+	)
+	leases = [frappe.get_doc("Apartment Lease", row["name"]) for row in lease_rows]
+	occupancy_map = _match_room_occupancy(leases, day)
+	results = []
+	saved_count = 0
+	skipped_count = 0
+	error_count = 0
+	for item in entries:
+		if not isinstance(item, dict):
+			error_count += 1
+			results.append({"room": None, "status": "error", "error": "Invalid entry."})
+			continue
+		room_name = item.get("room")
+		water = item.get("water")
+		electricity = item.get("electricity")
+		if _is_blank(water) and _is_blank(electricity):
+			skipped_count += 1
+			results.append({"room": room_name, "status": "skipped"})
+			continue
+		if _is_blank(water) or _is_blank(electricity):
+			error_count += 1
+			results.append({
+				"room": room_name,
+				"status": "error",
+				"error": "Enter both water and electricity meter readings.",
+			})
+			continue
+		try:
+			_room(property, room_name)
+			candidates = occupancy_map.get(room_name) or []
+			if len(candidates) != 1:
+				raise ValueError("No single active occupancy for this room on the selected date.")
+			lease_doc, _seg, default_kind = candidates[0]
+			kind = item.get("kind") or default_kind
+			res = record_reading(
+				lease=lease_doc.name,
+				reading_date=day,
+				water=water,
+				electricity=electricity,
+				kind=kind,
+				reference=item.get("reference"),
+				idempotency_key=item.get("idempotency_key"),
+			)
+			saved_row = next(
+				(r for r in res["readings"] if r["room"] == room_name and r["reading_date"] == day),
+				None,
+			)
+			saved_count += 1
+			results.append({
+				"room": room_name,
+				"lease": lease_doc.name,
+				"status": "saved",
+				"water": saved_row["water"] if saved_row else _quantity(water, "Water"),
+				"electricity": saved_row["electricity"] if saved_row else _quantity(electricity, "Electricity"),
+				"reading_name": saved_row["name"] if saved_row else None,
+			})
+		except Exception as exc:
+			error_count += 1
+			results.append({
+				"room": room_name,
+				"status": "error",
+				"error": str(exc),
+			})
+	return {
+		"property": property,
+		"reading_date": day,
+		"saved_count": saved_count,
+		"skipped_count": skipped_count,
+		"error_count": error_count,
+		"results": results,
+	}
+
+
 def assert_occupancy_change(lease, segments):
 	"""Prevent a release/move from stranding already recorded observations.
 

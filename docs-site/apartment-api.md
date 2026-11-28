@@ -4,7 +4,7 @@ outline: 2
 
 # Apartment API reference
 
-34 staff endpoints generated from the Apartment source. Explicit Property grants and endpoint-specific business permissions apply. No endpoint is available to Guest. Financial actions retain existing AR permissions; some actions additionally require human Finance or Hotel Admin.
+36 staff endpoints generated from the Apartment source. Explicit Property grants and endpoint-specific business permissions apply. No endpoint is available to Guest. Financial actions retain existing AR permissions; some actions additionally require human Finance or Hotel Admin.
 
 See [Apartment](./apartment) for lifecycle, posting and dependency limits. The [scoped Postman collection](/apartment.postman_collection.json) uses placeholder credentials. Do not run mutation examples against live data.
 
@@ -192,6 +192,25 @@ a key reused for different facts is rejected.
 | `kind` | no | `'period'` |
 | `reference` | no | `None` |
 | `idempotency_key` | no | `None` |
+
+### `kamra.apartment_meters.list_building_meters`
+
+**GET/POST** · permission: `Apartment Lease: read` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `reading_date` | yes |  |
+
+### `kamra.apartment_meters.record_building_readings`
+
+**POST** · permission: `Apartment Lease: write` · default roles: `Finance`, `System Manager`, `Hotel Admin`, `Front Desk`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `reading_date` | yes |  |
+| `entries` | yes |  |
 
 
 ## Apartment work approval and inspection

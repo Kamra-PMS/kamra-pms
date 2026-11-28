@@ -334,5 +334,219 @@ class ApartmentMeterTests(unittest.TestCase):
 		self.assertFalse(set(fields) & {"amount", "rate", "tariff", "folio", "invoice", "payment"})
 
 
+class BuildingMeterTests(unittest.TestCase):
+	def setUp(self):
+		self.readings = []
+		self.allowed = {"BLDG-A"}
+		self.can_write, self.fail_insert = True, False
+		self.rooms = [
+			Row(name=f"BLDG-A-{101 + i}", room_number=str(101 + i), property="BLDG-A", floor=str((i // 10) + 1), room_type="STD")
+			for i in range(38)
+		]
+		self.leases = {
+			f"LEASE-{101 + i}": Row(
+				name=f"LEASE-{101 + i}",
+				property="BLDG-A",
+				room=f"BLDG-A-{101 + i}",
+				status="Active",
+				segments=[dict(room=f"BLDG-A-{101 + i}", from_date="2026-01-01", to_date="2026-12-31", room_block=f"B-{101 + i}")],
+			)
+			for i in range(38)
+		}
+		self.frappe = types.ModuleType("frappe")
+		self.frappe._ = lambda text: text
+		self.frappe.PermissionError = Refused
+		self.frappe.throw = self.refuse
+		self.frappe.whitelist = lambda **kw: lambda fn: fn
+		self.frappe.has_permission = lambda dt, ptype, **kw: ptype == "read" or self.can_write
+		self.frappe.session = types.SimpleNamespace(user="staff@example.test")
+		self.frappe.get_doc = self.get_doc
+		self.frappe.get_all = self.get_all
+		self.frappe.db = types.SimpleNamespace(get_values=self.current_readings)
+		utils = types.ModuleType("frappe.utils")
+		utils.getdate = lambda value=None: date.fromisoformat(value) if value else date(2026, 11, 26)
+		utils.now_datetime = lambda: datetime(2026, 11, 26, 12)
+		authz = types.ModuleType("kamra.authz")
+		authz.assert_property_access = self.scope
+		authz.require_perm = self.permission
+		access = types.ModuleType("kamra.apartment_access")
+		access.assert_property_access = self.scope
+		apartment = types.ModuleType("kamra.apartment")
+		apartment._atomic = self.atomic
+		apartment._locked_lease = self.locked_lease
+		apartment._room = self.room
+		apartment.lease_segments = lambda doc: copy.deepcopy(doc.segments)
+		self.modules = patch.dict(sys.modules, {"frappe": self.frappe, "frappe.utils": utils,
+			"kamra.authz": authz, "kamra.apartment": apartment, "kamra.apartment_access": access})
+		self.modules.start()
+		self.addCleanup(self.modules.stop)
+		spec = importlib.util.spec_from_file_location("synthetic_building_meters",
+			Path(__file__).parents[1] / "apartment_meters.py")
+		self.api = importlib.util.module_from_spec(spec)
+		spec.loader.exec_module(self.api)
+
+	@staticmethod
+	def refuse(message, *args, **kwargs):
+		raise Refused(message)
+
+	def scope(self, property):
+		if property not in self.allowed:
+			raise Refused("Property denied")
+
+	def permission(self, doctype, ptype, scope=None):
+		def decorate(fn):
+			@wraps(fn)
+			def call(*args, **kwargs):
+				if ptype == "write" and not self.can_write:
+					raise Refused("Write denied")
+				values = inspect.signature(fn).bind(*args, **kwargs).arguments
+				if "property" in values:
+					self.scope(values["property"])
+				elif "lease" in values:
+					lease = self.leases.get(values["lease"])
+					if not lease:
+						raise Refused("Lease denied")
+					self.scope(lease.property)
+				return fn(*args, **kwargs)
+			return call
+		return decorate
+
+	@contextmanager
+	def atomic(self):
+		before = copy.deepcopy(self.readings)
+		try:
+			yield
+		except Exception:
+			self.readings = before
+			raise
+
+	def locked_lease(self, lease):
+		doc = self.leases.get(lease)
+		if not doc:
+			raise Refused("Lease denied")
+		self.scope(doc.property)
+		return doc
+
+	def room(self, property, room, **kwargs):
+		self.scope(property)
+		for row in self.rooms:
+			if row.name == room and row.property == property:
+				return row
+		raise Refused("Room property denied")
+
+	def get_doc(self, doctype, name=None, **kwargs):
+		if isinstance(doctype, dict):
+			return ReadingDocument(self, copy.deepcopy(doctype))
+		if doctype == "Apartment Lease":
+			doc = self.leases.get(name)
+			if not doc:
+				raise Refused("Lease denied")
+			return doc
+		raise Refused("Unknown doctype")
+
+	def get_all(self, doctype, *, filters, fields, **kwargs):
+		if doctype == "Room":
+			return [Row({k: r.get(k) for k in fields}) for r in self.rooms if all(r.get(fk) == fv for fk, fv in filters.items())]
+		if doctype == "Apartment Lease":
+			return [Row({k: l.get(k) for k in fields}) for l in self.leases.values() if all(l.get(fk) == fv for fk, fv in filters.items())]
+		if doctype == "Apartment Meter Reading":
+			return [Row({k: row.get(k) for k in fields}) for row in copy.deepcopy(self.readings)
+				if all(row.get(fk) == fv for fk, fv in filters.items())]
+		return []
+
+	def current_readings(self, doctype, filters, fields, *, for_update=False, **kwargs):
+		return self.get_all(doctype, filters=filters, fields=fields)
+
+	def test_38_rooms_building_matches_room_detail_services(self):
+		listing = self.api.list_building_meters("BLDG-A", "2026-01-01")
+		self.assertEqual(len(listing["rooms"]), 38)
+		entries = [
+			{
+				"room": f"BLDG-A-{101 + i}",
+				"water": f"{10 + i}.{i:03d}",
+				"electricity": f"{100 + i * 3}.500",
+				"idempotency_key": f"bulk-2026-01-01-{101 + i}",
+			}
+			for i in range(38)
+		]
+		res = self.api.record_building_readings("BLDG-A", "2026-01-01", entries)
+		self.assertEqual(res["saved_count"], 38)
+		self.assertEqual(res["error_count"], 0)
+		self.assertEqual(len(self.readings), 38)
+
+		reloaded = self.api.list_building_meters("BLDG-A", "2026-01-01")
+		self.assertEqual(len(reloaded["rooms"]), 38)
+		for i, row in enumerate(reloaded["rooms"]):
+			expected_water = f"{10 + i}.{i:03d}"
+			expected_elec = f"{100 + i * 3}.500"
+			self.assertEqual(row["water"], expected_water)
+			self.assertEqual(row["electricity"], expected_elec)
+			detail = self.api.list_readings(f"LEASE-{101 + i}")
+			self.assertEqual(len(detail["readings"]), 1)
+			self.assertEqual(detail["readings"][0]["room"], f"BLDG-A-{101 + i}")
+			self.assertEqual(detail["readings"][0]["water"], expected_water)
+			self.assertEqual(detail["readings"][0]["electricity"], expected_elec)
+
+	def test_single_room_blank_zero_and_duplicate_save(self):
+		entries = [
+			{"room": "BLDG-A-101", "water": "0", "electricity": "0", "idempotency_key": "k-101-zero"},
+			{"room": "BLDG-A-102", "water": "", "electricity": "", "idempotency_key": "k-102-blank"},
+			{"room": "BLDG-A-103", "water": None, "electricity": None, "idempotency_key": "k-103-none"},
+		]
+		first = self.api.record_building_readings("BLDG-A", "2026-01-01", entries)
+		self.assertEqual(first["saved_count"], 1)
+		self.assertEqual(first["skipped_count"], 2)
+		self.assertEqual(first["error_count"], 0)
+		self.assertEqual(len(self.readings), 1)
+		detail = self.api.list_readings("LEASE-101")
+		self.assertEqual(detail["readings"][0]["water"], "0.000")
+		self.assertEqual(detail["readings"][0]["electricity"], "0.000")
+
+		replay = self.api.record_building_readings("BLDG-A", "2026-01-01", [entries[0]])
+		self.assertEqual(replay["saved_count"], 1)
+		self.assertEqual(len(self.readings), 1)
+
+	def test_row_errors_and_retry_only_failed_without_duplicates(self):
+		self.api.record_building_readings("BLDG-A", "2026-01-01", [
+			{"room": "BLDG-A-101", "water": "50", "electricity": "500", "idempotency_key": "init-101"},
+			{"room": "BLDG-A-102", "water": "60", "electricity": "600", "idempotency_key": "init-102"},
+		])
+		batch = [
+			{"room": "BLDG-A-101", "water": "40", "electricity": "510", "idempotency_key": "p-101-bad"},
+			{"room": "BLDG-A-102", "water": "65", "electricity": "620", "idempotency_key": "p-102-ok"},
+			{"room": "BLDG-A-103", "water": "10", "electricity": "", "idempotency_key": "p-103-half"},
+		]
+		res = self.api.record_building_readings("BLDG-A", "2026-02-01", batch)
+		self.assertEqual(res["saved_count"], 1)
+		self.assertEqual(res["error_count"], 2)
+		by_room = {r["room"]: r for r in res["results"]}
+		self.assertEqual(by_room["BLDG-A-102"]["status"], "saved")
+		self.assertEqual(by_room["BLDG-A-101"]["status"], "error")
+		self.assertIn("cannot decrease", by_room["BLDG-A-101"]["error"])
+		self.assertEqual(by_room["BLDG-A-103"]["status"], "error")
+
+		retry = self.api.record_building_readings("BLDG-A", "2026-02-01", [
+			{"room": "BLDG-A-101", "water": "55", "electricity": "510", "idempotency_key": "p-101-fixed"},
+		])
+		self.assertEqual(retry["saved_count"], 1)
+		self.assertEqual(retry["error_count"], 0)
+		self.assertEqual(len(self.readings), 4)
+
+	def test_building_and_room_permissions(self):
+		self.allowed = set()
+		with self.assertRaisesRegex(Refused, "Property denied"):
+			self.api.list_building_meters("BLDG-A", "2026-01-01")
+		self.allowed = {"BLDG-A"}
+		self.can_write = False
+		with self.assertRaisesRegex(Refused, "Write denied"):
+			self.api.record_building_readings("BLDG-A", "2026-01-01", [])
+		self.can_write = True
+		res = self.api.record_building_readings("BLDG-A", "2026-01-01", [
+			{"room": "FOREIGN-999", "water": "10", "electricity": "20", "idempotency_key": "foreign-1"},
+		])
+		self.assertEqual(res["error_count"], 1)
+		self.assertIn("Room property denied", res["results"][0]["error"])
+
+
 if __name__ == "__main__":
 	unittest.main()
