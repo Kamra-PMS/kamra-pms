@@ -122,6 +122,22 @@ export function isApartmentDate(value: string): boolean {
   return Number.isFinite(at.getTime()) && at.toISOString().slice(0, 10) === value
 }
 
+function shiftApartmentDate(value: string, days: number): string {
+  if (!isApartmentDate(value)) return ""
+  const [year, month, day] = value.split("-").map(Number)
+  const at = new Date(Date.UTC(year, month - 1, day + days))
+  if (!Number.isFinite(at.getTime()) || at.getUTCFullYear() < 1 || at.getUTCFullYear() > 9999) return ""
+  return at.toISOString().slice(0, 10)
+}
+
+export function apartmentInclusiveEnd(exclusiveEnd: string): string {
+  return shiftApartmentDate(exclusiveEnd, -1)
+}
+
+export function apartmentExclusiveEnd(inclusiveEnd: string): string {
+  return shiftApartmentDate(inclusiveEnd, 1)
+}
+
 /** Immediate date hint only. The server's term_end is used when saving. */
 export function apartmentTermEnd(start: string, months: number): string {
   if (!isApartmentDate(start) || !Number.isSafeInteger(months) || months < 1) return ""

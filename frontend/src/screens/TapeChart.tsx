@@ -929,10 +929,11 @@ export default function TapeChart() {
         <div className="ms-auto flex items-center gap-1">
           <Button
             variant="outline"
+            className="shrink-0 whitespace-nowrap"
             onClick={() => setStart(todayIso())}
             data-testid="tape-today-btn"
           >
-            <CalendarDays className="size-4" />
+            <CalendarDays className="size-4 shrink-0" />
             {t("Today")}
           </Button>
           <Button variant="outline" aria-label={t("Previous")}
