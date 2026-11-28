@@ -7108,3 +7108,4 @@ Turn off this connection and booking import before editing allocation.,Turn off 
 Resolve queued or uncertain booking imports before editing allocation.,Resolve queued or uncertain booking imports before editing allocation.,,,,,components/DailyRoomAllocationEditor.tsx,,new
 This allocation has published calendar history; retain it until a separately verified remote retirement.,This allocation has published calendar history; retain it until a separately verified remote retirement.,,,,,components/DailyRoomAllocationEditor.tsx,,new
 This allocation has booking history; retain its membership and provenance.,This allocation has booking history; retain its membership and provenance.,,,,,components/DailyRoomAllocationEditor.tsx,,new
+TM30 review,TM30 review,,,,,lib/apps.ts,,new

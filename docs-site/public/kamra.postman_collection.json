@@ -32,6 +32,122 @@
  ],
  "item": [
   {
+   "name": "Thailand TM30 review",
+   "item": [
+    {
+     "name": "get_review",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.tm30.get_review",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.tm30.get_review"
+       ]
+      },
+      "description": "Masked review candidates, not a filing list or proof of notification.\n\nRequires Guest.handle_guests, Reservation.view_stays and an explicit\nProperty User Permission. Bangkok calendar dates; at most 31 days.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-08-31\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "get_person",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.tm30.get_person",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.tm30.get_person"
+       ]
+      },
+      "description": "One current source for sensitive review; Guest.verify_id is also required.\n\nNo arbitrary guest ID lookup. Revalidates the stay, property, person,\narrival, date window and retention before returning minimal details.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"reservation\": \"RES-2026-00001\",\n  \"key\": \"<key>\",\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-08-31\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "export_official",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.tm30.export_official",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.tm30.export_official"
+       ]
+      },
+      "description": "Always return a closed gate. No file, download URL, network or filing.\n\nNo setting or caller parameter can enable an unverified format.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "Explicit channel room allocation",
    "item": [
     {

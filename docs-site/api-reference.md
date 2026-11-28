@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **637 endpoints**, generated from the source
+the UI and the AI use. **640 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -26,6 +26,55 @@ Content-Type: application/json
 - What we promise not to break, and how a name is retired:
   [API stability](/api-stability) and the machine-readable
   [contract.json](/contract.json).
+
+
+## Thailand TM30 review
+
+> Read-only actual-arrival review. Explicit Property User Permission, Guest.handle_guests and Reservation.view_stays required; sensitive details also need Guest.verify_id. No government file or filing. Export gate is always closed.
+
+### `kamra.tm30.get_review`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Masked review candidates, not a filing list or proof of notification.
+
+Requires Guest.handle_guests, Reservation.view_stays and an explicit
+Property User Permission. Bangkok calendar dates; at most 31 days.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
+
+### `kamra.tm30.get_person`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+One current source for sensitive review; Guest.verify_id is also required.
+
+No arbitrary guest ID lookup. Revalidates the stay, property, person,
+arrival, date window and retention before returning minimal details.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `reservation` | yes |  |
+| `key` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
+
+### `kamra.tm30.export_official`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Always return a closed gate. No file, download URL, network or filing.
+
+No setting or caller parameter can enable an unverified format.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
 
 
 ## Explicit channel room allocation

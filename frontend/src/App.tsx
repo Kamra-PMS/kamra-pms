@@ -28,6 +28,7 @@ const GuestJourney = lazy(() => import("./screens/GuestJourney"))
 const HkApp = lazy(() => import("./screens/HkApp"))
 const Guests = lazy(() => import("./screens/Guests"))
 const RR4Register = lazy(() => import("./screens/RR4Register"))
+const TM30Review = lazy(() => import("./screens/TM30Review"))
 const RegistrationCard = lazy(() => import("./screens/RegistrationCard"))
 const GroupQuotation = lazy(() => import("./screens/GroupQuotation"))
 const CancellationLetter = lazy(() => import("./screens/CancellationLetter"))
@@ -243,6 +244,7 @@ export default function App() {
           <Route path="trip/:name" element={<TripConfirmation />} />
           <Route path="guests" element={<Guests />} />
           <Route path="rr4" element={<RR4Screen />} />
+          <Route path="tm30" element={<TM30Review />} />
           <Route path="guests/:name" element={<GuestJourney />} />
           <Route path="rooms" element={<RoomsSetup />} />
           <Route

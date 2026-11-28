@@ -21,6 +21,18 @@ permissions:
 
 jobs:
 
+  tm30-review:
+    name: TM30 review boundaries (synthetic only)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -B -m unittest kamra.tests.test_tm30
+
   manual-payout:
     name: Manual payout boundaries (synthetic only)
     runs-on: ubuntu-latest
@@ -196,6 +208,10 @@ jobs:
       - name: Explicit daily allocation editor with isolated browser fixtures
         working-directory: frontend
         run: node scripts/daily-room-allocation-ui-check.mjs
+
+      - name: TM30 real menu and route with synthetic HTTP isolation
+        working-directory: frontend
+        run: node scripts/tm30-ui-check.mjs
 
       - name: R.R.4 real route harness with synthetic HTTP isolation
         working-directory: frontend
@@ -475,3 +491,4 @@ jobs:
           printf 'exec(open("/tmp/fresh_check.py").read())\nexit\n' \
             | bench --site test.localhost console | tee fresh.out
           grep -q "FRESH-INSTALL CHECKS PASSED" fresh.out
+

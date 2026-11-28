@@ -12361,6 +12361,20 @@ def t_ttlock_pin_default_off():
 	                                 "eval-synthetic-request") == {"outcome": "denied"}
 
 
+@check("TM30 review keeps unknown nationality explicit and government export closed")
+def t_tm30_review_closed_export():
+	from kamra.tm30_policy import dates, export_gate, mask, nationality
+	assert export_gate() == {"allowed": False, "code": "official_format_unverified", "review_only": True}
+	assert nationality("Thai", {"france"}) == "thai"
+	assert nationality("French", {"france"}) == "foreign"
+	assert nationality("Frnce", {"france"}) == "unknown"
+	assert mask("123") == "••••" and mask("SYNTH1234") == "••••1234"
+	assert dates("2026-11-28", "2026-11-28")[0].isoformat() == "2026-11-28"
+	from kamra.tm30 import get_review, get_person, export_official
+	for endpoint in (get_review, get_person, export_official):
+		assert endpoint._kamra_perm == ("Guest", "handle_guests")
+
+
 @check("RR4 uses scoped manual preparation, opaque history and a closed official export gate")
 def t_rr4_manual_register_closed_export():
 	from kamra.rr4_models import internal_write, no_public_access, no_public_query, require_internal_write
@@ -12491,7 +12505,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t_beds24_explicit_daily_pool_contract, t_desk_hybrid_default, t_desk_hybrid_preference, t_nightly_preparation_closed, t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_tm30_review_closed_export, t_beds24_explicit_daily_pool_contract, t_desk_hybrid_default, t_desk_hybrid_preference, t_nightly_preparation_closed, t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,
