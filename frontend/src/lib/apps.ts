@@ -328,10 +328,6 @@ export const APPS: AppDef[] = [
     ],
     items: [
       // Cashier
-      { to: "/apartment", label: "Apartment", icon: Building2, group: "Billing",
-        perm: ["Apartment Lease", "read"],
-        roles: ["Finance", "Front Desk", "Hotel Admin", "System Manager", "Administrator"],
-        keywords: ["Lease", "Tenant", "Monthly rental", "Contract"] },
       { to: "/cashier", label: "My Till", icon: Wallet, group: "Cashier" },
       { to: "/cashier/board", label: "All Tills", icon: Landmark, group: "Cashier" },
       { to: "/cashier/sessions", label: "Sessions", icon: Clock, group: "Cashier" },
@@ -340,6 +336,10 @@ export const APPS: AppDef[] = [
       { to: "/cashier/fx", label: "Currency Desk", icon: Calculator, group: "Cashier",
         perm: ["Exchange Rate", "use_currency_desk"] },
       // Billing
+      { to: "/apartment", label: "Apartment", icon: Building2, group: "Billing",
+        perm: ["Apartment Lease", "read"],
+        roles: ["Finance", "Front Desk", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Lease", "Tenant", "Monthly rental", "Contract"] },
       { to: "/end-of-day", label: "Night Audit", icon: MoonStar, group: "Billing",
         keywords: EOD_KEYWORDS },
       { to: "/owner", label: "Owner view", icon: Smartphone, group: "Billing",

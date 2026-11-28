@@ -577,7 +577,7 @@ export default function AppShell() {
       }
     }
     return groups.map((g, gi) => (
-      <div key={g.label ?? `ungrouped-${gi}`} className={gi > 0 ? "mt-3" : undefined}>
+      <div key={`${g.label ?? "ungrouped"}-${gi}`} className={gi > 0 ? "mt-3" : undefined}>
         {g.label ? (
           <div className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
             {t(g.label)}
