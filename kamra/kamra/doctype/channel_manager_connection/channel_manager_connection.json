@@ -34,7 +34,11 @@
   "ari_batch_seconds",
   "last_full_sync",
   "last_push",
-  "last_push_status"
+  "last_push_status",
+  "sb_daily_allocation",
+  "inventory_scope",
+  "daily_room_allocations",
+  "beds24_target_key"
  ],
  "fields": [
   {
@@ -217,6 +221,38 @@
    "fieldtype": "Data",
    "label": "Last push result",
    "read_only": 1
+  },
+  {
+   "fieldname": "sb_daily_allocation",
+   "fieldtype": "Section Break",
+   "label": "Daily room allocation",
+   "depends_on": "eval:doc.provider=='Beds24'"
+  },
+  {
+   "fieldname": "inventory_scope",
+   "fieldtype": "Select",
+   "label": "Inventory scope",
+   "options": "Legacy Room Type\nExplicit Daily Rooms",
+   "default": "Legacy Room Type",
+   "description": "Opt in only after selecting exact Daily rooms. Legacy connections keep full room-type inventory."
+  },
+  {
+   "fieldname": "daily_room_allocations",
+   "fieldtype": "Table",
+   "label": "Explicit Daily Rooms",
+   "options": "Channel Daily Room Allocation",
+   "depends_on": "eval:doc.inventory_scope=='Explicit Daily Rooms'",
+   "description": "One shared physical room pool per Room Type, across all mapped rates. Saving does not enable synchronization."
+  },
+  {
+   "fieldname": "beds24_target_key",
+   "fieldtype": "Data",
+   "label": "Derived Beds24 Target Key",
+   "length": 64,
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
   }
  ],
  "permissions": [
@@ -298,5 +334,6 @@
  "actions": [],
  "states": [],
  "allow_rename": 0,
- "modified": "2026-10-30 12:32:21.000000"
+ "modified": "2026-10-30 12:32:21.000000",
+ "track_changes": 1
 }

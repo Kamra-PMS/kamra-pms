@@ -70,10 +70,10 @@ def _key(connection: str, booking_id=None) -> str:
 	return hashlib.sha256(raw.encode()).hexdigest()
 
 
-def _connection(name: str):
+def _connection(name: str, *, locked=False):
 	from kamra.beds24_tenant import assert_connection_binding
 
-	conn = frappe.get_doc("Channel Manager Connection", name)
+	conn = frappe.get_doc("Channel Manager Connection", name, **({"for_update": True} if locked else {}))
 	assert_connection_binding(conn)
 	if conn.provider != "Beds24" or not conn.active or not conn.get("beds24_inbound_enabled"):
 		raise NeedsReview("connection_inactive")
@@ -87,6 +87,9 @@ def _connection(name: str):
 def _lock_connection(conn) -> None:
 	# All creation and processing for this connection use the same short DB
 	# lock. Network calls happen BEFORE taking it, never while it is held.
+	# Configuration takes Property before Connection too. Use one order even
+	# when an opted-in connection is concurrently disabled or reconfigured.
+	frappe.db.get_value("Property", conn.property, "name", for_update=True)
 	frappe.db.get_value("Channel Manager Connection", conn.name, "name", for_update=True)
 
 
@@ -202,8 +205,21 @@ def normalize_payload(conn, payload) -> list[dict]:
 	verified during property preflight, and require Kamra's currency to match.
 	"""
 	property_id = _positive_id(conn.external_property_id)
-	mapped = {str(m.external_room_id) for m in frappe.get_all(
-		"Channel Room Mapping", filters={"connection": conn.name}, fields=["external_room_id"])}
+	mappings = frappe.get_all("Channel Room Mapping", filters={"connection": conn.name},
+		fields=["external_room_id", "room_type"])
+	if conn.get("inventory_scope") == "Explicit Daily Rooms":
+		from kamra.channel_room_pool import selected_types
+		selected = selected_types(conn)
+		if not selected:
+			raise NeedsReview("daily_allocation_missing")
+		mappings = [m for m in mappings if m.room_type in selected]
+		by_room, by_type = {}, {}
+		for mapping in mappings:
+			rid = str(_positive_id(mapping.external_room_id))
+			if (by_room.setdefault(rid, mapping.room_type) != mapping.room_type
+				or by_type.setdefault(mapping.room_type, rid) != rid):
+				raise NeedsReview("ambiguous_daily_allocation")
+	mapped = {str(m.external_room_id) for m in mappings}
 	currency = (conn.get("beds24_currency") or "").upper()
 	local_currency = frappe.db.get_value("Property", conn.property, "currency")
 	if not currency or currency != local_currency:
@@ -277,6 +293,34 @@ def _retry(inbox, detail: str = "canonical_read_failed") -> dict:
 	               next_attempt_at=_stamp(_utcnow() + timedelta(seconds=wait)))
 
 
+def _allocation_context(conn, event, existing, *, requested=False):
+	"""Choose an exact member while the caller owns the property lock."""
+	if conn.get("inventory_scope") != "Explicit Daily Rooms" or event["event"] == "cancel":
+		return None
+	from kamra.channel_room_pool import assign_pool_room, pool_free_rooms
+	rows = frappe.get_all("Channel Room Mapping", filters={"connection": conn.name,
+		"external_room_id": event["room_type_external_id"]}, fields=["room_type"])
+	types = {row.room_type for row in rows}
+	if len(types) != 1:
+		raise NeedsReview("ambiguous_daily_allocation")
+	room_type = next(iter(types))
+	prior = frappe.get_doc("Reservation", existing.name) if existing else None
+	if prior and (prior.get("channel_allocation_connection") not in (None, "", conn.name)
+		or prior.get("channel_allocation_room_type") not in (None, "", room_type)):
+		raise NeedsReview("daily_allocation_changed_requires_review")
+	context = {"connection": conn.name, "room_type": room_type, "room": None}
+	if requested:
+		return context
+	exclude = existing.name if existing else None
+	if prior and prior.room and prior.room in pool_free_rooms(conn, room_type,
+		event["check_in"], event["check_out"], exclude_res=exclude):
+		context["room"] = prior.room
+	else:
+		context["room"] = assign_pool_room(conn, room_type, event["check_in"], event["check_out"],
+			exclude_res=exclude)
+	return context
+
+
 def _apply_snapshot(conn, state, booking: dict) -> dict:
 	from kamra.channel_manager import _apply_event, _locked_live_ota
 	from kamra.kamra.doctype.reservation.reservation import InventoryRefused
@@ -296,6 +340,11 @@ def _apply_snapshot(conn, state, booking: dict) -> dict:
 	if state.external_status == "cancelled" and event["event"] != "cancel":
 		raise NeedsReview("cancelled_reinstatement_requires_review")
 	existing = _locked_live_ota(conn.property, event["ota_ref"])
+	from kamra.beds24_tenant import AllocationTargetConflict, assert_allocation_target_exclusive
+	try:
+		assert_allocation_target_exclusive(conn)
+	except AllocationTargetConflict:
+		raise NeedsReview("allocation_remote_target_conflict") from None
 	if state.reservation and (not existing or existing.name != state.reservation):
 		raise NeedsReview("reservation_mapping_changed")
 	if existing:
@@ -307,8 +356,10 @@ def _apply_snapshot(conn, state, booking: dict) -> dict:
 	requested = event["external_status"] in ("request", "inquiry")
 	frappe.db.savepoint("beds24_booking_apply")
 	try:
+		allocation = _allocation_context(conn, event, existing, requested=requested)
+		kwargs = {"allocation_context": allocation} if allocation is not None else {}
 		result = _apply_event(conn, event, requested_reason="Beds24 request — staff review" if requested else None,
-		                      issue_credit_note=False)
+		                      issue_credit_note=False, **kwargs)
 		if not requested and event["event"] != "cancel" and result.get("reservation"):
 			res = frappe.get_doc("Reservation", result["reservation"])
 			if res.status == "Requested":
@@ -321,8 +372,10 @@ def _apply_snapshot(conn, state, booking: dict) -> dict:
 					frappe.flags.kamra_status_transition = before
 	except InventoryRefused:
 		frappe.db.rollback(save_point="beds24_booking_apply")
+		allocation = _allocation_context(conn, event, existing, requested=True)
+		kwargs = {"allocation_context": allocation} if allocation is not None else {}
 		result = _apply_event(conn, event, requested_reason="OTA overbooking — resolve",
-		                      issue_credit_note=False)
+		                      issue_credit_note=False, **kwargs)
 		result["needs_inventory_review"] = True
 	if result.get("result") in ("unmapped_room",):
 		raise NeedsReview("unmapped_room")
@@ -344,7 +397,77 @@ def _read_params(conn, booking_id=None) -> dict:
 	return params
 
 
+def _query_deadlock(exc) -> bool:
+	kind = getattr(frappe, "QueryDeadlockError", None)
+	return isinstance(kind, type) and isinstance(exc, kind)
+
+
+def _inventory_transaction_abort(exc) -> bool:
+	"""Frappe wraps the original driver exception; do not guess from text."""
+	if not _query_deadlock(exc):
+		return False
+	pending, seen = [exc], set()
+	while pending:
+		value = pending.pop()
+		if id(value) in seen:
+			continue
+		seen.add(id(value))
+		if isinstance(value, int) and not isinstance(value, bool) and value in (1020, 1213):
+			return True
+		if isinstance(value, BaseException):
+			pending.extend(value.args)
+			if value.__cause__ is not None:
+				pending.append(value.__cause__)
+		elif isinstance(value, (tuple, list)):
+			pending.extend(value)
+	return False
+
+
+def _retry_inventory_transaction(inbox: str, generation) -> dict:
+	"""A MariaDB transaction abort destroys savepoints: restart metadata only.
+
+	The caller still owns commit. No provider read or reservation application
+	is repeated in the failed transaction or in this recovery transaction.
+	"""
+	frappe.db.rollback()
+	hint = frappe.get_doc(INBOX, inbox)
+	conn = frappe.get_doc("Channel Manager Connection", hint.connection)
+	_lock_connection(conn)
+	row = frappe.get_doc(INBOX, inbox, for_update=True)
+	if row.connection != conn.name or row.property != conn.property:
+		raise NeedsReview("property_mismatch")
+	try:
+		current = _connection(row.connection, locked=True)
+	except NeedsReview as exc:
+		# _connection checks binding authorization before its inactive gate.
+		# A later disable must not rewrite another job's terminal outcome.
+		if row.status in ("Applied", "NeedsReview"):
+			return {"status": row.status, "detail": row.detail}
+		return _finish(row, "NeedsReview", str(exc))
+	if current.property != row.property:
+		raise NeedsReview("property_mismatch")
+	# Another job may have finished this same wake-up after our transaction
+	# aborted. A late recovery must never downgrade its terminal result.
+	if row.status in ("Applied", "NeedsReview"):
+		return {"status": row.status, "detail": row.detail}
+	if generation is not None and int(row.generation or 0) != generation:
+		_enqueue(row.name)
+		return {"status": "Pending", "detail": "newer_wakeup"}
+	return _retry(row, "inventory_transaction_conflict")
+
+
 def process_inbox(inbox: str) -> dict:
+	"""Run one canonical intake; known whole-transaction aborts become Retry."""
+	observed = {}
+	try:
+		return _process_inbox_once(inbox, observed)
+	except Exception as exc:
+		if not _inventory_transaction_abort(exc):
+			raise
+		return _retry_inventory_transaction(inbox, observed.get("generation"))
+
+
+def _process_inbox_once(inbox: str, observed: dict) -> dict:
 	"""One canonical read, then a locked atomic reservation + sync-state update."""
 	from kamra.channels.beds24 import Client
 
@@ -353,6 +476,7 @@ def process_inbox(inbox: str) -> dict:
 	if row.property != conn.property:
 		raise NeedsReview("property_mismatch")
 	generation = int(row.generation or 0)
+	observed["generation"] = generation
 	try:
 		response = Client(conn, background=True).get_bookings(_read_params(conn, row.booking_id))
 		bookings = response.get("data")
@@ -368,7 +492,9 @@ def process_inbox(inbox: str) -> dict:
 			_enqueue(row.name)
 			return {"status": "Pending", "detail": "newer_wakeup"}
 		return _finish(row, "NeedsReview", str(exc))
-	except Exception:
+	except Exception as exc:
+		if _query_deadlock(exc):
+			raise
 		_lock_connection(conn)
 		row.reload()
 		if int(row.generation or 0) != generation:
@@ -377,7 +503,10 @@ def process_inbox(inbox: str) -> dict:
 		return _retry(row)
 	_lock_connection(conn)
 	row.reload()
-	current = _connection(row.connection)
+	try:
+		current = _connection(row.connection, locked=True)
+	except NeedsReview as exc:
+		return _finish(row, "NeedsReview", str(exc))
 	if (current.property != conn.property or current.external_property_id != conn.external_property_id
 	        or current.get("beds24_currency") != conn.get("beds24_currency")):
 		return _finish(row, "NeedsReview", "connection_changed")
@@ -393,7 +522,9 @@ def process_inbox(inbox: str) -> dict:
 	except NeedsReview as exc:
 		frappe.db.rollback(save_point="beds24_snapshot")
 		return _finish(row, "NeedsReview", str(exc))
-	except Exception:
+	except Exception as exc:
+		if _query_deadlock(exc):
+			raise
 		frappe.db.rollback(save_point="beds24_snapshot")
 		return _retry(row, "reservation_apply_failed")
 	return _finish(row, "NeedsReview" if out.get("needs_inventory_review") else "Applied", out["detail"],

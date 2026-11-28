@@ -20,6 +20,8 @@ _IDENTITY_FIELDS = {
 	"Room Type": ("property",),
 	"Room Block": ("property", "room"),
 	"Channel Manager Connection": ("property",),
+	"Channel Room Mapping": ("connection", "room_type"),
+	"Apartment Lease": ("property", "room"),
 	"Sellable Unit": ("property", "room_type"),
 	"Group Booking": ("property",),
 }
@@ -41,6 +43,13 @@ def _properties(row, dependencies, *, for_update=False):
 	if not row:
 		return set()
 	properties = {row.get("property")} if row.get("property") else set()
+	if row.get("connection"):
+		name = row["connection"]
+		prop = frappe.db.get_value("Channel Manager Connection", name, "property", for_update=for_update)
+		if not prop:
+			_refuse("bound_connection_missing")
+		dependencies[("Channel Manager Connection", name)] = prop
+		properties.add(prop)
 	for field, doctype in (("room", "Room"), ("room_type", "Room Type")):
 		if not row.get(field):
 			continue

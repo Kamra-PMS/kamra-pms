@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **635 endpoints**, generated from the source
+the UI and the AI use. **637 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -26,6 +26,30 @@ Content-Type: application/json
 - What we promise not to break, and how a name is retired:
   [API stability](/api-stability) and the machine-readable
   [contract.json](/contract.json).
+
+
+## Explicit channel room allocation
+
+> IT administrators only. Opt-in exact Daily room pools; scoped stopped-connection configuration only. No provider call or implicit synchronization.
+
+### `kamra.channel_room_pool_config.get_config`
+
+**GET/POST** · roles: `System Manager`, `Administrator`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+
+### `kamra.channel_room_pool_config.save_config`
+
+**POST** · roles: `System Manager`, `Administrator`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `scope` | yes |  |
+| `allocations` | yes |  |
+| `expected_revision` | yes |  |
 
 
 ## Manual payouts

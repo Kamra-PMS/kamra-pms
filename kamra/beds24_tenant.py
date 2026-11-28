@@ -22,6 +22,93 @@ SCOPED_RECORDS = (*DEDICATED_RECORDS, *CONDITIONAL_RECORDS)
 PROPERTY_RECORDS = (*DEDICATED_RECORDS, "Channel ARI Outbox")
 
 
+class AllocationTargetConflict(frappe.PermissionError):
+	"""An explicit pool cannot share its remote property with another binding."""
+
+
+def _allocation_remote_id(value):
+	text = str(value or "").strip()
+	if not text or not text.isascii() or not text.isdecimal():
+		return None
+	return text.lstrip("0") or None
+
+
+def allocation_target_key(external_property_id):
+	"""Canonical positive ASCII remote property identity; no tenant fields."""
+	target = _allocation_remote_id(external_property_id)
+	return hashlib.sha256(target.encode("ascii")).hexdigest() if target else None
+
+
+def sync_allocation_target_key(doc):
+	"""Server-owned derived metadata; never accept a client-supplied key."""
+	key = allocation_target_key(_value(doc, "external_property_id")) if _value(doc, "provider") == "Beds24" else None
+	setter = getattr(doc, "set", None)
+	if callable(setter):
+		setter("beds24_target_key", key)
+	elif isinstance(doc, dict):
+		doc["beds24_target_key"] = key
+	else:
+		setattr(doc, "beds24_target_key", key)
+	return key
+
+
+def _allocation_target_index():
+	index = frappe.db.get_column_index("tabChannel Manager Connection", "beds24_target_key")
+	name = _value(index, "Key_name") if index else None
+	if name not in ("beds24_target_key", "beds24_target_key_index"):
+		frappe.throw("The allocation target index is unavailable. Complete the metadata migration before continuing.", AllocationTargetConflict)
+	return name
+
+
+_TARGET_QUERIES = {
+	"beds24_target_key": """SELECT name, external_property_id, inventory_scope
+		FROM `tabChannel Manager Connection` FORCE INDEX (`beds24_target_key`)
+		WHERE beds24_target_key=%s ORDER BY name FOR UPDATE""",
+	"beds24_target_key_index": """SELECT name, external_property_id, inventory_scope
+		FROM `tabChannel Manager Connection` FORCE INDEX (`beds24_target_key_index`)
+		WHERE beds24_target_key=%s ORDER BY name FOR UPDATE""",
+}
+
+
+def assert_allocation_target_exclusive(conn):
+	"""Current-read remote single-writer gate, not user/network authorization.
+
+	Call after the caller's Property -> current CMC locks, before mutation or
+	HTTP. Pending configuration is checked against saved bindings too. Other
+	bindings count even while inactive; retirement/history migration is outside
+	this feature. Conflicting row-lock/deadlock errors propagate fail-closed.
+	"""
+	if _value(conn, "provider") != "Beds24":
+		return
+	explicit = _value(conn, "inventory_scope") == "Explicit Daily Rooms"
+	target = _allocation_remote_id(_value(conn, "external_property_id"))
+	if target is None:
+		if explicit:
+			frappe.throw("Explicit daily allocation requires a positive numeric Beds24 Property ID.", AllocationTargetConflict)
+		return  # preserve the existing all-Legacy validation/transport path
+	key = allocation_target_key(target)
+	if _value(conn, "beds24_target_key") != key:
+		frappe.throw("Allocation target metadata is unavailable or stale. Reload after completing the metadata migration.", AllocationTargetConflict)
+	name = _value(conn, "name")
+	stored = frappe.db.get_value(CONNECTION, name,
+		["provider", "external_property_id", "beds24_target_key"], as_dict=True, for_update=True) if name else None
+	if stored:
+		stored_key = allocation_target_key(_value(stored, "external_property_id")) if _value(stored, "provider") == "Beds24" else None
+		if _value(stored, "beds24_target_key") != stored_key:
+			frappe.throw("Stored allocation target metadata requires migration before this binding can be used.", AllocationTargetConflict)
+	# Force an exact indexed equality lookup. A missing/unknown index refuses
+	# admission instead of falling back to a table-wide locking expression.
+	index = _allocation_target_index()
+	rows = frappe.db.sql(_TARGET_QUERIES[index], (key,), as_dict=True)
+	bindings = [row for row in rows if _allocation_remote_id(_value(row, "external_property_id")) == target]
+	if not explicit and not any(_value(row, "inventory_scope") == "Explicit Daily Rooms" for row in bindings):
+		return
+	# The proposed current document counts once whether it is already saved,
+	# being changed, or is a brand-new connection with a generated draft name.
+	if any(_value(row, "name") != name for row in bindings):
+		frappe.throw("An explicit Beds24 allocation requires an exclusive remote property binding. Resolve duplicate bindings before continuing.", AllocationTargetConflict)
+
+
 def _value(doc, field):
 	return doc.get(field) if hasattr(doc, "get") else getattr(doc, field, None)
 
@@ -151,6 +238,7 @@ def validate_connection(doc, method=None):
 			_deny("Only an IT administrator can change a connection's Company.")
 	company, prop = _assert_binding_fields(doc)
 	_assert_staff(company, prop)
+	sync_allocation_target_key(doc)
 	# The server owns this field: ignore attempts to replace or erase the
 	# seal through raw REST. Seal before Frappe writes Password fields.
 	doc.beds24_scope_binding = old_binding or _seal(doc)

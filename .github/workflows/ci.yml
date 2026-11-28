@@ -47,6 +47,26 @@ jobs:
           python-version: "3.11"
       - run: python -B -m unittest discover -s kamra/tests -p 'test_nightly_quota*.py'
 
+  beds24-allocation:
+    name: Beds24 explicit daily allocation (offline)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Run pool, ingress, permission and legacy regressions without providers
+        run: |
+          python -B -m unittest kamra.tests.test_channel_room_pool kamra.tests.test_channel_room_pool_config kamra.tests.test_channel_pool_concurrency_guard -v
+          python -B kamra/tests/test_beds24_adapter.py
+          python -B kamra/tests/test_beds24_daily_pool.py
+          python -B kamra/tests/test_beds24_pool_lifecycle.py
+          python -B kamra/tests/run_beds24_regressions.py
+          python -B kamra/tests/test_beds24_tenant.py
+          python -B kamra/tests/test_beds24_transaction_retry.py
+
   documentation-boundaries:
     name: API documentation and production publish boundaries
     runs-on: ubuntu-latest
@@ -172,6 +192,10 @@ jobs:
           node scripts/counter-income-check.mjs
           node scripts/manual-payout-ui-check.mjs
         working-directory: frontend
+
+      - name: Explicit daily allocation editor with isolated browser fixtures
+        working-directory: frontend
+        run: node scripts/daily-room-allocation-ui-check.mjs
 
       - name: R.R.4 real route harness with synthetic HTTP isolation
         working-directory: frontend
@@ -342,6 +366,30 @@ jobs:
             2>&1 | tee manual-payout-native.out
           grep -qE "^Ran 14 tests? in " manual-payout-native.out
           grep -qE "^OK$" manual-payout-native.out
+
+      - name: Explicit daily allocation installed ORM fixtures
+        env:
+          KAMRA_RUN_ROOM_POOL_INTEGRATION: "1"
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench --site test.localhost set-config allow_tests true
+          bench --site test.localhost run-tests --module kamra.tests.test_channel_room_pool_integration 2>&1 | tee channel-room-pool-native.out
+          grep -qE '^Ran 13 tests? in ' channel-room-pool-native.out
+          grep -qE '^OK$' channel-room-pool-native.out
+
+      - name: Explicit daily allocation concurrent last-room proof
+        timeout-minutes: 6
+        env:
+          KAMRA_POOL_CONCURRENCY_SITE: test_pool_concurrency.test
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench new-site test_pool_concurrency.test --mariadb-user-host-login-scope='%' --db-root-password root --admin-password admin
+          bench --site test_pool_concurrency.test install-app kamra
+          bench --site test_pool_concurrency.test set-config -p allow_tests True
+          bench --site test_pool_concurrency.test execute kamra.scripts.channel_pool_concurrency_check.run 2>&1 | tee pool-concurrency.out
+          grep -q '^POOL_CONCURRENCY_PASS ' pool-concurrency.out
 
       - name: Run eval harness
         run: |

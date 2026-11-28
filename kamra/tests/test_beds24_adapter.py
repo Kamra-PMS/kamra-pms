@@ -68,8 +68,10 @@ class AdapterTests(unittest.TestCase):
 			"external_rate_id": "101:price1", "rate_plan": None}]
 		self.frappe.get_all = Mock(side_effect=lambda *a, **k: self.mappings)
 		self.scope_guard = Mock()
+		self.target_guard = Mock()
 		self.module_patch = patch.dict(sys.modules, {"frappe": self.frappe,
-			"kamra.beds24_tenant": types.SimpleNamespace(assert_connection_scope=self.scope_guard)})
+			"kamra.beds24_tenant": types.SimpleNamespace(assert_connection_scope=self.scope_guard,
+				assert_allocation_target_exclusive=self.target_guard)})
 		self.module_patch.start()
 		self.addCleanup(self.module_patch.stop)
 

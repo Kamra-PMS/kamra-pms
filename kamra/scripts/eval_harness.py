@@ -12448,6 +12448,34 @@ def t_desk_hybrid_preference():
 		frappe.db.set_value("User", user, "desk_theme", original, update_modified=False)
 
 
+@check("Beds24 explicit daily allocation retains exact room occupancy and legacy defaults")
+def t_beds24_explicit_daily_pool_contract():
+	from kamra.channel_room_pool import _available
+	assert frappe.get_meta("Channel Manager Connection").get_field("inventory_scope").default == "Legacy Room Type"
+	assert frappe.get_meta("Room").get_field("rental_mode").default == "Unspecified"
+	assert frappe.get_meta("Reservation").get_field("channel_allocation_connection").read_only
+	start, end = getdate("2032-02-28"), getdate("2032-03-01")
+	state = {"property": "EVAL-SYNTHETIC-POOL", "overbooking_pct": 0,
+		"types": {"Daily": {"room_category": "Private"}},
+		"rooms": {"selected": {"room_type": "Daily", "housekeeping_status": "Ready"},
+			"outside": {"room_type": "Daily", "housekeeping_status": "Ready"}},
+		"blocks": [], "bookings": [], "units": {}, "links": [], "groups": [], "group_blocks": []}
+	assert _available(state, ["selected"], "Daily", start, end) == ["selected"]
+	state["blocks"] = [{"room": "selected", "from_date": "2032-02-28",
+		"to_date": "2032-03-01", "block_status": "Active"}]
+	assert _available(state, ["selected"], "Daily", start, end) == []
+	state["blocks"] = []
+	state["bookings"] = [{"name": "synthetic", "room": "selected", "room_type": "Daily",
+		"status": "Confirmed", "check_in_date": "2032-02-28", "check_out_date": "2032-03-01"}]
+	assert _available(state, ["selected"], "Daily", start, end) == []
+	state["bookings"][0]["status"] = "Cancelled"
+	assert _available(state, ["selected"], "Daily", start, end) == ["selected"]
+	# Half-open checkout boundary releases only the opted-in member.
+	state["blocks"] = [{"room": "selected", "from_date": "2032-02-27",
+		"to_date": "2032-02-28", "block_status": "Active"}]
+	assert _available(state, ["selected"], "Daily", start, end) == ["selected"]
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -12463,7 +12491,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t_desk_hybrid_default, t_desk_hybrid_preference, t_nightly_preparation_closed, t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_beds24_explicit_daily_pool_contract, t_desk_hybrid_default, t_desk_hybrid_preference, t_nightly_preparation_closed, t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,

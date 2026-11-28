@@ -75,10 +75,25 @@ def _connections(property: str | None = None, only_active=True):
 	                      pluck="name")
 
 
+def _explicit_pool_connection(connection: str):
+	"""An opted-in pool never falls back to all rooms of a type."""
+	if frappe.db.get_value("Channel Manager Connection", connection, "inventory_scope") != "Explicit Daily Rooms":
+		return None
+	return frappe.get_doc("Channel Manager Connection", connection)
+
+
 def _mappings(connection: str) -> list[dict]:
-	return frappe.get_all(
+	rows = frappe.get_all(
 		"Channel Room Mapping", filters={"connection": connection},
 		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan"])
+	conn = _explicit_pool_connection(connection)
+	if conn is None:
+		return rows
+	from kamra.channel_room_pool import selected_types
+	selected = selected_types(conn)
+	if not selected:
+		frappe.throw(_("Configure an explicit daily room allocation before syncing."))
+	return [row for row in rows if row.room_type in selected]
 
 
 def _sellable(property: str, room_type: str, check_in, check_out) -> int:
@@ -136,6 +151,11 @@ def ari_snapshot(property: str, connection: str, days: int = 90, start=None,
 	from kamra.siu.availability import capacity_by_night, has_active_sius
 
 	mappings = _mappings(connection)
+	pool_conn = _explicit_pool_connection(connection)
+	if pool_conn is not None:
+		if pool_conn.property != property:
+			frappe.throw(_("The daily room allocation belongs to another property."), frappe.PermissionError)
+		from kamra.channel_room_pool import daily_members, pool_availability
 	if not with_rates:
 		seen = set()
 		mappings = [m for m in mappings
@@ -147,7 +167,8 @@ def ari_snapshot(property: str, connection: str, days: int = 90, start=None,
 	meta = {m.room_type: {
 		"category": frappe.db.get_value("Room Type", m.room_type,
 		                                "room_category"),
-		"total": frappe.db.count("Room", {"room_type": m.room_type}),
+		"total": (len(daily_members(pool_conn, m.room_type)) if pool_conn is not None else
+			frappe.db.count("Room", {"room_type": m.room_type})),
 	} for m in mappings}
 
 	out = []
@@ -161,6 +182,16 @@ def ari_snapshot(property: str, connection: str, days: int = 90, start=None,
 		row = {"room_type": m.room_type,
 		       "external_room_id": m.external_room_id,
 		       "external_rate_id": m.external_rate_id, "days": []}
+		if pool_conn is not None:
+			for i in range(days):
+				d, d2 = add_days(start, i), add_days(start, i + 1)
+				available = pool_availability(pool_conn, m.room_type, d)
+				if isinstance(available, bool) or not isinstance(available, int) or not 0 <= available <= meta[m.room_type]["total"]:
+					frappe.throw(_("The daily room allocation returned invalid availability."))
+				row["days"].append({"date": str(d), "available": available,
+					"rate": rate(m.room_type, d, d2)})
+			out.append(row)
+			continue
 		use_siu = has_active_sius(property, m.room_type)
 		siu_caps = (
 			capacity_by_night(property, m.room_type, start, end)
@@ -398,6 +429,12 @@ def webhook(connection: str | None = None, **kwargs):
 
 
 def _room_type_for(connection: str, external_id: str) -> str | None:
+	if _explicit_pool_connection(connection) is not None:
+		matches = {m.room_type for m in _mappings(connection)
+			if str(m.external_room_id) == str(external_id)}
+		if len(matches) > 1:
+			frappe.throw(_("The provider room has an ambiguous daily allocation."))
+		return next(iter(matches), None)
 	return frappe.db.get_value(
 		"Channel Room Mapping",
 		{"connection": connection, "external_room_id": external_id},
@@ -523,8 +560,25 @@ def _kept_contact_line(notes: str | None) -> str | None:
 	return None
 
 
+def _save_channel_reservation(doc, conn, allocation_context, *, insert=False):
+	"""Only the canonical intake may introduce channel allocation provenance."""
+	if allocation_context is None:
+		return doc.insert(ignore_permissions=True) if insert else doc.save(ignore_permissions=True)
+	from kamra.channel_room_pool import trusted_pool_assignment
+	if (conn.get("inventory_scope") != "Explicit Daily Rooms"
+		or allocation_context.get("connection") != conn.name
+		or allocation_context.get("room_type") != doc.room_type
+		or doc.property != conn.property):
+		frappe.throw(_("The channel daily allocation context does not match this reservation."), frappe.PermissionError)
+	doc.channel_allocation_connection = conn.name
+	doc.channel_allocation_room_type = allocation_context["room_type"]
+	doc.room = allocation_context.get("room") or None
+	with trusted_pool_assignment(doc):
+		return doc.insert(ignore_permissions=True) if insert else doc.save(ignore_permissions=True)
+
+
 def _apply_event(conn, e: dict, requested_reason: str | None = None,
-                 *, issue_credit_note: bool = True) -> dict:
+                 *, issue_credit_note: bool = True, allocation_context: dict | None = None) -> dict:
 	"""One normalized OTA event -> the same paths a human would take."""
 	e["channel"] = canonical_channel(e.get("channel")) or "OTA"
 	existing = _locked_live_ota(conn.property, e.get("ota_ref"))
@@ -561,6 +615,8 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None,
 		        "result": "cancelled" if cancelled else "already_cancelled",
 		        "reservations": cancelled, "credit_notes": vouchers}
 
+	if conn.get("inventory_scope") == "Explicit Daily Rooms" and allocation_context is None:
+		frappe.throw(_("Explicit daily room bookings require the canonical allocation intake."), frappe.PermissionError)
 	room_type = _room_type_for(conn.name, e.get("room_type_external_id"))
 	if not room_type:
 		return {"ota_ref": e.get("ota_ref"), "result": "unmapped_room",
@@ -600,7 +656,7 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None,
 			if requested_reason:
 				doc.status = "Requested"
 				frappe.flags.kamra_status_transition = True
-			doc.save(ignore_permissions=True)
+			_save_channel_reservation(doc, conn, allocation_context)
 		finally:
 			frappe.flags.kamra_status_transition = old_transition
 		return {"ota_ref": e["ota_ref"], "result": "modified",
@@ -638,7 +694,7 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None,
 		doc.amount_after_tax = e["total"]
 		lock_channel_rates(doc, e["total"], e.get("nightly"))
 	try:
-		doc.insert(ignore_permissions=True)
+		_save_channel_reservation(doc, conn, allocation_context, insert=True)
 	except frappe.DuplicateEntryError:
 		# The other delivery committed while this one waited on the property
 		# lock. Hand back that stay instead of booking the guest twice.

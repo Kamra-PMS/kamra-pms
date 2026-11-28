@@ -7,6 +7,8 @@ class ChannelRoomMapping(Document):
 	def validate(self):
 		from kamra.beds24_tenant import assert_mapping_scope
 		assert_mapping_scope(self)
+		from kamra.channel_room_pool_config import guard_mapping_change
+		guard_mapping_change(self)
 		# a connection pushes one property's inventory: its mappings may only
 		# name that property's room types
 		if not (self.connection and self.room_type):
@@ -40,5 +42,7 @@ class ChannelRoomMapping(Document):
 					self.rate_plan, plan_prop, conn_prop))
 
 	def on_trash(self):
+		from kamra.channel_room_pool_config import guard_mapping_change
+		guard_mapping_change(self, "on_trash")
 		from kamra.beds24_tenant import assert_mapping_scope
 		assert_mapping_scope(self)

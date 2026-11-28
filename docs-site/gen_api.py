@@ -38,6 +38,7 @@ APP = os.path.join(HERE, "..", "kamra")
 
 # module -> (Postman folder, note)
 MODULES = [
+    ("channel_room_pool_config", "Explicit channel room allocation", "IT administrators only. Opt-in exact Daily room pools; scoped stopped-connection configuration only. No provider call or implicit synchronization."),
     ("manual_payout", "Manual payouts", "Property-scoped requests and externally paid evidence. Vendor Bill capabilities control entry, approval and payment; operational work approval does not approve expenditure. No bank transfer or payment-provider call."),
     ("rr4", "Thailand RR4 manual preparation", "Property-scoped real-person register, revisions and manager-attested outcomes. No live filing. Official Excel export remains closed until the current template and matching codebooks are verified."),
     ("apartment", "Apartment contracts and handover", "Staff only. Explicit Property permissions; inventory stays held until inspected handover. Schedules do not post invoices."),

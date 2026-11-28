@@ -532,6 +532,17 @@ def _release(rows: list, reread: bool = False) -> None:
 			"status": "Pending", "next_attempt_at": r.next_attempt_at}, update_modified=True)
 
 
+def _lock_beds24_connection(conn):
+	"""Keep the same Property -> Connection order as allocation configuration."""
+	if conn.provider != "Beds24":
+		return conn
+	frappe.db.get_value("Property", conn.property, "name", for_update=True)
+	current = frappe.get_doc("Channel Manager Connection", conn.name, for_update=True)
+	from kamra.beds24_tenant import assert_allocation_target_exclusive
+	assert_allocation_target_exclusive(current)
+	return current
+
+
 def flush_outbox(connection: str) -> dict:
 	"""Worker (short queue). Claims the connection's rows that are due,
 	merges their windows and, per kind: computes the cells, keeps what
@@ -545,6 +556,10 @@ def flush_outbox(connection: str) -> dict:
 		return result
 	from kamra.nightly_quota import assert_publication_allowed
 	assert_publication_allowed(conn.property)
+	conn = _lock_beds24_connection(conn)
+	if not conn.active:
+		return result
+	assert_publication_allowed(conn.property)
 	if not _supports_outbox(conn.provider):
 		return result
 	now = _now()
@@ -552,6 +567,13 @@ def flush_outbox(connection: str) -> dict:
 	if not rows:
 		return result
 	try:
+		# Claiming commits its Sending marker. Reacquire current configuration
+		# and the property lock before computing cells or calling the provider.
+		conn = _lock_beds24_connection(conn)
+		if not conn.active:
+			_release(rows)
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit -- return claimed rows after a concurrent disable
+			return result
 		_flush(conn, rows, now, result)
 	except BaseException:
 		frappe.db.rollback()
@@ -779,6 +801,8 @@ def on_ari_source_change(doc, method=None) -> None:
 def queue_full_sync(conn) -> None:
 	"""Everything, today .. today + ARI_HORIZON_DAYS, in one call per kind."""
 	from kamra.nightly_quota import assert_publication_allowed
+	assert_publication_allowed(conn.property)
+	conn = _lock_beds24_connection(conn)
 	assert_publication_allowed(conn.property)
 	if not conn.active:
 		frappe.throw(_("This connection is not active."))

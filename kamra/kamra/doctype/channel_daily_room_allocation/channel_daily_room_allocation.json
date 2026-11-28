@@ -1,0 +1,32 @@
+{
+ "doctype": "DocType",
+ "name": "Channel Daily Room Allocation",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "istable": 1,
+ "editable_grid": 1,
+ "field_order": [
+  "room_type",
+  "room"
+ ],
+ "fields": [
+  {
+   "fieldname": "room_type",
+   "fieldtype": "Link",
+   "options": "Room Type",
+   "label": "Room Type",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "room",
+   "fieldtype": "Link",
+   "options": "Room",
+   "label": "Daily Room",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "allow_rename": 0
+}

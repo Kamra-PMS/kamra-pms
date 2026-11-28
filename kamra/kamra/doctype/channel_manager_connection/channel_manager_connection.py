@@ -21,3 +21,7 @@ class ChannelManagerConnection(Document):
 				f"Set the {what}: inbound bookings from {self.provider} are "
 				"rejected until it is configured.",
 				indicator="orange", alert=True)
+
+	def on_trash(self):
+		from kamra.channel_room_pool_config import guard_connection_delete
+		guard_connection_delete(self)

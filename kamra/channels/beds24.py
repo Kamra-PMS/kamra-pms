@@ -224,6 +224,9 @@ class Client:
 			raise Beds24Error(422, "This API operation is not supported by the adapter.")
 		if method == "POST" and path != "inventory/rooms/calendar":
 			raise Beds24Error(422, "This API mutation is not supported by the adapter.")
+		if method == "POST":
+			from kamra.beds24_tenant import assert_allocation_target_exclusive
+			assert_allocation_target_exclusive(self.conn)
 		token = self._token(write=method == "POST")
 		for attempt in range(2):
 			try:
@@ -373,7 +376,14 @@ def _preflight(conn, *, background=False):
 		rooms[room_id] = room
 	mappings = frappe.get_all("Channel Room Mapping", filters={"connection": conn.name},
 		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan"])
-	by_rate, by_room, local_by_room = {}, {}, {}
+	explicit = _get(conn, "inventory_scope") == "Explicit Daily Rooms"
+	if explicit:
+		from kamra.channel_room_pool import daily_members, selected_types
+		selected = selected_types(conn)
+		if not selected:
+			raise Beds24Error(422, "Configure an explicit daily room allocation before syncing.")
+		mappings = [m for m in mappings if _get(m, "room_type") in selected]
+	by_rate, by_room, local_by_room, remote_by_local = {}, {}, {}, {}
 	for mapping in mappings:
 		room_id = _integer(_get(mapping, "external_room_id"))
 		room = rooms.get(room_id)
@@ -384,9 +394,11 @@ def _preflight(conn, *, background=False):
 			as_dict=True) or {}
 		if local_rt.get("property") != conn.property:
 			raise Beds24Error(422, "A mapped Kamra room type belongs to another property.")
-		count = frappe.db.count("Room", {"property": conn.property, "room_type": _get(mapping, "room_type")})
+		count = (len(daily_members(conn, _get(mapping, "room_type"))) if explicit else
+			frappe.db.count("Room", {"property": conn.property, "room_type": _get(mapping, "room_type")}))
 		if count != room["qty"]:
-			raise Beds24Error(422, "Mapped physical room counts differ; inventory and rates are blocked.")
+			raise Beds24Error(422, "Mapped daily allocation counts differ; inventory and rates are blocked."
+				if explicit else "Mapped physical room counts differ; inventory and rates are blocked.")
 		capacity = local_rt.get("max_total_occupants") or (
 			int(local_rt.get("adults_capacity") or 0) + int(local_rt.get("children_capacity") or 0))
 		if _integer(capacity) != _integer(room.get("maxPeople")):
@@ -394,6 +406,10 @@ def _preflight(conn, *, background=False):
 		previous = local_by_room.setdefault(room_id, _get(mapping, "room_type"))
 		if previous != _get(mapping, "room_type"):
 			raise Beds24Error(422, "A Beds24 room is mapped to multiple Kamra room types.")
+		if explicit:
+			previous_remote = remote_by_local.setdefault(_get(mapping, "room_type"), room_id)
+			if previous_remote != room_id:
+				raise Beds24Error(422, "A daily allocation cannot be published as multiple Beds24 rooms.")
 		by_room[room_id] = room
 		rate_id = _get(mapping, "external_rate_id")
 		if not rate_id:

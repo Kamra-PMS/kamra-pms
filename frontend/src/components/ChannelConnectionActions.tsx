@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 
-import { call } from "../lib/api"
+import { call, getCurrentProperty } from "../lib/api"
 import { listResource, serverError, type Row } from "../lib/resource"
 import { Button } from "./ui/button"
 import { t, useUILanguage } from "../lib/i18n"
@@ -8,6 +8,7 @@ import { momentParts } from "../lib/localDates"
 import { beds24PreflightResult, type Beds24Preflight } from "../lib/beds24Preflight"
 import { useAuth } from "../lib/auth"
 import { isBeds24ITAdmin } from "../lib/beds24Settings"
+import DailyRoomAllocationEditor from "./DailyRoomAllocationEditor"
 
 export type OutboxStatus = {
   outbox: boolean
@@ -129,6 +130,13 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
 
   return (
     <div className="space-y-3 border-t border-zinc-200 pt-4">
+      {isBeds24 && <DailyRoomAllocationEditor
+        key={`${connection}:${getCurrentProperty()}`}
+        connection={connection}
+        property={getCurrentProperty()}
+        disabled={busy}
+        onSaved={() => { setPreflight(null) }}
+      />}
       {canCheckBeds24 && (
         <section aria-label={t("Beds24 connection check")} className="space-y-3 rounded-lg border border-zinc-200 p-3">
           <div className={heading}>{t("Beds24 connection check")}</div>

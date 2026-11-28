@@ -57,6 +57,7 @@ export const roomsConfig: ScreenConfig = {
   form: [
     { field: "room_number", label: "Room number", type: "data", required: true },
     { field: "room_type", label: "Room type", type: "link", linkDoctype: "Room Type", required: true },
+    { field: "rental_mode", label: "Rental mode", type: "select", options: ["Unspecified", "Daily", "Monthly"], hint: "Explicit daily channel allocations require Daily. Unspecified keeps the existing inventory rules." },
     { field: "floor", label: "Floor", type: "select", source: floorSource, allowNew: "Add a floor", hint: "Floors are set up in Admin > Floors. Pick one or add a new floor here." },
     { field: "housekeeping_status", label: "Housekeeping status", type: "select", options: ["Clean", "Dirty", "Inspected", "Ready", "Out of Order"] },
     { field: "notes", label: "Notes", type: "data" },

@@ -7,7 +7,17 @@ from frappe.model.document import Document
 
 
 class Room(Document):
+	def before_rename(self, *args, **kwargs):
+		from kamra.channel_room_pool import guard_allocated_room_identity
+		guard_allocated_room_identity(self)
+
+	def on_trash(self):
+		from kamra.channel_room_pool import guard_allocated_room_identity
+		guard_allocated_room_identity(self)
+
 	def validate(self):
+		from kamra.channel_room_pool import validate_room_pool_change
+		validate_room_pool_change(self)
 		# Room.floor stays the floor's name; make sure the Floor master has it
 		from kamra.floors import ensure_floor
 		self.floor = (self.floor or "").strip() or None

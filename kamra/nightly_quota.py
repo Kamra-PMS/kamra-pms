@@ -14,6 +14,12 @@ from kamra import quota_math as math
 POLICY = "Nightly Sales Policy"
 PILOT_KEY = "nightly_sales_pilot_properties"
 _FIELDS = "name, property, room_type, room, check_in_date, check_out_date, status, inventory_purpose"
+# The closed quota engine's original controller contract is independent of
+# identities added by other inventory features (for example channel pools).
+_PILOT_LOCK_DOCTYPES = (
+	"Reservation", "Nightly Sales Policy", "Room", "Room Type", "Room Block",
+	"Channel Manager Connection", "Sellable Unit", "Group Booking",
+)
 
 
 def _lock_property(property, *, wait=True):
@@ -201,10 +207,10 @@ def _assert_save_extensions():
 	"""
 	try:
 		from frappe.model.document import get_controller
-		from kamra.inventory_lock import InventoryLockMixin, _IDENTITY_FIELDS
+		from kamra.inventory_lock import InventoryLockMixin
 	except ImportError:
 		raise math.QuotaError("inventory_lock_extension_unavailable") from None
-	for doctype in _IDENTITY_FIELDS:
+	for doctype in _PILOT_LOCK_DOCTYPES:
 		try:
 			controller = get_controller(doctype)
 		except Exception:

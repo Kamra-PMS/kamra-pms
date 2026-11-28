@@ -171,6 +171,22 @@ class ServiceTests(unittest.TestCase):
 		self.document.get_controller.side_effect = RuntimeError("controller unavailable")
 		self.assert_code("inventory_lock_controller_unavailable", self.q._assert_safe, "P")
 
+	def test_quota_controller_contract_is_independent_of_new_allocation_identities(self):
+		from kamra.inventory_lock import _IDENTITY_FIELDS
+		self.assertIn("Channel Room Mapping", _IDENTITY_FIELDS)
+		self.assertIn("Apartment Lease", _IDENTITY_FIELDS)
+		self.q._assert_save_extensions()
+		self.assertEqual({call.args[0] for call in self.document.get_controller.call_args_list}, {
+			"Reservation", "Nightly Sales Policy", "Room", "Room Type", "Room Block",
+			"Channel Manager Connection", "Sellable Unit", "Group Booking"})
+
+	def test_allocation_only_extension_does_not_satisfy_closed_quota_pilot_gate(self):
+		# A separately named/cooperative allocation extension is not evidence
+		# that the quota engine's own InventoryLockMixin is installed.
+		self.document.get_controller.return_value = type("ExplicitDailyInventoryLockMixin", (object,), {})
+		self.assert_code("inventory_lock_extension_missing", self.q._assert_save_extensions)
+		self.assertIsNone(self.q._policy("P"))
+
 	def test_active_channel_and_remote_retry_liabilities_close_pilot(self):
 		for doctype, code in (("Channel Manager Connection", "active_channel_manager_unsupported"),
 		                     ("Beds24 Booking State", "unresolved_channel_liability"),

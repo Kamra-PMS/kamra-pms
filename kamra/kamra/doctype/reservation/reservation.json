@@ -140,7 +140,9 @@
   "night_rates",
   "rate_lock_key",
   "access_released",
-  "access_released_on"
+  "access_released_on",
+  "channel_allocation_connection",
+  "channel_allocation_room_type"
  ],
  "fields": [
   {
@@ -971,6 +973,24 @@
    "fieldtype": "Table",
    "label": "Special Instructions",
    "options": "Stay Instruction"
+  },
+  {
+   "fieldname": "channel_allocation_connection",
+   "fieldtype": "Link",
+   "options": "Channel Manager Connection",
+   "label": "Channel allocation connection",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "channel_allocation_room_type",
+   "fieldtype": "Link",
+   "options": "Room Type",
+   "label": "Channel allocation Room Type",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
   }
  ],
  "grid_page_length": 50,

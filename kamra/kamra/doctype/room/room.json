@@ -11,6 +11,7 @@
   "property",
   "room_number",
   "room_type",
+  "rental_mode",
   "column_break_a",
   "floor",
   "housekeeping_status",
@@ -102,6 +103,14 @@
    "label": "Connecting Room",
    "options": "Room",
    "description": "The room behind the connecting door. Set on one room, it is kept on both."
+  },
+  {
+   "fieldname": "rental_mode",
+   "fieldtype": "Select",
+   "label": "Rental mode",
+   "options": "Unspecified\nDaily\nMonthly",
+   "default": "Unspecified",
+   "description": "Explicit classification. Required as Daily for opt-in channel allocation; legacy inventory is unchanged."
   }
  ],
  "grid_page_length": 50,

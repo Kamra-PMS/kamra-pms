@@ -317,5 +317,177 @@ class TenantTests(unittest.TestCase):
 		self.assertFalse(company.get("reqd"))
 
 
+class AllocationTargetTests(unittest.TestCase):
+	"""Remote identity counts are global; no company/property data is returned."""
+	def setUp(self):
+		self.rows = []
+		self.frappe = types.SimpleNamespace(PermissionError=ScopeDenied, throw=throw,
+			db=types.SimpleNamespace(sql=Mock(side_effect=self.current_rows),
+				get_value=Mock(side_effect=self.stored_row),
+				get_column_index=Mock(return_value=D(Key_name="beds24_target_key"))))
+		self.framework = patch.object(tenant, "frappe", self.frappe)
+		self.framework.start()
+		self.addCleanup(self.framework.stop)
+
+	def conn(self, name="CURRENT", target="123", explicit=False, **values):
+		row = D(name=name, provider="Beds24", external_property_id=target,
+			inventory_scope="Explicit Daily Rooms" if explicit else "Legacy Room Type",
+			beds24_target_key=tenant.allocation_target_key(target))
+		row.update(values)
+		return row
+
+	def current_rows(self, query, params, **kwargs):
+		self.assertIn("FOR UPDATE", query)
+		self.assertIn("FORCE INDEX", query)
+		self.assertIn("WHERE beds24_target_key=%s", query)
+		self.assertNotIn("REGEXP_REPLACE", query)
+		self.assertNotIn("CAST(", query)
+		self.assertNotIn("active=", query)
+		self.assertNotIn("company=", query)
+		self.assertNotIn("property=", query)
+		self.assertEqual(params, (tenant.allocation_target_key("123"),))
+		return self.rows
+
+	def stored_row(self, doctype, name, fields, **kwargs):
+		self.assertEqual(doctype, tenant.CONNECTION)
+		self.assertTrue(kwargs.get("for_update"))
+		return next((row for row in self.rows if row.name == name), None)
+
+	def test_all_legacy_duplicate_bindings_preserve_existing_behavior(self):
+		self.rows = [self.conn(), self.conn("OTHER", company="OTHER-COMPANY", property="OTHER-PROPERTY", active=1)]
+		tenant.assert_allocation_target_exclusive(self.conn())
+
+	def test_only_current_explicit_binding_is_allowed(self):
+		self.rows = [self.conn(explicit=True)]
+		tenant.assert_allocation_target_exclusive(self.conn(explicit=True))
+
+	def test_pending_new_explicit_without_saved_binding_is_allowed(self):
+		tenant.assert_allocation_target_exclusive(self.conn(name="NEW-DRAFT", explicit=True))
+
+	def test_pending_new_explicit_refuses_saved_legacy_binding(self):
+		self.rows = [self.conn("EXISTING", active=0)]
+		with self.assertRaises(tenant.AllocationTargetConflict):
+			tenant.assert_allocation_target_exclusive(self.conn("NEW-DRAFT", explicit=True))
+
+	def test_pending_new_legacy_refuses_saved_explicit_binding(self):
+		self.rows = [self.conn("EXISTING", explicit=True, active=0)]
+		with self.assertRaises(tenant.AllocationTargetConflict):
+			tenant.assert_allocation_target_exclusive(self.conn("NEW-DRAFT"))
+
+	def test_same_remote_different_company_and_property_still_conflicts(self):
+		self.rows = [self.conn(explicit=True), self.conn("FOREIGN-CONNECTION", active=0,
+			company="PRIVATE-FOREIGN-COMPANY", property="PRIVATE-FOREIGN-PROPERTY")]
+		with self.assertRaises(tenant.AllocationTargetConflict) as caught:
+			tenant.assert_allocation_target_exclusive(self.conn(explicit=True))
+		self.assertNotIn("PRIVATE-FOREIGN", str(caught.exception))
+		self.assertNotIn("FOREIGN-CONNECTION", str(caught.exception))
+
+	def test_inactive_duplicate_explicit_binding_conflicts_with_legacy_runtime(self):
+		self.rows = [self.conn(), self.conn("OTHER", explicit=True, active=0)]
+		with self.assertRaises(tenant.AllocationTargetConflict):
+			tenant.assert_allocation_target_exclusive(self.conn())
+
+	def test_whitespace_and_leading_zero_aliases_are_the_same_target(self):
+		for alias in ("00123", "  000123  ", "\t00123\n", "\u00a000123\u00a0"):
+			self.rows = [self.conn(), self.conn("OTHER", target=alias, explicit=True)]
+			with self.subTest(alias=alias), self.assertRaises(tenant.AllocationTargetConflict):
+				tenant.assert_allocation_target_exclusive(self.conn())
+
+	def test_current_alias_is_normalized_before_current_read(self):
+		self.rows = [self.conn(target="00123", explicit=True)]
+		tenant.assert_allocation_target_exclusive(self.conn(target=" \t000123\n", explicit=True))
+
+	def test_scope_change_on_same_saved_binding_does_not_double_count_it(self):
+		self.rows = [self.conn()]
+		tenant.assert_allocation_target_exclusive(self.conn(explicit=True))
+
+	def test_saved_explicit_mode_cannot_be_hidden_by_stale_legacy_object(self):
+		self.rows = [self.conn(explicit=True), self.conn("OTHER")]
+		with self.assertRaises(tenant.AllocationTargetConflict):
+			tenant.assert_allocation_target_exclusive(self.conn())
+
+	def test_unrelated_remote_target_does_not_conflict(self):
+		self.rows = [self.conn(), self.conn("OTHER", target="124", explicit=True)]
+		tenant.assert_allocation_target_exclusive(self.conn())
+
+	def test_invalid_numeric_candidates_are_filtered_by_exact_identity(self):
+		self.rows = [self.conn(explicit=True), self.conn("INVALID", target="123junk", explicit=True)]
+		tenant.assert_allocation_target_exclusive(self.conn(explicit=True))
+
+	def test_invalid_explicit_ids_fail_before_query(self):
+		for target in (None, "", "0", "000", "123x", "+123", "1.23", True, "١٢٣"):
+			with self.subTest(target=target), self.assertRaises(tenant.AllocationTargetConflict):
+				tenant.assert_allocation_target_exclusive(self.conn(target=target, explicit=True))
+		self.frappe.db.sql.assert_not_called()
+
+	def test_legacy_invalid_id_still_uses_existing_validation_path(self):
+		tenant.assert_allocation_target_exclusive(self.conn(target="legacy-invalid"))
+		self.frappe.db.sql.assert_not_called()
+
+	def test_non_beds_provider_does_not_query_or_change_behavior(self):
+		tenant.assert_allocation_target_exclusive(self.conn(provider="Channex", explicit=True))
+		self.frappe.db.sql.assert_not_called()
+
+	def test_very_long_numeric_alias_does_not_lose_identity_precision(self):
+		target = "1" + "2" * 90
+		self.rows = [self.conn(target=target), self.conn("OTHER", target="000" + target, explicit=True)]
+		self.frappe.db.sql.side_effect = None
+		self.frappe.db.sql.return_value = self.rows
+		with self.assertRaises(tenant.AllocationTargetConflict):
+			tenant.assert_allocation_target_exclusive(self.conn(target=target))
+
+	def test_lock_errors_propagate_instead_of_authorizing_a_duplicate(self):
+		self.frappe.db.sql.side_effect = RuntimeError("synthetic deadlock")
+		with self.assertRaisesRegex(RuntimeError, "synthetic deadlock"):
+			tenant.assert_allocation_target_exclusive(self.conn(explicit=True))
+
+	def test_derived_key_is_canonical_sha256_and_rejects_invalid_ids(self):
+		import hashlib
+		expected = hashlib.sha256(b"123").hexdigest()
+		for value in (123, "123", "000123", " \t00123\n"):
+			self.assertEqual(tenant.allocation_target_key(value), expected)
+		for value in (None, "", "0", "123x", "+123", "١٢٣"):
+			self.assertIsNone(tenant.allocation_target_key(value))
+
+	def test_server_sync_overwrites_forged_key_and_clears_non_beds_keys(self):
+		doc = self.conn(beds24_target_key="forged")
+		tenant.sync_allocation_target_key(doc)
+		self.assertEqual(doc.beds24_target_key, tenant.allocation_target_key("123"))
+		doc.provider = "Channex"
+		tenant.sync_allocation_target_key(doc)
+		self.assertIsNone(doc.beds24_target_key)
+
+	def test_missing_or_unknown_index_never_falls_back_to_scan(self):
+		for index in (None, D(Key_name="untrusted-index"), D(Key_name="beds24_target_key`); DROP TABLE x")):
+			self.frappe.db.get_column_index.return_value = index
+			with self.subTest(index=index), self.assertRaises(tenant.AllocationTargetConflict):
+				tenant.assert_allocation_target_exclusive(self.conn(explicit=True))
+		self.frappe.db.sql.assert_not_called()
+
+	def test_fresh_and_upgrade_index_names_are_explicitly_forced(self):
+		for name in ("beds24_target_key", "beds24_target_key_index"):
+			self.frappe.db.get_column_index.return_value = D(Key_name=name)
+			tenant.assert_allocation_target_exclusive(self.conn(explicit=True))
+			self.assertIn("FORCE INDEX (`" + name + "`)", self.frappe.db.sql.call_args.args[0])
+		self.frappe.db.get_column_index.assert_called_with("tabChannel Manager Connection", "beds24_target_key")
+
+	def test_missing_or_forged_current_key_fails_before_index_query(self):
+		for key in (None, "forged", "0" * 64):
+			with self.subTest(key=key), self.assertRaises(tenant.AllocationTargetConflict):
+				tenant.assert_allocation_target_exclusive(self.conn(beds24_target_key=key))
+		self.frappe.db.get_column_index.assert_not_called()
+		self.frappe.db.sql.assert_not_called()
+
+	def test_bad_own_stored_key_fails_even_if_caller_key_is_correct(self):
+		self.rows = [self.conn(beds24_target_key=None)]
+		with self.assertRaisesRegex(tenant.AllocationTargetConflict, "Stored allocation"):
+			tenant.assert_allocation_target_exclusive(self.conn())
+		self.frappe.db.sql.assert_not_called()
+
+	def test_pending_rebind_checks_stored_key_against_its_own_old_id(self):
+		self.rows = [self.conn(target="124")]
+		tenant.assert_allocation_target_exclusive(self.conn(target="123"))
+
+
 if __name__ == "__main__":
 	unittest.main()
