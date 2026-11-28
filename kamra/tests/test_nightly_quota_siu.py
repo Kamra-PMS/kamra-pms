@@ -59,6 +59,7 @@ class SIUQuotaTest(unittest.TestCase):
 		kamra.nightly_quota = self.quota
 		self.enterContext(patch.dict(sys.modules, {"frappe": self.frappe, "frappe.utils": utils,
 		    "kamra": kamra, "kamra.nightly_quota": self.quota, "kamra.api": self.api,
+		    "kamra.monthly_quota": types.SimpleNamespace(max_monthly_hold=lambda *a, **k: 0),
 		    "kamra.reservation_state": state}))
 		spec = importlib.util.spec_from_file_location("quota_siu_synthetic", ROOT / "siu" / "availability.py")
 		self.module = importlib.util.module_from_spec(spec)

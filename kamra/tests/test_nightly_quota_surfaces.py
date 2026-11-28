@@ -84,6 +84,7 @@ class SurfaceTests(unittest.TestCase):
 		self.pricing = types.SimpleNamespace(occupancy_rate=lambda *a: 123, season_adjust=lambda *a: 123)
 		self.modules = {"frappe": self.frappe, "frappe.utils": types.SimpleNamespace(getdate=getdate),
 			"kamra.nightly_quota": self.quota,
+			"kamra.monthly_quota": types.SimpleNamespace(max_monthly_hold=Mock(return_value=0)),
 			"kamra.siu.availability": self.siu,
 			"kamra.kamra.doctype.reservation.reservation": self.reservation,
 			"kamra.reservation_state": self.state, "kamra.group_blocks": self.blocks,
