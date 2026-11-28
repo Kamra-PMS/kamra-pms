@@ -706,6 +706,28 @@ export function BookingDialog(props: {
         props.onBooked()
         return
       }
+      if (pinnedRoom && props.initial.room) {
+        const chk = await call<{ available: boolean; sellable: number; reason?: string | null }>(
+          "kamra.api.check_room_bookable",
+          {
+            property: getCurrentProperty(),
+            room_type: form.room_type,
+            room: props.initial.room,
+            check_in_date: form.check_in_date,
+            check_out_date: checkOut,
+          },
+        )
+        if (!chk?.available) {
+          setError(
+            t("Room {room} is no longer available for {from} → {to}. Please pick another room or dates.", {
+              room: props.initial.room_number || props.initial.room,
+              from: form.check_in_date,
+              to: checkOut,
+            }),
+          )
+          return
+        }
+      }
       const res = await createBooking({
         over_capacity_reason: form.over_capacity_reason || undefined,
           over_capacity_guests: form.over_capacity_guests || undefined,

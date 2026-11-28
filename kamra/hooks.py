@@ -277,7 +277,7 @@ _PROPERTY_SCOPED = (
 	"Folio Reprint", "Group Booking", "Holiday Package", "Housekeeping Task", "Hurdle Rate",
 	"Ingredient", "Ingredient Ledger Entry", "Ingredient Stock", "Kamra Custom Report", "Kamra Notification", "Kitchen Printer",
 	"Laundry Order", "Laundry Rate", "Lost And Found Item", "MCP OAuth Grant",
-	"Meal Plan", "Menu Item", "Night Audit Log", "Night Audit Run", "Nightly Sales Policy", "Outbound Webhook",
+	"Meal Plan", "Menu Item", "Monthly Room Quota", "Night Audit Log", "Night Audit Run", "Nightly Sales Policy", "Outbound Webhook",
 	"Outbound Webhook Delivery", "Payment Gateway Settings",
 	"OTA Finance Claim", "OTA Statement Import", "OTA Statement Row", "OTA Finance Allocation",
 	"Petty Cash Voucher", "POS Order", "POS Outlet", "POS Table Reservation",

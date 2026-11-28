@@ -74,6 +74,29 @@ export default function RoomChangeDialog(props: {
   const [note, setNote] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [reconfirmNotice, setReconfirmNotice] = useState<string | null>(null)
+
+  async function refreshRoomsAndPreview(targetRoomName?: string) {
+    const list = await call<MovableRoom[]>("kamra.api.movable_rooms", { reservation: props.reservation })
+    setRooms(list)
+    if (!targetRoomName) return { list, updatedPick: null as MovableRoom | null, updatedPreview: null as Preview | null }
+    const target = list.find((r) => r.name === targetRoomName) ?? null
+    if (!target || !target.free) {
+      setPick(null)
+      setPreview(null)
+      return { list, updatedPick: target, updatedPreview: null as Preview | null }
+    }
+    setPick(target)
+    const freshPreview = await call<Preview>("kamra.api.room_move_preview", {
+      reservation: props.reservation,
+      new_room: target.name,
+      rate_mode: rateMode,
+      agreed_rate: rateMode === "custom" ? Number(agreedRate) : undefined,
+    })
+    setPreview(freshPreview)
+    setCanSetRate(freshPreview.can_set_rate)
+    return { list, updatedPick: target, updatedPreview: freshPreview }
+  }
 
   useEffect(() => {
     call<MovableRoom[]>("kamra.api.movable_rooms", { reservation: props.reservation })
@@ -91,6 +114,7 @@ export default function RoomChangeDialog(props: {
 
   useEffect(() => {
     setPreview(null)
+    setReconfirmNotice(null)
     if (!pick || (rateMode === "custom" && !(Number(agreedRate) > 0))) return
     let live = true
     call<Preview>("kamra.api.room_move_preview", {
@@ -140,9 +164,10 @@ export default function RoomChangeDialog(props: {
   }, [shown])
 
   async function confirm() {
-    if (!pick) return
+    if (!pick || !preview) return
     setBusy(true)
     setError(null)
+    setReconfirmNotice(null)
     try {
       const r = await call<{ room: string; room_type: string }>("kamra.api.move_reservation", {
         reservation: props.reservation,
@@ -153,11 +178,30 @@ export default function RoomChangeDialog(props: {
         confirm_price: 1,
         rate_mode: rateMode,
         agreed_rate: rateMode === "custom" ? Number(agreedRate) : undefined,
+        expected_amount: preview.new_amount,
       })
       props.onMoved(r)
       props.onClose()
     } catch (e) {
-      setError(serverError(e))
+      const msg = serverError(e)
+      const prevAmount = preview.new_amount
+      try {
+        const { updatedPick, updatedPreview } = await refreshRoomsAndPreview(pick.name)
+        if (!updatedPick || !updatedPick.free) {
+          setError(t("Room {room} is no longer available. Availability has been refreshed.", { room: pick.room_number }))
+        } else if (updatedPreview && Math.abs(updatedPreview.new_amount - prevAmount) >= 0.01) {
+          setReconfirmNotice(
+            t("Price changed while confirming ({from} → {to}). Review the updated total and confirm again.", {
+              from: money(prevAmount),
+              to: money(updatedPreview.new_amount),
+            }),
+          )
+        } else {
+          setError(msg)
+        }
+      } catch {
+        setError(msg)
+      }
     } finally {
       setBusy(false)
     }
@@ -283,19 +327,23 @@ export default function RoomChangeDialog(props: {
               </span>
               {preview ? (
                 preview.difference === 0 ? (
-                  <span className="text-zinc-500">{t("No change to the price.")}</span>
+                  <span className="text-zinc-500">
+                    {t("No change to the price ({total}).", { total: money(preview.current_amount) })}
+                  </span>
                 ) : (
                   <span className={preview.difference > 0 ? "text-amber-700" : "text-emerald-700"}>
                     {preview.difference > 0
-                      ? t("{type}: stay total +{amt} (now {total})", {
+                      ? t("{type}: {from} → {to} (+{amt})", {
                           type: preview.new_room_type_name ?? "",
+                          from: money(preview.current_amount),
+                          to: money(preview.new_amount),
                           amt: money(preview.difference),
-                          total: money(preview.new_amount),
                         })
-                      : t("{type}: stay total -{amt} (now {total})", {
+                      : t("{type}: {from} → {to} (-{amt})", {
                           type: preview.new_room_type_name ?? "",
+                          from: money(preview.current_amount),
+                          to: money(preview.new_amount),
                           amt: money(preview.difference),
-                          total: money(preview.new_amount),
                         })}
                   </span>
                 )
@@ -372,11 +420,22 @@ export default function RoomChangeDialog(props: {
               className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm"
             />
             <Button disabled={!pick || !preview || busy} onClick={confirm}>
-              {busy ? t("Moving…") : pick ? t("Move to {room}", { room: pick.room_number }) : t("Pick a room")}
+              {busy
+                ? t("Moving…")
+                : reconfirmNotice && pick
+                  ? t("Confirm updated price & move to {room}", { room: pick.room_number })
+                  : pick
+                    ? t("Move to {room}", { room: pick.room_number })
+                    : t("Pick a room")}
             </Button>
           </div>
+          {reconfirmNotice && (
+            <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+              {reconfirmNotice}
+            </div>
+          )}
           {error && (
-            <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
+            <div role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
           )}
         </footer>
       </div>

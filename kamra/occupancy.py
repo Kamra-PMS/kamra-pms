@@ -79,7 +79,7 @@ def _snapshot(property, start, end):
 		"""SELECT name, property, room_type, housekeeping_status FROM `tabRoom`
 		   WHERE property = %(property)s ORDER BY name FOR UPDATE""", params, as_dict=True)
 	blocks = frappe.db.sql(
-		"""SELECT name, property, room, from_date, to_date, block_status FROM `tabRoom Block`
+		"""SELECT name, property, room, from_date, to_date, block_status, apartment_lease FROM `tabRoom Block`
 		   WHERE property = %(property)s AND block_status = 'Active'
 		     AND from_date < %(end)s AND to_date > %(start)s ORDER BY name FOR UPDATE""",
 		params, as_dict=True)
@@ -120,11 +120,19 @@ def _snapshot(property, start, end):
 			params, as_dict=True)
 	if any(link.room_property != property for link in links):
 		_refuse("A sellable unit contains a room at another property; correct the unit setup.")
+	monthly_quotas = []
+	if getattr(frappe.db, "table_exists", None) and frappe.db.table_exists("Monthly Room Quota"):
+		monthly_quotas = frappe.db.sql(
+			"""SELECT name, property, room_type, quota_rooms, from_date, to_date, status
+			   FROM `tabMonthly Room Quota` WHERE property = %(property)s AND status = 'Active'
+			     AND from_date < %(end)s AND to_date > %(start)s ORDER BY name FOR UPDATE""",
+			params, as_dict=True)
 	return {
 		"property": property, "overbooking_pct": prop[0].overbooking_pct,
 		"types": {row.name: row for row in types}, "rooms": {row.name: row for row in rooms},
 		"blocks": blocks, "bookings": bookings, "groups": groups, "group_blocks": group_blocks,
 		"units": {row.name: row for row in units}, "links": links,
+		"monthly_quotas": monthly_quotas,
 	}
 
 
@@ -181,6 +189,8 @@ def _points(state, start, end, extra=()):
 		points.update(_period(row, reservation=True))
 	for row in state["blocks"]:
 		points.update(_period(row, "from_date", "to_date"))
+	for row in state.get("monthly_quotas") or []:
+		points.update(_period(row, "from_date", "to_date"))
 	for row in state["groups"]:
 		points.update(_period(row, reservation=True))
 	for row in state["group_blocks"]:
@@ -215,6 +225,14 @@ def _holds(state, room_type, day, for_group=None):
 				and _covers(row, day, reservation=True))
 			total += max(0, held - picked)
 	return total
+
+
+def _monthly_holds(state, room_type, day):
+	quotas = state.get("monthly_quotas") or []
+	if not quotas:
+		return 0
+	from kamra.monthly_quota import unassigned_monthly_hold_on_day
+	return unassigned_monthly_hold_on_day(quotas, state["blocks"], state["rooms"], room_type, day)
 
 
 def _capacity(state, room_type, day, *, exclude=None, blocked=True):
@@ -322,7 +340,10 @@ def assert_reservation_inventory(doc):
 			pct = 0  # one exclusive composite / entire-place unit cannot be sold twice
 		limit = int(capacity * (1 + pct / 100))
 		hold = _holds(state, doc.room_type, day, doc.group_booking)
-		if _demand(state, doc.room_type, day, doc.name) + hold + 1 > limit:
+		mhold = _monthly_holds(state, doc.room_type, day)
+		if _demand(state, doc.room_type, day, doc.name) + hold + mhold + 1 > limit:
+			if mhold:
+				_refuse("The room type has no remaining capacity: rooms are reserved under a flexible monthly quota.")
 			if hold:
 				_refuse("The room type has no remaining capacity: rooms are held for group blocks until their cutoff.")
 			if not already_held and capacity < (_capacity(state, doc.room_type, day,
@@ -357,7 +378,7 @@ def assert_room_block_inventory(doc, extra_blocks=None):
 			_refuse("The room is already booked by a live reservation or entire-place booking.")
 	state["blocks"] = [row for row in state["blocks"] if row["name"] != doc.name]
 	state["blocks"].append({"name": doc.name, "room": doc.room, "from_date": doc.from_date,
-		"to_date": doc.to_date, "block_status": "Active"})
+		"to_date": doc.to_date, "block_status": "Active", "apartment_lease": doc.get("apartment_lease")})
 	impacted = {room["room_type"]}
 	for rt in state["types"]:
 		units = _critical_units(state, rt)
@@ -367,8 +388,8 @@ def assert_room_block_inventory(doc, extra_blocks=None):
 	for day in _points(state, start, end)[:-1]:
 		for rt in impacted:
 			capacity = _capacity(state, rt, day)
-			if capacity is not None and _demand(state, rt, day) + _holds(state, rt, day) > capacity:
-				_refuse("This room block would displace existing reservations or confirmed group holds.")
+			if capacity is not None and _demand(state, rt, day) + _holds(state, rt, day) + _monthly_holds(state, rt, day) > capacity:
+				_refuse("This room block would displace existing reservations, monthly quotas, or confirmed group holds.")
 
 
 def assert_group_inventory(doc):
@@ -402,5 +423,5 @@ def assert_group_inventory(doc):
 	for day in _points(state, start, end)[:-1]:
 		for rt in seen:
 			capacity = _capacity(state, rt, day)
-			if capacity is not None and _demand(state, rt, day) + _holds(state, rt, day) > capacity:
-				_refuse("The group would consume rooms already reserved or blocked.")
+			if capacity is not None and _demand(state, rt, day) + _holds(state, rt, day) + _monthly_holds(state, rt, day) > capacity:
+				_refuse("The group would consume rooms already reserved, held for monthly quota, or blocked.")

@@ -5900,6 +5900,8 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 		# nights the villa <-> room lockout or a group block takes off sale
 		locked = villa_locked_nights(property, rt.name, start, end)
 		held = block_hold_by_night(property, rt.name, dates)
+		from kamra.monthly_quota import monthly_hold_by_night
+		mheld = monthly_hold_by_night(property, rt.name, dates)
 		if has_active_sius(property, rt.name):
 			caps = capacity_by_night(property, rt.name, start, end)
 			total = max(caps) if caps else 0
@@ -5909,14 +5911,29 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 				cells.append({
 					"date": str(date),
 					"available": 0 if str(date) in locked
-					else max(0, cap - held.get(str(date), 0)),
+					else max(0, cap - held.get(str(date), 0) - mheld.get(str(date), 0)),
 					"rate": _display_rate(date),
 				})
 		else:
-			total = frappe.db.count(
+			rt_rooms = frappe.get_all(
 				"Room",
-				{"property": property, "room_type": rt.name},
+				filters={"property": property, "room_type": rt.name},
+				fields=["name", "housekeeping_status"],
 			)
+			total = len(rt_rooms)
+			rt_room_names = {r.name for r in rt_rooms}
+			ooo_rooms = {r.name for r in rt_rooms if r.housekeeping_status == "Out of Order"}
+			rt_blocks = frappe.get_all(
+				"Room Block",
+				filters={
+					"property": property,
+					"room": ("in", list(rt_room_names) or [""]),
+					"block_status": "Active",
+					"from_date": ("<", end),
+					"to_date": (">", start),
+				},
+				fields=["room", "from_date", "to_date"],
+			) if rt_room_names else []
 			bookings = frappe.get_all(
 				"Reservation",
 				filters={
@@ -5930,6 +5947,11 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 			cells = []
 			for date in dates:
 				d = getdate(date)
+				blocked_rooms = {
+					k.room for k in rt_blocks
+					if getdate(k.from_date) <= d < getdate(k.to_date)
+				}
+				phys_cap = len(rt_room_names - (ooo_rooms | blocked_rooms))
 				taken = sum(
 					1 for b in bookings
 					if getdate(b.check_in_date) <= d < getdate(b.check_out_date)
@@ -5937,7 +5959,7 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 				cells.append({
 					"date": str(date),
 					"available": 0 if str(date) in locked
-					else max(0, total - taken - held.get(str(date), 0)),
+					else max(0, phys_cap - taken - held.get(str(date), 0) - mheld.get(str(date), 0)),
 					"rate": _display_rate(date),
 				})
 		rows.append({
@@ -5950,6 +5972,107 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 	        "room_types": rows}
 
 
+def _annotate_tape_blocks(property: str, blocks: list) -> None:
+	lease_ids = sorted({b.get("apartment_lease") for b in blocks if b.get("apartment_lease")})
+	lease_tenants = {}
+	if lease_ids and getattr(frappe.db, "table_exists", None) and frappe.db.table_exists("Apartment Lease"):
+		for row in frappe.get_all(
+			"Apartment Lease",
+			filters={"property": property, "name": ("in", lease_ids)},
+			fields=["name", "tenant_name"],
+		):
+			lease_tenants[row.name] = row.tenant_name
+	for k in blocks:
+		lease = k.get("apartment_lease")
+		if lease:
+			k["category"] = "monthly"
+			k["lease_tenant"] = lease_tenants.get(lease) or ""
+		elif (k.get("reason") or "") == "Maintenance":
+			k["category"] = "maintenance"
+		else:
+			k["category"] = "held"
+		k["from_date"] = str(k["from_date"])
+		k["to_date"] = str(k["to_date"])
+
+
+def _tape_room_type_summary(property: str, rooms: list, rt_names: dict,
+                            dates: list, blocks: list,
+                            all_bookings: list, monthly_quotas: list) -> list[dict]:
+	from frappe.utils import getdate
+	from kamra.group_blocks import block_hold_by_night
+	from kamra.kamra.doctype.reservation.reservation import villa_locked_nights
+	from kamra.monthly_quota import (
+		assigned_monthly_on_day,
+		quota_total_on_day,
+		unassigned_monthly_hold_on_day,
+	)
+	from kamra.nightly_quota import enabled as quota_enabled
+	from kamra.siu.availability import capacity_by_night, has_active_sius
+
+	use_quota = quota_enabled(property)
+	start = str(dates[0])
+	end = str(add_days(getdate(dates[-1]), 1))
+	rooms_by_name = {r["name"]: r for r in rooms}
+	rooms_by_type = {}
+	for r in rooms:
+		rooms_by_type.setdefault(r["room_type"], []).append(r)
+
+	summary = []
+	for rt_id in sorted(rooms_by_type.keys(), key=lambda k: rt_names.get(k, k)):
+		rt_rooms = rooms_by_type[rt_id]
+		rt_room_names = {r["name"] for r in rt_rooms}
+		ooo_rooms = {r["name"] for r in rt_rooms if r.get("housekeeping_status") == "Out of Order"}
+		rt_blocks = [b for b in blocks if b.get("room") in rt_room_names]
+		rt_bookings = [b for b in all_bookings if b.get("room_type") == rt_id]
+		locked = villa_locked_nights(property, rt_id, start, end) if not use_quota else set()
+		group_held = block_hold_by_night(property, rt_id, dates) if not use_quota else {}
+		siu_caps = capacity_by_night(property, rt_id, start, end) if (not use_quota and has_active_sius(property, rt_id)) else None
+
+		day_rows = []
+		for idx, day_str in enumerate(dates):
+			d = getdate(day_str)
+			q_total = quota_total_on_day(monthly_quotas, rt_id, d)
+			m_assigned = assigned_monthly_on_day(rt_blocks, rooms_by_name, rt_id, d)
+			m_unassigned = unassigned_monthly_hold_on_day(monthly_quotas, rt_blocks, rooms_by_name, rt_id, d)
+			unassigned_res = sum(
+				1 for b in rt_bookings
+				if not b.get("room") and getdate(b["check_in_date"]) <= d < max(getdate(b["check_out_date"]), add_days(getdate(b["check_in_date"]), 1))
+			)
+			if use_quota:
+				sellable = _nightly_quota_read_limit(property, rt_id, day_str, str(add_days(d, 1))) or 0
+			elif day_str in locked:
+				sellable = 0
+			elif siu_caps is not None:
+				cap = siu_caps[idx] if idx < len(siu_caps) else 0
+				sellable = max(0, cap - group_held.get(day_str, 0) - m_unassigned)
+			else:
+				blocked_rooms = {
+					b["room"] for b in rt_blocks
+					if getdate(b["from_date"]) <= d < getdate(b["to_date"])
+				}
+				phys_cap = len(rt_room_names - (ooo_rooms | blocked_rooms))
+				live_taken = sum(
+					1 for b in rt_bookings
+					if getdate(b["check_in_date"]) <= d < max(getdate(b["check_out_date"]), add_days(getdate(b["check_in_date"]), 1))
+				)
+				sellable = max(0, phys_cap - live_taken - group_held.get(day_str, 0) - m_unassigned)
+			day_rows.append({
+				"date": day_str,
+				"sellable": int(sellable),
+				"unassigned_bookings": int(unassigned_res),
+				"unassigned_monthly_quota": int(m_unassigned),
+				"monthly_quota": int(q_total),
+				"monthly_assigned": int(m_assigned),
+			})
+		summary.append({
+			"room_type": rt_id,
+			"room_type_name": rt_names.get(rt_id, rt_id),
+			"total_rooms": len(rt_rooms),
+			"dates": day_rows,
+		})
+	return summary
+
+
 @frappe.whitelist()
 @require_perm("Room", "view_tape")
 def tape_chart(property: str, start_date: str | None = None, days: int = 14):
@@ -5959,6 +6082,7 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 	start = getdate(start_date or nowdate())
 	days = min(int(days), 31)
 	end = add_days(start, days)
+	dates = [str(add_days(start, i)) for i in range(days)]
 
 	rooms = frappe.get_all(
 		"Room", filters={"property": property},
@@ -5973,37 +6097,56 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 			fields=["name", "room_type_name"])}
 	for r in rooms:
 		r["room_type_name"] = rt_names.get(r.room_type, r.room_type)
-	bookings = frappe.get_all(
+	all_bookings = frappe.get_all(
 		"Reservation",
 		filters={
-			"property": property, "room": ("is", "set"),
+			"property": property,
 			"status": ("in", ["Confirmed", "Checked In"]),
-			"check_in_date": ("<", end), "check_out_date": (">", start),
+			"check_in_date": ("<", end), "check_out_date": (">=", start),
 		},
-		fields=["name", "room", "guest", "guest_name", "status",
+		fields=["name", "room", "room_type", "guest", "guest_name", "status",
 		        "check_in_date", "check_out_date", "is_day_use", "adults",
 		        "planned_check_in_time", "planned_check_out_time",
 		        "precheckin_status", "source", "booking_type", "company",
 		        "travel_agent", "group_booking"],
 	)
+	# Keep only bookings actually covering [start, end) (day-use occupies arrival night)
+	visible_bookings = []
+	for b in all_bookings:
+		ci = getdate(b.check_in_date)
+		co = max(getdate(b.check_out_date), add_days(ci, 1)) if cint(b.is_day_use) else getdate(b.check_out_date)
+		if ci < end and co > start:
+			visible_bookings.append(b)
+	all_bookings = visible_bookings
+
 	# VIP flag rides in from the guest profile (one lookup per distinct guest)
-	guests = {b.guest for b in bookings if b.guest}
+	guests = {b.guest for b in all_bookings if b.guest}
 	vip = set(frappe.get_all(
 		"Guest", filters={"name": ("in", list(guests)), "vip": 1},
 		pluck="name")) if guests else set()
 	by_room = {}
-	for b in bookings:
+	unassigned_by_type = {}
+	for b in all_bookings:
 		b["vip"] = 1 if b.guest in vip else 0
-		by_room.setdefault(b.room, []).append(b)
-	# rooms held out of sale (house use, VIP, maintenance) draw as bands too
+		b["check_in_date"] = str(b.check_in_date)
+		b["check_out_date"] = str(b.check_out_date)
+		if b.room:
+			by_room.setdefault(b.room, []).append(b)
+		else:
+			unassigned_by_type.setdefault(b.room_type, []).append(b)
+	# rooms held out of sale (monthly leases, maintenance, house use, VIP) draw as bands too
+	block_fields = ["name", "room", "reason", "from_date", "to_date", "note"]
+	if frappe.db.has_column("Room Block", "apartment_lease"):
+		block_fields.append("apartment_lease")
 	blocks = frappe.get_all(
 		"Room Block",
 		filters={
 			"property": property, "block_status": "Active",
 			"from_date": ("<", end), "to_date": (">", start),
 		},
-		fields=["name", "room", "reason", "from_date", "to_date", "note"],
+		fields=block_fields,
 	)
+	_annotate_tape_blocks(property, blocks)
 	blocks_by_room = {}
 	for k in blocks:
 		blocks_by_room.setdefault(k.room, []).append(k)
@@ -6037,9 +6180,19 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 	# The bars and the stay panel keep the first five characters of these.
 	# Done after the conflict scan: a midnight timedelta is falsy, and the
 	# scan still treats that as "no time".
-	for b in bookings:
+	for b in all_bookings:
 		b["planned_check_in_time"] = hhmm(b.planned_check_in_time)
 		b["planned_check_out_time"] = hhmm(b.planned_check_out_time)
+
+	from kamra.monthly_quota import list_monthly_quotas
+	monthly_quotas = list_monthly_quotas(property, start_date=str(start), end_date=str(end), active_only=1)
+	room_type_summary = _tape_room_type_summary(
+		property, rooms, rt_names, dates, blocks, all_bookings, monthly_quotas,
+	)
+	sellable_by_date = {d: 0 for d in dates}
+	for rt_sum in room_type_summary:
+		for cell in rt_sum["dates"]:
+			sellable_by_date[cell["date"]] = sellable_by_date.get(cell["date"], 0) + cell["sellable"]
 
 	# the day-by-day house position: sold vs capacity vs the overbooking
 	# ceiling, plus the demand tier the pricing engine is applying
@@ -6048,13 +6201,13 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 	                .get("overbooking_pct") or 0)
 	capacity = len(rooms)
 	position = []
-	for i in range(days):
-		d = str(add_days(start, i))
+	for d in dates:
 		occ = forecast_occupancy(property, d)
 		sold = round(occ * capacity / 100) if capacity else 0
 		tier = demand_tier(property, "", d, occupancy=occ)
 		position.append({
 			"date": d, "sold": sold, "capacity": capacity,
+			"sellable": sellable_by_date.get(d, 0),
 			"occupancy": occ,
 			"limit": int(capacity * (1 + prop_ob / 100)),
 			"overbooked": sold > capacity,
@@ -6064,10 +6217,13 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 
 	return {
 		"start": str(start), "days": days,
-		"dates": [str(add_days(start, i)) for i in range(days)],
+		"dates": dates,
 		"rooms": rooms,
 		"position": position,
 		"conflicts": conflicts,
+		"unassigned_by_type": unassigned_by_type,
+		"room_type_summary": room_type_summary,
+		"monthly_quotas": monthly_quotas,
 	}
 
 
@@ -6359,7 +6515,7 @@ def tape_chart_hourly(property: str, date: str | None = None):
 
 	rooms = frappe.get_all(
 		"Room", filters={"property": property},
-		fields=["name", "room_number", "room_type", "housekeeping_status"],
+		fields=["name", "room_number", "room_type", "housekeeping_status", "floor"],
 		order_by="room_type asc, room_number asc")
 	rt_names = {rt.name: rt.room_type_name for rt in frappe.get_all(
 		"Room Type", filters={"property": property},
@@ -6369,11 +6525,11 @@ def tape_chart_hourly(property: str, date: str | None = None):
 
 	rows = frappe.get_all(
 		"Reservation",
-		filters={"property": property, "room": ("is", "set"),
+		filters={"property": property,
 		         "status": ("in", ["Confirmed", "Checked In"]),
 		         "check_in_date": ("<=", str(d)),
 		         "check_out_date": (">=", str(d))},
-		fields=["name", "room", "guest", "guest_name", "status", "is_day_use",
+		fields=["name", "room", "room_type", "guest", "guest_name", "status", "is_day_use",
 		        "check_in_date", "check_out_date", "planned_check_in_time",
 		        "planned_check_out_time", "source", "booking_type", "company",
 		        "group_booking", "travel_agent"])
@@ -6381,8 +6537,11 @@ def tape_chart_hourly(property: str, date: str | None = None):
 		"Guest", filters={"name": ("in", [r.guest for r in rows if r.guest] or [""]),
 		                  "vip": 1}, pluck="name"))
 	by_room = {}
+	unassigned_by_type = {}
 	for b in rows:
 		b["vip"] = 1 if b.guest in vipset else 0
+		b["check_in_date"] = str(b.check_in_date)
+		b["check_out_date"] = str(b.check_out_date)
 		# overnight (multi-day) stay that includes today -> full band, no times
 		b["overnight"] = 0 if b.is_day_use else 1
 		if b.is_day_use:
@@ -6393,11 +6552,37 @@ def tape_chart_hourly(property: str, date: str | None = None):
 				return f"{int(parts[0]):02d}:{parts[1] if len(parts) > 1 else '00'}"
 			b["from_hour"] = _hhmm(b.planned_check_in_time, "10:00")
 			b["to_hour"] = _hhmm(b.planned_check_out_time, "18:00")
-		by_room.setdefault(b.room, []).append(b)
+		if b.room:
+			by_room.setdefault(b.room, []).append(b)
+		else:
+			unassigned_by_type.setdefault(b.room_type, []).append(b)
+
+	next_day = add_days(d, 1)
+	block_fields = ["name", "room", "reason", "from_date", "to_date", "note"]
+	if frappe.db.has_column("Room Block", "apartment_lease"):
+		block_fields.append("apartment_lease")
+	blocks = frappe.get_all(
+		"Room Block",
+		filters={"property": property, "block_status": "Active",
+		         "from_date": ("<", str(next_day)), "to_date": (">", str(d))},
+		fields=block_fields,
+	)
+	_annotate_tape_blocks(property, blocks)
+	blocks_by_room = {}
+	for k in blocks:
+		blocks_by_room.setdefault(k.room, []).append(k)
 	for r in rooms:
 		r["bookings"] = by_room.get(r.name, [])
+		r["blocks"] = blocks_by_room.get(r.name, [])
+
+	from kamra.monthly_quota import list_monthly_quotas
+	monthly_quotas = list_monthly_quotas(property, start_date=str(d), end_date=str(next_day), active_only=1)
+	room_type_summary = _tape_room_type_summary(
+		property, rooms, rt_names, [str(d)], blocks, rows, monthly_quotas,
+	)
 	return {"date": str(d), "start_hour": start_h, "end_hour": end_h,
-	        "rooms": rooms}
+	        "rooms": rooms, "unassigned_by_type": unassigned_by_type,
+	        "room_type_summary": room_type_summary}
 
 
 @frappe.whitelist()
@@ -6442,7 +6627,8 @@ def venue_calendar(property: str, start_date: str | None = None, days: int = 14)
 def move_reservation(reservation: str, new_room: str,
                      reason: str | None = None, confirm_price: int = 0,
                      rate_mode: str = "destination",
-                     agreed_rate: float | None = None):
+                     agreed_rate: float | None = None,
+                     expected_amount: float | None = None):
 	"""Room move / upgrade - mid-stay or before arrival. Overlap guard re-runs.
 	One writer for the tape chart, the reservation drawer and the GRC (#113).
 
@@ -6458,7 +6644,10 @@ def move_reservation(reservation: str, new_room: str,
 	Manager / admins only)."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.crs import assert_property_access
+	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
 	assert_property_access(doc.property)
+	lock_property_for_inventory(doc.property)
+	doc = frappe.get_doc("Reservation", reservation)
 	if doc.status not in ("Confirmed", "Checked In"):
 		frappe.throw("Only active reservations can be moved.")
 	if frappe.db.get_value("Room", new_room, "property") != doc.property:
@@ -6467,8 +6656,16 @@ def move_reservation(reservation: str, new_room: str,
 	old_type = doc.room_type
 	old_amount = float(doc.amount_after_tax or 0)
 	new_type = frappe.db.get_value("Room", new_room, "room_type")
-	_require_price_confirmation(
-		_move_price(doc, new_type, rate_mode, agreed_rate), confirm_price)
+	preview = _move_price(doc, new_type, rate_mode, agreed_rate)
+	_require_price_confirmation(preview, confirm_price)
+	if expected_amount is not None and str(expected_amount).strip() != "":
+		exp = float(expected_amount)
+		if abs(float(preview["new_amount"]) - exp) >= 0.01:
+			frappe.throw(
+				_("The stay total changed from {0} to {1} while confirming. "
+				  "Review the updated price and confirm again.").format(
+					f"{exp:,.2f}", f"{preview['new_amount']:,.2f}"),
+				exc=PriceConfirmationRequired, title=_("Confirm the updated price"))
 	doc.room = new_room
 	from kamra.ttlock import mark_staff_issue
 	mark_staff_issue(doc)
@@ -6744,6 +6941,8 @@ def movable_rooms(reservation: str, check_in_date: str | None = None,
 	types = {r.room_type for r in rooms}
 	free = set()
 	for rt in types:
+		if rt != res.room_type and not available_rooms(res.property, rt, ci, co):
+			continue
 		free |= {r.name for r in _available_rooms_raw(res.property, rt, ci, co)}
 	if getdate(ci) <= getdate(nowdate()):
 		# a guest still checked in holds the room until they check out,
@@ -8298,8 +8497,11 @@ def available_rooms(property: str, room_type: str, check_in_date: str,
 		rooms = [r for r in (rooms or []) if r["name"] not in occupied]
 	hold = 0 if use_quota else _block_hold(property, room_type, check_in_date, check_out_date,
 		for_group=group_booking)
-	if hold:
-		rooms = rooms[:max(0, len(rooms) - hold)]
+	from kamra.monthly_quota import max_monthly_hold
+	mhold = 0 if use_quota else max_monthly_hold(property, room_type, check_in_date, check_out_date)
+	total_hold = hold + mhold
+	if total_hold:
+		rooms = rooms[:max(0, len(rooms) - total_hold)]
 	if int(accessible or 0):
 		ok = set(frappe.get_all("Room", pluck="name",
 		                        filters={"property": property, "accessible": 1}))
@@ -8308,6 +8510,23 @@ def available_rooms(property: str, room_type: str, check_in_date: str,
 		rooms = _nightly_quota_filter_rooms(property, room_type, check_in_date, check_out_date, rooms)
 	# Always frappe._dict so callers can use row["name"] or row.name.
 	return [frappe._dict(r) for r in (rooms or [])]
+
+
+@frappe.whitelist()
+@require_perm("Room", "view_tape")
+def check_room_bookable(property: str, room_type: str, room: str,
+                        check_in_date: str, check_out_date: str):
+	"""Verify a specific physical room is free AND the room type has remaining
+	sellable capacity (after group holds and flexible monthly quotas)."""
+	from kamra.crs import assert_property_access
+	assert_property_access(property)
+	raw_free = {r["name"] for r in _available_rooms_raw(property, room_type, check_in_date, check_out_date)}
+	sellable = len(available_rooms(property, room_type, check_in_date, check_out_date))
+	if room not in raw_free:
+		return {"available": False, "sellable": sellable, "reason": "room_occupied_or_blocked"}
+	if sellable <= 0:
+		return {"available": False, "sellable": 0, "reason": "quota_or_capacity_exhausted"}
+	return {"available": True, "sellable": sellable, "reason": None}
 
 
 def in_house_rooms(property: str) -> set[str]:

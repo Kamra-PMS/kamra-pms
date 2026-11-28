@@ -109,7 +109,9 @@ def sellable_count(
 		check_in_date=check_in_date,
 		check_out_date=check_out_date,
 	)
-	return sum(1 for r in rows if r["sellable"])
+	count = sum(1 for r in rows if r["sellable"])
+	from kamra.monthly_quota import max_monthly_hold
+	return max(0, count - max_monthly_hold(property, room_type, check_in_date, check_out_date))
 
 
 def has_active_sius(property: str, room_type: str | None = None) -> bool:
