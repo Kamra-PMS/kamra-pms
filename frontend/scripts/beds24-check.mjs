@@ -122,10 +122,13 @@ const { default: Actions } = source("../src/components/ChannelConnectionActions.
 })
 const html = renderToStaticMarkup(React.createElement(Actions, { row: { name: "CMC-SYNTHETIC", provider: "Beds24", active: 0 }, reload() {} }))
 assert.match(html, /Run read-only preflight/)
+assert.match(html, /Sync rooms &amp; webhook/)
+assert.doesNotMatch(html, /Preview room mapping|Import mapping/)
 assert.match(html, /<button[^>]*disabled=""[^>]*>Full sync<\/button>/, "an inactive connection must not offer publishing")
 assert.doesNotMatch(html, /synthetic-never-render/)
 const other = renderToStaticMarkup(React.createElement(Actions, { row: { name: "CMC-SYNTHETIC", provider: "Channex", active: 1 }, reload() {} }))
-assert.doesNotMatch(other, /Run read-only preflight/)
+assert.doesNotMatch(other, /Run read-only preflight|Sync rooms &amp; webhook/)
+assert.match(other, /Import mapping/)
 
 let roles = ["Hotel Admin"]
 let seedState = null

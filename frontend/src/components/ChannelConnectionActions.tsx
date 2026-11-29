@@ -28,6 +28,25 @@ export type ImportPreview = {
   warnings: { code: string; message: string }[]
 }
 
+type ProvisionAction = {
+  room_type: string
+  action: "create" | "update"
+  remote_id?: number
+  payload: { id?: number; name?: string; qty: number; maxPeople: number; roomType?: string }
+}
+type ProvisionPlan = {
+  property_id: string
+  actions: ProvisionAction[]
+  skipped: string[]
+  stale_mappings: string[]
+}
+type ProvisionResult = {
+  property_id: string
+  linked: { room_type: string; external_room_id: string; external_rate_id: string | null }[]
+  skipped: string[]
+  removed_mappings: string[]
+}
+
 type FullSync = { queued?: boolean; needs_confirm?: boolean; last_full_sync?: string }
 
 const heading = "text-xs font-semibold uppercase tracking-wider text-zinc-500"
@@ -49,6 +68,7 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
   }
   const [status, setStatus] = useState<OutboxStatus | null>(null)
   const [preview, setPreview] = useState<ImportPreview | null>(null)
+  const [provisionPlan, setProvisionPlan] = useState<ProvisionPlan | null>(null)
   const [confirmSince, setConfirmSince] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -60,7 +80,7 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
       .catch((e) => setError(serverError(e)))
   }, [connection])
   useEffect(refresh, [refresh])
-  useEffect(() => { setPreflight(null) }, [connection])
+  useEffect(() => { setPreflight(null); setProvisionPlan(null) }, [connection])
   useEffect(() => {
     // A deep link opens the drawer with only its name. Read just the saved
     // non-sensitive fields needed by these actions, never credential fields.
@@ -111,6 +131,20 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
     if (out) setPreflight(out)
   }
 
+  async function previewProvision() {
+    setProvisionPlan(null)
+    const out = await run(() => call<ProvisionPlan>("kamra.beds24_provision.plan", { connection }))
+    if (out) setProvisionPlan(out)
+  }
+
+  async function applyProvision() {
+    const out = await run(() => call<ProvisionResult>("kamra.beds24_provision.apply", { connection }))
+    if (!out) return
+    setProvisionPlan(null)
+    setNotice(t("Synced {linked} room types to Beds24.", { linked: out.linked.length }))
+    reload()
+  }
+
   async function fullSync(confirm: number) {
     const out = await run(() => call<FullSync>("kamra.channel_ari.request_full_sync", { connection, confirm }))
     if (!out) return
@@ -133,9 +167,40 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
         <section aria-label={t("Beds24 connection check")} className="space-y-3 rounded-lg border border-zinc-200 p-3">
           <div className={heading}>{t("Beds24 connection check")}</div>
           <p className="text-xs leading-relaxed text-zinc-500">{t("Save changes before checking the connection. This check reads Beds24 property and room settings; it does not publish prices or connect an OTA.")}</p>
-          <Button variant="outline" disabled={busy} onClick={() => { void checkBeds24() }}>
-            {t("Run read-only preflight")}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" disabled={busy} onClick={() => { void checkBeds24() }}>
+              {t("Run read-only preflight")}
+            </Button>
+            <Button variant="outline" disabled={busy} onClick={() => { void previewProvision() }}>
+              {t("Sync rooms & webhook")}
+            </Button>
+          </div>
+          {provisionPlan && (
+            <div className="space-y-2 rounded-lg border border-zinc-200 p-3 text-sm">
+              <div className={heading}>{t("Beds24 sync preview")}</div>
+              <ul className="space-y-0.5 text-xs text-zinc-600">
+                {provisionPlan.actions.map((a) => (
+                  <li key={a.room_type}>
+                    {a.action === "create" ? t("Create") : t("Update")} · {a.room_type} ({a.payload.qty} rooms, max {a.payload.maxPeople})
+                  </li>
+                ))}
+              </ul>
+              {provisionPlan.skipped.length > 0 && (
+                <p className="text-xs text-zinc-500">{t("Skipped (no rooms)")}: {provisionPlan.skipped.join(", ")}</p>
+              )}
+              {provisionPlan.stale_mappings.length > 0 && (
+                <p className="text-xs text-amber-700">{t("Remove stale mappings")}: {provisionPlan.stale_mappings.length}</p>
+              )}
+              <div className="flex gap-2">
+                <Button disabled={busy || provisionPlan.actions.length === 0} onClick={() => { void applyProvision() }}>
+                  {t("Apply")}
+                </Button>
+                <Button variant="ghost" disabled={busy} onClick={() => setProvisionPlan(null)}>
+                  {t("Cancel")}
+                </Button>
+              </div>
+            </div>
+          )}
           {preflight && (
             <div role="status" className="space-y-2 text-sm">
               <p className="font-medium text-emerald-700">{t("Read-only check passed")}</p>
@@ -172,9 +237,11 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
         </p>
       ))}
       <div className="flex flex-wrap gap-2">
-        <Button variant="outline" disabled={busy} onClick={() => { void importMappings(1) }}>
-          {t(isBeds24 ? "Preview room mapping" : "Import mapping")}
-        </Button>
+        {!isBeds24 && (
+          <Button variant="outline" disabled={busy} onClick={() => { void importMappings(1) }}>
+            {t("Import mapping")}
+          </Button>
+        )}
         <Button variant="outline" disabled={busy || (isBeds24 && !Number(savedRow.active))} onClick={() => { void fullSync(0) }}>
           {t("Full sync")}
         </Button>
