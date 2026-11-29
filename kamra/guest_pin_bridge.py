@@ -75,16 +75,19 @@ class GuestPinBridge:
 			raise PinDenied("guest_not_verified")
 		return claims
 
-	def resolve(self, *, binding_ref: str, service_user: str) -> dict:
-		data = _post("resolve", {"binding_ref": binding_ref, "service_user": service_user})
+	def resolve(self, *, company: str, binding_ref: str, service_user: str) -> dict:
+		data = _post(
+			"resolve",
+			{"company": company, "binding_ref": binding_ref, "service_user": service_user},
+		)
 		if not data or not isinstance(data.get("claims"), dict):
 			raise PinDenied("guest_not_verified")
 		return data["claims"]
 
-	def deliver(self, *, binding_ref: str, pin: str, idempotency_key: str) -> bool:
+	def deliver(self, *, company: str, binding_ref: str, pin: str, idempotency_key: str) -> bool:
 		data = _post(
 			"deliver",
-			{"binding_ref": binding_ref, "pin": pin, "idempotency_key": idempotency_key},
+			{"company": company, "binding_ref": binding_ref, "pin": pin, "idempotency_key": idempotency_key},
 		)
 		return data is not None and data.get("accepted") is True
 
