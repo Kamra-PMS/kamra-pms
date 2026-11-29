@@ -90,7 +90,7 @@ class TransactionRetryTests(unittest.TestCase):
         self.after_full_rollback = Mock()
         self.conn = D(name="SYNTHETIC-CMC", property="SYNTHETIC-PROPERTY", provider="Beds24",
                       active=1, beds24_inbound_enabled=1, beds24_currency="THB",
-                      external_property_id="42", inventory_scope="Legacy Room Type")
+                      external_property_id="42")
         self.row = D(name="SYNTHETIC-INBOX", connection=self.conn.name, property=self.conn.property,
                      generation=7, booking_id="123", attempts=0, status="Pending")
         self.row.reload = Mock(side_effect=lambda: self.events.append(("reload",)))

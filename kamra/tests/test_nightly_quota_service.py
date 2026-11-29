@@ -183,7 +183,7 @@ class ServiceTests(unittest.TestCase):
 	def test_allocation_only_extension_does_not_satisfy_closed_quota_pilot_gate(self):
 		# A separately named/cooperative allocation extension is not evidence
 		# that the quota engine's own InventoryLockMixin is installed.
-		self.document.get_controller.return_value = type("ExplicitDailyInventoryLockMixin", (object,), {})
+		self.document.get_controller.return_value = type("UnrelatedAllocationMixin", (object,), {})
 		self.assert_code("inventory_lock_extension_missing", self.q._assert_save_extensions)
 		self.assertIsNone(self.q._policy("P"))
 

@@ -207,18 +207,6 @@ def normalize_payload(conn, payload) -> list[dict]:
 	property_id = _positive_id(conn.external_property_id)
 	mappings = frappe.get_all("Channel Room Mapping", filters={"connection": conn.name},
 		fields=["external_room_id", "room_type"])
-	if conn.get("inventory_scope") == "Explicit Daily Rooms":
-		from kamra.channel_room_pool import selected_types
-		selected = selected_types(conn)
-		if not selected:
-			raise NeedsReview("daily_allocation_missing")
-		mappings = [m for m in mappings if m.room_type in selected]
-		by_room, by_type = {}, {}
-		for mapping in mappings:
-			rid = str(_positive_id(mapping.external_room_id))
-			if (by_room.setdefault(rid, mapping.room_type) != mapping.room_type
-				or by_type.setdefault(mapping.room_type, rid) != rid):
-				raise NeedsReview("ambiguous_daily_allocation")
 	mapped = {str(m.external_room_id) for m in mappings}
 	currency = (conn.get("beds24_currency") or "").upper()
 	local_currency = frappe.db.get_value("Property", conn.property, "currency")
@@ -293,34 +281,6 @@ def _retry(inbox, detail: str = "canonical_read_failed") -> dict:
 	               next_attempt_at=_stamp(_utcnow() + timedelta(seconds=wait)))
 
 
-def _allocation_context(conn, event, existing, *, requested=False):
-	"""Choose an exact member while the caller owns the property lock."""
-	if conn.get("inventory_scope") != "Explicit Daily Rooms" or event["event"] == "cancel":
-		return None
-	from kamra.channel_room_pool import assign_pool_room, pool_free_rooms
-	rows = frappe.get_all("Channel Room Mapping", filters={"connection": conn.name,
-		"external_room_id": event["room_type_external_id"]}, fields=["room_type"])
-	types = {row.room_type for row in rows}
-	if len(types) != 1:
-		raise NeedsReview("ambiguous_daily_allocation")
-	room_type = next(iter(types))
-	prior = frappe.get_doc("Reservation", existing.name) if existing else None
-	if prior and (prior.get("channel_allocation_connection") not in (None, "", conn.name)
-		or prior.get("channel_allocation_room_type") not in (None, "", room_type)):
-		raise NeedsReview("daily_allocation_changed_requires_review")
-	context = {"connection": conn.name, "room_type": room_type, "room": None}
-	if requested:
-		return context
-	exclude = existing.name if existing else None
-	if prior and prior.room and prior.room in pool_free_rooms(conn, room_type,
-		event["check_in"], event["check_out"], exclude_res=exclude):
-		context["room"] = prior.room
-	else:
-		context["room"] = assign_pool_room(conn, room_type, event["check_in"], event["check_out"],
-			exclude_res=exclude)
-	return context
-
-
 def _apply_snapshot(conn, state, booking: dict) -> dict:
 	from kamra.channel_manager import _apply_event, _locked_live_ota
 	from kamra.kamra.doctype.reservation.reservation import InventoryRefused
@@ -340,11 +300,6 @@ def _apply_snapshot(conn, state, booking: dict) -> dict:
 	if state.external_status == "cancelled" and event["event"] != "cancel":
 		raise NeedsReview("cancelled_reinstatement_requires_review")
 	existing = _locked_live_ota(conn.property, event["ota_ref"])
-	from kamra.beds24_tenant import AllocationTargetConflict, assert_allocation_target_exclusive
-	try:
-		assert_allocation_target_exclusive(conn)
-	except AllocationTargetConflict:
-		raise NeedsReview("allocation_remote_target_conflict") from None
 	if state.reservation and (not existing or existing.name != state.reservation):
 		raise NeedsReview("reservation_mapping_changed")
 	if existing:
@@ -356,10 +311,8 @@ def _apply_snapshot(conn, state, booking: dict) -> dict:
 	requested = event["external_status"] in ("request", "inquiry")
 	frappe.db.savepoint("beds24_booking_apply")
 	try:
-		allocation = _allocation_context(conn, event, existing, requested=requested)
-		kwargs = {"allocation_context": allocation} if allocation is not None else {}
 		result = _apply_event(conn, event, requested_reason="Beds24 request — staff review" if requested else None,
-		                      issue_credit_note=False, **kwargs)
+		                      issue_credit_note=False)
 		if not requested and event["event"] != "cancel" and result.get("reservation"):
 			res = frappe.get_doc("Reservation", result["reservation"])
 			if res.status == "Requested":
@@ -372,10 +325,8 @@ def _apply_snapshot(conn, state, booking: dict) -> dict:
 					frappe.flags.kamra_status_transition = before
 	except InventoryRefused:
 		frappe.db.rollback(save_point="beds24_booking_apply")
-		allocation = _allocation_context(conn, event, existing, requested=True)
-		kwargs = {"allocation_context": allocation} if allocation is not None else {}
 		result = _apply_event(conn, event, requested_reason="OTA overbooking — resolve",
-		                      issue_credit_note=False, **kwargs)
+		                      issue_credit_note=False)
 		result["needs_inventory_review"] = True
 	if result.get("result") in ("unmapped_room",):
 		raise NeedsReview("unmapped_room")

@@ -5,7 +5,9 @@ Daily price identities are ``<roomId>:price<1..16>``; calendar restrictions
 are room-wide, so rate-plan-scoped restrictions are deliberately rejected.
 Stop-sell is rejected until a closure contract excludes fallback prices.
 Inventory remains gated until the account's numAvail semantics are verified.
-No OTA provisioning, property edits, booking mutations or live probes here.
+No OTA channel provisioning, booking mutations or live probes here. The only
+property write is ``Client.update_property``, limited to this property's room
+types, quantities and webhooks.
 """
 
 from __future__ import annotations
@@ -29,6 +31,10 @@ _TOKEN_LOCKS: dict = {}
 _CACHE_LOCK = threading.Lock()
 _MAX_DAYS = 730
 _MAX_ITEMS = 500
+_MAX_ROOM_WRITES = 50
+_PROPERTY_WRITE_KEYS = {"id", "roomTypes", "webhooks"}
+_ROOM_WRITE_KEYS = {"id", "name", "qty", "maxPeople", "roomType"}
+_WEBHOOK_WRITE_KEYS = {"version", "url", "customHeader"}
 _CLOSURE_REASON = (
 	"Stop-sell requires a verified closure contract: removing a Daily Price "
 	"can leave Fixed Price fallback bookable. No closure was published."
@@ -224,9 +230,6 @@ class Client:
 			raise Beds24Error(422, "This API operation is not supported by the adapter.")
 		if method == "POST" and path != "inventory/rooms/calendar":
 			raise Beds24Error(422, "This API mutation is not supported by the adapter.")
-		if method == "POST":
-			from kamra.beds24_tenant import assert_allocation_target_exclusive
-			assert_allocation_target_exclusive(self.conn)
 		token = self._token(write=method == "POST")
 		for attempt in range(2):
 			try:
@@ -317,6 +320,36 @@ class Client:
 			seen.add(link)
 			params = self._scope(self._next_params(link, "inventory/rooms/calendar"))
 
+	def update_property(self, payload):
+		"""Narrow property write: this property's room types qty/capacity and webhook only."""
+		self._assert_scope()
+		denied = "This property update is not permitted by the adapter."
+		if not isinstance(payload, dict) or set(payload) - _PROPERTY_WRITE_KEYS:
+			raise Beds24Error(422, denied)
+		if _integer(payload.get("id")) != self.property_id:
+			raise Beds24Error(422, denied)
+		rooms = payload.get("roomTypes")
+		if rooms is not None and (not isinstance(rooms, list) or len(rooms) > _MAX_ROOM_WRITES or any(
+				not isinstance(room, dict) or set(room) - _ROOM_WRITE_KEYS or "qty" not in room for room in rooms)):
+			raise Beds24Error(422, denied)
+		hooks = payload.get("webhooks")
+		if hooks is not None and (not isinstance(hooks, dict) or set(hooks) - _WEBHOOK_WRITE_KEYS):
+			raise Beds24Error(422, denied)
+		token = self._token(write=True)
+		for attempt in range(2):
+			try:
+				body, _ = self._raw("POST", "properties", headers={"token": token}, payload=[payload])
+			except Beds24Error as exc:
+				if exc.status != 401 or attempt or not self._secret("beds24_refresh_token"):
+					raise
+				token = self._token(write=True, invalidate=token)
+				continue
+			items = body if isinstance(body, list) else [body]
+			if not items or any(not isinstance(item, dict) or item.get("success") is not True
+					or item.get("errors") for item in items):
+				raise Beds24Error(422, "The property update was refused by the API.")
+			return items
+
 
 def fetch_property_details(conn):
 	prop = Client(conn).get_property()
@@ -376,14 +409,7 @@ def _preflight(conn, *, background=False):
 		rooms[room_id] = room
 	mappings = frappe.get_all("Channel Room Mapping", filters={"connection": conn.name},
 		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan"])
-	explicit = _get(conn, "inventory_scope") == "Explicit Daily Rooms"
-	if explicit:
-		from kamra.channel_room_pool import daily_members, selected_types
-		selected = selected_types(conn)
-		if not selected:
-			raise Beds24Error(422, "Configure an explicit daily room allocation before syncing.")
-		mappings = [m for m in mappings if _get(m, "room_type") in selected]
-	by_rate, by_room, local_by_room, remote_by_local = {}, {}, {}, {}
+	by_rate, by_room, local_by_room = {}, {}, {}
 	for mapping in mappings:
 		room_id = _integer(_get(mapping, "external_room_id"))
 		room = rooms.get(room_id)
@@ -394,11 +420,9 @@ def _preflight(conn, *, background=False):
 			as_dict=True) or {}
 		if local_rt.get("property") != conn.property:
 			raise Beds24Error(422, "A mapped Kamra room type belongs to another property.")
-		count = (len(daily_members(conn, _get(mapping, "room_type"))) if explicit else
-			frappe.db.count("Room", {"property": conn.property, "room_type": _get(mapping, "room_type")}))
+		count = frappe.db.count("Room", {"property": conn.property, "room_type": _get(mapping, "room_type")})
 		if count != room["qty"]:
-			raise Beds24Error(422, "Mapped daily allocation counts differ; inventory and rates are blocked."
-				if explicit else "Mapped physical room counts differ; inventory and rates are blocked.")
+			raise Beds24Error(422, "Mapped physical room counts differ; inventory and rates are blocked.")
 		capacity = local_rt.get("max_total_occupants") or (
 			int(local_rt.get("adults_capacity") or 0) + int(local_rt.get("children_capacity") or 0))
 		if _integer(capacity) != _integer(room.get("maxPeople")):
@@ -406,10 +430,6 @@ def _preflight(conn, *, background=False):
 		previous = local_by_room.setdefault(room_id, _get(mapping, "room_type"))
 		if previous != _get(mapping, "room_type"):
 			raise Beds24Error(422, "A Beds24 room is mapped to multiple Kamra room types.")
-		if explicit:
-			previous_remote = remote_by_local.setdefault(_get(mapping, "room_type"), room_id)
-			if previous_remote != room_id:
-				raise Beds24Error(422, "A daily allocation cannot be published as multiple Beds24 rooms.")
 		by_room[room_id] = room
 		rate_id = _get(mapping, "external_rate_id")
 		if not rate_id:

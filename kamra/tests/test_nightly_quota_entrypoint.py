@@ -33,7 +33,7 @@ def as_date(value):
 
 
 @contextmanager
-def model_seam(guard_result=True, reject=False, pool_reject=False):
+def model_seam(guard_result=True, reject=False):
 	"""Import the real model while replacing only its external dependencies."""
 	events = []
 	frappe = ModuleType("frappe")
@@ -78,7 +78,6 @@ def model_seam(guard_result=True, reject=False, pool_reject=False):
 	kamra = ModuleType("kamra")
 	kamra.__path__ = []
 	quota_service = ModuleType("kamra.nightly_quota")
-	pool_service = ModuleType("kamra.channel_room_pool")
 	state = ModuleType("kamra.reservation_state")
 	state.holds_inventory = lambda status: status in {"Confirmed", "Checked In", "Held", "Pending Payment"}
 	occupancy = ModuleType("kamra.occupancy")
@@ -88,20 +87,11 @@ def model_seam(guard_result=True, reject=False, pool_reject=False):
 	modules = {"frappe": frappe, "frappe.model": frappe_model,
 	           "frappe.model.document": frappe_document, "frappe.utils": utils,
 	           "kamra": kamra, "kamra.nightly_quota": quota_service,
-	           "kamra.reservation_state": state, "kamra.occupancy": occupancy,
-	           "kamra.channel_room_pool": pool_service}
+	           "kamra.reservation_state": state, "kamra.occupancy": occupancy}
 	with patch.dict(sys.modules, modules):
 		spec = importlib.util.spec_from_file_location("nightly_reservation_entrypoint_under_test", MODEL)
 		model = importlib.util.module_from_spec(spec)
 		spec.loader.exec_module(model)
-
-		def pool_guard(doc):
-			events.append(("channel_pool", doc.property))
-			if pool_reject:
-				raise model.InventoryRefused("channel pool refused")
-
-		pool_service.validate_reservation_pool = Mock(side_effect=pool_guard)
-		frappe.pool_assert = pool_service.validate_reservation_pool
 
 		def guard(doc):
 			events.append(("quota", doc.property))
@@ -138,27 +128,6 @@ def make_doc(model, events, days=2, retain_capacity=False):
 
 
 class NightlyQuotaEntrypointTestCase(unittest.TestCase):
-	def test_channel_pool_guard_runs_after_property_lock_and_before_quota_admission(self):
-		with model_seam() as (model, frappe, guard, events):
-			doc = make_doc(model, events)
-			doc.validate()
-			frappe.pool_assert.assert_called_once_with(doc)
-			self.assertEqual(events[0], ("property_lock", "PROP", True))
-			self.assertLess(events.index(("channel_pool", "PROP")), events.index(("quota", "PROP")))
-			self.assertLess(events.index(("quota", "PROP")), events.index(("capacity", True)))
-
-	def test_channel_pool_refusal_stops_quota_capacity_and_pricing(self):
-		with model_seam(pool_reject=True) as (model, frappe, guard, events):
-			doc = make_doc(model, events)
-			with self.assertRaisesRegex(model.InventoryRefused, "channel pool refused"):
-				doc.validate()
-			frappe.pool_assert.assert_called_once_with(doc)
-			guard.assert_not_called()
-			doc.validate_type_capacity.assert_not_called()
-			doc.apply_pricing.assert_not_called()
-			frappe.db.commit.assert_not_called()
-			frappe.db.set_value.assert_not_called()
-
 	def test_property_lock_precedes_quota_and_guard_flag_reaches_capacity(self):
 		with model_seam() as (model, frappe, guard, events):
 			doc = make_doc(model, events)
@@ -180,7 +149,6 @@ class NightlyQuotaEntrypointTestCase(unittest.TestCase):
 			doc.validate()
 			guard.assert_called_once_with(doc)
 			self.assertIs(doc.flags.nightly_quota_checked, False)
-			frappe.pool_assert.assert_called_once_with(doc)
 			self.assertIn(("capacity", False), events)
 			doc.apply_pricing.assert_called_once_with()
 			self.assertEqual(events[0], ("property_lock", "PROP", True))

@@ -216,7 +216,7 @@ class ApartmentSyntheticTests(unittest.TestCase):
 		self.assertEqual(lease["effective_end_date"], "2029-01-31")
 		block = self.store.records[("Room Block", lease["room_block"])]
 		self.assertEqual((block["apartment_lease"], block["from_date"], block["to_date"]),
-			(lease["name"], "2027-01-31", "9999-12-31"))
+			(lease["name"], "2027-01-31", "2029-01-31"))
 		self.assertEqual({dt for dt, _ in self.store.records} - {"Property", "Room", "Room Type"},
 			{"Apartment Lease", "Room Block"})
 
@@ -285,7 +285,7 @@ class ApartmentSyntheticTests(unittest.TestCase):
 		self.assertEqual(released["end_date"], "2029-01-31")
 		self.assertEqual(released["effective_end_date"], "2027-05-01")
 		block = self.store.records[("Room Block", lease["room_block"])]
-		self.assertEqual((block["block_status"], block["to_date"]), ("Active", "9999-12-31"))
+		self.assertEqual((block["block_status"], block["to_date"]), ("Active", "2029-01-31"))
 		self.assertEqual(released["closed_by"], "synthetic@example.test")
 		self.assertEqual(self.api.release_lease(lease["name"], "2027-05-01", "Tenant moved out"), released)
 		with self.assertRaisesRegex(Refused, "already been closed"):
@@ -309,7 +309,7 @@ class ApartmentSyntheticTests(unittest.TestCase):
 		self.assertEqual(released["schedule_total"], "0.00")
 		self.api.handover_lease(lease["name"], "2027-01-30", "Never occupied; ready")
 		block = self.store.records[("Room Block", lease["room_block"])]
-		self.assertEqual((block["block_status"], block["to_date"]), ("Released", "9999-12-31"))
+		self.assertEqual((block["block_status"], block["to_date"]), ("Released", "2029-01-31"))
 
 	def test_release_rejects_extension_and_non_iso_dates_without_writes(self):
 		lease = self.create()
@@ -343,8 +343,8 @@ class ApartmentSyntheticTests(unittest.TestCase):
 		self.assertEqual((old["room"], old["from_date"], old["to_date"]),
 			("101", "2027-01-31", "2027-03-01"))
 		self.assertEqual((current["room"], current["from_date"], current["to_date"]),
-			("102", "2027-03-01", "9999-12-31"))
-		self.assertEqual(self.store.records[("Room Block", old["room_block"])]["to_date"], "9999-12-31")
+			("102", "2027-03-01", "2029-01-31"))
+		self.assertEqual(self.store.records[("Room Block", old["room_block"])]["to_date"], "2029-01-31")
 		self.assertEqual(old["handover_status"], "Pending")
 		self.assertEqual(len(moved["pending_unit_handovers"]), 1)
 		self.assertEqual(moved["schedule_total"], lease["schedule_total"])
@@ -366,7 +366,7 @@ class ApartmentSyntheticTests(unittest.TestCase):
 		self.assertEqual(prior["to_date"], "2027-03-01")  # actual meter occupancy is unchanged
 		self.assertEqual((prior["handover_status"], prior["ready_date"]), ("Ready", "2027-03-02"))
 		self.assertEqual(self.store.records[("Room Block", prior["room_block"])]["to_date"], "2027-03-02")
-		self.assertEqual(self.store.records[("Room Block", current["room_block"])]["to_date"], "9999-12-31")
+		self.assertEqual(self.store.records[("Room Block", current["room_block"])]["to_date"], "2029-01-31")
 		self.assertEqual((ready["status"], ready["room"]), ("Active", "102"))
 		self.assertEqual(ready["pending_unit_handovers"], [])
 		self.assertEqual([event["action"] for event in ready["history"]], ["create", "move", "unit_handover"])
@@ -460,7 +460,7 @@ class ApartmentSyntheticTests(unittest.TestCase):
 		for day in ("2027-02-28", "2027-03-02"):
 			with self.assertRaises(Refused):
 				self.api.handover_lease(lease["name"], day, "Invalid ready date")
-		self.assertEqual(self.store.records[("Room Block", lease["room_block"])]["to_date"], "9999-12-31")
+		self.assertEqual(self.store.records[("Room Block", lease["room_block"])]["to_date"], "2029-01-31")
 
 	def test_unresolved_work_or_missing_inspection_keeps_handover_hold(self):
 		lease = self.create()
@@ -482,7 +482,7 @@ class ApartmentSyntheticTests(unittest.TestCase):
 		with self.assertRaisesRegex(Refused, "Out of Order"):
 			self.api.handover_lease(lease["name"], self.today, "Cleaning inspected")
 		self.assertEqual(self.store.records, before)
-		self.assertEqual(self.store.records[("Room Block", lease["room_block"])]["to_date"], "9999-12-31")
+		self.assertEqual(self.store.records[("Room Block", lease["room_block"])]["to_date"], "2029-01-31")
 
 	def test_meter_refusal_rolls_back_close_and_retains_room_hold(self):
 		lease = self.create()
@@ -611,10 +611,9 @@ class ApartmentIntegrationTests(IntegrationTestCase):
 		with self.assertRaises(site_frappe.PermissionError):
 			site_frappe.delete_doc("Apartment Lease", lease["name"], ignore_permissions=True)
 
-	def test_contract_end_does_not_automatically_return_unit_to_sale(self):
+	def test_contract_end_returns_unit_to_daily_sale_without_handover(self):
 		self.lease()
-		with self.assertRaises(site_frappe.ValidationError):
-			self.reservation(room=self.room, offset=800).insert(ignore_permissions=True)
+		self.reservation(room=self.room, offset=800).insert(ignore_permissions=True)
 
 	def test_handover_end_boundary_returns_unit_to_daily_sale(self):
 		from kamra.apartment import close_lease, handover_lease
@@ -665,17 +664,19 @@ class ApartmentIntegrationTests(IntegrationTestCase):
 		with patch("kamra.apartment.nowdate", return_value=move_date):
 			moved = move_lease(lease["name"], new_room, move_date, "TEST actual room move")
 			old = moved["occupancy_segments"][0]
-			self.assertEqual(str(site_frappe.db.get_value("Room Block", old["room_block"], "to_date")), "9999-12-31")
-			self.assertEqual(available_rooms(self.property, self.room_type, add_days(self.end, 10), add_days(self.end, 11)), [])
+			self.assertEqual(str(site_frappe.db.get_value("Room Block", old["room_block"], "to_date")), str(self.end))
+			self.assertTrue(available_rooms(self.property, self.room_type, add_days(self.end, 10), add_days(self.end, 11)))
 			with self.assertRaises(site_frappe.ValidationError):
-				self.reservation(room=self.room, offset=800).insert(ignore_permissions=True)
+				self.reservation(room=new_room, offset=500).insert(ignore_permissions=True)
+			with self.assertRaises(site_frappe.ValidationError):
+				self.reservation(room=self.room, offset=500).insert(ignore_permissions=True)
 			with self.assertRaises(site_frappe.ValidationError):
 				handover_unit(lease["name"], old["room_block"], move_date, "TEST inspection missing")
 			self.inspected_cleaning(lease["name"], room=self.room)
 			handover_unit(lease["name"], old["room_block"], move_date, "TEST old unit ready")
-		self.reservation(room=self.room, offset=800).insert(ignore_permissions=True)
+		self.reservation(room=self.room, offset=500).insert(ignore_permissions=True)
 		with self.assertRaises(site_frappe.ValidationError):
-			self.reservation(room=new_room, offset=800).insert(ignore_permissions=True)
+			self.reservation(room=new_room, offset=500).insert(ignore_permissions=True)
 
 
 if __name__ == "__main__":

@@ -7075,37 +7075,4 @@ ZATCA: still needed for valid e-invoices - {fields}.,ZATCA: still needed for val
 "Zero balance: use Quick check out above, or Check out on the row.","Zero balance: use Quick check out above, or Check out on the row.",رصيد صفري: استخدم المغادرة السريعة أعلاه، أو تسجيل المغادرة في الصف.,Saldo cero: utilice Salida rápida arriba o Registrar salida en la fila.,Saldo zero: use Check-out rápido acima ou Check-out na linha.,余额为零：使用上方「快速退房」，或在行上点击「退房」。,,,translated
 Zero-rate and complimentary rooms,Zero-rate and complimentary rooms,غرف بسعر صفر ومجانية,Habitaciones con tarifa cero y de cortesía,Quartos cortesia ou com diária zerada,零房价与免单客房,screens/AuditPack.tsx,,translated
 Zero-rated on purpose,Zero-rated on purpose,خاضع لنسبة صفرية عمدًا,Tasa cero aplicada intencionalmente,Classificação zero propositalmente,确认为零税率,screens/BanquetFunction.tsx,,translated
-A room is selected more than once. Remove the duplicate selection before saving.,A room is selected more than once. Remove the duplicate selection before saving.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Allocate room {room},Allocate room {room},,,,,components/DailyRoomAllocationEditor.tsx,room,new
-Choose the physical Daily rooms this connection may sell. All mapped prices for a room type share the same allocation.,Choose the physical Daily rooms this connection may sell. All mapped prices for a room type share the same allocation.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Daily room allocation,Daily room allocation,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Explicit Daily Rooms,Explicit Daily Rooms,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Inventory scope,Inventory scope,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Legacy Room Type,Legacy Room Type,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Legacy mode uses the existing room-type inventory rules. No rooms are selected automatically when you choose Explicit Daily Rooms.,Legacy mode uses the existing room-type inventory rules. No rooms are selected automatically when you choose Explicit Daily Rooms.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-No room candidates are available for this connection.,No room candidates are available for this connection.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Reload and discard draft,Reload and discard draft,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Reload configuration,Reload configuration,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Remove unavailable room,Remove unavailable room,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Room allocation could not be saved. Your draft is kept. Reload the configuration before trying again.,Room allocation could not be saved. Your draft is kept. Reload the configuration before trying again.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Room allocation is unavailable. Reload the configuration or check your connection permissions.,Room allocation is unavailable. Reload the configuration or check your connection permissions.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Room allocation saved. Review the connection checks before enabling synchronization.,Room allocation saved. Review the connection checks before enabling synchronization.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Save room allocation,Save room allocation,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Select at least one eligible Daily room before saving.,Select at least one eligible Daily room before saving.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Selected capacity by room type,Selected capacity by room type,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Selected physical rooms: {count},Selected physical rooms: {count},,,,,components/DailyRoomAllocationEditor.tsx,count,new
-Some saved selections are no longer eligible. They are kept here for review and must be removed before saving.,Some saved selections are no longer eligible. They are kept here for review and must be removed before saving.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-This connection's allocation cannot be changed right now.,This connection's allocation cannot be changed right now.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-"This is physical capacity, not today's free rooms. Bookings, room blocks and out-of-order rooms reduce availability for their dates. The selected count for each mapped room type must match its Beds24 quantity.","This is physical capacity, not today's free rooms. Bookings, room blocks and out-of-order rooms reduce availability for their dates. The selected count for each mapped room type must match its Beds24 quantity.",,,,,components/DailyRoomAllocationEditor.tsx,,new
-You can view this allocation. Changes require connection management permission.,You can view this allocation. Changes require connection management permission.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Not eligible for daily allocation.,Not eligible for daily allocation.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Explicit Daily classification is required.,Explicit Daily classification is required.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Rental mode,Rental mode,,,,,screens/configs.ts,,new
-Unspecified,Unspecified,,,,,components/DailyRoomAllocationEditor.tsx,,new
-Explicit daily channel allocations require Daily. Unspecified keeps the existing inventory rules.,Explicit daily channel allocations require Daily. Unspecified keeps the existing inventory rules.,,,,,screens/configs.ts,,new
-Turn off this connection and booking import before editing allocation.,Turn off this connection and booking import before editing allocation.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-"Resolve pending, sending or failed ARI deliveries before editing allocation.","Resolve pending, sending or failed ARI deliveries before editing allocation.",,,,,components/DailyRoomAllocationEditor.tsx,,new
-Resolve queued or uncertain booking imports before editing allocation.,Resolve queued or uncertain booking imports before editing allocation.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-This allocation has published calendar history; retain it until a separately verified remote retirement.,This allocation has published calendar history; retain it until a separately verified remote retirement.,,,,,components/DailyRoomAllocationEditor.tsx,,new
-This allocation has booking history; retain its membership and provenance.,This allocation has booking history; retain its membership and provenance.,,,,,components/DailyRoomAllocationEditor.tsx,,new
 TM30 review,TM30 review,,,,,lib/apps.ts,,new

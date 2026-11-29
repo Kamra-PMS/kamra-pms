@@ -537,10 +537,7 @@ def _lock_beds24_connection(conn):
 	if conn.provider != "Beds24":
 		return conn
 	frappe.db.get_value("Property", conn.property, "name", for_update=True)
-	current = frappe.get_doc("Channel Manager Connection", conn.name, for_update=True)
-	from kamra.beds24_tenant import assert_allocation_target_exclusive
-	assert_allocation_target_exclusive(current)
-	return current
+	return frappe.get_doc("Channel Manager Connection", conn.name, for_update=True)
 
 
 def flush_outbox(connection: str) -> dict:

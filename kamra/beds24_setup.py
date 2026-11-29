@@ -55,18 +55,9 @@ def preflight(connection: str) -> dict:
 				frappe.throw("The confirmed Beds24 and Kamra time zones differ.")
 		else:
 			warnings.append("Confirm the Beds24 time zone manually before enabling synchronization.")
-		explicit = conn.get("inventory_scope") == "Explicit Daily Rooms"
 		mappings = frappe.get_all("Channel Room Mapping", filters={"connection": conn.name},
-		                         fields=["external_room_id", "room_type"] if explicit else ["external_room_id"])
-		if explicit:
-			from kamra.channel_room_pool import selected_types
-			selected = selected_types(conn)
-			mappings = [row for row in mappings if row.room_type in selected]
+		                         fields=["external_room_id"])
 		mapped = len({str(row.external_room_id) for row in mappings})
-		if explicit:
-			warnings.append(f"Explicit Daily Rooms: {mapped} mapped room(s) are eligible out of "
-				f"{len(prop['roomTypes'])} remote room type(s). Unallocated room types are excluded "
-				"from booking import and publishing.")
 		conn.beds24_currency = verified["currency"]
 		if mapped and zone:
 			beds24.preflight(conn)
