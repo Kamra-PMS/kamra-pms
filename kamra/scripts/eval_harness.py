@@ -12417,11 +12417,11 @@ def t_nightly_preparation_closed():
 
 
 
-@check("Hybrid defaults only unset native Desk themes before rendering")
+@check("Light defaults only unset native Desk themes before rendering")
 def t_desk_hybrid_default():
 	from frappe.website.page_renderers.base_template_page import BaseTemplatePage
-	assert frappe.get_meta("User").get_field("desk_theme").default == "Hybrid"
-	assert frappe.new_doc("User").desk_theme == "Hybrid"
+	assert frappe.get_meta("User").get_field("desk_theme").default == "Light"
+	assert frappe.new_doc("User").desk_theme == "Light"
 	for saved in ("Light", "Dark", "Automatic", "Hybrid"):
 		doc = frappe.get_doc({"doctype": "User", "__islocal": 1, "desk_theme": saved})
 		assert doc.is_new()
@@ -12440,7 +12440,7 @@ def t_desk_hybrid_default():
 			renderer = object.__new__(BaseTemplatePage)
 			renderer.context = context
 			renderer.update_website_context()
-			expected = "Hybrid" if saved in (None, "") else saved
+			expected = "Light" if saved in (None, "") else saved
 			assert context.desk_theme == expected and context.boot["desk_theme"] == expected
 			assert cached_boot["desk_theme"] == native
 			assert frappe.db.get_value("User", user, "desk_theme") == saved

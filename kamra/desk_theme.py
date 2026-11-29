@@ -4,15 +4,15 @@ import frappe
 
 
 def ensure_hybrid_theme_option():
-	"""Allow Hybrid and default future users to it; never rewrite preferences."""
+	"""Allow Hybrid and default future users to Light; never rewrite preferences."""
 	from frappe.custom.doctype.property_setter.property_setter import make_property_setter
 
 	field = frappe.get_meta("User").get_field("desk_theme")
 	options = (field.options or "").splitlines()
 	if "Hybrid" not in options:
 		make_property_setter("User", "desk_theme", "options", "\n".join([*options, "Hybrid"]), "Text")
-	if field.default != "Hybrid":
-		make_property_setter("User", "desk_theme", "default", "Hybrid", "Text")
+	if field.default != "Light":
+		make_property_setter("User", "desk_theme", "default", "Light", "Text")
 
 
 def apply_default_theme(context):
@@ -33,9 +33,9 @@ def apply_default_theme(context):
 	if frappe.db.get_value("User", user, "desk_theme") not in (None, ""):
 		return
 
-	context["desk_theme"] = "Hybrid"
+	context["desk_theme"] = "Light"
 	# Boot may come from the session cache; change this response only.
-	context["boot"] = {**boot, "desk_theme": "Hybrid"}
+	context["boot"] = {**boot, "desk_theme": "Light"}
 
 
 @frappe.whitelist()

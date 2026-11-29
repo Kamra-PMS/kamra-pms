@@ -70,14 +70,14 @@ class DeskThemeTests(unittest.TestCase):
 		self.theme.ensure_hybrid_theme_option()
 		self.theme.ensure_hybrid_theme_option()
 		self.assertEqual(self.field.options, "Light\nDark\nAutomatic\nCustom\nHybrid")
-		self.assertEqual(self.field.default, "Hybrid")
-		self.assertEqual(self.setter.call_count, 2)
+		self.assertEqual(self.field.default, "Light")
+		self.assertEqual(self.setter.call_count, 1)
 		self.assertEqual(self.preferences, {"one@example.invalid": "Automatic", "two@example.invalid": "Dark"})
 		self.frappe.db.set_value.assert_not_called()
 
 	def test_existing_hybrid_option_does_not_write(self):
 		self.field.options += "\nHybrid"
-		self.field.default = "Hybrid"
+		self.field.default = "Light"
 		self.theme.ensure_hybrid_theme_option()
 		self.setter.assert_not_called()
 
@@ -95,8 +95,8 @@ class DeskThemeTests(unittest.TestCase):
 				cached_boot = context["boot"]
 				self.assertEqual(context["desk_theme"], "Light")
 				self.theme.apply_default_theme(context)
-				self.assertEqual(context["desk_theme"], "Hybrid")
-				self.assertEqual(context["boot"]["desk_theme"], "Hybrid")
+				self.assertEqual(context["desk_theme"], "Light")
+				self.assertEqual(context["boot"]["desk_theme"], "Light")
 				self.assertEqual(cached_boot["desk_theme"], "Light")
 				self.assertIsNot(context["boot"], cached_boot)
 				self.assertEqual(context["boot"]["keep"], {"value": "untouched"})
