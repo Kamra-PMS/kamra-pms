@@ -97,7 +97,11 @@ class Store:
 			rows = [r for r in self.types if r.property == prop]
 		elif "FROM `tabRoom Block`" in sql:
 			rows = [r for r in self.blocks if r.property == prop and r.block_status == "Active"
-				and overlap(r, "from_date", "to_date")]
+				and (overlap(r, "from_date", "to_date") or (
+					r.get("apartment_lease") and r.get("lease_status") == "Active"
+					and date.fromisoformat(str(r["from_date"])) <= date(2027, 1, 1)
+					and date.fromisoformat(str(r["from_date"])) < end
+					and date(2027, 1, 2) > start))]
 		elif "FROM `tabRoom`" in sql:
 			rows = [r for r in self.rooms if r.property == prop]
 		elif "FROM `tabReservation`" in sql:
@@ -518,6 +522,20 @@ class OccupancyTests(unittest.TestCase):
 	def test_non_inventory_status_has_no_inventory_queries(self):
 		self.api.assert_reservation_inventory(self.doc(self.booking(status="Requested")))
 		self.assertFalse(any(event[0] == "sql" for event in self.store.events))
+
+	def test_overdue_unclosed_lease_blocks_daily_sale_until_closed(self):
+		self.store.blocks = [self.block(
+			from_date="2026-12-01", to_date="2026-12-31",
+			apartment_lease="LEASE", lease_status="Active",
+		)]
+		with self.assertRaises(self.api.InventoryRefused):
+			self.api.assert_reservation_inventory(
+				self.doc(self.booking(room="101", check_in_date="2027-01-01", check_out_date="2027-01-02"))
+			)
+		self.store.blocks[0]["lease_status"] = "Handover Pending"
+		self.api.assert_reservation_inventory(
+			self.doc(self.booking(room="101", check_in_date="2027-01-01", check_out_date="2027-01-02"))
+		)
 
 
 if __name__ == "__main__":

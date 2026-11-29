@@ -68,10 +68,8 @@ class AdapterTests(unittest.TestCase):
 			"external_rate_id": "101:price1", "rate_plan": None}]
 		self.frappe.get_all = Mock(side_effect=lambda *a, **k: self.mappings)
 		self.scope_guard = Mock()
-		self.target_guard = Mock()
 		self.module_patch = patch.dict(sys.modules, {"frappe": self.frappe,
-			"kamra.beds24_tenant": types.SimpleNamespace(assert_connection_scope=self.scope_guard,
-				assert_allocation_target_exclusive=self.target_guard)})
+			"kamra.beds24_tenant": types.SimpleNamespace(assert_connection_scope=self.scope_guard)})
 		self.module_patch.start()
 		self.addCleanup(self.module_patch.stop)
 
@@ -464,6 +462,54 @@ class AdapterTests(unittest.TestCase):
 		self.assertEqual(result["wait"], 25)
 		self.assertEqual(len(result["accepted"]), 1)
 		self.assertEqual(len(result["rejected"]), 1)
+
+
+class PropertyWriteTests(unittest.TestCase):
+	local_doc = AdapterTests.local_doc
+	setUp = AdapterTests.setUp
+
+	def test_property_write_accepts_only_this_property_room_qty_and_webhook(self):
+		body = [{"success": True, "modified": {"roomTypes": []}}]
+		payload = {"id": 42, "roomTypes": [{"id": 101, "qty": 3, "maxPeople": 2}],
+			"webhooks": {"version": "one", "url": "https://pms.example/x", "customHeader": "X-Webhook-Secret: s"}}
+		with patch.object(beds24.Client, "_http", side_effect=[
+				Response({"token": "synthetic-access", "expiresIn": 900}), Response(body)]) as http:
+			result = beds24.Client(self.conn).update_property(payload)
+		self.assertTrue(result[0]["success"])
+		sent = http.call_args_list[-1]
+		self.assertEqual(sent.args[0], "POST")
+		self.assertTrue(sent.args[1].endswith("/properties"))
+		self.assertEqual(sent.kwargs["json"], [payload])
+
+	def test_property_write_rejects_other_properties_fields_and_rooms(self):
+		client = beds24.Client(self.conn)
+		bad = [
+			{"id": 43, "roomTypes": [{"id": 101, "qty": 1}]},
+			{"id": 42, "name": "Renamed hotel"},
+			{"id": 42, "roomTypes": [{"id": 101, "qty": 1, "priceRules": []}]},
+			{"id": 42, "roomTypes": [{"id": 101}]},
+			{"id": 42, "webhooks": {"version": "one", "additionalData": "token"}},
+			{"id": 42, "roomTypes": [{"id": 101, "qty": 1}] * (beds24._MAX_ROOM_WRITES + 1)},
+		]
+		for payload in bad:
+			with self.subTest(payload=payload), patch.object(beds24.Client, "_http") as http:
+				with self.assertRaises(beds24.Beds24Error):
+					client.update_property(payload)
+				http.assert_not_called()
+
+	def test_property_write_refusal_and_401_are_bounded(self):
+		payload = {"id": 42, "roomTypes": [{"id": 101, "qty": 3}]}
+		with patch.object(beds24.Client, "_http", side_effect=[
+				Response({"token": "synthetic-access", "expiresIn": 900}), Response([{"success": False}])]):
+			with self.assertRaises(beds24.Beds24Error):
+				beds24.Client(self.conn).update_property(payload)
+		beds24._TOKEN_CACHE.clear()
+		responses = [Response({"token": "synthetic-access", "expiresIn": 900}), Response(status=401),
+			Response({"token": "synthetic-access", "expiresIn": 900}), Response(status=401)]
+		with patch.object(beds24.Client, "_http", side_effect=responses) as http:
+			with self.assertRaises(beds24.Beds24Error):
+				beds24.Client(self.conn).update_property(payload)
+		self.assertEqual(http.call_count, 4)
 
 
 if __name__ == "__main__":

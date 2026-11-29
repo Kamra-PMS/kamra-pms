@@ -8735,12 +8735,20 @@ def check_room_bookable(property: str, room_type: str, room: str,
 def in_house_rooms(property: str) -> set[str]:
 	"""Rooms a guest is checked in to right now, whatever their departure
 	date says - they stay occupied until the guest checks out."""
-	return set(frappe.get_all(
+	rooms = set(frappe.get_all(
 		"Reservation",
 		filters={"property": property, "status": "Checked In",
 		         "room": ("is", "set"),
 		         "check_in_date": ("<=", nowdate())},
 		pluck="room"))
+	if getattr(frappe.db, "table_exists", None) and frappe.db.table_exists("Apartment Lease"):
+		rooms.update(frappe.get_all(
+			"Apartment Lease",
+			filters={"property": property, "status": "Active",
+			         "room": ("is", "set"),
+			         "start_date": ("<=", nowdate())},
+			pluck="room"))
+	return rooms
 
 
 def _nightly_quota_read_limit(property, room_type, check_in_date, check_out_date):
@@ -8839,11 +8847,15 @@ def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
 		  )
 		  AND NOT EXISTS (
 			SELECT 1 FROM `tabRoom Block` k
+			LEFT JOIN `tabApartment Lease` l ON l.name = k.apartment_lease
 			WHERE k.room = r.name
 			  AND k.block_status = 'Active'
 			  AND k.from_date < GREATEST(%(check_out)s,
 			                           DATE_ADD(%(check_in)s, INTERVAL 1 DAY))
-			  AND k.to_date > %(check_in)s
+			  AND GREATEST(k.to_date,
+			               CASE WHEN l.status = 'Active' AND k.from_date <= %(today)s
+			                    THEN DATE_ADD(%(today)s, INTERVAL 1 DAY)
+			                    ELSE k.to_date END) > %(check_in)s
 		  )
 		ORDER BY r.room_number
 		""",
@@ -8852,6 +8864,7 @@ def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
 			"room_type": room_type,
 			"check_in": check_in_date,
 			"check_out": check_out_date,
+			"today": nowdate(),
 			"live_statuses": tuple(LIVE_STATUSES),
 		},
 		as_dict=True,

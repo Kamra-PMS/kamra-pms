@@ -38,6 +38,13 @@ def _period(row, start="check_in_date", end="check_out_date", *, reservation=Fal
 				hi = max(hi, getdate(nowdate()) + timedelta(days=1))
 		except OverflowError:
 			_refuse("The occupied night exceeds the supported calendar range.")
+	elif row.get("apartment_lease") and row.get("lease_status") == "Active":
+		today = getdate(nowdate())
+		if lo <= today:
+			try:
+				hi = max(hi, today + timedelta(days=1))
+			except OverflowError:
+				_refuse("The occupied night exceeds the supported calendar range.")
 	return lo, hi
 
 
@@ -78,11 +85,26 @@ def _snapshot(property, start, end):
 	rooms = frappe.db.sql(
 		"""SELECT name, property, room_type, housekeeping_status FROM `tabRoom`
 		   WHERE property = %(property)s ORDER BY name FOR UPDATE""", params, as_dict=True)
-	blocks = frappe.db.sql(
-		"""SELECT name, property, room, from_date, to_date, block_status, apartment_lease FROM `tabRoom Block`
-		   WHERE property = %(property)s AND block_status = 'Active'
-		     AND from_date < %(end)s AND to_date > %(start)s ORDER BY name FOR UPDATE""",
-		params, as_dict=True)
+	if getattr(frappe.db, "table_exists", None) and frappe.db.table_exists("Apartment Lease"):
+		blocks = frappe.db.sql(
+			"""SELECT b.name, b.property, b.room, b.from_date, b.to_date, b.block_status,
+			          b.apartment_lease, l.status AS lease_status
+			   FROM `tabRoom Block` b
+			   LEFT JOIN `tabApartment Lease` l ON l.name = b.apartment_lease
+			   WHERE b.property = %(property)s AND b.block_status = 'Active'
+			     AND b.from_date < %(end)s
+			     AND GREATEST(b.to_date,
+			           CASE WHEN l.status = 'Active' AND b.from_date <= %(today)s
+			                THEN DATE_ADD(%(today)s, INTERVAL 1 DAY)
+			                ELSE b.to_date END) > %(start)s
+			   ORDER BY b.name FOR UPDATE""",
+			params, as_dict=True)
+	else:
+		blocks = frappe.db.sql(
+			"""SELECT name, property, room, from_date, to_date, block_status, apartment_lease FROM `tabRoom Block`
+			   WHERE property = %(property)s AND block_status = 'Active'
+			     AND from_date < %(end)s AND to_date > %(start)s ORDER BY name FOR UPDATE""",
+			params, as_dict=True)
 	bookings = frappe.db.sql(
 		"""SELECT name, property, room_type, room, sellable_unit, group_booking,
 		          status, check_in_date, check_out_date FROM `tabReservation`

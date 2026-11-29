@@ -44,9 +44,6 @@ class InboundCase(unittest.TestCase):
 		self.framework = patch.object(b, "frappe", self.frappe)
 		self.framework.start()
 		self.addCleanup(self.framework.stop)
-		self.target_guard = patch("kamra.beds24_tenant.assert_allocation_target_exclusive")
-		self.target_guard.start()
-		self.addCleanup(self.target_guard.stop)
 		self.state = D(name="state", reservation=None, modified_time=None,
 		               fingerprint=None, external_status=None, review_required=0)
 		self.apply = Mock(return_value={"result": "modified", "reservation": "RES-SYNTHETIC"})

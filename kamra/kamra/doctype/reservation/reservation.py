@@ -299,8 +299,6 @@ class Reservation(Document):
 			self.booked_check_out_date = None
 			self.early_departure_reason = None
 		self.validate_dates()
-		from kamra.channel_room_pool import validate_reservation_pool
-		validate_reservation_pool(self)
 		self._check_out_only_through_check_out()
 		self.validate_past_check_in()
 		self.nights = date_diff(self.check_out_date, self.check_in_date)

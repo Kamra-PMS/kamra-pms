@@ -7,23 +7,35 @@ from frappe.model.document import Document
 
 
 class Room(Document):
-	def before_rename(self, *args, **kwargs):
-		from kamra.channel_room_pool import guard_allocated_room_identity
-		guard_allocated_room_identity(self)
-
-	def on_trash(self):
-		from kamra.channel_room_pool import guard_allocated_room_identity
-		guard_allocated_room_identity(self)
-
 	def validate(self):
-		from kamra.channel_room_pool import validate_room_pool_change
-		validate_room_pool_change(self)
+		self.validate_identity_move()
 		# Room.floor stays the floor's name; make sure the Floor master has it
 		from kamra.floors import ensure_floor
 		self.floor = (self.floor or "").strip() or None
 		if self.floor and (self.is_new() or self.has_value_changed("floor")):
 			ensure_floor(self.property, self.floor)
 		self.validate_connecting_room()
+
+	def validate_identity_move(self):
+		"""A room with a block, lease or live stay cannot change property or type."""
+		old = self.get_doc_before_save()
+		if not old or all(old.get(key) == self.get(key) for key in ("property", "room_type")):
+			return
+		from kamra.inventory_lock import lock_before_save
+		lock_before_save(self)
+		if frappe.db.get_value("Room Type", self.room_type, "property", for_update=True) != self.property:
+			frappe.throw(_("The room type must belong to the room's property."))
+		occupied = frappe.db.sql("""SELECT name FROM `tabRoom Block`
+			WHERE room=%s AND block_status='Active' ORDER BY name FOR UPDATE""", (self.name,), as_dict=True)
+		if frappe.db.exists("DocType", "Apartment Lease"):
+			occupied += frappe.db.sql("""SELECT name FROM `tabApartment Lease`
+				WHERE room=%s AND status IN ('Active','Handover Pending')
+				ORDER BY name FOR UPDATE""", (self.name,), as_dict=True)
+		occupied += frappe.db.sql("""SELECT name FROM `tabReservation` WHERE room=%s
+			AND status IN ('Confirmed','Checked In','Held','Pending Payment')
+			ORDER BY name FOR UPDATE""", (self.name,), as_dict=True)
+		if occupied:
+			frappe.throw(_("A room with an active block, Apartment lease or live reservation cannot change property or room type."))
 
 	def validate_connecting_room(self):
 		"""A connecting room is another room at the same property (#536)."""
