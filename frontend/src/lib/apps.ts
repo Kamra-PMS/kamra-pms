@@ -155,7 +155,7 @@ export const APPS: AppDef[] = [
         keywords: ["Guests", "Guest profiles", "Past guests"] },
       { to: "/tm30", label: "TM30 review", icon: FileSpreadsheet, perm: ["Guest", "handle_guests"],
         keywords: ["TM30", "TM.30", "ตม.30", "Immigration", "ตรวจทาน"] },
-      { to: "/rr4", label: "ทะเบียนผู้พัก ร.ร.4", icon: FileSpreadsheet,
+      { to: "/rr4", label: "R.R.4 Guest Register", icon: FileSpreadsheet,
         perm: ["RR4 Registration", "view_register"],
         keywords: ["RR4", "ร.ร.3", "ร.ร.4", "ทะเบียนผู้พัก", "DOPA", "Manual upload"] },
       { to: "/billing", label: "Billing", icon: Receipt,
