@@ -434,7 +434,7 @@ export const APPS: AppDef[] = [
       { to: "/unit-owners", label: "Unit owners", icon: Building2,
         keywords: ["Owner", "Landlord", "Owner login", "Owner portal"] },
       { to: "/activity", label: "Activity Log", icon: ScrollText },
-      { to: "/marketplace", label: "Marketplace", icon: Store },
+      { to: "/marketplace", label: "Marketplace", icon: Store, roles: ["System Manager"] },
       {
         to: "/developers",
         label: "Developers",

@@ -19,9 +19,7 @@ export default function AppLauncher() {
   const { modules } = useOutletContext<ShellContext>()
   const apps = visibleApps(roles, modules, can)
   const connected = useConnectedApps()
-  const canMarket = ["Hotel Admin", "System Manager", "Administrator"].some(
-    (r) => roles.includes(r),
-  )
+  const canMarket = roles.includes("System Manager")
 
   const open = (app: AppDef) => {
     const first = app.items.find((i) => i.to)
