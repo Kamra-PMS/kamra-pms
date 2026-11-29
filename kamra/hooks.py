@@ -552,6 +552,7 @@ override_whitelisted_methods = {
 # Door lock connectors (kamra.door_lock). A vendor app adds its own:
 # kamra_door_lock_adapters = {"acme": "acme_kamra.locks.AcmeAdapter"}
 kamra_door_lock_adapters = {"manual": "kamra.door_lock.ManualAdapter", "ttlock": "kamra.ttlock.TTLockAdapter"}
+kamra_guest_pin_bridge = ["kamra.guest_pin_bridge.factory"]
 
 # Credentials/credential journals have an allowlisted Settings API, never raw REST.
 for _ttlock_record in ("TTLock Connection", "TTLock Guest PIN"):
