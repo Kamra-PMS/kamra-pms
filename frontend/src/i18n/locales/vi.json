@@ -7249,5 +7249,9 @@
   "Repeat new PIN": "Nhập lại mã PIN mới",
   "Set my cashier PIN": "Đặt mã PIN thu ngân của tôi",
   "Set your cashier PIN to approve this refund.": "Đặt mã PIN thu ngân của bạn để duyệt khoản hoàn tiền này.",
-  "The two PINs don't match.": "Hai mã PIN không khớp."
+  "The two PINs don't match.": "Hai mã PIN không khớp.",
+  "Menu prices include tax": "Giá thực đơn đã gồm thuế",
+  "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "Bật: giá thực đơn của bạn đã có thuế và Kamra sẽ tách ra. Các hóa đơn đã mở giữ nguyên giá.",
+  "Menu prices include the levy": "Giá thực đơn đã gồm phụ phí",
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Bật: giá thực đơn của bạn đã có phụ phí và Kamra sẽ tách ra. Các hóa đơn đã mở giữ nguyên giá."
 }

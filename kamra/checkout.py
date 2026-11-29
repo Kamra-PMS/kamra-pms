@@ -219,7 +219,10 @@ def _pending_bills(res, modes: list[str]) -> list[dict]:
 				filters={"reservation": res.name,
 				         "status": ("in", OPEN_POS_STATUSES),
 				         "posted_to_folio": 0, "paid": 0},
-				fields=["name", "outlet", "status", "order_total", "nc"],
+				fields=["name", "outlet", "status", "order_total", "nc",
+				        # what _bill_tax reads
+				        "levy_amount", "levy_taxable", "prices_include_tax",
+				        "menu_tax", "menu_tax_percent"],
 				order_by="creation asc"):
 			out.append({
 				"kind": "pos", "name": o.name,

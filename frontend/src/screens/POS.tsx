@@ -25,6 +25,7 @@ import { Button } from "../components/ui/button"
 import { cn } from "../lib/utils"
 import { cur, fmtAmount, moneyDigits, useLocale } from "../lib/money"
 import { addUp } from "../lib/addUp"
+import { includesCharges, menuBill } from "../lib/posPrices"
 import { stockNotice } from "../lib/stockNotice"
 import { useT, t as translate } from "../lib/i18n"
 import { docsUrl } from "../components/InfoTip"
@@ -52,6 +53,9 @@ interface Outlet {
   levy_label?: string | null
   levy_percent?: number | null
   levy_taxable?: number | null
+  /** the menu prices already contain the outlet's tax / levy (lib/posPrices.ts) */
+  prices_include_tax?: number | null
+  prices_include_levy?: number | null
 }
 interface OpenOrder {
   name: string
@@ -167,6 +171,13 @@ interface Detail {
   posted_to_folio?: number
   payment_mode: string | null
   discount_amount: number
+  /** the bill reads its menu prices as including tax / the levy; menu_discount is
+   *  then the discount as typed, discount_amount what it is before those charges */
+  prices_include_tax?: number | null
+  prices_include_levy?: number | null
+  menu_discount?: number | null
+  /** the tax the bill was priced with, where the menu prices include it */
+  menu_tax?: number | null
   subtotal: number
   order_total: number
   /** what the outlet's levy added to this bill (order_total already includes it) */
@@ -552,26 +563,36 @@ export default function POS() {
           : (d.name || "Bill")
 
   // what the bill panel is pricing right now: the items after discount, the outlet's
-  // levy on top, and the tax on the items plus the levy when the levy is taxed
+  // levy on top, and the tax on the items plus the levy when the levy is taxed.
+  // A new bill whose menu prices include those is read back to before them first.
+  const cut = !(selected && detail) && outletDoc && includesCharges(outletDoc)
+    ? menuBill(outletDoc, cart.map((l) => ({ qty: l.qty, unit: unitOf(l) })), disc) : null
   const levyAmt = selected && detail ? Number(detail.levy_amount || 0)
+    : cut ? cut.levy
     : Number(outletDoc?.levy_percent) > 0 && newSubtotal - disc > 0
       ? Math.round((newSubtotal - disc) * Number(outletDoc?.levy_percent)) / 100 : 0
   const levyLabel = (selected && detail ? detail.levy_label : outletDoc?.levy_label) || t("Service charge")
   const levyTaxed = (selected && detail ? detail.levy_taxable : outletDoc?.levy_taxable) !== 0
-  const billed = selected && detail ? Number(detail.order_total || 0) - levyAmt : newSubtotal - disc
+  const billed = selected && detail ? Number(detail.order_total || 0) - levyAmt : cut ? cut.base : newSubtotal - disc
   const taxable = billed + (levyTaxed ? levyAmt : 0)
-  const gstAmt = taxable * gstRate / 100
+  // (a saved bill with tax inside its prices keeps the tax it was priced with)
+  const gstAmt = cut ? cut.tax
+    : selected && detail && Number(detail.prices_include_tax) === 1 && detail.status !== "Cancelled"
+      ? Number(detail.menu_tax || 0) : taxable * gstRate / 100
   const grand = billed + levyAmt + gstAmt
   // the figures as printed on the bill: the lines add up to the subtotal, and a Rounding row
   // appears only when the printed pieces still miss the printed total (see lib/addUp.ts)
   const fig = addUp({
     digits: moneyDigits(),
     lines: selected && detail ? detail.items.filter((i) => !i.voided).map((i) => i.amount)
-      : cart.map((l) => l.qty * unitOf(l)),
-    discount: selected && detail ? detail.discount_amount : disc,
+      : cut ? cut.lines : cart.map((l) => l.qty * unitOf(l)),
+    discount: selected && detail ? detail.discount_amount : cut ? cut.discount : disc,
     levy: levyAmt, taxes: [gstAmt], total: grand,
   })
   const showRounding = fig.rounding !== 0 && !(selected && detail?.nc)
+  // the discount button shows the figure as it was typed
+  const typedDiscount = !(selected && detail) ? disc
+    : includesCharges(detail) ? Number(detail.menu_discount || 0) : detail.discount_amount
 
   function printSavedKot(t: KotTicket, reprint = false) {
     printThermal(`KOT #${t.kot_no}`, kotHtml({
@@ -1813,8 +1834,8 @@ export default function POS() {
                   <button type="button" onClick={() => setDiscOpen(true)}
                     className="mt-0.5 inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
                     <Tag className="size-3" />
-                    {(selected && detail ? detail.discount_amount : disc) > 0
-                      ? `−${cur()}${fmtAmount(selected && detail ? detail.discount_amount : disc)}`
+                    {typedDiscount > 0
+                      ? `−${cur()}${fmtAmount(typedDiscount)}`
                       : t("Discount")}
                   </button>
                 )}

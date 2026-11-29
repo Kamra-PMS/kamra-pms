@@ -7249,5 +7249,9 @@
   "Repeat new PIN": "再次输入新 PIN",
   "Set my cashier PIN": "设置我的收银 PIN",
   "Set your cashier PIN to approve this refund.": "设置收银 PIN 后才能批准这笔退款。",
-  "The two PINs don't match.": "两次输入的 PIN 不一致。"
+  "The two PINs don't match.": "两次输入的 PIN 不一致。",
+  "Menu prices include tax": "菜单价格含税",
+  "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "开启：菜单价格已包含税，Kamra 会将其拆分出来。已开始的账单保留原价格。",
+  "Menu prices include the levy": "菜单价格含附加费",
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "开启：菜单价格已包含附加费，Kamra 会将其拆分出来。已开始的账单保留原价格。"
 }

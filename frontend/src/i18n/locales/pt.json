@@ -7287,5 +7287,9 @@
   "Repeat new PIN": "Repita o novo PIN",
   "Set my cashier PIN": "Definir meu PIN de caixa",
   "Set your cashier PIN to approve this refund.": "Defina seu PIN de caixa para aprovar este reembolso.",
-  "The two PINs don't match.": "Os dois PINs não coincidem."
+  "The two PINs don't match.": "Os dois PINs não coincidem.",
+  "Menu prices include tax": "Os preços do menu incluem impostos",
+  "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "Ligado: os preços do seu menu já contêm o imposto e o Kamra separa-o. As contas já iniciadas mantêm os seus preços.",
+  "Menu prices include the levy": "Os preços do menu incluem a taxa",
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Ligado: os preços do seu menu já contêm a taxa e o Kamra separa-a. As contas já iniciadas mantêm os seus preços."
 }

@@ -16,8 +16,9 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import cint
+from frappe.utils import cint, flt
 
+from kamra import pos_prices
 from kamra.authz import assert_record_access, require_perm
 
 POS_ROLES = ("Front Desk", "Finance", "F&B Manager", "Kamra Agent")
@@ -50,7 +51,7 @@ def outlets(property: str):
 		"POS Outlet", filters={"property": property, "disabled": 0},
 		fields=["name", "outlet_name", "outlet_type", "gst_rate", "kot_mode",
 		        "logo", "receipt_design", "levy_label", "levy_percent",
-		        "levy_taxable"],
+		        "levy_taxable", "prices_include_tax", "prices_include_levy"],
 		order_by="outlet_name")
 	for r in rows:
 		r["auto_kot"] = 1 if _auto_kot(property, r.kot_mode) else 0
@@ -705,7 +706,7 @@ def split_order(order: str, item_rows, table_no: str | None = None):
 		"notes": src.notes,
 		"items": [{
 			"menu_item": it.menu_item, "item_name": it.item_name,
-			"qty": it.qty, "rate": it.rate,
+			"qty": it.qty, "rate": it.rate, "menu_rate": it.menu_rate,
 			"modifiers": it.modifiers, "modifier_total": it.modifier_total,
 			"instructions": it.instructions, "kot_status": it.kot_status,
 			"fired_at": it.fired_at, "started_at": it.started_at,
@@ -716,6 +717,8 @@ def split_order(order: str, item_rows, table_no: str | None = None):
 			"stock_item": it.stock_item,
 		} for it in move],
 	})
+	# the new bill reads its menu prices as this one does
+	new.flags.price_basis = {f: src.get(f) for f in pos_prices.FLAGS}
 	new.insert(ignore_permissions=True)
 	for it in move:
 		src.remove(it)
@@ -760,6 +763,10 @@ def order_detail(order: str):
 		"kot_tickets": _kot_tickets_of(doc),
 		"paid": doc.paid, "payment_mode": doc.payment_mode,
 		"discount_amount": doc.discount_amount, "discount_reason": doc.discount_reason,
+		# where menu prices include tax or the levy: the discount as typed
+		"prices_include_tax": doc.prices_include_tax,
+		"prices_include_levy": doc.prices_include_levy,
+		"menu_discount": doc.menu_discount, "menu_tax": doc.menu_tax,
 		"subtotal": doc.subtotal, "order_total": doc.order_total,
 		# what the outlet's levy added to this bill (the tax base follows levy_taxable)
 		"levy_label": doc.levy_label, "levy_percent": doc.levy_percent,
@@ -810,10 +817,11 @@ def confirm_order(order: str):
 def apply_discount(order: str, amount: float, reason: str = ""):
 	"""The guest-discount popup - a captain grants a discount with a reason."""
 	doc = frappe.get_doc("POS Order", order)
-	doc.discount_amount = float(amount or 0)
+	doc.give_discount(amount)
 	doc.discount_reason = reason or None
 	doc.save(ignore_permissions=True)
-	return {"ok": True, "discount": doc.discount_amount,
+	return {"ok": True,
+	        "discount": doc.menu_discount if pos_prices.included(doc) else doc.discount_amount,
 	        "order_total": doc.order_total}
 
 
@@ -2212,7 +2220,11 @@ def _bill_tax_base(doc) -> float:
 
 def _bill_tax(doc) -> tuple[float, float]:
 	"""The outlet's tax rate on this bill and the tax amount, as the bill
-	prints it. The guest pays order_total plus this tax."""
+	prints it. The guest pays order_total plus this tax. Where the menu prices
+	include the tax, both are the ones the bill was priced with (a cancelled
+	bill reads like any other)."""
+	if doc.get("prices_include_tax") and not doc.nc and doc.get("status") != "Cancelled":
+		return float(doc.get("menu_tax_percent") or 0), flt(doc.get("menu_tax"), 6)
 	rate = frappe.db.get_value("POS Outlet", doc.outlet, "gst_rate")
 	rate = 0.0 if doc.nc else float(5 if rate is None else rate)
 	return rate, round(_bill_tax_base(doc) * rate / 100, 2)

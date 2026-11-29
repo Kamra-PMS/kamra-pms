@@ -26,6 +26,7 @@
     "offline:check": "node scripts/offline-check.mjs",
     "bill:check": "node scripts/bill-check.mjs",
     "money:check": "node scripts/money-check.mjs",
+    "pos-prices:check": "node scripts/pos-prices-check.mjs",
     "screen-defaults:check": "node scripts/screen-defaults-check.mjs",
     "refund:check": "node scripts/refund-check.mjs"
   },

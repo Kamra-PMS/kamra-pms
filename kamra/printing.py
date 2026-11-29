@@ -344,6 +344,10 @@ def _escpos_bill(ticket: dict, cols: int, line, out: list) -> bytes:
 	money("Subtotal", ticket.get("subtotal"))
 	if float(ticket.get("discount_amount") or 0):
 		money("Discount", -float(ticket["discount_amount"]))
+	levy = ticket.get("levy")
+	if levy:
+		money(f"{levy.get('label') or 'Service charge'} {float(levy.get('percent') or 0):g}%",
+		      levy.get("amount"))
 	for part in ticket.get("tax_parts") or []:
 		money(f"{part['label']} {part['rate']:g}%", part["amount"])
 	money("TOTAL", ticket.get("grand_total"))

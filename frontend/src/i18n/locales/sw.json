@@ -7249,5 +7249,9 @@
   "Repeat new PIN": "Rudia PIN mpya",
   "Set my cashier PIN": "Weka PIN yangu ya keshia",
   "Set your cashier PIN to approve this refund.": "Weka PIN yako ya keshia ili kuidhinisha urejeshaji huu.",
-  "The two PINs don't match.": "PIN hizo mbili hazilingani."
+  "The two PINs don't match.": "PIN hizo mbili hazilingani.",
+  "Menu prices include tax": "Bei za menyu zinajumuisha kodi",
+  "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "Ikiwa imewashwa: bei za menyu yako tayari zina kodi na Kamra huitenga. Bili zilizokwisha anzishwa hubaki na bei zake.",
+  "Menu prices include the levy": "Bei za menyu zinajumuisha ushuru",
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Ikiwa imewashwa: bei za menyu yako tayari zina ushuru na Kamra huutenga. Bili zilizokwisha anzishwa hubaki na bei zake."
 }

@@ -117,3 +117,4 @@ That is too little to take anything from stock.,Kiasi hicho ni kidogo mno kutoa 
 Every recipe line needs a quantity above zero.,Kila mstari wa mapishi unahitaji kiasi kilicho juu ya sifuri.
 {0} belongs to another property.,{0} ni ya jengo jingine.
 "Only deliveries, stock takes, wastage and production batches can be cancelled.","Ni upokeaji, hesabu za hifadhi, upotevu na mafungu ya uzalishaji pekee vinavyoweza kughairiwa."
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,Bei za menyu haziwezi kujumuisha kodi au ushuru wakati ankara za kielektroniki za mali hii zimewashwa: ankara ya kielektroniki huongeza kodi juu ya kila mstari.

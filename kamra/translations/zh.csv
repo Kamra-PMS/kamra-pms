@@ -2171,3 +2171,4 @@ The recipe of {0} just changed. Try again.,{0} 的配方刚刚发生变化。请
 {0} is made here itself. Take it out of the recipe of {1}.,{0} 本身是自制品。请将其从 {1} 的配方中移除。
 That is too little to take anything from stock.,数量太小，无法从库存中扣减任何原料。
 "Only deliveries, stock takes, wastage and production batches can be cancelled.",只能取消收货、盘点、损耗和生产批次记录。
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,本物业启用电子发票时，菜单价格不能包含税或附加费：电子发票会在每一行之上加税。

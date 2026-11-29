@@ -7249,5 +7249,9 @@
   "Repeat new PIN": "أعد إدخال رمز PIN الجديد",
   "Set my cashier PIN": "تعيين PIN أمين الصندوق الخاص بي",
   "Set your cashier PIN to approve this refund.": "عيّن PIN أمين الصندوق للموافقة على هذا الاسترداد.",
-  "The two PINs don't match.": "رمزا PIN غير متطابقين."
+  "The two PINs don't match.": "رمزا PIN غير متطابقين.",
+  "Menu prices include tax": "أسعار القائمة شاملة الضريبة",
+  "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "عند التفعيل: أسعار قائمتك تتضمن الضريبة بالفعل ويستخلصها Kamra منها. الفواتير التي بدأت تحتفظ بأسعارها.",
+  "Menu prices include the levy": "أسعار القائمة شاملة الرسم",
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "عند التفعيل: أسعار قائمتك تتضمن الرسم بالفعل ويستخلصه Kamra منها. الفواتير التي بدأت تحتفظ بأسعارها."
 }

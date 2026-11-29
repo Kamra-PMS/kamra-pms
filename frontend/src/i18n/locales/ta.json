@@ -7249,5 +7249,9 @@
   "What one batch uses, from bought ingredients.": "ஒரு தொகுதி வாங்கிய மூலப்பொருட்களில் பயன்படுத்துவது.",
   "Whole bill": "முழு பில்",
   "worked out from the recipe": "ரெசிபியிலிருந்து கணக்கிடப்பட்டது",
-  "Wrong order": "தவறான ஆர்டர்"
+  "Wrong order": "தவறான ஆர்டர்",
+  "Menu prices include tax": "மெனு விலைகளில் வரி அடங்கும்",
+  "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "இயக்கத்தில்: உங்கள் மெனு விலைகளில் ஏற்கனவே வரி உள்ளது, Kamra அதைப் பிரித்துக் காட்டும். ஏற்கனவே தொடங்கிய பில்கள் அவற்றின் விலைகளை வைத்திருக்கும்.",
+  "Menu prices include the levy": "மெனு விலைகளில் கூடுதல் கட்டணம் அடங்கும்",
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "இயக்கத்தில்: உங்கள் மெனு விலைகளில் ஏற்கனவே கூடுதல் கட்டணம் உள்ளது, Kamra அதைப் பிரித்துக் காட்டும். ஏற்கனவே தொடங்கிய பில்கள் அவற்றின் விலைகளை வைத்திருக்கும்."
 }
