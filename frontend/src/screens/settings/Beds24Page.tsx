@@ -1,7 +1,7 @@
 import { useEffect, useId, useState } from "react"
 import { Link } from "react-router-dom"
 import { KeyRound, ShieldCheck } from "lucide-react"
-import { getCurrentProperty } from "../../lib/api"
+import { call, getCurrentProperty } from "../../lib/api"
 import { useAuth } from "../../lib/auth"
 import { useT } from "../../lib/i18n"
 import { createResource, listResource, serverError, updateResource, type Row } from "../../lib/resource"
@@ -12,6 +12,9 @@ import { Button } from "../../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 
 const inputClass = "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm focus:outline-2 focus:outline-brand-600 disabled:bg-zinc-50 disabled:text-zinc-500"
+
+type CredentialStatus = Record<"beds24_refresh_token" | "api_key" | "webhook_secret", boolean>
+const MASK = "*****"
 
 /** IT-only credential setup. Hotel staff use the separate Sales Channels screen. */
 export default function Beds24Page({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => void }) {
@@ -35,6 +38,7 @@ function Beds24Setup({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => vo
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState<string | null>(null)
   const [revision, setRevision] = useState(0)
+  const [credStatus, setCredStatus] = useState<CredentialStatus | null>(null)
   const saved = connections.find((row) => row.name === selected)
   const company = String(propertyRow?.company ?? "")
 
@@ -59,6 +63,15 @@ function Beds24Setup({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => vo
     setDraft(saved ? beds24SettingsDraft(saved) : emptyBeds24Settings())
     setDirty(false)
   }, [saved])
+  useEffect(() => {
+    let current = true
+    setCredStatus(null)
+    if (!selected) return
+    call<CredentialStatus>("kamra.beds24_setup.credential_status", { connection: selected })
+      .then((status) => { if (current) setCredStatus(status) })
+      .catch((e) => { if (current) setError(serverError(e)) })
+    return () => { current = false }
+  }, [selected, revision])
 
   function change<K extends keyof Beds24SettingsDraft>(field: K, value: Beds24SettingsDraft[K]) {
     setDraft((old) => ({ ...old, [field]: value })); setDirty(true); setNotice(null)
@@ -118,7 +131,14 @@ function Beds24Setup({ onDirtyChange }: { onDirtyChange?: (dirty: boolean) => vo
           <div className="grid gap-4 sm:grid-cols-2">
             {textField("external_property_id", "Beds24 property ID")}
             {textField("beds24_timezone", "Beds24 property timezone", "Confirm the IANA timezone in Beds24; it must match the local property.")}
-            {([ ["beds24_refresh_token", "Beds24 refresh token"], ["api_key", "Beds24 read-only token (optional)"], ["webhook_secret", "Webhook secret"] ] as const).map(([field, label]) => <label key={field} htmlFor={`${id}-${field}`} className="block"><span className="mb-1 block text-sm font-medium text-zinc-700">{t(label)}</span><input id={`${id}-${field}`} type="password" className={inputClass} value={draft[field]} autoComplete="new-password" disabled={busy} spellCheck={false} onChange={(e) => change(field, e.target.value)} /></label>)}
+            {([ ["beds24_refresh_token", "Beds24 refresh token"], ["api_key", "Beds24 read-only token (optional)"], ["webhook_secret", "Webhook secret"] ] as const).map(([field, label]) => {
+              const isSaved = Boolean(credStatus?.[field])
+              return <label key={field} htmlFor={`${id}-${field}`} className="block">
+                <span className="mb-1 block text-sm font-medium text-zinc-700">{t(label)}</span>
+                <input id={`${id}-${field}`} type="password" className={inputClass} value={draft[field]} placeholder={isSaved ? MASK : undefined} autoComplete="new-password" disabled={busy} spellCheck={false} onChange={(e) => change(field, e.target.value)} />
+                {selected && credStatus && <span className={`mt-1 block text-xs ${isSaved ? "text-emerald-700" : "text-zinc-500"}`}>{isSaved ? t("Saved. Leave blank to keep the saved value.") : t("Not set yet.")}</span>}
+              </label>
+            })}
           </div>
           <p className="text-xs leading-relaxed text-zinc-500">{t("Use the narrowest Beds24 permissions needed: property and booking reads, and inventory writes only when publishing is required. A read-only token cannot publish rates or availability.")}</p>
         </CardContent></Card>

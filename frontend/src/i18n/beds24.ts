@@ -10,6 +10,8 @@ export const BEDS24_THAI: Record<string, string> = {
   "IT administrator": "ผู้ดูแลไอที",
   "Channel Manager + API": "Channel Manager + API",
   "Hotel OTA requests and status": "คำขอและสถานะ OTA ของโรงแรม",
+  "Saved. Leave blank to keep the saved value.": "บันทึกไว้แล้ว เว้นว่างไว้เพื่อใช้ค่าเดิม",
+  "Not set yet.": "ยังไม่ได้ตั้งค่า",
   "Connect TravigoPMS to Beds24 for room mappings, rates, availability and reservations. Each OTA needs separate hotel authorization and mapping in Beds24.": "เชื่อม TravigoPMS กับ Beds24 เพื่อจับคู่ห้อง ซิงค์ราคา ห้องว่าง และการจอง โดยแต่ละ OTA ต้องได้รับอนุญาตจากโรงแรมและจับคู่ข้อมูลใน Beds24 แยกต่างหาก",
   "Loading Beds24 settings…": "กำลังโหลดการตั้งค่า Beds24…",
   "Property and company": "ที่พักและบริษัท",

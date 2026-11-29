@@ -7,6 +7,23 @@ import frappe
 from kamra.authz import require_it_admin, require_perm
 
 
+CREDENTIAL_FIELDS = ("beds24_refresh_token", "api_key", "webhook_secret")
+
+
+@frappe.whitelist()
+@require_perm("Channel Manager Connection", "configure")
+@require_it_admin
+def credential_status(connection: str) -> dict:
+	"""Report only whether each Beds24 secret is saved. Values never leave the server."""
+	from kamra.beds24_tenant import assert_connection_scope
+
+	conn = frappe.get_doc("Channel Manager Connection", connection)
+	assert_connection_scope(conn)
+	if conn.provider != "Beds24":
+		frappe.throw("Select a Beds24 connection.")
+	return {field: bool(conn.get_password(field, raise_exception=False)) for field in CREDENTIAL_FIELDS}
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Channel Manager Connection", "configure")
 @require_it_admin
