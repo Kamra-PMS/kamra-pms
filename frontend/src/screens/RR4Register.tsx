@@ -70,7 +70,7 @@ export function RR4RegisterView(props: ViewProps) {
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="mb-1 flex items-center gap-2 text-brand-700"><FileSpreadsheet className="size-5" aria-hidden /><span className="text-xs font-semibold uppercase tracking-wider">DOPA · {text("อัปโหลดด้วยผู้จัดการ", "Manager upload")}</span></div>
-          <h1 id="rr4-register-title" tabIndex={-1} className="text-xl font-semibold tracking-tight text-zinc-900 focus:outline-none">{text("ทะเบียนผู้พัก ร.ร.4", "RR4 guest register")}</h1>
+          <h1 id="rr4-register-title" tabIndex={-1} className="text-xl font-semibold tracking-tight text-zinc-900 focus:outline-none">{text("ทะเบียนผู้พัก ร.ร.4", "R.R.4 Guest Register")}</h1>
           <p className="mt-1 text-sm text-zinc-500">{data?.property || text("โรงแรมที่เลือก", "Selected property")} · {text("ตรวจข้อมูลรายคนก่อนจัดรอบส่ง", "Review actual guests before preparing a batch")}</p>
         </div>
         <Button variant="outline" onClick={props.onRefresh} disabled={loading || busy}><RefreshCw className={cn("size-4", loading && "animate-spin")} aria-hidden />{text("โหลดใหม่", "Refresh")}</Button>
