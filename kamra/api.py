@@ -417,7 +417,7 @@ def setup_property(payload):
 	numbers:["101","102"]}], meal_plans:[{code,label?,price_per_adult}]}"""
 	if isinstance(payload, str):
 		payload = json.loads(payload)
-	frappe.only_for(("System Manager", "Hotel Admin"))
+	frappe.only_for(("System Manager",))
 
 	p = payload["property"]
 	from kamra.property_presets import apply_kind_defaults, skip_meal_plans
@@ -432,7 +432,7 @@ def setup_property(payload):
 		frappe.throw(f"Property '{p['property_name']}' already exists.")
 
 	prop = frappe.get_doc({"doctype": "Property", **p})
-	prop.insert()
+	prop.insert(ignore_permissions=True)
 	# property scope is enforced: a creator pinned to their first property
 	# must not lose sight of the one they just added
 	from kamra.authz import restricted_properties
