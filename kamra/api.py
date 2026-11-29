@@ -2258,6 +2258,161 @@ def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
 	        "repost": rep.name, "balance": doc.balance}
 
 
+@frappe.whitelist(methods=["POST"])
+@require_roles("Finance", "Front Desk", "Kamra Agent")
+def edit_folio_charge(folio: str, charge_row: str, qty: float,
+                      unit_rate: float, gst_rate: float, reason: str = "",
+                      expected_modified: str | None = None,
+                      pin: str | None = None,
+                      reason_code: str | None = None,
+                      supervisor_pin: str | None = None):
+	from decimal import Decimal
+
+	from kamra.folio import _recalculate
+	from kamra.ledger import require_reason, round_cents, write_ledger_entry
+	from kamra.localization import money_text
+	from kamra.savings import log_action
+
+	frappe.db.get_value("Folio", folio, "name", for_update=True)
+	doc = frappe.get_doc("Folio", folio)
+	if expected_modified and str(doc.modified) != str(expected_modified):
+		frappe.throw(
+			_("This folio was modified by another user. Reload the folio and try again.")
+		)
+	_pin_guard(folio, pin)
+	if doc.status == "Closed" or doc.invoice_number:
+		frappe.throw(_("This folio is closed or already invoiced and cannot be edited."))
+	if doc.folio_type == "Counter":
+		frappe.throw(_("Counter folio charges cannot be edited directly."))
+
+	orig = next((c for c in doc.charges if c.name == charge_row), None)
+	if not orig:
+		frappe.throw(_("That charge line is not on this folio."))
+	if orig.reversal_of or any(c.reversal_of == orig.name for c in doc.charges):
+		frappe.throw(_("A voided charge line cannot be edited."))
+	if orig.corrects_row or any(c.corrects_row == orig.name for c in doc.charges):
+		frappe.throw(_("A corrected charge line cannot be edited directly."))
+	if int(orig.auto_posted or 0):
+		frappe.throw(_("Auto-posted charge lines cannot be edited directly."))
+	if orig.charge_type in _UNCORRECTABLE or float(orig.amount or 0) <= 0:
+		frappe.throw(_("A {0} line cannot be edited directly.").format(_(orig.charge_type)))
+
+	reason_text = str(require_reason(
+		"Void", reason_code, reason or "",
+		supervisor_pin=supervisor_pin, property=doc.property))
+
+	try:
+		qty_f = float(qty)
+		rate_f = float(unit_rate)
+		gst_f = float(gst_rate)
+	except (TypeError, ValueError):
+		frappe.throw(_("Quantity, unit rate, and tax rate must be valid numbers."))
+	if not (math.isfinite(qty_f) and math.isfinite(rate_f) and math.isfinite(gst_f)):
+		frappe.throw(_("Quantity, unit rate, and tax rate must be valid numbers."))
+	if qty_f <= 0 or rate_f <= 0:
+		frappe.throw(_("Quantity and unit rate must be greater than zero."))
+
+	new_amount = round_cents(Decimal(str(qty_f)) * Decimal(str(rate_f)))
+	_check_charge_amount_and_tax(doc.property, new_amount, gst_f)
+
+	old_qty = float(orig.qty or 1)
+	old_rate = float(orig.rate if orig.rate not in (None, "") else orig.amount or 0)
+	old_amount = float(orig.amount or 0)
+	old_gst_rate = float(orig.gst_rate or 0)
+	old_gst_amount = float(orig.gst_amount or 0)
+	old_total = float(orig.total or 0)
+
+	if (
+		round(qty_f, 4) == round(old_qty, 4)
+		and round(rate_f, 2) == round(old_rate, 2)
+		and round(gst_f, 4) == round(old_gst_rate, 4)
+	):
+		frappe.throw(_("Nothing to update: the charge line already has these values."))
+
+	before_snapshot = {
+		"row": orig.name,
+		"charge_type": orig.charge_type,
+		"description": orig.description,
+		"qty": old_qty,
+		"rate": old_rate,
+		"amount": old_amount,
+		"gst_rate": old_gst_rate,
+		"gst_amount": old_gst_amount,
+		"total": old_total,
+		"charges_total": float(doc.charges_total or 0),
+		"tax_total": float(doc.tax_total or 0),
+		"grand_total": float(doc.grand_total or 0),
+		"payments_total": float(doc.payments_total or 0),
+		"balance": float(doc.balance or 0),
+	}
+
+	orig.qty = qty_f
+	orig.rate = round_cents(Decimal(str(rate_f)))
+	orig.amount = new_amount
+	orig.gst_rate = gst_f
+	_recalculate(doc)
+	doc.save(ignore_permissions=True)
+
+	new_total = float(orig.total or 0)
+	delta = round_cents(Decimal(str(new_total)) - Decimal(str(old_total)))
+	if delta != 0:
+		from kamra.ledger import code_for_charge_type
+		code = orig.transaction_code or code_for_charge_type(orig.charge_type or "Misc")
+		write_ledger_entry(
+			property=doc.property,
+			folio=doc.name,
+			ledger="Guest",
+			debit=delta if delta > 0 else 0,
+			credit=abs(delta) if delta < 0 else 0,
+			description=f"Edit: {orig.description or orig.charge_type} ({reason_text[:80]})",
+			transaction_code=code,
+			source_doctype="Folio Charge",
+			source_name=orig.name,
+		)
+
+	after_snapshot = {
+		"row": orig.name,
+		"charge_type": orig.charge_type,
+		"description": orig.description,
+		"qty": float(orig.qty or 0),
+		"rate": float(orig.rate or 0),
+		"amount": float(orig.amount or 0),
+		"gst_rate": float(orig.gst_rate or 0),
+		"gst_amount": float(orig.gst_amount or 0),
+		"total": new_total,
+		"charges_total": float(doc.charges_total or 0),
+		"tax_total": float(doc.tax_total or 0),
+		"grand_total": float(doc.grand_total or 0),
+		"payments_total": float(doc.payments_total or 0),
+		"balance": float(doc.balance or 0),
+		"edited_by": frappe.session.user,
+		"edited_at": str(doc.modified),
+		"reason": reason_text,
+	}
+
+	log_action(
+		"edit_charge",
+		"Folio",
+		doc.name,
+		doc.property,
+		rationale=(
+			f"Edited {orig.charge_type} {orig.description or ''} "
+			f"({old_qty:g} x {money_text(doc.property, old_rate)} @ {old_gst_rate:g}% -> "
+			f"{qty_f:g} x {money_text(doc.property, orig.rate)} @ {gst_f:g}%): "
+			f"{reason_text[:100]}"
+		),
+		before_snapshot=before_snapshot,
+		after_snapshot=after_snapshot,
+	)
+
+	return {
+		"ok": True,
+		"folio": doc.as_dict(),
+		"before_snapshot": before_snapshot,
+		"after_snapshot": after_snapshot,
+	}
+
+
 @frappe.whitelist()
 @require_perm("Folio", "bill")
 def post_stay_charge(reservation: str, charge_type: str, description: str,

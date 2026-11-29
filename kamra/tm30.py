@@ -227,3 +227,82 @@ def export_official(property: str):
 	_scope(property, sensitive=True)
 	_audit("tm30_export_blocked", property)
 	return policy.export_gate()
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Guest", "handle_guests")
+def export_excel(property: str, start_date: str, end_date: str):
+	from io import BytesIO
+
+	from openpyxl import Workbook
+	from openpyxl.styles import Font, PatternFill
+
+	prop = _scope(property)
+	start, end = _range(start_date, end_date)
+	zone = _zone()
+	first, last = policy.boundaries(start, end, zone)
+	names = frappe.db.sql(
+		"""SELECT DISTINCT r.name FROM `tabReservation` r
+        LEFT JOIN `tabStay Occupant` o ON o.parent=r.name
+          AND o.parenttype='Reservation' AND o.parentfield='occupants'
+        WHERE r.property=%s AND r.status IN ('Checked In', 'Checked Out')
+          AND r.actual_check_in IS NOT NULL
+          AND ((r.actual_check_in >= %s AND r.actual_check_in < %s)
+            OR (o.arrived_at >= %s AND o.arrived_at < %s))
+        ORDER BY r.name LIMIT 501""",
+		(property, first, last, first, last),
+		as_dict=True,
+	)
+	if len(names) > 500:
+		_deny("tm30_range_too_large")
+	full = False
+	if frappe.has_permission("Guest", "verify_id", ignore_share_permissions=True):
+		full = True
+	countries, now = _countries(), policy.instant(now_datetime(), zone)
+	rows = []
+	for entry in names:
+		rows.extend(
+			_rows(prop, frappe.get_doc("Reservation", entry.name), start, end, countries, zone, now, full=full)
+		)
+		if len(rows) > 1000:
+			_deny("tm30_range_too_large")
+	_audit("tm30_excel_export", property, len(rows))
+
+	wb = Workbook()
+	ws = wb.active
+	ws.title = "TM30"
+	headers = [
+		"Room",
+		"Reservation",
+		"Full Name",
+		"Passport Number",
+		"Nationality",
+		"Nationality Status",
+		"Arrival (ICT)",
+		"Issues",
+	]
+	for col, header in enumerate(headers, 1):
+		cell = ws.cell(row=1, column=col, value=header)
+		cell.font = Font(name="Arial", bold=True, color="FFFFFF")
+		cell.fill = PatternFill("solid", fgColor="0F766E")
+
+	for row_idx, item in enumerate(rows, 2):
+		ws.cell(row=row_idx, column=1, value=item.get("room") or "")
+		ws.cell(row=row_idx, column=2, value=item.get("reservation") or "")
+		ws.cell(row=row_idx, column=3, value=item.get("name") or "")
+		passport_cell = ws.cell(row=row_idx, column=4, value=item.get("passport") or "")
+		passport_cell.number_format = "@"
+		ws.cell(row=row_idx, column=5, value=item.get("nationality") or "")
+		ws.cell(row=row_idx, column=6, value=item.get("nationality_state") or "")
+		ws.cell(row=row_idx, column=7, value=item.get("arrived_at") or "")
+		ws.cell(row=row_idx, column=8, value=", ".join(item.get("issues") or []))
+
+	widths = (12, 22, 28, 20, 18, 18, 26, 36)
+	for idx, width in enumerate(widths, 1):
+		ws.column_dimensions[ws.cell(row=1, column=idx).column_letter].width = width
+
+	buf = BytesIO()
+	wb.save(buf)
+	frappe.response["filename"] = f"tm30-{property}-{start_date}-to-{end_date}.xlsx"
+	frappe.response["filecontent"] = buf.getvalue()
+	frappe.response["type"] = "binary"

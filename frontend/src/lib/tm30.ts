@@ -36,6 +36,40 @@ export const tm30Api = {
     request<TM30Review>("get_review", { property, start_date, end_date }),
   person: (property: string, reservation: string, key: string, start_date: string, end_date: string) =>
     request<TM30Person>("get_person", { property, reservation, key, start_date, end_date }),
+  exportExcel: async (property: string, start_date: string, end_date: string): Promise<void> => {
+    const token = (window as unknown as { csrf_token?: string }).csrf_token
+    const res = await fetch("/api/method/kamra.tm30.export_excel", {
+      method: "POST",
+      credentials: "include",
+      cache: "no-store",
+      headers: {
+        "Content-Type": "application/json",
+        ...(token && token !== "None" ? { "X-Frappe-CSRF-Token": token } : {}),
+      },
+      body: JSON.stringify({ property, start_date, end_date }),
+    })
+    if (!res.ok) {
+      let code = "tm30_export_failed"
+      try {
+        const body = await res.json() as { _server_messages?: string; exc_type?: string }
+        if (body._server_messages) {
+          const parsed = JSON.parse(body._server_messages) as string[]
+          const first = parsed[0] ? JSON.parse(parsed[0]) as { message?: string } : null
+          if (first?.message) code = first.message
+        }
+      } catch { /* ignore */ }
+      throw new Error(code)
+    }
+    const blob = await res.blob()
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement("a")
+    a.href = url
+    a.download = `tm30-${property}-${start_date}-to-${end_date}.xlsx`
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+    URL.revokeObjectURL(url)
+  },
 }
 
 export function bangkokToday(): string {

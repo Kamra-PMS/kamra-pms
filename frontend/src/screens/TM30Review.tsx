@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react"
-import { FileSearch, ShieldCheck, RefreshCw } from "lucide-react"
+import { Download, FileSearch, ShieldCheck, RefreshCw } from "lucide-react"
 import { getCurrentProperty } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
@@ -86,6 +86,15 @@ export default function TM30Review() {
     } finally { if (token === sequence.current) setBusy(false) }
   }
 
+  async function exportExcel() {
+    setError(""); setBusy(true)
+    try {
+      await tm30Api.exportExcel(property, start, end)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally { setBusy(false) }
+  }
+
   if (!canReview) return <p role="alert" className="p-6">{issue("tm30_access_denied")}</p>
 
   return <main className="min-w-0 space-y-5" aria-busy={busy}>
@@ -93,9 +102,9 @@ export default function TM30Review() {
       <h1 className="text-xl font-semibold">{text("ตรวจทาน ตม.30", "TM30 review")}</h1>
       <p className="mt-1 text-sm text-zinc-500">{property} · {text("วันเข้าพักจริงตามเวลาไทย", "Actual arrivals in Thailand time")}</p></header>
     <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950" aria-label={text("สถานะการส่งออก", "Export status")}>
-      <p className="font-semibold">{text("ยังส่งออกไฟล์ ตม.30 ไม่ได้", "Official TM30 export is unavailable")}</p>
+      <p className="font-semibold">{text("ส่งออกไฟล์ Excel ตม.30", "Export TM30 Excel")}</p>
       <p className="mt-1">{text("ยังไม่ยืนยันเทมเพลตและชุดรหัสปัจจุบันของตรวจคนเข้าเมือง หน้านี้ไม่ส่งแจ้ง ไม่ใช่หลักฐานการแจ้ง และไม่ใช่ทะเบียน ร.ร.3/ร.ร.4", "The current Immigration template and codebooks are not verified. This page does not submit a notification, prove filing, or replace R.R.3/R.R.4.")}</p>
-      <Button variant="outline" disabled className="mt-3">{text("ส่งออกไฟล์ ตม.30", "Export official TM30 file")}</Button>
+      <Button variant="outline" disabled={busy || !property || !start || !end} className="mt-3" onClick={() => void exportExcel()}><Download className="size-4" />{text("ส่งออกไฟล์ Excel ตม.30", "Export TM30 Excel")}</Button>
     </section>
     <form className="flex flex-wrap items-end gap-3 rounded-xl border border-zinc-200 bg-white p-4" onSubmit={e => { e.preventDefault(); void load() }}>
       <label className="min-w-40 flex-1 text-sm">{text("วันเข้าพัก ตั้งแต่", "Arrival date from")}<input className="mt-1 block w-full rounded-md border border-zinc-300 p-2" type="date" required value={start} onChange={e => { reset(); setStart(e.target.value) }} /></label>

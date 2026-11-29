@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react"
-import { ArrowLeft, ArrowRightLeft, Printer, Trash2, X } from "lucide-react"
+import { ArrowLeft, ArrowRightLeft, Pencil, Printer, Trash2, X } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { call, getCurrentProperty, newIdempotencyKey } from "../lib/api"
 import EditableNationality from "../components/EditableNationality"
@@ -32,6 +32,7 @@ const inr = (n: unknown) =>
 interface InvoiceData {
   folio: {
     name: string
+    modified?: string
     property?: string
     status: "Open" | "Closed"
     folio_type?: string
@@ -45,8 +46,12 @@ interface InvoiceData {
       allowance_serial?: string | null
       /** on a void's reversal line: the line it reverses (both stay on the bill) */
       reversal_of?: string | null
+      corrects_row?: string | null
+      auto_posted?: number
       void_reason?: string | null
       voided_by?: string | null
+      qty?: number
+      rate?: number
       amount: number
       gst_rate: number
       gst_amount: number
@@ -289,6 +294,16 @@ export default function FolioView() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [voidFor, setVoidFor] = useState<string | null>(null)
   const [voidReason, setVoidReason] = useState("")
+  const [editRow, setEditRow] = useState<{
+    row: string
+    charge_type: string
+    description: string
+    oldTotal: number
+    qty: string
+    unit_rate: string
+    gst_rate: string
+    reason: string
+  } | null>(null)
   const [partVal, setPartVal] = useState("")
   // ways to pay follow the country pack; Payment Link is the gateway, anywhere
   const loc = useLocale()
@@ -1125,6 +1140,14 @@ export default function FolioView() {
                     {folio.charges.map((c, i) => {
                       // a voided line and its reversal stay on the bill; neither is voided or moved again
                       const voided = !!c.reversal_of || folio.charges.some((r) => r.reversal_of === c.name)
+                      const canEditLine =
+                        editable &&
+                        !folio.invoice_number &&
+                        !voided &&
+                        !c.auto_posted &&
+                        !c.corrects_row &&
+                        c.amount > 0 &&
+                        !["Room", "Room Levy", "Rate Adjustment", "Allowance", "Discount", "Opening Balance"].includes(c.charge_type)
                       return (
                       <Fragment key={c.name ?? i}>
                         <tr className={voided ? "text-zinc-400" : undefined}>
@@ -1211,17 +1234,43 @@ export default function FolioView() {
                                     </button>
                                   </span>
                                 ) : (
-                                  <button
-                                    aria-label={t("Void this charge")}
-                                    className="mr-1.5 inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-xs text-zinc-500 hover:border-rose-400 hover:text-rose-700"
-                                    onClick={() => {
-                                      setVoidFor(c.name)
-                                      setVoidReason("")
-                                    }}
-                                  >
-                                    <Trash2 className="size-3" aria-hidden />
-                                    {t("Void")}
-                                  </button>
+                                  <>
+                                    {canEditLine && (
+                                      <button
+                                        aria-label={t("Edit charge")}
+                                        className="mr-1.5 inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-xs text-zinc-600 hover:border-brand-400 hover:text-brand-700"
+                                        onClick={() => {
+                                          setVoidFor(null)
+                                          setVoidReason("")
+                                          setEditRow({
+                                            row: c.name,
+                                            charge_type: c.charge_type,
+                                            description: c.description || "",
+                                            oldTotal: Number(c.total || 0),
+                                            qty: String(c.qty || 1),
+                                            unit_rate: String(c.rate ?? c.amount ?? 0),
+                                            gst_rate: String(c.gst_rate ?? 0),
+                                            reason: "",
+                                          })
+                                        }}
+                                      >
+                                        <Pencil className="size-3" aria-hidden />
+                                        {t("Edit charge")}
+                                      </button>
+                                    )}
+                                    <button
+                                      aria-label={t("Void this charge")}
+                                      className="mr-1.5 inline-flex items-center gap-1 rounded-md border border-zinc-200 px-2 py-1 text-xs text-zinc-500 hover:border-rose-400 hover:text-rose-700"
+                                      onClick={() => {
+                                        setEditRow(null)
+                                        setVoidFor(c.name)
+                                        setVoidReason("")
+                                      }}
+                                    >
+                                      <Trash2 className="size-3" aria-hidden />
+                                      {t("Void")}
+                                    </button>
+                                  </>
                                 ))}
                               {open && !voided && !selected.has(c.name) && (
                                 <button
@@ -1243,6 +1292,119 @@ export default function FolioView() {
                     })}
                   </tbody>
                 </table>
+                {editRow && (() => {
+                  const qtyNum = Number(editRow.qty)
+                  const rateNum = Number(editRow.unit_rate)
+                  const gstNum = Number(editRow.gst_rate)
+                  const validNums = Number.isFinite(qtyNum) && qtyNum > 0 && Number.isFinite(rateNum) && rateNum > 0 && Number.isFinite(gstNum) && gstNum >= 0
+                  const preTax = validNums ? Math.round(qtyNum * rateNum * 100) / 100 : 0
+                  const taxAmt = validNums ? Math.round(preTax * gstNum) / 100 : 0
+                  const lineTotal = Math.round((preTax + taxAmt) * 100) / 100
+                  const projectedBalance = Math.round((folio.balance - editRow.oldTotal + lineTotal) * 100) / 100
+                  const rateOpts = taxRates()
+                  return (
+                    <div className="mb-6 rounded-xl border border-brand-200 bg-brand-50/40 p-4 print:hidden">
+                      <div className="mb-3 flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-zinc-900">
+                          {t("Edit charge")}: {translate(editRow.charge_type)}{editRow.description ? ` - ${editRow.description}` : ""}
+                        </p>
+                        <button
+                          type="button"
+                          className="text-xs text-zinc-500 hover:text-zinc-800"
+                          onClick={() => setEditRow(null)}
+                        >
+                          <X className="size-4" />
+                        </button>
+                      </div>
+                      <div className="grid gap-3 sm:grid-cols-4">
+                        <label className="text-xs text-zinc-600">
+                          {t("Quantity")}
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="any"
+                            className={`${inputCls} mt-1 w-full`}
+                            value={editRow.qty}
+                            onChange={(e) => setEditRow({ ...editRow, qty: e.target.value })}
+                          />
+                        </label>
+                        <label className="text-xs text-zinc-600">
+                          {t("Unit price (pre-tax)")}
+                          <input
+                            type="number"
+                            min="0.01"
+                            step="0.01"
+                            className={`${inputCls} mt-1 w-full`}
+                            value={editRow.unit_rate}
+                            onChange={(e) => setEditRow({ ...editRow, unit_rate: e.target.value })}
+                          />
+                        </label>
+                        <label className="text-xs text-zinc-600">
+                          {taxLabel()}
+                          <select
+                            className={`${inputCls} mt-1 w-full`}
+                            value={editRow.gst_rate}
+                            onChange={(e) => setEditRow({ ...editRow, gst_rate: e.target.value })}
+                          >
+                            {rateOpts.map((r) => (
+                              <option key={r} value={String(r)}>
+                                {r === 0 ? t("No VAT (0%)") : `${taxLabel()} ${r}%`}
+                              </option>
+                            ))}
+                          </select>
+                        </label>
+                        <label className="text-xs text-zinc-600">
+                          {t("Reason (required)")}
+                          <input
+                            type="text"
+                            className={`${inputCls} mt-1 w-full`}
+                            placeholder={t("Reason (required - goes on the record)")}
+                            value={editRow.reason}
+                            onChange={(e) => setEditRow({ ...editRow, reason: e.target.value })}
+                          />
+                        </label>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 text-xs text-zinc-700 border border-zinc-200">
+                        <div className="flex flex-wrap gap-4">
+                          <span>{t("Pre-tax")}: <strong>{inr(preTax)}</strong></span>
+                          <span>{taxLabel()} ({editRow.gst_rate}%): <strong>{inr(taxAmt)}</strong></span>
+                          <span>{t("Line total")}: <strong>{inr(lineTotal)}</strong></span>
+                          <span>{t("New balance")}: <strong>{inr(projectedBalance)}</strong></span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            disabled={busy || !validNums || !editRow.reason.trim()}
+                            onClick={() =>
+                              act(async () => {
+                                await call(
+                                  "kamra.api.edit_folio_charge",
+                                  withPin({
+                                    folio: folio.name,
+                                    charge_row: editRow.row,
+                                    qty: qtyNum,
+                                    unit_rate: rateNum,
+                                    gst_rate: gstNum,
+                                    reason: editRow.reason.trim(),
+                                    expected_modified: folio.modified,
+                                  }),
+                                )
+                                setEditRow(null)
+                              })
+                            }
+                          >
+                            {t("Save changes")}
+                          </Button>
+                          <Button
+                            variant="outline"
+                            onClick={() => setEditRow(null)}
+                          >
+                            {t("Cancel")}
+                          </Button>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })()}
               </>
             )
           })()}
