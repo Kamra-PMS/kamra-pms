@@ -406,6 +406,13 @@ class TM30Tests(unittest.TestCase):
 		with self.assertRaisesRegex(Invalid, "tm30_audit_unavailable"):
 			self.reveal(item)
 
+	def test_excel_formula_and_filename_sanitization(self):
+		for payload in ("=HYPERLINK(\"http://x\",\"click\")", "+1+1", "-2+3", "@SUM(A1)", "  =cmd"):
+			self.assertTrue(self.api._safe_excel_text(payload).startswith("'"))
+		self.assertEqual(self.api._safe_excel_text("ALICE SMITH"), "ALICE SMITH")
+		self.assertEqual(self.api._safe_filename_part("../Hotel / Bangkok:1"), "Hotel_Bangkok_1")
+		self.assertEqual(self.api._safe_filename_part("///"), "property")
+
 
 if __name__ == "__main__":
 	unittest.main()

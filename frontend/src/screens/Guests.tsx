@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { Columns3, Download, Search, Star } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { call } from "../lib/api"
+import { downloadCsv } from "../lib/csv"
 import { Badge } from "../components/ui/badge"
 import { cur, fmtAmount } from "../lib/money"
 import { useT } from "../lib/i18n"
@@ -89,16 +90,11 @@ export default function Guests() {
   const visible = rows.slice(page * PAGE, page * PAGE + PAGE)
 
   function exportCsv() {
-    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`
-    const csv = [
-      shown.map((c) => esc(t(c.label))).join(","),
-      ...rows.map((g) => shown.map((c) => esc(c.csv(g))).join(",")),
-    ].join("\n")
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }))
-    a.download = `guests-${new Date().toISOString().slice(0, 10)}.csv`
-    a.click()
-    URL.revokeObjectURL(a.href)
+    downloadCsv(
+      `guests-${new Date().toISOString().slice(0, 10)}.csv`,
+      shown.map((c) => t(c.label)),
+      rows.map((g) => shown.map((c) => c.csv(g))),
+    )
   }
 
   return (

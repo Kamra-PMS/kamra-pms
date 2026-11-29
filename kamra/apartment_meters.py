@@ -302,6 +302,27 @@ def _match_room_occupancy(leases, day):
 	return matches
 
 
+def _building_leases(property: str, day: str):
+	"""Load property leases in one query (no per-lease get_doc N+1) and skip
+	leases whose start date is strictly after `day`."""
+	rows = frappe.get_all(
+		"Apartment Lease",
+		filters={"property": property},
+		fields=["name", "property", "room", "status", "start_date", "end_date", "occupancy_segments"],
+	)
+	leases = []
+	for row in rows:
+		start_date = row.get("start_date")
+		if start_date and str(start_date) > day:
+			continue
+		if row.get("occupancy_segments") is not None:
+			leases.append(row)
+		else:
+			# Fallback for legacy/synthetic fixtures that attach segments only on full doc
+			leases.append(frappe.get_doc("Apartment Lease", row["name"]))
+	return leases
+
+
 @frappe.whitelist()
 @require_perm("Apartment Lease", "read", scope={"property": "Property"})
 def list_building_meters(property: str, reading_date: str):
@@ -317,19 +338,26 @@ def list_building_meters(property: str, reading_date: str):
 		order_by="room_number asc, name asc",
 	)
 	rooms = sorted(rooms, key=_natural_room_key)
-	lease_rows = frappe.get_all(
-		"Apartment Lease",
-		filters={"property": property},
-		fields=["name"],
-	)
-	leases = [frappe.get_doc("Apartment Lease", row["name"]) for row in lease_rows]
+	leases = _building_leases(property, day)
 	occupancy_map = _match_room_occupancy(leases, day)
-	all_readings = frappe.get_all(
-		DOCTYPE,
-		filters={"property": property},
-		fields=_FIELDS,
-		order_by="reading_date asc, creation asc, name asc",
-	)
+	matched_leases = sorted({
+		candidates[0][0].name
+		for candidates in occupancy_map.values()
+		if len(candidates) == 1
+	})
+	if matched_leases:
+		all_readings = frappe.get_all(
+			DOCTYPE,
+			filters={
+				"property": property,
+				"lease": ["in", matched_leases],
+				"reading_date": ["<=", day],
+			},
+			fields=_FIELDS,
+			order_by="reading_date asc, creation asc, name asc",
+		)
+	else:
+		all_readings = []
 	by_group = {}
 	for row in all_readings:
 		key = (row["lease"], row["room"], str(row["segment_start"]))
@@ -389,12 +417,7 @@ def record_building_readings(property: str, reading_date: str, entries):
 			frappe.throw(_("Invalid meter entries payload."))
 	if not isinstance(entries, list):
 		frappe.throw(_("Entries must be a list."))
-	lease_rows = frappe.get_all(
-		"Apartment Lease",
-		filters={"property": property},
-		fields=["name"],
-	)
-	leases = [frappe.get_doc("Apartment Lease", row["name"]) for row in lease_rows]
+	leases = _building_leases(property, day)
 	occupancy_map = _match_room_occupancy(leases, day)
 	results = []
 	saved_count = 0

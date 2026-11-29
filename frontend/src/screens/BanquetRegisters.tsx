@@ -11,6 +11,7 @@ import { useNavigate } from "react-router-dom"
 import { Download, Printer, ScrollText } from "lucide-react"
 
 import { banquet, type BanquetRegister, type RegisterRollup } from "../lib/api"
+import { downloadCsv } from "../lib/csv"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
@@ -73,20 +74,18 @@ export default function BanquetRegisters() {
     const cols = Object.keys(data.rows[0] as unknown as object).filter(
       (k) => !["lost_reason"].includes(k),
     )
-    const esc = (v: unknown) =>
-      `"${String(v ?? "").replace(/"/g, '""')}"`
-    const csv = [
-      cols.join(","),
-      ...data.rows.map((r) =>
-        cols.map((c) => esc((r as unknown as Record<string, unknown>)[c])).join(","),
+    downloadCsv(
+      `banquet-${reg}-${from}-to-${to}.csv`,
+      cols,
+      data.rows.map((r) =>
+        cols.map((c) => {
+          const val = (r as unknown as Record<string, unknown>)[c]
+          return val == null || typeof val === "string" || typeof val === "number" || typeof val === "boolean"
+            ? val
+            : String(val)
+        }),
       ),
-    ].join("\n")
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }))
-    const a = document.createElement("a")
-    a.href = url
-    a.download = `banquet-${reg}-${from}-to-${to}.csv`
-    a.click()
-    URL.revokeObjectURL(url)
+    )
   }
 
   return (

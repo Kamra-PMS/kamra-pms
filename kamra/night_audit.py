@@ -44,7 +44,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, now_datetime
 
-from kamra.authz import require_perm, require_roles
+from kamra.authz import require_perm
 
 AUDIT_ROLES = ("Front Desk", "Finance", "Night Auditor", "Hotel Admin", "Kamra Agent")
 
@@ -1930,7 +1930,7 @@ def _credit_default(property: str) -> str:
 
 
 @frappe.whitelist()
-@require_roles(*NO_SHOW_ROLES)
+@require_perm("Reservation", "check_in_out")
 def no_show_preview(reservation: str):
 	"""What marking this arrival a no-show will do, for the confirm step on
 	Today, the reservation and End of Day: the fee the policy posts (pre-tax
@@ -1990,7 +1990,7 @@ def eod_mark_no_show(reservation: str, reason: str | None = None):
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Front Desk", "Finance", "Hotel Admin", "Kamra Agent")
+@require_perm("Folio", "bill")
 def settle_no_show_credit(reservation: str, action: str, reason: str,
                           mode: str | None = None, pin: str | None = None):
 	"""A no-show paid more than its fee: refund the rest to the guest (the

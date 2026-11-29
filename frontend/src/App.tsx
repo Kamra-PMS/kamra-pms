@@ -12,7 +12,7 @@ import AppShell, { type ShellContext } from "./AppShell"
 const Login = lazy(() => import("./screens/Login"))
 const UpdatePassword = lazy(() => import("./screens/UpdatePassword"))
 import { useAuth } from "./lib/auth"
-import { visibleApps } from "./lib/apps"
+import { itemVisible, visibleApps } from "./lib/apps"
 import { t, useT, t as translate, useUILanguage } from "./lib/i18n"
 import { toFullPath } from "./lib/routing"
 import { syncLang } from "./lib/dir"
@@ -136,11 +136,14 @@ const TODAY_ROLES = [
 ]
 
 function Home() {
-  const { roles } = useAuth()
-  if (roles.some((r) => TODAY_ROLES.includes(r))) return <Today />
-  const first = visibleApps(roles)
+  const { roles, can } = useAuth()
+  const shell = useOutletContext<ShellContext | undefined>()
+  const modules = shell?.modules
+  const frontDeskEnabled = !modules?.length || modules.includes("front-desk")
+  if (frontDeskEnabled && roles.some((r) => TODAY_ROLES.includes(r))) return <Today />
+  const first = visibleApps(roles, modules, can)
     .flatMap((a) => a.items)
-    .find((i) => i.to && i.to !== "/" && (!i.roles || i.roles.some((r) => roles.includes(r))))
+    .find((i) => i.to && i.to !== "/" && itemVisible(i, roles, can))
   return first?.to ? <Navigate to={first.to} replace /> : <Today />
 }
 

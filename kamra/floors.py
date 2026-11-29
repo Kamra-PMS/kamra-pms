@@ -11,7 +11,7 @@ import re
 import frappe
 from frappe import _
 
-from kamra.authz import assert_property_access, require_roles
+from kamra.authz import assert_property_access, require_perm
 
 _NUM = re.compile(r"-?\d+")
 _OTHERS_BASE = 10000
@@ -84,7 +84,7 @@ def parse_range(start, end, prefix: str = "") -> list:
 
 
 @frappe.whitelist()
-@require_roles("Hotel Admin")
+@require_perm("Property", "configure")
 def add_rooms(property: str, floor: str, room_type: str, start, end,
               prefix: str = "", preview=0):
 	"""Create rooms start..end on a floor (numbers that already exist are

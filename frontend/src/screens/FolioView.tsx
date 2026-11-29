@@ -90,6 +90,8 @@ interface InvoiceData {
     /** the pack's line on how tax is shown (India: GST inclusive) */
     tax_note?: string
   }
+  /** current open business date of the folio's property */
+  business_date?: string
   /** an Account folio (raised on a company's AR account) has no stay:
    *  only reservation (null) and company come back */
   stay: {
@@ -1140,12 +1142,15 @@ export default function FolioView() {
                     {folio.charges.map((c, i) => {
                       // a voided line and its reversal stay on the bill; neither is voided or moved again
                       const voided = !!c.reversal_of || folio.charges.some((r) => r.reversal_of === c.name)
+                      const corrected = !!c.corrects_row || folio.charges.some((r) => r.corrects_row === c.name)
+                      const sameBusinessDay = !data.business_date || !c.posting_date || c.posting_date === data.business_date
                       const canEditLine =
                         editable &&
                         !folio.invoice_number &&
                         !voided &&
+                        !corrected &&
+                        sameBusinessDay &&
                         !c.auto_posted &&
-                        !c.corrects_row &&
                         c.amount > 0 &&
                         !["Room", "Room Levy", "Rate Adjustment", "Allowance", "Discount", "Opening Balance"].includes(c.charge_type)
                       return (
@@ -1301,7 +1306,11 @@ export default function FolioView() {
                   const taxAmt = validNums ? Math.round(preTax * gstNum) / 100 : 0
                   const lineTotal = Math.round((preTax + taxAmt) * 100) / 100
                   const projectedBalance = Math.round((folio.balance - editRow.oldTotal + lineTotal) * 100) / 100
-                  const rateOpts = taxRates()
+                  const baseRates = taxRates()
+                  const rateOpts =
+                    Number.isFinite(gstNum) && !baseRates.includes(gstNum)
+                      ? [...baseRates, gstNum].sort((a, b) => a - b)
+                      : baseRates
                   return (
                     <div className="mb-6 rounded-xl border border-brand-200 bg-brand-50/40 p-4 print:hidden">
                       <div className="mb-3 flex items-center justify-between gap-2">
@@ -1310,6 +1319,7 @@ export default function FolioView() {
                         </p>
                         <button
                           type="button"
+                          aria-label={t("Close")}
                           className="text-xs text-zinc-500 hover:text-zinc-800"
                           onClick={() => setEditRow(null)}
                         >
@@ -1348,7 +1358,7 @@ export default function FolioView() {
                           >
                             {rateOpts.map((r) => (
                               <option key={r} value={String(r)}>
-                                {r === 0 ? t("No VAT (0%)") : `${taxLabel()} ${r}%`}
+                                {r === 0 ? t("No {tax} (0%)", { tax: taxLabel() }) : `${taxLabel()} ${r}%`}
                               </option>
                             ))}
                           </select>
@@ -1366,10 +1376,10 @@ export default function FolioView() {
                       </div>
                       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-white px-3 py-2 text-xs text-zinc-700 border border-zinc-200">
                         <div className="flex flex-wrap gap-4">
-                          <span>{t("Pre-tax")}: <strong>{inr(preTax)}</strong></span>
-                          <span>{taxLabel()} ({editRow.gst_rate}%): <strong>{inr(taxAmt)}</strong></span>
-                          <span>{t("Line total")}: <strong>{inr(lineTotal)}</strong></span>
-                          <span>{t("New balance")}: <strong>{inr(projectedBalance)}</strong></span>
+                          <span>{t("Pre-tax")}: <strong>{cur()}{inr(preTax)}</strong></span>
+                          <span>{taxLabel()} ({editRow.gst_rate}%): <strong>{cur()}{inr(taxAmt)}</strong></span>
+                          <span>{t("Line total")}: <strong>{cur()}{inr(lineTotal)}</strong></span>
+                          <span>{t("New balance")}: <strong>{cur()}{inr(projectedBalance)}</strong></span>
                         </div>
                         <div className="flex items-center gap-2">
                           <Button

@@ -28,11 +28,16 @@ exceptions, repeat-stay treatment, mandatory portal fields and importer rules
 are **not verified by this work**. No deadline calculator or legal eligibility
 determination is implemented.
 
-**Government export fails closed.** `export_official` always returns
+**Government submission export fails closed.** `export_official` always returns
 `allowed: false`, `code: official_format_unverified`, `review_only: true`.
-No setting or request argument can enable it. No file, URL, CSV/XLS fallback,
-notification receipt or government network call exists. The UI explains why and
-disables the official export button.
+No setting or request argument can enable an official Immigration submission
+format, notification receipt or government network call.
+
+**Internal review Excel download (`export_excel`).** Staff with
+`Guest.handle_guests` (and explicit Property User Permission) can export a
+review-only `.xlsx` spreadsheet of the reviewed arrivals for internal checking.
+It is not an Immigration upload template, does not submit TM30, and neutralizes
+spreadsheet formula prefixes (`=`, `+`, `-`, `@`) and filenames before download.
 
 Before a separate export change, obtain the current official workbook, record
 its date/version/hash and independently verify sheets, columns/order, mandatory

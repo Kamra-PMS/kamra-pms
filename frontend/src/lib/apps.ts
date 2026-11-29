@@ -520,7 +520,7 @@ export function visibleApps(roles: string[], modules?: string[], can: Can = null
   return APPS.filter(
     (a) =>
       hasPerm(can, roles, "Property", appPerm(a.id), a.roles) &&
-      (!modules?.length || modules.includes(a.id)),
+      (a.always || !modules?.length || modules.includes(a.id)),
   )
 }
 

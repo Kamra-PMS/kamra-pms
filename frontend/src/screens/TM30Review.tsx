@@ -87,12 +87,13 @@ export default function TM30Review() {
   }
 
   async function exportExcel() {
+    const token = ++sequence.current
     setError(""); setBusy(true)
     try {
       await tm30Api.exportExcel(property, start, end)
     } catch (e) {
-      setError((e as Error).message)
-    } finally { setBusy(false) }
+      if (token === sequence.current) setError((e as Error).message)
+    } finally { if (token === sequence.current) setBusy(false) }
   }
 
   if (!canReview) return <p role="alert" className="p-6">{issue("tm30_access_denied")}</p>

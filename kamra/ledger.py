@@ -14,7 +14,7 @@ from typing import Any
 import frappe
 from frappe.utils import getdate, now_datetime, nowdate
 
-from kamra.authz import require_perm, require_roles
+from kamra.authz import require_perm
 from kamra.business_date import get_business_date
 
 CHARGE_TYPE_TO_CODE = {
@@ -425,7 +425,7 @@ def ledger_balances(property: str, business_date: str | None = None):
 
 
 @frappe.whitelist()
-@require_roles("Finance", "Front Desk", "Hotel Admin", "Night Auditor", "Kamra Agent")
+@require_perm("City Ledger Entry", "view_ledgers")
 def ledger_detail(property: str, ledger: str, business_date: str | None = None,
                   limit: int = 2000):
 	"""The drill-down under a ledger card: every folio with a balance in that
@@ -1306,7 +1306,7 @@ def _requested_with_key(key: str) -> dict | None:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Hotel Admin")
+@require_perm("City Ledger Account", "manage_accounts")
 def decide_city_ledger_payment(request: str, approve: int = 1, note: str = "",
                                pin: str | None = None):
 	"""Confirm or reject a company payment an agent recorded. Confirming
@@ -1364,7 +1364,7 @@ def decide_city_ledger_payment(request: str, approve: int = 1, note: str = "",
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Hotel Admin")
+@require_perm("City Ledger Account", "manage_accounts")
 def reverse_city_ledger_payment(payment: str, reason: str | None = None,
                                 reason_code: str | None = None, pin: str | None = None):
 	"""Undo a company payment: a bounced cheque, or money put on the wrong
@@ -1441,7 +1441,7 @@ def reverse_city_ledger_payment(payment: str, reason: str | None = None,
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Hotel Admin")
+@require_perm("City Ledger Account", "manage_accounts")
 def set_city_ledger_dispute(account: str, folio: str, disputed: int = 1,
                             note: str | None = None):
 	"""Mark a company bill as disputed (or clear it). A disputed bill gets no
@@ -1667,7 +1667,7 @@ def payment_bills(account: str, payments: list[str]) -> dict[str, list]:
 
 
 @frappe.whitelist()
-@require_roles("Finance", "Hotel Admin", "Front Desk", "Kamra Agent")
+@require_perm("City Ledger Account", "view_account")
 def city_ledger_history(account: str):
 	"""Everything that ever moved on one company's account, oldest first, with
 	the running balance: each bill (and the guest it was for), credit note,

@@ -25,7 +25,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt
 
-from kamra.authz import assert_property_access, require_perm, require_roles
+from kamra.authz import assert_property_access, require_perm
 
 # (stage, days past the due date it starts), latest stage first
 STAGES = (("late", 15), ("due", 0), ("pre", -3))
@@ -185,7 +185,7 @@ def email_company_statement(account: str, recipients: str | None = None,
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Hotel Admin")
+@require_perm("City Ledger Account", "send_statements")
 def email_statements_bulk(property: str, accounts, kind: str = "statement",
                           month: str | None = None, lang: str = "en"):
 	"""Email several companies at once: their statement (kind=statement) or

@@ -25,7 +25,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, now_datetime
 
-from kamra.authz import require_roles
+from kamra.authz import require_perm
 
 BASE = "https://kamrapms.com/api"
 TIMEOUT = 5  # seconds; never hold a worker longer
@@ -118,7 +118,7 @@ def _registration() -> dict | None:
 
 
 @frappe.whitelist()
-@require_roles("Hotel Admin", "System Manager")
+@require_perm("Property", "configure")
 def telemetry_status() -> dict:
 	"""For Settings → Usage reporting: the switch, why it is off, and the
 	exact heartbeat payload ("see exactly what we send")."""
@@ -132,7 +132,7 @@ def telemetry_status() -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Hotel Admin", "System Manager")
+@require_perm("Property", "configure")
 def set_telemetry(enabled: int = 1) -> dict:
 	frappe.db.set_default(OFF_KEY, "0" if frappe.utils.cint(enabled) else "1")
 	return telemetry_status()
@@ -148,7 +148,7 @@ def _send_registration(method: str, body: dict) -> bool:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Hotel Admin", "System Manager")
+@require_perm("Property", "configure")
 def save_registration(property_name: str, contact_email: str,
                       city: str = "", country: str = "", room_count: int = 0,
                       list_publicly: int = 0) -> dict:
@@ -174,7 +174,7 @@ def save_registration(property_name: str, contact_email: str,
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Hotel Admin", "System Manager")
+@require_perm("Property", "configure")
 def remove_registration() -> dict:
 	"""Withdraw the registration: ask kamrapms.com to delete it, and forget
 	it here. If the delete does not reach the server, the registration is

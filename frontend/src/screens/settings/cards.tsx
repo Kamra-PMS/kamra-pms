@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { Link } from "react-router-dom"
 import { call } from "../../lib/api"
+import { downloadCsv } from "../../lib/csv"
 import { useAuth } from "../../lib/auth"
 import {
   createResource,
@@ -944,15 +945,11 @@ export function LaundryRatesCard({ property }: { property: string }) {
   useEffect(load, [load])
 
   function exportCsv() {
-    const lines = ["item,service,rate,express rate",
-      ...rates.map((r) =>
-        `"${r.item_name.replace(/"/g, '""')}",${r.service_type},${r.rate},${r.express_rate}`)]
-    const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" })
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(blob)
-    a.download = "laundry-rates.csv"
-    a.click()
-    URL.revokeObjectURL(a.href)
+    downloadCsv(
+      "laundry-rates.csv",
+      ["item", "service", "rate", "express rate"],
+      rates.map((r) => [r.item_name, r.service_type, r.rate, r.express_rate]),
+    )
   }
 
   async function importCsv(file: File) {

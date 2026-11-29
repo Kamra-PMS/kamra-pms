@@ -11,7 +11,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, formatdate, get_datetime, getdate, now_datetime, nowdate
 
-from kamra.authz import act_as, assert_property_access, require_it_admin, require_perm, require_roles
+from kamra.authz import act_as, assert_property_access, require_it_admin, require_perm
 from kamra.day_use import hhmm
 from kamra.install import AGENT_EMAIL
 
@@ -1850,6 +1850,7 @@ def add_folio_payments(payments, pin: str | None = None):
 
 
 @frappe.whitelist(methods=["POST"])
+@require_perm("Folio", "bill")
 def refund_folio_payment(folio: str, amount: float | None = None,
                          mode: str | None = None, reason: str = "",
                          pin: str | None = None,
@@ -1865,6 +1866,10 @@ def refund_folio_payment(folio: str, amount: float | None = None,
 	payment's mode (pass Cash to give cash back instead) and amount to what
 	is left of it. A retry with the same idempotency_key returns the first
 	refund instead of paying out twice."""
+	folio_prop = frappe.db.get_value("Folio", folio, "property")
+	if not folio_prop:
+		frappe.throw(_("Folio {0} does not exist.").format(folio), frappe.DoesNotExistError)
+	assert_property_access(folio_prop)
 	key = (idempotency_key or "").strip() or None
 	if key:
 		# serialize refunds on this folio so a double submit sees the first
@@ -1921,6 +1926,7 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 		frappe.throw("A refund reason is required.")
 	_pin_guard(folio, pin)
 	doc = frappe.get_doc("Folio", folio)
+	assert_property_access(doc.property)
 	if doc.status == "Closed":
 		frappe.throw("This folio is closed - refunds need a credit note "
 		             "via allowance on a new folio.")
@@ -2152,7 +2158,7 @@ _UNCORRECTABLE = ("Room", "Room Levy", "Rate Adjustment", "Allowance",
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Front Desk", "Kamra Agent")
+@require_perm("Folio", "bill")
 def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
                          amount: float | None = None,
                          gst_rate: float | None = None,
@@ -2259,7 +2265,7 @@ def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Front Desk", "Kamra Agent")
+@require_perm("Folio", "bill")
 def edit_folio_charge(folio: str, charge_row: str, qty: float,
                       unit_rate: float, gst_rate: float, reason: str = "",
                       expected_modified: str | None = None,
@@ -2268,13 +2274,18 @@ def edit_folio_charge(folio: str, charge_row: str, qty: float,
                       supervisor_pin: str | None = None):
 	from decimal import Decimal
 
+	from kamra.business_date import get_business_date
 	from kamra.folio import _recalculate
 	from kamra.ledger import require_reason, round_cents, write_ledger_entry
 	from kamra.localization import money_text
 	from kamra.savings import log_action
 
+	folio_prop = frappe.db.get_value("Folio", folio, "property")
+	if folio_prop:
+		assert_property_access(folio_prop)
 	frappe.db.get_value("Folio", folio, "name", for_update=True)
 	doc = frappe.get_doc("Folio", folio)
+	assert_property_access(doc.property)
 	if expected_modified and str(doc.modified) != str(expected_modified):
 		frappe.throw(
 			_("This folio was modified by another user. Reload the folio and try again.")
@@ -2296,6 +2307,11 @@ def edit_folio_charge(folio: str, charge_row: str, qty: float,
 		frappe.throw(_("Auto-posted charge lines cannot be edited directly."))
 	if orig.charge_type in _UNCORRECTABLE or float(orig.amount or 0) <= 0:
 		frappe.throw(_("A {0} line cannot be edited directly.").format(_(orig.charge_type)))
+	bd = str(get_business_date(doc.property))
+	if orig.get("posting_date") and str(orig.posting_date) != bd:
+		frappe.throw(
+			_("Only charges posted on the current business date ({0}) can be edited in place. Use a correction for prior-day charges.").format(bd)
+		)
 
 	reason_text = str(require_reason(
 		"Void", reason_code, reason or "",
@@ -2354,10 +2370,12 @@ def edit_folio_charge(folio: str, charge_row: str, qty: float,
 	doc.save(ignore_permissions=True)
 
 	new_total = float(orig.total or 0)
+	new_gst_amount = float(orig.gst_amount or 0)
 	delta = round_cents(Decimal(str(new_total)) - Decimal(str(old_total)))
+	entry_bd = str(orig.get("posting_date") or bd)
+	from kamra.ledger import code_for_charge_type
+	code = orig.transaction_code or code_for_charge_type(orig.charge_type or "Misc")
 	if delta != 0:
-		from kamra.ledger import code_for_charge_type
-		code = orig.transaction_code or code_for_charge_type(orig.charge_type or "Misc")
 		write_ledger_entry(
 			property=doc.property,
 			folio=doc.name,
@@ -2368,6 +2386,34 @@ def edit_folio_charge(folio: str, charge_row: str, qty: float,
 			transaction_code=code,
 			source_doctype="Folio Charge",
 			source_name=orig.name,
+			business_date=entry_bd,
+		)
+	elif round(new_amount, 2) != round(old_amount, 2) or round(new_gst_amount, 2) != round(old_gst_amount, 2):
+		tax_note = (
+			f"Edit tax split: {orig.description or orig.charge_type} "
+			f"({old_amount:.2f}+{old_gst_amount:.2f} -> {new_amount:.2f}+{new_gst_amount:.2f}; {reason_text[:40]})"
+		)
+		write_ledger_entry(
+			property=doc.property,
+			folio=doc.name,
+			ledger="Guest",
+			credit=old_total,
+			description=f"Reverse {tax_note}",
+			transaction_code=code,
+			source_doctype="Folio Charge",
+			source_name=orig.name,
+			business_date=entry_bd,
+		)
+		write_ledger_entry(
+			property=doc.property,
+			folio=doc.name,
+			ledger="Guest",
+			debit=new_total,
+			description=f"Repost {tax_note}",
+			transaction_code=code,
+			source_doctype="Folio Charge",
+			source_name=orig.name,
+			business_date=entry_bd,
 		)
 
 	after_snapshot = {
@@ -3283,7 +3329,7 @@ def _cap_discount_to_open_balance(doc, lines: list[dict]) -> list[dict]:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Finance", "Front Desk", "Kamra Agent")
+@require_perm("Folio", "bill")
 def post_discount(folio: str, value: float = 0, kind: str = "Percent",
                   basis: str = "Stay", reason: str = "",
                   reason_code: str | None = None, pin: str | None = None,
@@ -3689,6 +3735,7 @@ def folio_invoice(folio: str):
 	- `folio`, `bill_to`, `guest`, `stay`, `property`, `document`
 	"""
 	from kamra import localization as loc
+	from kamra.business_date import get_business_date
 
 	doc = frappe.get_doc("Folio", folio)
 	prop = frappe.get_doc("Property", doc.property)
@@ -3846,6 +3893,7 @@ def folio_invoice(folio: str):
 			 "total_tax": v["tax"]}
 			for rate, v in sorted(by_rate.items())
 		],
+		"business_date": str(get_business_date(doc.property)),
 	}
 
 
@@ -5655,7 +5703,7 @@ def _reverse_check_in_blocker(doc) -> str | None:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Front Desk")
+@require_perm("Reservation", "handle_stays")
 def reverse_check_in(reservation: str, reason: str, pin: str | None = None):
 	"""Undo a check-in made by mistake (wrong guest, wrong room), the same
 	business day and before anything is posted or paid. The stay goes back
@@ -6473,7 +6521,7 @@ OCCUPANCY_ON_BOOKS_MAX_NIGHTS = 90
 
 
 @frappe.whitelist()
-@require_roles("Revenue Manager")
+@require_perm("Property", "app_revenue")
 def occupancy_on_books(property: str, start_date: str, end_date: str | None = None):
 	"""Occupancy on the books per night, start_date to end_date (both
 	nights included, at most 90): confirmed and in-house reservations over
@@ -9278,7 +9326,7 @@ BULK_MAX = 100
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Front Desk", "Night Auditor", "Kamra Agent")
+@require_perm("Reservation", "check_in_out")
 def bulk_stays(action: str, reservations, reason: str = "Guest request"):
 	"""Check in, check out or cancel several stays at once (a group, a busy
 	morning). Each stay goes through the same call as one at a time -

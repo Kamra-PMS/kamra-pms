@@ -13,7 +13,7 @@ import json
 import frappe
 from frappe import _
 
-from kamra.authz import require_roles
+from kamra.authz import require_perm
 from kamra.ui_languages import (
 	UnknownLanguage,
 	catalog_codes,
@@ -118,7 +118,7 @@ def enabled_ui_languages() -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles()
+@require_perm("Property", "configure")
 def set_disabled_ui_languages(disabled=None) -> dict:
 	"""Switch UI languages off for the whole site. Hotel Admin.
 

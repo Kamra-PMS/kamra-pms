@@ -33,7 +33,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import add_to_date, get_url, now_datetime
 
 from kamra import service_accounts as sa
-from kamra.authz import ADMIN, require_it_admin, require_roles
+from kamra.authz import ADMIN, require_it_admin, require_perm
 from kamra.mcp_oauth import hash_token
 
 MANIFEST = "kamra-app.json"
@@ -450,7 +450,7 @@ def my_apps() -> list[dict]:
 
 
 @frappe.whitelist()
-@require_roles(*READ_ROLES)
+@require_perm("Property", "view_locale")
 def property_profile(property: str) -> dict:
 	"""Read-only branding and locale for one property: name, logo, address,
 	tax ID, currency, language, time zone, check-in and check-out times."""

@@ -1,12 +1,15 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { BedDouble, Camera, LogOut, Plane, RefreshCw, Star, Clock, PackageSearch, X } from "lucide-react"
 import {
   call,
   getCurrentProperty,
   isNetworkError,
   logout,
+  myProperties,
+  setCurrentProperty,
   uploadTo,
   whoami,
+  type PropertyRow,
 } from "../lib/api"
 import { subscribeRealtime } from "../lib/realtime"
 import { Badge } from "../components/ui/badge"
@@ -15,7 +18,7 @@ import { asset } from "../lib/asset"
 import Login from "./Login"
 import HkLaundry from "./HkLaundry"
 import { serverError } from "../lib/resource"
-import { cur } from "../lib/money"
+import { cur, loadLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { hasPerm } from "../lib/can"
 
@@ -75,8 +78,13 @@ export default function HkApp() {
   const [supervisor, setSupervisor] = useState(false)
   // a refused action (taken by someone else, not allowed…) - shown, never swallowed
   const [notice, setNotice] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [properties, setProperties] = useState<PropertyRow[]>([])
+  const [property, setProperty] = useState<string>("")
+  const [booting, setBooting] = useState(false)
   const [logErr, setLogErr] = useState<string | null>(null)
   const [data, setData] = useState<{ tasks: HkTask[]; rooms: HkRoom[] } | null>(null)
+  const loadSeq = useRef(0)
   const [busy, setBusy] = useState<string | null>(null)
   const [view, setView] = useState<"mine" | "pool" | "rooms" | "laundry">("mine")
   const [rejecting, setRejecting] = useState<string | null>(null)
@@ -107,19 +115,70 @@ export default function HkApp() {
     checkAuth()
   }, [])
 
-  const load = useCallback(() => {
-    call<{ tasks: HkTask[]; rooms: HkRoom[] }>("kamra.api.hk_queue", {
-      property: getCurrentProperty(),
-    }).then(setData)
+  useEffect(() => {
+    const onAuthError = () => {
+      setAuth("anon")
+      setData(null)
+      setProperty("")
+      setLoadError(null)
+    }
+    window.addEventListener("kamra:auth-error", onAuthError)
+    return () => window.removeEventListener("kamra:auth-error", onAuthError)
+  }, [])
+
+  const bootstrap = useCallback(() => {
+    setBooting(true)
+    setLoadError(null)
+    myProperties()
+      .then((rows) => {
+        setProperties(rows)
+        if (!rows.length) {
+          setProperty("")
+          setData(null)
+          setLoadError(translate("No property is assigned to this account."))
+          return
+        }
+        const saved = getCurrentProperty()
+        const chosen = rows.some((r) => r.name === saved) ? saved : rows[0].name
+        setCurrentProperty(chosen)
+        setProperty(chosen)
+        void loadLocale().catch(() => {})
+      })
+      .catch((e) => {
+        setLoadError(serverError(e))
+      })
+      .finally(() => setBooting(false))
   }, [])
 
   useEffect(() => {
     if (auth !== "ok") return
+    bootstrap()
+  }, [auth, bootstrap])
+
+  const load = useCallback(() => {
+    if (!property) return
+    const seq = ++loadSeq.current
+    call<{ tasks: HkTask[]; rooms: HkRoom[] }>("kamra.api.hk_queue", {
+      property,
+    })
+      .then((res) => {
+        if (seq !== loadSeq.current) return
+        setData(res)
+        setLoadError(null)
+      })
+      .catch((e) => {
+        if (seq !== loadSeq.current) return
+        setLoadError(serverError(e))
+      })
+  }, [property])
+
+  useEffect(() => {
+    if (auth !== "ok" || !property) return
     load()
     const unsub = subscribeRealtime(load) // live room/task updates
     const t = setInterval(load, 20_000) // safety net
     return () => { unsub(); clearInterval(t) }
-  }, [auth, load])
+  }, [auth, property, load])
 
   async function run(task: string, method: string, params: Record<string, unknown> = {}) {
     setBusy(task)
@@ -148,7 +207,7 @@ export default function HkApp() {
       }
       load()
     } catch (e) {
-      alert(serverError(e))
+      setNotice(serverError(e))
     } finally {
       setBusy(null)
     }
@@ -162,7 +221,7 @@ export default function HkApp() {
       await call("kamra.api.hk_delete_media", { task, file_url: url })
       load()
     } catch (e) {
-      alert(serverError(e))
+      setNotice(serverError(e))
     } finally {
       setBusy(null)
     }
@@ -406,6 +465,25 @@ export default function HkApp() {
       <header className="sticky top-0 z-40 flex items-center gap-2 border-b border-zinc-200 bg-white px-4 py-3">
         <img src={asset("kamra-mark.svg")} alt="" className="size-6" aria-hidden />
         <span className="font-semibold">{t("Housekeeping")}</span>
+        {properties.length > 1 ? (
+          <select
+            aria-label={t("Property")}
+            value={property}
+            onChange={(e) => {
+              const next = e.target.value
+              setCurrentProperty(next)
+              setProperty(next)
+              setData(null)
+              setLoadError(null)
+              void loadLocale().catch(() => {})
+            }}
+            className="max-w-[10rem] truncate rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs font-medium text-zinc-700"
+          >
+            {properties.map((p) => (
+              <option key={p.name} value={p.name}>{p.property_name || p.name}</option>
+            ))}
+          </select>
+        ) : null}
         <span className="ml-auto flex items-center gap-3">
           <button
             onClick={() => { setLogItem({ desc: "", condition: "Found", room: "" }); setLogMsg(null); setLogErr(null) }}
@@ -413,7 +491,7 @@ export default function HkApp() {
           >
             <PackageSearch className="size-5 text-zinc-400" />
           </button>
-          <button onClick={load} aria-label={t("Refresh")}>
+          <button onClick={() => (property ? load() : bootstrap())} aria-label={t("Refresh")}>
             <RefreshCw className="size-5 text-zinc-400" />
           </button>
           <button
@@ -426,6 +504,24 @@ export default function HkApp() {
       </header>
 
       <main className="mx-auto max-w-lg px-3 py-4">
+        {loadError && (
+          <div
+            role="alert"
+            className="mb-3 flex items-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2.5 text-sm text-rose-800"
+          >
+            <span className="flex-1">{loadError}</span>
+            <button
+              type="button"
+              onClick={() => (property ? load() : bootstrap())}
+              className="rounded-lg bg-rose-600 px-2.5 py-1 text-xs font-semibold text-white active:bg-rose-700"
+            >
+              {t("Retry")}
+            </button>
+          </div>
+        )}
+        {(booting || !data) && !loadError && view !== "laundry" && (
+          <p className="py-12 text-center text-sm text-zinc-400">{t("Loading…")}</p>
+        )}
         {notice && (
           <div
             role="alert"
@@ -437,7 +533,7 @@ export default function HkApp() {
             </button>
           </div>
         )}
-        {view === "mine" && (
+        {data && view === "mine" && (
           <>
             <p className="mb-3 px-1 text-sm text-zinc-500">
               {tn(mine.length, "{n} task for you - arrivals first", "{n} tasks for you - arrivals first")}
@@ -457,7 +553,7 @@ export default function HkApp() {
           </>
         )}
 
-        {view === "pool" && (
+        {data && view === "pool" && (
           <>
             <p className="mb-3 px-1 text-sm text-zinc-500">
               {t("{n} unassigned - take one to add it to your list", { n: pool.length })}
@@ -473,7 +569,7 @@ export default function HkApp() {
           </>
         )}
 
-        {view === "rooms" && (
+        {data && view === "rooms" && (
           <div className="grid grid-cols-3 gap-2">
             {(data?.rooms ?? []).map((r) => (
               <button

@@ -19,7 +19,7 @@ import frappe
 from frappe.utils import add_to_date, cint, get_datetime, now_datetime
 
 from kamra import __version__ as KAMRA_VERSION
-from kamra.authz import require_perm, require_roles
+from kamra.authz import require_it_admin, require_perm
 
 GITHUB_REPO = "Kamra-PMS/kamra-pms"
 GITHUB_LATEST = f"https://api.github.com/repos/{GITHUB_REPO}/releases/latest"
@@ -404,7 +404,7 @@ def dismiss_update_nag(tag: str, snooze_days: int = 0):
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("System Manager", "Administrator")
+@require_it_admin
 def take_site_backup(with_files: int = 1):
 	"""Full site backup before an update. Hard rule: operators (and
 	`deploy/update-bench.sh` / `install.sh update`) must succeed here

@@ -229,6 +229,22 @@ def export_official(property: str):
 	return policy.export_gate()
 
 
+_FORMULA_PREFIX = ("=", "+", "-", "@", "\t", "\r", "\n", "＝", "＋", "－", "＠")
+
+
+def _safe_excel_text(value) -> str:
+	text = "" if value is None else str(value)
+	if text and text.lstrip().startswith(_FORMULA_PREFIX):
+		return "'" + text
+	return text
+
+
+def _safe_filename_part(value) -> str:
+	import re
+	cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", str(value or "").strip()).strip("._-")
+	return cleaned or "property"
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Guest", "handle_guests")
 def export_excel(property: str, start_date: str, end_date: str):
@@ -287,15 +303,15 @@ def export_excel(property: str, start_date: str, end_date: str):
 		cell.fill = PatternFill("solid", fgColor="0F766E")
 
 	for row_idx, item in enumerate(rows, 2):
-		ws.cell(row=row_idx, column=1, value=item.get("room") or "")
-		ws.cell(row=row_idx, column=2, value=item.get("reservation") or "")
-		ws.cell(row=row_idx, column=3, value=item.get("name") or "")
-		passport_cell = ws.cell(row=row_idx, column=4, value=item.get("passport") or "")
+		ws.cell(row=row_idx, column=1, value=_safe_excel_text(item.get("room") or ""))
+		ws.cell(row=row_idx, column=2, value=_safe_excel_text(item.get("reservation") or ""))
+		ws.cell(row=row_idx, column=3, value=_safe_excel_text(item.get("name") or ""))
+		passport_cell = ws.cell(row=row_idx, column=4, value=_safe_excel_text(item.get("passport") or ""))
 		passport_cell.number_format = "@"
-		ws.cell(row=row_idx, column=5, value=item.get("nationality") or "")
-		ws.cell(row=row_idx, column=6, value=item.get("nationality_state") or "")
-		ws.cell(row=row_idx, column=7, value=item.get("arrived_at") or "")
-		ws.cell(row=row_idx, column=8, value=", ".join(item.get("issues") or []))
+		ws.cell(row=row_idx, column=5, value=_safe_excel_text(item.get("nationality") or ""))
+		ws.cell(row=row_idx, column=6, value=_safe_excel_text(item.get("nationality_state") or ""))
+		ws.cell(row=row_idx, column=7, value=_safe_excel_text(item.get("arrived_at") or ""))
+		ws.cell(row=row_idx, column=8, value=_safe_excel_text(", ".join(item.get("issues") or [])))
 
 	widths = (12, 22, 28, 20, 18, 18, 26, 36)
 	for idx, width in enumerate(widths, 1):
@@ -303,6 +319,7 @@ def export_excel(property: str, start_date: str, end_date: str):
 
 	buf = BytesIO()
 	wb.save(buf)
-	frappe.response["filename"] = f"tm30-{property}-{start_date}-to-{end_date}.xlsx"
+	safe_prop = _safe_filename_part(property)
+	frappe.response["filename"] = f"tm30-{safe_prop}-{start_date}-to-{end_date}.xlsx"
 	frappe.response["filecontent"] = buf.getvalue()
 	frappe.response["type"] = "binary"

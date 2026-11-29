@@ -87,6 +87,7 @@ export default function UtilityMeters() {
   const [notice, setNotice] = useState("")
 
   const mounted = useRef(true)
+  const requestSeq = useRef(0)
   const attempts = useRef<Record<string, { sig: string; key: string }>>({})
 
   useEffect(() => {
@@ -106,7 +107,17 @@ export default function UtilityMeters() {
   }, [canRead])
 
   const load = useCallback(async () => {
-    if (!canRead || !property || !isApartmentDate(readingDate)) return
+    const seq = ++requestSeq.current
+    if (!canRead || !property || !isApartmentDate(readingDate)) {
+      setData(null)
+      setInitialDrafts({})
+      setDrafts({})
+      setRowErrors({})
+      setRowSaved({})
+      attempts.current = {}
+      setLoading(false)
+      return
+    }
     setLoading(true)
     setError("")
     setNotice("")
@@ -115,7 +126,7 @@ export default function UtilityMeters() {
         property,
         reading_date: readingDate,
       })
-      if (!mounted.current) return
+      if (!mounted.current || seq !== requestSeq.current) return
       setData(res)
       const nextInitial: Record<string, RowDraft> = {}
       const nextDrafts: Record<string, RowDraft> = {}
@@ -133,9 +144,9 @@ export default function UtilityMeters() {
       setRowSaved({})
       attempts.current = {}
     } catch (e) {
-      if (mounted.current) setError(serverError(e))
+      if (mounted.current && seq === requestSeq.current) setError(serverError(e))
     } finally {
-      if (mounted.current) setLoading(false)
+      if (mounted.current && seq === requestSeq.current) setLoading(false)
     }
   }, [canRead, property, readingDate])
 
@@ -146,6 +157,7 @@ export default function UtilityMeters() {
   const dirtyRooms = useMemo(() => {
     if (!data) return []
     return data.rooms.filter((room) => {
+      if (!room.lease || room.reading_name) return false
       const init = initialDrafts[room.room] ?? { water: "", electricity: "" }
       const curr = drafts[room.room] ?? { water: "", electricity: "" }
       const changed = curr.water.trim() !== init.water.trim() || curr.electricity.trim() !== init.electricity.trim()
@@ -154,6 +166,13 @@ export default function UtilityMeters() {
       return true
     })
   }, [data, initialDrafts, drafts])
+
+  function confirmDiscard(): boolean {
+    if (dirtyRooms.length === 0) return true
+    return window.confirm(
+      t("You have {n} unsaved room readings. Discard your changes?", { n: dirtyRooms.length }),
+    )
+  }
 
   function updateCell(room: string, key: keyof RowDraft, value: string) {
     setDrafts((prev) => ({
@@ -237,6 +256,8 @@ export default function UtilityMeters() {
       const nextInitial: Record<string, RowDraft> = { ...initialDrafts }
       const nextDrafts: Record<string, RowDraft> = { ...drafts }
 
+      const savedByRoom = new Map<string, { water: string; electricity: string; reading_name: string }>()
+
       for (const item of res.results) {
         if (!item.room) continue
         if (item.status === "saved") {
@@ -247,6 +268,11 @@ export default function UtilityMeters() {
           nextInitial[item.room] = savedRow
           nextDrafts[item.room] = { ...savedRow }
           nextSaved[item.room] = true
+          savedByRoom.set(item.room, {
+            water: savedRow.water,
+            electricity: savedRow.electricity,
+            reading_name: item.reading_name || "saved",
+          })
           delete nextErrors[item.room]
           delete attempts.current[item.room]
         } else if (item.status === "error") {
@@ -254,6 +280,21 @@ export default function UtilityMeters() {
         }
       }
 
+      if (savedByRoom.size > 0) {
+        setData((prev) =>
+          prev
+            ? {
+                ...prev,
+                rooms: prev.rooms.map((room) => {
+                  const saved = savedByRoom.get(room.room)
+                  return saved
+                    ? { ...room, water: saved.water, electricity: saved.electricity, reading_name: saved.reading_name }
+                    : room
+                }),
+              }
+            : prev,
+        )
+      }
       setInitialDrafts(nextInitial)
       setDrafts(nextDrafts)
       setRowErrors(nextErrors)
@@ -297,7 +338,7 @@ export default function UtilityMeters() {
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" disabled={loading || saving} onClick={() => void load()}>
+          <Button variant="outline" disabled={loading || saving} onClick={() => { if (confirmDiscard()) void load() }}>
             <RefreshCw className={`mr-1.5 h-4 w-4 ${loading ? "animate-spin" : ""}`} />
             {t("Refresh")}
           </Button>
@@ -319,7 +360,9 @@ export default function UtilityMeters() {
               className={field}
               value={property}
               disabled={loading || saving}
-              onChange={(e) => setProperty(e.target.value)}
+              onChange={(e) => {
+                if (confirmDiscard()) setProperty(e.target.value)
+              }}
             >
               {properties.map((p) => (
                 <option key={p.name} value={p.name}>
@@ -340,7 +383,9 @@ export default function UtilityMeters() {
               max={today()}
               value={readingDate}
               disabled={loading || saving}
-              onChange={(e) => setReadingDate(e.target.value)}
+              onChange={(e) => {
+                if (confirmDiscard()) setReadingDate(e.target.value)
+              }}
             />
           </label>
         </div>
@@ -386,14 +431,36 @@ export default function UtilityMeters() {
                   const curr = drafts[room.room] ?? { water: "", electricity: "" }
                   const rowError = rowErrors[room.room]
                   const isSaved = rowSaved[room.room]
-                  const disabled = !manage || saving || loading
+                  const vacant = !room.lease
+                  const recorded = !!room.reading_name
+                  const disabled = !manage || saving || loading || vacant || recorded
                   return (
                     <tr
                       key={room.room}
-                      className={rowError ? "bg-rose-50/40" : isSaved ? "bg-emerald-50/30" : ""}
+                      className={
+                        rowError
+                          ? "bg-rose-50/40"
+                          : isSaved
+                            ? "bg-emerald-50/30"
+                            : vacant
+                              ? "bg-zinc-50/60 text-zinc-400"
+                              : ""
+                      }
                     >
                       <td className="whitespace-nowrap px-4 py-2.5 align-top font-medium text-zinc-900">
-                        <div>{room.room_number}</div>
+                        <div className="flex items-center gap-2">
+                          <span>{room.room_number}</span>
+                          {vacant && (
+                            <span className="rounded bg-zinc-100 px-1.5 py-0.5 text-[11px] font-normal text-zinc-500">
+                              {t("Vacant")}
+                            </span>
+                          )}
+                          {recorded && (
+                            <span className="rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-normal text-emerald-800">
+                              {t("Recorded")}
+                            </span>
+                          )}
+                        </div>
                         {room.previous_date && (
                           <div className="mt-0.5 text-xs font-normal text-zinc-400">
                             {t("Prev")} {room.previous_date}: {room.previous_water ?? "—"} / {room.previous_electricity ?? "—"}

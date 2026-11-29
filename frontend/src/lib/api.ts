@@ -197,12 +197,13 @@ export async function updatePassword(opts: {
 /** A raw POST (a multipart upload, or a stream read as it arrives) that
  *  refreshes a stale CSRF token once, like doFetch. A JSON body is sent as
  *  JSON; a FormData body lets the browser set the multipart boundary. */
-export async function postRaw(url: string, body: FormData | object): Promise<Response> {
+export async function postRaw(url: string, body: FormData | object, cache?: RequestCache): Promise<Response> {
   const form = body instanceof FormData
   const send = () => {
     const token = csrfToken()
     return fetch(url, {
       method: "POST",
+      ...(cache ? { cache } : {}),
       headers: {
         ...(form ? {} : { "Content-Type": "application/json" }),
         ...(token ? { "X-Frappe-CSRF-Token": token } : {}),
@@ -212,7 +213,7 @@ export async function postRaw(url: string, body: FormData | object): Promise<Res
     })
   }
   const res = await send()
-  if (res.status !== 400) return res
+  if (res.status !== 400 && res.status !== 403) return res
   const text = await res.clone().text()
   return isCsrfError(res.status, text) && await refreshCsrfToken() ? send() : res
 }

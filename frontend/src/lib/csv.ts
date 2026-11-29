@@ -7,9 +7,14 @@ type Cell = string | number | boolean | null | undefined
 
 const NUMBER = /^-?\d+(\.\d+)?$/
 
+export function safeSpreadsheetText(v: Cell): string {
+  const s = v == null ? "" : String(v)
+  if (typeof v === "string" && /^[=+\-@\t\r\n＝＋－＠]/.test(s.trimStart()) && !NUMBER.test(s.trim())) return `'${s}`
+  return s
+}
+
 export function csvCell(v: Cell): string {
-  let s = v == null ? "" : String(v)
-  if (typeof v === "string" && /^[=+\-@\t\r\n＝＋－＠]/.test(s.trimStart()) && !NUMBER.test(s.trim())) s = `'${s}`
+  const s = safeSpreadsheetText(v)
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s
 }
 

@@ -1,4 +1,4 @@
-import { frappeFetch } from "./api"
+import { frappeFetch, postRaw } from "./api"
 
 export interface TM30Person {
   key: string
@@ -37,17 +37,15 @@ export const tm30Api = {
   person: (property: string, reservation: string, key: string, start_date: string, end_date: string) =>
     request<TM30Person>("get_person", { property, reservation, key, start_date, end_date }),
   exportExcel: async (property: string, start_date: string, end_date: string): Promise<void> => {
-    const token = (window as unknown as { csrf_token?: string }).csrf_token
-    const res = await fetch("/api/method/kamra.tm30.export_excel", {
-      method: "POST",
-      credentials: "include",
-      cache: "no-store",
-      headers: {
-        "Content-Type": "application/json",
-        ...(token && token !== "None" ? { "X-Frappe-CSRF-Token": token } : {}),
-      },
-      body: JSON.stringify({ property, start_date, end_date }),
-    })
+    const res = await postRaw(
+      "/api/method/kamra.tm30.export_excel",
+      { property, start_date, end_date },
+      "no-store",
+    )
+    if (res.status === 401) {
+      window.dispatchEvent(new CustomEvent("kamra:auth-error", { detail: { status: 401 } }))
+      throw new Error("tm30_access_denied")
+    }
     if (!res.ok) {
       let code = "tm30_export_failed"
       try {
@@ -63,8 +61,9 @@ export const tm30Api = {
     const blob = await res.blob()
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
+    const safeProp = property.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^[._-]+|[._-]+$/g, "") || "property"
     a.href = url
-    a.download = `tm30-${property}-${start_date}-to-${end_date}.xlsx`
+    a.download = `tm30-${safeProp}-${start_date}-to-${end_date}.xlsx`
     document.body.appendChild(a)
     a.click()
     a.remove()

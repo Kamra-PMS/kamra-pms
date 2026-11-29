@@ -7,6 +7,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { call, getCurrentProperty, serverError } from "../lib/api"
+import { csvCell } from "../lib/csv"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
 
@@ -360,24 +361,25 @@ function PortalPanel() {
   const manage = data?.access === "Manage"
 
   function download(row: Statement) {
-    const lines = [
+    const lines: (string | number | null | undefined)[][] = [
       ["from", row.from_date],
       ["to", row.to_date],
       [],
       ["unit", "room_nights", "revenue", "commission_percent", "commission"],
-      ...(row.lines ?? []).map((l) => [l.room_number, String(l.room_nights), String(l.revenue),
-        String(l.commission_percent), String(l.commission)]),
+      ...(row.lines ?? []).map((l) => [l.room_number, l.room_nights, l.revenue,
+        l.commission_percent, l.commission]),
       [],
       ["cost_date", "description", "amount"],
-      ...(row.cost_lines ?? []).map((c) => [c.date, `"${c.description.replace(/"/g, '""')}"`, String(c.amount)]),
+      ...(row.cost_lines ?? []).map((c) => [c.date, c.description, c.amount]),
       [],
-      ["room_nights", String(row.room_nights)],
-      ["revenue", String(row.revenue)],
-      ["commission", String(row.commission)],
-      ["costs", String(row.costs)],
-      ["payout", String(row.payout)],
+      ["room_nights", row.room_nights],
+      ["revenue", row.revenue],
+      ["commission", row.commission],
+      ["costs", row.costs],
+      ["payout", row.payout],
     ]
-    const blob = new Blob([lines.map((line) => line.join(",")).join("\n")], { type: "text/csv" })
+    const csv = lines.map((line) => line.map(csvCell).join(",")).join("\r\n")
+    const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" })
     const link = document.createElement("a")
     link.href = URL.createObjectURL(blob)
     link.download = `owner-statement-${row.from_date}.csv`

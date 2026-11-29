@@ -82,6 +82,7 @@ class TestEditFolioCharge(unittest.TestCase):
 	def _make_folio(self, **kwargs):
 		room = _FakeCharge(
 			name="CHG-ROOM",
+			posting_date="2026-11-29",
 			charge_type="Room",
 			description="Night 1",
 			qty=1,
@@ -95,6 +96,7 @@ class TestEditFolioCharge(unittest.TestCase):
 		)
 		minibar = _FakeCharge(
 			name="CHG-MB",
+			posting_date="2026-11-29",
 			charge_type="Minibar",
 			description="Water",
 			qty=1,
@@ -109,14 +111,16 @@ class TestEditFolioCharge(unittest.TestCase):
 		payment = SimpleNamespace(amount=500.0)
 		return _FakeFolio(charges=[room, minibar], payments=[payment], **kwargs)
 
-	def _run_edit(self, folio, **kwargs):
+	def _run_edit(self, folio, business_date="2026-11-29", **kwargs):
 		pack = MagicMock()
 		pack.tax_rate_options.return_value = [0, 7]
 		ledger_calls = []
 		audit_calls = []
 
 		with (
-			patch("kamra.api.frappe.db.get_value", return_value=folio.name),
+			patch("kamra.api.frappe.db.get_value", return_value=folio.property),
+			patch("kamra.api.assert_property_access"),
+			patch("kamra.business_date.get_business_date", return_value=business_date),
 			patch("kamra.api.frappe.get_doc", return_value=folio),
 			patch("kamra.api.frappe.session", SimpleNamespace(user="desk@hotel.test")),
 			patch("kamra.api.frappe.throw", side_effect=ValueError),
@@ -220,6 +224,58 @@ class TestEditFolioCharge(unittest.TestCase):
 		)
 		with self.assertRaises(ValueError):
 			self._run_edit(open_folio, charge_row="CHG-MB", qty=2, unit_rate=100, gst_rate=7, reason="Voided")
+
+	def test_rejects_prior_business_date_charge_edit(self):
+		folio = self._make_folio()
+		folio.charges[1].posting_date = "2026-11-28"
+		with self.assertRaises(ValueError):
+			self._run_edit(
+				folio,
+				business_date="2026-11-29",
+				charge_row="CHG-MB",
+				qty=2,
+				unit_rate=100,
+				gst_rate=7,
+				reason="Prior day edit",
+			)
+
+	def test_zero_delta_tax_split_writes_paired_ledger_audit_entries(self):
+		folio = self._make_folio()
+		# Old line: amount=100.00, gst_rate=7%, total=107.00 -> change to amount=107.00, gst_rate=0%, total=107.00
+		out, ledger_calls, _ = self._run_edit(
+			folio,
+			charge_row="CHG-MB",
+			qty=1,
+			unit_rate=107,
+			gst_rate=0,
+			reason="Tax-exempt inclusive price",
+		)
+		self.assertTrue(out["ok"])
+		self.assertEqual(len(ledger_calls), 2)
+		self.assertEqual(ledger_calls[0]["credit"], 107.0)
+		self.assertEqual(ledger_calls[0]["business_date"], "2026-11-29")
+		self.assertEqual(ledger_calls[1]["debit"], 107.0)
+		self.assertEqual(ledger_calls[1]["business_date"], "2026-11-29")
+
+	def test_rejects_editing_original_line_that_was_already_corrected(self):
+		folio = self._make_folio()
+		folio.charges.append(
+			_FakeCharge(
+				name="CHG-MB-CORR",
+				posting_date="2026-11-29",
+				charge_type="Minibar",
+				description="Corrected",
+				qty=1,
+				rate=90.0,
+				amount=90.0,
+				gst_rate=7.0,
+				auto_posted=0,
+				reversal_of=None,
+				corrects_row="CHG-MB",
+			)
+		)
+		with self.assertRaises(ValueError):
+			self._run_edit(folio, charge_row="CHG-MB", qty=2, unit_rate=100, gst_rate=7, reason="Already corrected")
 
 
 if __name__ == "__main__":

@@ -5,6 +5,7 @@ import { Sheet } from "../components/ui/sheet"
 import { Button } from "../components/ui/button"
 import { Badge } from "../components/ui/badge"
 import { call, getCurrentProperty } from "../lib/api"
+import { downloadCsv } from "../lib/csv"
 import { useAuth } from "../lib/auth"
 import { serverError } from "../lib/resource"
 import { t as translate, useUILanguage } from "../lib/i18n"
@@ -86,12 +87,15 @@ function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
   }
 
   function downloadTemplate() {
-    const text = "Room Number,Room Type,Floor,Notes\n101,DLX,1,Sea view\n102,DLX,1,\n201,STD,2,\n"
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(new Blob(["﻿" + text], { type: "text/csv;charset=utf-8" }))
-    a.download = "kamra-rooms.csv"
-    a.click()
-    URL.revokeObjectURL(a.href)
+    downloadCsv(
+      "kamra-rooms.csv",
+      ["Room Number", "Room Type", "Floor", "Notes"],
+      [
+        ["101", "DLX", "1", "Sea view"],
+        ["102", "DLX", "1", ""],
+        ["201", "STD", "2", ""],
+      ],
+    )
   }
 
   function onFile(f: File | undefined) {

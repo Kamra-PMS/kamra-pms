@@ -444,14 +444,25 @@ class BuildingMeterTests(unittest.TestCase):
 			return doc
 		raise Refused("Unknown doctype")
 
+	@staticmethod
+	def _match_filter(row, key, expected):
+		actual = row.get(key)
+		if isinstance(expected, (list, tuple)) and len(expected) == 2:
+			op, val = expected
+			if op == "in":
+				return actual in val
+			if op == "<=":
+				return str(actual) <= str(val)
+		return actual == expected
+
 	def get_all(self, doctype, *, filters, fields, **kwargs):
 		if doctype == "Room":
-			return [Row({k: r.get(k) for k in fields}) for r in self.rooms if all(r.get(fk) == fv for fk, fv in filters.items())]
+			return [Row({k: r.get(k) for k in fields}) for r in self.rooms if all(self._match_filter(r, fk, fv) for fk, fv in filters.items())]
 		if doctype == "Apartment Lease":
-			return [Row({k: l.get(k) for k in fields}) for l in self.leases.values() if all(l.get(fk) == fv for fk, fv in filters.items())]
+			return [Row({k: l.get(k) for k in fields}) for l in self.leases.values() if all(self._match_filter(l, fk, fv) for fk, fv in filters.items())]
 		if doctype == "Apartment Meter Reading":
 			return [Row({k: row.get(k) for k in fields}) for row in copy.deepcopy(self.readings)
-				if all(row.get(fk) == fv for fk, fv in filters.items())]
+				if all(self._match_filter(row, fk, fv) for fk, fv in filters.items())]
 		return []
 
 	def current_readings(self, doctype, filters, fields, *, for_update=False, **kwargs):
@@ -546,6 +557,31 @@ class BuildingMeterTests(unittest.TestCase):
 		])
 		self.assertEqual(res["error_count"], 1)
 		self.assertIn("Room property denied", res["results"][0]["error"])
+
+	def test_list_building_meters_avoids_n_plus_1_get_doc_and_scopes_readings(self):
+		# Populate occupancy_segments directly on lease rows as real Frappe DB returns
+		for lease in self.leases.values():
+			lease["occupancy_segments"] = json.dumps(lease["segments"])
+		# Also add a future lease that must be skipped
+		self.leases["LEASE-FUTURE"] = Row(
+			name="LEASE-FUTURE",
+			property="BLDG-A",
+			room="BLDG-A-101",
+			status="Active",
+			start_date="2026-06-01",
+			occupancy_segments=json.dumps([dict(room="BLDG-A-101", from_date="2026-06-01", to_date="2026-12-01", room_block="B-FUT")]),
+		)
+		get_doc_calls = []
+		orig_get_doc = self.frappe.get_doc
+		def tracked_get_doc(doctype, name=None, **kw):
+			if doctype == "Apartment Lease":
+				get_doc_calls.append(name)
+			return orig_get_doc(doctype, name, **kw)
+		self.frappe.get_doc = tracked_get_doc
+		sys.modules["kamra.apartment"].lease_segments = lambda doc: json.loads(doc["occupancy_segments"])
+		listing = self.api.list_building_meters("BLDG-A", "2026-01-01")
+		self.assertEqual(len(listing["rooms"]), 38)
+		self.assertEqual(get_doc_calls, [])
 
 
 if __name__ == "__main__":

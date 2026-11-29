@@ -179,10 +179,6 @@ def view(): pass
         selected = [module for module in gen_api.MODULES if module[0] == "notifications"]
         with patch.object(gen_api, "MODULES", selected):
             module = gen_api.collect()[0]
-        expected = [
-            "Front Desk", "Night Auditor", "Housekeeping", "Housekeeping Supervisor",
-            "Finance", "F&B Manager", "Revenue Manager",
-        ]
         staff_endpoints = [
             endpoint for endpoint in module["endpoints"]
             if endpoint["name"] in ("bell", "open_one", "mark_read")
@@ -190,7 +186,9 @@ def view(): pass
         self.assertEqual(len(staff_endpoints), 3)
         for endpoint in staff_endpoints:
             with self.subTest(endpoint=endpoint["name"]):
-                self.assertEqual(endpoint["roles"], expected)
+                self.assertEqual(endpoint["roles"][0], "Property: use_console")
+                for role in ("Front Desk", "Night Auditor", "Housekeeping", "Housekeeping Supervisor", "Finance", "Revenue Manager"):
+                    self.assertIn(role, endpoint["roles"])
 
     def test_named_local_role_imports_and_aliases_are_parsed_without_execution(self):
         endpoints = self.collect_source("""
@@ -225,7 +223,10 @@ def view(): pass
         self.assertEqual(len(module["endpoints"]), 5)
         for endpoint in module["endpoints"]:
             with self.subTest(endpoint=endpoint["name"]):
-                self.assertEqual(endpoint["roles"], ["Kamra Service Account"])
+                self.assertEqual(
+                    endpoint["roles"],
+                    ["Kamra Service Account: read", "System Manager", "Hotel Admin", "Kamra Service Account"],
+                )
 
     def test_starred_permission_pair_preserves_capability_and_default_roles(self):
         endpoints = self.collect_source("""

@@ -105,6 +105,10 @@
    "read": 1,
    "write": 1,
    "role": "Hotel Admin"
+  },
+  {
+   "read": 1,
+   "role": "Owner"
   }
  ],
  "sort_field": "creation",

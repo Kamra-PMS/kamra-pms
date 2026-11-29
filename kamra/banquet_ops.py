@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate, now_datetime, nowdate
 
-from kamra.authz import require_perm, require_roles
+from kamra.authz import require_perm
 
 BANQUET_ROLES = ("Front Desk", "Revenue Manager", "Kamra Agent")
 READ_ROLES = BANQUET_ROLES + ("Finance", "Housekeeping")
@@ -547,7 +547,7 @@ def _menu_lines(doc) -> list[str]:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles(*BANQUET_ROLES)
+@require_perm("Venue Booking", "manage_functions")
 def schedule_tasting(function: str, tasting_on: str, pax: int | None = None,
                      chef: str | None = None, notes: str | None = None,
                      email_guest: int = 1):
@@ -608,7 +608,7 @@ def schedule_tasting(function: str, tasting_on: str, pax: int | None = None,
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles(*BANQUET_ROLES)
+@require_perm("Venue Booking", "manage_functions")
 def record_tasting(function: str, outcome: str = "Done", notes: str | None = None):
 	"""After the tasting (or when the guest skips it): what they thought goes
 	on the function for the menu, and the sales owner hears."""
@@ -713,7 +713,7 @@ def _email_term(doc, row, url: str | None, reminder: bool) -> bool:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles(*BANQUET_ROLES, "Finance")
+@require_perm("Venue Booking", "bill_functions")
 def send_payment_link(function: str, term: str, channels: str | list | None = None):
 	"""Send the guest a one-off payment link for one milestone, by email
 	and/or WhatsApp. Paying it records the receipt and ticks the milestone."""
@@ -878,7 +878,7 @@ def equipment_overbooked(doc) -> str | None:
 
 
 @frappe.whitelist()
-@require_roles(*READ_ROLES)
+@require_perm("Venue Booking", "view_functions")
 def equipment_calendar(property: str, start_date: str | None = None, days: int = 30):
 	"""Each tracked item, each day: units owned, units booked (confirmed and
 	tentative) and by which functions."""

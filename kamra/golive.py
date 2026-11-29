@@ -35,7 +35,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, getdate, now_datetime
 
-from kamra.authz import require_perm, require_roles
+from kamra.authz import require_perm
 from kamra.migrate import (
 	_detect_dayfirst,
 	_map_headers,
@@ -999,7 +999,7 @@ def _normalize_rooms(property: str, csv_text: str):
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Hotel Admin")
+@require_perm("Property", "configure")
 def preview_rooms(property: str, csv_text: str):
 	"""Dry run of the rooms file: which rooms are new, which already exist
 	(their type, floor and notes are updated, never duplicated)."""
@@ -1013,7 +1013,7 @@ def preview_rooms(property: str, csv_text: str):
 
 
 @frappe.whitelist(methods=["POST"])
-@require_roles("Hotel Admin")
+@require_perm("Property", "configure")
 def run_rooms(property: str, csv_text: str):
 	"""Create the file's rooms and update the ones that exist. Rows with a
 	problem are skipped and listed; the rest go in."""
