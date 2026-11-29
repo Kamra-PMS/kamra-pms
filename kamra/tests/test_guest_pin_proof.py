@@ -118,27 +118,28 @@ class BridgeTests(unittest.TestCase):
 		response = Mock(status_code=200)
 		response.json.return_value = {"accepted": True}
 		with patch.object(self.bridge_module.requests, "post", return_value=response) as post:
-			self.assertIs(self.bridge.deliver(binding_ref="bind-1", pin="482913", idempotency_key="k"), True)
+			self.assertIs(self.bridge.deliver(company="c-1", binding_ref="bind-1", pin="482913", idempotency_key="k"), True)
 			kwargs = post.call_args.kwargs
 			self.assertEqual(kwargs["allow_redirects"], False)
 			self.assertIn("X-Kamra-Relay-Signature", kwargs["headers"])
 			self.assertIn(b'"pin":"482913"', kwargs["data"])
+			self.assertIn(b'"company":"c-1"', kwargs["data"])
 
 	def test_deliver_is_not_success_on_timeout_or_refusal(self):
 		import requests as real_requests
 
 		with patch.object(self.bridge_module.requests, "post", side_effect=real_requests.Timeout("slow")):
-			self.assertIs(self.bridge.deliver(binding_ref="b", pin="482913", idempotency_key="k"), False)
+			self.assertIs(self.bridge.deliver(company="c-1", binding_ref="b", pin="482913", idempotency_key="k"), False)
 		refused = Mock(status_code=409)
 		with patch.object(self.bridge_module.requests, "post", return_value=refused):
-			self.assertIs(self.bridge.deliver(binding_ref="b", pin="482913", idempotency_key="k"), False)
+			self.assertIs(self.bridge.deliver(company="c-1", binding_ref="b", pin="482913", idempotency_key="k"), False)
 
 	def test_missing_or_insecure_relay_config_denies(self):
 		from kamra.ttlock_policy import PinDenied
 
 		self.frappe.conf["kamra_guest_access_relay_url"] = "http://relay.example.test"
 		with self.assertRaises(PinDenied):
-			self.bridge.resolve(binding_ref="b", service_user="svc@example.test")
+			self.bridge.resolve(company="c-1", binding_ref="b", service_user="svc@example.test")
 		self.frappe.conf.clear()
 		with self.assertRaises(PinDenied):
 			self.bridge.verify(proof=sign_proof(CLAIMS, SECRET), service_user="svc@example.test")

@@ -420,7 +420,7 @@ def _deliver(row, conn):
 		in_window(row.start_ms, row.end_ms, _now())
 		_assert_service_user(conn, row.service_user)
 		bridge = _bridge()
-		claims = bridge.resolve(binding_ref=row.binding_ref, service_user=row.service_user)
+		claims = bridge.resolve(company=row.company, binding_ref=row.binding_ref, service_user=row.service_user)
 		validate_guest(
 			claims,
 			company=row.company,
@@ -436,6 +436,7 @@ def _deliver(row, conn):
 		# this opaque key. The model/tool has no access to this method or value.
 		if (
 			bridge.deliver(
+				company=row.company,
 				binding_ref=row.binding_ref,
 				pin=row.get_password("pin"),
 				idempotency_key=row.name + ":" + row.delivery_request,
