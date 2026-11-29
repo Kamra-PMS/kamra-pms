@@ -90,3 +90,28 @@ class Beds24SetupTest(IntegrationTestCase):
 			beds24_setup.preflight(self.conn.name)
 		self.bootstrap.assert_not_called()
 		self.client_type.assert_not_called()
+
+	def test_credential_status_reports_saved_secrets_without_values(self):
+		self.conn.api_key = "synthetic-readonly-token-value"
+		self.conn.webhook_secret = "synthetic-webhook-secret-value"
+		self.conn.save()
+		out = beds24_setup.credential_status(self.conn.name)
+		self.assertEqual(out, {"beds24_refresh_token": False, "api_key": True, "webhook_secret": True})
+		dumped = frappe.as_json(out)
+		self.assertNotIn("synthetic-readonly-token-value", dumped)
+		self.assertNotIn("synthetic-webhook-secret-value", dumped)
+		self.bootstrap.assert_not_called()
+		self.client_type.assert_not_called()
+
+	def test_credential_status_is_false_before_any_secret_is_saved(self):
+		out = beds24_setup.credential_status(self.conn.name)
+		self.assertEqual(out, {"beds24_refresh_token": False, "api_key": False, "webhook_secret": False})
+
+	def test_credential_status_is_rejected_for_ungranted_staff(self):
+		user = self.code.lower() + "@example.invalid"
+		frappe.get_doc({"doctype": "User", "email": user, "first_name": "Synthetic setup staff",
+		                "send_welcome_email": 0, "enabled": 1, "user_type": "System User",
+		                "roles": [{"role": "Hotel Admin"}]}).insert()
+		frappe.set_user(user)  # nosemgrep: frappe-setuser -- restricted synthetic persona
+		with patch.dict(frappe.conf, {"kamra_strict_property_scope": 0}), self.assertRaises(frappe.PermissionError):
+			beds24_setup.credential_status(self.conn.name)
