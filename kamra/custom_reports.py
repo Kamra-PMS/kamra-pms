@@ -19,6 +19,7 @@ from frappe import _
 from frappe.utils import add_days, date_diff, getdate, now_datetime, nowdate
 
 from kamra.authz import require_perm
+from kamra.csv_cells import safe_cell
 from kamra.pos import _full_name, _served_by
 from kamra.crs import assert_property_access
 
@@ -1509,21 +1510,15 @@ def _run_dataset(
 # Export helpers
 # ---------------------------------------------------------------------------
 
-def csv_safe(value):
-	"""A CSV cell a spreadsheet won't run as a formula: text starting with
-	= + - @, tab or CR gets a leading quote (guest names are public input)."""
-	if isinstance(value, str) and value[:1] in ("=", "+", "-", "@", "\t", "\r"):
-		return "'" + value
-	return value
 
 
 def _to_csv(payload: dict) -> str:
 	cols = [c["id"] for c in payload["columns"]]
 	buf = io.StringIO()
 	w = csv.writer(buf)
-	w.writerow([csv_safe(_tr(c["label"], payload.get("lang"))) for c in payload["columns"]])
+	w.writerow([safe_cell(_tr(c["label"], payload.get("lang"))) for c in payload["columns"]])
 	for row in payload["rows"]:
-		w.writerow([csv_safe(row.get(c)) for c in cols])
+		w.writerow([safe_cell(row.get(c)) for c in cols])
 	return buf.getvalue()
 
 
