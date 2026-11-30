@@ -30,6 +30,8 @@ import {
 
 import { Badge } from "../../components/ui/badge"
 import { call, getCurrentProperty } from "../../lib/api"
+import { useAuth } from "../../lib/auth"
+import { isBeds24ITAdmin } from "../../lib/beds24Settings"
 import { useT, t as translate } from "../../lib/i18n"
 import { useLocale } from "../../lib/money"
 import { serverError } from "../../lib/resource"
@@ -155,6 +157,7 @@ interface SearchHit {
 }
 
 export default function SettingsHub({ page }: { page?: string }) {
+  const { roles } = useAuth()
   const { t } = useT()
   const { section: routeSection } = useParams()
   const section = page ?? routeSection
@@ -215,13 +218,13 @@ export default function SettingsHub({ page }: { page?: string }) {
     const custom = CUSTOM_PAGES.filter((p) => {
       if (p.group === "personal") return true
       if (!schema.is_admin) return false
-      if (p.id === "integrations/beds24") return schema.is_it_admin
+      if (p.id === "integrations/beds24") return isBeds24ITAdmin(roles)
       if (p.id === "zatca") return country === "Saudi Arabia"
       if (p.id === "verify") return verifyOn
       return true
     })
     return [...mods, ...custom]
-  }, [schema, country, verifyOn])
+  }, [schema, country, verifyOn, roles])
 
   const sources: OptionSources = useMemo(
     () => ({ countries, timezones: TIMEZONES }),

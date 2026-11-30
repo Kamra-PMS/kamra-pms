@@ -24,10 +24,9 @@ function source(relative, imports = {}) {
 const { beds24PreflightResult } = source("../src/lib/beds24Preflight.ts")
 const settings = source("../src/lib/beds24Settings.ts")
 const { BEDS24_THAI, withBeds24Dictionary } = source("../src/i18n/beds24.ts")
-for (const role of ["Hotel Admin", "Front Desk", "Revenue Manager", "Guest"])
-  assert.equal(settings.isBeds24ITAdmin([role]), false, `${role} cannot manage credentials`)
+for (const role of ["Hotel Admin", "Front Desk", "Revenue Manager", "Guest", "Administrator"])
+  assert.equal(settings.isBeds24ITAdmin([role]), false, `${role} cannot manage Beds24`)
 assert.equal(settings.isBeds24ITAdmin(["System Manager"]), true)
-assert.equal(settings.isBeds24ITAdmin(["Administrator"]), true)
 assert.ok(!settings.BEDS24_CONNECTION_FIELDS.some((field) => /token|secret|api_key|password/.test(field)), "setup lists must not request credentials")
 const unsafeSaved = {
   name: "CMC-SYNTHETIC", provider: "Beds24", property: "SYNTHETIC", company: "SYNTHETIC-CO",
@@ -191,15 +190,22 @@ assert.ok(customPageFilter && ts.isArrowFunction(customPageFilter), "settings na
 const customPageCode = ts.transpileModule(`export const visible = ${customPageFilter.getText(hubAst)}`, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText
-for (const [is_admin, is_it_admin, expected] of [[false, false, false], [false, true, false], [true, false, false], [true, true, true]]) {
+const navigationVisible = (schema, roles) => {
   const navigation = {}
-  new Function("schema", "country", "verifyOn", "exports", customPageCode)({ is_admin, is_it_admin }, "", false, navigation)
-  assert.equal(navigation.visible({ id: "integrations/beds24", group: "integrations" }), expected, "integrations/beds24 requires both admin and IT capability")
+  new Function("schema", "country", "verifyOn", "roles", "isBeds24ITAdmin", "exports", customPageCode)(schema, "", false, roles, settings.isBeds24ITAdmin, navigation)
+  return navigation.visible
 }
-for (const [is_admin, is_it_admin, expected] of [[false, false, false], [false, true, false], [true, false, true], [true, true, true]]) {
-  const navigation = {}
-  new Function("schema", "country", "verifyOn", "exports", customPageCode)({ is_admin, is_it_admin }, "", false, navigation)
-  assert.equal(navigation.visible({ id: "integrations/ttlock", group: "integrations" }), expected, "integrations/ttlock is visible to hotel and IT admins")
+for (const [roles, expected] of [
+  [["Hotel Admin"], false], [["Administrator"], false], [["Hotel Admin", "Administrator"], false],
+  [["System Manager"], true], [["Hotel Admin", "System Manager"], true],
+]) {
+  assert.equal(navigationVisible({ is_admin: true }, roles)({ id: "integrations/beds24", group: "integrations" }), expected,
+    `integrations/beds24 is visible only to System Manager (${roles.join(", ")})`)
+}
+for (const [roles, expected] of [[["Front Desk"], false], [["Hotel Admin"], true], [["System Manager"], true]]) {
+  const is_admin = roles.some((role) => ["Hotel Admin", "System Manager", "Administrator"].includes(role))
+  assert.equal(navigationVisible({ is_admin }, roles)({ id: "integrations/ttlock", group: "integrations" }), expected,
+    `integrations/ttlock is visible to hotel and IT admins (${roles.join(", ")})`)
 }
 const configured = fs.readFileSync(new URL("../src/screens/ConfiguredScreen.tsx", import.meta.url), "utf8")
 assert.match(configured, /config === "channelManagerConfig" && !isBeds24ITAdmin\(roles\)/, "generic credential drawer must not be reachable by hotel staff")
