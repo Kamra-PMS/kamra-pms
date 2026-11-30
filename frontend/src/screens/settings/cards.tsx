@@ -17,6 +17,7 @@ import { Button } from "../../components/ui/button"
 import ImageField from "../../components/ImageField"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { cur, moneyLocale, useLocale } from "../../lib/money"
+import { LocalPaymentMethodsCards } from "./PaymentMethodsCards"
 
 
 /** Self-contained cards the settings hub (./SettingsHub) places on its
@@ -778,18 +779,22 @@ export function PaymentsSection({ property }: { property: string }) {
   const gateways = loc.integrations.payment_gateways
   if (!gateways.length)
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("Payments")}</CardTitle>
-        </CardHeader>
-        <CardContent className="text-sm text-zinc-500">
-          {t("Online payment links are not available for this country yet. Take payments at the desk.")}
-        </CardContent>
-      </Card>
+      <div className="space-y-4">
+        <LocalPaymentMethodsCards property={property} />
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("Online Payment Links")}</CardTitle>
+          </CardHeader>
+          <CardContent className="text-sm text-zinc-500">
+            {t("Online payment links are not available for this country yet. Take payments at the desk.")}
+          </CardContent>
+        </Card>
+      </div>
     )
   if (!gateway) return null
   return (
     <div className="space-y-4">
+      <LocalPaymentMethodsCards property={property} />
       <SettingsCard
         title={translateUI("Payment gateway")}
         description={translateUI("Payment links for advances and folio settlement. Money goes straight to this property's own account. Secrets are write-only.")}

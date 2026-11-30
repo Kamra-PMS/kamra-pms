@@ -1,5 +1,5 @@
 import { Fragment, useCallback, useEffect, useState } from "react"
-import { ArrowLeft, ArrowRightLeft, Pencil, Printer, Trash2, X } from "lucide-react"
+import { ArrowLeft, ArrowRightLeft, Pencil, Printer, QrCode, Trash2, X } from "lucide-react"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { call, getCurrentProperty, newIdempotencyKey } from "../lib/api"
 import EditableNationality from "../components/EditableNationality"
@@ -22,8 +22,10 @@ import {
   CardTitle,
 } from "../components/ui/card"
 import { CardNetworkPicker } from "../components/CardNetworkPicker"
+import { PaymentQrModal } from "../components/PaymentQrModal"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { COUNTER_BILL_ROLES } from "../lib/counterIncome"
+import type { PropertyPaymentSettings } from "../lib/promptpay"
 
 
 const inr = (n: unknown) =>
@@ -335,6 +337,23 @@ export default function FolioView() {
       .then((r) => setFxRates(r.rates.filter((x) => x.rate_date === r.business_date)))
       .catch(() => setFxRates([]))
   }, [])
+  const [paySettings, setPaySettings] = useState<PropertyPaymentSettings | null>(null)
+  const [qrOpen, setQrOpen] = useState(false)
+  useEffect(() => {
+    const prop = data?.folio?.property || getCurrentProperty()
+    if (!prop) return
+    call<PropertyPaymentSettings>("kamra.payment_methods.get_property_payment_settings", {
+      property: prop,
+    })
+      .then((res) => setPaySettings(res))
+      .catch(() => setPaySettings(null))
+  }, [data?.folio?.property])
+  const hasTransferQr = Boolean(
+    paySettings &&
+      (paySettings.promptpay_enabled ||
+        paySettings.kshop_enabled ||
+        paySettings.bank_transfer_enabled),
+  )
   const fxRate = fxRates.find((r) => r.currency === payment.currency)?.buy_rate
   const payModes = fxRate ? PAY_MODES.filter((m) => m === "Cash" || m === "Bank Transfer") : PAY_MODES
   const [refund, setRefund] = useState<{ amount: string; mode: string; reason: string } | null>(null)
@@ -1992,8 +2011,40 @@ export default function FolioView() {
               >
                 {t(isCounter ? "Confirm actual receipt" : "Record")}
               </Button>
+              {payment.mode === "Bank Transfer" && hasTransferQr && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    if (!payment.amount && Number(folio.balance) > 0) {
+                      setPayment((p) => ({ ...p, amount: String(Number(folio.balance)) }))
+                    }
+                    setQrOpen(true)
+                  }}
+                >
+                  <QrCode className="size-4" />
+                  {t("Show QR")}
+                </Button>
+              )}
             </CardContent>
           </Card>
+          {paySettings && (
+            <PaymentQrModal
+              open={qrOpen}
+              onClose={() => setQrOpen(false)}
+              settings={paySettings}
+              initialAmount={
+                Number(payment.amount) > 0
+                  ? Number(payment.amount)
+                  : Math.max(0, Number(folio.balance || 0))
+              }
+              onAmountChange={(amt) =>
+                setPayment((p) => ({ ...p, amount: amt > 0 ? String(amt) : "" }))
+              }
+              folioName={folio.name}
+              guestName={folio.guest_name}
+            />
+          )}
         </div>
       )}
     </div>
