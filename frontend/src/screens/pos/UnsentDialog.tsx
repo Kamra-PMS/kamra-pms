@@ -6,12 +6,7 @@ import { useEffect } from "react"
 import { Send } from "lucide-react"
 import { Button } from "../../components/ui/button"
 import { useT } from "../../lib/i18n"
-
-export interface UnsentItem {
-  key: string
-  name: string
-  qty: number
-}
+import type { UnsentItem } from "../../lib/unsentItems"
 
 export default function UnsentDialog({ items, busy, onSend, onSkip, onBack }: {
   items: UnsentItem[]

@@ -10,6 +10,7 @@ import PosSidePanel from "./pos/PosSidePanel"
 import SettleSheet from "./pos/SettleSheet"
 import OpenBillsPopup from "./pos/OpenBillsPopup"
 import UnsentDialog from "./pos/UnsentDialog"
+import { unsentItems } from "../lib/unsentItems"
 import OrderHistory from "./pos/OrderHistory"
 import MoveRoomBill from "./pos/MoveRoomBill"
 import ModifierSheet, { type ModGroup, extrasOf } from "./pos/ModifierSheet"
@@ -700,13 +701,8 @@ export default function POS() {
     await act(async () => { await createBill(false); newOrder() })
   }
   function openSettle() { setSettling(true); setSheetNc(false) }
-  // dishes of the open bill the kitchen has not had: saved but never sent, and
-  // new ones still waiting on the till. A closed bill takes no more.
-  const unsent = selected && detail && !["Delivered", "Cancelled"].includes(detail.status) ? [
-    ...detail.items.filter((i) => !i.voided && i.kot_status === "New")
-      .map((i) => ({ key: i.row, name: i.item_name, qty: i.qty })),
-    ...cart.map((l) => ({ key: l.key, name: l.item_name, qty: l.qty })),
-  ] : []
+  // dishes of the open bill the kitchen has not had
+  const unsent = unsentItems(selected ? detail : null, cart)
   async function proceedToPay() { // F4 - opens the settle overlay
     if (busy) return // a second press while the first is still being sent
     setBillMenuOpen(false)

@@ -11,10 +11,11 @@
 from __future__ import annotations
 
 import frappe
-from frappe.utils import add_to_date, now_datetime
+from frappe.utils import add_days, add_to_date, now_datetime
 
 from kamra import pos
-from kamra.tests.audit_fixtures import PROP_A
+from kamra.tests.audit_fixtures import (
+	PROP_A, TODAY, make_reservation, make_room, make_room_type)
 from kamra.tests.test_pos_refunds import Refunding
 
 
@@ -58,6 +59,19 @@ class TestWhatTheKitchenSees(KitchenCase):
 		pos.mark_nc(free, "Chef")
 		pos.deliver_order(free)
 		self.assertEqual(self.states(free), ["cooking"])
+
+	def test_a_bill_charged_to_a_room_stays(self):
+		room_type = make_room_type(PROP_A, "UTK")
+		room = make_room(PROP_A, room_type, "901")
+		stay = make_reservation(
+			PROP_A, room_type, TODAY, add_days(TODAY, 2), status="Checked In", room=room)
+		order = self.sent()
+		pos.charge_to_room(order, room)
+		pos.deliver_order(order)
+		self.assertEqual(
+			frappe.db.get_value("POS Order", order, ["posted_to_folio", "reservation"]),
+			(1, stay.name))
+		self.assertEqual(self.states(order), ["cooking"])
 
 	def test_a_ready_ticket_stays_15_minutes(self):
 		for paid in (False, True):
