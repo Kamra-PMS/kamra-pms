@@ -389,7 +389,7 @@ function Bookings({ property, facilities, stays, customers, admin, onError, onRe
           }} aria-label={t("Treatment")}>
             <option value="">{t("No treatment (a session)")}</option>
             {spa.treatments.map((x) => (
-              <option key={x.name} value={x.name}>{x.treatment_name} · {x.duration} min · {fmtMoney(x.price)}</option>
+              <option key={x.name} value={x.name}>{x.treatment_name} · {t("{n} min", { n: x.duration })} · {fmtMoney(x.price)}</option>
             ))}
           </select>
           <select className={inputCls} value={therapist} onChange={(e) => setTherapist(e.target.value)} aria-label={t("Therapist")}>

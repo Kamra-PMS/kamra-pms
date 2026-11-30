@@ -1,48 +1,1755 @@
+({n} late arrival(s) held that night — list not ,(มีการกันห้องให้ผู้เข้าพักที่มาเช็กอินล่าช้า {n} รายการในคืนนั้น — รายการไม่ 
+(empty),(ว่าง)
+(none),(ไม่มี)
+{0} - upgrades,{0} - รายการอัปเกรด
+{0} {1} is before the business date ({2}). ,{0} {1} อยู่ก่อนวันที่ทำรายการของระบบ ({2}) 
+{0} adults (max {1}),ผู้ใหญ่ {0} ท่าน (สูงสุด {1})
+{0} already has a floor called {1}.,{0} มีชั้นชื่อ {1} อยู่แล้ว
+{0} already has an account here ({1}).,{0} มีบัญชีอยู่ที่นี่แล้ว ({1})
+"{0} answered {1}, not the app manifest.",{0} ตอบกลับด้วย {1} ไม่ใช่ไฟล์ manifest ของแอป
+{0} belongs to another property.,{0} เป็นของที่พักอื่น
+{0} bill(s) for this stay are not on the guest's bill yet: {1}. ,มีบิล {0} ใบของการเข้าพักนี้ที่ยังไม่ได้ลงในบัญชีค่าใช้จ่ายผู้เข้าพัก: {1} 
+{0} booking. The guest pays the hotel.,การจองจาก {0} ผู้เข้าพักชำระเงินกับทางโรงแรมโดยตรง
+"{0} can move to the city ledger (company has credit). Confirm, then check out.",สามารถโอน {0} ไปยังบัญชีลูกหนี้บริษัทได้ (บริษัทมีวงเงินเครดิต) ยืนยันแล้วจึงเช็กเอาต์
+{0} can't approve allowances here. It needs: {1}.,{0} ไม่มีสิทธิ์อนุมัติรายการปรับลดยอดที่นี่ ต้องใช้สิทธิ์: {1}
+{0} can't be above {1}.,{0} ต้องไม่เกิน {1}
+{0} can't be below {1}.,{0} ต้องไม่ต่ำกว่า {1}
+{0} can't be billed on an invoice.,ไม่สามารถออกใบแจ้งหนี้สำหรับ {0} ได้
+{0} can't be switched off.,ไม่สามารถปิดการใช้งาน {0} ได้
+"{0} can't sleep {1}. Reduce the party, pick a bigger room ",{0} รองรับผู้เข้าพัก {1} ท่านไม่ได้ กรุณาลดจำนวนคนหรือเลือกห้องที่ใหญ่กว่า 
+{0} cannot approve this. A rate correction needs a ,{0} ไม่สามารถอนุมัติรายการนี้ได้ การแก้ไขราคาห้องพักต้องได้รับการอนุมัติจาก 
+{0} cannot be assigned tickets (needs a front desk or housekeeping role).,ไม่สามารถมอบหมายงานให้ {0} ได้ (ต้องมีบทบาทงานหน้าฟรอนต์หรืองานแม่บ้าน)
+{0} cannot be skipped — assign a room first.,ไม่สามารถข้าม {0} ได้ — กรุณาจัดสรรห้องพักก่อน
+{0} cannot leave before they arrived.,{0} ไม่สามารถเช็กเอาต์ก่อนวันที่เช็กอินได้
+{0} children (max {1}),เด็ก {0} ท่าน (สูงสุด {1})
+{0} day(s) before arrival: inside the fee window. ,ก่อนวันเช็กอิน {0} วัน: อยู่ในช่วงที่มีค่าธรรมเนียม 
+{0} day(s) before arrival: outside the fee window (or no fee). ,ก่อนวันเช็กอิน {0} วัน: อยู่นอกช่วงที่มีค่าธรรมเนียม (หรือไม่มีค่าธรรมเนียม) 
+{0} dish(es) use this ingredient. Deactivate it instead.,มี {0} เมนูที่ใช้วัตถุดิบนี้ กรุณาปิดใช้งานแทนการลบ
+{0} does not take ARI changes.,{0} ไม่รองรับการอัปเดต ARI
+{0} existing {1} line(s) totaling {2}: avoid a duplicate unless intentional.,มีรายการ {1} อยู่แล้ว {0} รายการ รวม {2}: กรุณาตรวจสอบเพื่อหลีกเลี่ยงการลงซ้ำโดยไม่ตั้งใจ
+{0} extra guests (max {1}),ผู้เข้าพักเสริม {0} ท่าน (สูงสุด {1})
+{0} for your event on {1},{0} สำหรับงานจัดเลี้ยงของคุณในวันที่ {1}
+{0} for your event on {1}: {2}. Pay here: {3},{0} สำหรับงานจัดเลี้ยงของคุณในวันที่ {1}: {2} ชำระเงินที่นี่: {3}
+{0} guests above what it sleeps (max {1}),จำนวนผู้เข้าพักเกินความจุห้อง {0} ท่าน (สูงสุด {1})
+{0} has collected the room. Extras are paid by the guest.,{0} เรียกเก็บค่าห้องพักแล้ว ค่าใช้จ่ายเพิ่มเติมผู้เข้าพักชำระเอง
+{0} has no amount to pay.,{0} ไม่มียอดที่ต้องชำระ
+{0} has no billing contact email. Add one on the corporate account or type an address.,{0} ยังไม่มีอีเมลผู้ติดต่อฝ่ายบัญชี กรุณาเพิ่มในบัญชีบริษัทหรือพิมพ์อีเมลโดยตรง
+{0} has no checked-in guest to post to. Take payment at the ,ห้อง {0} ไม่มีผู้เข้าพักที่เช็กอินอยู่จึงไม่สามารถลงบิลเข้าห้องได้ กรุณารับชำระเงินที่ 
+{0} has no rooms of its own and the property has other villa ,{0} ไม่มีห้องพักของตัวเองและที่พักมีวิลล่าอื่น 
+{0} has nothing open on this account.,{0} ไม่มียอดคงค้างในบัญชีนี้
+"{0} is {1} now (it was {2} when you changed it offline), so ",สถานะของ {0} ตอนนี้คือ {1} (เดิมคือ {2} ตอนที่คุณแก้ไขออฟไลน์) ดังนั้น 
+"{0} is {1}, not a pending request.",{0} มีสถานะ {1} ไม่ใช่คำขอที่รอดำเนินการ
+"{0} is a guest account, not a login.",{0} เป็นบัญชีผู้เข้าพัก ไม่ใช่บัญชีเข้าสู่ระบบ
+"{0} is a guest account, not staff.",{0} เป็นบัญชีผู้เข้าพัก ไม่ใช่พนักงาน
+{0} is already confirmed for {1} on {2}{3}.{4} Move one of ,{0} ได้รับการยืนยันแล้วสำหรับ {1} ในวันที่ {2}{3}{4} กรุณาย้ายรายการใดรายการหนึ่ง 
+{0} is already connected. Disconnect it first.,{0} เชื่อมต่ออยู่แล้ว กรุณายกเลิกการเชื่อมต่อก่อน
+{0} is already received.,รับชำระ {0} เรียบร้อยแล้ว
+{0} is at capacity ({1}).,{0} เต็มความจุแล้ว ({1})
+{0} is booked to arrive on {1}. Checking in now moves the ,{0} จองเช็กอินวันที่ {1} การเช็กอินตอนนี้จะเลื่อน 
+{0} is closed at that time.,{0} ปิดให้บริการในเวลานั้น
+{0} is closed for sale on {1}.,{0} ปิดขายในวันที่ {1}
+{0} is disabled. Turn it back on to enter a bill.,{0} ถูกปิดใช้งาน กรุณาเปิดใช้งานอีกครั้งเพื่อบันทึกบิล
+{0} is fully booked then.,{0} ถูกจองเต็มแล้วในช่วงเวลานั้น
+{0} is leaving {1} night(s) early (booked to {2}). Give the reason ,{0} เช็กเอาต์ก่อนกำหนด {1} คืน (จองไว้ถึง {2}) กรุณาระบุเหตุผล 
+{0} is more than the trip still owes ({1}).,{0} มากกว่ายอดค้างชำระของการจองนี้ ({1})
+{0} is not a base64 Ed25519 public key.,{0} ไม่ใช่ public key แบบ base64 Ed25519 ที่ถูกต้อง
+{0} is not a check-in step at this property.,{0} ไม่ใช่ขั้นตอนการเช็กอินของที่พักนี้
+{0} is not a company payment.,{0} ไม่ใช่การชำระเงินของบริษัท
+{0} is not a Kamra language.,{0} ไม่ใช่ภาษาที่รองรับใน TravigoPMS
+{0} is not a night of this stay ({1} to {2}).,{0} ไม่ใช่คืนของการเข้าพักนี้ ({1} ถึง {2})
+{0} is not a note or coin here. Count in: {1}.,{0} ไม่ใช่ธนบัตรหรือเหรียญที่ใช้ที่นี่ กรุณานับในหน่วย: {1}
+{0} is not a payment mode here. Pick one of: {1}.,{0} ไม่ใช่วิธีการชำระเงินของที่นี่ กรุณาเลือกจาก: {1}
+{0} is not a unit of this property.,{0} ไม่ใช่ยูนิตของที่พักนี้
+{0} is not a unit type of this property.,{0} ไม่ใช่ประเภทยูนิตของที่พักนี้
+{0} is not a valid app manifest.,{0} ไม่ใช่ไฟล์ app manifest ที่ถูกต้อง
+{0} is not a valid night.,{0} ไม่ใช่วันเข้าพักที่ถูกต้อง
+{0} is not an active user.,{0} ไม่ใช่ผู้ใช้งานที่เปิดใช้งานอยู่
+{0} is not an email address.,{0} ไม่ใช่รูปแบบอีเมลที่ถูกต้อง
+{0} is not available for this property's country.,{0} ไม่สามารถใช้งานได้ในประเทศของที่พักนี้
+{0} is not billed on this account.,{0} ไม่ได้ถูกเรียกเก็บในบัญชีนี้
+{0} is not blocking the audit - nothing to ,{0} ไม่ได้ขัดขวางการปิดยอดประจำวัน — ไม่มีรายการที่ต้อง 
+{0} is not closed yet. It posts after its night audit.,{0} ยังไม่ได้ปิดยอด โดยจะส่งข้อมูลหลังจากตรวจสอบและปิดยอดประจำวันแล้ว
+{0} is not housekeeping staff at this property.,{0} ไม่ใช่พนักงานแม่บ้านของที่พักนี้
+{0} is not offered for this property's country. Available: {1}.,{0} ไม่รองรับในประเทศของที่พักนี้ ตัวเลือกที่ใช้ได้: {1}
+{0} is not one of this owner's units.,{0} ไม่ใช่ยูนิตของเจ้าของรายนี้
+{0} is not open.,{0} ไม่ได้เปิดให้บริการ
+{0} is not posted to ERPNext.,{0} ยังไม่ได้ส่งข้อมูลไปยัง ERPNext
+{0} is not waiting to pair.,{0} ไม่ได้อยู่ในสถานะรอจับคู่
+{0} is outside this service account's scope.,{0} อยู่นอกขอบเขตสิทธิ์ของบัญชีบริการนี้
+{0} is over this property's limit for one POS room ,{0} เกินวงเงินต่อครั้งของที่พักนี้สำหรับการลงบิล POS เข้าห้องพัก 
+{0} is paid access. Complimentary is not available.,{0} เป็นบริการที่มีค่าใช้จ่าย ไม่สามารถให้สิทธิ์ฟรีได้
+{0} is required and must be at most {1} characters.,จำเป็นต้องระบุ {0} และต้องไม่เกิน {1} ตัวอักษร
+{0} is switched off. Turn it on from Languages in Settings.,{0} ถูกปิดไว้ กรุณาเปิดใช้งานที่เมนูภาษาในตั้งค่า
+{0} is withheld at {1}%.,หักภาษี ณ ที่จ่าย {0} ในอัตรา {1}%
+{0} isn't a setting on this page.,{0} ไม่ใช่การตั้งค่าในหน้านี้
+{0} key(s),คีย์การ์ด {0} ใบ
+{0} key(s) issued.,ออกคีย์การ์ดแล้ว {0} ใบ
+{0} more adults,ผู้ใหญ่เพิ่มอีก {0} ท่าน
+{0} must be a number.,{0} ต้องเป็นตัวเลข
+{0} must be a time like 14:00.,{0} ต้องเป็นรูปแบบเวลา เช่น 14:00
+{0} must be a valid YYYY-MM-DD date.,{0} ต้องเป็นวันที่ในรูปแบบ YYYY-MM-DD ที่ถูกต้อง
+"{0} must be on {1}, where the manifest is.",{0} ต้องอยู่บน {1} ซึ่งเป็นที่ตั้งของไฟล์ manifest
+{0} needs a stay of at least {1} nights.,{0} ต้องเข้าพักอย่างน้อย {1} คืน
+{0} needs an admin and can't be in a scope.,{0} ต้องใช้สิทธิ์ผู้ดูแลระบบและไม่สามารถอยู่ในขอบเขตสิทธิ์ได้
+{0} of deposit is still held. Record the refund as a ,ยังมีเงินมัดจำค้างอยู่ {0} กรุณาบันทึกการคืนเงินเป็น 
+{0} on {1} - not yet agreed.,{0} ในวันที่ {1} — ยังไม่ได้ตกลงยืนยัน
+"{0} on {1}: {2} blocked, {3} free","{0} วันที่ {1}: กันห้องไว้ {2}, ว่าง {3}"
+{0} open item(s) still unsettled.,ยังมีรายการค้างชำระ {0} รายการ
+{0} pays as agreed; the rest is paid by the guest.,{0} ชำระตามที่ตกลง ส่วนที่เหลือผู้เข้าพักชำระเอง
+{0} rental,ค่าเช่า {0}
+{0} room(s) of the group are still in house. ,ยังมีห้องของกรุ๊ป {0} ห้องที่เป็นผู้เข้าพักปัจจุบัน 
+{0} seats {1}; this function is {2} pax.,{0} รองรับได้ {1} ท่าน แต่งานจัดเลี้ยงนี้มี {2} ท่าน
+{0} sleeps {1}. Up to {2} more can be booked by arrangement ,{0} รองรับได้ {1} ท่าน สามารถเพิ่มได้สูงสุดอีก {2} ท่านตามข้อตกลง 
+{0} still has open items - resolve them or ,{0} ยังมีรายการค้างอยู่ — กรุณาจัดการให้เรียบร้อยหรือ 
+{0}: {1} - {2} Credit control blocks this {3}. Finance or a ,{0}: {1} - {2} ระบบควบคุมเครดิตระงับ {3} นี้ ฝ่ายการเงินหรือ 
+"{0}: {1} blocked, {2} free","{0}: กันห้องไว้ {1}, ว่าง {2}"
+{0}: {1} due {2}.,{0}: {1} ครบกำหนด {2}
+"{0}: {1} kept, {2} free","{0}: กันไว้ {1}, ว่าง {2}"
+{0}: an address with # can't be a redirect.,{0}: ที่อยู่ที่มีเครื่องหมาย # ไม่สามารถใช้เป็น redirect ได้
+{0}: an AI agent can't override a credit block. {1} ,{0}: ผู้ช่วย AI ไม่สามารถข้ามการระงับเครดิตได้ {1} 
+{0}: pick one of {1}.,{0}: กรุณาเลือกหนึ่งรายการจาก {1}
+{0}: reminder sent for {1} ({2}),{0}: ส่งการแจ้งเตือนสำหรับ {1} แล้ว ({2})
+{0}: remove the user name and password.,{0}: กรุณาลบชื่อผู้ใช้และรหัสผ่านออก
+{0}: returned count must be between 0 and ,{0}: จำนวนที่ส่งคืนต้องอยู่ระหว่าง 0 ถึง 
+{0}: the stay must be inside the group's dates.,{0}: วันเข้าพักต้องอยู่ในช่วงวันที่ของกรุ๊ป
+{0}: use a full https:// address.,{0}: กรุณาใช้ที่อยู่แบบเต็มที่ขึ้นต้นด้วย https://
+{0}: wildcards are not allowed; enter the exact address.,{0}: ไม่อนุญาตให้ใช้ wildcard กรุณาระบุที่อยู่ให้ตรงทั้งหมด
+{0}. Nothing to pay now.,{0} ไม่มียอดที่ต้องชำระตอนนี้
+{0}. Still to pay: {1}.,{0} ยอดที่ต้องชำระคงเหลือ: {1}
+"{0}{1:,.2f} is owed back on folio {2}, which is ","มียอดต้องคืน {0}{1:,.2f} ในบิลห้องพัก {2} ซึ่ง "
+"{0}{1:,.2f} overdue (oldest due {2}).","ค้างชำระเกินกำหนด {0}{1:,.2f} (ใบเก่าสุดครบกำหนด {2})"
+"{0}{1:,.2f} overdue by more than {2} days (oldest due {3}).","ค้างชำระเกินกำหนดมากกว่า {2} วัน เป็นยอด {0}{1:,.2f} (ใบเก่าสุดครบกำหนด {3})"
+"<p>Dear {name},</p>",<p>เรียน คุณ{name}</p>
+"<p>Dear {name},</p><p>{milestone}: <strong>{amount}</strong> is due ",<p>เรียน คุณ{name}</p><p>{milestone}: ยอด <strong>{amount}</strong> ครบกำหนดชำระ 
+"<p>Dear {name},</p><p>Your food tasting is booked for ",<p>เรียน คุณ{name}</p><p>นัดหมายชิมอาหารของคุณได้รับการจองไว้ในวันที่ 
+1 more adult,ผู้ใหญ่เพิ่มอีก 1 ท่าน
+15 days overdue,ค้างชำระเกินกำหนด 15 วัน
+A {0} bag can't move to {1}.,ไม่สามารถย้ายถุงผ้าสถานะ {0} ไปเป็น {1} ได้
+A {0} function can't go straight to {1}. From here: ,งานจัดเลี้ยงสถานะ {0} ไม่สามารถเปลี่ยนเป็น {1} โดยตรงได้ ขั้นตอนถัดไปที่ใช้ได้: 
+A {0} function doesn't get a tasting.,งานจัดเลี้ยงสถานะ {0} ไม่สามารถนัดชิมอาหารได้
+A {0} line can't be corrected here. Room nights change ,ไม่สามารถแก้ไขรายการ {0} ที่นี่ได้ การเปลี่ยนคืนห้องพักให้ทำที่ 
+A {0} line cannot be edited directly.,ไม่สามารถแก้ไขรายการ {0} โดยตรงได้
+A cancellation reason is required.,กรุณาระบุเหตุผลการยกเลิก
+A cancelled membership can't be renewed. Sell a new one.,ไม่สามารถต่ออายุสมาชิกที่ยกเลิกแล้วได้ กรุณาสมัครสมาชิกใหม่
+"A charge or payment is on the bill: void it, or check the guest out.",มีรายการค่าใช้จ่ายหรือการชำระเงินอยู่ในบิลแล้ว: กรุณายกเลิกรายการ หรือเช็กเอาต์ผู้เข้าพัก
+A cleaning work order for this unit must be completed and inspected after move-out before handover.,ใบงานทำความสะอาดของยูนิตนี้ต้องเสร็จสิ้นและผ่านการตรวจรับหลังย้ายออกก่อนจึงจะส่งมอบได้
+A closed folio cannot be reopened or renumbered.,บิลห้องพักที่ปิดแล้วไม่สามารถเปิดใหม่หรือเปลี่ยนเลขที่ได้
+A closed lease cannot be changed or reactivated.,สัญญาเช่าที่ปิดแล้วไม่สามารถแก้ไขหรือเปิดใช้งานใหม่ได้
+A completed handover cannot be changed.,การส่งมอบที่เสร็จสมบูรณ์แล้วไม่สามารถแก้ไขได้
+A completed unit handover cannot be changed.,การส่งมอบยูนิตที่เสร็จสมบูรณ์แล้วไม่สามารถแก้ไขได้
+A completion evidence reference is required before inspection.,จำเป็นต้องแนบหลักฐานอ้างอิงการทำงานเสร็จสิ้นก่อนการตรวจรับ
+A corrected charge line cannot be edited directly.,ไม่สามารถแก้ไขรายการค่าใช้จ่ายที่ผ่านการปรับแก้แล้วโดยตรงได้
+A correction can't repost as {0}.,การปรับแก้ไม่สามารถบันทึกยอดใหม่เป็น {0} ได้
+A correction needs a reason. It goes on the record.,การปรับแก้จำเป็นต้องระบุเหตุผลเพื่อเก็บไว้เป็นหลักฐานในระบบ
+A cost needs a description and an amount.,รายการค่าใช้จ่ายต้องระบุรายละเอียดและจำนวนเงิน
+A credit note or adjustment already changed this bill on the ,มีใบลดหนี้หรือรายการปรับปรุงแก้ไขบิลนี้ไปแล้วใน 
+A day-use booking can't arrive early; change its date first.,การจองแบบพักรายชั่วโมงไม่สามารถเช็กอินก่อนวันได้ กรุณาเปลี่ยนวันที่ก่อน
+A day-use slot must end after it starts.,เวลาสิ้นสุดของการพักรายชั่วโมงต้องอยู่หลังเวลาเริ่มต้น
+A deposit is taken before arrival - this booking is ,เงินมัดจำต้องรับก่อนวันเช็กอิน — การจองนี้มีสถานะ 
+A Direct IP printer needs its IP address.,เครื่องพิมพ์แบบ Direct IP ต้องระบุ IP address
+A discount can't be more than 100%.,ส่วนลดต้องไม่เกิน 100%
+A discount can't be negative.,ส่วนลดต้องไม่เป็นค่าติดลบ
+A discount needs a reason - it goes on the record.,การให้ส่วนลดจำเป็นต้องระบุเหตุผลเพื่อบันทึกไว้เป็นหลักฐาน
+A guest,ผู้เข้าพัก
+a holiday package,แพ็กเกจวันหยุด
+A hotel admin has blocked {0} for AI clients at {1}.,ผู้ดูแลระบบโรงแรมได้ระงับ {0} สำหรับผู้ช่วย AI ที่ {1}
+A lease payer cannot be rebound after confirmation. Ask Finance to reconcile the existing account.,ไม่สามารถเปลี่ยนผู้ชำระเงินของสัญญาเช่าหลังยืนยันแล้วได้ กรุณาติดต่อฝ่ายการเงินเพื่อกระทบยอดบัญชีเดิม
+A linked invoice is missing from the existing AR books. Ask Finance to reconcile it.,ไม่พบใบแจ้งหนี้ที่เชื่อมโยงอยู่ในบัญชีลูกหนี้การค้า กรุณาติดต่อฝ่ายการเงินเพื่อกระทบยอด
+A manual refund request already references this stay. Review it instead of creating another.,มีคำขอคืนเงินแบบดำเนินการเองที่อ้างอิงการเข้าพักนี้อยู่แล้ว กรุณาตรวจสอบรายการเดิมแทนการสร้างใหม่
+A monthly quota cannot be moved to another property.,ไม่สามารถย้ายโควตาห้องพักรายเดือนไปยังที่พักอื่นได้
+A new allowance request is always Pending.,คำขอรายการปรับลดยอดที่สร้างใหม่จะมีสถานะรอดำเนินการเสมอ
+A new company payment request is always Pending.,คำขอชำระเงินของบริษัทที่สร้างใหม่จะมีสถานะรอดำเนินการเสมอ
+A paid bill needs its payment mode.,บิลที่ชำระแล้วต้องระบุวิธีการชำระเงิน
+A payout request already uses this source document reference.,มีคำขอจ่ายเงินที่ใช้เลขที่เอกสารอ้างอิงต้นทางนี้อยู่แล้ว
+A plate price can't be negative.,ราคาต่อจานต้องไม่ติดลบ
+A printer can't be its own fallback.,เครื่องพิมพ์ไม่สามารถกำหนดตัวเองเป็นเครื่องพิมพ์สำรองได้
+"A printer has to print KOTs, bills, or both.",เครื่องพิมพ์ต้องตั้งค่าให้พิมพ์ใบสั่งอาหาร (KOT) พิมพ์บิล หรือทั้งสองอย่าง
+A rate can't be negative.,อัตราค่าบริการต้องไม่ติดลบ
+a rate plan,แผนราคาห้องพัก
+A reason is required.,กรุณาระบุเหตุผล
+A receipt has to be a positive amount - use kind ,ยอดใบเสร็จรับเงินต้องเป็นจำนวนบวก - กรุณาใช้ประเภท 
+A renewal must extend the contract end date.,การต่อสัญญาต้องขยายวันสิ้นสุดสัญญาออกไปจากเดิม
+A reservation cannot be moved to another property.,ไม่สามารถย้ายการจองไปยังที่พักอื่นได้
+A room block cannot be moved to another property.,ไม่สามารถย้ายการกันห้องพักไปยังที่พักอื่นได้
+A room block's lease ownership cannot be changed.,ไม่สามารถเปลี่ยนความเป็นเจ้าของสัญญาเช่าของการกันห้องพักได้
+A room can't connect to itself.,ห้องพักไม่สามารถเชื่อมต่อกับห้องตัวเองได้
+"A room with an active block, Apartment lease or live reservation cannot change property or room type.",ห้องพักที่มีการกันห้อง สัญญาเช่ารายเดือน หรือการจองที่ใช้งานอยู่ไม่สามารถเปลี่ยนที่พักหรือประเภทห้องพักได้
+A security deposit can't be taken on a {0} booking.,ไม่สามารถรับเงินประกันสำหรับการจองสถานะ {0} ได้
+A security deposit is held for this stay: release or refund it ,มีเงินประกันที่ถือไว้สำหรับการเข้าพักนี้ กรุณาปล่อยหรือคืนเงิน 
+A security deposit is refunded from the stay's ,การคืนเงินประกันต้องดำเนินการจากหน้าของการเข้าพัก 
+A served quantity can't be negative.,จำนวนที่เสิร์ฟต้องไม่ติดลบ
+A stay arriving on {0} can be at most {1} nights.,การเข้าพักที่เช็กอินวันที่ {0} สามารถเข้าพักได้สูงสุด {1} คืน
+A stay arriving on {0} needs at least {1} nights.,การเข้าพักที่เช็กอินวันที่ {0} ต้องเข้าพักอย่างน้อย {1} คืน
+A stay joins or leaves a trip only through the ,การเข้าพักสามารถเข้าร่วมหรือออกจากทริปได้ผ่าน 
+A stay needs at least one adult.,การเข้าพักต้องมีผู้ใหญ่อย่างน้อย 1 ท่าน
+"A stock take needs a note - what did you count, and why ",การตรวจนับสต็อกต้องมีหมายเหตุ ระบุสิ่งที่นับและเหตุผล 
+A supplementary needs a positive quantity.,รายการเพิ่มเติมต้องมีจำนวนมากกว่า 0
+A tasting is Done or Waived.,การชิมอาหารต้องมีสถานะเสร็จสิ้นหรือยกเว้น
+A unit handover must match this lease's recorded move-out.,การส่งมอบยูนิตต้องตรงกับบันทึกการย้ายออกของสัญญาเช่านี้
+A vacated unit must retain its move-out audit.,ยูนิตที่ย้ายออกแล้วต้องคงบันทึกการตรวจสอบการย้ายออกไว้
+A voided charge line cannot be edited.,ไม่สามารถแก้ไขรายการค่าใช้จ่ายที่ยกเลิกรายการแล้วได้
+a voucher,บัตรกำนัล
+A work order can retain at most ten evidence photos.,ใบสั่งงานซ่อมบำรุงสามารถเก็บภาพหลักฐานได้สูงสุด 10 รูป
+Account,บัญชี
+Account number {0} is already used at this ,เลขที่บัญชี {0} ถูกใช้งานแล้วที่ 
+acknowledge must be a list of check keys.,ค่า acknowledge ต้องเป็นรายการของคีย์ตรวจสอบ
+Active,ใช้งานอยู่
+Add a customer email or phone before sending.,กรุณาเพิ่มอีเมลหรือเบอร์โทรศัพท์ลูกค้าก่อนส่ง
+Add at least one available item.,กรุณาเพิ่มรายการที่พร้อมให้บริการอย่างน้อย 1 รายการ
+Add at least one line to the invoice.,กรุณาเพิ่มรายการในใบแจ้งหนี้อย่างน้อย 1 รายการ
+Add at least one login.,กรุณาเพิ่มบัญชีเข้าสู่ระบบอย่างน้อย 1 บัญชี
+Add at least one recipient email for a scheduled report.,กรุณาเพิ่มอีเมลผู้รับอย่างน้อย 1 รายการสำหรับรายงานแบบตั้งเวลา
+Add at least one recipient email.,กรุณาเพิ่มอีเมลผู้รับอย่างน้อย 1 รายการ
+Add at least one stay to the itinerary.,กรุณาเพิ่มการเข้าพักอย่างน้อย 1 รายการในกำหนดการเดินทาง
+Add at least one unit or unit type.,กรุณาเพิ่มยูนิตหรือประเภทยูนิตอย่างน้อย 1 รายการ
+Add at most 500 rooms at a time.,เพิ่มห้องพักได้สูงสุดครั้งละ 500 ห้อง
+Add the other guests' names to the stay first.,กรุณาเพิ่มชื่อผู้เข้าพักท่านอื่นในการเข้าพักนี้ก่อน
+Add-ons,บริการเสริม
+Additional number,หมายเลขเพิ่มเติม
+Address,ที่อยู่
+Address Line,ที่อยู่
+Adults,ผู้ใหญ่
+advance {0},เงินชำระล่วงหน้า {0}
+Advance % at booking is between 25 and 100. Leave it ,เปอร์เซ็นต์เงินชำระล่วงหน้าเมื่อจองต้องอยู่ระหว่าง 25 ถึง 100 เว้นว่างไว้ 
+Advance Deposit % must be between 0 and 100.,เปอร์เซ็นต์เงินมัดจำล่วงหน้าต้องอยู่ระหว่าง 0 ถึง 100
+"After collecting, give a receipt or confirm the link.",หลังรับชำระเงินแล้ว ให้มอบใบเสร็จรับเงินหรือยืนยันลิงก์ชำระเงิน
+Age,อายุ
+Agent,ตัวแทนจำหน่าย
+Agree a fee amount with the guest (or waive).,ตกลงจำนวนค่าธรรมเนียมกับผู้เข้าพัก (หรือยกเว้น)
+Agreed fee {0} for {1}. Confirm with the guest before posting.,ค่าธรรมเนียมที่ตกลงไว้ {0} สำหรับ {1} กรุณายืนยันกับผู้เข้าพักก่อนบันทึกค่าใช้จ่าย
+AI access (MCP),สิทธิ์เข้าถึง AI (MCP)
+AI access over MCP,สิทธิ์เข้าถึง AI ผ่าน MCP
+AI access over MCP is turned off for {0}. A hotel admin can ,สิทธิ์เข้าถึง AI ผ่าน MCP ถูกปิดไว้สำหรับ {0} ผู้ดูแลระบบโรงแรมสามารถ 
+AI clients are read-only at {0}: a hotel admin has blocked ,ไคลเอนต์ AI ใช้งานได้แบบอ่านอย่างเดียวที่ {0}: ผู้ดูแลระบบโรงแรมได้ระงับ 
 AI Provider,ผู้ให้บริการ AI
-Check in,เช็คอิน
-Check out,เช็คเอาต์
-Front Desk,แผนกต้อนรับ
-Housekeeping,แม่บ้าน
-Reservation,การจอง
-Reservations,การจอง
-Today,วันนี้
-Settings,การตั้งค่า
-Billing,การเรียกเก็บเงิน
-Guest,แขก
-Guests,แขก
-Room,ห้อง
-Rooms,ห้องพัก
+Air Conditioning,เครื่องปรับอากาศ
+Alcohol,เครื่องดื่มแอลกอฮอล์
+Alcohol ({0}) can't be billed to {1} - it will have to ,เครื่องดื่มแอลกอฮอล์ ({0}) ไม่สามารถเรียกเก็บกับ {1} ได้ จะต้อง 
+Alcohol can't ride a company bill - settle those lines ,ไม่สามารถรวมเครื่องดื่มแอลกอฮอล์ในบิลบริษัทได้ กรุณาชำระรายการเหล่านั้น 
+Alcohol cannot be billed to a company folio.,ไม่สามารถเรียกเก็บค่าเครื่องดื่มแอลกอฮอล์ในบัญชีบริษัทได้
+All companies,ทุกบริษัท
+Allergens,สารก่อภูมิแพ้
+Allocate exactly the amount actually received. Overpayments and unapplied cash are not recorded by this action.,กรุณาจัดสรรยอดให้ตรงกับจำนวนเงินที่ได้รับจริง การดำเนินการนี้ไม่รองรับการบันทึกเงินชำระเกินหรือเงินสดที่ยังไม่จัดสรร
+Allocations must be a list of bill amounts.,รายการจัดสรรยอดต้องเป็นรายการของยอดบิล
+Allocations must be a list.,รายการจัดสรรยอดต้องอยู่ในรูปแบบรายการ
+Allowance amount is required.,กรุณาระบุจำนวนเงินของรายการปรับลดยอด
+Allowed shortfall must be between 0 and 100%.,ส่วนขาดที่อนุญาตต้องอยู่ระหว่าง 0 ถึง 100%
+Already booked,จองแล้ว
+Already paid.,ชำระเงินแล้ว
+Already posted to the room folio - settle it there.,บันทึกเข้าบัญชีค่าใช้จ่ายผู้เข้าพักแล้ว กรุณาชำระยอดที่หน้าบัญชีค่าใช้จ่ายผู้เข้าพัก
+Amenities,สิ่งอำนวยความสะดวก
+Amount,จำนวนเงิน
+Amount before tax,ยอดก่อนภาษี
+"Amount must be finite, within the supported currency range, and have at most two decimals.",จำนวนเงินต้องเป็นตัวเลขที่ถูกต้อง อยู่ในช่วงสกุลเงินที่รองรับ และมีทศนิยมไม่เกิน 2 ตำแหน่ง
+An account's property and company can't change.,ไม่สามารถเปลี่ยนที่พักและบริษัทของบัญชีได้
+An active lease cannot have close audit data.,สัญญาเช่าที่ใช้งานอยู่ไม่สามารถมีข้อมูลการตรวจสอบการปิดสัญญาได้
+An active lease must retain its current contract end.,สัญญาเช่าที่ใช้งานอยู่ต้องคงวันสิ้นสุดสัญญาปัจจุบันไว้
+an agreed rate,ราคาที่ตกลงไว้
+An AI agent can't approve or reject an allowance. ,ผู้ช่วย AI ไม่สามารถอนุมัติหรือปฏิเสธรายการปรับลดยอดได้ 
+An AI agent can't confirm a company payment. Ask Finance.,ผู้ช่วย AI ไม่สามารถยืนยันการชำระเงินของบริษัทได้ กรุณาติดต่อฝ่ายการเงิน
+An AI agent can't put a bill in dispute. Ask Finance.,ผู้ช่วย AI ไม่สามารถตั้งสถานะบิลเป็นข้อโต้แย้งได้ กรุณาติดต่อฝ่ายการเงิน
+An AI agent can't reverse a company payment. Ask Finance.,ผู้ช่วย AI ไม่สามารถกลับรายการชำระเงินของบริษัทได้ กรุณาติดต่อฝ่ายการเงิน
+An allocation exceeds the current outstanding bill amount.,ยอดที่จัดสรรมากกว่ายอดค้างชำระปัจจุบันของบิล
+An allowance needs a reason - it goes on the record.,รายการปรับลดยอดต้องระบุเหตุผลเพื่อเก็บไว้เป็นหลักฐานในระบบ
+An allowance was posted on this folio after the bill. Reverse ,มีการบันทึกรายการปรับลดยอดในบัญชีค่าใช้จ่ายผู้เข้าพักนี้หลังจากออกบิลแล้ว กรุณากลับรายการ 
+An apartment lease must own a room block.,สัญญาเช่ารายเดือนต้องผูกกับการกันห้องพัก
+An apartment lease must own an occupancy segment.,สัญญาเช่ารายเดือนต้องมีช่วงเวลาการเข้าพักของตนเอง
+An enabled staff account is required. Tenant portal intake is not enabled.,ต้องใช้บัญชีพนักงานที่เปิดใช้งานอยู่ ระบบรับแจ้งจากพอร์ทัลผู้เช่ายังไม่ได้เปิดใช้งาน
+An independently approved request is required before recording payment.,ต้องมีคำขอที่ได้รับอนุมัติอย่างอิสระก่อนจึงจะบันทึกการชำระเงินได้
+An ingredient needs a name.,กรุณาระบุชื่อวัตถุดิบ
+An NC (complimentary) bill needs who ,บิลอภินันทนาการ (NC) ต้องระบุผู้ที่ 
+"an OTA total, which already sets the price",ยอดรวมจาก OTA ซึ่งกำหนดราคาไว้แล้ว
+and,และ
+"And some lines still cost nothing, so it loses more.",และบางรายการยังไม่ได้ระบุต้นทุน ทำให้ขาดทุนมากกว่าที่แสดง
+Answer,คำตอบ
+Apartment billing provenance cannot be deleted or renamed.,ไม่สามารถลบหรือเปลี่ยนชื่อข้อมูลที่มาของการออกบิลรายเดือนได้
+Apartment billing records are append-only and use the scoped billing actions.,บันทึกการออกบิลรายเดือนเป็นแบบเพิ่มข้อมูลเท่านั้น และต้องดำเนินการผ่านคำสั่งออกบิลที่กำหนด
+Apartment billing requires an authorized staff member; no payment is approved here.,การออกบิลรายเดือนต้องดำเนินการโดยพนักงานที่ได้รับสิทธิ์ ไม่มีการอนุมัติการชำระเงินในหน้านี้
+Apartment history is invalid.,ประวัติการเข้าพักรายเดือนไม่ถูกต้อง
+Apartment lease not found.,ไม่พบสัญญาเช่ารายเดือน
+Apartment leases are retained for audit and cannot be deleted.,สัญญาเช่ารายเดือนจะถูกเก็บไว้เพื่อการตรวจสอบและไม่สามารถลบได้
+Apartment leases cannot be renamed.,ไม่สามารถเปลี่ยนชื่อสัญญาเช่ารายเดือนได้
+Apartment work order not found.,ไม่พบใบสั่งงานซ่อมบำรุงรายเดือน
+App address,ที่อยู่แอป
+Applied to the bill at check-out,นำไปหักกับบิลเมื่อเช็กเอาต์
+Approval reason,เหตุผลในการอนุมัติ
+Approve bill {0} before paying it.,กรุณาอนุมัติบิล {0} ก่อนชำระเงิน
+Approve or reject an allowance from Allowances to approve.,กรุณาอนุมัติหรือปฏิเสธรายการปรับลดยอดจากหน้ารายการปรับลดยอดรออนุมัติ
+Approved by,อนุมัติโดย
+Approver,ผู้อนุมัติ
+Area (sq ft),พื้นที่ (ตร.ฟุต)
+Arrivals are closed on {0}.,ปิดรับการเช็กอินในวันที่ {0}
+Ask for {0} nights or fewer at a time.,กรุณาระบุไม่เกิน {0} คืนต่อครั้ง
+Ask for the guest's name and a government ID.,ขอทราบชื่อผู้เข้าพักและเอกสารยืนยันตัวตนที่ทางราชการออกให้
+Assign a room before check-in.,กรุณาจัดสรรห้องพักก่อนเช็กอิน
+Assigned staff may start work or submit it for inspection.,พนักงานที่ได้รับมอบหมายสามารถเริ่มงานหรือส่งตรวจงานได้
+At most 20 extra addresses.,เพิ่มที่อยู่เพิ่มเติมได้สูงสุด 20 รายการ
+"Attach request photos while approval is pending, or completion photos as the assigned staff member during work.",แนบรูปภาพคำขอขณะรออนุมัติ หรือแนบรูปภาพหลังดำเนินการเสร็จสิ้นในฐานะพนักงานที่ได้รับมอบหมาย
+Authorised signatory,ผู้มีอำนาจลงนาม
+Auto-posted charge lines cannot be edited directly.,ไม่สามารถแก้ไขรายการค่าใช้จ่ายที่ระบบบันทึกอัตโนมัติได้โดยตรง
+Autonomy,ระดับการทำงานอัตโนมัติ
+Available,พร้อมใช้งาน
+Back from the laundry. Hand it to the guest and post it ,ผ้าซักรีดส่งกลับมาแล้ว กรุณานำส่งผู้เข้าพักและบันทึกค่าใช้จ่าย 
+Back from the laundry. Hand it to the guest and post it to the room.,ผ้าซักรีดส่งกลับมาแล้ว กรุณานำส่งผู้เข้าพักและบันทึกค่าใช้จ่ายเข้าห้องพัก
+Backfill after check-in,บันทึกย้อนหลังหลังเช็กอิน
+Balance,ยอดคงเหลือ
+Balances are clear: ready to check out.,ไม่มียอดค้างชำระ พร้อมเช็กเอาต์
+Banquet confirmed: {customer} · {venue} on {date} · {total},ยืนยันงานจัดเลี้ยงแล้ว: {customer} · {venue} วันที่ {date} · {total}
+Banquet Event Order,ใบสั่งงานจัดเลี้ยง (BEO)
+Banquet indent for {0},ใบเบิกวัตถุดิบงานจัดเลี้ยงสำหรับ {0}
+Banquet manager,ผู้จัดการฝ่ายจัดเลี้ยง
+Banquet: {0} at {1} on {2} - {3},งานจัดเลี้ยง: {0} ที่ {1} วันที่ {2} - {3}
+Base URL,URL พื้นฐาน
+Batch,ยอดโอนแบบ batch
+Before the function,ก่อนงานจัดเลี้ยง
+Below the {0}% floor. Worth taking only for the rooms it ,ต่ำกว่าเกณฑ์ขั้นต่ำ {0}% คุ้มค่าที่จะรับเฉพาะเมื่อได้ยอดห้องพักที่ 
+Bill {0} from {1} is already entered.,มีการบันทึกบิล {0} จาก {1} ไว้ในระบบแล้ว
+Bill {0} has payments on it and can't be cancelled.,บิล {0} มีการชำระเงินแล้ว ไม่สามารถยกเลิกได้
+Bill {0} is {1}.,บิล {0} อยู่ในสถานะ {1}
+Bill {0} is already approved.,บิล {0} ได้รับการอนุมัติแล้ว
+Bill {0} only has {1} left to pay.,บิล {0} มียอดคงเหลือที่ต้องชำระเพียง {1}
+"Bill a confirmed function, not a {0} one.",สามารถออกบิลได้เฉพาะงานจัดเลี้ยงที่ยืนยันแล้วเท่านั้น ไม่ใช่งานที่มีสถานะ {0}
+Bill date,วันที่ออกบิล
+Bill-to for {0}: {1}. Alcohol always bills the guest.,ผู้รับผิดชอบค่าใช้จ่ายสำหรับ {0}: {1} (เครื่องดื่มแอลกอฮอล์จะเรียกเก็บจากผู้เข้าพักเสมอ)
+billing,การออกบิล
+Billing,การเงินและบิล
+Bills still open,บิลที่ยังเปิดอยู่
+Blacklisted,อยู่ในบัญชีดำ
+Blacklisted guest,ผู้เข้าพักในบัญชีดำ
+Block at least one room.,กรุณากันห้องพักอย่างน้อย 1 ห้อง
+Block write tools,บล็อกเครื่องมือที่แก้ไขข้อมูล
+Booking advance,เงินมัดจำการจอง
+Booking Engine,ระบบจองห้องพักออนไลน์
+Booking notes: {0},หมายเหตุการจอง: {0}
+Both accounts must be at the same property.,ทั้งสองบัญชีต้องอยู่ที่พักเดียวกัน
+Building number,เลขที่อาคาร
+Building number (4 digits),เลขที่อาคาร (4 หลัก)
+Business date {0} is already ahead of today ({1}). ,วันที่ทำการ {0} ล่วงหน้ากว่าวันนี้ ({1}) อยู่แล้ว 
+By,โดย
+Can't accept {0}: no {1} room is free for {2} to {3} any ,ไม่สามารถรับคำขอ {0} ได้: ไม่มีห้องประเภท {1} ว่างในช่วงวันที่ {2} ถึง {3} อีกต่อไป 
+"Can't accept {0}: the villa and its rooms can't both be sold, ",ไม่สามารถรับคำขอ {0} ได้: ไม่สามารถขายทั้งวิลล่าและห้องแยกพร้อมกันได้ 
+Can't hold {0} as the green room: {1},ไม่สามารถกันห้อง {0} เป็นห้องพักรับรองได้: {1}
+Cancel,ยกเลิก
+Cancellation,การยกเลิก
+Cancelling {0} · arrival {1}.,กำลังยกเลิก {0} · วันเช็กอิน {1}
+"Cannot check out: {0}{1:,.2f} is still owed. Collect payment ","ไม่สามารถเช็กเอาต์ได้: ยังมียอดค้างชำระ {0}{1:,.2f} กรุณารับชำระเงิน "
+"Cannot check out: the guest is owed {0}{1:,.2f}. Issue the ","ไม่สามารถเช็กเอาต์ได้: มียอดที่ต้องคืนให้ผู้เข้าพัก {0}{1:,.2f} กรุณาดำเนินการ "
+"Cannot close the folio: {0}{1:,.2f} is owed back to the guest. ","ไม่สามารถปิดบัญชีค่าใช้จ่ายผู้เข้าพักได้: มียอดที่ต้องคืนให้ผู้เข้าพัก {0}{1:,.2f} "
+"Cannot close the folio: {0}{1:,.2f} is still owed. Collect ","ไม่สามารถปิดบัญชีค่าใช้จ่ายผู้เข้าพักได้: ยังมียอดค้างชำระ {0}{1:,.2f} กรุณารับชำระ "
+Cannot move reservation from {0} to {1}.,ไม่สามารถเปลี่ยนสถานะการจองจาก {0} เป็น {1} ได้
+Cannot release access yet. Failed gates: {0},ยังไม่สามารถเปิดสิทธิ์การเข้าห้องพักได้ เงื่อนไขที่ไม่ผ่าน: {0}
+Captain,กัปตัน
+Caption,คำบรรยายภาพ
+Card network must be one of: {0}.,เครือข่ายบัตรต้องเป็นหนึ่งใน: {0}
+Cashier,แคชเชียร์
+Category,หมวดหมู่
+Change contract end through lease renewal.,กรุณาเปลี่ยนวันสิ้นสุดสัญญาผ่านการต่ออายุสัญญาเช่า
+Change rooms through the lease move action.,กรุณาเปลี่ยนห้องผ่านฟังก์ชันย้ายห้องในสัญญาเช่า
+Channel,ช่องทางการขาย
+Channel manager,ระบบจัดการช่องทางการขายห้องพัก
+Charge,รายการค่าใช้จ่าย
+Charge {0} is not on {1}.,ไม่พบรายการค่าใช้จ่าย {0} ใน {1}
+charge_type must be one of: {0}.,charge_type ต้องเป็นหนึ่งใน: {0}
+Chargeable,คิดค่าใช้จ่าย
+Charged,เรียกเก็บแล้ว
+Charges,รายการค่าใช้จ่าย
+Charges move only to a stay that is checked in.,สามารถย้ายรายการค่าใช้จ่ายไปยังการเข้าพักที่เช็กอินแล้วเท่านั้น
+Charges to the room are allowed unless you block them.,อนุญาตให้ลงบิลเข้าห้องพักได้ ยกเว้นคุณจะระงับไว้
+Check in,เช็กอิน
+Check out,เช็กเอาต์
+Check-in {0} has already passed. Pick today or a later date.,วันเช็กอิน {0} ผ่านมาแล้ว กรุณาเลือกวันนี้หรือวันที่หลังจากนี้
+Check-in date is in the past,วันที่เช็กอินเป็นวันที่ผ่านมาแล้ว
+Check-in not finished,ยังเช็กอินไม่เสร็จสมบูรณ์
+Check-in Time,เวลาเช็กอิน
+Check-out cannot be before check-in.,วันเช็กเอาต์ต้องไม่ก่อนวันเช็กอิน
+Check-out must be after check-in.,วันเช็กเอาต์ต้องอยู่หลังวันเช็กอิน
+Check-out must be today (day use) or later ({0}).,วันเช็กเอาต์ต้องเป็นวันนี้ (พักรายชั่วโมง/Day Use) หรือหลังจากนี้ ({0})
+"Check-out posts the remaining nights first, and that failed: {0}",การเช็กเอาต์ต้องบันทึกค่าห้องคืนที่เหลือก่อน แต่เกิดข้อผิดพลาด: {0}
+Check-out Time,เวลาเช็กเอาต์
+Check-out time must be after check-in.,เวลาเช็กเอาต์ต้องอยู่หลังเวลาเช็กอิน
+Children,เด็ก
+Children Policy,นโยบายสำหรับเด็ก
+"Choose 5, 15 or 30 days.","กรุณาเลือก 5, 15 หรือ 30 วัน"
+Choose a supported currency.,กรุณาเลือกสกุลเงินที่รองรับ
+Choose a supported payment method.,กรุณาเลือกวิธีการชำระเงินที่รองรับ
+Choose a supported recipient type and expense category.,กรุณาเลือกประเภทผู้รับเงินและหมวดหมู่ค่าใช้จ่ายที่รองรับ
+Choose a valid payout status.,กรุณาเลือกสถานะการจ่ายเงินที่ถูกต้อง
+Choose approve or reject.,กรุณาเลือกอนุมัติหรือปฏิเสธ
+Choose close or return for rework.,กรุณาเลือกปิดงานหรือส่งกลับไปแก้ไข
+Choose how the group bill is paid.,เลือกวิธีการชำระเงินสำหรับบิลหมู่คณะ
+Choose Refund or Keep as forfeited deposit.,กรุณาเลือกคืนเงินหรือยึดเงินมัดจำ
+Chosen,เลือกแล้ว
+City,เมือง / จังหวัด
+Clean,ทำความสะอาดแล้ว
+Cleaning Fee,ค่าทำความสะอาด
+Client,ลูกค้า
+Close,ปิด
+Close date,วันที่ปิดสัญญา
+Close date cannot precede the latest room move.,วันที่ปิดสัญญาต้องไม่ก่อนวันที่ย้ายห้องล่าสุด
+Close reason,เหตุผลการปิดสัญญา
+Close the function out instead - close-out counts the ,กรุณาปิดงานจัดเลี้ยงแทน การปิดงานจะนับรวม 
+Close the lease before recording handover.,กรุณาปิดสัญญาเช่าก่อนบันทึกการส่งมอบห้อง
+Code,รหัส
+Collect {0} (or note company billing) before handing keys.,รับชำระ {0} (หรือระบุเป็นการเรียกเก็บเงินบริษัท) ก่อนมอบกุญแจ
+Collect {0} at the desk or send a payment link.,รับชำระ {0} ที่หน้าฟรอนต์หรือส่งลิงก์ชำระเงิน
+Collect {0} before departure.,รับชำระ {0} ก่อนเช็กเอาต์
+"Collect {0}{1:,.2f} before departure.","รับชำระ {0}{1:,.2f} ก่อนเช็กเอาต์"
+Collected,รับชำระแล้ว
+"Collecting {0} now, then check in and hand keys.",กำลังรับชำระ {0} ตอนนี้ จากนั้นเช็กอินและมอบกุญแจ
+Comfortably profitable at this price.,มีกำไรในระดับที่ดีในราคานี้
+Commercial Registration,เลขทะเบียนพาณิชย์
+Commercial Registration (CRN),เลขทะเบียนพาณิชย์ (CRN)
+Commission %,ค่าคอมมิชชัน %
+Commission must be between 0 and 100.,ค่าคอมมิชชันต้องอยู่ระหว่าง 0 ถึง 100
+Company,บริษัท
+Company {0} not found.,ไม่พบบริษัท {0}
+company change,เปลี่ยนบริษัท
+Company credit,เครดิตบริษัท
+Company credit is blocked: {0},เครดิตบริษัทถูกระงับ: {0}
+Company emails at {0},อีเมลบริษัทที่ {0}
+Completed work with evidence must await staff inspection.,งานที่เสร็จสิ้นพร้อมหลักฐานต้องรอการตรวจสอบจากเจ้าหน้าที่
+Completion photos must be uploaded by the assigned worker during this work order.,ผู้ปฏิบัติงานที่ได้รับมอบหมายต้องอัปโหลดรูปภาพหลังเสร็จงานในใบสั่งงานนี้
+Complimentary,อภินันทนาการ
+Confirm,ยืนยัน
+Confirm {0} in restaurant / minibar charges with the guest.,ยืนยันค่าห้องอาหาร / มินิบาร์ จำนวน {0} กับผู้เข้าพัก
+Confirm discount / voucher / allowance lines totaling {0}.,ยืนยันรายการส่วนลด / บัตรกำนัล / รายการปรับลดยอด รวม {0}
+Confirm guest name and arrival before cancelling.,ยืนยันชื่อผู้เข้าพักและวันเช็กอินก่อนยกเลิก
+Confirm only when the guest agrees. They get a cancellation number ,ยืนยันเฉพาะเมื่อผู้เข้าพักตกลง ผู้เข้าพักจะได้รับหมายเลขการยกเลิก 
+Confirm or reject it from the company account.,ยืนยันหรือปฏิเสธจากบัญชีบริษัท
+Confirm that this existing payer account belongs to this lease tenant.,ยืนยันว่าบัญชีผู้ชำระเงินที่มีอยู่นี้เป็นของผู้เช่าตามสัญญาเช่านี้
+Confirm the agreed time for {0}.,ยืนยันเวลาที่ตกลงไว้สำหรับ {0}
+Confirm the guest has a receipt / link confirmation for {0}.,ยืนยันว่าผู้เข้าพักมีใบเสร็จรับเงิน / การยืนยันผ่านลิงก์สำหรับ {0}
+Confirm the new price,ยืนยันราคาใหม่
+Confirm the payment link reached the guest.,ยืนยันว่าลิงก์ชำระเงินส่งถึงผู้เข้าพักแล้ว
+Confirm the updated price,ยืนยันราคาที่อัปเดต
+Confirm tonight's rate and meal plan before collecting.,ยืนยันราคาห้องพักคืนนี้และแผนอาหารก่อนเรียกเก็บเงิน
+Confirm with the guest: {0}.,ยืนยันกับผู้เข้าพัก: {0}
+Confirm you are cancelling {0}.,ยืนยันว่าคุณกำลังยกเลิก {0}
+Connect key,คีย์เชื่อมต่อ
+Connect your channel manager so OTA bookings arrive and rates and availability go out.,เชื่อมต่อระบบจัดการช่องทางการขายห้องพักเพื่อให้การจองจาก OTA เข้ามา และส่งออกราคาและห้องว่างได้อัตโนมัติ
+Connection,การเชื่อมต่อ
+Contact from {0} could not be saved on the guest profile and is kept here: {1},ไม่สามารถบันทึกข้อมูลติดต่อจาก {0} ลงในข้อมูลผู้เข้าพักได้ จึงเก็บไว้ที่นี่: {1}
+Contact name,ชื่อผู้ติดต่อ
+Contract end,วันสิ้นสุดสัญญา
+Contract identity is immutable; use renewal or room move.,ไม่สามารถเปลี่ยนข้อมูลระบุสัญญาได้ กรุณาใช้การต่อสัญญาหรือการย้ายห้องพัก
+Copies,จำนวนสำเนา
+"Corporate stay for {0}, confirm which charges the company pays.",การเข้าพักแบบบริษัทสำหรับ {0} กรุณายืนยันรายการค่าใช้จ่ายที่บริษัทรับผิดชอบ
+Correcting charged nights is off. Choose Correct back-dated ,ปิดใช้งานการแก้ไขคืนที่บันทึกค่าห้องแล้ว กรุณาเลือกแก้ไขราคาย้อนหลัง 
+Couldn't find the item / service / rate columns.,ไม่พบคอลัมน์รายการ / บริการ / ราคา
+Couldn't find this bill on the room's folio. It may have ,ไม่พบบิลนี้ในบัญชีค่าใช้จ่ายของห้องพัก อาจถูก
+Couldn't reach {0}.,ไม่สามารถเชื่อมต่อกับ {0} ได้
+Count at least one item.,กรุณานับอย่างน้อย 1 รายการ
+Count whole notes and coins of a positive value.,กรุณาระบุจำนวนธนบัตรและเหรียญเป็นจำนวนเต็มบวก
+Counter folio charges cannot be edited directly.,ไม่สามารถแก้ไขรายการค่าใช้จ่ายในบิลเคาน์เตอร์โดยตรงได้
+Counter source references cannot be renamed.,ไม่สามารถเปลี่ยนชื่อข้อมูลอ้างอิงต้นทางของเคาน์เตอร์ได้
+Country,ประเทศ
+Course,คอร์สอาหาร
+Courses,คอร์สอาหาร
+Create a lease through the Apartment screen.,กรุณาสร้างสัญญาเช่าผ่านหน้าอพาร์ตเมนต์
+Credit,เครดิต
+Credit days must be between 0 and 365.,จำนวนวันเครดิตต้องอยู่ระหว่าง 0 ถึง 365 วัน
+Credit limit and credit days can't be negative.,วงเงินเครดิตและจำนวนวันเครดิตต้องไม่ติดลบ
+Cuisine,ประเภทอาหาร
+Currency,สกุลเงิน
+Custom Hours needs a start and an end time - or ,การกำหนดเวลาเองต้องระบุเวลาเริ่มต้นและสิ้นสุด - หรือ 
+Customer,ลูกค้า
+Customer email is required to send by email.,ต้องระบุอีเมลลูกค้าเพื่อส่งทางอีเมล
+Customer Name,ชื่อลูกค้า
+Damage / withhold of {0} is already on the bill: confirm with the guest.,มีรายการค่าเสียหาย / การหักเงินประกัน {0} อยู่ในบิลแล้ว กรุณายืนยันกับผู้เข้าพัก
+Damage recovery,การเรียกเก็บค่าเสียหาย
+Damages can't be negative.,ค่าเสียหายต้องไม่ติดลบ
+Damages of {0} exceed the {1} held. Bill the ,ค่าเสียหาย {0} เกินกว่าเงินมัดจำที่ถือไว้ {1} กรุณาเรียกเก็บส่วนต่างจาก
+Damages were settled at the first close-out ({0}). ,ค่าเสียหายได้รับการชำระแล้วในการปิดงานครั้งแรก ({0}) 
+Dataset,ชุดข้อมูล
+dataset or name is required.,ต้องระบุชุดข้อมูลหรือชื่อรายงาน
+Date,วันที่
+Date range cannot exceed {0} days.,ช่วงวันที่ต้องไม่เกิน {0} วัน
+Day-use billing,การคิดเงินพักรายชั่วโมง
+Day-use stays check out the same day.,การเข้าพักรายชั่วโมงต้องเช็กเอาต์ภายในวันเดียวกัน
+Days to push,จำนวนวันที่ส่งข้อมูลล่วงหน้า
+Debit,เดบิต
+Decline it on the OTA's extranet too ({0}).,กรุณาปฏิเสธบนระบบ Extranet ของ OTA ด้วย ({0})
+Delete,ลบ
+Delivered at,ส่งมอบเมื่อ
+Delivery needs the customer's name or phone.,การจัดส่งต้องระบุชื่อหรือเบอร์โทรลูกค้า
+Department,แผนก
+Departure must be after arrival.,วันเช็กเอาต์ต้องอยู่หลังวันเช็กอิน
+Departures are closed on {0}.,ปิดรับการเช็กเอาต์ในวันที่ {0}
+Deposit,เงินมัดจำ
+Deposit facts are append-only. Record a new fact through the Apartment panel.,ข้อมูลเงินมัดจำสามารถเพิ่มรายการใหม่ได้เท่านั้น กรุณาบันทึกรายการใหม่ผ่านหน้าอพาร์ตเมนต์
+Deposit facts are retained for audit and cannot be deleted.,ข้อมูลเงินมัดจำจะถูกเก็บไว้เพื่อการตรวจสอบและไม่สามารถลบได้
+Deposit facts can only be written by the Apartment recorder.,ข้อมูลเงินมัดจำสามารถบันทึกได้ผ่านระบบบันทึกของอพาร์ตเมนต์เท่านั้น
+Deposit facts cannot be renamed.,ไม่สามารถเปลี่ยนชื่อข้อมูลเงินมัดจำได้
+Deposit is fully applied or refunded: nothing left to withhold.,เงินมัดจำถูกนำไปตัดยอดหรือคืนครบแล้ว ไม่มียอดคงเหลือให้หักไว้
+Deposit is secured: remaining stay balance settles at check-in / check-out.,ได้รับเงินมัดจำแล้ว ยอดคงเหลือจะชำระเมื่อเช็กอิน / เช็กเอาต์
+Deposit is taken or waived.,รับเงินมัดจำแล้วหรือยกเว้นแล้ว
+Deposit not open for collection on this booking.,การจองนี้ไม่ได้เปิดให้เก็บเงินมัดจำ
+Deposit recording requires a permitted Apartment business role at this property.,การบันทึกเงินมัดจำต้องใช้สิทธิ์บทบาทธุรกิจอพาร์ตเมนต์ที่ได้รับอนุญาตในที่พักนี้
+Deposit returned,คืนเงินมัดจำแล้ว
+Deposit secured ({0} received).,ได้รับเงินมัดจำแล้ว ({0})
+Describe the charge (e.g. 'Rooftop bar - check 1042').,ระบุรายละเอียดค่าใช้จ่าย (เช่น 'รูฟท็อปบาร์ - บิล 1042')
+Description,รายละเอียด
+Detail,รายละเอียด
+Dirty,รอทำความสะอาด
+Disabled,ปิดใช้งาน
+Discount,ส่วนลด
+Discount {0} per night,ส่วนลด {0} ต่อคืน
+Discount {0}%,ส่วนลด {0}%
+Discount %,ส่วนลด (%)
+Dishes and prices per outlet.,เมนูและราคาของแต่ละห้องอาหาร
+District,เขต/อำเภอ
+Document,เอกสาร
+Don't put credentials in the URL - verify the signature instead.,อย่าใส่ข้อมูลรับรองใน URL - ให้ตรวจสอบลายเซ็นแทน
+Double booking blocked,บล็อกการจองซ้ำแล้ว
+Double Booking Blocked,บล็อกการจองซ้ำแล้ว
+Driving Directions,เส้นทางการเดินทาง
+Due date,วันครบกำหนด
+due in 3 days,ครบกำหนดใน 3 วัน
+due today,ครบกำหนดวันนี้
+Duration,ระยะเวลา
+Each login can only be listed once.,แต่ละบัญชีเข้าสู่ระบบสามารถระบุได้เพียงครั้งเดียว
+"Each night price must be exactly {date, price}.","ราคาห้องพักแต่ละคืนต้องระบุในรูปแบบ {date, price} เท่านั้น"
+Each note count needs a value and a number.,การนับธนบัตรแต่ละรายการต้องระบุมูลค่าและจำนวน
+Each place that sells food or drink.,แต่ละจุดที่จำหน่ายอาหารหรือเครื่องดื่ม
+Each stay in an itinerary is at least one night.,แต่ละการเข้าพักในแผนการเดินทางต้องมีอย่างน้อย 1 คืน
+Each stay needs {0}.,แต่ละการเข้าพักต้องระบุ {0}
+Each unit can only be listed once.,แต่ละยูนิตสามารถระบุได้เพียงครั้งเดียว
+Each unit type can only be listed once.,แต่ละประเภทยูนิตสามารถระบุได้เพียงครั้งเดียว
+Early arrival,เช็กอินก่อนเวลา
+early check-in,เช็กอินก่อนเวลา
+Early departure: {0} of {1} unused night(s) at {2}% tax,เช็กเอาต์ก่อนกำหนด: {0} จาก {1} คืนที่ไม่ได้เข้าพัก (ภาษี {2}%)
+Email,อีเมล
+Email schedule,ตารางการส่งอีเมล
+emailed,ส่งอีเมลแล้ว
+Enabled,เปิดใช้งาน
+Encode {0} key card(s) for room {1} at the encoder.,เขียนคีย์การ์ด {0} ใบสำหรับห้อง {1} ที่เครื่องเขียนบัตร
+End of day,ตรวจสอบและปิดยอดประจำวัน
+End of Day,ตรวจสอบและปิดยอดประจำวัน
+English,ภาษาอังกฤษ
+Enquiries received,รายการสอบถามที่ได้รับ
+Enquiry,สอบถามข้อมูล
+Enter a discount above zero.,กรุณาระบุส่วนลดมากกว่าศูนย์
+Enter a positive amount in the currency's minor units.,กรุณาระบุจำนวนเงินเป็นค่าบวกในหน่วยย่อยของสกุลเงิน
+Enter a valid contact email.,กรุณาระบุอีเมลติดต่อที่ถูกต้อง
+Enter a valid email address.,กรุณาระบุที่อยู่อีเมลที่ถูกต้อง
+Enter the advance amount.,กรุณาระบุจำนวนเงินชำระล่วงหน้า
+"Enter the amount to collect, then confirm the walk-in.",กรุณาระบุจำนวนเงินที่เรียกเก็บ แล้วจึงยืนยันลูกค้าเข้าพักโดยไม่จองล่วงหน้า
+Enter the amount to withhold.,กรุณาระบุจำนวนเงินที่ต้องการหักไว้
+Enter the amount to write off.,กรุณาระบุจำนวนเงินที่ต้องการตัดหนี้สูญ
+Enter the certificate number.,กรุณาระบุเลขที่หนังสือรับรอง
+Enter the deposit amount.,กรุณาระบุจำนวนเงินมัดจำ
+Enter the endpoint URL.,กรุณาระบุ Endpoint URL
+Enter the first and last room number as whole numbers.,กรุณาระบุหมายเลขห้องแรกและห้องสุดท้ายเป็นจำนวนเต็ม
+Enter the guest's name.,กรุณาระบุชื่อผู้เข้าพัก
+Enter the new nightly rate.,กรุณาระบุราคาห้องพักต่อคืนใหม่
+Enter the property name.,กรุณาระบุชื่อที่พัก
+Enter their name.,กรุณาระบุชื่อ
+Entries must be a list.,รายการบันทึกต้องอยู่ในรูปแบบรายการ (list)
+ERPNext is not installed on this site.,ยังไม่ได้ติดตั้ง ERPNext บนไซต์นี้
+Error,ข้อผิดพลาด
+Event,งานจัดเลี้ยง
+Events,เหตุการณ์
+Every allocation must name a distinct bill owned by this lease.,การจัดสรรแต่ละรายการต้องระบุบิลที่ไม่ซ้ำกันของสัญญาเช่านี้
+Every charged night already has the current rate.,ทุกคืนที่บันทึกค่าห้องแล้วใช้ราคาปัจจุบันอยู่แล้ว
+Every line is moving - rename the table on this ,ทุกรายการกำลังย้าย - เปลี่ยนชื่อโต๊ะบน
+Every line needs a description.,ทุกรายการต้องระบุรายละเอียด
+Every occupied unit must be inspected and handed over before the lease is closed.,ทุกยูนิตที่มีผู้เช่าต้องผ่านการตรวจสภาพและส่งมอบก่อนปิดสัญญาเช่า
+Every recipe line needs a quantity above zero.,วัตถุดิบแต่ละรายการในสูตรต้องมีปริมาณมากกว่าศูนย์
+Every rooming list row needs a guest name.,ทุกแถวในรายชื่อผู้เข้าพักต้องระบุชื่อผู้เข้าพัก
+Evidence image integrity check failed.,การตรวจสอบความถูกต้องของรูปภาพหลักฐานไม่ผ่าน
+Evidence image is invalid.,รูปภาพหลักฐานไม่ถูกต้อง
+Evidence must belong to this work order and property.,หลักฐานต้องเป็นของใบสั่งงานและที่พักนี้เท่านั้น
+Evidence must match its authorized work order and uploader.,หลักฐานต้องตรงกับใบสั่งงานที่ได้รับอนุญาตและผู้ที่อัปโหลด
+Evidence reference,เลขอ้างอิงหลักฐาน
+Existing AR account viewing permission is required to read lease bills and receipts.,ต้องมีสิทธิ์ดูบัญชีลูกหนี้การค้าเพื่อเปิดดูใบแจ้งหนี้และใบเสร็จค่าเช่า
+Existing Folio billing and AR settlement permissions are required.,ต้องมีสิทธิ์จัดการบิลห้องพักและรับชำระบัญชีลูกหนี้การค้า
+Expected deposit {0}. Still due {1}.,เงินมัดจำที่กำหนด {0} คงค้างอีก {1}
+Expense category,หมวดหมู่ค่าใช้จ่าย
+Experience,กิจกรรมและประสบการณ์
+Explain the {0} cancellation fee ({1}) before they confirm.,ชี้แจงค่าธรรมเนียมการยกเลิก {0} ({1}) ให้ผู้เข้าพักทราบก่อนยืนยัน
+Express,ด่วน
+External expense request reference,เลขอ้างอิงคำขอเบิกค่าใช้จ่ายภายนอก
+Extra Bed Policy,นโยบายเตียงเสริม
+Extra Night Fixed Override cannot be negative.,ราคาคืนเสริมแบบคงที่ต้องไม่ติดลบ
+Extra Night Rate % cannot be negative.,เปอร์เซ็นต์ราคาคืนเสริมต้องไม่ติดลบ
+Fallback printer,เครื่องพิมพ์สำรอง
+"Fee of {0} will be WAIVED: manager call, logged on the stay. ",ยกเว้นค่าธรรมเนียม {0} ตามดุลยพินิจผู้จัดการ และบันทึกไว้ในการเข้าพักแล้ว 
+"Fee waived (free {0}). Confirm with the guest, then save.",ยกเว้นค่าธรรมเนียม (ฟรี {0}) กรุณายืนยันกับผู้เข้าพักแล้วบันทึก
+Finance or Hotel Admin must explicitly bind an existing same-property payer account first.,ฝ่ายการเงินหรือผู้ดูแลระบบโรงแรมต้องผูกบัญชีผู้ชำระเงินที่มีอยู่ในที่พักเดียวกันก่อน
+Finish End of Day before printing the audit pack.,กรุณาตรวจสอบและปิดยอดประจำวันให้เสร็จสิ้นก่อนพิมพ์ชุดรายงานตรวจสอบ
+Floor,ชั้น
+Floor {0} still has rooms. Move them to another floor ,ชั้น {0} ยังมีห้องพักอยู่ กรุณาย้ายห้องไปยังชั้นอื่นก่อน 
+Floor {0} still has rooms. Move them to another floor before ,ชั้น {0} ยังมีห้องพักอยู่ กรุณาย้ายห้องไปยังชั้นอื่นก่อน 
+Floor order,ลำดับชั้น
+Folio,บัญชีค่าใช้จ่ายผู้เข้าพัก
+Folio {0} does not exist.,ไม่พบบัญชีค่าใช้จ่ายผู้เข้าพัก {0}
+"Folio {0} shows {1}{2:,.2f} in the guest's ","บัญชีค่าใช้จ่ายผู้เข้าพัก {0} มียอดเครดิตคงเหลือให้ผู้เข้าพัก {1}{2:,.2f} "
+Follow-up was due {0}.,ครบกำหนดติดตามเมื่อ {0}
+Following up: quotation {0},กำลังติดตาม: ใบเสนอราคา {0}
+"Food tasting: {customer} on {when}, {pax} pax ({event} {date}).",นัดชิมอาหาร: {customer} วันที่ {when} จำนวน {pax} ท่าน ({event} {date})
+Food tastings are switched off for this property ,ปิดการใช้งานการนัดชิมอาหารสำหรับที่พักนี้แล้ว 
+For,สำหรับ
+Frappe HR is not installed on this site.,ยังไม่ได้ติดตั้ง Frappe HR บนไซต์นี้
+Free {0} rooms for these dates: {1}.,ห้องว่างประเภท {0} สำหรับวันที่เลือก: {1}
+From,จาก
+From date and to date are required.,กรุณาระบุวันที่เริ่มต้นและวันที่สิ้นสุด
+Front Desk,งานหน้าฟรอนต์
+"Front Desk, Hotel Admin or Finance must approve apartment operations.",งานหน้าฟรอนต์ ผู้ดูแลระบบโรงแรม หรือฝ่ายการเงินต้องอนุมัติการดำเนินงานอพาร์ตเมนต์
+Function Contract,สัญญางานจัดเลี้ยง
+Function register,ทะเบียนงานจัดเลี้ยง
+Gateway,เกตเวย์ชำระเงิน
+Gender,เพศ
+Give a reason for acknowledging the blocking ,ระบุเหตุผลในการรับทราบรายการที่ติดขัด 
+Give a reason for acknowledging this check.,ระบุเหตุผลในการรับทราบรายการตรวจสอบนี้
+Give a reason for declining the request.,ระบุเหตุผลในการปฏิเสธคำขอ
+Give a reason for the early departure.,ระบุเหตุผลในการเช็กเอาต์ก่อนกำหนด
+Give a reason to move charges to another stay.,ระบุเหตุผลในการย้ายรายการค่าใช้จ่ายไปยังการเข้าพักอื่น
+Give each other bill a share above 0%; ,กำหนดสัดส่วนของบิลอื่น ๆ ให้มากกว่า 0% 
+"Give exactly the last 4 digits of the card, or leave it empty.",กรอกเลขท้ายบัตร 4 หลักให้ครบ หรือเว้นว่างไว้
+"Give one target: to_folio, to_company or to_reservation.","ระบุปลายทางเพียงหนึ่งอย่าง: to_folio, to_company หรือ to_reservation"
+Give the amount and the mode to refund.,ระบุจำนวนเงินและวิธีการคืนเงิน
+Give the booking an end time.,ระบุเวลาสิ้นสุดของการจอง
+Give the counted cash or the count by note.,ระบุยอดเงินสดที่นับได้หรือจำนวนธนบัตรแต่ละชนิด
+Give the floor a name.,ระบุชื่อชั้น
+Give the printer a name.,ระบุชื่อเครื่องพิมพ์
+Give the vendor a name.,ระบุชื่อผู้จำหน่าย
+"Good news, {0}: {1} accepted your booking request for ",ข่าวดีครับ/ค่ะ {0}: {1} ตอบรับคำขอจองของคุณสำหรับ 
+Google Reviews URL,URL รีวิวบน Google
+Green room ({0}),ห้องรับรองพิเศษ ({0})
+Green room for {0} ({1}),ห้องรับรองพิเศษสำหรับ {0} ({1})
+Group {0} belongs to another property - a ,กลุ่ม {0} เป็นของที่พักอื่น — 
+Group {0} is already tied to function {1}. ,กลุ่ม {0} ผูกกับงานจัดเลี้ยง {1} อยู่แล้ว 
+Group {0} is cancelled.,กลุ่ม {0} ถูกยกเลิกแล้ว
+Group Booking,การจองแบบกลุ่ม
+Group booking {0} not found.,ไม่พบการจองแบบกลุ่ม {0}
+GST %,GST %
+GSTIN,GSTIN
+Guest,ผู้เข้าพัก
+Guest {0} is blacklisted{1}. Remove the flag on the guest ,ผู้เข้าพัก {0} อยู่ในบัญชีดำ{1} กรุณานำสถานะออกที่ข้อมูลผู้เข้าพัก 
+Guest ID verification,การตรวจสอบเอกสารยืนยันตัวตนผู้เข้าพัก
+Guest pays the bill (no company on this stay).,ผู้เข้าพักชำระบิลเอง (ไม่มีบริษัทผูกกับการเข้าพักนี้)
+Guest profile {0} not found.,ไม่พบข้อมูลผู้เข้าพัก {0}
+Guest refunds require a Folio or Reservation reference and reference-only acknowledgement.,การคืนเงินผู้เข้าพักต้องระบุเลขอ้างอิงบิลห้องพักหรือการจอง พร้อมยืนยันว่าเป็นการบันทึกเพื่ออ้างอิงเท่านั้น
+Guests,ผู้เข้าพัก
+Hand over keys for room {0}. {1},ส่งมอบกุญแจห้อง {0} {1}
+Hand-set nightly prices: {0}. The other nights are at the rate card.,ราคาต่อคืนที่กำหนดเอง: {0} คืนอื่น ๆ ใช้ตามตารางราคา
+Handover reason,เหตุผลการส่งมอบ
+"Have the guest sign on screen, or tick that they signed the printed card.",ให้ผู้เข้าพักลงชื่อบนหน้าจอ หรือทำเครื่องหมายว่าลงชื่อในใบลงทะเบียนฉบับพิมพ์แล้ว
+"Hello {guest}, please pay the deposit of {cur} {amount} to secure ",สวัสดีคุณ {guest} กรุณาชำระเงินมัดจำจำนวน {cur} {amount} เพื่อยืนยันสิทธิ์ 
+Hotel admins and IT always have full AI access.,ผู้ดูแลระบบโรงแรมและฝ่ายไอทีมีสิทธิ์เข้าถึง AI เต็มรูปแบบเสมอ
+House Rules,กฎระเบียบของที่พัก
+Housekeeping,งานแม่บ้าน
+How it bills,รูปแบบการเรียกเก็บเงิน
+ID still needed for: {0}.,ยังต้องใช้เอกสารยืนยันตัวตนสำหรับ: {0}
+Idempotency key already used,คีย์ป้องกันรายการซ้ำ (Idempotency key) นี้ถูกใช้งานแล้ว
+Identity,ข้อมูลยืนยันตัวตน
+IDs are on file. Check them against the guest at the desk.,มีเอกสารยืนยันตัวตนในระบบแล้ว กรุณาตรวจสอบให้ตรงกับผู้เข้าพักที่เคาน์เตอร์
+"If you can read this, the printer works",หากคุณอ่านข้อความนี้ได้ แสดงว่าเครื่องพิมพ์ทำงานปกติ
+Image,รูปภาพ
+Import requires 1 to {0} rows.,การนำเข้าต้องมีข้อมูลตั้งแต่ 1 ถึง {0} แถว
+Import rows must be a JSON array.,ข้อมูลแถวที่นำเข้าต้องเป็น JSON array
+Included,รวมอยู่ในรายการ
+Inclusions,สิทธิประโยชน์ที่รวมอยู่
+Ingredient,วัตถุดิบ
+Input GST %,ภาษีซื้อ GST %
+Inspect and hand over every previously vacated unit before completing this lease.,กรุณาตรวจรับและส่งมอบยูนิตที่ย้ายออกก่อนหน้าทั้งหมดให้เรียบร้อยก่อนปิดสัญญาเช่านี้
+Inspected,ตรวจห้องเรียบร้อยแล้ว
+Inspection note,บันทึกตรวจรับงาน
+Instruction must be for one of: {0}.,คำสั่งต้องระบุเป็นหนึ่งใน: {0}
+Instructions,คำแนะนำเพิ่มเติม
+Invalid apartment lease status.,สถานะสัญญาเช่าอพาร์ตเมนต์ไม่ถูกต้อง
+Invalid apartment lease transition.,ไม่สามารถเปลี่ยนสถานะสัญญาเช่าอพาร์ตเมนต์ตามที่ระบุได้
+Invalid apartment lifecycle action.,การดำเนินการกับสัญญาเช่าอพาร์ตเมนต์ไม่ถูกต้อง
+Invalid apartment work order scope or status.,ขอบเขตหรือสถานะใบสั่งงานอพาร์ตเมนต์ไม่ถูกต้อง
+Invalid link.,ลิงก์ไม่ถูกต้อง
+Invalid meter entries payload.,รูปแบบข้อมูลการบันทึกเลขมิเตอร์ไม่ถูกต้อง
+Invalid monthly quota status.,สถานะโควตารายเดือนไม่ถูกต้อง
+Invalid room block status.,สถานะการบล็อกห้องพักไม่ถูกต้อง
+Invalid schedule frequency.,ความถี่ของตารางเวลาไม่ถูกต้อง
+Invalid status change,ไม่สามารถเปลี่ยนสถานะได้
+Invalid unit handover status.,สถานะการส่งมอบยูนิตไม่ถูกต้อง
+Inventory unavailable,ไม่มีจำนวนห้องพักสำหรับขาย
+Invite staff and give each the right role.,เชิญพนักงานและกำหนดบทบาทให้เหมาะสม
+Invoice {0} for {1} is due on {2}.,ใบแจ้งหนี้ {0} สำหรับ {1} ครบกำหนดชำระวันที่ {2}
+Invoice {0} for {1} is due today.,ใบแจ้งหนี้ {0} สำหรับ {1} ครบกำหนดชำระวันนี้
+Invoice {0} for {1} was due on {2} and is {3} days overdue.,ใบแจ้งหนี้ {0} สำหรับ {1} ครบกำหนดชำระวันที่ {2} และเกินกำหนดแล้ว {3} วัน
+Invoice {0} is issued — its charges are frozen. Post ,ออกใบแจ้งหนี้ {0} แล้ว ไม่สามารถแก้ไขรายการค่าใช้จ่ายได้ กรุณาบันทึก 
+Invoice {0} was already issued to the old company. ,ใบแจ้งหนี้ {0} ถูกออกให้บริษัทเดิมไปแล้ว 
+"Invoice a confirmed function, not a {0} one.",สามารถออกใบแจ้งหนี้ได้เฉพาะงานจัดเลี้ยงที่ยืนยันแล้วเท่านั้น ไม่ใช่สถานะ {0}
+Invoice Date,วันที่ออกใบแจ้งหนี้
+Invoice Number,เลขที่ใบแจ้งหนี้
+IP address,ที่อยู่ IP
+"Issue against a confirmed function, not a {0} one.",สามารถออกเอกสารได้เฉพาะงานจัดเลี้ยงที่ยืนยันแล้วเท่านั้น ไม่ใช่สถานะ {0}
+issued,ออกเอกสารแล้ว
+It shares part of {0}.,ใช้พื้นที่ร่วมกับบางส่วนของ {0}
+Item,รายการ
+Item Name,ชื่อรายการ
+Item name is required.,กรุณาระบุชื่อรายการ
+Items,รายการ
+Itinerary dates overlap,วันที่ในกำหนดการเดินทางทับซ้อนกัน
+Itinerary not found.,ไม่พบกำหนดการเดินทาง
+"Kamra can't read this ID's code. Type the details in, ",TravigoPMS ไม่สามารถอ่านรหัสจากเอกสารนี้ได้ กรุณากรอกรายละเอียดด้วยตนเอง 
+Kamra front-end is not built. Run ,ยังไม่ได้ build ส่วนหน้าเว็บของ TravigoPMS กรุณารันคำสั่ง 
+Kamra Verify isn't available yet.,Kamra Verify ยังไม่พร้อมให้บริการในขณะนี้
+Keys: between 1 and 10.,จำนวนกุญแจ: ระหว่าง 1 ถึง 10 ดอก
+Kind,ประเภท
+Kitchen,ครัว
+Kitchen printers,เครื่องพิมพ์ในครัว
+KOT,KOT
+KOT on send,พิมพ์ KOT เมื่อส่งออเดอร์
+Label,ป้ายกำกับ
 Language,ภาษา
 Languages,ภาษา
-Thai,ไทย
-English,อังกฤษ
-Password,รหัสผ่าน
-Login,เข้าสู่ระบบ
+late checkout,เช็กเอาต์ล่าช้า
+Latitude,ละติจูด
+Laundry,ซักรีด
+Lease history cannot be changed.,ไม่สามารถแก้ไขประวัติสัญญาเช่าได้
+Lease history is append-only.,ประวัติสัญญาเช่าสามารถเพิ่มได้อย่างเดียว ไม่สามารถแก้ไขหรือลบได้
+Lease room blocks are retained for occupancy history.,การบล็อกห้องตามสัญญาเช่าจะถูกเก็บไว้เป็นประวัติอัตราการเข้าพัก
+Leaving {0} night(s) early: shorten the stay before ,เช็กเอาต์ก่อนกำหนด {0} คืน: กรุณาลดระยะเวลาเข้าพักก่อน 
+Leaving early,เช็กเอาต์ก่อนกำหนด
+Ledger,สมุดบัญชีแยกประเภท
+Legal Name,ชื่อนิติบุคคล
+Live Counter,เคาน์เตอร์ปรุงสด
 Log out,ออกจากระบบ
-Save,บันทึก
-Cancel,ยกเลิก
-Delete,ลบ
-Confirm,ยืนยัน
-Error,ข้อผิดพลาด
-Success,สำเร็จ
-Not found,ไม่พบ
-Unauthorized,ไม่มีสิทธิ์
-Something went wrong,เกิดข้อผิดพลาด
-Tax Invoice,ใบกำกับภาษี
-Tax ID,เลขประจำตัวผู้เสียภาษี
-VAT,ภาษีมูลค่าเพิ่ม
-Service charge,ค่าบริการ
+Login,เข้าสู่ระบบ
+Logo,โลโก้
+Longitude,ลองจิจูด
+Look up by room number or by the guest's last name (2+ letters).,ค้นหาด้วยหมายเลขห้องหรือนามสกุลผู้เข้าพัก (อย่างน้อย 2 ตัวอักษร)
+Manage a lease-owned block through Apartment.,กรุณาจัดการการบล็อกห้องของสัญญาเช่าผ่านหน้าอพาร์ตเมนต์
+"Map these in Settings, Finance, ERPNext books first: {0}",กรุณาจับคู่รายการเหล่านี้ใน ตั้งค่า → การเงิน → บัญชี ERPNext ก่อน: {0}
+"Marketing consent is changed from the guest profile, ",ความยินยอมด้านการตลาดจะแก้ไขได้จากหน้าข้อมูลผู้เข้าพัก 
+master_pays must be one of: {0},master_pays ต้องเป็นหนึ่งใน: {0}
+MCP client,ไคลเอนต์ MCP
+Meal Plan,แผนอาหาร
+Memberships (several facilities),สมาชิกภาพ (หลายสิ่งอำนวยความสะดวก)
+Menu,เมนู
+Menu Item,รายการเมนู
+Menu item not found.,ไม่พบรายการเมนู
+Meta Description,คำอธิบายเมตา (Meta Description)
+Meta Title,หัวข้อเมตา (Meta Title)
+Meter reading actor and timestamp are required.,ต้องระบุผู้บันทึกและเวลาของการบันทึกเลขมิเตอร์
+Meter reading property must match its lease.,ที่พักของการบันทึกเลขมิเตอร์ต้องตรงกับสัญญาเช่า
+Meter reading scope does not match its lease.,ขอบเขตการบันทึกเลขมิเตอร์ไม่ตรงกับสัญญาเช่า
+Meter readings are immutable. Record a new reading through the Apartment screen.,ไม่สามารถแก้ไขการบันทึกเลขมิเตอร์ได้ กรุณาบันทึกเลขมิเตอร์ใหม่ผ่านหน้าอพาร์ตเมนต์
+Meter readings are retained for audit and cannot be deleted.,การบันทึกเลขมิเตอร์จะถูกเก็บไว้เพื่อการตรวจสอบและไม่สามารถลบได้
+Meter readings cannot be renamed.,ไม่สามารถเปลี่ยนชื่อรายการบันทึกเลขมิเตอร์ได้
+Milestone,งวดงาน / จุดสำคัญ
+Minimum Nights,จำนวนคืนขั้นต่ำ
+Minimum nights is at least 1.,จำนวนคืนขั้นต่ำต้องอย่างน้อย 1 คืน
+Minimum nights is more than maximum nights.,จำนวนคืนขั้นต่ำมากกว่าจำนวนคืนสูงสุด
+Minimum stay,จำนวนคืนเข้าพักขั้นต่ำ
+Mode,วิธีการชำระเงิน
+Model,โมเดล
+Module,โมดูล
+Modules,โมดูล
+Money,การเงิน
+Money has already been taken - refund the deposit ,รับเงินเรียบร้อยแล้ว กรุณาคืนเงินมัดจำ 
+month-end bills for {0},บิลสิ้นเดือนสำหรับ {0}
+Monthly rent is required.,กรุณาระบุค่าเช่ารายเดือน
+More guests than blocked rooms for {0} on {1}.,จำนวนผู้เข้าพักมากกว่าห้องที่บล็อกไว้สำหรับ {0} ในวันที่ {1}
+More than one security deposit remains for a reservation. Reconcile the records before refunding.,พบเงินประกันคงเหลือมากกว่า 1 รายการสำหรับการจองนี้ กรุณากระทบยอดรายการก่อนดำเนินการคืนเงิน
+Move date,วันที่ย้ายห้อง
+Move date cannot precede the current room occupancy.,วันที่ย้ายห้องต้องไม่ก่อนวันที่เข้าพักห้องปัจจุบัน
+move must be rules or guest.,ค่า move ต้องเป็น rules หรือ guest
+Move reason,เหตุผลในการย้ายห้อง
+Moving charges to another stay needs Finance or ,การย้ายรายการค่าใช้จ่ายไปยังการเข้าพักอื่นต้องใช้สิทธิ์ฝ่ายการเงินหรือ 
+Name,ชื่อ
+"Name each till, tie it to an outlet. Without any, everyone uses the Default till.",ตั้งชื่อแต่ละเก๊ะแคชเชียร์และผูกกับห้องอาหาร หากไม่ได้ตั้งค่า ทุกคนจะใช้เก๊ะแคชเชียร์เริ่มต้น
+Name the connected app.,กรุณาตั้งชื่อแอปที่เชื่อมต่อ
+Name the main room's guest in the rooming list.,กรุณาระบุชื่อผู้เข้าพักของห้องหลักในรายชื่อห้องพัก
+Name the room or the reservation to charge.,กรุณาระบุหมายเลขห้องหรือการจองที่ต้องการเรียกเก็บเงิน
+Nationality,สัญชาติ
+Never send guest contact details to the AI provider,ห้ามส่งข้อมูลติดต่อของผู้เข้าพักไปยังผู้ให้บริการ AI
+New requests must await office approval.,คำขอใหม่ต้องรอการอนุมัติจากสำนักงาน
+Night,คืน
+Night audit,ตรวจสอบและปิดยอดประจำวัน
+Night audit can only close the current business date ,การตรวจสอบและปิดยอดประจำวันสามารถปิดได้เฉพาะวันที่ทำการปัจจุบันเท่านั้น 
+"Night audit is blocked: {0}. Resolve them, or acknowledge ",ไม่สามารถตรวจสอบและปิดยอดประจำวันได้เนื่องจาก: {0} กรุณาแก้ไข หรือกดรับทราบ 
+Night audit pre-checks,การตรวจสอบเบื้องต้นก่อนปิดยอดประจำวัน
+Night audit run {0} not found.,ไม่พบรอบการตรวจสอบและปิดยอดประจำวัน {0}
+"night_prices must be a list of {date, price}.","night_prices ต้องเป็นรายการของ {date, price}"
+Nightly prices need an overnight stay; a day-use stay is priced by its time slot.,ราคาต่อคืนใช้สำหรับการเข้าพักค้างคืนเท่านั้น การเข้าพักแบบรายชั่วโมงจะคิดราคาตามช่วงเวลา
+Nightly prices typed by hand cannot be combined with {0}. ,ไม่สามารถใช้ราคาต่อคืนที่กรอกเองร่วมกับ {0} ได้ 
+Nightly quota availability supports stays of at most 730 nights.,การตรวจสอบโควตาห้องพักรายคืนรองรับการเข้าพักสูงสุด 730 คืน
+Nights,จำนวนคืน
+Nights can't be below zero.,จำนวนคืนต้องไม่น้อยกว่าศูนย์
+No {0} room is free for these dates.,ไม่มีห้องพักประเภท {0} ว่างในช่วงวันที่เลือก
+No {0} rooms are free for these dates.,ไม่มีห้องพักประเภท {0} ว่างในช่วงวันที่เลือก
+No audit pack was saved for this run. Rebuild it ,ไม่มีชุดเอกสารปิดยอดบันทึกไว้สำหรับรอบนี้ สร้างใหม่ได้ที่ 
+No booking {0} made through this connection.,ไม่พบการจอง {0} ที่สร้างผ่านการเชื่อมต่อนี้
+No checked-in guest in that room.,ไม่มีผู้เข้าพักที่เช็กอินแล้วในห้องนั้น
+No deposit is due - enter the amount to request.,ไม่มียอดเงินมัดจำครบกำหนด - กรอกจำนวนเงินที่ต้องการเรียกเก็บ
+No discount or voucher lines on the folio.,ไม่มีรายการส่วนลดหรือบัตรกำนัลในบัญชีค่าใช้จ่ายผู้เข้าพัก
+No event order yet and the function is ,ยังไม่มีใบสั่งงานจัดเลี้ยง (BEO) และงานจัดเลี้ยงอยู่ในสถานะ 
+No fixed deposit %: take an advance amount the guest agrees.,ไม่ได้กำหนดอัตราเงินมัดจำคงที่: เก็บเงินชำระล่วงหน้าตามจำนวนที่ผู้เข้าพักตกลง
+No guaranteed pax - the kitchen can't ,ยังไม่ระบุจำนวนท่านที่รับประกัน - ห้องครัวไม่สามารถ 
+No guest folio for this stay.,ไม่มีบัญชีค่าใช้จ่ายผู้เข้าพักสำหรับการเข้าพักนี้
+No guest has that phone number yet. Add their ,ยังไม่มีผู้เข้าพักที่ใช้เบอร์โทรศัพท์นี้ กรุณาเพิ่ม 
+No inventory left,ไม่มีจำนวนห้องพักสำหรับขายคงเหลือ
+No login named {0}.,ไม่พบบัญชีผู้ใช้ชื่อ {0}
+No payment link has been sent for this booking.,ยังไม่ได้ส่งลิงก์ชำระเงินสำหรับการจองนี้
+No rate for {0} ({1}) - add it to the rate card ,ไม่มีราคาสำหรับ {0} ({1}) - กรุณาเพิ่มในตารางราคา 
+No restaurant or minibar charges on this stay.,ไม่มีค่าอาหารหรือมินิบาร์สำหรับการเข้าพักนี้
+"No room could be booked, so the group was not created. {0}",ไม่สามารถจองห้องพักได้ จึงไม่ได้สร้างการจองแบบกลุ่ม {0}
+No room mappings yet - map your room types to the provider's room and rate ids first.,ยังไม่มีการจับคู่ประเภทห้องพัก - กรุณาจับคู่ประเภทห้องพักกับรหัสห้องและแผนราคาของผู้ให้บริการก่อน
+No room type matches it.,ไม่มีประเภทห้องพักที่ตรงกัน
+No rooms blocked for {0}.,ไม่มีห้องพักที่กันไว้สำหรับ {0}
+No security deposit has been taken on this stay.,ยังไม่ได้เก็บเงินประกันสำหรับการเข้าพักนี้
+No security deposit is required for this stay.,ไม่ต้องเก็บเงินประกันสำหรับการเข้าพักนี้
+No security deposit on this stay. Note any damage as a Misc charge before settling.,ไม่มีเงินประกันสำหรับการเข้าพักนี้ หากมีความเสียหายให้บันทึกเป็นค่าใช้จ่ายเบ็ดเตล็ดก่อนชำระเงิน
+No stay on this trip is waiting for an advance. ,ไม่มีการเข้าพักในทริปนี้ที่รอเงินชำระล่วงหน้า 
+No such account.,ไม่พบบัญชีดังกล่าว
+No such allowance.,ไม่พบรายการปรับลดยอดดังกล่าว
+No such guest.,ไม่พบผู้เข้าพักดังกล่าว
+No such line on this function: {0},ไม่พบรายการดังกล่าวในงานจัดเลี้ยงนี้: {0}
+No such menu.,ไม่พบเมนูดังกล่าว
+No such payment term on this function.,ไม่พบเงื่อนไขการชำระเงินดังกล่าวในงานจัดเลี้ยงนี้
+No such receipt on this function.,ไม่พบใบเสร็จรับเงินดังกล่าวในงานจัดเลี้ยงนี้
+No ZATCA record for {0}.,ไม่พบบันทึก ZATCA สำหรับ {0}
+No-show,ไม่มาเข้าพักตามกำหนด
+Non-refundable,ไม่สามารถคืนเงินได้
+none,ไม่มี
+None of the nights with a typed price is in this stay.,ไม่มีคืนที่กรอกราคาเองอยู่ในช่วงการเข้าพักนี้
+Not a booking request,ไม่ใช่คำขอจอง
+Not editable here: {0},ไม่สามารถแก้ไขที่นี่ได้: {0}
+Not enough rooms for these dates. {0},ห้องพักไม่เพียงพอสำหรับช่วงวันที่นี้ {0}
+Not found,ไม่พบข้อมูล
+"Not on the bill yet. Post it to the room, or the guest pays ",ยังไม่อยู่ในบิล โอนเข้าห้องพัก หรือให้ผู้เข้าพักชำระ 
+"Not on the bill yet. Post it to the room, or the guest pays for it at the outlet.",ยังไม่อยู่ในบิล โอนเข้าห้องพัก หรือให้ผู้เข้าพักชำระที่ห้องอาหาร
+Not permitted to manage apartment leases.,ไม่มีสิทธิ์จัดการสัญญาเช่าอพาร์ตเมนต์
+Not permitted to manage apartment meter readings.,ไม่มีสิทธิ์จัดการการบันทึกเลขมิเตอร์อพาร์ตเมนต์
+"Not sent, no billing contact email: {0}",ไม่ได้ส่ง ไม่มีอีเมลผู้ติดต่อฝ่ายบัญชี: {0}
+"Not sent, see the Error Log: {0}",ไม่ได้ส่ง ดูรายละเอียดในบันทึกข้อผิดพลาด: {0}
+Note,หมายเหตุ
+Notes,หมายเหตุ
+"Nothing chosen yet. Compose the menu, then the ",ยังไม่ได้เลือกรายการ จัดเมนูอาหารก่อน จากนั้น 
+Nothing counted.,ยังไม่ได้นับจำนวน
+Nothing is due now - the rest is paid at the hotel.,ไม่มียอดที่ต้องชำระตอนนี้ - ส่วนที่เหลือชำระที่โรงแรม
+Nothing is held on that course.,ไม่มีรายการที่พักไว้ในคอร์สนั้น
+Nothing is held to refund.,ไม่มียอดเงินที่ถือไว้สำหรับคืนเงิน
+Nothing is owed on that bill on this account.,ไม่มียอดค้างชำระสำหรับบิลนั้นในบัญชีนี้
+Nothing is waiting at the pass.,ไม่มีอาหารรอเสิร์ฟที่เคาน์เตอร์จ่ายอาหาร
+Nothing needed,ไม่ต้องดำเนินการเพิ่มเติม
+Nothing on file.,ไม่มีเอกสารในระบบ
+"Nothing on this quote carries a cost yet, so any margin shown ",ยังไม่มีรายการในใบเสนอราคานี้ที่ระบุต้นทุน ดังนั้นกำไรที่แสดง 
+Nothing received yet against ,ยังไม่ได้รับชำระสำหรับ 
+Nothing to cancel: no leg of this itinerary is ,ไม่มีรายการให้ยกเลิก: ไม่มีช่วงการเดินทางใดในกำหนดการนี้ที่ 
+Nothing to correct: the line already has these values.,ไม่มีรายการที่ต้องแก้ไข: รายการนี้มีค่าดังกล่าวอยู่แล้ว
+Nothing to receive.,ไม่มีรายการที่ต้องรับเข้า
+Nothing to update: the charge line already has these values.,ไม่มีรายการที่ต้องอัปเดต: รายการค่าใช้จ่ายมีค่าดังกล่าวอยู่แล้ว
+Nothing was collected on this order.,ยังไม่มีการเก็บเงินสำหรับรายการนี้
+Nothing was scanned.,ยังไม่ได้สแกนข้อมูล
+Nothing was sent — check channels and guest contact.,ไม่ได้ส่งข้อความ — ตรวจสอบช่องทางการส่งและข้อมูลติดต่อผู้เข้าพัก
+nowhere,ไม่มีที่ใด
+Occupancy cannot exclude an immutable meter reading. Review the reading dates first.,ช่วงการเข้าพักไม่สามารถตัดรายการบันทึกเลขมิเตอร์ที่ล็อกแล้วออกได้ กรุณาตรวจสอบวันที่บันทึกเลขมิเตอร์ก่อน
+Occupancy must start with the contract.,การเข้าพักต้องเริ่มต้นพร้อมกับสัญญาเช่า
+Occupants,ผู้เข้าพักร่วม
+Occupied,ห้องมีผู้เข้าพัก
+Office approval is required before staff assignment.,ต้องได้รับการอนุมัติจากสำนักงานก่อนมอบหมายพนักงาน
+On completion,เมื่อเสร็จสิ้นงาน
+Online booking page,หน้าการจองออนไลน์
+Online payment links are not available for this property's country.,ลิงก์ชำระเงินออนไลน์ไม่รองรับสำหรับประเทศของที่พักนี้
+"Only {0:,.2f} of the deposit is still held.","เหลือเงินมัดจำที่ถือไว้อยู่เพียง {0:,.2f}"
+Only {0} {1} - {2} are needed on {3} with the other ,มีเพียง {0} {1} - ต้องใช้ {2} ในวันที่ {3} ร่วมกับ 
+Only {0} is due back to the guest - can't refund more than that.,ยอดที่ต้องคืนให้ผู้เข้าพักมีเพียง {0} - ไม่สามารถคืนเงินเกินจำนวนนี้ได้
+Only {0} of this payment is left to refund.,ยอดชำระนี้คงเหลือให้คืนเงินได้เพียง {0}
+Only a bill posted today can be moved. For an earlier ,สามารถย้ายได้เฉพาะบิลที่บันทึกวันนี้เท่านั้น สำหรับรายการก่อนหน้า 
+Only a bill that was paid at the outlet can change its payment mode.,สามารถเปลี่ยนวิธีการชำระเงินได้เฉพาะบิลที่ชำระที่ห้องอาหารเท่านั้น
+Only a checked-in stay can have its check-in reversed.,สามารถยกเลิกการเช็กอินได้เฉพาะการเข้าพักที่เช็กอินแล้วเท่านั้น
+Only a checked-out stay can be reinstated.,สามารถคืนสถานะการเข้าพักได้เฉพาะรายการที่เช็กเอาต์แล้วเท่านั้น
+Only a closed (Completed) function can be reopened - ,สามารถเปิดใหม่ได้เฉพาะงานจัดเลี้ยงที่ปิดแล้ว (เสร็จสิ้น) เท่านั้น - 
+Only a company group can go to the city ledger.,เฉพาะการจองแบบกลุ่มของบริษัทเท่านั้นที่โอนเข้าบัญชีลูกหนี้บริษัทได้
+Only a Confirmed arrival can be marked no-show ,เฉพาะรายการที่ยืนยันการจองแล้วเท่านั้นที่สามารถระบุว่าไม่มาเข้าพักตามกำหนดได้ 
+Only a confirmed function can be closed out - this ,เฉพาะงานจัดเลี้ยงที่ยืนยันแล้วเท่านั้นที่สามารถปิดงานได้ - รายการนี้ 
+Only a confirmed function gets an event order - this ,เฉพาะงานจัดเลี้ยงที่ยืนยันแล้วเท่านั้นที่ออกใบสั่งงานจัดเลี้ยง (BEO) ได้ - รายการนี้ 
+Only a confirmed or in-house stay can change this.,เฉพาะการจองที่ยืนยันแล้วหรือผู้เข้าพักปัจจุบันเท่านั้นที่เปลี่ยนรายการนี้ได้
+Only a confirmed or in-house stay has check-in steps (this one is {0}).,เฉพาะการจองที่ยืนยันแล้วหรือผู้เข้าพักปัจจุบันเท่านั้นที่มีขั้นตอนการเช็กอิน (รายการนี้อยู่ในสถานะ {0})
+Only a Hotel Admin can book a blacklisted guest.,เฉพาะผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถจองให้ผู้เข้าพักที่อยู่ในบัญชีดำได้
+Only a Hotel Admin can grant or remove {0}.,เฉพาะผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถให้หรือถอดถอน {0} ได้
+Only a hotel admin can manage AI access.,เฉพาะผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถจัดการสิทธิ์การเข้าถึง AI ได้
+Only a Hotel Admin can set a job title.,เฉพาะผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถกำหนดตำแหน่งงานได้
+Only a housekeeping supervisor can assign tasks.,เฉพาะหัวหน้างานแม่บ้านเท่านั้นที่สามารถมอบหมายงานได้
+Only a housekeeping supervisor can pass an inspection ,เฉพาะหัวหน้างานแม่บ้านเท่านั้นที่สามารถอนุมัติผ่านการตรวจห้องได้ 
+Only a housekeeping supervisor can set a room to {0}.,เฉพาะหัวหน้างานแม่บ้านเท่านั้นที่สามารถเปลี่ยนสถานะห้องเป็น {0} ได้
+Only a No Show's credit is settled here (this one is {0}).,หน้านี้ใช้จัดการยอดเครดิตของรายการไม่มาเข้าพักตามกำหนดเท่านั้น (รายการนี้อยู่ในสถานะ {0})
+Only a pending request can be approved or rejected.,สามารถอนุมัติหรือปฏิเสธได้เฉพาะคำขอที่รอดำเนินการเท่านั้น
+Only a posted allowance has a voucher.,เฉพาะรายการปรับลดยอดที่บันทึกแล้วเท่านั้นที่มีใบสำคัญ
+Only a request awaiting approval can be approved.,สามารถอนุมัติได้เฉพาะคำขอที่รอการอนุมัติเท่านั้น
+Only a Revenue Manager or Hotel Admin can change a group rate.,เฉพาะผู้จัดการรายได้หรือผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถเปลี่ยนราคาการจองแบบกลุ่มได้
+Only a Revenue Manager or Hotel Admin can enter a new rate.,เฉพาะผู้จัดการรายได้หรือผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถกรอกราคาใหม่ได้
+Only a Revenue Manager or Hotel Admin can set a group rate.,เฉพาะผู้จัดการรายได้หรือผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถกำหนดราคาการจองแบบกลุ่มได้
+Only a Revenue Manager or Hotel Admin can set nightly prices.,เฉพาะผู้จัดการรายได้หรือผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถกำหนดราคาห้องพักต่อคืนได้
+Only a room of a group booking can pay its own charges.,เฉพาะห้องพักในการจองแบบกลุ่มเท่านั้นที่สามารถแยกชำระค่าใช้จ่ายเองได้
+Only a stay with charged nights can be corrected.,สามารถแก้ไขได้เฉพาะการเข้าพักที่มีการบันทึกค่าห้องพักแล้วเท่านั้น
+Only a walk-in payment has a receipt here; folio charges are on the guest bill.,หน้านี้มีใบเสร็จรับเงินเฉพาะการชำระเงินของลูกค้าเข้าพักโดยไม่จองล่วงหน้า รายการค่าใช้จ่ายห้องพักจะอยู่ในบิลห้องพัก
+"Only an active lease can be moved, on today's date.",สามารถย้ายห้องได้เฉพาะสัญญาเช่าที่ใช้งานอยู่และในวันที่ปัจจุบันเท่านั้น
+Only an active lease can be renewed.,สามารถต่ออายุได้เฉพาะสัญญาเช่าที่ใช้งานอยู่เท่านั้น
+Only an arrival that has not checked in can be flagged late.,สามารถทำเครื่องหมายเช็กอินล่าช้าได้เฉพาะรายการที่ยังไม่ได้เช็กอินเท่านั้น
+Only an item the kitchen is cooking can be marked ready.,สามารถทำเครื่องหมายพร้อมเสิร์ฟได้เฉพาะรายการที่ห้องครัวกำลังปรุงอยู่เท่านั้น
+Only an open inspection can be failed.,สามารถระบุไม่ผ่านการตรวจได้เฉพาะการตรวจห้องที่เปิดอยู่เท่านั้น
+Only an open ticket can be started.,สามารถเริ่มดำเนินการได้เฉพาะใบแจ้งงานที่เปิดอยู่เท่านั้น
+Only an unpaid open request can be cancelled.,สามารถยกเลิกได้เฉพาะคำขอที่เปิดอยู่และยังไม่ได้ชำระเงินเท่านั้น
+Only authorized Finance or Hotel Admin can bind a financial payer.,เฉพาะฝ่ายการเงินที่ได้รับอนุญาตหรือผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถผูกผู้ชำระเงินได้
+Only available while the payment gateway is in test mode.,ใช้งานได้เฉพาะเมื่อเกตเวย์การชำระเงินอยู่ในโหมดทดสอบเท่านั้น
+Only charges above zero can be shared.,สามารถแบ่งจ่ายได้เฉพาะรายการค่าใช้จ่ายที่มากกว่าศูนย์เท่านั้น
+Only charges posted on the current business date ({0}) can be edited in place. Use a correction for prior-day charges.,สามารถแก้ไขโดยตรงได้เฉพาะรายการค่าใช้จ่ายที่บันทึกในวันที่ทำการปัจจุบัน ({0}) เท่านั้น สำหรับรายการวันก่อนหน้ากรุณาใช้การปรับปรุงรายการ
+Only Finance or a Hotel Admin can change the early departure ,เฉพาะฝ่ายการเงินหรือผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถแก้ไขการเช็กเอาต์ก่อนกำหนด 
+Only Finance or a Hotel Admin can override a credit ,เฉพาะฝ่ายการเงินหรือผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถอนุมัติเกินวงเงินเครดิต 
+Only Finance or Hotel Admin can schedule email.,เฉพาะฝ่ายการเงินหรือผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถตั้งเวลาส่งอีเมลได้
+Only Finance or Hotel Admin can share a report.,เฉพาะฝ่ายการเงินหรือผู้ดูแลระบบโรงแรมเท่านั้นที่สามารถแชร์รายงานได้
+Only guest refunds use a reference-only Folio or Reservation link.,เฉพาะการคืนเงินผู้เข้าพักเท่านั้นที่ใช้ลิงก์อ้างอิงบัญชีค่าใช้จ่ายผู้เข้าพักหรือการจอง
+Only IT can change an IT administrator.,เฉพาะฝ่าย IT เท่านั้นที่สามารถแก้ไขผู้ดูแลระบบ IT ได้
+Only IT can change this person's access.,เฉพาะฝ่าย IT เท่านั้นที่สามารถแก้ไขสิทธิ์การเข้าถึงของบุคคลนี้ได้
+Only IT can grant or remove the IT administrator role.,เฉพาะฝ่าย IT เท่านั้นที่สามารถให้หรือถอดถอนบทบาทผู้ดูแลระบบ IT ได้
+Only the assigned staff member may update this work order.,เฉพาะพนักงานที่ได้รับมอบหมายเท่านั้นที่สามารถอัปเดตใบสั่งงานนี้ได้
+Open and close room status cases from the Housekeeping Board.,เปิดและปิดเคสสถานะห้องพักได้จากบอร์ดงานแม่บ้าน
+Operations,การปฏิบัติงาน
+Order,ออเดอร์
+Order line not found.,ไม่พบรายการในออเดอร์
+OTA,OTA
+OTA booking {0} is already reservation {1}.,การจองจาก OTA หมายเลข {0} มีอยู่แล้วในการจอง {1}
+OTA Daily Rate cannot be negative.,ราคา OTA รายวันต้องไม่ติดลบ
+OTA prepaid stay with nothing held for extras. Blocking charges to the room is safer.,การเข้าพักแบบ OTA ชำระล่วงหน้าโดยไม่มีเงินประกันสำหรับค่าใช้จ่ายเพิ่มเติม แนะนำให้ปิดการลงบัญชีห้องพักเพื่อความปลอดภัย
+OTA Strategy,กลยุทธ์ OTA
+OTA_FINANCE_GL_REVIEW: This business date contains manual OTA finance ,OTA_FINANCE_GL_REVIEW: วันทำการนี้มีรายการการเงิน OTA ที่บันทึกด้วยตนเอง 
+OTA_FINANCE_GL_REVIEW: This supplier bill is linked to a manual OTA ,OTA_FINANCE_GL_REVIEW: ใบแจ้งหนี้ผู้ขายนี้เชื่อมโยงกับรายการ OTA ที่บันทึกด้วยตนเอง 
+Out of order,ห้องปิดใช้งานเพื่อซ่อมบำรุง
+Outlet,ห้องอาหาร / จุดขาย
+Outlet {0} is not at this property.,จุดขาย {0} ไม่ได้อยู่ที่ที่พักนี้
+Outside this service account's scope: {0},อยู่นอกขอบเขตของบัญชีบริการนี้: {0}
+Over room capacity,เกินความจุของห้องพัก
+"Over the credit limit by {0}{1:,.2f} (limit {0}{2:,.2f}, owed and ","เกินวงเงินเครดิตอยู่ {0}{1:,.2f} (วงเงิน {0}{2:,.2f} ยอดค้างและ "
+Owner,ผู้รับผิดชอบ
+Owner hold,กันห้องสำหรับเจ้าของ
+Pack List,รายการจัดเตรียมอุปกรณ์
+Package Nights must be at least 1.,จำนวนคืนของแพ็กเกจต้องมีอย่างน้อย 1 คืน
+Package Rate 2 Pax (Base) must be greater than zero.,ราคาแพ็กเกจ 2 ท่าน (ราคาฐาน) ต้องมากกว่าศูนย์
+Paid,ชำระแล้ว
+Paid by,ชำระโดย
+Paper width,ความกว้างกระดาษ
+Part of a group. This checks out this room only; {0} ,เป็นส่วนหนึ่งของกลุ่ม การดำเนินการนี้จะเช็กเอาต์เฉพาะห้องนี้เท่านั้น อีก {0} 
+Part paid {0}: give a receipt for what was taken.,ชำระบางส่วนแล้ว {0}: กรุณาออกใบเสร็จรับเงินตามยอดที่รับจริง
+Password,รหัสผ่าน
+Past date not allowed,ไม่อนุญาตให้เลือกวันที่ย้อนหลัง
+Pax,ท่าน
+Pay {0} online,ชำระ {0} ออนไลน์
+Pay within (days),ชำระภายใน (วัน)
+Payee,ผู้รับเงิน
+Payload,ข้อมูล Payload
 Payment,การชำระเงิน
-Deposit,มัดจำ
-Balance,ยอดคงเหลือ
-Night audit,ปิดยอดวัน
-End of day,ปิดยอดวัน
-Folio,โฟลิโอ
-Walk-in,วอล์กอิน
-No-show,ไม่มาตามนัด
-Available,ว่าง
-Occupied,มีแขก
-Clean,สะอาด
-Dirty,สกปรก
-Inspected,ตรวจแล้ว
-Out of order,ปิดปรับปรุง
+Payment amount cannot be negative.,จำนวนเงินชำระต้องไม่ติดลบ
+Payment evidence was not found.,ไม่พบหลักฐานการชำระเงิน
+Payment Link,ลิงก์ชำระเงิน
+Payment link already sent: follow up or record a desk payment of {0}.,ส่งลิงก์ชำระเงินไปแล้ว กรุณาติดตามหรือบันทึกการรับชำระที่เคาน์เตอร์จำนวน {0}
+Payment mode changed from {0} to {1}: {2},เปลี่ยนวิธีการชำระเงินจาก {0} เป็น {1}: {2}
+Payment proof is busy. Retry after the other operation finishes.,กำลังประมวลผลหลักฐานการชำระเงิน กรุณาลองใหม่หลังจากรายการอื่นเสร็จสิ้น
+Payment reminder from {0},แจ้งเตือนการชำระเงินจาก {0}
+Payment reminders at {0},แจ้งเตือนการชำระเงินเวลา {0}
+Payment terms can't be negative.,เงื่อนไขการชำระเงินต้องไม่ติดลบ
+Payments,การชำระเงิน
+Payments cannot be removed from a closed folio.,ไม่สามารถลบรายการชำระเงินออกจากบัญชีค่าใช้จ่ายผู้เข้าพักที่ปิดแล้วได้
+Payouts,การจ่ายเงินออก
+Per,ต่อ
+Pet Charge,ค่าบริการสัตว์เลี้ยง
+Pets,สัตว์เลี้ยง
+Pets Policy,นโยบายสัตว์เลี้ยง
+Petty Cash,เงินสดย่อย
+Phone,โทรศัพท์
+Photo,รูปถ่าย
+Photo dimensions are too large. Resize the photo before uploading.,ขนาดรูปภาพใหญ่เกินไป กรุณาย่อขนาดรูปก่อนอัปโหลด
+Photo Gallery,แกลเลอรีรูปภาพ
+Photo request key,คีย์คำขอรูปถ่าย
+Photo request key must contain at least eight characters.,คีย์คำขอรูปถ่ายต้องมีอย่างน้อย 8 ตัวอักษร
+Pick a cancellation reason before confirming.,กรุณาเลือกเหตุผลการยกเลิกก่อนยืนยัน
+"Pick a clean, empty room of the booked type.",กรุณาเลือกห้องว่างที่ทำความสะอาดแล้วตามประเภทห้องที่จอง
+Pick a customer or a stay.,กรุณาเลือกลูกค้าหรือรายการเข้าพัก
+Pick a different account to transfer to.,กรุณาเลือกบัญชีปลายทางอื่นสำหรับการโอน
+Pick a different folio to move the charges to.,กรุณาเลือกบัญชีค่าใช้จ่ายผู้เข้าพักอื่นเพื่อย้ายรายการค่าใช้จ่าย
+Pick a free room for tonight before collecting.,กรุณาเลือกห้องว่างสำหรับคืนนี้ก่อนรับชำระเงิน
+"Pick a month as YYYY-MM, like 2026-10.",กรุณาระบุเดือนในรูปแบบ YYYY-MM เช่น 2026-10
+Pick a month.,กรุณาเลือกเดือน
+Pick a payment mode: {0}.,กรุณาเลือกวิธีการชำระเงิน: {0}
+"Pick a percent or an amount, per night or for the stay.",กรุณาเลือกเป็นเปอร์เซ็นต์หรือจำนวนเงิน แบบต่อคืนหรือต่อการเข้าพัก
+Pick a period of a year or less.,กรุณาเลือกช่วงเวลาไม่เกิน 1 ปี
+Pick a range of one year or less.,กรุณาเลือกช่วงเวลาไม่เกิน 1 ปี
+Pick a room first.,กรุณาเลือกห้องพักก่อน
+Pick a short code for this property.,กรุณากำหนดรหัสย่อสำหรับที่พักนี้
+Pick a void reason from the list.,กรุณาเลือกเหตุผลการยกเลิกรายการจากรายการ
+Pick a year or less.,กรุณาเลือกช่วงเวลาไม่เกิน 1 ปี
+Pick an active company.,กรุณาเลือกบริษัทที่ยังใช้งานอยู่
+Pick an Adjust reason code for an allowance.,กรุณาเลือกรหัสเหตุผลการปรับยอดสำหรับรายการปรับลดยอด
+Pick an expense category: {0}.,กรุณาเลือกหมวดหมู่ค่าใช้จ่าย: {0}
+Pick at least one account.,กรุณาเลือกอย่างน้อย 1 บัญชี
+Pick at least one event.,กรุณาเลือกอย่างน้อย 1 เหตุการณ์
+Pick at least one line to move.,กรุณาเลือกอย่างน้อย 1 รายการที่ต้องการย้าย
+Pick at least one property.,กรุณาเลือกอย่างน้อย 1 ที่พัก
+Pick at least one role.,กรุณาเลือกอย่างน้อย 1 บทบาท
+Pick at least one scope.,กรุณาเลือกอย่างน้อย 1 ขอบเขตสิทธิ์
+Pick at least one stay.,กรุณาเลือกอย่างน้อย 1 รายการเข้าพัก
+Pick at most {0} stays at a time.,เลือกได้สูงสุดครั้งละ {0} รายการเข้าพัก
+"Pick check in, check out or cancel.",กรุณาเลือก เช็กอิน เช็กเอาต์ หรือยกเลิก
+"Pick none, read or manage.",กรุณาเลือก ไม่มีสิทธิ์ อ่าน หรือจัดการ
+Pick statement or monthly.,กรุณาเลือกแบบใบแจ้งยอดหรือรายเดือน
+Pick the charges to move.,กรุณาเลือกรายการค่าใช้จ่ายที่ต้องการย้าย
+Pick the charges to share.,กรุณาเลือกรายการค่าใช้จ่ายที่ต้องการแบ่งจ่าย
+Pick the company to open an account for.,กรุณาเลือกบริษัทที่ต้องการเปิดบัญชี
+Pick the other guests' bills to share with.,กรุณาเลือกบิลของผู้เข้าพักรายอื่นที่ต้องการแบ่งจ่ายด้วย
+Pick the tax that was withheld ({0}).,กรุณาเลือกภาษีที่ถูกหัก ณ ที่จ่าย ({0})
+Pick today or a date in the past.,กรุณาเลือกวันนี้หรือวันที่ผ่านมาแล้ว
+Pick when the tasting is.,กรุณาเลือกวันและเวลาชิมอาหาร
+Pick who pays: {0}.,กรุณาเลือกผู้ชำระเงิน: {0}
+"Pickup requested, nothing collected yet: there is nothing ",มีการแจ้งขอรับผ้าแล้วแต่ยังไม่ได้เก็บผ้า จึงยังไม่มีรายการ 
+"Pickup requested, nothing collected yet: there is nothing to bill.",มีการแจ้งขอรับผ้าแล้วแต่ยังไม่ได้เก็บผ้า จึงยังไม่มีรายการให้เรียกเก็บเงิน
+Please upload a JPG or PNG photo.,กรุณาอัปโหลดรูปภาพไฟล์ JPG หรือ PNG
+Please upload a photo of your ID.,กรุณาอัปโหลดรูปถ่ายบัตรประจำตัวของคุณ
+Policy deposit {0} ({1}% of stay). Still due {2}.,เงินมัดจำตามนโยบาย {0} ({1}% ของค่าเข้าพัก) คงเหลือที่ต้องชำระ {2}
+Port,พอร์ต
+POS order,ออเดอร์ POS
+POS Order,ออเดอร์ POS
+POS Outlet,จุดขาย POS
+POS ticket {0} was already posted with a different ,บิล POS หมายเลข {0} ถูกบันทึกไปแล้วด้วยข้อมูลที่ต่างกัน 
+Post {0} as {1} on the folio.,บันทึก {0} เป็น {1} ในบิลห้องพัก
+Postal code,รหัสไปรษณีย์
+Postal code (5 digits),รหัสไปรษณีย์ (5 หลัก)
+Posted,บันทึกแล้ว
+Posted Counter source evidence cannot be deleted.,ไม่สามารถลบหลักฐานต้นทางของเคาน์เตอร์ที่บันทึกแล้วได้
+Price,ราคา
+Prices typed by hand,ราคาที่กรอกเอง
+Printed on invoices. Add it when you have it.,จะพิมพ์ลงบนใบแจ้งหนี้ สามารถเพิ่มภายหลังเมื่อมีข้อมูลได้
+Printer name,ชื่อเครื่องพิมพ์
+Priority,ลำดับความสำคัญ
+Promo code {0},รหัสโปรโมชัน {0}
+Promo code {0} is already on this stay.,มีการใช้รหัสโปรโมชัน {0} กับการเข้าพักนี้แล้ว
+Properties,ที่พัก
+Property,ที่พัก
+property and key are required to create an SOP.,ต้องระบุที่พักและคีย์เพื่อสร้าง SOP
+Property Name,ชื่อที่พัก
+Property name is required.,กรุณาระบุชื่อที่พัก
+Property standard is {0}. Pick the agreed time for {1}.,เวลามาตรฐานของที่พักคือ {0} กรุณาเลือกเวลาที่ตกลงไว้สำหรับ {1}
+Provider,ผู้ให้บริการ
+Provider rate plan {0} is already mapped on this connection.,แผนราคาของผู้ให้บริการ {0} ถูกจับคู่ไว้แล้วในการเชื่อมต่อนี้
+Provisional Bill,บิลชั่วคราว
+Qty,จำนวน
+Quantity and unit rate must be greater than zero.,จำนวนและราคาต่อหน่วยต้องมากกว่าศูนย์
+Quantity must be a whole number above zero.,จำนวนต้องเป็นเลขจำนวนเต็มที่มากกว่าศูนย์
+"Quantity, unit rate, and tax rate must be valid numbers.",จำนวน ราคาต่อหน่วย และอัตราภาษีต้องเป็นตัวเลขที่ถูกต้อง
+Question,คำถาม
+Quota rooms cannot be negative.,จำนวนห้องโควตาต้องไม่ติดลบ
+Quotation,ใบเสนอราคา
+Quotation {0} — {1},ใบเสนอราคา {0} — {1}
+Quotation {num} for {event} on {date}: total {total}. ,ใบเสนอราคา {num} สำหรับงาน {event} วันที่ {date}: ยอดรวม {total} 
+Quotations issued,ใบเสนอราคาที่ออกแล้ว
+Quote {0} was {1} on {2} with no guest response yet.,ใบเสนอราคา {0} ถูก{1}เมื่อ {2} และยังไม่มีการตอบกลับจากผู้เข้าพัก
+"Quote free, half night ({0}), or full night ({1}) for {2}.",เสนอราคาฟรี ครึ่งคืน ({0}) หรือเต็มคืน ({1}) สำหรับ {2}
+Quote v{0} issued,ออกใบเสนอราคาเวอร์ชัน {0} แล้ว
+Rate,ราคา
+Rate must be positive.,ราคาต้องมากกว่าศูนย์
+Rate Plan,แผนราคาห้องพัก
+Rate plan {0} adds a fixed amount: on the channels it applies every ,แผนราคาห้องพัก {0} บวกยอดคงที่: บนช่องทางการขายจะคิดเพิ่มทุก 
+"Rate plan {0} belongs to {1}, not to this connection's property {2}.",แผนราคาห้องพัก {0} เป็นของ {1} ไม่ใช่ของที่พัก {2} ที่เชื่อมต่อนี้
+Rate plan {0} is a block plan but has no block rate.,แผนราคาห้องพัก {0} เป็นแผนแบบเหมาช่วงเวลา แต่ยังไม่ได้กำหนดราคาเหมา
+Rate plan {0} is hourly but has no hourly rate.,แผนราคาห้องพัก {0} เป็นแผนรายชั่วโมง แต่ยังไม่ได้กำหนดราคารายชั่วโมง
+Rate plan {0} is priced per person; Kamra sends one price per room.,แผนราคาห้องพัก {0} คิดราคาต่อท่าน แต่ TravigoPMS จะส่งราคาเดียวต่อห้อง
+Re-clean: inspection failed - {0},ทำความสะอาดใหม่: ไม่ผ่านการตรวจห้อง - {0}
+Ready-for-sale date,วันที่พร้อมเปิดขาย
+Ready-for-sale date must be on or after close and not in the future.,วันที่พร้อมเปิดขายต้องตรงกับหรือหลังวันปิดสัญญา และต้องไม่เป็นวันในอนาคต
+Reason,เหตุผล
+Reason Code,รหัสเหตุผล
+Reason on file: {0}.,เหตุผลที่บันทึกไว้: {0}
+Reason required,กรุณาระบุเหตุผล
+Receipt,ใบเสร็จรับเงิน
+Receipt. Not a tax invoice.,ใบเสร็จรับเงิน (ไม่ใช่ใบกำกับภาษี)
+Receipts,ใบเสร็จรับเงิน
+Received date must be YYYY-MM-DD.,วันที่รับเงินต้องอยู่ในรูปแบบ YYYY-MM-DD
+Received quantity must be above zero.,จำนวนที่รับเข้าต้องมากกว่าศูนย์
+Record close only after the tenant has moved out.,บันทึกปิดสัญญาได้หลังจากผู้เช่าย้ายออกแล้วเท่านั้น
+Record receipts on an active lease; closing deductions and refunds may be recorded after the contract ends.,บันทึกรับเงินได้เฉพาะสัญญาเช่าที่ยังมีผล ส่วนการหักค่าเสียหายและการคืนเงินประกันสามารถบันทึกได้หลังสิ้นสุดสัญญา
+Record the tenant move-out audit before verifying cleaning for handover.,กรุณาบันทึกการตรวจห้องเมื่อผู้เช่าย้ายออกก่อนยืนยันความสะอาดเพื่อส่งมอบห้อง
+Recorded by,บันทึกโดย
+Recorded for Finance to confirm. It does not change the ,บันทึกไว้ให้ฝ่ายการเงินยืนยันแล้ว รายการนี้ยังไม่เปลี่ยนแปลง 
+Recorded for Finance to confirm. It does not change the account until a Finance user confirms it with their PIN.,บันทึกไว้ให้ฝ่ายการเงินยืนยันแล้ว รายการนี้จะยังไม่เปลี่ยนแปลงยอดในบัญชีจนกว่าเจ้าหน้าที่การเงินจะยืนยันด้วยรหัส PIN
+Recorded payments exceed the approved request amount.,ยอดจ่ายเงินที่บันทึกไว้เกินกว่ายอดคำขอที่ได้รับอนุมัติ
+Reference,เลขอ้างอิง
+Refund {0} before departure.,คืนเงิน {0} ก่อนผู้เข้าพักเช็กเอาต์
+"Refund {0}{1:,.2f} before departure.","คืนเงิน {0}{1:,.2f} ก่อนผู้เข้าพักเช็กเอาต์"
+"Region, currency and tax",ภูมิภาค สกุลเงิน และภาษี
+Relation,ความสัมพันธ์
+Reminder: {0} due for your event on {1},แจ้งเตือน: ครบกำหนด {0} สำหรับงานจัดเลี้ยงของคุณในวันที่ {1}
+Renewal reason,เหตุผลในการต่อสัญญา
+Rental GST %,ภาษี GST ค่าเช่า (%)
+Reopened by {0}: {1},เปิดใหม่โดย {0}: {1}
+Report does not belong to this property.,รายงานนี้ไม่ได้เป็นของที่พักนี้
+Request expired,คำขอหมดอายุแล้ว
+Request key,รหัสอ้างอิงคำขอ
+Request key must contain at least 8 characters.,รหัสอ้างอิงคำขอต้องมีอย่างน้อย 8 ตัวอักษร
+Request key must contain at least eight characters.,รหัสอ้างอิงคำขอต้องมีอย่างน้อย 8 ตัวอักษร
+Require cashier PIN on money actions,ต้องกรอกรหัส PIN แคชเชียร์ทุกครั้งที่ทำรายการเกี่ยวกับเงิน
+Required,จำเป็น
+Reservation,การจอง
+Reservation {0} not found.,ไม่พบการจอง {0}
+Reservations,การจอง
+Restaurant,ห้องอาหาร
+Restaurant outlets,ห้องอาหารและจุดขาย
+Restricted,ถูกจำกัด
+Returned,คืนแล้ว
+"Review {0} open folio(s). Total charges {1}, paid {2}.",ตรวจสอบบัญชีค่าใช้จ่ายผู้เข้าพักที่เปิดอยู่ {0} รายการ ยอดค่าใช้จ่ายรวม {1} ชำระแล้ว {2}
+Review and finish all apartment work orders before handover.,กรุณาตรวจสอบและปิดใบงานซ่อมบำรุงอพาร์ตเมนต์ทั้งหมดก่อนส่งมอบห้อง
+Review and finish all work orders for this unit before returning it to sale.,กรุณาตรวจสอบและปิดใบงานซ่อมบำรุงทั้งหมดของยูนิตนี้ก่อนเปิดขายอีกครั้ง
+"Reviewed, no change",ตรวจสอบแล้ว ไม่มีการเปลี่ยนแปลง
+Revision,ฉบับแก้ไข
+Revoked,เพิกถอนแล้ว
+Room,ห้องพัก
+Room {0},ห้อง {0}
+"Room {0} belongs to {1}, not {2}.",ห้อง {0} เป็นของ {1} ไม่ใช่ {2}
+Room {0} cannot take charges to the room (set at check-in). ,ห้อง {0} ไม่อนุญาตให้ลงบิลเข้าห้องพัก (ตั้งค่าไว้ตอนเช็กอิน) 
+Room {0} has no checked-in guest. Room charges need ,ห้อง {0} ไม่มีผู้เข้าพักที่เช็กอินอยู่ การลงบิลเข้าห้องพักต้อง 
+Room {0} is {1}: ready for walk-in.,ห้อง {0} สถานะ{1}: พร้อมรับลูกค้าเข้าพักโดยไม่จองล่วงหน้า
+Room {0} is already booked ({1}) for these dates.,ห้อง {0} ถูกจองแล้ว ({1}) ในช่วงวันที่นี้
+Room {0} is Dirty: warn the guest before handing keys.,ห้อง {0} อยู่ในสถานะรอทำความสะอาด: กรุณาแจ้งผู้เข้าพักก่อนมอบกุญแจ
+Room {0} is not a {1} room here.,ห้อง {0} ไม่ใช่ห้องประเภท {1} ของที่นี่
+Room {0} is not a room of this property.,ห้อง {0} ไม่ใช่ห้องพักของที่พักนี้
+Room {0} is not cleaned yet. Pick a clean room or ask housekeeping first.,ห้อง {0} ยังไม่ได้ทำความสะอาด กรุณาเลือกห้องที่ทำความสะอาดแล้วหรือแจ้งงานแม่บ้านก่อน
+Room {0} is not in this property.,ห้อง {0} ไม่ได้อยู่ในที่พักนี้
+Room {0} is part of sellable unit {1} and cannot change ,ห้อง {0} เป็นส่วนหนึ่งของยูนิตที่ขายได้ {1} และไม่สามารถเปลี่ยน 
+Room {0} is ready.,ห้อง {0} พร้อมเข้าพัก
+Room {0} is still occupied by {1} ({2}). Check them out ,ห้อง {0} ยังมีผู้เข้าพัก {1} ({2}) พักอยู่ กรุณาเช็กเอาต์ก่อน 
+Room {0} not found.,ไม่พบห้อง {0}
+Room {0} selected.,เลือกห้อง {0} แล้ว
+Room Block,บล็อกห้องพัก
+Room capacity,ความจุห้องพัก
+Room charges allowed,อนุญาตให้ลงบิลเข้าห้องพัก
+Room charges blocked,ปิดการลงบิลเข้าห้องพัก
+Room levy %,ค่าธรรมเนียมห้องพัก (%)
+Room levy name,ชื่อค่าธรรมเนียมห้องพัก
+Room Number,หมายเลขห้อง
+Room occupancy history cannot be rewritten.,ไม่สามารถแก้ไขประวัติการเข้าพักของห้องย้อนหลังได้
+Room occupancy segments must be contiguous.,ช่วงเวลาการเข้าพักของห้องต้องต่อเนื่องกัน
+Room still occupied,ห้องยังมีผู้เข้าพักอยู่
+Room Type,ประเภทห้องพัก
+"Room type {0} belongs to {1}, not to this ",ประเภทห้องพัก {0} เป็นของ {1} ไม่ใช่ของ 
+Room type {0} does not belong to this property.,ประเภทห้องพัก {0} ไม่ได้เป็นของที่พักนี้
+Room type code {0} is already used at this property.,รหัสประเภทห้องพัก {0} ถูกใช้งานแล้วในที่พักนี้
+"Room type code must use Latin letters or digits (e.g. DLX, RWBT3).","รหัสประเภทห้องพักต้องใช้ตัวอักษรภาษาอังกฤษหรือตัวเลขเท่านั้น (เช่น DLX, RWBT3)"
+Room types and rates,ประเภทห้องพักและราคา
+Rooms,ห้องพัก
+Sales summary,สรุปยอดขาย
+Save,บันทึก
+"Save as waived: no folio charge, stay time still updates.",บันทึกเป็นยกเว้นค่าธรรมเนียม: ไม่คิดเงินเข้าบิลห้องพัก แต่เวลาเข้าพักยังคงอัปเดต
+Say how it was paid.,กรุณาระบุวิธีการชำระเงิน
+Say what failed - the attendant sees it on the re-clean.,กรุณาระบุจุดที่ไม่ผ่านการตรวจ — พนักงานแม่บ้านจะเห็นข้อความนี้ตอนทำความสะอาดใหม่
+Say what the company disputes - it shows on the bill.,กรุณาระบุรายการที่บริษัทโต้แย้ง — ข้อความจะแสดงบนบิล
+Say what was damaged - a deduction the customer ,กรุณาระบุความเสียหาย — การหักเงินที่ลูกค้า 
+Say what was found - it closes the case on the record.,กรุณาระบุสิ่งที่ตรวจพบ — ระบบจะบันทึกปิดกรณีนี้ในประวัติ
+Say who is coming in: a checked-in guest or an external customer.,กรุณาระบุผู้ใช้บริการว่าเป็นผู้เข้าพักที่เช็กอินอยู่หรือลูกค้าภายนอก
+Say who the booking is for: a checked-in guest or an external customer.,กรุณาระบุว่าการจองนี้สำหรับผู้เข้าพักที่เช็กอินอยู่หรือลูกค้าภายนอก
+Say why - a cancelled or lost function needs a ,กรุณาระบุเหตุผล — งานจัดเลี้ยงที่ยกเลิกหรือปิดดีลไม่ได้ต้องมี 
+Say why - reopening a closed function needs a reason.,กรุณาระบุเหตุผล — การเปิดงานจัดเลี้ยงที่ปิดไปแล้วใหม่ต้องมีเหตุผล
+Say why it is being reopened.,กรุณาระบุเหตุผลในการเปิดรายการใหม่
+Say why the account is restricted - it shows to ,กรุณาระบุเหตุผลที่จำกัดบัญชีนี้ — ข้อความจะแสดงให้ 
+Say why the allowance is rejected - it goes on the record.,กรุณาระบุเหตุผลในการปฏิเสธรายการปรับลดยอด — จะถูกบันทึกในระบบ
+Say why the bill is cancelled.,กรุณาระบุเหตุผลในการยกเลิกบิล
+Say why the bill is moving.,กรุณาระบุเหตุผลในการย้ายบิล
+Say why the check-in is being reversed.,กรุณาระบุเหตุผลในการยกเลิกการเช็กอิน
+Say why the checkout is being undone.,กรุณาระบุเหตุผลในการยกเลิกการเช็กเอาต์
+Say why the company changes - it goes on the record.,กรุณาระบุเหตุผลในการเปลี่ยนบริษัท — จะถูกบันทึกในระบบ
+Say why the payment is rejected - it goes on the record.,กรุณาระบุเหตุผลในการปฏิเสธการชำระเงิน — จะถูกบันทึกในระบบ
+Say why the posting is reversed.,กรุณาระบุเหตุผลในการกลับรายการบันทึกบัญชี
+Say why this went away - a cancelled or lost ,กรุณาระบุเหตุผลที่รายการนี้ถูกยกเลิก — งานที่ยกเลิกหรือปิดดีลไม่ได้ 
+Schedule,ตารางเวลา
+security deposit {0},เงินประกัน {0}
+Security deposit {0} is held ({1} refundable). Check the room; withhold damage or refund.,มีเงินประกัน {0} ที่ถือไว้อยู่ (คืนได้ {1}) กรุณาตรวจห้องพัก หักค่าเสียหาย หรือดำเนินการคืนเงิน
+Security Deposit Amount,จำนวนเงินประกัน
+Security deposits are not set up on this site.,ยังไม่ได้ตั้งค่าระบบเงินประกันในเว็บไซต์นี้
+Select a different room.,เลือกห้องพักอื่น
+Select a period from the current server billing plan.,เลือกรอบบิลจากแผนการเรียกเก็บเงินปัจจุบันของเซิร์ฟเวอร์
+Select a property.,เลือกที่พัก
+Select a room at this property.,เลือกห้องพักในที่พักนี้
+Select a room type at this property.,เลือกประเภทห้องพักในที่พักนี้
+Select a vacated unit from this lease's occupancy history.,เลือกยูนิตที่ย้ายออกแล้วจากประวัติการเข้าพักของสัญญาเช่านี้
+Select active service staff or housekeeping staff qualified for this work.,เลือกพนักงานบริการหรือพนักงานแม่บ้านที่ปฏิบัติงานอยู่และมีคุณสมบัติเหมาะกับงานนี้
+"Select an enabled, unrestricted payer account in this lease property.",เลือกบัญชีผู้ชำระเงินที่เปิดใช้งานและไม่ถูกจำกัดสิทธิ์ในที่พักของสัญญาเช่านี้
+"Select an existing external cash, card or bank-transfer payment mode.",เลือกวิธีการชำระเงินภายนอกที่มีอยู่ (เงินสด บัตร หรือโอนเงินผ่านธนาคาร)
+Select an existing revenue category.,เลือกหมวดหมู่รายได้ที่มีอยู่
+Select evidence attached to this work order.,เลือกหลักฐานที่แนบมากับใบสั่งงานนี้
+Select issue or cleaning and a valid priority.,เลือกประเภทปัญหาหรือการทำความสะอาด พร้อมระบุระดับความสำคัญที่ถูกต้อง
+Select one to 100 lease bills for this receipt.,เลือกบิลค่าเช่า 1 ถึง 100 รายการสำหรับใบเสร็จรับเงินนี้
+Select the current unit or a unit awaiting handover from this lease's occupancy history.,เลือกยูนิตปัจจุบันหรือยูนิตที่รอส่งมอบจากประวัติการเข้าพักของสัญญาเช่านี้
+Selected Menu,เมนูที่เลือก
+Seller name,ชื่อผู้ขาย
+Send a list of language codes.,ส่งรายการรหัสภาษา
+Sent {0} to {1} companies.,ส่ง {0} ไปยัง {1} บริษัทแล้ว
+Separate bills open once the guests are checked in.,บิลแยกจะเปิดใช้งานเมื่อผู้เข้าพักเช็กอินแล้ว
+Service,บริการ
+Service charge,ค่าบริการ
+Service must be one of: {0},บริการต้องเป็นหนึ่งในรายการต่อไปนี้: {0}
+Session,ช่วงเวลา
+Session minutes must be between 0 and 480.,ระยะเวลาต่อรอบต้องอยู่ระหว่าง 0 ถึง 480 นาที
+Set access instructions on the Property first.,กรุณาตั้งค่าคำแนะนำการเข้าที่พักในข้อมูลที่พักก่อน
+"Set at least one restriction: minimum or maximum nights, ",กรุณาตั้งค่าเงื่อนไขอย่างน้อย 1 ข้อ: จำนวนคืนขั้นต่ำหรือสูงสุด 
+Set from the country you chose.,ตั้งค่าตามประเทศที่คุณเลือก
+"Set the ERPNext company in Settings, Finance, ERPNext books.",กรุณาตั้งค่าบริษัท ERPNext ที่ ตั้งค่า > การเงิน > บัญชี ERPNext
+Set the guaranteed pax first - an indent without a ,กรุณาระบุจำนวนท่านที่รับประกันก่อน — ใบเบิกที่ไม่มี 
+Set up at least one room type first.,กรุณาตั้งค่าประเภทห้องพักอย่างน้อย 1 ประเภทก่อน
+Setting,การตั้งค่า
+Settings,ตั้งค่า
+Settle before check-out,ชำระเงินก่อนเช็กเอาต์
+Settle separately (alcohol can't ride a company bill): ,ชำระแยกต่างหาก (เครื่องดื่มแอลกอฮอล์ไม่สามารถลงบิลบริษัทได้): 
+Several rate plans of this room match no Kamra rate plan: map them by hand.,มีแผนราคาหลายรายการของห้องนี้ที่ไม่ตรงกับแผนราคาใน TravigoPMS กรุณาจับคู่ด้วยตนเอง
+Shift,กะการทำงาน
+Short code {0} is already used by another property.,รหัสย่อ {0} ถูกใช้งานโดยที่พักอื่นแล้ว
+Short code: 2 to 6 letters (A-Z) or digits.,รหัสย่อ: ตัวอักษรภาษาอังกฤษ (A-Z) หรือตัวเลข 2 ถึง 6 ตัว
+Show the card to the guest and have them sign it.,แสดงใบลงทะเบียนให้ผู้เข้าพักตรวจสอบและลงนาม
+Signed on paper,ลงนามบนกระดาษ
+Signed on screen,ลงนามบนหน้าจอ
+SLA,SLA
+"Some accounts are not on this property, or are closed.",บางบัญชีไม่ได้อยู่ในที่พักนี้หรือถูกปิดไปแล้ว
+"Some lines still cost nothing, so the real margin is lower ",บางรายการยังไม่มีต้นทุน ทำให้อัตรากำไรจริงต่ำกว่าที่แสดง 
+Some lines were not found (or already voided).,ไม่พบบางรายการ (หรือถูกยกเลิกรายการไปแล้ว)
+Something went wrong,เกิดข้อผิดพลาด
+"Sorry, {0}: {1} can't accept your booking request for ",ขออภัย {0}: {1} ไม่สามารถรับคำขอจองของคุณสำหรับ 
+Source,ช่องทางการจอง
+Stamp a quotation first (Issue → Stamp quote).,กรุณาประทับตราใบเสนอราคาก่อน (ออกเอกสาร → ประทับตราใบเสนอราคา)
+Standard {0} · agreed {1} for {2}.,มาตรฐาน {0} · ตกลงไว้ที่ {1} สำหรับ {2}
+Start assigned work before submitting it for inspection.,กรุณาเริ่มงานที่ได้รับมอบหมายก่อนส่งตรวจรับงาน
+Start Date cannot be after End Date.,วันที่เริ่มต้นต้องไม่เกินวันที่สิ้นสุด
+State,จังหวัด / รัฐ
+statements,ใบแจ้งยอด
+Station,สเตชันครัว
+Status,สถานะ
+Status must be Open or Done.,สถานะต้องเป็น เปิดอยู่ หรือ เสร็จสิ้น เท่านั้น
+"Status must be Seated, Cancelled or No Show.",สถานะต้องเป็น นั่งโต๊ะแล้ว ยกเลิกแล้ว หรือ ไม่มาตามนัด เท่านั้น
+Stay,การเข้าพัก
+Stay restriction,เงื่อนไขการเข้าพัก
+Stays overlap: {0} to {1} and {2} to {3}. A guest ,ช่วงเวลาเข้าพักทับซ้อนกัน: {0} ถึง {1} และ {2} ถึง {3} ผู้เข้าพัก 
+Step {0} is listed twice.,ขั้นตอน {0} ถูกระบุซ้ำ
+"Step status must be done, skipped or pending.",สถานะขั้นตอนต้องเป็น เสร็จสิ้น ข้ามแล้ว หรือ รอดำเนินการ เท่านั้น
+Steps,ขั้นตอน
+Still at the laundry ({0}). It can be billed once it is ,ยังอยู่ที่แผนกซักรีด ({0}) สามารถลงบิลได้เมื่อ 
+Still due {0} before arrival (or at check-in). Tell the guest clearly.,ยังมียอดค้างชำระ {0} ก่อนวันเข้าพัก (หรือชำระตอนเช็กอิน) กรุณาแจ้งผู้เข้าพักให้ชัดเจน
+Still owed,ยอดค้างชำระ
+"Still pending: {0}. Return everything, or deliver ",ยังรอดำเนินการ: {0} กรุณาส่งคืนทั้งหมดหรือจัดส่ง 
+Still to take: {0}.,ยังต้องเก็บเพิ่ม: {0}
+Street,ถนน
+Subgroup,กลุ่มย่อย
+Subject,หัวเรื่อง
+Subtotal,ยอดรวมย่อย
+Success,สำเร็จ
+SUPERVISOR_REQUIRED: the kitchen already has items on ,SUPERVISOR_REQUIRED: ครัวได้รับรายการอาหารแล้วใน 
+Supplier,ผู้จัดจำหน่าย
+Supplier's bill number,เลขที่บิลผู้จัดจำหน่าย
+Switch the webhook on first.,กรุณาเปิดใช้งาน Webhook ก่อน
+Table,โต๊ะ
+Tables,โต๊ะ
+"Taking or giving back money needs an open till, and your role can't ",การรับหรือคืนเงินต้องมีลิ้นชักเก็บเงินแคชเชียร์ที่เปิดอยู่ และบทบาทของคุณไม่สามารถ 
+Task {0},งาน {0}
+Task {0} is already {1}.,งาน {0} มีสถานะเป็น {1} อยู่แล้ว
+Tasks,งาน
+Tasting {0} for {1}: {2},การชิมอาหาร {0} สำหรับ {1}: {2}
+Tax,ภาษี
+Tax %,ภาษี (%)
+Tax ID,เลขประจำตัวผู้เสียภาษี
+Tax ID verification,การตรวจสอบเลขประจำตัวผู้เสียภาษี
+Tax Invoice,ใบกำกับภาษี
+Tax rate,อัตราภาษี
+Tax registration number,เลขทะเบียนภาษีมูลค่าเพิ่ม
+Tax withheld is recorded with the company's payment.,ภาษีหัก ณ ที่จ่ายจะถูกบันทึกพร้อมกับการชำระเงินของบริษัท
+Tax withheld must be a positive amount.,ภาษีหัก ณ ที่จ่ายต้องเป็นจำนวนมากกว่าศูนย์
+Tax withheld on {0} is more than it owes.,ภาษีหัก ณ ที่จ่ายของ {0} มากกว่ายอดค้างชำระ
+Tell the guest cancellation is free under the policy.,แจ้งผู้เข้าพักว่าสามารถยกเลิกได้ฟรีตามนโยบาย
+Template,เทมเพลต
+Template: booking confirmation,เทมเพลต: ยืนยันการจอง
+Template: payment request,เทมเพลต: แจ้งชำระเงิน
+Template: room charge alert,เทมเพลต: แจ้งเตือนค่าใช้จ่ายลงห้องพัก
+Template: self check-in link,เทมเพลต: ลิงก์เช็กอินด้วยตนเอง
+Tenant name,ชื่อผู้เช่า
+Test page,หน้าทดสอบการพิมพ์
+Thai,ไทย
+That {0} is not at this property.,{0} นี้ไม่ได้อยู่ในที่พักนี้
+That account can't be managed here.,ไม่สามารถจัดการบัญชีนี้ที่นี่ได้
+That address is too long.,ที่อยู่นี้ยาวเกินไป
+That belongs to another property.,รายการนี้เป็นของที่พักอื่น
+That bill belongs to another outlet.,บิลนี้เป็นของห้องอาหาร/จุดขายอื่น
+That booking is already {0}.,การจองนี้มีสถานะเป็น {0} อยู่แล้ว
+That charge line is not on this folio.,รายการค่าใช้จ่ายนี้ไม่ได้อยู่ในบัญชีค่าใช้จ่ายผู้เข้าพักนี้
+That connection isn't at this property.,การเชื่อมต่อนี้ไม่ได้อยู่ในที่พักนี้
+That customer is not at this property.,ลูกค้ารายนี้ไม่ได้อยู่ในที่พักนี้
+That discount is more than the quote itself.,ส่วนลดนี้มากกว่าราคาในใบเสนอราคา
+That doesn't look like a photo. Please retake it.,ไฟล์นี้ไม่เหมือนรูปถ่าย กรุณาถ่ายใหม่อีกครั้ง
+That facility belongs to another property.,สิ่งอำนวยความสะดวกนี้เป็นของที่พักอื่น
+That file didn't upload correctly. Please try again.,อัปโหลดไฟล์ไม่สมบูรณ์ กรุณาลองใหม่อีกครั้ง
+That file is no longer stored.,ไฟล์นี้ไม่ได้ถูกจัดเก็บไว้แล้ว
+That guest is not checked in at this property.,ผู้เข้าพักท่านนี้ยังไม่ได้เช็กอินที่ที่พักนี้
+That guest is not staying in this room.,ผู้เข้าพักท่านนี้ไม่ได้เข้าพักในห้องนี้
+That guest profile was not found.,ไม่พบข้อมูลผู้เข้าพักรายนี้
+That instruction is not on this stay.,คำสั่งนี้ไม่ได้อยู่ในรายการเข้าพักนี้
+That is not a recreation pass.,รายการนี้ไม่ใช่บัตรผ่านกิจกรรมสันทนาการ
+That is not a valid URL.,URL ไม่ถูกต้อง
+That is the last item on the bill. Cancel the bill ,นี่คือรายการสุดท้ายในบิล กรุณายกเลิกบิล 
+That is the same stay. Use to_folio.,เป็นการเข้าพักเดียวกัน กรุณาใช้ to_folio
+That line is already voided.,รายการนี้ถูกยกเลิกรายการไปแล้ว
+That line is not voided.,รายการนี้ยังไม่ได้ถูกยกเลิกรายการ
+That menu belongs to another property.,เมนูนี้เป็นของที่พักอื่น
+That owner belongs to another property.,เจ้าของห้องรายนี้เป็นของที่พักอื่น
+That payment is not on this folio.,รายการชำระเงินนี้ไม่ได้อยู่ในบัญชีค่าใช้จ่ายผู้เข้าพักนี้
+That person isn't on the staff list for this property.,บุคคลนี้ไม่ได้อยู่ในรายชื่อพนักงานของที่พักนี้
+That photo couldn't be processed. Please retake it.,ไม่สามารถประมวลผลรูปถ่ายนี้ได้ กรุณาถ่ายใหม่อีกครั้ง
+That photo is too large. Please retake it.,รูปถ่ายมีขนาดใหญ่เกินไป กรุณาถ่ายใหม่อีกครั้ง
+That plan belongs to another property.,แผนราคานี้เป็นของที่พักอื่น
+That printer is not at this property.,เครื่องพิมพ์นี้ไม่ได้อยู่ในที่พักนี้
+That reason code is not in use.,รหัสเหตุผลนี้ไม่ได้เปิดใช้งาน
+That reservation is not part of this group.,การจองนี้ไม่ได้เป็นส่วนหนึ่งของกลุ่มนี้
+"That room is another type. Use Upgrade or change type, so the price is shown first.",ห้องนี้เป็นคนละประเภท กรุณาใช้เมนูอัปเกรดหรือเปลี่ยนประเภทห้องพักเพื่อดูราคาก่อน
+That room is not at this property.,ห้องพักนี้ไม่ได้อยู่ในที่พักนี้
+That room type is not at this property.,ประเภทห้องพักนี้ไม่ได้อยู่ในที่พักนี้
+That scan is too long to be an ID.,ข้อมูลที่สแกนยาวเกินกว่าจะเป็นเอกสารยืนยันตัวตน
+That service belongs to another property.,บริการนี้เป็นของที่พักอื่น
+That signature image is too large.,ไฟล์ภาพลายเซ็นมีขนาดใหญ่เกินไป
+That stay has no open guest folio.,การเข้าพักนี้ไม่มีบัญชีค่าใช้จ่ายผู้เข้าพักที่เปิดอยู่
+That stay is not at this property.,การเข้าพักนี้ไม่ได้อยู่ในที่พักนี้
+That stay is not booked at this property.,การเข้าพักนี้ไม่ได้จองไว้ที่ที่พักนี้
+That stay is not checked in here - a bill can ,การเข้าพักนี้ยังไม่ได้เช็กอินที่นี่ บิลสามารถ 
+That terminal is not at this property.,เครื่องชำระเงินนี้ไม่ได้อยู่ในที่พักนี้
+That therapist already has a booking then.,นักบำบัดท่านนี้มีการจองในช่วงเวลาดังกล่าวแล้ว
+That therapist is not at this property.,นักบำบัดท่านนี้ไม่ได้อยู่ที่ที่พักนี้
+That treatment is not offered here.,ไม่มีบริการทรีตเมนต์นี้ที่นี่
+That unit is already booked for those dates.,ยูนิตนี้ถูกจองในช่วงวันที่ดังกล่าวแล้ว
+That unit is not free for those dates.,ยูนิตนี้ไม่ว่างในช่วงวันที่ดังกล่าว
+That vendor belongs to another property.,ผู้ขายรายนี้เป็นของที่พักอื่น
+That visit is already closed.,รายการเข้าใช้บริการนี้ปิดไปแล้ว
+That webhook belongs to another property.,Webhook นี้เป็นของที่พักอื่น
+The {0} payment gateway,เกตเวย์ชำระเงิน {0}
+The account is restricted{0}.,บัญชีนี้ถูกจำกัดสิทธิ์{0}
+The advance and interim add up to more than the bill.,ยอดเงินชำระล่วงหน้าและยอดชำระระหว่างงวดรวมกันมากกว่ายอดบิล
+The advance isn't paid yet - send the payment link.,ยังไม่ได้ชำระเงินล่วงหน้า — กรุณาส่งลิงก์ชำระเงิน
+The amount must be more than zero.,จำนวนเงินต้องมากกว่าศูนย์
+The app didn't ask for: {0},แอปไม่ได้ร้องขอสิทธิ์: {0}
+The app manifest is too large.,ไฟล์ข้อมูลแอปมีขนาดใหญ่เกินไป
+The arrival date has passed.,วันเช็กอินผ่านไปแล้ว
+The arrival date of {0} has passed - decline it.,วันเช็กอินของ {0} ผ่านไปแล้ว — กรุณาปฏิเสธคำขอ
+The assignee cannot work at this property.,ผู้รับมอบหมายไม่สามารถปฏิบัติงานที่ที่พักนี้ได้
+The Beds24 daily price must belong to the mapped room.,ราคารายวันของ Beds24 ต้องเป็นของห้องพักที่จับคู่ไว้
+The bill date can't be in the future.,วันที่บิลต้องไม่เป็นวันในอนาคต
+The bill is already on this room.,บิลนี้อยู่ในห้องพักนี้แล้ว
+The bill is on a folio that is already closed. Ask Finance ,บิลนี้อยู่ในบัญชีค่าใช้จ่ายผู้เข้าพักที่ปิดไปแล้ว กรุณาติดต่อฝ่ายการเงิน 
+The bill owes {0} - a write-off can't be more.,บิลนี้มียอดค้างชำระ {0} ไม่สามารถตัดหนี้สูญเกินยอดนี้ได้
+The bill owes {0} now - a write-off can't be more.,บิลนี้มียอดค้างชำระปัจจุบัน {0} ไม่สามารถตัดหนี้สูญเกินยอดนี้ได้
+The billing provenance does not match this lease.,แหล่งที่มาของบิลไม่ตรงกับสัญญาเช่านี้
+The billing record property does not match the lease.,ที่พักของรายการบิลไม่ตรงกับสัญญาเช่า
+The block's 'To' date must be after its 'From' date.,วันที่ 'สิ้นสุด' ของการบล็อกห้องต้องอยู่หลังวันที่ 'เริ่มต้น'
+The booking system was busy. Nothing was booked; ,ระบบการจองกำลังทำงานหนัก ยังไม่มีการบันทึกการจอง 
+The business date is not stuck — no completed audit ,วันที่ทำการไม่ได้ค้างอยู่ — ยังไม่มีการตรวจสอบและปิดยอดประจำวันที่เสร็จสมบูรณ์ 
+The card is signed.,ลงนามในบัตรลงทะเบียนแล้ว
+The channel manager has {0} rooms of {1}; Kamra has {2}.,ระบบจัดการช่องทางการขายห้องพักมีห้องประเภท {1} จำนวน {0} ห้อง แต่ TravigoPMS มี {2} ห้อง
+The channel manager sells in {0}; this property is in {1}.,ระบบจัดการช่องทางการขายห้องพักขายในสกุลเงิน {0} แต่ที่พักนี้ใช้สกุลเงิน {1}
+The channel manager's property time zone is {0}; this property's is {1}.,เขตเวลาของที่พักในระบบจัดการช่องทางการขายห้องพักคือ {0} แต่ของที่พักนี้คือ {1}
+The city ledger account of {0} is disabled.,บัญชีลูกหนี้บริษัทของ {0} ถูกปิดใช้งานอยู่
+The city ledger account of {0} is restricted{1}. ,บัญชีลูกหนี้บริษัทของ {0} ถูกจำกัดสิทธิ์{1} 
+The close audit is immutable.,บันทึกการตรวจสอบการปิดสัญญาไม่สามารถแก้ไขได้
+The close audit must be retained.,ต้องเก็บรักษาบันทึกการตรวจสอบการปิดสัญญาไว้
+The close date must match the effective contract end.,วันที่ปิดสัญญาต้องตรงกับวันสิ้นสุดสัญญาที่มีผลบังคับ
+The company,บริษัท
+The company bill {0} already has payments or was ,บิลบริษัท {0} มีการชำระเงินแล้วหรือถูก 
+The company has already paid part of this bill (or money it ,บริษัทได้ชำระเงินบางส่วนของบิลนี้แล้ว (หรือมียอดเงินที่ 
+the company's negotiated rate plan,แผนราคาห้องพักตามสัญญาของบริษัท
+The connecting room must be at the same property.,ห้องพักที่เชื่อมต่อกันต้องอยู่ในที่พักเดียวกัน
+The contract is still unsigned.,สัญญายังไม่ได้ลงนาม
+"The count by note adds up to {0}, not {1}.",ยอดนับตามธนบัตรรวมได้ {0} ไม่ตรงกับ {1}
+The credit limit can't be negative.,วงเงินเครดิตไม่สามารถติดลบได้
+The CSV needs a header row and at least one ,ไฟล์ CSV ต้องมีแถวหัวตารางและข้อมูลอย่างน้อยหนึ่ง 
+The CSV needs a header row and at least one rate.,ไฟล์ CSV ต้องมีแถวหัวตารางและอัตราค่าบริการอย่างน้อยหนึ่งรายการ
+The current room must match the last occupancy segment.,ห้องพักปัจจุบันต้องตรงกับช่วงการเข้าพักล่าสุด
+The current room stays held until contract end.,ห้องพักปัจจุบันจะยังคงถูกกันไว้จนกว่าจะสิ้นสุดสัญญา
+The customer's name is required.,กรุณาระบุชื่อลูกค้า
+The deposit history does not match this lease property.,ประวัติเงินมัดจำไม่ตรงกับที่พักของสัญญาเช่านี้
+The discount ({0}) is more than the quote itself ({1}).,ส่วนลด ({0}) มากกว่ายอดใบเสนอราคา ({1})
+The discount is more than 0% and under 100%.,ส่วนลดต้องมากกว่า 0% และน้อยกว่า 100%
+The discount is more than the room nights on the bill ({0}).,ส่วนลดมากกว่าค่าห้องพักในบิล ({0})
+The dish needs a name.,กรุณาระบุชื่อเมนูอาหาร
+The due date can't be before the bill date.,วันครบกำหนดชำระต้องไม่มาก่อนวันที่ออกบิล
+The early departure charge must be one of: {0}.,ค่าธรรมเนียมการเช็กเอาต์ก่อนกำหนดต้องเป็นหนึ่งใน: {0}
+The end date is before the start date.,วันที่สิ้นสุดมาก่อนวันที่เริ่มต้น
+The existing books contain an unsupported currency value. Ask Finance to reconcile.,สมุดบัญชีเดิมมีค่าสกุลเงินที่ไม่รองรับ กรุณาติดต่อฝ่ายการเงินเพื่อกระทบยอด
+The existing invoice was not posted to the confirmed payer account.,ใบแจ้งหนี้เดิมไม่ได้ถูกบันทึกลงในบัญชีผู้ชำระเงินที่ยืนยันแล้ว
+The existing invoice writer returned an unexpected property.,ระบบออกใบแจ้งหนี้เดิมส่งคืนข้อมูลที่พักไม่ตรงกับที่คาดไว้
+The existing payment allocations differ from the confirmed lease bills. Nothing was kept.,การจัดสรรยอดชำระเงินเดิมไม่ตรงกับบิลสัญญาเช่าที่ยืนยันแล้ว จึงไม่มีการบันทึกข้อมูล
+The existing payment writer did not return a fully allocated confirmed receipt. Nothing was kept.,ระบบบันทึกการชำระเงินเดิมไม่ได้ส่งคืนใบเสร็จรับเงินที่จัดสรรยอดครบถ้วน จึงไม่มีการบันทึกข้อมูล
+The existing receipt does not match this confirmed payer and amount.,ใบเสร็จรับเงินเดิมไม่ตรงกับผู้ชำระเงินและยอดเงินที่ยืนยันนี้
+The fallback printer must be at this property.,เครื่องพิมพ์สำรองต้องอยู่ในที่พักนี้
+The final occupancy end must match completed handover.,วันสิ้นสุดการเข้าพักสุดท้ายต้องตรงกับวันที่ส่งมอบห้องเสร็จสมบูรณ์
+The folio was invoiced before every night was posted. ,บัญชีค่าใช้จ่ายผู้เข้าพักถูกออกใบแจ้งหนี้ก่อนบันทึกค่าห้องพักครบทุกคืน 
+"The folio was invoiced before every night was posted. Open it and cancel the invoice, then check out.",บัญชีค่าใช้จ่ายผู้เข้าพักถูกออกใบแจ้งหนี้ก่อนบันทึกค่าห้องพักครบทุกคืน กรุณาเปิดบัญชีค่าใช้จ่ายผู้เข้าพักแล้วยกเลิกใบแจ้งหนี้ก่อนทำการเช็กเอาต์
+The front office and housekeeping agree on this room now.,สถานะห้องพักของงานหน้าฟรอนต์และงานแม่บ้านตรงกันแล้ว
+The function can't end before it starts.,เวลาสิ้นสุดงานจัดเลี้ยงต้องไม่มาก่อนเวลาเริ่มงาน
+The function has passed - close it and ,งานจัดเลี้ยงผ่านไปแล้ว กรุณาปิดงานและ 
+The group account {0} pays as agreed.,บัญชีกลุ่ม {0} ชำระเงินตามข้อตกลง
+the group's block rate,ราคาห้องพักแบบบล็อกของกลุ่ม
+the guest,ผู้เข้าพัก
+The guest asked for a food tasting - book it.,ผู้เข้าพักขอชิมอาหาร กรุณานัดหมายการชิมอาหาร
+"The guest checked in online. Review what they sent, then confirm.",ผู้เข้าพักเช็กอินออนไลน์แล้ว กรุณาตรวจสอบข้อมูลที่ส่งมาแล้วกดยืนยัน
+The guest folio is already closed.,บัญชีค่าใช้จ่ายผู้เข้าพักปิดไปแล้ว
+The guest folio is closed - withhold before closing it.,บัญชีค่าใช้จ่ายผู้เข้าพักปิดไปแล้ว กรุณาหักเงินประกันก่อนปิดบัญชี
+"The guest folio only has {0:,.2f} in credit. Settle the bill ","บัญชีค่าใช้จ่ายผู้เข้าพักมียอดเครดิตเพียง {0:,.2f} กรุณาชำระบิล "
+The guest has no open folio to take these charges.,ผู้เข้าพักไม่มีบัญชีค่าใช้จ่ายผู้เข้าพักที่เปิดอยู่สำหรับรับรายการค่าใช้จ่ายเหล่านี้
+The guest is already in house. Use Room move to change rooms.,ผู้เข้าพักเช็กอินอยู่แล้ว กรุณาใช้เมนูย้ายห้องพักเพื่อเปลี่ยนห้อง
+"The guest is still in house, so their bill stays open for ",ผู้เข้าพักยังเข้าพักอยู่ บิลจึงยังคงเปิดไว้สำหรับ 
+The guest list changed since you opened it. Reload and save again.,รายชื่อผู้เข้าพักมีการเปลี่ยนแปลงตั้งแต่คุณเปิดหน้านี้ กรุณาโหลดใหม่และบันทึกอีกครั้ง
+The guest owes {0} - nothing is due back to refund.,ผู้เข้าพักมียอดค้างชำระ {0} จึงไม่มียอดเงินที่ต้องคืน
+The guest pays.,ผู้เข้าพักเป็นผู้ชำระเงิน
+The guest's ID was discarded at checkout. Capture it again ,เอกสารยืนยันตัวตนของผู้เข้าพักถูกลบออกเมื่อเช็กเอาต์แล้ว กรุณาบันทึกภาพใหม่อีกครั้ง 
+The handover audit must be retained.,ต้องเก็บรักษาบันทึกการตรวจสอบการส่งมอบห้องไว้
+The host {0} can't be resolved.,ไม่สามารถแปลงชื่อโฮสต์ {0} ได้
+The ID cannot expire before the day it was issued.,วันหมดอายุของเอกสารยืนยันตัวตนต้องไม่มาก่อนวันที่ออกเอกสาร
+The ID didn't read cleanly. Scan it again.,อ่านข้อมูลจากเอกสารยืนยันตัวตนได้ไม่ชัดเจน กรุณาสแกนใหม่อีกครั้ง
+The import audit could not be retained; no rows were applied.,ไม่สามารถเก็บรักษาบันทึกการตรวจสอบการนำเข้าได้ จึงไม่มีการนำข้อมูลไปใช้งาน
+The import changed. Preview and reconcile this exact batch again.,ข้อมูลนำเข้ามีการเปลี่ยนแปลง กรุณาดูตัวอย่างและกระทบยอดชุดข้อมูลนี้อีกครั้ง
+The import has validation errors; no rows were applied.,ข้อมูลนำเข้ามีข้อผิดพลาดในการตรวจสอบ จึงไม่มีการนำข้อมูลไปใช้งาน
+The kitchen already has {0}. Void it with a reason ,ห้องครัวได้รับรายการ {0} แล้ว กรุณายกเลิกรายการพร้อมระบุเหตุผล 
+The kitchen already has items on this bill. An agent ,ห้องครัวได้รับรายการอาหารในบิลนี้แล้ว เจ้าหน้าที่ 
+The last room number must not be below the first.,หมายเลขห้องสุดท้ายต้องไม่น้อยกว่าหมายเลขห้องแรก
+The lease has conflicting payer bindings. Ask Finance to review.,สัญญาเช่ามีการผูกบัญชีผู้ชำระเงินที่ขัดแย้งกัน กรุณาให้ฝ่ายการเงินตรวจสอบ
+The lease property changed. Reload and try again.,ที่พักของสัญญาเช่ามีการเปลี่ยนแปลง กรุณาโหลดใหม่และลองอีกครั้ง
+The lease room block does not match this contract.,การบล็อกห้องพักของสัญญาเช่าไม่ตรงกับสัญญานี้
+The levy is not available while this property's e-invoicing is on: ,ไม่สามารถใช้ค่าธรรมเนียมพิเศษนี้ได้ขณะเปิดใช้งานใบกำกับภาษีอิเล็กทรอนิกส์ของที่พัก: 
+The levy must be between 0 and 100%.,อัตราค่าธรรมเนียมพิเศษต้องอยู่ระหว่าง 0 ถึง 100%
+The linked invoice no longer belongs to this lease property and Account folio workflow.,ใบแจ้งหนี้ที่เชื่อมโยงไม่ได้อยู่ในที่พักของสัญญาเช่านี้และขั้นตอนบัญชีค่าใช้จ่ายอีกต่อไป
+The lock system did not answer. Cancel the keys at the encoder.,ระบบล็อกไม่ตอบสนอง กรุณายกเลิกคีย์การ์ดที่เครื่องเขียนคีย์การ์ดโดยตรง
+The lock system did not answer. Make the keys at the encoder.,ระบบล็อกไม่ตอบสนอง กรุณาทำคีย์การ์ดที่เครื่องเขียนคีย์การ์ดโดยตรง
+the long-stay discount,ส่วนลดสำหรับการเข้าพักระยะยาว
+The manifest asks for unknown scopes: {0},ไฟล์ Manifest ร้องขอขอบเขตสิทธิ์ที่ไม่รู้จัก: {0}
+The manifest needs a name.,ไฟล์ Manifest ต้องระบุชื่อ
+"The manifest needs an id: lowercase letters, digits and dashes.",ไฟล์ Manifest ต้องระบุ ID ด้วยตัวอักษรพิมพ์เล็ก ตัวเลข และเครื่องหมายขีดกลาง
+The manifest's roles must be a list.,บทบาทในไฟล์ Manifest ต้องอยู่ในรูปแบบรายการ
+The menu needs a name.,กรุณาระบุชื่อเมนู
+The night {0} is priced twice.,คืนวันที่ {0} ถูกตั้งราคาซ้ำสองครั้ง
+"The night audit has run since this check-in, so it can't be ",มีการตรวจสอบและปิดยอดประจำวันไปแล้วหลังการเช็กอินนี้ จึงไม่สามารถ 
+"The night audit has run since this checkout, so it can't ",มีการตรวจสอบและปิดยอดประจำวันไปแล้วหลังการเช็กเอาต์นี้ จึงไม่สามารถ 
+The numbered rooms the front desk assigns.,หมายเลขห้องพักที่งานหน้าฟรอนต์ใช้จัดสรรให้ผู้เข้าพัก
+The occupancy dates and room block must stay synchronized.,วันที่เข้าพักและการบล็อกห้องพักต้องซิงก์ข้อมูลตรงกันเสมอ
+The original contract dates must be retained.,ต้องคงวันที่ของสัญญาฉบับเดิมไว้
+The OTA,ช่องทาง OTA
+The payer account is disabled.,บัญชีผู้ชำระเงินถูกปิดใช้งานอยู่
+The payer account is outside this lease property.,บัญชีผู้ชำระเงินไม่ได้อยู่ในที่พักของสัญญาเช่านี้
+The payment date must be between the bill date and today.,วันที่ชำระเงินต้องอยู่ระหว่างวันที่ออกบิลถึงวันนี้
+The payment date must be between the request date and today.,วันที่ชำระเงินต้องอยู่ระหว่างวันที่สร้างคำขอถึงวันนี้
+The payment exceeds the amount remaining on this request.,ยอดชำระเงินเกินยอดคงเหลือของคำขอนี้
+The payment this was withheld from was reversed.,การชำระเงินต้นทางที่หักภาษีนี้ถูกกลับรายการไปแล้ว
+The price for {0} can have at most 2 decimals.,ราคาสำหรับ {0} สามารถมีทศนิยมได้ไม่เกิน 2 ตำแหน่ง
+The price for {0} is above the highest price Kamra accepts ({1}).,ราคาสำหรับ {0} สูงกว่าราคาสูงสุดที่ TravigoPMS รองรับ ({1})
+The price for {0} must be a number.,ราคาสำหรับ {0} ต้องเป็นตัวเลข
+The price for {0} must be above zero.,ราคาสำหรับ {0} ต้องมากกว่าศูนย์
+The print station could not print.,เครื่องพิมพ์ไม่สามารถพิมพ์ได้
+The processed photo exceeds 1 MiB. Resize it before uploading.,รูปภาพที่ประมวลผลแล้วมีขนาดเกิน 1 MiB กรุณาย่อขนาดก่อนอัปโหลด
+The quota 'To' date must be after its 'From' date.,วันที่ 'ถึง' ของโควตาต้องอยู่หลังวันที่ 'จาก'
+The receipt is outside this lease account.,ใบเสร็จรับเงินไม่ได้อยู่ในบัญชีสัญญาเช่านี้
+The receipt logo must be an uploaded file or an https link.,โลโก้ใบเสร็จรับเงินต้องเป็นไฟล์ที่อัปโหลดหรือลิงก์ https
+The received date can't be after the business date ({0}).,วันที่รับเงินต้องไม่เกินวันที่ทำการ ({0})
+The remaining nights could not be posted.,ไม่สามารถบันทึกค่าห้องพักคืนที่เหลือได้
+"The room has been given to {0} since the checkout, so it ",ห้องพักนี้ถูกจัดสรรให้ {0} ไปแล้วหลังการเช็กเอาต์ จึง 
+The room is Out of Order. Resolve it through housekeeping before handover.,ห้องพักอยู่ในสถานะปิดใช้งานเพื่อซ่อมบำรุง กรุณาแก้ไขผ่านงานแม่บ้านก่อนส่งมอบห้อง
+The room must belong to this property.,ห้องพักต้องอยู่ในที่พักนี้
+The room type must belong to the room's property.,ประเภทห้องพักต้องอยู่ในที่พักเดียวกับห้องพัก
+The room type must belong to this property.,ประเภทห้องพักต้องอยู่ในที่พักนี้
+The rooms kept for this group are not free on those dates. {0},ห้องพักที่กันไว้สำหรับกลุ่มนี้ไม่ว่างในช่วงวันที่ดังกล่าว {0}
+"The security deposit of {0}{1:,.2f} still held counts ","เงินประกันจำนวน {0}{1:,.2f} ที่ถือครองอยู่จะถูกนำมานับรวม "
+The security deposit was applied to the bill at checkout and ,เงินประกันถูกนำไปหักชำระบิลเมื่อเช็กเอาต์แล้วและ 
+The service needs a name.,กรุณาระบุชื่อบริการ
+The start date is after the end date.,วันที่เริ่มต้นอยู่หลังวันที่สิ้นสุด
+The stay already bills to that company.,การเข้าพักนี้เรียกเก็บเงินไปยังบริษัทดังกล่าวอยู่แล้ว
+The stay total changed from {0} to {1} while confirming. ,ยอดรวมการเข้าพักเปลี่ยนจาก {0} เป็น {1} ระหว่างยืนยัน 
+The stays on this trip are in different currencies. ,การเข้าพักในทริปนี้ใช้สกุลเงินต่างกัน 
+The tax rate must be between 0 and 100.,อัตราภาษีต้องอยู่ระหว่าง 0 ถึง 100
+The tax return export,การส่งออกรายงานภาษี
+The tentative hold on {0} runs out {1}.,การกันห้องแบบไม่ยืนยันสำหรับ {0} จะหมดอายุในวันที่ {1}
+The till this bill was taken on is already closed and ,ลิ้นชักเก็บเงินแคชเชียร์ที่รับชำระบิลนี้ถูกปิดไปแล้วและ 
+The URL has no host.,URL ไม่มีชื่อโฮสต์
+The URL is too long.,URL ยาวเกินไป
+There are no room nights on this bill yet. A discount ,ยังไม่มีค่าห้องพักในบิลนี้ ส่วนลด 
+There are no room nights on this bill yet. A discount comes off posted nights: give it after night audit or at check-out.,ยังไม่มีค่าห้องพักในบิลนี้ ส่วนลดจะหักจากคืนที่บันทึกยอดแล้ว กรุณาให้ส่วนลดหลังการตรวจสอบและปิดยอดประจำวันหรือตอนเช็กเอาต์
+There is already a vendor called {0} here.,มีผู้ขายชื่อ {0} อยู่ในระบบแล้ว
+There's already a printer called {0}.,มีเครื่องพิมพ์ชื่อ {0} อยู่ในระบบแล้ว
+There's no bill to post to. Tie the function to a ,ไม่มีบิลสำหรับบันทึกรายการ กรุณาผูกงานจัดเลี้ยงเข้ากับ 
+There's nothing to invoice.,ไม่มีรายการสำหรับออกใบแจ้งหนี้
+There's nothing to quote yet - put some lines on it.,ยังไม่มีรายการสำหรับออกใบเสนอราคา กรุณาเพิ่มรายการก่อน
+These dates,ช่วงวันที่นี้
+These dates conflict with another stay on this ,ช่วงวันที่นี้ซ้อนทับกับการเข้าพักอื่นใน 
+"These dishes have no price: {0}. Set a price on the menu, or confirm they are free.",เมนูอาหารเหล่านี้ยังไม่มีราคา: {0} กรุณากำหนดราคาในเมนู หรือยืนยันว่าเป็นรายการฟรี
+This allowance was already {0}.,รายการปรับลดยอดนี้ถูก {0} ไปแล้ว
+This app's manifest is not signed by a trusted publisher. ,ไฟล์ Manifest ของแอปนี้ไม่ได้ลงนามโดยผู้เผยแพร่ที่เชื่อถือได้ 
+"This arrival is due on {0}, after the business date ",ผู้เข้าพักที่มีกำหนดเช็กอินรายนี้มีกำหนดเข้าพักวันที่ {0} ซึ่งอยู่หลังวันที่ทำการ 
+this bill,บิลนี้
+This bill changed while it was being moved to the ,บิลนี้มีการเปลี่ยนแปลงระหว่างถูกย้ายไปยัง 
+This bill is already marked {0}.,บิลนี้ถูกระบุสถานะเป็น {0} แล้ว
+This bill is closed. The waiter on it cannot change.,บิลนี้ปิดไปแล้ว ไม่สามารถเปลี่ยนพนักงานเสิร์ฟได้
+This bill is for the in-house guest of its room.,บิลนี้สำหรับผู้เข้าพักปัจจุบันของห้องดังกล่าว
+This bill is not on a room yet. Use Charge to room instead.,บิลนี้ยังไม่ได้ลงเข้าห้องพัก กรุณาใช้ตัวเลือกลงบิลเข้าห้องพักแทน
+"This bill is not settled. Take payment at the outlet, ",บิลนี้ยังไม่ได้ชำระเงิน กรุณารับชำระที่จุดบริการ 
+This bill was posted to a room or made complimentary - ,บิลนี้ถูกลงเข้าห้องพักหรือทำเป็นรายการฟรีแล้ว — 
+"This bill was settled at the outlet, so it is on no room.",บิลนี้ชำระเงินที่จุดบริการแล้ว จึงไม่ได้ลงเข้าห้องพักใด
+"This bill was split or changed on the folio, so it can't be ",บิลนี้ถูกแยกหรือแก้ไขในบัญชีค่าใช้จ่ายผู้เข้าพักแล้ว จึงไม่สามารถ 
+This booking already belongs to another trip.,การจองนี้อยู่ในทริปอื่นแล้ว
+"This booking has a fixed price, so the extra night(s) ",การจองนี้เป็นราคาเหมาจ่าย ดังนั้นคืนที่เพิ่ม 
+This booking has no company. Add the company to the booking first.,การจองนี้ยังไม่ได้ระบุบริษัท กรุณาเพิ่มบริษัทในการจองก่อน
+This booking has no guest profile.,การจองนี้ยังไม่มีข้อมูลผู้เข้าพัก
+This booking is {0}.,การจองนี้อยู่ในสถานะ {0}
+This booking is no longer active.,การจองนี้ไม่ได้ใช้งานแล้ว
+This booking is not arriving early.,การจองนี้ไม่ได้เช็กอินก่อนเวลา
+This booking is not part of a group.,การจองนี้ไม่ได้เป็นส่วนหนึ่งของกลุ่ม
+This booking is priced by hand; change its amount instead.,การจองนี้กำหนดราคาด้วยตนเอง กรุณาแก้ไขยอดเงินโดยตรงแทน
+This case is already closed.,เคสนี้ปิดไปแล้ว
+This change re-prices the stay from {0} to {1}. Show the guest ,การเปลี่ยนแปลงนี้จะปรับราคาการเข้าพักจาก {0} เป็น {1} กรุณาแจ้งผู้เข้าพัก 
+This charge reference was already posted.,รหัสอ้างอิงรายการค่าใช้จ่ายนี้ถูกบันทึกไปแล้ว
+This connection is not active.,การเชื่อมต่อนี้ไม่ได้เปิดใช้งานอยู่
+This dataset's module is disabled for the property.,โมดูลของชุดข้อมูลนี้ถูกปิดใช้งานสำหรับที่พักนี้
+This deposit has already been refunded.,เงินมัดจำนี้ได้รับการคืนเงินแล้ว
+This deposit was waived.,เงินมัดจำนี้ได้รับการยกเว้นแล้ว
+This external receipt reference was already recorded.,รหัสอ้างอิงใบเสร็จรับเงินภายนอกนี้ถูกบันทึกไปแล้ว
+This folio has no open balance. Use a refund or ,บัญชีค่าใช้จ่ายผู้เข้าพักนี้ไม่มียอดค้างชำระ กรุณาใช้การคืนเงินหรือ 
+This folio is closed or already invoiced and cannot be edited.,บัญชีค่าใช้จ่ายผู้เข้าพักนี้ปิดแล้วหรือออกใบแจ้งหนี้แล้ว ไม่สามารถแก้ไขได้
+This folio is settled - give the discount on the guest's ,บัญชีค่าใช้จ่ายผู้เข้าพักนี้ชำระเงินแล้ว กรุณาให้ส่วนลดใน 
+"This folio is settled - issue a credit note, or ",บัญชีค่าใช้จ่ายผู้เข้าพักนี้ชำระเงินแล้ว กรุณาออกใบลดหนี้ หรือ 
+This folio is settled - pass the allowance on the ,บัญชีค่าใช้จ่ายผู้เข้าพักนี้ชำระเงินแล้ว กรุณาทำรายการปรับลดยอดใน 
+This folio is settled now. Reject this request and ,บัญชีค่าใช้จ่ายผู้เข้าพักนี้ชำระเงินแล้ว กรุณาปฏิเสธคำขอนี้และ 
+This folio was modified by another user. Reload the folio and try again.,บัญชีค่าใช้จ่ายผู้เข้าพักนี้ถูกแก้ไขโดยผู้ใช้อื่น กรุณาโหลดใหม่และลองอีกครั้ง
+This function has already been billed to {0}.,งานจัดเลี้ยงนี้ถูกเรียกเก็บเงินไปยัง {0} แล้ว
+This function has no venue rental line to move.,งานจัดเลี้ยงนี้ไม่มีรายการค่าเช่าสถานที่ให้ย้าย
+This function is already billed to {0} - its group ,งานจัดเลี้ยงนี้ถูกเรียกเก็บเงินไปยัง {0} แล้ว — กลุ่มของงาน 
+This function is already billed to {0}. Correct the ,งานจัดเลี้ยงนี้ถูกเรียกเก็บเงินไปยัง {0} แล้ว กรุณาแก้ไข 
+This function is closed. Reopen it (with a reason) ,งานจัดเลี้ยงนี้ปิดไปแล้ว กรุณาเปิดใหม่ (พร้อมระบุเหตุผล) 
+This function is closed. Reopen it before editing.,งานจัดเลี้ยงนี้ปิดไปแล้ว กรุณาเปิดใหม่ก่อนแก้ไข
+This function was already closed out on {0}.,งานจัดเลี้ยงนี้ถูกปิดงานไปแล้วเมื่อ {0}
+This group has no open group bill.,กลุ่มนี้ไม่มีบิลกลุ่มที่เปิดอยู่
+This guest has no phone number on file.,ผู้เข้าพักรายนี้ไม่มีเบอร์โทรศัพท์ในระบบ
+This guest has not agreed to marketing messages.,ผู้เข้าพักรายนี้ไม่ได้ยินยอมรับข้อความการตลาด
+This guest's own nights fall outside the new dates.,คืนเข้าพักของผู้เข้าพักรายนี้อยู่นอกช่วงวันที่ใหม่
+This hall has no chargeable extras on it.,ห้องจัดเลี้ยงนี้ไม่มีรายการค่าใช้จ่ายเพิ่มเติม
+This idempotency_key ({0}) was already used for a different ,idempotency_key ({0}) นี้ถูกใช้ไปแล้วสำหรับรายการอื่น 
+This idempotency_key was already used for ,idempotency_key นี้ถูกใช้ไปแล้วสำหรับ 
+This ingredient has stock history. Deactivate it instead.,วัตถุดิบนี้มีประวัติสต็อก กรุณาปิดใช้งานแทนการลบ
+This invoice reference already exists in the PMS financial books. Ask Finance to reconcile the original invoice instead of posting it again.,รหัสอ้างอิงใบแจ้งหนี้นี้มีอยู่ในสมุดบัญชีการเงินของ PMS แล้ว กรุณาให้ฝ่ายการเงินกระทบยอดใบแจ้งหนี้เดิมแทนการบันทึกซ้ำ
+This invoice was transferred outside its lease payer. Ask Finance to reconcile the existing books; no payer is changed here.,ใบแจ้งหนี้นี้ถูกโอนออกนอกบัญชีผู้ชำระเงินของสัญญาเช่า กรุณาให้ฝ่ายการเงินกระทบยอดสมุดบัญชีเดิม ระบบจะไม่เปลี่ยนผู้ชำระเงินที่นี่
+"This is a receivable transfer, not money received from the guest. Review it in Finance.",รายการนี้เป็นการโอนยอดลูกหนี้ ไม่ใช่เงินที่รับจากผู้เข้าพัก กรุณาตรวจสอบในเมนูการเงิน
+This is an NC (complimentary) bill - close it with ,นี่คือบิลฟรี (NC) กรุณาปิดบิลด้วย 
+"This is switched off in Settings, Housekeeping.",ฟีเจอร์นี้ถูกปิดไว้ใน ตั้งค่า > งานแม่บ้าน
+This key already opened another account ({0}).,คีย์นี้ถูกใช้เปิดบัญชีอื่นไปแล้ว ({0})
+This laundry order is closed.,คำสั่งซักรีดนี้ปิดไปแล้ว
+This lease has already been closed for handover.,สัญญาเช่านี้ถูกปิดเพื่อส่งมอบห้องแล้ว
+This lease has completed handover. Use the property's room work queue.,สัญญาเช่านี้ส่งมอบห้องเสร็จสมบูรณ์แล้ว กรุณาใช้คิวงานห้องพักของที่พักแทน
+This line is itself a correction. Correct the ,รายการนี้เป็นรายการแก้ไขอยู่แล้ว กรุณาแก้ไขที่ 
+This line was already corrected. Correct the ,รายการนี้ได้รับการแก้ไขไปแล้ว กรุณาแก้ไขที่ 
+This login is read only.,บัญชีเข้าสู่ระบบนี้มีสิทธิ์อ่านอย่างเดียว
+This loses money at the current price.,ราคานี้ทำให้ขาดทุน
+This membership is not paid yet.,สมาชิกภาพนี้ยังไม่ได้ชำระเงิน
+This moved-out unit needs a completed cleaning inspection after its recorded move-out before it can return to sale.,ยูนิตที่ย้ายออกแล้วต้องผ่านการตรวจความสะอาดหลังวันย้ายออกที่บันทึกไว้ก่อนจึงจะกลับมาเปิดขายได้
+This no-show has no credit on its folio.,รายการไม่มาเข้าพักตามกำหนดนี้ไม่มียอดเครดิตในบัญชีค่าใช้จ่ายผู้เข้าพัก
+This order has already left the kitchen.,คำสั่งซื้อนี้ออกจากห้องครัวแล้ว
+This order is already closed.,คำสั่งซื้อนี้ปิดไปแล้ว
+This order was cancelled.,คำสั่งซื้อนี้ถูกยกเลิกแล้ว
+"This pairing code is wrong, used or expired. Ask IT for a new one.",รหัสจับคู่ไม่ถูกต้อง ถูกใช้ไปแล้ว หรือหมดอายุ กรุณาขอรหัสใหม่จากฝ่ายไอที
+This payer account is already bound to another lease.,บัญชีผู้ชำระเงินนี้ถูกผูกกับสัญญาเช่าอื่นอยู่แล้ว
+This payment is already refunded in full.,การชำระเงินนี้ได้รับการคืนเงินเต็มจำนวนแล้ว
+This payment key was already used with different details.,คีย์การชำระเงินนี้ถูกใช้ไปแล้วด้วยรายละเอียดที่ต่างกัน
+This payment reference is already recorded against this request.,รหัสอ้างอิงการชำระเงินนี้ถูกบันทึกไว้กับคำขอนี้แล้ว
+This payment was already {0}.,การชำระเงินนี้ถูก {0} ไปแล้ว
+This payment was already recorded on {0}.,การชำระเงินนี้ถูกบันทึกไปแล้วเมื่อ {0}
+This payment was already reversed.,การชำระเงินนี้ถูกกลับรายการไปแล้ว
+This person has access beyond your properties - ask IT.,บุคคลนี้มีสิทธิ์เข้าถึงเกินกว่าที่พักของคุณ กรุณาติดต่อฝ่ายไอที
+This photo request key was already used for different evidence.,คีย์คำขอรูปภาพนี้ถูกใช้ไปแล้วสำหรับหลักฐานอื่น
+This pickup was already collected.,รายการรับผ้านี้ถูกเก็บไปแล้ว
+This printer is not a print station.,เครื่องพิมพ์นี้ไม่ได้ตั้งค่าเป็นสถานีพิมพ์
+This property cannot be booked as an Entire Villa for these dates because an individual room is already booked at {0} under Reservation {1}.,ไม่สามารถจองที่พักนี้แบบเหมาวิลล่าในช่วงวันที่ดังกล่าวได้ เนื่องจากมีห้องพักแยกถูกจองไว้แล้วที่ {0} ภายใต้การจองหมายเลข {1}
+This property does not keep ID images. Verify the ID at check-in instead.,ที่พักนี้ไม่เก็บภาพเอกสารยืนยันตัวตน กรุณาตรวจสอบเอกสารยืนยันตัวตนตอนเช็กอินแทน
+This property does not take payments through {0}.,ที่พักนี้ไม่รับชำระเงินผ่าน {0}
+This property requires a stay of at least {0} nights.,ที่พักนี้กำหนดให้เข้าพักขั้นต่ำ {0} คืน
+This receipt reference already exists in the PMS financial books. Reconcile the original payment; no second receipt was recorded.,รหัสอ้างอิงใบเสร็จรับเงินนี้มีอยู่ในสมุดบัญชีการเงินของ PMS แล้ว กรุณากระทบยอดการชำระเงินเดิม ระบบไม่ได้บันทึกใบเสร็จซ้ำ
+This receipt was allocated outside its lease bills. Ask Finance to reconcile it.,ใบเสร็จรับเงินนี้ถูกจัดสรรออกนอกบิลของสัญญาเช่า กรุณาให้ฝ่ายการเงินกระทบยอด
+This record is not a manual payout request.,รายการนี้ไม่ใช่คำขอจ่ายเงินด้วยตนเอง
+This reference already identifies a recorded fact of this type. Use its original request key to retry.,รหัสอ้างอิงนี้ตรงกับข้อมูลประเภทนี้ที่บันทึกไว้แล้ว กรุณาใช้คีย์คำขอเดิมเพื่อลองใหม่
+This rental period is already billed. Changes after renewal or early close require an adjustment through the existing financial workflow.,งวดการเช่านี้ถูกออกบิลแล้ว การเปลี่ยนแปลงหลังต่อสัญญาหรือปิดสัญญาก่อนกำหนดต้องปรับปรุงยอดผ่านขั้นตอนทางการเงินที่มีอยู่
+This report is private.,รายงานนี้เป็นแบบส่วนตัว
+This request key already belongs to a different work request.,คีย์คำขอนี้เป็นของใบงานอื่นอยู่แล้ว
+This request key was already used for a different deposit fact.,คีย์คำขอนี้ถูกใช้ไปแล้วสำหรับข้อมูลเงินมัดจำอื่น
+This request key was already used for a different lease.,คีย์คำขอนี้ถูกใช้ไปแล้วสำหรับสัญญาเช่าอื่น
+This request key was already used for different billing facts.,คีย์คำขอนี้ถูกใช้ไปแล้วสำหรับข้อมูลการเรียกเก็บเงินอื่น
+This request key was already used for different meter readings.,คีย์คำขอนี้ถูกใช้ไปแล้วสำหรับการบันทึกเลขมิเตอร์อื่น
+This request key was already used with different details.,คีย์คำขอนี้ถูกใช้ไปแล้วด้วยรายละเอียดที่ต่างกัน
+This room already has an open case.,ห้องพักนี้มีเคสที่เปิดอยู่แล้ว
+This room cannot be booked for these dates because the Entire Villa is already booked at {0} under Reservation {1}.,ไม่สามารถจองห้องพักนี้ในช่วงวันที่ดังกล่าวได้ เนื่องจากมีการจองแบบเหมาวิลล่าไว้แล้วที่ {0} ภายใต้การจองหมายเลข {1}
+This room type,ประเภทห้องพักนี้
+This service account has been revoked.,บัญชีบริการนี้ถูกเพิกถอนแล้ว
+This service account has no properties.,บัญชีบริการนี้ไม่ได้ผูกกับที่พักใด
+This service account is revoked. Create a new one.,บัญชีบริการนี้ถูกเพิกถอนแล้ว กรุณาสร้างบัญชีใหม่
+This service account's scope has no MCP tools.,ขอบเขตสิทธิ์ของบัญชีบริการนี้ไม่มีเครื่องมือ MCP
+This stay bills to no company. Set one with ,การเข้าพักนี้ไม่ได้เรียกเก็บเงินไปยังบริษัทใด กรุณากำหนดบริษัทด้วย 
+This stay is {0} - no new instructions.,การเข้าพักนี้อยู่ในสถานะ {0} — ไม่สามารถเพิ่มคำสั่งใหม่ได้
+"This stay is {0}, so there is nothing to check out.",การเข้าพักนี้อยู่ในสถานะ {0} จึงไม่มีรายการให้เช็กเอาต์
+This stay is {0}; its company can't change now.,การเข้าพักนี้อยู่ในสถานะ {0} ไม่สามารถเปลี่ยนบริษัทได้ในขณะนี้
+This stay is not leaving before its booked date.,การเข้าพักนี้ไม่ได้เช็กเอาต์ก่อนวันที่จองไว้
+This stay is priced by hand; its rates are not re-quoted.,การเข้าพักนี้กำหนดราคาด้วยตนเอง ระบบจะไม่คำนวณราคาใหม่
+This step is not finished yet.,ขั้นตอนนี้ยังไม่เสร็จสมบูรณ์
+This ticket is {0}. Reopen it before assigning it.,ใบงานนี้อยู่ในสถานะ {0} กรุณาเปิดใหม่ก่อนมอบหมายงาน
+This ticket is already {0}.,ใบงานนี้อยู่ในสถานะ {0} แล้ว
+This ticket is already open.,ใบงานนี้เปิดอยู่แล้ว
+This unit is not awaiting handover.,ยูนิตนี้ไม่ได้อยู่ในสถานะรอส่งมอบ
+This work order is not assigned to you or within your office scope.,ใบงานนี้ไม่ได้มอบหมายให้คุณหรือไม่ได้อยู่ในขอบเขตงานของคุณ
+Ticket,ใบงาน
+"ticket_id is required (the POS check number, up to 140 characters).",จำเป็นต้องระบุ ticket_id (หมายเลขบิล POS ไม่เกิน 140 ตัวอักษร)
+Tills,ลิ้นชักเก็บเงินแคชเชียร์
+"Times are HH:MM, e.g. 10:00.",รูปแบบเวลาคือ HH:MM เช่น 10:00
+Timezone,เขตเวลา
+Title,หัวข้อ
+To,ถึง
+To (exclusive),ถึง (ไม่รวมวันนี้)
+To date must be on or after from date.,วันที่สิ้นสุดต้องเท่ากับหรืออยู่หลังวันที่เริ่มต้น
+Today,วันนี้
+Too many requests - try again within the hour.,มีคำขอมากเกินไป กรุณาลองใหม่อีกครั้งภายในหนึ่งชั่วโมง
+Total,รวม
+Transaction Code,รหัสธุรกรรม
+Travel Agent,ตัวแทนท่องเที่ยว
+Trigger,ตัวกระตุ้น
+TripAdvisor URL,URL ของ TripAdvisor
+Try again,ลองอีกครั้ง
+"Turn it on, add photos and policies.",เปิดใช้งาน เพิ่มรูปภาพ และตั้งค่านโยบาย
+Two guests share this name. Reload and edit their existing rows separately.,มีผู้เข้าพักสองท่านใช้ชื่อนี้ กรุณาโหลดใหม่และแก้ไขแต่ละแถวแยกกัน
+Type,ประเภท
+Type the waiter's name.,กรุณาพิมพ์ชื่อพนักงานเสิร์ฟ
+Unauthorized,ไม่ได้รับอนุญาต
+Unit,ยูนิต
+Unit handover audit must be retained.,ต้องเก็บรักษาบันทึกการตรวจสอบการส่งมอบยูนิตไว้
+Unit handover reason,เหตุผลการส่งมอบยูนิต
+Unit readiness cannot precede its occupied period.,วันที่ยูนิตพร้อมใช้งานต้องไม่มาก่อนช่วงเวลาที่มีผู้เช่าเข้าพัก
+Unit ready date must be on or after move-out and not in the future.,วันที่ยูนิตพร้อมใช้งานต้องเท่ากับหรืออยู่หลังวันย้ายออก และต้องไม่เป็นวันในอนาคต
+Unknown category: {0},ไม่พบหมวดหมู่: {0}
+Unknown channel: {0},ไม่พบช่องทาง: {0}
+Unknown check: {0},ไม่พบรายการตรวจสอบ: {0}
+Unknown company {0}.,ไม่พบบริษัท {0}
+Unknown connection type.,ไม่พบประเภทการเชื่อมต่อ
+Unknown dataset: {0},ไม่พบชุดข้อมูล: {0}
+Unknown document: {0},ไม่พบเอกสาร: {0}
+Unknown document.,ไม่พบเอกสาร
+Unknown End of Day step: {0},ไม่พบขั้นตอนการปิดยอดประจำวัน: {0}
+Unknown event {0}. Use one of: {1}.,ไม่พบอีเวนต์ {0} กรุณาใช้หนึ่งใน: {1}
+Unknown guest response: {0},ไม่พบการตอบกลับของผู้เข้าพัก: {0}
+Unknown ID type {0}. Use one of: {1}.,ไม่พบประเภทเอกสารยืนยันตัวตน {0} กรุณาใช้หนึ่งใน: {1}
+Unknown ledger {0}.,ไม่พบบัญชีแยกประเภท {0}
+Unknown membership period.,ไม่พบระยะเวลาสมาชิกภาพ
+Unknown module(s): {0},ไม่พบโมดูล: {0}
+Unknown order.,ไม่พบคำสั่งซื้อ
+Unknown printer.,ไม่พบเครื่องพิมพ์
+Unknown property: {0},ไม่พบที่พัก: {0}
+Unknown property.,ไม่พบที่พัก
+Unknown rate option: {0},ไม่พบตัวเลือกราคา: {0}
+Unknown receipt kind: {0},ไม่พบประเภทใบเสร็จรับเงิน: {0}
+Unknown register: {0},ไม่พบทะเบียน: {0}
+Unknown report pack: {0},ไม่พบชุดรายงาน: {0}
+Unknown role: {0},ไม่พบบทบาท: {0}
+Unknown scope: {0},ไม่พบขอบเขตสิทธิ์: {0}
+Unknown session {0}. Pick one of: {1}.,ไม่พบช่วงเวลา {0} กรุณาเลือกหนึ่งใน: {1}
+Unknown settings page: {0},ไม่พบหน้าตั้งค่า: {0}
+Unknown template: {0}.,ไม่พบเทมเพลต: {0}
+Unknown tool: {0},ไม่พบเครื่องมือ: {0}
+Upload a JPG or PNG payment evidence image.,อัปโหลดรูปภาพหลักฐานการชำระเงินไฟล์ JPG หรือ PNG
+Upload a JPG or PNG photo up to 1 MiB.,อัปโหลดรูปภาพไฟล์ JPG หรือ PNG ขนาดไม่เกิน 1 MiB
+Upload a valid JPG or PNG payment proof up to 4 MB.,อัปโหลดหลักฐานการชำระเงินไฟล์ JPG หรือ PNG ที่ถูกต้อง ขนาดไม่เกิน 4 MB
+Upload a valid JPG or PNG photo.,อัปโหลดรูปภาพไฟล์ JPG หรือ PNG ที่ถูกต้อง
+Use a positive Beds24 room ID and a daily price ID such as 763272:price1.,ใช้รหัสห้อง Beds24 ที่เป็นค่าบวกและรหัสราคารายวัน เช่น 763272:price1
+Use Check out to check a guest out: it makes sure every ,ใช้ปุ่มเช็กเอาต์เพื่อเช็กเอาต์ผู้เข้าพัก เพื่อให้แน่ใจว่าทุกรายการ 
+Use the {0} screen for this step.,ใช้หน้าจอ {0} สำหรับขั้นตอนนี้
+Use the Apartment screen to manage a lease.,ใช้หน้าจออพาร์ตเมนต์เพื่อจัดการสัญญาเช่า
+Use the Apartment work queue to manage work orders.,ใช้คิวงานอพาร์ตเมนต์เพื่อจัดการใบงาน
+Use the Cancel action (or the cancel_reservation API) so ,ใช้คำสั่งยกเลิก (หรือ cancel_reservation API) เพื่อให้ 
+Use the RR4 register actions to change this record.,ใช้คำสั่งในทะเบียน ร.ร.4 เพื่อแก้ไขรายการนี้
+User,ผู้ใช้งาน
+Usual expense category,หมวดหมู่ค่าใช้จ่ายประจำ
+Value,มูลค่า
+Variance,ส่วนต่าง
+VAT,VAT
+"VAT number (15 digits, starting and ending with 3)",เลขประจำตัวผู้เสียภาษีมูลค่าเพิ่ม (15 หลัก ขึ้นต้นและลงท้ายด้วย 3)
+VAT registration number,เลขประจำตัวผู้เสียภาษีมูลค่าเพิ่ม
+Veg,มังสวิรัติ
+Vendor,ผู้ขาย / คู่ค้า
+Vendor {0} not found at this property.,ไม่พบผู้ขาย {0} ในที่พักนี้
+Vendor name,ชื่อผู้ขาย / คู่ค้า
+Venue,สถานที่จัดงาน
+Venue Booking,การจองสถานที่จัดงาน
+"Verify ID for {0}, capture on the GRC after check-in if needed.",ตรวจสอบบัตรประจำตัวของ {0} และบันทึกในบัตรลงทะเบียนผู้เข้าพัก (GRC) หลังเช็กอินหากจำเป็น
+Version,เวอร์ชัน
+View,ดู
+Villa has no rooms,วิลล่านี้ไม่มีห้องพัก
+Villa lockout: {0} is booked for these dates.,วิลล่าไม่ว่างแบบเหมาหลัง: {0} ถูกจองในช่วงวันที่นี้แล้ว
+VIP,VIP
+Voided,ยกเลิกรายการแล้ว
+Voucher,บัตรกำนัล
+Waiter,พนักงานเสิร์ฟ
+Waiters,พนักงานเสิร์ฟ
+Waiving a deposit needs a reason.,กรุณาระบุเหตุผลในการยกเว้นเงินประกัน
+Walk-in,ลูกค้าเข้าพักโดยไม่จองล่วงหน้า
+Wastage needs a reason.,กรุณาระบุเหตุผลของสินค้าเสียหาย/สูญเสีย
+Wasted quantity must be above zero.,จำนวนสินค้าเสียหายต้องมากกว่าศูนย์
+We will serve:,เมนูที่จะเสิร์ฟ:
+Webhook,Webhook
+Webhook URLs must use https://.,Webhook URL ต้องขึ้นต้นด้วย https://
+Webhooks can't be sent to internal hosts.,ไม่สามารถส่ง Webhook ไปยังโฮสต์ภายในได้
+"Webhooks can't be sent to private, loopback or internal addresses.","ไม่สามารถส่ง Webhook ไปยังที่อยู่ส่วนตัว, loopback หรือที่อยู่ภายในได้"
+Website,เว็บไซต์
+"Welcome, please let us know if you need anything.",ยินดีต้อนรับ หากต้องการสิ่งใดเพิ่มเติมแจ้งเราได้ทันที
+What was asked for can't change. Reject it and ask again.,ไม่สามารถแก้ไขคำขอเดิมได้ กรุณาปฏิเสธแล้วส่งคำขอใหม่
+What was proposed can't change. Reject it and record it again.,ไม่สามารถแก้ไขรายการที่เสนอไว้ได้ กรุณาปฏิเสธแล้วบันทึกใหม่
+What was withheld can't change. Reverse the payment instead.,ไม่สามารถแก้ไขยอดภาษีหัก ณ ที่จ่ายได้ กรุณากลับรายการชำระเงินแทน
+What you sell and the base rate (BAR) for each.,ประเภทห้องพักที่เปิดขายและราคาฐาน (BAR) ของแต่ละประเภท
+"Which station prints which tickets, and where bills print.",กำหนดจุดพิมพ์ใบสั่งอาหารและจุดพิมพ์บิล
+Who,ผู้ดำเนินการ
+Who authorized the NC? (captain / chef / GM…),ใครเป็นผู้อนุมัติรายการไม่คิดเงิน (NC)? (หัวหน้าห้องอาหาร / เชฟ / ผู้จัดการทั่วไป…)
+Whole place,เหมาทั้งหลัง
+Whole place: the guest gets every room as one unit.,เหมาทั้งหลัง: ผู้เข้าพักได้รับทุกห้องรวมเป็นหนึ่งยูนิต
+Whose function is this? A customer name is required.,งานจัดเลี้ยงนี้ของใคร? กรุณาระบุชื่อลูกค้า
+Whose reservation is it?,การจองนี้ของใคร?
+Wish farewell and return the remaining deposit of {0}.,กล่าวลาผู้เข้าพักและคืนเงินประกันคงเหลือจำนวน {0}
+Withholding a deposit needs a reason.,กรุณาระบุเหตุผลในการหักเงินประกัน
+Work evidence cannot be renamed.,ไม่สามารถเปลี่ยนชื่อหลักฐานงานซ่อมได้
+Work evidence is immutable. Upload a new photo through the work queue.,หลักฐานงานซ่อมไม่สามารถแก้ไขได้ กรุณาอัปโหลดรูปภาพใหม่ผ่านคิวงาน
+Work evidence is retained for audit and cannot be deleted.,หลักฐานงานซ่อมถูกเก็บไว้เพื่อการตรวจสอบและไม่สามารถลบได้
+Work note,บันทึกการทำงาน
+Work order and lease property must match.,ใบสั่งงานและสัญญาเช่าต้องอยู่ในที่พักเดียวกัน
+Work order history is append-only.,ประวัติใบสั่งงานสามารถเพิ่มได้อย่างเดียว ไม่สามารถแก้ไขได้
+Work order history is invalid.,ประวัติใบสั่งงานไม่ถูกต้อง
+Work order property does not match the requested queue.,ที่พักของใบสั่งงานไม่ตรงกับคิวงานที่ร้องขอ
+Work order unit must belong to this lease's occupancy history.,ยูนิตของใบสั่งงานต้องอยู่ในประวัติการเข้าพักของสัญญาเช่านี้
+Work orders are retained for audit and cannot be deleted.,ใบสั่งงานถูกเก็บไว้เพื่อการตรวจสอบและไม่สามารถลบได้
+Work orders cannot be renamed.,ไม่สามารถเปลี่ยนชื่อใบสั่งงานได้
+Work request identity cannot be rewritten.,ไม่สามารถแก้ไขรหัสอ้างอิงคำขอซ่อมได้
+"Workable, though under the {0}% a banquet ",พอรับได้ แม้จะต่ำกว่าเกณฑ์ {0}% ของงานจัดเลี้ยง 
+Write the instruction.,กรุณาระบุคำสั่ง
+Write the note first.,กรุณาพิมพ์บันทึกก่อน
+Wrong payment mode pressed,กดเลือกวิธีการชำระเงินผิด
+You asked for this allowance; another manager approves it.,คุณเป็นผู้ส่งคำขอปรับลดยอดนี้ ต้องให้ผู้จัดการท่านอื่นเป็นผู้อนุมัติ
+You can only book a unit you manage.,คุณสามารถจองได้เฉพาะยูนิตที่คุณดูแลเท่านั้น
+You can only give access to your own properties.,คุณสามารถให้สิทธิ์เข้าถึงได้เฉพาะที่พักของคุณเท่านั้น
+You can only hold a unit you manage.,คุณสามารถกันห้องได้เฉพาะยูนิตที่คุณดูแลเท่านั้น
+You can only release a hold you placed.,คุณสามารถปลดการกันห้องได้เฉพาะรายการที่คุณเป็นผู้กันไว้เท่านั้น
+You can set the rate only of a unit type whose units are all yours.,คุณสามารถตั้งราคาได้เฉพาะประเภทห้องที่ยูนิตทั้งหมดเป็นของคุณเท่านั้น
+You can't change your own access - ask another admin.,คุณไม่สามารถเปลี่ยนสิทธิ์การใช้งานของตนเองได้ กรุณาแจ้งผู้ดูแลระบบท่านอื่น
+You can't change your own AI access.,คุณไม่สามารถเปลี่ยนสิทธิ์การใช้งาน AI ของตนเองได้
+You can't change your own job title - ask another admin.,คุณไม่สามารถเปลี่ยนตำแหน่งงานของตนเองได้ กรุณาแจ้งผู้ดูแลระบบท่านอื่น
+You cannot edit this report.,คุณไม่มีสิทธิ์แก้ไขรายงานนี้
+You don't have access to {0}.,คุณไม่มีสิทธิ์เข้าถึง {0}
+You don't have units at this property.,คุณไม่มียูนิตในที่พักนี้
+You recorded this payment; another Finance user confirms it.,คุณเป็นผู้บันทึกรายการชำระเงินนี้ ต้องให้เจ้าหน้าที่การเงินท่านอื่นเป็นผู้ยืนยัน
+You will get offers from {0} on WhatsApp. Reply STOP at any time to opt out.,คุณจะได้รับข้อเสนอพิเศษจาก {0} ทาง WhatsApp ตอบกลับ STOP ได้ทุกเมื่อหากต้องการยกเลิก
+You will no longer get offers from {0}. Booking and stay messages continue. ,คุณจะไม่ได้รับข้อเสนอพิเศษจาก {0} อีกต่อไป แต่ยังคงได้รับข้อความเกี่ยวกับการจองและการเข้าพักตามปกติ 
+"Your AI provider will act as {0}, within your role. Prices, taxes and ",ผู้ให้บริการ AI ของคุณจะดำเนินการในนาม {0} ภายใต้สิทธิ์การใช้งานของคุณ ราคา ภาษี และ
+"Your AI provider will act as {0}, within your role. Prices, taxes and availability stay in Kamra. Every action is recorded under your name in the Activity log.",ผู้ให้บริการ AI ของคุณจะดำเนินการในนาม {0} ภายใต้สิทธิ์การใช้งานของคุณ ราคา ภาษี และห้องว่างยังคงอยู่ใน TravigoPMS ทุกการดำเนินการจะถูกบันทึกภายใต้ชื่อของคุณในประวัติการดำเนินการ
+Your booking request at {0},คำขอจองห้องพักของคุณที่ {0}
+Your food tasting for {0},นัดชิมอาหารสำหรับงาน {0}
+Your own role. What it may do is set in Role Permission Manager.,บทบาทของคุณเอง สิทธิ์การดำเนินการถูกกำหนดไว้ในตัวจัดการสิทธิ์ตามบทบาท
+Your role can settle the bill but not check the guest out. ,สิทธิ์การใช้งานของคุณสามารถชำระบิลได้แต่ไม่สามารถเช็กเอาต์ผู้เข้าพักได้ 
+Your role can settle the bill but not check the guest out. Ask Front Desk or a Hotel Admin to press Check out.,สิทธิ์การใช้งานของคุณสามารถชำระบิลได้แต่ไม่สามารถเช็กเอาต์ผู้เข้าพักได้ กรุณาแจ้งงานหน้าฟรอนต์หรือผู้ดูแลระบบโรงแรมให้กดเช็กเอาต์
+Your role can't change {0} settings.,สิทธิ์การใช้งานของคุณไม่สามารถแก้ไขการตั้งค่า {0} ได้
+Your role cannot open this report.,สิทธิ์การใช้งานของคุณไม่สามารถเปิดรายงานนี้ได้
+Your role cannot run any part of this pack.,สิทธิ์การใช้งานของคุณไม่สามารถเรียกดูส่วนใดของชุดรายงานนี้ได้
+Your role cannot run this dataset.,สิทธิ์การใช้งานของคุณไม่สามารถเรียกใช้ชุดข้อมูลนี้ได้
+Your role cannot save this dataset.,สิทธิ์การใช้งานของคุณไม่สามารถบันทึกชุดข้อมูลนี้ได้
+Your stay at {0} is confirmed,ยืนยันการเข้าพักของคุณที่ {0} แล้ว
+Your team,ทีมงานของคุณ
+Your till is closed. Open it here to take or give back ,ลิ้นชักเก็บเงินแคชเชียร์ของคุณปิดอยู่ เปิดใช้งานที่นี่เพื่อรับหรือคืน
+Your till is closed. Open it here to take or give back money.,ลิ้นชักเก็บเงินแคชเชียร์ของคุณปิดอยู่ เปิดใช้งานที่นี่เพื่อรับหรือคืนเงิน

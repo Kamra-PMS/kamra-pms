@@ -1,0 +1,2 @@
+const c=/^-?\d+(\.\d+)?$/;function o(e){const t=e==null?"":String(e);return typeof e=="string"&&/^[=+\-@\t\r\n＝＋－＠]/.test(t.trimStart())&&!c.test(t.trim())?`'${t}`:t}function a(e){const t=o(e);return/[",\r\n]/.test(t)?`"${t.replace(/"/g,'""')}"`:t}function i(e,t){return[e,...t].map(r=>r.map(a).join(",")).join(`\r
+`)}function u(e,t,r){const s=new Blob(["\uFEFF"+i(t,r)],{type:"text/csv;charset=utf-8"}),n=document.createElement("a");n.href=URL.createObjectURL(s),n.download=e.endsWith(".csv")?e:`${e}.csv`,n.click(),URL.revokeObjectURL(n.href)}export{a as c,u as d,o as s};

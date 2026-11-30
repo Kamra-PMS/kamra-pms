@@ -63,7 +63,7 @@ export function useOfferedLanguages(): LangDef[] {
 /** Translate month/weekday names while retaining the existing EN/AR date formats. */
 export function uiDateLocale(locales?: string | string[]) {
   const language = getLang()
-  if (language === "th") return "th-TH"
+  if (language === "th") return "th-TH-u-ca-gregory"
   if (language !== "en" && language !== "ar") return language
   // a country pack's number locale (th-TH) would print Thai month names and
   // the Buddhist year on an English screen

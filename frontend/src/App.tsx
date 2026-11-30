@@ -185,8 +185,9 @@ function CalendarScreen() {
 
 function RR4Screen() {
   const { allowed } = useAuth()
+  const { t } = useT()
   if (!allowed("RR4 Registration", "view_register"))
-    return <p role="alert" className="p-6 text-sm text-zinc-600">ไม่มีสิทธิ์ดูทะเบียน ร.ร.4 ของโรงแรมนี้</p>
+    return <p role="alert" className="p-6 text-sm text-zinc-600">{t("You do not have permission to view this property's R.R.4 guest register.")}</p>
   return <RR4Register />
 }
 
