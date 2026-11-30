@@ -416,7 +416,7 @@ export function StayBilling({ d, onChanged }: { d: RoomDetail; onChanged: () => 
             </select>
           </label>
           <label className="block text-sm text-zinc-600">
-            {loc.levy_choice ? t("Amount") : t("Amount (before tax)")}
+            {t("Amount (before tax)")}
             <input
               inputMode="decimal"
               value={charge.amount}

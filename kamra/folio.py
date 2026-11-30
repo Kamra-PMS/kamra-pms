@@ -202,8 +202,8 @@ def _post_addons(reservation, folio_name: str):
 			"gst_rate": a.gst_rate,
 			"auto_posted": 1,
 		}
-		levy = levy_line(reservation.property, line, True, a.levy_percent) \
-			if a.get("levy_percent") else None
+		levy = levy_line(reservation.property, line, _finer_than_cents(a.amount),
+		                 a.levy_percent) if a.get("levy_percent") else None
 		doc.append("charges", line)
 		if levy:
 			doc.append("charges", levy)
@@ -537,6 +537,13 @@ def booking_reading(reservation, component: str | None = None) -> dict:
 	        "levy_included": False}
 
 
+def _finer_than_cents(*amounts) -> bool:
+	"""Whether a levy worked from these amounts has to keep 6 decimals: one of
+	them is already finer than a cent, as a price with the levy taken out of it
+	is. Otherwise the levy is a charge on top, in whole cents."""
+	return any(abs(float(a) - round(float(a), 2)) > 1e-9 for a in amounts)
+
+
 def levy_line(property: str, line: dict, six_decimals: bool,
               percent: float | None = None) -> dict | None:
 	"""The levy line that goes with an extra's charge line, or None when there
@@ -608,19 +615,16 @@ def add_extra_lines(folio, line: dict, levy: int | None) -> int:
 	"""Append a charge priced by hand or by a price list to a loaded folio, with
 	its levy line where it carries one (`levy` as in api._post_folio_charge).
 	Returns how many lines were added."""
-	from kamra.pricing import extra_net, extra_reading
-	if levy is not None and line["charge_type"] in _LEVY_FREE:
-		levy = 0
-	# a negative amount is a correction of money, not an extra: as it is
-	reading = None if levy is None or line["charge_type"] in _NO_LEVY \
-		or float(line["amount"]) <= 0 \
-		else extra_reading(folio.property)
+	from kamra.pricing import extra_net, listed_reading
 	extra = None
-	if reading and reading["levy_on_extras"]:
-		net = round(float(extra_net(folio.property, line["amount"], line["gst_rate"],
-		                            reading, levy=bool(levy))), 6)
-		line["rate"] = line["amount"] = net
-		if levy:
+	# a negative amount is a correction of money, not an extra: no levy
+	if levy and line["charge_type"] not in _NO_LEVY + _LEVY_FREE \
+			and float(line["amount"]) > 0:
+		reading = listed_reading(folio.property)
+		if reading["levy_on_extras"]:
+			if reading["levy_included"]:
+				net = extra_net(folio.property, line["amount"], line["gst_rate"], reading)
+				line["rate"] = line["amount"] = round(float(net), 6)
 			extra = levy_line(folio.property, line, reading["levy_included"])
 	folio.append("charges", line)
 	if extra:
@@ -682,10 +686,11 @@ def repost_levy(folio_name: str, levy, old, new) -> None:
 	posted, whatever the settings are now."""
 	from kamra.business_date import get_business_date
 	folio = frappe.get_doc("Folio", folio_name)
-	amount = round(float(levy.amount) * float(new.amount) / float(old.amount), 6)
+	amount = round(float(levy.amount) * float(new.amount) / float(old.amount),
+	               6 if _finer_than_cents(levy.amount, new.amount) else 2)
 	# taxed like its charge: it follows a corrected tax rate, untaxed stays so
 	taxed_alike = float(levy.gst_rate or 0) == float(old.gst_rate or 0)
-	if new.charge_type in _NO_LEVY or new.charge_type in _LEVY_FREE:
+	if not amount or new.charge_type in _NO_LEVY + _LEVY_FREE:
 		return
 	folio.append("charges", {
 		"posting_date": get_business_date(folio.property),
@@ -1088,9 +1093,15 @@ def split_charge(from_folio: str, charge_row: str, to_folio: str,
 	out = _split_line(from_folio, row.name, to_folio, percent, amount, credit, link)
 	moved, kept = Decimal(str(out["moved"])), Decimal(str(out["kept"]))
 	for levy in levies:
-		part = Decimal(str(levy.amount)) * moved / (moved + kept)
+		base = Decimal(str(levy.amount))
+		step = Decimal("0.000001" if _finer_than_cents(levy.amount) else "0.01")
+		if base <= step:
+			continue  # too small to cut: it stays with the part that is kept
+		share = (base * moved / (moved + kept)).quantize(step)
+		# each part keeps something, however uneven the split
+		part = min(max(share, step), base - step)
 		_split_line(from_folio, levy.name, to_folio, None, float(part), False, link,
-		            places=Decimal("0.000001"))
+		            places=step)
 	return out
 
 

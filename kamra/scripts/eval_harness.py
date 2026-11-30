@@ -6495,7 +6495,7 @@ def t_extra_guest_tax_inside():
 		frappe.db.set_value("Property", P, "rates_include_tax", saved)
 		frappe.clear_document_cache("Property", P)
 
-@check("levy on extras: a typed charge bills as typed, with its levy, and voids as one")
+@check("levy on extras: a typed charge gets its levy and its tax on top, and voids as one")
 def t_levy_on_extras():
 	from kamra import api
 	saved = frappe.db.get_value("Property", P, ["rates_include_tax", "rates_include_levy",
@@ -6512,7 +6512,9 @@ def t_levy_on_extras():
 		                     levy=1)
 		lines = [c for c in frappe.get_doc("Folio", folio).charges if c.levy_link]
 		assert sorted(c.charge_type for c in lines) == ["Misc", "Room Levy"], lines
-		assert abs(sum(c.total for c in lines) - 1298) < 0.001, [c.total for c in lines]
+		# the levy sits inside the typed 1298; the tax goes on top, as always
+		assert abs(sum(c.amount for c in lines) - 1298) < 0.001, [c.amount for c in lines]
+		assert abs(sum(c.total for c in lines) - 1298 * 1.18) < 0.001, [c.total for c in lines]
 		charge = next(c for c in lines if c.charge_type == "Misc")
 		api.void_folio_charge(folio, charge.name, "Eval: not taken")
 		after = float(frappe.db.get_value("Folio", folio, "balance") or 0)

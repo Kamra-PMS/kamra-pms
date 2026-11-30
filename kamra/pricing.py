@@ -471,16 +471,23 @@ def extra_reading(property: str, carries_levy: bool | None = None) -> dict:
 	        "levy_included": extras and rates_include_levy(property)}
 
 
-def extra_net(property: str, price, gst, reading: dict | None = None,
-              levy: bool = True) -> Decimal:
-	"""The amount before tax (and levy) of an extra priced at `price`. Where
-	extras carry the levy the price is read as room prices are: tax and levy
-	come out of it when displayed rates include them (`levy=False`: this charge
-	carries none, so only the tax). Room only: just the tax."""
+def listed_reading(property: str) -> dict:
+	"""How a price typed on a bill or taken from a price list (laundry, an
+	add-on) is read. Tax goes on top of it: "Levy applies to room only" adds
+	or leaves out the levy and never changes what such a price means for tax.
+	"Displayed rates include the levy" still says whether the levy already
+	sits inside it."""
+	return {**extra_reading(property), "tax_included": False}
+
+
+def extra_net(property: str, price, gst, reading: dict | None = None) -> Decimal:
+	"""The amount before tax (and levy) of an extra priced at `price`, as
+	`reading` says what is inside it: the tax, and the levy where extras carry
+	one. Without a reading, as the property's quotes read an extra."""
 	reading = reading or extra_reading(property)
 	tax = _dec(gst) / Decimal(100) if reading["tax_included"] else Decimal(0)
 	factor = Decimal(1) + tax
-	if levy and reading["levy_on_extras"] and reading["levy_included"]:
+	if reading["levy_on_extras"] and reading["levy_included"]:
 		prop = frappe.get_cached_doc("Property", property)
 		pct = _dec(prop.get("room_levy_percent")) / Decimal(100)
 		if reading["tax_included"] and not levy_is_taxed(property):
@@ -510,7 +517,7 @@ def levy_for_screen(property: str) -> str | None:
 def offered_extras(property: str, experiences: list) -> list:
 	"""Add-ons for a booking screen. Where extras carry the levy, each also says
 	what the guest pays for one (`levy_gross`)."""
-	reading = extra_reading(property)
+	reading = listed_reading(property)
 	if reading["levy_on_extras"]:
 		for extra in experiences:
 			extra["levy_gross"] = float(extra_total(

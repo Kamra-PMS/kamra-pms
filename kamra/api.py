@@ -1588,10 +1588,10 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
 	hotel itself decided (the agent's post_stay_charge, banquet billing)
 	calls this directly.
 
-	`levy` matters where extras carry the levy (see pricing.extra_net): 1
-	reads the amount as an extra's price and adds its levy line, 0 reads it
-	the same way without a levy, None posts the amount as it is (charges with
-	their own service charge, deposits, penalties)."""
+	`levy` matters where extras carry the levy: 1 adds the charge's levy line,
+	taking the levy out of the amount first when displayed rates include it.
+	0 and None post the amount as it is, with no levy (None: charges with their
+	own service charge, deposits, penalties). Tax goes on top either way."""
 	_refuse_opening_balance(charge_type)
 	doc = frappe.get_doc("Folio", folio)
 	if doc.status == "Closed":
@@ -8077,8 +8077,8 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	# folio the moment it opens
 	if isinstance(addons, str):
 		addons = frappe.parse_json(addons)
-	from kamra.pricing import extra_net, extra_reading
-	reading = extra_reading(property)
+	from kamra.pricing import extra_net, listed_reading
+	reading = listed_reading(property)
 	for a in addons or []:
 		exp = frappe.db.get_value(
 			"Experience", a.get("experience"),
