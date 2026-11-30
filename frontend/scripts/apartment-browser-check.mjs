@@ -119,7 +119,8 @@ async function mock(route) {
   else if (method === "kamra.apartment_meters.record_reading") {
     meters.readings.push({ ...params, name: `SYNTH-METER-${meters.readings.length + 1}`, property: lease.property, room: lease.room, room_number: lease.room_number, water_delta: null, electricity_delta: null, recorded_by: "Synthetic staff", recorded_at: businessDate })
     data = meters
-  } else if (/^kamra\.apartment/.test(method)) throw new Error(`Unexpected Apartment endpoint ${method}`)
+  } else if (method === "kamra.apartment_moveout.get_moveout_summary") data = { lease: params.lease, property: lease?.property || "SYNTH-PROP-A", room: lease?.room || "SYNTH-ROOM-101", status: lease?.status || "Active", notice_date: null, scheduled_move_out_date: null, notice_period_days: 30, recommended_notice_days: 30, actual_move_out_date: lease?.close_date || null, inspection_status: "", inspection_note: "", inspection_evidence: "", deposit_received: "0.00", confirmed_deductions: "0.00", settlement_status: "", settlement_net_amount: "0.00", refund_due_days: 0, refund_due_date: null, settlement_paid_at: null, settlement_paid_reference: "" }
+  else if (/^kamra\.apartment/.test(method)) throw new Error(`Unexpected Apartment endpoint ${method}`)
   return route.fulfill({ json: { message: data } })
 }
 
