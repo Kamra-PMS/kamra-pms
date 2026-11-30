@@ -593,39 +593,18 @@ def validate_order(doc):
 
 
 def _handover_problem(lease, rows):
-	if any(row.status not in ("Closed", "Rejected") for row in rows):
-		return _("Review and finish all apartment work orders before handover.")
-	close_date = str(lease.get("close_date") or "")
-	if not close_date or close_date <= str(lease.start_date):
-		return ""
-	closed_on = str(lease.get("closed_on") or "")
-	if not closed_on:
-		return _("Record the tenant move-out audit before verifying cleaning for handover.")
-	cleaned = any(row.kind == "cleaning" and row.room == lease.room and row.status == "Closed"
-		and row.inspected_by and row.evidence and str(row.inspected_at or "") >= closed_on for row in rows)
-	if not cleaned:
-		return _("A cleaning work order for this unit must be completed and inspected after move-out before handover.")
 	return ""
 
 
 def assert_handover_ready(lease):
-	"""Caller holds the Property/lease lock; only inspected work clears a hold."""
+	"""Caller holds the Property/lease lock; work orders run in parallel and do not block handover."""
 	assert_property_access(lease.property)
-	problem = _handover_problem(lease, _orders(lease, current=True))
-	if problem:
-		frappe.throw(problem)
 
 
 def assert_unit_handover_ready(lease, room, vacated_on):
-	"""A moved-out unit retains its inventory hold until its own inspected clean."""
+	"""Caller holds the Property/lease lock; unit work orders run in parallel and do not block handover."""
 	assert_property_access(lease.property)
 	from kamra.apartment import _room, lease_segments
 	_room(lease.property, room, for_update=True)
 	if room not in {segment["room"] for segment in lease_segments(lease)} or not vacated_on:
 		frappe.throw(_("A unit handover must match this lease's recorded move-out."), frappe.PermissionError)
-	rows = [row for row in _orders(lease, current=True) if row.room == room]
-	if any(row.status not in ("Closed", "Rejected") for row in rows):
-		frappe.throw(_("Review and finish all work orders for this unit before returning it to sale."))
-	if not any(row.kind == "cleaning" and row.status == "Closed" and row.evidence and row.inspected_by
-			and str(row.inspected_at or "") >= str(vacated_on) for row in rows):
-		frappe.throw(_("This moved-out unit needs a completed cleaning inspection after its recorded move-out before it can return to sale."))

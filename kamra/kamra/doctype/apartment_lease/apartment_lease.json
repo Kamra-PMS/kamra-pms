@@ -29,6 +29,20 @@
   "ready_reason",
   "ready_by",
   "ready_on",
+  "notice_date",
+  "scheduled_move_out_date",
+  "notice_period_days",
+  "inspection_status",
+  "inspection_note",
+  "inspection_evidence",
+  "confirmed_deductions",
+  "settlement_status",
+  "settlement_net_amount",
+  "refund_due_days",
+  "refund_due_date",
+  "settlement_paid_at",
+  "settlement_paid_reference",
+  "settlement_idempotency_key",
   "idempotency_key",
   "request_hash"
  ],
@@ -207,6 +221,95 @@
    "label": "Request Digest",
    "read_only": 1,
    "reqd": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "notice_date",
+   "fieldtype": "Date",
+   "label": "Move-out Notice Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "scheduled_move_out_date",
+   "fieldtype": "Date",
+   "label": "Scheduled Move-out Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "notice_period_days",
+   "fieldtype": "Int",
+   "label": "Notice Period (days)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "inspection_status",
+   "fieldtype": "Select",
+   "label": "Move-out Inspection Status",
+   "options": "\nPending\nPendingReview\nCompleted",
+   "read_only": 1
+  },
+  {
+   "fieldname": "inspection_note",
+   "fieldtype": "Small Text",
+   "label": "Move-out Inspection Note",
+   "read_only": 1
+  },
+  {
+   "fieldname": "inspection_evidence",
+   "fieldtype": "Small Text",
+   "label": "Move-out Inspection Evidence",
+   "read_only": 1
+  },
+  {
+   "fieldname": "confirmed_deductions",
+   "fieldtype": "Currency",
+   "label": "Confirmed Deductions",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "settlement_status",
+   "fieldtype": "Select",
+   "label": "Deposit Settlement Status",
+   "options": "\nPendingReview\nPendingRefund\nPendingPayment\nSettled",
+   "read_only": 1
+  },
+  {
+   "fieldname": "settlement_net_amount",
+   "fieldtype": "Currency",
+   "label": "Settlement Net Amount",
+   "precision": "2",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refund_due_days",
+   "fieldtype": "Int",
+   "label": "Refund Due (days)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "refund_due_date",
+   "fieldtype": "Date",
+   "label": "Refund Due Date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "settlement_paid_at",
+   "fieldtype": "Datetime",
+   "label": "Settlement Paid At",
+   "read_only": 1
+  },
+  {
+   "fieldname": "settlement_paid_reference",
+   "fieldtype": "Data",
+   "label": "Settlement Paid Reference",
+   "read_only": 1
+  },
+  {
+   "fieldname": "settlement_idempotency_key",
+   "fieldtype": "Data",
+   "label": "Settlement Idempotency Key",
+   "read_only": 1,
    "hidden": 1
   }
  ],
