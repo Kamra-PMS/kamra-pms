@@ -837,7 +837,11 @@ def fire_kot(order: str, course: str | None = None):
 	With auto KOT on (the F&B setting, or the outlet's override) this also
 	accepts the ticket, so the kitchen does not press Start, and the
 	response tells the till to print."""
-	return _fire(frappe.get_doc("POS Order", order), course)
+	doc = frappe.get_doc("POS Order", order)
+	if doc.status in ("Delivered", "Cancelled"):
+		# a till that still shows the bill open: its dishes are no longer wanted
+		frappe.throw(_("This order is already closed."))
+	return _fire(doc, course)
 
 
 def _fire(doc, course: str | None = None) -> dict:

@@ -6,6 +6,7 @@ import {
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
+import { serverError } from "../lib/resource"
 import { subscribeRealtime } from "../lib/realtime"
 import { Button } from "../components/ui/button"
 import { cn } from "../lib/utils"
@@ -512,6 +513,7 @@ export default function Kitchen() {
   const [courses, setCourses] = useState<string[]>(DEFAULT_COURSES)
   const [orders, setOrders] = useState<KotOrder[]>([])
   const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null) // the last action the server refused
   const [openOrder, setOpenOrder] = useState<string | null>(null)
   // the POS and kitchen sound has its own switch (also in the sidebar)
   const [sound, setSoundPref] = usePref("pos")
@@ -588,11 +590,15 @@ export default function Kitchen() {
 
   const act = useCallback(async (order: string, fn: string, params: Record<string, unknown>) => {
     setBusy(order + (params.item_row ?? params.course ?? ""))
+    setError(null)
     try {
       await call(`kamra.pos.${fn}`, { order, ...params })
-      load()
+    } catch (e) {
+      // e.g. an undo on a ticket whose ready minutes have just run out
+      setError(serverError(e))
     } finally {
       setBusy(null)
+      load()
     }
   }, [load])
 
@@ -704,6 +710,13 @@ export default function Kitchen() {
           <button onClick={load} aria-label={t("Refresh")}><RefreshCw className="size-5 text-zinc-400" /></button>
         </div>
       </div>
+
+      {error && (
+        <div role="alert" className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">
+          <span>{error}</span>
+          <button type="button" className="shrink-0 underline" onClick={() => setError(null)}>{t("Dismiss")}</button>
+        </div>
+      )}
 
       {orders.length === 0 ? (
         <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-zinc-300 p-12 text-center text-zinc-400">

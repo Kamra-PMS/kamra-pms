@@ -131,6 +131,22 @@ class TestWhatTheKitchenSees(KitchenCase):
 		self.assertIsNone(self.ticket(order))
 
 
+class TestAClosedBill(KitchenCase):
+	def test_nothing_more_is_sent_from_a_closed_bill(self):
+		# a second till that still shows the bill open must not send its dishes
+		paid = self.sent(self.dosa)
+		pos.add_items(paid, [{"menu_item": self.lime, "qty": 1}])
+		pos.pay_order(paid, "Cash")
+		cancelled = self.sent(self.dosa)
+		pos.add_items(cancelled, [{"menu_item": self.lime, "qty": 1}])
+		pos.cancel_order(cancelled, "walked out")
+		for order in (paid, cancelled):
+			before = self.states(order)
+			with self.assertRaisesRegex(frappe.ValidationError, "already closed"):
+				pos.fire_kot(order)
+			self.assertEqual(self.states(order), before)
+
+
 class TestUndo(KitchenCase):
 	def line(self, order, row):
 		return next(i for i in frappe.get_doc("POS Order", order).items if i.name == row)

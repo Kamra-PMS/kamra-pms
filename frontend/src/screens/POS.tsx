@@ -701,13 +701,14 @@ export default function POS() {
   }
   function openSettle() { setSettling(true); setSheetNc(false) }
   // dishes of the open bill the kitchen has not had: saved but never sent, and
-  // new ones still waiting on the till
-  const unsent = selected && detail ? [
+  // new ones still waiting on the till. A closed bill takes no more.
+  const unsent = selected && detail && !["Delivered", "Cancelled"].includes(detail.status) ? [
     ...detail.items.filter((i) => !i.voided && i.kot_status === "New")
       .map((i) => ({ key: i.row, name: i.item_name, qty: i.qty })),
     ...cart.map((l) => ({ key: l.key, name: l.item_name, qty: l.qty })),
   ] : []
   async function proceedToPay() { // F4 - opens the settle overlay
+    if (busy) return // a second press while the first is still being sent
     setBillMenuOpen(false)
     setMoreOpen(false)
     if (selected && detail) {
