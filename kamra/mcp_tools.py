@@ -2147,7 +2147,10 @@ TOOLS: tuple[ToolSpec, ...] = (
 	_t(
 		"pos_kitchen_queue",
 		"pos.kitchen_queue",
-		"KDS view: tickets waiting / cooking for the property (optional outlet).",
+		"KDS view of the property's kitchen tickets (optional outlet): open bills, "
+		"paid, room-charged and complimentary ones with dishes still to make, and "
+		"tickets made ready in the last 15 minutes. Each item's state is cooking, "
+		"held, cancelled or done; a ticket with every item done is finished.",
 		{"outlet": _p("string")},
 		property=True,
 		group="F&B",
