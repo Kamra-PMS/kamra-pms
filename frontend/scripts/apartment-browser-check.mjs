@@ -23,7 +23,6 @@ let permissionMode = "roles"
 let financeDepositDenied = false
 let debtMode = "unavailable"
 let failClose = true
-let unitInspectionReady = false
 const workOrders = []
 const position = { lease: "SYNTH-LEASE-1", property: "SYNTH-PROP-A", received: "0.00", withheld: "0.00", applied: "0.00", refunded: "0.00", held: "0.00", can_manage: true, nonposting: true, events: [] }
 const meters = { readings: [], latest_deltas: [] }
@@ -93,7 +92,6 @@ async function mock(route) {
       history: [...lease.history, { action: "Move", reason: params.reason, recorded_at: businessDate, recorded_by: "Synthetic staff", old_room: lease.room, new_room: params.room }] }
     data = lease
   } else if (method === "kamra.apartment.handover_unit") {
-    if (!unitInspectionReady) return route.fulfill({ status: 409, json: { _server_messages: JSON.stringify([JSON.stringify({ message: "Synthetic previous-room cleaning inspection is still pending." })]) } })
     lease = { ...lease, occupancy_segments: lease.occupancy_segments.map((segment) => segment.room_block === params.room_block
       ? { ...segment, handover_status: "Ready", ready_date: params.ready_date, ready_reason: params.reason, ready_by: "Synthetic staff", ready_on: `${businessDate} 11:00:00` } : segment), pending_unit_handovers: [] }
     data = lease
@@ -236,17 +234,6 @@ try {
   await priorHandover.getByLabel("Previous-room handover reason").fill("Synthetic prior-room inspection complete")
   await priorHandover.getByRole("checkbox").check()
   await priorHandover.getByRole("button", { name: "Confirm previous-room handover", exact: true }).click()
-  await page.getByText("Synthetic previous-room cleaning inspection is still pending.", { exact: true }).waitFor()
-  assert.equal(await priorHandover.getByLabel("Previous-room handover reason").inputValue(), "Synthetic prior-room inspection complete")
-  assert.equal(await priorHandover.getByRole("button", { name: "Confirm previous-room handover", exact: true }).isDisabled(), true)
-  assert.equal(lease.occupancy_segments[0].handover_status, "Pending", "failed inspection keeps the old room blocked")
-  unitInspectionReady = true
-  workOrders[0] = { ...workOrders[0], status: "Closed", inspection_note: "Synthetic staff inspection complete" }
-  await page.getByRole("button", { name: "Refresh leases", exact: true }).click()
-  await previousRooms.getByRole("button", { name: "Confirm room 101 ready", exact: true }).click()
-  priorHandover = detail.getByRole("form", { name: "Previous-room handover", exact: true })
-  await priorHandover.getByLabel("Previous-room handover reason").fill("Synthetic prior-room inspection complete")
-  await priorHandover.getByRole("checkbox").check()
   await priorHandover.getByRole("button", { name: "Confirm previous-room handover", exact: true }).click()
   await page.getByText("Previous room handover recorded. The current room stays blocked until its own handover.", { exact: true }).waitFor()
   assert.equal(await previousRooms.count(), 0)

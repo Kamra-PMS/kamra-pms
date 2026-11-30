@@ -560,19 +560,6 @@ class ApartmentIntegrationTests(IntegrationTestCase):
 			"for_value": self.property, "apply_to_all_doctypes": 1}).insert(ignore_permissions=True)
 		site_frappe.set_user(self.user)  # nosemgrep: frappe-setuser -- explicitly property-granted synthetic staff
 
-	def inspected_cleaning(self, lease, room=None):
-		from kamra.apartment_work_orders import (
-			approve_order, assign_order, create_order, inspect_order, update_order,
-		)
-		result = create_order(lease, "cleaning", "TEST move-out cleaning", "TEST disposable-site fixture",
-			idempotency_key="test-cleaning-" + site_frappe.generate_hash(length=16), room=room)
-		order = next(row["name"] for row in result["orders"] if row["status"] == "PendingApproval")
-		approve_order(order, "approve", "TEST office review")
-		assign_order(order, self.user)
-		update_order(order, "InProgress", "TEST synthetic work started")
-		update_order(order, "ReadyForInspection", "TEST synthetic work completed", "TEST disposable-site evidence")
-		inspect_order(order, "close", "TEST staff inspection passed")
-
 	def lease(self):
 		from kamra.apartment import create_lease
 		return create_lease(self.property, self.room, "TEST Apartment Tenant", self.start,
@@ -623,9 +610,6 @@ class ApartmentIntegrationTests(IntegrationTestCase):
 			close_lease(lease["name"], end, "TEST synthetic move out")
 			with self.assertRaises(site_frappe.ValidationError):
 				self.reservation(room=self.room, offset=500).insert(ignore_permissions=True)
-			with self.assertRaises(site_frappe.ValidationError):
-				handover_lease(lease["name"], end, "TEST inspection missing")
-			self.inspected_cleaning(lease["name"])
 			handover_lease(lease["name"], end, "TEST synthetic room ready")
 		self.reservation(room=self.room, offset=500).insert(ignore_permissions=True)
 		with self.assertRaises(site_frappe.ValidationError):
@@ -654,7 +638,7 @@ class ApartmentIntegrationTests(IntegrationTestCase):
 		self.assertEqual(lease["monthly_rent"], "0.00")
 		self.assertEqual(lease["schedule_total"], "0.00")
 
-	def test_room_move_retains_old_unit_until_its_inspected_handover(self):
+	def test_room_move_retains_old_unit_until_handover(self):
 		from kamra.apartment import handover_unit, move_lease
 		from kamra.api import available_rooms
 		new_room = site_frappe.get_doc({"doctype": "Room", "property": self.property,
@@ -670,9 +654,6 @@ class ApartmentIntegrationTests(IntegrationTestCase):
 				self.reservation(room=new_room, offset=500).insert(ignore_permissions=True)
 			with self.assertRaises(site_frappe.ValidationError):
 				self.reservation(room=self.room, offset=500).insert(ignore_permissions=True)
-			with self.assertRaises(site_frappe.ValidationError):
-				handover_unit(lease["name"], old["room_block"], move_date, "TEST inspection missing")
-			self.inspected_cleaning(lease["name"], room=self.room)
 			handover_unit(lease["name"], old["room_block"], move_date, "TEST old unit ready")
 		self.reservation(room=self.room, offset=500).insert(ignore_permissions=True)
 		with self.assertRaises(site_frappe.ValidationError):

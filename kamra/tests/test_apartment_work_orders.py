@@ -187,7 +187,9 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 
 	def approved(self, **kw):
 		self.create(**kw)
-		self.api.approve_order("WORK-1", "approve", "Office reviewed")
+		if self.records["WORK-1"].status == "PendingApproval":
+			self.api.approve_order("WORK-1", "approve", "Office reviewed")
+		self.assertEqual(self.records["WORK-1"].status, "Approved")
 		return "WORK-1"
 
 	def completed(self):
@@ -199,26 +201,43 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		self.as_user("front")
 		return name
 
-	def test_full_cleaning_path_requires_office_and_assignee_then_inspection(self):
+	def test_full_cleaning_path_runs_office_assignee_then_inspection(self):
 		name = self.completed()
 		self.assertEqual(self.records[name].status, "ReadyForInspection")
-		with self.assertRaisesRegex(Refused, "cleaning work order"):
-			self.api.assert_handover_ready(self.lease)
+		self.api.assert_handover_ready(self.lease)
 		out = self.api.inspect_order(name, "close", "Room inspected and accepted")
 		self.assertEqual(self.records[name].status, "Closed")
 		self.assertEqual(self.records[name].inspected_by, "front")
 		self.assertFalse(out["handover_blocked"])
-		self.api.assert_handover_ready(self.lease)
 		self.assertEqual([row["action"] for row in json.loads(self.records[name].history)],
 			["request", "approve", "assign", "work", "work", "inspect"])
 
+	def test_cleaning_during_active_stay_still_requires_office_approval(self):
+		self.lease.status, self.lease.close_date, self.lease.closed_on = "Active", None, None
+		self.create()
+		self.assertEqual(self.records["WORK-1"].status, "PendingApproval")
+
+	def test_handover_cleaning_is_auto_approved_with_audit_trail(self):
+		self.create()
+		order = self.records["WORK-1"]
+		self.assertEqual(order.status, "Approved")
+		history = json.loads(order.history)
+		self.assertEqual([row["action"] for row in history], ["request", "approve"])
+		self.assertIs(history[1]["auto"], True)
+		with self.assertRaisesRegex(Refused, "pending request"):
+			self.api.approve_order("WORK-1", "approve", "Again")
+
+	def test_moved_unit_cleaning_is_auto_approved_while_lease_is_active(self):
+		self.lease.status, self.lease.close_date, self.lease.closed_on = "Active", None, None
+		self.create(room="102")
+		self.assertEqual(self.records["WORK-1"].status, "Approved")
+
 	def test_urgent_priority_never_bypasses_pending_approval(self):
-		self.create(priority="urgent")
+		self.create(kind="issue", priority="urgent")
 		self.assertEqual(self.records["WORK-1"].status, "PendingApproval")
 		with self.assertRaisesRegex(Refused, "approval is required"):
 			self.api.assign_order("WORK-1", "hk")
-		with self.assertRaisesRegex(Refused, "cleaning work order"):
-			self.api.assert_handover_ready(self.lease)
+		self.api.assert_handover_ready(self.lease)
 
 	def test_front_ops_approval_is_separate_from_finance_approval(self):
 		for user, ops, finance in (("front", True, False), ("hotel", True, True),
@@ -261,7 +280,7 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 			self.create(room="101", idempotency_key="new-released-unit-request")
 
 	def test_rejected_request_never_assigns_and_does_not_block_cancelled_lease(self):
-		self.create()
+		self.create(kind="issue")
 		self.api.approve_order("WORK-1", "reject", "Not needed")
 		with self.assertRaises(Refused):
 			self.api.assign_order("WORK-1", "hk")
@@ -307,15 +326,14 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		count = len(json.loads(self.records[name].history))
 		self.api.inspect_order(name, "rework", "Bathroom needs rework")
 		self.assertEqual(len(json.loads(self.records[name].history)), count)
-		with self.assertRaisesRegex(Refused, "cleaning work order"):
-			self.api.assert_handover_ready(self.lease)
+		self.api.assert_handover_ready(self.lease)
 
 	def test_replay_is_idempotent_and_changed_request_conflicts(self):
-		self.create()
-		self.create()
+		self.create(kind="issue")
+		self.create(kind="issue")
 		self.assertEqual(len(self.records), 1)
 		with self.assertRaisesRegex(Refused, "different work request"):
-			self.create(title="Another issue")
+			self.create(kind="issue", title="Another issue")
 		self.api.approve_order("WORK-1", "approve", "Office reviewed", "MANUAL-EXPENSE-REF")
 		self.api.approve_order("WORK-1", "approve", "Office reviewed", "MANUAL-EXPENSE-REF")
 		self.assertEqual(len(json.loads(self.records["WORK-1"].history)), 2)
@@ -330,31 +348,25 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		with self.assertRaisesRegex(Refused, "Property denied"):
 			self.create()
 
-	def test_no_inspected_current_room_cleaning_after_moveout_blocks_handover(self):
-		with self.assertRaisesRegex(Refused, "cleaning work order"):
-			self.api.assert_handover_ready(self.lease)
+	def test_handover_never_waits_for_housekeeping_work(self):
+		self.api.assert_handover_ready(self.lease)
 		name = self.completed()
+		self.api.assert_handover_ready(self.lease)
 		self.api.inspect_order(name, "close", "Accepted")
 		self.lease.room = "102"
-		with self.assertRaisesRegex(Refused, "cleaning work order"):
-			self.api.assert_handover_ready(self.lease)
+		self.api.assert_handover_ready(self.lease)
 		self.lease.room = "101"
 		self.lease.closed_on = "2026-11-27 00:00:00"
-		with self.assertRaisesRegex(Refused, "after move-out"):
-			self.api.assert_handover_ready(self.lease)
+		self.api.assert_handover_ready(self.lease)
 
-	def test_moved_unit_handover_checks_its_own_cleaning_and_unresolved_work(self):
-		name = self.completed()
-		self.api.inspect_order(name, "close", "Accepted unit cleaning")
+	def test_moved_unit_handover_is_not_gated_by_its_housekeeping(self):
 		self.lease.room = "102"
-		self.api.assert_unit_handover_ready(self.lease, "101", "2026-11-25 12:00:00")
 		self.create(kind="issue", room="102", idempotency_key="new-unit-open-request")
-		# Work in the new unit does not release or block the old unit's inspected hold.
 		self.api.assert_unit_handover_ready(self.lease, "101", "2026-11-25 12:00:00")
-		with self.assertRaisesRegex(Refused, "completed cleaning inspection"):
-			self.api.assert_unit_handover_ready(self.lease, "102", "2026-11-25 12:00:00")
-		with self.assertRaisesRegex(Refused, "after its recorded move-out"):
-			self.api.assert_unit_handover_ready(self.lease, "101", "2026-11-27 12:00:00")
+		self.api.assert_unit_handover_ready(self.lease, "102", "2026-11-25 12:00:00")
+		self.api.assert_unit_handover_ready(self.lease, "101", "2026-11-27 12:00:00")
+		with self.assertRaisesRegex(Refused, "must match this lease's recorded move-out"):
+			self.api.assert_unit_handover_ready(self.lease, "101", "")
 
 	def test_raw_rest_write_and_history_rewrite_are_refused(self):
 		self.create()
@@ -468,7 +480,8 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		photo = self.api.upload_evidence(name, self.photo(), "photo-request-001")
 		self.as_user("front")
 		self.create(idempotency_key="request-cleaning-2")
-		self.api.approve_order("WORK-2", "approve", "Review")
+		if self.records["WORK-2"].status == "PendingApproval":
+			self.api.approve_order("WORK-2", "approve", "Review")
 		self.api.assign_order("WORK-2", "hk")
 		self.as_user("hk")
 		self.api.update_order("WORK-2", "InProgress", "Started")

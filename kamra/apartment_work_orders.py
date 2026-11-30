@@ -457,11 +457,17 @@ def create_order(lease: str, kind: str, title: str, description: str, priority="
 		if target_room not in eligible_rooms:
 			frappe.throw(_("Select the current unit or a unit awaiting handover from this lease's occupancy history."), frappe.PermissionError)
 		_room(doc.property, target_room, for_update=True)
+		handover_cleaning = kind == "cleaning" and (target_room != doc.room or doc.status == "Handover Pending")
 		order = frappe.get_doc({"doctype": DOCTYPE, **values, "lease": doc.name,
 			"property": doc.property, "room": target_room, "status": "PendingApproval",
 			"requested_by": frappe.session.user, "requested_at": now_datetime(),
 			"idempotency_key": key, "request_hash": request_hash, "history": "[]"})
 		_event(order, "request", values["description"])
+		if handover_cleaning:
+			reason = _("Cleaning for a unit in handover is approved automatically.")
+			order.status, order.approval_reason = "Approved", reason
+			order.approved_by, order.approved_at = frappe.session.user, now_datetime()
+			_event(order, "approve", reason, auto=True)
 		_save(order, insert=True)
 		return _envelope(doc, current=True)
 
@@ -582,7 +588,9 @@ def validate_order(doc):
 	old = doc.get_doc_before_save()
 	rows = _history(doc)
 	if not old:
-		if doc.status != "PendingApproval" or len(rows) != 1 or rows[0]["action"] != "request":
+		auto_approved = (doc.status == "Approved" and doc.kind == "cleaning" and len(rows) == 2
+			and rows[0]["action"] == "request" and rows[1]["action"] == "approve" and rows[1].get("auto") is True)
+		if not auto_approved and (doc.status != "PendingApproval" or len(rows) != 1 or rows[0]["action"] != "request"):
 			frappe.throw(_("New requests must await office approval."))
 	else:
 		if any(str(old.get(key) or "") != str(doc.get(key) or "") for key in _IDENTITY):
@@ -593,35 +601,18 @@ def validate_order(doc):
 
 
 def _handover_problem(lease, rows):
-	close_date = str(lease.get("close_date") or "")
-	if not close_date or close_date <= str(lease.start_date):
-		return ""
-	closed_on = str(lease.get("closed_on") or "")
-	if not closed_on:
-		return _("Record the tenant move-out audit before verifying cleaning for handover.")
-	cleaned = any(row.kind == "cleaning" and row.room == lease.room and row.status == "Closed"
-		and row.inspected_by and row.evidence and str(row.inspected_at or "") >= closed_on for row in rows)
-	if not cleaned:
-		return _("A cleaning work order for this unit must be completed and inspected after move-out before handover.")
 	return ""
 
 
 def assert_handover_ready(lease):
-	"""Caller holds the Property/lease lock. Only cleaning inspection gates return to sale; other orders, deposit and billing do not."""
+	"""Caller holds the Property/lease lock. Housekeeping work orders never gate handover."""
 	assert_property_access(lease.property)
-	problem = _handover_problem(lease, _orders(lease, current=True))
-	if problem:
-		frappe.throw(problem)
 
 
 def assert_unit_handover_ready(lease, room, vacated_on):
-	"""Caller holds the Property/lease lock. A moved-out unit returns to sale only after its own cleaning is inspected."""
+	"""Caller holds the Property/lease lock. A moved-out unit can be returned without housekeeping work."""
 	assert_property_access(lease.property)
 	from kamra.apartment import _room, lease_segments
 	_room(lease.property, room, for_update=True)
 	if room not in {segment["room"] for segment in lease_segments(lease)} or not vacated_on:
 		frappe.throw(_("A unit handover must match this lease's recorded move-out."), frappe.PermissionError)
-	rows = _orders(lease, current=True)
-	if not any(row.kind == "cleaning" and row.room == room and row.status == "Closed" and row.evidence
-			and row.inspected_by and str(row.inspected_at or "") >= str(vacated_on) for row in rows):
-		frappe.throw(_("This moved-out unit needs a completed cleaning inspection after its recorded move-out before it can return to sale."))
