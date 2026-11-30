@@ -1033,6 +1033,18 @@ def _kitchen_ticket(status: str, rows: list, now) -> list:
 	return shown if ready and max(ready) >= ready_since else []
 
 
+def _still_on_display(doc, recalled: list) -> bool:
+	"""A closed bill is on the kitchen display, and would stay on it with
+	these lines cooking again."""
+	if not doc.kot_fired or _refunded_in_full(doc):
+		return False
+	now = frappe.utils.now_datetime()
+	oldest = frappe.utils.add_to_date(now, hours=-KITCHEN_HOURS)
+	return bool(_kitchen_ticket(doc.status, doc.items, now)) and all(
+		it.fired_at and frappe.utils.get_datetime(it.fired_at) >= oldest
+		for it in recalled)
+
+
 def _closed_on_display(property: str, outlet: str | None, now) -> list[str]:
 	"""Closed bills that may still have a line for the kitchen display. Picked
 	by their lines in one query, so the display, which polls, does not read
@@ -1186,9 +1198,9 @@ def mark_prepared(order: str, item_row: str | None = None):
 		it.kot_status = "Prepared"
 		it.prepared_at = now
 	doc.save(ignore_permissions=True)
-	live = [it for it in doc.items if not it.voided]
-	all_done = bool(live) and all(it.kot_status == "Prepared" for it in live)
-	return {"ok": True, "all_prepared": all_done}
+	from kamra.notifications import all_prepared
+	return {"ok": True,
+	        "all_prepared": all_prepared(doc.items, doc.status == "Delivered")}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1214,17 +1226,18 @@ def accept_ticket(order: str):
 @require_perm("POS Order", "take_orders")
 def recall_prepared(order: str, item_row: str | None = None):
 	"""Undo a mark-prepared: the line goes back to Fired and reappears on the
-	display. A mis-tap on a greasy touchscreen must not be one-way."""
+	display. A mis-tap on a greasy touchscreen must not be one-way. On a
+	closed bill this works while the bill is still on the display."""
 	doc = frappe.get_doc("POS Order", order)
-	if doc.status in ("Delivered", "Cancelled"):
+	lines = [it for it in doc.items if not it.voided and it.kot_status == "Prepared"
+	         and (not item_row or it.name == item_row)]
+	if doc.status == "Cancelled" or (
+			doc.status == "Delivered" and not _still_on_display(doc, lines)):
 		frappe.throw(_("This order has already left the kitchen."))
-	for it in doc.items:
-		if it.voided:
-			continue
-		if (item_row and it.name == item_row) or (not item_row and it.kot_status == "Prepared"):
-			it.kot_status = "Fired"
-			it.prepared_at = None
-			it.picked_up_at = None
+	for it in lines:
+		it.kot_status = "Fired"
+		it.prepared_at = None
+		it.picked_up_at = None
 	doc.save(ignore_permissions=True)
 	return {"ok": True}
 

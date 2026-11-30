@@ -129,3 +129,70 @@ class TestWhatTheKitchenSees(KitchenCase):
 		for row in frappe.get_doc("POS Order", order).items:
 			pos.acknowledge_void(order, row.name)
 		self.assertIsNone(self.ticket(order))
+
+
+class TestUndo(KitchenCase):
+	def line(self, order, row):
+		return next(i for i in frappe.get_doc("POS Order", order).items if i.name == row)
+
+	def refused(self, order, row=None):
+		with self.assertRaisesRegex(frappe.ValidationError, "left the kitchen"):
+			pos.recall_prepared(order, row)
+
+	def test_undo_on_a_paid_bill_while_it_is_on_screen(self):
+		order = self.sent()
+		row = self.row(order, self.dosa)
+		pos.pay_order(order, "Cash")
+		pos.mark_prepared(order)
+		pos.recall_prepared(order, row)
+		self.assertEqual(self.states(order), ["cooking"])
+		self.assertIsNone(self.line(order, row).prepared_at)
+		pos.mark_prepared(order)
+		self.age(order, "prepared_at", minutes=-16)
+		self.refused(order, row)
+
+		cancelled = self.sent()
+		pos.cancel_order(cancelled, "walked out")
+		self.refused(cancelled)
+
+		refunded = self.sent()
+		pos.pay_order(refunded, "Cash")
+		pos.mark_prepared(refunded)
+		self.refund(refunded)
+		self.refused(refunded)
+
+	def test_undo_never_makes_a_ticket_vanish(self):
+		order = self.sent()
+		row = self.row(order, self.dosa)
+		pos.pay_order(order, "Cash")
+		pos.mark_prepared(order)
+		self.age(order, "fired_at", hours=-13)
+		self.refused(order, row)
+		self.assertEqual(self.line(order, row).kot_status, "Prepared")
+
+	def test_undo_never_sends_an_unsent_dish(self):
+		order = self.sent(self.dosa)
+		pos.add_items(order, [{"menu_item": self.lime, "qty": 1}])
+		pos.mark_prepared(order)
+		row = self.row(order, self.lime)
+		pos.recall_prepared(order, row)
+		self.assertEqual(self.line(order, row).kot_status, "New")
+
+	def test_ready_alert_on_a_paid_bill_with_an_unsent_dish(self):
+		def alerts():
+			return frappe.db.count("Kamra Notification",
+				{"property": PROP_A, "subject": ["like", "Order ready%"]})
+
+		order = self.sent(self.dosa)
+		pos.add_items(order, [{"menu_item": self.lime, "qty": 1}])
+		pos.pay_order(order, "Cash")
+		self.assertEqual(alerts(), 0)
+		self.assertTrue(pos.mark_prepared(order)["all_prepared"])
+		self.assertEqual(alerts(), 1)
+
+		# ready before paying, with a dish never sent: paying tells nobody again
+		earlier = self.sent(self.dosa)
+		pos.add_items(earlier, [{"menu_item": self.lime, "qty": 1}])
+		pos.mark_prepared(earlier)
+		pos.pay_order(earlier, "Cash")
+		self.assertEqual(alerts(), 1)
