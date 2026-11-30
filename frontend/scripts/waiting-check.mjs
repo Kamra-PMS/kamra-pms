@@ -31,7 +31,9 @@ const fakeStore = () => {
     removeItem: (k) => data.delete(k),
   }
 }
-const line = (key, qty = 1) => ({ key, menu_item: `dish-${key}`, item_name: key, qty, instructions: "", options: [] })
+const line = (key, qty = 1) => ({
+  key, menu_item: `dish-${key}`, item_name: key, price: 100, is_veg: 1, qty, instructions: "", options: [], group_ids: [],
+})
 
 // kept per bill, and forgotten once there is nothing left
 const store = fakeStore()
@@ -51,6 +53,20 @@ store.setItem("kamra.pos.waiting.HALF", JSON.stringify({ outlet: "Cafe", lines: 
 const all = readAllWaiting(store)
 assert.deepEqual(Object.keys(all).sort(), ["HALF", "ORD-2"])
 assert.deepEqual(all.HALF.lines, [line("ok")])
+
+// whatever is stored, a line handed to the till has everything the screen reads
+store.setItem("kamra.pos.waiting.OLD", JSON.stringify({ outlet: "Cafe", lines: [
+  { key: "k1", menu_item: "dish-1", qty: 2 },
+  { key: "k2", menu_item: "dish-2", qty: "2" },
+  { key: "k3", menu_item: "dish-3", qty: 1.5 },
+  { key: "k1", menu_item: "dish-4", qty: 1 },
+  { key: "k5", menu_item: "dish-5", qty: 1, options: ["a", 7, null], group_ids: "g", price: "free", instructions: 3 },
+] }))
+assert.deepEqual(readWaiting(store, "OLD").lines, [
+  { key: "k1", menu_item: "dish-1", item_name: "dish-1", price: 0, is_veg: 0, qty: 2, instructions: "", options: [], group_ids: [] },
+  { key: "k5", menu_item: "dish-5", item_name: "dish-5", price: 0, is_veg: 0, qty: 1, instructions: "", options: ["a"], group_ids: [] },
+], "missing or mistyped fields are made safe; no whole quantity or a repeated id drops the line")
+store.removeItem("kamra.pos.waiting.OLD")
 
 // a blocked or full store leaves the till working
 const broken = {

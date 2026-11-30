@@ -28,17 +28,38 @@ export function browserStore(): Store | null {
   }
 }
 
-const isLine = (value: unknown) => {
-  const l = value as Partial<WaitingLine> | null
-  return typeof l?.key === "string" && typeof l.menu_item === "string" &&
-    Number(l.qty) > 0 && Array.isArray(l.options)
+const text = (value: unknown, otherwise = "") => (typeof value === "string" ? value : otherwise)
+const texts = (value: unknown) => (Array.isArray(value) ? value.filter((v) => typeof v === "string") : [])
+
+/** A stored line made safe for the screen, whatever an older or newer version
+ *  (or anything else) left there. One without a dish or a whole quantity is
+ *  not a line. */
+const readLine = (value: unknown) => {
+  const l = value as Record<string, unknown> | null
+  if (typeof l?.key !== "string" || typeof l.menu_item !== "string") return []
+  const qty = l.qty as number
+  if (!Number.isInteger(qty) || qty <= 0) return []
+  return [{
+    ...l,
+    key: l.key,
+    menu_item: l.menu_item,
+    qty,
+    item_name: text(l.item_name, l.menu_item),
+    price: Number.isFinite(l.price) ? l.price : 0,
+    is_veg: l.is_veg ? 1 : 0,
+    instructions: text(l.instructions),
+    options: texts(l.options),
+    group_ids: texts(l.group_ids),
+  }]
 }
 
 export function readWaiting<T extends WaitingLine>(store: Store | null, order: string): Waiting<T> | null {
   try {
     const entry = JSON.parse(store?.getItem(PREFIX + order) ?? "null")
     if (!Array.isArray(entry?.lines)) return null
-    const lines = (entry.lines as unknown[]).filter(isLine) as T[]
+    const seen = new Set<string>() // a repeated id would make two lines move as one
+    const lines = (entry.lines as unknown[]).flatMap(readLine)
+      .filter((l) => !seen.has(l.key) && !!seen.add(l.key)) as unknown as T[]
     return lines.length ? { outlet: String(entry.outlet ?? ""), lines } : null
   } catch {
     return null

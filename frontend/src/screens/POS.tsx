@@ -127,6 +127,8 @@ interface CartLine {
   options: string[]
   group_ids: string[]
 }
+/** Told to the page when a refused send's lines are stored again. */
+const PUT_BACK = "kamra:waiting-put-back"
 /** The waiting lines with one bill's entry replaced, or left out. */
 const withBill = (all: Record<string, Waiting<CartLine>>, order: string, entry: Waiting<CartLine> | null) => {
   const rest = { ...all }
@@ -279,6 +281,13 @@ export default function POS() {
   const waitingRef = useRef(waiting) // for the open list's refresh, which outlives a render
   waitingRef.current = waiting
   const sending = useRef<Record<string, CartLine[]>>({}) // what the server is taking right now
+  const selectedRef = useRef(selected) // the bill on screen, for work that outlives a render
+  selectedRef.current = selected
+  const mounted = useRef(true)
+  useEffect(() => {
+    mounted.current = true
+    return () => { mounted.current = false }
+  }, [])
   const checking = useRef(new Set<string>())
   const closedCheck = useRef<(rows: OpenOrder[]) => void>(() => {})
   /** The new lines on the screen: the open bill's waiting ones, or the new order's. */
@@ -303,16 +312,20 @@ export default function POS() {
     try {
       const result = await run()
       delete sending.current[order]
-      setBillLines(order, (c) => notYetSent(c, lines))
+      // a till page left meanwhile stores nothing: its list is old, and the store is right
+      if (mounted.current) setBillLines(order, (c) => notYetSent(c, lines))
       return result
     } catch (e) {
       delete sending.current[order]
       const kept = readWaiting<CartLine>(browserStore(), order)?.lines ?? []
       saveWaiting(browserStore(), order, { outlet, lines: putBack(kept, lines) })
-      setBillLines(order, (c) => c)
+      setWaiting((all) => ({ ...all })) // the lines' own controls come back
+      window.dispatchEvent(new CustomEvent(PUT_BACK, { detail: order })) // for a till page opened since
       throw e
     }
   }
+  /** A line the server is taking right now cannot be changed under it. */
+  const onItsWay = (key: string) => !!selected && !!sending.current[selected]?.some((l) => l.key === key)
   function forgetBill(order: string) {
     waitingRef.current = withBill(waitingRef.current, order, null)
     saveWaiting(browserStore(), order, { outlet, lines: [] })
@@ -346,15 +359,26 @@ export default function POS() {
   }
   closedCheck.current = (rows) => void dropClosedBills(rows)
   useEffect(() => {
+    const reread = (order: string | null) => {
+      if (!order || sending.current[order]) return null
+      return { order, kept: readWaiting<CartLine>(browserStore(), order) }
+    }
     // another tab on this till changed what waits on a bill
     const onStorage = (e: StorageEvent) => {
-      const order = waitingOrder(e.key)
-      if (!order || sending.current[order]) return
-      const kept = readWaiting<CartLine>(browserStore(), order)
-      setWaiting((all) => withBill(all, order, kept))
+      const now = reread(waitingOrder(e.key))
+      if (now) setWaiting((all) => withBill(all, now.order, now.kept))
+    }
+    // a send started on an earlier visit to this page failed: its lines are stored again
+    const onPutBack = (e: Event) => {
+      const now = reread((e as CustomEvent<string>).detail)
+      if (now?.kept) setWaiting((all) => withBill(all, now.order, now.kept))
     }
     window.addEventListener("storage", onStorage)
-    return () => window.removeEventListener("storage", onStorage)
+    window.addEventListener(PUT_BACK, onPutBack)
+    return () => {
+      window.removeEventListener("storage", onStorage)
+      window.removeEventListener(PUT_BACK, onPutBack)
+    }
   }, [])
   const waitingOn = (order: string) => countWaiting(waiting[order])
   // the choice groups of this outlet's menu, and the sheet that asks for them
@@ -538,6 +562,7 @@ export default function POS() {
     const kept = sending.current[name] ? null : readWaiting<CartLine>(browserStore(), name)
     if (kept) setWaiting((all) => withBill(all, name, kept))
     const d = await call<Detail>("kamra.pos.order_detail", { order: name })
+    if (selectedRef.current !== name) return // another bill has been picked since
     setDetail(d)
     const message = forgetIfClosed(d)
     if (message) setError(message)
@@ -560,8 +585,9 @@ export default function POS() {
   }
   async function reloadDetail() {
     if (!selected) return
-    const d = await call<Detail>("kamra.pos.order_detail", { order: selected })
-    setDetail(d)
+    const order = selected
+    const d = await call<Detail>("kamra.pos.order_detail", { order })
+    if (selectedRef.current === order) setDetail(d) // the till may have moved on meanwhile
   }
   /** Cycle open bills (F3); from "new bill" it enters at the first tab. */
   function traverse(dir: 1 | -1) {
@@ -775,6 +801,7 @@ export default function POS() {
   }
 
   async function kotAction() { // F6 - fire the kitchen ticket
+    if (busy) return // a second press must not send the same dishes again
     if (selected) {
       if (cart.length === 0) return
       await act(async () => {
@@ -796,7 +823,7 @@ export default function POS() {
     }
   }
   async function hold() { // F5 - park the bill without firing
-    if (selected || cart.length === 0) return
+    if (busy || selected || cart.length === 0) return
     await act(async () => { await createBill(false); newOrder() })
   }
   function openSettle() { setSettling(true); setSheetNc(false) }
@@ -815,13 +842,13 @@ export default function POS() {
       await act(async () => {
         const order = await createBill(true)
         await openTab(order)
-        setSettling(true)
+        if (selectedRef.current === order) setSettling(true)
       })
     }
   }
   /** Send everything unsent, the new dishes included, then take payment. */
   async function sendThenPay() {
-    if (!selected) return
+    if (!selected || busy) return
     const order = selected
     setAsking(false)
     await act(async () => {
@@ -834,12 +861,12 @@ export default function POS() {
       if (detail) maybePrintKot(kot, orderLabel(detail), detail.order_type,
         detail.customer_name, detail.delivery_address, detail.nc_authorized_by)
       await reloadDetail()
-      openSettle()
+      if (selectedRef.current === order) openSettle() // never over another bill
     })
   }
   /** Take payment without sending; new dishes still go on the bill, so they are charged. */
   async function skipThenPay() {
-    if (!selected) return
+    if (!selected || busy) return
     const order = selected
     const free = cart.filter((l) => unitOf(l) === 0).map((l) => l.item_name)
     if (free.length && !window.confirm(t("Items with no price: {names}. Add them to the bill anyway?",
@@ -850,7 +877,7 @@ export default function POS() {
         await handOver(order, cart, () => call("kamra.pos.add_items", { order, items: cartItems() }))
       }
       await reloadDetail()
-      openSettle()
+      if (selectedRef.current === order) openSettle()
     })
   }
   async function settle(mode: string, card?: { network?: string; last4?: string }) {
@@ -1793,8 +1820,8 @@ export default function POS() {
                 {t("Items")} · {cart.reduce((s, l) => s + l.qty, 0) + (detail?.items.filter((i) => !i.voided).length ?? 0)}
               </span>
               {cart.length > 0 && (
-                <button type="button" onClick={() => setCart([])}
-                  className="text-[11px] font-semibold text-zinc-500 hover:text-rose-600">
+                <button type="button" onClick={() => setCart([])} disabled={cart.some((l) => onItsWay(l.key))}
+                  className="text-[11px] font-semibold text-zinc-500 hover:text-rose-600 disabled:opacity-40">
                   {t("Clear new")}
                 </button>
               )}
@@ -1815,9 +1842,9 @@ export default function POS() {
                         <div className="min-w-0 flex-1">
                           <div className="text-base font-bold leading-snug text-zinc-900">{l.item_name}</div>
                           {l.group_ids.length > 0 && (
-                            <button type="button" onClick={() => editOptions(l)}
+                            <button type="button" onClick={() => editOptions(l)} disabled={onItsWay(l.key)}
                               aria-label={t("Choices for {name}", { name: l.item_name })}
-                              className="mt-1 flex flex-wrap items-center gap-1 text-left text-xs">
+                              className="mt-1 flex flex-wrap items-center gap-1 text-left text-xs disabled:opacity-40">
                               {l.options.length > 0 ? groupsOf(l.group_ids).flatMap((g) => g.options.filter((o) => l.options.includes(o.name))).map((o) => (
                                 <span key={o.name} className="rounded bg-brand-50 px-1.5 py-0.5 font-semibold text-brand-700">{o.option_name}</span>
                               )) : (
@@ -1831,22 +1858,25 @@ export default function POS() {
                           </div>
                         </div>
                         <button type="button" onClick={() => setQty(l.key, -l.qty)} aria-label={t("Remove")}
-                          className="grid size-9 shrink-0 place-items-center rounded-lg text-rose-500 hover:bg-rose-50">
+                          disabled={onItsWay(l.key)}
+                          className="grid size-9 shrink-0 place-items-center rounded-lg text-rose-500 hover:bg-rose-50 disabled:opacity-40">
                           <Trash2 className="size-4" />
                         </button>
                       </div>
                       <div className="mt-2.5 flex items-center gap-2">
                         <button type="button" onClick={() => setQty(l.key, -1)} aria-label={translate("One less")}
-                          className="grid size-11 place-items-center rounded-lg border-2 border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50">
+                          disabled={onItsWay(l.key)}
+                          className="grid size-11 place-items-center rounded-lg border-2 border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-50 disabled:opacity-40">
                           <Minus className="size-4" />
                         </button>
                         <span className="min-w-[2.25rem] text-center text-xl font-bold tabular-nums text-zinc-900">{l.qty}</span>
                         <button type="button" onClick={() => setQty(l.key, 1)} aria-label={translate("One more")}
-                          className="grid size-11 place-items-center rounded-lg bg-brand-600 text-white hover:bg-brand-700">
+                          disabled={onItsWay(l.key)}
+                          className="grid size-11 place-items-center rounded-lg bg-brand-600 text-white hover:bg-brand-700 disabled:opacity-40">
                           <Plus className="size-4" />
                         </button>
                         <input className="ms-auto min-w-0 flex-1 rounded-lg border border-zinc-200 bg-zinc-50 px-2.5 py-2.5 text-xs text-zinc-800 placeholder:text-zinc-400"
-                          placeholder={t("Notes")}
+                          placeholder={t("Notes")} disabled={onItsWay(l.key)}
                           value={l.instructions} onChange={(e) => setInstr(l.key, e.target.value)} />
                       </div>
                     </li>
