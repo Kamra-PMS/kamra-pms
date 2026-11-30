@@ -5,6 +5,7 @@ import ApartmentLeaseFacts from "../components/ApartmentLeaseFacts"
 import ApartmentWorkOrders from "../components/ApartmentWorkOrders"
 import ApartmentImport from "../components/ApartmentImport"
 import ApartmentBilling from "../components/ApartmentBilling"
+import { ApartmentMoveOut } from "../components/ApartmentMoveOut"
 import { call, getCurrentProperty, serverError } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
@@ -248,6 +249,7 @@ export default function Apartment() {
         </form>}
       </section>}
       <div className="mt-5"><ApartmentLeaseFacts lease={detail.name} leaseStatus={detail.status} canManage={manage} currency={options?.currency || ""} currencySymbol={options?.currency_symbol || ""} revision={revision} /></div>
+      <ApartmentMoveOut lease={detail.name} canManage={manage} currency={options?.currency || ""} revision={revision} />
       <ApartmentBilling lease={detail.name} canManage={manage} revision={revision} />
       {canReadWork && <ApartmentWorkOrders lease={detail.name} revision={revision} rooms={detail.occupancy_segments?.filter((segment) => segment.room === detail.room || segment.handover_status === "Pending").map((segment) => ({ room: segment.room, room_number: options?.rooms.find((row) => row.name === segment.room)?.room_number }))} />}
       {action && <form onSubmit={saveAction} className="mt-5 space-y-3 rounded-lg border border-amber-200 bg-amber-50 p-4" aria-label={t(ACTION_TITLES[action])}>
