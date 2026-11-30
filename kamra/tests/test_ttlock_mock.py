@@ -38,6 +38,8 @@ def load_module():
 		auth = types.ModuleType("kamra.authz")
 		auth.assert_property_access = lambda prop: None
 		auth.require_it_admin = lambda fn: fn
+		auth.ADMIN = ("System Manager", "Administrator", "Hotel Admin")
+		auth.require_roles = lambda *roles: (lambda fn: fn)
 		with patch.dict(sys.modules, {"frappe": framework, "kamra.authz": auth}):
 			return importlib.import_module("kamra.ttlock")
 
@@ -143,6 +145,8 @@ class MockPinTests(unittest.TestCase):
 		auth.restricted_properties = lambda user=None: {self.prop.name}
 		auth.assert_property_access = lambda prop: None
 		auth.require_it_admin = lambda fn: fn
+		auth.ADMIN = ("System Manager", "Administrator", "Hotel Admin")
+		auth.require_roles = lambda *roles: (lambda fn: fn)
 		services = types.ModuleType("kamra.service_accounts")
 		services.account_for = lambda user=None: self.account
 		services._parse = lambda value: value
