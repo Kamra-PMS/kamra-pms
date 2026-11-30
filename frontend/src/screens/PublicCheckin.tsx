@@ -6,6 +6,8 @@ import { call } from "../lib/api"
 import { Button } from "../components/ui/button"
 import { SignaturePad } from "../components/SignaturePad"
 import { IdDocumentField } from "../components/IdDocumentField"
+import NationalityList from "../components/NationalityList"
+import { normalizeNationality } from "../lib/nationalities"
 import { GuestLaundryCard } from "./laundry/GuestLaundryCard"
 import { adoptUiLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
@@ -334,8 +336,11 @@ export default function PublicCheckin() {
               </label>
               <label className="block">
                 <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Nationality")}</span>
-                <input className={inputCls} value={form.nationality}
-                  onChange={(e) => setForm({ ...form, nationality: e.target.value })} />
+                <input className={inputCls} value={form.nationality} list="guest-nationalities"
+                  autoComplete="off" onFocus={(e) => e.target.select()}
+                  onChange={(e) => setForm({ ...form, nationality: e.target.value })}
+                  onBlur={(e) => setForm((f) => ({ ...f, nationality: normalizeNationality(e.target.value) }))} />
+                <NationalityList id="guest-nationalities" />
               </label>
             </div>
             <label className="block">

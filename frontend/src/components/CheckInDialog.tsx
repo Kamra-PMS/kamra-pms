@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from "react"
 import {
   BedDouble,
   Check,
@@ -21,6 +21,8 @@ import { Badge } from "./ui/badge"
 import { Sheet } from "./ui/sheet"
 import { IdDocumentField } from "./IdDocumentField"
 import CheckInGuests, { type GuestOccupant } from "./CheckInGuests"
+import NationalityList from "./NationalityList"
+import { normalizeNationality } from "../lib/nationalities"
 import type { IdRead } from "./IdScan"
 import { SignaturePad } from "./SignaturePad"
 import DepositPanel, { type DepositState } from "./DepositPanel"
@@ -825,9 +827,20 @@ export default function CheckInDialog(props: {
                         setDetails((d) => ({ ...d, [k]: e.target.value }))
                         setDetailsDirty(true)
                       }}
+                      {...(k === "nationality" && {
+                        // pick from the list: the default is selected, so typing replaces it
+                        list: "checkin-nationalities",
+                        autoComplete: "off",
+                        onFocus: (e: FocusEvent<HTMLInputElement>) => e.target.select(),
+                        onBlur: (e: FocusEvent<HTMLInputElement>) => {
+                          const tidy = normalizeNationality(e.target.value)
+                          if (tidy !== e.target.value) setDetails((d) => ({ ...d, nationality: tidy }))
+                        },
+                      })}
                     />
                   </label>
                 ))}
+                <NationalityList id="checkin-nationalities" />
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-zinc-500">{t("ID type")}</span>
                   <select
