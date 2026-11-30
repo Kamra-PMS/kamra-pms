@@ -1034,7 +1034,7 @@ def book(property: str, room_type: str, check_in_date: str,
 		# the agent may see every guest profile, the anonymous caller may not:
 		# a blacklisted number gets the hidden refusal (validate_blacklist)
 		frappe.flags.kamra_public_booking = True
-		started = frappe.utils.now_datetime().replace(microsecond=0)
+		started = frappe.utils.now_datetime()  # creation keeps microseconds
 		try:
 			result = create_booking(
 				property=property,
