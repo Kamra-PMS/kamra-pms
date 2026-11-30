@@ -7262,5 +7262,8 @@
   "{n} item not sent to the kitchen": "{n} 个项目未发至厨房",
   "{n} items not sent to the kitchen": "{n} 个项目未发至厨房",
   "Don't send": "不发送",
-  "Items with no price: {names}. Add them to the bill anyway?": "以下项目没有价格：{names}。仍要加入账单吗？"
+  "Items with no price: {names}. Add them to the bill anyway?": "以下项目没有价格：{names}。仍要加入账单吗？",
+  "{n} not sent": "{n} 项未发送",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "账单 {bill} 已关闭，已移除等待中的 {n} 个项目。",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "账单 {bill} 已关闭，已移除等待中的 {n} 个项目。"
 }

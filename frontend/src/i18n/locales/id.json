@@ -378,5 +378,8 @@
   "Don't send": "Jangan kirim",
   "Items with no price: {names}. Add them to the bill anyway?": "Item tanpa harga: {names}. Tetap tambahkan ke tagihan?",
   "Send to kitchen": "Kirim ke dapur",
-  "Back": "Kembali"
+  "Back": "Kembali",
+  "{n} not sent": "{n} belum dikirim",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "{n} item yang menunggu di {bill} dihapus karena tagihan sudah ditutup.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} item yang menunggu di {bill} dihapus karena tagihan sudah ditutup."
 }

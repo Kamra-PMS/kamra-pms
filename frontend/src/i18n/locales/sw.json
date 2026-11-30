@@ -7262,5 +7262,8 @@
   "{n} item not sent to the kitchen": "Bidhaa {n} haijatumwa jikoni",
   "{n} items not sent to the kitchen": "Bidhaa {n} hazijatumwa jikoni",
   "Don't send": "Usitume",
-  "Items with no price: {names}. Add them to the bill anyway?": "Bidhaa zisizo na bei: {names}. Ziongezwe kwenye bili hata hivyo?"
+  "Items with no price: {names}. Add them to the bill anyway?": "Bidhaa zisizo na bei: {names}. Ziongezwe kwenye bili hata hivyo?",
+  "{n} not sent": "{n} hazijatumwa",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "Bidhaa {n} iliyosubiri kwenye {bill} imeondolewa kwa sababu bili imefungwa.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "Bidhaa {n} zilizosubiri kwenye {bill} zimeondolewa kwa sababu bili imefungwa."
 }

@@ -7300,5 +7300,8 @@
   "{n} item not sent to the kitchen": "{n} item não enviado à cozinha",
   "{n} items not sent to the kitchen": "{n} itens não enviados à cozinha",
   "Don't send": "Não enviar",
-  "Items with no price: {names}. Add them to the bill anyway?": "Itens sem preço: {names}. Adicioná-los à conta mesmo assim?"
+  "Items with no price: {names}. Add them to the bill anyway?": "Itens sem preço: {names}. Adicioná-los à conta mesmo assim?",
+  "{n} not sent": "{n} por enviar",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "{n} item pendente em {bill} foi removido porque a conta está fechada.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} itens pendentes em {bill} foram removidos porque a conta está fechada."
 }

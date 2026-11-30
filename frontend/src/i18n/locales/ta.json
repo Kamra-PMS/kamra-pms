@@ -7262,5 +7262,8 @@
   "{n} item not sent to the kitchen": "{n} உருப்படி சமையலறைக்கு அனுப்பப்படவில்லை",
   "{n} items not sent to the kitchen": "{n} உருப்படிகள் சமையலறைக்கு அனுப்பப்படவில்லை",
   "Don't send": "அனுப்ப வேண்டாம்",
-  "Items with no price: {names}. Add them to the bill anyway?": "விலை இல்லாத உருப்படிகள்: {names}. இருந்தாலும் பில்லில் சேர்க்கவா?"
+  "Items with no price: {names}. Add them to the bill anyway?": "விலை இல்லாத உருப்படிகள்: {names}. இருந்தாலும் பில்லில் சேர்க்கவா?",
+  "{n} not sent": "{n} அனுப்பப்படவில்லை",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "பில் மூடப்பட்டதால் {bill} இல் காத்திருந்த {n} உருப்படி நீக்கப்பட்டது.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "பில் மூடப்பட்டதால் {bill} இல் காத்திருந்த {n} உருப்படிகள் நீக்கப்பட்டன."
 }

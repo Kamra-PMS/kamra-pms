@@ -7262,5 +7262,8 @@
   "{n} item not sent to the kitchen": "{n} món chưa gửi xuống bếp",
   "{n} items not sent to the kitchen": "{n} món chưa gửi xuống bếp",
   "Don't send": "Không gửi",
-  "Items with no price: {names}. Add them to the bill anyway?": "Món chưa có giá: {names}. Vẫn thêm vào hóa đơn?"
+  "Items with no price: {names}. Add them to the bill anyway?": "Món chưa có giá: {names}. Vẫn thêm vào hóa đơn?",
+  "{n} not sent": "{n} chưa gửi",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "Đã xóa {n} món đang chờ của {bill} vì hóa đơn đã đóng.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "Đã xóa {n} món đang chờ của {bill} vì hóa đơn đã đóng."
 }

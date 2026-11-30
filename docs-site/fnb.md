@@ -86,6 +86,12 @@ or *"KOT 4 printed and on the kitchen display"* when the till prints it.
 to cycle through open bills), add the dishes and press **Send round**.
 Only the new lines go to the kitchen.
 
+Dishes you add to an open bill but don't send **stay with that bill** when
+you open another one, leave the till or reload it, and the bill is marked
+**1 not sent**. They are kept on that device only. **Settle** asks about
+them. If the bill is closed on another till first, they are removed and the
+till says so. A new order you haven't saved is not kept.
+
 **Hold a bill** without sending it (**F5**) when the guests are still
 deciding. It stays in **Open bills → Open, not sent to kitchen**, with how
 long it has waited. After 15 minutes (change it in **Settings → F&B**) the
