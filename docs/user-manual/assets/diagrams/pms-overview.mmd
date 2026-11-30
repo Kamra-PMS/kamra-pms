@@ -1,0 +1,45 @@
+flowchart TB
+    subgraph GuestPortals["ช่องทางสำหรับแขก (Guest & Public Portals)"]
+        PubBook["/book & /stay/:slug<br/>หน้าจองตรงออนไลน์"]
+        PubCheckin["/checkin/:token<br/>เช็กอินล่วงหน้าออนไลน์"]
+        WhatsAppGuest["WhatsApp / ข้อความแขก"]
+    end
+
+    subgraph External["ระบบภายนอก (External Integrations)"]
+        Beds24["Beds24 Channel Manager<br/>(OTA: Agoda, Booking.com ฯลฯ)"]
+        TTLock["TTLock Cloud API<br/>(รหัส PIN ประตูอัจฉริยะ)"]
+        MCP["AI Clients (Claude/ChatGPT)<br/>ผ่าน /mcp + OAuth"]
+        Gateway["Payment Gateway / Webhooks"]
+    end
+
+    subgraph CorePMS["TravigoPMS Core (10 Apps Suite)"]
+        FrontDesk["1. แผนกต้อนรับ (Front Desk)<br/>Today, Tape Chart, Reservations,<br/>Check-in/out, TM30, R.R.4"]
+        Apartment["ที่พักรายเดือน (Apartment)<br/>Leases, Room Blocks,<br/>Monthly Quota, Utility Meters"]
+        HK["2. แม่บ้าน (Housekeeping)<br/>HK Board, /hk Phone App,<br/>Laundry, Lost & Found"]
+        Ops["3. ปฏิบัติการ (Operations)<br/>Tickets (SLA), WhatsApp"]
+        FnB["4. ห้องอาหาร (F&B)<br/>POS, KDS, Inventory, Printers"]
+        Events["5. งานเลี้ยงและกลุ่ม (Banquets & Groups)<br/>Enquiries, Function Diary, Blocks"]
+        Revenue["6. รายได้ (Revenue)<br/>Rates, Seasons, Guardrails, KPIs"]
+        Finance["7. การเงิน (Finance)<br/>Folios, Cashier Till, Night Audit,<br/>Hotel Finance, AR/AP, Books"]
+        BE["8. Booking Engine Settings"]
+        Admin["9. ผู้ดูแล (Admin) & 10. ยูนิตของฉัน (My units)"]
+    end
+
+    PubBook --> FrontDesk
+    PubCheckin --> FrontDesk
+    WhatsAppGuest <--> Ops
+    Beds24 <-->|"ARI Outbox & Booking Webhook/Poll"| FrontDesk
+    Beds24 <--> Revenue
+    FrontDesk <-->|"Timed PIN (เมื่อเปิดใช้งาน)"| TTLock
+    MCP --> CorePMS
+    Gateway <--> Finance
+
+    FrontDesk <-->|"Inventory Pool เดียวกัน"| Apartment
+    FrontDesk -->|"Check-out → งานทำความสะอาด"| HK
+    FnB -->|"Charge to Room"| Finance
+    Events -->|"Room Blocks & Event Billing"| Finance
+    FrontDesk -->|"Folio Charges & Payments"| Finance
+    Apartment -->|"Lease Billing → City Ledger"| Finance
+    Revenue -->|"Pricing & Restrictions"| FrontDesk
+    BE --> PubBook
+    Admin --> CorePMS

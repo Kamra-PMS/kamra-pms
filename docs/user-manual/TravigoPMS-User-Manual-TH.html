@@ -1,0 +1,774 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="คู่มือการใช้งานระบบ TravigoPMS สำหรับโรงแรม รีสอร์ต และที่พักรายวัน-รายเดือน ครอบคลุม 10 แอปหลัก สิทธิ์ตามบทบาท การเงิน ปิดยอดวัน ตม.30/ร.ร.4 และ Beds24">
+<title>TravigoPMS · คู่มือการใช้งานระบบบริหารจัดการโรงแรมและที่พัก</title>
+<style>
+@page { size: A4 portrait; margin: 0; }
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body { color: #1f2937; font-family: "Sukhumvit Set", "Noto Sans Thai", "Thonburi", "Tahoma", sans-serif; background: #dce6f0; -webkit-font-smoothing: antialiased; }
+.page { width: 210mm; height: 297mm; position: relative; overflow: hidden; background: #fff; page-break-after: always; break-after: page; page-break-inside: avoid; break-inside: avoid; padding: 20mm 18mm 16mm; margin: 0 auto 8mm; box-shadow: 0 8px 28px rgba(0,24,40,.14); }
+.page:last-child { page-break-after: auto; break-after: auto; margin-bottom: 0; }
+.header { position: absolute; top: 9.5mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between; align-items: center; color: #64748b; font-size: 8px; letter-spacing: 1.4px; }
+.brand-mini { display: flex; align-items: center; gap: 2.5mm; color: #001828; font-size: 11px; font-weight: 750; letter-spacing: -.2px; }
+.brand-mini img { height: 5.5mm; width: auto; object-fit: contain; display: block; }
+.footer { position: absolute; bottom: 8mm; left: 18mm; right: 18mm; display: flex; justify-content: space-between; color: #7b8ca0; font-size: 8px; letter-spacing: .4px; }
+.footer .pg { color: #008072; font-weight: 700; }
+.eyebrow { color: #00A090; font-weight: 700; font-size: 9px; letter-spacing: 1.7px; text-transform: uppercase; margin: 0 0 2.2mm; }
+h2 { color: #001828; font-size: 20px; line-height: 1.28; margin: 0 0 2.5mm; font-weight: 750; }
+h3 { color: #001828; font-size: 12.5px; line-height: 1.4; margin: 0 0 2mm; font-weight: 750; }
+.summary { color: #64748b; font-size: 10.5px; line-height: 1.55; margin: 0 0 3.5mm; max-width: 170mm; }
+.body-copy { color: #475569; font-size: 10px; line-height: 1.55; margin: 0 0 3mm; max-width: 170mm; }
+.rule { width: 18mm; height: 2.5px; background: linear-gradient(90deg, #00A090, #2dd4bf); margin: 0 0 4.5mm; border-radius: 2px; }
+.small { color: #94a3b8; font-size: 8px; line-height: 1.45; margin: 2.5mm 0 0; }
+p { margin: 0 0 2.5mm; }
+.cover { color: #fff; padding: 0; background: radial-gradient(circle at 78% 18%, #0a4d5c 0%, #002336 48%, #001320 100%); }
+.cover:before { content: ""; position: absolute; width: 175mm; height: 175mm; border: 1px solid rgba(0,160,144,.32); border-radius: 50%; right: -68mm; top: -50mm; }
+.cover:after { content: ""; position: absolute; width: 110mm; height: 110mm; border: 1px solid rgba(214,168,75,.28); border-radius: 50%; left: -42mm; bottom: -30mm; }
+.cover-content { position: absolute; z-index: 2; left: 22mm; right: 22mm; top: 22mm; }
+.logo-banner { display: inline-flex; align-items: center; background: #fff; border-radius: 3mm; padding: 3.5mm 6mm; box-shadow: 0 6px 20px rgba(0,0,0,.22); }
+.logo-banner img { height: 11.5mm; width: auto; object-fit: contain; display: block; }
+.cover .client { margin-top: 8mm; color: #a9c5d1; font-size: 10px; letter-spacing: 1.2px; text-align: left; }
+.cover .client b { display: block; margin-top: 1.2mm; color: #ecfeff; font-size: 12px; letter-spacing: .6px; }
+.cover .strap { margin-top: 9mm; color: #d6a84b; font-size: 11px; font-weight: 700; letter-spacing: 2px; }
+.cover h1 { margin: 5mm 0 0; color: #fff; font-size: 27px; line-height: 1.35; font-weight: 750; max-width: 164mm; }
+.cover .lead { margin-top: 6mm; width: 155mm; font-size: 12.5px; line-height: 1.65; color: #d1ecec; }
+.pill-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5mm; margin-top: 8mm; }
+.pill-card { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.16); border-radius: 2.5mm; padding: 3.5mm 4mm; }
+.pill-card span { display: block; color: #5eead4; font-size: 8px; font-weight: 700; letter-spacing: 1.2px; margin-bottom: 1mm; }
+.pill-card b { display: block; color: #fff; font-size: 11px; line-height: 1.35; }
+.cover-meta { margin-top: 7mm; font-size: 10.5px; line-height: 1.75; color: #a9c5d1; }
+.cover-highlight { position: absolute; z-index: 2; left: 22mm; right: 22mm; bottom: 36mm; display: grid; grid-template-columns: 1fr 44mm; background: #fff; color: #1f2937; border-radius: 3mm; overflow: hidden; }
+.cover-highlight .copy { padding: 5mm 6mm; }
+.cover-highlight .copy b { display: block; color: #008072; font-size: 12.5px; margin-bottom: 1.5mm; }
+.cover-highlight .copy p { margin: 0; color: #64748b; font-size: 9.8px; line-height: 1.55; }
+.cover-highlight .number { display: flex; flex-direction: column; align-items: center; justify-content: center; background: #00A090; color: #fff; font-size: 16px; font-weight: 750; text-align: center; line-height: 1.25; }
+.cover-highlight .number small { display: block; margin-top: 1mm; font-size: 8px; font-weight: 600; letter-spacing: .4px; color: #e6fffa; }
+.cover-foot { position: absolute; z-index: 2; left: 22mm; right: 22mm; bottom: 15mm; padding-top: 5mm; border-top: 1px solid rgba(255,255,255,.18); display: flex; justify-content: space-between; align-items: flex-end; }
+.cover-foot .co b { display: block; font-size: 12px; }
+.cover-foot .co span { display: block; margin-top: 1.2mm; color: #a9c5d1; font-size: 9px; letter-spacing: .6px; }
+.cover-foot .yr { text-align: right; }
+.cover-foot .yr span { display: block; color: #a9c5d1; font-size: 9px; letter-spacing: 1.2px; }
+.cover-foot .yr b { display: block; margin-top: 1mm; color: #5eead4; font-size: 22px; line-height: 1; }
+.problem-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 3.5mm; margin-bottom: 4.5mm; }
+.problem { min-height: 34mm; border: 1px solid #d5e6e4; border-radius: 3mm; padding: 4mm; background: linear-gradient(160deg, #fff, #f4fbfa); position: relative; }
+.problem .num { position: absolute; top: 3mm; right: 3.5mm; color: #c7e2df; font-size: 15px; font-weight: 750; }
+.problem .lbl { color: #008072; font-size: 8px; font-weight: 700; letter-spacing: 1.2px; margin-bottom: 1.5mm; }
+.problem h3 { margin: 0 0 1.2mm; color: #001828; font-size: 13px; }
+.problem p { margin: 0; color: #64748b; font-size: 9px; line-height: 1.48; }
+.guide-steps { margin: 0 0 4mm; padding: 0; list-style: none; counter-reset: step; }
+.guide-steps li { counter-increment: step; position: relative; min-height: 9.5mm; padding: 0 0 2.8mm 11.5mm; }
+.guide-steps li:last-child { padding-bottom: 0; }
+.guide-steps li:before { content: counter(step, decimal-leading-zero); position: absolute; left: 0; top: .2mm; width: 8mm; height: 8mm; border-radius: 2mm; display: flex; align-items: center; justify-content: center; font-size: 8px; font-weight: 750; letter-spacing: .4px; color: #fff; background: #001828; }
+.guide-steps b { display: block; color: #001828; font-size: 10.5px; margin-bottom: .6mm; }
+.guide-steps p { margin: 0; color: #566577; font-size: 9.2px; line-height: 1.48; }
+.callout { margin: 0 0 3.5mm; padding: 3.5mm 4.5mm; background: #eefaf8; border-left: 3px solid #00A090; color: #334155; font-size: 9.5px; line-height: 1.5; border-radius: 0 2.5mm 2.5mm 0; }
+.callout strong { display: block; color: #008072; font-size: 10px; margin-bottom: 1mm; }
+.callout p { margin: 0; }
+.callout.blue { background: #edf6ff; border-left-color: #1677ff; }
+.callout.blue strong { color: #1677ff; }
+.callout.amber { background: #fbf5e8; border-left-color: #d6a84b; }
+.callout.amber strong { color: #9a6f20; }
+.reading { padding: 4mm 4.5mm; background: #f8fbfb; border: 1px solid #d5e6e4; border-radius: 3mm; }
+.reading b { display: block; color: #001828; font-size: 10.5px; margin-bottom: 1.2mm; }
+.reading p { margin: 0; color: #566577; font-size: 9.2px; line-height: 1.55; }
+table { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 3.5mm; }
+th { background: #001828; color: #fff; padding: 2.2mm 2mm; text-align: left; font-size: 8px; line-height: 1.3; font-weight: 700; }
+td { padding: 2mm 2mm; border: 1px solid #dce6f0; vertical-align: top; font-size: 8.2px; line-height: 1.42; }
+tr:nth-child(even) td { background: #f8fbfb; }
+.journey { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2.2mm; margin: 0 0 4.5mm; }
+.journey div { text-align: center; background: #eefaf8; border: 1px solid #d5e6e4; border-radius: 2.5mm; padding: 3mm 1.8mm; }
+.journey b { display: block; color: #008072; font-size: 15px; font-weight: 750; margin-bottom: .8mm; }
+.journey span { display: block; color: #334155; font-size: 7.8px; line-height: 1.35; font-weight: 650; }
+.example { border: 1px solid #d5e6e4; background: linear-gradient(160deg, #fff, #f4fbfa); padding: 3.5mm 4.2mm; border-radius: 3mm; margin: 0 0 3.5mm; }
+.example .lbl { display: block; color: #008072; font-size: 8px; font-weight: 700; letter-spacing: 1.1px; margin-bottom: 1.2mm; }
+.example p { margin: 0 0 1.2mm; font-size: 9.4px; line-height: 1.48; color: #001828; }
+.example small { display: block; font-size: 8px; color: #64748b; line-height: 1.4; }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; margin: 0 0 4mm; }
+.two-col h3 { margin: 0 0 1.8mm; }
+.two-col ul { margin: 0; padding: 0; list-style: none; }
+.two-col li { position: relative; padding: 0 0 1.5mm 3.5mm; color: #475569; font-size: 8.8px; line-height: 1.45; }
+.two-col li:before { content: ""; position: absolute; left: 0; top: 1.8mm; width: 1.5mm; height: 1.5mm; border-radius: 50%; background: #00A090; }
+.formula-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; margin: 0 0 3.5mm; }
+.formula-grid div { background: #eefaf8; border: 1px solid #d5e6e4; border-radius: 3mm; padding: 3.5mm 4mm; }
+.formula-grid b { display: block; font-size: 10.5px; color: #001828; margin-bottom: 1mm; }
+.formula-grid p { margin: 0; font-size: 9px; color: #475569; line-height: 1.48; }
+.dark-banner { display: grid; gap: 1.2mm; padding: 4.5mm 5.5mm; background: #001828; color: #fff; border-radius: 3mm; margin: 0 0 4mm; }
+.dark-banner .tag { color: #5eead4; font-size: 8px; font-weight: 700; letter-spacing: 1.4px; margin-bottom: 1mm; }
+.dark-banner b { display: block; font-size: 14px; line-height: 1.35; margin-bottom: 1mm; }
+.dark-banner p { margin: 0; color: #cbd5e1; font-size: 9.5px; line-height: 1.5; }
+.handoff { display: grid; grid-template-columns: 1fr auto 1fr auto 1fr; gap: 2.2mm; align-items: stretch; margin: 0 0 4mm; }
+.handoff .box { background: #eefaf8; border: 1px solid #d5e6e4; border-radius: 3mm; padding: 3.5mm 3.2mm; }
+.handoff .box span { display: block; color: #008072; font-size: 7.8px; font-weight: 700; letter-spacing: 1.1px; margin-bottom: 1mm; }
+.handoff .box b { display: block; color: #001828; font-size: 10.5px; font-weight: 750; line-height: 1.35; }
+.handoff .arr { display: flex; align-items: center; justify-content: center; color: #00A090; font-size: 14px; font-weight: 700; }
+.checklist { border: 1px solid #d5e6e4; border-radius: 3mm; padding: 2mm 4.5mm; margin: 0 0 3.5mm; background: #f8fbfb; }
+.checklist label { display: flex; gap: 3mm; padding: 2mm 0; border-bottom: 1px solid #e2eceb; font-size: 9.2px; line-height: 1.45; color: #334155; align-items: flex-start; }
+.checklist label:last-child { border: 0; }
+.checklist input { flex: 0 0 auto; margin: 1.5px 0 0; width: 13px; height: 13px; accent-color: #00A090; }
+.end-box { background: #001828; color: #fff; padding: 5.5mm; border-radius: 3mm; text-align: center; margin-top: 3mm; }
+.end-box b { display: block; font-size: 12.5px; margin-bottom: 1.2mm; color: #5eead4; }
+.end-box span { display: block; font-size: 9.2px; color: #cbd5e1; line-height: 1.5; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 8px; background: #eef2f6; padding: .5px 3px; border-radius: 2px; color: #0f172a; }
+@media print {
+  @page { size: A4 portrait; margin: 0; }
+  html, body {
+    background: #fff !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    width: 210mm !important;
+    min-width: 210mm !important;
+    max-width: 210mm !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+  .page {
+    margin: 0 !important;
+    box-shadow: none !important;
+    width: 210mm !important;
+    min-width: 210mm !important;
+    max-width: 210mm !important;
+    height: 297mm !important;
+    min-height: 297mm !important;
+    max-height: 297mm !important;
+    page-break-after: always !important;
+    break-after: page !important;
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+    overflow: hidden !important;
+    float: none !important;
+    display: block !important;
+    transform: none !important;
+    zoom: 1 !important;
+  }
+  .page.cover { padding: 0 !important; }
+  .page:last-child { page-break-after: auto !important; break-after: auto !important; }
+  .header, .footer, .cover-content, .cover-foot, .cover-highlight, .dark-banner, .end-box, th, .guide-steps li:before, .logo-banner, .problem, .journey div, .callout, .handoff .box, .formula-grid div {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  img { max-width: none !important; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  a { color: inherit; text-decoration: none; }
+}
+</style>
+</head>
+<body>
+
+<!-- PAGE 01: COVER -->
+<section class="page cover">
+  <div class="cover-content">
+    <div class="logo-banner">
+      <img src="assets/travigo-pms-logo.png" alt="TravigoPMS">
+    </div>
+    <div class="client">คู่มือการใช้งานอย่างเป็นทางการ<b>TRAVIGO PMS · HOSPITALITY &amp; APARTMENT SUITE</b></div>
+    <div class="strap">คู่มือการใช้งาน · ภาษาไทย (A4 EDITION)</div>
+    <h1>บริหารโรงแรมและที่พักรายวัน–รายเดือน<br>ครบทุกแผนกในระบบเดียว</h1>
+    <div class="lead">Front Desk · Apartment · Housekeeping · F&amp;B · Banquets<br>Revenue · Finance · Booking Engine · Beds24 · TTLock</div>
+    <div class="pill-row">
+      <div class="pill-card"><span>DAILY &amp; MONTHLY</span><b>ห้องรายวัน + สัญญารายเดือน</b></div>
+      <div class="pill-card"><span>FINANCE &amp; AUDIT</span><b>โฟลิโอ · ลิ้นชัก · ปิดยอดวัน</b></div>
+      <div class="pill-card"><span>THAILAND &amp; OTA</span><b>VAT 7% · ตม.30 · ร.ร.4 · Beds24</b></div>
+    </div>
+    <div class="cover-meta">
+      Hotel Admin / GM · Front Desk · Housekeeping · F&amp;B Manager<br>
+      Revenue Manager · Finance · Night Auditor · Unit Owner · IT Admin<br><br>
+      ฉบับมาตรฐานการใช้งานและการอบรม · เวอร์ชัน 1.0<br>
+      ตรวจสอบจากซอร์สโค้ดจริง · 30 พฤศจิกายน 2569 · 16 หน้า
+    </div>
+  </div>
+  <div class="cover-highlight">
+    <div class="copy">
+      <b>ออกแบบเพื่อพนักงานโรงแรมทุกระดับ</b>
+      <p>ศึกษาตามบทบาทหน้าที่ ปฏิบัติตามขั้นตอนทีละขั้น ตรวจสอบผลลัพธ์<br>และควบคุมงานการเงิน–ห้องพักได้อย่างแม่นยำโดยไม่ต้องพึ่งนักพัฒนา</p>
+    </div>
+    <div class="number">10 แอป<small>ระบบงานที่เชื่อมโยงกัน</small></div>
+  </div>
+  <div class="cover-foot">
+    <div class="co"><b>TRAVIGOPMS · USER MANUAL</b><span>Verified from Source Code</span></div>
+    <div class="yr"><span>01 / 16</span><b>2026</b></div>
+  </div>
+</section>
+
+<!-- PAGE 02: GETTING STARTED -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">01 · เริ่มต้นใช้งานและโครงสร้างระบบ</div>
+  <h2>เริ่มต้นในแอปที่ถูกต้อง เพื่อให้ปฏิบัติงานต่อเนื่องได้ทันที</h2>
+  <p class="summary">TravigoPMS รวมงานโรงแรมและที่พักรายเดือนไว้ใน 10 แอปย่อย พร้อมพอร์ทัลสาธารณะสำหรับแขก (<code>/book</code>, <code>/checkin</code>) และแอปมือถือแม่บ้าน (<code>/hk</code>)</p>
+  <div class="rule"></div>
+  <div class="problem-grid">
+    <div class="problem">
+      <div class="num">01</div>
+      <div class="lbl">FRONT DESK &amp; OPS</div>
+      <h3>งานหน้าฟรอนต์และบริการ</h3>
+      <p>วันนี้ · แผนผังห้อง · การจอง · เช็กอิน/ออก · แม่บ้าน · คำร้องแขก · WhatsApp</p>
+    </div>
+    <div class="problem">
+      <div class="num">02</div>
+      <div class="lbl">APARTMENT &amp; F&amp;B</div>
+      <h3>รายเดือนและห้องอาหาร</h3>
+      <p>สัญญาเช่ารายเดือน · จดมิเตอร์น้ำ–ไฟ · POS ร้านอาหาร · จอครัว · งานจัดเลี้ยง</p>
+    </div>
+    <div class="problem">
+      <div class="num">03</div>
+      <div class="lbl">FINANCE &amp; REVENUE</div>
+      <h3>การเงิน รายได้ และ OTA</h3>
+      <p>โฟลิโอ · ลิ้นชัก · ปิดยอดวัน · Hotel Finance · ปฏิทินราคา · Beds24 · TTLock</p>
+    </div>
+  </div>
+  <ol class="guide-steps">
+    <li><b>เข้าสู่ระบบด้วยบัญชีส่วนบุคคล (<code>/login</code>)</b><p>เลือกภาษาหน้าจอ (รองรับภาษาไทย) กรอกอีเมลและรหัสผ่าน แล้วกด <b>เข้าสู่ระบบ (Sign in)</b> หากลืมรหัสผ่านให้กด <b>ลืมรหัสผ่าน?</b> เพื่อรับลิงก์รีเซ็ตทางอีเมล</p></li>
+    <li><b>ตรวจสอบที่พัก (Property) และสลับแอปด้วยปุ่ม 9 จุด</b><p>หากดูแลหลายโรงแรม/อาคาร ให้ตรวจชื่อที่พักที่แถบด้านบนซ้ายทุกครั้งก่อนทำรายการ ใช้ปุ่ม <b>App Switcher</b> มุมซ้ายบนเพื่อสลับระหว่างแอปต่างๆ</p></li>
+    <li><b>ค้นหาด่วนจากทุกหน้าจอด้วย <code>Ctrl+K</code> หรือ <code>⌘K</code></b><p>พิมพ์ชื่อแขก เลขการจอง หรือชื่อเมนู เพื่อกระโดดไปยังหน้านั้นทันที และกดปุ่ม <b>+ New booking</b> มุมขวาบนเพื่อสร้างการจองใหม่ได้ตลอดเวลา</p></li>
+    <li><b>ตรวจสอบโหมดการแสดงผลและภาษาเฉพาะเครื่อง</b><p>คลิกชื่อบัญชีมุมขวาบนเพื่อเปลี่ยนธีม (Light / Dark / System / Hybrid) เปลี่ยนรหัสผ่าน (<code>/update-password</code>) หรือออกจากระบบ (Sign out)</p></li>
+  </ol>
+  <aside class="callout"><strong>มาตรฐานประเทศไทย (Thailand Localization Pack)</strong><p>เมื่อตั้งประเทศของที่พักเป็น Thailand ระบบจะตั้งสกุลเงินเป็น <b>THB (฿)</b>, เขตเวลา <b>Asia/Bangkok</b>, ภาษี <b>VAT 7%</b> (ปรับได้ตามประเภทห้อง), ใบกำกับภาษี <b>ใบกำกับภาษี / Tax Invoice</b>, บัตร <b>Thai ID Card / Passport / Driving License</b> และวิธีชำระเงิน <b>Cash / Card / Bank Transfer</b> อัตโนมัติ</p></aside>
+  <div class="reading">
+    <b>เลือกอ่านตามบทบาทหน้าที่ของคุณ</b>
+    <p>Front Desk → หน้า 4–5, 8 &nbsp;|&nbsp; อพาร์ตเมนต์รายเดือน → หน้า 6–7 &nbsp;|&nbsp; แม่บ้าน/ปฏิบัติการ → หน้า 9<br>F&amp;B/งานเลี้ยง → หน้า 10 &nbsp;|&nbsp; การเงิน/Night Audit → หน้า 11–12 &nbsp;|&nbsp; รายได้/OTA/IT → หน้า 13–15 &nbsp;|&nbsp; ทุกตำแหน่ง → หน้า 16</p>
+  </div>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">02 / 16</span></div>
+</section>
+
+<!-- PAGE 03: ROLES & PERMISSIONS -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">02 · บทบาทและสิทธิ์การใช้งาน (RBAC)</div>
+  <h2>ควบคุมสิทธิ์ 3 ชั้น: บทบาท · ขอบเขตที่พัก · รหัส PIN</h2>
+  <p class="summary">Backend ควบคุมสิทธิ์ด้วย <code>@require_perm</code> (142 Permission Types) และปรับแต่งได้ใน Role Permission Manager</p>
+  <div class="rule"></div>
+  <table>
+    <colgroup><col style="width:22%"><col style="width:32%"><col style="width:46%"></colgroup>
+    <thead><tr><th>บทบาท (Role)</th><th>แอปที่เข้าถึงได้ตามค่าเริ่มต้น</th><th>ขอบเขตหน้าที่สำคัญ</th></tr></thead>
+    <tbody>
+      <tr><td><b>Hotel Admin</b></td><td>ทุกแอปของโรงแรม (ยกเว้นงาน IT)</td><td>บริหารโรงแรม ตั้งค่าทุกโมดูล จัดการพนักงานและสิทธิ์ (ห้ามแก้สิทธิ์ IT) อนุมัติส่วนลด/การเงิน</td></tr>
+      <tr><td><b>Front Desk</b></td><td>Front Desk, HK, Ops, F&amp;B, Events, Finance</td><td>จองห้อง เช็กอิน/เช็กเอาต์ แขก โฟลิโอ ลิ้นชักของตน ตม.30/ร.ร.4 และสัญญาเช่ารายเดือน</td></tr>
+      <tr><td><b>Revenue Manager</b></td><td>Revenue, Events, Booking Engine</td><td>ปฏิทินราคา แผนราคา ฤดูกาล ข้อจำกัดการพัก แดชบอร์ดรายได้ ช่องทางขาย และงานเลี้ยง</td></tr>
+      <tr><td><b>Finance</b></td><td>Finance, F&amp;B</td><td>โฟลิโอ อนุมัติ Void/Allowance/Credit Note ลิ้นชักทั้งหมด ปิดยอดวัน Hotel Finance AR/AP ส่งออกบัญชี</td></tr>
+      <tr><td><b>Night Auditor</b></td><td>Front Desk, Finance</td><td>ดำเนินการปิดยอดประจำวัน (Night Audit) ตรวจแขกเข้า–ออก ปิดลิ้นชักค้าง และดู Audit Pack</td></tr>
+      <tr><td><b>F&amp;B Manager</b></td><td>F&amp;B</td><td>จัดการจุดขาย เมนู พนักงานเสิร์ฟ จอครัว สต็อกครัว เครื่องพิมพ์ และอนุมัติ Void ของ POS</td></tr>
+      <tr><td><b>HK Supervisor</b></td><td>Housekeeping</td><td>กระดานแม่บ้าน มอบหมายงาน ตรวจรับห้อง (Inspected/Ready) ตั้งห้อง Out of Order และราคาซักรีด</td></tr>
+      <tr><td><b>Housekeeping</b></td><td>Housekeeping (เน้น <code>/hk</code>)</td><td>รับงานทำความสะอาด เปลี่ยนสถานะห้อง <code>Clean</code> / <code>Dirty</code> งานซักรีด และของหายได้คืน</td></tr>
+      <tr><td><b>Owner (Unit Owner)</b></td><td>My units (<code>/unit-owners</code>)</td><td>ดูอัตราการเข้าพัก การจอง รายได้ และใบแจ้งยอดของยูนิตตนเอง (บล็อก/จอง/ตั้งราคาในโหมด Manage)</td></tr>
+      <tr><td><b>System Manager (IT)</b></td><td>ทุกแอป + Developers + Beds24</td><td>ดูแลไซต์ คีย์นักพัฒนา สร้าง Property ใหม่ ตั้งค่า Beds24, Marketplace และ Frappe Desk</td></tr>
+    </tbody>
+  </table>
+  <aside class="callout amber"><strong>กฎความปลอดภัยขั้นสูง (Fail-Closed &amp; Cashier PIN)</strong><p>1) โมดูล <b>Apartment</b>, <b>TM30</b>, <b>R.R.4</b>, <b>Beds24</b> และ <b>Manual Payouts</b> บังคับให้ผู้ใช้ต้องมี <b>Property User Permission</b> ชัดเจน (สำหรับ TM30 ไม่ยกเว้นแม้เป็น System Manager)<br>2) เมื่อเปิดใช้ <b>Cashier PIN</b> พนักงานต้องกรอก PIN ส่วนตัวก่อนทำรายการเงิน (ล็อกอัตโนมัติหลังผิด 5 ครั้ง นาน 15 นาที) และ <b>AI Agent (<code>Kamra Agent</code>) ไม่มีสิทธิ์อนุมัติรายการทางการเงินแทนหัวหน้างานมนุษย์</b></p></aside>
+  <div class="two-col">
+    <div>
+      <h3>ชุดบทบาทสำเร็จรูป (Role Profiles)</h3>
+      <ul>
+        <li><b>Receptionist:</b> Front Desk</li>
+        <li><b>Front Office Manager:</b> Front Desk + Night Auditor + Revenue</li>
+        <li><b>Duty Manager:</b> Front Desk + Night Auditor + HK Supervisor</li>
+        <li><b>General Manager:</b> Hotel Admin + Finance</li>
+      </ul>
+    </div>
+    <div>
+      <h3>เมื่อไม่มีสิทธิ์ ระบบทำอย่างไร?</h3>
+      <ul>
+        <li>เมนูและปุ่มที่ไม่มีสิทธิ์จะถูกซ่อนจากแถบด้านข้างอัตโนมัติ</li>
+        <li>หากเข้า URL ตรง จะแสดงข้อความแจ้งเตือนชัดเจนและไม่โหลดข้อมูล</li>
+        <li>ห้ามผู้ดูแลระบบลดสิทธิ์หรือปิดบัญชีตนเอง (ป้องกันล็อกเอาต์)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">03 / 16</span></div>
+</section>
+
+<!-- PAGE 04: FRONT DESK & RESERVATIONS -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">03 · แผนกต้อนรับและการจอง (FRONT DESK)</div>
+  <h2>บริหารงานประจำวัน ตั้งแต่รับจองจนแขกเช็กเอาต์</h2>
+  <p class="summary">หน้าจอหลักของแผนกต้อนรับออกแบบให้จบงานประจำวันได้ในไม่กี่คลิก พร้อมข้อมูลแบบเรียลไทม์จากทุกแผนก</p>
+  <div class="rule"></div>
+  <div class="journey">
+    <div><b>1</b><span>รับจอง / Walk-in<br>(+ New booking)</span></div>
+    <div><b>2</b><span>จัดห้องพัก<br>(Tape Chart)</span></div>
+    <div><b>3</b><span>รับมัดจำ &amp; เช็กอิน<br>(Guided Check-in)</span></div>
+    <div><b>4</b><span>ค่าใช้จ่ายระหว่างพัก<br>(Folio / POS)</span></div>
+    <div><b>5</b><span>รับชำระ &amp; เช็กเอาต์<br>(Close Folio)</span></div>
+  </div>
+  <table>
+    <colgroup><col style="width:28%"><col style="width:18%"><col style="width:54%"></colgroup>
+    <thead><tr><th>เมนู (Front Desk)</th><th>เส้นทาง</th><th>หน้าที่และการใช้งานหลัก</th></tr></thead>
+    <tbody>
+      <tr><td><b>วันนี้ (Today)</b></td><td><code>/</code></td><td>กระดานสรุปประจำวัน: แขกเข้าพักวันนี้, แขกเช็กเอาต์, ห้องว่าง/สกปรก, คำขอจอง, พยากรณ์การเข้าพัก 90 วัน และปรับแต่งวิดเจ็ตได้</td></tr>
+      <tr><td><b>แขกในโรงแรม (In House)</b></td><td><code>/in-house</code></td><td>แยกแท็บ <b>Arrivals</b> (ขาเข้า), <b>In House</b> (กำลังพัก) และ <b>Departures</b> (ขาออก) เพื่อเช็กอิน/เช็กเอาต์อย่างรวดเร็ว</td></tr>
+      <tr><td><b>การจอง (Reservations)</b></td><td><code>/reservations</code></td><td>ค้นหาและจัดการทุกรายการจอง เปิดรายละเอียด (<code>ReservationDetail</code>) แก้วันพัก พิมพ์ GRC (<code>/grc/:name</code>) ยกเลิก หรือทำ No-Show</td></tr>
+      <tr><td><b>แผนผังห้อง (Tape Chart)</b></td><td><code>/tape</code></td><td>ผังห้อง 14 วัน + มุมมองรายชั่วโมง (Day-use) ลากย้ายห้อง/ยืดวันพัก จัดห้องอัตโนมัติ และจัดการ <b>Monthly Room Quota</b></td></tr>
+      <tr><td><b>กระดานห้องพัก / บล็อกห้อง</b></td><td><code>/room-board</code>, <code>/room-blocks</code></td><td>ดูสถานะห้องทุกห้องแบบภาพรวม และสร้างบล็อกห้อง (House Use, VIP Hold, Owner, Maintenance)</td></tr>
+      <tr><td><b>ประวัติแขก (Guest History)</b></td><td><code>/guests</code></td><td>ประวัติการเข้าพักทั้งหมด สถานะ VIP/Blacklist รวมโปรไฟล์ซ้ำ (Merge) และส่งออก/ลบข้อมูลตามกฎหมายคุ้มครองข้อมูลส่วนบุคคล</td></tr>
+      <tr><td><b>จองกลุ่ม / จองส่วนกลาง / นันทนาการ</b></td><td><code>/groups</code>, <code>/crs</code>, <code>/recreation</code></td><td>บริหาร Group Block + Rooming List + เช็กอินยกกลุ่ม, จองทริปหลายโรงแรม (CRS), และจองสปา/ฟิตเนส/สมาชิก</td></tr>
+      <tr><td><b>Travigo Agent (AI)</b></td><td><code>/assistant</code></td><td>ผู้ช่วย AI ในระบบ ช่วยค้นหา ตอบคำถาม และเรียกเครื่องมือตามสิทธิ์ของผู้ใช้ (ใช้ BYO API Key หรือเชื่อม MCP)</td></tr>
+    </tbody>
+  </table>
+  <div class="example">
+    <span class="lbl">ตัวอย่างสถานการณ์จริง (ข้อมูลสมมติ) · รับจองตรงและรับแขก WALK-IN</span>
+    <p><b>กรณีจองตรง:</b> คุณสมชาย (โทร 081-000-1234) โทรจองห้อง Deluxe 2 คืน (15–17 ธ.ค.) → กด <b>+ New booking</b> พิมพ์เบอร์โทรเพื่อตรวจประวัติเดิม เลือกประเภทห้อง วันเช็กอิน จำนวนคืน แผนอาหาร ตรวจราคาที่ระบบคำนวณรวม VAT 7% แล้วกดยืนยัน → รับมัดจำผ่าน <b>Deposit Panel</b></p>
+    <small><b>กรณี Walk-in:</b> เปิดสวิตช์โหมด <b>Walk-in</b> ในหน้าต่างเดียวกัน เลือกห้องว่างที่สะอาด ถ่ายบัตรประชาชน รับเงิน และเช็กอินจบในหน้าเดียว (ต้องเปิดลิ้นชัก My Till ก่อน)</small>
+  </div>
+  <aside class="callout blue"><strong>สถานะการจองที่ควรรู้</strong><p><code>Waitlist</code> (รอคิว) · <code>Requested</code> (รอยืนยันคำขอ) · <code>Held</code> / <code>Pending Payment</code> (กันห้องชั่วคราว หมดอายุอัตโนมัติทุก 15 นาทีตาม <code>hold_minutes</code>) · <code>Confirmed</code> · <code>Checked In</code> · <code>Checked Out</code> · <code>Cancelled</code> · <code>No Show</code></p></aside>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">04 / 16</span></div>
+</section>
+
+<!-- PAGE 05: GUIDED CHECK-IN, CHECK-OUT & TAPE CHART -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">04 · การเช็กอิน เช็กเอาต์ และแผนผังห้องพัก</div>
+  <h2>เช็กอินแบบมีขั้นตอน (Guided Check-in) ลดข้อผิดพลาดหน้าเคาน์เตอร์</h2>
+  <p class="summary">ตั้งค่าลำดับขั้นตอนได้ที่ <code>Settings → Front Desk → Check-in steps</code> เฉพาะขั้นตอนเลือก <b>ห้อง (Room)</b> เท่านั้นที่บล็อกการเช็กอิน</p>
+  <div class="rule"></div>
+  <ol class="guide-steps">
+    <li><b>Guest and IDs (แขกและบัตรประจำตัว):</b><p>ตรวจสอบชื่อ–เบอร์โทร ถ่ายภาพหรือตรวจบัตรประชาชน/พาสปอร์ตของแขกหลักและผู้ร่วมพัก หากแขกทำ Online Pre-check-in มาแล้วให้กด <b>Verify identity</b></p></li>
+    <li><b>Who pays (ผู้รับผิดชอบค่าใช้จ่าย):</b><p>ยืนยันว่าเป็น <b>Guest pays</b>, <b>OTA prepaid</b> (ห้ามเก็บค่าห้องซ้ำ), <b>OTA, guest pays here</b>, <b>Company pays</b> หรือ <b>Group account pays</b></p></li>
+    <li><b>Room (จัดสรรห้องพัก — บังคับต้องทำ):</b><p>เลือกห้องว่างที่สะอาด (<code>Clean</code> / <code>Inspected</code> / <code>Ready</code>) ตามประเภทห้องที่จอง หรือยืนยันห้องที่จัดไว้ล่วงหน้า</p></li>
+    <li><b>Deposit and advance (เงินประกันและมัดจำ):</b><p>รับเงินประกันความเสียหาย (Security Deposit) หรือเงินมัดจำคงค้าง (สามารถขอยกเว้นโดยระบุเหตุผลได้)</p></li>
+    <li><b>Registration card &amp; Charges to the room:</b><p>ให้แขกลงนามบนใบลงทะเบียน (GRC) และกำหนดสิทธิ์ <b>Charges to the room</b> ว่าจะอนุญาตให้เซ็นบิลร้านอาหาร/ซักรีดเข้าห้องหรือไม่</p></li>
+  </ol>
+  <div class="two-col">
+    <div>
+      <h3>การใช้งานแผนผังห้อง (Tape Chart)</h3>
+      <ul>
+        <li><b>มุมมองรายวัน (14 วัน) &amp; รายชั่วโมง:</b> ดูการเข้าพัก Day-use, บล็อกซ่อมบำรุง, สัญญาเช่ารายเดือน และแถวสรุปห้องว่างรายประเภท</li>
+        <li><b>ลากวาง (Drag &amp; Drop):</b> ลากแถบการจองเพื่อย้ายห้องหรือยืด/หดวันพัก (ระบบคำนวณส่วนต่างราคา <code>amendStayPreview</code> ให้ยืนยันก่อนบันทึก)</li>
+        <li><b>จัดห้องอัตโนมัติ:</b> กดปุ่ม Auto-Allocation เพื่อดูข้อเสนอห้องที่เหมาะสมสำหรับรายการที่ยังไม่ระบุห้อง</li>
+        <li><b>กรองสถานะ:</b> กรองดูเฉพาะ <code>Daily</code>, <code>Monthly</code>, <code>Maintenance</code>, <code>Held</code> หรือ <code>Unassigned</code></li>
+      </ul>
+    </div>
+    <div>
+      <h3>การเช็กเอาต์ ย้ายห้อง และยกเลิก</h3>
+      <ul>
+        <li><b>เช็กเอาต์ (Check-out):</b> ตรวจยอดค้างบนโฟลิโอและคืนเงินประกัน กดยืนยัน → ห้องเปลี่ยนเป็น <code>Vacant + Dirty</code> และสร้างงาน <code>Checkout Clean</code> อัตโนมัติ</li>
+        <li><b>ดึงกลับเช็กเอาต์ (Reinstate):</b> หากกดเช็กเอาต์ผิด ใช้ <code>Reinstate Check-out</code> ในหน้ารายละเอียดการจอง (สิทธิ์ Front Desk/Finance/Admin)</li>
+        <li><b>ย้ายห้อง (Room Change):</b> เลือกห้องใหม่ ระบุเหตุผล ระบบย้ายแขกและแจ้งแม่บ้านทำความสะอาดห้องเดิม</li>
+        <li><b>ยกเลิก (Cancel):</b> ระบบคำนวณค่าปรับตาม <code>free_cancel_days</code> อัตโนมัติ และคืนห้องว่างส่งไป Beds24 ทันที</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="callout amber"><strong>ข้อควรระวังเรื่องแขกไม่มาเข้าพัก (No-Show) และข้อมูลเข้าห้อง</strong><p>• แขกที่ไม่มาเข้าพักจะถูกปรับเป็น <code>No Show</code> เมื่อรัน Night Audit (หากตั้งค่า <code>Hold late arrivals</code> หรือมี ETA หลังเวลา Audit ระบบจะคงสถานะ Due In ไว้ถึงคืนถัดไป)<br>• ข้อมูลเข้าห้อง (Access Instructions) จะยังไม่ถูกปล่อยให้แขกจนกว่าจะผ่านเงื่อนไข <code>status_ok</code>, <code>deposit_ok</code> และ <code>precheckin_ok</code> (ถ้าเปิดใช้)</p></aside>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">05 / 16</span></div>
+</section>
+
+<!-- PAGE 06: DAILY & MONTHLY ACCOMMODATION -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">05 · การบริหารที่พักรายวันและรายเดือน (DAILY &amp; MONTHLY)</div>
+  <h2>บริหารห้องรายวันและสัญญารายเดือนบนสต็อกเดียวกันโดยไม่ขายซ้อน</h2>
+  <p class="summary">TravigoPMS รองรับโรงแรมและเซอร์วิสอพาร์ตเมนต์ในระบบเดียว โดยใช้ Inventory Pool ร่วมกันและกันห้องอัตโนมัติ</p>
+  <div class="rule"></div>
+  <div class="dark-banner">
+    <span class="tag">SHARED INVENTORY PRINCIPLE</span>
+    <b>ทุกห้องขายรายวันได้ทันทีเมื่อว่าง — ไม่ต้องล็อกประเภทห้องตายตัว</b>
+    <p>สูตรคำนวณห้องว่างสุทธิที่แสดงบนระบบและส่งไป Beds24:<br><b>ห้องทั้งหมดใน Room Type − จองรายวัน − บล็อกห้อง (รวมสัญญาเช่ารายเดือนและ Overbooking Guard) − Out of Order − โควต้ารายเดือนที่ยังไม่ผูกห้อง</b></p>
+  </div>
+  <div class="handoff">
+    <div class="box"><span>ขั้นที่ 1 · สร้างสัญญา</span><b>New Lease &amp; Block Room<br>(สถานะ: Active)</b></div>
+    <div class="arr">→</div>
+    <div class="box"><span>ขั้นที่ 2 · ย้ายออก</span><b>Close Lease<br>(สถานะ: Handover Pending)</b></div>
+    <div class="arr">→</div>
+    <div class="box"><span>ขั้นที่ 3 · ตรวจห้องพร้อม</span><b>Confirm Handover Ready<br>(ปลดบล็อกคืนรายวัน)</b></div>
+  </div>
+  <table>
+    <colgroup><col style="width:24%"><col style="width:24%"><col style="width:52%"></colgroup>
+    <thead><tr><th>ฟีเจอร์</th><th>เมนู / เส้นทาง</th><th>การทำงานและกฎสำคัญ</th></tr></thead>
+    <tbody>
+      <tr><td><b>สัญญาเช่ารายเดือน<br>(Apartment Leases)</b></td><td>Front Desk / Finance / Revenue → <code>Apartment</code> (<code>/apartment</code>)</td><td>สร้างสัญญา (1 / 6 / 12 เดือน / กำหนดเอง) ตั้งรอบบิล (<code>Every N months</code>) และค่าเช่ารายเดือน กด <b>Preview schedule</b> ก่อนกด <b>Create lease and block room</b> เพื่อสร้าง <code>Room Block</code> กันห้องอัตโนมัติ</td></tr>
+      <tr><td><b>ต่ออายุ &amp; ย้ายห้อง</b></td><td>ภายในรายละเอียดสัญญา</td><td>• <b>Renew lease:</b> ขยายวันสิ้นสุดโดยคงเลขสัญญาและประวัติเงินประกันเดิม<br>• <b>Move room:</b> ย้ายผู้เช่าไปห้องใหม่วันนี้ โดย <b>ห้องเดิมจะยังถูกบล็อก</b> ในส่วน <i>Pending previous-room handovers</i> จนกว่าจะทำความสะอาดและกด <b>Confirm room ready</b> แยกต่างหาก</td></tr>
+      <tr><td><b>โควต้าห้องรายเดือน<br>(Monthly Room Quota)</b></td><td>Front Desk → <code>Tape Chart</code> (<code>/tape</code>)</td><td>กันจำนวนห้องเป้าหมายตามประเภทห้องและช่วงวันที่ไว้สำหรับปล่อยเช่ารายเดือน ระบบหักส่วนต่างที่ยังไม่ผูกสัญญาออกจากห้องว่างรายวันอัตโนมัติ (ไม่หักซ้ำเมื่อมีสัญญาจริง)</td></tr>
+      <tr><td><b>คิวงานอพาร์ตเมนต์</b></td><td>HK / Ops → <code>Apartment work queue</code> (<code>/apartment-work</code>)</td><td>แจ้งซ่อม (<code>issue</code>) หรือทำความสะอาด (<code>cleaning</code>) ผูกกับห้อง/สัญญาเช่า ติดตามสถานะตั้งแต่ <code>PendingApproval</code> → <code>Assigned</code> → <code>InProgress</code> → <code>ReadyForInspection</code> → <code>Closed</code></td></tr>
+    </tbody>
+  </table>
+  <aside class="callout amber"><strong>Overbooking Guard &amp; ข้อจำกัดที่ควรทราบ</strong><p>• <b>Overbooking Guard:</b> หากถึงหรือเลยวันสิ้นสุดสัญญาแล้วแต่ยังไม่ได้กด <b>Close lease</b> และ <b>Confirm handover ready</b> ระบบจะยังคงบล็อกห้องไว้เพื่อป้องกันไม่ให้ขายรายวันทับผู้เช่าที่ยังไม่ย้ายออก<br>• <b>หมายเหตุ:</b> <code>Nightly Sales Policy</code> (โควต้าขายรายคืน) อยู่ในสถานะเตรียมโค้ดเท่านั้น (Source-Closed) ยังไม่เปิดใช้งาน ให้ใช้ <b>Monthly Room Quota</b> บน Tape Chart แทน</p></aside>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">06 / 16</span></div>
+</section>
+
+<!-- PAGE 07: APARTMENT BILLING, DEPOSIT & UTILITY METERS -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">06 · การเงินอพาร์ตเมนต์ เงินประกัน และจดมิเตอร์น้ำ–ไฟ</div>
+  <h2>แยกแผนประมาณการ ออกบิลจริง และบันทึกเงินรับอย่างรัดกุม</h2>
+  <p class="summary">ตารางงวดบนสัญญาเช่าเป็นเพียง <b>แผนประมาณการก่อนภาษี</b> การออกบิลเข้าสมุดบัญชีทำผ่านส่วน <b>Apartment Billing</b> ภายในหน้ารายละเอียดสัญญา</p>
+  <div class="rule"></div>
+  <ol class="guide-steps">
+    <li><b>ผูกบัญชีผู้จ่าย (Confirm existing payer — ทำครั้งแรกโดย Finance / Hotel Admin):</b><p>ในส่วน <i>Bills, money received and outstanding</i> กรอก <b>Existing payer account ID</b> (บัญชี <code>City Ledger Account</code> ของผู้เช่าใน Property เดียวกัน) ระบุเหตุผล ติ๊กยืนยัน แล้วกด <b>Confirm existing payer</b></p></li>
+    <li><b>ออกใบแจ้งหนี้ค่าเช่าตามงวด (Post rent invoice):</b><p>เลือกงวดจากแผนที่ระบบคำนวณไว้ (<i>Service period</i>) เลือกอัตราภาษีของที่พัก (เช่น <code>0%</code> หรือ <code>7%</code>) กรอกเหตุผล ติ๊กยืนยัน แล้วกด <b>Post rent invoice</b> ระบบจะสร้างใบแจ้งหนี้เข้าสมุดบัญชี PMS</p></li>
+    <li><b>ออกบิลค่าใช้จ่ายอื่น / ค่าน้ำ–ค่าไฟ (Post charge invoice):</b><p>กรอกชื่อรายการ (เช่น ค่าน้ำ–ค่าไฟประจำเดือน ที่จอดรถ ซักรีด) เลือกหมวดรายได้ กรอกยอดก่อนภาษี อัตราภาษี เลขอ้างอิงไม่ซ้ำ และเหตุผล แล้วกด <b>Post charge invoice</b></p></li>
+    <li><b>บันทึกรับเงินและจัดสรรชำระบิล (Record receipt and allocate):</b><p>เมื่อได้รับเงินโอนหรือเงินสดจริง กรอกยอดเงิน ช่องทาง วันที่รับ และเลขอ้างอิงสลิป จัดสรรยอดลงแต่ละบิลที่ค้างชำระ (รับบางส่วนได้ ห้ามเกินยอดค้าง) กรอก Cashier PIN (ถ้าเปิดใช้) แล้วกด <b>Record receipt and allocate</b></p></li>
+  </ol>
+  <div class="two-col">
+    <div>
+      <h3>บันทึกเงินประกัน (Deposit Facts)</h3>
+      <ul>
+        <li>แสดงสรุป 5 ยอด: <b>Received</b> (รับแล้ว), <b>Withheld</b> (หักค่าเสียหาย), <b>Applied</b> (นำไปชำระบิล), <b>Refunded</b> (คืนแล้ว) และ <b>Held</b> (คงถือไว้)</li>
+        <li>การบันทึก <code>Money received</code> ทำได้โดยผู้จัดการสัญญา แต่การ <b>หักค่าเสียหาย / นำไปตัดบิล / ยืนยันคืนเงิน</b> ต้องใช้สิทธิ์ <b>Finance</b> หรือ <b>Hotel Admin</b></li>
+        <li>เป็นบันทึกข้อเท็จจริง (<code>nonposting</code>) <b>ไม่โอนเงินผ่านธนาคารและไม่ลงบัญชีอัตโนมัติ</b></li>
+      </ul>
+    </div>
+    <div>
+      <h3>การจดมิเตอร์น้ำ–ไฟ (Utility Meters)</h3>
+      <ul>
+        <li><b>จดทั้งอาคาร (<code>/apartment-meters</code>):</b> เลือกที่พักและวันที่จดมิเตอร์ กรอกเลขมิเตอร์น้ำและไฟของแต่ละห้องที่มีสัญญา (ทศนิยมไม่เกิน 3 ตำแหน่ง) แล้วกดบันทึกครั้งเดียว</li>
+        <li><b>จดรายสัญญา:</b> บันทึกภายในสัญญาโดยระบุประเภท <code>initial</code> (แรกเข้า), <code>period</code> (รอบเดือน) หรือ <code>final</code> (ย้ายออก/ย้ายห้อง)</li>
+        <li>ระบบคำนวณส่วนต่างหน่วย (<code>water_delta</code> / <code>electricity_delta</code>) ให้อัตโนมัติ แต่ <b>ไม่ได้คูณราคาสร้างบิลอัตโนมัติ</b> ต้องนำยอดไปลงผ่าน <i>Post charge invoice</i></li>
+      </ul>
+    </div>
+  </div>
+  <aside class="callout"><strong>การนำเข้าสัญญาอพาร์ตเมนต์จำนวนมาก (Apartment Import)</strong><p>ด้านบนของหน้า <code>/apartment</code> มีเครื่องมือนำเข้าข้อมูลสัญญาเดิมเข้าสู่ระบบ โดยปุ่มยืนยันนำเข้า (<b>Apply</b>) สงวนสิทธิ์เฉพาะบทบาท <b>Finance</b> และ <b>Hotel Admin</b> ที่มี Property User Permission เท่านั้น</p></aside>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">07 / 16</span></div>
+</section>
+
+<!-- PAGE 08: THAILAND COMPLIANCE (TM30 & RR4) -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">07 · งานทะเบียนและรายงานภาครัฐประเทศไทย</div>
+  <h2>ตรวจทาน ตม.30 (TM30) และเตรียมทะเบียนผู้พัก ร.ร.4 (R.R.4)</h2>
+  <p class="summary">ระบบช่วยรวบรวมรายชื่อผู้เข้าพักจริงและตรวจหาข้อมูลที่ขาดตกบกพร่องอย่างปลอดภัย พร้อมการปกปิดข้อมูลส่วนบุคคล</p>
+  <div class="rule"></div>
+  <div class="two-col">
+    <div>
+      <h3>ตรวจทาน ตม.30 (<code>/tm30</code>)</h3>
+      <ul>
+        <li><b>ตำแหน่งเมนู:</b> แผนกต้อนรับ → <code>ตรวจทาน ตม.30</code></li>
+        <li><b>สิทธิ์ที่ต้องใช้:</b> <code>Guest.handle_guests</code> + <code>Reservation.view_stays</code> + <b>Property User Permission</b> แบบระบุชัดเจน (ไม่ข้ามให้ Administrator)</li>
+        <li><b>ขอบเขตข้อมูล:</b> ดึงเฉพาะแขกที่ <code>Checked In</code> / <code>Checked Out</code> จริงตามวันที่เข้าพักในเขตเวลากรุงเทพฯ (สูงสุดครั้งละ 31 วัน / ไม่เกิน 500 รายการจอง / 1,000 คน)</li>
+        <li><b>การปกปิดข้อมูล:</b> รายการหลักจะปิดบังชื่อและแสดงเลขพาสปอร์ตเฉพาะ 4 ตัวท้าย การเปิดดูรายละเอียดรายบุคคลต้องมีสิทธิ์ <code>Guest.verify_id</code> และระบบล้างหน้าจออัตโนมัติใน 2 นาที</li>
+        <li><b>การส่งออก:</b> ดาวน์โหลด <b>Excel ตรวจทานภายใน (<code>export_excel</code>)</b> ได้ (ป้องกันสูตร Excel Injection)</li>
+      </ul>
+    </div>
+    <div>
+      <h3>ทะเบียนผู้พัก ร.ร.4 (<code>/rr4</code>)</h3>
+      <ul>
+        <li><b>ตำแหน่งเมนู:</b> แผนกต้อนรับ → <code>ทะเบียนผู้พัก ร.ร.4</code></li>
+        <li><b>สิทธิ์ที่ต้องใช้:</b> Front Desk (<code>view_register</code> / <code>edit_register</code>) สำหรับดูและแก้ไขร่าง; Hotel Admin / IT (<code>manage_batches</code> / <code>configure_schedule</code>) สำหรับเตรียมชุดรายการและตั้งเตือนส่งทะเบียน</li>
+        <li><b>การทำงาน:</b> ดึงรายชื่อผู้เข้าพักจริงและผู้ร่วมพักที่มีชื่อระบุ (ไม่สร้างคนสมมติจากตัวเลขผู้ใหญ่/เด็ก) ตรวจช่องข้อมูลที่ขาด และแจ้งเตือนกรอบเวลาบันทึกภายใน 24 ชม. หลังเข้าพัก</li>
+        <li><b>การจัดการชุด (Batch):</b> ผู้จัดการเลือกแถวที่พร้อมแล้วกด <b>Prepare Batch</b> เพื่อสร้างชุดร่าง พร้อมระบบบันทึกรอบส่งทะเบียนให้พนักงานเจ้าหน้าที่ (เช่น รายสัปดาห์)</li>
+        <li><b>การเก็บรักษา:</b> เคารพนโยบาย <i>Verify &amp; Discard</i> และการลบข้อมูลแขก ไม่เก็บสำเนาลับ</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="callout amber"><strong>ข้อจำกัดสำคัญ: ปิดการส่งออกไฟล์ทางการแบบ Fail-Closed</strong><p>• <b>ตม.30:</b> คำสั่ง <code>export_official</code> ถูกปิดล็อก (<code>official_format_unverified</code>) ไม่มีการส่งข้อมูลเข้าเว็บ ตม. โดยตรง และไม่รับรองความครบถ้วนตามกฎหมาย<br>• <b>ร.ร.4:</b> ปุ่มส่งออกไฟล์ Excel ทางการสำหรับอัปโหลดขึ้นระบบกรมการปกครอง (DOPA) ยังปิดใช้งานทั้งหน้าจอและเซิร์ฟเวอร์ จนกว่าจะยืนยันโครงสร้างเทมเพลตและรหัสประเทศ/สัญชาติ/อาชีพฉบับล่าสุดได้<br>• <b>แนวปฏิบัติ:</b> ใช้ทั้งสองหน้าจอเพื่อ <b>ตรวจทานและเตรียมข้อมูลให้ครบถ้วน</b> แล้วนำไปกรอก/ยื่นตามขั้นตอนของหน่วยงานราชการตามปกติ</p></aside>
+  <div class="example">
+    <span class="lbl">ขั้นตอนปฏิบัติประจำวันของ FRONT DESK</span>
+    <p>1) หลังเช็กอินแขกต่างชาติ ตรวจให้แน่ใจว่าบันทึกสัญชาติและเลขพาสปอร์ตครบถ้วน → เปิด <b>ตรวจทาน ตม.30</b> เลือกวันที่เข้าพัก กด <b>แสดงรายการตรวจทาน</b> เพื่อตรวจรายการที่ยังขาดข้อมูล<br>2) เปิด <b>ทะเบียนผู้พัก ร.ร.4</b> กดดึงข้อมูลจากการเช็กอินจริง บันทึกข้อมูลร่างให้ครบทุกช่อง แล้วแจ้ง <b>Hotel Admin</b> ตรวจทานและเตรียม Batch ตามรอบที่นายทะเบียนกำหนด</p>
+  </div>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">08 / 16</span></div>
+</section>
+
+<!-- PAGE 09: HOUSEKEEPING & OPERATIONS -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">08 · แม่บ้าน ซักรีด และปฏิบัติการ (HOUSEKEEPING &amp; OPS)</div>
+  <h2>เชื่อมงานแม่บ้านและการดูแลแขกเข้ากับหน้าฟรอนต์แบบเรียลไทม์</h2>
+  <p class="summary">ทุกครั้งที่แขกเช็กเอาต์ ระบบสร้างงานทำความสะอาดอัตโนมัติ และแจ้งเตือนหากงานล่าช้าเกิน SLA ทุก 15 นาที</p>
+  <div class="rule"></div>
+  <div class="journey">
+    <div><b>1</b><span>แขกเช็กเอาต์<br>(Vacant + Dirty)</span></div>
+    <div><b>2</b><span>หัวหน้ามอบหมาย<br>(HK Board)</span></div>
+    <div><b>3</b><span>แม่บ้านรับงาน<br>(แอปมือถือ /hk)</span></div>
+    <div><b>4</b><span>ทำเสร็จ + ถ่ายรูป<br>(สถานะ: Clean)</span></div>
+    <div><b>5</b><span>หัวหน้าตรวจรับ<br>(Inspected/Ready)</span></div>
+  </div>
+  <table>
+    <colgroup><col style="width:26%"><col style="width:18%"><col style="width:56%"></colgroup>
+    <thead><tr><th>หน้าจอ / แอป</th><th>เส้นทาง</th><th>ฟังก์ชันการใช้งานหลัก</th></tr></thead>
+    <tbody>
+      <tr><td><b>กระดานแม่บ้าน<br>(Housekeeping Board)</b></td><td><code>/housekeeping-board</code></td><td>สำหรับหัวหน้าแม่บ้านและ Front Desk: ดูสถานะห้องทุกชั้น กรอง <code>Dirty</code> / <code>Due out</code> / <code>Out of service</code> / <code>Has task</code> คลิกการ์ดเพื่อเปลี่ยนสถานะหรือมอบหมายงานให้พนักงาน</td></tr>
+      <tr><td><b>แอปมือถือแม่บ้าน<br>(Phone App)</b></td><td><code>/hk</code></td><td>ออกแบบสำหรับสมาร์ตโฟน: ดูคิวงานของตน กด <b>Claim / Accept</b> บันทึกการใช้มินิบาร์/ของใช้ (<code>hk_post_consumable</code>) แนบภาพ ทำงานซักรีด และกดเสร็จงาน</td></tr>
+      <tr><td><b>งานแม่บ้าน (Tasks)</b></td><td><code>/housekeeping</code></td><td>รายการงานทั้งหมด (<code>Checkout Clean</code>, <code>Stayover Clean</code>, <code>Deep Clean</code>, <code>Inspection</code>, <code>Maintenance</code>) แยกระดับความสำคัญ Low–Urgent</td></tr>
+      <tr><td><b>ซักรีด &amp; ของหายได้คืน</b></td><td><code>/laundry</code>, <code>/lost-found</code></td><td>ติดตามผ้าซัก (<code>Requested → Collected → In Process → Ready → Delivered</code>) พร้อมตั้งราคาปกติ/ด่วน (Express 1.5x) ใน Settings และบันทึกของที่แขกลืมไว้</td></tr>
+      <tr><td><b>คำร้องของแขก (Tickets)</b></td><td><code>/tickets</code>, <code>/ops-sla</code></td><td>รับเรื่องร้องเรียน/คำขอจากหน้าฟรอนต์, AI, เสียง, WhatsApp หรือ QR แจ้งผู้รับผิดชอบ ติดตามเวลาแก้ไข (SLA) และดูรายงาน SLA</td></tr>
+      <tr><td><b>WhatsApp &amp; ช่องทาง</b></td><td><code>/whatsapp</code>, <code>/channels</code></td><td>ตอบแชตแขกจากใน PMS โดยตรง และรองรับแจ้งเตือนอัตโนมัติเมื่อมีการชาร์จค่าใช้จ่ายเข้าห้องพัก (ตั้งเปิดใน <code>Settings → Front Desk</code>)</td></tr>
+    </tbody>
+  </table>
+  <aside class="callout"><strong>การแบ่งสิทธิ์สถานะห้องพักและการตรวจคุณภาพ</strong><p>• พนักงาน <b>Housekeeping</b> ทั่วไปตั้งสถานะได้เฉพาะ <code>Dirty</code> และ <code>Clean</code> เท่านั้น<br>• <b>Housekeeping Supervisor</b> และ <b>Front Desk</b> สามารถตั้งเป็น <code>Inspected</code>, <code>Ready</code>, <code>Out of Order</code> หรือกด <b>Fail Inspection</b> พร้อมระบุจุดแก้ไขเพื่อส่งกลับไปทำความสะอาดซ้ำได้</p></aside>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">09 / 16</span></div>
+</section>
+
+<!-- PAGE 10: F&B & BANQUETS -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">09 · ห้องอาหารและงานจัดเลี้ยง (F&amp;B &amp; BANQUETS)</div>
+  <h2>ขายหน้าร้าน ส่งออเดอร์เข้าครัว ชาร์จเข้าห้อง และบริหารงานอีเวนต์</h2>
+  <p class="summary">รองรับหลายจุดขาย (Outlets) ผังโต๊ะ จอครัว เครื่องพิมพ์ความร้อน และระบบขายงานเลี้ยงตั้งแต่เสนอราคาจนออกบิล</p>
+  <div class="rule"></div>
+  <div class="two-col">
+    <div>
+      <h3>ระบบห้องอาหาร (F&amp;B App)</h3>
+      <ul>
+        <li><b>POS ร้านอาหาร (<code>/pos</code>):</b> เปิดบิลตามโต๊ะ (Table Tile), สั่งกลับบ้าน หรือรูมเซอร์วิส รองรับการพักบิล แยกบิล มอบส่วนลด และโหมดเต็มจอ (Kiosk)</li>
+        <li><b>จอครัว (<code>/kitchen</code>) &amp; เครื่องพิมพ์ (<code>/printers</code>):</b> ส่งตั๋ว KOT แยกตามสถานี (Kitchen, Grill, Bar ฯลฯ) พิมพ์ผ่าน Print Station หรือ Direct IP</li>
+        <li><b>เมนู สูตรอาหาร และสต็อกครัว:</b> จัดการเมนู (<code>/menu-items</code>) นำเข้าเมนูด้วย CSV, ผูกสูตรอาหาร (Recipe) และติดตามวัตถุดิบใกล้หมด (<code>/inventory</code>)</li>
+        <li><b>แดชบอร์ด F&amp;B (<code>/pos-dashboard</code>):</b> สรุปยอดขายแยกตามจุดขายและตรวจสอบความเร็วระบบได้ใน <code>Settings → F&amp;B → POS speed check</code></li>
+      </ul>
+    </div>
+    <div>
+      <h3>งานจัดเลี้ยงและกลุ่ม (Banquets &amp; Groups)</h3>
+      <ul>
+        <li><b>งานเลี้ยง (<code>/banquet</code>):</b> ติดตามรายการแจ้งเตือนตอนเช้า (งานที่เงียบหาย, Tentative ใกล้หมดอายุ, ค้างชำระ, ขาด Event Order) และไปป์ไลน์ยอดขาย 6 เดือน</li>
+        <li><b>สมุดงาน &amp; ปฏิทินรายเดือน:</b> ดูตารางใช้ห้องประชุม/ห้องจัดเลี้ยงที่ <code>/banquet-diary</code> และ <code>/banquet-month</code> คลิกช่องว่างเพื่อเปิด Enquiry ทันที</li>
+        <li><b>วงจรงานจัดเลี้ยง:</b> <code>Enquiry → Tentative → Confirmed → Completed</code> (หรือ <code>Cancelled / Lost</code>) ออกใบเสนอราคาและ Event Order ในหน้าเดียว</li>
+        <li><b>เมนูและห้องประชุม:</b> ตั้งค่าแพ็กเกจเมนูและบริการ (<code>/banquet-catalogue</code>) และรายละเอียดห้องจัดเลี้ยง (<code>/venues</code>)</li>
+      </ul>
+    </div>
+  </div>
+  <div class="example">
+    <span class="lbl">กฎสำคัญในการชาร์จค่าอาหารเข้าห้องพัก (CHARGE TO ROOM) และ VOID</span>
+    <p><b>ชาร์จเข้าห้อง:</b> ทำได้เฉพาะห้องที่มีแขกสถานะ <code>Checked In</code> และไม่ได้ถูกปิดสิทธิ์ <i>Charges to the room</i> ไว้ตอนเช็กอิน หากลงห้องผิดใช้คำสั่ง <b>Move Room Bill</b> พร้อมระบุเหตุผล</p>
+    <small><b>ห้ามชาร์จแอลกอฮอล์เข้า Company Folio:</b> ระบบปฏิเสธอัตโนมัติหากพยายามโอนค่าเครื่องดื่มแอลกอฮอล์เข้าบิลบริษัท • <b>การ Void รายการอาหารที่ส่งครัวแล้ว:</b> ต้องระบุ <b>Reason Code</b> และให้หัวหน้างาน (<code>F&amp;B Manager</code> / <code>Finance</code> / <code>Hotel Admin</code>) กรอก Cashier PIN ยืนยัน</small>
+  </div>
+  <aside class="callout blue"><strong>การเปิด/ปิดโมดูลตามลักษณะที่พัก</strong><p>หากที่พักของคุณเป็นเซอร์วิสอพาร์ตเมนต์หรือโรงแรมขนาดเล็กที่ไม่มีห้องอาหารหรือห้องจัดเลี้ยง <b>Hotel Admin</b> สามารถปิดโมดูล <code>F&amp;B</code> และ <code>Banquets &amp; Groups</code> ได้ที่ <code>Settings → Modules</code> เพื่อซ่อนเมนูจากพนักงานทุกคน</p></aside>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">10 / 16</span></div>
+</section>
+
+<!-- PAGE 11: FOLIO, BILLING & CASHIER -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">10 · โฟลิโอ แคชเชียร์ และการรับชำระเงิน (FINANCE)</div>
+  <h2>ควบคุมลิ้นชักเงินสดและโฟลิโอด้วยหลักบัญชีที่ตรวจสอบย้อนหลังได้</h2>
+  <p class="summary">ทุกบาทที่รับเข้า–จ่ายออกเชื่อมโยงกับรอบลิ้นชัก (Cashier Session) และบันทึกประวัติแบบไม่ลบรายการเดิม (Append-only)</p>
+  <div class="rule"></div>
+  <div class="formula-grid">
+    <div>
+      <b>1. ลิ้นชักแคชเชียร์ (My Till · <code>/cashier</code>)</b>
+      <p>ต้องกด <b>เปิดรอบ (Open Session)</b> พร้อมเงินทอนตั้งต้นก่อนรับชำระเงิน รองรับ <i>Paid Out</i>, <i>Cash Drop</i> เข้า Cash Office, เงินสดย่อย (<code>/cashier/petty-cash</code>), ส่งมอบกะ (<code>/shifts</code>) และนับเงินสดแยกชนิดธนบัตร/เหรียญไทยตอนปิดรอบ</p>
+    </div>
+    <div>
+      <b>2. โต๊ะแลกเปลี่ยนเงิน (Currency Desk · <code>/cashier/fx</code>)</b>
+      <p>รองรับสกุลเงินหลัก (USD, EUR, GBP, CNY, JPY, AUD, SGD, INR) พร้อมเครื่องคำนวณอัตราแลกเปลี่ยนและการดึงอัตราแลกเปลี่ยนอัตโนมัติ (เมื่อเปิด <code>fx_auto_fetch</code>)</p>
+    </div>
+  </div>
+  <table>
+    <colgroup><col style="width:24%"><col style="width:76%"></colgroup>
+    <thead><tr><th>การจัดการโฟลิโอ (<code>/billing/:name</code>)</th><th>รายละเอียดและเงื่อนไขทางธุรกิจ</th></tr></thead>
+    <tbody>
+      <tr><td><b>ประเภทโฟลิโอ (6 แบบ)</b></td><td><code>Guest</code> (บิลแขก), <code>Extra</code> (บิลแยกค่าใช้จ่ายส่วนตัว), <code>Company</code> (บิลบริษัท), <code>Group</code> (บิลกลุ่ม), <code>Account</code> (บัญชี AR), <code>Counter</code> (รายได้หน้าเคาน์เตอร์ไม่ผูกการจอง)</td></tr>
+      <tr><td><b>เพิ่มค่าใช้จ่าย &amp; รับชำระเงิน</b></td><td>เพิ่มค่ามินิบาร์ ซักรีด สปา แท็กซี่ เช็กอินก่อน/ออกช้า ฯลฯ พร้อมคำนวณ VAT 7% รับชำระเงินสด บัตร (บันทึกเครือข่ายบัตรและเลข 4 ตัวท้าย) หรือโอนเงิน รองรับแบ่งจ่ายหลายวิธี</td></tr>
+      <tr><td><b>แยกบิล &amp; โอนรายการ</b></td><td>ทำได้เฉพาะเมื่อ <b>โฟลิโอต้นทางและปลายทางมีสถานะ Open ทั้งคู่</b> ห้ามย้ายรายการที่ถูก Void แล้ว และ <b>ห้ามโอนแอลกอฮอล์เข้า Company Folio</b></td></tr>
+      <tr><td><b>Void / ส่วนลด (Allowance)</b></td><td>การ Void จะไม่ลบแถวเดิม แต่สร้างรายการหักล้าง (<code>reversal_of</code>) คู่กันพร้อม Reason Code • การขอส่วนลด/ตัดหนี้สูญ (Allowance/Write-off) ส่งไปอนุมัติที่ <code>/allowances</code> โดย Finance/Admin และออกเลข <b>Allowance Voucher</b></td></tr>
+      <tr><td><b>ปิดโฟลิโอ &amp; ใบกำกับภาษี</b></td><td>ก่อนปิดโฟลิโอเอกสารเป็นใบแจ้งยอดชั่วคราว (Proforma) เมื่อยอดคงค้างเป็น <code>0</code> กด <b>Close Folio</b> เพื่อออกเลขที่ <b>ใบกำกับภาษี / Tax Invoice</b> ฉบับสมบูรณ์</td></tr>
+      <tr><td><b>แก้ไขหลังปิดบิลแล้ว</b></td><td>ห้ามแก้ไขบิลที่ปิดแล้วโดยตรง ให้ฝ่ายการเงินออก <b>ใบลดหนี้ (Credit Note)</b> หรือ <b>ยกเลิกใบกำกับภาษี (Cancel Invoice)</b> พร้อมระบุเหตุผล</td></tr>
+    </tbody>
+  </table>
+  <aside class="callout amber"><strong>คำเตือนทางการเงินที่ต้องปฏิบัติเคร่งครัด</strong><p>• เฉพาะเจ้าของลิ้นชัก (หรือ <b>Finance / Night Auditor</b> ผ่านหน้า <code>All Tills</code>) เท่านั้นที่ปิดลิ้นชักได้ และยอดเงินสดขาด/เกิน (Variance) ต้องได้รับอนุมัติจากฝ่ายการเงิน<br>• การแก้ราคาห้องคืนที่ Night Audit ลงบิลไปแล้ว ขึ้นอยู่กับนโยบาย <code>charged_night_rate_change</code> ใน <code>Settings → Stay policies</code></p></aside>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">11 / 16</span></div>
+</section>
+
+<!-- PAGE 12: NIGHT AUDIT & HOTEL FINANCE -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">11 · ปิดยอดวันและบัญชีการเงิน (NIGHT AUDIT &amp; BOOKS)</div>
+  <h2>ปิดยอดประจำวันอย่างเป็นระบบ และกระทบยอด OTA อย่างโปร่งใส</h2>
+  <p class="summary">Night Audit ทำงานได้ทั้งแบบอัตโนมัติ (ค่าเริ่มต้น 03:00 น. ตามเวลาที่พัก) และแบบดำเนินการด้วยตนเองผ่าน <code>/end-of-day</code></p>
+  <div class="rule"></div>
+  <ol class="guide-steps">
+    <li><b>ตรวจสอบรายการที่บล็อกการปิดวัน (Blocking Checks):</b><p>เปิด <b>การเงิน → ปิดยอดวัน (<code>/end-of-day/:property</code>)</b> จัดการรายการค้าง เช่น ลิ้นชักที่ยังไม่ปิด, แขก Arrivals ที่ยังไม่เข้าพัก (เช็กอินหรือทำ No-Show), และแขก Departures ที่ยังไม่เช็กเอาต์</p></li>
+    <li><b>รับทราบข้อยกเว้น (Acknowledge) และปิดวัน (Close):</b><p>หากมีรายการที่จำเป็นต้องยกเว้น ให้ Supervisor กด Acknowledge พร้อมเหตุผล แล้วกด <b>Close</b> ระบบจะลงค่าห้องและภาษีประจำคืนให้แขกที่เข้าพักอยู่ ปิดวันที่ธุรกิจ (Business Date) เลื่อนเป็นวันใหม่ และสร้างชุดเอกสาร <b>Audit Pack</b> (<code>/end-of-day/pack/:audit</code>)</p></li>
+  </ol>
+  <div class="two-col">
+    <div>
+      <h3>Hotel Finance (<code>/hotel-finance</code>)</h3>
+      <ul>
+        <li><b>OTA Claims:</b> ตรวจสอบโฟลิโอ Agoda แล้วบันทึกเงื่อนไขรับเงิน (<code>Agoda Collect</code> → โอนเข้าลูกหนี้ OTA AR หรือ <code>Property Collect</code> → สร้างบิลค่าคอมฯ เจ้าหนี้)</li>
+        <li><b>Statements:</b> ดาวน์โหลด <b>Agoda / Bank manual template</b> (UTF-8 CSV ≤ 1 MB / 2,000 แถว) อัปโหลดแบบส่วนตัว แล้วให้ฝ่ายการเงินกด <b>Approve</b> หรือ <b>Reject</b></li>
+        <li><b>Match and review:</b> จับคู่ยอดเงินเข้าธนาคารกับ OTA Claim (รองรับแบ่งจับคู่หลาย Claim จากเงินโอนก้อนเดียว) พร้อมบันทึก Adjustment / Offset</li>
+        <li><b>Daily close:</b> สรุปยอดขาย, OTA AR, เงินเข้าธนาคาร, Counter Income และส่งออก CSV / Audit JSON</li>
+      </ul>
+    </div>
+    <div>
+      <h3>บัญชีแยกประเภท AR / AP และรายงาน</h3>
+      <ul>
+        <li><b>ลูกหนี้ (<code>/receivables</code>):</b> บริหารบัญชีบริษัท (City Ledger) ส่งใบแจ้งยอด และรับชำระเงินตัดบิลบริษัท</li>
+        <li><b>เจ้าหนี้ (<code>/payables</code>):</b> บันทึกบิลผู้ขาย (Vendor Bill), ขั้นตอนอนุมัติ (<code>Awaiting Approval → Approved → Paid</code>) และ <b>Manual Payouts</b> พร้อมหลักฐานการจ่าย</li>
+        <li><b>Books &amp; Export:</b> ตรวจบัญชี (<code>/ledgers</code>), ประมาณการเงินสด (<code>/cash-forecast</code>), กำไรขาดทุน/งบดุล (<code>/profit-and-loss</code>, <code>/balance-sheet</code>), ส่งออกบัญชี (<code>/accounting-export</code>) และศูนย์รวมรายงาน (<code>/reports</code>)</li>
+      </ul>
+    </div>
+  </div>
+  <aside class="callout amber"><strong>ข้อจำกัดของ Hotel Finance ที่ต้องทราบ</strong><p>• รองรับเฉพาะไฟล์ CSV ที่จัดทำตาม <b>Manual Template ของระบบ</b> เท่านั้น (รูปแบบไฟล์ Statement อย่างเป็นทางการของ Agoda ยังไม่ได้รับการยืนยันความเข้ากันได้)<br>• การนำเข้า Statement และการกดจับคู่เป็นการบันทึกหลักฐานทางบัญชีภายใน PMS เท่านั้น <b>ไม่ได้โอนเงินจริงหรือส่งข้อมูลออกไปยังธนาคารโดยอัตโนมัติ</b></p></aside>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">12 / 16</span></div>
+</section>
+
+<!-- PAGE 13: REVENUE & BOOKING ENGINE -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">12 · รายได้ ราคา และระบบจองตรง (REVENUE &amp; BOOKING ENGINE)</div>
+  <h2>ตั้งราคาอย่างยืดหยุ่น และเปิดรับยอดจองตรงไม่เสียค่าคอมมิชชัน</h2>
+  <p class="summary">ราคาทุกช่องทางคำนวณจากฐานข้อมูลเดียวกันใน PMS เพื่อป้องกันราคาคลาดเคลื่อนระหว่างหน้าฟรอนต์ เว็บไซต์ และ OTA</p>
+  <div class="rule"></div>
+  <div class="two-col">
+    <div>
+      <h3>การบริหารรายได้ (Revenue App)</h3>
+      <ul>
+        <li><b>แดชบอร์ดรายได้ (<code>/dashboard</code>) &amp; มุมมองเจ้าของ (<code>/owner</code>):</b> ติดตาม KPI สำคัญ ได้แก่ Occupancy %, <b>ADR</b>, <b>RevPAR</b>, เปรียบเทียบงบประมาณ (<code>/revenue-reports</code>) และภาพรวมหลายโรงแรม</li>
+        <li><b>ปฏิทินราคา (<code>/rate-calendar</code>):</b> ดูและปรับราคาขายรายวัน (BAR) ตามประเภทห้อง</li>
+        <li><b>โครงสร้างราคา:</b> ตั้งค่า <b>Rate Plans</b> (<code>/rate-plans</code>), <b>Seasons</b> (<code>/seasons</code>), <b>Stay Restrictions</b> (Min/Max Stay, CTA, CTD, Stop Sell ที่ <code>/rate-restrictions</code>)</li>
+        <li><b>โปรโมชัน &amp; การควบคุมราคา:</b> แพ็กเกจวันหยุด (<code>/packages</code>), คูปองส่วนลด (<code>/vouchers</code>), ส่วนลดพักยาว (<code>/long-stay</code>), แผนอาหาร (<code>/meal-plans</code>), กรอบราคาสำหรับ AI/API (<code>/guardrails</code>) และ <b>Hurdle Rates</b> (ปรับราคาอัตโนมัติเมื่ออัตราเข้าพักถึงเกณฑ์ ใน <code>Settings → Revenue</code>)</li>
+      </ul>
+    </div>
+    <div>
+      <h3>ระบบจองตรง (Booking Engine &amp; Guest Portals)</h3>
+      <ul>
+        <li><b>ตั้งค่าหน้าจองตรง (<code>/booking-settings</code>):</b> จัดการครบ 8 หมวด — โปรไฟล์โรงแรม, สิ่งอำนวยความสะดวก, แกลเลอรีรูป/วิดีโอ, นโยบาย, การชำระเงิน, FAQ, SEO และลิงก์จอง (<code>Booking links</code>)</li>
+        <li><b>หน้าจองตรงสาธารณะ (<code>/book</code> และ <code>/stay/:slug</code>):</b> แขกเลือกวันเข้าพัก จำนวนผู้เข้าพัก ใส่รหัสคูปอง และจองตรงได้โดยไม่ต้องล็อกอิน (ลิงก์แชร์ได้พร้อมวันที่ใน URL)</li>
+        <li><b>เช็กอินล่วงหน้าออนไลน์ (<code>/checkin/:token</code>):</b> ระบบส่งลิงก์อัตโนมัติเวลา 09:00 น. ให้แขกก่อนวันเข้าพัก (เมื่อเปิด <code>auto_send_checkin_links</code>) เพื่อให้แขกกรอกข้อมูลและอัปโหลดบัตรล่วงหน้า</li>
+      </ul>
+    </div>
+  </div>
+  <div class="example">
+    <span class="lbl">ตัวอย่างการตั้งราคาร่วมกัน (ข้อมูลสมมติ) · ช่วงเทศกาลปีใหม่</span>
+    <p>1) สร้าง <b>Season</b> "New Year Peak" (29 ธ.ค. – 2 ม.ค.) ปรับราคาฐานขึ้น +30% → 2) เพิ่ม <b>Stay Restriction</b> กำหนด <code>Min Stay = 2 คืน</code> และเปิด <code>CTA</code> วันที่ 31 ธ.ค. → 3) ตั้ง <b>Hurdle Rate</b> ใน <code>Settings → Revenue</code> ว่าเมื่อ Occupancy ≥ 80% ให้บวก Premium อีก +15%</p>
+    <small>เมื่อบันทึกแล้ว ระบบจะคิวส่งราคาและข้อจำกัดใหม่ไปยัง Beds24 อัตโนมัติ (ผ่าน <code>Channel ARI Outbox</code>) และมีผลทันทีบนหน้าจองตรง <code>/book</code></small>
+  </div>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">13 / 16</span></div>
+</section>
+
+<!-- PAGE 14: INTEGRATIONS (BEDS24, TTLOCK, AI/MCP) -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">13 · การเชื่อมต่อระบบภายนอก (INTEGRATIONS)</div>
+  <h2>เชื่อมต่อ Beds24, กลอนประตู TTLock และ AI อย่างปลอดภัย</h2>
+  <p class="summary">การตั้งค่าการเชื่อมต่อระดับระบบควบคุมโดย IT Admin และบันทึกประวัติการส่ง–รับข้อมูลทุกครั้ง</p>
+  <div class="rule"></div>
+  <h3>ขั้นตอนตั้งค่า Beds24 Channel Manager (<code>/settings/integrations/beds24</code> · สิทธิ์ IT Admin)</h3>
+  <ol class="guide-steps">
+    <li><b>บันทึกข้อมูลเชื่อมต่อ:</b><p>กรอก Beds24 Property ID, Timezone (เช่น <code>Asia/Bangkok</code> ให้ตรงกับ PMS) และ Refresh Token (API V2) ยังไม่ต้องเปิดสวิตช์ซิงค์ 3 ช่อง แล้วกด <b>บันทึกการตั้งค่า Beds24</b></p></li>
+    <li><b>ซิงค์ประเภทห้องและ Webhook (<code>Sync rooms &amp; webhook</code>):</b><p>ตรวจสอบตัวอย่าง ระบบจะซิงค์เฉพาะ Room Type ที่มีห้องจริง (<code>qty ≥ 1</code>) จับคู่ <code>Channel Room Mapping</code> และตั้ง Webhook Secret ให้อัตโนมัติ แล้วกด <b>นำไปใช้ (Apply)</b></p></li>
+    <li><b>ตรวจสอบความพร้อมแบบอ่านอย่างเดียว (<code>Run read-only preflight</code>):</b><p>ต้องขึ้น <b>ผ่านการตรวจสอบ</b> โดย Currency, Timezone และ Mapped room types ตรงกันครบถ้วน</p></li>
+    <li><b>เปิดใช้งานจริงและซิงค์ทั้งหมด:</b><p>ติ๊กเปิดสวิตช์ 3 ช่อง (<i>Enable this connection</i>, <i>Publish availability</i>, <i>Receive Beds24 bookings</i>) กดบันทึก แล้วกด <b>Full sync</b> หนึ่งครั้ง (การเชื่อม Agoda / Booking.com ต้องทำ Authorization บนฝั่ง Beds24 Extranet)</p></li>
+  </ol>
+  <table>
+    <colgroup><col style="width:24%"><col style="width:22%"><col style="width:54%"></colgroup>
+    <thead><tr><th>การเชื่อมต่อ</th><th>เส้นทางตั้งค่า</th><th>ความสามารถและข้อจำกัดจริงตามซอร์สโค้ด</th></tr></thead>
+    <tbody>
+      <tr><td><b>TTLock Cloud API<br>(กลอนประตูอัจฉริยะ)</b></td><td><code>/settings/integrations/ttlock</code></td><td>ออก <b>Timed Guest PIN</b> ตามช่วงเข้าพักและเพิกถอนอัตโนมัติเมื่อเช็กเอาต์/ยกเลิก <b>(ไม่รองรับ Mobile eKey)</b> ต้องจับคู่ Room ↔ Lock ID, ใช้บัญชี EU Region และต้องเปิด <code>site_enabled</code> + ติดตั้ง <code>guest_pin_bridge</code> ฝั่งเซิร์ฟเวอร์</td></tr>
+      <tr><td><b>Travigo Agent &amp; MCP</b></td><td><code>/settings/ai</code>, <code>/settings/claude</code></td><td>ใส่คีย์ AI ของตนเอง (OpenAI, OpenRouter, Ollama ฯลฯ) พร้อมตัวเลือกปิดบังข้อมูลติดต่อแขก และเชื่อม Claude/ChatGPT ผ่าน <code>/mcp</code> ด้วย OAuth ตามสิทธิ์ผู้ใช้</td></tr>
+      <tr><td><b>Webhooks &amp; Payment</b></td><td><code>/settings/webhooks</code>, <code>/settings/payments</code></td><td>ส่ง Webhook ลงนามเหตุการณ์จอง/เช็กอิน/โฟลิโอ/Night Audit ไประบบภายนอก • เกตเวย์ชำระเงินออนไลน์ (Razorpay/Cashfree) ยังไม่เปิดในแพ็กประเทศไทย ให้รับชำระที่เคาน์เตอร์</td></tr>
+    </tbody>
+  </table>
+  <aside class="callout amber"><strong>ข้อควรทราบเรื่องหน้า Sales Channels (<code>/sales-channels</code>)</strong><p>หน้าจอ <code>Sales Channels</code> แสดงสถานะการเชื่อมต่อ Beds24 ที่บันทึกไว้ แต่ส่วนแบบฟอร์มขอเชื่อมต่อ OTA อยู่ในสถานะ <b>MOCK only</b> (ไม่ส่งหรือบันทึกคำขอจริง) การตั้งค่าและดูแล Beds24 จริงให้ทำที่ <code>/settings/integrations/beds24</code></p></aside>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">14 / 16</span></div>
+</section>
+
+<!-- PAGE 15: ADMIN, UNIT OWNERS & TROUBLESHOOTING -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">14 · ผู้ดูแลระบบ เจ้าของยูนิต และการแก้ไขปัญหา</div>
+  <h2>ตั้งค่าโรงแรม บริหารเจ้าของห้อง และแก้ปัญหาที่พบบ่อยได้ทันที</h2>
+  <p class="summary">ศูนย์รวมการตั้งค่าทั้งหมดอยู่ที่ <code>/settings</code> (กด <code>/</code> เพื่อค้นหาชื่อการตั้งค่าได้ทันที)</p>
+  <div class="rule"></div>
+  <div class="two-col">
+    <div>
+      <h3>งานผู้ดูแลระบบ (Admin App)</h3>
+      <ul>
+        <li><b>ตั้งค่าโรงแรมใหม่:</b> <code>/setup</code> (IT Admin) → ตั้ง <b>Floors</b> (<code>/floors</code>) → <b>Room Types</b> (<code>/room-types</code>) → <b>Rooms</b> (<code>/rooms</code> เพิ่มทีละชั้นหรือ Import CSV)</li>
+        <li><b>พนักงานและสิทธิ์ (<code>/settings/staff</code>):</b> เพิ่มพนักงาน กำหนดบทบาท ขอบเขต Property ตำแหน่งงาน และรีเซ็ต Cashier PIN</li>
+        <li><b>นำเข้าก่อนเปิดใช้ &amp; เช็กลิสต์:</b> <code>/go-live</code> (นำเข้าบริษัท/ยอดตั้งต้น), <code>/finish-setup</code> (ตรวจรายการตั้งค่าที่ยังไม่ครบ), <code>/health</code> (สุขภาพระบบ) และ <code>/activity</code> (บันทึกกิจกรรม)</li>
+      </ul>
+    </div>
+    <div>
+      <h3>เจ้าของยูนิต (Unit Owners · <code>/unit-owners</code>)</h3>
+      <ul>
+        <li><b>Hotel Admin:</b> ผูกเจ้าของห้องเข้ากับหมายเลขห้องหรือประเภทห้อง ตั้งอัตราค่าคอมมิชชัน บันทึกค่าใช้จ่ายเจ้าของ และกำหนดสิทธิ์ <code>Read only</code> หรือ <code>Manage</code></li>
+        <li><b>Owner (พอร์ทัล <code>My units</code>):</b> ดูอัตราการเข้าพัก การจอง รายได้ และใบแจ้งยอดรายเดือนของยูนิตตน (ซ่อนชื่อและเบอร์แขกเป็นค่าเริ่มต้น เว้นแต่ Admin เปิด <i>Show guest contact</i>)</li>
+        <li>ในโหมด <code>Manage</code> เจ้าของสามารถบล็อกหรือจองห้องของตนเองได้</li>
+      </ul>
+    </div>
+  </div>
+  <table>
+    <colgroup><col style="width:30%"><col style="width:30%"><col style="width:40%"></colgroup>
+    <thead><tr><th>ข้อความแจ้งเตือนจริงจากระบบ</th><th>สาเหตุที่เป็นไปได้</th><th>วิธีแก้ไข</th></tr></thead>
+    <tbody>
+      <tr><td><code>NO_OPEN_SESSION</code></td><td>รับชำระเงินโดยยังไม่ได้เปิดรอบลิ้นชัก</td><td>ไปที่ <b>การเงิน → ลิ้นชักของฉัน</b> เปิดรอบลิ้นชักก่อนทำรายการ</td></tr>
+      <tr><td><code>PIN_LOCKED</code> / <code>PIN_NOT_SET</code></td><td>กด PIN ผิดครบ 5 ครั้ง หรือยังไม่เคยตั้ง PIN</td><td>รอ 15 นาที หรือแจ้ง <b>Hotel Admin</b> รีเซ็ต PIN ใน <code>Staff &amp; Access</code></td></tr>
+      <tr><td><code>SUPERVISOR_REQUIRED</code></td><td>รายการต้องให้หัวหน้างานอนุมัติด้วย PIN</td><td>เลือกชื่อหัวหน้างานที่มี PIN (Admin / Finance / F&amp;B Mgr) มากรอก PIN</td></tr>
+      <tr><td><code>Alcohol cannot be billed to a company folio</code></td><td>พยายามโอนค่าแอลกอฮอล์เข้าบิลบริษัท</td><td>เก็บค่าแอลกอฮอล์ไว้ที่ <b>Guest Folio</b> หรือ <b>Extra Folio</b> แทน</td></tr>
+      <tr><td>ห้องรายเดือนไม่กลับมาขายรายวัน</td><td>ยังไม่ได้ปิดสัญญาและยืนยัน Handover Ready</td><td>เปิดสัญญาใน <code>Apartment</code> → <b>Close lease</b> → <b>Confirm handover ready</b></td></tr>
+      <tr><td><code>Beds24 time zones differ</code></td><td>Timezone ใน PMS และ Beds24 ไม่ตรงกัน</td><td>ตั้งให้เป็น <code>Asia/Bangkok</code> เหมือนกัน แล้วรัน Preflight ใหม่ (IT)</td></tr>
+    </tbody>
+  </table>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">15 / 16</span></div>
+</section>
+
+<!-- PAGE 16: DAILY CHECKLIST & ESCALATION -->
+<section class="page">
+  <div class="header">
+    <div class="brand-mini"><img src="assets/travigo-pms-logo.png" alt="TravigoPMS"></div>
+    <span>TRAVIGOPMS · USER MANUAL</span>
+  </div>
+  <div class="eyebrow">15 · เช็กลิสต์ปฏิบัติงานและมาตรฐานความปลอดภัย</div>
+  <h2>เช็กลิสต์ประจำวันและแนวทางการส่งต่อปัญหา</h2>
+  <p class="summary">ใช้เช็กลิสต์นี้เป็นมาตรฐานการปฏิบัติงานประจำวันและการฝึกอบรมพนักงานใหม่ทุกแผนก</p>
+  <div class="rule"></div>
+  <h3>เช็กลิสต์ประจำวัน (Front Desk · Housekeeping · Finance · IT)</h3>
+  <div class="checklist">
+    <label><input type="checkbox"><span><b>ก่อนเริ่มกะ:</b> ตรวจสอบชื่อที่พัก (Property) ด้านบนซ้าย และเปิดรอบลิ้นชักที่ <code>Finance → My Till</code> หากต้องรับเงิน</span></label>
+    <label><input type="checkbox"><span><b>รอบเช้า (Front Desk):</b> ตรวจหน้า <code>Today</code> (Arrivals / Departures / Unassigned), จัดห้องบน <code>Tape Chart</code> และตรวจคำขอจอง</span></label>
+    <label><input type="checkbox"><span><b>ระหว่างวัน (เช็กอิน &amp; รายเดือน):</b> เก็บบัตรประชาชน/พาสปอร์ต, ยืนยันผู้จ่ายเงิน (OTA Prepaid vs Pay at Hotel), และอัปเดตงาน Handover ห้องรายเดือน</span></label>
+    <label><input type="checkbox"><span><b>รอบบ่าย (แม่บ้าน):</b> ปรับห้องเช็กเอาต์จาก <code>Dirty → Clean</code> ผ่านแอปมือถือ <code>/hk</code> และให้หัวหน้าตรวจรับเป็น <code>Inspected / Ready</code></span></label>
+    <label><input type="checkbox"><span><b>งานภาครัฐ:</b> ตรวจทานข้อมูลแขกต่างชาติที่ <code>/tm30</code> และเตรียมร่างทะเบียนผู้พักที่ <code>/rr4</code> ให้ครบภายใน 24 ชม.</span></label>
+    <label><input type="checkbox"><span><b>จบกะ (Cashier):</b> นับเงินสดจริงแยกชนิดธนบัตร/เหรียญ ปิดรอบลิ้นชัก <code>My Till</code> และส่งมอบกะที่ <code>Shift Handover</code></span></label>
+    <label><input type="checkbox"><span><b>รอบดึก (Night Audit):</b> เคลียร์ Blocking Checks ที่ <code>/end-of-day</code>, ปิดยอดวัน และตรวจสอบชุดเอกสาร <code>Audit Pack</code></span></label>
+    <label><input type="checkbox"><span><b>ก่อนอัปเดตระบบ (IT Admin — กฎบังคับ):</b> สำรองข้อมูลเต็มรูปแบบด้วย <code>bench --site &lt;site&gt; backup --with-files</code> และยืนยันว่าสำเร็จก่อนเสมอ ห้ามอัปเดตหาก Backup ล้มเหลว</span></label>
+  </div>
+  <div class="dark-banner">
+    <span class="tag">ESCALATION MATRIX · แนวทางการส่งต่อปัญหา 3 ระดับ</span>
+    <b>ส่งต่อให้ตรงผู้รับผิดชอบ เพื่อแก้ปัญหาได้เร็วและปลอดภัย</b>
+    <p><b>ระดับ 1 (หัวหน้ากะ / HK Supervisor / F&amp;B Manager):</b> จัดสรรห้อง ย้ายห้อง ตรวจรับห้อง และอนุมัติ Void ของ POS<br><b>ระดับ 2 (Finance / Hotel Admin):</b> อนุมัติ Allowance / Credit Note, ปิดลิ้นชักแทนกะก่อน, รีเซ็ต PIN, สิทธิ์พนักงาน, ผูกบัญชีผู้เช่ารายเดือน และกระทบยอด Hotel Finance<br><b>ระดับ 3 (System Manager / IT Admin):</b> ตั้งค่า Beds24 / TTLock / Webhooks / API Key / MCP, สร้าง Property ใหม่, ปัญหา Socket.io และอัปเดตระบบ</p>
+  </div>
+  <aside class="callout"><strong>เอกสารประกอบเพิ่มเติมในชุดคู่มือนี้ (<code>docs/user-manual/</code>)</strong><p><code>PMS_QUICK_START_TH.md</code> (เริ่มงานด่วน) · <code>PMS_WORKFLOWS_TH.md</code> (ผังงาน A–H) · <code>PMS_ROLE_PERMISSION_MATRIX.md</code> (ตารางสิทธิ์ละเอียด) · <code>PMS_TROUBLESHOOTING_TH.md</code> (แก้ปัญหา) · <code>PMS_KNOWN_LIMITATIONS.md</code> (ข้อจำกัดระบบ) · <code>PMS_DOCUMENTATION_COVERAGE.md</code> (Traceability Matrix)</p></aside>
+  <div class="end-box">
+    <b>TRAVIGOPMS · ENTERPRISE HOSPITALITY USER MANUAL</b>
+    <span>จัดทำจากการวิเคราะห์ซอร์สโค้ดจริงทั้งหมดของ TravigoPMS (Kamra) · สามารถสั่งพิมพ์เป็น PDF ขนาด A4 ได้ทันทีจากเบราว์เซอร์ (Print → Save as PDF → เปิด Background graphics)</span>
+  </div>
+  <div class="footer"><span>คู่มือการใช้งาน TravigoPMS · เวอร์ชัน 1.0 · 30 พ.ย. 2569</span><span class="pg">16 / 16</span></div>
+</section>
+
+</body>
+</html>
