@@ -33,6 +33,11 @@ def _course_order(property: str | None = None) -> list[str]:
 	return custom or list(COURSE_ORDER)
 # a bill still being served: not paid, posted, made NC or cancelled
 OPEN_STATUSES = ("Placed", "Confirmed", "Preparing")
+# the kitchen display: how long a ticket stays once every dish is ready (so a
+# wrong tap can be undone), and how long unfinished dishes stay on a bill that
+# is already closed or cancelled
+KITCHEN_READY_MINUTES = 15
+KITCHEN_HOURS = 12
 
 
 def _unfired_alert_min(outlet: str) -> int:
@@ -985,12 +990,76 @@ def _next_kot_round(doc) -> int:
 	return (len(history) if isinstance(history, list) else 0) + 1
 
 
+def _refunded_in_full(order) -> bool:
+	"""Everything the bill took has been given back."""
+	paid = float(order.get("paid_amount") or 0)
+	return paid > 0 and float(order.get("refunded_amount") or 0) >= paid - 0.005
+
+
+def _kitchen_ticket(status: str, rows: list, now) -> list:
+	"""The lines of one bill the kitchen display shows, as (row, state) pairs.
+	Empty when the bill is off the display.
+
+	A bill is on it while a line is cooking, held or cancelled, and for
+	KITCHEN_READY_MINUTES after the last one was marked ready. On a closed
+	bill nothing more will be sent, and what is unfinished is dropped once it
+	was sent more than KITCHEN_HOURS ago."""
+	closed = status == "Delivered"
+	oldest = frappe.utils.add_to_date(now, hours=-KITCHEN_HOURS)
+	shown = []
+	for r in rows:
+		if r.voided:
+			if r.void_seen or r.kot_status not in ("Fired", "Prepared"):
+				continue  # acknowledged, or voided before it ever reached the line
+			state = "cancelled"
+		elif status == "Cancelled":
+			continue  # a cancelled bill only shows what the cook must stop
+		elif r.kot_status == "Prepared":
+			state = "done"
+		elif r.kot_status == "New":
+			if closed:
+				continue  # never sent, and now never will be
+			state = "held"
+		else:
+			state = "cooking"
+		if closed and state != "done" and not (
+				r.fired_at and frappe.utils.get_datetime(r.fired_at) >= oldest):
+			continue
+		shown.append((r, state))
+	if any(state != "done" for _r, state in shown):
+		return shown
+	ready_since = frappe.utils.add_to_date(now, minutes=-KITCHEN_READY_MINUTES)
+	ready = [frappe.utils.get_datetime(r.prepared_at) for r, _s in shown if r.prepared_at]
+	return shown if ready and max(ready) >= ready_since else []
+
+
+def _closed_on_display(property: str, outlet: str | None, now) -> list[str]:
+	"""Closed bills that may still have a line for the kitchen display. Picked
+	by their lines in one query, so the display, which polls, does not read
+	every bill of the day; _kitchen_ticket then decides."""
+	return frappe.db.sql(
+		"""select distinct o.name from `tabPOS Order` o
+		join `tabPOS Order Item` i on i.parent = o.name and i.parenttype = 'POS Order'
+		where o.property = %(property)s and o.status = 'Delivered' and o.kot_fired = 1
+		  and o.modified >= %(oldest)s
+		  and (%(outlet)s = '' or o.outlet = %(outlet)s)
+		  and (i.prepared_at >= %(ready)s
+		       or (i.fired_at >= %(oldest)s
+		           and ((i.voided = 0 and i.kot_status = 'Fired')
+		                or (i.voided = 1 and i.void_seen = 0))))""",
+		{"property": property, "outlet": outlet or "",
+		 "oldest": frappe.utils.add_to_date(now, hours=-KITCHEN_HOURS),
+		 "ready": frappe.utils.add_to_date(now, minutes=-KITCHEN_READY_MINUTES)},
+		pluck=True)
+
+
 @frappe.whitelist()
 @require_perm("POS Order", "take_orders")
 def kitchen_queue(property: str, outlet: str | None = None,
                   station: str | None = None):
-	"""The kitchen display: fired orders the kitchen still has work on. Scope
-	to one outlet (each restaurant's own kitchen) and/or one station.
+	"""The kitchen display: fired orders the kitchen still has work on, and
+	those it finished in the last few minutes. Scope to one outlet (each
+	restaurant's own kitchen) and/or one station.
 
 	Each line carries a `state` the screen renders directly:
 	  cooking   - fired, still to make
@@ -1000,21 +1069,25 @@ def kitchen_queue(property: str, outlet: str | None = None,
 	              now, so it stays on the ticket (loudly) until acknowledged
 	  done      - already prepared; kept for context and to allow a recall
 
-	A ticket is on the board while it has cooking, held or cancelled lines.
-	Done lines ride along but never hold a ticket open, so "all ready" still
-	clears it.
+	A ticket is on the board while it has cooking, held or cancelled lines,
+	and for 15 minutes after the last line is marked ready, so a wrong tap
+	can be undone. Paying a bill, charging it to a room or making it
+	complimentary does not take it off: its sent lines stay until ready.
+	Unfinished lines of a closed bill drop off 12 hours after they were sent,
+	lines never sent do not show on it, and a bill refunded in full leaves.
 
 	`fired_at` per line is what the display ages against - a table that sat an
 	hour over drinks must not hand the kitchen a ticket that is already red."""
 	from kamra.menu_modifiers import names_of
-	filters = {"property": property, "status": "Preparing", "kot_fired": 1}
+	now = frappe.utils.now_datetime()
+	filters = {"property": property, "kot_fired": 1}
 	if outlet:
 		filters["outlet"] = outlet
 	fields = ["name", "outlet", "room", "table_no", "creation", "notes",
 	          "kot_no", "order_type", "guests", "captain", "waiter", "allergy_note",
-	          "order_total", "accepted_at", "status"]
-	orders = frappe.get_all("POS Order", filters=filters, fields=fields,
-	                        order_by="creation asc")
+	          "order_total", "accepted_at", "status", "paid_amount", "refunded_amount"]
+	orders = frappe.get_all("POS Order", filters={**filters, "status": "Preparing"},
+	                        fields=fields, order_by="creation asc")
 	# A bill cancelled after its KOT went out keeps its ticket on the board,
 	# every line struck as cancelled, until the chef acknowledges each one:
 	# the food may be on the pass already. Only bills cancelled through
@@ -1023,12 +1096,17 @@ def kitchen_queue(property: str, outlet: str | None = None,
 		"POS Order",
 		filters={**filters, "status": "Cancelled",
 		         "cancelled_at": [">=", frappe.utils.add_to_date(
-		             frappe.utils.now_datetime(), hours=-12)]},
+		             now, hours=-KITCHEN_HOURS)]},
 		fields=fields, order_by="creation asc")
+	# closed bills the kitchen is not done with, or has only just finished
+	closed = _closed_on_display(property, outlet, now)
+	if closed:
+		orders += [o for o in frappe.get_all(
+			"POS Order", filters={"name": ["in", closed]}, fields=fields)
+			if not _refunded_in_full(o)]
 	if not orders:
 		return []
 	orders.sort(key=lambda o: o.creation)
-	cancelled_bill = {o.name for o in orders if o.status == "Cancelled"}
 
 	# One query for every line, one for the menu meta, one for the outlet
 	# names: the display polls this, so it must not scale with ticket count.
@@ -1053,36 +1131,31 @@ def kitchen_queue(property: str, outlet: str | None = None,
 
 	by_order = {}
 	for r in rows:
-		if r.voided and (r.void_seen or r.kot_status not in ("Fired", "Prepared")):
-			continue  # acknowledged, or voided before it ever reached the line
-		if r.parent in cancelled_bill and not r.voided:
-			continue  # a cancelled bill only shows what the cook must stop
 		meta = menu.get(r.menu_item) or {}
 		if station and meta.get("prep_station") != station:
 			continue
-		# the cook reads the choices' names under the dish
-		r["modifiers"] = names_of(r.modifiers)
-		if r.voided:
-			r["state"] = "cancelled"
-		elif r.kot_status == "New":
-			r["state"] = "held"
-		elif r.kot_status == "Prepared":
-			r["state"] = "done"
-		else:
-			r["state"] = "cooking"
-		r["is_veg"] = meta.get("is_veg")
-		r["is_alcohol"] = meta.get("is_alcohol")
-		r["prep_station"] = meta.get("prep_station")
-		r["course"] = meta.get("course") or DEFAULT_COURSE
-		r["allergens"] = meta.get("allergens")
-		r["allergy_hits"] = _allergy_hits(allergy_of.get(r.parent), meta.get("allergens"))
 		by_order.setdefault(r.parent, []).append(r)
 
 	out = []
 	for o in orders:
-		items = by_order.get(o.name) or []
-		if not any(i["state"] in ("cooking", "held", "cancelled") for i in items):
+		items = []
+		for r, state in _kitchen_ticket(o.status, by_order.get(o.name) or [], now):
+			meta = menu.get(r.menu_item) or {}
+			# the cook reads the choices' names under the dish
+			r["modifiers"] = names_of(r.modifiers)
+			r["state"] = state
+			r["is_veg"] = meta.get("is_veg")
+			r["is_alcohol"] = meta.get("is_alcohol")
+			r["prep_station"] = meta.get("prep_station")
+			r["course"] = meta.get("course") or DEFAULT_COURSE
+			r["allergens"] = meta.get("allergens")
+			r["allergy_hits"] = _allergy_hits(allergy_of.get(r.parent), meta.get("allergens"))
+			items.append(r)
+		if not items:
 			continue
+		# only read to leave out refunded bills
+		o.pop("paid_amount")
+		o.pop("refunded_amount")
 		o["outlet_name"] = outlet_names.get(o.outlet)
 		o["served_by"] = _served_by(o)
 		o["room_no"] = (o.room or "").split("-")[-1]
