@@ -16,7 +16,7 @@ const load = (path) => {
   new Function("exports", code)(mod)
   return mod
 }
-const { readWaiting, readAllWaiting, saveWaiting, countWaiting, notYetSent, newLineKey, browserStore } =
+const { readWaiting, readAllWaiting, saveWaiting, countWaiting, notYetSent, putBack, waitingOrder, newLineKey, browserStore } =
   load("../src/lib/waitingItems.ts")
 
 /** What the browser's storage does, no more. */
@@ -76,6 +76,15 @@ assert.deepEqual(notYetSent([line("a", 2), line("b")], [line("a", 2), line("b")]
 assert.deepEqual(notYetSent([line("c"), line("a", 3)], [line("a", 2)]), [line("c"), line("a", 1)],
   "a new line, and one more of a dish already on its way")
 assert.deepEqual(notYetSent([line("a")], undefined), [line("a")])
+
+// a send refused after the till moved on: what was added meanwhile and what went both come back
+assert.deepEqual(putBack([line("c"), line("a", 1)], [line("a", 2), line("b")]), [line("a", 3), line("b"), line("c")])
+assert.deepEqual(putBack([], [line("a")]), [line("a")])
+
+// which bill another tab's change is about
+assert.equal(waitingOrder("kamra.pos.waiting.ORD-1"), "ORD-1")
+assert.equal(waitingOrder("pos_print_kot"), null)
+assert.equal(waitingOrder(null), null)
 
 // ids stay unique after a reload, when a counter would start again
 const keys = new Set(Array.from({ length: 2000 }, () => newLineKey()))

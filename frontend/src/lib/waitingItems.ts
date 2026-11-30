@@ -90,6 +90,18 @@ export function notYetSent<T extends WaitingLine>(lines: T[], sent?: WaitingLine
   })
 }
 
+/** What stays stored plus lines the server refused after all. */
+export function putBack<T extends WaitingLine>(kept: T[], sent: T[]): T[] {
+  return [
+    ...sent.map((s) => ({ ...s, qty: s.qty + (kept.find((l) => l.key === s.key)?.qty ?? 0) })),
+    ...kept.filter((l) => !sent.some((s) => s.key === l.key)),
+  ]
+}
+
+/** The bill a storage key belongs to, or null for anything else. */
+export const waitingOrder = (key: string | null) =>
+  key?.startsWith(PREFIX) ? key.slice(PREFIX.length) : null
+
 // not a counter alone (it restarts on reload, while kept lines keep their ids),
 // and not crypto.randomUUID (missing on a till served over plain http)
 const session = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
