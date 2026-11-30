@@ -7256,5 +7256,11 @@
   "0: no limit. 1: yesterday at the earliest. Covers deliveries, stock takes, wastage and made batches. Cancelling an entry is not affected.": "0: hakuna kikomo. 1: nyuma kabisa ni jana. Inahusu upokeaji, hesabu za stoo, upotevu na mafungu yaliyotengenezwa. Kughairi ingizo hakuathiriwi.",
   "Earliest: {date}": "Tarehe ya mwanzo kabisa: {date}",
   "Give back {amount} by {mode}?": "Rudisha {amount} kama {mode}?",
-  "Yes, refund {amount}": "Ndiyo, rejesha {amount}"
+  "Yes, refund {amount}": "Ndiyo, rejesha {amount}",
+  "READY": "TAYARI",
+  "{v0}m ago": "dk {v0} zilizopita",
+  "{n} item not sent to the kitchen": "Bidhaa {n} haijatumwa jikoni",
+  "{n} items not sent to the kitchen": "Bidhaa {n} hazijatumwa jikoni",
+  "Don't send": "Usitume",
+  "Items with no price: {names}. Add them to the bill anyway?": "Bidhaa zisizo na bei: {names}. Ziongezwe kwenye bili hata hivyo?"
 }

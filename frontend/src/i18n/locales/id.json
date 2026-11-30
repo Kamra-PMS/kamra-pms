@@ -370,5 +370,13 @@
   "Visa number": "Nomor visa",
   "Visa type": "Jenis visa",
   "e-Visa": "e-Visa",
-  "New visa number (leave empty to keep)": "Nomor visa baru (kosongkan untuk mempertahankan)"
+  "New visa number (leave empty to keep)": "Nomor visa baru (kosongkan untuk mempertahankan)",
+  "READY": "SIAP",
+  "{v0}m ago": "{v0} mnt lalu",
+  "{n} item not sent to the kitchen": "{n} item belum dikirim ke dapur",
+  "{n} items not sent to the kitchen": "{n} item belum dikirim ke dapur",
+  "Don't send": "Jangan kirim",
+  "Items with no price: {names}. Add them to the bill anyway?": "Item tanpa harga: {names}. Tetap tambahkan ke tagihan?",
+  "Send to kitchen": "Kirim ke dapur",
+  "Back": "Kembali"
 }

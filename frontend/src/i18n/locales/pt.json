@@ -7294,5 +7294,11 @@
   "0: no limit. 1: yesterday at the earliest. Covers deliveries, stock takes, wastage and made batches. Cancelling an entry is not affected.": "0: sem limite. 1: a data mais antiga é ontem. Vale para entregas, contagens, perdas e lotes produzidos. Não afeta o cancelamento de lançamentos.",
   "Earliest: {date}": "Data mais antiga: {date}",
   "Give back {amount} by {mode}?": "Devolver {amount} como {mode}?",
-  "Yes, refund {amount}": "Sim, reembolsar {amount}"
+  "Yes, refund {amount}": "Sim, reembolsar {amount}",
+  "READY": "PRONTO",
+  "{v0}m ago": "há {v0}m",
+  "{n} item not sent to the kitchen": "{n} item não enviado à cozinha",
+  "{n} items not sent to the kitchen": "{n} itens não enviados à cozinha",
+  "Don't send": "Não enviar",
+  "Items with no price: {names}. Add them to the bill anyway?": "Itens sem preço: {names}. Adicioná-los à conta mesmo assim?"
 }

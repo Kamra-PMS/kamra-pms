@@ -7256,5 +7256,11 @@
   "0: no limit. 1: yesterday at the earliest. Covers deliveries, stock takes, wastage and made batches. Cancelling an entry is not affected.": "0：不限制。1：最早只能填昨天。适用于收货、盘点、损耗和自制批次。取消记录不受影响。",
   "Earliest: {date}": "最早日期：{date}",
   "Give back {amount} by {mode}?": "确认以{mode}退还 {amount}？",
-  "Yes, refund {amount}": "是，退款 {amount}"
+  "Yes, refund {amount}": "是，退款 {amount}",
+  "READY": "已备好",
+  "{v0}m ago": "{v0} 分钟前",
+  "{n} item not sent to the kitchen": "{n} 个项目未发至厨房",
+  "{n} items not sent to the kitchen": "{n} 个项目未发至厨房",
+  "Don't send": "不发送",
+  "Items with no price: {names}. Add them to the bill anyway?": "以下项目没有价格：{names}。仍要加入账单吗？"
 }

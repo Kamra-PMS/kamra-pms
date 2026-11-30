@@ -7256,5 +7256,11 @@
   "0: no limit. 1: yesterday at the earliest. Covers deliveries, stock takes, wastage and made batches. Cancelling an entry is not affected.": "0: không giới hạn. 1: sớm nhất là hôm qua. Áp dụng cho phiếu nhập, kiểm kê, hao hụt và mẻ tự làm. Việc hủy bút toán không bị ảnh hưởng.",
   "Earliest: {date}": "Sớm nhất: {date}",
   "Give back {amount} by {mode}?": "Hoàn {amount} bằng {mode}?",
-  "Yes, refund {amount}": "Có, hoàn {amount}"
+  "Yes, refund {amount}": "Có, hoàn {amount}",
+  "READY": "SẴN SÀNG",
+  "{v0}m ago": "{v0} phút trước",
+  "{n} item not sent to the kitchen": "{n} món chưa gửi xuống bếp",
+  "{n} items not sent to the kitchen": "{n} món chưa gửi xuống bếp",
+  "Don't send": "Không gửi",
+  "Items with no price: {names}. Add them to the bill anyway?": "Món chưa có giá: {names}. Vẫn thêm vào hóa đơn?"
 }

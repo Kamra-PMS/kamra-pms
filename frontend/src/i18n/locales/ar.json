@@ -7256,5 +7256,11 @@
   "0: no limit. 1: yesterday at the earliest. Covers deliveries, stock takes, wastage and made batches. Cancelling an entry is not affected.": "0: بلا حد. 1: أقدم تاريخ مسموح به هو الأمس. يشمل الاستلامات والجرد والهدر والدفعات المصنّعة. لا يتأثر إلغاء القيود.",
   "Earliest: {date}": "أقدم تاريخ: {date}",
   "Give back {amount} by {mode}?": "إعادة {amount} بواسطة {mode}؟",
-  "Yes, refund {amount}": "نعم، رد {amount}"
+  "Yes, refund {amount}": "نعم، رد {amount}",
+  "READY": "جاهز",
+  "{v0}m ago": "قبل {v0} د",
+  "{n} item not sent to the kitchen": "{n} بند لم يُرسل إلى المطبخ",
+  "{n} items not sent to the kitchen": "{n} بنود لم تُرسل إلى المطبخ",
+  "Don't send": "لا ترسل",
+  "Items with no price: {names}. Add them to the bill anyway?": "أصناف بلا سعر: {names}. هل تريد إضافتها إلى الفاتورة؟"
 }
