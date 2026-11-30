@@ -4,15 +4,15 @@ import json
 
 import frappe
 
-from kamra.authz import assert_property_access, require_it_admin
+from kamra.authz import ADMIN, assert_property_access, require_roles
 from kamra.ttlock import CONNECTION, STATE, TERMINAL, _assert_service_user, _property, _schedule
 from kamra.ttlock_policy import PinDenied, identity
 
 
 def _admin(property):
 	# Also called from document validation to close generic REST/Desk writes.
-	if frappe.session.user != "Administrator" and "System Manager" not in frappe.get_roles():
-		frappe.throw("Only an IT administrator may configure TTLock.", frappe.PermissionError)
+	if frappe.session.user != "Administrator" and not (set(ADMIN) & set(frappe.get_roles())):
+		frappe.throw("Only a hotel or IT administrator may configure TTLock.", frappe.PermissionError)
 	assert_property_access(property)
 	return _property(property)
 
@@ -68,7 +68,7 @@ def validate(doc, method=None):
 
 
 @frappe.whitelist()
-@require_it_admin
+@require_roles(*ADMIN)
 def get_settings(property: str):
 	"""Read metadata and status only; no PINs, credentials or guest proof."""
 	prop = _admin(property)
@@ -111,7 +111,7 @@ def get_settings(property: str):
 
 
 @frappe.whitelist(methods=["POST"])
-@require_it_admin
+@require_roles(*ADMIN)
 def save_settings(property: str, settings):
 	"""Stage scoped settings. Blank secrets keep existing Password values."""
 	# Remove nested credentials from framework form diagnostics before validation.

@@ -215,7 +215,7 @@ export default function SettingsHub({ page }: { page?: string }) {
     const custom = CUSTOM_PAGES.filter((p) => {
       if (p.group === "personal") return true
       if (!schema.is_admin) return false
-      if (["integrations/beds24", "integrations/ttlock"].includes(p.id)) return schema.is_it_admin
+      if (p.id === "integrations/beds24") return schema.is_it_admin
       if (p.id === "zatca") return country === "Saudi Arabia"
       if (p.id === "verify") return verifyOn
       return true

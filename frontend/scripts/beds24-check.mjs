@@ -191,12 +191,15 @@ assert.ok(customPageFilter && ts.isArrowFunction(customPageFilter), "settings na
 const customPageCode = ts.transpileModule(`export const visible = ${customPageFilter.getText(hubAst)}`, {
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
 }).outputText
-for (const id of ["integrations/beds24", "integrations/ttlock"]) {
-  for (const [is_admin, is_it_admin, expected] of [[false, false, false], [false, true, false], [true, false, false], [true, true, true]]) {
-    const navigation = {}
-    new Function("schema", "country", "verifyOn", "exports", customPageCode)({ is_admin, is_it_admin }, "", false, navigation)
-    assert.equal(navigation.visible({ id, group: "integrations" }), expected, `${id} requires both admin and IT capability`)
-  }
+for (const [is_admin, is_it_admin, expected] of [[false, false, false], [false, true, false], [true, false, false], [true, true, true]]) {
+  const navigation = {}
+  new Function("schema", "country", "verifyOn", "exports", customPageCode)({ is_admin, is_it_admin }, "", false, navigation)
+  assert.equal(navigation.visible({ id: "integrations/beds24", group: "integrations" }), expected, "integrations/beds24 requires both admin and IT capability")
+}
+for (const [is_admin, is_it_admin, expected] of [[false, false, false], [false, true, false], [true, false, true], [true, true, true]]) {
+  const navigation = {}
+  new Function("schema", "country", "verifyOn", "exports", customPageCode)({ is_admin, is_it_admin }, "", false, navigation)
+  assert.equal(navigation.visible({ id: "integrations/ttlock", group: "integrations" }), expected, "integrations/ttlock is visible to hotel and IT admins")
 }
 const configured = fs.readFileSync(new URL("../src/screens/ConfiguredScreen.tsx", import.meta.url), "utf8")
 assert.match(configured, /config === "channelManagerConfig" && !isBeds24ITAdmin\(roles\)/, "generic credential drawer must not be reachable by hotel staff")
