@@ -7,7 +7,7 @@ export const BEDS24_CONNECTION_FIELDS = [
 ]
 
 export const isBeds24ITAdmin = (roles: readonly string[]) =>
-  roles.some((role) => role === "System Manager" || role === "Administrator")
+  roles.includes("System Manager")
 
 export const emptyBeds24Settings = () => ({
   external_property_id: "", beds24_timezone: "", beds24_poll_start: "",
