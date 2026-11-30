@@ -19,13 +19,16 @@ export default function TTLockPage({ onDirtyChange }: { onDirtyChange?: (dirty: 
   const property = getCurrentProperty()
   const [data, setData] = useState<Settings | null>(null)
   const [clientId, setClientId] = useState("")
+  const [clientSecret, setClientSecret] = useState("")
   const [token, setToken] = useState("")
+  const [refreshToken, setRefreshToken] = useState("")
   const [busy, setBusy] = useState(false)
+  const [resetting, setResetting] = useState("")
   const [notice, setNotice] = useState("")
   const [revision, setRevision] = useState(0)
   useEffect(() => {
     let current = true
-    setData(null); setClientId(""); setToken(""); setNotice("")
+    setData(null); setClientId(""); setClientSecret(""); setToken(""); setRefreshToken(""); setNotice("")
     onDirtyChange?.(false)
     call<Settings>("kamra.ttlock_settings.get_settings", { property })
       .then((value) => { if (current) setData(value) })
@@ -40,13 +43,26 @@ export default function TTLockPage({ onDirtyChange }: { onDirtyChange?: (dirty: 
       await call("kamra.ttlock_settings.save_settings", { property, settings: {
         enabled: data.enabled ? 1 : 0, account_ref: data.account_ref, service_user: data.service_user,
         token_expires_ms: data.token_expires_ms, mappings: data.mappings,
-        ...(clientId ? { client_id: clientId } : {}), ...(token ? { access_token: token } : {}),
+        ...(clientId ? { client_id: clientId } : {}),
+        ...(clientSecret ? { client_secret: clientSecret } : {}),
+        ...(token ? { access_token: token } : {}),
+        ...(refreshToken ? { refresh_token: refreshToken } : {}),
       } })
-      setClientId(""); setToken(""); onDirtyChange?.(false); setRevision((r) => r + 1)
+      setClientId(""); setClientSecret(""); setToken(""); setRefreshToken(""); onDirtyChange?.(false); setRevision((r) => r + 1)
     } catch {
       // Never echo request/provider exceptions that could contain credentials.
       setNotice(t("Settings were not saved. Check the company, room mapping and service scope; outstanding credentials prevent mapping changes."))
     } finally { setBusy(false) }
+  }
+  const resetPin = async (reservation: string) => {
+    if (!data || data.property !== property) return
+    setResetting(reservation); setNotice("")
+    try {
+      await call("kamra.ttlock.staff_reset_guest_pin", { property, reservation })
+      setRevision((r) => r + 1)
+    } catch {
+      setNotice(t("PIN reset could not be queued. Check reservation status and TTLock connection."))
+    } finally { setResetting("") }
   }
   if (!data) return <p role="status">{notice || t("Loading TTLock settings...")}</p>
   return <div className="space-y-4">
@@ -60,7 +76,9 @@ export default function TTLockPage({ onDirtyChange }: { onDirtyChange?: (dirty: 
       <label className="block text-sm">{t("PMS service account for PIN delivery")}<input className={inputClass} value={data.service_user} onChange={(e) => change({ service_user: e.target.value })} autoComplete="off" /></label>
       <p className="text-xs text-zinc-500">{t("Use a dedicated service account with guest.pin_delivery scope and this property. A service account alone does not verify the guest.")}</p>
       <label className="block text-sm">{t("Client ID (write only)")}<input className={inputClass} type="password" value={clientId} onChange={(e) => { setClientId(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
+      <label className="block text-sm">{t("Client secret (write only)")}<input className={inputClass} type="password" value={clientSecret} onChange={(e) => { setClientSecret(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
       <label className="block text-sm">{t("Access token (write only)")}<input className={inputClass} type="password" value={token} onChange={(e) => { setToken(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
+      <label className="block text-sm">{t("Refresh token (write only, optional)")}<input className={inputClass} type="password" value={refreshToken} onChange={(e) => { setRefreshToken(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
       <p className="text-xs text-zinc-500">{data.credentials_configured ? t("A token is stored. Leave secret fields blank to keep it.") : t("No token is stored. Credentials are never returned by this page.")}</p>
       <label className="block text-sm">{t("Access-token expiry (epoch milliseconds)")}<input className={inputClass} inputMode="numeric" value={data.token_expires_ms} onChange={(e) => change({ token_expires_ms: e.target.value })} /></label>
     </CardContent></Card>
@@ -78,7 +96,7 @@ export default function TTLockPage({ onDirtyChange }: { onDirtyChange?: (dirty: 
     <Button disabled={busy || data.property !== property} onClick={save}>{busy ? t("Saving...") : t("Save TTLock settings")}</Button>
     <Card><CardHeader><CardTitle>{t("Recent PIN operations")}</CardTitle></CardHeader><CardContent>
       <p className="mb-3 text-sm text-zinc-600">{t("Queued or unknown does not mean access was granted or revoked. Unknown outcomes need reconciliation before retrying.")}</p>
-      <table className="w-full text-left text-sm"><thead><tr><th>{t("Reservation")}</th><th>{t("Room")}</th><th>{t("Status")}</th><th>{t("Delivery")}</th></tr></thead><tbody>{data.states.map((row, i) => <tr key={i}><td>{row.reservation}</td><td>{row.room}</td><td>{t(row.status)}</td><td>{row.delivery_status ? t(row.delivery_status) : "—"}</td></tr>)}</tbody></table>
+      <table className="w-full text-left text-sm"><thead><tr><th>{t("Reservation")}</th><th>{t("Room")}</th><th>{t("Status")}</th><th>{t("Delivery")}</th><th>{t("Action")}</th></tr></thead><tbody>{data.states.map((row, i) => <tr key={i}><td>{row.reservation}</td><td>{row.room}</td><td>{t(row.status)}</td><td>{row.delivery_status ? t(row.delivery_status) : "—"}</td><td>{(row.status === "Active" || row.status === "Failed") && <Button variant="outline" disabled={resetting === row.reservation} onClick={() => resetPin(row.reservation)}>{resetting === row.reservation ? t("Resetting...") : t("Reset PIN")}</Button>}</td></tr>)}</tbody></table>
     </CardContent></Card>
   </div>
 }

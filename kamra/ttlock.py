@@ -15,7 +15,13 @@ import frappe
 
 from kamra.authz import assert_property_access
 from kamra.door_lock import DoorLockAdapter, KeyResult
-from kamra.ttlock_cloud import Client, HttpTransport, ProviderRefused, ProviderUnknown
+from kamra.ttlock_cloud import (
+	Client,
+	HttpTransport,
+	ProviderRefused,
+	ProviderUnknown,
+	refresh_access_token,
+)
 from kamra.ttlock_policy import PinDenied, identity, in_window, stay_window, validate_guest
 
 CONNECTION = "TTLock Connection"
@@ -111,13 +117,41 @@ def _spec(res, conn):
 	}
 
 
-def _state_name(spec):
+def _state_name(spec, generation=0):
+	gen = int(generation or 0)
+	if gen > 0:
+		return identity("ttlock-stay-v1", *(spec[k] for k in sorted(spec)), gen)
 	return identity("ttlock-stay-v1", *(spec[k] for k in sorted(spec)))
+
+
+def _next_generation(reservation):
+	gens = frappe.get_all(STATE, filters={"reservation": reservation}, pluck="generation")
+	return max((int(g or 0) for g in gens), default=0) + 1
+
+
+def _latest_row_name(res, conn, spec):
+	rows = frappe.get_all(
+		STATE,
+		filters={"reservation": res.name, "status": ["in", ("Queued", "Active")]},
+		fields=["name", "generation", "revocation_requested"],
+	)
+	best = None
+	best_gen = -1
+	for item in rows:
+		if item.get("revocation_requested"):
+			continue
+		gen = int(item.get("generation") or 0)
+		if item.get("name") == _state_name(spec, gen) and gen > best_gen:
+			best = item["name"]
+			best_gen = gen
+	return best
 
 
 def _matches(row, res, conn):
 	try:
-		return not row.revocation_requested and row.name == _state_name(_spec(res, conn))
+		return not row.revocation_requested and row.name == _state_name(
+			_spec(res, conn), int(row.get("generation") or 0)
+		)
 	except PinDenied:
 		return False
 
@@ -300,10 +334,11 @@ def request_guest_pin_delivery(company: str, property: str, reservation: str, re
 			service_user=frappe.session.user,
 			now_ms=_now(),
 		)
-		name = _state_name(spec)
-		# A service cannot create access. Staff must have authorized provisioning.
-		if not frappe.db.exists(STATE, name):
-			raise PinDenied("staff_provisioning_required")
+		name = _latest_row_name(res, conn, spec)
+		if not name:
+			name = _state_name(spec)
+			if not frappe.db.exists(STATE, name):
+				raise PinDenied("staff_provisioning_required")
 		row = frappe.get_doc(STATE, name)
 		if row.status not in ("Queued", "Active") or row.revocation_requested:
 			raise PinDenied("pin_not_available")
@@ -338,6 +373,144 @@ def request_guest_pin_delivery(company: str, property: str, reservation: str, re
 request_guest_pin_delivery._kamra_roles = frozenset({"Kamra Service Account"})
 
 
+@frappe.whitelist(methods=["POST"])
+def request_guest_pin_reset(company: str, property: str, reservation: str, request_id: str):
+	frappe.db.savepoint("ttlock_reset_request")
+	try:
+		_throttle(property, reservation)
+		conn = _service(company, property)
+		if not re.fullmatch(r"[A-Za-z0-9_-]{16,80}", request_id or ""):
+			raise PinDenied("invalid_request")
+		res = _reservation_lock(reservation)
+		if res.property != property:
+			raise PinDenied("stay_not_authorized")
+		spec = _spec(res, conn)
+		in_window(spec["start_ms"], spec["end_ms"], _now())
+		bridge = _bridge()
+		proof = frappe.get_request_header("X-Kamra-Guest-Proof")
+		if not proof or len(proof) > 8192:
+			raise PinDenied("guest_not_verified")
+		claims = bridge.verify(proof=proof, service_user=frappe.session.user)
+		validate_guest(
+			claims,
+			company=company,
+			property=property,
+			reservation=reservation,
+			guest=res.guest,
+			service_user=frappe.session.user,
+			now_ms=_now(),
+		)
+		req_hash = identity(request_id)
+		existing_by_req = frappe.get_all(
+			STATE,
+			filters={"reservation": reservation, "delivery_request": req_hash},
+			pluck="name",
+			limit_page_length=1,
+		)
+		if existing_by_req:
+			row = frappe.get_doc(STATE, existing_by_req[0])
+			if row.binding_ref != claims["binding_ref"] or row.channel_ref != claims["channel_ref"]:
+				raise PinDenied("delivery_binding_changed")
+			outcome = {"Delivered": "delivered", "Requested": "pending", "Sending": "pending"}.get(
+				row.delivery_status, "needs_staff"
+			)
+			_audit(property, reservation, "reset_" + outcome)
+			return {"outcome": outcome}
+		existing = frappe.get_all(
+			STATE,
+			filters={"reservation": reservation},
+			fields=["name", "status", "authorized_by", "generation"],
+		)
+		if not existing:
+			raise PinDenied("staff_provisioning_required")
+		if any(r.get("status") in ("Adding", "Revoking", "IssueUnknown", "RevokeUnknown") for r in existing):
+			_audit(property, reservation, "reset_needs_staff")
+			return {"outcome": "needs_staff"}
+		authorized_by = next((r.get("authorized_by") for r in existing if r.get("authorized_by")), None)
+		if not authorized_by:
+			raise PinDenied("staff_provisioning_required")
+		for r in existing:
+			if r.get("status") not in TERMINAL:
+				frappe.db.set_value(STATE, r["name"], "revocation_requested", 1)
+		gen = max((int(r.get("generation") or 0) for r in existing), default=0) + 1
+		name = _state_name(spec, gen)
+		frappe.get_doc(
+			{
+				"doctype": STATE,
+				"dedupe_key": name,
+				**spec,
+				"generation": gen,
+				"status": "Queued",
+				"authorized_by": authorized_by,
+				"delivery_status": "Requested",
+				"delivery_request": req_hash,
+				"binding_ref": claims["binding_ref"],
+				"channel_ref": claims["channel_ref"],
+				"service_user": frappe.session.user,
+			}
+		).insert(ignore_permissions=True)
+		_schedule(reservation)
+		_audit(property, reservation, "reset_pending")
+		return {"outcome": "pending"}
+	except Exception:
+		frappe.db.rollback(save_point="ttlock_reset_request")
+		_audit(None, None, "reset_denied")
+		return {"outcome": "denied"}
+
+
+request_guest_pin_reset._kamra_roles = frozenset({"Kamra Service Account"})
+
+
+@frappe.whitelist(methods=["POST"])
+def staff_reset_guest_pin(property: str, reservation: str):
+	_staff(property)
+	res = _reservation_lock(reservation)
+	if res.property != property:
+		raise PinDenied("stay_not_authorized")
+	conn = _connection(property)
+	spec = _spec(res, conn)
+	if _now() >= spec["end_ms"] or spec["start_ms"] > _now() + 60000:
+		raise PinDenied("outside_stay_window")
+	existing = frappe.get_all(
+		STATE,
+		filters={"reservation": reservation},
+		fields=["name", "status", "generation"],
+	)
+	if any(r.get("status") in ("Adding", "Revoking", "IssueUnknown", "RevokeUnknown") for r in existing):
+		frappe.throw("Resolve unknown TTLock credential outcomes before resetting this PIN.")
+	for r in existing:
+		if r.get("status") not in TERMINAL:
+			frappe.db.set_value(STATE, r["name"], "revocation_requested", 1)
+	gen = max((int(r.get("generation") or 0) for r in existing), default=0) + 1
+	name = _state_name(spec, gen)
+	frappe.get_doc(
+		{
+			"doctype": STATE,
+			"dedupe_key": name,
+			**spec,
+			"generation": gen,
+			"status": "Queued",
+			"authorized_by": frappe.session.user,
+		}
+	).insert(ignore_permissions=True)
+	_schedule(reservation)
+	_audit(property, reservation, "staff_reset_queued")
+	return {"ok": True, "status": "Queued", "generation": gen}
+
+
+@frappe.whitelist()
+def get_reservation_pin_status(property: str, reservation: str):
+	_staff(property)
+	rows = frappe.get_all(
+		STATE,
+		filters={"property": property, "reservation": reservation},
+		fields=["room", "status", "delivery_status", "generation", "start_ms", "end_ms"],
+		order_by="generation desc, modified desc",
+		limit_page_length=5,
+	)
+	return {"property": property, "reservation": reservation, "states": rows}
+
+
 def _persist(row, **values):
 	row.update(values)
 	row.save(ignore_permissions=True)
@@ -351,9 +524,21 @@ def _persist(row, **values):
 
 
 def _client(conn):
-	if int(conn.token_expires_ms or 0) <= _now():
-		raise ProviderRefused("token_expired")
 	client_id, token = conn.get_password("client_id"), conn.get_password("access_token")
+	if int(conn.token_expires_ms or 0) <= _now():
+		client_secret = conn.get_password("client_secret")
+		refresh_tok = conn.get_password("refresh_token")
+		if not client_id or not client_secret or not refresh_tok:
+			raise ProviderRefused("token_expired")
+		refreshed = refresh_access_token(
+			conn.region, client_id, client_secret, refresh_tok, HttpTransport(), _now()
+		)
+		conn.access_token = refreshed["access_token"]
+		conn.refresh_token = refreshed["refresh_token"]
+		conn.token_expires_ms = str(refreshed["token_expires_ms"])
+		conn.save(ignore_permissions=True)
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persist rotated OAuth token before provider call
+		token = refreshed["access_token"]
 	if not client_id or not token:
 		raise ProviderRefused("credentials_missing")
 	return Client(conn.region, client_id, token, HttpTransport())

@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 HOSTS = {"EU": "https://euapi.ttlock.com"}  # Scope of the reviewed application/spec.
 ADD = "/v3/keyboardPwd/add"
 DELETE = "/v3/keyboardPwd/delete"
+OAUTH_TOKEN = "/oauth2/token"
 
 
 class ProviderRefused(Exception):
@@ -28,7 +29,7 @@ class HttpTransport:
 
 		if (
 			frappe.conf.get("kamra_ttlock_live_enabled") not in (True, 1)
-			or path not in (ADD, DELETE)
+			or path not in (ADD, DELETE, OAUTH_TOKEN)
 			or region not in HOSTS
 		):
 			raise ProviderRefused("provider_disabled")
@@ -101,3 +102,32 @@ class Client:
 		)
 		if value.get("errcode") != 0:
 			raise ProviderUnknown("provider_outcome_unknown")
+
+
+def refresh_access_token(region, client_id, client_secret, refresh_token, transport, now_ms):
+	try:
+		value = transport.post(
+			region,
+			OAUTH_TOKEN,
+			{
+				"client_id": client_id,
+				"client_secret": client_secret,
+				"grant_type": "refresh_token",
+				"refresh_token": refresh_token,
+			},
+		)
+	except ProviderRefused:
+		raise ProviderRefused("token_refresh_refused") from None
+	except Exception:
+		raise ProviderUnknown("provider_outcome_unknown") from None
+	if not isinstance(value, dict) or value.get("errcode", 0) != 0:
+		raise ProviderRefused("token_refresh_refused")
+	access_token = value.get("access_token")
+	expires_in = value.get("expires_in")
+	if not access_token or type(expires_in) is not int or expires_in <= 0:
+		raise ProviderUnknown("provider_outcome_unknown")
+	return {
+		"access_token": str(access_token),
+		"refresh_token": str(value.get("refresh_token") or refresh_token),
+		"token_expires_ms": int(now_ms) + int(expires_in) * 1000,
+	}

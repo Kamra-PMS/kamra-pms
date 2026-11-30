@@ -126,7 +126,9 @@ def save_settings(property: str, settings):
 	finally:
 		if isinstance(data, dict):
 			data.pop("client_id", None)
+			data.pop("client_secret", None)
 			data.pop("access_token", None)
+			data.pop("refresh_token", None)
 		settings = None
 	# No chained exception/local credential diagnostics cross the API boundary.
 	frappe.throw("TTLock settings could not be saved. Check scope, mappings and outstanding credentials.")
@@ -141,7 +143,9 @@ def _save(property, data):
 		"token_expires_ms",
 		"mappings",
 		"client_id",
+		"client_secret",
 		"access_token",
+		"refresh_token",
 	}
 	if not isinstance(data, dict) or set(data) - allowed:
 		frappe.throw("Unsupported TTLock setting.")
@@ -164,7 +168,7 @@ def _save(property, data):
 		doc.set(
 			"mappings", [{k: r.get(k) for k in ("room", "lock_id", "verified")} for r in data["mappings"]]
 		)
-	for key in ("client_id", "access_token"):
+	for key in ("client_id", "client_secret", "access_token", "refresh_token"):
 		if data.get(key):
 			doc.set(key, data[key])
 	doc.save(ignore_permissions=True)

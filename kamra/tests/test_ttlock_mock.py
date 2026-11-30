@@ -708,6 +708,87 @@ class MockPinTests(unittest.TestCase):
 		t.on_reservation_change(self.res)
 		self.assertFalse(self.states)
 
+	def test_staff_reset_revokes_old_and_issues_new_generation(self):
+		old = self.active()
+		res = t.staff_reset_guest_pin(self.prop.name, self.res.name)
+		self.assertEqual(res, {"ok": True, "status": "Queued", "generation": 1})
+		self.assertEqual(old.revocation_requested, 1)
+		t.process_reservation(self.res.name)
+		self.assertEqual(old.status, "Revoked")
+		new_rows = [r for r in self.states.values() if r.name != old.name]
+		self.assertEqual(len(new_rows), 1)
+		self.assertEqual(new_rows[0].status, "Active")
+		self.assertEqual(new_rows[0].generation, 1)
+		self.assertEqual([c[0] for c in self.calls], [ADD, DELETE, ADD])
+
+	def test_guest_pin_reset_via_verified_bridge_revokes_issues_and_delivers(self):
+		old = self.active()
+		self.f.session.user = self.conn.service_user
+		self.headers = {"Authorization": "token k:s", "X-Kamra-Guest-Proof": "opaque-verified-proof"}
+		out = t.request_guest_pin_reset(
+			self.prop.company, self.prop.name, self.res.name, "reset-req-00000001"
+		)
+		self.assertEqual(out, {"outcome": "pending"})
+		# Idempotent repeat with same request_id
+		self.assertEqual(
+			t.request_guest_pin_reset(
+				self.prop.company, self.prop.name, self.res.name, "reset-req-00000001"
+			),
+			{"outcome": "pending"},
+		)
+		t.process_reservation(self.res.name)
+		self.assertEqual(old.status, "Revoked")
+		new_rows = [r for r in self.states.values() if r.name != old.name]
+		self.assertEqual(len(new_rows), 1)
+		self.assertEqual(new_rows[0].status, "Active")
+		self.assertEqual(new_rows[0].delivery_status, "Delivered")
+		self.assertEqual(self.bridge.deliver.call_count, 1)
+		self.assertEqual(
+			t.request_guest_pin_reset(
+				self.prop.company, self.prop.name, self.res.name, "reset-req-00000001"
+			),
+			{"outcome": "delivered"},
+		)
+		# Subsequent delivery lookup finds latest generation
+		self.assertEqual(self.request(), {"outcome": "delivered"})
+
+	def test_guest_pin_reset_requires_prior_staff_pin_and_blocks_unknown_state(self):
+		self.f.session.user = self.conn.service_user
+		self.headers = {"Authorization": "token k:s", "X-Kamra-Guest-Proof": "opaque-verified-proof"}
+		self.assertEqual(
+			t.request_guest_pin_reset(
+				self.prop.company, self.prop.name, self.res.name, "reset-req-00000002"
+			),
+			{"outcome": "denied"},
+		)
+		self.f.session.user = "desk@hotel.test"
+		old = self.active()
+		old.status = "IssueUnknown"
+		self.f.session.user = self.conn.service_user
+		self.assertEqual(
+			t.request_guest_pin_reset(
+				self.prop.company, self.prop.name, self.res.name, "reset-req-00000003"
+			),
+			{"outcome": "needs_staff"},
+		)
+
+	def test_expired_token_refreshes_when_client_secret_and_refresh_token_present(self):
+		from kamra.ttlock_cloud import OAUTH_TOKEN, refresh_access_token
+
+		transport = Mock()
+		transport.post.return_value = {
+			"access_token": "synthetic-new-token",
+			"refresh_token": "synthetic-new-refresh",
+			"expires_in": 3600,
+		}
+		refreshed = refresh_access_token(
+			"EU", "synthetic-client-id", "synthetic-client-secret", "synthetic-refresh-token", transport, self.now
+		)
+		self.assertEqual(refreshed["access_token"], "synthetic-new-token")
+		self.assertEqual(refreshed["refresh_token"], "synthetic-new-refresh")
+		self.assertEqual(refreshed["token_expires_ms"], self.now + 3600000)
+		self.assertEqual(transport.post.call_args[0][1], OAUTH_TOKEN)
+
 
 class WindowTests(unittest.TestCase):
 	def test_frappe_time_values_preserve_morning_and_midnight_checkout(self):

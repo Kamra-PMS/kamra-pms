@@ -12,7 +12,9 @@
   "region",
   "account_ref",
   "client_id",
+  "client_secret",
   "access_token",
+  "refresh_token",
   "token_expires_ms",
   "service_user",
   "mappings"
@@ -59,9 +61,19 @@
    "label": "Client Id"
   },
   {
+   "fieldname": "client_secret",
+   "fieldtype": "Password",
+   "label": "Client Secret"
+  },
+  {
    "fieldname": "access_token",
    "fieldtype": "Password",
    "label": "Access Token"
+  },
+  {
+   "fieldname": "refresh_token",
+   "fieldtype": "Password",
+   "label": "Refresh Token"
   },
   {
    "fieldname": "token_expires_ms",

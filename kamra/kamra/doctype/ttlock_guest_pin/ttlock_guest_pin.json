@@ -17,6 +17,7 @@
   "start_ms",
   "end_ms",
   "check_in_stamp",
+  "generation",
   "authorized_by",
   "provider_id",
   "pin",
@@ -98,6 +99,12 @@
    "fieldname": "check_in_stamp",
    "fieldtype": "Data",
    "label": "Check In Stamp"
+  },
+  {
+   "fieldname": "generation",
+   "fieldtype": "Int",
+   "label": "Generation",
+   "default": "0"
   },
   {
    "fieldname": "authorized_by",
