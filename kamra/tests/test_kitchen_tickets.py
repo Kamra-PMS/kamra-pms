@@ -136,6 +136,21 @@ class TestWhatTheKitchenSees(KitchenCase):
 		self.refund(order)  # all that is left
 		self.assertIsNone(self.ticket(order))
 
+	def test_the_smallest_unit_still_unrefunded_keeps_the_ticket(self):
+		# refunds are kept to the currency's own decimals, up to three
+		self.addCleanup(frappe.clear_document_cache, "Property", PROP_A)
+		for currency, unit in (("KWD", 0.001), ("INR", 0.01), ("IDR", 1)):
+			with self.subTest(currency=currency):
+				frappe.db.set_value("Property", PROP_A, "currency", currency)
+				frappe.clear_document_cache("Property", PROP_A)
+				order = self.sent()
+				pos.pay_order(order, "Cash")
+				paid = frappe.db.get_value("POS Order", order, "paid_amount")
+				self.refund(order, "amount", amount=paid - unit)
+				self.assertEqual(self.states(order), ["cooking"])
+				self.refund(order)  # the last unit
+				self.assertIsNone(self.ticket(order))
+
 	def test_a_cancelled_bill_is_as_before(self):
 		order = self.sent(self.dosa, self.lime)
 		pos.cancel_order(order, "walked out")

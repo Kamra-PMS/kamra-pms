@@ -996,8 +996,10 @@ def _next_kot_round(doc) -> int:
 
 def _refunded_in_full(order) -> bool:
 	"""Everything the bill took has been given back."""
+	from kamra.pos_refunds import SAME
+
 	paid = float(order.get("paid_amount") or 0)
-	return paid > 0 and float(order.get("refunded_amount") or 0) >= paid - 0.005
+	return paid > 0 and paid - float(order.get("refunded_amount") or 0) < SAME
 
 
 def _kitchen_ticket(status: str, rows: list, now) -> list:
