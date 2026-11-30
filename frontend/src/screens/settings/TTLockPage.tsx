@@ -78,7 +78,7 @@ export default function TTLockPage({ onDirtyChange }: { onDirtyChange?: (dirty: 
     <Button disabled={busy || data.property !== property} onClick={save}>{busy ? t("Saving...") : t("Save TTLock settings")}</Button>
     <Card><CardHeader><CardTitle>{t("Recent PIN operations")}</CardTitle></CardHeader><CardContent>
       <p className="mb-3 text-sm text-zinc-600">{t("Queued or unknown does not mean access was granted or revoked. Unknown outcomes need reconciliation before retrying.")}</p>
-      <table className="w-full text-left text-sm"><thead><tr><th>{t("Reservation")}</th><th>{t("Room")}</th><th>{t("Status")}</th><th>{t("Delivery")}</th></tr></thead><tbody>{data.states.map((row, i) => <tr key={i}><td>{row.reservation}</td><td>{row.room}</td><td>{row.status}</td><td>{row.delivery_status || "—"}</td></tr>)}</tbody></table>
+      <table className="w-full text-left text-sm"><thead><tr><th>{t("Reservation")}</th><th>{t("Room")}</th><th>{t("Status")}</th><th>{t("Delivery")}</th></tr></thead><tbody>{data.states.map((row, i) => <tr key={i}><td>{row.reservation}</td><td>{row.room}</td><td>{t(row.status)}</td><td>{row.delivery_status ? t(row.delivery_status) : "—"}</td></tr>)}</tbody></table>
     </CardContent></Card>
   </div>
 }

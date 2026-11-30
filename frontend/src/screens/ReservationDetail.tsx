@@ -735,7 +735,7 @@ export default function ReservationDetail({
         {d.status === "Checked In" && (d.checkin_backfill?.length ?? 0) > 0 && (
           <Button variant="outline" disabled={busy} onClick={() => setCheckingIn(true)}>
             <TriangleAlert className="size-4 text-amber-600" />
-            Finish check-in ({d.checkin_backfill.length})
+            {translate("Finish check-in ({n})", { n: d.checkin_backfill.length })}
           </Button>
         )}
         {d.actions.can_no_show && (

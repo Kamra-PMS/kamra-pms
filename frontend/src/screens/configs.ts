@@ -76,9 +76,9 @@ export const roomTypesConfig: ScreenConfig = {
     { field: "room_type_name", label: "Name" },
     { field: "room_type_code", label: "Code", badge: true },
     { field: "room_category", label: "Unit kind" },
-    { field: "base_price", label: `Base ${cur()}/night` },
+    { field: "base_price", label: "Base price / night" },
     { field: "base_occupancy", label: "Base occ." },
-    { field: "extra_adult_price", label: `Extra adult ${cur()}` },
+    { field: "extra_adult_price", label: "Extra adult / night" },
     { field: "tax_percent", label: "Tax %" },
   ],
   form: [

@@ -181,7 +181,7 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
               <ul className="space-y-0.5 text-xs text-zinc-600">
                 {provisionPlan.actions.map((a) => (
                   <li key={a.room_type}>
-                    {a.action === "create" ? t("Create") : t("Update")} · {a.room_type} ({a.payload.qty} rooms, max {a.payload.maxPeople})
+                    {a.action === "create" ? t("Create") : t("Update")} · {a.room_type} {t("({qty} rooms, max {max})", { qty: a.payload.qty, max: a.payload.maxPeople })}
                   </li>
                 ))}
               </ul>
