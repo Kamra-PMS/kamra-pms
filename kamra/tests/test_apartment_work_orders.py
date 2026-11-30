@@ -202,7 +202,7 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 	def test_full_cleaning_path_requires_office_and_assignee_then_inspection(self):
 		name = self.completed()
 		self.assertEqual(self.records[name].status, "ReadyForInspection")
-		with self.assertRaisesRegex(Refused, "finish all"):
+		with self.assertRaisesRegex(Refused, "cleaning work order"):
 			self.api.assert_handover_ready(self.lease)
 		out = self.api.inspect_order(name, "close", "Room inspected and accepted")
 		self.assertEqual(self.records[name].status, "Closed")
@@ -217,7 +217,7 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		self.assertEqual(self.records["WORK-1"].status, "PendingApproval")
 		with self.assertRaisesRegex(Refused, "approval is required"):
 			self.api.assign_order("WORK-1", "hk")
-		with self.assertRaisesRegex(Refused, "finish all"):
+		with self.assertRaisesRegex(Refused, "cleaning work order"):
 			self.api.assert_handover_ready(self.lease)
 
 	def test_front_ops_approval_is_separate_from_finance_approval(self):
@@ -307,7 +307,7 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		count = len(json.loads(self.records[name].history))
 		self.api.inspect_order(name, "rework", "Bathroom needs rework")
 		self.assertEqual(len(json.loads(self.records[name].history)), count)
-		with self.assertRaisesRegex(Refused, "finish all"):
+		with self.assertRaisesRegex(Refused, "cleaning work order"):
 			self.api.assert_handover_ready(self.lease)
 
 	def test_replay_is_idempotent_and_changed_request_conflicts(self):
@@ -351,7 +351,7 @@ class ApartmentWorkOrderTests(unittest.TestCase):
 		self.create(kind="issue", room="102", idempotency_key="new-unit-open-request")
 		# Work in the new unit does not release or block the old unit's inspected hold.
 		self.api.assert_unit_handover_ready(self.lease, "101", "2026-11-25 12:00:00")
-		with self.assertRaisesRegex(Refused, "finish all work orders for this unit"):
+		with self.assertRaisesRegex(Refused, "completed cleaning inspection"):
 			self.api.assert_unit_handover_ready(self.lease, "102", "2026-11-25 12:00:00")
 		with self.assertRaisesRegex(Refused, "after its recorded move-out"):
 			self.api.assert_unit_handover_ready(self.lease, "101", "2026-11-27 12:00:00")
