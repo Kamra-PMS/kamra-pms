@@ -1,5 +1,6 @@
 import { Fragment, useCallback, useEffect, useState } from "react"
-import { ArrowLeft, ArrowRightLeft, Printer, Trash2, X } from "lucide-react"
+import { ArrowLeft, ArrowRightLeft, Download, Printer, Trash2, X } from "lucide-react"
+import { invoiceFileName, printAs } from "../lib/invoiceFile"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { call, getCurrentProperty, newIdempotencyKey } from "../lib/api"
 import EditableNationality from "../components/EditableNationality"
@@ -430,6 +431,14 @@ export default function FolioView() {
 
   const { folio, property, stay, gst_summary } = data
   const doc = data.document
+  // a saved PDF is named after who the bill is made out to and its date
+  const fileName = invoiceFileName(data.bill_to?.name ?? data.guest?.name ?? folio.guest_name, doc?.date)
+  const printCopy = () => {
+    void call("kamra.ledger.record_folio_reprint", {
+      folio: folio.name,
+      document: folio.invoice_number ? "Guest Folio" : "Proforma",
+    }).finally(() => printAs(fileName))
+  }
   // the server sends charges enriched with their service code; fall back
   // to the raw folio rows so a cached older payload still renders
   const lines = data.lines ?? folio.charges.map((c) => ({ ...c, row: c.name, qty: 1, rate: c.amount, service_code: null }))
@@ -584,7 +593,7 @@ export default function FolioView() {
           <Button variant="outline" disabled={busy} onClick={() =>
               act(async () => {
                 await call("kamra.ledger.generate_proforma", { folio: folio.name })
-                window.print()
+                printAs(fileName)
               })
             }>
             {t("Proforma")}
@@ -610,15 +619,20 @@ export default function FolioView() {
               {t("Credit note")}
             </Button>
           ) : null}
-          <Button variant="outline" onClick={() => {
-            void call("kamra.ledger.record_folio_reprint", {
-              folio: folio.name,
-              document: folio.invoice_number ? "Guest Folio" : "Proforma",
-            }).finally(() => window.print())
-          }}>
+          <Button variant="outline" onClick={printCopy}>
             <Printer className="size-4" aria-hidden />
             {folio.invoice_number ? t("Print invoice") : t("Print folio")}
           </Button>
+          {folio.invoice_number && (
+            <Button
+              variant="outline"
+              title={`${t("Choose Save as PDF in the print dialog")} · ${fileName}.pdf`}
+              onClick={printCopy}
+            >
+              <Download className="size-4" aria-hidden />
+              {t("Download PDF")}
+            </Button>
+          )}
           {open &&
             folio.balance === 0 &&
             folio.charges.length > 0 && (
