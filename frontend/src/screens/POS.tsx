@@ -9,6 +9,7 @@ import {
 import PosSidePanel from "./pos/PosSidePanel"
 import SettleSheet from "./pos/SettleSheet"
 import OpenBillsPopup from "./pos/OpenBillsPopup"
+import UnsentDialog from "./pos/UnsentDialog"
 import OrderHistory from "./pos/OrderHistory"
 import MoveRoomBill from "./pos/MoveRoomBill"
 import ModifierSheet, { type ModGroup, extrasOf } from "./pos/ModifierSheet"
@@ -272,6 +273,7 @@ export default function POS() {
   const [printKot, setPrintKot] = useState(() => localStorage.getItem("pos_print_kot") !== "0")
   const [settling, setSettling] = useState(false)
   const [sheetNc, setSheetNc] = useState(false) // NC tender open inside the settle sheet
+  const [asking, setAsking] = useState(false) // "send to kitchen?" before the settle sheet
   const [voiding, setVoiding] = useState<OrderItem | null>(null)
   const [cancelling, setCancelling] = useState(false)
   // the side panel (orders list / who the bill is for) and its live refresh
@@ -387,7 +389,7 @@ export default function POS() {
   }, [loadOpen, outlet])
 
   function resetPanel() {
-    setCart([]); setDiscount(""); setDiscOpen(false); setSettling(false); setSheetNc(false); setStockNote(null)
+    setCart([]); setDiscount(""); setDiscOpen(false); setSettling(false); setSheetNc(false); setAsking(false); setStockNote(null)
     setVoiding(null); setCancelling(false)
     setSplitMode(false); setSplitSel(new Set()); setChooser(null)
     setNcOpen(false); setNcBy("Captain"); setNcNote("")
@@ -619,6 +621,9 @@ export default function POS() {
     printSavedKot(mine)
   }
 
+  const cartItems = () =>
+    cart.map((l) => ({ menu_item: l.menu_item, qty: l.qty, instructions: l.instructions, modifiers: l.options }))
+
   function newBillArgs() {
     return {
       outlet, property: getCurrentProperty(),
@@ -633,7 +638,7 @@ export default function POS() {
       delivery_address: orderType === "Delivery" ? custAddr || null : null,
       // a walk-in customer picked in the guest panel (a room bill is its guest's)
       guest: draftGuest && !(orderType === "Room Service" || (orderType === "Dine In" && room)) ? draftGuest.guest : null,
-      items: cart.map((l) => ({ menu_item: l.menu_item, qty: l.qty, instructions: l.instructions, modifiers: l.options })),
+      items: cartItems(),
     }
   }
   const newBillLabel = () =>
@@ -676,7 +681,7 @@ export default function POS() {
         const kot = await confirmFree((allowZero) => call<{ kot_no: number | null; nc?: boolean; ticket?: KotTicket; fired_items: KotLine[] }>(
           "kamra.pos.send_round", {
             order: selected,
-            items: cart.map((l) => ({ menu_item: l.menu_item, qty: l.qty, instructions: l.instructions, modifiers: l.options })),
+            items: cartItems(),
             allow_zero: allowZero ? 1 : 0,
           }))
         if (detail) maybePrintKot(kot, orderLabel(detail), detail.order_type,
@@ -694,12 +699,22 @@ export default function POS() {
     if (selected || cart.length === 0) return
     await act(async () => { await createBill(false); newOrder() })
   }
+  function openSettle() { setSettling(true); setSheetNc(false) }
+  // dishes of the open bill the kitchen has not had: saved but never sent, and
+  // new ones still waiting on the till
+  const unsent = selected && detail ? [
+    ...detail.items.filter((i) => !i.voided && i.kot_status === "New")
+      .map((i) => ({ key: i.row, name: i.item_name, qty: i.qty })),
+    ...cart.map((l) => ({ key: l.key, name: l.item_name, qty: l.qty })),
+  ] : []
   async function proceedToPay() { // F4 - opens the settle overlay
     setBillMenuOpen(false)
     setMoreOpen(false)
     if (selected && detail) {
-      setSettling(true); setSheetNc(false)
+      if (detail.name !== selected) return // the bill just picked is still loading
       setMobilePane("bill")
+      if (unsent.length > 0 && !settling) setAsking(true)
+      else openSettle()
     } else if (cart.length > 0) {
       await act(async () => {
         const order = await createBill(true)
@@ -707,6 +722,40 @@ export default function POS() {
         setSettling(true)
       })
     }
+  }
+  /** Send everything unsent, the new dishes included, then take payment. */
+  async function sendThenPay() {
+    if (!selected) return
+    const order = selected
+    setAsking(false)
+    await act(async () => {
+      type Fired = Parameters<typeof maybePrintKot>[0]
+      const kot = cart.length > 0
+        ? await confirmFree((allowZero) => call<Fired>("kamra.pos.send_round", {
+          order, items: cartItems(), allow_zero: allowZero ? 1 : 0,
+        }))
+        : await call<Fired>("kamra.pos.fire_kot", { order })
+      if (detail) maybePrintKot(kot, orderLabel(detail), detail.order_type,
+        detail.customer_name, detail.delivery_address, detail.nc_authorized_by)
+      setCart([])
+      await reloadDetail()
+      openSettle()
+    })
+  }
+  /** Take payment without sending; new dishes still go on the bill, so they are charged. */
+  async function skipThenPay() {
+    if (!selected) return
+    const order = selected
+    const free = cart.filter((l) => unitOf(l) === 0).map((l) => l.item_name)
+    if (free.length && !window.confirm(t("Items with no price: {names}. Add them to the bill anyway?",
+      { names: free.join(", ") }))) return
+    setAsking(false)
+    await act(async () => {
+      if (cart.length > 0) await call("kamra.pos.add_items", { order, items: cartItems() })
+      setCart([])
+      await reloadDetail()
+      openSettle()
+    })
   }
   async function settle(mode: string, card?: { network?: string; last4?: string }) {
     if (!selected) return
@@ -881,11 +930,13 @@ export default function POS() {
   }
 
   // F-key shortcuts (the bar at the bottom is the legend)
-  const keysRef = useRef({ newOrder, traverse, proceedToPay, hold, kotAction })
-  keysRef.current = { newOrder, traverse, proceedToPay, hold, kotAction }
+  const keysRef = useRef({ newOrder, traverse, proceedToPay, hold, kotAction, asking })
+  keysRef.current = { newOrder, traverse, proceedToPay, hold, kotAction, asking }
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const k = keysRef.current
+      // the settle question is answered first
+      if (k.asking && /^F[2-6]$/.test(e.key)) { e.preventDefault(); return }
       if (e.key === "F2") { e.preventDefault(); k.newOrder() }
       else if (e.key === "F3") { e.preventDefault(); k.traverse(1) }
       else if (e.key === "F4") { e.preventDefault(); k.proceedToPay() }
@@ -1935,6 +1986,16 @@ export default function POS() {
             const it = detail?.items.find((i) => i.row === row)
             if (it) { setVoiding(it); setCancelling(false); setBillsPopupOpen(false) }
           }}
+        />
+      )}
+
+      {asking && selected && detail && (
+        <UnsentDialog
+          items={unsent}
+          busy={busy}
+          onSend={() => void sendThenPay()}
+          onSkip={() => void skipThenPay()}
+          onBack={() => setAsking(false)}
         />
       )}
 
