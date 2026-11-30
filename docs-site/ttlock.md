@@ -111,6 +111,16 @@ response are never returned. Request/proxy tracing must redact Authorization,
 X-Kamra-Guest-Proof and write-only settings; Password data is not exposed by the
 allowlisted settings/status API. No production secrets belong in fixtures.
 
+## Lock records callback
+
+Set this URL in the TTLock Open Platform application detail page (Callback URL):
+
+`https://<site-host>/api/method/kamra.ttlock.lock_record_callback`
+
+For the dev site this is `https://travigo-pms-dev.travigo.tech/api/method/kamra.ttlock.lock_record_callback`.
+
+TTLock sends `notifyType=1`, `lockId`, `lockMac` and `records` as a form POST and expects the raw body `success`. TTLock only sends these for WiFi or gateway-connected locks whose administrator has an access token for this application's clientId. The endpoint is public and unsigned by TTLock, so it reads only the lock ID and aggregate counts, stores no usernames, passcodes or record payloads, and acknowledges unknown locks without effect. Callbacks do not change PIN state.
+
 ## Verification and pilot gates
 
 Mock tests execute the actual PMS delivery endpoint and worker with synthetic

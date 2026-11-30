@@ -854,3 +854,77 @@ class WindowTests(unittest.TestCase):
 
 if __name__ == "__main__":
 	unittest.main()
+
+
+class LockRecordCallbackTests(unittest.TestCase):
+	def setUp(self):
+		self.f = Mock()
+		self.f.form_dict = {}
+		self.f.response = {}
+		self.f.ValidationError = type("ValidationError", (Exception,), {})
+		self.f.throw.side_effect = lambda msg, exc=None: (_ for _ in ()).throw((exc or Exception)(msg))
+		self.owners = [dict(property="SYNTHETIC-HOTEL", company="SYNTHETIC-TENANT")]
+		self.f.db.sql.side_effect = lambda q, v=None, **kw: self.owners
+		self.savings = Mock()
+		for p in (
+			patch.object(t, "frappe", self.f),
+			patch.dict(sys.modules, {"kamra.savings": types.SimpleNamespace(log_action=self.savings)}),
+		):
+			p.start()
+			self.addCleanup(p.stop)
+
+	def post(self, lock_id="163377", records=None, notify="1"):
+		self.f.form_dict = {
+			"notifyType": notify,
+			"lockId": lock_id,
+			"lockMac": "AA:BB:CC:DD:EE:FF",
+			"records": json.dumps(records if records is not None else [
+				{"recordType": 1, "success": 1, "username": "SYNTHETIC-USER", "keyboardPwd": "12345678",
+				 "lockDate": 1625025703000, "serverDate": 1628522539000, "electricQuantity": 85},
+				{"recordType": 1, "success": 0, "username": "SYNTHETIC-USER-2", "keyboardPwd": "87654321"},
+			]),
+		}
+		t.lock_record_callback()
+		return self.f.response
+
+	def test_acknowledges_with_raw_success_and_logs_only_aggregates(self):
+		resp = self.post()
+		self.assertEqual(resp["filecontent"], b"success")
+		self.assertEqual(resp["type"], "binary")
+		self.savings.assert_called_once()
+		kwargs = self.savings.call_args.kwargs
+		self.assertEqual(kwargs["rationale"], "records=2 success=1")
+		self.assertEqual(self.savings.call_args.args[2], "SYNTHETIC-HOTEL")
+		logged = repr(self.savings.call_args)
+		for secret in ("SYNTHETIC-USER", "12345678", "87654321", "AA:BB:CC"):
+			self.assertNotIn(secret, logged)
+		self.f.db.commit.assert_called()
+
+	def test_non_record_notification_is_acknowledged_without_effect(self):
+		self.assertEqual(self.post(notify="2")["filecontent"], b"success")
+		self.savings.assert_not_called()
+
+	def test_unknown_lock_is_acknowledged_and_audited_without_property(self):
+		self.owners = []
+		self.assertEqual(self.post(lock_id="999")["filecontent"], b"success")
+		self.assertIsNone(self.savings.call_args.args[2])
+		self.assertEqual(self.savings.call_args.kwargs["rationale"], "unknown_lock")
+
+	def test_ambiguous_lock_binding_is_treated_as_unknown(self):
+		self.owners = [dict(property="A", company="C"), dict(property="B", company="C")]
+		self.assertEqual(self.post()["filecontent"], b"success")
+		self.assertEqual(self.savings.call_args.kwargs["rationale"], "unknown_lock")
+
+	def test_malformed_lock_id_or_records_are_refused(self):
+		for kwargs in (
+			dict(lock_id="0"),
+			dict(lock_id="12x"),
+			dict(lock_id="9" * 19),
+			dict(records=[{}] * (t.LOCK_RECORD_MAX + 1)),
+		):
+			with self.subTest(kwargs=kwargs), self.assertRaises(Exception):
+				self.post(**kwargs)
+		self.f.form_dict = {"notifyType": "1", "lockId": "163377", "records": "{not json"}
+		with self.assertRaises(Exception):
+			t.lock_record_callback()
+		self.savings.assert_not_called()

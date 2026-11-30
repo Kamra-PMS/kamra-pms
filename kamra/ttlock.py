@@ -7,6 +7,7 @@ server jobs after commit. Uncertain side effects are never replayed blindly.
 
 from __future__ import annotations
 
+import json
 import re
 import secrets
 import time
@@ -723,3 +724,64 @@ def protect_reservation_delete(doc, method=None):
 
 def no_raw_records(user=None, doctype=None):
 	return "1=0"
+
+
+LOCK_RECORD_MAX = 500
+
+
+def _ack(text="success"):
+	# TTLock treats the raw body "success" as the acknowledgement.
+	frappe.response["filename"] = "ttlock-ack.txt"
+	frappe.response["filecontent"] = text.encode("ascii")
+	frappe.response["type"] = "binary"
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def lock_record_callback():
+	"""TTLock Lock Records Notify (form POST from the Open Platform callback URL).
+
+	Public and unsigned by TTLock, so every field is untrusted. Only the lock ID
+	and aggregate counts are used; no username, passcode, card or record payload
+	is stored or logged. Unknown locks are acknowledged without effect so TTLock
+	does not retry them indefinitely.
+	"""
+	form = frappe.form_dict or {}
+	if str(form.get("notifyType") or "") != "1":
+		_ack()
+		return
+	lock_id = str(form.get("lockId") or "")
+	if not lock_id.isdecimal() or not 0 < int(lock_id) < 2**63 or len(lock_id) > 18:
+		frappe.throw("Invalid lock record notification.", frappe.ValidationError)
+	try:
+		records = json.loads(form.get("records") or "[]")
+	except (TypeError, ValueError):
+		frappe.throw("Invalid lock record notification.", frappe.ValidationError)
+	if not isinstance(records, list) or len(records) > LOCK_RECORD_MAX:
+		frappe.throw("Invalid lock record notification.", frappe.ValidationError)
+	owners = frappe.db.sql(
+		"""SELECT c.property, c.company FROM `tabTTLock Room Mapping` m
+		JOIN `tabTTLock Connection` c ON c.name=m.parent
+		WHERE c.region='EU' AND c.enabled=1 AND m.lock_id=%s LIMIT 2""",
+		(str(int(lock_id)),),
+		as_dict=True,
+	)
+	from kamra.savings import log_action
+
+	if len(owners) != 1:
+		log_action("ttlock_lock_record", None, None, None, rationale="unknown_lock", channel="API")
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- acknowledge only after the audit row is durable
+		_ack()
+		return
+	owner = owners[0]
+	ok = sum(1 for r in records if isinstance(r, dict) and str(r.get("success")) == "1")
+	log_action(
+		"ttlock_lock_record",
+		"Property",
+		owner["property"],
+		owner["property"],
+		rationale=f"records={len(records)} success={ok}",
+		channel="API",
+	)
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- acknowledge only after the audit row is durable
+	_ack()
+
