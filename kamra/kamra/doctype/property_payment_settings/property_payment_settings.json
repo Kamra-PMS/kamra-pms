@@ -1,0 +1,179 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:PAY-{property}",
+ "creation": "2026-11-30 23:00:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "sb_bank_transfer",
+  "bank_transfer_enabled",
+  "bank_name",
+  "bank_account_name",
+  "column_break_bank",
+  "bank_account_number",
+  "bank_branch",
+  "sb_promptpay",
+  "promptpay_enabled",
+  "promptpay_id",
+  "column_break_pp",
+  "promptpay_account_name",
+  "sb_kshop",
+  "kshop_enabled",
+  "kshop_label",
+  "kshop_qr_image",
+  "kshop_qr_payload"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "sb_bank_transfer",
+   "fieldtype": "Section Break",
+   "label": "Bank Transfer"
+  },
+  {
+   "default": "0",
+   "fieldname": "bank_transfer_enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enable Bank Transfer"
+  },
+  {
+   "fieldname": "bank_name",
+   "fieldtype": "Data",
+   "label": "Bank Name"
+  },
+  {
+   "fieldname": "bank_account_name",
+   "fieldtype": "Data",
+   "label": "Account Name"
+  },
+  {
+   "fieldname": "column_break_bank",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "bank_account_number",
+   "fieldtype": "Data",
+   "label": "Account Number"
+  },
+  {
+   "fieldname": "bank_branch",
+   "fieldtype": "Data",
+   "label": "Branch"
+  },
+  {
+   "fieldname": "sb_promptpay",
+   "fieldtype": "Section Break",
+   "label": "PromptPay QR"
+  },
+  {
+   "default": "0",
+   "fieldname": "promptpay_enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enable PromptPay QR"
+  },
+  {
+   "description": "10-digit Thai mobile number, 13-digit National/Tax ID, or 15-digit e-Wallet ID",
+   "fieldname": "promptpay_id",
+   "fieldtype": "Data",
+   "label": "PromptPay ID"
+  },
+  {
+   "fieldname": "column_break_pp",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "promptpay_account_name",
+   "fieldtype": "Data",
+   "label": "PromptPay Account Name"
+  },
+  {
+   "fieldname": "sb_kshop",
+   "fieldtype": "Section Break",
+   "label": "K SHOP QR"
+  },
+  {
+   "default": "0",
+   "fieldname": "kshop_enabled",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Enable K SHOP QR"
+  },
+  {
+   "default": "K SHOP QR",
+   "fieldname": "kshop_label",
+   "fieldtype": "Data",
+   "label": "Display Label"
+  },
+  {
+   "fieldname": "kshop_qr_image",
+   "fieldtype": "Attach Image",
+   "label": "K SHOP QR Image"
+  },
+  {
+   "description": "Decoded QR payload text used to render a crisp, resizable QR code",
+   "fieldname": "kshop_qr_payload",
+   "fieldtype": "Small Text",
+   "label": "Decoded QR Payload"
+  }
+ ],
+ "grid_page_length": 50,
+ "index_web_pages_for_search": 1,
+ "links": [],
+ "modified": "2026-11-30 23:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Property Payment Settings",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "export": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Hotel Admin",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Front Desk"
+  },
+  {
+   "read": 1,
+   "role": "Cashier"
+  }
+ ],
+ "row_format": "Dynamic",
+ "rows_threshold_for_search": 20,
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
