@@ -202,8 +202,9 @@ def _post_addons(reservation, folio_name: str):
 			"gst_rate": a.gst_rate,
 			"auto_posted": 1,
 		}
-		levy = levy_line(reservation.property, line, _finer_than_cents(a.amount),
-		                 a.levy_percent) if a.get("levy_percent") else None
+		six = _finer_than_money(reservation.property, a.amount)
+		levy = levy_line(reservation.property, line, six, a.levy_percent) \
+			if a.get("levy_percent") else None
 		doc.append("charges", line)
 		if levy:
 			doc.append("charges", levy)
@@ -537,11 +538,14 @@ def booking_reading(reservation, component: str | None = None) -> dict:
 	        "levy_included": False}
 
 
-def _finer_than_cents(*amounts) -> bool:
+def _finer_than_money(property: str, *amounts) -> bool:
 	"""Whether a levy worked from these amounts has to keep 6 decimals: one of
-	them is already finer than a cent, as a price with the levy taken out of it
-	is. Otherwise the levy is a charge on top, in whole cents."""
-	return any(abs(float(a) - round(float(a), 2)) > 1e-9 for a in amounts)
+	them is already finer than the currency's money (cents at least), as a price
+	with the levy taken out of it is. Otherwise the levy is a charge on top,
+	rounded to cents as the room levy is."""
+	from kamra.ledger import currency_digits, home_currency
+	digits = max(2, currency_digits(home_currency(property)))
+	return any(abs(float(a) - round(float(a), digits)) > 1e-9 for a in amounts)
 
 
 def levy_line(property: str, line: dict, six_decimals: bool,
@@ -682,14 +686,26 @@ def with_levy_partners(folio, charge_rows: list) -> list:
 
 def repost_levy(folio_name: str, levy, old, new) -> None:
 	"""After an extra's charge `old` was corrected to `new` and its levy line
-	voided: the levy again, in proportion to the new amount and from what was
-	posted, whatever the settings are now."""
+	voided: the levy again, on the new amount at the percentage it was posted
+	at, whatever the settings are now."""
 	from kamra.business_date import get_business_date
+	from kamra.pricing import levy_is_taxed
 	folio = frappe.get_doc("Folio", folio_name)
-	amount = round(float(levy.amount) * float(new.amount) / float(old.amount),
-	               6 if _finer_than_cents(levy.amount, new.amount) else 2)
-	# taxed like its charge: it follows a corrected tax rate, untaxed stays so
-	taxed_alike = float(levy.gst_rate or 0) == float(old.gst_rate or 0)
+	digits = 6 if _finer_than_money(folio.property, levy.amount, new.amount) else 2
+	pct = float(frappe.get_cached_value(
+		"Property", folio.property, "room_levy_percent") or 0)
+	if abs(round(float(old.amount) * pct / 100, digits) - float(levy.amount)) < 1e-9:
+		# posted at today's percentage: worked afresh, free of the old rounding
+		amount = round(float(new.amount) * pct / 100, digits)
+	else:
+		amount = round(float(levy.amount) * float(new.amount) / float(old.amount),
+		               digits)
+	# taxed like its charge, it follows a corrected tax rate; untaxed, it stays
+	# so. A charge posted at 0% cannot say which, so the setting does
+	if float(old.gst_rate or 0):
+		taxed_alike = float(levy.gst_rate or 0) == float(old.gst_rate)
+	else:
+		taxed_alike = levy_is_taxed(folio.property)
 	if not amount or new.charge_type in _NO_LEVY + _LEVY_FREE:
 		return
 	folio.append("charges", {
@@ -1094,7 +1110,8 @@ def split_charge(from_folio: str, charge_row: str, to_folio: str,
 	moved, kept = Decimal(str(out["moved"])), Decimal(str(out["kept"]))
 	for levy in levies:
 		base = Decimal(str(levy.amount))
-		step = Decimal("0.000001" if _finer_than_cents(levy.amount) else "0.01")
+		six = _finer_than_money(doc.property, levy.amount)
+		step = Decimal("0.000001" if six else "0.01")
 		if base <= step:
 			continue  # too small to cut: it stays with the part that is kept
 		share = (base * moved / (moved + kept)).quantize(step)

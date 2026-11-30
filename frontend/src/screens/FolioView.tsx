@@ -974,6 +974,14 @@ export default function FolioView() {
                   const sel = folio.charges.filter((c) => selected.has(c.name))
                   const selTotal = sel.reduce((s, c) => s + (c.total || 0), 0)
                   const one = sel.length === 1 ? sel[0] : null
+                  // an extra and its levy move and split together, so what
+                  // goes includes the lines that share a ticked line's key
+                  const links = new Set(sel.map((c) => c.levy_link).filter(Boolean))
+                  const goingTotal = folio.charges
+                    .filter((c) => selected.has(c.name) || (
+                      !!c.levy_link && links.has(c.levy_link) && c.amount > 0 && !c.reversal_of
+                      && !folio.charges.some((r) => r.reversal_of === c.name)))
+                    .reduce((s, c) => s + (c.total || 0), 0)
                   const v = partVal.trim()
                   const isPct = v.endsWith("%")
                   const num = Number(v.replace("%", ""))
@@ -982,10 +990,11 @@ export default function FolioView() {
                     (isPct ? num < 100 : num < (one.amount || 0))
                   const partBad = !!one && !!v && !partOk
                   const movedTotal = !one || !partOk
-                    ? selTotal
-                    : isPct
+                    ? goingTotal
+                    : (isPct
                       ? ((one.total || 0) * num) / 100
-                      : num * (1 + (one.gst_rate || 0) / 100)
+                      : num * (1 + (one.gst_rate || 0) / 100))
+                      + (goingTotal - (one.total || 0)) * (isPct ? num / 100 : num / one.amount)
                   const moveTo = (to: string) =>
                     act(async () => {
                       if (one && partOk) {

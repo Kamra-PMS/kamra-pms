@@ -8986,8 +8986,9 @@ def _block_prices(property: str, check_in_date: str, check_out_date: str,
 			per = {str(getdate(n["date"])): float(n["rate"]) for n in q["nightly"]}
 			room_total = sum(per.values())
 			# levy and tax per unit of room rate, as the engine worked them out
-			levy_share = flt(q.get("room_levy")) / room_total if room_total else 0
-			tax_share = (flt(q["amount_after_tax"]) - room_total - flt(q.get("room_levy"))) \
+			levied = flt(q.get("room_levy")) + flt(q.get("extras_levy"))
+			levy_share = levied / room_total if room_total else 0
+			tax_share = (flt(q["amount_after_tax"]) - room_total - levied) \
 				/ room_total if room_total else 0
 		except frappe.ValidationError:
 			# a closed or restricted date: show the card price, tax at its slab

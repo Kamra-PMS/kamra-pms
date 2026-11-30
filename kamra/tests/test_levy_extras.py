@@ -11,7 +11,8 @@ from frappe.utils import add_days, flt, nowdate
 
 from kamra.api import (_group_money, _post_folio_charge, add_folio_charge, booking_options,
                        change_stay_company, correct_folio_charge, create_booking, get_quote,
-                       hk_post_consumable, post_stay_charge, void_folio_charge)
+                       group_price_preview, hk_post_consumable, post_stay_charge,
+                       void_folio_charge)
 from kamra.checkin import log_checkin_requests
 from kamra.folio import (_fnb_gst, charged_nights, open_folio, post_room_night, share_charges,
                          split_charge, split_folio, transfer_charge, transfer_charges)
@@ -182,6 +183,16 @@ class TestLevyQuote(LevyCase):
 		self.assertAlmostEqual(q["extras_levy"], (150000 + 100000) / 1.21 * 0.1 * NIGHTS, places=3)
 		self.assertAlmostEqual(parts["extras_levy"], q["extras_levy"], places=6)
 		self.assertAlmostEqual(q["room_levy"], 389000 / 1.21 * 0.1 * NIGHTS, places=3)
+
+	def test_the_group_preview_counts_the_levy_on_extras_as_levy(self):
+		prop, rt, _mp = self.hotel("India", "INR", 3000, 500, tax_in=0, levy_in=0)
+		self.set_prop(prop, cleaning_fee=1000, cleaning_fee_taxable=1)
+		q = get_quote(prop, rt, self.dates[0], self.dates[-1], adults=2)
+		preview = group_price_preview(prop, self.dates[0], self.dates[-1],
+		                              [{"room_type": rt, "rooms_blocked": 1}])
+		self.assertTrue(q["extras_levy"])
+		self.assertAlmostEqual(preview["levy"], q["room_levy"] + q["extras_levy"], places=2)
+		self.assertAlmostEqual(preview["total"], q["amount_after_tax"], places=2)
 
 	def test_the_tax_slab_reads_an_extra_bed_without_its_levy(self):
 		# 7,500 a night separates 5% from 18%; each stay is just under it
@@ -374,6 +385,23 @@ class TestLevyOnQuotedExtras(BillCase):
 		self.assertEqual([flt(r.amount) for r in levy], [3.33])
 
 
+	def test_a_levy_on_top_rounds_alike_by_every_path_in_three_decimals(self):
+		prop, rt, mp = self.hotel("Kuwait", "KWD", 45.125, 3.125, tax_in=0, levy_in=0)
+		exp = self.experience(prop, 12.345)
+		res = self.book(prop, rt, mp, 0, addons=[{"experience": exp, "qty": 1}])
+		folio = self.post(res)
+		add_folio_charge(folio, "Misc", "Typed", 12.345, gst_rate=0, levy=1)
+		levies = {r.description: flt(r.amount)
+		          for r in self.lines(res, parent=folio, charge_type="Room Levy")}
+		self.assertEqual([levies[f"Service charge 10% · {name}"]
+		                  for name in ("Dinner on the roof", "Typed")], [1.23, 1.23])
+		charge = self.lines(res, parent=folio, description="Typed")[0]
+		correct_folio_charge(folio, charge.name, "More", amount=18.125)
+		self.assertEqual(max(flt(r.amount) for r in self.lines(
+			res, parent=folio, charge_type="Room Levy") if r.description.endswith("Typed")
+			and flt(r.amount) > 1.5), 1.81)
+
+
 class StayCase(BillCase):
 	def stay(self, country="Indonesia", currency="IDR", room=389000, **settings):
 		"""A checked-in stay with an empty guest bill."""
@@ -421,6 +449,26 @@ class TestLevyOnPostedCharges(StayCase):
 						                     for r in self.lines(res)]
 					self.assertEqual(billed[0], billed[1])
 					self.assertEqual(billed[0][0][0], price)
+
+	def test_a_ticked_levy_changes_a_total_only_by_what_it_adds(self):
+		for taxed in (1, 0):
+			for levy_in in (1, 0):
+				with self.subTest(levy_taxed=taxed, levy_in=levy_in):
+					billed = {}
+					for room_only in (1, 0):
+						_prop, res, folio = self.stay(levy_in=levy_in, levy_taxed=taxed,
+						                              room_only=room_only)
+						add_folio_charge(folio, "Misc", "Typed", 100000, gst_rate=10, levy=1)
+						billed[room_only] = self.billed(res)
+					self.assertAlmostEqual(billed[1], 110000, delta=0.02)
+					# on top: the levy and its tax are added. Inside and taxed: the same
+					# total. Inside and untaxed: no tax on the levy's part of the price
+					change = 0
+					if not levy_in:
+						change = 10000 * (1.1 if taxed else 1)
+					elif not taxed:
+						change = -100000 / 1.1 * 0.1 * 0.1
+					self.assertAlmostEqual(billed[0], 110000 + change, delta=0.02)
 
 	def test_the_levy_line_names_the_charge_and_shares_its_key(self):
 		_prop, res, folio = self.stay()
@@ -530,6 +578,27 @@ class TestLevyPairs(StayCase):
 		res, folio, charge, _levy = self.pair()
 		correct_folio_charge(folio, charge.name, "Not taxed", gst_rate=0)
 		self.assertAlmostEqual(self.billed(res), 100000, places=2)
+
+	def test_a_tax_correction_on_an_untaxed_charge_asks_whether_the_levy_is_taxed(self):
+		for taxed in (0, 1):
+			with self.subTest(levy_taxed=taxed):
+				res, folio, charge, _levy = self.pair(
+					100, 0, country="India", currency="INR", room=3000, tax_in=0,
+					levy_in=0, levy_taxed=taxed)
+				correct_folio_charge(folio, charge.name, "Taxed after all", gst_rate=18)
+				self.assertAlmostEqual(self.billed(res), 118 + 10 * (1.18 if taxed else 1),
+				                       places=2)
+
+	def test_a_corrected_levy_on_top_is_what_posting_afresh_would_give(self):
+		res, folio, charge, _levy = self.on_top(33.34)
+		correct_folio_charge(folio, charge.name, "More", amount=100.06)
+		self.assertEqual(max(self.amounts(res)), 10.01)
+
+	def test_a_corrected_levy_keeps_the_percentage_it_was_posted_at(self):
+		res, folio, charge, _levy = self.on_top(100)
+		self.set_prop(res.property, room_levy_percent=20)
+		correct_folio_charge(folio, charge.name, "Agreed less", amount=50)
+		self.assertEqual([a for a in self.amounts(res) if a > 0], [5, 10])
 
 	def test_rewording_a_charge_leaves_its_levy_alone(self):
 		res, folio, charge, levy = self.pair()
