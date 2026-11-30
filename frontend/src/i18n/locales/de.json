@@ -7301,5 +7301,14 @@
   "Not the right guest?": "Nicht der richtige Gast?",
   "People they listed in online check-in that the desk has not confirmed are removed.": "Im Online-Check-in angegebene Personen, die die Rezeption nicht bestätigt hat, werden entfernt.",
   "Search by name or phone": "Nach Name oder Telefon suchen",
-  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "Zu verwenden, wenn eine andere Person für die Buchung anreist. Buchung und Rechnung gehen auf diese Person über. Profil und andere Aufenthalte des bisherigen Gastes bleiben unberührt."
+  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "Zu verwenden, wenn eine andere Person für die Buchung anreist. Buchung und Rechnung gehen auf diese Person über. Profil und andere Aufenthalte des bisherigen Gastes bleiben unberührt.",
+  "READY": "BEREIT",
+  "{v0}m ago": "vor {v0} Min.",
+  "{n} item not sent to the kitchen": "{n} Artikel nicht an die Küche gesendet",
+  "{n} items not sent to the kitchen": "{n} Artikel nicht an die Küche gesendet",
+  "Don't send": "Nicht senden",
+  "Items with no price: {names}. Add them to the bill anyway?": "Artikel ohne Preis: {names}. Trotzdem zur Rechnung hinzufügen?",
+  "{n} not sent": "{n} nicht gesendet",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "{n} wartender Artikel zu {bill} wurde entfernt, weil die Rechnung geschlossen ist.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} wartende Artikel zu {bill} wurden entfernt, weil die Rechnung geschlossen ist."
 }
