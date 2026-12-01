@@ -10,10 +10,10 @@ import PosSidePanel from "./pos/PosSidePanel"
 import SettleSheet from "./pos/SettleSheet"
 import OpenBillsPopup from "./pos/OpenBillsPopup"
 import UnsentDialog from "./pos/UnsentDialog"
-import { unsentItems } from "../lib/unsentItems"
+import { billReady, unsentItems } from "../lib/unsentItems"
 import {
   browserStore, countWaiting, newLineKey, notYetSent, putBack, readAllWaiting, readWaiting, saveWaiting,
-  waitingOrder, type Waiting,
+  waitingOrder, billWithWaiting, type Waiting,
 } from "../lib/waitingItems"
 import WaitingBadge from "./pos/WaitingBadge"
 import OrderHistory from "./pos/OrderHistory"
@@ -142,6 +142,7 @@ interface OrderItem {
   row: string
   item_name: string
   qty: number
+  rate: number
   amount: number
   /** the choices sold with this line, as they were */
   modifiers?: { name: string; price: number; group?: string }[]
@@ -685,20 +686,30 @@ export default function POS() {
   const levyAmt = selected && detail ? Number(detail.levy_amount || 0)
     : Number(outletDoc?.levy_percent) > 0 && newSubtotal - disc > 0
       ? Math.round((newSubtotal - disc) * Number(outletDoc?.levy_percent)) / 100 : 0
-  const levyLabel = (selected && detail ? detail.levy_label : outletDoc?.levy_label) || t("Service charge")
+  const levyLabel = (selected && detail ? detail.levy_label || outletDoc?.levy_label : outletDoc?.levy_label) || t("Service charge")
   const levyTaxed = (selected && detail ? detail.levy_taxable : outletDoc?.levy_taxable) !== 0
   const billed = selected && detail ? Number(detail.order_total || 0) - levyAmt : newSubtotal - disc
   const taxable = billed + (levyTaxed ? levyAmt : 0)
   const gstAmt = taxable * gstRate / 100
   const grand = billed + levyAmt + gstAmt
+  // whether the picked bill is the one on screen: nothing is sent or settled before it is
+  const ready = billReady(selected, detail)
+  // what the till shows on an open bill with lines still waiting: all the guest will owe
+  // once they are on it. The settle sheet keeps to the saved bill, which is what is charged.
+  const pending = selected && detail && ready && cart.length > 0
+    && detail.status !== "Delivered" && detail.status !== "Cancelled"
+    ? billWithWaiting(detail, cart.map((l) => ({ qty: l.qty, unit: unitOf(l) })), outletDoc ?? {}) : null
+  const shown = pending ?? { levy: levyAmt, tax: gstAmt, total: grand }
   // the figures as printed on the bill: the lines add up to the subtotal, and a Rounding row
   // appears only when the printed pieces still miss the printed total (see lib/addUp.ts)
   const fig = addUp({
     digits: moneyDigits(),
-    lines: selected && detail ? detail.items.filter((i) => !i.voided).map((i) => i.amount)
+    lines: selected && detail
+      ? [...detail.items.filter((i) => !i.voided).map((i) => i.amount),
+        ...(pending ? cart.map((l) => l.qty * unitOf(l)) : [])]
       : cart.map((l) => l.qty * unitOf(l)),
     discount: selected && detail ? detail.discount_amount : disc,
-    levy: levyAmt, taxes: [gstAmt], total: grand,
+    levy: shown.levy, taxes: [shown.tax], total: shown.total,
   })
   const showRounding = fig.rounding !== 0 && !(selected && detail?.nc)
 
@@ -802,6 +813,7 @@ export default function POS() {
 
   async function kotAction() { // F6 - fire the kitchen ticket
     if (busy) return // a second press must not send the same dishes again
+    if (!billReady(selected, detail)) return // the bill just picked is still loading
     if (selected) {
       if (cart.length === 0) return
       await act(async () => {
@@ -833,8 +845,8 @@ export default function POS() {
     if (busy) return // a second press while the first is still being sent
     setBillMenuOpen(false)
     setMoreOpen(false)
+    if (!billReady(selected, detail)) return // the bill just picked is still loading
     if (selected && detail) {
-      if (detail.name !== selected) return // the bill just picked is still loading
       setMobilePane("bill")
       if (unsent.length > 0 && !settling) setAsking(true)
       else openSettle()
@@ -1990,7 +2002,7 @@ export default function POS() {
           <div className="border-t border-zinc-200 bg-white px-3 py-2">
             <div className="mb-2 flex items-end justify-between gap-2">
               <div className="min-w-0 text-[11px] leading-snug text-zinc-500">
-                <div>{t("Subtotal")} {cur()}{fmtAmount(fig.subtotal - fig.discount)}{levyAmt ? <> · {levyLabel} {cur()}{fmtAmount(fig.levy)}</> : null}{gstAmt ? <> · {loc.tax_label} {cur()}{fmtAmount(fig.taxes[0])}</> : null}{showRounding ? <> · {t("Rounding")} {cur()}{fmtAmount(fig.rounding)}</> : null}</div>
+                <div>{t("Subtotal")} {cur()}{fmtAmount(fig.subtotal - fig.discount)}{shown.levy ? <> · {levyLabel} {cur()}{fmtAmount(fig.levy)}</> : null}{shown.tax ? <> · {loc.tax_label} {cur()}{fmtAmount(fig.taxes[0])}</> : null}{showRounding ? <> · {t("Rounding")} {cur()}{fmtAmount(fig.rounding)}</> : null}</div>
                 {discOpen ? (
                   <span className="mt-1 flex items-center gap-1">
                     <input autoFocus className={inputCls + " !w-24 !py-0.5 text-xs"} placeholder={translate(`${cur()}`)} inputMode="numeric"
@@ -2010,7 +2022,7 @@ export default function POS() {
               </div>
               <div className="text-right">
                 <div className="text-[10px] font-semibold uppercase tracking-wide text-zinc-400">{t("Total")}</div>
-                <div className="text-[1.65rem] font-bold tabular-nums leading-none text-zinc-900">{cur()}{fmtAmount(grand)}</div>
+                <div className="text-[1.65rem] font-bold tabular-nums leading-none text-zinc-900">{cur()}{fmtAmount(shown.total)}</div>
               </div>
             </div>
 
@@ -2089,13 +2101,13 @@ export default function POS() {
               )}
               <Button variant="outline"
                 className="h-11 flex-1 border-brand-300 bg-brand-50 text-sm font-semibold text-brand-800 hover:bg-brand-100"
-                disabled={busy || cart.length === 0}
+                disabled={busy || cart.length === 0 || !ready}
                 onClick={kotAction}>
                 <Send className="size-4" />
                 {selected ? t("KOT") : autoKot ? t("Send & print") : t("KOT")}
               </Button>
               <Button className="h-11 flex-[1.35] text-sm font-semibold"
-                disabled={busy || (selected ? !detail : cart.length === 0)}
+                disabled={busy || (selected ? !ready : cart.length === 0)}
                 onClick={proceedToPay}>
                 <Wallet className="size-4" />
                 {t("Settle")}
@@ -2115,7 +2127,7 @@ export default function POS() {
           detailKot={detail?.kot_no ?? null}
           detailNc={!!detail?.nc}
           lines={detail?.items || []}
-          grand={grand}
+          grand={shown.total}
           busy={busy}
           onSelect={(name) => void openTab(name, { popup: true })}
           onSettle={() => { setBillsPopupOpen(false); void proceedToPay() }}
@@ -2174,10 +2186,10 @@ export default function POS() {
                 ? `+ ${cart[0].item_name}${cart[0].qty > 1 ? ` ×${cart[0].qty}` : ""}`
                 : tn(Math.round(billItemCount), "{n} item", "{n} items") + (selected && detail ? ` · ${orderLabel(detail)}` : "")}
             </div>
-            <div className="text-lg font-bold tabular-nums">{cur()}{fmtAmount(grand)}</div>
+            <div className="text-lg font-bold tabular-nums">{cur()}{fmtAmount(shown.total)}</div>
           </button>
           <Button variant="outline" className="h-11" onClick={() => setMobilePane("bill")}>{t("View bill")}</Button>
-          <Button className="h-11" disabled={busy || (selected ? !detail : cart.length === 0)} onClick={proceedToPay}>
+          <Button className="h-11" disabled={busy || (selected ? !ready : cart.length === 0)} onClick={proceedToPay}>
             <Wallet className="size-4" />{t("Settle")}
           </Button>
         </div>

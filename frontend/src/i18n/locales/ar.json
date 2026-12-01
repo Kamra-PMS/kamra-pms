@@ -7265,5 +7265,6 @@
   "Items with no price: {names}. Add them to the bill anyway?": "أصناف بلا سعر: {names}. هل تريد إضافتها إلى الفاتورة؟",
   "{n} not sent": "{n} لم يُرسل",
   "{n} item waiting on {bill} was removed because the bill is closed.": "{n} بند بانتظار الفاتورة {bill} أُزيل لأن الفاتورة مغلقة.",
-  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} بنود بانتظار الفاتورة {bill} أُزيلت لأن الفاتورة مغلقة."
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} بنود بانتظار الفاتورة {bill} أُزيلت لأن الفاتورة مغلقة.",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "«لا ترسل» يحتسبها دون إرسالها. لا يمكن إرسالها بعد إغلاق الفاتورة."
 }

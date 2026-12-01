@@ -195,6 +195,8 @@ export default function OpenBillsPopup({
                       {cur()}
                       {fmtAmount(grand)}
                     </div>
+                    {/* the total counts them; the lines below are the saved ones */}
+                    <WaitingBadge n={waitingOn(selected)} />
                   </div>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-5">

@@ -16,7 +16,8 @@ const load = (path) => {
   new Function("exports", code)(mod)
   return mod
 }
-const { readWaiting, readAllWaiting, saveWaiting, countWaiting, notYetSent, putBack, waitingOrder, newLineKey, browserStore } =
+const { readWaiting, readAllWaiting, saveWaiting, countWaiting, notYetSent, putBack, waitingOrder, newLineKey, browserStore,
+  billWithWaiting } =
   load("../src/lib/waitingItems.ts")
 
 /** What the browser's storage does, no more. */
@@ -108,5 +109,37 @@ assert.equal(keys.size, 2000)
 assert.ok(!keys.has("line-1"))
 const reloaded = load("../src/lib/waitingItems.ts")
 assert.ok(!keys.has(reloaded.newLineKey()), "a fresh load never repeats an id")
+
+// an open bill's total with the waiting lines on it, priced as the server will
+const cafe = { gst_rate: 5, levy_percent: 10, levy_taxable: 1 }
+const item = (qty, rate, voided = 0) => ({ qty, rate, voided })
+const added = (qty, unit) => ({ qty, unit })
+const saved = { items: [item(1, 100), item(2, 999, 1)], discount_amount: 0 } // a voided line costs nothing
+const near = (got, want, why) => {
+  for (const [name, value] of Object.entries(want)) {
+    assert.ok(Math.abs(got[name] - value) < 1e-9, `${why}: ${name} ${got[name]}, not ${value}`)
+  }
+}
+near(billWithWaiting(saved, [added(1, 50)], cafe), { base: 150, levy: 15, tax: 8.25, total: 173.25 }, "levy and tax")
+near(billWithWaiting(saved, [added(2, 25), added(1, 25)], { ...cafe, levy_taxable: 0 }),
+  { levy: 17.5, tax: 8.75, total: 201.25 }, "untaxed levy")
+near(billWithWaiting({ ...saved, discount_amount: 20 }, [added(1, 50)], cafe),
+  { discount: 20, base: 130, levy: 13, total: 150.15 }, "discount")
+near(billWithWaiting({ ...saved, discount_amount: 500 }, [added(1, 50)], cafe),
+  { discount: 150, base: 0, levy: 0, total: 0 }, "all discounted")
+near(billWithWaiting({ ...saved, nc: 1 }, [added(1, 50)], cafe), { base: 0, levy: 0, tax: 0, total: 0 }, "complimentary")
+near(billWithWaiting(saved, [added(1, 50)], { gst_rate: 0 }), { levy: 0, tax: 0, total: 150 }, "no levy, no tax")
+near(billWithWaiting(saved, [added(1, 50)], {}), { levy: 0, tax: 7.5, total: 157.5 }, "an outlet with no tax figure takes 5%")
+near(billWithWaiting({ items: [item(1, 100000)], discount_amount: 0 }, [added(1, 35000)], { ...cafe, gst_rate: 10 }),
+  { levy: 13500, tax: 14850, total: 163350 }, "no decimals")
+near(billWithWaiting({ items: [item(1, 1.25)], discount_amount: 0 }, [added(1, 0.005)], cafe),
+  { levy: 0.13 }, "three decimals: the levy is cut to cents, as the server cuts it")
+// half a cent goes the server's way: by the figure as the machine holds it, and to the even cent on an exact half
+near(billWithWaiting({ items: [item(3, 14.95)], discount_amount: 10 }, [added(1, 6.95), added(9, 0.55)], cafe),
+  { levy: 4.67 }, "just under half a cent")
+near(billWithWaiting({ items: [item(2, 35000)], discount_amount: 5000 }, [added(3, 22000), added(1, 12345)],
+  { gst_rate: 0, levy_percent: 12.5 }), { levy: 17918.12, total: 161263.12 }, "an exact half cent, even below")
+near(billWithWaiting({ items: [item(1, 100)], discount_amount: 0 }, [added(1, 3)],
+  { gst_rate: 0, levy_percent: 12.5 }), { levy: 12.88 }, "an exact half cent, even above")
 
 console.log("waiting-check: ok")

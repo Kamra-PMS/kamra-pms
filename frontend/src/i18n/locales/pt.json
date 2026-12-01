@@ -7303,5 +7303,6 @@
   "Items with no price: {names}. Add them to the bill anyway?": "Itens sem preço: {names}. Adicioná-los à conta mesmo assim?",
   "{n} not sent": "{n} por enviar",
   "{n} item waiting on {bill} was removed because the bill is closed.": "{n} item pendente em {bill} foi removido porque a conta está fechada.",
-  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} itens pendentes em {bill} foram removidos porque a conta está fechada."
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} itens pendentes em {bill} foram removidos porque a conta está fechada.",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Não enviar” cobra os itens sem enviá-los. Depois que a fatura for fechada, não é possível enviá-los."
 }

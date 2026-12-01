@@ -7265,5 +7265,6 @@
   "Items with no price: {names}. Add them to the bill anyway?": "以下项目没有价格：{names}。仍要加入账单吗？",
   "{n} not sent": "{n} 项未发送",
   "{n} item waiting on {bill} was removed because the bill is closed.": "账单 {bill} 已关闭，已移除等待中的 {n} 个项目。",
-  "{n} items waiting on {bill} were removed because the bill is closed.": "账单 {bill} 已关闭，已移除等待中的 {n} 个项目。"
+  "{n} items waiting on {bill} were removed because the bill is closed.": "账单 {bill} 已关闭，已移除等待中的 {n} 个项目。",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“不发送”会照常收费但不发送。账单关闭后无法再发送。"
 }

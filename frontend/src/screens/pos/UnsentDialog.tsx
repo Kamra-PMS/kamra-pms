@@ -62,6 +62,9 @@ export default function UnsentDialog({ items, busy, onSend, onSkip, onBack }: {
               {t("Back")}
             </Button>
           </div>
+          <p className="text-center text-sm text-zinc-500">
+            {t("Don't send charges them without sending. They cannot be sent after the bill is closed.")}
+          </p>
         </div>
       </div>
     </div>

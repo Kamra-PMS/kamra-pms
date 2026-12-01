@@ -119,6 +119,42 @@ export function putBack<T extends WaitingLine>(kept: T[], sent: T[]): T[] {
   ]
 }
 
+/** To the cent as the server rounds: by the figure as the machine holds it, and
+ *  to the even cent on an exact half (only eighths can be one). */
+const serverCents = (n: number) => {
+  if (Number.isInteger(n * 8) && Math.abs((n * 100) % 1) === 0.5) {
+    const below = Math.floor(n * 100)
+    return (below % 2 ? below + 1 : below) / 100
+  }
+  return Number(n.toFixed(2))
+}
+
+/** An open bill as it will read once the lines waiting on this till are on it,
+ *  priced the way the server prices a bill, line by line in the same order: the
+ *  outlet's levy on the items after discount, to the cent, then tax on the
+ *  items, and on the levy where it is taxed. A complimentary bill stays at
+ *  nothing. */
+export function billWithWaiting(
+  bill: {
+    items: { qty: number; rate: number; voided?: number }[]
+    discount_amount: number
+    nc?: number | null
+  },
+  waiting: { qty: number; unit: number }[],
+  outlet: { gst_rate?: number | null; levy_percent?: number | null; levy_taxable?: number | null },
+) {
+  const subtotal = [
+    ...bill.items.filter((i) => !i.voided).map((i) => i.qty * i.rate),
+    ...waiting.map((l) => l.qty * l.unit),
+  ].reduce((sum, amount) => sum + amount, 0)
+  const discount = Math.min(Number(bill.discount_amount || 0), subtotal)
+  const base = bill.nc ? 0 : subtotal - discount
+  const percent = Number(outlet.levy_percent ?? 0)
+  const levy = percent > 0 && base > 0 ? serverCents(base * percent / 100) : 0
+  const tax = (base + (outlet.levy_taxable === 0 ? 0 : levy)) * Number(outlet.gst_rate ?? 5) / 100
+  return { base, discount, levy, tax, total: base + levy + tax }
+}
+
 /** The bill a storage key belongs to, or null for anything else. */
 export const waitingOrder = (key: string | null) =>
   key?.startsWith(PREFIX) ? key.slice(PREFIX.length) : null

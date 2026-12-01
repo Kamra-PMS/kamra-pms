@@ -7310,5 +7310,6 @@
   "Items with no price: {names}. Add them to the bill anyway?": "Artikel ohne Preis: {names}. Trotzdem zur Rechnung hinzufügen?",
   "{n} not sent": "{n} nicht gesendet",
   "{n} item waiting on {bill} was removed because the bill is closed.": "{n} wartender Artikel zu {bill} wurde entfernt, weil die Rechnung geschlossen ist.",
-  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} wartende Artikel zu {bill} wurden entfernt, weil die Rechnung geschlossen ist."
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} wartende Artikel zu {bill} wurden entfernt, weil die Rechnung geschlossen ist.",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "„Nicht senden“ berechnet sie, ohne sie zu senden. Nach Abschluss der Rechnung können sie nicht mehr gesendet werden."
 }

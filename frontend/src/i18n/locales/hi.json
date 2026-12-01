@@ -7265,5 +7265,6 @@
   "Items with no price: {names}. Add them to the bill anyway?": "बिना कीमत वाले आइटम: {names}। फिर भी इन्हें बिल में जोड़ें?",
   "{n} not sent": "{n} नहीं भेजे गए",
   "{n} item waiting on {bill} was removed because the bill is closed.": "{bill} का {n} बाकी आइटम हटा दिया गया क्योंकि बिल बंद है।",
-  "{n} items waiting on {bill} were removed because the bill is closed.": "{bill} के {n} बाकी आइटम हटा दिए गए क्योंकि बिल बंद है।"
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{bill} के {n} बाकी आइटम हटा दिए गए क्योंकि बिल बंद है।",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“न भेजें” उन्हें भेजे बिना चार्ज करता है। बिल बंद होने के बाद उन्हें नहीं भेजा जा सकता।"
 }

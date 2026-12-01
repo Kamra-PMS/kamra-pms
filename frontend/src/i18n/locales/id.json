@@ -381,5 +381,6 @@
   "Back": "Kembali",
   "{n} not sent": "{n} belum dikirim",
   "{n} item waiting on {bill} was removed because the bill is closed.": "{n} item yang menunggu di {bill} dihapus karena tagihan sudah ditutup.",
-  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} item yang menunggu di {bill} dihapus karena tagihan sudah ditutup."
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} item yang menunggu di {bill} dihapus karena tagihan sudah ditutup.",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Jangan kirim” menagihnya tanpa mengirim. Item tidak bisa dikirim setelah tagihan ditutup."
 }

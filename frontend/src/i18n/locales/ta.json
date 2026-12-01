@@ -7265,5 +7265,6 @@
   "Items with no price: {names}. Add them to the bill anyway?": "விலை இல்லாத உருப்படிகள்: {names}. இருந்தாலும் பில்லில் சேர்க்கவா?",
   "{n} not sent": "{n} அனுப்பப்படவில்லை",
   "{n} item waiting on {bill} was removed because the bill is closed.": "பில் மூடப்பட்டதால் {bill} இல் காத்திருந்த {n} உருப்படி நீக்கப்பட்டது.",
-  "{n} items waiting on {bill} were removed because the bill is closed.": "பில் மூடப்பட்டதால் {bill} இல் காத்திருந்த {n} உருப்படிகள் நீக்கப்பட்டன."
+  "{n} items waiting on {bill} were removed because the bill is closed.": "பில் மூடப்பட்டதால் {bill} இல் காத்திருந்த {n} உருப்படிகள் நீக்கப்பட்டன.",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“அனுப்ப வேண்டாம்” என்பது அவற்றை அனுப்பாமலே கட்டணம் விதிக்கும். பில் மூடப்பட்ட பிறகு அவற்றை அனுப்ப முடியாது."
 }

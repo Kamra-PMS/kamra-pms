@@ -16,7 +16,7 @@ const load = (path) => {
   new Function("exports", code)(mod)
   return mod
 }
-const { unsentItems } = load("../src/lib/unsentItems.ts")
+const { unsentItems, billReady } = load("../src/lib/unsentItems.ts")
 
 const line = (row, kot_status, voided = 0) => ({ row, item_name: row, qty: 1, kot_status, voided })
 const bill = (status, items) => ({ status, items })
@@ -42,5 +42,13 @@ for (const status of ["Delivered", "Cancelled"]) {
     `${status}: a closed bill takes no more dishes`)
 }
 assert.deepEqual(unsentItems(null, waiting), [], "a new order is sent as before, without asking")
+
+// Settle and KOT wait for the picked bill: a till that has only its number must
+// not take the dishes waiting on it for a new order
+assert.equal(billReady(null, null), true, "a new order")
+assert.equal(billReady(null, { name: "ORD-1" }), true, "a new order, whatever was open before")
+assert.equal(billReady("ORD-2", null), false, "picked from a new bill, still loading")
+assert.equal(billReady("ORD-2", { name: "ORD-1" }), false, "the bill before it is still on screen")
+assert.equal(billReady("ORD-2", { name: "ORD-2" }), true, "loaded")
 
 console.log("unsent-check: ok")

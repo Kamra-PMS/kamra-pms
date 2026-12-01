@@ -5,6 +5,12 @@ export interface UnsentItem {
   qty: number
 }
 
+/** Whether the bill picked on the till has arrived. Until it has, there is
+ *  nothing to settle or send against: its waiting dishes must not pass for a new
+ *  order. With no bill picked the till is on a new order. */
+export const billReady = (selected: string | null, bill: { name: string } | null) =>
+  !selected || bill?.name === selected
+
 /** What Settle asks about: saved dishes never sent, then new ones still waiting
  *  on the till. A closed bill takes no more, and a new order (no bill yet) is
  *  sent without asking. */
