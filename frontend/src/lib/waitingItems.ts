@@ -119,6 +119,13 @@ export function putBack<T extends WaitingLine>(kept: T[], sent: T[]): T[] {
   ]
 }
 
+/** After a send: what still waits on this till, plus what was stored for the
+ *  bill meanwhile (another tab, or an earlier visit's send that failed). */
+export function withStored<T extends WaitingLine>(here: T[], stored: T[], sent: WaitingLine[]): T[] {
+  const known = new Set([...here, ...sent].map((l) => l.key))
+  return [...here, ...stored.filter((l) => !known.has(l.key))]
+}
+
 /** To the cent as the server rounds: by the figure as the machine holds it, and
  *  to the even cent on an exact half (only eighths can be one). */
 const serverCents = (n: number) => {

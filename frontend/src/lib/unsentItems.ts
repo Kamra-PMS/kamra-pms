@@ -11,6 +11,18 @@ export interface UnsentItem {
 export const billReady = (selected: string | null, bill: { name: string } | null) =>
   !selected || bill?.name === selected
 
+/** What pressing Settle (or F4) does now. `unsent` counts what the kitchen has
+ *  not had, `settling` says the payment panel is already open, and `cart` counts
+ *  the new lines on the till. */
+export function settleStep(
+  selected: string | null, bill: { name: string } | null,
+  unsent: number, settling: boolean, cart: number,
+): "wait" | "nothing" | "create" | "ask" | "pay" {
+  if (!billReady(selected, bill)) return "wait"
+  if (!selected) return cart > 0 ? "create" : "nothing"
+  return unsent > 0 && !settling ? "ask" : "pay"
+}
+
 /** What Settle asks about: saved dishes never sent, then new ones still waiting
  *  on the till. A closed bill takes no more, and a new order (no bill yet) is
  *  sent without asking. */

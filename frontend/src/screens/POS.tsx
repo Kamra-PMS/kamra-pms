@@ -10,10 +10,10 @@ import PosSidePanel from "./pos/PosSidePanel"
 import SettleSheet from "./pos/SettleSheet"
 import OpenBillsPopup from "./pos/OpenBillsPopup"
 import UnsentDialog from "./pos/UnsentDialog"
-import { billReady, unsentItems } from "../lib/unsentItems"
+import { billReady, settleStep, unsentItems } from "../lib/unsentItems"
 import {
   browserStore, countWaiting, newLineKey, notYetSent, putBack, readAllWaiting, readWaiting, saveWaiting,
-  waitingOrder, billWithWaiting, type Waiting,
+  waitingOrder, billWithWaiting, withStored, type Waiting,
 } from "../lib/waitingItems"
 import WaitingBadge from "./pos/WaitingBadge"
 import OrderHistory from "./pos/OrderHistory"
@@ -282,6 +282,10 @@ export default function POS() {
   const waitingRef = useRef(waiting) // for the open list's refresh, which outlives a render
   waitingRef.current = waiting
   const sending = useRef<Record<string, CartLine[]>>({}) // what the server is taking right now
+  // a bill the server changed that has not been read since: not to be settled as shown
+  const unread = useRef<{ order: string } | null>(null)
+  // a bill read while a send was on its way: it may hold those lines already
+  const readMidSend = useRef<string | null>(null)
   const selectedRef = useRef(selected) // the bill on screen, for work that outlives a render
   selectedRef.current = selected
   const mounted = useRef(true)
@@ -313,11 +317,17 @@ export default function POS() {
     try {
       const result = await run()
       delete sending.current[order]
+      if (readMidSend.current === order) readMidSend.current = null
+      unread.current = { order }
       // a till page left meanwhile stores nothing: its list is old, and the store is right
-      if (mounted.current) setBillLines(order, (c) => notYetSent(c, lines))
+      if (mounted.current) {
+        const stored = readWaiting<CartLine>(browserStore(), order)?.lines ?? []
+        setBillLines(order, (c) => withStored(notYetSent(c, lines), stored, lines))
+      }
       return result
     } catch (e) {
       delete sending.current[order]
+      if (readMidSend.current === order) readMidSend.current = null
       const kept = readWaiting<CartLine>(browserStore(), order)?.lines ?? []
       saveWaiting(browserStore(), order, { outlet, lines: putBack(kept, lines) })
       setWaiting((all) => ({ ...all })) // the lines' own controls come back
@@ -562,7 +572,7 @@ export default function POS() {
     // a send that failed while the till was elsewhere may have put lines back
     const kept = sending.current[name] ? null : readWaiting<CartLine>(browserStore(), name)
     if (kept) setWaiting((all) => withBill(all, name, kept))
-    const d = await call<Detail>("kamra.pos.order_detail", { order: name })
+    const d = await readBill(name)
     if (selectedRef.current !== name) return // another bill has been picked since
     setDetail(d)
     const message = forgetIfClosed(d)
@@ -587,8 +597,15 @@ export default function POS() {
   async function reloadDetail() {
     if (!selected) return
     const order = selected
-    const d = await call<Detail>("kamra.pos.order_detail", { order })
+    const d = await readBill(order)
     if (selectedRef.current === order) setDetail(d) // the till may have moved on meanwhile
+  }
+  async function readBill(order: string) {
+    const changed = unread.current // a change made after this read began is not in it
+    const d = await call<Detail>("kamra.pos.order_detail", { order })
+    if (changed?.order === order && unread.current === changed) unread.current = null
+    if (sending.current[order]) readMidSend.current = order
+    return d
   }
   /** Cycle open bills (F3); from "new bill" it enters at the first tab. */
   function traverse(dir: 1 | -1) {
@@ -661,11 +678,16 @@ export default function POS() {
   const newSubtotal = cart.reduce((s, l) => s + l.qty * unitOf(l), 0)
   const disc = Math.min(Number(discount) || 0, selected ? Number.MAX_SAFE_INTEGER : newSubtotal)
 
+  const running = useRef(0) // actions under way: the till is busy until the last one ends
   async function act(fn: () => Promise<unknown>) {
+    running.current += 1
     setBusy(true); setError(null)
     try { await fn(); loadOpen(); refreshStock() }
     catch (e) { setError(serverError(e)) }
-    finally { setBusy(false) }
+    finally {
+      running.current -= 1
+      if (running.current === 0) setBusy(false)
+    }
   }
 
   const outletDoc = outlets.find((o) => o.name === outlet)
@@ -696,9 +718,12 @@ export default function POS() {
   const ready = billReady(selected, detail)
   // what the till shows on an open bill with lines still waiting: all the guest will owe
   // once they are on it. The settle sheet keeps to the saved bill, which is what is charged.
-  const pending = selected && detail && ready && cart.length > 0
+  // lines on their way are left out once the bill has been read with a send running
+  const toCount = selected && readMidSend.current === selected
+    ? notYetSent(cart, sending.current[selected]) : cart
+  const pending = selected && detail && ready && toCount.length > 0
     && detail.status !== "Delivered" && detail.status !== "Cancelled"
-    ? billWithWaiting(detail, cart.map((l) => ({ qty: l.qty, unit: unitOf(l) })), outletDoc ?? {}) : null
+    ? billWithWaiting(detail, toCount.map((l) => ({ qty: l.qty, unit: unitOf(l) })), outletDoc ?? {}) : null
   const shown = pending ?? { levy: levyAmt, tax: gstAmt, total: grand }
   // the figures as printed on the bill: the lines add up to the subtotal, and a Rounding row
   // appears only when the printed pieces still miss the printed total (see lib/addUp.ts)
@@ -706,7 +731,7 @@ export default function POS() {
     digits: moneyDigits(),
     lines: selected && detail
       ? [...detail.items.filter((i) => !i.voided).map((i) => i.amount),
-        ...(pending ? cart.map((l) => l.qty * unitOf(l)) : [])]
+        ...(pending ? toCount.map((l) => l.qty * unitOf(l)) : [])]
       : cart.map((l) => l.qty * unitOf(l)),
     discount: selected && detail ? detail.discount_amount : disc,
     levy: shown.levy, taxes: [shown.tax], total: shown.total,
@@ -845,18 +870,28 @@ export default function POS() {
     if (busy) return // a second press while the first is still being sent
     setBillMenuOpen(false)
     setMoreOpen(false)
-    if (!billReady(selected, detail)) return // the bill just picked is still loading
-    if (selected && detail) {
-      setMobilePane("bill")
-      if (unsent.length > 0 && !settling) setAsking(true)
-      else openSettle()
-    } else if (cart.length > 0) {
+    const step = settleStep(selected, detail, unsent.length, settling, cart.length)
+    if (step === "wait" || step === "nothing") return
+    if (step === "create") {
       await act(async () => {
         const order = await createBill(true)
         await openTab(order)
         if (selectedRef.current === order) setSettling(true)
       })
+      return
     }
+    setMobilePane("bill")
+    // changed since it was read (a re-read failed): show the bill as it is first
+    if (unread.current?.order === selected) await act(reloadDetail)
+    else if (step === "ask") setAsking(true)
+    else openSettle()
+  }
+  /** After sending or adding for payment: dishes tapped meanwhile are asked about
+   *  first, and the panel never opens over another bill. */
+  function payFor(order: string) {
+    if (selectedRef.current !== order) return
+    if (countWaiting(waitingRef.current[order])) setAsking(true)
+    else openSettle()
   }
   /** Send everything unsent, the new dishes included, then take payment. */
   async function sendThenPay() {
@@ -873,7 +908,7 @@ export default function POS() {
       if (detail) maybePrintKot(kot, orderLabel(detail), detail.order_type,
         detail.customer_name, detail.delivery_address, detail.nc_authorized_by)
       await reloadDetail()
-      if (selectedRef.current === order) openSettle() // never over another bill
+      payFor(order)
     })
   }
   /** Take payment without sending; new dishes still go on the bill, so they are charged. */
@@ -889,7 +924,7 @@ export default function POS() {
         await handOver(order, cart, () => call("kamra.pos.add_items", { order, items: cartItems() }))
       }
       await reloadDetail()
-      if (selectedRef.current === order) openSettle()
+      payFor(order)
     })
   }
   async function settle(mode: string, card?: { network?: string; last4?: string }) {
@@ -2128,7 +2163,7 @@ export default function POS() {
           detailNc={!!detail?.nc}
           lines={detail?.items || []}
           grand={shown.total}
-          busy={busy}
+          busy={busy || !ready}
           onSelect={(name) => void openTab(name, { popup: true })}
           onSettle={() => { setBillsPopupOpen(false); void proceedToPay() }}
           onClose={() => setBillsPopupOpen(false)}

@@ -195,7 +195,7 @@ export default function OpenBillsPopup({
                       {cur()}
                       {fmtAmount(grand)}
                     </div>
-                    {/* the total counts them; the lines below are the saved ones */}
+                    {/* dishes waiting on this till: in the total, not in the lines below */}
                     <WaitingBadge n={waitingOn(selected)} />
                   </div>
                 </div>

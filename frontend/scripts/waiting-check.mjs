@@ -17,7 +17,7 @@ const load = (path) => {
   return mod
 }
 const { readWaiting, readAllWaiting, saveWaiting, countWaiting, notYetSent, putBack, waitingOrder, newLineKey, browserStore,
-  billWithWaiting } =
+  billWithWaiting, withStored } =
   load("../src/lib/waitingItems.ts")
 
 /** What the browser's storage does, no more. */
@@ -141,5 +141,15 @@ near(billWithWaiting({ items: [item(2, 35000)], discount_amount: 5000 }, [added(
   { gst_rate: 0, levy_percent: 12.5 }), { levy: 17918.12, total: 161263.12 }, "an exact half cent, even below")
 near(billWithWaiting({ items: [item(1, 100)], discount_amount: 0 }, [added(1, 3)],
   { gst_rate: 0, levy_percent: 12.5 }), { levy: 12.88 }, "an exact half cent, even above")
+
+// after a send, lines stored for the bill meanwhile (another tab, an earlier
+// visit's failed send) are kept; what was sent does not come back
+const keys_of = (lines) => lines.map((l) => `${l.key}x${l.qty}`)
+const sent = [line("a", 2)]
+assert.deepEqual(keys_of(withStored([], [line("cake")], sent)), ["cakex1"], "added in another tab")
+assert.deepEqual(keys_of(withStored([line("b", 3)], [line("b"), line("cake")], sent)), ["bx3", "cakex1"],
+  "this till's own figure wins")
+assert.deepEqual(keys_of(withStored([line("a")], [line("a", 2)], sent)), ["ax1"], "what was sent stays sent")
+assert.deepEqual(withStored([], [], sent), [])
 
 console.log("waiting-check: ok")

@@ -16,7 +16,7 @@ const load = (path) => {
   new Function("exports", code)(mod)
   return mod
 }
-const { unsentItems, billReady } = load("../src/lib/unsentItems.ts")
+const { unsentItems, billReady, settleStep } = load("../src/lib/unsentItems.ts")
 
 const line = (row, kot_status, voided = 0) => ({ row, item_name: row, qty: 1, kot_status, voided })
 const bill = (status, items) => ({ status, items })
@@ -50,5 +50,17 @@ assert.equal(billReady(null, { name: "ORD-1" }), true, "a new order, whatever wa
 assert.equal(billReady("ORD-2", null), false, "picked from a new bill, still loading")
 assert.equal(billReady("ORD-2", { name: "ORD-1" }), false, "the bill before it is still on screen")
 assert.equal(billReady("ORD-2", { name: "ORD-2" }), true, "loaded")
+
+// what pressing Settle (or F4) does: (picked bill, bill on screen, dishes unsent,
+// payment already open, lines on the till)
+const up = { name: "ORD-2" }
+assert.equal(settleStep("ORD-2", null, 0, false, 1), "wait",
+  "a bill still loading, picked from a new order, never turns its waiting dish into a second order")
+assert.equal(settleStep("ORD-2", { name: "ORD-1" }, 1, false, 1), "wait", "the bill before it is still on screen")
+assert.equal(settleStep(null, null, 0, false, 2), "create", "a new order is sent, then paid")
+assert.equal(settleStep(null, null, 0, false, 0), "nothing")
+assert.equal(settleStep("ORD-2", up, 1, false, 1), "ask")
+assert.equal(settleStep("ORD-2", up, 1, true, 1), "pay", "the question is not asked over the payment panel")
+assert.equal(settleStep("ORD-2", up, 0, false, 0), "pay")
 
 console.log("unsent-check: ok")
