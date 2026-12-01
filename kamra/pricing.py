@@ -475,6 +475,17 @@ def meal_night_net(property: str, plan, adults, children) -> Decimal:
 	return price
 
 
+def over_capacity_net(property: str, charge, gst,
+                      tax_included: bool | None = None) -> Decimal:
+	"""One night of the agreed extra-guest charge before tax - what the quote
+	adds up and the folio bills. The desk types it as it types room prices:
+	with the tax inside when the property's rates include tax. `tax_included`
+	overrides the setting for a booking already quoted under it."""
+	taxed = rates_include_tax(property) if tax_included is None else tax_included
+	charge = _dec(charge)
+	return charge / (Decimal(1) + _dec(gst) / Decimal(100)) if taxed else charge
+
+
 def levy_digits(property: str) -> int:
 	"""Decimals a posted levy line keeps: 6 only when the levy sits inside the
 	displayed price, where it has to add back to that price exactly. Otherwise
@@ -705,6 +716,40 @@ def advance_percent(property: str, stay_rules: dict) -> tuple[float, str | None]
 		return season, stay_rules.get("advance_season")
 	return float(frappe.get_cached_value("Property", property,
 	                                     "deposit_pct") or 0), None
+
+
+def advance_digits(currency: str | None) -> int:
+	"""Decimals an advance is kept in: two, or the currency's own where it has
+	more (a dinar's fils). Never fewer than two: a bill can carry cents even
+	where the screens show whole money, and an advance rounded below its bill
+	would leave it unsettled."""
+	from kamra.ledger import currency_digits
+	return max(2, currency_digits(currency))
+
+
+def advance_round(value, currency: str | None) -> float:
+	"""An advance figure in its currency's advance decimals. At two it rounds
+	as advances always have: a bill ending in half a cent can't be settled in
+	cents whichever way that goes (#753). Beyond two, half up."""
+	digits = advance_digits(currency)
+	if digits == 2:
+		return round(float(value or 0), 2)
+	from kamra.ledger import round_to
+	return round_to(value, digits)
+
+
+def advance_amount(property: str | None, total, pct: float | None = None) -> float:
+	"""An advance figure at this hotel: pct% of total, or total itself."""
+	from kamra.ledger import home_currency
+	currency = home_currency(property) if property else None
+	value = total
+	if pct is not None and advance_digits(currency) == 2:
+		# the float arithmetic advances have always used: an exact product
+		# would move some half cents by one
+		value = float(total or 0) * pct / 100
+	elif pct is not None:
+		value = Decimal(str(total or 0)) * Decimal(str(pct)) / 100
+	return advance_round(value, currency)
 
 
 def validate_voucher(property: str, voucher_code: str, nights: int,
@@ -1001,8 +1046,7 @@ def quote(
 
 				rate, gst = room_net_rate(property, rt, rate, night_over_cap)
 				if night_over_cap:
-					net = (night_over_cap / (Decimal(1) + gst / Decimal(100))
-					       if inclusive else night_over_cap)
+					net = over_capacity_net(property, night_over_cap, gst)
 					over_cap += net
 					over_cap_tax += net * gst / Decimal(100)
 
@@ -1062,8 +1106,7 @@ def quote(
 
 				rate, gst = room_net_rate(property, rt, rate, night_over_cap)
 				if night_over_cap:
-					net = (night_over_cap / (Decimal(1) + gst / Decimal(100))
-					       if inclusive else night_over_cap)
+					net = over_capacity_net(property, night_over_cap, gst)
 					over_cap += net
 					over_cap_tax += net * gst / Decimal(100)
 
@@ -1130,8 +1173,7 @@ def quote(
 			# and / or the tax out of it to get the taxable room rate
 			rate, gst = room_net_rate(property, rt, rate, night_over_cap)
 			if night_over_cap:
-				net = (night_over_cap / (Decimal(1) + gst / Decimal(100))
-				       if inclusive else night_over_cap)
+				net = over_capacity_net(property, night_over_cap, gst)
 				over_cap += net
 				over_cap_tax += net * gst / Decimal(100)
 			nightly.append({"date": str(date), "rate": float(rate),
@@ -1366,7 +1408,7 @@ def quote(
 		# what the booking should secure in advance: the % its dates ask
 		# for (a season's advance %, else the property's usual deposit %)
 		"advance": {"percent": adv_pct, "season": adv_season,
-		            "amount": round(float(total) * adv_pct / 100, 2)},
+		            "amount": advance_amount(property, float(total), adv_pct)},
 		"package": {
 			"name": pkg.name,
 			"package_name": pkg.package_name,
