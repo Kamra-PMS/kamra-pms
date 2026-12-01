@@ -5041,7 +5041,7 @@
   "Travel agent": "Agencia de viajes",
   "Trial balance": "Balance de comprobación",
   "Trigger": "Origen de la ejecución",
-  "Trip total, taxes in": "Total del viaje, impuestos incluidos",
+  "Trip total (taxes included)": "Total del viaje (impuestos incluidos)",
   "Trip {ref}": "Viaje {ref}",
   "Trip {ref} booked: {n} stays.": "Viaje {ref} reservado: {n} estancias.",
   "TripAdvisor": "Tripadvisor",
@@ -7323,5 +7323,12 @@
   "Selected in other rooms (sold out)": "Seleccionado en otras habitaciones (agotado)",
   "Selecting...": "Seleccionando...",
   "{n} room": "{n} habitación",
-  "{n} rooms selected": "{n} habitaciones seleccionadas"
+  "{n} rooms selected": "{n} habitaciones seleccionadas",
+  "Kitchen stock entries": "Movimientos de existencias de cocina",
+  "How far back a stock entry can be dated.": "Hasta qué fecha anterior puede fecharse un movimiento de existencias.",
+  "Back-date stock entries up to": "Retroactividad máxima de los movimientos de existencias",
+  "0: no limit. 1: yesterday at the earliest. Covers deliveries, stock takes, wastage and made batches. Cancelling an entry is not affected.": "0: sin límite. 1: como muy atrás, ayer. Se aplica a entregas, inventarios, mermas y lotes elaborados. No afecta a la anulación de movimientos.",
+  "Earliest: {date}": "Fecha más antigua: {date}",
+  "Give back {amount} by {mode}?": "¿Devolver {amount} como {mode}?",
+  "Yes, refund {amount}": "Sí, reembolsar {amount}"
 }
