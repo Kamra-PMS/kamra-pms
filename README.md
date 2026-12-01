@@ -178,7 +178,7 @@ Cheapest path in India and South-East Asia: a Hostinger KVM 2 through the [Kamra
 **Bench:**
 
 ```bash
-bench get-app payments
+bench get-app payments --branch version-16
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms --branch main
 bench --site your-site install-app kamra
 ```
@@ -234,7 +234,7 @@ Issues and PRs are welcome. Branch from `develop`, use [Conventional Commits](ht
 
 ```bash
 bench init --frappe-branch v16.50.0 frappe-bench && cd frappe-bench
-bench get-app payments
+bench get-app payments --branch version-16
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms
 bench new-site kamra.localhost --admin-password admin
 bench --site kamra.localhost install-app kamra
