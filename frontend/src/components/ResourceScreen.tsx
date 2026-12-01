@@ -861,15 +861,13 @@ export function ResourceScreen({
             </div>
           </div>
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed text-sm">
+          <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
-                {visibleCols.map((c, i) => (
+                {visibleCols.map((c) => (
                   <th
                     key={c.field}
-                    className={
-                      "py-2 pr-4" + (i === 0 ? " w-[22%]" : "")
-                    }
+                    className="whitespace-nowrap py-2 pr-4"
                   >
                     {t(c.label)}
                   </th>
@@ -887,7 +885,7 @@ export function ResourceScreen({
                     <td
                       key={c.field}
                       className={
-                        "truncate py-2.5 pr-4" +
+                        "whitespace-nowrap py-2.5 pr-4" +
                         (typeof row[c.field] === "number"
                           ? " text-right tabular-nums"
                           : "")
@@ -904,7 +902,9 @@ export function ResourceScreen({
                           {t(String(row[c.field]))}
                         </Badge>
                       ) : (
-                        cellValue(row[c.field], t)
+                        <span className="block max-w-[14rem] truncate">
+                          {cellValue(row[c.field], t)}
+                        </span>
                       )}
                     </td>
                   ))}
