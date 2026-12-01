@@ -62,6 +62,10 @@ const SECTIONS: { title: string; items: ReportLink[] }[] = [
         perm: ["Property", "view_flash"], roles: FIGURE_ROLES },
       { to: "/end-of-day", label: "Night audit history", blurb: "Each closed business date and its audit pack.", icon: MoonStar, app: "finance" },
       { to: "/cashier/shift-report", label: "Shift report", blurb: "What each till took, by payment mode.", icon: ScrollText, app: "finance" },
+      { to: "/daily-receipts", label: "Daily receipts", blurb: "Actual money received by payment method, payer and source bill.", icon: BookOpen, app: "finance",
+        perm: ["Cashier Session", "view_cash_summary"], roles: [...MONEY_ROLES, "Front Desk", "Night Auditor"] },
+      { to: "/daily-cashbook", label: "Daily cashbook & closing", blurb: "Daily inflows, outflows and cash drawer reconciliation by business date.", icon: BookOpen, app: "finance",
+        perm: ["Cashier Session", "view_cash_summary"], roles: [...MONEY_ROLES, "Front Desk", "Night Auditor"] },
     ],
   },
   {

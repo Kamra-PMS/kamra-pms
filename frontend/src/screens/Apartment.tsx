@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
+import { useSearchParams } from "react-router-dom"
 import { Building2, Plus, RefreshCw } from "lucide-react"
 import { Button } from "../components/ui/button"
 import ApartmentLeaseFacts from "../components/ApartmentLeaseFacts"
@@ -31,6 +32,8 @@ function today() {
 export default function Apartment() {
   const { t } = useT()
   const { allowed, roles } = useAuth()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const prefillApplied = useRef(false)
   const property = getCurrentProperty()
   const canRead = allowed("Apartment Lease", "read", APARTMENT_READ_ROLES)
   const canWrite = allowed("Apartment Lease", "write", APARTMENT_MANAGE_ROLES)
@@ -87,6 +90,30 @@ export default function Apartment() {
   }, [property, canRead, revision])
 
   const manage = canWrite && options?.can_manage === true
+
+  useEffect(() => {
+    if (prefillApplied.current || !options) return
+    if (searchParams.get("create") !== "1") return
+    prefillApplied.current = true
+    const reqRoom = (searchParams.get("room") || "").trim()
+    const reqStart = (searchParams.get("start") || "").trim()
+    if (!manage) {
+      setError(t("You do not have permission to create a monthly lease at this property."))
+      return
+    }
+    setCreating(true)
+    if (reqStart && isApartmentDate(reqStart)) {
+      setStart(reqStart)
+    }
+    if (reqRoom && options.rooms.some((r) => r.name === reqRoom)) {
+      setRoom(reqRoom)
+    }
+    const next = new URLSearchParams(searchParams)
+    next.delete("create")
+    next.delete("room")
+    next.delete("start")
+    setSearchParams(next, { replace: true })
+  }, [options, manage, searchParams, setSearchParams, t])
   const businessDate = options?.today || today()
   const months = term === "dates" ? undefined : Number(term === "custom" ? customMonths : term)
   const draft: ApartmentDraft = {

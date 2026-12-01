@@ -11,6 +11,7 @@ export interface RoomPermissions {
   block: boolean
   desk: boolean
   money: boolean
+  tickets?: boolean
 }
 
 export interface BoardRoom {
@@ -127,6 +128,18 @@ export interface RoomDetail {
     to_date: string
     note: string | null
     current: boolean
+    service_ticket?: string | null
+    ticket?: {
+      name: string
+      subject: string
+      status: string
+      priority: string
+      due_by: string | null
+      assigned_to_user: string | null
+      assigned_to_name: string | null
+      resolved_on: string | null
+    } | null
+    expiring_unverified?: boolean
   }[]
   tasks: {
     name: string

@@ -18,7 +18,9 @@
   "note",
   "released_by",
   "released_on",
-  "apartment_lease"
+  "apartment_lease",
+  "service_ticket",
+  "idempotency_key"
  ],
  "fields": [
   {
@@ -102,6 +104,20 @@
    "fieldtype": "Link",
    "label": "Apartment Lease",
    "options": "Apartment Lease",
+   "read_only": 1
+  },
+  {
+   "fieldname": "service_ticket",
+   "fieldtype": "Link",
+   "label": "Service Ticket",
+   "options": "Service Ticket",
+   "read_only": 1
+  },
+  {
+   "fieldname": "idempotency_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Idempotency Key",
    "read_only": 1
   }
  ],

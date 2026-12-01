@@ -2,7 +2,7 @@ import { RateOptions } from "./RateOptions"
 import { useEffect, useRef, useState } from "react"
 import { htmlToText } from "../lib/utils"
 import { useNavigate } from "react-router-dom"
-import { ChevronDown, Loader2, Megaphone, Plus, ShieldAlert, Star, Trash2, X } from "lucide-react"
+import { ChevronDown, FileText, Loader2, Megaphone, Plus, Receipt, ShieldAlert, Star, Trash2, X } from "lucide-react"
 import {
   call,
   createBooking,
@@ -11,6 +11,7 @@ import {
   getQuote,
   guestAlert,
   guestSearch,
+  newIdempotencyKey,
   type BookingOptions,
   type GuestAlert,
   type GuestHit,
@@ -29,9 +30,11 @@ import { petChargeBasis } from "../lib/pets"
 import { useCashierAuth } from "../lib/cashierAuth"
 import DepositPanel, { type DepositState } from "./DepositPanel"
 import CheckInDialog from "./CheckInDialog"
-import TillCard, { useTill } from "./TillCard"
+import TillCard, { ActiveTillBadge, useTill } from "./TillCard"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardProblem, isCard } from "../lib/cardNetwork"
+import CashChangeFields from "./CashChangeFields"
+import { computeCashChange } from "../lib/cashChange"
 
 /** Reservation.market_segment options (same list as the doctype). */
 const MARKET_SEGMENTS = ["Corporate", "Leisure", "Group", "MICE", "Government", "Wedding",
@@ -136,9 +139,15 @@ export function BookingDialog(props: {
     walkIn?: WalkInResult
     /** a single booking: take the deposit right here (#114) */
     deposit?: DepositState
+    total?: number
+    paid?: number
+    folio?: string | null
+    quote?: Quote | null
   } | null>(
     null,
   )
+  const [showChargeDetails, setShowChargeDetails] = useState(false)
+  const [bookingKey, setBookingKey] = useState(newIdempotencyKey)
   /** a deferred walk-in: the guided check-in is open for it */
   const [guidedCheckIn, setGuidedCheckIn] = useState<string | null>(null)
   const [walkInCheckedIn, setWalkInCheckedIn] = useState(false)
@@ -305,6 +314,7 @@ export function BookingDialog(props: {
     pay_reference: "",
     pay_network: "",
     pay_last4: "",
+    cash_tendered: "",
   })
   const setW = (k: keyof typeof walk, v: string) =>
     setWalk((w) => ({ ...w, [k]: v }))
@@ -728,6 +738,38 @@ export function BookingDialog(props: {
           return
         }
       }
+      if (!viaName && quote && !Object.keys(nightPricesParam).length) {
+        try {
+          const fresh = await getQuote({
+            room_type: form.room_type,
+            check_in_date: form.check_in_date,
+            check_out_date: checkOut,
+            adults: form.adults,
+            children: form.children,
+            meal_plan: form.meal_plan || undefined,
+            rate_plan: form.rate_plan || undefined,
+            voucher_code: form.voucher_code || undefined,
+            pets: form.pets || undefined,
+            company: form.company || undefined,
+            ...slotArgs,
+          })
+          if (Math.abs(Number(fresh.amount_after_tax) - Number(quote.amount_after_tax)) > 0.01) {
+            const oldAmt = `${cur()}${inr(quote.amount_after_tax)}`
+            const newAmt = `${cur()}${inr(fresh.amount_after_tax)}`
+            setQuote(fresh)
+            setBookingKey(newIdempotencyKey())
+            setError(
+              t("Price updated from {old} to {now}. Review the new total and confirm again.", {
+                old: oldAmt,
+                now: newAmt,
+              }),
+            )
+            return
+          }
+        } catch {
+          // fall through to server validation in createBooking
+        }
+      }
       const res = await createBooking({
         over_capacity_reason: form.over_capacity_reason || undefined,
           over_capacity_guests: form.over_capacity_guests || undefined,
@@ -782,6 +824,7 @@ export function BookingDialog(props: {
         addons: Object.entries(addonQty)
           .filter(([, q]) => q > 0)
           .map(([experience, qty]) => ({ experience, qty })),
+        idempotency_key: bookingKey,
         ...slotArgs,
         blacklist_override_reason: blacklistOverride,
         credit_override_reason: creditOverride,
@@ -790,13 +833,38 @@ export function BookingDialog(props: {
         ...nightPricesParam,
       })
       await addOthers(res.reservation)
-      setDone({ ref: res.reservation, room: res.room })
+      const bookedTotal =
+        (res as { amount_after_tax?: number }).amount_after_tax ??
+        (otaTotal > 0 ? otaTotal : (quote?.amount_after_tax ?? 0) + addonsGross)
+      setDone({
+        ref: res.reservation,
+        room: res.room,
+        total: bookedTotal,
+        paid: 0,
+        folio: null,
+        quote,
+      })
+      setShowChargeDetails(false)
       props.onBooked()
-      call<{ deposit: DepositState }>("kamra.api.reservation_detail", {
+      call<{
+        deposit: DepositState
+        folio?: string | null
+        amount_after_tax?: number
+      }>("kamra.api.reservation_detail", {
         reservation: res.reservation,
       })
         .then((d) =>
-          setDone((cur) => (cur && cur.ref === res.reservation ? { ...cur, deposit: d.deposit } : cur)),
+          setDone((cur) =>
+            cur && cur.ref === res.reservation
+              ? {
+                  ...cur,
+                  deposit: d.deposit,
+                  paid: d.deposit?.paid ?? cur.paid ?? 0,
+                  total: d.amount_after_tax ?? cur.total,
+                  folio: d.folio ?? cur.folio ?? null,
+                }
+              : cur,
+          ),
         )
         .catch(() => {})
     } catch (e) {
@@ -839,6 +907,9 @@ export function BookingDialog(props: {
         payment_mode: amount > 0 ? walk.pay_mode : undefined,
         payment_amount: amount,
         payment_reference: walk.pay_reference.trim() || undefined,
+        ...(amount > 0 && walk.pay_mode === "Cash" && walk.cash_tendered.trim() !== ""
+          ? { cash_tendered: Number(walk.cash_tendered) }
+          : {}),
         ...(amount > 0 && isCard(walk.pay_mode) && walk.pay_network ? { payment_card_network: walk.pay_network, ...(walk.pay_last4 ? { payment_card_last4: walk.pay_last4 } : {}) } : {}),
         idempotency_key: walkInKey,
         ...slotArgs,
@@ -850,7 +921,15 @@ export function BookingDialog(props: {
         defer_check_in: 1,
       })
       await addOthers(res.reservation)
-      setDone({ ref: res.reservation, room: res.room, walkIn: res })
+      setDone({
+        ref: res.reservation,
+        room: res.room,
+        walkIn: res,
+        total: res.amount_after_tax ?? grandTotal,
+        paid: res.paid ?? 0,
+        folio: res.folio,
+        quote,
+      })
       setGuidedCheckIn(res.checked_in === 0 ? res.reservation : null)
       props.onBooked()
     } catch (e) {
@@ -930,6 +1009,10 @@ export function BookingDialog(props: {
   // taking the walk-in's money needs the operator's till open
   const { till, refresh: refreshTill } = useTill(undefined, walkIn)
   const tillClosed = walkIn && payAmount > 0 && !!till && !till.open
+  const walkCashCheck =
+    walkIn && walk.pay_mode === "Cash" && payAmount > 0
+      ? computeCashChange(walk.pay_amount, walk.cash_tendered, loc.currency)
+      : null
   const walkInBlocked =
     blacklistBlocked ||
     busy ||
@@ -940,6 +1023,7 @@ export function BookingDialog(props: {
     badSlot ||
     !walk.room ||
     payAmount < 0 ||
+    !!walkCashCheck?.insufficient ||
     (payAmount > 0 && !!cardProblem(walk.pay_mode, walk.pay_network, walk.pay_last4)) ||
     (!!walk.id_number.trim() && !walk.id_type)
 
@@ -1009,21 +1093,33 @@ export function BookingDialog(props: {
             <div
               role="radiogroup"
               aria-label={t("Booking mode")}
-              className="ml-auto inline-flex shrink-0 rounded-lg bg-zinc-100 p-0.5 text-sm font-medium"
+              className="ml-auto inline-flex shrink-0 flex-wrap rounded-lg bg-zinc-100 p-0.5 text-sm font-medium"
             >
               {[
-                { on: false, label: t("Reservation") },
-                { on: true, label: t("Walk-in") },
+                { key: "daily", active: !walkIn, label: t("Daily") },
+                { key: "monthly", active: false, label: t("Monthly") },
+                { key: "walkin", active: walkIn, label: t("Walk-in") },
               ].map((m) => (
                 <button
-                  key={m.label}
+                  key={m.key}
                   type="button"
                   role="radio"
-                  aria-checked={walkIn === m.on}
-                  onClick={() => toggleWalkIn(m.on)}
+                  aria-checked={m.active}
+                  onClick={() => {
+                    if (m.key === "monthly") {
+                      const params = new URLSearchParams({ create: "1" })
+                      const preRoom = props.initial.room || walk.room
+                      if (preRoom) params.set("room", preRoom)
+                      if (form.check_in_date) params.set("start", form.check_in_date)
+                      props.onClose()
+                      navigate(`/apartment?${params.toString()}`)
+                      return
+                    }
+                    toggleWalkIn(m.key === "walkin")
+                  }}
                   className={
-                    "rounded-md px-3 py-1.5 transition-colors " +
-                    (walkIn === m.on
+                    "min-h-9 rounded-md px-3 py-1.5 transition-colors " +
+                    (m.active
                       ? "bg-white text-zinc-900 shadow-sm"
                       : "text-zinc-500 hover:text-zinc-800")
                   }
@@ -1140,12 +1236,163 @@ export function BookingDialog(props: {
                 reservation={done.ref}
                 deposit={done.deposit}
                 guestPhone={form.phone}
-                onChanged={(dep) => {
-                  setDone((cur) => (cur ? { ...cur, deposit: dep } : cur))
+                onChanged={(dep, folioName) => {
+                  setDone((cur) =>
+                    cur
+                      ? {
+                          ...cur,
+                          deposit: dep,
+                          paid: dep.paid,
+                          folio: folioName ?? cur.folio ?? null,
+                        }
+                      : cur,
+                  )
                   props.onBooked()
                 }}
               />
             )}
+
+            {/* Financial summary + status-aware document links */}
+            {!done.waitlist && (() => {
+              const totalAmt = Number(done.total ?? done.walkIn?.amount_after_tax ?? quote?.amount_after_tax ?? 0)
+              const paidAmt = Number(done.deposit?.paid ?? done.paid ?? done.walkIn?.paid ?? 0)
+              const balanceAmt = Math.max(0, totalAmt - paidAmt)
+              const folioId = done.folio ?? done.walkIn?.folio ?? null
+              const q = done.quote ?? quote
+              return (
+                <div className="space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/60 p-4 text-sm">
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2">
+                      <span className="block text-xs text-zinc-500">{t("Total")}</span>
+                      <span className="font-mono text-base font-semibold text-zinc-900 tabular-nums">
+                        {cur()}{inr(totalAmt)}
+                      </span>
+                    </div>
+                    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2">
+                      <span className="block text-xs text-zinc-500">{t("Paid")}</span>
+                      <span className="font-mono text-base font-semibold text-emerald-700 tabular-nums">
+                        {cur()}{inr(paidAmt)}
+                      </span>
+                    </div>
+                    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2">
+                      <span className="block text-xs text-zinc-500">{t("Balance due")}</span>
+                      <span className="font-mono text-base font-semibold text-zinc-900 tabular-nums">
+                        {cur()}{inr(balanceAmt)}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 px-3"
+                      onClick={() => setShowChargeDetails((v) => !v)}
+                    >
+                      <Receipt className="size-4" aria-hidden />
+                      {t("View charge details")}
+                    </Button>
+                  </div>
+
+                  {showChargeDetails && (
+                    <div className="space-y-1.5 rounded-lg border border-zinc-200 bg-white p-3 text-xs text-zinc-700">
+                      {q ? (
+                        <>
+                          <div className="flex justify-between gap-2">
+                            <span>{t("Room charges")}</span>
+                            <span className="font-mono tabular-nums">{cur()}{inr(q.room_total)}</span>
+                          </div>
+                          {q.meal_total > 0 && (
+                            <div className="flex justify-between gap-2">
+                              <span>{t("Meal plan")}</span>
+                              <span className="font-mono tabular-nums">{cur()}{inr(q.meal_total)}</span>
+                            </div>
+                          )}
+                          {addonsGross > 0 && (
+                            <div className="flex justify-between gap-2">
+                              <span>{t("Add-ons")}</span>
+                              <span className="font-mono tabular-nums">{cur()}{inr(addonsGross)}</span>
+                            </div>
+                          )}
+                          {q.tax_amount > 0 && (
+                            <div className="flex justify-between gap-2">
+                              <span>{t("Tax")}</span>
+                              <span className="font-mono tabular-nums">{cur()}{inr(q.tax_amount)}</span>
+                            </div>
+                          )}
+                          <div className="flex justify-between gap-2 border-t border-zinc-100 pt-1.5 font-semibold text-zinc-900">
+                            <span>{t("Grand total")}</span>
+                            <span className="font-mono tabular-nums">{cur()}{inr(totalAmt)}</span>
+                          </div>
+                        </>
+                      ) : (
+                        <p className="text-zinc-500">
+                          {t("Charge breakdown is not ready yet; open the booking or folio to inspect details.")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="space-y-1.5 border-t border-zinc-200 pt-3">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                      {t("Documents")}
+                    </p>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="min-h-11 px-3"
+                        onClick={() => {
+                          navigate(`/grc/${encodeURIComponent(done.ref)}`)
+                          props.onClose()
+                        }}
+                      >
+                        <FileText className="size-4" aria-hidden />
+                        {t("Booking confirmation")}
+                      </Button>
+
+                      {folioId ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-11 px-3"
+                          onClick={() => {
+                            navigate(`/billing/${encodeURIComponent(folioId)}`)
+                            props.onClose()
+                          }}
+                        >
+                          <Receipt className="size-4" aria-hidden />
+                          {t("Pre-payment statement")}
+                        </Button>
+                      ) : (
+                        <span className="inline-flex min-h-11 items-center rounded-lg border border-dashed border-zinc-300 px-3 text-xs text-zinc-500">
+                          {t("Pre-payment statement: available once Folio opens (on deposit or check-in)")}
+                        </span>
+                      )}
+
+                      {paidAmt > 0 && folioId ? (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="min-h-11 border-emerald-300 bg-emerald-50 px-3 text-emerald-800 hover:bg-emerald-100"
+                          onClick={() => {
+                            navigate(`/billing/${encodeURIComponent(folioId)}`)
+                            props.onClose()
+                          }}
+                        >
+                          <Receipt className="size-4" aria-hidden />
+                          {t("Payment receipt ({amt})", { amt: `${cur()}${inr(paidAmt)}` })}
+                        </Button>
+                      ) : (
+                        <span className="inline-flex min-h-11 items-center rounded-lg border border-dashed border-zinc-300 px-3 text-xs text-zinc-500">
+                          {t("Payment receipt: no payment recorded yet")}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            })()}
 
             <div className="flex flex-wrap gap-2">
               {done.walkIn?.checked_in === 0 && !walkInCheckedIn && (
@@ -1826,9 +2073,12 @@ export function BookingDialog(props: {
 
                 {walkIn && (
                   <div className="space-y-3 rounded-xl border border-zinc-200 p-4">
-                    <h3 className="text-sm font-semibold text-zinc-800">
-                      {t("Payment")}
-                    </h3>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h3 className="text-sm font-semibold text-zinc-800">
+                        {t("Payment")}
+                      </h3>
+                      <ActiveTillBadge till={till} />
+                    </div>
                     <div
                       role="radiogroup"
                       aria-label={t("Payment mode")}
@@ -1840,7 +2090,10 @@ export function BookingDialog(props: {
                           type="button"
                           role="radio"
                           aria-checked={walk.pay_mode === m}
-                          onClick={() => setW("pay_mode", m)}
+                          onClick={() => {
+                            setW("pay_mode", m)
+                            if (m !== "Cash") setW("cash_tendered", "")
+                          }}
                           className={
                             "rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors " +
                             (walk.pay_mode === m
@@ -1891,6 +2144,16 @@ export function BookingDialog(props: {
                         </Field>
                       )}
                     </div>
+                    {walk.pay_mode === "Cash" && payAmount > 0 && (
+                      <CashChangeFields
+                        amount={walk.pay_amount}
+                        tendered={walk.cash_tendered}
+                        onTenderedChange={(v) => setW("cash_tendered", v)}
+                        currency={loc.currency}
+                        symbol={cur()}
+                        idPrefix="walkin"
+                      />
+                    )}
                   </div>
                 )}
 
@@ -2030,112 +2293,15 @@ export function BookingDialog(props: {
                   )
                 })}
 
-                {!dayUse && <button
-                  type="button"
-                  className="inline-flex items-center gap-1.5 rounded-lg border border-dashed border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-600 hover:border-brand-500 hover:bg-brand-50/40 hover:text-brand-800"
-                  onClick={() =>
-                    setMoreRooms((rs) => [
-                      ...rs,
-                      {
-                        room_type: form.room_type,
-                        adults: 2,
-                        children: 0,
-                        meal_plan: form.meal_plan,
-                        guest_name: "",
-                        count: 1,
-                      },
-                    ])
-                  }
-                >
-                  <Plus className="size-4" aria-hidden />
-                  {t("Add another room")}
-                </button>}
-                {!dayUse && !walkIn && (
-                  <button
-                    type="button"
-                    className="ml-3 text-sm font-medium text-brand-700 hover:underline"
-                    onClick={() => {
-                      props.onClose()
-                      navigate("/groups?new=1")
-                    }}
-                  >
-                    {t("Group booking with a main room")}
-                  </button>
-                )}
-
-                <div className="grid gap-3 sm:grid-cols-3">
-                  <Field label={translate("Booked via")}>
-                    <select
-                      className={inputCls}
-                      value={via.site}
-                      onChange={(e) =>
-                        setVia({
-                          ...via,
-                          site: e.target.value,
-                          pct: String(options?.ota_commission?.[e.target.value] ?? ""),
-                        })
-                      }
-                    >
-                      <option value="">{translate("Direct")}</option>
-                      {options?.ota_channels?.map((c) => (
-                        <option key={c} value={c}>{c}</option>
-                      ))}
-                      <option value="other">{translate("Other site…")}</option>
-                    </select>
-                  </Field>
-                  {via.site === "other" && (
-                    <Field label={translate("Site name")}>
-                      <input
-                        className={inputCls}
-                        value={via.other}
-                        onChange={(e) => setVia({ ...via, other: e.target.value })}
-                      />
-                    </Field>
-                  )}
-                  {via.site && (
-                    <>
-                      <Field label={translate("OTA booking ref")}>
-                        <input
-                          className={inputCls}
-                          value={via.ref}
-                          onChange={(e) => setVia({ ...via, ref: e.target.value })}
-                        />
-                      </Field>
-                      <Field
-                        label={
-                          moreRooms.length > 0
-                            ? translate("Sold for, all rooms (incl. tax)")
-                            : translate("Sold for (incl. tax)")
-                        }
-                      >
-                        <input
-                          className={inputCls}
-                          inputMode="decimal"
-                          placeholder={translate("Rate card price")}
-                          value={via.total}
-                          onChange={(e) => setVia({ ...via, total: e.target.value })}
-                        />
-                      </Field>
-                      <Field label={translate("Commission %")}>
-                        <input
-                          className={inputCls}
-                          inputMode="decimal"
-                          value={via.pct}
-                          onChange={(e) => setVia({ ...via, pct: e.target.value })}
-                        />
-                      </Field>
-                    </>
-                  )}
-                </div>
-
                 <div className="border-t border-zinc-100 pt-2">
                   <button
                     type="button"
-                    className="flex w-full items-center justify-between py-2 text-left text-sm font-medium text-zinc-700"
+                    data-more-details-toggle
+                    className="flex min-h-11 w-full items-center justify-between py-2 text-left text-sm font-medium text-zinc-700"
                     onClick={() => setMoreOpen((o) => !o)}
                     aria-expanded={moreOpen}
                   >
-                    <span>{t("Company, add-ons & arrival details")}</span>
+                    <span>{t("More details (Company, OTA, voucher & extra rooms)")}</span>
                     <ChevronDown
                       className={
                         "size-4 text-zinc-400 transition-transform " +
@@ -2147,6 +2313,105 @@ export function BookingDialog(props: {
 
                   {moreOpen && (
                     <div className="space-y-5 pb-2 pt-1">
+                      {!dayUse && !walkIn && (
+                        <div className="flex flex-wrap items-center gap-3">
+                          <button
+                            type="button"
+                            className="inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-dashed border-zinc-300 px-3 py-2 text-sm font-medium text-zinc-600 hover:border-brand-500 hover:bg-brand-50/40 hover:text-brand-800"
+                            onClick={() =>
+                              setMoreRooms((rs) => [
+                                ...rs,
+                                {
+                                  room_type: form.room_type,
+                                  adults: 2,
+                                  children: 0,
+                                  meal_plan: form.meal_plan,
+                                  guest_name: "",
+                                  count: 1,
+                                },
+                              ])
+                            }
+                          >
+                            <Plus className="size-4" aria-hidden />
+                            {t("Add another room")}
+                          </button>
+                          <button
+                            type="button"
+                            className="min-h-11 text-sm font-medium text-brand-700 hover:underline"
+                            onClick={() => {
+                              props.onClose()
+                              navigate("/groups?new=1")
+                            }}
+                          >
+                            {t("Group booking with a main room")}
+                          </button>
+                        </div>
+                      )}
+
+                      <div className="grid gap-3 sm:grid-cols-3">
+                        <Field label={translate("Booked via")}>
+                          <select
+                            className={inputCls}
+                            value={via.site}
+                            onChange={(e) =>
+                              setVia({
+                                ...via,
+                                site: e.target.value,
+                                pct: String(options?.ota_commission?.[e.target.value] ?? ""),
+                              })
+                            }
+                          >
+                            <option value="">{translate("Direct")}</option>
+                            {options?.ota_channels?.map((c) => (
+                              <option key={c} value={c}>{c}</option>
+                            ))}
+                            <option value="other">{translate("Other site…")}</option>
+                          </select>
+                        </Field>
+                        {via.site === "other" && (
+                          <Field label={translate("Site name")}>
+                            <input
+                              className={inputCls}
+                              value={via.other}
+                              onChange={(e) => setVia({ ...via, other: e.target.value })}
+                            />
+                          </Field>
+                        )}
+                        {via.site && (
+                          <>
+                            <Field label={translate("OTA booking ref")}>
+                              <input
+                                className={inputCls}
+                                value={via.ref}
+                                onChange={(e) => setVia({ ...via, ref: e.target.value })}
+                              />
+                            </Field>
+                            <Field
+                              label={
+                                moreRooms.length > 0
+                                  ? translate("Sold for, all rooms (incl. tax)")
+                                  : translate("Sold for (incl. tax)")
+                              }
+                            >
+                              <input
+                                className={inputCls}
+                                inputMode="decimal"
+                                placeholder={translate("Rate card price")}
+                                value={via.total}
+                                onChange={(e) => setVia({ ...via, total: e.target.value })}
+                              />
+                            </Field>
+                            <Field label={translate("Commission %")}>
+                              <input
+                                className={inputCls}
+                                inputMode="decimal"
+                                value={via.pct}
+                                onChange={(e) => setVia({ ...via, pct: e.target.value })}
+                              />
+                            </Field>
+                          </>
+                        )}
+                      </div>
                       <div className="grid gap-3 sm:grid-cols-2">
                         <Field label={translate("Company (bill corporate)")}>
                           <select

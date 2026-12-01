@@ -7,9 +7,11 @@
 import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import {
+  AlertTriangle,
   ArrowLeftRight,
   BedDouble,
   CalendarRange,
+  CheckCircle2,
   History,
   Info,
   ConciergeBell,
@@ -18,7 +20,7 @@ import {
   LogOut,
   Wrench,
 } from "lucide-react"
-import { call, setHousekeepingStatus } from "../lib/api"
+import { call, newIdempotencyKey, setHousekeepingStatus } from "../lib/api"
 import {
   getRoomAvailability,
   getRoomDetail,
@@ -223,7 +225,14 @@ export default function RoomDrawer(props: {
               </button>
             ))}
           </div>
-          {tab === "status" && <StatusTab d={d} busy={busy} act={act} />}
+          {tab === "status" && (
+            <StatusTab
+              d={d}
+              busy={busy}
+              act={act}
+              onMove={(res) => props.onMove(res, d.room.room_number)}
+            />
+          )}
           {tab === "now" && (
             <NowTab
               d={d}
@@ -267,29 +276,254 @@ function Empty({ children }: { children: React.ReactNode }) {
 
 // --- Status -------------------------------------------------------------------
 
+interface BlockConflict {
+  name: string
+  guest_name: string
+  status: string
+  check_in_date: string
+  check_out_date: string
+  room: string
+}
+
+interface ExistingBlockConflict {
+  name: string
+  reason: string
+  from_date: string
+  to_date: string
+  note?: string | null
+  service_ticket?: string | null
+}
+
+function shiftIso(base: string, days: number) {
+  const x = new Date(base + "T00:00:00")
+  x.setDate(x.getDate() + days)
+  return iso(x)
+}
+
+function nightsCount(from: string, to: string) {
+  if (!from || !to) return 0
+  const a = new Date(from + "T00:00:00").getTime()
+  const b = new Date(to + "T00:00:00").getTime()
+  return Math.max(0, Math.round((b - a) / 86_400_000))
+}
+
+function ConflictBox(props: {
+  conflicts: BlockConflict[]
+  blockConflicts: ExistingBlockConflict[]
+  onMove: (res: string) => void
+  canDesk: boolean
+}) {
+  const { t } = useT()
+  const { day } = useDates()
+  if (props.conflicts.length === 0 && props.blockConflicts.length === 0) return null
+  return (
+    <div
+      role="alert"
+      className="mt-3 space-y-2 rounded-xl border border-rose-300 bg-rose-50 p-3 text-sm text-rose-900"
+    >
+      <div className="flex items-start gap-2 font-semibold">
+        <AlertTriangle className="mt-0.5 size-4 shrink-0 text-rose-700" aria-hidden />
+        <span>{t("Cannot close room: overlapping bookings or blocks found")}</span>
+      </div>
+      {props.conflicts.length > 0 && (
+        <ul className="space-y-2">
+          {props.conflicts.map((c) => (
+            <li
+              key={c.name}
+              className="flex flex-col gap-2 rounded-lg border border-rose-200 bg-white p-2.5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div className="min-w-0">
+                <div className="break-words font-medium text-zinc-900">
+                  {c.guest_name}{" "}
+                  <span className="font-mono text-xs text-zinc-500">({c.name})</span>
+                </div>
+                <div className="text-xs text-zinc-600">
+                  {t("{from} to {to}", { from: day(c.check_in_date), to: day(c.check_out_date) })}
+                  {" · "}
+                  {t(c.status)}
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {props.canDesk && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 px-3"
+                    onClick={() => props.onMove(c.name)}
+                  >
+                    <ArrowLeftRight className="size-4" aria-hidden />
+                    {t("Move room")}
+                  </Button>
+                )}
+                <Link
+                  to={`/reservations?q=${encodeURIComponent(c.name)}`}
+                  className="inline-flex min-h-11 items-center rounded-lg border border-zinc-200 px-3 text-xs font-medium text-brand-700 hover:bg-zinc-50"
+                >
+                  {t("Open booking")}
+                </Link>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      {props.blockConflicts.length > 0 && (
+        <ul className="space-y-1 text-xs text-rose-800">
+          {props.blockConflicts.map((b) => (
+            <li key={b.name}>
+              {t("Existing block")}: {t(REASON_LABEL[b.reason] ?? b.reason)} (
+              {t("{from} to {to}", { from: day(b.from_date), to: day(b.to_date) })})
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
 function StatusTab({
   d,
   busy,
   act,
+  onMove,
 }: {
   d: RoomDetail
   busy: boolean
   act: (fn: () => Promise<unknown>) => Promise<void>
+  onMove: (res: string) => void
 }) {
-  const { t } = useT()
-  const { day } = useDates()
+  const { t, tn } = useT()
+  const { day, when } = useDates()
   const today = d.date
   const [kind, setKind] = useState<(typeof OUT_KINDS)[number]["id"]>("ooo")
   const [from, setFrom] = useState(today)
-  const [to, setTo] = useState(() => {
-    const x = new Date(today + "T00:00:00")
-    x.setDate(x.getDate() + 1)
-    return iso(x)
-  })
+  const [to, setTo] = useState(() => shiftIso(today, 1))
   const [note, setNote] = useState("")
-  const [formOpen, setFormOpen] = useState(false)
+  const [formOpen, setFormOpen] = useState<"none" | "maintenance" | "other">("none")
+
+  // Maintenance + room block single form
+  const [mSubject, setMSubject] = useState("")
+  const [mDesc, setMDesc] = useState("")
+  const [mFrom, setMFrom] = useState(today)
+  const [mTo, setMTo] = useState(() => shiftIso(today, 1))
+  const [mPriority, setMPriority] = useState<"Low" | "Medium" | "High" | "Urgent">("High")
+  const [mDueBy, setMDueBy] = useState("")
+  const [mAssignee, setMAssignee] = useState("")
+  const [assignees, setAssignees] = useState<{ user: string; name: string }[]>([])
+  const [mKey, setMKey] = useState(newIdempotencyKey)
+  const [mConflicts, setMConflicts] = useState<BlockConflict[]>([])
+  const [mBlockConflicts, setMBlockConflicts] = useState<ExistingBlockConflict[]>([])
+  const [mNotice, setMNotice] = useState<string | null>(null)
+
+  // Verify & release early / Extend block per block
+  const [verifyBlock, setVerifyBlock] = useState<string | null>(null)
+  const [verifyNote, setVerifyNote] = useState("")
+  const [verifyHk, setVerifyHk] = useState<"Dirty" | "Clean" | "Inspected">("Dirty")
+  const [extendBlock, setExtendBlock] = useState<string | null>(null)
+  const [extendTo, setExtendTo] = useState("")
+  const [extendConflicts, setExtendConflicts] = useState<BlockConflict[]>([])
+  const [extendBlockConflicts, setExtendBlockConflicts] = useState<ExistingBlockConflict[]>([])
+
   const status = d.room.housekeeping_status
   const current = d.blocks.filter((b) => b.current)
+  const canMaintenance = d.can.block && d.can.tickets !== false
+
+  useEffect(() => {
+    if (formOpen !== "maintenance" || !canMaintenance) return
+    call<{ user: string; name: string }[]>("kamra.tickets.ticket_assignees", {
+      property: d.room.property,
+    })
+      .then((rows) => setAssignees(Array.isArray(rows) ? rows : []))
+      .catch(() => setAssignees([]))
+  }, [formOpen, canMaintenance, d.room.property])
+
+  function resetMaintenanceKey() {
+    setMKey(newIdempotencyKey())
+    setMConflicts([])
+    setMBlockConflicts([])
+  }
+
+  function submitMaintenance() {
+    if (!mSubject.trim() || !mFrom || !mTo || mTo <= mFrom) return
+    return act(async () => {
+      setMConflicts([])
+      setMBlockConflicts([])
+      setMNotice(null)
+      const res = await call<{
+        ok: boolean
+        room_block?: string
+        ticket?: string
+        duplicate?: boolean
+        conflicts?: BlockConflict[]
+        block_conflicts?: ExistingBlockConflict[]
+        error?: string
+      }>("kamra.api.report_maintenance_and_block", {
+        property: d.room.property,
+        room: d.room.name,
+        subject: mSubject.trim(),
+        description: mDesc.trim() || undefined,
+        from_date: mFrom,
+        to_date: mTo,
+        priority: mPriority,
+        due_by: mDueBy ? mDueBy.replace("T", " ") + ":00" : undefined,
+        assigned_to_user: mAssignee || undefined,
+        idempotency_key: mKey,
+      })
+      if (!res.ok) {
+        setMConflicts(res.conflicts ?? [])
+        setMBlockConflicts(res.block_conflicts ?? [])
+        return
+      }
+      setFormOpen("none")
+      setMSubject("")
+      setMDesc("")
+      setMDueBy("")
+      setMAssignee("")
+      setMKey(newIdempotencyKey())
+      setMNotice(
+        t("Created ticket {ticket} and closed room until {to}.", {
+          ticket: res.ticket ?? "",
+          to: day(mTo),
+        }),
+      )
+    })
+  }
+
+  function submitVerifyRelease(blockName: string) {
+    return act(async () => {
+      await call("kamra.api.verify_and_release_maintenance_block", {
+        name: blockName,
+        resolution_note: verifyNote.trim() || undefined,
+        mark_hk_status: verifyHk,
+      })
+      setVerifyBlock(null)
+      setVerifyNote("")
+      setMNotice(t("Maintenance verified and room returned to sale."))
+    })
+  }
+
+  function submitExtend(blockName: string) {
+    if (!extendTo) return
+    return act(async () => {
+      setExtendConflicts([])
+      setExtendBlockConflicts([])
+      const res = await call<{
+        ok: boolean
+        conflicts?: BlockConflict[]
+        block_conflicts?: ExistingBlockConflict[]
+      }>("kamra.api.extend_room_block", {
+        name: blockName,
+        new_to_date: extendTo,
+      })
+      if (!res.ok) {
+        setExtendConflicts(res.conflicts ?? [])
+        setExtendBlockConflicts(res.block_conflicts ?? [])
+        return
+      }
+      setExtendBlock(null)
+      setExtendTo("")
+      setMNotice(t("Extended block until {to}.", { to: day(extendTo) }))
+    })
+  }
 
   function takeOut() {
     const k = OUT_KINDS.find((x) => x.id === kind)!
@@ -306,7 +540,7 @@ function StatusTab({
       if (k.id === "ooo" && from <= today && d.can.supervise && status !== "Out of Order") {
         await setHousekeepingStatus(d.room.name, "Out of Order")
       }
-      setFormOpen(false)
+      setFormOpen("none")
       setNote("")
     })
   }
@@ -323,8 +557,17 @@ function StatusTab({
     })
   }
 
+  const mNights = nightsCount(mFrom, mTo)
+
   return (
     <div>
+      {mNotice && (
+        <div className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          <CheckCircle2 className="size-4 shrink-0" aria-hidden />
+          <span>{mNotice}</span>
+        </div>
+      )}
+
       <Section title={t("Housekeeping status")}>
         {d.can.supervise ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -367,49 +610,383 @@ function StatusTab({
         )}
       </Section>
 
-      <Section title={t("Out of service")}>
+      <Section title={t("Maintenance & out of service")}>
         {d.blocks.length === 0 && status !== "Out of Order" && (
           <Empty>{t("This room is in service.")}</Empty>
         )}
         {d.blocks.length > 0 && (
-          <ul className="mb-3 space-y-2">
+          <ul className="mb-3 space-y-3">
             {d.blocks.map((b) => (
               <li
                 key={b.name}
-                className="rounded-lg border border-rose-200 bg-rose-50/60 px-3 py-2 text-sm"
+                className="space-y-2 rounded-xl border border-rose-200 bg-rose-50/60 p-3 text-sm"
               >
-                <div className="font-medium text-rose-900">
-                  {t(REASON_LABEL[b.reason] ?? b.reason)}
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <div className="font-semibold text-rose-900">
+                      {t(REASON_LABEL[b.reason] ?? b.reason)}
+                    </div>
+                    <div className="text-rose-800/80">
+                      {t("{from} to {to}", { from: day(b.from_date), to: day(b.to_date) })}
+                      {" · "}
+                      {t("Back on sale {date}", { date: day(b.to_date) })}
+                      {!b.current && ` · ${t("starts later")}`}
+                    </div>
+                  </div>
+                  {b.ticket && (
+                    <Badge tone={b.ticket.status === "Resolved" || b.ticket.status === "Closed" ? "green" : "amber"}>
+                      {b.ticket.name} · {t(b.ticket.status)}
+                    </Badge>
+                  )}
                 </div>
-                <div className="text-rose-800/80">
-                  {t("{from} to {to}", { from: day(b.from_date), to: day(b.to_date) })}
-                  {!b.current && ` · ${t("starts later")}`}
-                </div>
-                {b.note && <div className="mt-0.5 text-zinc-600">{b.note}</div>}
+
+                {b.note && <div className="break-words text-zinc-700">{b.note}</div>}
+
+                {b.ticket && (
+                  <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2 text-xs text-zinc-700">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-medium text-zinc-900">{b.ticket.subject}</span>
+                      <Link to="/tickets" className="font-medium text-brand-700 hover:underline">
+                        {t("Open tickets")}
+                      </Link>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-zinc-500">
+                      <span>{t("Assignee")}: {b.ticket.assigned_to_name || t("Unassigned")}</span>
+                      {b.ticket.due_by && <span>{t("Due")}: {when(b.ticket.due_by)}</span>}
+                    </div>
+                  </div>
+                )}
+
+                {b.expiring_unverified && (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900"
+                  >
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-amber-700" aria-hidden />
+                    <span>
+                      {t("Block ends soon ({date}) while maintenance has not passed verification. Verify to release or extend dates.", {
+                        date: day(b.to_date),
+                      })}
+                    </span>
+                  </div>
+                )}
+
+                {d.can.block && (
+                  <div className="flex flex-wrap gap-2 pt-1">
+                    <Button
+                      type="button"
+                      className="min-h-11 px-3"
+                      disabled={busy}
+                      onClick={() => {
+                        setVerifyBlock(verifyBlock === b.name ? null : b.name)
+                        setExtendBlock(null)
+                      }}
+                    >
+                      <CheckCircle2 className="size-4" aria-hidden />
+                      {t("Verify & release early")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="min-h-11 px-3"
+                      disabled={busy}
+                      onClick={() => {
+                        setExtendBlock(extendBlock === b.name ? null : b.name)
+                        setExtendTo(shiftIso(b.to_date, 1))
+                        setExtendConflicts([])
+                        setExtendBlockConflicts([])
+                        setVerifyBlock(null)
+                      }}
+                    >
+                      <CalendarRange className="size-4" aria-hidden />
+                      {t("Extend dates")}
+                    </Button>
+                  </div>
+                )}
+
+                {verifyBlock === b.name && (
+                  <div className="space-y-2.5 rounded-lg border border-zinc-200 bg-white p-3">
+                    <label className="block text-xs font-medium text-zinc-700">
+                      {t("Housekeeping status after release")}
+                      <select
+                        value={verifyHk}
+                        onChange={(e) => setVerifyHk(e.target.value as "Dirty" | "Clean" | "Inspected")}
+                        className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-sm"
+                      >
+                        <option value="Dirty">{t("Dirty")} ({t("Recommended")})</option>
+                        <option value="Clean">{t("Clean")}</option>
+                        <option value="Inspected">{t("Inspected")}</option>
+                      </select>
+                    </label>
+                    <label className="block text-xs font-medium text-zinc-700">
+                      {t("Verification note")}
+                      <input
+                        value={verifyNote}
+                        onChange={(e) => setVerifyNote(e.target.value)}
+                        placeholder={t("e.g. AC tested and cooling properly")}
+                        className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm"
+                      />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        className="min-h-11 px-4"
+                        disabled={busy}
+                        onClick={() => submitVerifyRelease(b.name)}
+                      >
+                        {t("Confirm verify & release")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-11"
+                        onClick={() => setVerifyBlock(null)}
+                      >
+                        {t("Cancel")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
+
+                {extendBlock === b.name && (
+                  <div className="space-y-2.5 rounded-lg border border-zinc-200 bg-white p-3">
+                    <label className="block text-xs font-medium text-zinc-700">
+                      {t("New back-on-sale date")}
+                      <input
+                        type="date"
+                        value={extendTo}
+                        min={shiftIso(b.to_date, 1)}
+                        onChange={(e) => setExtendTo(e.target.value)}
+                        className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 px-3 text-sm"
+                      />
+                    </label>
+                    <ConflictBox
+                      conflicts={extendConflicts}
+                      blockConflicts={extendBlockConflicts}
+                      onMove={onMove}
+                      canDesk={d.can.desk}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <Button
+                        type="button"
+                        className="min-h-11 px-4"
+                        disabled={busy || !extendTo || extendTo <= b.to_date}
+                        onClick={() => submitExtend(b.name)}
+                      >
+                        {t("Save new end date")}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        className="min-h-11"
+                        onClick={() => setExtendBlock(null)}
+                      >
+                        {t("Cancel")}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </li>
             ))}
           </ul>
         )}
-        {(current.length > 0 || status === "Out of Order") &&
-          (d.can.block || d.can.supervise) && (
+
+        <div className="flex flex-wrap gap-2">
+          {canMaintenance && formOpen !== "maintenance" && (
             <Button
-              className="min-h-11 px-4 text-base"
-              disabled={busy || (current.length > 0 && !d.can.block)}
-              onClick={backInService}
+              type="button"
+              className="min-h-11 px-4 text-sm"
+              onClick={() => {
+                setFormOpen("maintenance")
+                setMFrom(today)
+                setMTo(shiftIso(today, 1))
+                resetMaintenanceKey()
+              }}
             >
-              {t("Back in service")}
+              <Wrench className="size-4" aria-hidden />
+              {t("Report maintenance & close sale")}
             </Button>
           )}
-        {d.can.block && !formOpen && (
-          <Button
-            variant="outline"
-            className="ms-2 min-h-11 px-4 text-base"
-            onClick={() => setFormOpen(true)}
-          >
-            {t("Take out of service")}
-          </Button>
+          {d.can.block && formOpen !== "other" && (
+            <Button
+              type="button"
+              variant="outline"
+              className="min-h-11 px-4 text-sm"
+              onClick={() => setFormOpen("other")}
+            >
+              {t("Take out of service")}
+            </Button>
+          )}
+          {(current.length > 0 || status === "Out of Order") &&
+            (d.can.block || d.can.supervise) &&
+            d.blocks.length === 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="min-h-11 px-4 text-sm"
+                disabled={busy}
+                onClick={backInService}
+              >
+                {t("Back in service")}
+              </Button>
+            )}
+        </div>
+
+        {canMaintenance && formOpen === "maintenance" && (
+          <div className="mt-3 space-y-3 rounded-xl border border-zinc-200 bg-zinc-50/60 p-3.5">
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-sm font-semibold text-zinc-900">
+                {t("Report maintenance & close sale")} · {t("Room {n}", { n: d.room.room_number })}
+              </p>
+            </div>
+            <label className="block text-sm text-zinc-700">
+              {t("Issue / Symptom")} *
+              <input
+                type="text"
+                value={mSubject}
+                onChange={(e) => {
+                  setMSubject(e.target.value)
+                  resetMaintenanceKey()
+                }}
+                placeholder={t("e.g. Air conditioner leaking water")}
+                className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-base"
+              />
+            </label>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block text-sm text-zinc-700">
+                {t("Closed from (first night closed)")}
+                <input
+                  type="date"
+                  value={mFrom}
+                  min={today}
+                  onChange={(e) => {
+                    const next = e.target.value
+                    setMFrom(next)
+                    if (mTo <= next) setMTo(shiftIso(next, 1))
+                    resetMaintenanceKey()
+                  }}
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-base"
+                />
+              </label>
+              <label className="block text-sm text-zinc-700">
+                {t("Back on sale (first night sellable)")}
+                <input
+                  type="date"
+                  value={mTo}
+                  min={mFrom ? shiftIso(mFrom, 1) : today}
+                  onChange={(e) => {
+                    setMTo(e.target.value)
+                    resetMaintenanceKey()
+                  }}
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-base"
+                />
+              </label>
+            </div>
+            {mNights > 0 && (
+              <p className="text-xs text-zinc-600">
+                {t("Closes {nights} ({from} – {last}), sellable again on {back}.", {
+                  nights: tn(mNights, "{n} night", "{n} nights"),
+                  from: day(mFrom),
+                  last: day(shiftIso(mTo, -1)),
+                  back: day(mTo),
+                })}
+              </p>
+            )}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <label className="block text-sm text-zinc-700">
+                {t("Priority")}
+                <select
+                  value={mPriority}
+                  onChange={(e) => {
+                    setMPriority(e.target.value as "Low" | "Medium" | "High" | "Urgent")
+                    resetMaintenanceKey()
+                  }}
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-base"
+                >
+                  <option value="Low">{t("Low")}</option>
+                  <option value="Medium">{t("Medium")}</option>
+                  <option value="High">{t("High")}</option>
+                  <option value="Urgent">{t("Urgent")}</option>
+                </select>
+              </label>
+              <label className="block text-sm text-zinc-700">
+                {t("Repair deadline")}
+                <input
+                  type="datetime-local"
+                  value={mDueBy}
+                  onChange={(e) => {
+                    setMDueBy(e.target.value)
+                    resetMaintenanceKey()
+                  }}
+                  className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-base"
+                />
+              </label>
+            </div>
+            <label className="block text-sm text-zinc-700">
+              {t("Assign technician / staff")}
+              <select
+                value={mAssignee}
+                onChange={(e) => {
+                  setMAssignee(e.target.value)
+                  resetMaintenanceKey()
+                }}
+                className="mt-1 block min-h-11 w-full rounded-lg border border-zinc-300 bg-white px-3 text-base"
+              >
+                <option value="">{t("Unassigned")}</option>
+                {assignees.map((u) => (
+                  <option key={u.user} value={u.user}>
+                    {u.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="block text-sm text-zinc-700">
+              {t("Details / notes")}
+              <textarea
+                value={mDesc}
+                onChange={(e) => {
+                  setMDesc(e.target.value)
+                  resetMaintenanceKey()
+                }}
+                rows={2}
+                placeholder={t("Additional details for engineering or front desk")}
+                className="mt-1 block w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-base"
+              />
+            </label>
+
+            <ConflictBox
+              conflicts={mConflicts}
+              blockConflicts={mBlockConflicts}
+              onMove={onMove}
+              canDesk={d.can.desk}
+            />
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                type="button"
+                className="min-h-11 px-4"
+                disabled={busy || !mSubject.trim() || !mFrom || !mTo || mTo <= mFrom}
+                onClick={submitMaintenance}
+              >
+                {t("Create ticket & close room")}
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                className="min-h-11"
+                onClick={() => {
+                  setFormOpen("none")
+                  setMConflicts([])
+                  setMBlockConflicts([])
+                }}
+              >
+                {t("Cancel")}
+              </Button>
+            </div>
+          </div>
         )}
-        {d.can.block && formOpen && (
+
+        {d.can.block && formOpen === "other" && (
           <div className="mt-3 rounded-xl border border-zinc-200 p-3">
             <p className="mb-2 text-sm text-zinc-600">{t("Why?")}</p>
             <div className="mb-3 flex flex-wrap gap-2">
@@ -467,7 +1044,7 @@ function StatusTab({
               >
                 {t("Take out of service")}
               </Button>
-              <Button variant="ghost" className="min-h-11" onClick={() => setFormOpen(false)}>
+              <Button variant="ghost" className="min-h-11" onClick={() => setFormOpen("none")}>
                 {t("Cancel")}
               </Button>
             </div>

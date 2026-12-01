@@ -1646,7 +1646,8 @@ def add_folio_payment(folio: str, mode: str, amount: float,
                       kind: str = "Payment", currency: str | None = None,
                       idempotency_key: str | None = None,
                       card_network: str | None = None,
-                      card_last4: str | None = None):
+                      card_last4: str | None = None,
+                      cash_tendered: float | None = None):
 	"""Record money received on the stay ledger. kind labels WHY it came
 	in - Payment (against the bill), Advance (collected before/at
 	check-in) or Security Deposit (held, refundable). Refunds go through
@@ -1662,10 +1663,26 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	card_network / card_last4: for a Card payment, the network from the card
 	machine slip (Visa, RuPay, ...) and optionally the last 4 digits. Kept on
 	the payment and the till entry so collections can be split by network."""
+	from decimal import Decimal, InvalidOperation
 	if kind not in ("Payment", "Advance", "Security Deposit"):
 		frappe.throw("kind must be Payment, Advance or Security Deposit.")
-	if float(amount) <= 0:
+	try:
+		amt_dec = Decimal(str(amount))
+	except (InvalidOperation, ValueError, TypeError):
+		frappe.throw("Invalid payment amount.")
+	if not amt_dec.is_finite() or amt_dec <= 0:
 		frappe.throw("Amount must be positive.")
+	if amt_dec != amt_dec.quantize(Decimal("0.01")):
+		frappe.throw("Payment amount has unsupported decimal precision.")
+	if cash_tendered not in (None, ""):
+		if mode not in ("Cash", "Foreign Cash"):
+			frappe.throw("Cash tendered is only valid for cash payments.")
+		try:
+			tend_dec = Decimal(str(cash_tendered))
+		except (InvalidOperation, ValueError, TypeError):
+			frappe.throw("Invalid cash tendered amount.")
+		if not tend_dec.is_finite() or tend_dec < amt_dec:
+			frappe.throw("Cash tendered cannot be less than the payment amount.")
 	_pin_guard(folio, pin)
 	key = (idempotency_key or "").strip() or None
 	if key:
@@ -5091,6 +5108,7 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
             idempotency_key: str | None = None,
             payment_card_network: str | None = None,
             payment_card_last4: str | None = None,
+            cash_tendered: float | None = None,
             check_in_time: str | None = None,
             check_out_time: str | None = None,
             blacklist_override_reason: str | None = None,
@@ -5125,12 +5143,28 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 	from kamra.localization import pack_for, payment_modes, validate_id_type
 	assert_property_access(property)
 
-	amount = float(payment_amount or 0)
-	if amount < 0:
+	from decimal import Decimal, InvalidOperation
+	try:
+		amt_dec = Decimal(str(payment_amount or 0))
+	except (InvalidOperation, ValueError, TypeError):
+		frappe.throw(_("Invalid payment amount."))
+	if not amt_dec.is_finite() or amt_dec < 0:
 		frappe.throw(_("Payment amount cannot be negative."))
+	if amt_dec != amt_dec.quantize(Decimal("0.01")):
+		frappe.throw(_("Payment amount has unsupported decimal precision."))
+	amount = float(amt_dec)
 	modes = payment_modes(pack_for(property))
 	if amount and payment_mode not in modes:
 		frappe.throw(_("Pick a payment mode: {0}.").format(", ".join(modes)))
+	if cash_tendered not in (None, "") and amount > 0:
+		if payment_mode != "Cash":
+			frappe.throw(_("Cash tendered is only valid for cash payments."))
+		try:
+			tend_dec = Decimal(str(cash_tendered))
+		except (InvalidOperation, ValueError, TypeError):
+			frappe.throw(_("Invalid cash tendered amount."))
+		if not tend_dec.is_finite() or tend_dec < amt_dec:
+			frappe.throw(_("Cash tendered cannot be less than the payment amount."))
 	validate_id_type(property, id_type)
 
 	check_in_date = nowdate()
@@ -8948,6 +8982,312 @@ def release_room_block(name: str):
 	log_action("room_unblock", "Room Block", doc.name, doc.property,
 	           rationale=f"released {doc.room}")
 	return {"name": doc.name, "block_status": "Released"}
+
+
+def _room_block_conflicts(property: str, room: str, from_date: str, to_date: str,
+                          exclude_block: str | None = None) -> dict:
+	"""Check overlapping live reservations and active room blocks for one room."""
+	from frappe.utils import getdate
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
+	room_prop = frappe.db.get_value("Room", room, "property")
+	if room_prop != property:
+		frappe.throw(_("Select a room at this property."), frappe.PermissionError)
+	start, end = getdate(from_date), getdate(to_date)
+	if end <= start:
+		frappe.throw(_("The block's 'To' date must be after its 'From' date."))
+	res_rows = frappe.db.sql(
+		"""
+		SELECT name, guest_name, status, check_in_date, check_out_date, room
+		FROM `tabReservation`
+		WHERE property = %(property)s AND room = %(room)s
+		  AND status IN ('Confirmed', 'Checked In')
+		  AND check_in_date < %(end)s
+		  AND GREATEST(check_out_date, DATE_ADD(check_in_date, INTERVAL 1 DAY)) > %(start)s
+		ORDER BY check_in_date ASC
+		""",
+		{"property": property, "room": room, "start": start, "end": end},
+		as_dict=True,
+	)
+	conflicts = [
+		{
+			"name": r.name,
+			"guest_name": r.guest_name,
+			"status": r.status,
+			"check_in_date": str(r.check_in_date),
+			"check_out_date": str(r.check_out_date),
+			"room": r.room,
+		}
+		for r in res_rows
+	]
+	blk_filters = {
+		"property": property,
+		"room": room,
+		"block_status": "Active",
+		"from_date": ("<", end),
+		"to_date": (">", start),
+	}
+	if exclude_block:
+		blk_filters["name"] = ("!=", exclude_block)
+	block_rows = frappe.get_all(
+		"Room Block",
+		filters=blk_filters,
+		fields=["name", "reason", "from_date", "to_date", "note", "service_ticket"],
+		order_by="from_date asc",
+	)
+	block_conflicts = [
+		{
+			"name": b.name,
+			"reason": b.reason,
+			"from_date": str(b.from_date),
+			"to_date": str(b.to_date),
+			"note": b.note,
+			"service_ticket": b.get("service_ticket"),
+		}
+		for b in block_rows
+	]
+	return {
+		"ok": not conflicts and not block_conflicts,
+		"conflicts": conflicts,
+		"block_conflicts": block_conflicts,
+	}
+
+
+@frappe.whitelist()
+@require_perm("Room Block", "manage_blocks")
+def check_room_block_conflicts(property: str, room: str, from_date: str, to_date: str,
+                               exclude_block: str | None = None):
+	"""Preview whether closing a room for sale collides with existing bookings or blocks."""
+	return _room_block_conflicts(property, room, from_date, to_date, exclude_block=exclude_block)
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Room Block", "manage_blocks")
+def report_maintenance_and_block(
+	property: str,
+	room: str,
+	subject: str,
+	from_date: str,
+	to_date: str,
+	description: str | None = None,
+	priority: str = "High",
+	due_by: str | None = None,
+	assigned_to_user: str | None = None,
+	idempotency_key: str | None = None,
+):
+	"""Atomically create a Maintenance Service Ticket and a Room Block for one room.
+
+	Checks reservation/block conflicts first (never cancels or moves bookings),
+	deduplicates retries via idempotency_key, and rolls back both records if
+	either step fails."""
+	from frappe.utils import get_datetime, getdate
+	from kamra.authz import assert_property_access, has_perm
+	from kamra.business_date import get_business_date
+	from kamra.tickets import ASSIGNABLE_ROLES, log_event
+
+	assert_property_access(property)
+	if not (has_perm("Service Ticket", "handle_requests") or has_perm("Service Ticket", "work_requests")):
+		frappe.throw(_("You do not have permission to create maintenance tickets."), frappe.PermissionError)
+
+	subject = (subject or "").strip()
+	if not subject:
+		frappe.throw(_("Describe the maintenance issue first."))
+	if priority not in ("Low", "Medium", "High", "Urgent"):
+		frappe.throw(_("Invalid priority."))
+
+	if assigned_to_user:
+		if not frappe.db.get_value("User", assigned_to_user, "enabled"):
+			frappe.throw(_("{0} is not an active user.").format(assigned_to_user))
+		if not set(frappe.get_roles(assigned_to_user)) & set(ASSIGNABLE_ROLES):
+			frappe.throw(_("{0} cannot be assigned tickets (needs a front desk or housekeeping role).").format(assigned_to_user))
+
+	key = (idempotency_key or "").strip() or None
+	frappe.db.get_value("Room", room, "name", for_update=True)
+	if key:
+		existing = frappe.db.get_value(
+			"Room Block",
+			{"property": property, "room": room, "idempotency_key": key},
+			["name", "service_ticket", "from_date", "to_date"],
+			as_dict=True,
+		)
+		if existing:
+			return {
+				"ok": True,
+				"room_block": existing.name,
+				"ticket": existing.service_ticket,
+				"from_date": str(existing.from_date),
+				"to_date": str(existing.to_date),
+				"duplicate": True,
+			}
+
+	check = _room_block_conflicts(property, room, from_date, to_date)
+	if not check["ok"]:
+		return {
+			"ok": False,
+			"conflicts": check["conflicts"],
+			"block_conflicts": check["block_conflicts"],
+			"error": _("This room has overlapping reservations or blocks. Move them before closing the room for sale."),
+		}
+
+	sp = "maintenance_and_block"
+	frappe.db.savepoint(sp)
+	try:
+		tkt = frappe.get_doc({
+			"doctype": "Service Ticket",
+			"property": property,
+			"subject": subject,
+			"category": "Maintenance",
+			"priority": priority,
+			"room": room,
+			"description": (description or "").strip() or None,
+			"assigned_to_user": assigned_to_user or None,
+			"source": "Manual",
+		})
+		tkt.insert(ignore_permissions=True)
+		if due_by:
+			parsed_due = get_datetime(due_by)
+			tkt.db_set("due_by", parsed_due, update_modified=False)
+			tkt.due_by = parsed_due
+
+		note_parts = [subject]
+		if description and description.strip():
+			note_parts.append(description.strip())
+		blk = frappe.get_doc({
+			"doctype": "Room Block",
+			"property": property,
+			"room": room,
+			"from_date": from_date,
+			"to_date": to_date,
+			"reason": "Maintenance",
+			"note": " — ".join(note_parts)[:500],
+			"block_status": "Active",
+			"service_ticket": tkt.name,
+			"idempotency_key": key,
+		})
+		blk.insert(ignore_permissions=True)
+
+		log_event(tkt, "Note", note=f"Room closed for sale {from_date} to {to_date} ({blk.name})")
+
+		bd = getdate(get_business_date(property))
+		hk_updated = False
+		if getdate(from_date) <= bd and _is_room_supervisor():
+			cur_hk = frappe.db.get_value("Room", room, "housekeeping_status")
+			if cur_hk != "Out of Order":
+				frappe.db.set_value("Room", room, "housekeeping_status", "Out of Order")
+				hk_updated = True
+
+		from kamra.savings import log_action
+		log_action("maintenance_room_block", "Room Block", blk.name, property,
+		           rationale=f"Maintenance {tkt.name}: {room} {from_date}→{to_date}")
+		return {
+			"ok": True,
+			"room_block": blk.name,
+			"ticket": tkt.name,
+			"due_by": str(tkt.due_by) if tkt.due_by else None,
+			"from_date": str(blk.from_date),
+			"to_date": str(blk.to_date),
+			"housekeeping_status": "Out of Order" if hk_updated else frappe.db.get_value("Room", room, "housekeeping_status"),
+			"duplicate": False,
+		}
+	except Exception:
+		frappe.db.rollback(save_point=sp)
+		raise
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Room Block", "manage_blocks", scope={"name": "Room Block"})
+def extend_room_block(name: str, new_to_date: str):
+	"""Extend an active room block after checking for overlapping reservations or blocks."""
+	from frappe.utils import getdate
+	doc = frappe.get_doc("Room Block", name)
+	if doc.block_status != "Active":
+		frappe.throw(_("Only an active room block can be extended."))
+	if getdate(new_to_date) <= getdate(doc.to_date):
+		frappe.throw(_("New back-on-sale date must be after the current end date ({0}).").format(doc.to_date))
+	check = _room_block_conflicts(doc.property, doc.room, str(doc.from_date), new_to_date, exclude_block=doc.name)
+	if not check["ok"]:
+		return {
+			"ok": False,
+			"conflicts": check["conflicts"],
+			"block_conflicts": check["block_conflicts"],
+			"error": _("Cannot extend: overlapping reservations or blocks exist in the extended dates."),
+		}
+	old_to = str(doc.to_date)
+	doc.to_date = new_to_date
+	doc.save(ignore_permissions=True)
+	if doc.get("service_ticket") and frappe.db.exists("Service Ticket", doc.service_ticket):
+		from kamra.tickets import log_event
+		tkt = frappe.get_doc("Service Ticket", doc.service_ticket)
+		log_event(tkt, "Note", note=f"Room block {doc.name} extended from {old_to} to {new_to_date}")
+	from kamra.savings import log_action
+	log_action("room_block_extend", "Room Block", doc.name, doc.property,
+	           rationale=f"extended {doc.room} {old_to}→{new_to_date}")
+	return {
+		"ok": True,
+		"name": doc.name,
+		"from_date": str(doc.from_date),
+		"to_date": str(doc.to_date),
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Room Block", "manage_blocks", scope={"name": "Room Block"})
+def verify_and_release_maintenance_block(name: str, resolution_note: str | None = None,
+                                         mark_hk_status: str = "Dirty"):
+	"""Verify completed maintenance and release the room block early."""
+	if mark_hk_status not in ("Dirty", "Clean", "Inspected", "Ready"):
+		frappe.throw(_("Invalid housekeeping status."))
+	doc = frappe.get_doc("Room Block", name)
+	if doc.block_status != "Active":
+		return {
+			"ok": True,
+			"name": doc.name,
+			"block_status": doc.block_status,
+			"ticket": doc.get("service_ticket"),
+			"already_released": True,
+		}
+	sp = "verify_release_block"
+	frappe.db.savepoint(sp)
+	try:
+		doc.block_status = "Released"
+		doc.released_by = frappe.session.user
+		doc.released_on = frappe.utils.now_datetime()
+		doc.save(ignore_permissions=True)
+
+		ticket_status = None
+		if doc.get("service_ticket") and frappe.db.exists("Service Ticket", doc.service_ticket):
+			from kamra.tickets import DONE_STATES, log_event
+			tkt = frappe.get_doc("Service Ticket", doc.service_ticket)
+			note_txt = (resolution_note or "").strip() or _("Verified and room returned to sale.")
+			if tkt.status not in DONE_STATES:
+				tkt.resolution_note = note_txt[:500]
+				tkt.status = "Closed"
+				tkt.resolved_on = frappe.utils.now_datetime()
+				tkt.resolved_by = frappe.session.user
+				tkt.save(ignore_permissions=True)
+			else:
+				log_event(tkt, "Note", note=note_txt)
+			ticket_status = tkt.status
+
+		hk_now = frappe.db.get_value("Room", doc.room, "housekeeping_status")
+		if hk_now == "Out of Order" and _is_room_supervisor():
+			frappe.db.set_value("Room", doc.room, "housekeeping_status", mark_hk_status)
+			hk_now = mark_hk_status
+
+		from kamra.savings import log_action
+		log_action("room_unblock_verified", "Room Block", doc.name, doc.property,
+		           rationale=f"verified & released {doc.room}")
+		return {
+			"ok": True,
+			"name": doc.name,
+			"block_status": "Released",
+			"ticket": doc.get("service_ticket"),
+			"ticket_status": ticket_status,
+			"housekeeping_status": hk_now,
+		}
+	except Exception:
+		frappe.db.rollback(save_point=sp)
+		raise
 
 
 @frappe.whitelist()

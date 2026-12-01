@@ -102,17 +102,102 @@ def can_open_till() -> bool:
 	return bool((set(TILL_OPENERS) | set(ADMIN)) & set(frappe.get_roles()))
 
 
+def _is_cashier_manager() -> bool:
+	if _agent_bypass():
+		return True
+	return bool(set(frappe.get_roles()) & {
+		"Hotel Admin", "System Manager", "Administrator", "Finance", "Night Auditor",
+	})
+
+
+def _user_full_name(user: str | None) -> str | None:
+	if not user:
+		return None
+	return frappe.db.get_value("User", user, "full_name") or user
+
+
+def _assert_session_writable(property: str, session: str) -> str:
+	row = frappe.db.get_value(
+		"Cashier Session", session, ["name", "property", "user", "status"], as_dict=True
+	)
+	if not row or row.property != property:
+		frappe.throw("That till session does not belong to this property.")
+	if row.status != "Open":
+		frappe.throw("That till session is already closed.")
+	if row.user != frappe.session.user and not _is_cashier_manager():
+		frappe.throw("You cannot post to another cashier's till session.")
+	return row.name
+
+
+def compute_expected_cash(opening_float: float, txns: list[dict[str, Any]]) -> dict[str, float]:
+	"""Pure cash-drawer arithmetic from recorded transactions.
+
+	Expected cash = opening_float + cash payments/exchanges + cash refunds (negative)
+	- paid_outs - drops - petty_cash. Non-cash modes (Bank Transfer, Card, UPI, etc.)
+	never affect expected_cash.
+	"""
+	opening = round(float(opening_float or 0), 2)
+	cash = paid_outs = drops = petty = 0.0
+	for r in txns:
+		amt = float(r.get("amount") or 0)
+		kind = r.get("kind")
+		mode = r.get("mode") or "Other"
+		if kind == "Paid Out":
+			paid_outs += abs(amt)
+		elif kind == "Drop":
+			drops += abs(amt)
+		elif kind == "Petty Cash":
+			petty += abs(amt)
+		elif kind in ("Payment", "Exchange") and mode in CASH_MODES:
+			cash += amt
+		elif kind == "Refund" and mode in CASH_MODES:
+			cash += amt if amt <= 0 else -abs(amt)
+	expected = round(opening + cash - paid_outs - drops - petty, 2)
+	return {
+		"opening_float": opening,
+		"cash": round(cash, 2),
+		"paid_outs": round(paid_outs, 2),
+		"drops": round(drops, 2),
+		"petty_cash": round(petty, 2),
+		"expected_cash": expected,
+	}
+
+
+def compute_close_variance(expected_cash: float, counted_cash: float) -> dict[str, Any]:
+	"""Variance = counted - expected, with explicit label (short / over / exact)."""
+	variance = round(float(counted_cash) - float(expected_cash), 2)
+	if abs(variance) <= 0.004:
+		variance = 0.0
+		status = "exact"
+	elif variance < 0:
+		status = "short"
+	else:
+		status = "over"
+	return {"variance": variance, "status": status}
+
+
 def till_state(property: str) -> dict[str, Any]:
 	"""What a money screen needs to know about the caller's till: is one
 	needed, is it open, and can this user open it here (open_session)."""
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
 	required = tills_required(property)
-	session = None if _agent_bypass() else _pick_session(
-		_open_session_names(property, frappe.session.user))
+	mine = [] if _agent_bypass() else _open_session_names(property, frappe.session.user)
+	session = None if _agent_bypass() else _pick_session(mine)
+	term_id = None
+	term_name = None
+	if session:
+		term_id, term_name = frappe.db.get_value(
+			"Cashier Session", session, ["cashier_terminal", "terminal"]
+		) or (None, None)
 	return {
 		"property": property,
+		"property_name": frappe.db.get_value("Property", property, "property_name") or property,
 		"required": required,
 		"open": bool(session) or _agent_bypass() or not required,
 		"session": session,
+		"cashier_terminal": term_id,
+		"terminal_name": term_name or None,
 		"can_open": can_open_till(),
 		"who_can_open": ["Front Desk", "Finance", "Hotel Admin"],
 		"business_date": str(get_business_date(property) or ""),
@@ -240,6 +325,8 @@ def record_cashier_txn(
 	sess = session
 	if not outlet and pos_order:
 		outlet = frappe.db.get_value("POS Order", pos_order, "outlet")
+	if sess and not _agent_bypass():
+		_assert_session_writable(property, sess)
 	if not sess:
 		try:
 			sess = require_open_session(property, outlet)
@@ -290,6 +377,12 @@ def session_as_dict(name: str, persist: bool = True) -> dict[str, Any]:
 	d["totals"] = totals
 	d["transactions"] = txns
 	d["cashier_id"] = frappe.db.get_value("Cashier", doc.cashier, "cashier_id")
+	d["user_full_name"] = _user_full_name(doc.user)
+	d["closed_by_name"] = _user_full_name(doc.closed_by) if doc.closed_by else None
+	d["property_name"] = frappe.db.get_value("Property", doc.property, "property_name") or doc.property
+	if doc.status == "Open":
+		d["counted_cash"] = None
+		d["variance"] = None
 	from kamra.localization import cash_denominations, pack_for
 	d["denominations"] = cash_denominations(pack_for(doc.property))
 	return d
@@ -317,6 +410,8 @@ def open_session(property: str, opening_float: float | None = None,
 	property's Default till, one per user, exactly as before terminals existed.
 	A configured terminal has one open session at a time; one user may hold
 	several, one per terminal."""
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
 	ensure_business_date(property)
 	user = frappe.session.user
 	term = None
@@ -341,7 +436,8 @@ def open_session(property: str, opening_float: float | None = None,
 		if taken:
 			if taken.user == user:
 				return session_as_dict(taken.name)
-			frappe.throw(f"{term.terminal_name} is already open under {taken.user}. "
+			holder = _user_full_name(taken.user) or taken.user
+			frappe.throw(f"{term.terminal_name} is already open under {holder}. "
 			             "Ask them (or a manager) to close it first.")
 	else:
 		cashier_name = ensure_cashier(property, user)
@@ -381,6 +477,8 @@ def open_session(property: str, opening_float: float | None = None,
 def current_session(property: str, cashier_terminal: str | None = None):
 	"""Caller's open session, or null. With several open, the newest unless
 	`cashier_terminal` names one."""
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
 	user = frappe.session.user
 	names = _open_session_names(property, user)
 	if cashier_terminal:
@@ -398,6 +496,7 @@ def current_session(property: str, cashier_terminal: str | None = None):
 		return {
 			"open": False,
 			"business_date": get_business_date(property),
+			"property_name": frappe.db.get_value("Property", property, "property_name") or property,
 			"cashier": _cashier_for_user(property),
 		}
 	mine = _open_session_names(property, user)
@@ -427,15 +526,17 @@ def close_session(session: str, counted_cash: float | None = None,
 	"""Count the drawer and close the till. cash_count is the optional
 	count by note and coin, {value: count} or [{value, count}]; it must add
 	up to counted_cash, and fills it when counted_cash is left out."""
+	# Lock the session row so two concurrent Close clicks cannot close it twice.
+	locked = frappe.db.get_value("Cashier Session", session, ["name", "status", "property"], as_dict=True, for_update=True)
+	if not locked:
+		frappe.throw("Cashier session not found.")
+	from kamra.authz import assert_property_access, require_cashier_pin
+	assert_property_access(locked.property)
 	doc = frappe.get_doc("Cashier Session", session)
 	if doc.status != "Open":
 		frappe.throw("This session is already closed.")
-	if doc.user != frappe.session.user and not (
-			set(frappe.get_roles()) & {"Hotel Admin", "System Manager",
-			                           "Administrator", "Finance",
-			                           "Night Auditor"}):
+	if doc.user != frappe.session.user and not _is_cashier_manager():
 		frappe.throw("Only the owning cashier (or Finance / the night auditor) can close this till.")
-	from kamra.authz import require_cashier_pin
 	require_cashier_pin(doc.property, pin)
 	count = cash_count_rows(doc.property, cash_count)
 	if count:
@@ -448,6 +549,8 @@ def close_session(session: str, counted_cash: float | None = None,
 				money_text(doc.property, total), money_text(doc.property, counted_cash)))
 	if counted_cash in (None, ""):
 		frappe.throw(frappe._("Give the counted cash or the count by note."))
+	if float(counted_cash) < 0:
+		frappe.throw(frappe._("Counted cash cannot be negative."))
 	totals = _recompute_session_totals(session)
 	doc.reload()
 	doc.cash_count = frappe.as_json(count) if count else None
@@ -544,15 +647,17 @@ def _sync_shift_handover(sess) -> None:
 @frappe.whitelist(methods=["POST"])
 @require_perm("Cashier Session", "operate_till")
 def post_paid_out(property: str, amount: float, reason: str,
-                  payee: str | None = None, pin: str | None = None):
+                  payee: str | None = None, pin: str | None = None,
+                  session: str | None = None):
 	"""Cash leaving the drawer (vendor / guest paid-out)."""
+	from kamra.authz import assert_property_access, require_cashier_pin
+	assert_property_access(property)
 	if float(amount) <= 0:
 		frappe.throw("Amount must be positive.")
 	if not (reason or "").strip():
 		frappe.throw("A reason is required.")
-	from kamra.authz import require_cashier_pin
 	require_cashier_pin(property, pin)
-	sess = require_open_session(property, till_only=True)
+	sess = _assert_session_writable(property, session) if session else require_open_session(property, till_only=True)
 	record_cashier_txn(
 		property, "Paid Out", "Cash", -abs(float(amount)),
 		reference=(payee or "")[:80] or None,
@@ -565,15 +670,17 @@ def post_paid_out(property: str, amount: float, reason: str,
 @frappe.whitelist(methods=["POST"])
 @require_perm("Cashier Session", "operate_till")
 def cash_drop(property: str, amount: float, location: str | None = None,
-              pin: str | None = None, to_terminal: str | None = None):
+              pin: str | None = None, to_terminal: str | None = None,
+              session: str | None = None):
 	"""Move cash from the till to a drop safe / general cashier.
 
 	`to_terminal` names a Cash Office terminal: the drop is then a pending
 	transfer the cash office confirms when the money arrives. Without it the
 	drop is just recorded against `location`, as before."""
+	from kamra.authz import assert_property_access, require_cashier_pin
+	assert_property_access(property)
 	if float(amount) <= 0:
 		frappe.throw("Amount must be positive.")
-	from kamra.authz import require_cashier_pin
 	require_cashier_pin(property, pin)
 	office = None
 	if to_terminal:
@@ -584,7 +691,7 @@ def cash_drop(property: str, amount: float, location: str | None = None,
 			frappe.throw("That cash office is not available at this property.")
 		if office.kind != "Cash Office":
 			frappe.throw(f"{office.terminal_name} is not a cash office.")
-	sess = require_open_session(property, till_only=True)
+	sess = _assert_session_writable(property, session) if session else require_open_session(property, till_only=True)
 	where = office.terminal_name if office else (location or "safe")
 	record_cashier_txn(
 		property, "Drop", "Cash", -abs(float(amount)),
@@ -713,7 +820,11 @@ def list_sessions(property: str, business_date: str | None = None,
 	expected_cash, counted_cash, variance, variance_status,
 	variance_approved_by, opened_at, closed_at, closed_by. Read
 	session_report for one session's transactions and count."""
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
 	filters: dict[str, Any] = {"property": property}
+	if not _is_cashier_manager():
+		filters["user"] = frappe.session.user
 	if business_date:
 		filters["business_date"] = ("between", [business_date,
 		                                        _range_end(business_date, to_date)])
@@ -733,6 +844,11 @@ def list_sessions(property: str, business_date: str | None = None,
 	)
 	for r in rows:
 		r["cashier_id"] = frappe.db.get_value("Cashier", r.cashier, "cashier_id")
+		r["user_full_name"] = _user_full_name(r.user)
+		r["closed_by_name"] = _user_full_name(r.closed_by) if r.closed_by else None
+		if r.status == "Open":
+			r["counted_cash"] = None
+			r["variance"] = None
 	return {"sessions": rows, "business_date": get_business_date(property)}
 
 
@@ -766,6 +882,13 @@ def session_report(session: str):
 	- `transactions`: the newest 200, as the till screen shows them
 	- `cashier_id`, and `cashier_user`, `closed_by_user`, `supervisor` as
 	  {user, full_name} or null (supervisor: who approved a variance)"""
+	meta = frappe.db.get_value("Cashier Session", session, ["property", "user"], as_dict=True)
+	if not meta:
+		frappe.throw("Cashier session not found.")
+	from kamra.authz import assert_property_access
+	assert_property_access(meta.property)
+	if meta.user != frappe.session.user and not _is_cashier_manager():
+		frappe.throw("You can only view your own cashier session.", frappe.PermissionError)
 	d = _session_view(session)
 	txns = frappe.get_all(
 		"Cashier Transaction", filters={"session": session},
@@ -842,6 +965,8 @@ def cash_summary_v2(property: str, date: str | None = None,
                     to_date: str | None = None):
 	"""Unified FO + POS cash for a business date, or date..to_date
 	(replaces folio-only summary)."""
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
 	date = date or get_business_date(property)
 	to = _range_end(date, to_date)
 	# Prefer cashier transactions when sessions exist for the day
@@ -897,30 +1022,55 @@ def cash_summary_v2(property: str, date: str | None = None,
 def shift_report(property: str, business_date: str | None = None,
                  to_date: str | None = None):
 	"""Per-cashier totals for a business date, or business_date..to_date."""
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
 	date = business_date or get_business_date(property)
 	to = _range_end(date, to_date)
+	sess_filters: dict[str, Any] = {"property": property, "business_date": ("between", [date, to])}
+	if not _is_cashier_manager():
+		sess_filters["user"] = frappe.session.user
 	sessions = frappe.get_all(
 		"Cashier Session",
-		filters={"property": property, "business_date": ("between", [date, to])},
-		fields=["name", "cashier", "user", "status", "opening_float",
+		filters=sess_filters,
+		fields=["name", "cashier", "user", "terminal", "cashier_terminal",
+		        "status", "opening_float",
 		        "system_cash", "system_card", "system_upi", "system_other",
 		        "paid_outs", "drops", "petty_cash", "expected_cash",
-		        "counted_cash", "variance", "opened_at", "closed_at"],
+		        "counted_cash", "variance", "opened_at", "closed_at", "closed_by"],
 		order_by="opened_at asc",
 	)
 	for s in sessions:
 		s["cashier_id"] = frappe.db.get_value("Cashier", s.cashier, "cashier_id")
-	journal = frappe.db.sql(
-		"""
-		SELECT ct.kind, ct.mode, COUNT(*) AS txns,
-		       COALESCE(SUM(ct.amount), 0) AS total
-		FROM `tabCashier Transaction` ct
-		WHERE ct.property = %(property)s AND ct.business_date BETWEEN %(date)s AND %(to)s
-		GROUP BY ct.kind, ct.mode
-		ORDER BY ct.kind, ct.mode
-		""",
-		{"property": property, "date": date, "to": to}, as_dict=True,
-	)
+		s["user_full_name"] = _user_full_name(s.user)
+		s["closed_by_name"] = _user_full_name(s.closed_by) if s.closed_by else None
+		if s.status == "Open":
+			s["counted_cash"] = None
+			s["variance"] = None
+	if _is_cashier_manager():
+		journal = frappe.db.sql(
+			"""
+			SELECT ct.kind, ct.mode, COUNT(*) AS txns,
+			       COALESCE(SUM(ct.amount), 0) AS total
+			FROM `tabCashier Transaction` ct
+			WHERE ct.property = %(property)s AND ct.business_date BETWEEN %(date)s AND %(to)s
+			GROUP BY ct.kind, ct.mode
+			ORDER BY ct.kind, ct.mode
+			""",
+			{"property": property, "date": date, "to": to}, as_dict=True,
+		)
+	else:
+		sess_names = [s.name for s in sessions]
+		journal = frappe.db.sql(
+			"""
+			SELECT ct.kind, ct.mode, COUNT(*) AS txns,
+			       COALESCE(SUM(ct.amount), 0) AS total
+			FROM `tabCashier Transaction` ct
+			WHERE ct.session IN %(sessions)s
+			GROUP BY ct.kind, ct.mode
+			ORDER BY ct.kind, ct.mode
+			""",
+			{"sessions": tuple(sess_names)}, as_dict=True,
+		) if sess_names else []
 	return {"business_date": date, "to_date": to, "sessions": sessions,
 	        "journal": journal}
 
@@ -931,11 +1081,26 @@ TERMINAL_EDITORS = ("Finance", "Hotel Admin")
 TERMINAL_KINDS = ("Front Desk", "Restaurant", "Bar", "Spa", "Cash Office", "Other")
 
 
-def _terminal_row(t: dict) -> dict:
+def _terminal_row(t: dict, is_manager: bool = False, property_name: str | None = None) -> dict:
 	sess = frappe.db.get_value(
 		"Cashier Session", {"cashier_terminal": t["name"], "status": "Open"},
 		["name", "user", "opened_at", "expected_cash", "opening_float"], as_dict=True)
-	t["open_session"] = sess
+	if sess:
+		can_see_money = is_manager or sess.user == frappe.session.user
+		row_sess: dict[str, Any] = {
+			"name": sess.name,
+			"user": sess.user,
+			"user_full_name": _user_full_name(sess.user),
+			"opened_at": sess.opened_at,
+		}
+		if can_see_money:
+			row_sess["expected_cash"] = float(sess.expected_cash or 0)
+			row_sess["opening_float"] = float(sess.opening_float or 0)
+		t["open_session"] = row_sess
+	else:
+		t["open_session"] = None
+	if property_name is not None:
+		t["property_name"] = property_name
 	return t
 
 
@@ -944,6 +1109,10 @@ def _terminal_row(t: dict) -> dict:
 def terminals(property: str, include_disabled: int = 0):
 	"""A property's configured tills. Sessions opened without a terminal are
 	the Default till and are not listed here."""
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
+	is_mgr = _is_cashier_manager()
+	prop_name = frappe.db.get_value("Property", property, "property_name") or property
 	filters: dict[str, Any] = {"property": property}
 	if not int(include_disabled or 0):
 		filters["disabled"] = 0
@@ -952,7 +1121,7 @@ def terminals(property: str, include_disabled: int = 0):
 		fields=["name", "terminal_name", "kind", "outlet", "bill_printer",
 		        "default_float", "disabled"],
 		order_by="terminal_name")
-	return [_terminal_row(r) for r in rows]
+	return [_terminal_row(r, is_manager=is_mgr, property_name=prop_name) for r in rows]
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1118,43 +1287,98 @@ def assert_transfer_keeps_safe_solvent(doc) -> None:
 
 @frappe.whitelist()
 @require_perm("Cashier Session", "view_tills")
-def tills_board(property: str):
-	"""Every till right now: who holds it, what should be in it, what is on
-	its way to the cash office. The Default till (sessions opened without a
-	terminal, i.e. everything from before terminals) is its own row."""
+def tills_board(property: str, business_date: str | None = None):
+	"""Every till for a property & business date: who holds it, what should be
+	in it, closed shifts on that date, what is on its way to the cash office.
+	The Default till (legacy sessions opened without a terminal) is its own row.
+	Managers see all tills; regular staff see only their own sessions."""
+	from kamra.authz import assert_property_access
+	assert_property_access(property)
+	is_mgr = _is_cashier_manager()
 	bd = get_business_date(property)
+	selected_date = str(business_date or bd)
+	prop_name = frappe.db.get_value("Property", property, "property_name") or property
+
+	sess_fields = [
+		"name", "user", "cashier", "cashier_terminal", "terminal", "outlet",
+		"status", "opened_at", "closed_at", "closed_by", "opening_float",
+		"expected_cash", "counted_cash", "variance", "variance_status",
+		"business_date",
+	]
+	open_filters: dict[str, Any] = {"property": property, "status": "Open"}
+	day_filters: dict[str, Any] = {"property": property, "business_date": selected_date}
+	if not is_mgr:
+		open_filters["user"] = frappe.session.user
+		day_filters["user"] = frappe.session.user
+
 	open_rows = frappe.get_all(
-		"Cashier Session",
-		filters={"property": property, "status": "Open"},
-		fields=["name", "user", "cashier", "cashier_terminal", "terminal", "outlet",
-		        "opened_at", "opening_float", "expected_cash", "business_date"],
+		"Cashier Session", filters=open_filters, fields=sess_fields,
 		order_by="opened_at asc")
-	by_term: dict[str | None, list] = {}
-	for r in open_rows:
+	day_rows = frappe.get_all(
+		"Cashier Session", filters=day_filters, fields=sess_fields,
+		order_by="opened_at asc")
+
+	def _enrich(r: dict) -> dict:
 		r["cashier_id"] = frappe.db.get_value("Cashier", r.cashier, "cashier_id")
-		by_term.setdefault(r.cashier_terminal or None, []).append(r)
+		r["user_full_name"] = _user_full_name(r.user)
+		r["closed_by_name"] = _user_full_name(r.closed_by) if r.closed_by else None
+		if r.status == "Open":
+			r["counted_cash"] = None
+			r["variance"] = None
+		else:
+			r["counted_cash"] = float(r.counted_cash or 0)
+			r["variance"] = round(float(r.variance or 0), 2)
+		return r
+
+	by_term_open: dict[str | None, list] = {}
+	for r in open_rows:
+		by_term_open.setdefault(r.cashier_terminal or None, []).append(_enrich(r))
+
+	by_term_day: dict[str | None, list] = {}
+	for r in day_rows:
+		by_term_day.setdefault(r.cashier_terminal or None, []).append(_enrich(r))
+
 	board = []
 	for t in frappe.get_all("Cashier Terminal", filters={"property": property, "disabled": 0},
 	                        fields=["name", "terminal_name", "kind", "outlet", "bill_printer"],
 	                        order_by="terminal_name"):
-		row = dict(t, sessions=by_term.get(t.name, []), is_default=False)
+		row = dict(
+			t,
+			sessions=by_term_open.get(t.name, []),
+			day_sessions=by_term_day.get(t.name, []),
+			is_default=False,
+		)
 		if t.kind == "Cash Office":
 			row["safe"] = _safe_balance(t.name)
 		board.append(row)
-	board.insert(0, {"name": None, "terminal_name": "Default", "kind": "Front Desk",
-	                 "outlet": None, "bill_printer": None, "is_default": True,
-	                 "sessions": by_term.get(None, [])})
+	board.insert(0, {
+		"name": None,
+		"terminal_name": "Default",
+		"kind": "Front Desk",
+		"outlet": None,
+		"bill_printer": None,
+		"is_default": True,
+		"sessions": by_term_open.get(None, []),
+		"day_sessions": by_term_day.get(None, []),
+	})
 	pending = frappe.get_all(
 		"Cash Transfer", filters={"property": property, "status": "Pending"},
 		fields=["name", "kind", "amount", "from_session", "from_terminal", "to_terminal",
-		        "requested_by", "requested_at"], order_by="requested_at asc")
+		        "requested_by", "requested_at"], order_by="requested_at asc") if is_mgr else []
 	review = frappe.get_all(
 		"Cashier Session",
 		filters={"property": property, "variance_status": "Needs Review"},
-		fields=["name", "user", "cashier_terminal", "business_date", "variance", "closed_at"],
-		order_by="closed_at desc", limit_page_length=20)
-	return {"business_date": str(bd), "tills": board, "pending_transfers": pending,
-	        "variance_review": review}
+		fields=["name", "user", "cashier_terminal", "terminal", "business_date", "variance", "closed_at"],
+		order_by="closed_at desc", limit_page_length=20) if is_mgr else []
+	return {
+		"business_date": str(bd),
+		"selected_date": selected_date,
+		"property_name": prop_name,
+		"is_manager": is_mgr,
+		"tills": board,
+		"pending_transfers": pending,
+		"variance_review": review,
+	}
 
 
 @frappe.whitelist(methods=["POST"])

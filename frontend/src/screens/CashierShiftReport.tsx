@@ -5,16 +5,20 @@ import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { useLocale, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
+import { formatVarianceLabel, terminalDisplayName } from "../lib/cashierVariance"
 
-
-const inr = (n: unknown) =>
-  fmtAmount(n ?? 0)
+const inr = (n: unknown) => fmtAmount(n ?? 0)
 
 type SessionRow = Record<string, unknown> & {
   name: string
   cashier_id?: string
   user?: string
+  user_full_name?: string
+  terminal?: string
+  cashier_terminal?: string | null
   status?: string
+  counted_cash?: number | null
+  variance?: number | null
 }
 
 type Totals = {
@@ -31,11 +35,10 @@ type Totals = {
 
 export default function CashierShiftReport() {
   const { t } = useT()
-  // the country's instant modes (system_upi bucket), "" where it has none
   const instant = useLocale().instant_payment_modes.join(" / ")
   const [params, setParams] = useSearchParams()
   const [date, setDate] = useState("")
-  const [toDate, setToDate] = useState("") // "" = the one business date
+  const [toDate, setToDate] = useState("")
   const [report, setReport] = useState<{
     business_date: string
     sessions: SessionRow[]
@@ -44,11 +47,15 @@ export default function CashierShiftReport() {
   const [sessionDetail, setSessionDetail] = useState<{
     name?: string
     cashier_id?: string
+    user?: string
+    user_full_name?: string
+    terminal?: string
+    cashier_terminal?: string | null
     status?: string
     totals?: Totals
     expected_cash?: number
-    counted_cash?: number
-    variance?: number
+    counted_cash?: number | null
+    variance?: number | null
   } | null>(null)
   const [err, setErr] = useState<string | null>(null)
 
@@ -87,7 +94,7 @@ export default function CashierShiftReport() {
     } catch (e) {
       setErr(serverError(e))
     }
-  }, [date, toDate, selected])
+  }, [date, toDate, selected, setParams])
 
   useEffect(() => {
     void load()
@@ -100,22 +107,32 @@ export default function CashierShiftReport() {
   }
 
   const totals = sessionDetail?.totals
+  const detailClosed = sessionDetail?.status === "Closed"
+  const detailVariance = detailClosed
+    ? formatVarianceLabel(sessionDetail?.variance, t)
+    : null
 
   return (
-    <div className="w-full max-w-none space-y-4">
+    <div className="min-w-0 w-full max-w-none space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
+        <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
             {t("Cashier")}
           </p>
           <h1 className="text-2xl font-semibold tracking-tight">{t("Shift Report")}</h1>
           <p className="mt-1 max-w-2xl text-sm text-zinc-500">
             {t(
-              "Day totals by cashier. Sessions open on My Till - guest money posts from Front Desk and POS. Click a row for that till's breakdown.",
+              "Day totals by counter and cashier. Click a row for that shift's breakdown.",
             )}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/cashier/board"
+            className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-600 hover:bg-zinc-50"
+          >
+            {t("Cashier overview")}
+          </Link>
           <Link
             to="/cashier"
             className="rounded-lg border border-zinc-200 px-3 py-1.5 text-sm text-zinc-600 hover:bg-zinc-50"
@@ -143,11 +160,12 @@ export default function CashierShiftReport() {
       {err ? <p className="text-sm text-rose-600">{translate(err)}</p> : null}
 
       <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-        <table className="w-full table-fixed text-left text-sm">
+        <table className="w-full min-w-[40rem] text-left text-sm">
           <thead className="border-b text-xs uppercase text-zinc-400">
             <tr>
-              <th className="w-[28%] px-3 py-2">{t("Cashier")}</th>
-              <th className="w-[12%] px-3 py-2">{t("Status")}</th>
+              <th className="px-3 py-2">{t("Counter")}</th>
+              <th className="px-3 py-2">{t("Cashier")}</th>
+              <th className="px-3 py-2">{t("Status")}</th>
               <th className="px-3 py-2">{t("Cash")}</th>
               <th className="px-3 py-2">{t("Card")}</th>
               {instant ? <th className="px-3 py-2">{t(instant)}</th> : null}
@@ -157,6 +175,8 @@ export default function CashierShiftReport() {
           <tbody>
             {(report?.sessions || []).map((s) => {
               const active = selected === s.name
+              const isClosed = s.status === "Closed"
+              const vInfo = isClosed ? formatVarianceLabel(s.variance, t) : null
               return (
                 <tr
                   key={String(s.name)}
@@ -166,24 +186,39 @@ export default function CashierShiftReport() {
                   }
                   onClick={() => pickSession(String(s.name))}
                 >
-                  <td className="px-3 py-2.5 font-medium text-zinc-800">
-                    {String(s.cashier_id || s.user)}
+                  <td className="px-3 py-2.5 font-medium text-zinc-900">
+                    {terminalDisplayName(s.terminal, !s.cashier_terminal, t)}
+                  </td>
+                  <td className="px-3 py-2.5 text-zinc-700">
+                    {String(s.user_full_name || s.cashier_id || s.user)}
                   </td>
                   <td className="px-3 py-2.5">
                     <Badge tone={s.status === "Open" ? "green" : "zinc"}>
-                      {String(s.status)}
+                      {translate(String(s.status))}
                     </Badge>
                   </td>
                   <td className="px-3 py-2.5 tabular-nums">{inr(s.system_cash)}</td>
                   <td className="px-3 py-2.5 tabular-nums">{inr(s.system_card)}</td>
-                  {instant ? <td className="px-3 py-2.5 tabular-nums">{inr(s.system_upi)}</td> : null}
-                  <td className="px-3 py-2.5 tabular-nums">{inr(s.variance)}</td>
+                  {instant ? (
+                    <td className="px-3 py-2.5 tabular-nums">{inr(s.system_upi)}</td>
+                  ) : null}
+                  <td className="px-3 py-2.5 tabular-nums">
+                    {vInfo ? (
+                      <span
+                        className={`inline-block rounded border px-1.5 py-0.5 text-xs ${vInfo.toneClass}`}
+                      >
+                        {vInfo.text}
+                      </span>
+                    ) : (
+                      <span className="text-zinc-400">{t("Not closed yet")}</span>
+                    )}
+                  </td>
                 </tr>
               )
             })}
             {!report?.sessions?.length ? (
               <tr>
-                <td colSpan={instant ? 6 : 5} className="px-3 py-10 text-center text-zinc-400">
+                <td colSpan={instant ? 7 : 6} className="px-3 py-10 text-center text-zinc-400">
                   {t("No sessions on this date. Open a till on My Till to start a shift.")}
                 </td>
               </tr>
@@ -197,39 +232,55 @@ export default function CashierShiftReport() {
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <h2 className="text-sm font-semibold text-zinc-800">
               {t("Till detail")} ·{" "}
-              <span className="font-medium text-zinc-600">
-                {sessionDetail.cashier_id || selected}
+              <span className="font-medium text-zinc-900">
+                {terminalDisplayName(
+                  sessionDetail.terminal,
+                  !sessionDetail.cashier_terminal,
+                  t,
+                )}
+              </span>{" "}
+              ·{" "}
+              <span className="font-normal text-zinc-600">
+                {sessionDetail.user_full_name || sessionDetail.cashier_id || selected}
               </span>
             </h2>
             <Badge tone={sessionDetail.status === "Open" ? "green" : "zinc"}>
-              {String(sessionDetail.status || "")}
+              {translate(String(sessionDetail.status || ""))}
             </Badge>
           </div>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
             {(
               [
-                [t("Float"), totals.opening_float],
-                [t("Cash"), totals.cash],
-                [t("Card"), totals.card],
-                ...(instant ? [[t(instant), totals.upi]] : []),
-                [t("Paid outs"), totals.paid_outs],
-                [t("Drops"), totals.drops],
-                [t("Petty cash"), totals.petty_cash],
-                [t("Expected"), totals.expected_cash ?? sessionDetail.expected_cash],
-                [t("Counted"), sessionDetail.counted_cash],
-                [t("Variance"), sessionDetail.variance],
-              ] as [string, unknown][]
+                [t("Float"), inr(totals.opening_float)],
+                [t("Cash"), inr(totals.cash)],
+                [t("Card"), inr(totals.card)],
+                ...(instant ? [[t(instant), inr(totals.upi)]] : []),
+                [t("Paid outs"), inr(totals.paid_outs)],
+                [t("Drops"), inr(totals.drops)],
+                [t("Petty cash"), inr(totals.petty_cash)],
+                [t("Expected"), inr(totals.expected_cash ?? sessionDetail.expected_cash)],
+                [
+                  t("Counted"),
+                  detailClosed &&
+                  sessionDetail.counted_cash !== null &&
+                  sessionDetail.counted_cash !== undefined
+                    ? inr(sessionDetail.counted_cash)
+                    : t("Not closed yet"),
+                ],
+                [
+                  t("Variance"),
+                  detailVariance ? detailVariance.text : t("Not closed yet"),
+                ],
+              ] as [string, string][]
             ).map(([label, val]) => (
               <div
                 key={label}
-                className="rounded-xl border border-zinc-200 bg-white px-3 py-2.5"
+                className="min-w-0 rounded-xl border border-zinc-200 bg-white px-3 py-2.5"
               >
-                <p className="text-[10px] font-medium uppercase tracking-wide text-zinc-400">
+                <p className="truncate text-[10px] font-medium uppercase tracking-wide text-zinc-400">
                   {translate(label)}
                 </p>
-                <p className="mt-0.5 text-base font-semibold tabular-nums">
-                  {inr(val)}
-                </p>
+                <p className="mt-0.5 text-base font-semibold tabular-nums">{val}</p>
               </div>
             ))}
           </div>
@@ -241,11 +292,11 @@ export default function CashierShiftReport() {
           {t("Journal by kind / mode")}
         </h2>
         <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
-          <table className="w-full table-fixed text-left text-sm">
+          <table className="w-full min-w-[28rem] text-left text-sm">
             <thead className="border-b text-xs uppercase text-zinc-400">
               <tr>
-                <th className="w-[30%] px-3 py-2">{t("Kind")}</th>
-                <th className="w-[25%] px-3 py-2">{t("Mode")}</th>
+                <th className="px-3 py-2">{t("Kind")}</th>
+                <th className="px-3 py-2">{t("Mode")}</th>
                 <th className="px-3 py-2">{t("Txns")}</th>
                 <th className="px-3 py-2">{t("Total")}</th>
               </tr>

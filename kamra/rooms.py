@@ -160,11 +160,13 @@ def rooms_board(property: str):
 
 
 def _permissions() -> dict:
+	from kamra.authz import has_perm
 	return {
 		"supervise": _is_room_supervisor(),
 		"block": _can(_BLOCK_ROLES),
 		"desk": _can(_DESK_ROLES),
 		"money": _can(_MONEY_ROLES),
+		"tickets": bool(has_perm("Service Ticket", "handle_requests") or has_perm("Service Ticket", "work_requests")),
 	}
 
 
@@ -224,10 +226,39 @@ def room_detail(room: str):
 	blocks = frappe.get_all(
 		"Room Block",
 		filters={"room": room, "block_status": "Active", "to_date": (">", today)},
-		fields=["name", "reason", "from_date", "to_date", "note"],
+		fields=["name", "reason", "from_date", "to_date", "note", "service_ticket"],
 		order_by="from_date asc")
+	ticket_ids = [b.service_ticket for b in blocks if b.get("service_ticket")]
+	tickets_by_id = {}
+	if ticket_ids:
+		t_rows = frappe.get_all(
+			"Service Ticket",
+			filters={"name": ("in", ticket_ids)},
+			fields=["name", "subject", "status", "priority", "due_by", "assigned_to_user", "resolved_on"],
+		)
+		t_names = _user_names(t.assigned_to_user for t in t_rows)
+		for t in t_rows:
+			tickets_by_id[t.name] = {
+				"name": t.name,
+				"subject": t.subject,
+				"status": t.status,
+				"priority": t.priority,
+				"due_by": str(t.due_by) if t.due_by else None,
+				"assigned_to_user": t.assigned_to_user,
+				"assigned_to_name": t_names.get(t.assigned_to_user) or t.assigned_to_user,
+				"resolved_on": str(t.resolved_on) if t.resolved_on else None,
+			}
+	soon = getdate(add_days(today, 1))
 	for b in blocks:
 		b["current"] = getdate(b.from_date) <= today
+		tkt = tickets_by_id.get(b.get("service_ticket")) if b.get("service_ticket") else None
+		b["ticket"] = tkt
+		tkt_done = bool(tkt and tkt["status"] in ("Resolved", "Closed"))
+		b["expiring_unverified"] = bool(
+			b.reason == "Maintenance"
+			and getdate(b.to_date) <= soon
+			and (not tkt_done if tkt else r.housekeeping_status == "Out of Order")
+		)
 		b["from_date"], b["to_date"] = str(b.from_date), str(b.to_date)
 	tasks = frappe.get_all(
 		"Housekeeping Task",

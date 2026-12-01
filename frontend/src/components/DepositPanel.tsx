@@ -36,7 +36,7 @@ export default function DepositPanel(props: {
   reservation: string
   deposit: DepositState
   guestPhone?: string | null
-  onChanged: (d: DepositState) => void
+  onChanged: (d: DepositState, folio?: string | null) => void
 }) {
   const { t } = useT()
   const loc = useLocale()
@@ -69,7 +69,7 @@ export default function DepositPanel(props: {
     setError(null)
     try {
       if (pinStatus?.required) await ensureUnlocked()
-      const r = await call<{ deposit: DepositState }>("kamra.api.record_advance", {
+      const r = await call<{ deposit: DepositState; folio?: string | null }>("kamra.api.record_advance", {
         reservation: props.reservation,
         amount: Number(amount),
         mode: payMode,
@@ -78,7 +78,7 @@ export default function DepositPanel(props: {
         ...cardArgs(payMode, card.network, card.last4),
       })
       setAdvKey(newIdempotencyKey())
-      props.onChanged(r.deposit)
+      props.onChanged(r.deposit, r.folio)
       setMode(null)
       setReference("")
       setCard({})

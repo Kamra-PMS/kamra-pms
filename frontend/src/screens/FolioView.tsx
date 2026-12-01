@@ -22,6 +22,9 @@ import {
   CardTitle,
 } from "../components/ui/card"
 import { CardNetworkPicker } from "../components/CardNetworkPicker"
+import CashChangeFields from "../components/CashChangeFields"
+import { computeCashChange } from "../lib/cashChange"
+import { ActiveTillBadge, useTill } from "../components/TillCard"
 import { PaymentQrModal } from "../components/PaymentQrModal"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { COUNTER_BILL_ROLES } from "../lib/counterIncome"
@@ -323,6 +326,7 @@ export default function FolioView() {
   })
   // one key per Record press; reused on retry (#550)
   const [paymentKey, setPaymentKey] = useState(newIdempotencyKey)
+  const [cashTendered, setCashTendered] = useState("")
   // foreign currencies the hotel set a rate for TODAY (the only rate the
   // server converts a payment at); "" = the hotel's own currency
   const [fxRates, setFxRates] = useState<{ currency: string; buy_rate: number }[]>([])
@@ -356,6 +360,12 @@ export default function FolioView() {
   )
   const fxRate = fxRates.find((r) => r.currency === payment.currency)?.buy_rate
   const payModes = fxRate ? PAY_MODES.filter((m) => m === "Cash" || m === "Bank Transfer") : PAY_MODES
+  useEffect(() => {
+    setPayment((p) =>
+      payModes.includes(p.mode) ? p : { ...p, mode: payModes[0] ?? "Cash" },
+    )
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loc])
   const [refund, setRefund] = useState<{ amount: string; mode: string; reason: string } | null>(null)
   const [showCancel, setShowCancel] = useState(false)
   const [cancelReason, setCancelReason] = useState("")
@@ -368,6 +378,7 @@ export default function FolioView() {
   const [panel, setPanel] = useState<"company" | "share" | null>(null)
   const [shares, setShares] = useState<Record<string, string>>({})
   const { ensureUnlocked, status: pinStatus } = useCashierAuth()
+  const { till } = useTill(undefined, true)
   // Correct charged nights: Finance / Hotel Admin, when the property's
   // rate-change policy allows it (the dry run refuses otherwise)
   const { roles, allowed } = useAuth()
@@ -479,8 +490,8 @@ export default function FolioView() {
   const open = folio.status === "Open"
 
   return (
-    <div>
-      <div className="mb-4 flex items-center justify-between print:hidden">
+    <div className="min-w-0">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2 print:hidden">
         <Link
           to="/billing"
           className="inline-flex items-center gap-1 text-sm text-zinc-500 hover:text-zinc-800"
@@ -488,7 +499,7 @@ export default function FolioView() {
           <ArrowLeft className="size-4" aria-hidden />
           {t("Billing")}
         </Link>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {siblings.length > 1 && (
             <div className="flex flex-wrap items-center gap-1 rounded-lg bg-zinc-100 p-1">
               {siblings.map((s) => {
@@ -1923,6 +1934,7 @@ export default function FolioView() {
           <Card>
             <CardHeader>
               <CardTitle>{t(isCounter ? "Record actual receipt" : "Record a payment")}</CardTitle>
+              <ActiveTillBadge till={till} />
             </CardHeader>
             <CardContent className="flex flex-wrap items-end gap-2">
               <select
@@ -1938,9 +1950,14 @@ export default function FolioView() {
               </select>
               <select
                 className={inputCls}
+                data-folio-pay-mode
                 value={payment.mode}
                 aria-label={t("Payment method")}
-                onChange={(e) => setPayment({ ...payment, mode: e.target.value })}
+                onChange={(e) => {
+                  const nextMode = e.target.value
+                  setPayment({ ...payment, mode: nextMode })
+                  if (nextMode !== "Cash") setCashTendered("")
+                }}
               >
                 {payModes.map((m) => (
                   <option key={m} value={m}>{t(m)}</option>
@@ -1962,6 +1979,7 @@ export default function FolioView() {
                     const mode = currency && !["Cash", "Bank Transfer"].includes(payment.mode) ? "Cash" : payment.mode
                     setPayment({ ...payment, currency, mode, amount: "",
                       kind: currency && payment.kind === "Security Deposit" ? "Payment" : payment.kind })
+                    setCashTendered("")
                   }}
                 >
                   <option value="">{locale().currency}</option>
@@ -1994,9 +2012,34 @@ export default function FolioView() {
                   })}
                 </span>
               )}
+              {payment.mode === "Cash" && (
+                <div className="basis-full">
+                  <CashChangeFields
+                    amount={payment.amount}
+                    tendered={cashTendered}
+                    onTenderedChange={setCashTendered}
+                    currency={payment.currency || loc.currency}
+                    symbol={fxRate ? `${payment.currency} ` : cur()}
+                    idPrefix="folio"
+                  />
+                </div>
+              )}
+              {(() => {
+                const cashCheck = payment.mode === "Cash"
+                  ? computeCashChange(payment.amount, cashTendered, payment.currency || loc.currency)
+                  : null
+                return (
               <Button
-                disabled={busy || !payment.amount || !!cardProblem(payment.mode, payment.network, payment.last4)}
+                data-folio-pay-submit
+                disabled={
+                  busy ||
+                  !payment.amount ||
+                  Number(payment.amount) <= 0 ||
+                  !!cardProblem(payment.mode, payment.network, payment.last4) ||
+                  !!cashCheck?.insufficient
+                }
                 onClick={() => {
+                  if (cashCheck?.insufficient) return
                   if (isCounter && !window.confirm(t("Confirm actual receipt of {currency} {amount} by {mode}. Continue only if staff has checked that this money was received.", { currency: payment.currency || loc.currency, amount: payment.amount, mode: t(payment.mode) }))) return
                   void act(async () => {
                     await call("kamra.api.add_folio_payment", withPin({
@@ -2006,17 +2049,23 @@ export default function FolioView() {
                       amount: isCounter ? payment.amount : Number(payment.amount),
                       reference: payment.reference || undefined,
                       currency: payment.currency || undefined,
+                      ...(payment.mode === "Cash" && cashTendered.trim() !== ""
+                        ? { cash_tendered: Number(cashTendered) }
+                        : {}),
                       ...cardArgs(payment.mode, payment.network, payment.last4),
                       idempotency_key: paymentKey,
                     }))
                     // the card details belong to that payment: the next one starts blank
                     setPayment((p) => ({ ...p, network: "", last4: "" }))
+                    setCashTendered("")
                     setPaymentKey(newIdempotencyKey())
                   })
                 }}
               >
                 {t(isCounter ? "Confirm actual receipt" : "Record")}
               </Button>
+                )
+              })()}
               {payment.mode === "Bank Transfer" && hasTransferQr && (
                 <Button
                   type="button"

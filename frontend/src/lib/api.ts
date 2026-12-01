@@ -665,6 +665,7 @@ export const createBooking = (
     booked_by_phone?: string
     booker_relation?: string
     contact_preference?: string
+    idempotency_key?: string
     waitlist?: number
     over_capacity_reason?: string
     over_capacity_guests?: number
