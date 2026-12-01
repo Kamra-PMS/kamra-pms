@@ -5461,6 +5461,21 @@ CANCEL_REASONS = ["Guest request", "Change of plans", "Duplicate booking",
                   "Booked elsewhere", "Other"]
 
 
+def _sync_group_status(group_booking: str | None) -> None:
+	"""Mark a confirmed group Cancelled once none of its rooms is still live.
+	Runs after every room cancellation, so the group never reads Confirmed
+	while all of its rooms are cancelled."""
+	if not group_booking:
+		return
+	if frappe.db.get_value("Group Booking", group_booking, "status") != "Confirmed":
+		return
+	if frappe.db.exists("Reservation", {
+			"group_booking": group_booking,
+			"status": ("in", ["Confirmed", "Checked In", "Checked Out"])}):
+		return
+	frappe.db.set_value("Group Booking", group_booking, "status", "Cancelled")
+
+
 def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
                waive_fee: int = 0, issue_credit_note: int = 0) -> dict:
 	"""Shared cancel path for desk API and OTA channel manager."""
@@ -5497,6 +5512,7 @@ def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
 		res.save(ignore_permissions=True)
 	finally:
 		frappe.flags.kamra_cancelling = False
+	_sync_group_status(res.get("group_booking"))
 
 	voucher_code = None
 	if int(issue_credit_note or 0) == 1:
@@ -9443,15 +9459,10 @@ def group_cancel(group_booking: str, reservations=None,
 	under the cancellation policy. When no active room is left the group
 	itself is marked Cancelled - unless nothing was cancelled here, or a
 	room has already stayed."""
-	out = _each_room(
+	return _each_room(
 		_group_rooms(group_booking, reservations, ("Confirmed",)),
 		lambda r: {"cancelled": 1, **(cancel_reservation(
 			r.name, reason=reason, waive_fee=cint(waive_fee)) or {})})
-	if any(x.get("cancelled") for x in out["results"]) and not frappe.db.exists(
-			"Reservation", {"group_booking": group_booking,
-			                "status": ("in", ["Confirmed", "Checked In", "Checked Out"])}):
-		frappe.db.set_value("Group Booking", group_booking, "status", "Cancelled")
-	return out
 
 
 @frappe.whitelist(methods=["POST"])

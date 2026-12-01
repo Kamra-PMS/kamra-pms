@@ -168,6 +168,17 @@ class GroupContractTestCase(IntegrationTestCase):
 		group_cancel(stayed["group_booking"], waive_fee=1)
 		self.assertEqual(frappe.db.get_value("Group Booking", stayed["group_booking"], "status"), "Confirmed")
 
+	def test_cancelling_each_room_one_by_one_cancels_the_group_when_the_last_goes(self):
+		from kamra.api import cancel_reservation
+		out = self.make([{"room_type": self.room_type, "rooms_blocked": 2}],
+		                [{"room_type": self.room_type, "guest_name": "A"},
+		                 {"room_type": self.room_type, "guest_name": "B"}])
+		first, second = out["created"][:2]
+		cancel_reservation(first, waive_fee=1)
+		self.assertEqual(frappe.db.get_value("Group Booking", out["group_booking"], "status"), "Confirmed")
+		cancel_reservation(second, waive_fee=1)
+		self.assertEqual(frappe.db.get_value("Group Booking", out["group_booking"], "status"), "Cancelled")
+
 	def test_rooms_per_night_hold_each_night_and_guests_keep_their_own_dates(self):
 		out = self.make(
 			[{"room_type": self.room_type, "rooms_blocked": 3,
