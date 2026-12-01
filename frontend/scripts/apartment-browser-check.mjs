@@ -234,7 +234,6 @@ try {
   await priorHandover.getByLabel("Previous-room handover reason").fill("Synthetic prior-room inspection complete")
   await priorHandover.getByRole("checkbox").check()
   await priorHandover.getByRole("button", { name: "Confirm previous-room handover", exact: true }).click()
-  await priorHandover.getByRole("button", { name: "Confirm previous-room handover", exact: true }).click()
   await page.getByText("Previous room handover recorded. The current room stays blocked until its own handover.", { exact: true }).waitFor()
   assert.equal(await previousRooms.count(), 0)
   assert.equal(lease.occupancy_segments[0].handover_status, "Ready")
