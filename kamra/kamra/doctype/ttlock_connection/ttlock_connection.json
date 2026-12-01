@@ -45,7 +45,7 @@
    "fieldname": "region",
    "fieldtype": "Select",
    "label": "Region",
-   "options": "EU",
+   "options": "EU\nTTHOTEL-EU",
    "default": "EU",
    "reqd": 1
   },

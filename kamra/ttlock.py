@@ -761,7 +761,7 @@ def lock_record_callback():
 	owners = frappe.db.sql(
 		"""SELECT c.property, c.company FROM `tabTTLock Room Mapping` m
 		JOIN `tabTTLock Connection` c ON c.name=m.parent
-		WHERE c.region='EU' AND c.enabled=1 AND m.lock_id=%s LIMIT 2""",
+		WHERE c.region IN ('EU', 'TTHOTEL-EU') AND c.enabled=1 AND m.lock_id=%s LIMIT 2""",
 		(str(int(lock_id)),),
 		as_dict=True,
 	)

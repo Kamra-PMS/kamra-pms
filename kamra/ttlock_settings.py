@@ -6,6 +6,7 @@ import frappe
 
 from kamra.authz import ADMIN, assert_property_access, require_roles
 from kamra.ttlock import CONNECTION, STATE, TERMINAL, _assert_service_user, _property, _schedule
+from kamra.ttlock_cloud import REGIONS
 from kamra.ttlock_policy import PinDenied, identity
 
 
@@ -19,7 +20,7 @@ def _admin(property):
 
 def validate(doc, method=None):
 	prop = _admin(doc.property)
-	if doc.company != prop.company or doc.region != "EU" or not doc.account_ref:
+	if doc.company != prop.company or doc.region not in REGIONS or not doc.account_ref:
 		frappe.throw("Bind the connection to the property's company and a confirmed EU TTLock account.")
 	old = doc.get_doc_before_save()
 	if old and any(old.get(k) != doc.get(k) for k in ("property", "company", "region", "account_ref")):
@@ -78,7 +79,8 @@ def get_settings(property: str):
 		"company": prop.company,
 		"property": property,
 		"enabled": bool(doc and doc.enabled),
-		"region": "EU",
+		"region": doc.region if doc else "EU",
+		"connection_exists": bool(doc),
 		"account_ref": doc.account_ref if doc else "",
 		"service_user": doc.service_user if doc else "",
 		"token_expires_ms": str(doc.token_expires_ms or "") if doc else "",
@@ -139,6 +141,7 @@ def _save(property, data):
 	allowed = {
 		"enabled",
 		"account_ref",
+		"region",
 		"service_user",
 		"token_expires_ms",
 		"mappings",
@@ -156,9 +159,11 @@ def _save(property, data):
 		frappe.get_doc(CONNECTION, name)
 		if name
 		else frappe.get_doc(
-			{"doctype": CONNECTION, "property": property, "company": prop.company, "region": "EU"}
+			{"doctype": CONNECTION, "property": property, "company": prop.company, "region": data.get("region") or "EU"}
 		)
 	)
+	if name and "region" in data and data["region"] != doc.region:
+		frappe.throw("TTLock account and property binding cannot be changed. Create a separately reviewed connection.")
 	for key in ("enabled", "account_ref", "service_user", "token_expires_ms"):
 		if key in data:
 			doc.set(key, data[key])

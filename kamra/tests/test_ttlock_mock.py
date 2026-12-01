@@ -790,6 +790,18 @@ class MockPinTests(unittest.TestCase):
 		self.assertEqual(transport.post.call_args[0][1], OAUTH_TOKEN)
 
 
+	def test_tthotel_connection_is_a_valid_region(self):
+		s = self.settings_module()
+		self.conn.region = "TTHOTEL-EU"
+		s.validate(self.conn)
+
+	def test_unknown_region_is_refused_by_validation(self):
+		s = self.settings_module()
+		self.conn.region = "CN"
+		with self.assertRaises(RuntimeError):
+			s.validate(self.conn)
+
+
 class WindowTests(unittest.TestCase):
 	def test_frappe_time_values_preserve_morning_and_midnight_checkout(self):
 		res = dict(
@@ -928,3 +940,44 @@ class LockRecordCallbackTests(unittest.TestCase):
 		with self.assertRaises(Exception):
 			t.lock_record_callback()
 		self.savings.assert_not_called()
+
+	def test_callback_lookup_covers_both_integration_regions(self):
+		self.post()
+		query = self.f.db.sql.call_args.args[0]
+		self.assertIn("'EU', 'TTHOTEL-EU'", query)
+
+
+class RegionHostTests(unittest.TestCase):
+	def setUp(self):
+		self.requests = Mock()
+		self.requests.RequestException = type("RequestException", (Exception,), {})
+		self.response = Mock(status_code=200, content=b"{}")
+		self.response.json.return_value = {"keyboardPwdId": 7}
+		self.requests.post.return_value = self.response
+		self.frappe = Mock()
+		self.frappe.conf = D(kamra_ttlock_live_enabled=1)
+		from kamra import ttlock_cloud
+
+		self.cloud = ttlock_cloud
+		patcher = patch.dict(sys.modules, {"frappe": self.frappe, "requests": self.requests})
+		patcher.start()
+		self.addCleanup(patcher.stop)
+
+	def test_ttlock_app_region_uses_ttlock_host(self):
+		self.cloud.HttpTransport().post("EU", ADD, {"clientId": "c"})
+		self.assertEqual(self.requests.post.call_args.args[0], "https://euapi.ttlock.com" + ADD)
+
+	def test_tthotel_region_uses_sciener_host_and_same_token_path(self):
+		self.cloud.HttpTransport().post("TTHOTEL-EU", self.cloud.OAUTH_TOKEN, {"clientId": "c"})
+		self.assertEqual(
+			self.requests.post.call_args.args[0], "https://euapi.sciener.com" + self.cloud.OAUTH_TOKEN
+		)
+
+	def test_unknown_region_is_refused_before_any_request(self):
+		with self.assertRaises(ProviderRefused):
+			self.cloud.HttpTransport().post("OTHER", ADD, {})
+		self.requests.post.assert_not_called()
+
+	def test_regions_are_exactly_the_reviewed_hosts(self):
+		self.assertEqual(set(self.cloud.REGIONS), {"EU", "TTHOTEL-EU"})
+		self.assertTrue(all(h.startswith("https://") for h in self.cloud.HOSTS.values()))

@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 
 type Mapping = { room: string; lock_id: string; verified: boolean }
 type Settings = {
-  company: string; property: string; enabled: boolean; account_ref: string; service_user: string
+  company: string; property: string; enabled: boolean; region: string; connection_exists: boolean; account_ref: string; service_user: string
   token_expires_ms: string; mappings: Mapping[]; site_enabled: boolean
   guest_bridge_installed: boolean; credentials_configured: boolean
   rooms: { name: string; room_number: string }[]
@@ -41,7 +41,7 @@ export default function TTLockPage({ onDirtyChange }: { onDirtyChange?: (dirty: 
     setBusy(true); setNotice("")
     try {
       await call("kamra.ttlock_settings.save_settings", { property, settings: {
-        enabled: data.enabled ? 1 : 0, account_ref: data.account_ref, service_user: data.service_user,
+        enabled: data.enabled ? 1 : 0, region: data.region, account_ref: data.account_ref, service_user: data.service_user,
         token_expires_ms: data.token_expires_ms, mappings: data.mappings,
         ...(clientId ? { client_id: clientId } : {}),
         ...(clientSecret ? { client_secret: clientSecret } : {}),
@@ -72,6 +72,7 @@ export default function TTLockPage({ onDirtyChange }: { onDirtyChange?: (dirty: 
       {!data.site_enabled && <p role="status" className="text-sm text-amber-800">{t("Live provider calls are disabled on this server. Settings can be staged.")}</p>}
       {!data.guest_bridge_installed && <p role="status" className="text-sm text-amber-800">{t("Verified guest identity and delivery are not configured. Guest PIN delivery is blocked.")}</p>}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.enabled} onChange={(e) => change({ enabled: e.target.checked })} />{t("Enable this property's connection")}</label>
+      <label className="block text-sm">{t("Integration source")}<select className={inputClass} value={data.region} disabled={data.connection_exists} onChange={(e) => change({ region: e.target.value })}><option value="EU">{t("TTLock App / Open Platform (EU)")}</option><option value="TTHOTEL-EU">{t("TTHotel integration (EU)")}</option></select></label>
       <label className="block text-sm">{t("Confirmed TTLock account reference (EU region)")}<input className={inputClass} value={data.account_ref} onChange={(e) => change({ account_ref: e.target.value })} autoComplete="off" /></label>
       <label className="block text-sm">{t("PMS service account for PIN delivery")}<input className={inputClass} value={data.service_user} onChange={(e) => change({ service_user: e.target.value })} autoComplete="off" /></label>
       <p className="text-xs text-zinc-500">{t("Use a dedicated service account with guest.pin_delivery scope and this property. A service account alone does not verify the guest.")}</p>

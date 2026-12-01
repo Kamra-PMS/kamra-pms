@@ -8,7 +8,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-HOSTS = {"EU": "https://euapi.ttlock.com"}  # Scope of the reviewed application/spec.
+# Region key -> Cloud API host. "EU" is the TTLock App / Open Platform application
+# path. "TTHOTEL-EU" is the TTHotel integration path: the hotel's own integration
+# credentials and token endpoint live on the Sciener domain, per the TTHotel docs.
+HOSTS = {
+	"EU": "https://euapi.ttlock.com",
+	"TTHOTEL-EU": "https://euapi.sciener.com",
+}
+REGIONS = tuple(HOSTS)
 ADD = "/v3/keyboardPwd/add"
 DELETE = "/v3/keyboardPwd/delete"
 OAUTH_TOKEN = "/oauth2/token"
