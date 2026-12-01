@@ -75,6 +75,18 @@ def get_settings(property: str):
 	prop = _admin(property)
 	name = frappe.db.get_value(CONNECTION, {"property": property}, "name")
 	doc = frappe.get_doc(CONNECTION, name) if name else None
+	auth_fields = (
+		{
+			row[0]
+			for row in frappe.db.sql(
+				"""SELECT fieldname FROM `__Auth`
+			WHERE doctype=%s AND name=%s AND fieldname IN ('client_id', 'client_secret', 'access_token', 'refresh_token') AND encrypted=1""",
+				(CONNECTION, name),
+			)
+		}
+		if name
+		else set()
+	)
 	return {
 		"company": prop.company,
 		"property": property,
@@ -94,14 +106,13 @@ def get_settings(property: str):
 		),
 		"site_enabled": frappe.conf.get("kamra_ttlock_live_enabled") in (True, 1),
 		"guest_bridge_installed": len(frappe.get_hooks("kamra_guest_pin_bridge") or []) == 1,
-		"credentials_configured": bool(
-			name
-			and frappe.db.sql(
-				"""SELECT name FROM `__Auth`
-			WHERE doctype=%s AND name=%s AND fieldname='access_token' AND encrypted=1 LIMIT 1""",
-				(CONNECTION, name),
-			)
-		),
+		"credentials_configured": "access_token" in auth_fields,
+		"configured_fields": {
+			"client_id": "client_id" in auth_fields,
+			"client_secret": "client_secret" in auth_fields,
+			"access_token": "access_token" in auth_fields,
+			"refresh_token": "refresh_token" in auth_fields,
+		},
 		"states": frappe.get_all(
 			STATE,
 			filters={"property": property},

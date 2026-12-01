@@ -5,10 +5,13 @@ import { Button } from "../../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 
 type Mapping = { room: string; lock_id: string; verified: boolean }
+type ConfiguredFields = {
+  client_id?: boolean; client_secret?: boolean; access_token?: boolean; refresh_token?: boolean
+}
 type Settings = {
   company: string; property: string; enabled: boolean; region: string; connection_exists: boolean; account_ref: string; service_user: string
   token_expires_ms: string; mappings: Mapping[]; site_enabled: boolean
-  guest_bridge_installed: boolean; credentials_configured: boolean
+  guest_bridge_installed: boolean; credentials_configured: boolean; configured_fields?: ConfiguredFields
   rooms: { name: string; room_number: string }[]
   states: { reservation: string; room: string; status: string; delivery_status: string }[]
 }
@@ -69,17 +72,16 @@ export default function TTLockPage({ onDirtyChange }: { onDirtyChange?: (dirty: 
     <Card><CardHeader><CardTitle>TTLock Cloud API</CardTitle></CardHeader><CardContent className="space-y-4">
       <p className="text-sm">{t("Timed guest PINs for this property. Mobile eKeys are not included.")}</p>
       <p className="text-sm text-zinc-600">{data.company} / {data.property}</p>
-      {!data.site_enabled && <p role="status" className="text-sm text-amber-800">{t("Live provider calls are disabled on this server. Settings can be staged.")}</p>}
       {!data.guest_bridge_installed && <p role="status" className="text-sm text-amber-800">{t("Verified guest identity and delivery are not configured. Guest PIN delivery is blocked.")}</p>}
       <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={data.enabled} onChange={(e) => change({ enabled: e.target.checked })} />{t("Enable this property's connection")}</label>
       <label className="block text-sm">{t("Integration source")}<select className={inputClass} value={data.region} disabled={data.connection_exists} onChange={(e) => change({ region: e.target.value })}><option value="EU">{t("TTLock App / Open Platform (EU)")}</option><option value="TTHOTEL-EU">{t("TTHotel integration (EU)")}</option></select></label>
       <label className="block text-sm">{t("Confirmed TTLock account reference (EU region)")}<input className={inputClass} value={data.account_ref} onChange={(e) => change({ account_ref: e.target.value })} autoComplete="off" /></label>
       <label className="block text-sm">{t("PMS service account for PIN delivery")}<input className={inputClass} value={data.service_user} onChange={(e) => change({ service_user: e.target.value })} autoComplete="off" /></label>
       <p className="text-xs text-zinc-500">{t("Use a dedicated service account with guest.pin_delivery scope and this property. A service account alone does not verify the guest.")}</p>
-      <label className="block text-sm">{t("Client ID (write only)")}<input className={inputClass} type="password" value={clientId} onChange={(e) => { setClientId(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
-      <label className="block text-sm">{t("Client secret (write only)")}<input className={inputClass} type="password" value={clientSecret} onChange={(e) => { setClientSecret(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
-      <label className="block text-sm">{t("Access token (write only)")}<input className={inputClass} type="password" value={token} onChange={(e) => { setToken(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
-      <label className="block text-sm">{t("Refresh token (write only, optional)")}<input className={inputClass} type="password" value={refreshToken} onChange={(e) => { setRefreshToken(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
+      <label className="block text-sm">{t("Client ID (write only)")}<input className={inputClass} type="password" value={clientId} placeholder={data.configured_fields?.client_id ? "********" : ""} onChange={(e) => { setClientId(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
+      <label className="block text-sm">{t("Client secret (write only)")}<input className={inputClass} type="password" value={clientSecret} placeholder={data.configured_fields?.client_secret ? "********" : ""} onChange={(e) => { setClientSecret(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
+      <label className="block text-sm">{t("Access token (write only)")}<input className={inputClass} type="password" value={token} placeholder={data.configured_fields?.access_token || data.credentials_configured ? "********" : ""} onChange={(e) => { setToken(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
+      <label className="block text-sm">{t("Refresh token (write only, optional)")}<input className={inputClass} type="password" value={refreshToken} placeholder={data.configured_fields?.refresh_token ? "********" : ""} onChange={(e) => { setRefreshToken(e.target.value); onDirtyChange?.(true) }} autoComplete="new-password" /></label>
       <p className="text-xs text-zinc-500">{data.credentials_configured ? t("A token is stored. Leave secret fields blank to keep it.") : t("No token is stored. Credentials are never returned by this page.")}</p>
       <label className="block text-sm">{t("Access-token expiry (epoch milliseconds)")}<input className={inputClass} inputMode="numeric" value={data.token_expires_ms} onChange={(e) => change({ token_expires_ms: e.target.value })} /></label>
     </CardContent></Card>
