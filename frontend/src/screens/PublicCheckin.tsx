@@ -218,7 +218,7 @@ export default function PublicCheckin() {
 
   if (error && !info)
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-zinc-50 px-4">
         <p className="text-zinc-500">{translate(error)}</p>
       </div>
     )
@@ -228,7 +228,7 @@ export default function PublicCheckin() {
   const { property: p, stay, guest } = info
 
   return (
-    <div className="min-h-screen bg-zinc-50 px-4 py-8">
+    <div className="min-h-[100dvh] bg-zinc-50 px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))]">
       <div className="mx-auto max-w-lg">
         <div className="mb-6 flex items-center gap-3">
           <div className="flex size-12 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">

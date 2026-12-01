@@ -89,8 +89,8 @@ export function PaymentQrModal({
       onClick={onClose}
     >
       <div
-        className={`relative w-full rounded-2xl border border-zinc-200 bg-white shadow-xl ${
-          fullscreen ? "max-w-xl p-8" : "max-w-md p-5"
+        className={`relative max-h-[92dvh] w-full overflow-y-auto rounded-2xl border border-zinc-200 bg-white shadow-xl ${
+          fullscreen ? "max-w-xl p-4 sm:p-8" : "max-w-md p-4 sm:p-5"
         }`}
         onClick={(e) => e.stopPropagation()}
       >

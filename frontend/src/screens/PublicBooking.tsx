@@ -238,7 +238,7 @@ function PropertyChooser({
     return `/book${stayPath}?${qs}`
   }
   return (
-    <div className="min-h-screen bg-zinc-50">
+    <div className="min-h-[100dvh] bg-zinc-50">
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14">
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -808,7 +808,7 @@ export default function PublicBooking() {
 
   if (loadFailed)
     return (
-      <div className="flex min-h-screen items-center justify-center bg-zinc-50 px-4">
+      <div className="flex min-h-[100dvh] items-center justify-center bg-zinc-50 px-4">
         <div className="max-w-md rounded-2xl border border-zinc-200 bg-white p-8 text-center">
           <CalendarDays className="mx-auto size-10 text-zinc-300" aria-hidden />
           <h1 className="mt-4 text-xl font-semibold text-zinc-900">
@@ -832,7 +832,7 @@ export default function PublicBooking() {
 
   if (!data)
     return (
-      <div className="min-h-screen bg-zinc-50" aria-busy="true" aria-label={t("Loading…")}>
+      <div className="min-h-[100dvh] bg-zinc-50" aria-busy="true" aria-label={t("Loading…")}>
         <div className="h-16 border-b border-zinc-200 bg-white" />
         <div className="mx-auto max-w-6xl animate-pulse px-4 py-6 sm:px-6">
           <div className="h-64 rounded-2xl bg-zinc-200 sm:h-[420px]" />
@@ -948,7 +948,7 @@ export default function PublicBooking() {
   ) : null
 
   return (
-    <div className="relative min-h-screen bg-zinc-50" style={accentVars(data?.property.brand_accent)}>
+    <div className="relative min-h-[100dvh] bg-zinc-50" style={accentVars(data?.property.brand_accent)}>
       {/* sticky header: who you are booking with, and the stay */}
       <header className="sticky top-0 z-30 border-b border-zinc-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-2.5 sm:px-6">

@@ -43,7 +43,7 @@ export default function RoomsSetup() {
         key={reloadKey}
         config={roomsConfig}
         headerAction={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button variant="outline" onClick={() => setAdding(true)}>
               <Plus className="mr-1 size-4" aria-hidden />{translate("Add rooms")}
             </Button>
@@ -143,6 +143,7 @@ function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
           </div>
         ) : preview ? (
           <>
+            <div className="overflow-x-auto overscroll-x-contain">
             <table className="w-full text-sm">
               <thead className="text-start text-xs text-zinc-500">
                 <tr>
@@ -165,6 +166,7 @@ function RoomImport({ onClose, onDone }: { onClose: () => void; onDone: () => vo
                 ))}
               </tbody>
             </table>
+            </div>
             {preview.ok > preview.sample.length && (
               <p className="text-xs text-zinc-500">{translate("…and {n} more", { n: preview.ok - preview.sample.length })}</p>
             )}

@@ -1347,7 +1347,8 @@ function InvoiceView(props: { folio: string; company: string; onClose: () => voi
             {inv.reservation ? ` · ${inv.reservation}` : ""}
             {inv.closed_on ? ` · ${inv.closed_on.slice(0, 10)}` : ""}
           </p>
-          <table className="w-full text-left">
+          <div className="overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[28rem] text-left">
             <thead className="text-xs uppercase text-zinc-400">
               <tr>
                 <th className="py-2 pr-3">{translate("Date")}</th>
@@ -1374,6 +1375,7 @@ function InvoiceView(props: { folio: string; company: string; onClose: () => voi
               ))}
             </tbody>
           </table>
+          </div>
           <dl className="ml-auto max-w-xs space-y-1">
             <div className="flex justify-between"><dt className="text-zinc-500">{translate("Subtotal")}</dt><dd className="tabular-nums">{fmtMoney(inv.charges_total)}</dd></div>
             <div className="flex justify-between"><dt className="text-zinc-500">{taxLabel()}</dt><dd className="tabular-nums">{fmtMoney(inv.tax_total)}</dd></div>

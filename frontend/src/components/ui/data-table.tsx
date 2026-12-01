@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react"
 import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, Columns3, Download } from "lucide-react"
 import { Button } from "./button"
 import { t as translate, useUILanguage } from "../../lib/i18n"
@@ -68,6 +68,23 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
   const [page, setPage] = useState(0)
   const [size, setSize] = useState(pageSize)
   const [picking, setPicking] = useState(false)
+  const pickerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!picking) return
+    const onDown = (e: MouseEvent) => {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) setPicking(false)
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setPicking(false)
+    }
+    window.addEventListener("mousedown", onDown)
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("mousedown", onDown)
+      window.removeEventListener("keydown", onKey)
+    }
+  }, [picking])
 
   const shown = columns.filter((c) => !hidden.includes(c.key))
   const sorted = useMemo(() => {
@@ -104,16 +121,16 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <div className="relative">
+        <div className="relative" ref={pickerRef}>
           <Button variant="outline" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
             <Columns3 className="size-4" />{translate("Columns")}
           </Button>
           {picking ? (
-            <div className="absolute end-0 z-20 mt-1 w-56 rounded-lg border border-zinc-200 bg-white p-2 shadow-lg">
+            <div className="absolute end-0 z-20 mt-1 max-h-[60dvh] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2 shadow-lg">
               {columns.filter((c) => c.label).map((c) => (
-                <label key={c.key} className="flex items-center gap-2 rounded px-2 py-1 text-sm hover:bg-zinc-50">
+                <label key={c.key} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-zinc-50">
                   <input type="checkbox" checked={!hidden.includes(c.key)} onChange={() => toggle(c.key)} />
-                  {c.label}
+                  <span className="min-w-0 break-words">{c.label}</span>
                 </label>
               ))}
             </div>
@@ -123,12 +140,12 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
           <Download className="size-4" />{translate("Export CSV")}
         </Button>
       </div>
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto overscroll-x-contain">
         <table className="w-full text-sm">
           <thead className="text-xs uppercase text-zinc-400">
             <tr>
               {shown.map((c) => (
-                <th key={c.key} className="px-2 py-2 text-center font-medium">
+                <th key={c.key} className="whitespace-nowrap px-2 py-2 text-center font-medium">
                   {c.noSort || !c.label ? c.label : (
                     <button type="button" className="inline-flex items-center gap-1 uppercase hover:text-zinc-700"
                       onClick={() => setSort((s) => s?.key === c.key

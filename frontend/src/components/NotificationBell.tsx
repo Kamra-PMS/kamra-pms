@@ -90,8 +90,15 @@ export default function NotificationBell({ property }: { property: string }) {
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false)
+    }
     window.addEventListener("mousedown", onDown)
-    return () => window.removeEventListener("mousedown", onDown)
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("mousedown", onDown)
+      window.removeEventListener("keydown", onKey)
+    }
   }, [open])
 
   if (!data || data.modules.length === 0) return null
@@ -119,20 +126,21 @@ export default function NotificationBell({ property }: { property: string }) {
   return (
     <div className="relative" ref={ref}>
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={t("Notifications")}
         title={t("Notifications")}
-        className="relative rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+        className="relative grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700"
       >
         <Bell className="size-4" aria-hidden />
         {data.unread > 0 && (
-          <span className="absolute -end-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold leading-none text-white">
+          <span className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold leading-none text-white">
             {data.unread > 99 ? "99+" : data.unread}
           </span>
         )}
       </button>
       {open && (
-        <div className="absolute end-0 top-10 z-50 flex max-h-[70vh] w-[22rem] max-w-[calc(100vw-2rem)] flex-col rounded-lg border border-zinc-200 bg-white shadow-lg ring-1 ring-black/5 dark:border-zinc-700 dark:bg-zinc-900">
+        <div className="fixed inset-x-3 top-14 z-50 flex max-h-[70dvh] flex-col rounded-lg border border-zinc-200 bg-white shadow-lg ring-1 ring-black/5 sm:absolute sm:inset-x-auto sm:end-0 sm:top-10 sm:w-[22rem] sm:max-w-[calc(100vw-2rem)] dark:border-zinc-700 dark:bg-zinc-900">
           <div className="flex items-center justify-between border-b border-zinc-100 px-3 py-2 dark:border-zinc-800">
             <span className="text-sm font-semibold">{t("Notifications")}</span>
             {data.unread > 0 && (

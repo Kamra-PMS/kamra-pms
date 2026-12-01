@@ -1278,7 +1278,7 @@ export default function CheckOutDialog(props: {
                   )}
                   <div className="space-y-2">
                     {payLines.map((l, i) => (
-                      <div key={l.id} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2 sm:grid-cols-[10rem_8rem_1fr_auto]">
+                      <div key={l.id} className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[10rem_8rem_1fr_auto]">
                         <label className="block text-xs">
                           <span className="mb-1 block text-zinc-500">{t("Payment mode")}</span>
                           <select className={inputCls} value={l.mode} onChange={(e) => updateLine(l.id, { mode: e.target.value })}>

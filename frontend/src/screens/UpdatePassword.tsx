@@ -190,7 +190,7 @@ export default function UpdatePassword() {
 function Shell(props: { children: ReactNode }) {
   return (
     <div
-      className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f7f9fb] px-4"
+      className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#f7f9fb] px-4 py-8 pb-[max(2rem,env(safe-area-inset-bottom))] pt-[max(2rem,env(safe-area-inset-top))]"
       style={{ colorScheme: "light" }}
     >
       <div className="fixed inset-x-0 top-0 h-[5px] bg-[#001828]" aria-hidden />

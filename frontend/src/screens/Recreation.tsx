@@ -527,7 +527,8 @@ function Members({ customers, onError, onReceipt }: {
               <code className="break-all text-xs text-zinc-500">{pass.code}</code>
             </div>
           )}
-          <table className="w-full text-left">
+          <div className="overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[26rem] text-left">
             <thead className="text-xs uppercase text-zinc-400">
               <tr><th className="py-1">{t("Date")}</th><th>{t("What")}</th><th className="text-right">{t("Charged")}</th><th className="text-right">{t("Paid")}</th><th /></tr>
             </thead>
@@ -549,6 +550,7 @@ function Members({ customers, onError, onReceipt }: {
               ))}
             </tbody>
           </table>
+          </div>
           <p className="text-zinc-600">
             {t("Charged {v0} · paid {v1} · owed {v2}", {
               v0: String(fmtMoney(ledger.charged)), v1: String(fmtMoney(ledger.paid)), v2: String(fmtMoney(ledger.owed)),
@@ -597,6 +599,7 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
             <Figure label={t("Membership fees")} value={String(fmtMoney(data.revenue.membership))} />
             <Figure label={t("Outside customers in all")} value={String(fmtMoney(data.revenue.external_total))} />
           </div>
+          <div className="overflow-x-auto overscroll-x-contain">
           <table className="w-full text-left">
             <thead className="text-xs uppercase text-zinc-400">
               <tr><th className="py-1">{t("Facility")}</th><th className="text-right">{t("Visits")}</th><th className="text-right">{t("Revenue")}</th></tr>
@@ -611,6 +614,7 @@ function Report({ property, onError }: { property: string; onError: (e: string) 
               ))}
             </tbody>
           </table>
+          </div>
           {data.memberships.expiring_soon.length > 0 && (
             <div>
               <p className="mb-1 text-xs uppercase text-zinc-400">{t("Ending in the next 7 days")}</p>

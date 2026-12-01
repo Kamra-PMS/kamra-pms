@@ -19,7 +19,7 @@ export function CardHeader({
 }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex items-center justify-between gap-4 px-5 pt-4 last:pb-4", className)}
+      className={cn("flex flex-wrap items-center justify-between gap-x-4 gap-y-2.5 px-4 pt-4 last:pb-4 sm:px-5", className)}
       {...props}
     />
   )
@@ -44,5 +44,5 @@ export function CardContent({
   className,
   ...props
 }: HTMLAttributes<HTMLDivElement>) {
-  return <div className={cn("px-5 py-4", className)} {...props} />
+  return <div className={cn("px-4 py-4 sm:px-5", className)} {...props} />
 }

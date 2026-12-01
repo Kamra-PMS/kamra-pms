@@ -461,10 +461,10 @@ export default function HkApp() {
   )
 
   return (
-    <div className="min-h-screen bg-zinc-50 pb-20">
-      <header className="sticky top-0 z-40 flex items-center gap-2 border-b border-zinc-200 bg-white px-4 py-3">
-        <img src={asset("kamra-mark.svg")} alt="" className="size-6" aria-hidden />
-        <span className="font-semibold">{t("Housekeeping")}</span>
+    <div className="min-h-[100dvh] bg-zinc-50 pb-[calc(5rem+env(safe-area-inset-bottom))]">
+      <header className="sticky top-0 z-40 flex min-w-0 items-center gap-1.5 border-b border-zinc-200 bg-white px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] sm:gap-2 sm:px-4">
+        <img src={asset("kamra-mark.svg")} alt="" className="size-6 shrink-0" aria-hidden />
+        <span className="shrink-0 text-sm font-semibold sm:text-base">{t("Housekeeping")}</span>
         {properties.length > 1 ? (
           <select
             aria-label={t("Property")}
@@ -477,28 +477,37 @@ export default function HkApp() {
               setLoadError(null)
               void loadLocale().catch(() => {})
             }}
-            className="max-w-[10rem] truncate rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs font-medium text-zinc-700"
+            className="min-w-0 flex-1 truncate rounded-lg border border-zinc-200 bg-zinc-50 px-2 py-1 text-xs font-medium text-zinc-700 sm:max-w-[10rem]"
           >
             {properties.map((p) => (
               <option key={p.name} value={p.name}>{p.property_name || p.name}</option>
             ))}
           </select>
         ) : null}
-        <span className="ml-auto flex items-center gap-3">
+        <span className="ms-auto flex shrink-0 items-center gap-0.5">
           <button
+            type="button"
+            className="grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100"
             onClick={() => { setLogItem({ desc: "", condition: "Found", room: "" }); setLogMsg(null); setLogErr(null) }}
             aria-label={t("Log a lost or found item")}
           >
-            <PackageSearch className="size-5 text-zinc-400" />
-          </button>
-          <button onClick={() => (property ? load() : bootstrap())} aria-label={t("Refresh")}>
-            <RefreshCw className="size-5 text-zinc-400" />
+            <PackageSearch className="size-5" />
           </button>
           <button
+            type="button"
+            className="grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100"
+            onClick={() => (property ? load() : bootstrap())}
+            aria-label={t("Refresh")}
+          >
+            <RefreshCw className="size-5" />
+          </button>
+          <button
+            type="button"
+            className="grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100"
             onClick={() => logout().then(() => setAuth("anon"))}
             aria-label={t("Sign out")}
           >
-            <LogOut className="size-5 text-zinc-400" />
+            <LogOut className="size-5" />
           </button>
         </span>
       </header>
@@ -621,7 +630,7 @@ export default function HkApp() {
         {view === "laundry" && <HkLaundry rooms={data?.rooms ?? []} />}
       </main>
 
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-zinc-200 bg-white">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-zinc-200 bg-white pb-[env(safe-area-inset-bottom)]">
         {(
           [
             ["mine", t("My Tasks{n}", { n: mine.length ? ` (${mine.length})` : "" })],
@@ -634,7 +643,7 @@ export default function HkApp() {
             key={key}
             onClick={() => setView(key)}
             className={cn(
-              "py-3.5 text-sm font-semibold",
+              "min-h-12 truncate px-1 py-3 text-xs font-semibold sm:text-sm",
               view === key ? "text-brand-700" : "text-zinc-400",
             )}
           >
@@ -649,7 +658,7 @@ export default function HkApp() {
           onClick={() => setLogItem(null)}
         >
           <div
-            className="w-full rounded-t-2xl bg-white p-4"
+            className="max-h-[90dvh] w-full overflow-y-auto rounded-t-2xl bg-white p-4 pb-[max(1rem,env(safe-area-inset-bottom))]"
             onClick={(e) => e.stopPropagation()}
           >
             <h2 className="mb-3 text-lg font-semibold">{t("Log an item")}</h2>

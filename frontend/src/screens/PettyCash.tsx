@@ -245,7 +245,8 @@ export default function PettyCash() {
             {t("{n} posted", { n: report?.voucher_count ?? 0 })}
           </p>
         </div>
-        <table className="w-full table-fixed text-left text-sm">
+        <div className="overflow-x-auto overscroll-x-contain">
+        <table className="w-full min-w-[34rem] table-fixed text-left text-sm">
           <thead className="text-xs uppercase tracking-wide text-zinc-400">
             <tr>
               <th className="w-[14%] px-3 py-2">{t("Date")}</th>
@@ -278,6 +279,7 @@ export default function PettyCash() {
             ) : null}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   )

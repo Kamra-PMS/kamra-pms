@@ -1137,7 +1137,8 @@ export default function FolioView() {
                     </div>
                   )
                 })()}
-                <table className="mb-5 w-full text-sm">
+                <div className="mb-5 overflow-x-auto overscroll-x-contain print:overflow-visible">
+                <table className="w-full min-w-[30rem] text-sm print:min-w-0">
                   <thead>
                     <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                       {open && (
@@ -1316,6 +1317,7 @@ export default function FolioView() {
                     })}
                   </tbody>
                 </table>
+                </div>
                 {editRow && (() => {
                   const qtyNum = Number(editRow.qty)
                   const rateNum = Number(editRow.unit_rate)
@@ -1444,6 +1446,7 @@ export default function FolioView() {
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
                 {t("Summary")}
               </h3>
+              <div className="overflow-x-auto overscroll-x-contain print:overflow-visible">
               <table className="w-full text-sm">
                 <tbody>
                   {data.summary_by_head.map((h) => (
@@ -1469,6 +1472,7 @@ export default function FolioView() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div>
           )}
 
@@ -1477,6 +1481,7 @@ export default function FolioView() {
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
                 {t("{tax} summary", { tax: taxLabel() })}
               </h3>
+              <div className="overflow-x-auto overscroll-x-contain print:overflow-visible">
               <table className="w-full text-sm">
                 <tbody className="divide-y divide-zinc-100">
                   {(taxRows.length ? taxRows : gst_summary.map((g) => ({
@@ -1500,6 +1505,7 @@ export default function FolioView() {
                   ))}
                 </tbody>
               </table>
+              </div>
             </div> : <div />}
             <div className="space-y-1.5 text-sm sm:text-right">
               <p className="text-zinc-500">

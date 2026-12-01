@@ -387,11 +387,11 @@ export default function GroupBookingDialog(props: {
       onKeyDown={(e) => e.key === "Escape" && props.onClose()}
     >
       <div className="absolute inset-0 bg-black/40 animate-fade-in" onClick={props.onClose} aria-hidden />
-      <div className="absolute inset-y-0 right-0 flex h-full w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3 lg:w-1/2">
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-zinc-200 px-6 py-4">
+      <div className="absolute inset-y-0 end-0 flex h-[100dvh] w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3 lg:w-1/2">
+        <header className="flex shrink-0 items-center justify-between gap-3 border-b border-zinc-200 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:gap-4 sm:px-6 sm:py-4">
           <div className="min-w-0">
-            <h2 className="text-xl font-semibold tracking-tight text-zinc-900">{t("New group booking")}</h2>
-            <ol className="mt-1 flex flex-wrap gap-3 text-xs">
+            <h2 className="text-lg font-semibold tracking-tight text-zinc-900 sm:text-xl">{t("New group booking")}</h2>
+            <ol className="mt-1 flex flex-wrap gap-x-3 gap-y-1 text-xs">
               {steps.map((s, i) => (
                 <li key={s} className={i + 1 === step ? "font-semibold text-brand-700" : "text-zinc-400"}>
                   {i + 1}. {s}
@@ -399,12 +399,12 @@ export default function GroupBookingDialog(props: {
               ))}
             </ol>
           </div>
-          <button onClick={props.onClose} aria-label={t("Close")} className="text-zinc-400 hover:text-zinc-700">
+          <button onClick={props.onClose} aria-label={t("Close")} className="grid size-9 shrink-0 place-items-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700">
             <X className="size-5" />
           </button>
         </header>
 
-        <div className="flex-1 space-y-4 overflow-y-auto px-6 py-5">
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">
           {error && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{error}</div>
           )}
@@ -636,7 +636,8 @@ export default function GroupBookingDialog(props: {
                   onChange={(e) => setOwnDates(e.target.checked)} />
                 {t("Some guests stay fewer nights (set their own dates)")}
               </label>
-              <table className="w-full">
+              <div className="overflow-x-auto overscroll-x-contain">
+              <table className="w-full min-w-[28rem]">
                 <thead>
                   <tr className="text-left text-xs text-zinc-500">
                     <th className="py-1 pr-2 font-medium">#</th>
@@ -689,6 +690,7 @@ export default function GroupBookingDialog(props: {
                   ))}
                 </tbody>
               </table>
+              </div>
               <p className="text-xs text-zinc-500">
                 {t("{n} of {total} room(s) named.", { n: String(named.length), total: String(total) })}
                 {byMain && !masterNamed && ` ${t("Name the main room's guest to continue.")}`}
@@ -703,7 +705,8 @@ export default function GroupBookingDialog(props: {
           ) : (
             <div className="space-y-4 text-sm">
               {prices && (
-                <table className="w-full">
+                <div className="overflow-x-auto overscroll-x-contain">
+                <table className="w-full min-w-[22rem]">
                   <thead>
                     <tr className="text-left text-xs text-zinc-500">
                       <th className="py-1 pr-2 font-medium">{t("Room type")}</th>
@@ -727,6 +730,7 @@ export default function GroupBookingDialog(props: {
                     </tr>
                   </tbody>
                 </table>
+                </div>
               )}
               <button type="button" className="text-sm font-medium text-brand-700 hover:underline" onClick={() => setMore((m) => !m)}>
                 {more ? t("Fewer options") : t("More options: deposit, rooms they can give back free")}

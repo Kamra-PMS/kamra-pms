@@ -327,7 +327,8 @@ function ReceiveModal({ rows, busy, onClose, onSubmit }: {
         <input className="rounded-lg border border-zinc-300 px-3 py-2 text-sm"
           placeholder={translate("Invoice no")} value={invoice} onChange={(e) => setInvoice(e.target.value)} />
       </div>
-      <table className="w-full text-sm">
+      <div className="overflow-x-auto overscroll-x-contain">
+      <table className="w-full min-w-[24rem] text-sm">
         <thead className="text-left text-xs uppercase text-zinc-400">
           <tr><th className="pb-1">{translate("Ingredient")}</th><th className="pb-1">{translate("Qty in")}</th><th className="pb-1">{translate("Cost/unit")}</th></tr>
         </thead>
@@ -349,6 +350,7 @@ function ReceiveModal({ rows, busy, onClose, onSubmit }: {
           ))}
         </tbody>
       </table>
+      </div>
       <p className="mt-3 text-xs text-zinc-400">{translate("A cost here updates the ingredient's cost, which is what wastage gets valued at. Indicative only - it doesn't tie to the books.")}</p>
       <Button className="mt-4 h-12 w-full justify-center" disabled={busy || !lines.length}
         onClick={() => onSubmit({ rows: lines, supplier: supplier || null, invoice_no: invoice || null })}>{translate("Receive ")}{lines.length || ""}{translate(" ingredient")}{lines.length === 1 ? "" : translate("s")}
@@ -370,7 +372,8 @@ function CountModal({ rows, busy, onClose, onSubmit }: {
   return (
     <Modal title={translate("Stock take")} onClose={onClose}>
       <p className="mb-3 text-sm text-zinc-500">{translate("Count what's physically on the shelf. Leave a row blank to skip it.")}</p>
-      <table className="w-full text-sm">
+      <div className="overflow-x-auto overscroll-x-contain">
+      <table className="w-full min-w-[26rem] text-sm">
         <thead className="text-left text-xs uppercase text-zinc-400">
           <tr><th className="pb-1">{translate("Ingredient")}</th><th className="pb-1 text-right">{translate("System")}</th>
             <th className="pb-1">{translate("Counted")}</th><th className="pb-1 text-right">{translate("Variance")}</th></tr>
@@ -404,6 +407,7 @@ function CountModal({ rows, busy, onClose, onSubmit }: {
           })}
         </tbody>
       </table>
+      </div>
       <textarea rows={2} value={note} onChange={(e) => setNote(e.target.value)}
         placeholder={translate("What did you count, and why does it differ? (required)")}
         className="mt-4 w-full rounded-lg border border-zinc-300 px-3 py-2 text-sm" />
@@ -468,7 +472,8 @@ function LedgerModal({ row, outlet, onClose }: {
       ) : entries.length === 0 ? (
         <p className="text-sm text-zinc-400">{translate("No movements yet.")}</p>
       ) : (
-        <table className="w-full text-sm">
+        <div className="overflow-x-auto overscroll-x-contain">
+        <table className="w-full min-w-[28rem] text-sm">
           <thead className="text-left text-xs uppercase text-zinc-400">
             <tr><th className="pb-1">{translate("When")}</th><th className="pb-1">{translate("Reason")}</th>
               <th className="pb-1 text-right">{translate("Change")}</th><th className="pb-1 text-right">{translate("Balance")}</th>
@@ -498,6 +503,7 @@ function LedgerModal({ row, outlet, onClose }: {
             ))}
           </tbody>
         </table>
+        </div>
       )}
     </Modal>
   )

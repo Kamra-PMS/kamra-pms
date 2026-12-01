@@ -984,9 +984,9 @@ export function BookingDialog(props: {
         aria-hidden
       />
       <div
-        className="absolute inset-y-0 right-0 flex h-full w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3"
+        className="absolute inset-y-0 end-0 flex h-[100dvh] w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3"
       >
-        <header className="flex shrink-0 items-center justify-between gap-4 border-b border-zinc-200 px-6 py-4 md:px-8">
+        <header className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-200 px-4 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sm:gap-4 sm:px-6 sm:py-4 md:px-8">
           <div className="min-w-0">
             <h2 className="text-xl font-semibold tracking-tight text-zinc-900">
               {walkIn ? t("Walk-in") : t("New booking")}

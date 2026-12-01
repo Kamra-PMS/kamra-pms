@@ -140,7 +140,7 @@ export default function Payables() {
       </div>
 
       {aging ? (
-        <div className="grid grid-cols-5 overflow-hidden rounded-lg border border-zinc-200 bg-white text-center text-xs">
+        <div className="grid grid-cols-2 divide-y divide-zinc-100 overflow-hidden rounded-lg border border-zinc-200 bg-white text-center text-xs sm:grid-cols-5 sm:divide-y-0">
           {([
             ["Not due", aging.not_due],
             ["1 to 30 overdue", aging.d1_30],
@@ -237,7 +237,8 @@ export default function Payables() {
               </tbody>
             </table>
           ) : (
-            <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto overscroll-x-contain">
+            <table className="w-full min-w-[32rem] text-left text-sm">
               <thead className="text-xs uppercase text-zinc-400">
                 <tr>
                   <th className="py-2 pr-3">{translate("Vendor")}</th>
@@ -274,6 +275,7 @@ export default function Payables() {
                 ) : null}
               </tbody>
             </table>
+            </div>
           )}
         </CardContent>
       </Card>

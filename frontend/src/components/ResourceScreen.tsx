@@ -725,7 +725,7 @@ export function ResourceScreen({
   return (
     <Card>
       <CardHeader>
-        <div>
+        <div className="min-w-0">
           <CardTitle>{t(config.title)}</CardTitle>
           {config.description && (
             <p className="mt-0.5 text-xs text-zinc-400">
@@ -733,7 +733,7 @@ export function ResourceScreen({
             </p>
           )}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {headerAction}
           {config.allowCreate !== false && (
             <Button onClick={() => openEdit("new")}>
@@ -751,13 +751,13 @@ export function ResourceScreen({
         )}
         <div className="mb-4 flex flex-wrap items-center gap-2">
             {config.searchFields?.length ? (
-              <div className="relative">
-                <Search className="pointer-events-none absolute left-2.5 top-2 size-4 text-zinc-400" />
+              <div className="relative w-full sm:w-auto">
+                <Search className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-zinc-400" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t("Search…")}
-                  className="w-56 rounded-lg border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+                  className="w-full rounded-lg border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 sm:w-56"
                 />
               </div>
             ) : null}
@@ -768,7 +768,7 @@ export function ResourceScreen({
                 onChange={(e) =>
                   setFilterVals((v) => ({ ...v, [f.field]: e.target.value }))
                 }
-                className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+                className="max-w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
               >
                 <option value="">{t("{label}: all", { label: t(f.label) })}</option>
                 {f.options
@@ -785,12 +785,12 @@ export function ResourceScreen({
               </select>
             ))}
             {config.dateFilter && (
-              <div className="flex items-center gap-1.5 text-sm text-zinc-500">
+              <div className="flex flex-wrap items-center gap-1.5 text-sm text-zinc-500">
                 <span className="text-xs">{t(config.dateFilter.label)}</span>
                 <input
                   type="date"
                   aria-label={(`${t(config.dateFilter.label)} ${t("from")}`)}
-                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                  className="max-w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
                 />
@@ -798,7 +798,7 @@ export function ResourceScreen({
                 <input
                   type="date"
                   aria-label={(`${t(config.dateFilter.label)} ${t("to")}`)}
-                  className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                  className="max-w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
                 />
@@ -815,12 +815,12 @@ export function ResourceScreen({
                 )}
               </div>
             )}
-            <div className="relative ml-auto flex items-center gap-2">
+            <div className="relative flex flex-wrap items-center gap-2 sm:ml-auto">
               <button
                 onClick={exportCsv}
                 title={t("Download the current view as CSV (Excel-ready)")}
                 aria-label={t("Export as CSV")}
-                className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
+                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
               >
                 <Download className="size-4" aria-hidden />
                 {t("Export")}
@@ -829,13 +829,13 @@ export function ResourceScreen({
                 onClick={() => setColsOpen((o) => !o)}
                 title={t("Choose which columns this table shows")}
                 aria-label={t("Configure table columns")}
-                className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
+                className="flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
               >
                 <Columns3 className="size-4" aria-hidden />
                 {t("Columns")}
               </button>
               {colsOpen && (
-                <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl border border-zinc-200 bg-white p-2 shadow-xl">
+                <div className="absolute end-0 top-full z-30 mt-1 max-h-[60dvh] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-2 shadow-xl">
                   {config.columns.map((c) => (
                     <label
                       key={c.field}
@@ -924,7 +924,7 @@ export function ResourceScreen({
           </table>
         </div>
         {pageSize > 0 && (page > 0 || rows.length >= pageSize) && (
-          <div className="mt-3 flex items-center justify-between text-sm text-zinc-500">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-500">
             <span>{t("Page {n}", { n: page + 1 })}</span>
             <div className="flex gap-2">
               <Button
@@ -962,7 +962,7 @@ export function ResourceScreen({
           onClose={() => setEditing(null)}
           footer={
             useDetail ? undefined : (
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               {editing !== "new" && config.allowDelete !== false ? (
                 <Button
                   variant="ghost"

@@ -31,10 +31,20 @@
 html {
   font-family: var(--font-sans);
   font-feature-settings: "tnum" 1; /* tabular numbers for counts and money */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
   font-family: var(--font-sans);
+  line-height: 1.55;
+  overflow-wrap: break-word;
+}
+
+/* Thai vowels and tone marks sit above/below the base glyph: give truncated
+   labels a tiny vertical breathing room so top tone marks are never clipped. */
+.truncate {
+  line-height: 1.45;
 }
 
 /* Dark mode remaps the whole app. Hybrid remaps only AppShell chrome,

@@ -40,28 +40,28 @@ export function Sheet(props: {
       <div
         className={
           props.wide
-            ? "absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3"
-            : "absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl animate-sheet-in"
+            ? "absolute inset-y-0 end-0 flex h-[100dvh] w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3"
+            : "absolute inset-y-0 end-0 flex h-[100dvh] w-full max-w-md flex-col bg-white shadow-2xl animate-sheet-in"
         }
       >
-        <div className="flex items-start justify-between border-b border-zinc-100 px-6 py-4">
-          <div>
-            <h2 className="text-lg font-semibold">{props.title}</h2>
+        <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">
+          <div className="min-w-0 flex-1">
+            <h2 className="break-words text-base font-semibold leading-snug sm:text-lg">{props.title}</h2>
             {props.description && (
-              <p className="mt-0.5 text-sm text-zinc-400">
+              <p className="mt-0.5 break-words text-sm text-zinc-400">
                 {props.description}
               </p>
             )}
           </div>
-          <Button variant="ghost" onClick={props.onClose} aria-label={translate("Close")}>
+          <Button variant="ghost" className="size-9 shrink-0 p-0" onClick={props.onClose} aria-label={translate("Close")}>
             <X className="size-5" />
           </Button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-6 py-5">{props.children}</div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">{props.children}</div>
 
         {props.footer && (
-          <div className="border-t border-zinc-100 bg-zinc-50 px-6 py-4">
+          <div className="border-t border-zinc-100 bg-zinc-50 px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
             {props.footer}
           </div>
         )}

@@ -135,7 +135,8 @@ function BudgetVsActual() {
           </div>
         )}
         {data && (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[28rem] text-sm">
             <thead>
               <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                 <th className="py-2 pr-3">{translate("Metric")}</th>
@@ -196,6 +197,7 @@ function BudgetVsActual() {
               ))}
             </tbody>
           </table>
+          </div>
         )}
         {data && (
           <div className="mt-3 space-y-1 text-xs text-zinc-500">
@@ -299,7 +301,8 @@ function Contribution() {
           <p className="py-6 text-center text-sm text-zinc-400">{translate("No bookings in this window.")}</p>
         )}
         {data && data.rows.length > 0 && (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[30rem] text-sm">
             <thead>
               <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                 <th className="py-2 pr-3">{translate(BY_OPTIONS.find((o) => o.key === by)?.label.replace("By ", ""))}</th>
@@ -345,6 +348,7 @@ function Contribution() {
               </tr>
             </tfoot>
           </table>
+          </div>
         )}
       </CardContent>
     </Card>

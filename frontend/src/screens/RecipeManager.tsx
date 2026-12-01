@@ -157,7 +157,8 @@ export default function RecipeManager({ onClose }: { onClose: () => void }) {
                       <p className="mt-0.5 text-xs text-zinc-400">{translate("This dish never touches inventory. That's a valid choice - most menus only ever cost their big movers.")}</p>
                     </div>
                   ) : (
-                    <table className="w-full text-sm">
+                    <div className="overflow-x-auto overscroll-x-contain">
+                    <table className="w-full min-w-[26rem] text-sm">
                       <thead className="text-left text-xs uppercase text-zinc-400">
                         <tr>
                           <th className="pb-1">{translate("Ingredient")}</th>
@@ -213,6 +214,7 @@ export default function RecipeManager({ onClose }: { onClose: () => void }) {
                         })}
                       </tbody>
                     </table>
+                    </div>
                   )}
 
                   <Button variant="outline" className="mt-3"

@@ -335,7 +335,8 @@ export default function CashierBoard() {
         </CardHeader>
         <CardContent className="pt-0">
           {terminals.length ? (
-            <table className="w-full text-left text-sm">
+            <div className="overflow-x-auto overscroll-x-contain">
+            <table className="w-full min-w-[30rem] text-left text-sm">
               <thead className="text-xs uppercase tracking-wide text-zinc-400">
                 <tr>
                   <th className="py-2 pr-3">{t("Name")}</th>
@@ -372,6 +373,7 @@ export default function CashierBoard() {
                 ))}
               </tbody>
             </table>
+            </div>
           ) : (
             <p className="rounded-lg border border-dashed border-zinc-200 px-4 py-6 text-center text-sm text-zinc-500">
               {t("No terminals yet. Everyone works from the Default till, as before.")}

@@ -242,7 +242,7 @@ export default function Owner() {
           </Section>
 
           <Section title={t("Guests")}>
-            <div className="grid grid-cols-4 gap-2 text-center">
+            <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
               {([
                 [t("Arrivals"), snap.movement.arrivals, "/in-house?tab=arrivals"],
                 [t("Departures"), snap.movement.departures, "/in-house?tab=departures"],

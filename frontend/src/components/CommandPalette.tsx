@@ -426,33 +426,43 @@ export function CommandPalette() {
       role="dialog"
       aria-modal="true"
       aria-label={t("Concierge")}
-      className="fixed inset-0 z-50 flex items-start justify-center bg-zinc-900/40 px-4 pt-24 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-start justify-center bg-zinc-900/40 px-3 pt-4 backdrop-blur-sm sm:px-4 sm:pt-20 md:pt-24"
       onClick={() => setOpen(false)}
     >
       <div
         onClick={(e) => e.stopPropagation()}
         className="w-full max-w-xl overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-xl"
       >
-        <div className="flex items-center gap-3 border-b border-zinc-100 px-4 py-3">
-          <Search className="size-4 text-zinc-400" aria-hidden />
+        <div className="flex items-center gap-2.5 border-b border-zinc-100 px-3 py-2.5 sm:gap-3 sm:px-4 sm:py-3">
+          <Search className="size-4 shrink-0 text-zinc-400" aria-hidden />
           <input
             ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKeyDown}
             placeholder={t("Search guests, bookings, invoices, screens, features, settings…")}
-            className="flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-400"
+            className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-zinc-400"
           />
           {searching ? (
-            <Loader2 className="size-4 animate-spin text-zinc-400" aria-hidden />
+            <Loader2 className="size-4 shrink-0 animate-spin text-zinc-400" aria-hidden />
           ) : (
-            <kbd className="hidden rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 md:inline">
-              esc
-            </kbd>
+            <>
+              <kbd className="hidden rounded-md border border-zinc-200 bg-zinc-50 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500 md:inline">
+                esc
+              </kbd>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label={t("Close")}
+                className="rounded-md px-2 py-1 text-xs font-medium text-zinc-500 hover:bg-zinc-100 md:hidden"
+              >
+                {t("Close")}
+              </button>
+            </>
           )}
         </div>
 
-        <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-2">
+        <div ref={listRef} className="max-h-[min(60dvh,calc(100dvh-9rem))] overflow-y-auto overscroll-contain p-2">
           {totalCount === 0 && (
             <div className="px-3 py-8 text-center text-sm text-zinc-500">
               {q.trim().length >= 2 ? (
@@ -511,8 +521,8 @@ export function CommandPalette() {
           )}
         </div>
 
-        <div className="flex items-center justify-between border-t border-zinc-100 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500">
-          <span className="inline-flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-zinc-100 bg-zinc-50 px-3 py-2 text-[11px] text-zinc-500">
+          <span className="hidden items-center gap-1.5 sm:inline-flex">
             <CmdIcon className="size-3" aria-hidden />
             <kbd className="rounded bg-white px-1 font-mono">K</kbd>
             {t("to open")} ·{" "}

@@ -462,7 +462,8 @@ function PreviewPanel({ kind, preview }: { kind: FileKind; preview: Preview }) {
         ))}
       </div>
       {kind === "opening" && (
-        <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto overscroll-x-contain">
+        <table className="w-full min-w-[24rem] text-left text-sm">
           <thead className="text-xs uppercase text-zinc-500">
             <tr>
               <th className="py-1 font-medium">{t("Category")}</th>
@@ -482,6 +483,7 @@ function PreviewPanel({ kind, preview }: { kind: FileKind; preview: Preview }) {
             ))}
           </tbody>
         </table>
+        </div>
       )}
       <IssueList issues={preview.issues} />
     </div>

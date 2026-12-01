@@ -174,6 +174,7 @@ function OccupancyForecast({ days }: { days: ForecastDay[] }) {
       </div>
       <details className="mt-1 text-[11px] text-zinc-500">
         <summary className="cursor-pointer select-none">{t("By week")}</summary>
+        <div className="overflow-x-auto overscroll-x-contain">
         <table className="mt-1 w-full tabular-nums">
           <thead>
             <tr className="text-zinc-400">
@@ -194,6 +195,7 @@ function OccupancyForecast({ days }: { days: ForecastDay[] }) {
             ))}
           </tbody>
         </table>
+        </div>
       </details>
     </div>
   )

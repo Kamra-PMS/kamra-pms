@@ -969,6 +969,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                 </p>
               )}
               {preview && (
+                <div className="overflow-x-auto overscroll-x-contain">
                 <table className="w-full text-sm">
                   <thead>
                     <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-500">
@@ -1001,6 +1002,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
                     })}
                   </tbody>
                 </table>
+                </div>
               )}
               {preview?.truncated && (
                 <p className="mt-2 text-xs text-amber-700">

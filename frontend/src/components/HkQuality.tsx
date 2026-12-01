@@ -142,7 +142,8 @@ export function InspectionQuality() {
         </select>
       </CardHeader>
       <CardContent>
-        <table className="w-full text-left text-sm">
+        <div className="overflow-x-auto overscroll-x-contain">
+        <table className="w-full min-w-[26rem] text-left text-sm">
           <thead className="text-xs text-zinc-400">
             <tr>
               <th className="py-1.5 pr-3">{by === "attendant" ? t("Attendant") : t("Room type")}</th>
@@ -166,6 +167,7 @@ export function InspectionQuality() {
             ))}
           </tbody>
         </table>
+        </div>
       </CardContent>
     </Card>
   )

@@ -123,7 +123,8 @@ function AccountMenu({
   user: string
   onSignOut: () => void
 }) {
-  const { t } = useT()
+  const { t, lang } = useT()
+  const langs = useOfferedLanguages()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const theme = useSyncExternalStore(subscribeTheme, getTheme)
@@ -163,23 +164,39 @@ function AccountMenu({
         aria-expanded={open}
         aria-haspopup="menu"
         title={user}
-        className="inline-flex max-w-[11rem] items-center gap-1.5 rounded-lg px-1.5 py-1 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
+        className="inline-flex h-9 max-w-[11rem] items-center gap-1 rounded-lg px-1 py-1 text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900 sm:gap-1.5 sm:px-1.5"
       >
         <Avatar name={user} className="size-7 text-[10px]" />
-        <span className="hidden min-w-0 truncate text-xs font-medium sm:inline">
+        <span className="hidden min-w-0 truncate text-xs font-medium lg:inline">
           {user}
         </span>
-        <ChevronDown className="size-3.5 shrink-0 text-zinc-400" aria-hidden />
+        <ChevronDown className="hidden size-3.5 shrink-0 text-zinc-400 lg:inline" aria-hidden />
       </button>
       {open && (
         <div
           role="menu"
-          className="absolute end-0 top-10 z-50 w-56 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5"
+          className="absolute end-0 top-10 z-50 max-h-[75dvh] w-56 max-w-[calc(100vw-1.5rem)] overflow-y-auto rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5"
         >
           <p className="truncate px-2.5 py-1.5 text-xs font-medium text-zinc-500">
             {user}
           </p>
           <div className="my-1 border-t border-zinc-100" />
+          <div className="flex items-center gap-2 px-2.5 py-1.5 md:hidden">
+            <Globe className="size-4 shrink-0 text-zinc-500" aria-hidden />
+            <select
+              aria-label={t("Language")}
+              value={lang}
+              onChange={(e) => setLang(e.target.value)}
+              className="min-w-0 flex-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-800 outline-none focus:border-brand-600"
+            >
+              {langs.map((l) => (
+                <option key={l.code} value={l.code}>
+                  {l.nativeLabel}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="my-1 border-t border-zinc-100 md:hidden" />
           <button
             type="button"
             role="menuitem"
@@ -253,7 +270,7 @@ function LanguageToggle() {
   return (
     <label
       title={t("Language")}
-      className="flex items-center gap-1 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+      className="hidden items-center gap-1 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700 md:flex"
     >
       <Globe className="size-4 shrink-0" aria-hidden />
       <select
@@ -285,8 +302,15 @@ function AppSwitcher({ apps, current }: { apps: AppDef[]; current: AppDef }) {
     const onDown = (e: MouseEvent) => {
       if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false)
     }
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false)
+    }
     window.addEventListener("mousedown", onDown)
-    return () => window.removeEventListener("mousedown", onDown)
+    window.addEventListener("keydown", onKey)
+    return () => {
+      window.removeEventListener("mousedown", onDown)
+      window.removeEventListener("keydown", onKey)
+    }
   }, [open])
 
   const go = (app: AppDef) => {
@@ -296,17 +320,18 @@ function AppSwitcher({ apps, current }: { apps: AppDef[]; current: AppDef }) {
   }
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative shrink-0" ref={ref}>
       <button
+        type="button"
         onClick={() => setOpen((o) => !o)}
         aria-label={t("Switch app")}
         title={t("Switch app")}
-        className="flex size-8 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+        className="flex size-9 items-center justify-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:size-8"
       >
         <LayoutGrid className="size-4" strokeWidth={1.75} aria-hidden />
       </button>
       {open && (
-        <div className="absolute left-0 top-10 z-50 w-64 rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5">
+        <div className="fixed inset-x-3 top-14 z-50 max-h-[75dvh] overflow-y-auto rounded-lg border border-zinc-200 bg-white p-1.5 shadow-lg ring-1 ring-black/5 sm:absolute sm:inset-x-auto sm:start-0 sm:top-10 sm:w-64">
           <div className="grid grid-cols-3 gap-0.5">
             {apps.map((app) => {
               const active = app.id === current.id
@@ -645,10 +670,10 @@ export default function AppShell() {
   return (
     // Floor pages (POS / Kitchen) get a bounded frame at lg+ so only pane
     // content scrolls; everything else keeps normal page flow.
-    <div className={cn("flex min-h-screen flex-col", floor && "lg:h-screen")}>
+    <div className={cn("flex min-h-[100dvh] flex-col", floor && "lg:h-[100dvh]")}>
       <NotificationHost />
       {demoMode && !kiosk && (
-        <div className="bg-amber-500 px-4 py-1.5 text-center text-xs font-medium text-amber-950">
+        <div className="bg-amber-500 px-3 py-1.5 text-center text-xs font-medium text-amber-950 sm:px-4">
           {t("Shared playground, not your hotel. Data is wiped every night.")}
           {" "}
           <a
@@ -662,7 +687,7 @@ export default function AppShell() {
       {!kiosk && !demoMode && <SetupNag />}
       <div className="flex min-h-0 flex-1">
       {!kiosk && (
-      <aside className="pms-chrome hidden w-56 shrink-0 flex-col border-r border-zinc-200 bg-white px-3 py-5 sm:sticky sm:top-0 sm:flex sm:h-screen sm:overflow-y-auto sm:overscroll-contain">
+      <aside className="pms-chrome hidden w-56 shrink-0 flex-col border-r border-zinc-200 bg-white px-3 py-5 sm:sticky sm:top-0 sm:flex sm:h-[100dvh] sm:overflow-y-auto sm:overscroll-contain">
         <div className="mb-5">{navBrand}</div>
         {navAppLabel}
         <nav className="space-y-0.5">{navGroups}</nav>
@@ -678,7 +703,7 @@ export default function AppShell() {
             onClick={() => setNavOpen(false)}
             aria-hidden
           />
-          <aside className="pms-chrome absolute inset-y-0 start-0 flex w-64 max-w-[85vw] flex-col border-e border-zinc-200 bg-white px-3 py-5 shadow-2xl animate-fade-in">
+          <aside className="pms-chrome absolute inset-y-0 start-0 flex h-[100dvh] w-64 max-w-[85vw] flex-col border-e border-zinc-200 bg-white px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] shadow-2xl animate-fade-in">
             <div className="mb-5 flex items-center justify-between gap-2">
               <div className="min-w-0 flex-1">{navBrand}</div>
               <button
@@ -691,7 +716,7 @@ export default function AppShell() {
               </button>
             </div>
             {navAppLabel}
-            <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">{navGroups}</nav>
+            <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain">{navGroups}</nav>
             {navFooter}
           </aside>
         </div>
@@ -699,10 +724,10 @@ export default function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {!kiosk && (
-        <header className="pms-chrome sticky top-0 z-40 flex min-w-0 items-center gap-2 border-b border-zinc-200 bg-white/90 px-4 py-2.5 backdrop-blur">
+        <header className="pms-chrome sticky top-0 z-40 flex min-w-0 items-center gap-1 border-b border-zinc-200 bg-white/90 px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur sm:gap-2 sm:px-4 sm:py-2.5">
           <button
             type="button"
-            className="grid size-8 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:hidden"
+            className="grid size-9 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:hidden"
             aria-label={t("Open menu")}
             title={t("Open menu")}
             aria-expanded={navOpen}
@@ -713,7 +738,7 @@ export default function AppShell() {
           <AppSwitcher apps={apps} current={currentApp ?? apps[0]} />
           {properties.length > 1 ? (
             <select
-              className="min-w-0 max-w-[40vw] truncate rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-sm font-medium focus:outline-2 focus:outline-brand-600 lg:max-w-xs"
+              className="min-w-0 flex-1 truncate rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-sm font-medium focus:outline-2 focus:outline-brand-600 sm:max-w-[11rem] sm:flex-initial sm:px-2.5 md:max-w-[13rem] lg:max-w-xs"
               value={property}
               onChange={(e) => switchProperty(e.target.value)}
               aria-label={t("Property")}
@@ -726,11 +751,11 @@ export default function AppShell() {
               ))}
             </select>
           ) : (
-            <span className="min-w-0 truncate text-sm font-medium text-zinc-600">
+            <span className="min-w-0 flex-1 truncate text-sm font-medium text-zinc-600 sm:flex-initial">
               {properties[0]?.property_name ?? ""}
             </span>
           )}
-          <div className="flex min-w-0 flex-1 justify-center px-2">
+          <div className="hidden min-w-0 flex-1 justify-center px-2 sm:flex">
             <div className="hidden w-full max-w-md lg:block">
               <SearchShortcut />
             </div>
@@ -744,14 +769,27 @@ export default function AppShell() {
               <Search className="size-4" aria-hidden />
             </button>
           </div>
-          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-2.5">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("kamra:open-palette"))}
+              aria-label={t("Open search")}
+              title={t("Open search")}
+              className="grid size-9 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 sm:hidden"
+            >
+              <Search className="size-4" aria-hidden />
+            </button>
             <NotificationBell property={property} />
             <LanguageToggle />
             {user ? <AccountMenu user={user} onSignOut={signOut} /> : null}
             {canBook && (
-              <Button onClick={() => setBooking({})} aria-label={t("New booking")}>
+              <Button
+                className="size-9 px-0 md:size-auto md:px-3"
+                onClick={() => setBooking({})}
+                aria-label={t("New booking")}
+              >
                 <Plus className="size-4" aria-hidden />
-                <span className="hidden sm:inline">{t("New booking")}</span>
+                <span className="hidden md:inline">{t("New booking")}</span>
               </Button>
             )}
           </div>
@@ -768,7 +806,7 @@ export default function AppShell() {
                     ? "h-[100dvh] overflow-hidden p-0"
                     : "min-h-[calc(100dvh-3.5rem)] overflow-auto p-3 lg:min-h-0 lg:flex-1 lg:overflow-hidden",
                 )
-              : "w-full max-w-none px-4 py-6 lg:px-6"
+              : "w-full max-w-none px-3 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-6 lg:px-6"
           }
         >
           <ErrorBoundary>

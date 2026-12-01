@@ -257,6 +257,7 @@ export default function OpsSLA() {
                 {data.by_resolver.length === 0 ? (
                   <p className="py-6 text-center text-sm text-zinc-400">{translate("No tickets solved in this window.")}</p>
                 ) : (
+                  <div className="overflow-x-auto overscroll-x-contain">
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
@@ -277,6 +278,7 @@ export default function OpsSLA() {
                       ))}
                     </tbody>
                   </table>
+                  </div>
                 )}
                 <p className="mt-2 text-xs text-zinc-400">{translate("Tickets solved before tracking began show as \"Not recorded\".")}</p>
               </CardContent>
@@ -287,7 +289,7 @@ export default function OpsSLA() {
                 <CardTitle>{translate("How long open tickets have waited")}</CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-4 gap-2">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                   {data.aging.map((a) => (
                     <div key={a.label} className="rounded-lg border border-zinc-200 px-3 py-2 text-center">
                       <div className={`text-xl font-bold tabular-nums ${a.label === "Over 7 days" && a.count ? "text-rose-600" : "text-zinc-800"}`}>

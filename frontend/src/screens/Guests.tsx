@@ -100,18 +100,18 @@ export default function Guests() {
   return (
     <Card>
       <CardHeader>
-        <div>
+        <div className="min-w-0">
           <CardTitle>{t("Guest History")}</CardTitle>
           <p className="mt-0.5 text-xs text-zinc-400">
             {t("Every guest, their stays and lifetime value. Click for the full journey.")}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
         <button
           onClick={exportCsv}
           disabled={rows.length === 0}
           title={t("Download the current view as CSV (Excel-ready)")}
-          className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 disabled:opacity-50"
+          className="flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700 disabled:opacity-50"
         >
           <Download className="size-4" aria-hidden />
           {t("Export")}
@@ -121,13 +121,13 @@ export default function Guests() {
             onClick={() => setColsOpen((o) => !o)}
             title={t("Choose which columns this table shows")}
             aria-label={t("Configure table columns")}
-            className="flex items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
+            className="flex min-h-9 items-center gap-1.5 rounded-lg border border-zinc-200 px-2.5 py-1.5 text-sm text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700"
           >
             <Columns3 className="size-4" aria-hidden />
             {t("Columns")}
           </button>
           {colsOpen && (
-            <div className="absolute right-0 z-30 mt-1 w-56 rounded-xl border border-zinc-200 bg-white p-2 shadow-xl">
+            <div className="absolute end-0 z-30 mt-1 max-h-[60dvh] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-xl border border-zinc-200 bg-white p-2 shadow-xl">
               {COLUMNS.map((c) => (
                 <label
                   key={c.id}
@@ -151,13 +151,13 @@ export default function Guests() {
             </div>
           )}
         </div>
-        <div className="relative">
+        <div className="relative w-full sm:w-auto">
           <Search
-            className="pointer-events-none absolute left-2.5 top-2 size-4 text-zinc-400"
+            className="pointer-events-none absolute left-2.5 top-2.5 size-4 text-zinc-400"
             aria-hidden
           />
           <input
-            className="rounded-lg border border-zinc-300 py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-brand-600"
+            className="w-full rounded-lg border border-zinc-300 py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-brand-600 sm:w-48"
             placeholder={t("Name or phone…")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}

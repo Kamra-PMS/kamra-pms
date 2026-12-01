@@ -110,7 +110,7 @@ export function GuestLaundryCard({ token }: Readonly<{ token: string }>) {
           )}
 
           {showRates && (
-            <div className="mt-3 max-h-56 overflow-y-auto rounded-lg border border-zinc-100">
+            <div className="mt-3 max-h-56 overflow-auto rounded-lg border border-zinc-100">
               <table className="w-full text-sm">
                 <tbody>
                   {info.rates.map((r) => (

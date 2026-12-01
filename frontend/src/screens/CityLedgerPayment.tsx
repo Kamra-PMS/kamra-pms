@@ -313,7 +313,7 @@ export default function CityLedgerPayment(props: {
               ? translate(" · Credit limit {v0}", { v0: String(fmtMoney(Number(acc.credit_limit))) })
               : translate(" · No credit limit")}
           </p>
-          <div className="grid grid-cols-5 overflow-hidden rounded-lg border border-zinc-200 text-center text-xs">
+          <div className="grid grid-cols-2 divide-y divide-zinc-100 overflow-hidden rounded-lg border border-zinc-200 text-center text-xs sm:grid-cols-5 sm:divide-y-0">
             {([
               ["Not due", acc.not_due],
               ["1 to 30 overdue", acc.d1_30],

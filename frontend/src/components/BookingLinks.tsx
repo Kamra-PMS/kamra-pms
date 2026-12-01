@@ -111,7 +111,8 @@ export default function BookingLinks({ property, slug }: { property: string; slu
           {translate("Bookings by source tag, last 90 days")}
         </p>
         {sources?.rows.length ? (
-          <table className="w-full text-left text-sm">
+          <div className="overflow-x-auto overscroll-x-contain">
+          <table className="w-full min-w-[24rem] text-left text-sm">
             <thead className="text-xs text-zinc-400">
               <tr>
                 <th className="py-1.5 pr-3">{translate("Tag")}</th>
@@ -131,6 +132,7 @@ export default function BookingLinks({ property, slug }: { property: string; slu
               ))}
             </tbody>
           </table>
+          </div>
         ) : (
           <p className="text-sm text-zinc-400">{translate("No bookings from tagged links yet.")}</p>
         )}
