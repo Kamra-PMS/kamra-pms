@@ -172,7 +172,7 @@ bench --site your-site install-app kamra
 ### 快速开始（开发）
 
 ```bash
-bench init --frappe-branch v16.25.0 frappe-bench && cd frappe-bench
+bench init --frappe-branch v16.50.0 frappe-bench && cd frappe-bench
 bench get-app payments
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms
 bench new-site kamra.localhost --admin-password admin

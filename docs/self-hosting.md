@@ -49,7 +49,7 @@ tag a local image with `PULL_POLICY=never`.
 
 ```bash
 pip install frappe-bench
-bench init --frappe-branch v16.25.0 frappe-bench && cd frappe-bench
+bench init --frappe-branch v16.50.0 frappe-bench && cd frappe-bench
 bench get-app payments
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms
 bench new-site pms.yourhotel.com --admin-password <strong-password>
