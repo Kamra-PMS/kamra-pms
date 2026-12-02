@@ -37,12 +37,10 @@ LOOPBACK_PATH = "/callback"
 
 
 def hash_token(raw: str) -> str:
-	# OAuth codes/tokens are secrets.token_urlsafe (high entropy), not user
-	# passwords. PBKDF2-HMAC-SHA256 with a fixed app salt is the right family
-	# for scanners; one iteration keeps per-request lookup cheap.
-	return hashlib.pbkdf2_hmac(
-		"sha256", raw.encode("utf-8"), b"kamra.mcp.oauth.v1", 1
-	).hex()
+	# Plain sha256 on purpose. Tokens are secrets.token_urlsafe (high
+	# entropy), not passwords, and grants are looked up by this hash: changing
+	# it orphans every stored grant (CodeQL alert #2, dismissed as false positive).
+	return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
 def new_token(nbytes: int = 32) -> str:
