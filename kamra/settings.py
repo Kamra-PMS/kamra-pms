@@ -437,7 +437,17 @@ MODULES: tuple[Module, ...] = (
 			)),
 			Section("fees", "Fees & levies", "", (
 				S("room_levy_label", "Room levy name", store=P, hint="Municipality fee, city or tourism tax."),
-				S("room_levy_percent", "Room levy", "number", 0, P, min=0, max=100, unit="%"),
+				S("room_levy_basis", "Levy is charged", "select", "Percent of room rate", P,
+				  options=("Percent of room rate", "Per person per night", "Per night"),
+				  hint="City tax in much of Europe is a fixed amount per person and night."),
+				S("room_levy_percent", "Room levy", "number", 0, P, min=0, max=100, unit="%",
+				  hint="Used when the levy is a percent of the room rate."),
+				S("room_levy_amount", "Levy amount", "number", 0, P, min=0,
+				  hint="Used when the levy is per person per night or per night."),
+				S("room_levy_max_nights", "Charge the levy for at most", "number", 0, P, min=0, unit="nights",
+				  hint="0 = every night. E.g. 21 where the city taxes only the first 21 nights."),
+				S("room_levy_children_exempt", "Children pay no levy", "check", 0, P,
+				  hint="Per person levy: count adults only."),
 				S("room_levy_taxable", "Tax applies to the levy", "check", 1, P),
 				S("rates_include_levy", "Displayed rates include the levy", "check", 0, P,
 				  hint="On: your room prices already contain the levy and Kamra backs it out. "

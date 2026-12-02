@@ -633,20 +633,38 @@ def _post_room_levy(folios, reservation, date, night_rate):
 	"""The property's per-night levy on the room rate (municipality fee,
 	city / tourism tax) - its own line so the invoice shows it and the
 	ledger books it apart from room revenue."""
+	from frappe.utils import date_diff
+
+	from kamra.pricing import fixed_levy_night, levy_digits, levy_is_percent
 	prop = frappe.get_cached_doc("Property", reservation.property)
-	pct = float(prop.get("room_levy_percent") or 0)
-	if not pct or not night_rate or _charge_posted(
-			reservation.name, "Room Levy", date):
+	label = prop.get("room_levy_label") or "Room levy"
+	if levy_is_percent(prop):
+		pct = float(prop.get("room_levy_percent") or 0)
+		if not pct or not night_rate:
+			return
+		# whole cents, unless the levy is inside the displayed price: then it has
+		# to add back to that price exactly
+		levy = round(float(night_rate) * pct / 100, levy_digits(reservation.property))
+		desc = f"{label} {pct:g}%"
+	else:
+		cap = int(prop.get("room_levy_max_nights") or 0)
+		if cap > 0 and date_diff(date, reservation.check_in_date) >= cap:
+			return  # past the nights the city taxes
+		levy = round(float(fixed_levy_night(
+			prop, reservation.adults, reservation.children,
+			reservation.get("levy_exempt"))), 2)
+		desc = label
+		if prop.get("room_levy_basis") == "Per person per night":
+			people = int(reservation.adults or 0) + (
+				0 if prop.get("room_levy_children_exempt") else int(reservation.children or 0))
+			desc = f"{label} × {people}"
+	if not levy or _charge_posted(reservation.name, "Room Levy", date):
 		return
-	# whole cents, unless the levy is inside the displayed price: then it has to
-	# add back to that price exactly
-	from kamra.pricing import levy_digits
-	levy = round(float(night_rate) * pct / 100, levy_digits(reservation.property))
 	_append_charge(folios, reservation, "Room Levy", {
 		"posting_date": date,
 		"charge_type": "Room Levy",
 		"reservation": reservation.name,
-		"description": f"{prop.get('room_levy_label') or 'Room levy'} {pct:g}%",
+		"description": desc,
 		"qty": 1,
 		"rate": levy,
 		"amount": levy,

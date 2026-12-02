@@ -445,11 +445,41 @@ def rates_include_tax(property: str) -> bool:
 	return bool(frappe.get_cached_doc("Property", property).get("rates_include_tax"))
 
 
+LEVY_PERCENT = "Percent of room rate"
+
+
+def levy_is_percent(prop) -> bool:
+	"""The levy is a % of the room rate (the default), not a fixed amount."""
+	return (prop.get("room_levy_basis") or LEVY_PERCENT) == LEVY_PERCENT
+
+
+def fixed_levy_night(prop, adults, children, exempt=False) -> Decimal:
+	"""One night of a fixed levy (city tax per person or per room night),
+	before tax. 0 when the levy is a % or the stay is exempt."""
+	if exempt or levy_is_percent(prop):
+		return Decimal(0)
+	amount = _dec(prop.get("room_levy_amount"))
+	if prop.get("room_levy_basis") == "Per person per night":
+		people = max(cint(adults), 0)
+		if not cint(prop.get("room_levy_children_exempt")):
+			people += max(cint(children), 0)
+		amount *= people
+	return amount
+
+
+def fixed_levy_nights(prop, nights: int) -> int:
+	"""How many of the stay's nights a fixed levy is charged for: all of
+	them, or the first `room_levy_max_nights` (e.g. 21 in Duesseldorf)."""
+	cap = cint(prop.get("room_levy_max_nights"))
+	return min(nights, cap) if cap > 0 else nights
+
+
 def rates_include_levy(property: str) -> bool:
 	"""Do the displayed room prices already contain the room levy? Off - and
-	meaningless - when the property charges no levy."""
+	meaningless - when the property charges no levy, or a fixed one."""
 	prop = frappe.get_cached_doc("Property", property)
-	return bool(prop.get("rates_include_levy")) and _dec(prop.get("room_levy_percent")) > 0
+	return (bool(prop.get("rates_include_levy")) and levy_is_percent(prop)
+	        and _dec(prop.get("room_levy_percent")) > 0)
 
 
 def room_rate_digits(property: str) -> int:
@@ -958,6 +988,7 @@ def quote(
 	check_out_time: str | None = None,
 	night_prices=None,
 	check_restrictions: bool = True,
+	levy_exempt: bool = False,
 ) -> dict:
 	# a stay for a company is priced on the plan the company negotiated,
 	# unless the caller named a plan of its own
@@ -1297,11 +1328,17 @@ def quote(
 
 	# Room levy (municipality fee, city / tourism tax): a % of the room rate
 	# net of discount, posted per night as its own folio line
-	levy_pct = _dec(prop.get("room_levy_percent") or 0)
+	# - or a fixed amount per person or per room night (city tax), which a
+	# discount does not touch
+	levy_pct = _dec(prop.get("room_levy_percent") or 0) if levy_is_percent(prop) else Decimal(0)
 	levy = levy_tax = Decimal(0)
-	if levy_pct > 0 and room_total:
+	if levy_pct > 0 and room_total and not levy_exempt:
 		room_net = room_total * (taxable / subtotal) if subtotal else room_total
 		levy = room_net * levy_pct / Decimal(100)
+	elif room_total:
+		levy = fixed_levy_night(prop, adults, children, levy_exempt) * fixed_levy_nights(
+			prop, billable_nights)
+	if levy:
 		if cint(prop.get("room_levy_taxable") if prop.get("room_levy_taxable") is not None else 1):
 			avg_gst = room_tax / room_total * Decimal(100)
 			levy_tax = levy * avg_gst / Decimal(100)
@@ -1373,7 +1410,8 @@ def quote(
 			"description": prop.get("room_levy_label") or "Room levy",
 			"amount": float(levy),
 			"tax_amount": float(levy_tax),
-			"nights_applied": billable_nights,
+			"nights_applied": billable_nights if levy_is_percent(prop)
+				else fixed_levy_nights(prop, billable_nights),
 		})
 	if discount:
 		line_items.append({
