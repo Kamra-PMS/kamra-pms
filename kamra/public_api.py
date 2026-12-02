@@ -60,6 +60,7 @@ def _property_payload(prop) -> dict:
 		"property_name": prop.property_name,
 		"property_slug": prop.get("page_slug") or slugify(prop.property_name),
 		"description": prop.get("showcase_description"),
+		"permit_id": prop.get("permit_id"),
 		"logo_url": prop.get("logo_url"),
 		"hero_image": prop.get("hero_image"),
 		"brand_accent": prop.get("brand_accent") or "Emerald",
