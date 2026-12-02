@@ -27,6 +27,15 @@ _CONTACT_KEY_TOKENS = (
 _CONTACT_KEY_RE = re.compile(r"(?:^|_)(?:" + "|".join(_CONTACT_KEY_TOKENS) + r")s?(?:_|$)")
 
 
+# Bearer credentials (a guest's precheckin_token opens their self check-in,
+# contact details and door access): never sent, whatever the strict setting.
+_SECRET_KEY_RE = re.compile(r"(?:^|_)(?:token|secret|password)s?(?:_|$)")
+
+
+def is_secret_field(key: str) -> bool:
+	return bool(_SECRET_KEY_RE.search((key or "").lower().replace("-", "_")))
+
+
 def is_contact_field(key: str) -> bool:
 	k = (key or "").lower().replace("-", "_")
 	return bool(_CONTACT_KEY_RE.search(k))
@@ -63,7 +72,9 @@ def scrub_for_llm(data, *, strict: bool):
 	if isinstance(data, dict):
 		out = {}
 		for key, val in data.items():
-			if is_contact_field(key):
+			if is_secret_field(key):
+				out[key] = _mask_all(val, strict=True)
+			elif is_contact_field(key):
 				out[key] = _mask_all(val, strict=strict)
 			else:
 				out[key] = scrub_for_llm(val, strict=strict)

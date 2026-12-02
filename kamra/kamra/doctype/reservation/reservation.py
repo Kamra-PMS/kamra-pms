@@ -616,7 +616,9 @@ class Reservation(Document):
 		) or (0, None)
 		if flagged:
 			from kamra.authz import can_see_guest, hidden_blacklist_message
-			if not can_see_guest(self.guest):  # reached by a typed phone number
+			# reached by a typed phone number, or by the anonymous booking page
+			# running as the agent (public_api.book)
+			if frappe.flags.get("kamra_public_booking") or not can_see_guest(self.guest):
 				frappe.throw(hidden_blacklist_message(), title=_("Blacklisted guest"))
 			frappe.throw(
 				_("Guest {0} is blacklisted{1}. Remove the flag on the guest "

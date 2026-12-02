@@ -452,11 +452,13 @@ def _reservations_for_booking(property: str, booking_id: str) -> list[dict]:
 	bookingId, so it must reach all of them."""
 	if not booking_id:
 		return []
+	# the id is OTA text: a literal, never a LIKE pattern ('%' would match all)
+	esc = booking_id.replace("\\", "\\\\").replace("%", r"\%").replace("_", r"\_")
 	return frappe.db.sql(
 		"""SELECT name, status, ota_ref FROM `tabReservation`
 		   WHERE property = %(p)s
 		     AND (ota_ref = %(b)s OR ota_ref LIKE %(bl)s)""",
-		{"p": property, "b": booking_id, "bl": booking_id + "-%"},
+		{"p": property, "b": booking_id, "bl": esc + "-%"},
 		as_dict=True)
 
 
