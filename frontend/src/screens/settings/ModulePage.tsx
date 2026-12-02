@@ -5,6 +5,7 @@ import { ArrowUpRight, Lock, RotateCcw } from "lucide-react"
 import ImageField from "../../components/ImageField"
 import { Card } from "../../components/ui/card"
 import { Switch } from "../../components/ui/switch"
+import { setCurrentProperty } from "../../lib/api"
 import { useT, t as translate } from "../../lib/i18n"
 import { cur } from "../../lib/money"
 import { serverError } from "../../lib/resource"
@@ -219,6 +220,12 @@ export function ModulePage({
         module.id,
         Object.fromEntries(changed.map((k) => [k, draft[k]])),
       )
+      if (res.renamed_to) {
+        // the name is the property's ID: point the app at it and start over
+        setCurrentProperty(res.renamed_to)
+        window.location.reload()
+        return
+      }
       onSaved(res.values)
       setDraft({})
       setMsg({ ok: true, text: t("Saved") })
