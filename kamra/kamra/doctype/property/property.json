@@ -36,6 +36,10 @@
   "cleaning_fee_taxable",
   "room_levy_label",
   "room_levy_percent",
+  "room_levy_basis",
+  "room_levy_amount",
+  "room_levy_max_nights",
+  "room_levy_children_exempt",
   "room_levy_taxable",
   "rates_include_levy",
   "default_company_billing",
@@ -285,6 +289,31 @@
    "fieldname": "room_levy_percent",
    "fieldtype": "Percent",
    "label": "Room levy %",
+   "default": "0"
+  },
+  {
+   "fieldname": "room_levy_basis",
+   "fieldtype": "Select",
+   "label": "Levy is charged",
+   "options": "Percent of room rate\nPer person per night\nPer night",
+   "default": "Percent of room rate"
+  },
+  {
+   "fieldname": "room_levy_amount",
+   "fieldtype": "Currency",
+   "label": "Levy amount",
+   "description": "Per person per night, or per night, when the levy is a fixed amount."
+  },
+  {
+   "fieldname": "room_levy_max_nights",
+   "fieldtype": "Int",
+   "label": "Levy at most (nights)",
+   "description": "0 = every night."
+  },
+  {
+   "fieldname": "room_levy_children_exempt",
+   "fieldtype": "Check",
+   "label": "Children pay no levy",
    "default": "0"
   },
   {
@@ -765,7 +794,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-02 10:00:00.000000",
+ "modified": "2026-12-02 11:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Property",

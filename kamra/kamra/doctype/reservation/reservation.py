@@ -671,6 +671,8 @@ class Reservation(Document):
 		# same rule: only when set, so existing rate-lock keys stay put
 		if flt(self.get("agreed_rate")) > 0:
 			inputs["agreed_rate"] = flt(self.get("agreed_rate"))
+		if cint(self.get("levy_exempt")):
+			inputs["levy_exempt"] = True
 		# nights the desk priced by hand: only when there are some, so every
 		# other booking's rate-lock key stays the same
 		hand = self.hand_set_prices()
@@ -898,7 +900,10 @@ class Reservation(Document):
 		policy = get_setting(self.property, "charged_night_rate_change")
 		out["policy"] = policy
 		prop = frappe.get_cached_doc("Property", self.property)
-		levy_pct = flt(prop.get("room_levy_percent")) / 100
+		from kamra.pricing import levy_is_percent
+		# a fixed levy (city tax per person / night) does not follow the rate
+		levy_pct = flt(prop.get("room_levy_percent")) / 100 if levy_is_percent(prop) else 0
+		fixed_levy = not levy_is_percent(prop)
 		levy_taxed = cint(prop.get("room_levy_taxable")
 		                  if prop.get("room_levy_taxable") is not None else 1)
 		# the reversal is the exact charged rate; the replacement and the
@@ -942,10 +947,11 @@ class Reservation(Document):
 			# the folio's levy for the night stays as posted
 			# ponytail: the quote taxes its levy at the stay's average rate;
 			# a per-night levy rate here can differ by a rounding paisa
-			levy_new = new * levy_pct
-			out["base"] += (base - new) + (c["levy_base"] - levy_new)
-			out["tax"] += (base * gst - new * new_gst) / 100 + c["levy_tax"] - (
+			levy_new = c["levy_base"] if fixed_levy else new * levy_pct
+			levy_tax_new = c["levy_tax"] if fixed_levy else (
 				levy_new * new_gst / 100 if levy_taxed else 0)
+			out["base"] += (base - new) + (c["levy_base"] - levy_new)
+			out["tax"] += (base * gst - new * new_gst) / 100 + c["levy_tax"] - levy_tax_new
 			if action != "same" and not b:  # the summary is of nights on the folio
 				out["nights"].append({"date": night, "charged": c["base"],
 				                      "new": round(new, digits), "action": action})

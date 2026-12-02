@@ -170,6 +170,7 @@ export function BookingDialog(props: {
     over_capacity_guests: 0,
     over_capacity_charge: 0,
     pets: 0,
+    levy_exempt: false,
     company: "",
     travel_agent: "",
     market_segment: "",
@@ -518,6 +519,7 @@ export function BookingDialog(props: {
         voucher_code: form.voucher_code || undefined,
         over_capacity_charge: extraCharge || undefined,
         pets: form.pets || undefined,
+        levy_exempt: form.levy_exempt ? 1 : undefined,
         ...nightPricesParam,
       })
         .then((q) => {
@@ -547,6 +549,7 @@ export function BookingDialog(props: {
     form.over_capacity_charge,
     form.over_capacity_guests,
     form.pets,
+    form.levy_exempt,
     checkOut,
     // a typed price re-quotes: the totals, tax and advance follow it
     JSON.stringify(nightPricesArg),
@@ -678,6 +681,7 @@ export function BookingDialog(props: {
           rate_plan: form.rate_plan || undefined,
           voucher_code: form.voucher_code || undefined,
           pets: form.pets || undefined,
+          levy_exempt: form.levy_exempt ? 1 : undefined,
           company: form.company || undefined,
           waitlist: 1,
           ...nightPricesParam,
@@ -760,6 +764,7 @@ export function BookingDialog(props: {
         rate_plan: form.rate_plan || undefined,
         voucher_code: form.voucher_code || undefined,
         pets: form.pets || undefined,
+        levy_exempt: form.levy_exempt ? 1 : undefined,
         company: form.company || undefined,
         travel_agent: form.travel_agent || undefined,
         booking_type: form.company ? "Corporate" : undefined,
@@ -1703,6 +1708,19 @@ export function BookingDialog(props: {
                       </p>
                     )}
                   </div>
+                ) : null}
+
+                {options?.property.has_levy ? (
+                  <label className="flex items-center gap-2 text-sm text-zinc-700">
+                    <input
+                      type="checkbox"
+                      checked={form.levy_exempt}
+                      onChange={(e) => setForm((f) => ({ ...f, levy_exempt: e.target.checked }))}
+                    />
+                    {t("Exempt this stay from the {levy}", {
+                      levy: options.property.room_levy_label,
+                    })}
+                  </label>
                 ) : null}
 
                 {selectedRt && extraBeds > 0 && (

@@ -505,6 +505,9 @@ export interface BookingOptions {
     pets_allowed: 0 | 1
     pet_charge: number
     pet_charge_basis: "Per stay" | "Per night"
+    /** the property charges a room levy (city tax) the desk can waive per stay */
+    has_levy: 0 | 1
+    room_levy_label: string
     /** the property's standard times, HH:MM */
     checkin_time: string
     checkout_time: string
@@ -609,6 +612,8 @@ export interface QuoteParams {
   voucher_code?: string
   over_capacity_charge?: number
   pets?: number
+  /** 1 = this stay pays no room levy (city tax) */
+  levy_exempt?: number
   /** nights the desk priced by hand; the rest are priced by Kamra */
   night_prices?: NightPrice[]
 }

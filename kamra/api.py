@@ -7414,9 +7414,16 @@ def _booking_property_policy(property: str) -> dict:
 		"Property", property,
 		["sell_message", "free_cancel_days", "cancellation_fee",
 		 "no_show_charge", "deposit_pct", "country", "pets_allowed",
-		 "pet_charge", "pet_charge_basis", "checkin_time", "checkout_time"],
+		 "pet_charge", "pet_charge_basis", "checkin_time", "checkout_time",
+		 "room_levy_basis", "room_levy_percent", "room_levy_amount", "room_levy_label"],
 		as_dict=True,
 	) or {}
+	# the desk can exempt one stay from the levy (city tax) when there is one
+	fixed = (prop.pop("room_levy_basis", None) or "Percent of room rate") != "Percent of room rate"
+	levy = prop.pop("room_levy_amount", 0) if fixed else prop.get("room_levy_percent")
+	prop.pop("room_levy_percent", None)
+	prop["has_levy"] = int(float(levy or 0) > 0)
+	prop["room_levy_label"] = prop.get("room_levy_label") or "Room levy"
 	# the property's standard times: the booking dialog offers them as the
 	# arrival and departure time of an overnight stay
 	prop["checkin_time"] = str(prop.get("checkin_time") or "14:00")[:5]
@@ -7444,7 +7451,7 @@ def get_quote(property: str, room_type: str, check_in_date: str,
               company: str | None = None,
               check_in_time: str | None = None,
               check_out_time: str | None = None,
-              night_prices=None):
+              night_prices=None, levy_exempt: int = 0):
 	"""Price a stay. With a company and no rate plan, the company's
 	negotiated plan applies - the same plan create_booking stores.
 	check_in_time / check_out_time price an hourly or block day-use plan.
@@ -7473,7 +7480,8 @@ def get_quote(property: str, room_type: str, check_in_date: str,
 	          pets=int(pets or 0), company=company or None,
 	          check_in_time=check_in_time or None,
 	          check_out_time=check_out_time or None,
-	          night_prices=[{"date": d, "price": str(p)} for d, p in typed.items()])
+	          night_prices=[{"date": d, "price": str(p)} for d, p in typed.items()],
+	          levy_exempt=bool(int(levy_exempt or 0)))
 	if isinstance(q, dict):
 		q["cancellation"] = cancellation_outlook(
 			property, room_type, check_in_date, check_out_date)
@@ -7877,6 +7885,7 @@ def create_booking(property: str, room_type: str, check_in_date: str,
                    check_out_time: str | None = None,
                    blacklist_override_reason: str | None = None,
                    pets: int = 0,
+                   levy_exempt: int = 0,
                    credit_override_reason: str | None = None,
                    booked_via: str | None = None,
                    ota_ref: str | None = None,
@@ -8055,6 +8064,7 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 		"adults": int(adults),
 		"children": int(children),
 		"pets": max(0, int(pets or 0)),
+		"levy_exempt": 1 if int(levy_exempt or 0) else 0,
 		"meal_plan": meal_plan or None,
 		"rate_plan": rate_plan or None,
 		"voucher": voucher,
