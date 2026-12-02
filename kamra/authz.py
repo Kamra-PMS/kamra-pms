@@ -389,6 +389,15 @@ class PermRoles(Set):
 		return f"PermRoles({self.doctype!r}, {self.ptype!r})"
 
 
+def has_perm(doctype: str, ptype: str, user: str | None = None) -> bool:
+	"""True when the user holds permission `ptype` on `doctype` at doctype
+	level (DocPerm / Custom DocPerm), ignoring shares. Same gate
+	`require_perm` throws on; use this for soft UI flags and in-function
+	checks that should return false rather than raise."""
+	return bool(frappe.has_permission(
+		doctype, ptype, user=user, ignore_share_permissions=True))
+
+
 def require_perm(doctype: str, ptype: str, scope: dict | None = None):
 	"""Allow a whitelisted action to whoever holds permission `ptype` on
 	`doctype` - Frappe's own role permissions (DocPerm / Custom DocPerm),
@@ -410,8 +419,7 @@ def require_perm(doctype: str, ptype: str, scope: dict | None = None):
 	def deco(fn):
 		@wraps(fn)
 		def guarded(*args, **kwargs):
-			if not frappe.has_permission(doctype, ptype,
-			                             ignore_share_permissions=True):
+			if not has_perm(doctype, ptype):
 				# every role that holds it; IT always may, so it isn't listed
 				shown = sorted(perm_roles(doctype, ptype) - set(IT_ADMIN))
 				frappe.throw(
