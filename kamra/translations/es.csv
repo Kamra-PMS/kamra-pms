@@ -9,6 +9,7 @@ No payment link has been sent for this booking.,No se envió ningún enlace de p
 Only a housekeeping supervisor can pass an inspection or verify a clean.,Solo un supervisor de pisos puede aprobar una inspección o verificar una limpieza.
 Only a housekeeping supervisor can assign tasks.,Solo un supervisor de pisos puede asignar tareas.
 Say why the company changes - it goes on the record.,Indique por qué cambia la empresa: queda registrado.
+Stolen / Damaged Items,Artículos robados / dañados
 move must be rules or guest.,move debe ser rules o guest.
 The stay already bills to that company.,La estancia ya se factura a esa empresa.
 Pick an active company.,Elija una empresa activa.
@@ -1198,3 +1199,4 @@ The recipe of {0} just changed. Try again.,La receta de {0} acaba de cambiar. In
 {0} is made here itself. Take it out of the recipe of {1}.,{0} también se hace aquí. Quítelo de la receta de {1}.
 That is too little to take anything from stock.,Es demasiado poco para descontar algo de las existencias.
 "Only deliveries, stock takes, wastage and production batches can be cancelled.","Solo se pueden cancelar entregas, inventarios, mermas y lotes de producción."
+A stock entry cannot be dated before {0}.,Un movimiento de existencias no puede tener fecha anterior a {0}.

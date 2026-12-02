@@ -80,8 +80,10 @@ def crs_search(check_in_date: str, check_out_date: str,
 				"available": free,
 				"adults_capacity": rt.adults_capacity,
 				"children_capacity": rt.children_capacity,
-				"total": round(total, 0),
-				"per_night": round(total / nights, 0) if nights else total,
+				# the quote's own figures: the screen rounds them to the
+				# hotel's currency
+				"total": round(total, 3),
+				"per_night": round(total / nights, 3),
 			})
 		if room_types:
 			p = frappe.db.get_value(
@@ -90,12 +92,14 @@ def crs_search(check_in_date: str, check_out_date: str,
 				"property": prop,
 				"property_name": p.property_name,
 				"city": p.city,
+				**_locale(prop),
 				"available_rooms": sum(r["available"] for r in room_types),
 				"from_rate": min(r["per_night"] for r in room_types),
 				"room_types": room_types,
 			})
-	# cheapest-entry-point first
-	results.sort(key=lambda r: r["from_rate"])
+	# grouped by currency, cheapest entry point first inside each: a bare
+	# number can't rank two currencies
+	results.sort(key=lambda r: (r["currency"] or "", r["from_rate"]))
 	return {
 		"check_in_date": check_in_date,
 		"check_out_date": check_out_date,
@@ -187,12 +191,24 @@ def _locale(property: str) -> dict:
 	        "currency_symbol": loc.get("currency_symbol") or ""}
 
 
+def _printed(row: dict, key: str) -> float:
+	"""One leg's figure as the screens print it: half up, in its currency's
+	decimals."""
+	from kamra.ledger import currency_digits, round_to
+	return round_to(row.get(key), currency_digits(row["currency"]))
+
+
 def _sum(rows: list[dict], key: str):
 	"""A combined figure only when every leg is in one currency - two
-	currencies don't add up to one number."""
+	currencies don't add up to one number. It adds the legs as printed, so a
+	total is never a cent off the figures above it."""
+	from kamra.ledger import currency_digits, round_to
 	if len({r["currency"] for r in rows}) > 1:
 		return None
-	return round(sum(float(r.get(key) or 0) for r in rows), 2)
+	if not rows:
+		return 0
+	return round_to(sum(_printed(r, key) for r in rows),
+	                currency_digits(rows[0]["currency"]))
 
 
 @frappe.whitelist()
@@ -537,9 +553,11 @@ def cancel_itinerary(itinerary: str, reason: str = "Guest request",
 
 # ── one advance for the whole trip ───────────────────────────────────────
 
-def allocate_trip_advance(rows: list[dict], amount: float) -> list[float]:
+def allocate_trip_advance(rows: list[dict], amount: float,
+                          currency: str | None = None) -> list[float]:
 	"""Split one trip payment across its legs (rows in date order, each
-	{due, open}: advance still due, and the bill not yet paid).
+	{due, open}: advance still due, and the bill not yet paid), in the
+	currency's advance decimals.
 
 	First every leg gets up to its own advance still due, earliest stay
 	first, so each hotel is secured to its own policy before any money
@@ -547,19 +565,22 @@ def allocate_trip_advance(rows: list[dict], amount: float) -> list[float]:
 	unpaid bill, then the next: one leg is never paid more than it costs,
 	so no hotel ends the stay holding money it has to refund. A payment
 	larger than the whole trip's unpaid total is refused by the caller."""
+	from kamra.pricing import advance_round
+
 	shares = [0.0] * len(rows)
-	left = round(float(amount), 2)
+	left = advance_round(amount, currency)
 	for key in ("due", "open"):
 		for i, r in enumerate(rows):
-			room = round(float(r[key]) - shares[i], 2)
+			room = advance_round(float(r[key]) - shares[i], currency)
 			take = min(left, max(room, 0.0))
-			shares[i] = round(shares[i] + take, 2)
-			left = round(left - take, 2)
+			shares[i] = advance_round(shares[i] + take, currency)
+			left = advance_round(left - take, currency)
 	return shares
 
 
 def _trip_advance(itinerary: str, amount=None) -> dict:
 	from kamra.api import _DEPOSIT_STATUSES
+	from kamra.pricing import advance_digits, advance_round
 
 	trip = get_itinerary(itinerary)
 	legs = [leg for leg in trip["legs"] if leg["status"] in _DEPOSIT_STATUSES]
@@ -569,19 +590,27 @@ def _trip_advance(itinerary: str, amount=None) -> dict:
 	if len({leg["currency"] for leg in legs}) > 1:
 		frappe.throw(_("The stays on this trip are in different currencies. "
 		               "Take the advance on each stay instead."))
-	rows = [{"due": float(leg["deposit_due"] or 0),
-	         "open": max(0.0, round(float(leg["amount_after_tax"] or 0)
-	                                - float(leg["advance_paid"] or 0), 2))}
-	        for leg in legs]
-	due = round(sum(r["due"] for r in rows), 2)
-	unpaid = round(sum(r["open"] for r in rows), 2)
-	amount = round(float(amount), 2) if amount not in (None, "") else due
+	currency = legs[0]["currency"]
+	rows = []
+	for leg in legs:
+		# a stay can take what the screens print for it, or its own bill where
+		# printing rounds that down (whole rupiah on a bill with sen)
+		bill = max(_printed(leg, "amount_after_tax"),
+		           advance_round(leg["amount_after_tax"], currency))
+		rows.append({"due": float(leg["deposit_due"] or 0),
+		             "open": max(0.0, advance_round(
+			             bill - float(leg["advance_paid"] or 0), currency))})
+	due = advance_round(sum(r["due"] for r in rows), currency)
+	unpaid = advance_round(sum(r["open"] for r in rows), currency)
+	amount = (advance_round(amount, currency)
+	          if amount not in (None, "") else due)
 	if amount <= 0:
 		frappe.throw(_("Enter the advance amount."))
-	if amount > unpaid + 0.005:
+	if amount > unpaid:
+		digits = advance_digits(currency)
 		frappe.throw(_("{0} is more than the trip still owes ({1}).").format(
-			f"{amount:,.2f}", f"{unpaid:,.2f}"))
-	shares = allocate_trip_advance(rows, amount)
+			f"{amount:,.{digits}f}", f"{unpaid:,.{digits}f}"))
+	shares = allocate_trip_advance(rows, amount, currency)
 	return {
 		"itinerary": trip["name"], "amount": amount,
 		"currency": legs[0]["currency"],

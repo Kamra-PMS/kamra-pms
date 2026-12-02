@@ -31,6 +31,7 @@ from contextlib import contextmanager
 
 import frappe
 from frappe import _
+from frappe.permissions import AUTOMATIC_ROLES
 from frappe.utils import (
 	add_days,
 	cint,
@@ -43,12 +44,8 @@ from frappe.utils import (
 )
 
 from kamra.authz import require_roles
-from kamra.staff import ROLE_NAMES
 
 OWNER_ROLE = "Owner"
-# a login that also holds a desk role keeps the property permissions an
-# admin already gave them; a dedicated owner login is scoped exactly
-STAFF_ROLES = set(ROLE_NAMES) - {OWNER_ROLE}
 
 
 def ensure_owner_role() -> None:
@@ -81,6 +78,15 @@ def sync_user_access(user: str) -> None:
 	if not links and OWNER_ROLE in held:
 		user_doc.remove_roles(OWNER_ROLE)
 		held.discard(OWNER_ROLE)
+	# a login with any other role (staff, IT, another app) keeps the access
+	# an admin set in Staff & Access: an owner record never rescopes it, or
+	# a property admin could narrow an IT admin or widen another property's staff
+	if held - {OWNER_ROLE} - set(AUTOMATIC_ROLES):
+		if links:
+			frappe.msgprint(_("{0} has staff roles: their property access is left as set in "
+			                  "Staff & Access.").format(user), alert=True)
+		frappe.clear_cache(user=user)
+		return
 	want = {("Room", room) for room in rooms} | {("Property", prop) for prop in properties}
 	existing = frappe.get_all(
 		"User Permission",
@@ -88,10 +94,9 @@ def sync_user_access(user: str) -> None:
 		fields=["name", "allow", "for_value"])
 	have = {(row.allow, row.for_value): row.name for row in existing}
 	# a dedicated owner login must not keep a room they were taken off
-	if not (held & STAFF_ROLES):
-		for key, name in have.items():
-			if key not in want:
-				frappe.delete_doc("User Permission", name, ignore_permissions=True)
+	for key, name in have.items():
+		if key not in want:
+			frappe.delete_doc("User Permission", name, ignore_permissions=True)
 	for allow, value in want:
 		if (allow, value) not in have:
 			frappe.get_doc({

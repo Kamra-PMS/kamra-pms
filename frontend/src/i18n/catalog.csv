@@ -331,6 +331,8 @@
 {n} owned,{n} owned,{n} مملوكة,{n} en propiedad,{n} próprios,拥有 {n},screens/Banquet.tsx,n,translated
 {n} pc,{n} pc,{n} قطعة,{n} pzas.,{n} pc,{n} 件,screens/Laundry.tsx,n,translated
 {n} pending,{n} pending,{n} قيد الانتظار,Pendientes: {n},{n} pendente,{n} 项待处理,screens/Laundry.tsx,n,translated
+{n} people listed in online check-in were removed.,{n} people listed in online check-in were removed.,,,,,components/ChangeGuestDialog.tsx,n,needs_translation
+{n} person listed in online check-in was removed.,{n} person listed in online check-in was removed.,,,,,components/ChangeGuestDialog.tsx,n,needs_translation
 {n} photo,{n} photo,{n} صورة,{n} foto,{n} foto,{n} 张照片,screens/PublicBooking.tsx,n,translated
 {n} photos,{n} photos,{n} صور,{n} fotos,{n} fotos,{n} 张照片,screens/PublicBooking.tsx,n,translated
 {n} piece(s) short - why? (required),{n} piece(s) short - why? (required),{n} قطعة ناقصة - لماذا؟ (مطلوب),Faltan {n} prendas. Indique el motivo (obligatorio),{n} peça(s) curta(s) - por quê? (obrigatório),缺少 {n} 件 - 原因？（必填）,screens/Laundry.tsx,n,translated
@@ -549,6 +551,7 @@
 0 never oversells. A room type can override this.,0 never oversells. A room type can override this.,0 يمنع البيع الزائد. يمكن لنوع الغرفة تجاوز ذلك.,0 impide la sobreventa. Cada tipo de habitación puede tener su propio límite.,0 nunca exagera. Um tipo de quarto pode substituir isso.,0 表示不超订。房型可覆盖此设置。,,,translated
 0 turns the high-balance check off.,0 turns the high-balance check off.,0 يوقف فحص الرصيد المرتفع.,0 desactiva la comprobación de saldos elevados.,0 desativa a verificação de saldo alto.,0 表示关闭高余额检查。,,,translated
 0-30,0-30,0-30,0-30,0-30,0-30 天,,,translated
+"0: no limit. 1: yesterday at the earliest. Covers deliveries, stock takes, wastage and made batches. Cancelling an entry is not affected.","0: no limit. 1: yesterday at the earliest. Covers deliveries, stock takes, wastage and made batches. Cancelling an entry is not affected.",0: بلا حد. 1: أقدم تاريخ مسموح به هو الأمس. يشمل الاستلامات والجرد والهدر والدفعات المصنّعة. لا يتأثر إلغاء القيود.,"0: sin límite. 1: como muy atrás, ayer. Se aplica a entregas, inventarios, mermas y lotes elaborados. No afecta a la anulación de movimientos.","0: sem limite. 1: a data mais antiga é ontem. Vale para entregas, contagens, perdas e lotes produzidos. Não afeta o cancelamento de lançamentos.",0：不限制。1：最早只能填昨天。适用于收货、盘点、损耗和自制批次。取消记录不受影响。,,,translated
 0.5 means one portion feeds two,0.5 means one portion feeds two,0.5 تعني أن حصة واحدة تكفي شخصين,"0,5 significa que una porción alcanza para dos personas","0,5 significa que uma porção alimenta duas",0.5 表示一份供两人,screens/BanquetCatalogue.tsx,,translated
 03:00 held,03:00 held,موقوف عند 03:00,03:00 en espera,03:00 realizada,03:00 保留,,,translated
 1 · Bookings,1 · Bookings,1 · الحجوزات,1 · Reservas,1 · Reservas,1 · 预订,,,translated
@@ -1182,6 +1185,7 @@ Back to the group,Back to the group,العودة إلى المجموعة,Volver 
 Back to the hotel default.,Back to the hotel default.,عدت إلى الإعداد الافتراضي للفندق.,Volver al valor predeterminado del hotel.,De volta ao padrão do hotel.,恢复酒店默认。,components/CustomizeToday.tsx,,translated
 Back to till,Back to till,العودة إلى الصندوق,Volver a la caja,Voltar ao caixa,返回钱箱,screens/pos/OpenBillsPopup.tsx,,translated
 Back to today,Back to today,العودة إلى اليوم,Volver a hoy,De volta a hoje,返回今日,screens/InHouse.tsx,,translated
+Back-date stock entries up to,Back-date stock entries up to,أقصى مدة لتأريخ قيود المخزون بأثر رجعي,Retroactividad máxima de los movimientos de existencias,Retroatividade máxima dos lançamentos de estoque,库存记录最多可补录,,,translated
 Bad debt write-off,Bad debt write-off,شطب دين معدوم,Cancelación por cuenta incobrable,Baixa como dívida incobrável,坏账核销,components/AllowanceRequests.tsx,,translated
 Bag is back: mark ready,Bag is back: mark ready,عادت الحقيبة: اجعلها جاهزة,Prendas devueltas: marcar como listas,A bolsa voltou: marca pronta,袋子已送回：标记就绪,components/CheckOutDialog.tsx,,translated
 Bakery,Bakery,المخبز,Panadería,Padaria,烘焙,,,translated
@@ -2432,6 +2436,7 @@ Each request becomes a task for the right team. A price goes on the guest's bill
 Each stay is billed in its own currency,Each stay is billed in its own currency,تُحاسب كل إقامة بعملتها الخاصة,Cada estancia se cobra en su propia moneda,Cada estadia é cobrada na sua própria moeda,每次住宿按各自货币结算,screens/CRS.tsx; screens/TripConfirmation.tsx,,translated
 Each unit / room sells on its own (hotel-style inventory).,Each unit / room sells on its own (hotel-style inventory).,كل وحدة / غرفة تُباع بمفردها (مخزون بأسلوب الفندق).,"Cada unidad o habitación se reserva por separado, como en un hotel.",Cada unidade/quarto é vendido por conta própria (inventário estilo hotel).,每个单元 / 客房单独销售（酒店式库存）。,screens/Setup.tsx,,translated
 Earlier,Earlier,السابق,Anterior,Anteriormente,更早,screens/BanquetDiary.tsx; screens/RateCalendar.tsx,,translated
+Earliest: {date},Earliest: {date},أقدم تاريخ: {date},Fecha más antigua: {date},Data mais antiga: {date},最早日期：{date},screens/Inventory.tsx,date,translated
 Early check-in,Early check-in,وصول مبكر,Entrada anticipada,Check-in antecipado,提前入住,,,translated
 Early Check-in,Early Check-in,وصول مبكر,Entrada anticipada,Check-in antecipado,提前入住,,,translated
 Early Departure,Early Departure,مغادرة مبكرة,Salida anticipada,Saída antecipada,提前离店,,,translated
@@ -2929,6 +2934,7 @@ Give {v0} room(s) a free room number?,Give {v0} room(s) a free room number?,تخ
 Give a discount,Give a discount,منح خصم,Dar un descuento,Dar um desconto,给予折扣,components/FolioDiscount.tsx,,translated
 Give a discount before collecting,Give a discount before collecting,منح خصم قبل التحصيل,Dar un descuento antes de cobrar,Dar um desconto antes de cobrar,收款前给予折扣,components/CheckOutDialog.tsx,,translated
 Give a reason for acknowledging this check.,Give a reason for acknowledging this check.,اذكر سببا لإقرار هذا الفحص.,Indique un motivo para autorizar esta comprobación.,Dê uma razão para reconhecer esta verificação.,确认此检查需填写原因。,,,translated
+Give back {amount} by {mode}?,Give back {amount} by {mode}?,إعادة {amount} بواسطة {mode}؟,¿Devolver {amount} como {mode}?,Devolver {amount} como {mode}?,确认以{mode}退还 {amount}？,screens/pos/RefundDialog.tsx,amount mode,translated
 Give discount,Give discount,منح الخصم,Dar descuento,Dar desconto,给予折扣,components/FolioDiscount.tsx,,translated
 "Give exactly the last 4 digits of the card, or leave them empty.","Give exactly the last 4 digits of the card, or leave them empty.",أدخل آخر 4 أرقام من البطاقة بالضبط، أو اتركها فارغة.,"Escriba exactamente los últimos 4 dígitos de la tarjeta, o déjelos en blanco.",Informe exatamente os últimos 4 dígitos do cartão ou deixe em branco.,请准确填写卡号后4位，或留空。,,,translated
 Give room numbers ({v0}),Give room numbers ({v0}),تخصيص أرقام الغرف ({v0}),Asignar números de habitación ({v0}),Atribuir números de quartos ({v0}),分配房号（{v0}）,components/GroupControl.tsx,v0,translated
@@ -3204,6 +3210,7 @@ How do I check a guest in?,How do I check a guest in?,كيف أسجّل وصول
 How do I waitlist a booking?,How do I waitlist a booking?,كيف أضع حجزا في قائمة الانتظار؟,¿Cómo agrego una reserva a la lista de espera?,Como coloco uma reserva na lista de espera?,如何将预订转入候补？,,,translated
 How do I…?,How do I…?,كيف أفعل…؟,¿Cómo puedo…?,Como faço para…?,如何操作…？,components/HelpPanel.tsx,,translated
 How entries get here,How entries get here,كيف تصل القيود إليه,Cómo llegan los asientos,Como os lançamentos chegam,记录来源说明,screens/Ledgers.tsx,,translated
+How far back a stock entry can be dated.,How far back a stock entry can be dated.,إلى أي مدى يمكن تأريخ قيد المخزون في الماضي.,Hasta qué fecha anterior puede fecharse un movimiento de existencias.,Até que data anterior um lançamento de estoque pode ser datado.,库存记录的日期最早可以往前填多久。,,,translated
 "How far the house may oversell, plus demand pricing.","How far the house may oversell, plus demand pricing.",الحد المسموح لزيادة الحجز، مع التسعير حسب الطلب.,Límite de sobreventa y tarifas según la demanda.,"Até que ponto a casa pode vender mais, mais o preço de demanda.",酒店可超订的幅度，以及需求定价。,,,translated
 How it bills,How it bills,طريقة الفوترة,Forma de facturación,Como fatura,计费方式,screens/BanquetFunction.tsx,,translated
 How long a guest request may stay open before it is overdue.,How long a guest request may stay open before it is overdue.,المدة المسموح بها لبقاء طلب الضيف مفتوحا قبل أن يتأخر.,Tiempo máximo para atender una solicitud de huésped antes de quedar fuera de plazo.,Quanto tempo uma solicitação de hóspede pode permanecer aberta antes de expirar.,客需可保持未结的时长，超时即逾期。,,,translated
@@ -3496,6 +3503,7 @@ Kitchen presses Start,Kitchen presses Start,المطبخ يضغط بدء,Inicio 
 Kitchen printers,Kitchen printers,طابعات المطبخ,Impresoras de cocina,Impressoras de cozinha,厨房打印机,../../kamra/onboarding.py; screens/KitchenPrinters.tsx; screens/settings/cards.tsx,,translated
 Kitchen stations,Kitchen stations,محطات المطبخ,Estaciones de cocina,Estações de cozinha,厨房档口,screens/Setup.tsx,,translated
 Kitchen stock,Kitchen stock,مخزون المطبخ,Existencias de cocina,Estoque da cozinha,厨房库存,,,translated
+Kitchen stock entries,Kitchen stock entries,قيود مخزون المطبخ,Movimientos de existencias de cocina,Lançamentos do estoque da cozinha,厨房库存记录,,,translated
 Kitchen times,Kitchen times,أوقات المطبخ,Tiempos de cocina,Tempos de cozinha,厨房用时,,,translated
 Kitchen turnaround,Kitchen turnaround,سرعة المطبخ,Tiempos de cocina por punto de venta,Tempo de resposta da cozinha,厨房出餐时长,,,translated
 KOT,KOT,أمر المطبخ,Comanda (KOT),Comanda,厨房单,screens/POS.tsx,,translated
@@ -4872,6 +4880,7 @@ Pending Payment,Pending Payment,بانتظار الدفع,Pago pendiente,Pagamen
 People only,People only,الأشخاص فقط,Solo personas,Somente pessoas,仅按人数,screens/Agents.tsx,,translated
 People staying with you,People staying with you,المقيمون معك,Personas que se alojan contigo,Pessoas hospedadas com você,同行入住人,screens/PublicCheckin.tsx,,translated
 People tasting,People tasting,عدد المتذوقين,Personas en la degustación,Pessoas na degustação,试菜人数,screens/BanquetFunction.tsx,,translated
+"People they listed in online check-in are removed unless the desk has entered their age, scanned their ID or taken their photo.","People they listed in online check-in are removed unless the desk has entered their age, scanned their ID or taken their photo.",,,,,components/ChangeGuestDialog.tsx,,needs_translation
 Per,Per,لكل,Por,Por,每,screens/BanquetFunction.tsx; screens/banquet/Economics.tsx,,translated
 "Per company: city ledger billed and paid in the period, the balance at its end, and DSO = closing balance / billed x days. The last row is all companies.","Per company: city ledger billed and paid in the period, the balance at its end, and DSO = closing balance / billed x days. The last row is all companies.",لكل شركة: المفوتر والمحصّل في الذمم المدينة خلال الفترة، والرصيد في نهايتها، ومتوسط أيام التحصيل = الرصيد الختامي / المفوتر × الأيام. الصف الأخير لجميع الشركات.,"Por empresa: lo facturado y cobrado en cuentas por cobrar en el período, el saldo al final y DSO = saldo final / facturado x días. La última fila es el total de todas las empresas.","Por empresa: o faturado e o recebido em contas a receber no período, o saldo no final e DSO = saldo final / faturado x dias. A última linha é o total de todas as empresas.",按公司：本期应收开票与收款、期末余额，以及 DSO = 期末余额 / 开票额 × 天数。最后一行为全部公司。,,,translated
 Per Day,Per Day,لكل يوم,Por día,Por dia,每天,,,translated
@@ -6251,6 +6260,7 @@ Stock,Stock,المخزون,Existencias,Estoque,库存,screens/Inventory.tsx,,tra
 "Stock destroyed outside a sale - spoiled, broken, dropped. Food that was cooked and then voided is already accounted for; it shows in the wastage report on its own.","Stock destroyed outside a sale - spoiled, broken, dropped. Food that was cooked and then voided is already accounted for; it shows in the wastage report on its own.",مخزون أُتلف خارج عملية بيع: فاسد أو مكسور أو سقط. الطعام الذي طُهي ثم أُلغي محسوب مسبقًا، ويظهر في تقرير الهدر وحده.,"Existencias descartadas fuera de una venta por deterioro, rotura o caída. Los alimentos preparados y luego anulados ya se incluyen automáticamente en el informe de mermas.","Estoque destruído fora de uma venda - estragado, quebrado, caído. Os alimentos que foram cozinhados e depois anulados já são contabilizados; ele aparece sozinho no relatório de desperdício.",非销售导致的库存损毁 - 变质、破损、掉落。已制作后作废的菜品已单独核算，会自行显示在损耗报表中。,screens/Inventory.tsx,,translated
 Stock take,Stock take,جرد المخزون,Recuento de existencias,Levantamento de estoque,库存盘点,screens/Inventory.tsx,,translated
 Stock units per buying unit,Stock units per buying unit,عدد وحدات المخزون في وحدة الشراء,Unidades de existencias por unidad de compra,Unidades de estoque por unidade de compra,每个采购单位包含的库存单位数,,,translated
+Stolen / Damaged Items,Stolen / Damaged Items,أغراض مسروقة / تالفة,Artículos robados / dañados,Itens roubados / danificados,被盗 / 损坏物品,components/RoomStayPanels.tsx; screens/FolioView.tsx; screens/configs.ts,,translated
 Stop listening,Stop listening,إيقاف الاستماع,Dejar de escuchar,Parar de ouvir,停止聆听,components/VoiceButton.tsx,,translated
 Stop tracking,Stop tracking,إيقاف التتبع,Dejar de controlar,Parar de controlar,停止跟踪,components/TrackStock.tsx,,translated
 Stop tracking? Selling it then takes no stock. The stock item and its history stay.,Stop tracking? Selling it then takes no stock. The stock item and its history stay.,إيقاف التتبع؟ لن يخصم بيعه من المخزون بعد ذلك. يبقى صنف المخزون وسجله.,¿Dejar de controlar? Venderlo ya no descontará stock. El artículo y su historial se conservan.,Parar de controlar? Vendê-lo não baixará mais o estoque. O item e o histórico permanecem.,停止跟踪？此后出售将不扣库存。库存项及其记录会保留。,components/TrackStock.tsx,,translated
@@ -6780,7 +6790,7 @@ Trigger,Trigger,المشغّل,Origen de la ejecución,Gatilho,触发条件,scre
 Trip {ref},Trip {ref},الرحلة {ref},Viaje {ref},Viagem {ref},行程 {ref},screens/CRS.tsx,ref,translated
 Trip {ref} booked: {n} stays.,Trip {ref} booked: {n} stays.,تم حجز الرحلة {ref}: {n} إقامات.,Viaje {ref} reservado: {n} estancias.,Viagem {ref} reservada: {n} estadias.,行程 {ref} 已预订：{n} 段住宿。,screens/CRS.tsx,ref n,translated
 TRIP CONFIRMATION,TRIP CONFIRMATION,تأكيد الرحلة,CONFIRMACIÓN DEL VIAJE,CONFIRMAÇÃO DA VIAGEM,行程确认单,screens/TripConfirmation.tsx,,translated
-"Trip total, taxes in","Trip total, taxes in",إجمالي الرحلة شامل الضرائب,"Total del viaje, impuestos incluidos","Total da viagem, impostos inclusos",行程合计，含税,screens/CRS.tsx; screens/TripConfirmation.tsx,,translated
+Trip total (taxes included),Trip total (taxes included),إجمالي الرحلة (شامل الضرائب),Total del viaje (impuestos incluidos),Total da viagem (impostos inclusos),行程合计（含税）,screens/CRS.tsx; screens/TripConfirmation.tsx,,translated
 TripAdvisor,TripAdvisor,TripAdvisor,Tripadvisor,TripAdvisor,TripAdvisor,screens/PublicBooking.tsx,,translated
 TripAdvisor URL,TripAdvisor URL,عنوان URL لـ TripAdvisor,URL de TripAdvisor,URL do TripAdvisor,TripAdvisor 链接,screens/BookingEngine.tsx,,translated
 Trips,Trips,الرحلات,Viajes,Viagens,行程,screens/CRS.tsx,,translated
@@ -7262,6 +7272,7 @@ x regular,x regular,أضعاف السعر العادي,veces la normal,x normal,
 Year,Year,سنة,Año,Ano,年,screens/Recreation.tsx,,translated
 Year to date,Year to date,منذ بداية السنة,Acumulado del año,Acumulado do ano,本年至今,screens/Dashboard.tsx,,translated
 Yes,Yes,نعم,Sí,Sim,是,components/RoomDrawer.tsx; screens/AuditPack.tsx; screens/BanquetFunction.tsx; screens/EndOfDayWizard.tsx; screens/Reports.tsx; screens/Today.tsx,,translated
+"Yes, refund {amount}","Yes, refund {amount}",نعم، رد {amount},"Sí, reembolsar {amount}","Sim, reembolsar {amount}",是，退款 {amount},screens/pos/RefundDialog.tsx,amount,translated
 yesterday,yesterday,أمس,ayer,ontem,昨天,screens/Inventory.tsx,,translated
 Yesterday,Yesterday,أمس,Ayer,Ontem,昨天,screens/Owner.tsx; screens/StockSummary.tsx; screens/pos/OrderHistory.tsx,,translated
 You,You,أنت,Tú,Você,你,screens/WhatsAppChat.tsx; screens/settings/AccessPages.tsx,,translated

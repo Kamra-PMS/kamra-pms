@@ -132,6 +132,20 @@ def generate_api_key():
 	return {"api_key": doc.api_key, "api_secret": api_secret}
 
 
+# What a public upload may be called. /files/ is served inline from the PMS
+# origin by extension, so an .html or .SVG name would run script there.
+_IMAGE_EXTS = frozenset(("jpg", "jpeg", "png", "webp", "gif", "heic", "heif"))
+_VIDEO_EXTS = frozenset(("mp4", "mov", "webm", "m4v", "3gp", "avi"))
+
+
+def _check_upload_ext(filename: str | None, allowed: frozenset) -> None:
+	import os
+	ext = os.path.splitext(filename or "")[1].lstrip(".").lower()
+	if ext not in allowed:
+		frappe.throw(_("This file type can't be uploaded. Use one of: {0}.")
+		             .format(", ".join(sorted(allowed))))
+
+
 @frappe.whitelist()
 @require_perm("Property", "upload_images")
 def upload_room_image():
@@ -142,6 +156,7 @@ def upload_room_image():
 		frappe.throw("No file uploaded.")
 	file = files["file"]
 	filename = file.filename
+	_check_upload_ext(filename, _IMAGE_EXTS)
 	content = file.stream.read()
 
 	from frappe.utils.file_manager import save_file
@@ -818,16 +833,17 @@ def _deposit_state(res) -> dict:
 	"""What the booking should have secured it with (its advance %, the
 	figure the quote promised), what has come in before arrival, and any
 	link already out with the guest."""
+	from kamra.pricing import advance_amount
 	total = float(res.amount_after_tax or 0)
 	pct = booking_advance_percent(res)
-	expected = round(total * pct / 100, 2)
+	expected = advance_amount(res.property, total, pct)
 	paid = float(res.advance_paid or 0)
 	link = frappe.db.get_value(
 		"Folio", {"reservation": res.name, "folio_type": "Guest"},
 		["payment_link_url", "payment_link_amount"], as_dict=True) or {}
 	return {
 		"pct": pct, "expected": expected, "paid": paid,
-		"due": max(0.0, round(expected - paid, 2)),
+		"due": max(0.0, advance_amount(res.property, expected - paid)),
 		"link_url": link.get("payment_link_url"),
 		"link_amount": float(link.get("payment_link_amount") or 0) or None,
 		"can_take": res.status in _DEPOSIT_STATUSES,
@@ -936,15 +952,18 @@ def deposit_payment_link(reservation: str, amount: float | None = None):
 	if amount <= 0:
 		frappe.throw(_("No deposit is due - enter the amount to request."))
 	from kamra.folio import open_folio
+	from kamra.ledger import home_currency
 	from kamra.payments import create_payment_link
+	from kamra.pricing import advance_digits
 	link = create_payment_link(open_folio(res), amount=amount,
 	                           purpose="Booking deposit")
+	digits = advance_digits(home_currency(res.property))
 	prop = frappe.get_cached_value("Property", res.property, "property_name")
 	link["message"] = _(
 		"Hello {guest}, please pay the deposit of {cur} {amount} to secure "
 		"your booking {ref} at {property} ({checkin} → {checkout}): {url}"
 	).format(guest=res.guest_name, cur=link["currency"],
-	         amount=f"{amount:,.2f}", ref=res.name, property=prop,
+	         amount=f"{amount:,.{digits}f}", ref=res.name, property=prop,
 	         checkin=res.check_in_date, checkout=res.check_out_date,
 	         url=link["url"])
 	link["deposit"] = _deposit_state(res)
@@ -1224,6 +1243,7 @@ def hk_upload_media(task: str):
 	if "file" not in files:
 		frappe.throw("No file uploaded.")
 	f = files["file"]
+	_check_upload_ext(f.filename, _IMAGE_EXTS | _VIDEO_EXTS)
 	content = f.stream.read()
 	if len(content) > 25 * 1024 * 1024:
 		frappe.throw("File is too large - keep photos/videos under 25 MB.")
@@ -1818,13 +1838,15 @@ def add_folio_payments(payments, pin: str | None = None):
 
 
 @frappe.whitelist(methods=["POST"])
+@require_perm("Folio", "bill")
 def refund_folio_payment(folio: str, amount: float | None = None,
                          mode: str | None = None, reason: str = "",
                          pin: str | None = None,
                          reason_code: str | None = None,
                          supervisor_pin: str | None = None,
                          payment_row: str | None = None,
-                         idempotency_key: str | None = None):
+                         idempotency_key: str | None = None,
+                         supervisor: str | None = None):
 	"""Give money back on an open folio - a held security deposit at
 	checkout, or an over-collected advance. Stored as a negative ledger
 	row so every balance still sums exactly; a reason is mandatory.
@@ -1832,7 +1854,9 @@ def refund_folio_payment(folio: str, amount: float | None = None,
 	payment_row refunds against one payment line: mode defaults to that
 	payment's mode (pass Cash to give cash back instead) and amount to what
 	is left of it. A retry with the same idempotency_key returns the first
-	refund instead of paying out twice."""
+	refund instead of paying out twice. A Cash refund above the cashier's
+	limit (Cashier.max_cash_refund) needs a supervisor: one signed in, or one
+	who approves on the spot (supervisor + supervisor_pin)."""
 	key = (idempotency_key or "").strip() or None
 	if key:
 		# serialize refunds on this folio so a double submit sees the first
@@ -1865,7 +1889,30 @@ def refund_folio_payment(folio: str, amount: float | None = None,
 	return _refund_folio_payment(folio, amount, mode, reason, pin=pin,
 	                             reason_code=reason_code,
 	                             supervisor_pin=supervisor_pin,
-	                             refund_of=payment_row, idempotency_key=key)
+	                             refund_of=payment_row, idempotency_key=key,
+	                             supervisor=supervisor)
+
+
+def _check_cash_refund_limit(property: str, amount: float,
+                             supervisor: str | None, supervisor_pin) -> None:
+	"""A Cash refund above the caller's limit (their Cashier record, else the
+	property's max_cash_refund setting) needs a supervisor: the caller, or
+	one who approves on the spot with their own PIN."""
+	from kamra.authz import is_supervisor, verify_supervisor
+	from kamra.cashier import _cashier_for_user
+	from kamra.settings import get_setting
+	cashier = _cashier_for_user(property)
+	limit = flt(frappe.db.get_value("Cashier", cashier, "max_cash_refund")
+	            if cashier else get_setting(property, "max_cash_refund"))
+	# ponytail: 0 means no limit, like the other money limits in Settings
+	if not limit or float(amount) <= limit + 0.005 or is_supervisor():
+		return
+	if not supervisor:
+		from kamra.localization import money_text
+		frappe.throw(_("SUPERVISOR_REQUIRED: a cash refund above {0} needs a "
+		               "supervisor's approval.").format(money_text(property, limit)),
+		             frappe.PermissionError)
+	verify_supervisor(property, supervisor, supervisor_pin)
 
 
 def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
@@ -1874,7 +1921,8 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
                           supervisor_pin: str | None = None,
                           ledger: str | None = None,
                           refund_of: str | None = None,
-                          idempotency_key: str | None = None):
+                          idempotency_key: str | None = None,
+                          supervisor: str | None = None):
 	"""The one refund writer (folio row, till, ledger). Not whitelisted:
 	ledger lets a security-deposit refund release the Deposit ledger -
 	callers that pass it have already checked the deposit's balance.
@@ -1912,6 +1960,10 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 				money_text(doc.property, doc.balance)))
 		frappe.throw(_("Only {0} is due back to the guest - can't refund more than that.").format(
 			money_text(doc.property, -float(doc.balance))))
+	# a security deposit release (ledger set) gives back money held for
+	# this stay; every other cash refund is capped per cashier
+	if mode in ("Cash", "Foreign Cash") and not ledger:
+		_check_cash_refund_limit(doc.property, amount, supervisor, supervisor_pin)
 	# Pre-arrival advance: release Deposit liability, not Guest (#343)
 	release_advance = False
 	if not ledger:
@@ -2362,6 +2414,10 @@ def update_occupants(reservation: str, occupants):
 	# keeps each guest's times: match by name
 	times_by_name = {(o.full_name or "").strip().casefold(): existing_times[o.name]
 	                 for o in (doc.get("occupants") or [])}
+	# and so does the mark of a row the guest listed in online check-in
+	listed_online = {o.name: o.get("from_precheckin") for o in (doc.get("occupants") or [])}
+	online_by_name = {(o.full_name or "").strip().casefold(): o.get("from_precheckin")
+	                  for o in (doc.get("occupants") or [])}
 	in_house_now = now_datetime().replace(microsecond=0) \
 		if doc.status == "Checked In" else None
 	doc.set("occupants", [])
@@ -2395,6 +2451,8 @@ def update_occupants(reservation: str, occupants):
 			           or existing_scans.get(o.get("row")) or None,
 			"guest_stated_age": stated_ages.get(o.get("row")) or None,
 			"photo": existing_photos.get(o.get("row")) or None,
+			"from_precheckin": listed_online[o["row"]] if o.get("row") in listed_online
+			                   else online_by_name.get(o["full_name"].strip().casefold()) or 0,
 		}
 		row.update(_occupant_times(
 			o, existing_times.get(o.get("row"))
@@ -2960,6 +3018,7 @@ def post_allowance(folio: str, amount: float, reason: str = "",
 	if not amount:
 		frappe.throw(_("Allowance amount is required."))
 	text = _allowance_reason(reason_code, reason)
+	_check_allowance_tax(doc.name, gst_rate)
 	if _allowance_needs_approval(doc.property, amount, reason_code):
 		from kamra.credit import _is_agent
 		if _is_agent() or not _may_approve_allowance(doc.property):
@@ -3157,6 +3216,22 @@ def _may_approve_allowance(prop: str, user: str | None = None) -> bool:
 		& set(frappe.get_roles(user)))
 
 
+def _check_allowance_tax(folio: str, gst_rate) -> None:
+	"""An allowance reverses tax at a rate the bill can carry: one of the
+	country pack's rates, or a rate already on this folio's charges. A
+	made-up rate would write off far more than the approval check saw."""
+	from kamra.localization import pack_for
+	prop = frappe.db.get_value("Folio", folio, "property")
+	allowed = {0.0} | {flt(r) for r in pack_for(prop).tax_rate_options(prop)}
+	allowed |= {flt(r) for r in frappe.get_all(
+		"Folio Charge", filters={"parent": folio, "parenttype": "Folio",
+		                         "amount": (">", 0)},
+		pluck="gst_rate", distinct=True)}
+	if flt(gst_rate) not in allowed:
+		frappe.throw(_("Tax rate {0}% is not allowed. Use one of: {1}.").format(
+			f"{flt(gst_rate):g}", ", ".join(f"{r:g}" for r in sorted(allowed))))
+
+
 def _allowance_needs_approval(prop: str, amount: float,
                               reason_code: str | None) -> bool:
 	from kamra.settings import get_setting
@@ -3208,6 +3283,7 @@ def _post_allowance(folio: str, amount: float, text: str, gst_rate,
 	and on its Allowance Request: the approved request (`req`, the caller
 	saves it), or an Approved one written here for an allowance that
 	posted straight away. Returns the serial."""
+	_check_allowance_tax(folio, gst_rate)  # also guards approval of an older request
 	prop = frappe.db.get_value("Folio", folio, "property")
 	serial = _allowance_serial(prop)
 	from kamra.folio import post_allowance as _allow
@@ -3892,6 +3968,20 @@ def merge_guests(source: str, target: str):
 	lines and totals."""
 	if source == target:
 		frappe.throw("Pick two different profiles to merge.")
+	# the merge repoints both guests' records chain-wide, so a property-limited
+	# caller may merge only guests with no records at another property (the
+	# scope check above passes on one shared property)
+	from kamra.authz import restricted_properties
+	allowed = restricted_properties()
+	if allowed is not None:
+		props = set()
+		for dt in ("Reservation", "Folio"):
+			props |= set(frappe.get_all(dt, filters={"guest": ("in", [source, target])},
+			                            pluck="property", distinct=True))
+		if props - allowed - {None, ""}:
+			frappe.throw(_("One of these guests also has records at a property you "
+			               "don't manage. Ask an admin with access to every property "
+			               "to merge them."), frappe.PermissionError)
 	src = frappe.get_doc("Guest", source)
 	dst = frappe.get_doc("Guest", target)
 
@@ -3960,7 +4050,9 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 	profile, and WhatsApp messages already sent stay with the person they went
 	to. A pre-check-in link or form the old guest already used is cleared, and
 	so is the ID scan they uploaded for this booking (the file is deleted), so
-	their link stops working and the new guest starts again.
+	their link stops working and the new guest starts again. People they listed
+	in online check-in are removed from the stay, unless the desk has since
+	confirmed one (an age, an ID scan or a photo).
 
 	Refused once the guest has checked in, checked out or the booking is
 	cancelled, and for a blacklisted guest unless a Hotel Admin gives a
@@ -4009,6 +4101,14 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 		            "precheckin_signature": None, "precheckin_consent": 0,
 		            "precheckin_verified_by": None, "precheckin_verified_on": None})
 	res.precheckin_link_sent = None
+	# the people the old guest listed in online check-in leave with them, unless
+	# the desk has since confirmed one at the counter (an age, an ID scan or a
+	# photo): that person is here, and an age also decides who stays free
+	def only_listed_online(o):
+		return o.get("from_precheckin") and not (o.age or o.get("id_file") or o.get("photo"))
+	left = [o for o in res.get("occupants") or [] if only_listed_online(o)]
+	if left:
+		res.set("occupants", [o for o in res.get("occupants") if not only_listed_online(o)])
 	res.save()
 
 	# the ID scan the old guest uploaded for this booking leaves with them: the
@@ -4042,14 +4142,18 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 	def who(name, number):
 		return f"{name} ({number})" if number else (name or "-")
 	text = _("Guest changed from {0} to {1}.").format(who(*was), who(now.full_name, now.phone))
+	if left:
+		text += " " + _("People listed in online check-in and removed: {0}.").format(len(left))
 	note = (reason or "").strip()
 	res.add_comment("Comment", text + (f" {_('Reason')}: {note}" if note else ""))
 	log_action("change_booking_guest", "Reservation", res.name, res.property,
 	           rationale=f"{who(*was)} -> {who(now.full_name, now.phone)}"
 	                     + (f"; {note}" if note else "")
-	                     + ("; moved " + ", ".join(f"{k}x{v}" for k, v in moved.items()) if moved else ""))
+	                     + ("; moved " + ", ".join(f"{k}x{v}" for k, v in moved.items()) if moved else "")
+	                     + (f"; removed {len(left)} listed in online check-in" if left else ""))
 	return {"ok": True, "guest": new, "guest_name": now.full_name,
-	        "new_profile": frappe.db.count("Guest") > profiles_before, "moved": moved}
+	        "new_profile": frappe.db.count("Guest") > profiles_before, "moved": moved,
+	        "removed_occupants": len(left)}
 
 
 @frappe.whitelist()
@@ -8825,11 +8929,12 @@ def set_cashier_pin(pin: str, current_pin: str | None = None):
 	if frappe.db.exists("Cashier PIN", user):
 		doc = frappe.get_doc("Cashier PIN", user)
 		if not doc.get("must_reset"):
-			from frappe.utils.password import get_decrypted_password
-			stored = get_decrypted_password("Cashier PIN", user, "pin",
-			                                raise_exception=False)
-			if not current_pin or str(current_pin).strip() != str(stored):
+			if not current_pin:
 				frappe.throw("Your current PIN is needed to change it.")
+			# counted like any PIN check, so this is no way round the lockout
+			from kamra.authz import _check_user_pin
+			_check_user_pin(user, current_pin, None)
+			doc = frappe.get_doc("Cashier PIN", user)  # the check may have saved it
 		doc.pin = pin
 		doc.must_reset = 0
 		doc.pin_attempts = 0
@@ -8840,6 +8945,7 @@ def set_cashier_pin(pin: str, current_pin: str | None = None):
 		                "pin": pin, "must_reset": 0}).insert(
 			ignore_permissions=True)
 	frappe.cache.delete_value(f"kamra_cashier_unlock:{user}")
+	frappe.cache.delete_value(f"kamra_supervisor_pin_fails:{user}")
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
 	return {"ok": True}
 
@@ -8863,6 +8969,7 @@ def reset_cashier_pin(user: str):
 		"pin_attempts": 0,
 	}).insert(ignore_permissions=True)
 	frappe.cache.delete_value(f"kamra_cashier_unlock:{user}")
+	frappe.cache.delete_value(f"kamra_supervisor_pin_fails:{user}")
 	try:
 		from kamra.savings import log_action
 		log_action("reset_cashier_pin", "Cashier PIN", user, None,
@@ -9644,8 +9751,10 @@ def linked_records(doctype: str, name: str):
 	"""The connective tissue: for any record, everything it's attached to -
 	guest, reservation(s), folio(s), company, group, event - so every screen
 	can offer one-tap paths to billing and editing. One endpoint, all types."""
-	from kamra.authz import assert_record_access
-	if frappe.db.exists("DocType", doctype):
+	from kamra.authz import assert_guest_access, assert_record_access
+	if doctype == "Guest":  # chain-wide: no property field to check
+		assert_guest_access(name)
+	elif frappe.db.exists("DocType", doctype):
 		assert_record_access(doctype, name)
 	out = {"guest": None, "guest_name": None, "reservations": [],
 	       "folios": [], "company": None, "group_booking": None,
@@ -9691,11 +9800,15 @@ def linked_records(doctype: str, name: str):
 	elif doctype == "Guest":
 		out["guest"] = name
 		out["guest_name"] = frappe.db.get_value("Guest", name, "full_name")
+		filters = {"guest": name}
+		scope = _property_scope()
+		if scope:  # a restricted user sees only the stays at their properties
+			filters["property"] = scope
 		out["reservations"] = frappe.get_all("Reservation",
-			filters={"guest": name},
+			filters=filters,
 			fields=["name", "status", "check_in_date"],
 			order_by="check_in_date desc", limit=5)
-		out["folios"] = folios_for({"guest": name})[-5:]
+		out["folios"] = folios_for(filters)[-5:]
 	if out["group_booking"] and not out.get("group_name"):
 		out["group_name"] = frappe.db.get_value(
 			"Group Booking", out["group_booking"], "group_name")
