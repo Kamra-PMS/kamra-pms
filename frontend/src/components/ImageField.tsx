@@ -3,11 +3,21 @@ import { Upload } from "lucide-react"
 import { uploadFile } from "../lib/api"
 import { t as translate, useUILanguage } from "../lib/i18n"
 
+/** Thumbnail src rebuilt from a Frappe /files/ path with the name
+ * URI-encoded, so pasted text never reaches <img src> as-is
+ * (js/xss-through-dom). A pasted external URL saves but shows no preview. */
+function filesThumb(value: string): string | null {
+  const m = /^\/files\/([^/?#]+)$/.exec(value)
+  if (!m) return null
+  try {
+    return "/files/" + encodeURIComponent(decodeURIComponent(m[1]))
+  } catch {
+    return null // malformed %-escape
+  }
+}
+
 /** An image input that accepts an upload OR a pasted URL, with the
- * recommended size/format spelled out so galleries stay tidy.
- *
- * The thumbnail shows only a server path or an http(s) URL, so a
- * javascript:/data: paste never becomes an <img src>. */
+ * recommended size/format spelled out so galleries stay tidy. */
 export default function ImageField(props: {
   label?: string
   hint: string
@@ -24,7 +34,7 @@ export default function ImageField(props: {
   const fileRef = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
-  const thumb = /^(\/(?!\/)|https?:\/\/)/i.test(props.value) ? props.value : null
+  const thumb = filesThumb(props.value)
 
   const pick = async (f: File | undefined) => {
     if (!f) return
