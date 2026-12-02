@@ -70,7 +70,8 @@ MODULES: tuple[Module, ...] = (
 		editors=("Hotel Admin",), group="organisation",
 		sections=(
 			Section("identity", "Identity", "", (
-				S("property_name", "Property name", store=P),
+				S("property_name", "Property name", store=P,
+				  hint="Renames the property everywhere. The booking page link follows it unless you set your own page address."),
 				S("legal_name", "Legal name", store=P, hint="As registered - printed on invoices."),
 				S("short_code", "Short code", store=P,
 				  hint="2 to 6 letters or digits in allowance voucher numbers (ALW-SR-26-00001). Changing it starts a new voucher series. Invoice numbers keep their own series."),
@@ -881,7 +882,16 @@ def save_settings(property: str, module: str, changes) -> dict:
 		if not owner or owner[0].id != module:
 			frappe.throw(_("{0} isn't a setting on this page.").format(key))
 		clean[key] = _validate(owner[1], val)
-	if not clean:
+	# The name is the property's ID (the doctype is named from this field), so
+	# Frappe puts a plain edit back on every save. Rename it instead, last.
+	new_name = clean.pop("property_name", None)
+	if new_name is not None:
+		new_name = " ".join(str(new_name).split())
+		if not new_name:
+			frappe.throw(_("Property name can't be empty."))
+		if new_name == property:
+			new_name = None
+	if not clean and not new_name:
 		return {"ok": True, "values": before_all}
 
 	by_store: dict[str, dict] = {}
@@ -902,6 +912,14 @@ def save_settings(property: str, module: str, changes) -> dict:
 	for key, val in (by_store.get("kv") or {}).items():
 		write_kv(property, key, val)
 	clear_cache(property)
+	if new_name:
+		# ponytail: Frappe's own rename rewrites every link (all 73 are Link
+		# fields). The screen reloads on `renamed_to`.
+		from frappe.model.rename_doc import rename_doc  # frappe.rename_doc has no ignore_permissions
+		rename_doc("Property", property, new_name, ignore_permissions=True, show_alert=False)
+		clear_cache(property)
+		property = new_name
+		clear_cache(property)
 
 	after_all = _values(property, mod)
 	changed = {k: after_all[k] for k in clean if before_all.get(k) != after_all.get(k)}
@@ -914,7 +932,10 @@ def save_settings(property: str, module: str, changes) -> dict:
 		           after_snapshot=changed)
 	if "country" in changed or "currency" in changed:
 		frappe.clear_cache()
-	return {"ok": True, "values": after_all, "changed": list(changed)}
+	out = {"ok": True, "values": after_all, "changed": list(changed)}
+	if new_name:
+		out["renamed_to"] = new_name
+	return out
 
 
 @frappe.whitelist(methods=["POST"])
