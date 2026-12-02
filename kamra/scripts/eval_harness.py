@@ -606,6 +606,33 @@ def t5():
 		pass
 
 
+@check("voucher: the bill takes the voucher off the room levy too, so it equals the booked total")
+def t_voucher_levy_bill():
+	from kamra.api import create_booking
+	from kamra.folio import open_folio, post_room_night
+	saved = frappe.db.get_value("Property", P, ["room_levy_percent"], as_dict=True)
+	frappe.db.set_value("Property", P, "room_levy_percent", 10)
+	frappe.clear_document_cache("Property", P)
+	try:
+		name = create_booking(P, RT, "2037-03-03", "2037-03-05", "Eval Voucher Levy",
+		                      "+91 70000 00777", adults=2, voucher_code="EVAL10")["reservation"]
+		res = frappe.get_doc("Reservation", name)
+		assert float(res.discount_amount) > 0, res.discount_amount
+		open_folio(res)
+		for night in ("2037-03-03", "2037-03-04"):
+			post_room_night(frappe.get_doc("Reservation", name), night)
+		folio = frappe.db.get_value("Folio", {"reservation": name, "folio_type": "Guest"})
+		billed = float(frappe.db.get_value("Folio", folio, "grand_total"))
+		# a levy added on top is posted in whole cents a night at a time
+		assert abs(billed - float(res.amount_after_tax)) <= 0.011 * 2, (billed, res.amount_after_tax)
+		levy_off = frappe.db.count("Folio Charge", {
+			"parent": folio, "charge_type": "Discount", "description": ("like", "%levy%")})
+		assert levy_off == 1, levy_off
+	finally:
+		frappe.db.set_value("Property", P, "room_levy_percent", saved.room_levy_percent)
+		frappe.clear_document_cache("Property", P)
+
+
 @check("guardrail blocks rates outside floor/ceiling")
 def t6():
 	from kamra.api import set_room_rate
@@ -13045,7 +13072,7 @@ def execute():
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
 		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_nicaragua_pack,
-		           t_philippines_pack,
+		           t_philippines_pack, t_voucher_levy_bill,
 		           t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,

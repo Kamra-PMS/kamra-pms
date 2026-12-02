@@ -83,6 +83,18 @@ def open_folio(reservation) -> str:
 			"gst_rate": _room_gst(reservation),
 			"auto_posted": 1,
 		})
+		levy_off, levy_gst, levy_label = _voucher_levy_discount(reservation)
+		if levy_off:
+			folio.append("charges", {
+				"posting_date": nowdate(),
+				"charge_type": "Discount",
+				"description": f"Booking discount (voucher) on {levy_label}",
+				"qty": 1,
+				"rate": -levy_off,
+				"amount": -levy_off,
+				"gst_rate": levy_gst,
+				"auto_posted": 1,
+			})
 	_recalculate(folio)
 	from kamra.ledger import save_folio
 	save_folio(folio)
@@ -94,6 +106,41 @@ def open_folio(reservation) -> str:
 	_post_cleaning_fee(reservation, folio.name)
 	_post_pet_charge(reservation, folio.name)
 	return folio.name
+
+
+def _voucher_levy_discount(reservation) -> tuple[float, float, str]:
+	"""(amount, tax %, label) of the voucher's share of the room levy.
+
+	The quote takes a voucher off the room and then charges the levy (service
+	charge, city tax) on what is left; the nights post the levy on the full
+	room rate, so without this line the bill comes to more than the booked
+	total by the voucher's share of the levy and its tax. Only a levy that is a
+	percentage of the room rate follows the discount; a fixed or per-person levy
+	does not, as in the quote. The voucher discounts the room and the meal plan
+	together, so only the room's share of it carries a levy."""
+	from kamra.pricing import levy_digits, levy_is_percent
+	discount = float(reservation.discount_amount or 0)
+	prop = frappe.get_cached_doc("Property", reservation.property)
+	pct = float(prop.get("room_levy_percent") or 0)
+	if discount <= 0 or not pct or not levy_is_percent(prop):
+		return 0.0, 0.0, ""
+	room = meal = 0.0
+	snap = getattr(reservation, "quote_snapshot", None)
+	if snap:
+		try:
+			data = json.loads(snap) if isinstance(snap, str) else snap
+			room, meal = float(data.get("room_total") or 0), float(data.get("meal_total") or 0)
+		except (ValueError, TypeError):
+			room = meal = 0.0
+	if room + meal > 0:
+		share = discount * room / (room + meal)
+	else:
+		# no usable snapshot: the whole discount is the room's unless there is a meal plan
+		share = 0.0 if reservation.get("meal_plan") else discount
+	amount = round(share * pct / 100, levy_digits(reservation.property))
+	taxed = prop.get("room_levy_taxable")
+	gst = _room_gst(reservation) if (1 if taxed is None else int(taxed)) else 0.0
+	return amount, gst, (prop.get("room_levy_label") or "Room levy").lower()
 
 
 def _post_cleaning_fee(reservation, folio_name: str):
