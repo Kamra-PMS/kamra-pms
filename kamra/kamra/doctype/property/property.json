@@ -50,6 +50,7 @@
   "auto_send_checkin_links",
   "column_break_c",
   "gstin",
+  "permit_id",
   "invoice_footer",
   "disabled",
   "locale",
@@ -374,6 +375,12 @@
    "fieldname": "gstin",
    "fieldtype": "Data",
    "label": "GSTIN"
+  },
+  {
+   "fieldname": "permit_id",
+   "fieldtype": "Data",
+   "label": "Permit / Registration ID",
+   "description": "Short-term rental permit or city register number. Shown on the public booking page."
   },
   {
    "description": "Printed at the foot of every invoice, under the tax note - e.g. CIN and bank details for transfers.",

@@ -48,6 +48,7 @@ interface Showcase {
     name: string
     property_name: string
     description: string | null
+    permit_id?: string | null
     logo_url: string | null
     hero_image: string | null
     brand_accent: string | null
@@ -516,6 +517,9 @@ export default function PublicListing() {
               <p className="text-[15px] leading-relaxed text-zinc-600">
                 {isSite ? p.description : primary?.description}
               </p>
+            )}
+            {p.permit_id && (
+              <p className="text-xs text-zinc-500">{t("Permit / registration ID")}: {p.permit_id}</p>
             )}
 
             {!isSite && primary && primary.amenities.length > 0 && (
