@@ -37,6 +37,9 @@ LOOPBACK_PATH = "/callback"
 
 
 def hash_token(raw: str) -> str:
+	# Plain sha256 on purpose. Tokens are secrets.token_urlsafe (high
+	# entropy), not passwords, and grants are looked up by this hash: changing
+	# it orphans every stored grant (CodeQL alert #2, dismissed as false positive).
 	return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
