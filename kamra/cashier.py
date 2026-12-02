@@ -11,7 +11,7 @@ from typing import Any
 import frappe
 from frappe.utils import now_datetime
 
-from kamra.authz import require_perm
+from kamra.authz import is_agent_identity, require_perm
 from kamra.business_date import ensure_business_date, get_business_date
 from kamra.business_date import report_range_end as _range_end
 from kamra.settings import get_setting
@@ -21,14 +21,8 @@ CARD_MODES = ("Card",)
 
 
 def _agent_bypass() -> bool:
-	if getattr(frappe.flags, "kamra_agent_call", False) or \
-	   getattr(frappe.flags, "kamra_gate_bypass", False):
-		return True
-	if "Kamra Agent" in frappe.get_roles():
-		return True
-	if frappe.session.user == "Administrator":
-		return True
-	return False
+	# the agent's own identity, not a human calling through the copilot or MCP
+	return is_agent_identity()
 
 
 def _cashier_for_user(property: str, user: str | None = None) -> str | None:

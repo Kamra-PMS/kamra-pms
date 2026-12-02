@@ -494,6 +494,17 @@ def _over_cap_night(reservation) -> Decimal:
 	return Decimal(str(reservation.get("over_capacity_charge") or 0))
 
 
+def _over_cap_tax_included(reservation) -> bool | None:
+	"""Whether the booking's own quote read its extra-guest charge with the tax
+	inside, so a later change of the setting bills what was quoted. None when no
+	quote says (an imported booking): the setting decides."""
+	snapshot = frappe.parse_json(reservation.get("quote_snapshot") or "{}")
+	for item in snapshot.get("line_items") or []:
+		if item.get("component") == "over_capacity":
+			return item.get("is_tax_inclusive")
+	return None
+
+
 def _nightly_gst(reservation, date) -> float:
 	locked = locked_night(reservation, date)
 	if locked is not None:
@@ -570,6 +581,11 @@ def post_room_night(reservation, date, folios=None) -> bool:
 	if over_cap > 0 and not _charge_posted(
 			reservation.name, "Extra Guests", date):
 		guests = int(reservation.get("over_capacity_guests") or 0)
+		gst_rate = _nightly_gst(reservation, date)
+		from kamra.pricing import over_capacity_net
+		net = round(float(over_capacity_net(
+			reservation.property, over_cap, gst_rate,
+			_over_cap_tax_included(reservation))), 6)
 		_append_charge(folios, reservation, "Extra Guests", {
 			"posting_date": date,
 			"charge_type": "Extra Guests",
@@ -577,9 +593,9 @@ def post_room_night(reservation, date, folios=None) -> bool:
 			"description": (f"{guests} extra guests by arrangement"
 			                if guests else "Extra guests by arrangement"),
 			"qty": 1,
-			"rate": over_cap,
-			"amount": over_cap,
-			"gst_rate": _nightly_gst(reservation, date),
+			"rate": net,
+			"amount": net,
+			"gst_rate": gst_rate,
 			"auto_posted": 1,
 		})
 		posted = True
@@ -591,10 +607,10 @@ def post_room_night(reservation, date, folios=None) -> bool:
 		if locked is not None:
 			meal_amount = float(locked.meal_amount or 0)
 		else:
-			meal_amount = (
-				(reservation.adults or 1) * float(mp.price_per_adult or 0)
-				+ (reservation.children or 0) * float(mp.price_per_child or 0)
-			)
+			from kamra.pricing import meal_night_net
+			meal_amount = round(float(meal_night_net(
+				reservation.property, mp, reservation.adults or 1,
+				reservation.children)), 6)
 		if meal_amount:
 			_append_charge(folios, reservation, "Meal Plan", {
 				"posting_date": date,
@@ -617,20 +633,38 @@ def _post_room_levy(folios, reservation, date, night_rate):
 	"""The property's per-night levy on the room rate (municipality fee,
 	city / tourism tax) - its own line so the invoice shows it and the
 	ledger books it apart from room revenue."""
+	from frappe.utils import date_diff
+
+	from kamra.pricing import fixed_levy_night, levy_digits, levy_is_percent
 	prop = frappe.get_cached_doc("Property", reservation.property)
-	pct = float(prop.get("room_levy_percent") or 0)
-	if not pct or not night_rate or _charge_posted(
-			reservation.name, "Room Levy", date):
+	label = prop.get("room_levy_label") or "Room levy"
+	if levy_is_percent(prop):
+		pct = float(prop.get("room_levy_percent") or 0)
+		if not pct or not night_rate:
+			return
+		# whole cents, unless the levy is inside the displayed price: then it has
+		# to add back to that price exactly
+		levy = round(float(night_rate) * pct / 100, levy_digits(reservation.property))
+		desc = f"{label} {pct:g}%"
+	else:
+		cap = int(prop.get("room_levy_max_nights") or 0)
+		if cap > 0 and date_diff(date, reservation.check_in_date) >= cap:
+			return  # past the nights the city taxes
+		levy = round(float(fixed_levy_night(
+			prop, reservation.adults, reservation.children,
+			reservation.get("levy_exempt"))), 2)
+		desc = label
+		if prop.get("room_levy_basis") == "Per person per night":
+			people = int(reservation.adults or 0) + (
+				0 if prop.get("room_levy_children_exempt") else int(reservation.children or 0))
+			desc = f"{label} × {people}"
+	if not levy or _charge_posted(reservation.name, "Room Levy", date):
 		return
-	# whole cents, unless the levy is inside the displayed price: then it has to
-	# add back to that price exactly
-	from kamra.pricing import levy_digits
-	levy = round(float(night_rate) * pct / 100, levy_digits(reservation.property))
 	_append_charge(folios, reservation, "Room Levy", {
 		"posting_date": date,
 		"charge_type": "Room Levy",
 		"reservation": reservation.name,
-		"description": f"{prop.get('room_levy_label') or 'Room levy'} {pct:g}%",
+		"description": desc,
 		"qty": 1,
 		"rate": levy,
 		"amount": levy,

@@ -27,7 +27,10 @@ import { Switch } from "./ui/switch"
 import ImageField from "./ImageField"
 import ChoiceGroupsField from "./ChoiceGroupsField"
 import TagPills from "./TagPills"
+import MadeRecipe from "./MadeRecipe"
 import { fmtAmount } from "../lib/money"
+import { fmtUnitCost } from "../lib/stockCost"
+import { formPayload, isLocked } from "../lib/formPayload"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
@@ -117,6 +120,7 @@ export interface FieldSpec {
     | "tags"
     // the dish's choice groups (milk, ice, extras) as ticks; the rows live in the `modifier_groups` child table
     | "choice_groups"
+    | "recipe" // an ingredient made here: its batch recipe, a child table
   options?: string[] // for select / tags (static fallback)
   /** Load options from Settings → F&B → Menu master lists */
   optionsFrom?: MenuMasterKey
@@ -134,6 +138,10 @@ export interface FieldSpec {
   defaultValue?: unknown
   hint?: string // for image: recommended size/format
   dependsOn?: (draft: Record<string, unknown>) => boolean
+  /** Saved only when changed here, so an old value can't overwrite a newer one. */
+  onlyIfChanged?: boolean
+  /** Text fields: read-only while this field of the saved record is set. */
+  lockedBy?: string
   /** Block dates before today unless the user may backdate (Finance / Hotel Admin). */
   notPast?: boolean
 }
@@ -148,6 +156,8 @@ export interface ScreenConfig {
     badge?: boolean
     /** Map a Check field (0/1) to Active / Disabled badges. */
     statusCheck?: boolean
+    /** A cost per unit: keeps the decimals a small unit needs. */
+    format?: "unitCost"
   }[]
   form: FieldSpec[]
   propertyScoped?: boolean
@@ -279,6 +289,10 @@ function FieldInput(props: {
   /** Translate display labels; API values stay English. */
   t: (s: string) => string
   canBackdate?: boolean
+  locked?: boolean
+  /** the form so far and the row's name, for a field that reads them */
+  draft?: Record<string, unknown>
+  recordName?: string
 }) {
   useUILanguage()
   const { spec, value, onChange, t, canBackdate } = props
@@ -287,6 +301,11 @@ function FieldInput(props: {
     spec.options ||
     []
   switch (spec.type) {
+    case "recipe":
+      return (
+        <MadeRecipe value={value} onChange={onChange}
+          draft={props.draft ?? {}} recordName={props.recordName} />
+      )
     case "tags":
       return (
         <TagsInput
@@ -408,11 +427,14 @@ function FieldInput(props: {
       }))
       const rawValue = String(value ?? "")
       const selected = suggestions.find((option) => option.value === rawValue)
+      // a text field may suggest fixed options too, while still taking any text
+      const suggests = !!spec.optionsFrom || (spec.type === "data" && !!spec.options)
       return (
         <>
           <input
             className={inputCls}
-            list={spec.optionsFrom ? `masters-${spec.field}` : undefined}
+            disabled={props.locked}
+            list={suggests ? `masters-${spec.field}` : undefined}
             value={selected?.label ?? rawValue}
             onChange={(e) => {
               const entered = e.target.value
@@ -421,7 +443,7 @@ function FieldInput(props: {
               onChange(suggestion?.value ?? entered)
             }}
           />
-          {spec.optionsFrom && suggestions.length > 0 && (
+          {suggests && suggestions.length > 0 && (
             <datalist id={`masters-${spec.field}`}>
               {suggestions.map((option) => (
                 <option key={option.value} value={option.label} />
@@ -432,6 +454,12 @@ function FieldInput(props: {
       )
     }
   }
+}
+
+function FieldWrap({ as: Tag, ...props }: {
+  as: "label" | "div"; className: string; children: ReactNode
+}) {
+  return <Tag {...props} />
 }
 
 const BADGE_TONES: Record<string, "green" | "sky" | "amber" | "rose" | "zinc"> = {
@@ -466,6 +494,8 @@ export function ResourceScreen({
   const [rows, setRows] = useState<Row[]>([])
   const [editing, setEditing] = useState<Row | "new" | null>(null)
   const [draft, setDraft] = useState<Record<string, unknown>>({})
+  // the record as the form opened it, to tell what was changed (null: new)
+  const [loaded, setLoaded] = useState<Record<string, unknown> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [linkOptions, setLinkOptions] = useState<Record<string, string[]>>({})
@@ -642,6 +672,7 @@ export function ResourceScreen({
         if (spec.defaultValue !== undefined) defaults[spec.field] = spec.defaultValue
       }
       setDraft(defaults)
+      setLoaded(null)
       return
     }
     // List rows only carry column fields - fetch the full document so
@@ -653,24 +684,21 @@ export function ResourceScreen({
       return copy
     }
     setDraft(withoutSecrets(row))
+    setLoaded(withoutSecrets(row))
     frappeFetch<{ data: Row }>(
       `/api/resource/${encodeURIComponent(config.doctype)}/${encodeURIComponent(row.name)}`,
     )
-      .then((r) => setDraft(withoutSecrets(r.data)))
+      .then((r) => {
+        setDraft(withoutSecrets(r.data))
+        setLoaded(withoutSecrets(r.data))
+      })
       .catch((e) => setError(serverError(e)))
   }
 
   async function save() {
     setBusy(true)
     try {
-      // Only persist form fields - never the raw list-row or full-doc dump.
-      const payload: Record<string, unknown> = {}
-      for (const f of config.form) {
-        if (f.type === "readonly") continue
-        // an empty secret keeps the stored one
-        if (f.type === "password" && !draft[f.field]) continue
-        if (f.field in draft) payload[f.field] = draft[f.field]
-      }
+      const payload = formPayload(config.form, draft, editing === "new" ? null : loaded)
       if (config.propertyScoped) payload.property = getCurrentProperty()
       if (editing === "new") {
         await createResource(config.doctype, payload)
@@ -883,6 +911,8 @@ export function ResourceScreen({
                         >
                           {t(String(row[c.field]))}
                         </Badge>
+                      ) : c.format === "unitCost" && typeof row[c.field] === "number" ? (
+                        fmtUnitCost(row[c.field])
                       ) : (
                         cellValue(row[c.field], t)
                       )}
@@ -1014,10 +1044,12 @@ export function ResourceScreen({
                       )}
                     </div>
                   ) : (
-                    <label
+                    // a field of several inputs cannot sit inside one <label>
+                    <FieldWrap
+                      as={spec.type === "recipe" ? "div" : "label"}
                       className={
                         "block" +
-                        (spec.type === "check" || spec.type === "tags"
+                        (spec.type === "check" || spec.type === "tags" || spec.type === "recipe"
                           ? " sm:col-span-2"
                           : "")
                       }
@@ -1036,13 +1068,16 @@ export function ResourceScreen({
                         masterOptions={masterOptions}
                         t={t}
                         canBackdate={canBackdate}
+                        locked={isLocked(spec, loaded)}
+                        draft={draft}
+                        recordName={editing === "new" ? undefined : String(editing.name)}
                       />
                       {spec.hint && spec.type !== "image" && (
                         <span className="mt-1 block text-xs leading-relaxed text-zinc-400">
                           {t(spec.hint)}
                         </span>
                       )}
-                    </label>
+                    </FieldWrap>
                   )
                   return spec.ownRow ? (
                     <div key={spec.field} className="sm:col-span-2">

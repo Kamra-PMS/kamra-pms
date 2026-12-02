@@ -70,7 +70,8 @@ MODULES: tuple[Module, ...] = (
 		editors=("Hotel Admin",), group="organisation",
 		sections=(
 			Section("identity", "Identity", "", (
-				S("property_name", "Property name", store=P),
+				S("property_name", "Property name", store=P,
+				  hint="Renames the property everywhere. The booking page link follows it unless you set your own page address."),
 				S("legal_name", "Legal name", store=P, hint="As registered - printed on invoices."),
 				S("short_code", "Short code", store=P,
 				  hint="2 to 6 letters or digits in allowance voucher numbers (ALW-SR-26-00001). Changing it starts a new voucher series. Invoice numbers keep their own series."),
@@ -93,6 +94,8 @@ MODULES: tuple[Module, ...] = (
 				S("email", "Email", "email", store=P),
 				S("website", "Website", store=P),
 				S("gstin", "Tax registration number", store=P, hint="GSTIN, VAT or TRN - printed on invoices."),
+				S("permit_id", "Permit / registration ID", store=P,
+				  hint="Short-term rental permit or city register number - shown on the public booking page."),
 				S("invoice_footer", "Invoice footer", "textarea", store=P,
 				  hint="Your own lines at the foot of every invoice - e.g. CIN, bank name, account number and IFSC."),
 			)),
@@ -356,6 +359,12 @@ MODULES: tuple[Module, ...] = (
 				S("pos_reservation_before_min", "Show a reservation from", "number", 60, min=0, max=480, unit="min before"),
 				S("pos_reservation_after_min", "Keep showing it until", "number", 240, min=0, max=720, unit="min after"),
 			)),
+			Section("stock", "Kitchen stock", "How an ingredient's cost follows its deliveries.", (
+				S("stock_cost_method", "Ingredient cost", "select", "Last price paid",
+				  options=("Last price paid", "Average of purchases"),
+				  hint="Last price paid: each priced delivery replaces the cost. Average of purchases: "
+				       "the cost becomes the weighted average of the stock held and what arrived."),
+			)),
 			Section("external_pos", "External POS", "A third-party POS posting room charges through the POS interface.", (
 				S("pos_room_charge_limit", "Largest room charge from an external POS", "number", 0, min=0,
 				  hint="One ticket above this is refused - settle it at the outlet. 0 means no limit."),
@@ -431,7 +440,17 @@ MODULES: tuple[Module, ...] = (
 			)),
 			Section("fees", "Fees & levies", "", (
 				S("room_levy_label", "Room levy name", store=P, hint="Municipality fee, city or tourism tax."),
-				S("room_levy_percent", "Room levy", "number", 0, P, min=0, max=100, unit="%"),
+				S("room_levy_basis", "Levy is charged", "select", "Percent of room rate", P,
+				  options=("Percent of room rate", "Per person per night", "Per night"),
+				  hint="City tax in much of Europe is a fixed amount per person and night."),
+				S("room_levy_percent", "Room levy", "number", 0, P, min=0, max=100, unit="%",
+				  hint="Used when the levy is a percent of the room rate."),
+				S("room_levy_amount", "Levy amount", "number", 0, P, min=0,
+				  hint="Used when the levy is per person per night or per night."),
+				S("room_levy_max_nights", "Charge the levy for at most", "number", 0, P, min=0, unit="nights",
+				  hint="0 = every night. E.g. 21 where the city taxes only the first 21 nights."),
+				S("room_levy_children_exempt", "Children pay no levy", "check", 0, P,
+				  hint="Per person levy: count adults only."),
 				S("room_levy_taxable", "Tax applies to the levy", "check", 1, P),
 				S("rates_include_levy", "Displayed rates include the levy", "check", 0, P,
 				  hint="On: your room prices already contain the levy and Kamra backs it out. "
@@ -537,6 +556,12 @@ MODULES: tuple[Module, ...] = (
 				S("fx_auto_fetch", "Fetch rates automatically every day", "check", 0,
 				  hint="Each business date, rates missing for these currencies are fetched online. "
 				       "Off: Finance fetches or types them on the Currency Desk."),
+			)),
+			Section("stock_entries", "Kitchen stock entries", "How far back a stock entry can be dated.", (
+				S("stock_backdate_days", "Back-date stock entries up to", "number", 0, min=0, max=3650,
+				  unit="days",
+				  hint="0: no limit. 1: yesterday at the earliest. Covers deliveries, stock takes, "
+				       "wastage and made batches. Cancelling an entry is not affected."),
 			)),
 		),
 	),
@@ -857,7 +882,16 @@ def save_settings(property: str, module: str, changes) -> dict:
 		if not owner or owner[0].id != module:
 			frappe.throw(_("{0} isn't a setting on this page.").format(key))
 		clean[key] = _validate(owner[1], val)
-	if not clean:
+	# The name is the property's ID (the doctype is named from this field), so
+	# Frappe puts a plain edit back on every save. Rename it instead, last.
+	new_name = clean.pop("property_name", None)
+	if new_name is not None:
+		new_name = " ".join(str(new_name).split())
+		if not new_name:
+			frappe.throw(_("Property name can't be empty."))
+		if new_name == property:
+			new_name = None
+	if not clean and not new_name:
 		return {"ok": True, "values": before_all}
 
 	by_store: dict[str, dict] = {}
@@ -878,6 +912,14 @@ def save_settings(property: str, module: str, changes) -> dict:
 	for key, val in (by_store.get("kv") or {}).items():
 		write_kv(property, key, val)
 	clear_cache(property)
+	if new_name:
+		# ponytail: Frappe's own rename rewrites every link (all 73 are Link
+		# fields). The screen reloads on `renamed_to`.
+		from frappe.model.rename_doc import rename_doc  # frappe.rename_doc has no ignore_permissions
+		rename_doc("Property", property, new_name, ignore_permissions=True, show_alert=False)
+		clear_cache(property)
+		property = new_name
+		clear_cache(property)
 
 	after_all = _values(property, mod)
 	changed = {k: after_all[k] for k in clean if before_all.get(k) != after_all.get(k)}
@@ -890,7 +932,10 @@ def save_settings(property: str, module: str, changes) -> dict:
 		           after_snapshot=changed)
 	if "country" in changed or "currency" in changed:
 		frappe.clear_cache()
-	return {"ok": True, "values": after_all, "changed": list(changed)}
+	out = {"ok": True, "values": after_all, "changed": list(changed)}
+	if new_name:
+		out["renamed_to"] = new_name
+	return out
 
 
 @frappe.whitelist(methods=["POST"])

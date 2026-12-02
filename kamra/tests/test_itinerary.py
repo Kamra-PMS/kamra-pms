@@ -8,7 +8,8 @@ from unittest.mock import patch
 
 import frappe
 
-from kamra import api, crs
+from kamra import api, crs, guest_booking, public_api
+from kamra.ledger import round_to
 from kamra.tests.audit_fixtures import (PROP_A, PROP_B, AuditTestCase, d,
                                         ensure_user, make_property, make_room,
                                         make_room_type)
@@ -229,6 +230,61 @@ class ItineraryTestCase(_TripBase):
 		self.assertFalse(frappe.db.exists("Reservation", {"guest_name": "UT Traveller"}))
 
 
+	def test_search_gives_each_hotels_currency_and_keeps_its_decimals(self):
+		"""Central reservations shows each hotel's rates in that hotel's money."""
+		frappe.db.set_value("Property", PROP_B, "currency", "USD")
+		frappe.clear_document_cache("Property", PROP_B)
+		frappe.db.set_value("Room Type", self.rt_b, "base_price", 2000.55)
+		found = {p["property"]: p for p in crs.crs_search(d(3), d(6))["properties"]}
+		self.assertEqual((found[PROP_A]["currency"], found[PROP_B]["currency"]), ("INR", "USD"))
+		leg = crs.quote_itinerary(legs=self.legs())["legs"][1]
+		self.assertEqual(found[PROP_B]["currency_symbol"], leg["currency_symbol"])
+		quote = api.get_quote(property=PROP_B, room_type=self.rt_b,
+		                      check_in_date=d(3), check_out_date=d(6))
+		room = found[PROP_B]["room_types"][0]
+		self.assertEqual(room["total"], round(quote["amount_after_tax"], 3))
+		self.assertNotEqual(room["total"], round(room["total"]), "the cents were rounded away")
+		self.assertEqual(room["per_night"], round(quote["amount_after_tax"] / 3, 3))
+		self.assertEqual(found[PROP_B]["from_rate"], room["per_night"])
+
+
+	def test_search_ranks_by_price_only_within_one_currency(self):
+		"""A bare number can't compare two currencies: hotels are grouped by
+		currency, cheapest first inside each."""
+		def order():
+			found = crs.crs_search(d(3), d(4))["properties"]
+			return [p["property"] for p in found if p["property"] in (PROP_A, PROP_B)]
+
+		frappe.db.set_value("Room Type", self.rt_b, "base_price", 500)
+		self.assertEqual(order(), [PROP_B, PROP_A], "same currency: cheapest first")
+		frappe.db.set_value("Property", PROP_B, "currency", "USD")
+		frappe.clear_document_cache("Property", PROP_B)
+		self.assertEqual(order(), [PROP_A, PROP_B], "500 dollars or cents are not under 1,000 rupees")
+
+	def totals(self, currency, *amounts):
+		"""A booked two-stay trip with these stay prices, read back."""
+		for prop in (PROP_A, PROP_B):
+			frappe.db.set_value("Property", prop, "currency", currency)
+			frappe.clear_document_cache("Property", prop)
+		itn = self.book()
+		for leg, amount in zip(itn["legs"], amounts):
+			frappe.db.set_value("Reservation", leg["reservation"], "amount_after_tax", amount)
+		return crs.get_itinerary(itn["name"])
+
+	def test_a_trip_total_is_its_stays_added_up_as_printed(self):
+		# each stay prints as 100.13, so the trip is 200.26, not 200.25
+		self.assertEqual(self.totals("INR", 100.125, 100.125)["total"], 200.26)
+
+	def test_a_rupiah_trip_total_adds_up_the_whole_rupiah_stays(self):
+		self.assertEqual(self.totals("IDR", 935000.5, 935000.5)["total"], 1870002)
+
+	def test_the_printed_total_can_be_taken_as_the_advance(self):
+		trip = self.totals("INR", 100.125, 100.125)
+		plan = crs.trip_advance_preview(trip["name"], amount=trip["total"])
+		self.assertEqual((plan["unpaid"], [leg["share"] for leg in plan["legs"]]),
+		                 (200.26, [100.13, 100.13]))
+
+
 class TripAdvanceTestCase(_TripBase):
 	"""One advance for the whole trip, split across the legs' folios, each
 	leg owing the advance % its own dates ask for."""
@@ -353,3 +409,112 @@ class TripAdvanceTestCase(_TripBase):
 			                "season_name": "UT Bad Advance", "start_date": d(20),
 			                "end_date": d(22), "adjustment_type": "Percent",
 			                "adjustment_value": 0, "advance_percent": 150}).insert()
+
+
+class AdvanceRoundingTestCase(_TripBase):
+	"""Advances keep the currency's own decimals, and never fewer than the two
+	a bill can carry."""
+
+	def setUp(self):
+		super().setUp()
+		for prop in (PROP_A, PROP_B):
+			make_property(prop, free_cancel_days=0, cancellation_fee="None",
+			              deposit_pct=100)
+
+	def currency(self, code):
+		for prop in (PROP_A, PROP_B):
+			frappe.db.set_value("Property", prop, "currency", code)
+			frappe.clear_document_cache("Property", prop)
+
+	def trip(self, code, *amounts):
+		"""A booked two-stay trip, each stay asking its whole price up front."""
+		self.currency(code)
+		itn = self.book()
+		for leg, amount in zip(itn["legs"], amounts):
+			frappe.db.set_value("Reservation", leg["reservation"], "amount_after_tax", amount)
+		return crs.get_itinerary(itn["name"])
+
+	def paid_on_folios(self, trip):
+		return [float(frappe.get_doc("Folio", {"reservation": leg["reservation"],
+		                                       "folio_type": "Guest"}).payments[0].amount)
+		        for leg in trip["legs"]]
+
+	def test_rupiah_stays_with_sen_can_take_the_advance_they_ask_for(self):
+		# the trip prints as 1,650,000; the stays ask 1,650,000.40 between them
+		trip = self.trip("IDR", 935000.4, 715000.0)
+		plan = crs.trip_advance_preview(trip["name"])
+		self.assertEqual((plan["amount"], [leg["share"] for leg in plan["legs"]]),
+		                 (1650000.4, [935000.4, 715000.0]))
+		out = crs.record_trip_advance(trip["name"], plan["amount"], mode="Cash")
+		self.assertEqual(out["advance_due"], 0)
+		self.assertEqual(self.paid_on_folios(out), [935000.4, 715000.0])
+
+	def test_a_rupiah_trips_printed_total_can_still_be_typed(self):
+		down = self.trip("IDR", 935000.4, 715000.0)
+		plan = crs.trip_advance_preview(down["name"], amount=down["total"])
+		self.assertEqual([leg["share"] for leg in plan["legs"]], [935000.4, 714999.6])
+		for leg, amount in zip(down["legs"], (935000.6, 715000.0)):
+			frappe.db.set_value("Reservation", leg["reservation"], "amount_after_tax", amount)
+		up = crs.get_itinerary(down["name"])
+		plan = crs.trip_advance_preview(up["name"], amount=up["total"])
+		self.assertEqual((up["total"], [leg["share"] for leg in plan["legs"]]),
+		                 (1650001, [935001.0, 715000.0]))
+
+	def test_a_dinar_advance_keeps_its_third_decimal(self):
+		trip = self.trip("KWD", 100.125, 100.125)
+		self.assertEqual([leg["deposit_due"] for leg in trip["legs"]], [100.125, 100.125])
+		self.assertEqual((trip["total"], trip["advance_due"]), (200.25, 200.25))
+		plan = crs.trip_advance_preview(trip["name"], amount=trip["total"])
+		self.assertEqual((plan["amount"], [leg["share"] for leg in plan["legs"]]),
+		                 (200.25, [100.125, 100.125]))
+		out = crs.record_trip_advance(trip["name"], 200.25, mode="Cash")
+		self.assertEqual(out["advance_due"], 0)
+		self.assertEqual(self.paid_on_folios(out), [100.125, 100.125])
+
+	def test_one_fils_more_than_the_trip_owes_is_refused(self):
+		trip = self.trip("KWD", 100.125, 100.125)
+		with self.assertRaises(frappe.ValidationError) as refused:
+			crs.trip_advance_preview(trip["name"], amount=200.251)
+		self.assertIn("200.251", str(refused.exception))
+
+	def test_two_decimal_advances_round_as_before(self):
+		"""A bill ending in half a cent can't be settled in cents whichever way
+		its advance rounds, so that figure waits for rounded bills (#753)."""
+		trip = self.trip("USD", 252.945, 100.0)
+		self.assertEqual(trip["legs"][0]["advance_required"], 252.94)
+		self.assertEqual((trip["total"], trip["advance_due"]), (352.95, 352.94))
+		for amount in (None, trip["total"]):
+			plan = crs.trip_advance_preview(trip["name"], amount=amount)
+			self.assertEqual(plan["amount"], amount or 352.94)
+		# a percentage that lands on half a cent rounds as it always has
+		for total, pct in ((33.3, 15.0), (0.14, 75.0), (16.9, 15.0)):
+			policy = frappe._dict(name=PROP_A, booking_payment_mode="Advance percent",
+			                      advance_percent=pct)
+			self.assertEqual(public_api._advance_terms(policy, total)[0],
+			                 round(total * pct / 100, 2), (total, pct))
+
+	def test_the_quote_asks_the_advance_in_the_currencys_decimals(self):
+		self.currency("KWD")
+		frappe.db.set_value("Room Type", self.rt_a, "base_price", 100.125)
+		q = api.get_quote(property=PROP_A, room_type=self.rt_a,
+		                  check_in_date=d(1), check_out_date=d(2))
+		total = q["amount_after_tax"]
+		self.assertNotEqual(round(total, 3), round(total, 2), "needs a third decimal")
+		self.assertEqual(q["advance"]["amount"],
+		                 round_to(total, 3))
+
+	def test_the_booking_page_asks_the_same_figure_as_the_desk(self):
+		make_property(PROP_A, booking_payment_mode="Advance percent",
+		              advance_percent=50)
+		self.currency("KWD")
+		split = public_api._payment_split(
+			frappe.get_cached_doc("Property", PROP_A), 100.125)
+		self.assertEqual((split["advance_due"], split["balance_at_hotel"]),
+		                 (50.063, 50.062))
+
+	def test_a_guest_booking_is_not_paid_up_while_fils_are_owing(self):
+		self.currency("KWD")
+		state = guest_booking._status(frappe._dict(
+			name="UT", property=PROP_A, status="Held", advance_due=100.125,
+			advance_paid=100.12, amount_after_tax=100.125))
+		self.assertEqual(state["still_due_now"], 0.005)

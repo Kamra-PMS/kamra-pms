@@ -16,26 +16,31 @@
     "phone:check": "node scripts/phone-check.mjs",
     "csv:check": "node scripts/csv-check.mjs",
     "booking-defaults:check": "node scripts/booking-defaults-check.mjs",
+    "rooms-to-sell:check": "node scripts/rooms-to-sell-check.mjs",
     "key-notice:check": "node scripts/key-notice-check.mjs",
     "night-prices:check": "node scripts/night-prices-check.mjs",
+    "stock:check": "node scripts/stock-check.mjs",
     "addup:check": "node scripts/addup-check.mjs",
     "agent-order:check": "node scripts/agent-order-check.mjs",
     "dates:check": "node scripts/local-dates-check.mjs",
     "offline:check": "node scripts/offline-check.mjs",
     "bill:check": "node scripts/bill-check.mjs",
-    "money:check": "node scripts/money-check.mjs"
+    "money:check": "node scripts/money-check.mjs",
+    "screen-defaults:check": "node scripts/screen-defaults-check.mjs",
+    "refund:check": "node scripts/refund-check.mjs"
   },
   "dependencies": {
     "libphonenumber-js": "^1.13.15",
     "lucide-react": "^0.525.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "react-router-dom": "^7.18.2",
+    "react-router-dom": "^7.18.7",
     "socket.io-client": "^4.8.3"
   },
   "overrides": {
     "postcss": "8.5.23",
-    "socket.io-parser": "4.2.7"
+    "socket.io-parser": "4.2.7",
+    "ws": "8.23.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.1.0",

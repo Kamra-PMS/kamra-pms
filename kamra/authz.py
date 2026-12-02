@@ -10,7 +10,8 @@ from contextlib import contextmanager
 from functools import wraps
 
 import frappe
-from frappe.utils import add_to_date, cint, now_datetime
+from frappe import _
+from frappe.utils import cint, now_datetime
 
 ADMIN = ("System Manager", "Administrator", "Hotel Admin")
 
@@ -235,6 +236,24 @@ def assert_guest_access(guest: str | None):
 		             frappe.PermissionError)
 
 
+def can_see_guest(guest: str | None) -> bool:
+	"""assert_guest_access as a question: no error, and no message left behind
+	for the screen."""
+	try:
+		assert_guest_access(guest)
+	except frappe.PermissionError:
+		frappe.clear_last_message()
+		return False
+	return True
+
+
+def hidden_blacklist_message() -> str:
+	"""The refusal for someone who may not see the blacklisted profile: neither
+	who it is nor why they are listed."""
+	return _("This phone number belongs to a blacklisted guest. Only a Hotel Admin "
+	         "can book them, with a reason.")
+
+
 def guest_scope_sql(alias: str = "g") -> tuple[str, dict]:
 	"""SQL condition + params limiting a Guest query to the guests a
 	restricted user may see (see assert_guest_access); ("1=1", {}) when
@@ -355,6 +374,31 @@ def _enforce_property_scope(fn, args, kwargs, scope: dict):
 					break
 
 
+def assert_args_in_property(kwargs: dict, property: str) -> None:
+	"""An agent pinned to one property (an MCP grant) reaches only that
+	property's records: a different `property`, or a record id (see
+	SCOPED_ARGS) owned by another property, is refused even when the user
+	may see that property elsewhere. Its admin's AI switches were never
+	checked for it. Guests belong to the whole chain and are left alone."""
+	for arg, value in kwargs.items():
+		if arg == "property":
+			if value and value != property:
+				frappe.throw(f"This connection works for {property} only, not {value}.",
+				             frappe.PermissionError)
+			continue
+		doctypes = SCOPED_ARGS.get(arg)
+		if not doctypes or doctypes == ("Guest",):
+			continue
+		for name in _values(value):
+			for dt in doctypes:
+				owner = frappe.db.get_value(dt, name, "property")
+				if owner:
+					if owner != property:
+						frappe.throw(f"{name} belongs to another property, not {property}.",
+						             frappe.PermissionError)
+					break
+
+
 def perm_roles(doctype: str, ptype: str) -> frozenset:
 	"""Roles granted `ptype` on `doctype` right now: DocPerm, or the site's
 	Custom DocPerm when Role Permission Manager has edited the doctype."""
@@ -471,29 +515,34 @@ def _pin_locked(doc) -> bool:
 	return now_datetime() < doc.locked_until
 
 
+def is_agent_identity() -> bool:
+	"""The caller IS an agent (the Kamra Agent role, e.g. agent@kamra.local
+	under act_as), Administrator, or a gated replay. Not a human working
+	through the copilot or MCP: those calls only carry
+	frappe.flags.kamra_agent_call, and still need the human's PIN and till."""
+	if getattr(frappe.flags, "kamra_gate_bypass", False):
+		return True
+	return frappe.session.user == "Administrator" or "Kamra Agent" in frappe.get_roles()
+
+
 def require_cashier_pin(property: str, pin=None):
 	"""The walk-up-to-an-unlocked-terminal guard: money actions re-confirm
 	WHO is acting with a personal PIN, even inside a valid session.
 
-	Skipped for agents (Kamra Agent role, the copilot's in-process tool calls,
-	and gated replays) - their identity and accountability come from the
-	autonomy gate + action log, not a keypad. Off unless the property enables
-	require_cashier_pin.
+	Skipped for agent identities (is_agent_identity) - their identity and
+	accountability come from the autonomy gate + action log, not a keypad.
+	A human asking the copilot or an MCP client needs an open unlock window.
+	Off unless the property enables require_cashier_pin.
 
 	Supports a short unlock window via frappe.cache (set by verify_cashier_pin).
 	"""
 	if not property or not frappe.db.get_value(
 			"Property", property, "require_cashier_pin"):
 		return
-	if getattr(frappe.flags, "kamra_agent_call", False) or \
-	   getattr(frappe.flags, "kamra_gate_bypass", False):
-		return
-	if "Kamra Agent" in frappe.get_roles():
+	if is_agent_identity():
 		return
 	user = frappe.session.user
-	if user == "Administrator":
-		return
-	max_attempts, lock_minutes = _pin_policy(property)
+	lock_minutes = _pin_policy(property)[1]
 
 	# Sliding unlock window (set after a successful PinPad entry)
 	cache_key = f"kamra_cashier_unlock:{user}"
@@ -501,6 +550,10 @@ def require_cashier_pin(property: str, pin=None):
 		# refresh sliding window
 		frappe.cache.set_value(cache_key, 1, expires_in_sec=lock_minutes * 60)
 		return
+	if getattr(frappe.flags, "kamra_agent_call", False):
+		# a PIN is never typed to an AI; the human unlocks on screen
+		frappe.throw("PIN_REQUIRED: this money action needs your cashier PIN. "
+		             "Unlock with your PIN on the Kamra screen, then ask again.")
 	_check_user_pin(user, pin, property)
 	frappe.cache.set_value(cache_key, 1, expires_in_sec=lock_minutes * 60)
 
@@ -586,27 +639,24 @@ def verify_supervisor(property: str, supervisor: str | None, pin,
 		             "set one the first time a money action asks for it.")
 	if not pin:
 		frappe.throw("SUPERVISOR_PIN_REQUIRED: the supervisor enters their PIN.")
-	# The PIN record's own attempt counter is rolled back with a refused
-	# request, so guesses at someone else's PIN are also counted in the
-	# cache, which a rollback does not touch.
-	max_attempts, lock_minutes = _pin_policy(property)
-	fails_key = f"kamra_supervisor_pin_fails:{supervisor}"
-	if cint(frappe.cache.get_value(fails_key)) >= max_attempts:
-		frappe.throw("PIN_LOCKED: too many wrong supervisor PIN attempts - "
-		             f"try again in {lock_minutes} minutes.")
-	try:
-		_check_user_pin(supervisor, pin, property)
-	except frappe.ValidationError:
-		frappe.cache.set_value(fails_key, cint(frappe.cache.get_value(fails_key)) + 1,
-		                       expires_in_sec=lock_minutes * 60)
-		raise
-	frappe.cache.delete_value(fails_key)
+	_check_user_pin(supervisor, pin, property)
 	return supervisor
 
 
+def _pin_fails_key(user: str) -> str:
+	# ponytail: the old supervisor-only key name, kept so tests and the eval
+	# harness that clear it still reset the one counter every PIN check uses
+	return f"kamra_supervisor_pin_fails:{user}"
+
+
 def _check_user_pin(user: str, pin, property: str | None):
-	"""Check `user`'s cashier PIN; wrong tries count towards the lock."""
+	"""Check `user`'s cashier PIN; wrong tries count towards the lock.
+
+	The wrong-try counter lives in the cache, not on the Cashier PIN record:
+	a refused request rolls its own database writes back, so a counter saved
+	there never reached the lock."""
 	max_attempts, lock_minutes = _pin_policy(property)
+	fails_key = _pin_fails_key(user)
 	if not frappe.db.exists("Cashier PIN", user):
 		frappe.throw("PIN_NOT_SET: set your cashier PIN first (ask for it on "
 		             "this screen), then retry.")
@@ -614,7 +664,7 @@ def _check_user_pin(user: str, pin, property: str | None):
 	if doc.get("must_reset"):
 		frappe.throw("PIN_MUST_RESET: your PIN was reset by an admin - "
 		             "enroll a new PIN first.")
-	if _pin_locked(doc):
+	if _pin_locked(doc) or cint(frappe.cache.get_value(fails_key)) >= max_attempts:
 		frappe.throw("PIN_LOCKED: too many wrong attempts - try again later.")
 	if not pin:
 		frappe.throw("PIN_REQUIRED: this action needs your cashier PIN.")
@@ -622,18 +672,14 @@ def _check_user_pin(user: str, pin, property: str | None):
 	stored = get_decrypted_password("Cashier PIN", user, "pin",
 	                                raise_exception=False)
 	if not stored or str(pin).strip() != str(stored):
-		attempts = int(doc.pin_attempts or 0) + 1
-		doc.pin_attempts = attempts
+		attempts = cint(frappe.cache.get_value(fails_key)) + 1
+		frappe.cache.set_value(fails_key, attempts, expires_in_sec=lock_minutes * 60)
 		if attempts >= max_attempts:
-			doc.locked_until = add_to_date(now_datetime(),
-			                               minutes=lock_minutes)
-			doc.pin_attempts = 0
-			doc.save(ignore_permissions=True)
 			frappe.throw("PIN_LOCKED: too many wrong attempts - locked for "
 			             f"{lock_minutes} minutes.")
-		doc.save(ignore_permissions=True)
 		frappe.throw("Wrong cashier PIN.")
 	# success
+	frappe.cache.delete_value(fails_key)
 	if doc.pin_attempts or doc.locked_until:
 		doc.pin_attempts = 0
 		doc.locked_until = None
@@ -658,12 +704,17 @@ def cashier_unlock_status(property: str) -> dict:
 	if has_pin:
 		doc = frappe.get_doc("Cashier PIN", user)
 		must_reset = bool(doc.get("must_reset"))
-		locked = _pin_locked(doc)
+		locked = _pin_locked(doc) or cint(frappe.cache.get_value(
+			_pin_fails_key(user))) >= _pin_policy(property)[0]
 	unlocked = bool(frappe.cache.get_value(f"kamra_cashier_unlock:{user}"))
 	return {
 		"required": required,
 		"has_pin": has_pin,
 		"must_reset": must_reset,
+		# may approve at someone else's till, so setting a PIN is worth offering
+		# even where the property asks no PIN of its own staff
+		"approves": any(is_supervisor(user, perm) for perm in (
+			APPROVE, POS_APPROVE, ("POS Order", "approve_refunds"))),
 		"locked": locked,
 		"unlocked": unlocked or not required or user == "Administrator",
 		# how long an unlock lasts here (Settings -> Finance, pin_lock_minutes)

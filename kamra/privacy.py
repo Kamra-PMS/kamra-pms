@@ -24,9 +24,10 @@ register, and one audit line saying the erasure happened (without the name).
 
 
 import frappe
+from frappe import _
 from frappe.utils import add_days, add_months, cint, getdate, now_datetime, nowdate
 
-from kamra.authz import require_perm
+from kamra.authz import require_perm, restricted_properties
 
 
 def _mask(value: str | None) -> str | None:
@@ -65,17 +66,27 @@ def erase_guest(guest: str, reason: str = "request") -> dict:
 	g = frappe.get_doc("Guest", guest)
 	alias = f"Guest {frappe.generate_hash(length=6).upper()}"
 	secrets = [s for s in {g.full_name, g.phone, g.email, g.id_number,
+	                       g.get("visa_number"),
 	                       f"{g.first_name or ''} {g.last_name or ''}".strip()} if s and len(s) >= 4]
+	# erasure is the whole person, chain-wide: a property-limited admin may not
+	# destroy another property's register, so that takes a chain-wide admin
+	allowed = restricted_properties()
+	if allowed is not None and set(frappe.get_all(
+			"Reservation", filters={"guest": guest}, pluck="property", distinct=True)) - allowed:
+		frappe.throw(_("This guest also stayed at a property you don't manage. "
+		               "Ask an admin with access to every property to erase them."),
+		             frappe.PermissionError)
 	reservations = frappe.get_all("Reservation", filters={"guest": guest}, pluck="name")
 	counts = {"files": 0, "messages": 0, "occupants": 0}
 
 	# 1. the profile itself, photos included
-	for field in ("id_file", "address_proof_file", "photo"):
+	for field in ("id_file", "address_proof_file", "photo", "visa_file"):
 		counts["files"] += _delete_files("Guest", guest, field)
 	counts["files"] += _delete_files("Guest", guest)
 	blank = {"first_name": alias, "last_name": "", "full_name": alias, "phone": "", "email": "",
 	         "id_type": "", "id_number": "", "id_place_of_issue": "", "id_issue_date": None,
 	         "id_expiry_date": None, "nationality": "", "address_line": "", "city": "",
+	         "visa_type": "", "visa_number": "", "visa_expiry_date": None, "visa_file": None,
 	         "id_file": None, "address_proof_file": None, "photo": None, "date_of_birth": None, "gender": "",
 	         "guest_notes": "Profile erased.", "vip": 0, "marketing_consent": 0}
 	frappe.db.set_value("Guest", guest, {k: v for k, v in blank.items() if g.meta.has_field(k)},
@@ -139,12 +150,17 @@ def export_guest_data(guest: str) -> dict:
 	g = frappe.get_doc("Guest", guest)
 	profile = {f.fieldname: g.get(f.fieldname) for f in g.meta.fields
 	           if f.fieldtype not in ("Section Break", "Column Break", "Tab Break") and g.get(f.fieldname)}
-	stays = frappe.get_all("Reservation", filters={"guest": guest},
+	# a property-limited caller gets only their properties' records
+	allowed = restricted_properties()
+	scope = {"guest": guest}
+	if allowed is not None:
+		scope["property"] = ("in", sorted(allowed) or [""])
+	stays = frappe.get_all("Reservation", filters=scope,
 	                       fields=["name", "property", "check_in_date", "check_out_date", "status",
 	                               "adults", "children", "source"], order_by="check_in_date desc")
-	folios = frappe.get_all("Folio", filters={"guest": guest},
+	folios = frappe.get_all("Folio", filters=scope,
 	                        fields=["name", "reservation", "status", "grand_total", "balance"])
-	messages = frappe.get_all("WhatsApp Message", filters={"guest": guest},
+	messages = frappe.get_all("WhatsApp Message", filters=scope,
 	                          fields=["creation", "direction", "status", "template_name"],
 	                          order_by="creation desc", limit=200)
 	from kamra.savings import log_action

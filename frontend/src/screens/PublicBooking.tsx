@@ -54,6 +54,7 @@ interface Showcase {
     name: string
     property_name: string
     description: string | null
+    permit_id?: string | null
     logo_url: string | null
     hero_image: string | null
     brand_accent: string | null
@@ -1173,6 +1174,9 @@ export default function PublicBooking() {
             </h1>
             {p.description && (
               <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-600">{p.description}</p>
+            )}
+            {p.permit_id && (
+              <p className="mt-2 text-xs text-zinc-500">{t("Permit / registration ID")}: {p.permit_id}</p>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               {p.phone && (

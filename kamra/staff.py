@@ -192,7 +192,8 @@ def save_staff(property: str, email: str, full_name: str, roles, properties=None
 	# --- what the caller may grant ------------------------------------------
 	mine = restricted_properties()
 	if mine is not None:
-		if want_props is None:
+		# None and an empty list both mean unrestricted: name at least one
+		if not want_props:
 			frappe.throw(_("You can only give access to your own properties."),
 			             frappe.PermissionError)
 		outside = [p for p in want_props if p not in mine]

@@ -142,7 +142,7 @@ curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/ins
 **Bench：**
 
 ```bash
-bench get-app payments
+bench get-app payments --branch version-16
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms --branch main
 bench --site your-site install-app kamra
 ```
@@ -172,8 +172,8 @@ bench --site your-site install-app kamra
 ### 快速开始（开发）
 
 ```bash
-bench init --frappe-branch v16.25.0 frappe-bench && cd frappe-bench
-bench get-app payments
+bench init --frappe-branch v16.50.0 frappe-bench && cd frappe-bench
+bench get-app payments --branch version-16
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms
 bench new-site kamra.localhost --admin-password admin
 bench --site kamra.localhost install-app kamra
