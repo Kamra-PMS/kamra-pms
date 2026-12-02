@@ -915,7 +915,8 @@ def save_settings(property: str, module: str, changes) -> dict:
 	if new_name:
 		# ponytail: Frappe's own rename rewrites every link (all 73 are Link
 		# fields). The screen reloads on `renamed_to`.
-		frappe.rename_doc("Property", property, new_name, ignore_permissions=True)
+		from frappe.model.rename_doc import rename_doc  # frappe.rename_doc has no ignore_permissions
+		rename_doc("Property", property, new_name, ignore_permissions=True, show_alert=False)
 		clear_cache(property)
 		property = new_name
 		clear_cache(property)
