@@ -12934,6 +12934,30 @@ def t_pos_refunds_whole_units():
 		st.save_settings(P, "finance", {"use_cashier_tills": tills})
 
 
+@check("a stay in one room takes that room's unit and the whole-property unit, not the other rooms")
+def t_room_stay_competition():
+	from kamra.siu.availability import availability
+	RP = "EVAL Room Stay Unit"
+	bed, _villa, rooms = _inv_property(RP, "RSU", rooms=3)
+	whole = frappe.db.get_value("Sellable Unit", {"property": RP, "unit_kind": "whole_property"}, "name")
+	assert whole, "no whole-property unit for the villa type"
+	# The whole-property unit lists the rooms it uses (a unit can say so: the form allows it). Its links are the
+	# older rows (get_all returns the newest first), so a "last link wins" lookup used to count a stay in one room against the whole unit.
+	unit = frappe.get_doc("Sellable Unit", whole)
+	for room in rooms:
+		unit.append("physical_rooms", {"room": room})
+	unit.save(ignore_permissions=True)
+	frappe.db.sql("UPDATE `tabSellable Unit Room` SET creation = '2000-01-01 00:00:00' WHERE parent = %s", whole)
+	ci, co = add_days(nowdate(), 80), add_days(nowdate(), 82)
+	stay = _stay(RP, bed, ci, co, room=rooms[0], name="Room Stay Unit")
+	# a stay that names only its room, as an imported or older one does
+	frappe.db.set_value("Reservation", stay.name, "sellable_unit", None)
+	own = {r: frappe.db.get_value("Sellable Unit Room", {"room": r, "parent": ("!=", whole)}, "parent") for r in rooms}
+	sold = {row["siu"]: row["sellable"] for row in availability(RP, check_in_date=ci, check_out_date=co)}
+	assert sold[own[rooms[0]]] == 0, ("the booked room is still for sale", sold)
+	assert sold[own[rooms[1]]] == 1 and sold[own[rooms[2]]] == 1, ("a stay in one room closed the other rooms", sold)
+	assert sold[whole] == 0, ("the whole property is still for sale over a booked room", sold)
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -12999,7 +13023,7 @@ def execute():
 		           t_banquet_indent_outlet_shelf, t_kitchen_stock_foreign_outlet,
 		           t_stock_cost_average, t_stock_backdate_and_cancel,
 		           t_unsent_lines_take_stock, t_pos_refunds,
-		           t_pos_refunds_whole_units,
+		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas):
 			fn()
