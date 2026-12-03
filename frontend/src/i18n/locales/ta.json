@@ -1,4 +1,8 @@
 {
+  "Linked: {n} more": "இணைக்கப்பட்டவை: மேலும் {n}",
+  "Same problem in other rooms": "மற்ற அறைகளிலும் இதே பிரச்சினை",
+  "Remove room {n}": "அறை {n} ஐ நீக்கு",
+  "Same problem in many rooms, like the Wi-Fi on a floor? Add them all: each room gets its own ticket, linked together.": "பல அறைகளில் ஒரே பிரச்சினையா, ஒரு தளத்தின் Wi-Fi போல? அனைத்தையும் சேர்க்கவும்: ஒவ்வொரு அறைக்கும் தனி டிக்கெட், அனைத்தும் இணைக்கப்படும்.",
   "Back on {date}": "{date} முதல் மீண்டும் கிடைக்கும்",
   "Discounts & allowances": "தள்ளுபடிகள் & சலுகைகள்",
   ": who makes up the balance": ": நிலுவை யாரிடம் உள்ளது",

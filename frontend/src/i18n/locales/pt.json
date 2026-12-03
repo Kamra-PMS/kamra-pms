@@ -1,4 +1,8 @@
 {
+  "Linked: {n} more": "Vinculados: mais {n}",
+  "Same problem in other rooms": "O mesmo problema em outros quartos",
+  "Remove room {n}": "Remover o quarto {n}",
+  "Same problem in many rooms, like the Wi-Fi on a floor? Add them all: each room gets its own ticket, linked together.": "O mesmo problema em vários quartos, como o Wi-Fi de um andar? Adicione todos: cada quarto recebe o seu ticket, vinculados entre si.",
   "Back on {date}": "Disponível em {date}",
   "Discounts & allowances": "Descontos e abatimentos",
   ": who makes up the balance": ": quem compõe o saldo",

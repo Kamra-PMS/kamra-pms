@@ -1482,22 +1482,33 @@ def hk_post_consumable(room: str, charge_type: str, description: str,
 def create_ticket(property: str, subject: str, category: str,
                   priority: str = "Medium", room: str | None = None,
                   reservation: str | None = None, guest: str | None = None,
-                  description: str | None = None, source: str = "Manual"):
+                  description: str | None = None, source: str = "Manual",
+                  rooms: list | str | None = None):
 	"""Create a guest-request ticket. This is also the agent tool for
-	'guest wants towels / AC is broken' - PRD FR-42."""
-	doc = frappe.get_doc({
-		"doctype": "Service Ticket",
-		"property": property,
-		"subject": subject,
-		"category": category,
-		"priority": priority,
-		"room": room or None,
-		"reservation": reservation or None,
-		"guest": guest or None,
-		"description": description,
-		"source": source,
-	})
-	doc.insert()
+	'guest wants towels / AC is broken' - PRD FR-42.
+
+	rooms: more rooms with the same problem (a floor's Wi-Fi, say). Each
+	room gets its own ticket, all linked to the first one."""
+	if isinstance(rooms, str):
+		rooms = (frappe.parse_json(rooms) if rooms.strip().startswith("[")
+		         else [r.strip() for r in rooms.split(",")])
+	listed = list(dict.fromkeys(r for r in [room, *(rooms or [])] if r)) or [None]
+	created = []
+	for each in listed:
+		created.append(frappe.get_doc({
+			"doctype": "Service Ticket",
+			"property": property,
+			"subject": subject,
+			"category": category,
+			"priority": priority,
+			"room": each,
+			"linked_to": created[0].name if created else None,
+			"reservation": reservation or None,
+			"guest": guest or None,
+			"description": description,
+			"source": source,
+		}).insert())
+	doc = created[0]
 	if source in ("AI Agent", "WhatsApp", "Voice", "QR"):
 		from kamra.savings import log_action
 		log_action("create_ticket", "Service Ticket", doc.name, property,
@@ -1508,7 +1519,10 @@ def create_ticket(property: str, subject: str, category: str,
 		           # names how it reached Kamra (an AI agent is API)
 		           channel=({"AI Agent": agent_channel() or "API", "QR": "API"}
 		                    .get(source, source)))
-	return {"ticket": doc.name, "due_by": str(doc.due_by)}
+	out = {"ticket": doc.name, "due_by": str(doc.due_by)}
+	if len(created) > 1:
+		out["tickets"] = [d.name for d in created]
+	return out
 
 
 @frappe.whitelist()
