@@ -23,8 +23,8 @@ from frappe import _
 from frappe.utils import add_days, nowdate
 
 from kamra.authz import require_perm
+from kamra.channel_sync import sync_days
 from kamra.channels import provider_for
-
 
 # The sites a booking can arrive from. Channel managers spell them their own
 # way ("BookingCom", "booking"); one name per site keeps reports and badges
@@ -275,10 +275,10 @@ def push_ari(connection: str, days: int | None = None):
 		frappe.throw("This connection is not active.")
 	from kamra import channel_ari
 	if channel_ari.uses_outbox(connection):
-		channel_ari.queue_full_sync(conn)
+		channel_ari.queue_full_sync(conn, days=days)
 		return {"ok": True, "queued": True, "detail": "full sync queued"}
 	snapshot = ari_snapshot(conn.property, connection,
-	                        int(days or conn.sync_days or 90))
+	                        sync_days(conn, days))
 	if not snapshot:
 		frappe.throw("No room mappings yet - map your room types to the "
 		             "provider's room/rate ids first.")

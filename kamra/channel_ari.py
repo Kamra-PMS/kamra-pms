@@ -34,9 +34,10 @@ from frappe import _
 from frappe.utils import add_days, date_diff, getdate, nowdate
 
 from kamra.authz import require_perm
+from kamra.channel_sync import MAX_SYNC_DAYS, sync_days
 
-ARI_HORIZON_DAYS = 500  # the full sync and the nightly sweep
-ARI_MAX_DAYS = 730  # a user's change is sent whole up to here
+ARI_HORIZON_DAYS = 500  # legacy default for low-level windows without an explicit end
+ARI_MAX_DAYS = MAX_SYNC_DAYS  # a user's change is sent whole up to here
 KINDS = ("availability", "restrictions")
 
 
@@ -300,7 +301,7 @@ def outbox_connections(property: str | None = None) -> list[frappe._dict]:
 	if property:
 		filters["property"] = property
 	return [c for c in frappe.get_all("Channel Manager Connection", filters=filters,
-	                                  fields=["name", "property", "provider"])
+	                                  fields=["name", "property", "provider", "sync_days"])
 	        if _supports_outbox(c.provider)]
 
 
@@ -361,12 +362,14 @@ def enqueue_ari_change(property: str, date_from=None, date_to=None, kinds: str =
 	"""Queue a change for every active connection of `property` whose adapter
 	takes changes: one Pending row each, in the caller's transaction (a
 	rolled-back change leaves none), and a flush after the commit. Dates
-	default to today .. today + ARI_HORIZON_DAYS. Never raises: a failure
+	without an end use each connection's saved horizon; explicitly dated
+	changes keep their window (up to ARI_MAX_DAYS). Never raises: a failure
 	goes to the Error Log and the save that triggered it goes on."""
 	try:
 		names = []
 		for c in outbox_connections(property):
-			name = _queue(c.name, c.property, date_from, date_to, kinds, reason, full)
+			end = date_to if date_to is not None else add_days(nowdate(), sync_days(c) - 1)
+			name = _queue(c.name, c.property, date_from, end, kinds, reason, full)
 			if name:
 				names.append(name)
 		return names
@@ -598,9 +601,16 @@ def _flush(conn, rows: list, now: float, result: dict) -> None:
 		if wait:
 			result[kind] = {"waiting": wait}
 			continue
-		full = any(r.full for r in krows)
 		cells = _cells(conn, kind, _windows(krows))
-		changes = compress(cells if full else diff_cells(cells, _load_sent(connection, kind)))
+		changed = diff_cells(cells, _load_sent(connection, kind))
+		# A full-sync row forces only its own dates. Other queued changes may
+		# extend beyond that horizon, but must still diff against accepted state.
+		full_windows = _windows([r for r in krows if r.full])
+		for ext_id, days in cells.items():
+			for day, values in days.items():
+				if any(start <= day <= end for start, end in full_windows):
+					changed.setdefault(ext_id, {})[day] = values
+		changes = compress(changed)
 		if not changes:
 			_done(krows, kind, [], now)
 			result[kind] = {"sent": 0}
@@ -795,8 +805,8 @@ def on_ari_source_change(doc, method=None) -> None:
 		                 message=f"{doc.doctype} {doc.name} · {type(exc).__name__}: {exc}"[:1000])
 
 
-def queue_full_sync(conn) -> None:
-	"""Everything, today .. today + ARI_HORIZON_DAYS, in one call per kind."""
+def queue_full_sync(conn, days=None) -> None:
+	"""Everything in the requested horizon, including today, in one call per kind."""
 	from kamra.nightly_quota import assert_publication_allowed
 	assert_publication_allowed(conn.property)
 	conn = _lock_beds24_connection(conn)
@@ -808,7 +818,7 @@ def queue_full_sync(conn) -> None:
 	if not frappe.db.exists("Channel Room Mapping", {"connection": conn.name}):
 		frappe.throw(_("No room mappings yet - map your room types to the provider's room and rate ids first."))
 	today = nowdate()
-	_queue(conn.name, conn.property, today, add_days(today, ARI_HORIZON_DAYS - 1), "both", "Full sync", True)
+	_queue(conn.name, conn.property, today, add_days(today, sync_days(conn, days) - 1), "both", "Full sync", True)
 	frappe.db.set_value("Channel Manager Connection", conn.name, "last_full_sync",
 	                    frappe.utils.now_datetime(), update_modified=False)
 
@@ -858,12 +868,15 @@ def outbox_status(connection: str) -> dict:
 
 def nightly_sweep() -> None:
 	"""Daily, before dawn: per connection, one row (not a full sync) for today
-	.. today + ARI_HORIZON_DAYS. Only differences go out: the day that just
+	through its saved horizon. Only differences go out: the day that just
 	entered the horizon, whatever a trigger missed, what failed. Rows done
 	more than 30 days ago are deleted."""
 	today = nowdate()
 	for c in outbox_connections():
-		_queue(c.name, c.property, today, add_days(today, ARI_HORIZON_DAYS - 1), "both", "Nightly sweep", False)
+		try:
+			_queue(c.name, c.property, today, add_days(today, sync_days(c) - 1), "both", "Nightly sweep", False)
+		except Exception:
+			frappe.log_error(title=f"ARI nightly sweep failed: {c.name}")
 	cutoff = add_days(frappe.utils.now_datetime(), -30)
 	frappe.db.delete("Channel ARI Outbox", {"status": "Sent", "sent_at": ("<", cutoff)})
 	frappe.db.delete("Channel ARI Outbox", {"status": "Failed", "modified": ("<", cutoff)})

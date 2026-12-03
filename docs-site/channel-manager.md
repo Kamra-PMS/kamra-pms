@@ -55,13 +55,15 @@ Kamra sends **only the dates that changed**, joined into ranges:
 - Availability and restrictions are separate calls. **ARI calls per
   minute** (default 10, which is what Channex allows) caps each of
   them. If Channex answers 429, that kind pauses and retries.
-- A full copy of the horizon (500 days) goes out only when a Revenue
+- A full copy of the connection's **Days to push** horizon (1 to 730
+  days, including today) goes out only when a Revenue
   Manager or Hotel Admin presses **Full sync** on the connection. If
   the last full sync was less than 24 hours ago, Kamra asks you to
   confirm. Channex admits one a day.
 - Once a night, at 06:20, a sweep sends only the differences: the new
   day entering that horizon, and anything a trigger missed. It is not
-  a full sync.
+  a full sync. Changes with explicit dates, such as a future booking or
+  season, retain their dates up to the 730-day limit.
 
 Open the connection under **Revenue → Channel Manager**. The panel
 **Availability and rates sync** shows **Changes waiting**, **Failed

@@ -210,7 +210,7 @@ class _AriFixture:
 		self.conn = frappe.get_doc({"doctype": "Channel Manager Connection",
 			"property": self.property, "provider": "Channex", "active": 1,
 			"external_property_id": "cx-test", "webhook_secret": "ut-hook",
-			"ari_batch_seconds": 0}).insert(ignore_permissions=True)
+			"ari_batch_seconds": 0, "sync_days": 500}).insert(ignore_permissions=True)
 		for rt, ext in ((self.twin, "twin"), (self.double, "double")):
 			for plan, rate_plan in (("bar", None), ("bb", self.bb)):
 				frappe.get_doc({"doctype": "Channel Room Mapping", "connection": self.conn.name,

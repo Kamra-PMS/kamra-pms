@@ -3281,8 +3281,16 @@ def t53():
 		from kamra import channel_ari
 		out = cm.push_ari(conn.name)
 		assert out["ok"] and out.get("queued"), out
+		full = frappe.get_all("Channel ARI Outbox", filters={"connection": conn.name, "full": 1},
+		                     fields=["date_from", "date_to"])
+		assert len(full) == 1 and str(full[0].date_from) == nowdate(), full
+		assert str(full[0].date_to) == str(add_days(nowdate(), 4)), full
 		sent = channel_ari.flush_outbox(conn.name)
 		assert {p_ for p_, _ in pushes} == {"availability", "restrictions"}, (pushes, sent)
+		for _, payload in pushes:
+			for value in payload["values"]:
+				assert nowdate() <= (value.get("date") or value["date_from"])
+				assert (value.get("date") or value["date_to"]) <= str(add_days(nowdate(), 4)), value
 		before = frappe.db.get_value("Channel Manager Connection",
 		                             conn.name, "last_push_status")
 		assert before and before.startswith("OK"), before
