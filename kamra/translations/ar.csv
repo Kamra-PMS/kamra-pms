@@ -336,3 +336,6 @@ Every recipe line needs a quantity above zero.,يحتاج كل سطر في ال�
 {0} belongs to another property.,{0} يتبع منشأة أخرى.
 "Only deliveries, stock takes, wastage and production batches can be cancelled.",يمكن إلغاء عمليات الاستلام والجرد والهدر ودفعات الإنتاج فقط.
 A stock entry cannot be dated before {0}.,لا يمكن تأريخ قيد المخزون قبل {0}.
+
+Room {0} is not in this hotel.,الغرفة {0} ليست في هذا الفندق.
+A ticket can only be linked to one in the same hotel.,لا يمكن ربط التذكرة إلا بتذكرة في نفس الفندق.

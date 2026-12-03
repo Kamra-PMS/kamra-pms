@@ -1,4 +1,8 @@
 {
+  "Linked: {n} more": "जुड़े हुए: {n} और",
+  "Same problem in other rooms": "दूसरे कमरों में यही समस्या",
+  "Remove room {n}": "कमरा {n} हटाएँ",
+  "Same problem in many rooms, like the Wi-Fi on a floor? Add them all: each room gets its own ticket, linked together.": "कई कमरों में एक ही समस्या, जैसे पूरी मंज़िल का Wi-Fi? सभी कमरे जोड़ें: हर कमरे का अपना टिकट बनेगा, सब आपस में जुड़े हुए।",
   "Back on {date}": "{date} से फिर उपलब्ध",
   "Discounts & allowances": "छूट और समायोजन",
   ": who makes up the balance": ": बकाया किससे बनता है",

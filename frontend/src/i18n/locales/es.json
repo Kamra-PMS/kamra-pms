@@ -1,4 +1,8 @@
 {
+  "Linked: {n} more": "Vinculados: {n} más",
+  "Same problem in other rooms": "El mismo problema en otras habitaciones",
+  "Remove room {n}": "Quitar la habitación {n}",
+  "Same problem in many rooms, like the Wi-Fi on a floor? Add them all: each room gets its own ticket, linked together.": "¿El mismo problema en varias habitaciones, como el Wi-Fi de una planta? Añádelas todas: cada habitación tiene su propio ticket, vinculados entre sí.",
   "Back on {date}": "Disponible el {date}",
   "{m} did not fit - no more free rooms of that type on these dates.": "{m} no entraron: no quedan habitaciones libres de ese tipo en estas fechas.",
   "{n} blocked · {k} booked now · {h} held": "{n} bloqueadas · {k} reservadas ahora · {h} retenidas",
