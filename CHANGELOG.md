@@ -26,6 +26,20 @@ upgrade-breaking changes (removed doctypes / API contracts).
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
 
+## [2.8.5](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.4...v2.8.5) (2026-12-03)
+
+
+### Features
+
+* **enquiry:** email the customer a receipt with the demo booking link ([#782](https://github.com/Kamra-PMS/kamra-pms/issues/782)) ([1f79696](https://github.com/Kamra-PMS/kamra-pms/commit/1f79696f6f84a47e8fb1703c14af1607e4e99319))
+* **tickets:** one linked ticket per room for a problem shared by many rooms ([#783](https://github.com/Kamra-PMS/kamra-pms/issues/783)) ([b54ead8](https://github.com/Kamra-PMS/kamra-pms/commit/b54ead8cf2fd578b137510ca19b48d7860ad20a6))
+
+
+### Bug Fixes
+
+* **rooms:** only list the current hotel's rooms in room pickers ([#784](https://github.com/Kamra-PMS/kamra-pms/issues/784)) ([62d280a](https://github.com/Kamra-PMS/kamra-pms/commit/62d280a59b82b9ed972343f335d1126f51ac4680))
+
+
 ## [2.8.4](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.3...v2.8.4) (2026-12-02)
 
 
