@@ -1207,5 +1207,41 @@ def hosting_enquiry(full_name: str, email: str, phone: str = "",
 		)
 	except Exception:
 		pass  # no SMTP yet - the enquiry is already saved
-	return {"ok": True,
+	booking_url = _demo_booking_url()
+	_send_enquiry_receipt(doc, booking_url)
+	return {"ok": True, "booking_url": booking_url,
 	        "message": "Thanks - we'll get back to you within a day."}
+
+
+def _demo_booking_url() -> str | None:
+	"""The calendar link for demo calls: site_config `kamra_demo_booking_url`
+	(https only), so the owner can change it without a release."""
+	url = str(frappe.conf.get("kamra_demo_booking_url") or "").strip()
+	return url if url.startswith("https://") else None
+
+
+def _send_enquiry_receipt(doc, booking_url):
+	"""Best-effort confirmation to the person who asked, with the demo booking
+	link. Replies go to the team inbox."""
+	from frappe.utils import escape_html
+	book = (f'<p><a href="{escape_html(booking_url)}" style="display:inline-block;'
+	        'padding:10px 18px;background:#0f766e;color:#fff;border-radius:6px;'
+	        'text-decoration:none">Book a demo</a></p>'
+	        "<p>Pick any time that suits you; it takes 30 minutes.</p>"
+	        if booking_url else "")
+	try:
+		frappe.sendmail(
+			recipients=[doc.email],
+			reply_to="hello@kamrapms.com",
+			subject="We've got your enquiry - Kamra PMS",
+			message=(
+				f"<p>Hi {escape_html(doc.full_name.split()[0])},</p>"
+				"<p>Thanks for getting in touch. We've received your enquiry "
+				f"(ref {escape_html(doc.name)}) and will reply within a day.</p>"
+				+ ("<p>Want to see Kamra in action sooner? Book a demo with us:</p>"
+				   if booking_url else "") + book
+				+ "<p>Kamra PMS team<br>hello@kamrapms.com</p>"
+			),
+		)
+	except Exception:
+		pass  # no SMTP yet - the enquiry is already saved

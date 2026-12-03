@@ -1,4 +1,8 @@
 {
+  "Linked: {n} more": "Liên kết: thêm {n}",
+  "Same problem in other rooms": "Cùng sự cố ở các phòng khác",
+  "Remove room {n}": "Bỏ phòng {n}",
+  "Same problem in many rooms, like the Wi-Fi on a floor? Add them all: each room gets its own ticket, linked together.": "Cùng một sự cố ở nhiều phòng, như Wi-Fi cả tầng? Thêm tất cả: mỗi phòng có phiếu riêng, liên kết với nhau.",
   "Back on {date}": "Hoạt động lại ngày {date}",
   " - {n} row(s) skipped: ": " - đã bỏ qua {n} dòng:",
   " - add the first item.": " - thêm mục đầu tiên.",
