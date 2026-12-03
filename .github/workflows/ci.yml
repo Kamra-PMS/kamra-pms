@@ -32,7 +32,7 @@ jobs:
         with:
           python-version: "3.11"
       - run: python -m pip install openpyxl==3.1.5 xlwt==1.3.0 xlrd==2.0.1 pycountry==24.6.1
-      - run: python -B -m unittest kamra.tests.test_tm30
+      - run: python -B -m unittest kamra.tests.test_tm30 kamra.tests.test_tm30_template
 
   manual-payout:
     name: Manual payout boundaries (synthetic only)

@@ -3,6 +3,7 @@
  * No live URL, login, government session or external connection is permitted.
  */
 import assert from "node:assert/strict"
+import { createHash } from "node:crypto"
 import { createServer } from "node:http"
 import { readFileSync, existsSync, mkdirSync, writeFileSync } from "node:fs"
 import path from "node:path"
@@ -138,6 +139,7 @@ try {
     const officialSaved = path.join(output, `${lang}-native-upload.xls`)
     await officialDownload.saveAs(officialSaved)
     check(readFileSync(officialSaved).equals(uploadWorkbook), "Original-derived synthetic BIFF8 workbook bytes survive native download")
+    downloads.push({ lang, kind: "official-four-tab-template", filename: officialDownload.suggestedFilename(), bytes: uploadWorkbook.length, sha256: createHash("sha256").update(readFileSync(officialSaved)).digest("hex") })
     officialReady = false
     await page.getByRole("button", { name: th ? "ตรวจความพร้อมไฟล์อัปโหลด" : "Check upload file readiness", exact: true }).click()
     await page.getByText(th ? "ขาดชื่อจริงที่แยกจากนามสกุล: 1" : "Structured first name missing: 1", { exact: true }).waitFor()
@@ -156,6 +158,8 @@ try {
     const confirmedSaved = path.join(output, `${lang}-confirmed-occupant.xls`)
     await confirmedDownload.saveAs(confirmedSaved)
     check(readFileSync(confirmedSaved).equals(uploadWorkbook), "Multi-guest France/USA XLS downloads after explicit confirmation")
+    check(await confirmedDownload.failure() === null, "Confirmed occupant native download completes")
+    downloads.push({ lang, kind: "official-confirmed-occupant", filename: confirmedDownload.suggestedFilename(), bytes: uploadWorkbook.length, sha256: createHash("sha256").update(readFileSync(confirmedSaved)).digest("hex") })
     const confirmedRequest = seen.filter(r => r.method === "kamra.tm30.export_official").at(-1)
     check(confirmedRequest.params.confirmations[0].first_name === "SYNTHETIC", "Confirmed name sent only in POST export body")
     check(!page.url().includes("SYNTHETIC"), "Confirmation values never enter URL")

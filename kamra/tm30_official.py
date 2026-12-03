@@ -2,7 +2,6 @@
 
 import re
 from datetime import date, datetime
-from io import BytesIO
 
 from kamra import tm30_policy as policy
 
@@ -97,21 +96,11 @@ def candidate(person, countries, departure=None):
 
 
 def workbook(rows):
-	import xlwt
+	from kamra.tm30_template import fill
 
 	if not rows or len(rows) > 1000 or any(len(r) != 9 for r in rows):
 		raise ValueError("tm30_official_invalid_rows")
-	wb = xlwt.Workbook(encoding="utf-8")
-	ws = wb.add_sheet(SHEET)
-	style = xlwt.easyxf(num_format_str="@")
-	for index, values in enumerate([HEADERS, *rows]):
-		for col, value in enumerate(values):
-			# xlwt writes Python str as BIFF LABELSST, never Formula. Literal
-			# =,+,-,@ text stays exact; no altered passport or synthetic apostrophe.
-			ws.write(index, col, str(value), style)
-	output = BytesIO()
-	wb.save(output)
-	return output.getvalue()
+	return fill(rows)
 
 
 def source_revision(key, reservation_modified, person_modified):

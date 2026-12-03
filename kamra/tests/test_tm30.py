@@ -481,10 +481,13 @@ class TM30Tests(unittest.TestCase):
 		self.assertTrue(content.startswith(bytes.fromhex("d0cf11e0a1b11ae1")))
 		wb = xlrd.open_workbook(file_contents=content, formatting_info=True)
 		spec = json.loads((ROOT / "tests/fixtures/tm30-template-structure.json").read_text(encoding="utf8"))
-		self.assertEqual(wb.sheet_names(), [spec["sheet"]])
+		from kamra.tm30_template import SHEETS
+
+		self.assertEqual(wb.sheet_names(), SHEETS)
 		ws = wb.sheet_by_index(0)
 		self.assertEqual(ws.row_values(0), spec["headers"])
-		self.assertEqual((ws.nrows, ws.ncols), (3, 9))
+		self.assertEqual((ws.nrows, ws.ncols), (5, 9))
+		self.assertEqual(sum(bool(ws.cell_value(r, 0)) for r in range(1, ws.nrows)), 2)
 		self.assertEqual([ws.cell_value(i, 5) for i in (1, 2)], ["FRA", "USA"])
 		self.assertEqual(ws.cell_value(1, 4), "00001234")
 		self.assertEqual(ws.cell_value(1, 0), "=SYNTHETIC")
@@ -499,6 +502,7 @@ class TM30Tests(unittest.TestCase):
 		fixture = ROOT.parent / "frontend/scripts/fixtures/tm30-synthetic-upload.xls"
 		if __import__("os").environ.get("TM30_WRITE_FIXTURE") == "1":
 			fixture.write_bytes(content)
+		self.assertEqual(fixture.read_bytes(), content)
 		self.permissions.remove(("Guest", "verify_id"))
 		with self.assertRaises(Denied):
 			self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28")
@@ -600,7 +604,10 @@ class TM30Tests(unittest.TestCase):
 
 	def test_confirmation_accepts_get_only_document_without_copying_other_fields(self):
 		from kamra.tm30_official import confirm_person
-		person = types.SimpleNamespace(get=lambda key: {"nationality": "France", "id_number": "0001"}.get(key))
+
+		person = types.SimpleNamespace(
+			get=lambda key: {"nationality": "France", "id_number": "0001"}.get(key)
+		)
 		result = confirm_person(person, {"revision": "r", "first_name": "EXPLICIT", "gender": "F"}, "r")
 		self.assertEqual(result["first_name"], "EXPLICIT")
 		self.assertEqual(result["id_number"], "0001")

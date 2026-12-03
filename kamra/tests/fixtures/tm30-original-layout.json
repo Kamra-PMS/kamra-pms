@@ -1,0 +1,31 @@
+{
+  "original_sha256": "92e55c3e2cc0702f00d475450a1bcc257d37fb195e4ceb417f10f21619c9e680",
+  "original_bytes": 75264,
+  "profile": {
+    "global_digest": "644f79c6d5ab1fa51d4c1d147a9fecb3128ccf0d64f647e3003d5dbb8379088a",
+    "sheets": [
+      {
+        "name": "แบบแจ้งที่พัก Inform Accom",
+        "record_digest": "e12fcae32b876cb9636aa06ed6c5b603600e94c8c6e34e29f5d35983b24223f5",
+        "visibility": 0
+      },
+      {
+        "name": "ตัวอย่างข้อมูล Ex",
+        "record_digest": "45188ca3a5206d5c4a20b16ef16b59fac63a617d62b805fb7ede12c90e1d7d02",
+        "visibility": 0
+      },
+      {
+        "name": "สัญชาติ Nationality",
+        "record_digest": "f530fa16533819f3c4c98b5416e10730a245b5a5235fc63a9d6ef991201ff6cc",
+        "visibility": 0,
+        "reference_values_digest": "09daf835cdec1a00f98a961f2965c56094637e175d5127bcb716fd0f4ca9022f"
+      },
+      {
+        "name": "เพศ Gender ",
+        "record_digest": "23d6bd2b8e22bffd208b6b967d561f99fd947fe5758609bfa2113338631fd616",
+        "visibility": 0,
+        "reference_values_digest": "f36fdcda0feea8eca8a6e6c7b713789c8f95c9172615007c8c036adeaa289458"
+      }
+    ]
+  }
+}
