@@ -19,6 +19,7 @@ export interface TM30Review {
   end_date: string
   timezone: "Asia/Bangkok"
   rows: TM30Person[]
+  excluded_counts?: Record<"thai" | "nationality_unknown" | "passport_missing_or_redacted" | "privacy_unavailable", number>
   can_view_sensitive: boolean
   export_gate: { allowed: false; code: string; review_only: true }
 }
@@ -31,15 +32,43 @@ async function request<T>(method: string, values: object): Promise<T> {
   return result.message
 }
 
+export interface ExportConfirmation {
+  key: string
+  revision: string
+  first_name?: string
+  middle_name?: string
+  last_name?: string
+  gender?: string
+  confirmed: boolean
+}
+export interface ConfirmationRequest {
+  key: string
+  revision: string
+  reservation: string
+  room: string
+  name: string
+  passport: string
+  needs_name: boolean
+  needs_gender: boolean
+}
+export interface OfficialPreflight {
+  confirmation_requests?: ConfirmationRequest[]
+  ready_count: number
+  excluded_counts: Record<string, number>
+  incomplete_counts: Record<string, number>
+  allowed: boolean
+}
 export const tm30Api = {
+  officialPreflight: (property: string, start_date: string, end_date: string, confirmations: ExportConfirmation[] = []) =>
+    request<OfficialPreflight>("official_preflight", { property, start_date, end_date, confirmations }),
   review: (property: string, start_date: string, end_date: string) =>
     request<TM30Review>("get_review", { property, start_date, end_date }),
   person: (property: string, reservation: string, key: string, start_date: string, end_date: string) =>
     request<TM30Person>("get_person", { property, reservation, key, start_date, end_date }),
-  exportExcel: async (property: string, start_date: string, end_date: string): Promise<void> => {
+  exportExcel: async (property: string, start_date: string, end_date: string, official = false, confirmations: ExportConfirmation[] = []): Promise<void> => {
     const res = await postRaw(
-      "/api/method/kamra.tm30.export_excel",
-      { property, start_date, end_date },
+      `/api/method/kamra.tm30.${official ? "export_official" : "export_excel"}`,
+      { property, start_date, end_date, ...(official ? { confirmations } : {}) },
       "no-store",
     )
     if (res.status === 401) {
@@ -59,11 +88,15 @@ export const tm30Api = {
       throw new Error(code)
     }
     const blob = await res.blob()
+    if (official) {
+      const magic = new Uint8Array(await blob.slice(0, 8).arrayBuffer())
+      if (Array.from(magic).join(",") !== "208,207,17,224,161,177,26,225") throw new Error("tm30_export_failed")
+    }
     const url = URL.createObjectURL(blob)
     const a = document.createElement("a")
     const safeProp = property.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^[._-]+|[._-]+$/g, "") || "property"
     a.href = url
-    a.download = `tm30-${safeProp}-${start_date}-to-${end_date}.xlsx`
+    a.download = official ? `tm30-upload-${safeProp}-${start_date}.xls` : `tm30-${safeProp}-${start_date}-to-${end_date}.xlsx`
     document.body.appendChild(a)
     a.click()
     a.remove()

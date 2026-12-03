@@ -12361,17 +12361,17 @@ def t_ttlock_pin_default_off():
 	                                 "eval-synthetic-request") == {"outcome": "denied"}
 
 
-@check("TM30 review keeps unknown nationality explicit and government export closed")
+@check("TM30 review excludes unknown nationality and manual export retains permissions")
 def t_tm30_review_closed_export():
 	from kamra.tm30_policy import dates, export_gate, mask, nationality
-	assert export_gate() == {"allowed": False, "code": "official_format_unverified", "review_only": True}
+	assert export_gate() == {"allowed": False, "code": "internal_review_only", "review_only": True}
 	assert nationality("Thai", {"france"}) == "thai"
 	assert nationality("French", {"france"}) == "foreign"
 	assert nationality("Frnce", {"france"}) == "unknown"
 	assert mask("123") == "••••" and mask("SYNTH1234") == "••••1234"
 	assert dates("2026-11-28", "2026-11-28")[0].isoformat() == "2026-11-28"
-	from kamra.tm30 import get_review, get_person, export_official
-	for endpoint in (get_review, get_person, export_official):
+	from kamra.tm30 import get_review, get_person, export_official, official_preflight
+	for endpoint in (get_review, get_person, export_official, official_preflight):
 		assert endpoint._kamra_perm == ("Guest", "handle_guests")
 
 

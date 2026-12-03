@@ -209,6 +209,8 @@ class TM30Tests(unittest.TestCase):
 				lambda: self.review(property=property),
 				lambda: self.reveal(item, property=property),
 				lambda: self.api.export_official(property),
+				lambda: self.api.official_preflight(property, "2026-11-28", "2026-11-28"),
+				lambda: self.api.export_excel(property, "2026-11-28", "2026-11-28"),
 			):
 				with self.subTest(property=property), self.assertRaises(Denied):
 					call()
@@ -229,7 +231,8 @@ class TM30Tests(unittest.TestCase):
 			self.permissions.remove(permission)
 			for call in (
 				self.review,
-				lambda: self.api.export_official("HOTEL-A"),
+				lambda: self.api.official_preflight("HOTEL-A", "2026-11-28", "2026-11-28"),
+				lambda: self.api.export_excel("HOTEL-A", "2026-11-28", "2026-11-28"),
 				lambda: self.api.get_person("HOTEL-A", "STAY-A", "invalid", "2026-11-28", "2026-11-28"),
 			):
 				with self.assertRaises(Denied):
@@ -243,7 +246,7 @@ class TM30Tests(unittest.TestCase):
 		with self.assertRaises(Denied):
 			self.reveal(item)
 		with self.assertRaises(Denied):
-			self.api.export_official("HOTEL-A")
+			self.api.official_preflight("HOTEL-A", "2026-11-28", "2026-11-28")
 
 	def test_forged_stay_or_person_and_changed_property(self):
 		item = self.review()["rows"][0]
@@ -333,33 +336,104 @@ class TM30Tests(unittest.TestCase):
 			self.assertEqual(self.review()["rows"], [])
 		for value in ("", "unknown", "Frnce", "French/Thai", "ZZZ"):
 			guest.nationality = value
-			item = self.review()["rows"][0]
-			self.assertEqual(item["nationality_state"], "unknown")
-			self.assertIn("nationality_unknown", item["issues"])
+			result = self.review()
+			self.assertEqual(result["rows"], [])
+			self.assertEqual(result["excluded_counts"]["nationality_unknown"], 1)
 
 	def test_missing_and_redacted_fields(self):
 		guest = self.records["Guest"]["G-A"]
-		guest.full_name, guest.id_type, guest.id_number = "", "Other", "••••1234"
-		item = self.review()["rows"][0]
-		self.assertTrue(
-			{"name_missing", "passport_type_missing", "passport_missing_or_redacted"} <= set(item["issues"])
-		)
-		self.assertEqual(self.policy.mask("123"), "••••")
+		for identity in ("", "   ", "****1234", "123\n456"):
+			guest.id_number = identity
+			result = self.review()
+			self.assertEqual(result["rows"], [])
+			self.assertEqual(result["excluded_counts"]["passport_missing_or_redacted"], 1)
+		guest.id_number, guest.id_type = "123456", "Other"
+		self.assertEqual(self.review()["rows"], [])
 
 	def test_discarded_history_never_reads_later_shared_profile(self):
+		item = self.review()["rows"][0]
+		self.reads.clear()
 		res = self.records["Reservation"]["STAY-A"]
 		res.status, res.id_document_discarded = "Checked Out", 1
-		item = self.review()["rows"][0]
-		full = self.reveal(item)
-		self.assertEqual(full["passport"], "")
-		self.assertEqual(full["name"], "")
-		self.assertIn("privacy_unavailable", full["issues"])
+		result = self.review()
+		self.assertEqual(result["rows"], [])
+		self.assertEqual(result["excluded_counts"]["privacy_unavailable"], 1)
+		with self.assertRaises(Invalid):
+			self.reveal(item)
 		self.assertNotIn(("Guest", "G-A"), self.reads)
 
 	def test_verify_discard_retention_even_without_flag(self):
 		self.records["Property"]["HOTEL-A"].id_retention = "Verify & Discard"
 		self.records["Reservation"]["STAY-A"].status = "Checked Out"
-		self.assertIn("privacy_unavailable", self.review()["rows"][0]["issues"])
+		result = self.review()
+		self.assertEqual(result["rows"], [])
+		self.assertEqual(result["excluded_counts"]["privacy_unavailable"], 1)
+
+	def foreign_selection_fixture(self):
+		self.f.get_all = lambda *a, **kw: [
+			Doc(name="France", code="fr"),
+			Doc(name="United States", code="us"),
+			Doc(name="Thailand", code="th"),
+		]
+		self.records["Guest"]["G-A"].update(nationality="FRA", id_number="00001234")
+		res = self.records["Reservation"]["STAY-A"]
+		res.occupants = []
+		for index, (country, passport) in enumerate(
+			(("USA", "US0001"), ("Thai", "TH0001"), ("", "UNKNOWN1"), ("Frnce", "TYPO1"), ("France", ""))
+		):
+			person = Doc(self.occupant(), nationality=country, id_number=passport)
+			person.name = "O-" + str(index)
+			res.occupants.append(person)
+
+	def test_france_and_usa_only_with_masked_reviewer_and_counts(self):
+		self.foreign_selection_fixture()
+		self.permissions.remove(("Guest", "verify_id"))
+		result = self.review()
+		self.assertEqual([r["nationality"] for r in result["rows"]], ["FRA", "USA"])
+		self.assertEqual(
+			result["excluded_counts"],
+			{
+				"thai": 1,
+				"nationality_unknown": 2,
+				"passport_missing_or_redacted": 1,
+				"privacy_unavailable": 0,
+			},
+		)
+		self.assertNotIn("00001234", json.dumps(result))
+		self.assertNotIn("US0001", json.dumps(result))
+		self.assertFalse(result["can_view_sensitive"])
+		self.assertEqual(result["export_gate"]["allowed"], False)
+
+	def test_ineligible_count_still_enforces_people_limit(self):
+		self.records["Reservation"]["STAY-A"].occupants = [
+			Doc(self.occupant(), nationality="Thai") for _ in range(1001)
+		]
+		with self.assertRaises(Invalid):
+			self.review()
+
+	def test_real_review_workbook_selection_text_and_formula_safety(self):
+		from io import BytesIO
+
+		from openpyxl import load_workbook
+
+		self.foreign_selection_fixture()
+		self.records["Guest"]["G-A"].full_name = "=SYNTHETIC FORMULA"
+		self.f.response = {}
+		self.api.export_excel("HOTEL-A", "2026-11-28", "2026-11-28")
+		self.assertEqual(self.f.response["type"], "binary")
+		self.assertTrue(self.f.response["filecontent"].startswith(b"PK\x03\x04"))
+		ws = load_workbook(BytesIO(self.f.response["filecontent"]))["TM30"]
+		self.assertEqual(ws.max_row, 3)
+		self.assertEqual(ws["D2"].value, "00001234")
+		self.assertEqual(ws["D2"].number_format, "@")
+		self.assertEqual(ws["C2"].value, "'=SYNTHETIC FORMULA")
+		self.assertEqual(ws["C2"].data_type, "s")
+		self.assertEqual([ws.cell(i, 5).value for i in (2, 3)], ["FRA", "USA"])
+		self.permissions.remove(("Guest", "verify_id"))
+		self.api.export_excel("HOTEL-A", "2026-11-28", "2026-11-28")
+		masked = load_workbook(BytesIO(self.f.response["filecontent"]))["TM30"]
+		self.assertNotEqual(masked["D2"].value, "00001234")
+		self.assertNotIn("00001234", json.dumps(self.audit))
 
 	def test_changed_or_reversed_source_cannot_reveal(self):
 		item = self.review()["rows"][0]
@@ -370,21 +444,180 @@ class TM30Tests(unittest.TestCase):
 		with self.assertRaises(Invalid):
 			self.reveal(item)
 
-	def test_export_gate_cannot_be_changed_by_config_or_arguments(self):
-		self.f.conf["tm30_export_enabled"] = True
-		self.assertEqual(
-			self.api.export_official("HOTEL-A"),
-			{"allowed": False, "code": "official_format_unverified", "review_only": True},
+	def test_official_requires_complete_structured_data(self):
+		self.assertFalse(self.api.official_preflight("HOTEL-A", "2026-11-28", "2026-11-28")["allowed"])
+		with self.assertRaisesRegex(Invalid, "tm30_official_incomplete"):
+			self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28")
+		with self.assertRaisesRegex(Invalid, "tm30_official_one_arrival_day"):
+			self.api.export_official("HOTEL-A", "2026-11-27", "2026-11-28")
+
+	def test_official_real_xls_template_and_exclusions(self):
+		import xlrd
+
+		self.foreign_selection_fixture()
+		guest = self.records["Guest"]["G-A"]
+		guest.update(first_name="=SYNTHETIC", last_name="FRANCE", gender="Female", date_of_birth="1990-01-02")
+		# Existing occupants have no structured given-name field: do not invent it.
+		preflight = self.api.official_preflight("HOTEL-A", "2026-11-28", "2026-11-28")
+		self.assertEqual(preflight["incomplete_counts"]["first_name_missing"], 1)
+		request = preflight["confirmation_requests"][0]
+		confirmation = {
+			"key": request["key"],
+			"revision": request["revision"],
+			"first_name": "SYNTHETIC",
+			"middle_name": "MIDDLE",
+			"last_name": "USA",
+			"gender": "M",
+			"confirmed": True,
+		}
+		before = copy.deepcopy(self.records)
+		self.assertTrue(
+			self.api.official_preflight("HOTEL-A", "2026-11-28", "2026-11-28", [confirmation])["allowed"]
 		)
-		with self.assertRaises(TypeError):
-			self.api.export_official("HOTEL-A", enabled=True)
-		self.assertEqual(self.records.keys(), {"Property", "Guest", "Reservation"})
+		self.f.response = {}
+		self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28", [confirmation])
+		self.assertEqual(self.records, before)
+		content = self.f.response["filecontent"]
+		self.assertTrue(content.startswith(bytes.fromhex("d0cf11e0a1b11ae1")))
+		wb = xlrd.open_workbook(file_contents=content, formatting_info=True)
+		spec = json.loads((ROOT / "tests/fixtures/tm30-template-structure.json").read_text(encoding="utf8"))
+		self.assertEqual(wb.sheet_names(), [spec["sheet"]])
+		ws = wb.sheet_by_index(0)
+		self.assertEqual(ws.row_values(0), spec["headers"])
+		self.assertEqual((ws.nrows, ws.ncols), (3, 9))
+		self.assertEqual([ws.cell_value(i, 5) for i in (1, 2)], ["FRA", "USA"])
+		self.assertEqual(ws.cell_value(1, 4), "00001234")
+		self.assertEqual(ws.cell_value(1, 0), "=SYNTHETIC")
+		self.assertEqual(ws.cell_type(1, 0), xlrd.XL_CELL_TEXT)
+		self.assertEqual(ws.cell_value(1, 6), "02/01/1990")
+		self.assertEqual(ws.cell_value(2, 1), "MIDDLE")
+		for row in range(ws.nrows):
+			for col in range(9):
+				self.assertEqual(
+					wb.format_map[wb.xf_list[ws.cell_xf_index(row, col)].format_key].format_str, "@"
+				)
+		fixture = ROOT.parent / "frontend/scripts/fixtures/tm30-synthetic-upload.xls"
+		if __import__("os").environ.get("TM30_WRITE_FIXTURE") == "1":
+			fixture.write_bytes(content)
+		self.permissions.remove(("Guest", "verify_id"))
+		with self.assertRaises(Denied):
+			self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28")
+
+	def test_official_codebook_fail_closed_and_optional_fields(self):
+		from kamra.tm30_official import TEMPLATE_CODES, candidate, nationality
+
+		spec = json.loads((ROOT / "tests/fixtures/tm30-template-structure.json").read_text(encoding="utf8"))
+		self.assertEqual(TEMPLATE_CODES, set(spec["nationality_codes"]))
+		for value in ("Thai", "THA", "XXX", "XXA", "Stateless", "Frnce", ""):
+			self.assertIsNone(nationality(value, {value.casefold(), "france"}))
+		for value in ("France", "FRA", "French", "fr"):
+			self.assertEqual(nationality(value, {"france", "fr"}), "FRA")
+		person = Doc(first_name="SYNTHETIC", gender="Female", nationality="France", id_number="00001")
+		values, errors = candidate(person, {"france"})
+		self.assertEqual(errors, [])
+		self.assertEqual(values[6:8], ["", ""])
+		person.gender = "Other"
+		self.assertIn("gender_missing_or_unsupported", candidate(person, {"france"})[1])
+		person.id_number = "=1+1"
+		self.assertIn("passport_invalid", candidate(person, {"france"})[1])
+		person.date_of_birth = "1990-02-31"
+		self.assertIn("date_invalid", candidate(person, {"france"})[1])
+
+	def test_official_audit_failure_and_changed_source_no_file(self):
+		self.f.response = {}
+		self.records["Guest"]["G-A"].update(first_name="SYNTHETIC", gender="Male")
+		self.assertTrue(self.api.official_preflight("HOTEL-A", "2026-11-28", "2026-11-28")["allowed"])
+		self.records["Guest"]["G-A"].gender = ""
+		with self.assertRaisesRegex(Invalid, "tm30_official_incomplete"):
+			self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28")
+		self.assertNotIn("filecontent", self.f.response)
+		self.records["Guest"]["G-A"].gender = "Male"
+		sys.modules["kamra.savings"].log_action = lambda *a, **kw: None
+		with self.assertRaisesRegex(Invalid, "tm30_audit_unavailable"):
+			self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28")
+		self.assertNotIn("filecontent", self.f.response)
+
+	def confirmation_fixture(self):
+		self.records["Guest"]["G-A"].update(first_name="SYNTHETIC", gender="Male")
+		self.records["Reservation"]["STAY-A"].occupants = [self.occupant()]
+		request = self.api.official_preflight("HOTEL-A", "2026-11-28", "2026-11-28")["confirmation_requests"][
+			0
+		]
+		return {
+			"key": request["key"],
+			"revision": request["revision"],
+			"first_name": "EXPLICIT",
+			"last_name": "SYNTHETIC",
+			"gender": "F",
+			"confirmed": True,
+		}
+
+	def test_confirmation_cannot_override_eligibility_or_cross_scope(self):
+		confirmation = self.confirmation_fixture()
+		self.f.response = {}
+		for patch in (
+			{"key": "0" * 64},
+			{"revision": "stale"},
+			{"nationality": "USA"},
+			{"id_number": "NEW"},
+			{"confirmed": False},
+			{"gender": "Other"},
+			{"first_name": "A\nB"},
+		):
+			with self.assertRaisesRegex(Invalid, "tm30_confirmation_invalid"):
+				self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28", [{**confirmation, **patch}])
+		self.assertNotIn("filecontent", self.f.response)
+		for patch in ({"nationality": "Thai"}, {"nationality": ""}, {"id_number": ""}):
+			person = self.records["Reservation"]["STAY-A"].occupants[0]
+			before = dict(person)
+			person.update(patch)
+			with self.assertRaisesRegex(Invalid, "tm30_confirmation_invalid"):
+				self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28", [confirmation])
+			person.clear()
+			person.update(before)
+		self.records["Reservation"]["STAY-A"].modified = "2026-11-28 12:01:00"
+		with self.assertRaisesRegex(Invalid, "tm30_confirmation_invalid"):
+			self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28", [confirmation])
+
+	def test_confirmation_discard_and_permissions_still_apply(self):
+		confirmation = self.confirmation_fixture()
+		self.records["Reservation"]["STAY-A"].id_document_discarded = 1
+		with self.assertRaisesRegex(Invalid, "tm30_confirmation_invalid"):
+			self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28", [confirmation])
+		self.permissions.remove(("Guest", "verify_id"))
+		with self.assertRaises(Denied):
+			self.api.official_preflight("HOTEL-A", "2026-11-28", "2026-11-28", [confirmation])
+
+	def test_confirmation_audit_contains_no_names_or_values(self):
+		confirmation = self.confirmation_fixture()
+		self.f.response = {}
+		before = copy.deepcopy(self.records)
+		self.api.export_official("HOTEL-A", "2026-11-28", "2026-11-28", [confirmation])
+		self.assertEqual(self.records, before)
+		self.assertNotIn("EXPLICIT", json.dumps(self.audit))
+		self.assertNotIn("CHILD5678", json.dumps(self.audit))
+		self.assertTrue(self.f.response["filecontent"])
+
+	def test_confirmation_accepts_get_only_document_without_copying_other_fields(self):
+		from kamra.tm30_official import confirm_person
+		person = types.SimpleNamespace(get=lambda key: {"nationality": "France", "id_number": "0001"}.get(key))
+		result = confirm_person(person, {"revision": "r", "first_name": "EXPLICIT", "gender": "F"}, "r")
+		self.assertEqual(result["first_name"], "EXPLICIT")
+		self.assertEqual(result["id_number"], "0001")
+		self.assertNotIn("id_file", result)
+
+	def test_official_workbook_limit(self):
+		from kamra.tm30_official import workbook
+
+		for rows in ([], [["x"] * 9] * 1001, [["x"] * 8]):
+			with self.assertRaises(ValueError):
+				workbook(rows)
 
 	def test_audit_no_pii_no_business_writes_and_no_store(self):
 		before = copy.deepcopy(self.records)
 		item = self.review()["rows"][0]
 		self.reveal(item)
-		self.api.export_official("HOTEL-A")
+		self.api.official_preflight("HOTEL-A", "2026-11-28", "2026-11-28")
 		self.assertEqual(self.records, before)
 		audit = json.dumps(self.audit)
 		for value in ("SYNTHETIC ALICE", "SYNTHETIC1234", "French", "BOOKER"):
@@ -406,8 +639,15 @@ class TM30Tests(unittest.TestCase):
 		with self.assertRaisesRegex(Invalid, "tm30_audit_unavailable"):
 			self.reveal(item)
 
+	def test_failed_audit_blocks_workbook(self):
+		self.f.response = {}
+		sys.modules["kamra.savings"].log_action = lambda *a, **kw: None
+		with self.assertRaisesRegex(Invalid, "tm30_audit_unavailable"):
+			self.api.export_excel("HOTEL-A", "2026-11-28", "2026-11-28")
+		self.assertNotIn("filecontent", self.f.response)
+
 	def test_excel_formula_and_filename_sanitization(self):
-		for payload in ("=HYPERLINK(\"http://x\",\"click\")", "+1+1", "-2+3", "@SUM(A1)", "  =cmd"):
+		for payload in ('=HYPERLINK("http://x","click")', "+1+1", "-2+3", "@SUM(A1)", "  =cmd"):
 			self.assertTrue(self.api._safe_excel_text(payload).startswith("'"))
 		self.assertEqual(self.api._safe_excel_text("ALICE SMITH"), "ALICE SMITH")
 		self.assertEqual(self.api._safe_filename_part("../Hotel / Bangkok:1"), "Hotel_Bangkok_1")

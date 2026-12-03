@@ -12,6 +12,9 @@ import { chromium } from "playwright"
 const root = fileURLToPath(new URL("../../kamra/public/frontend/", import.meta.url))
 const output = fileURLToPath(new URL("../../qa-evidence/tm30/", import.meta.url))
 mkdirSync(output, { recursive: true })
+const workbook = readFileSync(new URL("./fixtures/tm30-synthetic-review.xlsx", import.meta.url))
+const uploadWorkbook = readFileSync(new URL("./fixtures/tm30-synthetic-upload.xls", import.meta.url))
+const downloads = []
 const seen = [], errors = [], unexpected = [], blockedFonts = []
 let checks = 0, browser
 const check = (value, message) => { assert.ok(value, message); checks++ }
@@ -26,6 +29,7 @@ const server = createServer((req, res) => {
 })
 await new Promise(resolve => server.listen(0, "127.0.0.1", resolve))
 const origin = `http://127.0.0.1:${server.address().port}`
+let officialReady = true
 let canReview = true, sensitive = true, deny = false, slowDetail = false, releaseDetail
 const baseRow = { key: "synthetic-key", reservation: "SYNTHETIC-STAY", person_key: "primary", name: "••••", passport: "••••1234", nationality: "French", nationality_state: "foreign", room: "SYNTHETIC-101", arrived_at: "2026-11-28T10:00:00+07:00", issues: [], review_only: true }
 const fixtures = {
@@ -69,15 +73,24 @@ async function contextFor(lang) {
     if (method === "kamra.tm30.get_review") {
       if (deny) return route.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ exception: "PermissionError: tm30_property_denied" }) })
       return send({ property: params.property, start_date: params.start_date, end_date: params.end_date, timezone: "Asia/Bangkok", can_view_sensitive: sensitive,
-        export_gate: { allowed: false, code: "official_format_unverified", review_only: true },
-        rows: [baseRow, { ...baseRow, key: "unknown", nationality: "", nationality_state: "unknown", passport: "", issues: ["nationality_unknown", "passport_missing_or_redacted"] },
-          { ...baseRow, key: "discarded", name: "", nationality: "", passport: "", nationality_state: "unknown", issues: ["privacy_unavailable"] }] })
+        export_gate: { allowed: false, code: "internal_review_only", review_only: true },
+        excluded_counts: { thai: 1, nationality_unknown: 2, passport_missing_or_redacted: 1, privacy_unavailable: 0 },
+        rows: [baseRow, { ...baseRow, key: "usa", nationality: "USA", passport: "****0001" }] })
     }
     if (method === "kamra.tm30.get_person") {
       if (slowDetail) await new Promise(resolve => { releaseDetail = resolve })
       return send({ ...baseRow, name: "SYNTHETIC FULL NAME", passport: "SYNTHETIC1234" })
     }
-    if (method === "kamra.tm30.export_excel") return route.fulfill({ status: 200, contentType: "application/octet-stream", headers: { "Cache-Control": "no-store" }, body: "SYNTHETIC-XLSX" })
+    if (method === "kamra.tm30.official_preflight") {
+      const confirmed = params.confirmations?.[0]
+      const accepted = confirmed?.key === "a".repeat(64) && confirmed?.first_name === "SYNTHETIC" && confirmed?.gender === "M" && confirmed?.confirmed === true
+      const ready = officialReady || accepted
+      return send({ ready_count: ready ? 2 : 1, excluded_counts: { thai: 1, nationality_unknown: 2, passport_missing_or_redacted: 1 },
+        incomplete_counts: ready ? {} : { first_name_missing: 1 }, allowed: ready,
+        confirmation_requests: ready ? [] : [{ key: "a".repeat(64), revision: "synthetic-revision", reservation: "SYNTHETIC-STAY", room: "SYNTHETIC-101", name: "SYNTHETIC OCCUPANT", passport: "****0001", needs_name: true, needs_gender: true }] })
+    }
+    if (method === "kamra.tm30.export_official") return route.fulfill({ status: 200, contentType: "application/vnd.ms-excel", headers: { "Cache-Control": "no-store" }, body: uploadWorkbook })
+    if (method === "kamra.tm30.export_excel") return route.fulfill({ status: 200, contentType: "application/octet-stream", headers: { "Cache-Control": "no-store" }, body: workbook })
     if (method in fixtures) return send(fixtures[method])
     unexpected.push(method)
     return route.fulfill({ status: 501, body: JSON.stringify({ exception: "Unexpected synthetic API" }) })
@@ -98,17 +111,66 @@ try {
     check(new URL(page.url()).pathname === "/tm30", "Actual sidebar opens the registered route")
     const exportButton = page.getByRole("button", { name: th ? "ส่งออกไฟล์ Excel ตม.30" : "Export TM30 Excel", exact: true })
     check(!(await exportButton.isDisabled()), "Excel export is enabled for the review range")
+    await page.locator('input[type="date"]').nth(0).fill("2026-11-28")
+    await page.locator('input[type="date"]').nth(1).fill("2026-11-28")
+    const downloaded = page.waitForEvent("download", { timeout: 15000 })
     const exported = page.waitForResponse(r => r.url().includes("/api/method/kamra.tm30.export_excel"))
     await exportButton.click()
-    check((await exported).ok(), "Excel export responds with a file")
+    const response = await exported
+    check(response.ok(), "Excel export responds with a file")
+    const download = await downloaded
+    check(await download.failure() === null, "Native download completed")
+    const params = response.request().postDataJSON()
+    check(download.suggestedFilename() === `tm30-SYNTH-A-${params.start_date}-to-${params.end_date}.xlsx`, "Download filename matches selected property and dates")
+    const saved = path.join(output, `${lang}-native-download.xlsx`)
+    await download.saveAs(saved)
+    check(readFileSync(saved).equals(workbook), "Downloaded bytes exactly match valid synthetic XLSX")
+    downloads.push({ lang, filename: download.suggestedFilename(), bytes: workbook.length })
+    const officialButton = page.getByRole("button", { name: /Download TM30 upload file|ดาวน์โหลดไฟล์สำหรับอัปโหลด ตม.30/ })
+    await page.getByRole("button", { name: th ? "ตรวจความพร้อมไฟล์อัปโหลด" : "Check upload file readiness", exact: true }).click()
+    await page.getByRole("status", { name: "Upload readiness" }).waitFor()
+    check(!(await officialButton.isDisabled()), "Verified complete preflight enables manual XLS export")
+    const officialDownloadEvent = page.waitForEvent("download")
+    await officialButton.click()
+    const officialDownload = await officialDownloadEvent
+    check(await officialDownload.failure() === null, "Official XLS native download succeeds")
+    check(officialDownload.suggestedFilename() === "tm30-upload-SYNTH-A-2026-11-28.xls", "Official XLS filename uses one selected arrival day")
+    const officialSaved = path.join(output, `${lang}-native-upload.xls`)
+    await officialDownload.saveAs(officialSaved)
+    check(readFileSync(officialSaved).equals(uploadWorkbook), "Original-derived synthetic BIFF8 workbook bytes survive native download")
+    officialReady = false
+    await page.getByRole("button", { name: th ? "ตรวจความพร้อมไฟล์อัปโหลด" : "Check upload file readiness", exact: true }).click()
+    await page.getByText(th ? "ขาดชื่อจริงที่แยกจากนามสกุล: 1" : "Structured first name missing: 1", { exact: true }).waitFor()
+    check(await officialButton.isDisabled(), "Incomplete structured name blocks official UI download")
+    await page.getByLabel(th ? "ชื่อจริงตามหนังสือเดินทาง" : "Passport first name", { exact: true }).fill("SYNTHETIC")
+    await page.getByLabel(th ? "ชื่อกลางตามหนังสือเดินทาง (ถ้ามี)" : "Passport middle name (optional)", { exact: true }).fill("MIDDLE")
+    await page.getByLabel(th ? "นามสกุลตามหนังสือเดินทาง (ถ้ามี)" : "Passport last name (optional)", { exact: true }).fill("USA")
+    await page.getByLabel(th ? "เพศตามหนังสือเดินทาง" : "Passport gender", { exact: true }).selectOption("M")
+    await page.getByRole("checkbox").check()
+    await page.getByRole("button", { name: th ? "ตรวจความพร้อมไฟล์อัปโหลด" : "Check upload file readiness", exact: true }).click()
+    await page.waitForFunction(() => !document.querySelector('main[aria-busy="true"]'))
+    check(!(await officialButton.isDisabled()), "Explicit occupant document confirmation passes server preflight")
+    const confirmedDownloadEvent = page.waitForEvent("download")
+    await officialButton.click()
+    const confirmedDownload = await confirmedDownloadEvent
+    const confirmedSaved = path.join(output, `${lang}-confirmed-occupant.xls`)
+    await confirmedDownload.saveAs(confirmedSaved)
+    check(readFileSync(confirmedSaved).equals(uploadWorkbook), "Multi-guest France/USA XLS downloads after explicit confirmation")
+    const confirmedRequest = seen.filter(r => r.method === "kamra.tm30.export_official").at(-1)
+    check(confirmedRequest.params.confirmations[0].first_name === "SYNTHETIC", "Confirmed name sent only in POST export body")
+    check(!page.url().includes("SYNTHETIC"), "Confirmation values never enter URL")
+    check(!(await page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).includes("MIDDLE"), "No export confirmation in browser storage")
+    officialReady = true
     check(seen.some(r => r.method === "kamra.tm30.export_excel" && r.params.property === "SYNTH-A"), "Excel export uses the selected property")
     const show = page.getByRole("button", { name: th ? "แสดงรายการตรวจทาน" : "Show review", exact: true })
     await show.click()
     await page.getByText("SYNTHETIC-101", { exact: false }).first().waitFor()
     check(!(await page.textContent("body")).includes("SYNTHETIC FULL NAME"), "List never contains full name")
     check(!(await page.textContent("body")).includes("SYNTHETIC1234"), "List never contains full passport")
-    check(await page.getByText(th ? /ยังระบุสัญชาติไม่ได้/ : /Nationality is unknown:/).count() === 1, "Unknown nationality is explicit")
-    check(await page.getByText(th ? /ข้อมูลของการพักนี้ถูกลบ/ : /This stay's details are unavailable/).count() === 1, "Privacy unavailable state")
+    check(await page.locator("article").count() === 2, "Only France and USA foreign candidates appear")
+    check((await page.locator("article").allTextContents()).some(t => t.includes("French")), "France candidate is visible")
+    check((await page.locator("article").allTextContents()).some(t => t.includes("USA")), "USA candidate is visible")
+    check(await page.getByRole("status", { name: th ? "จำนวนที่ไม่แสดง" : "Excluded counts" }).count() === 1, "Aggregate exclusions are visible without identity rows")
     const reveal = page.getByRole("button", { name: th ? "ตรวจข้อมูลเฉพาะราย" : "Review this guest", exact: true }).first()
     await reveal.click()
     await page.getByText("SYNTHETIC FULL NAME", { exact: true }).waitFor()
@@ -139,21 +201,35 @@ try {
     check(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), "Mobile has no horizontal overflow")
     await page.screenshot({ path: path.join(output, `${lang}-mobile.png`), fullPage: true })
     deny = true
+    const roleRecheck = page.waitForResponse(r => r.url().endsWith("kamra.api.whoami"))
     await show.click()
+    await roleRecheck
     await page.getByRole("alert").filter({ hasText: th ? /ไม่มีสิทธิ์ตรวจทานข้อมูลผู้พัก/ : /permission to review guests/ }).waitFor()
     check(await page.locator("article").count() === 0, "Denied refresh clears stale rows")
     await context.close()
+  }
+  deny = false; sensitive = false; canReview = true
+  {
+    const maskedContext = await contextFor("en"), maskedPage = await maskedContext.newPage()
+    await maskedPage.goto(origin + "/tm30")
+    await maskedPage.getByRole("button", { name: "Show review", exact: true }).click()
+    await maskedPage.locator("article").first().waitFor()
+    check(await maskedPage.locator("article").count() === 2, "Reviewer without ID privilege still sees eligible masked foreign rows")
+    check(await maskedPage.getByRole("button", { name: "Review this guest", exact: true }).count() === 0, "Reviewer cannot reveal full passports")
+    check(await maskedPage.getByRole("button", { name: /Download TM30 upload file/ }).count() === 0, "Official upload option requires identity privilege")
+    check(!(await maskedPage.textContent("body")).includes("SYNTHETIC1234"), "No raw passport in reviewer page")
+    await maskedContext.close()
   }
   deny = false; canReview = false
   const context = await contextFor("en"), page = await context.newPage()
   await page.goto(origin + "/tm30")
   await page.getByRole("alert").filter({ hasText: "You do not have permission to review guests." }).waitFor()
   check(await page.getByRole("link", { name: "TM30 review", exact: true }).count() === 0, "No unauthorized navigation item")
-  check(!seen.some(r => r.method === "kamra.tm30.export_official"), "No government export called")
+  check(seen.filter(r => r.method === "kamra.tm30.export_official").length === 4, "Only four local synthetic manual-file exports; no government requests")
   check(errors.length === 0, `No browser errors: ${errors}`)
   check(unexpected.length === 0, `No unexpected API or external requests: ${unexpected}`)
   await context.close()
-  writeFileSync(path.join(output, "result.json"), JSON.stringify({ checks, errors, unexpected, blockedFonts, scope: "Built SPA with synthetic intercepted API only", methods: [...new Set(seen.map(r => r.method))] }, null, 2))
+  writeFileSync(path.join(output, "result.json"), JSON.stringify({ downloads, checks, errors, unexpected, blockedFonts, scope: "Built SPA with synthetic intercepted API only", methods: [...new Set(seen.map(r => r.method))] }, null, 2))
   console.log(`TM30 built SPA: ${checks} assertions passed; Thai/English desktop/mobile and privacy gates. ${output}`)
 } finally {
   if (browser) await browser.close()

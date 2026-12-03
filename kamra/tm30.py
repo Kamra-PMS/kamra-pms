@@ -1,4 +1,4 @@
-"""Property-scoped TM30 review of actual arrivals. No filing or file generation.
+"""Property-scoped TM30 review and manual workbook export. No filing.
 
 Reads existing stays without copying personal data to a new register. Only
 access counts and opaque source references are written to the activity audit.
@@ -82,7 +82,9 @@ def _countries():
 	}
 
 
-def _rows(prop, res, start, end, countries, zone, now, full=False):
+def _rows(
+	prop, res, start, end, countries, zone, now, full=False, excluded=None, official=False, confirmations=None
+):
 	if res.property != prop.name:
 		_deny("tm30_property_denied", True)
 	if res.status not in ("Checked In", "Checked Out"):
@@ -121,6 +123,11 @@ def _rows(prop, res, start, end, countries, zone, now, full=False):
 	for key, person, arrival in sources:
 		if arrival > now or not start <= arrival.date() <= end:
 			continue
+		reason = policy.exclusion_reason(person, countries, discarded=discarded)
+		if reason:
+			if excluded is not None:
+				excluded[reason] += 1
+			continue
 		item = policy.row(
 			prop.name,
 			res.name,
@@ -133,6 +140,33 @@ def _rows(prop, res, start, end, countries, zone, now, full=False):
 			full=full,
 		)
 		if item:
+			if official:
+				from kamra.tm30_official import candidate, confirm_person, source_revision
+
+				departure = person.get("left_at") or res.get("actual_check_out")
+				departure = policy.instant(departure, zone).date() if departure else None
+				revision = source_revision(item["key"], res.get("modified"), person.get("modified"))
+				confirmation = (confirmations or {}).get(item["key"])
+				try:
+					prepared = confirm_person(person, confirmation, revision)
+				except ValueError:
+					_deny("tm30_confirmation_invalid")
+				values, errors = candidate(prepared, countries, departure)
+				item = {
+					"values": values,
+					"errors": errors,
+					"key": item["key"],
+					"confirmation": {
+						"key": item["key"],
+						"revision": revision,
+						"reservation": res.name,
+						"room": res.get("room") or "",
+						"name": item["name"],
+						"passport": policy.mask(item["passport"]),
+						"needs_name": not policy.clean(person.get("first_name")),
+						"needs_gender": person.get("gender") not in ("Male", "Female", "M", "F"),
+					},
+				}
 			rows.append(item)
 	return rows
 
@@ -165,9 +199,21 @@ def get_review(property: str, start_date: str, end_date: str):
 		_deny("tm30_range_too_large")
 	countries, now = _countries(), policy.instant(now_datetime(), zone)
 	rows = []
+	excluded = policy.exclusion_counts()
 	for entry in names:
-		rows.extend(_rows(prop, frappe.get_doc("Reservation", entry.name), start, end, countries, zone, now))
-		if len(rows) > 1000:
+		rows.extend(
+			_rows(
+				prop,
+				frappe.get_doc("Reservation", entry.name),
+				start,
+				end,
+				countries,
+				zone,
+				now,
+				excluded=excluded,
+			)
+		)
+		if len(rows) + sum(excluded.values()) > 1000:
 			_deny("tm30_range_too_large")
 	_audit("tm30_review_read", property, len(rows))
 	return {
@@ -176,6 +222,7 @@ def get_review(property: str, start_date: str, end_date: str):
 		"end_date": end_date,
 		"timezone": "Asia/Bangkok",
 		"rows": rows,
+		"excluded_counts": excluded,
 		"export_gate": policy.export_gate(),
 		"can_view_sensitive": bool(
 			frappe.has_permission("Guest", "verify_id", ignore_share_permissions=True)
@@ -217,19 +264,108 @@ def get_person(property: str, reservation: str, key: str, start_date: str, end_d
 	return found
 
 
+def _official_data(property, start_date, end_date, confirmations=None):
+	prop = _scope(property, sensitive=True)
+	from kamra.tm30_official import parse_confirmations
+
+	try:
+		confirmations = parse_confirmations(confirmations)
+	except (ValueError, TypeError):
+		_deny("tm30_confirmation_invalid")
+	start, end = _range(start_date, end_date)
+	if start != end:
+		_deny("tm30_official_one_arrival_day")
+	zone = _zone()
+	first, last = policy.boundaries(start, end, zone)
+	names = frappe.db.sql(
+		"""SELECT DISTINCT r.name FROM `tabReservation` r
+        LEFT JOIN `tabStay Occupant` o ON o.parent=r.name
+          AND o.parenttype='Reservation' AND o.parentfield='occupants'
+        WHERE r.property=%s AND r.status IN ('Checked In', 'Checked Out')
+          AND r.actual_check_in IS NOT NULL
+          AND ((r.actual_check_in >= %s AND r.actual_check_in < %s)
+            OR (o.arrived_at >= %s AND o.arrived_at < %s))
+        ORDER BY r.name LIMIT 501""",
+		(property, first, last, first, last),
+		as_dict=True,
+	)
+	if len(names) > 500:
+		_deny("tm30_range_too_large")
+	countries, now = _countries(), policy.instant(now_datetime(), zone)
+	rows, excluded, incomplete = [], policy.exclusion_counts(), {}
+	people_count = 0
+	requests, matched = [], set()
+	for entry in names:
+		items = _rows(
+			prop,
+			frappe.get_doc("Reservation", entry.name),
+			start,
+			end,
+			countries,
+			zone,
+			now,
+			full=True,
+			excluded=excluded,
+			official=True,
+			confirmations=confirmations,
+		)
+		people_count += len(items)
+		for item in items:
+			matched.add(item["key"])
+			if item["errors"]:
+				if item["confirmation"]["needs_name"] or item["confirmation"]["needs_gender"]:
+					requests.append(item["confirmation"])
+				for reason in item["errors"]:
+					incomplete[reason] = incomplete.get(reason, 0) + 1
+			else:
+				rows.append(item["values"])
+		if people_count + sum(excluded.values()) > 1000:
+			_deny("tm30_range_too_large")
+	if set(confirmations) - matched:
+		_deny("tm30_confirmation_invalid")
+	return rows, excluded, incomplete, requests
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Guest", "handle_guests")
-def export_official(property: str):
-	"""Always return a closed gate. No file, download URL, network or filing.
+def official_preflight(property: str, start_date: str, end_date: str, confirmations=None):
+	"""Aggregate readiness for one Bangkok arrival day; requires identity permission."""
+	rows, excluded, incomplete, requests = _official_data(property, start_date, end_date, confirmations)
+	_audit("tm30_official_preflight", property, len(rows))
+	return {
+		"ready_count": len(rows),
+		"confirmation_requests": requests,
+		"excluded_counts": excluded,
+		"incomplete_counts": incomplete,
+		"allowed": bool(rows) and not incomplete,
+	}
 
-	No setting or caller parameter can enable an unverified format.
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Guest", "handle_guests")
+def export_official(property: str, start_date: str = "", end_date: str = "", confirmations=None):
+	"""Generate verified-template BIFF8 XLS for manual staff upload, never submission.
+
+	Requires explicit property and identity permissions. Revalidates one arrival
+	day and blocks incomplete eligible guests before auditing and returning bytes.
 	"""
-	_scope(property, sensitive=True)
-	_audit("tm30_export_blocked", property)
-	return policy.export_gate()
+	from kamra.tm30_official import parse_confirmations, workbook
+
+	rows, _excluded, incomplete, _requests = _official_data(property, start_date, end_date, confirmations)
+	if incomplete or not rows:
+		_audit("tm30_official_blocked", property, len(rows))
+		_deny("tm30_official_incomplete")
+	if confirmations:
+		_audit("tm30_official_confirmed", property, len(parse_confirmations(confirmations)))
+	_audit("tm30_official_export", property, len(rows))
+	content = workbook(rows)
+	frappe.response["filename"] = f"tm30-upload-{_safe_filename_part(property)}-{start_date}.xls"
+	frappe.response["filecontent"] = content
+	frappe.response["type"] = "binary"
+	frappe.response["content_type"] = "application/vnd.ms-excel"
 
 
-_FORMULA_PREFIX = ("=", "+", "-", "@", "\t", "\r", "\n", "＝", "＋", "－", "＠")
+_FORMULA_PREFIX = ("=", "+", "-", "@", "\t", "\r", "\n", "＝", "＋", "－", "＠")  # noqa: RUF001 - deliberately guard fullwidth formula prefixes
 
 
 def _safe_excel_text(value) -> str:
@@ -241,6 +377,7 @@ def _safe_excel_text(value) -> str:
 
 def _safe_filename_part(value) -> str:
 	import re
+
 	cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", str(value or "").strip()).strip("._-")
 	return cleaned or "property"
 
@@ -278,7 +415,9 @@ def export_excel(property: str, start_date: str, end_date: str):
 	rows = []
 	for entry in names:
 		rows.extend(
-			_rows(prop, frappe.get_doc("Reservation", entry.name), start, end, countries, zone, now, full=full)
+			_rows(
+				prop, frappe.get_doc("Reservation", entry.name), start, end, countries, zone, now, full=full
+			)
 		)
 		if len(rows) > 1000:
 			_deny("tm30_range_too_large")

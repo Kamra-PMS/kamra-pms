@@ -30,7 +30,7 @@ Content-Type: application/json
 
 ## Thailand TM30 review
 
-> Read-only actual-arrival review. Explicit Property User Permission, Guest.handle_guests and Reservation.view_stays required; sensitive details also need Guest.verify_id. No government file or filing. Export gate is always closed.
+> Read-only actual-arrival review. Explicit Property User Permission, Guest.handle_guests and Reservation.view_stays required; sensitive details also need Guest.verify_id. Separate identity-privileged BIFF8 XLS for manual staff upload, with completeness checks; no government submission.
 
 ### `kamra.tm30.get_review`
 
@@ -64,17 +64,44 @@ arrival, date window and retention before returning minimal details.
 | `start_date` | yes |  |
 | `end_date` | yes |  |
 
-### `kamra.tm30.export_official`
+### `kamra.tm30.official_preflight`
 
 **POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
-Always return a closed gate. No file, download URL, network or filing.
-
-No setting or caller parameter can enable an unverified format.
+Aggregate readiness for one Bangkok arrival day; requires identity permission.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
+| `confirmations` | no | `None` |
+
+### `kamra.tm30.export_official`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Generate verified-template BIFF8 XLS for manual staff upload, never submission.
+
+Requires explicit property and identity permissions. Revalidates one arrival
+day and blocks incomplete eligible guests before auditing and returning bytes.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `start_date` | no | `''` |
+| `end_date` | no | `''` |
+| `confirmations` | no | `None` |
+
+### `kamra.tm30.export_excel`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
 
 
 ## Manual payouts

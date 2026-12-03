@@ -38,7 +38,7 @@ APP = os.path.join(HERE, "..", "kamra")
 
 # module -> (Postman folder, note)
 MODULES = [
-    ("tm30", "Thailand TM30 review", "Read-only actual-arrival review. Explicit Property User Permission, Guest.handle_guests and Reservation.view_stays required; sensitive details also need Guest.verify_id. No government file or filing. Export gate is always closed."),
+    ("tm30", "Thailand TM30 review", "Read-only actual-arrival review. Explicit Property User Permission, Guest.handle_guests and Reservation.view_stays required; sensitive details also need Guest.verify_id. Separate identity-privileged BIFF8 XLS for manual staff upload, with completeness checks; no government submission."),
     ("manual_payout", "Manual payouts", "Property-scoped requests and externally paid evidence. Vendor Bill capabilities control entry, approval and payment; operational work approval does not approve expenditure. No bank transfer or payment-provider call."),
     ("rr4", "Thailand RR4 manual preparation", "Property-scoped real-person register, revisions and manager-attested outcomes. No live filing. Official Excel export remains closed until the current template and matching codebooks are verified."),
     ("apartment", "Apartment contracts and handover", "Staff only. Explicit Property permissions; inventory stays held until inspected handover. Schedules do not post invoices."),

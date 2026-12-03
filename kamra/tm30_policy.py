@@ -40,7 +40,7 @@ ALIASES = {
 
 
 def export_gate():
-	return {"allowed": False, "code": "official_format_unverified", "review_only": True}
+	return {"allowed": False, "code": "internal_review_only", "review_only": True}
 
 
 def dates(start_date, end_date):
@@ -89,11 +89,39 @@ def clean(value):
 	return str(value or "").strip()
 
 
+def exclusion_reason(person, countries, *, discarded=False):
+	"""Classify source data before masking. Never infer nationality from ID type.
+
+	Resolved Country master values are review eligibility, not verified Immigration
+	codes or proof of document verification. Reasons are mutually exclusive.
+	"""
+	if discarded:
+		return "privacy_unavailable"
+	nat = nationality(person.get("nationality"), countries)
+	if nat == "thai":
+		return "thai"
+	if nat != "foreign":
+		return "nationality_unknown"
+	identity = clean(person.get("id_number"))
+	if clean(person.get("id_type")).casefold() != "passport":
+		return "passport_missing_or_redacted"
+	if not identity or any(c in identity for c in "•*●") or any(ord(c) < 32 for c in identity):
+		return "passport_missing_or_redacted"
+	return None
+
+
+def exclusion_counts():
+	return {
+		key: 0
+		for key in ("thai", "nationality_unknown", "passport_missing_or_redacted", "privacy_unavailable")
+	}
+
+
 def row(property, reservation, person_key, person, arrival, room, countries, *, discarded=False, full=False):
 	# Never resurrect a discarded stay from the shared Guest's later visit.
 	person = {} if discarded else person
 	nat = nationality(person.get("nationality"), countries)
-	if nat == "thai":
+	if exclusion_reason(person, countries, discarded=discarded):
 		return None
 	name, identity = clean(person.get("full_name")), clean(person.get("id_number"))
 	issues = []
