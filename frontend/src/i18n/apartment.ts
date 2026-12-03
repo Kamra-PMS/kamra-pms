@@ -6,6 +6,8 @@ export const APARTMENT_THAI: Record<string, string> = {
   "New lease": "สร้างสัญญาเช่า",
   "Leases": "สัญญาเช่า",
   "Lease details": "รายละเอียดสัญญาเช่า",
+  "Back to leases": "กลับไปรายการสัญญา",
+  "Lease not found.": "ไม่พบสัญญาเช่า",
   "Lease history": "ประวัติสัญญาเช่า",
   "Lease term": "ระยะเวลาสัญญา",
   "Lease start date": "วันเริ่มสัญญา",

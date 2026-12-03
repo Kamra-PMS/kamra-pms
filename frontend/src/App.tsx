@@ -55,6 +55,7 @@ const Agents = lazy(() => import("./screens/Agents"))
 const Activity = lazy(() => import("./screens/Activity"))
 const AppLauncher = lazy(() => import("./screens/AppLauncher"))
 const Apartment = lazy(() => import("./screens/Apartment"))
+const ApartmentDetail = lazy(() => import("./screens/ApartmentDetail"))
 const ApartmentWork = lazy(() => import("./screens/ApartmentWork"))
 const UtilityMeters = lazy(() => import("./screens/UtilityMeters"))
 const Marketplace = lazy(() => import("./screens/Marketplace"))
@@ -234,6 +235,7 @@ export default function App() {
           <Route index element={<Home />} />
           <Route path="apps" element={<AppLauncher />} />
           <Route path="apartment" element={<Apartment />} />
+          <Route path="apartment/:name" element={<ApartmentDetail />} />
           <Route path="apartment-work" element={<ApartmentWork />} />
           <Route path="apartment-meters" element={<UtilityMeters />} />
           <Route path="marketplace" element={<Marketplace />} />

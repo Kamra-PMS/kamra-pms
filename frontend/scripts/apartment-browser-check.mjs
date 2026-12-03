@@ -170,6 +170,7 @@ try {
   assert.equal(await form.getByRole("button", { name: "Create lease and block room" }).count(), 0)
   await form.getByRole("button", { name: "Preview schedule" }).click()
   await form.getByRole("button", { name: "Create lease and block room" }).click()
+  await page.waitForURL(/\/apartment\/SYNTH-LEASE-1/)
   await page.getByRole("region", { name: "Lease details", exact: true }).waitFor()
   const create = calls.find((c) => c.method === "kamra.apartment.create_lease").params
   assert.equal(create.end_date, "2029-02-28")
@@ -267,9 +268,8 @@ try {
   assert.equal(await deposit.getByText("Record a deposit fact", { exact: true }).count(), 0, "Front Desk has no deposit finance actions after close")
   role = "Finance"
   debtMode = "posted"
-  await page.reload()
-  await page.getByRole("button", { name: "Open", exact: true }).click()
-  await detail.getByRole("button", { name: "Confirm handover ready", exact: true }).waitFor()
+  await page.goto(`${origin}/apartment`)
+  await page.getByRole("heading", { name: "Apartment", exact: true }).waitFor()
   const attention = page.getByRole("region", { name: "Apartment attention and import", exact: true })
   const postedDebt = attention.getByRole("region", { name: "Posted lease debt", exact: true })
   await postedDebt.getByText("SYNTH-POSTED-INV-1", { exact: true }).waitFor()
@@ -285,6 +285,9 @@ try {
   await page.getByRole("button", { name: "Refresh leases", exact: true }).click()
   await attention.getByText("Synthetic AR viewing is unavailable.", { exact: true }).waitFor()
   assert.equal(await postedDebt.count(), 0, "unavailable financial capability hides even fixture totals and invoice items")
+  await page.getByRole("button", { name: "Open", exact: true }).click()
+  await page.waitForURL(/\/apartment\/SYNTH-LEASE-1/)
+  await detail.getByRole("button", { name: "Confirm handover ready", exact: true }).waitFor()
   financeDepositDenied = true
   await deposit.getByRole("button", { name: "Refresh deposit", exact: true }).click()
   await deposit.getByText("Withholding, applying or confirming a refund of the deposit requires Finance or Hotel Admin approval.", { exact: true }).waitFor()
@@ -318,6 +321,7 @@ try {
   assert.equal(lease.status, "Closed")
   if (process.env.APARTMENT_SCREENSHOT) { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: process.env.APARTMENT_SCREENSHOT, fullPage: true }) }
 
+  await page.goto(`${origin}/apartment`)
   await page.getByRole("button", { name: "New lease", exact: true }).click()
   await form.getByLabel("Tenant name", { exact: true }).fill("Draft that must not cross properties")
   await page.getByLabel("Property", { exact: true }).selectOption("SYNTH-PROP-B")
@@ -335,11 +339,12 @@ try {
   assert.equal(await page.getByRole("button", { name: "New lease", exact: true }).count(), 0)
   await page.getByLabel("Property", { exact: true }).selectOption("SYNTH-PROP-A")
   await page.getByRole("button", { name: "Open", exact: true }).click()
+  await page.waitForURL(/\/apartment\/SYNTH-LEASE-1/)
   await page.getByRole("region", { name: "Deposit facts", exact: true }).waitFor()
   assert.equal(await page.getByText("Record a deposit fact", { exact: true }).count(), 0)
   assert.equal(await page.getByText("Add meter reading", { exact: true }).count(), 0)
   role = "Finance"
-  await page.reload()
+  await page.goto(`${origin}/apartment`)
   await page.getByRole("link", { name: "Apartment", exact: true }).waitFor()
   await page.getByRole("button", { name: "New lease", exact: true }).waitFor()
   const imports = page.getByRole("region", { name: "Apartment attention and import", exact: true })
