@@ -24,6 +24,7 @@ import { isPhoneComplete } from "../lib/phone"
 import { nightsBetween, parseDate, shiftDate } from "../lib/stay"
 import { typedNights, type NightPrice } from "../lib/nightPrices"
 import PhoneInput from "./PhoneInput"
+import { CountInput } from "./CountInput"
 import { clampGuests, sleeps } from "../lib/occupancy"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { petChargeBasis } from "../lib/pets"
@@ -1618,47 +1619,34 @@ export function BookingDialog(props: {
                         )}
                       </Field>
                       <Field label={t("Nights")}>
-                        <input
-                          type="number"
+                        <CountInput
                           min={1}
-                          className={inputCls}
+                          inputClassName={inputCls}
                           value={form.nights}
-                          onChange={(e) => {
+                          onChange={(n) => {
                             setOutDraft(null)
-                            set("nights", Math.max(1, Number(e.target.value)))
+                            set("nights", n)
                           }}
                         />
                       </Field>
                     </>
                   )}
                   <Field label={t("Adults")}>
-                    <input
-                      type="number"
+                    <CountInput
                       min={1}
-                      max={adultsCap || undefined}
-                      className={inputCls}
+                      max={adultsCap}
+                      inputClassName={inputCls}
                       value={form.adults}
-                      onChange={(e) =>
-                        set(
-                          "adults",
-                          clampGuests(Number(e.target.value), 1, adultsCap),
-                        )
-                      }
+                      onChange={(n) => set("adults", n)}
                     />
                   </Field>
                   <Field label={t("Children")}>
-                    <input
-                      type="number"
+                    <CountInput
                       min={0}
-                      max={childrenCap || undefined}
-                      className={inputCls}
+                      max={childrenCap}
+                      inputClassName={inputCls}
                       value={form.children}
-                      onChange={(e) =>
-                        set(
-                          "children",
-                          clampGuests(Number(e.target.value), 0, childrenCap),
-                        )
-                      }
+                      onChange={(n) => set("children", n)}
                     />
                   </Field>
                 </div>
@@ -1743,18 +1731,12 @@ export function BookingDialog(props: {
                         <span className="mb-1 block text-xs font-medium">
                           {t("Extra guests")}
                         </span>
-                        <input
-                          type="number"
+                        <CountInput
                           min={0}
                           max={extraBeds}
-                          className={inputCls}
+                          inputClassName={inputCls}
                           value={form.over_capacity_guests}
-                          onChange={(e) =>
-                            set(
-                              "over_capacity_guests",
-                              clampGuests(Number(e.target.value), 0, extraBeds),
-                            )
-                          }
+                          onChange={(n) => set("over_capacity_guests", n)}
                         />
                       </label>
                       {form.over_capacity_guests > 0 && (
@@ -2011,26 +1993,16 @@ export function BookingDialog(props: {
                         }
                       />
                     )}
-                    <input
-                      type="number"
+                    <CountInput
                       min={1}
-                      max={sleeps(rt, "adults") || undefined}
+                      max={sleeps(rt, "adults")}
                       aria-label={translate("Room {v0} adults", { v0: String(i + 2) })}
-                      className={`${inputCls} !w-16`}
+                      className="w-32 shrink-0"
+                      inputClassName={inputCls}
                       value={r.adults}
-                      onChange={(e) =>
+                      onChange={(n) =>
                         setMoreRooms((rs) =>
-                          rs.map((x, j) =>
-                            j === i
-                              ? {
-                                  ...x,
-                                  adults: clampGuests(
-                                    Number(e.target.value), 1,
-                                    sleeps(rt, "adults"),
-                                  ),
-                                }
-                              : x,
-                          ),
+                          rs.map((x, j) => (j === i ? { ...x, adults: n } : x)),
                         )
                       }
                     />
