@@ -361,7 +361,12 @@ export default function Tickets() {
   }, [load, q])
   useRealtime(load)
   useEffect(() => {
-    listResource("Room", { fields: ["name"], orderBy: "room_number asc" })
+    listResource("Room", {
+      fields: ["name"],
+      filters: [["property", "=", getCurrentProperty()]],
+      orderBy: "room_number asc",
+      limit: 1000,
+    })
       .then((r) => setRooms(r.map((x) => x.name)))
     call<Staff[]>("kamra.tickets.ticket_assignees", { property: getCurrentProperty() })
       .then(setStaff)
