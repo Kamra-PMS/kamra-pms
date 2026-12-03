@@ -29,6 +29,21 @@ def use_transport(fn=None):
 	_transport["fn"] = fn
 
 
+def _offered() -> bool:
+	# GARP Hotel: Connect is Kamra's paid vendor hub. Builds that don't offer
+	# Verify (localization.VENDOR_VERIFY_OFFERED) must not reach it either -
+	# not even through the API, where an admin could otherwise link a key or
+	# point hub_url anywhere. Read at call time so tests can flip it.
+	from kamra import localization
+
+	return bool(localization.VENDOR_VERIFY_OFFERED)
+
+
+def _require_offered():
+	if not _offered():
+		frappe.throw(frappe._("Not available."), frappe.PermissionError)
+
+
 def _settings():
 	return frappe.get_single(SETTINGS)
 
@@ -58,6 +73,7 @@ def _error_message(resp) -> str:
 def call(name: str, s=None, *, key: str | None = None, json_body: dict | None = None,
          params: dict | None = None, data: bytes | None = None):
 	"""One hub method. Raises with the hub's own message on failure."""
+	_require_offered()
 	s = s or _settings()
 	if key is None:
 		key = _key(s) if s.linked else ""
@@ -91,8 +107,10 @@ def call(name: str, s=None, *, key: str | None = None, json_body: dict | None = 
 @frappe.whitelist()
 @require_roles("System Manager", "Hotel Admin")
 def status() -> dict:
+	if not _offered():
+		return {"linked": False, "offered": False}
 	s = _settings()
-	return {"linked": bool(s.linked), "hub_url": _hub(s)}
+	return {"linked": bool(s.linked), "offered": True, "hub_url": _hub(s)}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -100,6 +118,7 @@ def status() -> dict:
 def link(connect_key: str, hub_url: str | None = None) -> dict:
 	"""Link with a key issued by Kamra or a partner. The hub must know the
 	key before it is saved."""
+	_require_offered()
 	s = _settings()
 	if hub_url:
 		s.hub_url = hub_url
@@ -114,6 +133,7 @@ def link(connect_key: str, hub_url: str | None = None) -> dict:
 @frappe.whitelist(methods=["POST"])
 @require_roles("System Manager", "Hotel Admin")
 def unlink() -> dict:
+	_require_offered()
 	s = _settings()
 	s.connect_key = ""
 	s.linked = 0

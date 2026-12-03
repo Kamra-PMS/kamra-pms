@@ -296,7 +296,7 @@ Held (house use / VIP / maintenance),Held (house use / VIP / maintenance),محج
 Here's what's happening today.,Here's what's happening today.,إليك ما يحدث اليوم.,screens/Today.tsx,,translated
 Hold bill,Hold bill,تعليق الفاتورة,screens/POS.tsx,,translated
 Hotel,Hotel,فندق,screens/Setup.tsx,,translated
-"Hotel or vacation rental — same product, different defaults. Prefer talking? Connect Claude to Kamra's MCP and say ""onboard my property"".","Hotel or vacation rental — same product, different defaults. Prefer talking? Connect Claude to Kamra's MCP and say ""onboard my property"".","فندق أو إيجار عطلات — نفس المنتج بإعدادات افتراضية مختلفة. تفضّل الحديث؟ اربط Claude بـ MCP في كامرا وقل ""onboard my property"".",screens/Setup.tsx,,translated
+Hotel or vacation rental — same product, different defaults.,Hotel or vacation rental — same product, different defaults.,فندق أو إيجار عطلات — نفس المنتج بإعدادات افتراضية مختلفة.,screens/Setup.tsx,,translated
 Hourly,Hourly,بالساعة,screens/TapeChart.tsx,,translated
 House (uniforms / linen),House (uniforms / linen),الفندق (زي / بياضات),screens/Laundry.tsx,,translated
 Housekeeping,Housekeeping,التدبير المنزلي,screens/Dashboard.tsx; screens/HkApp.tsx; screens/Today.tsx,,translated

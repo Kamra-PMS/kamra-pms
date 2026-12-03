@@ -2768,6 +2768,11 @@ def t47d():
 		assert out["legal_name"] == "Eval Pvt Ltd" and calls == [("verify_gstin", "eval-connect-key")], (out, calls)
 	else:
 		assert calls == [], calls
+		# nor can an admin link, unlink or re-point the hub through the API
+		assert client.status() == {"linked": False, "offered": False}, client.status()
+		assert refused(lambda: client.link("eval-connect-key", "https://hub.example"))
+		assert refused(lambda: client.unlink())
+		assert calls == [], calls
 	# ID reading needs the guest to have been told
 	assert refused(lambda: loc.verify_guest_id(loc.pack_for(P), P, "x", "Aadhaar", 0))
 

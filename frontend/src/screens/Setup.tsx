@@ -302,7 +302,7 @@ export default function Setup() {
     <div className="mx-auto max-w-2xl">
       <h1 className="mb-1 text-lg font-semibold">{t("Set up a new property")}</h1>
       <p className="mb-4 text-sm text-zinc-500">
-        {t("Hotel or vacation rental — same product, different defaults. Prefer talking? Connect Claude to Kamra's MCP and say \"onboard my property\".")}
+        {t("Hotel or vacation rental — same product, different defaults.")}
       </p>
 
       <ol className="mb-6 flex flex-wrap gap-2">
