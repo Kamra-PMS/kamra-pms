@@ -671,7 +671,8 @@ def lock_channel_rates(doc, total_after_tax, nightly=None) -> None:
 	scale = total / sum(weights)
 	# the room rate keeps the decimals the property's own bookings keep
 	digits = room_rate_digits(doc.property)
-	levy_inside = rates_include_levy(doc.property)
+	# an exempt stay bills no levy, so none comes out of the OTA's total
+	levy_inside = rates_include_levy(doc.property) and not doc.get("levy_exempt")
 	for i, (d, w) in enumerate(zip(dates, weights, strict=True)):
 		gross = round(total - running, 2) if i == nights - 1 else round(w * scale, 2)
 		running += gross

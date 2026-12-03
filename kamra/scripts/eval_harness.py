@@ -12378,6 +12378,52 @@ def t_rates_include_levy():
 		frappe.clear_document_cache("Property", "EVAL Levy Hotel")
 
 
+@check("a stay exempt from the levy is billed without it, and stays equal to its bill when extended")
+def t_levy_exempt_billed():
+	from kamra.api import _apply_country_defaults
+	from kamra.folio import open_folio, post_room_night
+
+	sp = "levy_exempt_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Exempt Hotel", "country": "Indonesia",
+		          "city": "Jakarta", "rates_include_tax": 1,
+		          "rates_include_levy": 1, "room_levy_percent": 10}
+		_apply_country_defaults(values)
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 331, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		guest = frappe.get_doc({"doctype": "Guest", "first_name": "Exempt Eval"}
+		                       ).insert(ignore_permissions=True)
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "room_type": rt.name,
+			"guest": guest.name, "status": "Confirmed", "adults": 2, "children": 0,
+			"check_in_date": "2033-10-10", "check_out_date": "2033-10-11", "levy_exempt": 1})
+		res.flags.allow_past_check_in = True
+		res.insert(ignore_permissions=True)
+		open_folio(res)
+		post_room_night(res, "2033-10-10")
+		res = frappe.get_doc("Reservation", res.name)
+		res.check_out_date = "2033-10-12"
+		res.save(ignore_permissions=True)
+		post_room_night(frappe.get_doc("Reservation", res.name), "2033-10-11")
+		levy = frappe.get_all("Folio Charge", filters={
+			"reservation": res.name, "charge_type": "Room Levy"}, pluck="amount")
+		assert not levy, levy
+		grand = float(frappe.db.get_value("Folio", {"reservation": res.name}, "grand_total"))
+		total = float(frappe.db.get_value("Reservation", res.name, "amount_after_tax"))
+		# 331 holds 10% levy: the exempt guest pays 331 / 1.1 a night
+		assert abs(total - 2 * 331 / 1.1) < 1e-5, total
+		assert abs(grand - total) < 1e-5, (grand, total)
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Exempt Hotel")
+
+
 @check("night audit: seeded anomalies are flagged with a reason and rows, and wait for history (#558)")
 def t_audit_anomalies():
 	from unittest.mock import patch
@@ -13016,7 +13062,7 @@ def execute():
 		           t_change_guest_online_companions,
 		           t_night_prices_refused, t_folio_no_close_in_house,
 		           t_extra_guest_tax_inside,
-		           t_rates_include_levy, t_pos_outlet_levy, t_pos_outlet_receipt,
+		           t_rates_include_levy, t_levy_exempt_billed, t_pos_outlet_levy, t_pos_outlet_receipt,
 		           t_audit_anomalies, t_early_arrival_check_in,
 		           t_ota_contact_never_drops_booking, t_card_network, t_card_network_agent_paths,
 		           t_menu_modifiers, t_kitchen_stock_pick_and_level, t_banquet_issue_indent,

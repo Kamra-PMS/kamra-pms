@@ -901,9 +901,13 @@ class Reservation(Document):
 		out["policy"] = policy
 		prop = frappe.get_cached_doc("Property", self.property)
 		from kamra.pricing import levy_is_percent
-		# a fixed levy (city tax per person / night) does not follow the rate
-		levy_pct = flt(prop.get("room_levy_percent")) / 100 if levy_is_percent(prop) else 0
-		fixed_levy = not levy_is_percent(prop)
+		# a fixed levy (city tax per person / night) does not follow the rate.
+		# An exempt stay is quoted with neither kind: only what the folio
+		# already holds counts
+		exempt = cint(self.get("levy_exempt"))
+		levy_pct = (flt(prop.get("room_levy_percent")) / 100
+		            if levy_is_percent(prop) and not exempt else 0)
+		fixed_levy = not levy_is_percent(prop) and not exempt
 		levy_taxed = cint(prop.get("room_levy_taxable")
 		                  if prop.get("room_levy_taxable") is not None else 1)
 		# the reversal is the exact charged rate; the replacement and the

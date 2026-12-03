@@ -636,6 +636,8 @@ def _post_room_levy(folios, reservation, date, night_rate):
 	from frappe.utils import date_diff
 
 	from kamra.pricing import fixed_levy_night, levy_digits, levy_is_percent
+	if reservation.get("levy_exempt"):
+		return  # quoted without it, a % levy as much as a fixed one
 	prop = frappe.get_cached_doc("Property", reservation.property)
 	label = prop.get("room_levy_label") or "Room levy"
 	if levy_is_percent(prop):
@@ -651,8 +653,7 @@ def _post_room_levy(folios, reservation, date, night_rate):
 		if cap > 0 and date_diff(date, reservation.check_in_date) >= cap:
 			return  # past the nights the city taxes
 		levy = round(float(fixed_levy_night(
-			prop, reservation.adults, reservation.children,
-			reservation.get("levy_exempt"))), 2)
+			prop, reservation.adults, reservation.children)), 2)
 		desc = label
 		if prop.get("room_levy_basis") == "Per person per night":
 			people = int(reservation.adults or 0) + (
