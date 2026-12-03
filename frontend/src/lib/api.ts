@@ -497,6 +497,8 @@ export interface BookingOptions {
   }[]
   property: {
     sell_message: string | null
+    /** 0 when the hotel sells no day-use (hourly) stays */
+    offer_day_use?: 0 | 1
     free_cancel_days: number
     cancellation_fee: "None" | "First Night" | "Full Stay"
     no_show_charge: "None" | "First Night" | "Full Stay"
