@@ -98,7 +98,7 @@ class SurfaceTests(unittest.TestCase):
 			"_offline_conflict": Mock(), "_block_hold": Mock(return_value=1), "in_house_rooms": Mock(return_value=set())}
 		self.api = functions("api.py", ["_nightly_quota_read_limit", "_nightly_quota_filter_rooms",
 			"_nightly_quota_global_count", "_existing_reservation_rooms", "_available_rooms_raw", "available_rooms",
-			"availability_calendar", "_deposit_reservation", "record_advance", "checkin_context", "_assign_free_room",
+			"availability_calendar", "_deposit_reservation", "record_advance", "_record_advance", "checkin_context", "_assign_free_room",
 			"set_housekeeping_status"], self.ns)
 		self.rooms = [D(name=f"R{i}", room_number=str(i), housekeeping_status="Ready") for i in (1, 2, 3)]
 		self.frappe.db.sql.return_value = self.rooms
