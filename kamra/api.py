@@ -2080,7 +2080,8 @@ def _prearrival_advance_refund_ledger(doc) -> str | None:
 	"""Deposit when a pre-arrival Advance is still held there; else None
 	(record_payment_ledger defaults Refund → Guest)."""
 	if not doc.reservation:
-		return None
+		# Standalone prepaid advances retain their Deposit liability after allocation.
+		return "Deposit" if doc.get("has_prepaid_credit") and doc.folio_type == "Account" else None
 	status = frappe.db.get_value("Reservation", doc.reservation, "status")
 	if status not in ("Confirmed", "Held", "Pending Payment", "Waitlist", "Cancelled"):
 		return None

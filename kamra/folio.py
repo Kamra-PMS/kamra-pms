@@ -47,7 +47,10 @@ def _recalculate(folio):
 		c.total = float(amount + amount * rate / 100)
 		charges += amount
 		tax += amount * rate / 100
-	paid = sum(Decimal(str(p.amount or 0)) for p in folio.payments)
+	from kamra.prepaid_credit import credit_total
+	credit = credit_total(folio)
+	folio.prepaid_credit_total = float(credit)
+	paid = sum(Decimal(str(p.amount or 0)) for p in folio.payments) + credit
 	folio.charges_total = float(charges)
 	folio.tax_total = float(tax)
 	folio.grand_total = float(charges + tax)

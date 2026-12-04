@@ -1,0 +1,108 @@
+{
+ "doctype": "DocType",
+ "name": "Prepaid Credit Transfer",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "track_changes": 1,
+ "field_order": [
+  "allocation_key",
+  "property",
+  "source_folio",
+  "source_payment",
+  "target_folio",
+  "amount_minor",
+  "currency",
+  "business_date",
+  "request_digest",
+  "reversal_of"
+ ],
+ "fields": [
+  {
+   "fieldname": "allocation_key",
+   "fieldtype": "Data",
+   "label": "Allocation key",
+   "reqd": 1,
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "read_only": 1,
+   "reqd": 1,
+   "options": "Property"
+  },
+  {
+   "fieldname": "source_folio",
+   "fieldtype": "Link",
+   "label": "Source Folio",
+   "read_only": 1,
+   "reqd": 1,
+   "options": "Folio"
+  },
+  {
+   "fieldname": "source_payment",
+   "fieldtype": "Data",
+   "label": "Source Payment",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "target_folio",
+   "fieldtype": "Link",
+   "label": "Target Folio",
+   "read_only": 1,
+   "reqd": 1,
+   "options": "Folio"
+  },
+  {
+   "fieldname": "amount_minor",
+   "fieldtype": "Int",
+   "label": "Amount Minor",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Data",
+   "label": "Currency",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "business_date",
+   "fieldtype": "Date",
+   "label": "Business Date",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "request_digest",
+   "fieldtype": "Data",
+   "label": "Request Digest",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "reversal_of",
+   "fieldtype": "Link",
+   "label": "Reversal Of",
+   "read_only": 1,
+   "reqd": 0,
+   "options": "Prepaid Credit Transfer"
+  }
+ ],
+ "permissions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 00:00:00.000000",
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "issingle": 0,
+ "istable": 0,
+ "index_web_pages_for_search": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "autoname": "field:allocation_key"
+}

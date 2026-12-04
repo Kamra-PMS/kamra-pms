@@ -38,7 +38,9 @@
   "counter_payload_hash",
   "counter_source",
   "counter_currency",
-  "counter_business_date"
+  "counter_business_date",
+  "has_prepaid_credit",
+  "prepaid_credit_total"
  ],
  "fields": [
   {
@@ -200,7 +202,7 @@
    "read_only": 1
   },
   {
-   "description": "Set on the group master folio — collects company-payable charges across every reservation of the group.",
+   "description": "Set on the group master folio \u2014 collects company-payable charges across every reservation of the group.",
    "fieldname": "group_booking",
    "fieldtype": "Link",
    "label": "Group Booking",
@@ -243,6 +245,21 @@
    "label": "Counter Business Date",
    "read_only": 1,
    "no_copy": 1
+  },
+  {
+   "fieldname": "has_prepaid_credit",
+   "fieldtype": "Check",
+   "label": "Has prepaid credit",
+   "read_only": 1,
+   "hidden": 1,
+   "default": "0"
+  },
+  {
+   "fieldname": "prepaid_credit_total",
+   "fieldtype": "Currency",
+   "label": "Prepaid credit applied",
+   "read_only": 1,
+   "description": "Included in settled totals; transfers do not record new money collected."
   }
  ],
  "grid_page_length": 50,
