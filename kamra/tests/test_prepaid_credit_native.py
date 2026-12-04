@@ -188,5 +188,14 @@ class PrepaidCreditNativeTest(booking_native.StayBookingNativeTest):
 			"SELECT SUM(credit-debit) FROM `tabFolio Ledger Entry` WHERE folio=%s AND ledger='Deposit'",
 			(self.target,),
 		)[0][0]
+		with self.assertRaises(frappe.ValidationError):
+			self.apply(
+				{
+					**values,
+					"amount_minor": 10000,
+					"idempotency_key": str(uuid.uuid4()),
+					"reversal_of": first["name"],
+				}
+			)
 		self.assertEqual(deposit, 0)
 		self.assertTrue(folio_reconciliation(self.home)["in_balance"])

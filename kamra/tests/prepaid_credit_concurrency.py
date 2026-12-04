@@ -125,7 +125,20 @@ def run():
 					barrier.wait(timeout=20)
 					for attempt in range(3):
 						try:
-							result = transfer(**values)
+							if values.get("operation") == "refund":
+								from kamra.api import refund_folio_payment
+
+								refund_folio_payment(
+									values["folio"],
+									amount=600,
+									mode="Bank Transfer",
+									reason="Synthetic completed source refund",
+									payment_row=values["payment_row"],
+									idempotency_key=values["idempotency_key"],
+								)
+								result = {"name": values["idempotency_key"]}
+							else:
+								result = transfer(**values)
 							frappe.db.commit()  # nosemgrep: frappe-manual-commit -- synthetic request boundary
 							return {"ok": True, "name": result["name"]}
 						except frappe.QueryDeadlockError:
@@ -158,9 +171,51 @@ def run():
 		from kamra.ledger import folio_reconciliation
 
 		assert folio_reconciliation(prop.name)["in_balance"]
+		with act_as(GUEST_AGENT):
+			second = frappe.get_doc(
+				dict(doctype="Folio", property=prop.name, folio_type="Account", status="Open")
+			).insert(ignore_permissions=True)
+			add_folio_payment(
+				second.name, "Bank Transfer", 1000, kind="Advance", idempotency_key=str(uuid.uuid4())
+			)
+			second.reload()
+			# Mark this source via a small allocation before racing its canonical refund.
+			transfer(
+				**{
+					**payload,
+					"source_folio": second.name,
+					"source_payment": second.payments[0].name,
+					"amount_minor": 10000,
+					"idempotency_key": str(uuid.uuid4()),
+				}
+			)
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- synthetic source visible to competing refund
+		refund_race = race(
+			[
+				{
+					**payload,
+					"source_folio": second.name,
+					"source_payment": second.payments[0].name,
+					"target_folio": targets[1],
+					"amount_minor": 60000,
+					"idempotency_key": str(uuid.uuid4()),
+				},
+				{
+					"operation": "refund",
+					"folio": second.name,
+					"payment_row": second.payments[0].name,
+					"idempotency_key": str(uuid.uuid4()),
+				},
+			]
+		)
+		assert sum(row["ok"] for row in refund_race) == 1, refund_race
+		frappe.db.rollback()
+		assert frappe.db.get_value("Folio", second.name, "balance") == -300
+		assert folio_reconciliation(prop.name)["in_balance"]
 		frappe.set_user(original_user)  # nosemgrep: frappe-setuser -- restore CI caller
 	return {
 		"same_key_one_allocation": True,
 		"limited_credit_one_winner": True,
 		"one_original_collection": True,
+		"refund_and_allocation_cannot_overspend": True,
 	}

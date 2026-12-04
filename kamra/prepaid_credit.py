@@ -91,6 +91,8 @@ def assert_folio_sources(doc):
 		):
 			frappe.throw("Prepaid payment sources are immutable.", frappe.PermissionError)
 	if doc.folio_type == "Account":
+		if doc.status != "Open" or doc.get("invoice_number"):
+			frappe.throw("A prepaid funding pool does not issue a supply invoice.")
 		if doc.reservation or doc.charges or len([p for p in doc.payments if float(p.amount or 0) > 0]) != 1:
 			frappe.throw("Prepaid source folios retain one original advance and no supply charges.")
 		for row in doc.payments:
@@ -212,8 +214,17 @@ def transfer(
 				"SELECT COALESCE(SUM(amount_minor),0) FROM `tabPrepaid Credit Transfer` WHERE reversal_of=%s FOR UPDATE",
 				(original.name,),
 			)[0][0]
+			remaining_deposit = Decimal(
+				str(
+					frappe.db.sql(
+						"SELECT COALESCE(SUM(credit-debit),0) FROM `tabFolio Ledger Entry` WHERE folio=%s AND ledger='Deposit' AND source_doctype='Prepaid Credit Transfer' FOR UPDATE",
+						(target.name,),
+					)[0][0]
+				)
+			)
 			if (
-				amount + int(released) > original.amount_minor
+				value > remaining_deposit
+				or amount + int(released) > original.amount_minor
 				or value > -Decimal(str(target.balance))
 				or value > Decimal(str(reservation.advance_paid or 0))
 			):

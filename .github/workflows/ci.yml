@@ -489,6 +489,7 @@ jobs:
           grep -q '"same_key_one_allocation": true' prepaid-credit-concurrency.out
           grep -q '"limited_credit_one_winner": true' prepaid-credit-concurrency.out
           grep -q '"one_original_collection": true' prepaid-credit-concurrency.out
+          grep -q '"refund_and_allocation_cannot_overspend": true' prepaid-credit-concurrency.out
 
       - name: Run eval harness
         run: |
