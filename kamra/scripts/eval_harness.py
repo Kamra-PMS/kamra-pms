@@ -13031,6 +13031,22 @@ def t_room_stay_competition():
 	assert sold[own[rooms[1]]] == 1 and sold[own[rooms[2]]] == 1, ("a stay in one room closed the other rooms", sold)
 	assert sold[whole] == 0, ("the whole property is still for sale over a booked room", sold)
 
+@check("check-in says what is still to pay after a down payment")
+def t_checkin_left_to_pay():
+	from kamra import api
+	from kamra.checkin import _billing
+	rt, _rooms = _t300_rooms("LTPY")
+	name = api.create_booking(P, rt, nowdate(), str(add_days(nowdate(), 1)),
+	                          "Eval Down Payment", phone="+91 70000 31102", adults=2)["reservation"]
+	api.record_advance(name, 1000)
+	res = frappe.get_doc("Reservation", name)
+	shown = _billing(res)
+	want = float(res.amount_after_tax) - 1000
+	assert abs(float(shown["advance_paid"]) - 1000) < 0.01, shown["advance_paid"]
+	assert abs(float(shown["balance_due"]) - want) < 0.01, \
+		f"left to pay {shown['balance_due']}, expected {want}"
+
+
 @check("walk-in books the extra guest it was quoted with")
 def t_walk_in_party():
 	from kamra import api
@@ -13114,7 +13130,7 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas, t_walk_in_party):
+		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
