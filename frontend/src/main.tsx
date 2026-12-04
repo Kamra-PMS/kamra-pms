@@ -16,13 +16,13 @@ initTheme()
 function setIcon(rel: string, href: string, type?: string) {
   const link = document.createElement("link")
   link.rel = rel
-  link.href = asset(href)
+  link.href = /^https?:\/\//i.test(href) ? href : asset(href)
   if (type) link.type = type
   document.head.appendChild(link)
 }
-setIcon("icon", "kamra-mark.svg", "image/svg+xml")
-setIcon("icon", "favicon-32.png", "image/png")
-setIcon("apple-touch-icon", "apple-touch-180.png")
+setIcon("icon", "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png", "image/png")
+setIcon("icon", "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png", "image/png")
+setIcon("apple-touch-icon", "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png", "image/png")
 
 // Offline (#228): the service worker keeps the app shell and built files
 // (kamra/www/kamra-sw.min.js, served at the site root so it may control
