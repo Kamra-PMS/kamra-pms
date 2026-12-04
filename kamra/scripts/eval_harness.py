@@ -12474,7 +12474,18 @@ def t_early_arrival_check_in():
 		ota = api.create_booking(P, RT, add_days(day, 2), add_days(day, 4), "Eval Early OTA",
 		                         phone="+91 70000 06403", booked_via="Booking.com",
 		                         ota_ref="EVAL-EA-6403", ota_total=9000)["reservation"]
-		_refused(api.check_in, ota, early_arrival=1, confirm_price=1, contains="fixed price")
+		# a fixed price stay (an OTA total) keeps that price for the nights
+		# sold and adds the early ones on top, once the new total is confirmed
+		ota_room = _ledger_room("L6403")
+		_refused(api.check_in, ota, early_arrival=1, room=ota_room,
+		         exc=api.PriceConfirmationRequired)
+		ota_quote = api.amend_stay_preview(ota, day, add_days(day, 4), early_arrival=1)
+		assert ota_quote["new_amount"] > 9000, ota_quote
+		api.check_in(ota, early_arrival=1, confirm_price=1, room=ota_room)
+		after = frappe.db.get_value("Reservation", ota,
+		                            ["status", "nights", "amount_after_tax"], as_dict=True)
+		assert after.status == "Checked In" and after.nights == 4, after
+		assert abs(after.amount_after_tax - ota_quote["new_amount"]) < 0.01, (ota_quote, after)
 		# a voucher's discount is on the whole stay, so its nights are all re-quoted
 		vou = api.create_booking(P, RT, add_days(day, 2), add_days(day, 4), "Eval Early Voucher",
 		                         phone="+91 70000 06404", voucher_code="EVAL10")["reservation"]
@@ -12958,6 +12969,25 @@ def t_room_stay_competition():
 	assert sold[own[rooms[1]]] == 1 and sold[own[rooms[2]]] == 1, ("a stay in one room closed the other rooms", sold)
 	assert sold[whole] == 0, ("the whole property is still for sale over a booked room", sold)
 
+@check("a night added to an OTA-priced stay is added to its total")
+def t_ota_total_follows_dates():
+	from kamra import api
+	rt, _rooms = _t300_rooms("OTAD")
+	start = add_days(nowdate(), 50)
+	name = api.create_booking(P, rt, start, add_days(start, 2), "Eval Ota Longer",
+	                          phone="+91 70000 31104", adults=2, booked_via="Agoda",
+	                          ota_ref="EVAL-OTA-31104", ota_total=7000)["reservation"]
+	shown = api.amend_stay_preview(name, start, add_days(start, 3))
+	assert shown["needs_confirmation"] and shown["new_amount"] > 7000, shown
+	_refused(api.amend_stay, name, start, add_days(start, 3),
+	         exc=api.PriceConfirmationRequired)
+	api.amend_stay(name, start, add_days(start, 3), confirm_price=1)
+	res = frappe.get_doc("Reservation", name)
+	assert abs(float(res.amount_after_tax) - shown["new_amount"]) < 0.01, res.amount_after_tax
+	nights = sum(float(n.rate) * (1 + float(n.gst_rate) / 100) for n in res.night_rates)
+	assert abs(float(res.amount_after_tax) - nights) < 0.05, (res.amount_after_tax, nights)
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -13025,7 +13055,7 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas):
+		           t_orders_export_formulas, t_ota_total_follows_dates):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
