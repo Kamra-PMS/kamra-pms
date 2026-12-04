@@ -13031,6 +13031,29 @@ def t_room_stay_competition():
 	assert sold[own[rooms[1]]] == 1 and sold[own[rooms[2]]] == 1, ("a stay in one room closed the other rooms", sold)
 	assert sold[whole] == 0, ("the whole property is still for sale over a booked room", sold)
 
+@check("a room move that kept the price keeps it when the stay is extended")
+def t_moved_price_survives_extension():
+	from kamra import api
+	rt, (room, _) = _t300_rooms("KPST")
+	better, (upgrade, _) = _t300_rooms("KPUP")
+	frappe.db.set_value("Room Type", better, "base_price", 6000)
+	start = add_days(nowdate(), 40)
+	name = api.create_booking(P, rt, start, add_days(start, 2), "Eval Free Upgrade",
+	                          phone="+91 70000 31103", adults=2)["reservation"]
+
+	def rates():
+		doc = frappe.get_doc("Reservation", name)
+		return [float(n.rate) for n in sorted(doc.night_rates, key=lambda n: str(n.stay_date))]
+
+	booked = rates()
+	api.move_reservation(name, upgrade, reason="eval free upgrade", confirm_price=1,
+	                     rate_mode="source")
+	api.amend_stay(name, start, add_days(start, 3), confirm_price=1)
+	after = rates()
+	assert after[:2] == booked, f"booked nights re-priced: {booked} became {after[:2]}"
+	assert after[2] > booked[0], f"the added night is not at the new room's rate: {after}"
+
+
 @check("check-in says what is still to pay after a down payment")
 def t_checkin_left_to_pay():
 	from kamra import api
@@ -13130,7 +13153,7 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay):
+		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_moved_price_survives_extension):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
