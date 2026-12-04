@@ -95,6 +95,36 @@ class PublicBookingTestCase(IntegrationTestCase):
 		self.assertIn("noindex", _with_meta(shell, "/kamra/folio/F-1"))
 		self.assertIn("noindex", _with_meta(shell, "/kamra/checkin/abc"))
 
+	def test_tracking_ids_are_saved_and_shown_to_the_booking_page(self):
+		doc = frappe.get_doc("Property", self.property)
+		doc.ga4_measurement_id = " G-ABC123DEF4 "
+		doc.meta_pixel_id = "987654321012345"
+		doc.save()
+		shown = showcase(self.property)["property"]
+		self.assertEqual(shown["ga4_measurement_id"], "G-ABC123DEF4")
+		self.assertEqual(shown["meta_pixel_id"], "987654321012345")
+
+	def test_bad_tracking_ids_are_refused(self):
+		for field, bad in (
+			("ga4_measurement_id", "GTM-ABC1234"),
+			("ga4_measurement_id", "UA-12345-1"),
+			("ga4_measurement_id", 'G-ABCD"><script>alert(1)</script>'),
+			("meta_pixel_id", "12345'); alert(2); //"),
+			("meta_pixel_id", "<script></script>"),
+		):
+			doc = frappe.get_doc("Property", self.property)
+			doc.set(field, bad)
+			with self.assertRaises(frappe.ValidationError, msg=bad):
+				doc.save()
+
+	def test_a_bad_tracking_id_written_past_validation_is_not_served(self):
+		frappe.db.set_value("Property", self.property, {
+			"ga4_measurement_id": "G-ABCD&x=1", "meta_pixel_id": "123456\n"})
+		frappe.clear_document_cache("Property", self.property)
+		shown = showcase(self.property)["property"]
+		self.assertIsNone(shown["ga4_measurement_id"])
+		self.assertIsNone(shown["meta_pixel_id"])
+
 	def test_co_branding_uses_the_hotels_own_name_and_never_frappes_default(self):
 		from kamra.public_api import site_info
 

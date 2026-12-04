@@ -7314,5 +7314,12 @@
   "Promotional flyer or banner for the package": "套餐的宣传单或横幅",
   "Search by name or phone": "按姓名或电话搜索",
   "Total nights included in the package": "套餐包含的总晚数",
-  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "当到店的是另一位宾客时使用。预订及其账单将转给对方。原宾客的档案和其他住宿不受影响。"
+  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "当到店的是另一位宾客时使用。预订及其账单将转给对方。原宾客的档案和其他住宿不受影响。",
+  "Cookie consent": "Cookie 同意",
+  "May we use Google or Meta cookies to measure visits and bookings on this page? You can book either way.": "我们可以使用 Google 或 Meta 的 Cookie 来统计本页面的访问和预订吗？无论是否同意，您都可以预订。",
+  "GA4 measurement ID": "GA4 衡量 ID",
+  "Meta Pixel ID": "Meta Pixel ID",
+  "e.g. G-XXXXXXXXXX": "例如 G-XXXXXXXXXX",
+  "e.g. 123456789012345": "例如 123456789012345",
+  "Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.": "访问和预订跟踪。客人同意后才会加载跟踪器。留空即关闭。"
 }

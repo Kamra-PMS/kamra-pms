@@ -7314,5 +7314,12 @@
   "Promotional flyer or banner for the package": "نشرة أو لافتة ترويجية للباقة",
   "Search by name or phone": "البحث بالاسم أو الهاتف",
   "Total nights included in the package": "إجمالي الليالي المشمولة في الباقة",
-  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "استخدم هذا عندما يصل شخص آخر للحجز. ينتقل الحجز وفاتورته إليه. لا يتغير الملف الشخصي للضيف السابق ولا إقاماته الأخرى."
+  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "استخدم هذا عندما يصل شخص آخر للحجز. ينتقل الحجز وفاتورته إليه. لا يتغير الملف الشخصي للضيف السابق ولا إقاماته الأخرى.",
+  "Cookie consent": "موافقة ملفات تعريف الارتباط",
+  "May we use Google or Meta cookies to measure visits and bookings on this page? You can book either way.": "هل تسمح لنا باستخدام ملفات تعريف الارتباط من Google أو Meta لقياس الزيارات والحجوزات في هذه الصفحة؟ يمكنك الحجز في كلتا الحالتين.",
+  "GA4 measurement ID": "معرّف قياس GA4",
+  "Meta Pixel ID": "معرّف Meta Pixel",
+  "e.g. G-XXXXXXXXXX": "مثال: G-XXXXXXXXXX",
+  "e.g. 123456789012345": "مثال: 123456789012345",
+  "Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.": "تتبّع الزيارات والحجوزات. يُطلب من الضيوف الموافقة قبل تحميل أي أداة تتبّع. اتركه فارغًا لإيقافه."
 }
