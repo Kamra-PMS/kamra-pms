@@ -1452,7 +1452,9 @@ booking, not a walk-in.
 An OTA guest who books and arrives the same day is a walk-in booked
 via that site: booked_via / ota_ref / ota_total / ota_commission_pct
 work as in create_booking (the stay's source is then OTA). night_prices
-books nights at the desk's own prices, as in create_booking.
+books nights at the desk's own prices, as in create_booking, and so do
+the extra guests by arrangement (over_capacity_*) and pets: the stay
+saved is the one the desk was quoted.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1487,6 +1489,10 @@ books nights at the desk's own prices, as in create_booking.
 | `ota_total` | no | `0` |
 | `ota_commission_pct` | no | `None` |
 | `night_prices` | no | `None` |
+| `over_capacity_reason` | no | `None` |
+| `over_capacity_guests` | no | `0` |
+| `over_capacity_charge` | no | `0` |
+| `pets` | no | `0` |
 
 ### `kamra.api.upload_occupant_id`
 
