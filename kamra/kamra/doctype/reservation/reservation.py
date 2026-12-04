@@ -233,6 +233,11 @@ class Reservation(Document):
 			              (prefix, int(top or 0)))
 		self.name = make_autoname(f"{prefix}.#####")
 
+	def before_insert(self):
+		# set by the public multi-room booking, before validate prices the stay
+		if frappe.flags.get("kamra_voucher_cap"):
+			self.voucher_cap = frappe.flags.kamra_voucher_cap
+
 	def insert(self, *args, **kwargs):
 		"""Insert, and report a taken OTA reference as DuplicateEntryError.
 
@@ -269,7 +274,7 @@ class Reservation(Document):
 			"precheckin_token", frappe.generate_hash(length=24),
 			update_modified=False,
 		)
-		if self.voucher:
+		if self.voucher and not frappe.flags.get("kamra_skip_voucher_consume"):
 			from kamra.pricing import consume_voucher_use
 			consume_voucher_use(self.voucher)
 		# WhatsApp booking confirmation - enqueued so a booking never
@@ -696,6 +701,9 @@ class Reservation(Document):
 			"voucher_code": voucher_code,
 			"over_capacity_charge": float(self.get("over_capacity_charge") or 0),
 		}
+		# only on a room holding a share of a flat voucher
+		if voucher_code and flt(self.get("voucher_cap")) > 0:
+			inputs["voucher_cap"] = flt(self.get("voucher_cap"))
 		# only when there are pets, so the rate-lock key of every booking
 		# made before pets existed stays the same and nothing re-prices
 		if cint(self.get("pets")) > 0:
@@ -846,10 +854,14 @@ class Reservation(Document):
 				high += sum(self._fixed_levy_money(len(rows), rows[0].gst_rate))
 			return len(rows), low, high, 0.01 * (len(rows) + 1)
 
+		from kamra.ledger import rounding_slack
+		extra = rounding_slack(self.property)
 		count, low, high, slack = span(held)
+		slack += extra
 		if not count or not low - slack <= total <= high + slack:
 			return False
 		every, low, high, slack = span(have)
+		slack += extra
 		return not (every > count and (abs(total - low) <= slack or abs(total - high) <= slack))
 
 	def _price_added_nights(self, dates: list[str]) -> list[dict]:
@@ -943,12 +955,13 @@ class Reservation(Document):
 			return
 		# 3 decimals: no currency has more, and the float noise of 6-decimal
 		# night rates goes
-		self.amount_after_tax = round(
-			flt(self.amount_after_tax) + change["base"] + change["tax"], 3)
+		from kamra.ledger import booked_total
+		raw = round(flt(self.amount_after_tax) + change["base"] + change["tax"], 3)
+		self.amount_after_tax = booked_total(self.property, raw)
 		if flt(self.amount_before_tax) or flt(self.tax_amount):
 			self.amount_before_tax = round(flt(self.amount_before_tax) + change["base"], 3)
-			self.tax_amount = round(
-				flt(self.amount_after_tax) - flt(self.amount_before_tax), 3)
+			# the rounding is not tax
+			self.tax_amount = round(raw - flt(self.amount_before_tax), 3)
 		for row in change["rows"]:
 			self.append("night_rates", row)
 		self.night_rates.sort(key=lambda r: str(r.stay_date))
@@ -1019,6 +1032,9 @@ class Reservation(Document):
 		negotiated amounts."""
 		if not getattr(self, "auto_price", 0) or not self.room_type:
 			return
+		# a share belongs to the voucher it was split from, not a later one
+		if not self.is_new() and self.has_value_changed("voucher"):
+			self.voucher_cap = 0
 		inputs = self.quote_inputs()
 		key = self.rate_lock_key_for(inputs)
 		if (not self.is_new() and self.get("night_rates")
@@ -1054,8 +1070,9 @@ class Reservation(Document):
 		if d_base or d_tax:
 			self.amount_before_tax = round(flt(self.amount_before_tax) + d_base, 2)
 			self.tax_amount = round(flt(self.tax_amount) + d_tax, 2)
-			self.amount_after_tax = round(
-				flt(self.amount_before_tax) + flt(self.tax_amount), 2)
+			from kamra.ledger import booked_total
+			self.amount_after_tax = booked_total(self.property, round(
+				flt(self.amount_before_tax) + flt(self.tax_amount), 2))
 		self.rate_lock_key = key
 		self._apply_commission()
 

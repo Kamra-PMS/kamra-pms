@@ -140,16 +140,21 @@ const serverCents = (n: number) => {
  *  priced the way the server prices a bill, line by line in the same order: the
  *  outlet's levy on the items after discount, to the cent, then tax on the
  *  items, and on the levy where it is taxed. A complimentary bill stays at
- *  nothing. */
+ *  nothing. A bill whose rates are before charges its menu prices already
+ *  contain gives null: the waiting prices still contain them, and these sums
+ *  would charge them twice, so the till keeps to the saved bill. */
 export function billWithWaiting(
   bill: {
     items: { qty: number; rate: number; voided?: number }[]
     discount_amount: number
     nc?: number | null
+    prices_include_tax?: number | null
+    prices_include_levy?: number | null
   },
   waiting: { qty: number; unit: number }[],
   outlet: { gst_rate?: number | null; levy_percent?: number | null; levy_taxable?: number | null },
 ) {
+  if (bill.prices_include_tax || bill.prices_include_levy) return null
   const subtotal = [
     ...bill.items.filter((i) => !i.voided).map((i) => i.qty * i.rate),
     ...waiting.map((l) => l.qty * l.unit),

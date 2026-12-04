@@ -152,6 +152,13 @@ def guest_folio(reservation: str) -> str | None:
 	                                     "folio_type": "Guest"})
 
 
+def bill_rounding(**filters) -> float:
+	"""The Rounding line of the matching folios: the charge lines plus this is
+	what the bill totals (#753)."""
+	return sum(float(a or 0) for a in frappe.get_all(
+		"Folio", filters=filters, pluck="rounding_adjustment"))
+
+
 def charges(reservation: str, charge_type: str | None = None) -> list:
 	filters = {"reservation": reservation}
 	if charge_type:

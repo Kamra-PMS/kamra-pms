@@ -142,6 +142,10 @@ near(billWithWaiting({ items: [item(2, 35000)], discount_amount: 5000 }, [added(
 near(billWithWaiting({ items: [item(1, 100)], discount_amount: 0 }, [added(1, 3)],
   { gst_rate: 0, levy_percent: 12.5 }), { levy: 12.88 }, "an exact half cent, even above")
 
+for (const flag of ["prices_include_tax", "prices_include_levy"]) {
+  assert.equal(billWithWaiting({ ...saved, [flag]: 1 }, [added(1, 50)], cafe), null, `${flag}: never charged twice`)
+}
+
 // after a send, lines stored for the bill meanwhile (another tab, an earlier
 // visit's failed send) are kept; what was sent does not come back
 const keys_of = (lines) => lines.map((l) => `${l.key}x${l.qty}`)

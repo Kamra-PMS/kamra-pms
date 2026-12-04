@@ -8,6 +8,7 @@ from frappe.utils import add_days, flt, nowdate
 
 from kamra.api import create_booking, get_quote
 from kamra.folio import post_room_night
+from kamra.tests.audit_fixtures import bill_rounding
 
 # (country, currency, room price): 0, 2 and 3 decimals
 HOTELS = (
@@ -76,7 +77,7 @@ class TestLevyExempt(IntegrationTestCase):
 		"""(everything billed, how many levy lines)"""
 		lines = frappe.get_all("Folio Charge", filters={"reservation": res.name},
 		                       fields=["charge_type", "total"])
-		return (sum(flt(r.total) for r in lines),
+		return (sum(flt(r.total) for r in lines) + bill_rounding(reservation=res.name),
 		        sum(1 for r in lines if r.charge_type == "Room Levy"))
 
 	def booked_total(self, res):

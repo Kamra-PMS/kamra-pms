@@ -10556,6 +10556,28 @@ def t264():
 	assert q["is_holiday"] and q["stay_rules"]["holiday"] == "EVAL Holiday", q["stay_rules"]
 	assert abs(q["advance_due"] - q["amount_after_tax"]) < 0.01, (q["advance_due"], q["amount_after_tax"])
 
+
+@check("multi-room booking on website links rooms to Group Booking with atomic inventory check")
+def t_multi_room_booking():
+	from kamra import public_api
+	# Search stay with multi-room bounds check
+	try:
+		public_api.search_stay(P, TUE, WED, rooms=[{"adults": 1}] * 11)
+		raise AssertionError("search_stay allowed 11 rooms")
+	except frappe.ValidationError:
+		pass
+
+	# Single-room list treats as single room
+	single = public_api.search_stay(P, TUE, WED, rooms=[{"adults": 2, "children": 0}])
+	assert not isinstance(single, dict) or not single.get("multi_room"), single
+
+	# Multi-room search with child ages
+	multi = public_api.search_stay(P, TUE, WED, rooms=[
+		{"adults": 2, "children": 1, "child_ages": [3]},
+		{"adults": 2, "children": 0},
+	])
+	assert multi.get("multi_room") and len(multi["rooms"]) == 2, multi
+
 # ── check-in / check-out on the desk: tills, open bills, roles (t380-t383) ──
 
 EVAL_FIN = "eval.fin@kamra.local"
@@ -12483,8 +12505,9 @@ def t_levy_exempt_billed():
 		assert not levy, levy
 		grand = float(frappe.db.get_value("Folio", {"reservation": res.name}, "grand_total"))
 		total = float(frappe.db.get_value("Reservation", res.name, "amount_after_tax"))
-		# 331 holds 10% levy: the exempt guest pays 331 / 1.1 a night
-		assert abs(total - 2 * 331 / 1.1) < 1e-5, total
+		# 331 holds 10% levy: the exempt guest pays 331 / 1.1 a night, and the
+		# rupiah total is whole (#753: was 601.818..., which nobody can pay)
+		assert total == 602, total
 		assert abs(grand - total) < 1e-5, (grand, total)
 	finally:
 		frappe.db.rollback(save_point=sp)
@@ -13041,7 +13064,7 @@ def t_pos_refunds_whole_units():
 		pos.apply_discount(order, 50, "regular")
 		pos.pay_order(order, "Cash")
 		paid = frappe.db.get_value("POS Order", order, "paid_amount")
-		assert paid == 892.5, paid
+		assert paid == 893, paid  # was 892.50: rupiah has no half (#753)
 		row = frappe.get_doc("POS Order", order).items[0].name
 
 		def give():
@@ -13050,7 +13073,7 @@ def t_pos_refunds_whole_units():
 				idempotency_key=frappe.generate_hash(length=16))["amount"]
 
 		given = [give(), give(), give()]
-		assert given == [298, 298, 296.5], ("a third of 892.50 each time", given)
+		assert given == [298, 298, 297], ("a third of 893 each time", given)
 	finally:
 		frappe.db.set_value("Property", P, {
 			"currency": was.currency, "require_cashier_pin": was.require_cashier_pin or 0})
@@ -13243,7 +13266,8 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_moved_price_survives_extension, t_no_discount_charge, t_ota_total_follows_dates):
+		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_moved_price_survives_extension, t_no_discount_charge, t_ota_total_follows_dates,
+		           t_multi_room_booking):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

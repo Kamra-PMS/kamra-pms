@@ -13,6 +13,7 @@ a separate Start or a per-browser printer switch.
 """
 
 import re
+from decimal import Decimal
 
 import frappe
 from frappe import _
@@ -2307,12 +2308,21 @@ def _bill_tax_base(doc) -> float:
 	return total
 
 
-def _bill_tax(doc) -> tuple[float, float]:
+def _bill_tax(doc, payable: bool = True) -> tuple[float, float]:
 	"""The outlet's tax rate on this bill and the tax amount, as the bill
 	prints it. The guest pays order_total plus this tax."""
 	rate = frappe.db.get_value("POS Outlet", doc.outlet, "gst_rate")
 	rate = 0.0 if doc.nc else float(5 if rate is None else rate)
-	return rate, round(_bill_tax_base(doc) * rate / 100, 2)
+	tax = _bill_tax_base(doc) * rate / 100
+	# the guest pays a whole number of the currency's unit; the POS tax line
+	# carries that rounding (a separate POS rounding line is a later step).
+	# 2-decimal currencies with 2-decimal items come out as before.
+	from kamra.ledger import home_digits, rounding_for, rounding_on
+	if not payable or not rounding_on(doc.property):
+		return rate, round(tax, 2)
+	total = Decimal(str(doc.order_total or 0))
+	tax += float(rounding_for(doc.property, total + Decimal(str(tax))))
+	return rate, round(tax, max(2, home_digits(doc.property)))
 
 
 @frappe.whitelist()
