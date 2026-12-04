@@ -66,6 +66,12 @@
     "dir": "ltr"
   },
   {
+    "code": "kn",
+    "nativeLabel": "ಕನ್ನಡ",
+    "englishLabel": "Kannada",
+    "dir": "ltr"
+  },
+  {
     "code": "zh-CN",
     "nativeLabel": "简体中文",
     "englishLabel": "Chinese (Simplified)",
