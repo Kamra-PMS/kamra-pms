@@ -467,6 +467,11 @@ MODULES: tuple[Module, ...] = (
 				  hint="On: your room prices already contain the levy and Kamra backs it out. "
 				       "Changing this changes what your room prices mean for new quotes; "
 				       "bookings already made keep their rates."),
+				S("whole_price_follows_dates", "A booking priced as a whole follows new dates", "check", 1, P,
+				  hint="On: when a booking sold at a total (an OTA total, an agent total, an amount "
+				       "typed at the desk) is extended or shortened, Kamra adds or removes nights at "
+				       "that day's rate and asks you to confirm the new total. Off: the booking keeps "
+				       "its total. Bookings already made are not changed."),
 				S("cleaning_fee", "Cleaning fee per stay", "number", 0, P, min=0),
 				S("cleaning_fee_taxable", "Cleaning fee is taxable", "check", 1, P),
 				S("pets_allowed", "Pets allowed", "check", 0, P,
