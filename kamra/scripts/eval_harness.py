@@ -12958,6 +12958,26 @@ def t_room_stay_competition():
 	assert sold[own[rooms[1]]] == 1 and sold[own[rooms[2]]] == 1, ("a stay in one room closed the other rooms", sold)
 	assert sold[whole] == 0, ("the whole property is still for sale over a booked room", sold)
 
+@check("a charge posted by hand is never a \"Discount\": it would add to the bill")
+def t_no_discount_charge():
+	from frappe.utils import flt
+	from kamra import api
+	from kamra.folio import open_folio
+	g = _guest("Eval Discount Charge", "+91 70000 00991")
+	res = _res(g, "2037-11-09", "2037-11-10", ROOM)
+	res.status = "Checked In"
+	res.save(ignore_permissions=True)
+	folio = open_folio(res)
+	before = flt(frappe.db.get_value("Folio", folio, "balance"))
+	for call, target in ((api.add_folio_charge, folio), (api.post_stay_charge, res.name)):
+		try:
+			call(target, "Discount", "eval promo", 500)
+			raise AssertionError("a Discount charge was posted")
+		except frappe.ValidationError as e:
+			assert "allowance" in str(e), str(e)
+	assert flt(frappe.db.get_value("Folio", folio, "balance")) == before, "the bill moved"
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -13025,7 +13045,7 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas):
+		           t_orders_export_formulas, t_no_discount_charge):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

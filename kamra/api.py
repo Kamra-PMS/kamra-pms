@@ -1588,11 +1588,21 @@ def add_folio_charge(folio: str, charge_type: str, description: str,
                      posting_date: str | None = None, is_alcohol: int = 0,
                      reservation: str | None = None):
 	_refuse_opening_balance(charge_type)
+	_refuse_discount_charge(charge_type)
 	# check what the caller sent, before the hotel's own rules pick a rate
 	_check_charge_amount_and_tax(
 		frappe.db.get_value("Folio", folio, "property"), amount, gst_rate)
 	return _post_folio_charge(folio, charge_type, description, amount,
 	                          gst_rate, posting_date, is_alcohol, reservation)
+
+
+def _refuse_discount_charge(charge_type: str):
+	"""A charge posted by hand is a positive amount, so one typed as
+	"Discount" put the discount on top of what the guest owes. (Kamra's own
+	voucher line is a minus line, written without these endpoints.)"""
+	if charge_type == "Discount":
+		frappe.throw(_("A discount can't be posted as a charge: it would add to "
+		               "the bill. Use Give a discount, or pass an allowance."))
 
 
 def _refuse_opening_balance(charge_type: str):
@@ -2295,6 +2305,7 @@ def post_stay_charge(reservation: str, charge_type: str, description: str,
 		frappe.throw("Reservation is not active.")
 	from kamra.folio import target_folio
 	is_alcohol = 1 if int(is_alcohol or 0) else 0
+	_refuse_discount_charge(charge_type)
 	# check what the caller sent, not the rate the hotel picks below
 	_check_charge_amount_and_tax(res.property, amount, gst_rate)
 	# GST is decided by the hotel's tax rules, not by the caller's guess:

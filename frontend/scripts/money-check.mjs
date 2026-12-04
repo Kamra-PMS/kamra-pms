@@ -17,7 +17,7 @@ const stubs = {
 }
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "money-check-"))
 await build({
-  entryPoints: { money: lib + "money.ts", tripMoney: lib + "tripMoney.ts" }, bundle: true, splitting: true, format: "esm", platform: "node", outdir: dir, logLevel: "silent",
+  entryPoints: { money: lib + "money.ts", tripMoney: lib + "tripMoney.ts", pickedRate: lib + "pickedRate.ts" }, bundle: true, splitting: true, format: "esm", platform: "node", outdir: dir, logLevel: "silent",
   plugins: [{
     name: "stand-ins",
     setup(b) {
@@ -99,5 +99,15 @@ adoptUiLocale({ currency: "USD", locale: "en", currency_symbol: "$" })
 assert.deepEqual(deskFirst(hotels).map((h) => h.property), ["C", "D", "A", "B"])
 assert.deepEqual(hotels.map((h) => h.property), ["A", "B", "C", "D"], "the server's list is left as it was")
 
+// pickedRate: the tax rate the bill's "Post a charge" shows and sends. The
+// form starts at 5: where that is not a rate here the list showed 0% and 5 was sent.
+const { pickedRate } = await import(pathToFileURL(path.join(dir, "pickedRate.js")).href)
+assert.equal(pickedRate("5", [0, 10, 11, 12]), "", "a rate that is not the hotel's is not picked")
+assert.equal(pickedRate("5", [0, 5, 12, 18]), "5", "kept where it is one of the rates")
+assert.equal(pickedRate("0", [0, 10, 11, 12]), "0")
+assert.equal(pickedRate("10", [0, 10, 11, 12]), "10")
+assert.equal(pickedRate("5", [0]), "0", "a hotel with one rate has nothing to pick")
+assert.equal(pickedRate("5", []), "", "rates not loaded yet")
+assert.equal(pickedRate("", [0, 10]), "")
 fs.rmSync(dir, { recursive: true, force: true })
 console.log("money-check: ok")
