@@ -265,14 +265,9 @@ def site_info():
 
 
 def _brand() -> dict:
-	"""A hotel's or partner's own name and logo, shown next to Kamra's
-	(co-branding, as ERPNext does). Read from Frappe's own Website and Navbar
-	Settings; Frappe's stock app name "Frappe" counts as not set."""
-	name = (frappe.get_website_settings("app_name") or "").strip()
-	logo = (frappe.get_website_settings("app_logo")
-	        or frappe.db.get_single_value("Navbar Settings", "app_logo"))
-	return {"brand_name": None if name in ("", "Frappe") else name,
-	        "brand_logo": logo or None}
+	"""Return the ANVIREX MORANTA product identity for the React shell."""
+	return {"brand_name": "ANVIREX MORANTA",
+	        "brand_logo": "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png"}
 
 
 @frappe.whitelist(allow_guest=True)
