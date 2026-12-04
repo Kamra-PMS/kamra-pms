@@ -446,6 +446,17 @@ jobs:
           grep -qE "^Ran 19 tests? in " stay-receipts-native.out
           grep -qE "^OK$" stay-receipts-native.out
 
+      - name: Verified prepaid sources without room inventory
+        env:
+          KAMRA_STAY_CONNECTOR_TEST_SITE: test.localhost
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench --site test.localhost run-tests --module kamra.tests.test_stay_prepaid_native \
+            2>&1 | tee stay-prepaid-native.out
+          grep -qE "^Ran 25 tests? in " stay-prepaid-native.out
+          grep -qE "^OK$" stay-prepaid-native.out
+
       - name: Stay Experience projection through installed scope and ORM
         env:
           KAMRA_STAY_CONNECTOR_TEST_SITE: test.localhost
@@ -490,6 +501,8 @@ jobs:
           grep -q '"limited_credit_one_winner": true' prepaid-credit-concurrency.out
           grep -q '"one_original_collection": true' prepaid-credit-concurrency.out
           grep -q '"refund_and_allocation_cannot_overspend": true' prepaid-credit-concurrency.out
+          grep -q '"prepaid_source_replay_one_collection": true' prepaid-credit-concurrency.out
+          grep -q '"prepaid_or_room_one_collection": true' prepaid-credit-concurrency.out
 
       - name: Run eval harness
         run: |
