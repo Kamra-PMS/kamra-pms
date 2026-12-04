@@ -264,6 +264,8 @@ class PublicBookingTestCase(IntegrationTestCase):
 			)
 
 	def test_child_ages_per_room_and_combined_advance(self):
+		frappe.get_doc({"doctype": "Room", "property": self.property,
+			"room_type": self.room_type, "room_number": "102"}).insert(ignore_permissions=True)
 		from kamra.public_api import book
 		frappe.db.set_value("Property", self.property, {
 			"booking_payment_mode": "Advance percent",
