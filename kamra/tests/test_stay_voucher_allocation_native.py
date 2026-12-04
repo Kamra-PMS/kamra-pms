@@ -232,3 +232,44 @@ class StayVoucherAllocationNativeTest(funding_native.StayPrepaidNativeTest):
 			doc.save(ignore_permissions=True)
 		with self.assertRaises(frappe.PermissionError):
 			frappe.delete_doc(doc.doctype, doc.name, ignore_permissions=True)
+
+	def test_cancel_retains_canonical_fee_and_only_unused_credit_releases(self):
+		frappe.db.set_value(
+			"Property", self.home, {"free_cancel_days": 20, "cancellation_fee": "First Night"}
+		)
+		frappe.clear_document_cache("Property", self.home)
+		self.prepaid(amount_minor=self.amount)
+		held = self.hold(stay_redemption_reference=self.redemption)
+		self.allocation(amount_minor=self.amount)
+		self.booking_command("confirm")
+		with self.assertRaises(frappe.ValidationError):
+			self.allocation(
+				action="release",
+				allocation_id=str(uuid.uuid4()),
+				original_allocation_id=self.allocation_id,
+				amount_minor=1,
+			)
+		cancelled = self.booking_command("cancel")
+		self.assertGreater(cancelled["cancellation_fee_minor"], 0)
+		with self.assertRaises(frappe.ValidationError):
+			self.allocation(
+				action="release",
+				allocation_id=str(uuid.uuid4()),
+				original_allocation_id=self.allocation_id,
+				amount_minor=self.amount,
+			)
+		folio = frappe.db.get_value(
+			"Folio", {"reservation": held["reservation"], "folio_type": "Guest"}, "name"
+		)
+		unused = round(-float(frappe.db.get_value("Folio", folio, "balance")) * 100)
+		self.assertGreater(unused, 0)
+		self.assertLess(unused, self.amount)
+		self.allocation(
+			action="release",
+			allocation_id=str(uuid.uuid4()),
+			original_allocation_id=self.allocation_id,
+			amount_minor=unused,
+		)
+		self.prepaid_refund(unused)
+		self.assertEqual(frappe.db.get_value("Folio", folio, "balance"), 0)
+		self.assertEqual(frappe.db.count("Folio Payment"), self.money_counts["Folio Payment"] + 2)

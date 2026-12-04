@@ -46,6 +46,8 @@ def run():
 					"stay_connector_enabled": 1,
 					"stay_connector_bookings_enabled": 1,
 					"prepaid_folio_credit_enabled": 1,
+					"stay_connector_prepaid_enabled": 1,
+					"stay_connector_vouchers_enabled": 1,
 				},
 			)
 		)
@@ -67,7 +69,9 @@ def run():
 		for room in ("101", "102"):
 			make_room(prop.name, room_type, room)
 		user = service_accounts.create_service_account(
-			code, ["stay.catalog", "stay.bookings", "stay.receipts", "stay.prepaid"], [prop.name]
+			code,
+			["stay.catalog", "stay.bookings", "stay.receipts", "stay.prepaid", "stay.vouchers"],
+			[prop.name],
 		)["user"]
 		frappe.set_user(user)  # nosemgrep: frappe-setuser -- scoped synthetic booking identity
 		start, end = str(add_days(nowdate(), 30)), str(add_days(nowdate(), 32))
@@ -122,8 +126,19 @@ def run():
 					frappe.conf.stay_connector_enabled = 1
 					frappe.conf.stay_connector_receipts_enabled = 1
 					frappe.conf.stay_connector_prepaid_enabled = 1
+					frappe.conf.stay_connector_vouchers_enabled = 1
+					frappe.conf.stay_connector_bookings_enabled = 1
 					fixture_user = (
-						user if values.get("operation") in ("funding", "room_receipt") else GUEST_AGENT
+						user
+						if values.get("operation")
+						in (
+							"funding",
+							"room_receipt",
+							"voucher_allocate",
+							"voucher_release",
+							"voucher_confirm",
+						)
+						else GUEST_AGENT
 					)
 					frappe.set_user(fixture_user)  # nosemgrep: frappe-setuser -- isolated fixture
 					# Establish an old repeatable-read snapshot deliberately.
@@ -131,15 +146,23 @@ def run():
 					barrier.wait(timeout=20)
 					for attempt in range(3):
 						try:
-							if values.get("operation") in ("funding", "room_receipt"):
+							if values.get("operation") in (
+								"funding",
+								"room_receipt",
+								"voucher_allocate",
+								"voucher_release",
+								"voucher_confirm",
+							):
 								from frappe.handler import execute_cmd
 								from werkzeug.test import EnvironBuilder
 
-								command = (
-									"kamra.stay_prepaid.post"
-									if values["operation"] == "funding"
-									else "kamra.stay_receipts.post"
-								)
+								command = {
+									"funding": "kamra.stay_prepaid.post",
+									"room_receipt": "kamra.stay_receipts.post",
+									"voucher_allocate": "kamra.stay_vouchers.allocate",
+									"voucher_release": "kamra.stay_vouchers.release",
+									"voucher_confirm": "kamra.stay_booking.confirm",
+								}[values["operation"]]
 								frappe.local.request = EnvironBuilder(
 									method="POST", path="/api/method/" + command
 								).get_request()
@@ -148,7 +171,11 @@ def run():
 								)
 								service_accounts.enforce_scope()
 								posted = execute_cmd(command)
-								result = {"name": posted["payment_row"]}
+								result = {
+									"name": posted.get("payment_row")
+									or posted.get("transfer")
+									or posted.get("reservation")
+								}
 							elif values.get("operation") == "refund":
 								from kamra.api import refund_folio_payment
 
@@ -267,6 +294,69 @@ def run():
 		frappe.db.rollback()
 		assert frappe.db.count("Folio Payment") == payments_before + 2
 		assert folio_reconciliation(prop.name)["in_balance"]
+		# Use real scoped endpoints for a fully funded voucher hold. Independent
+		# connections race release against confirmation; at most one may win.
+		start, end = str(add_days(nowdate(), 40)), str(add_days(nowdate(), 42))
+		order, redemption, correlation = (str(uuid.uuid4()) for _ in range(3))
+		voucher = dispatch(
+			"hold",
+			dict(
+				property=prop.name,
+				correlation_key=correlation,
+				stay_order_reference=order,
+				stay_redemption_reference=redemption,
+				room_type=room_type,
+				check_in_date=start,
+				check_out_date=end,
+				guest_name="Synthetic Voucher Race",
+				phone="+66810000009",
+				expected_amount_minor=amount,
+				currency="THB",
+			),
+		)
+		funding = {
+			**base_source,
+			"stay_order_reference": order,
+			"source_id": str(uuid.uuid4()),
+			"amount_minor": amount,
+		}
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- synthetic voucher visible to independent workers
+		assert race([{**funding, "operation": "funding"}])[0]["ok"]
+		allocation_id = str(uuid.uuid4())
+		request = dict(
+			operation="voucher_allocate",
+			property=prop.name,
+			allocation_id=allocation_id,
+			correlation_key=correlation,
+			stay_order_reference=order,
+			stay_redemption_reference=redemption,
+			source_id=funding["source_id"],
+			funding_order_reference=order,
+			purpose="voucher",
+			amount_minor=amount,
+			currency="THB",
+		)
+		duplicate = race([dict(request), dict(request)])
+		assert all(row["ok"] for row in duplicate) and duplicate[0]["name"] == duplicate[1]["name"], duplicate
+		contested = race(
+			[
+				dict(operation="voucher_confirm", property=prop.name, correlation_key=correlation),
+				dict(
+					operation="voucher_release",
+					property=prop.name,
+					allocation_id=str(uuid.uuid4()),
+					original_allocation_id=allocation_id,
+					amount_minor=amount,
+				),
+			]
+		)
+		assert sum(row["ok"] for row in contested) == 1, contested
+		frappe.db.rollback()
+		reservation = frappe.get_doc("Reservation", voucher["reservation"])
+		assert (reservation.status == "Confirmed" and round(reservation.advance_paid * 100) == amount) or (
+			reservation.status == "Held" and reservation.advance_paid == 0
+		)
+		assert folio_reconciliation(prop.name)["in_balance"]
 		frappe.set_user(original_user)  # nosemgrep: frappe-setuser -- restore CI caller
 	return {
 		"same_key_one_allocation": True,
@@ -275,4 +365,6 @@ def run():
 		"refund_and_allocation_cannot_overspend": True,
 		"prepaid_source_replay_one_collection": True,
 		"prepaid_or_room_one_collection": True,
+		"voucher_allocation_replay_once": True,
+		"voucher_confirm_or_release_one_winner": True,
 	}
