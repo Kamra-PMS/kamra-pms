@@ -26,7 +26,7 @@
   const apply = () => {
     document.title = "ANVIREX MORANTA | Property Management";
     document.querySelectorAll("img").forEach((img) => {
-      if (/kamra-mark\\.svg/i.test(img.getAttribute("src") || "") || img.alt === "Kamra") {
+      if (/kamra-mark[.]svg/i.test(img.getAttribute("src") || "") || img.alt === "Kamra") {
         img.src = logo;
         img.alt = "ANVIREX MORANTA";
       }
