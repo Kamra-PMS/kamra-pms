@@ -58,6 +58,12 @@ def _result(doc, link):
 		"stay_order_reference": link.stay_order_reference,
 		"stay_redemption_reference": link.stay_redemption_reference,
 		"funding_order_reference": doc.funding_order_reference,
+		"source_id": frappe.db.get_value("Stay Prepaid Funding", doc.funding, "source_id"),
+		"original_allocation_id": frappe.db.get_value(
+			"Stay Prepaid Allocation", doc.reversal_of, "allocation_id"
+		)
+		if doc.reversal_of
+		else "",
 		"purpose": doc.purpose,
 		"reservation": link.reservation,
 		"amount_minor": signed,

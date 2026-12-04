@@ -60,6 +60,8 @@ class StayVoucherAllocationNativeTest(funding_native.StayPrepaidNativeTest):
 		held = self.hold(stay_redemption_reference=self.redemption)
 		allocated = self.allocation()
 		self.assertEqual(allocated["reservation"], held["reservation"])
+		self.assertEqual(allocated["source_id"], self.source_id)
+		self.assertEqual(allocated["original_allocation_id"], "")
 		self.assertEqual(self.allocation()["transfer"], allocated["transfer"])
 		self.assertEqual(self.allocation(action="allocation")["transfer"], allocated["transfer"])
 		with self.assertRaises(frappe.ValidationError):
@@ -115,6 +117,8 @@ class StayVoucherAllocationNativeTest(funding_native.StayPrepaidNativeTest):
 		args = dict(allocation_id=release, original_allocation_id=self.allocation_id, amount_minor=100000)
 		first = self.allocation(action="release", **args)
 		self.assertEqual(first["amount_minor"], -100000)
+		self.assertEqual(first["original_allocation_id"], self.allocation_id)
+		self.assertEqual(first["source_id"], self.source_id)
 		self.assertEqual(self.allocation(action="release", **args)["transfer"], first["transfer"])
 		with self.assertRaises(frappe.ValidationError):
 			self.allocation(
