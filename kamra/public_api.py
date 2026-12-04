@@ -55,6 +55,14 @@ def _room_type_payload(rt) -> dict:
 	}
 
 
+def _tracking_ids(prop) -> dict:
+	"""Checked again on the way out: a value written past validate() is dropped."""
+	from kamra.kamra.doctype.property.property import TRACKING_IDS
+
+	return {field: value if pattern.fullmatch(value := prop.get(field) or "") else None
+	        for field, pattern in TRACKING_IDS.items()}
+
+
 def _property_payload(prop) -> dict:
 	return {
 		"name": prop.name,
@@ -98,6 +106,7 @@ def _property_payload(prop) -> dict:
 		"meta_description": prop.get("meta_description"),
 		"og_image": prop.get("og_image"),
 		"page_slug": prop.get("page_slug"),
+		**_tracking_ids(prop),
 		"booking_engine_enabled": prop.get("booking_engine_enabled"),
 		"payment_mode": prop.get("booking_payment_mode") or "Pay at hotel",
 		"advance_percent": float(prop.get("advance_percent") or 0),

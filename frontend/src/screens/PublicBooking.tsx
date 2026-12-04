@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from "react"
 import { singleRoomMaxCapacity } from "../lib/occupancy"
 import { CountInput } from "../components/CountInput"
 import PrivacyNotice, { setPrivacyTerms } from "../components/PrivacyNotice"
+import TrackingConsent from "../components/TrackingConsent"
+import { trackEvent } from "../lib/tracking"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import {
   AlertCircle,
@@ -105,6 +107,8 @@ interface Showcase {
     meta_description: string | null
     og_image: string | null
     page_slug: string | null
+    ga4_measurement_id?: string | null
+    meta_pixel_id?: string | null
   }
   room_types: {
     name: string
@@ -909,6 +913,13 @@ export default function PublicBooking() {
       children: p.children,
       child_ages: agesToSend(sizeAges(p.child_ages || [], p.children)),
     }))
+    const trackSearch = () => trackEvent("search", {
+      check_in_date: search.check_in_date,
+      check_out_date: checkOut,
+      adults: search.adults,
+      children: search.children,
+      rooms: curRooms,
+    })
 
     if (curRooms > 1) {
       callGuest<{
@@ -925,6 +936,7 @@ export default function PublicBooking() {
       }).then((resp) => {
         if (resp && resp.multi_room && Array.isArray(resp.rooms)) {
           setMultiRoomResults(resp)
+          trackSearch()
           const activeRows = resp.rooms[activeRoomIndex] || resp.rooms[0] || []
           const map: Record<string, StayResult> = {}
           activeRows.forEach((r) => (map[r.room_type] = r))
@@ -957,6 +969,7 @@ export default function PublicBooking() {
       const map: Record<string, StayResult> = {}
       rows.forEach((r) => (map[r.room_type] = r))
       setResults(map)
+      trackSearch()
       // a selection the new search can no longer sell is dropped
       const pick = linkPick.current
       if (pick) {
@@ -1095,12 +1108,39 @@ export default function PublicBooking() {
         status: res.status,
       })
       attempt.current = null
+      trackEvent("purchase", {
+        transaction_id: res.group_booking || res.reservation,
+        value: res.amount_after_tax,
+        currency: locale().currency,
+        check_in_date: search.check_in_date,
+        check_out_date: checkOut,
+        adults: search.adults,
+        children: search.children,
+        rooms: search.rooms || 1,
+      })
     } catch (e) {
       setError(serverError(e))
       setErrorRoomIndex(roomIndexFromError(e))
     } finally {
       setBusy(false)
     }
+  }
+
+  function startBooking() {
+    const multi = (search.rooms || 1) > 1
+    setBooking(multi ? selectedRooms[0]?.room_type || "multi" : selected?.room_type || null)
+    const value = multi
+      ? Object.values(selectedRooms).reduce((sum, r) => sum + (r.amount || 0), 0)
+      : selected && plansOf(results[selected.room_type]).find((pl) => pl.meal_plan === selected.meal_plan)?.amount_after_tax
+    trackEvent("begin_checkout", {
+      value,
+      currency: locale().currency,
+      check_in_date: search.check_in_date,
+      check_out_date: checkOut,
+      adults: search.adults,
+      children: search.children,
+      rooms: search.rooms || 1,
+    })
   }
 
   if (!data && catalogMode === "properties" && !loadFailed)
@@ -2417,7 +2457,7 @@ export default function PublicBooking() {
                     <Button
                       className="mt-5 w-full justify-center py-2.5 text-base"
                       disabled={isMulti && !allRoomsSelected}
-                      onClick={() => setBooking(isMulti ? selectedRooms[0]?.room_type || "multi" : sel?.name || null)}
+                      onClick={() => startBooking()}
                     >
                       {isMulti && !allRoomsSelected
                         ? t("Please select all {n} rooms to continue", { n: totalRooms })
@@ -2463,7 +2503,7 @@ export default function PublicBooking() {
             <Button
               className="shrink-0 px-6 py-2.5 text-base"
               disabled={isMulti && !allRoomsSelected}
-              onClick={() => setBooking(isMulti ? selectedRooms[0]?.room_type || "multi" : sel?.name || null)}
+              onClick={() => startBooking()}
             >
               {allRoomsSelected || !isMulti ? t("Continue") : t("Select all {n} rooms", { n: totalRooms })}
             </Button>
@@ -2767,6 +2807,10 @@ export default function PublicBooking() {
             </div>
           )}
         </Sheet>
+      )}
+      {property && (
+        <TrackingConsent key={property} property={property}
+          ga4={data.property.ga4_measurement_id} pixel={data.property.meta_pixel_id} />
       )}
     </div>
   )

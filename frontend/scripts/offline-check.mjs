@@ -72,4 +72,20 @@ assert.equal(off.queued(s)[0].params.task, "T3")
 // sign-out leaves nothing behind
 off.clearAll(s)
 assert.equal(s.length, 0)
+// the service worker leaves guest booking pages alone, keeps the desk's shell
+const handlers = {}
+new Function("self", fs.readFileSync(new URL("../../kamra/www/kamra-sw.min.js", import.meta.url), "utf8"))(
+  { location: { origin: "https://h.test" }, addEventListener: (k, f) => (handlers[k] = f) })
+const handled = (path) => {
+  let took = false
+  globalThis.fetch = async () => { throw net }
+  globalThis.caches = { match: async () => ({}) }
+  handlers.fetch({ request: { method: "GET", mode: "navigate", url: "https://h.test" + path },
+    respondWith: () => (took = true) })
+  return took
+}
+for (const p of ["/kamra/book", "/kamra/book/2026-01-01/2026-01-02/2/0", "/kamra/stay/sea-view"])
+  assert.equal(handled(p), false, p)
+for (const p of ["/kamra", "/kamra/today", "/kamra/bookings"]) assert.equal(handled(p), true, p)
+
 console.log("offline checks passed")

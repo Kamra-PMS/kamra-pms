@@ -114,6 +114,8 @@
   "booking_language",
   "og_image",
   "page_slug",
+  "ga4_measurement_id",
+  "meta_pixel_id",
   "overbooking_pct",
   "setup_wants",
   "mcp_section",
@@ -784,6 +786,18 @@
    "label": "Page Slug"
   },
   {
+   "description": "GA4 measurement ID (G-XXXXXXXXXX). Loads on the public booking pages only after the guest accepts.",
+   "fieldname": "ga4_measurement_id",
+   "fieldtype": "Data",
+   "label": "GA4 Measurement ID"
+  },
+  {
+   "description": "Meta Pixel ID (digits only). Loads on the public booking pages only after the guest accepts.",
+   "fieldname": "meta_pixel_id",
+   "fieldtype": "Data",
+   "label": "Meta Pixel ID"
+  },
+  {
    "fieldname": "overbooking_pct",
    "fieldtype": "Percent",
    "label": "Overbooking Allowance %",
@@ -826,7 +840,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 13:00:00.000000",
+ "modified": "2026-12-04 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Property",

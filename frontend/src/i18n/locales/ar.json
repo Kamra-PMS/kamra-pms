@@ -7318,5 +7318,12 @@
   "Menu prices include tax": "أسعار القائمة شاملة الضريبة",
   "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "عند التفعيل: أسعار قائمتك تتضمن الضريبة بالفعل ويستخلصها Kamra منها. الفواتير التي بدأت تحتفظ بأسعارها.",
   "Menu prices include the levy": "أسعار القائمة شاملة الرسم",
-  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "عند التفعيل: أسعار قائمتك تتضمن الرسم بالفعل ويستخلصه Kamra منها. الفواتير التي بدأت تحتفظ بأسعارها."
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "عند التفعيل: أسعار قائمتك تتضمن الرسم بالفعل ويستخلصه Kamra منها. الفواتير التي بدأت تحتفظ بأسعارها.",
+  "Cookie consent": "موافقة ملفات تعريف الارتباط",
+  "May we use Google or Meta cookies to measure visits and bookings on this page? You can book either way.": "هل تسمح لنا باستخدام ملفات تعريف الارتباط من Google أو Meta لقياس الزيارات والحجوزات في هذه الصفحة؟ يمكنك الحجز في كلتا الحالتين.",
+  "GA4 measurement ID": "معرّف قياس GA4",
+  "Meta Pixel ID": "معرّف Meta Pixel",
+  "e.g. G-XXXXXXXXXX": "مثال: G-XXXXXXXXXX",
+  "e.g. 123456789012345": "مثال: 123456789012345",
+  "Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.": "تتبّع الزيارات والحجوزات. يُطلب من الضيوف الموافقة قبل تحميل أي أداة تتبّع. اتركه فارغًا لإيقافه."
 }

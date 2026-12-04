@@ -7356,5 +7356,12 @@
   "Menu prices include tax": "Los precios del menú incluyen impuestos",
   "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "Activado: los precios de su menú ya incluyen el impuesto y Kamra lo desglosa. Las cuentas ya abiertas conservan sus precios.",
   "Menu prices include the levy": "Los precios del menú incluyen la tasa",
-  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Activado: los precios de su menú ya incluyen la tasa y Kamra la desglosa. Las cuentas ya abiertas conservan sus precios."
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Activado: los precios de su menú ya incluyen la tasa y Kamra la desglosa. Las cuentas ya abiertas conservan sus precios.",
+  "Cookie consent": "Consentimiento de cookies",
+  "May we use Google or Meta cookies to measure visits and bookings on this page? You can book either way.": "¿Podemos usar cookies de Google o Meta para medir las visitas y reservas en esta página? Puede reservar de cualquier forma.",
+  "GA4 measurement ID": "ID de medición de GA4",
+  "Meta Pixel ID": "ID de Meta Pixel",
+  "e.g. G-XXXXXXXXXX": "p. ej. G-XXXXXXXXXX",
+  "e.g. 123456789012345": "p. ej. 123456789012345",
+  "Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.": "Seguimiento de visitas y reservas. Se pide a los huéspedes que acepten antes de cargar cualquier rastreador. Déjelo en blanco para desactivarlo."
 }
