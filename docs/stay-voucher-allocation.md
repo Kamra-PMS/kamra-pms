@@ -9,3 +9,8 @@ Confirmation requires positive original voucher credit and allocations covering 
 A release appends the inverse canonical transfer. Release all unused allocations before releasing an unconfirmed hold; cancel a confirmed reservation before releasing only credit still unused under PMS cancellation/folio rules. Completed refunds reference the original funding source and cannot spend allocated credit. Exact replays return the original reference, and changed requests fail. A lost acknowledgement must be reconciled using the same allocation ID before any further entitlement action.
 
 Native installed fixtures run only on the disposable opt-in test site and block network, mail and jobs. This stage does not implement the Stay entitlement journal, customer top-up checkout, transaction-fee attribution for top-ups, or tenant activation.
+
+
+The scoped `stay_vouchers.allocations` GET returns the complete allocation and reversal set for one owned voucher booking, including a verified empty list. Property and service-account scope, opaque sale/redemption correlation and canonical reservation identity remain mandatory. Reconciliation must fail closed if the set is unavailable, incomplete, stale or larger than its bounded limit; a missing individual request is not proof that no funds moved.
+
+Validation of the added read: `bench --site test.localhost run-tests --module kamra.tests.test_stay_voucher_allocation_native --test test_complete_allocation_read_recovers_missing_and_released_acknowledgements` passed (1 test, 5.450s) on the guarded disposable internal-network fixture. It covers empty, posted, reversed and cancelled histories, foreign property and unknown correlation. No real tenant, mail, gateway, OTA or scheduler was used.

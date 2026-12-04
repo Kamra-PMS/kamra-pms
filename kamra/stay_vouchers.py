@@ -100,6 +100,48 @@ def allocation(property: str, allocation_id: str):
 	return _result(doc, link)
 
 
+@frappe.whitelist(methods=["GET"])
+@require_perm("Kamra Service Account", "read")
+def allocations(property: str, correlation_key: str):
+	"""Complete owned allocation evidence, including a verified empty set.
+
+	This read lets Stay distinguish a lost acknowledgement from an unposted plan
+	after hold expiry. A generic 404 is never evidence that funds were released.
+	"""
+	_, user = _authorized(property)
+	with _atomic():
+		_lock(property)
+		link = _link(property, correlation_key, user)
+		if not link.stay_redemption_reference:
+			frappe.throw("An owned voucher reservation is required.")
+		rows = frappe.get_all(
+			"Stay Prepaid Allocation",
+			filters={"booking_link": link.name},
+			fields=["name"],
+			order_by="creation asc, name asc",
+			limit_page_length=2001,
+		)
+		if len(rows) > 2000:
+			frappe.throw("Allocation history requires bounded reconciliation.")
+		allocations = []
+		for row in rows:
+			doc = frappe.get_doc("Stay Prepaid Allocation", row.name)
+			if doc.property != property or doc.account_user != user:
+				frappe.throw("Allocation ownership changed.", frappe.PermissionError)
+			allocations.append(_result(doc, link))
+		return {
+			**_stamp(),
+			"property": property,
+			"correlation_key": link.correlation_key,
+			"stay_order_reference": link.stay_order_reference,
+			"stay_redemption_reference": link.stay_redemption_reference,
+			"reservation": link.reservation,
+			"currency": link.currency,
+			"complete": True,
+			"allocations": allocations,
+		}
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Kamra Service Account", "read")
 def allocate(

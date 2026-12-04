@@ -46,7 +46,7 @@ class StayVoucherAllocationNativeTest(funding_native.StayPrepaidNativeTest):
 		command = "kamra.stay_vouchers." + action
 		old_request, old_form = getattr(frappe.local, "request", None), frappe.local.form_dict
 		frappe.local.request = EnvironBuilder(
-			method="GET" if action == "allocation" else "POST", path="/api/method/" + command
+			method="GET" if action in ("allocation", "allocations") else "POST", path="/api/method/" + command
 		).get_request()
 		frappe.local.form_dict = frappe._dict(values)
 		try:
@@ -277,3 +277,33 @@ class StayVoucherAllocationNativeTest(funding_native.StayPrepaidNativeTest):
 		self.prepaid_refund(unused)
 		self.assertEqual(frappe.db.get_value("Folio", folio, "balance"), 0)
 		self.assertEqual(frappe.db.count("Folio Payment"), self.money_counts["Folio Payment"] + 2)
+
+	def test_complete_allocation_read_recovers_missing_and_released_acknowledgements(self):
+		held = self.hold(stay_redemption_reference=self.redemption)
+		empty = self.allocation(action="allocations")
+		self.assertTrue(empty["complete"])
+		self.assertEqual(empty["reservation"], held["reservation"])
+		self.assertEqual(empty["stay_redemption_reference"], self.redemption)
+		self.assertEqual(empty["allocations"], [])
+		self.prepaid()
+		original = self.allocation()
+		self.assertEqual(
+			self.allocation(action="allocations")["allocations"][0]["transfer"], original["transfer"]
+		)
+		inverse = self.allocation(
+			action="release",
+			allocation_id=str(uuid.uuid4()),
+			original_allocation_id=self.allocation_id,
+			amount_minor=100000,
+		)
+		self.booking_command("release")
+		view = self.allocation(action="allocations")
+		self.assertEqual(len(view["allocations"]), 2)
+		self.assertEqual(sum(row["amount_minor"] for row in view["allocations"]), 0)
+		self.assertIn(inverse["transfer"], [row["transfer"] for row in view["allocations"]])
+		with self.assertRaises(frappe.PermissionError):
+			self.allocation(action="allocations", property=self.foreign)
+		with self.assertRaises(frappe.DoesNotExistError):
+			self.allocation(action="allocations", correlation_key=str(uuid.uuid4()))
+		self.http.assert_not_called()
+		self.mail.assert_not_called()

@@ -53,7 +53,7 @@ SCOPES: dict[str, dict] = {
     "stay.vouchers": {
         "label": "Travigo Stay: allocate verified prepaid credit to owned voucher holds",
         "tools": (),
-        "rest": ("stay_vouchers.allocate", "stay_vouchers.release", "stay_vouchers.allocation"),
+        "rest": ("stay_vouchers.allocate", "stay_vouchers.release", "stay_vouchers.allocation", "stay_vouchers.allocations"),
     },
     "stay.prepaid": {
         "label": "Travigo Stay: record verified prepaid sources without room reservations",
