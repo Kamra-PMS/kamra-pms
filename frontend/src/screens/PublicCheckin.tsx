@@ -201,7 +201,8 @@ export default function PublicCheckin() {
     setError(null)
     try {
       await call("kamra.public_api.precheckin_submit", {
-        token, ...form, signature, consent: consent ? 1 : 0,
+        token, ...form, nationality: normalizeNationality(form.nationality),
+        signature, consent: consent ? 1 : 0,
         address_image: addrImage || "",
         occupants: JSON.stringify(
           others.filter((o) => o.full_name.trim()).map((o) => ({

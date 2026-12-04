@@ -43,6 +43,10 @@ jobs:
         run: npm run phone:check
         working-directory: frontend
 
+      - name: Check the nationality list and its tidying
+        run: npm run nationality:check
+        working-directory: frontend
+
       - name: Check CSV export quoting and the formula guard
         run: npm run csv:check
         working-directory: frontend

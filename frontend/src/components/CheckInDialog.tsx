@@ -238,11 +238,12 @@ const BUILT_IN: Record<string, { title: string; instruction: string }> = {
 }
 
 /** Not the property country's own nationality ("Indian" / "IND"); blank is not foreign.
- *  An empty home list (generic pack / no country) never marks anyone foreign. */
+ *  An empty home list (generic pack / no country) never marks anyone foreign.
+ *  Both sides are tidied first, so "india" typed at the desk is home, not foreign. */
 function isForeign(nationality: string, home: string[]): boolean {
-  const n = nationality.trim().toLowerCase()
+  const n = normalizeNationality(nationality).toLowerCase()
   if (!n || home.length === 0) return false
-  return !home.some((h) => h.trim().toLowerCase() === n)
+  return !home.some((h) => normalizeNationality(h).toLowerCase() === n)
 }
 
 const PAYER_LABEL: Record<string, string> = {
@@ -482,7 +483,7 @@ export default function CheckInDialog(props: {
     const f = await run<Flow>("kamra.checkin.save_guest_details", {
       phone: details.phone,
       email: details.email,
-      nationality: details.nationality,
+      nationality: normalizeNationality(details.nationality),
       id_type: details.id_type || undefined,
       id_number: details.id_number || undefined,
       date_of_birth: scanned?.date_of_birth ?? undefined,

@@ -17,6 +17,8 @@ import { Button } from "./ui/button"
 import CameraCapture from "./CameraCapture"
 import IdScan, { type IdRead } from "./IdScan"
 import ChangeGuestDialog from "./ChangeGuestDialog"
+import NationalityList from "./NationalityList"
+import { normalizeNationality } from "../lib/nationalities"
 
 export interface GuestOccupant {
   row: string
@@ -96,7 +98,8 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
 
   const minor = (d: Draft) => d.age !== "" && Number(d.age) < loc.adult_age
   const noId = (d: Draft) => minor(d) && loc.minor_ids !== "all" &&
-    (!d.nationality || d.nationality.trim().toLowerCase() === loc.default_nationality.trim().toLowerCase())
+    (!d.nationality.trim() ||
+      normalizeNationality(d.nationality).toLowerCase() === normalizeNationality(loc.default_nationality).toLowerCase())
 
   function set(i: number, patch: Partial<Draft>) {
     setRows((r) => r.map((d, j) => (j === i ? { ...d, ...patch } : d)))
@@ -122,7 +125,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
       reservation,
       occupants: named.map((d) => ({
         row: d.row, full_name: d.full_name.trim(), age: d.age === "" ? null : Number(d.age),
-        gender: d.gender, nationality: d.nationality, id_type: d.id_type, id_number: d.id_number,
+        gender: d.gender, nationality: normalizeNationality(d.nationality), id_type: d.id_type, id_number: d.id_number,
       })),
     })
     let k = 0
@@ -175,6 +178,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
 
   return (
     <section className="space-y-3">
+      <NationalityList id="checkin-guest-nationalities" />
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h4 className="text-sm font-semibold text-zinc-800">
           {t("Everyone staying ({n})", { n: total })}
@@ -258,7 +262,13 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
                 <input className={inputCls} placeholder={t("ID number")} value={d.id_number} autoComplete="off"
                   onChange={(e) => set(i, { id_number: e.target.value })} />
                 <input className={cn(inputCls, "col-span-2")} placeholder={t("Nationality")} value={d.nationality}
-                  onChange={(e) => set(i, { nationality: e.target.value })} />
+                  list="checkin-guest-nationalities" autoComplete="off"
+                  onFocus={(e) => e.target.select()}
+                  onChange={(e) => set(i, { nationality: e.target.value })}
+                  onBlur={(e) => {
+                    const tidy = normalizeNationality(e.target.value)
+                    if (tidy !== e.target.value) set(i, { nationality: tidy })
+                  }} />
               </>
             )}
           </div>
