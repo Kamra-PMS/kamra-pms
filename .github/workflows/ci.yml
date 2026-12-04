@@ -501,6 +501,8 @@ jobs:
           grep -q '"limited_credit_one_winner": true' prepaid-credit-concurrency.out
           grep -q '"one_original_collection": true' prepaid-credit-concurrency.out
           grep -q '"refund_and_allocation_cannot_overspend": true' prepaid-credit-concurrency.out
+          grep -q '"prepaid_source_replay_one_collection": true' prepaid-credit-concurrency.out
+          grep -q '"prepaid_or_room_one_collection": true' prepaid-credit-concurrency.out
 
       - name: Run eval harness
         run: |

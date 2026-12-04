@@ -4,6 +4,7 @@ import os
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import ExitStack
+from datetime import datetime, timezone
 from threading import Barrier
 from unittest.mock import patch
 
@@ -65,13 +66,13 @@ def run():
 		room_type = make_room_type(prop.name, "STD", base_price=1000, tax_percent=0)
 		for room in ("101", "102"):
 			make_room(prop.name, room_type, room)
-		user = service_accounts.create_service_account(code, ["stay.catalog", "stay.bookings"], [prop.name])[
-			"user"
-		]
+		user = service_accounts.create_service_account(
+			code, ["stay.catalog", "stay.bookings", "stay.receipts", "stay.prepaid"], [prop.name]
+		)["user"]
 		frappe.set_user(user)  # nosemgrep: frappe-setuser -- scoped synthetic booking identity
 		start, end = str(add_days(nowdate(), 30)), str(add_days(nowdate(), 32))
 		amount = int(float(quote(prop.name, room_type, start, end)["amount_after_tax"]) * 100)
-		targets = []
+		targets, helds = [], []
 		for _ in range(2):
 			held = dispatch(
 				"hold",
@@ -88,6 +89,7 @@ def run():
 					currency="THB",
 				),
 			)
+			helds.append(held)
 			with act_as(GUEST_AGENT):
 				targets.append(open_folio(frappe.get_doc("Reservation", held["reservation"])))
 		with act_as(GUEST_AGENT):
@@ -117,13 +119,37 @@ def run():
 				frappe.connect()
 				try:
 					frappe.conf.prepaid_folio_credit_enabled = 1
-					frappe.set_user(GUEST_AGENT)  # nosemgrep: frappe-setuser -- isolated fixture
+					frappe.conf.stay_connector_enabled = 1
+					frappe.conf.stay_connector_receipts_enabled = 1
+					frappe.conf.stay_connector_prepaid_enabled = 1
+					fixture_user = (
+						user if values.get("operation") in ("funding", "room_receipt") else GUEST_AGENT
+					)
+					frappe.set_user(fixture_user)  # nosemgrep: frappe-setuser -- isolated fixture
 					# Establish an old repeatable-read snapshot deliberately.
 					frappe.db.count("Prepaid Credit Transfer")
 					barrier.wait(timeout=20)
 					for attempt in range(3):
 						try:
-							if values.get("operation") == "refund":
+							if values.get("operation") in ("funding", "room_receipt"):
+								from frappe.handler import execute_cmd
+								from werkzeug.test import EnvironBuilder
+
+								command = (
+									"kamra.stay_prepaid.post"
+									if values["operation"] == "funding"
+									else "kamra.stay_receipts.post"
+								)
+								frappe.local.request = EnvironBuilder(
+									method="POST", path="/api/method/" + command
+								).get_request()
+								frappe.local.form_dict = frappe._dict(
+									{k: v for k, v in values.items() if k != "operation"}
+								)
+								service_accounts.enforce_scope()
+								posted = execute_cmd(command)
+								result = {"name": posted["payment_row"]}
+							elif values.get("operation") == "refund":
 								from kamra.api import refund_folio_payment
 
 								refund_folio_payment(
@@ -210,10 +236,43 @@ def run():
 		frappe.db.rollback()
 		assert frappe.db.get_value("Folio", second.name, "balance") == -300
 		assert folio_reconciliation(prop.name)["in_balance"]
+		base_source = dict(
+			property=prop.name,
+			stay_order_reference=helds[0]["stay_order_reference"],
+			source_kind="settlement",
+			source_id=str(uuid.uuid4()),
+			amount_minor=10000,
+			currency="THB",
+			evidence_digest="c" * 64,
+			source_occurred_at=datetime.now(timezone.utc).isoformat(),
+			receiver="property",
+			method="bank_transfer",
+			source_status="paid",
+		)
+		payments_before = frappe.db.count("Folio Payment")
+		same_funding = race([{**base_source, "operation": "funding"} for _ in range(2)])
+		assert (
+			all(row["ok"] for row in same_funding) and same_funding[0]["name"] == same_funding[1]["name"]
+		), same_funding
+		frappe.db.rollback()
+		assert frappe.db.count("Folio Payment") == payments_before + 1
+		base_source["source_id"] = str(uuid.uuid4())
+		mixed = race(
+			[
+				{**base_source, "operation": "funding"},
+				{**base_source, "operation": "room_receipt", "correlation_key": helds[0]["correlation_key"]},
+			]
+		)
+		assert sum(row["ok"] for row in mixed) == 1, mixed
+		frappe.db.rollback()
+		assert frappe.db.count("Folio Payment") == payments_before + 2
+		assert folio_reconciliation(prop.name)["in_balance"]
 		frappe.set_user(original_user)  # nosemgrep: frappe-setuser -- restore CI caller
 	return {
 		"same_key_one_allocation": True,
 		"limited_credit_one_winner": True,
 		"one_original_collection": True,
 		"refund_and_allocation_cannot_overspend": True,
+		"prepaid_source_replay_one_collection": True,
+		"prepaid_or_room_one_collection": True,
 	}
