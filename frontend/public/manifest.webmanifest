@@ -8,7 +8,7 @@
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "icons": [
-    { "src": "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png", "sizes": "any", "type": "image/png", "purpose": "any" },
     { "src": "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png", "sizes": "180x180", "type": "image/png" }
   ]
 }
