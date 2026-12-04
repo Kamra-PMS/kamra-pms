@@ -375,5 +375,6 @@
   "Visa type": "Jenis visa",
   "e-Visa": "e-Visa",
   "New visa number (leave empty to keep)": "Nomor visa baru (kosongkan untuk mempertahankan)",
-  "Check the amount. Type it like {example}.": "Periksa jumlahnya. Ketik seperti {example}."
+  "Check the amount. Type it like {example}.": "Periksa jumlahnya. Ketik seperti {example}.",
+  "Pick {tax} rate": "Pilih rate {tax}"
 }

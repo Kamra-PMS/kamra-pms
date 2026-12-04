@@ -771,12 +771,13 @@ def _post_room_levy(folios, reservation, date, night_rate):
 		cap = int(prop.get("room_levy_max_nights") or 0)
 		if cap > 0 and date_diff(date, reservation.check_in_date) >= cap:
 			return  # past the nights the city taxes
+		children = reservation.billable_children()  # as the quote counts them
 		levy = round(float(fixed_levy_night(
-			prop, reservation.adults, reservation.children)), 2)
+			prop, reservation.adults, children)), 2)
 		desc = label
 		if prop.get("room_levy_basis") == "Per person per night":
 			people = int(reservation.adults or 0) + (
-				0 if prop.get("room_levy_children_exempt") else int(reservation.children or 0))
+				0 if prop.get("room_levy_children_exempt") else children)
 			desc = f"{label} × {people}"
 	if not levy or _charge_posted(reservation.name, "Room Levy", date):
 		return

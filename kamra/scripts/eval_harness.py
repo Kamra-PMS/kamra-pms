@@ -13061,6 +13061,26 @@ def t_ota_total_follows_dates():
 	assert abs(float(res.amount_after_tax) - nights) < 0.05, (res.amount_after_tax, nights)
 
 
+@check("a charge posted by hand is never a \"Discount\": it would add to the bill")
+def t_no_discount_charge():
+	from frappe.utils import flt
+	from kamra import api
+	from kamra.folio import open_folio
+	g = _guest("Eval Discount Charge", "+91 70000 00991")
+	res = _res(g, "2037-11-09", "2037-11-10", ROOM)
+	res.status = "Checked In"
+	res.save(ignore_permissions=True)
+	folio = open_folio(res)
+	before = flt(frappe.db.get_value("Folio", folio, "balance"))
+	for call, target in ((api.add_folio_charge, folio), (api.post_stay_charge, res.name)):
+		try:
+			call(target, "Discount", "eval promo", 500)
+			raise AssertionError("a Discount charge was posted")
+		except frappe.ValidationError as e:
+			assert "allowance" in str(e), str(e)
+	assert flt(frappe.db.get_value("Folio", folio, "balance")) == before, "the bill moved"
+
+
 @check("a room move that kept the price keeps it when the stay is extended")
 def t_moved_price_survives_extension():
 	from kamra import api
@@ -13183,7 +13203,7 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_moved_price_survives_extension, t_ota_total_follows_dates):
+		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_moved_price_survives_extension, t_no_discount_charge, t_ota_total_follows_dates):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

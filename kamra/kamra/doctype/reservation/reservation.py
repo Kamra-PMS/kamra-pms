@@ -644,13 +644,9 @@ class Reservation(Document):
 				title=_("Blacklisted guest"),
 			)
 
-	def quote_inputs(self) -> dict:
-		"""What the pricing engine needs to price this stay as it stands."""
-		voucher_code = None
-		if self.voucher:
-			voucher_code = frappe.db.get_value(
-				"Discount Voucher", self.voucher, "voucher_code"
-			)
+	def billable_children(self) -> int:
+		"""Children who count for the price and a per-person levy: not infants,
+		nor children at or under the room type's free age."""
 		# Deduct free children under free_child_age from billing
 		free_children = 0
 		free_child_age = frappe.db.get_value("Room Type", self.room_type, "free_child_age")
@@ -666,14 +662,22 @@ class Reservation(Document):
 		if getattr(self, "infants", None):
 			free_children = max(free_children, int(self.infants))
 
-		billable_children = max(0, int(self.children or 0) - free_children)
+		return max(0, int(self.children or 0) - free_children)
+
+	def quote_inputs(self) -> dict:
+		"""What the pricing engine needs to price this stay as it stands."""
+		voucher_code = None
+		if self.voucher:
+			voucher_code = frappe.db.get_value(
+				"Discount Voucher", self.voucher, "voucher_code"
+			)
 		inputs = {
 			"property": self.property,
 			"room_type": self.room_type,
 			"check_in_date": str(self.check_in_date),
 			"check_out_date": str(self.check_out_date),
 			"adults": int(self.adults or 0),
-			"children": billable_children,
+			"children": self.billable_children(),
 			"meal_plan": self.meal_plan or None,
 			"rate_plan": self.rate_plan or None,
 			"voucher_code": voucher_code,
