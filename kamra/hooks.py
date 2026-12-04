@@ -1,8 +1,8 @@
 app_name = "kamra"
-app_title = "Kamra"
-app_publisher = "HeyKoala"
+app_title = "ANVIREX MORANTA"
+app_publisher = "ANVIREX MORANTA"
 app_description = (
-	"Open-source, AI-native hotel PMS — front desk, direct booking, "
+	"ANVIREX MORANTA property management platform — front desk, direct booking, "
 	"housekeeping, folios and GST billing, with an MCP tool layer so AI "
 	"agents can run the property."
 )
@@ -10,7 +10,7 @@ app_email = "hello@kamrapms.com"
 app_license = "apache-2.0"
 
 # Branding shown in the Desk navbar, app switcher and marketplace listing.
-app_logo_url = "/assets/kamra/kamra-mark.svg"
+app_logo_url = "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png"
 app_icon = "octicon octicon-home"
 app_color = "#1E7B4F"
 
@@ -19,8 +19,8 @@ app_color = "#1E7B4F"
 add_to_apps_screen = [
 	{
 		"name": "kamra",
-		"logo": "/assets/kamra/kamra-mark.svg",
-		"title": "Kamra",
+		"logo": "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png",
+		"title": "ANVIREX MORANTA",
 		"route": "/kamra",
 	}
 ]
