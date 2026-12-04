@@ -4,7 +4,7 @@
 import frappe
 from frappe import _
 from frappe.model.document import Document
-from frappe.utils import cint, date_diff, flt, formatdate, getdate, now_datetime, today
+from frappe.utils import add_days, cint, date_diff, flt, formatdate, getdate, now_datetime, today
 
 
 class InventoryRefused(frappe.ValidationError):
@@ -15,6 +15,19 @@ class InventoryRefused(frappe.ValidationError):
 # One definition shared by the villa <-> room lockout and the member-room
 # fallback, so the two can never drift apart.
 NON_VILLA_SQL = "(rt.room_category != 'Villa' OR rt.room_category IS NULL)"
+
+
+def _nights_between(check_in, check_out) -> list[str]:
+	"""The stay's nights as YYYY-MM-DD."""
+	return [str(getdate(add_days(check_in, i)))
+	        for i in range(date_diff(check_out, check_in))]
+
+
+def _night_basis(doc) -> list[tuple]:
+	"""A booking's locked nights, to tell whether a save brought new ones."""
+	return sorted((str(getdate(r.stay_date)), round(flt(r.rate), 4),
+	               round(flt(r.gst_rate), 2), round(flt(r.get("hand_price")), 2))
+	              for r in doc.get("night_rates") or [])
 
 
 def lock_property_for_inventory(property: str) -> None:
@@ -414,6 +427,7 @@ class Reservation(Document):
 		self.apply_negotiated_rate_plan()
 		self.keep_hand_set_nights()
 		self.split_held_nights_again()
+		self.follow_new_dates()  # see whole_price_change
 		self.apply_pricing()
 		self.stamp_room_assignment()
 
@@ -733,6 +747,197 @@ class Reservation(Document):
 			self.auto_price = 1  # apply_pricing re-quotes and re-locks it
 			return
 		self.apply_quote(self.requote(), key)
+
+	def whole_price_change(self, was_in, was_out) -> dict | None:
+		"""What new dates do to a booking priced as a whole (an OTA's total,
+		or an amount the desk typed), whose nights are locked on it. It keeps
+		that price for the nights it was sold. A night it gains is added to the
+		total at what the folio bills for it, and a night it gives up comes off,
+		so the booking says what the bill will. A night keeps its row when it
+		leaves, so it comes back at the price it was sold at. A night already on
+		the bill stays in the total: its line stays.
+
+		Only a total that is evidently the sum of its nights follows the dates
+		(_total_follows_nights); any other is left as it is. `was_in` /
+		`was_out` are the dates the total stands for. Returns {rows, base, tax,
+		nights} (the new night rows, the change to the total, the stay's
+		nights), or None when nothing is to change. Reads only."""
+		if self.is_new() or self.get("auto_price") or not self.room_type:
+			return None
+		if not cint(frappe.get_cached_value(
+				"Property", self.property, "whole_price_follows_dates")):
+			return None  # the hotel keeps a whole-price booking's total as sold
+		rows = self.get("night_rates") or []
+		if not rows or flt(self.amount_after_tax) <= 0 \
+				or any(flt(r.get("hand_price")) > 0 for r in rows):
+			return None
+		if getdate(was_in) == getdate(was_out) \
+				or getdate(self.check_in_date) == getdate(self.check_out_date):
+			return None  # day use is priced by its slot
+		old, new = _nights_between(was_in, was_out), _nights_between(
+			self.check_in_date, self.check_out_date)
+		if old == new:
+			return None
+
+		from kamra.folio import charged_nights
+		from kamra.pricing import room_rate_digits
+		charged = charged_nights(self.name, room_rate_digits(self.property))
+		have = {str(getdate(r.stay_date)): r for r in rows}
+		if not self._total_follows_nights(set(old) | set(charged), have):
+			return None
+		fresh = self._price_added_nights(
+			[d for d in new if d not in have and d not in charged])
+		have.update({str(r["stay_date"]): frappe._dict(r) for r in fresh})
+		gained = [d for d in new if d not in charged
+		          and (d not in old or d in {str(r["stay_date"]) for r in fresh})]
+		lost = [d for d in old if d not in new and d not in charged and d in have]
+		base = tax = 0.0
+		for sign, dates in ((1, gained), (-1, lost)):
+			for d in dates:
+				b, t = self._night_money(have[d])
+				base, tax = base + sign * b, tax + sign * t
+		if gained or lost:
+			gst = have[(gained or lost)[0]].gst_rate
+			b, t = self._fixed_levy_money(len(set(new) | set(charged)), gst)
+			was_b, was_t = self._fixed_levy_money(len(set(old) | set(charged)), gst)
+			base, tax = base + b - was_b, tax + t - was_t
+		if lost:
+			# never below what the nights still held were sold at: an OTA total
+			# need not hold what the bill adds on top (an extra guest, a levy)
+			left = [self._night_money(have[d], on_top=False)
+			        for d in sorted(set(new) | set(charged)) if d in have]
+			floor, floor_base = sum(b + t for b, t in left), sum(b for b, _t in left)
+			total = flt(self.amount_after_tax)
+			if floor and total + base + tax < floor:
+				delta = floor - total
+				base = delta * floor_base / floor
+				tax = delta - base
+		return {"rows": fresh, "base": base, "tax": tax,
+		        "nights": [have[d] for d in new if d in have]}
+
+	def _total_follows_nights(self, held, have) -> bool:
+		"""Whether the booking's total is the sum of the nights it holds, with or
+		without what the bill adds on top. False for an amount edited apart
+		from its nights, and for a booking whose dates were changed while its
+		total stood still (every stored night still adds up to it)."""
+		total = flt(self.amount_after_tax)
+
+		def span(dates):
+			rows = [have[d] for d in dates if d in have]
+			low = sum(sum(self._night_money(r, on_top=False)) for r in rows)
+			high = sum(sum(self._night_money(r)) for r in rows)
+			if rows:
+				high += sum(self._fixed_levy_money(len(rows), rows[0].gst_rate))
+			return len(rows), low, high, 0.01 * (len(rows) + 1)
+
+		count, low, high, slack = span(held)
+		if not count or not low - slack <= total <= high + slack:
+			return False
+		every, low, high, slack = span(have)
+		return not (every > count and (abs(total - low) <= slack or abs(total - high) <= slack))
+
+	def _price_added_nights(self, dates: list[str]) -> list[dict]:
+		"""Night-rate rows for nights a whole-price booking did not buy, priced
+		exactly as the folio bills a night with no locked rate (season,
+		occupancy, rate plan, meal plan): the money billed is what it always
+		was, and the total now says so."""
+		from kamra.folio import _nightly_gst, _nightly_room_rate
+		from kamra.pricing import meal_night_net, room_rate_digits
+		digits = room_rate_digits(self.property)
+		meal = 0.0
+		if self.meal_plan:
+			mp = frappe.db.get_value(
+				"Meal Plan", self.meal_plan,
+				["price_per_adult", "price_per_child"], as_dict=True) or {}
+			meal = round(float(meal_night_net(
+				self.property, mp, self.adults or 1, self.children)), 6)
+		return [{"stay_date": d,
+		         "rate": round(_nightly_room_rate(self, d), digits),
+		         "gst_rate": _nightly_gst(self, d), "meal_amount": meal,
+		         "demand_premium_pct": 0, "hand_price": 0} for d in sorted(dates)]
+
+	def _night_money(self, row, on_top: bool = True) -> tuple[float, float]:
+		"""(before tax, tax) of one locked night: the room, its % levy and its
+		meal plan. With `on_top`, all the folio bills on the night's own lines:
+		also the agreed extra-guest charge, and a % levy that sits outside the
+		shown prices. A fixed levy goes by the number of nights
+		(_fixed_levy_money)."""
+		from kamra.folio import _fnb_gst, _over_cap_tax_included
+		from kamra.pricing import (
+			levy_digits,
+			levy_is_percent,
+			over_capacity_net,
+			rates_include_levy,
+		)
+		prop = frappe.get_cached_doc("Property", self.property)
+		pct = 0.0
+		if levy_is_percent(prop) and not cint(self.get("levy_exempt")) \
+				and (on_top or rates_include_levy(self.property)):
+			pct = flt(prop.get("room_levy_percent")) / 100
+		gst = flt(row.gst_rate)
+		base = flt(row.rate)
+		levy = round(base * pct, levy_digits(self.property))
+		tax = (base + (levy if self._levy_is_taxed() else 0)) * gst / 100
+		base += levy
+		over = flt(self.get("over_capacity_charge")) if on_top else 0.0
+		if over:
+			extra = flt(over_capacity_net(
+				self.property, over, gst, _over_cap_tax_included(self)))
+			base, tax = base + extra, tax + extra * gst / 100
+		meal = flt(row.meal_amount) if self.meal_plan else 0.0
+		if meal:
+			base, tax = base + meal, tax + meal * flt(_fnb_gst(self.property)) / 100
+		return base, tax
+
+	def _fixed_levy_money(self, nights: int, gst) -> tuple[float, float]:
+		"""(before tax, tax) of a fixed levy (city tax per person / night) the
+		folio bills over `nights` nights of this stay; nothing for a % levy or
+		an exempt stay."""
+		from kamra.pricing import fixed_levy_night, fixed_levy_nights
+		prop = frappe.get_cached_doc("Property", self.property)
+		one = flt(fixed_levy_night(prop, self.adults, self.children,
+		                           cint(self.get("levy_exempt"))), 2)
+		base = one * fixed_levy_nights(prop, nights)
+		return base, base * flt(gst) / 100 if self._levy_is_taxed() else 0.0
+
+	def _levy_is_taxed(self) -> bool:
+		taxable = frappe.get_cached_doc("Property", self.property).get("room_levy_taxable")
+		return bool(cint(taxable if taxable is not None else 1))
+
+	def stay_night_rows(self) -> list:
+		"""The night rates inside the stay (day use: its one date). A
+		booking priced as a whole keeps the rows of nights it gave up, so they
+		come back at the price sold; the booking's screens do not list them."""
+		first = getdate(self.check_in_date)
+		last = max(getdate(self.check_out_date), getdate(add_days(first, 1)))
+		return [r for r in self.get("night_rates") or []
+		        if first <= getdate(r.stay_date) < last]
+
+	def follow_new_dates(self):
+		"""Put new dates on a whole-price booking (whole_price_change). A save
+		that brings its own total or its own night rows (a channel's modify, an
+		amount changed by hand) is left as it is."""
+		before = self.get_doc_before_save()
+		if not before or before.get("auto_price") \
+				or abs(flt(before.amount_after_tax) - flt(self.amount_after_tax)) >= 0.005 \
+				or _night_basis(before) != _night_basis(self):
+			return
+		change = self.whole_price_change(before.check_in_date, before.check_out_date)
+		if not change:
+			return
+		# 3 decimals: no currency has more, and the float noise of 6-decimal
+		# night rates goes
+		self.amount_after_tax = round(
+			flt(self.amount_after_tax) + change["base"] + change["tax"], 3)
+		if flt(self.amount_before_tax) or flt(self.tax_amount):
+			self.amount_before_tax = round(flt(self.amount_before_tax) + change["base"], 3)
+			self.tax_amount = round(
+				flt(self.amount_after_tax) - flt(self.amount_before_tax), 3)
+		for row in change["rows"]:
+			self.append("night_rates", row)
+		self.night_rates.sort(key=lambda r: str(r.stay_date))
+		for i, row in enumerate(self.night_rates, start=1):
+			row.idx = i
 
 	def split_held_nights_again(self):
 		"""A booking priced as a whole (an OTA total, an amount typed by the
