@@ -25,7 +25,8 @@
     "bill:check": "node scripts/bill-check.mjs",
     "manual-payout:check": "node scripts/manual-payout-ui-check.mjs",
     "manual-payout:contract-check": "node scripts/manual-payout-contract-check.mjs",
-    "theme:check": "node scripts/theme-ui-check.mjs"
+    "theme:check": "node scripts/theme-ui-check.mjs",
+    "pms-design:check": "node scripts/pms-design-check.mjs"
   },
   "dependencies": {
     "jsqr": "^1.4.0",

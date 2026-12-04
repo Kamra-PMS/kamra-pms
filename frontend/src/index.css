@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import "./pms-light.css";
 
 /* Theme toggle uses <html class="dark"> (see lib/theme.ts). Without this,
    Tailwind v4's dark: variants follow prefers-color-scheme — or worse, paint

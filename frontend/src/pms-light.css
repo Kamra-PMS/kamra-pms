@@ -1,0 +1,123 @@
+/* PMS presentation only. Dark/Hybrid keep their existing palette/surfaces. */
+.pms-page-booking, .pms-booking-menu-item, .pms-header-page { display: none; }
+.pms-brand-default { background: #fff; }
+.pms-sidebar { z-index: 41; }
+.pms-sidebar-brand { flex-shrink: 0; }
+.pms-sidebar > .pms-navigation { flex: 1 0 auto; }
+.pms-nav-tooltip {
+  position: fixed;
+  inset-inline-start: 5rem;
+  z-index: 80;
+  width: max-content;
+  max-width: 14rem;
+  border-radius: .5rem;
+  padding: .4rem .65rem;
+  background: #09232f;
+  color: #fff;
+  font-size: .75rem;
+  pointer-events: none;
+  opacity: 0;
+}
+:is(.pms-nav-link,.pms-nav-group):is(:hover,:focus-visible) .pms-nav-tooltip { opacity: 1; }
+.pms-navigation :is(a,button):focus-visible { outline: 2px solid var(--color-brand-700); outline-offset: 2px; }
+
+@media screen {
+  html:not(.dark):not(.hybrid) {
+    --color-zinc-50: #fafafa;
+    --color-zinc-100: #f4f4f5;
+    --color-zinc-200: #e7e7eb;
+  }
+  html:not(.dark):not(.hybrid) body,
+  html:not(.dark):not(.hybrid) .pms-content { background: #fff; }
+  html:not(.dark):not(.hybrid) .pms-sidebar { background: #fafafa; }
+  html:not(.dark):not(.hybrid) .pms-sidebar[data-collapsed="false"] { width: 16rem; }
+  html:not(.dark):not(.hybrid) .pms-sidebar-brand { min-height: 2.5rem; margin-bottom: 1.25rem; }
+  html:not(.dark):not(.hybrid) .pms-brand-default { background: transparent; }
+  html:not(.dark):not(.hybrid) .pms-nav-link,
+  html:not(.dark):not(.hybrid) .pms-nav-group { font-size: .8125rem; font-weight: 500; }
+  html:not(.dark):not(.hybrid) .pms-nav-link[aria-current="page"],
+  html:not(.dark):not(.hybrid) .pms-nav-group[data-active="true"] {
+    background: #e6f3ef;
+    color: #00695f;
+  }
+  html:not(.dark):not(.hybrid) .pms-navigation :is(a,button):focus-visible { outline-color: #007f73; }
+  html:not(.dark):not(.hybrid) .pms-topbar { min-height: 3.5rem; background: #fff; gap: .5rem; padding-top: max(.5rem, env(safe-area-inset-top)); padding-bottom: .5rem; }
+  html:not(.dark):not(.hybrid) .pms-header-page { display: block; flex-shrink: 1; max-width: 13rem; }
+  html:not(.dark):not(.hybrid) .pms-header-search { justify-content: flex-end; }
+  html:not(.dark):not(.hybrid) .pms-header-search > div { max-width: 15rem; }
+  html:not(.dark):not(.hybrid) .pms-header-search button { background: transparent; border-color: transparent; }
+  html:not(.dark):not(.hybrid) .pms-global-booking { display: none; }
+  html:not(.dark):not(.hybrid) .pms-page-booking { display: inline-flex; }
+  html:not(.dark):not(.hybrid) .pms-booking-menu-item { display: flex; }
+  html:not(.dark):not(.hybrid) .pms-main:not(.pms-main-floor) { max-width: 1440px; margin-inline: auto; padding: 1.5rem; padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+  html:not(.dark):not(.hybrid) .pms-button { border-radius: 9999px; padding-inline: 1rem; }
+  html:not(.dark):not(.hybrid) .pms-button-primary { background: #007f73; color: #fff; }
+  html:not(.dark):not(.hybrid) .pms-button-primary:hover { background: #00695f; }
+  html:not(.dark):not(.hybrid) .pms-button-primary:focus-visible { outline-color: #007f73; }
+  html:not(.dark):not(.hybrid) .pms-card {
+    border-color: #e7e7eb;
+    border-radius: 1.5rem;
+    box-shadow: 0 1px 3px rgb(15 23 42 / .025);
+  }
+  html:not(.dark):not(.hybrid) .pms-card-header { padding-inline: 1.5rem; padding-top: 1.5rem; }
+  html:not(.dark):not(.hybrid) .pms-card-title { font-size: 1rem; font-weight: 500; letter-spacing: -.015em; color: #17242d; }
+  html:not(.dark):not(.hybrid) .pms-card-content { padding-inline: 1.5rem; padding-bottom: 1.5rem; }
+  html:not(.dark):not(.hybrid) .pms-table thead { background: #fafafa; }
+  html:not(.dark):not(.hybrid) .pms-table th,
+  html:not(.dark):not(.hybrid) .pms-table thead button { text-transform: none; letter-spacing: 0; font-size: .75rem; font-weight: 500; color: #52525b; }
+  html:not(.dark):not(.hybrid) .pms-table :is(th,td) { padding: .8rem 1rem; }
+  html:not(.dark):not(.hybrid) .pms-table tbody tr { border-color: #eeeeef; }
+  html:not(.dark):not(.hybrid) .pms-today { max-width: 1240px; margin-inline: auto; }
+  html:not(.dark):not(.hybrid) .pms-today-heading { margin-bottom: 1.5rem; gap: 1rem; }
+  html:not(.dark):not(.hybrid) .pms-page-title { font-size: 1.5rem; line-height: 1.35; font-weight: 500; letter-spacing: -.025em; color: #17242d; }
+  html:not(.dark):not(.hybrid) .pms-page-description { margin-top: .4rem; font-size: .875rem; }
+  html:not(.dark):not(.hybrid) .pms-today-date { border-radius: 9999px; font-weight: 400; }
+  html:not(.dark):not(.hybrid) .pms-today-grid { gap: 1.5rem; }
+  html:not(.dark):not(.hybrid) .pms-today-column > :not(:last-child) { margin-bottom: 1.5rem; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics { gap: 0; border: 1px solid #e7e7eb; border-radius: 1.5rem; overflow: hidden; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat { border: 0; border-radius: 0; padding: 1.25rem; background: #fff; box-shadow: inset -1px 0 #e7e7eb; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat:hover { background: #fafafa; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-icon { width: 1rem; height: 1rem; background: transparent; color: #71717a; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-label { color: #52525b; font-size: .8125rem; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-value { font-size: clamp(1.5rem, 2vw, 1.875rem); line-height: 1.2; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-sub { color: #71717a; }
+  html:not(.dark):not(.hybrid) .pms-stat-progress > div:last-child:not(.pms-stat-progress-track) { color: #71717a; }
+  html:not(.dark):not(.hybrid) .pms-today .pms-money-currency { display: block; font-size: .75rem; line-height: 1.25; font-weight: 500; }
+  html:not(.dark):not(.hybrid) .pms-today .pms-money-amount { font-size: 1.5rem; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-spark svg { width: 4rem; height: auto; }
+  html:not(.dark):not(.hybrid) .pms-card .text-zinc-400 { color: #71717a; }
+  html:not(.dark):not(.hybrid) .pms-reservation-meta { flex-wrap: wrap; gap: .4rem; }
+  html:not(.dark):not(.hybrid) .pms-reservation-name { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
+  html:not(.dark):not(.hybrid) .pms-today-money-tile,
+  html:not(.dark):not(.hybrid) .pms-today-forecast { border-radius: 1rem; }
+  @media (min-width: 1280px) {
+    html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat:last-child { box-shadow: none; }
+  }
+  @media (max-width: 1023px) {
+    html:not(.dark):not(.hybrid) .pms-header-page { display: none; }
+  }
+  @media (max-width: 639px) {
+    html:not(.dark):not(.hybrid) .pms-tape-date-controls {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 2.25rem minmax(0, 1.4fr) 2.25rem;
+      width: 100%;
+      margin-inline-start: 0;
+    }
+    html:not(.dark):not(.hybrid) .pms-tape-date-controls .pms-button { min-width: 0; padding-inline: .5rem; }
+    html:not(.dark):not(.hybrid) .pms-tape-date-controls .pms-button:not(:first-child) { padding-inline: 0; }
+    html:not(.dark):not(.hybrid) .pms-tape-date-controls input { min-width: 0; width: 100%; padding-inline: .25rem; }
+    html:not(.dark):not(.hybrid) .pms-main:not(.pms-main-floor) { padding: 1.25rem 1rem; padding-bottom: max(1.5rem, env(safe-area-inset-bottom)); }
+    html:not(.dark):not(.hybrid) .pms-today-heading { align-items: flex-start; }
+    html:not(.dark):not(.hybrid) .pms-today-actions { gap: .5rem; }
+    html:not(.dark):not(.hybrid) .pms-today-date { font-size: .75rem; }
+    html:not(.dark):not(.hybrid) .pms-today-grid { gap: 1rem; }
+    html:not(.dark):not(.hybrid) .pms-today-column > :not(:last-child) { margin-bottom: 1rem; }
+    html:not(.dark):not(.hybrid) .pms-card-header { padding-inline: 1rem; padding-top: 1rem; }
+    html:not(.dark):not(.hybrid) .pms-card-content { padding-inline: 1rem; padding-bottom: 1rem; }
+    html:not(.dark):not(.hybrid) .pms-today-metrics { grid-template-columns: 1fr; }
+    html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat { min-height: 8rem; padding: 1.5rem; box-shadow: inset 0 -1px #e7e7eb; }
+    html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat:last-child { box-shadow: none; }
+    html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-body { align-items: center; }
+    html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-value { font-size: 1.875rem; }
+  }
+}

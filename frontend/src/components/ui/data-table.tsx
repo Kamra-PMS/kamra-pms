@@ -119,8 +119,8 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
     c.align === "right" ? "text-right tabular-nums" : c.align === "center" ? "text-center" : "text-left"
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center justify-end gap-2">
+    <div className="pms-table-container space-y-2">
+      <div className="pms-table-toolbar flex flex-wrap items-center justify-end gap-2">
         <div className="relative" ref={pickerRef}>
           <Button variant="outline" onClick={() => setPicking((v) => !v)} aria-expanded={picking}>
             <Columns3 className="size-4" />{translate("Columns")}
@@ -140,12 +140,12 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
           <Download className="size-4" />{translate("Export CSV")}
         </Button>
       </div>
-      <div className="overflow-x-auto overscroll-x-contain">
-        <table className="w-full text-sm">
-          <thead className="text-xs uppercase text-zinc-400">
+      <div className="pms-table-wrap overflow-x-auto overscroll-x-contain">
+        <table className="pms-table w-full text-sm">
+          <thead className="pms-table-head text-xs uppercase text-zinc-400">
             <tr>
               {shown.map((c) => (
-                <th key={c.key} className="whitespace-nowrap px-2 py-2 text-center font-medium">
+                <th key={c.key} className="pms-table-head-cell whitespace-nowrap px-2 py-2 text-center font-medium">
                   {c.noSort || !c.label ? c.label : (
                     <button type="button" className="inline-flex items-center gap-1 uppercase hover:text-zinc-700"
                       onClick={() => setSort((s) => s?.key === c.key
@@ -159,13 +159,13 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
               ))}
             </tr>
           </thead>
-          <tbody>
+          <tbody className="pms-table-body">
             {view.map((r) => (
               <tr key={rowKey(r)}
-                className={`border-t border-zinc-100 align-top ${onRowClick ? "cursor-pointer hover:bg-zinc-50" : ""}`}
+                className={`pms-table-row border-t border-zinc-100 align-top ${onRowClick ? "cursor-pointer hover:bg-zinc-50" : ""}`}
                 onClick={onRowClick ? () => onRowClick(r) : undefined}>
                 {shown.map((c) => (
-                  <td key={c.key} className={`px-2 py-2 ${alignCls(c)}`}>
+                  <td key={c.key} className={`pms-table-cell px-2 py-2 ${alignCls(c)}`}>
                     {c.render ? c.render(r) : String(raw(c, r) ?? "")}
                   </td>
                 ))}
@@ -179,7 +179,7 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
         </table>
       </div>
       {sorted.length > PAGE_SIZES[0] ? (
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-500">
+        <div className="pms-table-footer flex flex-wrap items-center justify-between gap-2 text-sm text-zinc-500">
           <label className="flex items-center gap-1.5">
             {translate("Rows per page")}
             <select className="rounded border border-zinc-300 px-1.5 py-0.5" value={size}

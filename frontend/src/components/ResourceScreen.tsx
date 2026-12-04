@@ -863,8 +863,8 @@ export function ResourceScreen({
               )}
             </div>
           </div>
-        <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+        <div className="pms-table-wrap overflow-x-auto">
+          <table className="pms-table w-full text-sm">
             <thead>
               <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                 {visibleCols.map((c) => (

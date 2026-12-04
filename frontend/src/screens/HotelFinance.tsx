@@ -31,7 +31,7 @@ function Status({ value }: { value: string }) {
   return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs ${/Matched|Approved|Settled|^Paid$/.test(value) ? "bg-emerald-50 text-emerald-800" : /Rejected/.test(value) ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>{t(value || "Open")}</span>
 }
 function Table({ headers, children }: { headers: string[]; children: ReactNode }) {
-  return <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead><tr className="border-b border-zinc-200 text-xs text-zinc-500">{headers.map((h) => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{t(h)}</th>)}</tr></thead><tbody className="divide-y divide-zinc-100 [&_td]:px-3 [&_td]:py-3 [&_td]:align-top">{children}</tbody></table></div>
+  return <div className="pms-table-wrap overflow-x-auto"><table className="pms-table w-full text-left text-sm"><thead><tr className="border-b border-zinc-200 text-xs text-zinc-500">{headers.map((h) => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{t(h)}</th>)}</tr></thead><tbody className="divide-y divide-zinc-100 [&_td]:px-3 [&_td]:py-3 [&_td]:align-top">{children}</tbody></table></div>
 }
 function Empty({ text }: { text: string }) {
   return <p className="px-3 py-6 text-sm text-zinc-500">{t(text)}</p>

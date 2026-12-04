@@ -45,6 +45,7 @@ import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import CheckOutDialog from "../components/CheckOutDialog"
 import RoomDrawer, { type RoomTab } from "../components/RoomDrawer"
 import RoomChangeDialog from "../components/RoomChangeDialog"
+import PageBookingAction from "../components/PageBookingAction"
 import CustomizeToday from "../components/CustomizeToday"
 import OpenTasksCard from "../components/OpenTasksCard"
 import {
@@ -116,7 +117,7 @@ function OccupancyForecast({ days }: { days: ForecastDay[] }) {
   const cols = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }
   const summary = spans.map((s) => t("{n} days {pct}%", s)).join(", ")
   return (
-    <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2.5">
+    <div className="pms-today-forecast rounded-lg border border-zinc-200 bg-white px-3 py-2.5">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <div className="text-xs font-medium text-zinc-700">
           {t("Occupancy on the books, next 90 days")}
@@ -249,9 +250,9 @@ function ReservationList(props: {
     return <p className="px-1 py-3 text-sm text-zinc-400">{translate(props.empty)}</p>
   }
   return (
-    <ul className="divide-y divide-zinc-100">
+    <ul className="pms-today-reservations divide-y divide-zinc-100">
       {props.rows.map((row) => (
-        <li key={row.name} className="flex items-center gap-3 py-2.5">
+        <li key={row.name} className="pms-today-reservation-row flex items-center gap-3 py-2.5">
           {props.onToggle && (
             <input type="checkbox" className="size-4 shrink-0 accent-brand-600"
               checked={props.selected?.includes(row.name) ?? false}
@@ -259,8 +260,8 @@ function ReservationList(props: {
               aria-label={t("Select {name}", { name: row.guest_name })} />
           )}
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <span className="truncate text-sm font-medium">
+            <div className="pms-reservation-meta flex items-center gap-2">
+              <span className="pms-reservation-name truncate text-sm font-medium">
                 {row.guest_name}
               </span>
               <SourceBadge row={row} />
@@ -514,8 +515,8 @@ function InHouseTable({
         )
       })}
     </ul>
-    <div className="hidden overflow-x-auto sm:block">
-      <table className="w-full min-w-[560px] text-sm">
+    <div className="pms-table-wrap hidden overflow-x-auto sm:block">
+      <table className="pms-table w-full min-w-[560px] text-sm">
         <thead>
           <tr className="text-start text-[11px] font-medium uppercase tracking-wider text-zinc-400">
             <th className="pb-2 ps-1 font-medium">{t("Guest")}</th>
@@ -927,8 +928,8 @@ export default function Today() {
   // order (Customize). The built-in layout is the classic Today.
   const widgets: Record<WidgetId, React.ReactNode> = {
     kpis: (
-      <div className="mb-6 space-y-3">
-      <div className={cn("grid grid-cols-2 gap-3 md:grid-cols-3", figures ? "xl:grid-cols-6" : "xl:grid-cols-5")}>
+      <div className="pms-today-kpis mb-6 space-y-3">
+      <div className={cn("pms-today-metrics grid grid-cols-2 gap-3 md:grid-cols-3", figures ? "pms-today-metrics-finance xl:grid-cols-6" : "xl:grid-cols-5")}>
         <StatCard
           icon={<LogIn className="size-4" />}
           label={t("Arrivals")}
@@ -965,7 +966,7 @@ export default function Today() {
         {figures && <StatCard
           icon={<Wallet className="size-4" />}
           label={t("Revenue")}
-          value={`${cur()}${inr0(revenue)}`}
+          value={<><span className="pms-money-currency">{cur()}</span><span className="pms-money-amount">{inr0(revenue)}</span></>}
           sub={
             (roomRevenueToday > 0 || revpar > 0
               ? t("RevPAR {amount} · room {room}", {
@@ -993,15 +994,15 @@ export default function Today() {
         />
       </div>
       {kpi && figures && (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
+        <div className="pms-today-money grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
           {moneyTiles.map((m) => (
             <Link
               key={m.label}
               to={m.to}
-              className="rounded-lg border border-zinc-200 bg-white px-3 py-2 transition-colors hover:border-brand-300"
+              className="pms-today-money-tile rounded-lg border border-zinc-200 bg-white px-3 py-2 transition-colors hover:border-brand-300"
             >
-              <div className="text-[11px] font-medium text-zinc-500">{m.label}</div>
-              <div className={cn("text-sm font-semibold tabular-nums", m.tone ?? "text-zinc-900")}>{m.value}</div>
+              <div className="pms-today-money-label text-[11px] font-medium text-zinc-500">{m.label}</div>
+              <div className={cn("pms-today-money-value text-sm font-semibold tabular-nums", m.tone ?? "text-zinc-900")}>{m.value}</div>
             </Link>
           ))}
         </div>
@@ -1162,12 +1163,12 @@ export default function Today() {
           </span>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div className="pms-today-housekeeping grid grid-cols-2 gap-2 sm:grid-cols-4">
             {hkStats.map((s) => (
               <Link
                 to="/housekeeping-board"
                 key={s.label}
-                className="flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 hover:border-brand-300"
+                className="pms-today-housekeeping-tile flex items-center gap-2 rounded-lg border border-zinc-200 px-3 py-2 hover:border-brand-300"
               >
                 <span className={cn("size-2 rounded-full", s.dot)} />
                 <span className="text-lg font-semibold tabular-nums">
@@ -1189,18 +1190,19 @@ export default function Today() {
   const right = visible(activeLayout.right)
 
   return (
-    <div>
-      <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+    <div className="pms-today">
+      <div className="pms-today-heading mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold text-zinc-900">
+          <h1 className="pms-page-title text-xl font-semibold text-zinc-900">
             {t("Front Desk Overview")}
           </h1>
-          <p className="mt-0.5 text-sm text-zinc-500">
+          <p className="pms-page-description mt-0.5 text-sm text-zinc-500">
             {greeting}. {t("Here's what's happening today.")}
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium tabular-nums text-zinc-600">
+        <div className="pms-today-actions flex flex-wrap items-center gap-2">
+          <PageBookingAction />
+          <div className="pms-today-date rounded-lg border border-zinc-200 bg-white px-3 py-1.5 text-sm font-medium tabular-nums text-zinc-600">
             {prettyDate}
           </div>
           <Button
@@ -1222,12 +1224,12 @@ export default function Today() {
       )}
 
       {top.map((id) => (
-        <div key={id}>{widgets[id]}</div>
+        <div key={id} className="pms-today-top-widget">{widgets[id]}</div>
       ))}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
+      <div className="pms-today-grid grid grid-cols-1 gap-4 lg:grid-cols-5">
         {left.length > 0 && (
-          <div className={cn("min-w-0 space-y-4", right.length ? "lg:col-span-2" : "lg:col-span-5")}>
+          <div className={cn("pms-today-column min-w-0 space-y-4", right.length ? "lg:col-span-2" : "lg:col-span-5")}>
             {left.map((id) => (
               <div key={id} className="min-w-0">
                 {widgets[id]}
@@ -1236,7 +1238,7 @@ export default function Today() {
           </div>
         )}
         {right.length > 0 && (
-          <div className={cn("min-w-0 space-y-4", left.length ? "lg:col-span-3" : "lg:col-span-5")}>
+          <div className={cn("pms-today-column min-w-0 space-y-4", left.length ? "lg:col-span-3" : "lg:col-span-5")}>
             {right.map((id) => (
               <div key={id} className="min-w-0">
                 {widgets[id]}
