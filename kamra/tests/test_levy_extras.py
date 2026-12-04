@@ -11,7 +11,7 @@ from frappe.utils import add_days, flt, nowdate
 
 from kamra.api import (_group_money, _post_folio_charge, add_folio_charge, booking_options,
                        change_stay_company, correct_folio_charge, create_booking, get_quote,
-                       group_price_preview, hk_post_consumable, post_stay_charge,
+                       group_price_preview, hk_post_consumable, post_stay_charge, set_levy_exempt,
                        void_folio_charge)
 from kamra.checkin import log_checkin_requests
 from kamra.folio import (_fnb_gst, charged_nights, open_folio, post_room_night, share_charges,
@@ -834,3 +834,33 @@ class TestLevyReviewCases(StayCase):
 		res = self.book(prop, rt, mp, 150000)
 		frappe.db.set_value("Reservation", res.name, "quote_snapshot", "{not json")
 		self.assertTrue(open_folio(frappe.get_doc("Reservation", res.name)))
+
+
+class TestLevyOnExtrasWithTheCityTax(BillCase):
+	def test_a_fixed_levy_never_reaches_extras(self):
+		prop, rt, mp = self.hotel(tax_in=0, levy_in=0)
+		# the percentage is left over from before the basis was changed
+		self.set_prop(prop, room_levy_basis="Per night", room_levy_amount=20000)
+		self.assertFalse(levy_on_extras(prop))
+		res = self.book(prop, rt, mp, 150000)
+		self.post(res)
+		self.assertFalse([r for r in self.lines(res, charge_type="Room Levy") if r.levy_link])
+		self.assertAlmostEqual(self.billed(res), flt(res.amount_after_tax), delta=0.08)
+
+	def test_an_exempt_stay_pays_none_on_extras_until_it_is_lifted(self):
+		prop, rt, mp = self.hotel(tax_in=0, levy_in=0)
+		liable = self.book(prop, rt, mp, 150000)
+		with_levy = flt(liable.amount_after_tax)
+		frappe.db.set_value("Reservation", liable.name, "status", "Cancelled")
+		res = self.book(prop, rt, mp, 150000)
+		set_levy_exempt(res.name, 1, "Diplomat")
+		res.reload()
+		self.post(res)
+		self.assertFalse(self.lines(res, charge_type="Room Levy"))
+		self.assertAlmostEqual(self.billed(res), flt(res.amount_after_tax), delta=0.08)
+		set_levy_exempt(res.name, 0, "Not a diplomat")
+		self.assertAlmostEqual(self.billed(res), with_levy, delta=0.08)
+		# and back again: every levy line goes, the extras' with the room's
+		set_levy_exempt(res.name, 1, "Diplomat after all")
+		self.assertAlmostEqual(
+			sum(flt(r.total) for r in self.lines(res, charge_type="Room Levy")), 0, places=2)

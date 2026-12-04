@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
@@ -16,7 +17,39 @@ def sla_minutes(property: str | None, priority: str | None) -> int:
 	return int(get_setting(property, f"ticket_sla_{p.lower()}", SLA_MINUTES[p]))
 
 
+def linked_tickets(ticket: str, linked_to: str | None) -> list[dict]:
+	"""The other tickets raised together with this one for the same problem."""
+	head = linked_to or ticket
+	rows = frappe.get_all(
+		"Service Ticket",
+		or_filters=[["name", "=", head], ["linked_to", "=", head]],
+		fields=["name", "room", "status", "assigned_to_user"],
+		order_by="creation asc, name asc")
+	return [r for r in rows if r.name != ticket]
+
+
+def linked_counts(tickets: list[dict]) -> dict[str, int]:
+	"""How many tickets each listed ticket's group has, in one query."""
+	heads = {t.get("linked_to") or t["name"] for t in tickets}
+	if not heads:
+		return {}
+	n = {h: 1 for h in heads}
+	for r in frappe.get_all("Service Ticket", filters={"linked_to": ("in", list(heads))},
+	                        fields=["linked_to"]):
+		n[r.linked_to] = n.get(r.linked_to, 1) + 1
+	return {t["name"]: n.get(t.get("linked_to") or t["name"], 1) for t in tickets}
+
+
 class ServiceTicket(Document):
+	def validate(self):
+		if self.room and frappe.db.get_value("Room", self.room, "property") != self.property:
+			frappe.throw(_("Room {0} is not in this hotel.").format(self.room))
+		if self.linked_to:
+			if self.linked_to == self.name:
+				self.linked_to = None
+			elif frappe.db.get_value("Service Ticket", self.linked_to, "property") != self.property:
+				frappe.throw(_("A ticket can only be linked to one in the same hotel."))
+
 	def _track_changes(self, previous):
 		"""Who did what, and when: the ticket's timeline."""
 		from kamra.tickets import log_event

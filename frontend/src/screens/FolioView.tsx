@@ -7,6 +7,7 @@ import EditableNationality from "../components/EditableNationality"
 import LinkedRecords from "../components/LinkedRecords"
 import AllowanceRequests from "../components/AllowanceRequests"
 import FolioDiscount from "../components/FolioDiscount"
+import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
 import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
@@ -183,7 +184,7 @@ interface InvoiceData {
 
 const CHARGE_TYPES = [
   "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi",
-  "Early Check-in", "Late Checkout", "Pet Charge", "Discount", "Stolen / Damaged Items", "Misc",
+  "Early Check-in", "Late Checkout", "Pet Charge", "Stolen / Damaged Items", "Misc",
 ]
 
 const inputCls =
@@ -400,6 +401,8 @@ export default function FolioView() {
     !charge.is_alcohol && loc.fnb_tax_rate != null && fnbWords.some((w) => chargeText.includes(w))
       ? Number(loc.fnb_tax_rate)
       : null
+  // the rate the list shows ("" until picked) is the rate that is sent
+  const shownRate = pickedRate(charge.gst_rate, rates)
 
   /** Params helper kept for call sites; unlock happens in act(). */
   const withPin = (params: Record<string, unknown>) => params
@@ -1538,11 +1541,14 @@ export default function FolioView() {
                 <select
                   className={inputCls}
                   aria-label={t("{tax} rate", { tax: taxLabel() })}
-                  value={charge.gst_rate}
+                  value={shownRate}
                   onChange={(e) =>
                     setCharge({ ...charge, gst_rate: e.target.value })
                   }
                 >
+                  {shownRate === "" && (
+                    <option value="" disabled>{t("Pick {tax} rate", { tax: taxLabel() })}</option>
+                  )}
                   {rates.map((n) => String(n)).map((r) => (
                     <option key={r} value={r}>
                       {t("{tax} {rate}%", { tax: taxLabel(), rate: r })}
@@ -1575,16 +1581,17 @@ export default function FolioView() {
                 {t("Add {levy}", { levy: data.levy })}
               </label>)}
               <Button
-                disabled={busy || !charge.amount}
+                disabled={busy || !charge.amount || (fixedRate === null && shownRate === "")}
                 onClick={() =>
                   act(() =>
                     call("kamra.api.add_folio_charge", {
                       folio: folio.name,
                       ...charge,
                       amount: Number(charge.amount),
+                      // a food rate that is not in the list is the server's to set
                       gst_rate: fixedRate !== null && rates.includes(fixedRate)
                         ? fixedRate
-                        : Number(charge.gst_rate),
+                        : Number(shownRate || (rates[0] ?? 0)),
                       is_alcohol: charge.is_alcohol ? 1 : 0,
                       levy: charge.levy ? 1 : 0,
                     }),

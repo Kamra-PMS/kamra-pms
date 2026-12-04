@@ -166,7 +166,7 @@ class DeliveryTestCase(_WebhookCase):
 		names = wh.emit("folio.posted", PROP_A, {"folio": "F-1", "balance": 10})
 		self.assertEqual(len(names), 1)
 		self.assertEqual(self.enqueued, names)
-		with patch("requests.post", return_value=_resp(200)) as post:
+		with patch("kamra.webhooks.safe_post", return_value=_resp(200)) as post:
 			out = wh.deliver(names[0])
 		self.assertEqual(out["status"], "Delivered")
 		args, kw = post.call_args
@@ -189,7 +189,7 @@ class DeliveryTestCase(_WebhookCase):
 	def test_failures_retry_with_backoff_then_fail(self):
 		self.subscribe(events=("folio.posted",))
 		name = wh.emit("folio.posted", PROP_A, {"folio": "F-1"})[0]
-		with patch("requests.post", return_value=_resp(500, "boom")):
+		with patch("kamra.webhooks.safe_post", return_value=_resp(500, "boom")):
 			out = wh.deliver(name)
 		self.assertEqual(out["status"], "Retrying")
 		row = frappe.get_doc(wh.DELIVERY, name)
@@ -204,7 +204,7 @@ class DeliveryTestCase(_WebhookCase):
 		with patch("frappe.enqueue") as enq:
 			self.assertGreaterEqual(wh.retry_due(), 1)
 		self.assertIn(name, [c.kwargs["delivery"] for c in enq.call_args_list])
-		with patch("requests.post", side_effect=requests.ConnectionError("down")):
+		with patch("kamra.webhooks.safe_post", side_effect=requests.ConnectionError("down")):
 			for _ in range(wh.MAX_ATTEMPTS - 1):
 				out = wh.deliver(name)
 		self.assertEqual(out["status"], "Failed")
@@ -217,13 +217,13 @@ class DeliveryTestCase(_WebhookCase):
 		# manual resend: same event id, delivered this time
 		event_id = frappe.db.get_value(wh.DELIVERY, name, "event_id")
 		self.assertEqual(wh.resend_delivery(name)["status"], "Pending")
-		with patch("requests.post", return_value=_resp(204)) as post:
+		with patch("kamra.webhooks.safe_post", return_value=_resp(204)) as post:
 			self.assertEqual(wh.deliver(name)["status"], "Delivered")
 		self.assertEqual(post.call_args.kwargs["headers"]["X-Kamra-Event-Id"], event_id)
 
 	def test_failed_test_ping_is_failed_on_the_hook_too(self):
 		sub = self.subscribe(events=("folio.posted",))
-		with patch("requests.post", return_value=_resp(405, "nope")):
+		with patch("kamra.webhooks.safe_post", return_value=_resp(405, "nope")):
 			out = wh.send_test_event(sub["name"], PROP_A)
 		self.assertEqual(out["status"], "Failed")
 		self.assertEqual(frappe.db.get_value(wh.DELIVERY, out["delivery"], "status"), "Failed")
@@ -234,7 +234,7 @@ class DeliveryTestCase(_WebhookCase):
 	def test_dns_rebinding_to_private_ip_fails_without_retry(self):
 		self.subscribe(events=("folio.posted",))
 		name = wh.emit("folio.posted", PROP_A, {"folio": "F-1"})[0]
-		with _resolve_to("127.0.0.1"), patch("requests.post") as post:
+		with _resolve_to("127.0.0.1"), patch("kamra.webhooks.safe_post") as post:
 			out = wh.deliver(name)
 		post.assert_not_called()
 		self.assertEqual(out["status"], "Failed")
@@ -242,7 +242,7 @@ class DeliveryTestCase(_WebhookCase):
 	def test_redirect_is_not_followed_and_counts_as_failure(self):
 		self.subscribe(events=("folio.posted",))
 		name = wh.emit("folio.posted", PROP_A, {"folio": "F-1"})[0]
-		with patch("requests.post", return_value=_resp(302)):
+		with patch("kamra.webhooks.safe_post", return_value=_resp(302)):
 			self.assertEqual(wh.deliver(name)["status"], "Retrying")
 
 	def test_inactive_webhook_gets_nothing(self):
@@ -395,7 +395,7 @@ class MoneyEventsTestCase(_WebhookCase):
 		self.assertTrue(disc[0]["serial"])
 		name = frappe.get_all(wh.DELIVERY, filters={"event": "folio.discount_applied"},
 		                      pluck="name")[0]
-		with patch("requests.post", return_value=_resp(200)) as post:
+		with patch("kamra.webhooks.safe_post", return_value=_resp(200)) as post:
 			self.assertEqual(wh.deliver(name)["status"], "Delivered")
 		h, body = post.call_args.kwargs["headers"], post.call_args.kwargs["data"]
 		self.assertTrue(wh.verify(self.sub["secret"], h["X-Kamra-Timestamp"], body,

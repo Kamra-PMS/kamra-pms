@@ -2811,6 +2811,7 @@ def call_tool(spec: ToolSpec, arguments: dict[str, Any], property: str) -> Any:
 	"""Run a tool as the current Frappe user. Mutating calls are logged."""
 	import frappe
 
+	from kamra.authz import assert_args_in_property
 	from kamra.savings import log_action
 
 	if not tool_allowed(spec):
@@ -2822,6 +2823,8 @@ def call_tool(spec: ToolSpec, arguments: dict[str, Any], property: str) -> Any:
 		)
 	fn = resolve_endpoint(spec.dotted)
 	kwargs = prepare_arguments(spec, arguments or {}, property)
+	# the property switches were checked for the grant's property only
+	assert_args_in_property(kwargs, property)
 	# the channel doubles as the "agent call" flag the cashier PIN and the
 	# booking duplicate guard read
 	prev, frappe.flags.kamra_agent_call = frappe.flags.kamra_agent_call, "MCP"

@@ -79,6 +79,7 @@
   "discount_amount",
   "auto_price",
   "agreed_rate",
+  "price_kept_for",
   "sb_notes",
   "special_requests",
   "sb_precheckin",
@@ -115,6 +116,7 @@
   "over_capacity_charge",
   "over_capacity_reason",
   "pets",
+  "levy_exempt",
   "infants",
   "cb_extras",
   "valet_parking",
@@ -542,6 +544,15 @@
    "read_only": 1
   },
   {
+   "description": "Set by a room move that kept the price: what the stay was sold as then. While only its dates or meals change, the nights already booked keep their room price.",
+   "fieldname": "price_kept_for",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Price Kept For",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "default": "0",
    "description": "Same-day stay: check-out date equals check-in date.",
    "fieldname": "is_day_use",
@@ -918,6 +929,13 @@
    "label": "Pets"
   },
   {
+   "fieldname": "levy_exempt",
+   "fieldtype": "Check",
+   "label": "Exempt from the room levy",
+   "description": "E.g. a business traveller exempt from city tax.",
+   "default": "0"
+  },
+  {
    "fieldname": "infants",
    "fieldtype": "Int",
    "label": "Infants"
@@ -967,7 +985,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-23 13:00:00.000000",
+ "modified": "2026-12-04 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",

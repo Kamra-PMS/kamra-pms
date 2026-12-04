@@ -1309,15 +1309,14 @@ def pay_order(order: str, mode: str, pin: str | None = None,
 		frappe.throw(_("This is an NC (complimentary) bill - close it with "
 		              "Deliver, there is nothing to collect."))
 	prop = doc.property
-	from kamra.authz import require_cashier_pin
+	from kamra.authz import is_agent_identity, require_cashier_pin
 	require_cashier_pin(prop, pin)
 	from kamra.cashier import record_cashier_txn, require_open_session
 	sess = None
 	try:
 		sess = require_open_session(prop, doc.outlet)
 	except Exception:
-		if "Kamra Agent" not in frappe.get_roles() and \
-		   frappe.session.user != "Administrator":
+		if not is_agent_identity():
 			raise
 	from kamra.card_network import clean as clean_card
 	card_network, card_last4 = clean_card(mode, card_network, card_last4)

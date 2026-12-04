@@ -70,7 +70,8 @@ MODULES: tuple[Module, ...] = (
 		editors=("Hotel Admin",), group="organisation",
 		sections=(
 			Section("identity", "Identity", "", (
-				S("property_name", "Property name", store=P),
+				S("property_name", "Property name", store=P,
+				  hint="Renames the property everywhere. The booking page link follows it unless you set your own page address."),
 				S("legal_name", "Legal name", store=P, hint="As registered - printed on invoices."),
 				S("short_code", "Short code", store=P,
 				  hint="2 to 6 letters or digits in allowance voucher numbers (ALW-SR-26-00001). Changing it starts a new voucher series. Invoice numbers keep their own series."),
@@ -93,6 +94,8 @@ MODULES: tuple[Module, ...] = (
 				S("email", "Email", "email", store=P),
 				S("website", "Website", store=P),
 				S("gstin", "Tax registration number", store=P, hint="GSTIN, VAT or TRN - printed on invoices."),
+				S("permit_id", "Permit / registration ID", store=P,
+				  hint="Short-term rental permit or city register number - shown on the public booking page."),
 				S("invoice_footer", "Invoice footer", "textarea", store=P,
 				  hint="Your own lines at the foot of every invoice - e.g. CIN, bank name, account number and IFSC."),
 			)),
@@ -105,6 +108,14 @@ MODULES: tuple[Module, ...] = (
 			Section("times", "Check-in & check-out", "", (
 				S("checkin_time", "Check-in time", "time", "14:00", P),
 				S("checkout_time", "Check-out time", "time", "11:00", P),
+				S("auto_check_in", "Check in arrivals automatically", "check", 0, P,
+				  hint="For rentals without a reception. A Confirmed stay with a room is checked in on its "
+				       "arrival date at the check-in time. A missing ID, registration or payment does not "
+				       "block it; they stay open on the stay. The night audit then does not mark No Shows - "
+				       "set those by hand."),
+				S("auto_check_out", "Check out departures automatically", "check", 0, P,
+				  hint="On the departure date at the check-out time. A stay with an open balance is not "
+				       "checked out; it is left for staff and flagged."),
 				S("minimum_nights", "Minimum stay", "number", 1, P, min=1, max=60, unit="nights"),
 			)),
 			Section("cancellation", "Cancellation & no-show", "", (
@@ -118,6 +129,9 @@ MODULES: tuple[Module, ...] = (
 				  hint="A guest checking out before the booked date: the stay is shortened and the unused "
 				       "nights are charged at none, one or all of them. Finance or a Hotel Admin can "
 				       "change it for one stay, with a reason."),
+				S("offer_day_use", "Sell day-use (hourly) stays", "check", 1,
+				  hint="Off: the booking screen has no Day use option and every booking is overnight. "
+				       "Day-use stays already booked are kept."),
 				S("day_use_overstay", "Day-use overstay", "select", "Next hour",
 				  options=("Next hour", "Next block", "Full day"),
 				  hint="When a day-use guest stays past the planned checkout time: bill the next hour, "
@@ -437,7 +451,21 @@ MODULES: tuple[Module, ...] = (
 			)),
 			Section("fees", "Fees & levies", "", (
 				S("room_levy_label", "Levy name", store=P, hint="Municipality fee, city or tourism tax."),
-				S("room_levy_percent", "Levy", "number", 0, P, min=0, max=100, unit="%"),
+				S("room_levy_basis", "Levy is charged", "select", "Percent of room rate", P,
+				  options=("Percent of room rate", "Per person per night", "Per night"),
+				  hint="City tax in much of Europe is a fixed amount per person and night."),
+				S("room_levy_percent", "Levy", "number", 0, P, min=0, max=100, unit="%",
+				  hint="Used when the levy is a percent."),
+				S("room_levy_amount", "Levy amount", "number", 0, P, min=0,
+				  hint="Used when the levy is per person per night or per night."),
+				S("room_levy_max_nights", "Charge the levy for at most", "number", 0, P, min=0, unit="nights",
+				  hint="0 = every night. E.g. 21 where the city taxes only the first 21 nights."),
+				S("room_levy_children_exempt", "Children pay no levy", "check", 0, P,
+				  hint="Per person levy: count adults only."),
+				S("room_levy_child_exempt_age", "Children up to this age pay no levy", "number", 0, P,
+				  min=0, max=17, unit="years",
+				  hint="0 = off. Per person levy: a child at or under this age (from the ages on the stay's guests) is left out. "
+				       "A different amount for one room type: set Levy amount on the Room Type."),
 				S("room_levy_taxable", "Tax applies to the levy", "check", 1, P),
 				S("rates_include_levy", "Displayed rates include the levy", "check", 0, P,
 				  hint="On: your prices already contain the levy and Kamra backs it out. "
@@ -446,7 +474,13 @@ MODULES: tuple[Module, ...] = (
 				S("levy_room_only", "Levy applies to room only", "check", 1, P,
 				  hint="On: the levy is added to room charges only. Off: it is also added to "
 				       "extra guests, meal plans and other charges on the guest's bill, such as "
-				       "mini bar and laundry. Café and banquet bills keep their own service charge."),
+				       "mini bar and laundry. Café and banquet bills keep their own service charge. "
+				       "Only for a levy that is a percent."),
+				S("whole_price_follows_dates", "A booking priced as a whole follows new dates", "check", 1, P,
+				  hint="On: when a booking sold at a total (an OTA total, an agent total, an amount "
+				       "typed at the desk) is extended or shortened, Kamra adds or removes nights at "
+				       "that day's rate and asks you to confirm the new total. Off: the booking keeps "
+				       "its total. Bookings already made are not changed."),
 				S("cleaning_fee", "Cleaning fee per stay", "number", 0, P, min=0),
 				S("cleaning_fee_taxable", "Cleaning fee is taxable", "check", 1, P),
 				S("pets_allowed", "Pets allowed", "check", 0, P,
@@ -873,7 +907,16 @@ def save_settings(property: str, module: str, changes) -> dict:
 		if not owner or owner[0].id != module:
 			frappe.throw(_("{0} isn't a setting on this page.").format(key))
 		clean[key] = _validate(owner[1], val)
-	if not clean:
+	# The name is the property's ID (the doctype is named from this field), so
+	# Frappe puts a plain edit back on every save. Rename it instead, last.
+	new_name = clean.pop("property_name", None)
+	if new_name is not None:
+		new_name = " ".join(str(new_name).split())
+		if not new_name:
+			frappe.throw(_("Property name can't be empty."))
+		if new_name == property:
+			new_name = None
+	if not clean and not new_name:
 		return {"ok": True, "values": before_all}
 
 	by_store: dict[str, dict] = {}
@@ -894,6 +937,14 @@ def save_settings(property: str, module: str, changes) -> dict:
 	for key, val in (by_store.get("kv") or {}).items():
 		write_kv(property, key, val)
 	clear_cache(property)
+	if new_name:
+		# ponytail: Frappe's own rename rewrites every link (all 73 are Link
+		# fields). The screen reloads on `renamed_to`.
+		from frappe.model.rename_doc import rename_doc  # frappe.rename_doc has no ignore_permissions
+		rename_doc("Property", property, new_name, ignore_permissions=True, show_alert=False)
+		clear_cache(property)
+		property = new_name
+		clear_cache(property)
 
 	after_all = _values(property, mod)
 	changed = {k: after_all[k] for k in clean if before_all.get(k) != after_all.get(k)}
@@ -906,7 +957,10 @@ def save_settings(property: str, module: str, changes) -> dict:
 		           after_snapshot=changed)
 	if "country" in changed or "currency" in changed:
 		frappe.clear_cache()
-	return {"ok": True, "values": after_all, "changed": list(changed)}
+	out = {"ok": True, "values": after_all, "changed": list(changed)}
+	if new_name:
+		out["renamed_to"] = new_name
+	return out
 
 
 @frappe.whitelist(methods=["POST"])

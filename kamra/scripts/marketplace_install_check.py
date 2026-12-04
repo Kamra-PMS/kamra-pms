@@ -156,7 +156,7 @@ def main() -> int:
 	check_listing_copy()
 	print("\nMARKETPLACE-INSTALL CHECKS PASSED")
 	print("Full bench path: GitHub Actions → Backend eval harness")
-	print("  bench get-app payments && bench get-app kamra && install-app")
+	print("  bench get-app payments --branch version-16 && bench get-app kamra && install-app")
 	return 0
 
 
