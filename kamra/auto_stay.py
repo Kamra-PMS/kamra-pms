@@ -71,11 +71,12 @@ def auto_check_in_for_property(property: str, now: datetime | None = None) -> li
 			filters={"property": property, "status": "Confirmed",
 			         "check_in_date": str(now.date()), "room": ("is", "set")},
 			order_by="name asc", pluck="name"):
+		frappe.db.savepoint("auto_stay")
 		try:
 			out = check_in(name)
 		except Exception:
 			# e.g. the room is not free yet: leave it for staff, try next tick
-			frappe.db.rollback()
+			frappe.db.rollback(save_point="auto_stay")  # this stay only
 			frappe.log_error(title=f"Automatic check-in refused: {name}")
 			continue
 		pending = ", ".join(p["title"] for p in out.get("pending_backfill") or [])
@@ -106,10 +107,11 @@ def auto_check_out_for_property(property: str, now: datetime | None = None) -> l
 			as_list=True):
 		if getdate(out_date) == now.date() and now.time() < at:
 			continue
+		frappe.db.savepoint("auto_stay")
 		try:
 			check_out(name)
 		except Exception as e:
-			frappe.db.rollback()
+			frappe.db.rollback(save_point="auto_stay")  # this stay only
 			# an open balance or bill: staff settle it. Flag once, not every tick.
 			if not frappe.db.exists("Agent Action Log", {
 					"action_type": "auto_check_out_skipped",
