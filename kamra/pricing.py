@@ -10,7 +10,7 @@ from decimal import Decimal
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, date_diff, getdate, nowdate
+from frappe.utils import add_days, cint, date_diff, flt, getdate, nowdate
 
 from kamra.localization import default_currency, pack_for
 
@@ -1004,7 +1004,11 @@ def quote(
 	check_restrictions: bool = True,
 	levy_exempt: bool = False,
 	levy_free_children: int = 0,
+	voucher_cap: float = 0,
 ) -> dict:
+	"""`voucher_cap` is this stay's share of a flat voucher that one booking
+	spreads over several rooms; 0 means the whole voucher. A percentage
+	voucher ignores it."""
 	# a stay for a company is priced on the plan the company negotiated,
 	# unless the caller named a plan of its own
 	company_plan = False
@@ -1295,6 +1299,8 @@ def quote(
 			discount = subtotal * _dec(v.value) / Decimal(100)
 		else:
 			discount = min(_dec(v.value), subtotal)
+			if flt(voucher_cap) > 0:
+				discount = min(discount, _dec(voucher_cap))
 		# ponytail: the floor guard covers long-stay stays only; a voucher
 		# or rate plan alone keeps its old behaviour
 		discount = min(discount, max(Decimal(0), subtotal - los_floor))
