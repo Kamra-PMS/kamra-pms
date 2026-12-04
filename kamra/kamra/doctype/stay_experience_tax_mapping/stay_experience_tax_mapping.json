@@ -1,0 +1,93 @@
+{
+ "doctype": "DocType",
+ "name": "Stay Experience Tax Mapping",
+ "module": "Kamra",
+ "autoname": "",
+ "engine": "InnoDB",
+ "track_changes": 1,
+ "field_order": [
+  "property",
+  "account_user",
+  "snapshot",
+  "experience",
+  "income_category",
+  "revision",
+  "request_digest"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Property"
+  },
+  {
+   "fieldname": "account_user",
+   "fieldtype": "Link",
+   "label": "Account User",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "snapshot",
+   "fieldtype": "Link",
+   "label": "Snapshot",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Stay Experience Snapshot"
+  },
+  {
+   "fieldname": "experience",
+   "fieldtype": "Link",
+   "label": "Experience",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Experience"
+  },
+  {
+   "fieldname": "income_category",
+   "fieldtype": "Link",
+   "label": "Income Category",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Transaction Code"
+  },
+  {
+   "fieldname": "revision",
+   "fieldtype": "Int",
+   "label": "Revision",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "request_digest",
+   "fieldtype": "Data",
+   "label": "Request Digest",
+   "reqd": 1,
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Hotel Admin",
+   "read": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1
+  }
+ ],
+ "allow_rename": 0,
+ "creation": "2026-12-04 00:00:00.000000",
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "issingle": 0,
+ "istable": 0,
+ "index_web_pages_for_search": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}
