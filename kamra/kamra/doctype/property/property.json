@@ -28,6 +28,8 @@
   "currency",
   "checkin_time",
   "checkout_time",
+  "auto_check_in",
+  "auto_check_out",
   "minimum_nights",
   "booking_mode",
   "hold_minutes",
@@ -237,6 +239,20 @@
    "fieldname": "checkout_time",
    "fieldtype": "Time",
    "label": "Check-out Time"
+  },
+  {
+   "default": "0",
+   "description": "Vacation rentals without a reception: a Confirmed stay with a room is checked in by the system on its arrival date at the check-in time. Missing ID, registration or payment do not block it (they stay open on the stay). The night audit then no longer marks No Shows; staff set those by hand.",
+   "fieldname": "auto_check_in",
+   "fieldtype": "Check",
+   "label": "Check in Arrivals Automatically"
+  },
+  {
+   "default": "0",
+   "description": "A guest in house is checked out by the system on the departure date at the check-out time, only when nothing is owed. A stay with an open balance is left for staff.",
+   "fieldname": "auto_check_out",
+   "fieldtype": "Check",
+   "label": "Check out Departures Automatically"
   },
   {
    "default": "1",
@@ -802,7 +818,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 12:00:00.000000",
+ "modified": "2026-12-04 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Property",

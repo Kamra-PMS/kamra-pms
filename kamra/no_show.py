@@ -50,7 +50,8 @@ def policy(property: str) -> frappe._dict:
 	row = frappe.db.get_value(
 		"Property", property,
 		["no_show_charge", "no_show_timing", "protect_late_arrivals",
-		 "waive_no_show_fee_for_ota", "non_guaranteed_release_time"],
+		 "waive_no_show_fee_for_ota", "non_guaranteed_release_time",
+		 "auto_check_in"],
 		as_dict=True) or frappe._dict()
 
 	def flag(v, default=1):
@@ -62,6 +63,7 @@ def policy(property: str) -> frappe._dict:
 		protect_late=flag(row.get("protect_late_arrivals")),
 		waive_ota=flag(row.get("waive_no_show_fee_for_ota")),
 		release_time=_as_time(row.get("non_guaranteed_release_time")),
+		auto_check_in=cint(row.get("auto_check_in")),
 	)
 
 
@@ -176,12 +178,17 @@ def audit_outcome(res, pol, business_date, run_at: datetime) -> frappe._dict:
 	something the audit then does differently.
 
 	outcome: "defer"   - "One day later" timing: stays Due In tonight
+	         "defer"   - also when the property checks arrivals in automatically
 	         "hold"    - late arrival protected until the next audit
 	         "no_show" - marked No Show tonight
 	fee (no_show only): "none" (policy charges nothing), "waived" (OTA) or
 	"charge" (the policy's basis is posted)."""
 	bd = str(getdate(business_date))
 	ci = str(getdate(res.check_in_date))
+	if pol.auto_check_in:
+		# arrivals check in by themselves; No Shows are set by hand only
+		return frappe._dict(outcome="defer", reason="arrivals check in automatically",
+		                    fee=None)
 	if pol.timing == ONE_DAY_LATER and ci >= bd:
 		return frappe._dict(outcome="defer", reason="no-show timing is one day later",
 		                    fee=None)

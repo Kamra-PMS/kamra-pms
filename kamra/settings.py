@@ -108,6 +108,14 @@ MODULES: tuple[Module, ...] = (
 			Section("times", "Check-in & check-out", "", (
 				S("checkin_time", "Check-in time", "time", "14:00", P),
 				S("checkout_time", "Check-out time", "time", "11:00", P),
+				S("auto_check_in", "Check in arrivals automatically", "check", 0, P,
+				  hint="For rentals without a reception. A Confirmed stay with a room is checked in on its "
+				       "arrival date at the check-in time. A missing ID, registration or payment does not "
+				       "block it; they stay open on the stay. The night audit then does not mark No Shows - "
+				       "set those by hand."),
+				S("auto_check_out", "Check out departures automatically", "check", 0, P,
+				  hint="On the departure date at the check-out time. A stay with an open balance is not "
+				       "checked out; it is left for staff and flagged."),
 				S("minimum_nights", "Minimum stay", "number", 1, P, min=1, max=60, unit="nights"),
 			)),
 			Section("cancellation", "Cancellation & no-show", "", (
