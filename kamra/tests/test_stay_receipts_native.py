@@ -174,7 +174,7 @@ class StayReceiptNativeTest(booking_native.StayBookingNativeTest):
 			self.refund(self.amount)
 		# The canonical folio includes cancellation tax; the policy fee alone
 		# is not a refundable-balance calculation.
-		due_back = int(round(-float(frappe.db.get_value("Folio", paid["folio"], "balance")) * 100))
+		due_back = round(-float(frappe.db.get_value("Folio", paid["folio"], "balance")) * 100)
 		self.assertLessEqual(due_back, self.amount - cancelled["cancellation_fee_minor"])
 		self.assertGreater(due_back, 0)
 		self.refund(due_back)
