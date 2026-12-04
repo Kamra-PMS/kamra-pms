@@ -926,7 +926,7 @@ export default function TapeChart() {
           {compact ? <Maximize2 className="size-4" /> : <Minimize2 className="size-4" />}
           {compact ? t("Comfortable") : t("Compact")}
         </Button>
-        <div className="ms-auto flex items-center gap-1">
+        <div className="pms-tape-date-controls ms-auto flex items-center gap-1">
           <Button
             variant="outline"
             className="shrink-0 whitespace-nowrap"

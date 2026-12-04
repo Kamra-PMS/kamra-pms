@@ -47,18 +47,18 @@ export function StatCard({
   const inner = (
     <>
       <div className="flex items-center gap-2">
-        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
+        <span className="pms-stat-icon grid size-8 shrink-0 place-items-center rounded-lg bg-brand-50 text-brand-700">
           {icon}
         </span>
-        <span className="truncate text-[13px] font-medium text-zinc-500">
+        <span className="pms-stat-label truncate text-[13px] font-medium text-zinc-500">
           {translate(label)}
         </span>
       </div>
-      <div className="mt-2.5 flex flex-wrap items-end justify-between gap-x-2 gap-y-1.5">
+      <div className="pms-stat-body mt-2.5 flex flex-wrap items-end justify-between gap-x-2 gap-y-1.5">
         <div className="max-w-full">
           <div
             className={cn(
-              "text-2xl font-semibold tracking-tight tabular-nums",
+              "pms-stat-value text-2xl font-semibold tracking-tight tabular-nums",
               accent ? "text-brand-700" : "text-zinc-900",
             )}
           >
@@ -66,20 +66,20 @@ export function StatCard({
           </div>
         </div>
         {spark ? (
-          <div className="max-w-full shrink-0">
+          <div className="pms-stat-spark max-w-full shrink-0">
             <Sparkline data={spark} color={sparkColor} />
           </div>
         ) : null}
       </div>
       {/* the chart drops under the number when the card is too narrow for both, never over it */}
       {/* full card width, so it never wraps into a thin column beside the chart */}
-      {sub ? <div className="mt-1 text-xs text-zinc-400">{translate(sub)}</div> : null}
+      {sub ? <div className="pms-stat-sub mt-1 text-xs text-zinc-400">{translate(sub)}</div> : null}
 
       {progress !== undefined ? (
-        <div className="mt-3">
-          <div className="h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
+        <div className="pms-stat-progress mt-3">
+          <div className="pms-stat-progress-track h-1.5 w-full overflow-hidden rounded-full bg-zinc-100">
             <div
-              className="h-full rounded-full bg-brand-600"
+              className="pms-stat-progress-fill h-full rounded-full bg-brand-600"
               style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
             />
           </div>
@@ -92,7 +92,7 @@ export function StatCard({
       {delta ? (
         <div
           className={cn(
-            "mt-3 flex items-center gap-1 text-xs font-medium",
+            "pms-stat-delta mt-3 flex items-center gap-1 text-xs font-medium",
             down ? "text-rose-600" : "text-emerald-600",
           )}
         >
@@ -108,7 +108,7 @@ export function StatCard({
   )
 
   const shell = cn(
-    "flex min-w-0 flex-col rounded-xl border border-zinc-200 bg-white p-4",
+    "pms-stat flex min-w-0 flex-col rounded-xl border border-zinc-200 bg-white p-4",
     to && "transition-colors hover:border-brand-300 hover:bg-brand-50/30",
     className,
   )

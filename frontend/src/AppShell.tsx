@@ -7,6 +7,8 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  PanelLeftClose,
+  PanelLeftOpen,
   Moon,
   Plus,
   Search,
@@ -26,8 +28,8 @@ import {
   itemVisible,
   visibleApps,
   type AppDef,
-  type AppNavItem,
 } from "./lib/apps"
+import PmsNavigation from "./components/PmsNavigation"
 import ConnectedAppIcon from "./components/ConnectedAppIcon"
 import {
   call,
@@ -119,9 +121,11 @@ function SearchShortcut() {
 function AccountMenu({
   user,
   onSignOut,
+  onBooking,
 }: {
   user: string
   onSignOut: () => void
+  onBooking?: () => void
 }) {
   const { t, lang } = useT()
   const langs = useOfferedLanguages()
@@ -197,6 +201,10 @@ function AccountMenu({
             </select>
           </div>
           <div className="my-1 border-t border-zinc-100 md:hidden" />
+          {onBooking && <button type="button" role="menuitem" className={cn(itemCls, "pms-booking-menu-item")}
+            onClick={() => { setOpen(false); onBooking() }}>
+            <Plus className="size-4 shrink-0 text-zinc-500" aria-hidden />{t("New booking")}
+          </button>}
           <button
             type="button"
             role="menuitem"
@@ -414,6 +422,18 @@ export default function AppShell() {
   // co-branding: the hotel's name and logo on top, TravigoPMS kept beneath
   const [brand, setBrand] = useState<{ name: string | null; logo: string | null }>({ name: null, logo: null })
   const [navOpen, setNavOpen] = useState(false)
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(() => {
+    try { return localStorage.getItem("kamra-sidebar-collapsed") === "true" } catch { return false }
+  })
+  const mobileOpener = useRef<HTMLButtonElement>(null)
+  const mobileDrawer = useRef<HTMLDivElement>(null)
+  const appContent = useRef<HTMLDivElement>(null)
+  function toggleSidebar() {
+    setSidebarCollapsed((previous) => {
+      try { localStorage.setItem("kamra-sidebar-collapsed", String(!previous)) } catch { /* private window */ }
+      return !previous
+    })
+  }
 
   useEffect(() => {
     getSiteInfo().then((info) => {
@@ -430,14 +450,32 @@ export default function AppShell() {
 
   useEffect(() => {
     if (!navOpen) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setNavOpen(false)
-    }
-    document.addEventListener("keydown", onKey)
+    const drawer = mobileDrawer.current, opener = mobileOpener.current, content = appContent.current
+    const previousOverflow = document.body.style.overflow, previousInert = content?.inert ?? false
+    if (content) content.inert = true
     document.body.style.overflow = "hidden"
+    const focusable = () => Array.from(drawer?.querySelectorAll<HTMLElement>(
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]',
+    ) ?? []).filter((element) => element.getClientRects().length > 0)
+    focusable()[0]?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); setNavOpen(false) }
+      if (event.key === "Tab") {
+        const elements = focusable(), first = elements[0], last = elements[elements.length - 1]
+        if (event.shiftKey && (document.activeElement === first || !drawer?.contains(document.activeElement))) { event.preventDefault(); last?.focus() }
+        else if (!event.shiftKey && (document.activeElement === last || !drawer?.contains(document.activeElement))) { event.preventDefault(); first?.focus() }
+      }
+    }
+    const media = window.matchMedia("(min-width: 640px)")
+    const resize = () => { if (media.matches) setNavOpen(false) }
+    document.addEventListener("keydown", onKey)
+    media.addEventListener("change", resize)
     return () => {
       document.removeEventListener("keydown", onKey)
-      document.body.style.overflow = ""
+      media.removeEventListener("change", resize)
+      document.body.style.overflow = previousOverflow
+      if (content) content.inert = previousInert
+      if (opener?.getClientRects().length) opener.focus()
     }
   }, [navOpen])
 
@@ -526,146 +564,27 @@ export default function AppShell() {
   const { on: kiosk } = useKiosk()
   const canBook = allowed("Reservation", "handle_stays", BOOKING_ROLES)
 
-  const items = (currentApp?.items ?? []).filter(
-    (item) => itemVisible(item, roles, can),
-  )
+  const navApps = apps.map((app) => ({ ...app, items: app.items.filter((item) => itemVisible(item, roles, can)) }))
+  const pageItem = navApps.flatMap((app) => app.items)
+    .filter((item) => item.to && (location.pathname === item.to || (item.to !== "/" && location.pathname.startsWith(item.to + "/"))))
+    .sort((a, b) => b.to!.length - a.to!.length)[0]
 
-  const renderItem = (item: AppNavItem) =>
-    item.href ? (
-      <a
-        key={item.href}
-        href={item.href}
-        target="_blank"
-        rel="noreferrer"
-        className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-600 hover:bg-zinc-100"
-      >
-        <item.icon className="size-4 shrink-0" aria-hidden />
-        <span className="truncate" title={t(item.label)}>{t(item.label)}</span>
-      </a>
-    ) : item.featured ? (
-      <NavLink
-        key={item.to}
-        to={item.to!}
-        className={({ isActive }) =>
-          cn(
-            "my-1 flex items-center gap-2.5 rounded-lg border px-2 py-1.5 text-sm font-semibold transition-colors",
-            isActive
-              ? "border-brand-700 bg-brand-600 text-white shadow-sm"
-              : "border-brand-100 bg-gradient-to-r from-brand-50 to-white text-brand-800 hover:border-brand-200 hover:from-brand-100",
-          )
-        }
-      >
-        {({ isActive }) => (
-          <>
-            <span className={cn(
-              "flex size-6 shrink-0 items-center justify-center rounded-md",
-              isActive ? "bg-white/20 text-white" : "bg-brand-600 text-white",
-            )}>
-              <item.icon className="size-3.5" aria-hidden />
-            </span>
-            <span className="truncate" title={t(item.label)}>{t(item.label)}</span>
-            <span className={cn(
-              "ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
-              isActive ? "bg-white/20 text-white" : "bg-brand-100 text-brand-700",
-            )}>{t("AI")}</span>
-          </>
-        )}
-      </NavLink>
-    ) : (
-      <NavLink
-        key={item.to}
-        to={item.to!}
-        end={item.to === "/"}
-        className={({ isActive }) =>
-          cn(
-            "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium",
-            isActive
-              ? "bg-brand-50 text-brand-700"
-              : "text-zinc-600 hover:bg-zinc-100",
-          )
-        }
-      >
-        <item.icon className="size-4 shrink-0" aria-hidden />
-        <span className="truncate" title={t(item.label)}>{t(item.label)}</span>
-      </NavLink>
-    )
-
-  const navGroups = (() => {
-    const groups: { label?: string; items: typeof items }[] = []
-    for (const item of items) {
-      const g = item.group
-      const last = groups[groups.length - 1]
-      if (!last || last.label !== g) {
-        groups.push({ label: g, items: [item] })
-      } else {
-        last.items.push(item)
-      }
-    }
-    return groups.map((g, gi) => (
-      <div key={`${g.label ?? "ungrouped"}-${gi}`} className={gi > 0 ? "mt-3" : undefined}>
-        {g.label ? (
-          <div className="mb-1 px-2.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400">
-            {t(g.label)}
-          </div>
-        ) : null}
-        <div className="space-y-0.5">{g.items.map(renderItem)}</div>
-      </div>
-    ))
-  })()
-
-  const navBrand = (
-    <NavLink
-      to="/"
-      end
-      aria-label={t("Home")}
-      className="flex items-center gap-2 rounded-lg px-1 outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
-    >
-      <img src={brand.logo || asset("kamra-mark.svg")} alt="" className="size-7 object-contain" aria-hidden />
-      {brand.name ? (
-        <span className="min-w-0 leading-tight">
-          <span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>
-          <span className="block text-[10px] font-semibold tracking-[0.2em] text-brand-600">TRAVIGO PMS</span>
-        </span>
-      ) : (
-        <span className="text-lg font-semibold tracking-tight text-zinc-900">Travigo<span className="ml-1 align-middle text-[10px] font-semibold tracking-[0.2em] text-brand-600">
-            PMS
-          </span>
-        </span>
-      )}
+  const navBrand = (compact = false) => (
+    <NavLink to="/" end aria-label={t("Home")} className={cn("pms-brand flex min-w-0 items-center gap-2 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700", compact ? "justify-center" : !brand.logo && "flex-col items-start gap-0")}>
+      {brand.logo ? <img src={brand.logo} alt="" className="size-8 shrink-0 object-contain" aria-hidden /> : null}
+      {!brand.logo && <span className={cn("pms-brand-default inline-flex items-center rounded-md", compact ? "w-12" : "w-48 max-w-full")}>
+        <img src={asset("travigo-pms-logo.png")} alt="Travigo PMS" width="2048" height="682" className="h-auto w-full object-contain" />
+      </span>}
+      {brand.name ? <span className={compact ? "sr-only" : "min-w-0 leading-tight"}>
+        <span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>
+        <span className="block text-[10px] font-semibold tracking-[0.15em] text-brand-700">TRAVIGO PMS</span>
+      </span> : null}
     </NavLink>
   )
-
-  const navAppLabel = currentApp ? (
-    <div className="mb-2 flex items-center gap-2 rounded-lg px-2 py-1.5">
-      <span
-        className={cn(
-          "flex size-6 items-center justify-center rounded-md",
-          currentApp.tint,
-        )}
-      >
-        <currentApp.icon className="size-3.5" aria-hidden />
-      </span>
-      <span className="text-sm font-semibold text-zinc-800">
-        {t(currentApp.name)}
-      </span>
-    </div>
-  ) : null
-
-  const navFooter = (
-    <>
-      <div className="mt-auto pt-6">
-        <AlertSettings />
-      </div>
-      {build ? (
-        <p
-          className="px-2.5 pt-2 text-[11px] text-zinc-400"
-          title={t("The TravigoPMS version this site is running")}
-        >
-          TravigoPMS v{build}
-        </p>
-      ) : null}
-    </>
-  )
+  const navFooter = (compact = false) => <div className="mt-auto pt-5">
+    <AlertSettings compact={compact} />
+    {build && !compact ? <p className="px-2.5 pt-2 text-[11px] text-zinc-500" title={t("The TravigoPMS version this site is running")}>TravigoPMS v{build}</p> : null}
+  </div>
 
   return (
     // Floor pages (POS / Kitchen) get a bounded frame at lg+ so only pane
@@ -687,17 +606,17 @@ export default function AppShell() {
       {!kiosk && !demoMode && <SetupNag />}
       <div className="flex min-h-0 flex-1">
       {!kiosk && (
-      <aside className="pms-chrome hidden w-56 shrink-0 flex-col border-r border-zinc-200 bg-white px-3 py-5 sm:sticky sm:top-0 sm:flex sm:h-[100dvh] sm:overflow-y-auto sm:overscroll-contain">
-        <div className="mb-5">{navBrand}</div>
-        {navAppLabel}
-        <nav className="space-y-0.5">{navGroups}</nav>
-        {navFooter}
+      <aside data-testid="pms-desktop-sidebar" data-collapsed={sidebarCollapsed} inert={navOpen}
+        className={cn("pms-chrome pms-sidebar hidden shrink-0 flex-col border-e border-zinc-200 bg-white px-3 py-4 sm:sticky sm:top-0 sm:flex sm:h-[100dvh] sm:overflow-y-auto sm:overscroll-contain", sidebarCollapsed ? "w-[4.5rem]" : "w-56")}>
+        <div className="pms-sidebar-brand mb-4 flex min-h-10 items-center">{navBrand(sidebarCollapsed)}</div>
+        <PmsNavigation apps={navApps} collapsed={sidebarCollapsed} />
+        {navFooter(sidebarCollapsed)}
       </aside>
       )}
 
       {/* Phone: same nav as the sticky aside, in a left drawer (aside is sm+ only). */}
       {!kiosk && navOpen && (
-        <div className="fixed inset-0 z-50 sm:hidden" role="dialog" aria-modal="true" aria-label={t("Navigation")}>
+        <div ref={mobileDrawer} data-testid="pms-mobile-drawer" className="fixed inset-0 z-50 sm:hidden" role="dialog" aria-modal="true" aria-label={t("Navigation")}>
           <div
             className="absolute inset-0 bg-black/40 animate-fade-in"
             onClick={() => setNavOpen(false)}
@@ -705,7 +624,7 @@ export default function AppShell() {
           />
           <aside className="pms-chrome absolute inset-y-0 start-0 flex h-[100dvh] w-64 max-w-[85vw] flex-col border-e border-zinc-200 bg-white px-3 py-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] pt-[max(1.25rem,env(safe-area-inset-top))] shadow-2xl animate-fade-in">
             <div className="mb-5 flex items-center justify-between gap-2">
-              <div className="min-w-0 flex-1">{navBrand}</div>
+              <div className="min-w-0 flex-1">{navBrand()}</div>
               <button
                 type="button"
                 className="grid size-9 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100"
@@ -715,17 +634,17 @@ export default function AppShell() {
                 <X className="size-5" aria-hidden />
               </button>
             </div>
-            {navAppLabel}
-            <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto overscroll-contain">{navGroups}</nav>
-            {navFooter}
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain"><PmsNavigation apps={navApps} mobile /></div>
+            {navFooter()}
           </aside>
         </div>
       )}
 
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div ref={appContent} className="pms-content flex min-w-0 flex-1 flex-col">
         {!kiosk && (
-        <header className="pms-chrome sticky top-0 z-40 flex min-w-0 items-center gap-1 border-b border-zinc-200 bg-white/90 px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur sm:gap-2 sm:px-4 sm:py-2.5">
+        <header className="pms-chrome pms-topbar sticky top-0 z-40 flex min-w-0 items-center gap-1 border-b border-zinc-200 bg-white/90 px-2 py-2 pt-[max(0.5rem,env(safe-area-inset-top))] backdrop-blur sm:gap-2 sm:px-4 sm:py-2.5">
           <button
+            ref={mobileOpener} data-testid="pms-mobile-menu-toggle"
             type="button"
             className="grid size-9 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:hidden"
             aria-label={t("Open menu")}
@@ -735,6 +654,13 @@ export default function AppShell() {
           >
             <Menu className="size-5" strokeWidth={1.75} aria-hidden />
           </button>
+          <button type="button" data-testid="pms-sidebar-toggle" onClick={toggleSidebar}
+            aria-label={t(sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar")}
+            title={t(sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar")} aria-expanded={!sidebarCollapsed}
+            className="hidden size-9 shrink-0 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-700 sm:inline-flex">
+            {sidebarCollapsed ? <PanelLeftOpen className="size-4" aria-hidden /> : <PanelLeftClose className="size-4" aria-hidden />}
+          </button>
+          <span className="pms-header-page hidden min-w-0 truncate text-sm font-medium text-zinc-900 sm:block">{t(pageItem?.label ?? currentApp?.name ?? "Today")}</span>
           <AppSwitcher apps={apps} current={currentApp ?? apps[0]} />
           {properties.length > 1 ? (
             <select
@@ -755,7 +681,7 @@ export default function AppShell() {
               {properties[0]?.property_name ?? ""}
             </span>
           )}
-          <div className="hidden min-w-0 flex-1 justify-center px-2 sm:flex">
+          <div className="pms-header-search hidden min-w-0 flex-1 justify-center px-2 sm:flex">
             <div className="hidden w-full max-w-md lg:block">
               <SearchShortcut />
             </div>
@@ -781,10 +707,10 @@ export default function AppShell() {
             </button>
             <NotificationBell property={property} />
             <LanguageToggle />
-            {user ? <AccountMenu user={user} onSignOut={signOut} /> : null}
+            {user ? <AccountMenu user={user} onSignOut={signOut} onBooking={canBook ? () => setBooking({}) : undefined} /> : null}
             {canBook && (
               <Button
-                className="size-9 px-0 md:size-auto md:px-3"
+                className="pms-global-booking size-9 px-0 md:size-auto md:px-3"
                 onClick={() => setBooking({})}
                 aria-label={t("New booking")}
               >
@@ -801,12 +727,12 @@ export default function AppShell() {
           className={
             floor
               ? cn(
-                  "max-w-none",
+                  "pms-main pms-main-floor max-w-none",
                   kiosk
                     ? "h-[100dvh] overflow-hidden p-0"
                     : "min-h-[calc(100dvh-3.5rem)] overflow-auto p-3 lg:min-h-0 lg:flex-1 lg:overflow-hidden",
                 )
-              : "w-full max-w-none px-3 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-6 lg:px-6"
+              : "pms-main w-full max-w-none px-3 py-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-4 sm:py-6 lg:px-6"
           }
         >
           <ErrorBoundary>
