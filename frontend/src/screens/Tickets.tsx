@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { useRealtime } from "../lib/realtime"
-import { AlertTriangle, Plus } from "lucide-react"
+import { AlertTriangle, Plus, X } from "lucide-react"
 import { Sheet } from "../components/ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
 import { listResource, serverError } from "../lib/resource"
@@ -50,6 +50,7 @@ interface TicketDetail extends Ticket {
   resolve_minutes: number | null
   resolved_on: string | null
   events: TicketEvent[]
+  linked: { name: string; room: string | null; status: string; assigned_to_user: string | null }[]
 }
 
 interface Staff {
@@ -82,6 +83,10 @@ interface Ticket {
   status: string
   source: string
   room: string | null
+  /** the first ticket of a problem raised for several rooms at once */
+  linked_to?: string | null
+  /** how many other tickets share this problem */
+  linked_count?: number
   guest_name: string | null
   due_by: string
   breached: 0 | 1
@@ -108,6 +113,8 @@ const prioTone: Record<string, "zinc" | "sky" | "amber" | "rose"> = {
   Urgent: "rose",
 }
 
+const roomNo = (r: string) => r.split("-").pop() ?? ""
+
 const inputCls =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
   "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
@@ -118,11 +125,13 @@ function TicketSheet({
   staff,
   onClose,
   onChanged,
+  onOpen,
 }: {
   name: string
   staff: Staff[]
   onClose: () => void
   onChanged: () => void
+  onOpen: (ticket: string) => void
 }) {
   const { t } = useT()
   const [d, setD] = useState<TicketDetail | null>(null)
@@ -193,7 +202,7 @@ function TicketSheet({
             <Badge tone={isOpen ? "amber" : "green"}>{t(d.status)}</Badge>
             {d.source !== "Manual" && <Badge tone="brand">{t(d.source)}</Badge>}
             {d.reopened_count ? <Badge tone="rose">{t("Reopened {n}x", { n: d.reopened_count })}</Badge> : null}
-            {d.room && <span className="text-xs text-zinc-500">{t("Room {n}", { n: d.room.split("-").pop() ?? "" })}</span>}
+            {d.room && <span className="text-xs text-zinc-500">{t("Room {n}", { n: roomNo(d.room) })}</span>}
             {d.guest_name && <span className="text-xs text-zinc-500">{d.guest_name}</span>}
           </div>
 
@@ -215,6 +224,26 @@ function TicketSheet({
           </div>
 
           {d.description && <p className="whitespace-pre-wrap text-sm text-zinc-700">{d.description}</p>}
+
+          {d.linked.length > 0 && (
+            <div className="rounded-lg border border-zinc-200 p-3">
+              <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("Same problem in other rooms")}</p>
+              <ul className="mt-2 flex flex-wrap gap-1.5">
+                {d.linked.map((l) => (
+                  <li key={l.name}>
+                    <button
+                      type="button"
+                      onClick={() => onOpen(l.name)}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-zinc-200 px-2.5 py-0.5 text-sm hover:bg-zinc-50"
+                    >
+                      {l.room ? t("Room {n}", { n: roomNo(l.room) }) : l.name}
+                      <Badge tone={l.status === "Open" || l.status === "In Progress" ? "amber" : "green"}>{t(l.status)}</Badge>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="rounded-lg border border-zinc-200 p-3">
             <p className="text-xs font-semibold uppercase tracking-wide text-zinc-500">{t("Who has it")}</p>
@@ -336,7 +365,7 @@ export default function Tickets() {
   const [rooms, setRooms] = useState<string[]>([])
   const [form, setForm] = useState({
     subject: "", category: "Housekeeping", priority: "Medium",
-    room: "", description: "",
+    rooms: [] as string[], description: "",
   })
 
   const load = useCallback(() => {
@@ -361,7 +390,12 @@ export default function Tickets() {
   }, [load, q])
   useRealtime(load)
   useEffect(() => {
-    listResource("Room", { fields: ["name"], orderBy: "room_number asc" })
+    listResource("Room", {
+      fields: ["name"],
+      filters: [["property", "=", getCurrentProperty()]],
+      orderBy: "room_number asc",
+      limit: 1000,
+    })
       .then((r) => setRooms(r.map((x) => x.name)))
     call<Staff[]>("kamra.tickets.ticket_assignees", { property: getCurrentProperty() })
       .then(setStaff)
@@ -398,11 +432,11 @@ export default function Tickets() {
         subject: form.subject,
         category: form.category,
         priority: form.priority,
-        room: form.room || undefined,
+        rooms: form.rooms.length ? JSON.stringify(form.rooms) : undefined,
         description: form.description || undefined,
       })
       setCreating(false)
-      setForm({ subject: "", category: "Housekeeping", priority: "Medium", room: "", description: "" })
+      setForm({ subject: "", category: "Housekeeping", priority: "Medium", rooms: [], description: "" })
       load()
     } catch (e) {
       setError(serverError(e))
@@ -488,6 +522,7 @@ export default function Tickets() {
                     <Badge tone={prioTone[row.priority] ?? "zinc"}>{t(row.priority)}</Badge>
                     <Badge tone="zinc">{t(row.category)}</Badge>
                     {row.source !== "Manual" && <Badge tone="brand">{t(row.source)}</Badge>}
+                    {row.linked_count ? <Badge tone="sky">{t("Linked: {n} more", { n: row.linked_count })}</Badge> : null}
                     {row.overdue && (
                       <span className="inline-flex items-center gap-1 text-xs font-medium text-rose-600">
                         <AlertTriangle className="size-3.5" aria-hidden />
@@ -501,7 +536,7 @@ export default function Tickets() {
                   </div>
                   <div className="mt-0.5 text-xs text-zinc-500">
                     {row.name}
-                    {row.room && ` · ${t("Room {n}", { n: row.room.split("-").pop() ?? "" })}`}
+                    {row.room && ` · ${t("Room {n}", { n: roomNo(row.room) })}`}
                     {row.guest_name && ` · ${row.guest_name}`}
                     {" · "}{t("open {t}", { t: human(Math.round(row.age_hours * 60)) })}
                     {" · "}
@@ -534,7 +569,7 @@ export default function Tickets() {
       </CardContent>
 
       {selected && (
-        <TicketSheet name={selected} staff={staff} onClose={() => openTicket(null)} onChanged={load} />
+        <TicketSheet key={selected} name={selected} staff={staff} onClose={() => openTicket(null)} onChanged={load} onOpen={openTicket} />
       )}
 
       {creating && (
@@ -603,23 +638,48 @@ export default function Tickets() {
                 </select>
               </label>
             </div>
-            <label className="block">
-              <span className="mb-1.5 block text-sm font-medium text-zinc-600">
-                {t("Room")}
-              </span>
-              <select
-                className={inputCls}
-                value={form.room}
-                onChange={(e) => setForm({ ...form, room: e.target.value })}
-              >
-                <option value="">{t("No room")}</option>
-                {rooms.map((r) => (
-                  <option key={r} value={r}>
-                    {t("Room {n}", { n: r.split("-").pop() ?? "" })}
-                  </option>
-                ))}
-              </select>
-            </label>
+            <div>
+              <label className="block">
+                <span className="mb-1.5 block text-sm font-medium text-zinc-600">
+                  {t("Rooms")}
+                </span>
+                <select
+                  className={inputCls}
+                  value=""
+                  onChange={(e) => {
+                    const r = e.target.value
+                    if (r && !form.rooms.includes(r)) setForm({ ...form, rooms: [...form.rooms, r] })
+                  }}
+                >
+                  <option value="">{form.rooms.length ? t("Add another room") : t("No room")}</option>
+                  {rooms.filter((r) => !form.rooms.includes(r)).map((r) => (
+                    <option key={r} value={r}>
+                      {t("Room {n}", { n: roomNo(r) })}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {form.rooms.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {form.rooms.map((r) => (
+                    <span key={r} className="inline-flex items-center gap-1 rounded-full border border-zinc-200 bg-zinc-50 py-0.5 ps-2.5 pe-1 text-sm">
+                      {roomNo(r)}
+                      <button
+                        type="button"
+                        className="rounded-full p-0.5 text-zinc-400 hover:bg-zinc-200 hover:text-zinc-700"
+                        aria-label={t("Remove room {n}", { n: roomNo(r) })}
+                        onClick={() => setForm({ ...form, rooms: form.rooms.filter((x) => x !== r) })}
+                      >
+                        <X className="size-3.5" aria-hidden />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+              <p className="mt-1.5 text-xs text-zinc-500">
+                {t("Same problem in many rooms, like the Wi-Fi on a floor? Add them all: each room gets its own ticket, linked together.")}
+              </p>
+            </div>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-zinc-600">
                 {t("Details")}

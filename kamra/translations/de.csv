@@ -2383,3 +2383,6 @@ statements,Kontoauszüge
 {0} is sold out for {1}: {2} of {3} sellable rooms sold ({4} out of order or blocked).,{0} ist für {1} ausverkauft: {2} von {3} verkaufbaren Einheiten verkauft ({4} außer Betrieb oder blockiert).
 "{0} must be on {1}, where the manifest is.","{0} muss auf {1} liegen, wo sich das Manifest befindet."
 {0} needs an admin and can't be in a scope.,{0} braucht eine Administration und kann nicht in einem Bereich sein.
+Room {0} is not in this hotel.,Zimmer {0} gehört nicht zu diesem Hotel.
+A ticket can only be linked to one in the same hotel.,Ein Ticket kann nur mit einem Ticket desselben Hotels verknüpft werden.
+This hotel does not sell day-use stays. Book at least one night.,Dieses Hotel bietet keine Tagesnutzung an. Buchen Sie mindestens eine Nacht.

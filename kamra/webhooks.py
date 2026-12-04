@@ -139,6 +139,54 @@ def _allow_private() -> bool:
 	return bool(cint(frappe.conf.get("kamra_webhooks_allow_private")))
 
 
+def _guarded_adapter():
+	"""A requests adapter that checks the address it actually connected to
+	against the same blocklist, before anything is sent. validate_target_url
+	looked at one DNS answer; the connect resolves again, so a short-TTL
+	host could rebind to an internal address in between. TLS still checks
+	the certificate against the hostname."""
+	from requests.adapters import HTTPAdapter
+	from urllib3.connection import HTTPConnection, HTTPSConnection
+	from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
+	from urllib3.exceptions import NewConnectionError
+
+	class Checked:
+		def _new_conn(self):
+			sock = super()._new_conn()
+			if _ip_blocked(sock.getpeername()[0]):
+				sock.close()
+				raise NewConnectionError(
+					self, "Refused: the host resolved to a private or internal address.")
+			return sock
+
+	pools = {
+		"http": type("Pool", (HTTPConnectionPool,), {
+			"ConnectionCls": type("Conn", (Checked, HTTPConnection), {})}),
+		"https": type("Pool", (HTTPSConnectionPool,), {
+			"ConnectionCls": type("Conn", (Checked, HTTPSConnection), {})}),
+	}
+
+	class Adapter(HTTPAdapter):
+		def init_poolmanager(self, *args, **kwargs):
+			super().init_poolmanager(*args, **kwargs)
+			self.poolmanager.pool_classes_by_scheme = pools
+
+	return Adapter()
+
+
+def safe_post(url: str, **kwargs):
+	"""requests.post for a URL that passed validate_target_url, refusing a
+	connect that lands on a non-public address (DNS rebinding)."""
+	import requests
+	if _allow_private():
+		return requests.post(url, **kwargs)
+	with requests.Session() as s:
+		adapter = _guarded_adapter()
+		s.mount("http://", adapter)
+		s.mount("https://", adapter)
+		return s.post(url, **kwargs)
+
+
 def validate_target_url(url: str | None) -> str:
 	"""Refuse a URL that could be used to reach the server's own network
 	(SSRF): non-HTTPS (except in developer mode), credentials in the URL,
@@ -504,7 +552,7 @@ def deliver(delivery: str) -> dict:
 			raise frappe.ValidationError("Webhook has no signing secret - rotate it.")
 		body = (d.payload or "{}").encode()
 		ts = str(int(time.time()))
-		resp = requests.post(url, data=body, timeout=TIMEOUT, allow_redirects=False,
+		resp = safe_post(url, data=body, timeout=TIMEOUT, allow_redirects=False,
 		                     headers={
 			"Content-Type": "application/json",
 			"User-Agent": "Kamra-Webhooks/1",

@@ -50,7 +50,7 @@ tag a local image with `PULL_POLICY=never`.
 ```bash
 pip install frappe-bench
 bench init --frappe-branch v16.50.0 frappe-bench && cd frappe-bench
-bench get-app payments
+bench get-app payments --branch version-16
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms
 bench new-site pms.yourhotel.com --admin-password <strong-password>
 bench --site pms.yourhotel.com install-app kamra
@@ -100,6 +100,11 @@ cd frappe-bench/apps/kamra && git pull
 bench --site pms.yourhotel.com migrate
 bench build && bench restart
 ```
+
+**Frappe v16.50.0 or later is required** (security fix for
+CVE-2026-137550). On an existing bench, check `bench version` and move
+Frappe to v16.50.0 or later **before** you update Kamra, because Kamra
+now requires it. The wrapper below stops if Frappe is older.
 
 Or use the wrapper that refuses to continue without a successful backup:
 

@@ -4,6 +4,15 @@ from frappe.model.document import Document
 
 class ChannelManagerConnection(Document):
 	def validate(self):
+		if self.endpoint and (self.is_new() or self.has_value_changed("endpoint")):
+			# the stored API key is sent there: configure only, public https only
+			if not self.is_new() and not self.flags.ignore_permissions and \
+					not frappe.has_permission(self.doctype, "configure",
+					                          ignore_share_permissions=True):
+				frappe.throw("Changing the API endpoint needs the configure permission.",
+				             frappe.PermissionError)
+			from kamra.webhooks import validate_target_url
+			self.endpoint = validate_target_url(self.endpoint)
 		# Inbound webhooks are refused until the connection can authenticate
 		# them - say so up front instead of letting bookings silently bounce.
 		if not self.active:
