@@ -4801,7 +4801,7 @@ def reservation_detail(reservation: str):
 		"night_rates": [
 			{"date": str(n.stay_date), "rate": float(n.rate or 0),
 			 "demand_premium_pct": float(n.demand_premium_pct or 0)}
-			for n in (res.get("night_rates") or [])],
+			for n in res.stay_night_rows()],  # see Reservation.whole_price_change
 		"precheckin_status": res.precheckin_status,
 		"precheckin_token": res.get("precheckin_token"),
 		# the scan itself is never in this payload - id_document is only the
@@ -5028,8 +5028,9 @@ def check_in(reservation: str, room: str | None = None,
 	price. A stay with a voucher, an Amount or Absolute rate plan, or a
 	holiday package is re-quoted for all nights. Call amend_stay_preview
 	with early_arrival=1 first and pass confirm_price=1 when the total
-	changes. A fixed price stay (an OTA total, a hand-set amount) or a
-	day-use stay cannot arrive early here."""
+	changes. A fixed price stay (an OTA total, a hand-set amount) keeps that
+	price and adds the extra nights at today's price. One with no nightly
+	rates of its own, or a day-use stay, cannot arrive early here."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.checkin import after_check_in, assert_ready, early_arrival_to, evaluate, soft_pending
 	moved_from = None
@@ -6868,7 +6869,7 @@ def stay_rates(reservation: str) -> dict:
 		# own prices when the quote refuses (closed dates, stop-sell, …)
 		pass
 	nights = []
-	for r in sorted(res.get("night_rates") or [], key=lambda x: str(x.stay_date)):
+	for r in sorted(res.stay_night_rows(), key=lambda x: str(x.stay_date)):
 		d, price = str(r.stay_date), _night_price(res, r)
 		nights.append({"date": d, "price": price, "rate": card.get(d, price),
 		               "posted": d in charged, "hand_set": flt(r.get("hand_price")) > 0})
@@ -7065,19 +7066,34 @@ def _reprice_preview(res, **changes) -> dict:
 	code the save runs (Reservation.requote), the booking itself left out of
 	the house's occupancy. Nothing is written.
 
-	A booking with manual pricing (auto_price off) keeps its amount; one
-	whose price inputs do not change keeps its locked nightly rates."""
+	A booking priced by hand as a whole (auto_price off: an OTA total,
+	a typed amount) keeps that price for its nights; new dates add or take off
+	the nights that changed (Reservation.whole_price_change). One whose price
+	inputs do not change keeps its locked nightly rates."""
 	current = float(res.amount_after_tax or 0)
 	old_key = res.get("rate_lock_key")
+	was_in, was_out = res.check_in_date, res.check_out_date
 	for k, v in changes.items():
 		res.set(k, v)
 	out = {"current_amount": current, "new_amount": current,
 	       "difference": 0.0, "auto_price": bool(res.get("auto_price")),
 	       "reprices": False, "needs_confirmation": False, "nights": []}
 	# a stay with hand-set nights is re-priced around them (the save does it
-	# in Reservation.keep_hand_set_nights); any other manual price is kept
+	# in Reservation.keep_hand_set_nights)
 	hand = any(flt(r.get("hand_price")) > 0 for r in res.get("night_rates") or [])
-	if (not res.get("auto_price") and not hand) or not res.room_type:
+	if not res.room_type:
+		return out
+	if not res.get("auto_price") and not hand:
+		change = res.whole_price_change(was_in, was_out)
+		if change:
+			new = round(current + change["base"] + change["tax"], 3)
+			out.update({
+				"new_amount": new, "difference": round(new - current, 3),
+				"reprices": True, "needs_confirmation": abs(new - current) >= 0.01,
+				"nights": [{"date": str(r.stay_date), "rate": r.rate,
+				            "demand_premium_pct": r.demand_premium_pct}
+				           for r in change["nights"]],
+			})
 		return out
 	inputs = res.quote_inputs()
 	if res.get("night_rates") and old_key == res.rate_lock_key_for(inputs):
@@ -7256,12 +7272,13 @@ def amend_stay(reservation: str, check_in_date: str, check_out_date: str,
 	"""Extend / shorten a stay; the overlap guard validates the new window.
 
 	An auto-priced stay is re-quoted for its new dates and its nightly
-	rates re-locked. That changes what the guest pays, so call
-	amend_stay_preview first, show the new price, and pass confirm_price=1;
-	without it a change in the total is refused. A manually-priced stay
-	keeps its amount. Nights already charged are never re-priced in place:
-	the property's rate-change policy keeps them or credits them
-	(Reservation.hold_charged_nights)."""
+	rates re-locked. A stay priced as a whole (an OTA total, a typed amount)
+	keeps that price: a night it gains is added at that day's rate and a
+	night it gives up comes off. Either way that changes what the guest pays,
+	so call amend_stay_preview first, show the new price, and pass
+	confirm_price=1; without it a change in the total is refused. Nights
+	already charged are never re-priced in place: the property's rate-change
+	policy keeps them or credits them (Reservation.hold_charged_nights)."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.crs import assert_property_access
 	assert_property_access(doc.property)
