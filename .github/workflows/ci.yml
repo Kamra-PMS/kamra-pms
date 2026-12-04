@@ -464,6 +464,8 @@ jobs:
           grep -q '"same_request_one_booking": true' stay-booking-concurrency.out
           grep -q '"overlap_one_winner": true' stay-booking-concurrency.out
           grep -q '"canonical_confirm_cancel": true' stay-booking-concurrency.out
+          grep -q '"voucher_replay_one_hold": true' stay-booking-concurrency.out
+          grep -q '"voucher_unique_one_hold": true' stay-booking-concurrency.out
 
       - name: Run eval harness
         run: |
