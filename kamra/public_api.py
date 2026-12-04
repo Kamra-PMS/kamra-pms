@@ -1228,14 +1228,14 @@ def _send_enquiry_receipt(doc, booking_url):
 		frappe.sendmail(
 			recipients=[doc.email],
 			reply_to="hello@kamrapms.com",
-			subject="We've got your enquiry - Kamra PMS",
+			subject="We've got your enquiry - ANVIREX MORANTA",
 			message=(
 				f"<p>Hi {escape_html(doc.full_name.split()[0])},</p>"
 				"<p>Thanks for getting in touch. We've received your enquiry "
 				f"(ref {escape_html(doc.name)}) and will reply within a day.</p>"
 				+ ("<p>Want to see Kamra in action sooner? Book a demo with us:</p>"
 				   if booking_url else "") + book
-				+ "<p>Kamra PMS team<br>hello@kamrapms.com</p>"
+				+ "<p>ANVIREX MORANTA team<br>www.anvirexmoranta.com</p>"
 			),
 		)
 	except Exception:
