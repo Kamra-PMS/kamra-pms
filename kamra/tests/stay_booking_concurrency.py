@@ -102,9 +102,18 @@ def run():
 					frappe.conf.stay_connector_bookings_enabled = 1
 					frappe.set_user(user)  # nosemgrep: frappe-setuser -- isolated concurrent service request
 					barrier.wait(timeout=20)
-					result = dispatch("hold", values)
-					frappe.db.commit()  # nosemgrep: frappe-manual-commit -- simulate successful POST boundary on disposable site
-					return {"ok": True, "state": result}
+					# A database deadlock ends the entire HTTP transaction. Simulate
+					# the caller retrying that same durable request, never an inner
+					# reservation-only retry after its journal was rolled back.
+					for attempt in range(3):
+						try:
+							result = dispatch("hold", values)
+							frappe.db.commit()  # nosemgrep: frappe-manual-commit -- successful synthetic POST boundary
+							return {"ok": True, "state": result, "attempts": attempt + 1}
+						except frappe.QueryDeadlockError:
+							frappe.db.rollback()
+							if attempt == 2:
+								raise
 				except Exception as error:
 					frappe.db.rollback()
 					return {"ok": False, "error": type(error).__name__}
