@@ -233,6 +233,11 @@ class Reservation(Document):
 			              (prefix, int(top or 0)))
 		self.name = make_autoname(f"{prefix}.#####")
 
+	def before_insert(self):
+		# set by the public multi-room booking, before validate prices the stay
+		if frappe.flags.get("kamra_voucher_cap"):
+			self.voucher_cap = frappe.flags.kamra_voucher_cap
+
 	def insert(self, *args, **kwargs):
 		"""Insert, and report a taken OTA reference as DuplicateEntryError.
 
@@ -269,7 +274,7 @@ class Reservation(Document):
 			"precheckin_token", frappe.generate_hash(length=24),
 			update_modified=False,
 		)
-		if self.voucher:
+		if self.voucher and not frappe.flags.get("kamra_skip_voucher_consume"):
 			from kamra.pricing import consume_voucher_use
 			consume_voucher_use(self.voucher)
 		# WhatsApp booking confirmation - enqueued so a booking never
@@ -696,6 +701,9 @@ class Reservation(Document):
 			"voucher_code": voucher_code,
 			"over_capacity_charge": float(self.get("over_capacity_charge") or 0),
 		}
+		# only on a room holding a share of a flat voucher
+		if voucher_code and flt(self.get("voucher_cap")) > 0:
+			inputs["voucher_cap"] = flt(self.get("voucher_cap"))
 		# only when there are pets, so the rate-lock key of every booking
 		# made before pets existed stays the same and nothing re-prices
 		if cint(self.get("pets")) > 0:
@@ -1024,6 +1032,9 @@ class Reservation(Document):
 		negotiated amounts."""
 		if not getattr(self, "auto_price", 0) or not self.room_type:
 			return
+		# a share belongs to the voucher it was split from, not a later one
+		if not self.is_new() and self.has_value_changed("voucher"):
+			self.voucher_cap = 0
 		inputs = self.quote_inputs()
 		key = self.rate_lock_key_for(inputs)
 		if (not self.is_new() and self.get("night_rates")

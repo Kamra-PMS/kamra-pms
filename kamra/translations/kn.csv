@@ -1,0 +1,125 @@
+"Marketing consent is changed from the guest profile, the booking page or a STOP / START reply.","ಮಾರ್ಕೆಟಿಂಗ್ ಒಪ್ಪಿಗೆಯನ್ನು ಅತಿಥಿ ಪ್ರೊಫೈಲ್, ಬುಕಿಂಗ್ ಪುಟ ಅಥವಾ STOP / START ಉತ್ತರದಿಂದ ಬದಲಾಯಿಸಲಾಗುತ್ತದೆ."
+Stolen / Damaged Items,ಕಳುವಾದ / ಹಾಳಾದ ವಸ್ತುಗಳು
+This guest has no phone number on file.,ಈ ಅತಿಥಿಯ ಫೋನ್ ನಂಬರ್ ದಾಖಲೆಯಲ್ಲಿ ಇಲ್ಲ.
+This guest has not agreed to marketing messages.,ಈ ಅತಿಥಿ ಮಾರ್ಕೆಟಿಂಗ್ ಸಂದೇಶಗಳಿಗೆ ಒಪ್ಪಿಲ್ಲ.
+You will get offers from {0} on WhatsApp. Reply STOP at any time to opt out.,ನಿಮಗೆ WhatsApp ನಲ್ಲಿ {0} ಅವರಿಂದ ಆಫರ್‌ಗಳು ಬರುತ್ತವೆ. ಯಾವಾಗ ಬೇಕಾದರೂ ನಿಲ್ಲಿಸಲು STOP ಎಂದು ಉತ್ತರಿಸಿ.
+You will no longer get offers from {0}. Booking and stay messages continue. Reply START to opt in again.,ಇನ್ನು ಮುಂದೆ ನಿಮಗೆ {0} ಅವರಿಂದ ಆಫರ್‌ಗಳು ಬರುವುದಿಲ್ಲ. ಬುಕಿಂಗ್ ಮತ್ತು ವಾಸ್ತವ್ಯದ ಸಂದೇಶಗಳು ಮುಂದುವರಿಯುತ್ತವೆ. ಮತ್ತೆ ಸೇರಲು START ಎಂದು ಉತ್ತರಿಸಿ.
+AI Provider,AI ಪ್ರೊವೈಡರ್
+"Your AI provider will act as {0}, within your role. Prices, taxes and availability stay in Kamra. Every action is recorded under your name in the Activity log.","ನಿಮ್ಮ AI ಪ್ರೊವೈಡರ್ ನಿಮ್ಮ ಪಾತ್ರದ ಮಿತಿಯೊಳಗೆ {0} ಆಗಿ ಕೆಲಸ ಮಾಡುತ್ತದೆ. ಬೆಲೆಗಳು, ತೆರಿಗೆಗಳು ಮತ್ತು ಲಭ್ಯತೆ Kamra ದಲ್ಲೇ ಇರುತ್ತವೆ. ಪ್ರತಿಯೊಂದು ಕ್ರಿಯೆಯೂ ನಿಮ್ಮ ಹೆಸರಿನಲ್ಲಿ ಚಟುವಟಿಕೆ ಲಾಗ್‌ನಲ್ಲಿ ದಾಖಲಾಗುತ್ತದೆ."
+{0} bill from {1},{1} ಇಂದ {0} ಬಿಲ್
+{0} to {1},{0} ರಿಂದ {1}
+Billed this month,ಈ ತಿಂಗಳ ಬಿಲ್ ಮೊತ್ತ
+Bills this month,ಈ ತಿಂಗಳ ಬಿಲ್‌ಗಳು
+Brought forward,ಹಿಂದಿನ ಬಾಕಿ
+"Each bill above is a tax invoice of its own; this is a summary of the month, not a tax invoice. Taxable value and tax show where the whole invoice is on this account.","ಮೇಲಿನ ಪ್ರತಿಯೊಂದು ಬಿಲ್ ಪ್ರತ್ಯೇಕ ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್ ಆಗಿದೆ; ಇದು ತಿಂಗಳ ಸಾರಾಂಶ ಮಾತ್ರ, ತೆರಿಗೆ ಇನ್‌ವಾಯ್ಸ್ ಅಲ್ಲ. ಇಡೀ ಇನ್‌ವಾಯ್ಸ್ ಈ ಖಾತೆಯಲ್ಲಿದ್ದಾಗ ಮಾತ್ರ ತೆರಿಗೆಗೆ ಒಳಪಡುವ ಮೊತ್ತ ಮತ್ತು ತೆರಿಗೆ ತೋರಿಸಲಾಗುತ್ತದೆ."
+Monthly bill,ಮಾಸಿಕ ಬಿಲ್
+No such account.,ಅಂತಹ ಖಾತೆ ಇಲ್ಲ.
+Paid this month,ಈ ತಿಂಗಳು ಪಾವತಿಸಿದ್ದು
+Payments this month,ಈ ತಿಂಗಳ ಪಾವತಿಗಳು
+"Pick a month, like 2026-10.","ಒಂದು ತಿಂಗಳನ್ನು ಆರಿಸಿ, ಉದಾ. 2026-10."
+Taxable value,ತೆರಿಗೆಗೆ ಒಳಪಡುವ ಮೊತ್ತ
+"Your bill for {0} is attached: {1} billed, {2} due.","{0} ರ ನಿಮ್ಮ ಬಿಲ್ ಲಗತ್ತಿಸಲಾಗಿದೆ: {1} ಬಿಲ್ ಆಗಿದೆ, {2} ಬಾಕಿ ಇದೆ."
+Balance due,ಪಾವತಿಸಬೇಕಾದ ಬಾಕಿ
+Your AI key is out of credit. Top it up with your provider or change the key in Settings > AI assistant.,ನಿಮ್ಮ AI ಕೀಯಲ್ಲಿ ಕ್ರೆಡಿಟ್ ಮುಗಿದಿದೆ. ನಿಮ್ಮ ಪ್ರೊವೈಡರ್ ಬಳಿ ಟಾಪ್-ಅಪ್ ಮಾಡಿ ಅಥವಾ Settings > AI assistant ನಲ್ಲಿ ಕೀ ಬದಲಾಯಿಸಿ.
+Sells alcohol,ಮದ್ಯ ಮಾರಾಟ ಮಾಡುತ್ತದೆ
+"Off for a dry property: every alcohol field, tick box and label is hidden, in every language. Nothing posted before changes.","ಮದ್ಯ ಮಾರಾಟವಿಲ್ಲದ ಪ್ರಾಪರ್ಟಿಗೆ ಆಫ್: ಮದ್ಯದ ಎಲ್ಲಾ ಫೀಲ್ಡ್‌ಗಳು, ಟಿಕ್ ಬಾಕ್ಸ್‌ಗಳು ಮತ್ತು ಲೇಬಲ್‌ಗಳು ಎಲ್ಲಾ ಭಾಷೆಗಳಲ್ಲೂ ಮರೆಯಾಗುತ್ತವೆ. ಹಿಂದೆ ಪೋಸ್ಟ್ ಮಾಡಿದ್ದು ಏನೂ ಬದಲಾಗುವುದಿಲ್ಲ."
+Extend unchecked-out departures one night,ಚೆಕ್-ಔಟ್ ಆಗದ ನಿರ್ಗಮನಗಳನ್ನು ಒಂದು ರಾತ್ರಿ ವಿಸ್ತರಿಸಿ
+"On: a guest still Checked In past their departure date is extended by one night when the audit runs, and that night is posted like any other. A stay that can't be extended (the room is booked) stays on the checklist.","ಆನ್: ನಿರ್ಗಮನ ದಿನಾಂಕ ಕಳೆದರೂ ಇನ್ನೂ Checked In ಆಗಿರುವ ಅತಿಥಿಯ ವಾಸ್ತವ್ಯವನ್ನು ಆಡಿಟ್ ನಡೆದಾಗ ಒಂದು ರಾತ್ರಿ ವಿಸ್ತರಿಸಲಾಗುತ್ತದೆ, ಮತ್ತು ಆ ರಾತ್ರಿಯನ್ನು ಇತರ ರಾತ್ರಿಗಳಂತೆಯೇ ಪೋಸ್ಟ್ ಮಾಡಲಾಗುತ್ತದೆ. ವಿಸ್ತರಿಸಲಾಗದ ವಾಸ್ತವ್ಯ (ರೂಮ್ ಬುಕ್ ಆಗಿದೆ) ಚೆಕ್‌ಲಿಸ್ಟ್‌ನಲ್ಲೇ ಉಳಿಯುತ್ತದೆ."
+The guest owes {0} - nothing is due back to refund.,ಅತಿಥಿ {0} ಕೊಡಬೇಕಿದೆ - ರೀಫಂಡ್ ಮಾಡಲು ಏನೂ ಬಾಕಿ ಇಲ್ಲ.
+Only {0} is due back to the guest - can't refund more than that.,ಅತಿಥಿಗೆ ಹಿಂತಿರುಗಿಸಬೇಕಾದದ್ದು {0} ಮಾತ್ರ - ಅದಕ್ಕಿಂತ ಹೆಚ್ಚು ರೀಫಂಡ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ.
+Room type code {0} is already used at this property.,ರೂಮ್ ಟೈಪ್ ಕೋಡ್ {0} ಈ ಪ್ರಾಪರ್ಟಿಯಲ್ಲಿ ಈಗಾಗಲೇ ಬಳಕೆಯಲ್ಲಿದೆ.
+There are no room nights on this bill yet. A discount comes off posted nights: give it after night audit or at check-out.,ಈ ಬಿಲ್‌ನಲ್ಲಿ ಇನ್ನೂ ಯಾವುದೇ ರೂಮ್ ರಾತ್ರಿಗಳಿಲ್ಲ. ರಿಯಾಯಿತಿ ಪೋಸ್ಟ್ ಆದ ರಾತ್ರಿಗಳಿಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತದೆ: ನೈಟ್ ಆಡಿಟ್ ನಂತರ ಅಥವಾ ಚೆಕ್-ಔಟ್ ವೇಳೆ ಕೊಡಿ.
+Enter a discount above zero.,ಸೊನ್ನೆಗಿಂತ ಹೆಚ್ಚಿನ ರಿಯಾಯಿತಿ ನಮೂದಿಸಿ.
+A discount can't be more than 100%.,ರಿಯಾಯಿತಿ 100% ಕ್ಕಿಂತ ಹೆಚ್ಚು ಇರಬಾರದು.
+The discount is more than the room nights on the bill ({0}).,ರಿಯಾಯಿತಿ ಬಿಲ್‌ನಲ್ಲಿರುವ ರೂಮ್ ರಾತ್ರಿಗಳ ಮೊತ್ತಕ್ಕಿಂತ ({0}) ಹೆಚ್ಚಾಗಿದೆ.
+"This folio is settled - give the discount on the guest's open folio, or cancel the invoice first.","ಈ ಫೋಲಿಯೋ ಸೆಟಲ್ ಆಗಿದೆ - ಅತಿಥಿಯ ತೆರೆದ ಫೋಲಿಯೋದಲ್ಲಿ ರಿಯಾಯಿತಿ ಕೊಡಿ, ಅಥವಾ ಮೊದಲು ಇನ್‌ವಾಯ್ಸ್ ರದ್ದುಮಾಡಿ."
+"Pick a percent or an amount, per night or for the stay.","ಶೇಕಡಾ ಅಥವಾ ಮೊತ್ತವನ್ನು ಆರಿಸಿ, ಪ್ರತಿ ರಾತ್ರಿಗೆ ಅಥವಾ ಇಡೀ ವಾಸ್ತವ್ಯಕ್ಕೆ."
+Promo code {0} is already on this stay.,ಪ್ರೋಮೋ ಕೋಡ್ {0} ಈಗಾಗಲೇ ಈ ವಾಸ್ತವ್ಯಕ್ಕೆ ಅನ್ವಯಿಸಲಾಗಿದೆ.
+Discount {0}%,ರಿಯಾಯಿತಿ {0}%
+Discount {0} per night,ಪ್ರತಿ ರಾತ್ರಿಗೆ ರಿಯಾಯಿತಿ {0}
+A discount needs a reason - it goes on the record.,ರಿಯಾಯಿತಿಗೆ ಕಾರಣ ಬೇಕು - ಅದು ದಾಖಲೆಯಲ್ಲಿ ಉಳಿಯುತ್ತದೆ.
+Monthly,ಮಾಸಿಕ
+Revenue by department,ವಿಭಾಗವಾರು ಆದಾಯ
+Department,ವಿಭಾಗ
+"Rooms, each outlet, banquets and each minor department (laundry, spa, taxi...), as on the night audit report.","ರೂಮ್‌ಗಳು, ಪ್ರತಿ ಔಟ್‌ಲೆಟ್, ಬ್ಯಾಂಕ್ವೆಟ್‌ಗಳು ಮತ್ತು ಪ್ರತಿ ಸಣ್ಣ ವಿಭಾಗ (ಲಾಂಡ್ರಿ, ಸ್ಪಾ, ಟ್ಯಾಕ್ಸಿ...), ನೈಟ್ ಆಡಿಟ್ ವರದಿಯಲ್ಲಿರುವಂತೆ."
+Food and beverage on folios,ಫೋಲಿಯೋಗಳಲ್ಲಿನ ಆಹಾರ ಮತ್ತು ಪಾನೀಯ
+Meal plans and minibar,ಮೀಲ್ ಪ್ಲಾನ್‌ಗಳು ಮತ್ತು ಮಿನಿಬಾರ್
+Banquets,ಬ್ಯಾಂಕ್ವೆಟ್‌ಗಳು
+Misc,ಇತರೆ
+Early Check-in,ಬೇಗನೆ ಚೆಕ್-ಇನ್
+Late Checkout,ತಡವಾಗಿ ಚೆಕ್-ಔಟ್
+Early Departure,ಬೇಗನೆ ನಿರ್ಗಮನ
+Cleaning Fee,ಸ್ವಚ್ಛತಾ ಶುಲ್ಕ
+Extra Guests,ಹೆಚ್ಚುವರಿ ಅತಿಥಿಗಳು
+Pet Charge,ಸಾಕುಪ್ರಾಣಿ ಶುಲ್ಕ
+Bills paid,ಪಾವತಿಸಿದ ಬಿಲ್‌ಗಳು
+{0} bill(s) for this stay are not on the guest's bill yet: {1}. Post them to the room or settle them before check-out.,ಈ ವಾಸ್ತವ್ಯದ {0} ಬಿಲ್(ಗಳು) ಇನ್ನೂ ಅತಿಥಿಯ ಬಿಲ್‌ಗೆ ಸೇರಿಲ್ಲ: {1}. ಚೆಕ್-ಔಟ್‌ಗೆ ಮೊದಲು ಅವುಗಳನ್ನು ರೂಮ್‌ಗೆ ಪೋಸ್ಟ್ ಮಾಡಿ ಅಥವಾ ಸೆಟಲ್ ಮಾಡಿ.
+Bills still open,ಇನ್ನೂ ತೆರೆದಿರುವ ಬಿಲ್‌ಗಳು
+Use Check out to check a guest out: it makes sure every bill is cleared first.,ಅತಿಥಿಯನ್ನು ಚೆಕ್-ಔಟ್ ಮಾಡಲು ಚೆಕ್-ಔಟ್ ಬಳಸಿ: ಅದು ಮೊದಲು ಎಲ್ಲಾ ಬಿಲ್‌ಗಳು ಕ್ಲಿಯರ್ ಆಗಿವೆಯೇ ಎಂದು ಖಚಿತಪಡಿಸುತ್ತದೆ.
+Check out,ಚೆಕ್-ಔಟ್
+Discounts and allowances,ರಿಯಾಯಿತಿಗಳು ಮತ್ತು ಅಲೋವೆನ್ಸ್‌ಗಳು
+A price cannot be below zero.,ಬೆಲೆ ಸೊನ್ನೆಗಿಂತ ಕಡಿಮೆ ಇರಬಾರದು.
+{0} has no buying unit.,{0} ಗೆ ಖರೀದಿ ಯೂನಿಟ್ ಇಲ್ಲ.
+A buying unit must hold more than zero {0}.,ಖರೀದಿ ಯೂನಿಟ್‌ನಲ್ಲಿ ಸೊನ್ನೆಗಿಂತ ಹೆಚ್ಚು {0} ಇರಬೇಕು.
+The buying unit of {0} changed. Close the window and open it again.,{0} ರ ಖರೀದಿ ಯೂನಿಟ್ ಬದಲಾಗಿದೆ. ವಿಂಡೋ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.
+The unit of {0} changed. Close the window and open it again.,{0} ರ ಯೂನಿಟ್ ಬದಲಾಗಿದೆ. ವಿಂಡೋ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.
+Give a buying unit both a name and how many {0} it holds.,ಖರೀದಿ ಯೂನಿಟ್‌ಗೆ ಹೆಸರು ಮತ್ತು ಅದರಲ್ಲಿ ಎಷ್ಟು {0} ಇದೆ ಎಂಬುದನ್ನು ಎರಡನ್ನೂ ಕೊಡಿ.
+"{0} already has stock history or is on a recipe, so its unit stays {1}.","{0} ಗೆ ಈಗಾಗಲೇ ಸ್ಟಾಕ್ ಇತಿಹಾಸ ಇದೆ ಅಥವಾ ಅದು ರೆಸಿಪಿಯಲ್ಲಿದೆ, ಆದ್ದರಿಂದ ಅದರ ಯೂನಿಟ್ {1} ಆಗಿಯೇ ಇರುತ್ತದೆ."
+Pick a date and time.,ದಿನಾಂಕ ಮತ್ತು ಸಮಯ ಆರಿಸಿ.
+A stock entry cannot be dated in the future.,ಸ್ಟಾಕ್ ಎಂಟ್ರಿಗೆ ಭವಿಷ್ಯದ ದಿನಾಂಕ ಹಾಕಲು ಆಗುವುದಿಲ್ಲ.
+A reason is required to cancel.,ರದ್ದುಮಾಡಲು ಕಾರಣ ಬೇಕು.
+Stock entry not found.,ಸ್ಟಾಕ್ ಎಂಟ್ರಿ ಸಿಗಲಿಲ್ಲ.
+This entry is already cancelled.,ಈ ಎಂಟ್ರಿ ಈಗಾಗಲೇ ರದ್ದಾಗಿದೆ.
+"Only deliveries, stock takes and wastage can be cancelled.","ಡೆಲಿವರಿಗಳು, ಸ್ಟಾಕ್ ಟೇಕ್‌ಗಳು ಮತ್ತು ವೇಸ್ಟೇಜ್ ಮಾತ್ರ ರದ್ದುಮಾಡಬಹುದು."
+{0} tracks its own stock: its recipe is that one item. Stop tracking to change it.,{0} ತನ್ನದೇ ಸ್ಟಾಕ್ ಟ್ರ್ಯಾಕ್ ಮಾಡುತ್ತದೆ: ಅದರ ರೆಸಿಪಿ ಅದೇ ಒಂದು ಐಟಂ. ಬದಲಾಯಿಸಲು ಟ್ರ್ಯಾಕಿಂಗ್ ನಿಲ್ಲಿಸಿ.
+{0} has a recipe. Delete the recipe first.,{0} ಗೆ ರೆಸಿಪಿ ಇದೆ. ಮೊದಲು ರೆಸಿಪಿ ಡಿಲೀಟ್ ಮಾಡಿ.
+{0} already tracks its own stock.,{0} ಈಗಾಗಲೇ ತನ್ನದೇ ಸ್ಟಾಕ್ ಟ್ರ್ಯಾಕ್ ಮಾಡುತ್ತಿದೆ.
+An ingredient called {0} already exists. Pick it instead.,{0} ಎಂಬ ಹೆಸರಿನ ಪದಾರ್ಥ ಈಗಾಗಲೇ ಇದೆ. ಅದನ್ನೇ ಆರಿಸಿ.
+Tracking stock also needs the right to manage stock.,ಸ್ಟಾಕ್ ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ಸ್ಟಾಕ್ ನಿರ್ವಹಿಸುವ ಅನುಮತಿಯೂ ಬೇಕು.
+Approved by,ಅನುಮೋದಿಸಿದವರು
+Given back as,ಹಿಂತಿರುಗಿಸಿದ ವಿಧಾನ
+POS refunds,POS ರೀಫಂಡ್‌ಗಳು
+Refund,ರೀಫಂಡ್
+Refunded,ರೀಫಂಡ್ ಆಗಿದೆ
+Refunded by,ರೀಫಂಡ್ ಮಾಡಿದವರು
+"Payment details are set by the till, not by editing the bill.","ಪಾವತಿ ವಿವರಗಳನ್ನು ಟಿಲ್ ನಿಗದಿಪಡಿಸುತ್ತದೆ, ಬಿಲ್ ಎಡಿಟ್ ಮಾಡುವುದರಿಂದ ಅಲ್ಲ."
+"Refunds are made at the till, and are never edited or deleted.","ರೀಫಂಡ್‌ಗಳನ್ನು ಟಿಲ್‌ನಲ್ಲಿ ಮಾಡಲಾಗುತ್ತದೆ, ಅವುಗಳನ್ನು ಎಂದಿಗೂ ಎಡಿಟ್ ಅಥವಾ ಡಿಲೀಟ್ ಮಾಡಲಾಗುವುದಿಲ್ಲ."
+"This bill has a refund, so its payment mode can't change.","ಈ ಬಿಲ್‌ಗೆ ರೀಫಂಡ್ ಆಗಿದೆ, ಆದ್ದರಿಂದ ಇದರ ಪಾವತಿ ವಿಧಾನ ಬದಲಾಯಿಸಲು ಆಗುವುದಿಲ್ಲ."
+Correct this on the room's bill at the desk.,ಇದನ್ನು ಡೆಸ್ಕ್‌ನಲ್ಲಿ ರೂಮ್‌ನ ಬಿಲ್‌ನಲ್ಲಿ ಸರಿಪಡಿಸಿ.
+Only a bill paid at the outlet can be refunded.,ಔಟ್‌ಲೆಟ್‌ನಲ್ಲಿ ಪಾವತಿಸಿದ ಬಿಲ್ ಮಾತ್ರ ರೀಫಂಡ್ ಮಾಡಬಹುದು.
+"This bill has no payment record, so it can't be refunded here.","ಈ ಬಿಲ್‌ಗೆ ಪಾವತಿ ದಾಖಲೆ ಇಲ್ಲ, ಆದ್ದರಿಂದ ಇಲ್ಲಿ ರೀಫಂಡ್ ಮಾಡಲು ಆಗುವುದಿಲ್ಲ."
+Nothing is left to refund on this bill.,ಈ ಬಿಲ್‌ನಲ್ಲಿ ರೀಫಂಡ್ ಮಾಡಲು ಏನೂ ಉಳಿದಿಲ್ಲ.
+The amount must be above zero.,ಮೊತ್ತ ಸೊನ್ನೆಗಿಂತ ಹೆಚ್ಚಿರಬೇಕು.
+You can refund up to {0}.,ನೀವು {0} ವರೆಗೆ ರೀಫಂಡ್ ಮಾಡಬಹುದು.
+That line is not on this bill.,ಆ ಸಾಲು ಈ ಬಿಲ್‌ನಲ್ಲಿ ಇಲ್ಲ.
+Pick at least one item.,ಕನಿಷ್ಠ ಒಂದು ಐಟಂ ಆರಿಸಿ.
+Only {0} of {1} left to refund.,{1} ರಲ್ಲಿ {0} ಮಾತ್ರ ರೀಫಂಡ್ ಮಾಡಲು ಉಳಿದಿದೆ.
+"Refund the whole bill, chosen items, or an amount.","ಇಡೀ ಬಿಲ್, ಆಯ್ದ ಐಟಂಗಳು ಅಥವಾ ಒಂದು ಮೊತ್ತವನ್ನು ರೀಫಂಡ್ ಮಾಡಿ."
+{0} can't go back to stock.,{0} ಮತ್ತೆ ಸ್ಟಾಕ್‌ಗೆ ಹೋಗಲು ಆಗುವುದಿಲ್ಲ.
+Pick a refund reason.,ರೀಫಂಡ್ ಕಾರಣ ಆರಿಸಿ.
+Say why in the note.,ಕಾರಣವನ್ನು ನೋಟ್‌ನಲ್ಲಿ ಬರೆಯಿರಿ.
+An AI agent can never refund.,AI ಏಜೆಂಟ್ ಎಂದಿಗೂ ರೀಫಂಡ್ ಮಾಡಲು ಸಾಧ್ಯವಿಲ್ಲ.
+Try again from the refund window.,ರೀಫಂಡ್ ವಿಂಡೋದಿಂದ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.
+Money goes back as {0}.,ಹಣ {0} ಆಗಿ ಹಿಂತಿರುಗುತ್ತದೆ.
+The amount to give back has changed: it is now {0}. Check it and refund again.,ಹಿಂತಿರುಗಿಸಬೇಕಾದ ಮೊತ್ತ ಬದಲಾಗಿದೆ: ಈಗ ಅದು {0}. ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ರೀಫಂಡ್ ಮಾಡಿ.
+This attempt already refunded {0}. Close the window to see it.,ಈ ಪ್ರಯತ್ನದಲ್ಲಿ ಈಗಾಗಲೇ {0} ರೀಫಂಡ್ ಆಗಿದೆ. ನೋಡಲು ವಿಂಡೋ ಮುಚ್ಚಿ.
+"{0} already has stock history, so ""Made here"" stays as it is.","{0} ಗೆ ಈಗಾಗಲೇ ಸ್ಟಾಕ್ ಇತಿಹಾಸ ಇದೆ, ಆದ್ದರಿಂದ ""ಇಲ್ಲೇ ತಯಾರಿಸಿದ್ದು"" ಹಾಗೆಯೇ ಇರುತ್ತದೆ."
+"Say how much one batch makes, above zero.","ಒಂದು ಬ್ಯಾಚ್‌ನಲ್ಲಿ ಎಷ್ಟು ತಯಾರಾಗುತ್ತದೆ ಎಂದು ತಿಳಿಸಿ, ಸೊನ್ನೆಗಿಂತ ಹೆಚ್ಚು."
+Something made here needs at least one ingredient in its recipe.,ಇಲ್ಲೇ ತಯಾರಿಸುವ ಐಟಂನ ರೆಸಿಪಿಯಲ್ಲಿ ಕನಿಷ್ಠ ಒಂದು ಪದಾರ್ಥ ಇರಬೇಕು.
+"{0} is used to make {1}, so it cannot be made here itself.","{0} ಅನ್ನು {1} ತಯಾರಿಸಲು ಬಳಸಲಾಗುತ್ತದೆ, ಆದ್ದರಿಂದ ಅದನ್ನೇ ಇಲ್ಲಿ ತಯಾರಿಸಲು ಆಗುವುದಿಲ್ಲ."
+{0} cannot be made from itself.,{0} ಅನ್ನು ಅದರಿಂದಲೇ ತಯಾರಿಸಲು ಆಗುವುದಿಲ್ಲ.
+{0} is made here too. Use only bought ingredients.,{0} ಕೂಡ ಇಲ್ಲೇ ತಯಾರಾಗುತ್ತದೆ. ಖರೀದಿಸಿದ ಪದಾರ್ಥಗಳನ್ನು ಮಾತ್ರ ಬಳಸಿ.
+{0} recipe(s) use this ingredient. Deactivate it instead.,{0} ರೆಸಿಪಿ(ಗಳು) ಈ ಪದಾರ್ಥವನ್ನು ಬಳಸುತ್ತವೆ. ಬದಲಾಗಿ ಇದನ್ನು ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಿ.
+{0} (in {1}),{0} ({1} ನಲ್ಲಿ)
+"{0} is made here. Record it with Produce, not as a delivery.","{0} ಇಲ್ಲೇ ತಯಾರಾಗುತ್ತದೆ. ಇದನ್ನು ಡೆಲಿವರಿಯಾಗಿ ಅಲ್ಲ, Produce ಮೂಲಕ ದಾಖಲಿಸಿ."
+"Say how much was made, above zero.","ಎಷ್ಟು ತಯಾರಾಯಿತು ಎಂದು ತಿಳಿಸಿ, ಸೊನ್ನೆಗಿಂತ ಹೆಚ್ಚು."
+{0} is not made here.,{0} ಇಲ್ಲಿ ತಯಾರಾಗುವುದಿಲ್ಲ.
+The recipe of {0} just changed. Try again.,{0} ರ ರೆಸಿಪಿ ಈಗಷ್ಟೇ ಬದಲಾಗಿದೆ. ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.
+{0} is made here itself. Take it out of the recipe of {1}.,{0} ಸ್ವತಃ ಇಲ್ಲೇ ತಯಾರಾಗುತ್ತದೆ. ಅದನ್ನು {1} ರ ರೆಸಿಪಿಯಿಂದ ತೆಗೆದುಹಾಕಿ.
+That is too little to take anything from stock.,ಇದು ಸ್ಟಾಕ್‌ನಿಂದ ಏನನ್ನಾದರೂ ತೆಗೆಯಲು ತುಂಬಾ ಕಡಿಮೆ.
+"Only deliveries, stock takes, wastage and production batches can be cancelled.","ಡೆಲಿವರಿಗಳು, ಸ್ಟಾಕ್ ಟೇಕ್‌ಗಳು, ವೇಸ್ಟೇಜ್ ಮತ್ತು ಉತ್ಪಾದನಾ ಬ್ಯಾಚ್‌ಗಳನ್ನು ಮಾತ್ರ ರದ್ದುಮಾಡಬಹುದು."
+A stock entry cannot be dated before {0}.,ಸ್ಟಾಕ್ ಎಂಟ್ರಿಗೆ {0} ಕ್ಕಿಂತ ಹಿಂದಿನ ದಿನಾಂಕ ಹಾಕಲು ಆಗುವುದಿಲ್ಲ.
+Room {0} is not in this hotel.,ರೂಮ್ {0} ಈ ಹೋಟೆಲ್‌ನಲ್ಲಿ ಇಲ್ಲ.
+A ticket can only be linked to one in the same hotel.,ಟಿಕೆಟ್ ಅನ್ನು ಅದೇ ಹೋಟೆಲ್‌ನ ಟಿಕೆಟ್‌ಗೆ ಮಾತ್ರ ಲಿಂಕ್ ಮಾಡಬಹುದು.
+This hotel does not sell day-use stays. Book at least one night.,ಈ ಹೋಟೆಲ್ ಡೇ-ಯೂಸ್ ವಾಸ್ತವ್ಯಗಳನ್ನು ಮಾರುವುದಿಲ್ಲ. ಕನಿಷ್ಠ ಒಂದು ರಾತ್ರಿ ಬುಕ್ ಮಾಡಿ.
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,ಈ ಪ್ರಾಪರ್ಟಿಯ ಇ-ಇನ್‌ವಾಯ್ಸಿಂಗ್ ಆನ್ ಆಗಿರುವಾಗ ಮೆನು ಬೆಲೆಗಳಲ್ಲಿ ತೆರಿಗೆ ಅಥವಾ ಲೆವಿಯನ್ನು ಸೇರಿಸಲಾಗದು: ಇ-ಇನ್‌ವಾಯ್ಸ್ ಪ್ರತಿ ಸಾಲಿನ ಮೇಲೆ ತೆರಿಗೆಯನ್ನು ಸೇರಿಸುತ್ತದೆ.
