@@ -15,3 +15,12 @@ Installed synthetic tests cover partial allocation, duplicate keys, changed requ
 The user selected verified top-up before confirmation whenever the canonical eligible PMS quote exceeds the prepaid voucher allocation. A voucher's sale must not hold inventory. Entitlement is consumed only after the correlated PMS reservation is confirmed; failure recovery must retain or release the allocation and claim explicitly. Separately sold Stay add-on catalog prices are base amounts: PMS adds its configured tax. No fallback repricing or invented tax rate is permitted.
 
 The Stay claim journal, independent funding proof wrapper, top-up workflow, scoped allocation endpoint, and entitlement commit/release are still required before voucher fulfillment may be enabled.
+
+
+## Standalone Counter supplies
+
+The same internal `transfer` service also accepts a canonical open, uninvoiced Counter supply. It requires Folio billing permission and property access, retains the original immutable supply/tax source, and caps allocation at both the available advance and the outstanding supply. The source Deposit debit is paired with a target Guest credit; there is no additional payment, cashier collection, reservation or invoice. Every expected ledger leg must exist before balances commit. The existing default-off prepaid flag still applies.
+
+To return an allocated service amount, first cancel the Counter supply through `cancel_counter_bill`, then append a transfer reversal against the exact original allocation. Partial releases and repeated identical keys are supported; excess releases, altered evidence and new funding after cancellation are rejected. The returned balance belongs to the original advance. Any actual cash refund remains a separately verified action through the original payment receiver and canonical refund service. Issued invoices still require Finance review and are never rewritten here.
+
+`test_counter_prepaid` checks cent rounding, partial allocation/release/refund, scope and permission rejection, invoice/source immutability, and partial/missing ledger rollback. `counter_prepaid_concurrency.run` uses separate database connections on the explicitly isolated site for duplicate and competing allocation/release plus cancellation races. No connector financial scope is granted by this internal extension.
