@@ -199,6 +199,8 @@ def transfer(
 		_recalculate(target)
 		value = Decimal(amount) / 100
 		sign = -1 if reversal_of else 1
+		target_deposit = value
+		target_guest = Decimal(0)
 		if reversal_of:
 			original = frappe.get_doc("Prepaid Credit Transfer", reversal_of, for_update=True)
 			if (
@@ -222,8 +224,22 @@ def transfer(
 					)[0][0]
 				)
 			)
+			# Canonical cancellation policy charges move advances to Guest.
+			# Return only unused credit, retaining the fee and all issued-bill guards.
+			remaining_guest = Decimal(0)
+			if reservation.status == "Cancelled":
+				remaining_guest = Decimal(
+					str(
+						frappe.db.sql(
+							"SELECT COALESCE(SUM(credit-debit),0) FROM `tabFolio Ledger Entry` WHERE folio=%s AND ledger='Guest' AND source_doctype='Prepaid Credit Transfer' FOR UPDATE",
+							(target.name,),
+						)[0][0]
+					)
+				)
+			target_deposit = min(value, max(Decimal(0), remaining_deposit))
+			target_guest = value - target_deposit
 			if (
-				value > remaining_deposit
+				target_guest > max(Decimal(0), remaining_guest)
 				or amount + int(released) > original.amount_minor
 				or value > -Decimal(str(target.balance))
 				or value > Decimal(str(reservation.advance_paid or 0))
@@ -265,11 +281,16 @@ def transfer(
 			)
 		)
 		doc.insert(ignore_permissions=True)
-		for folio, debit, credit in ((source, value * sign, 0), (target, 0, value * sign)):
+		legs = [(source, "Deposit", value * sign, 0)]
+		if target_deposit:
+			legs.append((target, "Deposit", 0, target_deposit * sign))
+		if target_guest:
+			legs.append((target, "Guest", target_guest, 0))
+		for folio, ledger, debit, credit in legs:
 			write_ledger_entry(
 				property=property,
 				folio=folio.name,
-				ledger="Deposit",
+				ledger=ledger,
 				debit=float(max(debit, 0) + max(-credit, 0)),
 				credit=float(max(credit, 0) + max(-debit, 0)),
 				description="Prepaid credit released" if reversal_of else "Prepaid credit applied",
@@ -277,6 +298,7 @@ def transfer(
 				source_name=doc.name,
 				business_date=doc.business_date,
 			)
+		for folio in (source, target):
 			folio.has_prepaid_credit = 1
 			_recalculate(folio)
 			folio.save(ignore_permissions=True)
