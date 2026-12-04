@@ -5089,7 +5089,11 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
             ota_ref: str | None = None,
             ota_total: float = 0,
             ota_commission_pct: float | None = None,
-            night_prices=None):
+            night_prices=None,
+            over_capacity_reason: str | None = None,
+            over_capacity_guests: int = 0,
+            over_capacity_charge: float = 0,
+            pets: int = 0):
 	"""Walk-in in one step: book, register the ID, check into the chosen
 	room and take the money - the counter flow that used to be four screens.
 
@@ -5109,7 +5113,9 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 	An OTA guest who books and arrives the same day is a walk-in booked
 	via that site: booked_via / ota_ref / ota_total / ota_commission_pct
 	work as in create_booking (the stay's source is then OTA). night_prices
-	books nights at the desk's own prices, as in create_booking."""
+	books nights at the desk's own prices, as in create_booking, and so do
+	the extra guests by arrangement (over_capacity_*) and pets: the stay
+	saved is the one the desk was quoted."""
 	from kamra.crs import assert_property_access
 	from kamra.localization import pack_for, payment_modes, validate_id_type
 	assert_property_access(property)
@@ -5156,7 +5162,10 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 		blacklist_override_reason=blacklist_override_reason,
 		credit_override_reason=credit_override_reason,
 		booked_via=booked_via, ota_ref=ota_ref, ota_total=ota_total,
-		ota_commission_pct=ota_commission_pct, night_prices=night_prices)
+		ota_commission_pct=ota_commission_pct, night_prices=night_prices,
+		over_capacity_reason=over_capacity_reason,
+		over_capacity_guests=over_capacity_guests,
+		over_capacity_charge=over_capacity_charge, pets=pets)
 	reservation = booked["reservation"]
 	folio_filter = {"reservation": reservation, "folio_type": "Guest"}
 

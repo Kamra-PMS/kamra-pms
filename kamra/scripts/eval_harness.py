@@ -13031,6 +13031,22 @@ def t_room_stay_competition():
 	assert sold[own[rooms[1]]] == 1 and sold[own[rooms[2]]] == 1, ("a stay in one room closed the other rooms", sold)
 	assert sold[whole] == 0, ("the whole property is still for sale over a booked room", sold)
 
+@check("walk-in books the extra guest it was quoted with")
+def t_walk_in_party():
+	from kamra import api
+	rt, (_busy, free) = _t300_rooms("TWIP")
+	frappe.db.set_value("Room Type", rt, "max_extra_beds", 1)
+	out = api.walk_in(P, rt, free, add_days(nowdate(), 1), "Eval Walk Party",
+	                  phone="+91 70000 31101", adults=3, defer_check_in=1,
+	                  over_capacity_guests=1, over_capacity_charge=800,
+	                  over_capacity_reason="eval extra bed")
+	res = frappe.get_doc("Reservation", out["reservation"])
+	assert (res.over_capacity_guests, float(res.over_capacity_charge)) == (1, 800.0), \
+		(res.over_capacity_guests, res.over_capacity_charge)
+	assert abs(float(out["amount_after_tax"]) - float(res.amount_after_tax)) < 0.01, out
+	assert float(res.amount_after_tax) > 4000 * 1.05 + 800 - 0.01, res.amount_after_tax
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -13098,7 +13114,7 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas):
+		           t_orders_export_formulas, t_walk_in_party):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
