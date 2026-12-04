@@ -314,9 +314,9 @@ def confirm(property: str, correlation_key: str):
 		link = _link(property, correlation_key, user)
 		doc = _reservation(link)
 		if link.get("stay_redemption_reference"):
-			frappe.throw(
-				"Voucher confirmation requires a canonical prepaid allocation; ordinary payments cannot substitute."
-			)
+			from kamra.stay_vouchers import assert_fully_allocated
+
+			assert_fully_allocated(link, doc)
 		if doc.status in ("Confirmed", "Checked In", "Checked Out"):
 			return _state(link, prop)
 		if (
