@@ -1,0 +1,133 @@
+{
+ "doctype": "DocType",
+ "name": "Stay Prepaid Funding",
+ "module": "Kamra",
+ "autoname": "",
+ "engine": "InnoDB",
+ "track_changes": 1,
+ "field_order": [
+  "property",
+  "account_user",
+  "stay_order_reference",
+  "source_kind",
+  "source_id",
+  "request_digest",
+  "evidence_digest",
+  "source_occurred_at",
+  "amount_minor",
+  "currency",
+  "original_funding",
+  "folio",
+  "payment_row"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Property"
+  },
+  {
+   "fieldname": "account_user",
+   "fieldtype": "Link",
+   "label": "Account User",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "stay_order_reference",
+   "fieldtype": "Data",
+   "label": "Stay order reference",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_kind",
+   "fieldtype": "Select",
+   "label": "Source Kind",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "settlement\nrefund"
+  },
+  {
+   "fieldname": "source_id",
+   "fieldtype": "Data",
+   "label": "Source Id",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "request_digest",
+   "fieldtype": "Data",
+   "label": "Request Digest",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "evidence_digest",
+   "fieldtype": "Data",
+   "label": "Evidence Digest",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_occurred_at",
+   "fieldtype": "Datetime",
+   "label": "Source Occurred At",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "amount_minor",
+   "fieldtype": "Int",
+   "label": "Amount Minor",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Data",
+   "label": "Currency",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "original_funding",
+   "fieldtype": "Link",
+   "label": "Original funding",
+   "reqd": 0,
+   "read_only": 1,
+   "options": "Stay Prepaid Funding"
+  },
+  {
+   "fieldname": "folio",
+   "fieldtype": "Link",
+   "label": "Folio",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Folio"
+  },
+  {
+   "fieldname": "payment_row",
+   "fieldtype": "Data",
+   "label": "Payment Row",
+   "reqd": 1,
+   "read_only": 1,
+   "unique": 1
+  }
+ ],
+ "permissions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 00:00:00.000000",
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "issingle": 0,
+ "istable": 0,
+ "index_web_pages_for_search": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

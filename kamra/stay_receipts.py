@@ -156,6 +156,8 @@ def post(
 			if prior.request_digest != digest or prior.booking_link != link.name:
 				frappe.throw("Receipt source was already used for a different request.")
 			return _result(prior, property)
+		from kamra.stay_prepaid import assert_unclaimed_source
+		assert_unclaimed_source(property, user, source_kind, source_id)
 		res = _reservation(link)
 		original_receipt = None
 		from kamra.public_api import GUEST_AGENT

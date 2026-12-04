@@ -14,6 +14,8 @@ class Folio(Document):
 		assert_claim_sources(self)
 		from kamra.prepaid_credit import assert_folio_sources
 		assert_folio_sources(self)
+		from kamra.stay_prepaid import assert_funding_folio
+		assert_funding_folio(self)
 		self.guard_closed()
 		self.stamp_payment_currency()
 		from kamra.ledger import stamp_gl_codes
