@@ -143,7 +143,9 @@ class StayReceiptNativeTest(booking_native.StayBookingNativeTest):
 
 	def test_default_off_scope_and_unverified_input_reject(self):
 		self.hold()
+		self.assertTrue(self.command("connection")["capabilities"]["receipts"])
 		with patch.dict(frappe.conf, {"stay_connector_receipts_enabled": 0}):
+			self.assertFalse(self.command("connection")["capabilities"]["receipts"])
 			with self.assertRaises(frappe.PermissionError):
 				self.receipt_command()
 		for changes in (
