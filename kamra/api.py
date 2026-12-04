@@ -1588,11 +1588,21 @@ def add_folio_charge(folio: str, charge_type: str, description: str,
                      posting_date: str | None = None, is_alcohol: int = 0,
                      reservation: str | None = None):
 	_refuse_opening_balance(charge_type)
+	_refuse_discount_charge(charge_type)
 	# check what the caller sent, before the hotel's own rules pick a rate
 	_check_charge_amount_and_tax(
 		frappe.db.get_value("Folio", folio, "property"), amount, gst_rate)
 	return _post_folio_charge(folio, charge_type, description, amount,
 	                          gst_rate, posting_date, is_alcohol, reservation)
+
+
+def _refuse_discount_charge(charge_type: str):
+	"""A charge posted by hand is a positive amount, so one typed as
+	"Discount" put the discount on top of what the guest owes. (Kamra's own
+	voucher line is a minus line, written without these endpoints.)"""
+	if charge_type == "Discount":
+		frappe.throw(_("A discount can't be posted as a charge: it would add to "
+		               "the bill. Use Give a discount, or pass an allowance."))
 
 
 def _refuse_opening_balance(charge_type: str):
@@ -2295,6 +2305,7 @@ def post_stay_charge(reservation: str, charge_type: str, description: str,
 		frappe.throw("Reservation is not active.")
 	from kamra.folio import target_folio
 	is_alcohol = 1 if int(is_alcohol or 0) else 0
+	_refuse_discount_charge(charge_type)
 	# check what the caller sent, not the rate the hotel picks below
 	_check_charge_amount_and_tax(res.property, amount, gst_rate)
 	# GST is decided by the hotel's tax rules, not by the caller's guess:
@@ -4790,7 +4801,7 @@ def reservation_detail(reservation: str):
 		"night_rates": [
 			{"date": str(n.stay_date), "rate": float(n.rate or 0),
 			 "demand_premium_pct": float(n.demand_premium_pct or 0)}
-			for n in (res.get("night_rates") or [])],
+			for n in res.stay_night_rows()],  # see Reservation.whole_price_change
 		"precheckin_status": res.precheckin_status,
 		"precheckin_token": res.get("precheckin_token"),
 		# the scan itself is never in this payload - id_document is only the
@@ -5017,8 +5028,9 @@ def check_in(reservation: str, room: str | None = None,
 	price. A stay with a voucher, an Amount or Absolute rate plan, or a
 	holiday package is re-quoted for all nights. Call amend_stay_preview
 	with early_arrival=1 first and pass confirm_price=1 when the total
-	changes. A fixed price stay (an OTA total, a hand-set amount) or a
-	day-use stay cannot arrive early here."""
+	changes. A fixed price stay (an OTA total, a hand-set amount) keeps that
+	price and adds the extra nights at today's price. One with no nightly
+	rates of its own, or a day-use stay, cannot arrive early here."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.checkin import after_check_in, assert_ready, early_arrival_to, evaluate, soft_pending
 	moved_from = None
@@ -5089,7 +5101,12 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
             ota_ref: str | None = None,
             ota_total: float = 0,
             ota_commission_pct: float | None = None,
-            night_prices=None):
+            night_prices=None,
+            over_capacity_reason: str | None = None,
+            over_capacity_guests: int = 0,
+            over_capacity_charge: float = 0,
+            pets: int = 0,
+            levy_exempt: int = 0):
 	"""Walk-in in one step: book, register the ID, check into the chosen
 	room and take the money - the counter flow that used to be four screens.
 
@@ -5109,7 +5126,9 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 	An OTA guest who books and arrives the same day is a walk-in booked
 	via that site: booked_via / ota_ref / ota_total / ota_commission_pct
 	work as in create_booking (the stay's source is then OTA). night_prices
-	books nights at the desk's own prices, as in create_booking."""
+	books nights at the desk's own prices, as in create_booking, and so do
+	the extra guests by arrangement (over_capacity_*), pets and an exempt
+	stay (levy_exempt): the stay saved is the one the desk was quoted."""
 	from kamra.crs import assert_property_access
 	from kamra.localization import pack_for, payment_modes, validate_id_type
 	assert_property_access(property)
@@ -5156,7 +5175,11 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 		blacklist_override_reason=blacklist_override_reason,
 		credit_override_reason=credit_override_reason,
 		booked_via=booked_via, ota_ref=ota_ref, ota_total=ota_total,
-		ota_commission_pct=ota_commission_pct, night_prices=night_prices)
+		ota_commission_pct=ota_commission_pct, night_prices=night_prices,
+		over_capacity_reason=over_capacity_reason,
+		over_capacity_guests=over_capacity_guests,
+		over_capacity_charge=over_capacity_charge, pets=pets,
+		levy_exempt=levy_exempt)
 	reservation = booked["reservation"]
 	folio_filter = {"reservation": reservation, "folio_type": "Guest"}
 
@@ -6638,8 +6661,9 @@ def move_reservation(reservation: str, new_room: str,
 	the locked nightly rates; a manually-priced booking keeps its amount.
 
 	rate_mode: "destination" (the new type's rate, above), "source" (keep
-	what the guest pays now) or "custom" (agreed_rate per night; Revenue
-	Manager / admins only)."""
+	what the guest pays now; later changes of dates or meals keep the room
+	price of the nights already booked, and added nights take the new type's
+	rate) or "custom" (agreed_rate per night; Revenue Manager / admins only)."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.crs import assert_property_access
 	assert_property_access(doc.property)
@@ -6657,6 +6681,8 @@ def move_reservation(reservation: str, new_room: str,
 	if rate_mode == "source":
 		# keep what the guest pays: re-key the lock so the save keeps the rates
 		doc.rate_lock_key = doc.rate_lock_key_for(doc.quote_inputs())
+		if new_type != old_type:
+			doc.price_kept_for = doc.sold_as_key()  # later changes keep them
 	doc.save()
 	if doc.status == "Checked In" and old_room and old_room != new_room:
 		frappe.db.set_value("Room", old_room,
@@ -6843,7 +6869,7 @@ def stay_rates(reservation: str) -> dict:
 		# own prices when the quote refuses (closed dates, stop-sell, …)
 		pass
 	nights = []
-	for r in sorted(res.get("night_rates") or [], key=lambda x: str(x.stay_date)):
+	for r in sorted(res.stay_night_rows(), key=lambda x: str(x.stay_date)):
 		d, price = str(r.stay_date), _night_price(res, r)
 		nights.append({"date": d, "price": price, "rate": card.get(d, price),
 		               "posted": d in charged, "hand_set": flt(r.get("hand_price")) > 0})
@@ -7003,6 +7029,9 @@ def _move_price(res, new_type: str | None, rate_mode: str,
 	if rate_mode not in ("destination", "source", "custom"):
 		frappe.throw(_("Unknown rate option: {0}").format(rate_mode))
 	changes = {} if not new_type or new_type == res.room_type else {"room_type": new_type}
+	# a move to another price ends an earlier "Keep current price"
+	if rate_mode == "custom" or (changes and rate_mode == "destination"):
+		res.price_kept_for = None
 	if rate_mode == "source":
 		pv = _reprice_preview(res, **changes)
 		pv.update(new_amount=pv["current_amount"], difference=0.0,
@@ -7037,19 +7066,34 @@ def _reprice_preview(res, **changes) -> dict:
 	code the save runs (Reservation.requote), the booking itself left out of
 	the house's occupancy. Nothing is written.
 
-	A booking with manual pricing (auto_price off) keeps its amount; one
-	whose price inputs do not change keeps its locked nightly rates."""
+	A booking priced by hand as a whole (auto_price off: an OTA total,
+	a typed amount) keeps that price for its nights; new dates add or take off
+	the nights that changed (Reservation.whole_price_change). One whose price
+	inputs do not change keeps its locked nightly rates."""
 	current = float(res.amount_after_tax or 0)
 	old_key = res.get("rate_lock_key")
+	was_in, was_out = res.check_in_date, res.check_out_date
 	for k, v in changes.items():
 		res.set(k, v)
 	out = {"current_amount": current, "new_amount": current,
 	       "difference": 0.0, "auto_price": bool(res.get("auto_price")),
 	       "reprices": False, "needs_confirmation": False, "nights": []}
 	# a stay with hand-set nights is re-priced around them (the save does it
-	# in Reservation.keep_hand_set_nights); any other manual price is kept
+	# in Reservation.keep_hand_set_nights)
 	hand = any(flt(r.get("hand_price")) > 0 for r in res.get("night_rates") or [])
-	if (not res.get("auto_price") and not hand) or not res.room_type:
+	if not res.room_type:
+		return out
+	if not res.get("auto_price") and not hand:
+		change = res.whole_price_change(was_in, was_out)
+		if change:
+			new = round(current + change["base"] + change["tax"], 3)
+			out.update({
+				"new_amount": new, "difference": round(new - current, 3),
+				"reprices": True, "needs_confirmation": abs(new - current) >= 0.01,
+				"nights": [{"date": str(r.stay_date), "rate": r.rate,
+				            "demand_premium_pct": r.demand_premium_pct}
+				           for r in change["nights"]],
+			})
 		return out
 	inputs = res.quote_inputs()
 	if res.get("night_rates") and old_key == res.rate_lock_key_for(inputs):
@@ -7228,12 +7272,13 @@ def amend_stay(reservation: str, check_in_date: str, check_out_date: str,
 	"""Extend / shorten a stay; the overlap guard validates the new window.
 
 	An auto-priced stay is re-quoted for its new dates and its nightly
-	rates re-locked. That changes what the guest pays, so call
-	amend_stay_preview first, show the new price, and pass confirm_price=1;
-	without it a change in the total is refused. A manually-priced stay
-	keeps its amount. Nights already charged are never re-priced in place:
-	the property's rate-change policy keeps them or credits them
-	(Reservation.hold_charged_nights)."""
+	rates re-locked. A stay priced as a whole (an OTA total, a typed amount)
+	keeps that price: a night it gains is added at that day's rate and a
+	night it gives up comes off. Either way that changes what the guest pays,
+	so call amend_stay_preview first, show the new price, and pass
+	confirm_price=1; without it a change in the total is refused. Nights
+	already charged are never re-priced in place: the property's rate-change
+	policy keeps them or credits them (Reservation.hold_charged_nights)."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.crs import assert_property_access
 	assert_property_access(doc.property)
@@ -7261,6 +7306,51 @@ def _amend_dates(doc, check_in_date: str, check_out_date: str,
 	                     + (f"; {note}" if note else ""))
 	return {"ok": True, "nights": doc.nights,
 	        "previous_amount": old_amount,
+	        "amount_after_tax": doc.amount_after_tax}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "handle_stays")
+def set_levy_exempt(reservation: str, exempt: int, reason: str = "", dry_run: int = 0):
+	"""Mark an existing stay exempt from the room levy (city tax), or lift it,
+	after booking. The stay is re-quoted without / with the levy, and the levy
+	lines already on the bill follow: marking it exempt voids each posted levy
+	line (a reversal line with the reason, as any void), lifting it posts the
+	levy on the nights billed without it. A reason is required and goes on
+	the record. Voiding posted lines needs the right to correct charges, and
+	is refused when a line sits on an invoiced folio (post an allowance
+	there). dry_run=1 only lists the posted lines."""
+	doc = frappe.get_doc("Reservation", reservation)
+	from kamra.crs import assert_property_access
+	assert_property_access(doc.property)
+	if doc.status not in ("Confirmed", "Checked In"):
+		frappe.throw(_("Only an active stay can be made exempt or liable."))
+	want = 1 if cint(exempt) else 0
+	if cint(doc.get("levy_exempt")) == want:
+		return {"ok": True, "changed": False}
+	from kamra.folio import post_missing_levy, posted_levy_lines, void_charge
+	lines = posted_levy_lines(doc.name) if want else []
+	if cint(dry_run):
+		return {"ok": True, "changed": False, "levy_lines": lines}
+	if not (reason or "").strip():
+		frappe.throw(_("A change of exemption needs a reason. It goes on the record."))
+	if lines:
+		if not frappe.has_permission("Folio", "correct_charges"):
+			frappe.throw(_("Taking the levy off nights already billed needs the right "
+			               "to correct charges."), frappe.PermissionError)
+		if any(r.status == "Closed" for r in lines):
+			frappe.throw(_("A levy line is on an invoiced folio. Post an allowance "
+			               "there, or cancel the invoice first."))
+	for r in lines:
+		void_charge(r.folio, r.row, f"City tax exemption: {reason.strip()}")
+	doc.levy_exempt = want
+	posted = 0 if want else post_missing_levy(doc)
+	doc.save()
+	from kamra.savings import log_action
+	log_action("set_levy_exempt", "Reservation", doc.name, doc.property,
+	           rationale=f"{'Exempt from' if want else 'Liable for'} the room levy: "
+	                     f"{reason.strip()}; {len(lines)} line(s) voided, {posted} posted")
+	return {"ok": True, "changed": True, "voided": len(lines), "posted": posted,
 	        "amount_after_tax": doc.amount_after_tax}
 
 
@@ -7450,6 +7540,9 @@ def _booking_property_policy(property: str) -> dict:
 	prop["free_cancel_days"] = int(prop.get("free_cancel_days") or 0)
 	prop["deposit_pct"] = float(prop.get("deposit_pct") or 0)
 	prop["sell_message"] = prop.get("sell_message") or ""
+	# a hotel that sells no hourly stays hides the Day use choice
+	from kamra.settings import get_setting
+	prop["offer_day_use"] = 1 if get_setting(property, "offer_day_use") else 0
 	# drives the dial-code prefix on guest phone inputs
 	prop["country"] = prop.get("country") or "India"
 	return prop
@@ -8050,6 +8143,8 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	from kamra.settings import get_setting
 	if not get_setting(property, "assign_room_on_booking"):
 		assign_room = 0
+	if check_in_date == check_out_date and not get_setting(property, "offer_day_use"):
+		frappe.throw(_("This hotel does not sell day-use stays. Book at least one night."))
 
 	if not room and int(assign_room) and not int(waitlist or 0):
 		# Serialize hybrid / SIU capacity before reading free rooms (ADR-007).

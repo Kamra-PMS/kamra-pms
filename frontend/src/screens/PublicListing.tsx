@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react"
 import { clampGuests, maxCapacity } from "../lib/occupancy"
+import { CountInput } from "../components/CountInput"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
   ArrowLeft,
@@ -727,18 +728,12 @@ export default function PublicListing() {
                   <span className="mb-1 block text-sm font-medium text-zinc-600">
                     {t("Adults")}
                   </span>
-                  <input
-                    type="number"
+                  <CountInput
                     min={1}
-                    max={maxAdults || undefined}
-                    className={inputCls}
+                    max={maxAdults}
+                    inputClassName={inputCls}
                     value={search.adults}
-                    onChange={(e) =>
-                      setSearch({
-                        ...search,
-                        adults: clampGuests(Number(e.target.value), 1, maxAdults),
-                      })
-                    }
+                    onChange={(n) => setSearch({ ...search, adults: n })}
                   />
                   {atAdultCap && (
                     <span className="mt-1 block text-xs text-rose-600">
@@ -750,18 +745,12 @@ export default function PublicListing() {
                   <span className="mb-1 block text-sm font-medium text-zinc-600">
                     {t("Children")}
                   </span>
-                  <input
-                    type="number"
+                  <CountInput
                     min={0}
-                    max={maxChildren || undefined}
-                    className={inputCls}
+                    max={maxChildren}
+                    inputClassName={inputCls}
                     value={search.children}
-                    onChange={(e) =>
-                      setSearch({
-                        ...search,
-                        children: clampGuests(Number(e.target.value), 0, maxChildren),
-                      })
-                    }
+                    onChange={(n) => setSearch({ ...search, children: n })}
                   />
                   {atChildCap && (
                     <span className="mt-1 block text-xs text-rose-600">

@@ -108,6 +108,14 @@ MODULES: tuple[Module, ...] = (
 			Section("times", "Check-in & check-out", "", (
 				S("checkin_time", "Check-in time", "time", "14:00", P),
 				S("checkout_time", "Check-out time", "time", "11:00", P),
+				S("auto_check_in", "Check in arrivals automatically", "check", 0, P,
+				  hint="For rentals without a reception. A Confirmed stay with a room is checked in on its "
+				       "arrival date at the check-in time. A missing ID, registration or payment does not "
+				       "block it; they stay open on the stay. The night audit then does not mark No Shows - "
+				       "set those by hand."),
+				S("auto_check_out", "Check out departures automatically", "check", 0, P,
+				  hint="On the departure date at the check-out time. A stay with an open balance is not "
+				       "checked out; it is left for staff and flagged."),
 				S("minimum_nights", "Minimum stay", "number", 1, P, min=1, max=60, unit="nights"),
 			)),
 			Section("cancellation", "Cancellation & no-show", "", (
@@ -121,6 +129,9 @@ MODULES: tuple[Module, ...] = (
 				  hint="A guest checking out before the booked date: the stay is shortened and the unused "
 				       "nights are charged at none, one or all of them. Finance or a Hotel Admin can "
 				       "change it for one stay, with a reason."),
+				S("offer_day_use", "Sell day-use (hourly) stays", "check", 1,
+				  hint="Off: the booking screen has no Day use option and every booking is overnight. "
+				       "Day-use stays already booked are kept."),
 				S("day_use_overstay", "Day-use overstay", "select", "Next hour",
 				  options=("Next hour", "Next block", "Full day"),
 				  hint="When a day-use guest stays past the planned checkout time: bill the next hour, "
@@ -451,11 +462,20 @@ MODULES: tuple[Module, ...] = (
 				  hint="0 = every night. E.g. 21 where the city taxes only the first 21 nights."),
 				S("room_levy_children_exempt", "Children pay no levy", "check", 0, P,
 				  hint="Per person levy: count adults only."),
+				S("room_levy_child_exempt_age", "Children up to this age pay no levy", "number", 0, P,
+				  min=0, max=17, unit="years",
+				  hint="0 = off. Per person levy: a child at or under this age (from the ages on the stay's guests) is left out. "
+				       "A different amount for one room type: set Levy amount on the Room Type."),
 				S("room_levy_taxable", "Tax applies to the levy", "check", 1, P),
 				S("rates_include_levy", "Displayed rates include the levy", "check", 0, P,
 				  hint="On: your room prices already contain the levy and Kamra backs it out. "
 				       "Changing this changes what your room prices mean for new quotes; "
 				       "bookings already made keep their rates."),
+				S("whole_price_follows_dates", "A booking priced as a whole follows new dates", "check", 1, P,
+				  hint="On: when a booking sold at a total (an OTA total, an agent total, an amount "
+				       "typed at the desk) is extended or shortened, Kamra adds or removes nights at "
+				       "that day's rate and asks you to confirm the new total. Off: the booking keeps "
+				       "its total. Bookings already made are not changed."),
 				S("cleaning_fee", "Cleaning fee per stay", "number", 0, P, min=0),
 				S("cleaning_fee_taxable", "Cleaning fee is taxable", "check", 1, P),
 				S("pets_allowed", "Pets allowed", "check", 0, P,

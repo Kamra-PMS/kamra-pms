@@ -15,7 +15,8 @@ import { asset } from "../lib/asset"
 import Login from "./Login"
 import HkLaundry from "./HkLaundry"
 import { serverError } from "../lib/resource"
-import { cur } from "../lib/money"
+import { cur, fmtAmount, fmtMoney, loadLocale, moneyDigits, moneyLocale } from "../lib/money"
+import { typedAmount } from "../lib/typedAmount"
 import { useT, t as translate } from "../lib/i18n"
 import { hasPerm } from "../lib/can"
 
@@ -87,6 +88,8 @@ export default function HkApp() {
   const [logMsg, setLogMsg] = useState<string | null>(null)
   const [charge, setCharge] = useState<{ room: string; num: string; type: string; desc: string; amount: string } | null>(null)
   const [chargeMsg, setChargeMsg] = useState<string | null>(null)
+  // "15.000" is fifteen thousand where the property writes it so
+  const chargeAmount = charge ? typedAmount(charge.amount, moneyLocale(), Math.min(moneyDigits(), 3)) : null
 
   const checkAuth = () =>
     whoami()
@@ -120,6 +123,13 @@ export default function HkApp() {
     const t = setInterval(load, 20_000) // safety net
     return () => { unsub(); clearInterval(t) }
   }, [auth, load])
+
+  // this screen sits outside the app shell, so it loads the property's
+  // currency and number format itself (a phone that never opened the desk has none)
+  const [, setNumberFormat] = useState("")
+  useEffect(() => {
+    if (auth === "ok") void loadLocale().then((l) => setNumberFormat(l.locale))
+  }, [auth])
 
   async function run(task: string, method: string, params: Record<string, unknown> = {}) {
     setBusy(task)
@@ -699,10 +709,15 @@ export default function HkApp() {
                 <input
                   className="w-full rounded-xl border border-zinc-300 px-3 py-3 text-base"
                   placeholder={t("Amount {cur}", { cur: cur() })}
-                  inputMode="numeric"
+                  inputMode={moneyDigits() > 0 ? "decimal" : "numeric"}
                   value={charge.amount}
                   onChange={(e) => setCharge({ ...charge, amount: e.target.value })}
                 />
+                {charge.amount.trim() !== "" && chargeAmount === null && (
+                  <p role="alert" className="rounded-xl bg-rose-50 px-3 py-2.5 text-sm text-rose-800">
+                    {t("Check the amount. Type it like {example}.", { example: fmtAmount(15000) })}
+                  </p>
+                )}
                 <div className="flex gap-2">
                   <button
                     className="flex-1 rounded-xl border border-zinc-300 py-3 text-base font-semibold text-zinc-600"
@@ -711,7 +726,7 @@ export default function HkApp() {
                     {t("Cancel")}
                   </button>
                   <button
-                    disabled={!charge.desc.trim() || !Number(charge.amount) || busy === "charge"}
+                    disabled={!charge.desc.trim() || chargeAmount === null || busy === "charge"}
                     className="flex-1 rounded-xl bg-brand-600 py-3 text-base font-semibold text-white disabled:opacity-50"
                     onClick={async () => {
                       setBusy("charge")
@@ -720,10 +735,10 @@ export default function HkApp() {
                           room: charge.room,
                           charge_type: charge.type,
                           description: charge.desc.trim(),
-                          amount: Number(charge.amount),
+                          amount: chargeAmount,
                         })
                         setChargeMsg(t("Posted {amount} {type} to room {num}.", {
-                          amount: `${cur()}${charge.amount}`,
+                          amount: fmtMoney(chargeAmount),
                           type: charge.type.toLowerCase(),
                           num: charge.num,
                         }))
@@ -735,7 +750,7 @@ export default function HkApp() {
                       }
                     }}
                   >
-                    {t("Post {amount}", { amount: `${cur()}${charge.amount || "0"}` })}
+                    {t("Post {amount}", { amount: chargeAmount === null ? `${cur()}0` : fmtMoney(chargeAmount) })}
                   </button>
                 </div>
               </div>
