@@ -118,3 +118,6 @@ Every recipe line needs a quantity above zero.,Kila mstari wa mapishi unahitaji 
 {0} belongs to another property.,{0} ni ya jengo jingine.
 "Only deliveries, stock takes, wastage and production batches can be cancelled.","Ni upokeaji, hesabu za hifadhi, upotevu na mafungu ya uzalishaji pekee vinavyoweza kughairiwa."
 A stock entry cannot be dated before {0}.,Ingizo la stoo haliwezi kuwekewa tarehe ya kabla ya {0}.
+Room {0} is not in this hotel.,Chumba {0} hakiko katika hoteli hii.
+A ticket can only be linked to one in the same hotel.,Tiketi inaweza kuunganishwa tu na nyingine ya hoteli hiyo hiyo.
+This hotel does not sell day-use stays. Book at least one night.,Hoteli hii haiuzi makazi ya mchana. Weka angalau usiku mmoja.

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react"
 import { singleRoomMaxCapacity } from "../lib/occupancy"
+import { CountInput } from "../components/CountInput"
 import PrivacyNotice, { setPrivacyTerms } from "../components/PrivacyNotice"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
 import {
@@ -58,6 +59,7 @@ interface Showcase {
     name: string
     property_name: string
     description: string | null
+    permit_id?: string | null
     logo_url: string | null
     hero_image: string | null
     brand_accent: string | null
@@ -599,9 +601,6 @@ export default function PublicBooking() {
     inventory: Record<string, number>
   } | null>(null)
 
-  const [adultsStr, setAdultsStr] = useState<string | null>(null)
-  const [childrenStr, setChildrenStr] = useState<string | null>(null)
-  const [roomsStr, setRoomsStr] = useState<string | null>(null)
 
   const curRooms = search.rooms || 1
   const [customParties, setCustomParties] = useState<RoomParty[] | null>(null)
@@ -1405,129 +1404,33 @@ export default function PublicBooking() {
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Adults")}</span>
-                  <div className="flex h-10 items-stretch rounded-lg border border-zinc-200 bg-white">
-                    <button
-                      type="button"
-                      aria-label={t("Decrease adults")}
-                      disabled={search.adults <= 1}
-                      onClick={() => setSearch((s) => ({ ...s, adults: Math.max(1, s.adults - 1) }))}
-                      className="flex h-full w-10 shrink-0 items-center justify-center rounded-l-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    >
-                      <Minus className="size-4" />
-                    </button>
-                    <input
-                      type="number"
-                      min={1}
-                      max={30}
-                      className="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-center text-sm text-zinc-900 focus:outline-none focus:ring-0 [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      value={adultsStr !== null ? adultsStr : search.adults}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setAdultsStr(val)
-                        if (val !== "") {
-                          const n = parseInt(val, 10)
-                          if (!isNaN(n)) setSearch((s) => ({ ...s, adults: Math.max(1, Math.min(30, n)) }))
-                        }
-                      }}
-                      onBlur={() => {
-                        setAdultsStr(null)
-                        setSearch((s) => ({ ...s, adults: Math.max(1, Math.min(30, s.adults || 1)) }))
-                      }}
-                    />
-                    <button
-                      type="button"
-                      aria-label={t("Increase adults")}
-                      disabled={search.adults >= 30}
-                      onClick={() => setSearch((s) => ({ ...s, adults: Math.min(30, s.adults + 1) }))}
-                      className="flex h-full w-10 shrink-0 items-center justify-center rounded-r-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    >
-                      <Plus className="size-4" />
-                    </button>
-                  </div>
+                  <CountInput
+                    min={1}
+                    max={30}
+                    inputClassName={inputCls}
+                    value={search.adults}
+                    onChange={(n) => setSearch((s) => ({ ...s, adults: n }))}
+                  />
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Children")}</span>
-                  <div className="flex h-10 items-stretch rounded-lg border border-zinc-200 bg-white">
-                    <button
-                      type="button"
-                      aria-label={t("Decrease children")}
-                      disabled={search.children <= 0}
-                      onClick={() => setSearch((s) => ({ ...s, children: Math.max(0, s.children - 1) }))}
-                      className="flex h-full w-10 shrink-0 items-center justify-center rounded-l-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    >
-                      <Minus className="size-4" />
-                    </button>
-                    <input
-                      type="number"
-                      min={0}
-                      max={20}
-                      className="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-center text-sm text-zinc-900 focus:outline-none focus:ring-0 [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      value={childrenStr !== null ? childrenStr : search.children}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setChildrenStr(val)
-                        if (val !== "") {
-                          const n = parseInt(val, 10)
-                          if (!isNaN(n)) setSearch((s) => ({ ...s, children: Math.max(0, Math.min(20, n)) }))
-                        }
-                      }}
-                      onBlur={() => {
-                        setChildrenStr(null)
-                        setSearch((s) => ({ ...s, children: Math.max(0, Math.min(20, s.children || 0)) }))
-                      }}
-                    />
-                    <button
-                      type="button"
-                      aria-label={t("Increase children")}
-                      disabled={search.children >= 20}
-                      onClick={() => setSearch((s) => ({ ...s, children: Math.min(20, s.children + 1) }))}
-                      className="flex h-full w-10 shrink-0 items-center justify-center rounded-r-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    >
-                      <Plus className="size-4" />
-                    </button>
-                  </div>
+                  <CountInput
+                    min={0}
+                    max={20}
+                    inputClassName={inputCls}
+                    value={search.children}
+                    onChange={(n) => setSearch((s) => ({ ...s, children: n }))}
+                  />
                 </label>
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Rooms")}</span>
-                  <div className="flex h-10 items-stretch rounded-lg border border-zinc-200 bg-white">
-                    <button
-                      type="button"
-                      aria-label={t("Decrease rooms")}
-                      disabled={(search.rooms || 1) <= minRoomsNeeded}
-                      onClick={() => setSearch((s) => ({ ...s, rooms: Math.max(minRoomsNeeded, (s.rooms || 1) - 1) }))}
-                      className="flex h-full w-10 shrink-0 items-center justify-center rounded-l-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    >
-                      <Minus className="size-4" />
-                    </button>
-                    <input
-                      type="number"
-                      min={minRoomsNeeded}
-                      max={10}
-                      className="h-full min-w-0 flex-1 border-0 bg-transparent px-2 text-center text-sm text-zinc-900 focus:outline-none focus:ring-0 [-moz-appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      value={roomsStr !== null ? roomsStr : (search.rooms || 1)}
-                      onChange={(e) => {
-                        const val = e.target.value
-                        setRoomsStr(val)
-                        if (val !== "") {
-                          const n = parseInt(val, 10)
-                          if (!isNaN(n)) setSearch((s) => ({ ...s, rooms: Math.max(minRoomsNeeded, Math.min(10, n)) }))
-                        }
-                      }}
-                      onBlur={() => {
-                        setRoomsStr(null)
-                        setSearch((s) => ({ ...s, rooms: Math.max(minRoomsNeeded, Math.min(10, s.rooms || 1)) }))
-                      }}
-                    />
-                    <button
-                      type="button"
-                      aria-label={t("Increase rooms")}
-                      disabled={(search.rooms || 1) >= 10}
-                      onClick={() => setSearch((s) => ({ ...s, rooms: Math.min(10, (s.rooms || 1) + 1) }))}
-                      className="flex h-full w-10 shrink-0 items-center justify-center rounded-r-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
-                    >
-                      <Plus className="size-4" />
-                    </button>
-                  </div>
+                  <CountInput
+                    min={minRoomsNeeded}
+                    max={10}
+                    inputClassName={inputCls}
+                    value={search.rooms || 1}
+                    onChange={(n) => setSearch((s) => ({ ...s, rooms: n }))}
+                  />
                 </label>
                 {!!p.pets_allowed && (
                   <label className="block">
@@ -1766,6 +1669,9 @@ export default function PublicBooking() {
             </h1>
             {p.description && (
               <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-zinc-600">{p.description}</p>
+            )}
+            {p.permit_id && (
+              <p className="mt-2 text-xs text-zinc-500">{t("Permit / registration ID")}: {p.permit_id}</p>
             )}
             <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
               {p.phone && (

@@ -26,6 +26,9 @@ class PublicBookingTestCase(IntegrationTestCase):
 			"voucher_code": "TENOFF", "discount_type": "Percent", "value": 10,
 			"min_nights": 1}).insert(ignore_permissions=True)
 		self.ci, self.co = add_days(nowdate(), 5), add_days(nowdate(), 7)
+		# the room abuse counter lives in the cache and would carry across tests
+		ip = getattr(frappe.local, "request_ip", None) or "127.0.0.1"
+		frappe.cache().delete_value(f"kamra:rate_limit:book_rooms:{ip}")
 
 	def row(self, **kw):
 		return search_stay(self.property, self.ci, self.co, 2, 0, **kw)[0]
@@ -402,3 +405,32 @@ class PublicBookingTestCase(IntegrationTestCase):
 			_check_booking_room_rate_limit(1)  # 11 rooms blocked
 		cache.delete_value(key)
 
+
+	def test_multi_room_refused_when_online_booking_is_off(self):
+		from kamra.public_api import book
+		frappe.db.set_value("Property", self.property, "booking_engine_enabled", 0)
+		frappe.clear_document_cache("Property", self.property)
+		with self.assertRaises(frappe.ValidationError):
+			book(property=self.property, check_in_date=self.ci, check_out_date=self.co,
+			     guest_name="Closed Guest", phone="+5511988887777",
+			     rooms=[{"room_type": self.room_type, "adults": 1}] * 2)
+
+	def test_multi_room_key_does_not_replay_to_another_guest(self):
+		from kamra.public_api import book
+		frappe.get_doc({"doctype": "Room", "property": self.property,
+			"room_type": self.room_type, "room_number": "102"}).insert(ignore_permissions=True)
+		stay = dict(property=self.property, check_in_date=self.ci, check_out_date=self.co,
+		            idempotency_key="MULTI-IDEMP-OTHER-GUEST",
+		            rooms=[{"room_type": self.room_type, "adults": 1}] * 2)
+		book(guest_name="First Guest", phone="+5511988887777", **stay)
+		with self.assertRaises(frappe.ValidationError):
+			book(guest_name="Someone Else", phone="+5511900000000", **stay)
+
+	def test_multi_room_quotes_pets_on_the_first_room_only(self):
+		frappe.db.set_value("Property", self.property,
+		                    {"pets_allowed": 1, "pet_charge": 100})
+		frappe.clear_document_cache("Property", self.property)
+		res = search_stay(self.property, self.ci, self.co, pets=1,
+		                  rooms=[{"adults": 1}, {"adults": 1}])
+		first, second = (r[0]["quote"]["amount_after_tax"] for r in res["rooms"])
+		self.assertGreater(flt(first), flt(second))

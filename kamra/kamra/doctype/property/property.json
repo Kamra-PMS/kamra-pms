@@ -28,6 +28,8 @@
   "currency",
   "checkin_time",
   "checkout_time",
+  "auto_check_in",
+  "auto_check_out",
   "minimum_nights",
   "booking_mode",
   "hold_minutes",
@@ -36,8 +38,14 @@
   "cleaning_fee_taxable",
   "room_levy_label",
   "room_levy_percent",
+  "room_levy_basis",
+  "room_levy_amount",
+  "room_levy_max_nights",
+  "room_levy_children_exempt",
+  "room_levy_child_exempt_age",
   "room_levy_taxable",
   "rates_include_levy",
+  "whole_price_follows_dates",
   "default_company_billing",
   "access_instructions",
   "require_precheckin_for_access",
@@ -46,6 +54,7 @@
   "auto_send_checkin_links",
   "column_break_c",
   "gstin",
+  "permit_id",
   "invoice_footer",
   "disabled",
   "locale",
@@ -233,6 +242,20 @@
    "label": "Check-out Time"
   },
   {
+   "default": "0",
+   "description": "Vacation rentals without a reception: a Confirmed stay with a room is checked in by the system on its arrival date at the check-in time. Missing ID, registration or payment do not block it (they stay open on the stay). The night audit then no longer marks No Shows; staff set those by hand.",
+   "fieldname": "auto_check_in",
+   "fieldtype": "Check",
+   "label": "Check in Arrivals Automatically"
+  },
+  {
+   "default": "0",
+   "description": "A guest in house is checked out by the system on the departure date at the check-out time, only when nothing is owed. A stay with an open balance is left for staff.",
+   "fieldname": "auto_check_out",
+   "fieldtype": "Check",
+   "label": "Check out Departures Automatically"
+  },
+  {
    "default": "1",
    "fieldname": "minimum_nights",
    "fieldtype": "Int",
@@ -287,6 +310,38 @@
    "default": "0"
   },
   {
+   "fieldname": "room_levy_basis",
+   "fieldtype": "Select",
+   "label": "Levy is charged",
+   "options": "Percent of room rate\nPer person per night\nPer night",
+   "default": "Percent of room rate"
+  },
+  {
+   "fieldname": "room_levy_amount",
+   "fieldtype": "Currency",
+   "label": "Levy amount",
+   "description": "Per person per night, or per night, when the levy is a fixed amount."
+  },
+  {
+   "fieldname": "room_levy_max_nights",
+   "fieldtype": "Int",
+   "label": "Levy at most (nights)",
+   "description": "0 = every night."
+  },
+  {
+   "fieldname": "room_levy_children_exempt",
+   "fieldtype": "Check",
+   "label": "Children pay no levy",
+   "default": "0"
+  },
+  {
+   "fieldname": "room_levy_child_exempt_age",
+   "fieldtype": "Int",
+   "label": "Children up to this age pay no levy",
+   "default": "0",
+   "description": "0 = off. Per person levy: children at or under this age, going by the ages on the stay's guests, are left out."
+  },
+  {
    "fieldname": "room_levy_taxable",
    "fieldtype": "Check",
    "label": "VAT / tax applies to the levy",
@@ -298,6 +353,13 @@
    "label": "Displayed rates include the levy",
    "default": "0",
    "description": "On: configured room prices already contain the room levy; the engine backs the levy out of the price and shows it as its own line. Only has an effect when the levy % is above 0."
+  },
+  {
+   "fieldname": "whole_price_follows_dates",
+   "fieldtype": "Check",
+   "label": "A booking priced as a whole follows new dates",
+   "default": "1",
+   "description": "On: when a booking sold at a total (an OTA total, an agent total, an amount typed by the desk) is extended or shortened, Kamra adds or removes nights at that day's rate and asks you to confirm the new total. Off: the booking keeps its total."
   },
   {
    "default": "Room and F&B (liquor to guest)",
@@ -345,6 +407,12 @@
    "fieldname": "gstin",
    "fieldtype": "Data",
    "label": "GSTIN"
+  },
+  {
+   "fieldname": "permit_id",
+   "fieldtype": "Data",
+   "label": "Permit / Registration ID",
+   "description": "Short-term rental permit or city register number. Shown on the public booking page."
   },
   {
    "description": "Printed at the foot of every invoice, under the tax note - e.g. CIN and bank details for transfers.",
@@ -758,7 +826,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-23 10:00:00.000000",
+ "modified": "2026-12-04 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Property",

@@ -139,3 +139,7 @@ Every recipe line needs a quantity above zero.,Cada linha da receita precisa de 
 {0} belongs to another property.,{0} pertence a outra propriedade.
 "Only deliveries, stock takes, wastage and production batches can be cancelled.","Só é possível cancelar entregas, contagens, perdas e lotes de produção."
 A stock entry cannot be dated before {0}.,Um lançamento de estoque não pode ter data anterior a {0}.
+
+Room {0} is not in this hotel.,O quarto {0} não é deste hotel.
+A ticket can only be linked to one in the same hotel.,Um ticket só pode ser vinculado a outro do mesmo hotel.
+This hotel does not sell day-use stays. Book at least one night.,Este hotel não vende estadias de uso diurno. Reserve pelo menos uma noite.

@@ -231,6 +231,27 @@ the screen tells you why. If you close the check-in steps before the end,
 the booking stays booked with its room: click **Finish check-in**, or check
 the guest in from **Today**.
 
+## Check in and out automatically
+
+For rentals without a reception, turn on **Check in arrivals automatically**
+in Settings → Stay policies → Check-in & check-out (off by default).
+
+- A Confirmed stay that has a room is checked in on its arrival date as soon
+  as the property's check-in time has passed (on the property's own clock).
+  A stay without a room is left as it is.
+- A missing ID, registration card or payment does not block it. They stay
+  open on the stay as check-in steps to finish later.
+- The night audit does not mark No Shows for this property. Mark the few
+  guests who never came with **No Show** on the stay; the dates go back on
+  sale from then on.
+- Each automatic check-in is written to the activity log as done by the
+  system, with the reason "automatic check-in".
+
+**Check out departures automatically** does the same on the departure date
+after the check-out time. A stay that still owes money (or is owed a refund,
+or has an open bill) is not checked out: it stays in house, a note is added to
+the activity log, and staff settle it.
+
 ## Send the self check-in link
 
 Guests can fill in their registration before they arrive: ID type and
@@ -303,7 +324,11 @@ goes to the folio.
 3. Moving to another room type, choose the price under **Rate**:
    - **New room's rate**: the stay is priced as the new type.
    - **Keep current price**: the guest keeps the rate they booked, for
-     example for a free upgrade.
+     example for a free upgrade. If the dates or the meal plan change later,
+     the nights already booked keep that room rate and added nights are priced
+     as the new type. A change to the guests, rate plan or extra beds prices
+     the stay again, as does any change to a stay with a voucher, an amount
+     rate plan or a holiday package.
    - **Enter a rate**: type a nightly rate agreed with the guest. Only
      Revenue Manager and Hotel Admin see this option.
 
@@ -495,6 +520,7 @@ happens to those nights:
 | Setting | Where | Default | What it does |
 | --- | --- | --- | --- |
 | Check-in time / Check-out time | Settings → Stay policies | 14:00 / 11:00 | Printed on the GRC and the online check-in page. |
+| Check in arrivals automatically / Check out departures automatically | Settings → Stay policies → Check-in & check-out | Off | See [Check in and out automatically](#check-in-and-out-automatically). With check-in on, the night audit marks no No Shows. |
 | Send pre-check-in links automatically | Settings → Front Desk → Arrivals | Off | Sends the self check-in link to upcoming arrivals each morning. |
 | Send links this far ahead | Settings → Front Desk → Arrivals | 2 days | How far ahead of arrival the automatic link goes out. |
 | Require pre-check-in before access details | Settings → Front Desk → Arrivals | Off | Holds back the **Access instructions** (door codes, Wi-Fi) until the guest has checked in online. |

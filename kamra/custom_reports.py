@@ -19,6 +19,7 @@ from frappe import _
 from frappe.utils import add_days, date_diff, getdate, now_datetime, nowdate
 
 from kamra.authz import require_perm
+from kamra.csv_cells import safe_cell
 from kamra.pos import _full_name, _served_by
 from kamra.crs import assert_property_access
 
@@ -1509,13 +1510,15 @@ def _run_dataset(
 # Export helpers
 # ---------------------------------------------------------------------------
 
+
+
 def _to_csv(payload: dict) -> str:
 	cols = [c["id"] for c in payload["columns"]]
 	buf = io.StringIO()
 	w = csv.writer(buf)
-	w.writerow([_tr(c["label"], payload.get("lang")) for c in payload["columns"]])
+	w.writerow([safe_cell(_tr(c["label"], payload.get("lang"))) for c in payload["columns"]])
 	for row in payload["rows"]:
-		w.writerow([row.get(c) for c in cols])
+		w.writerow([safe_cell(row.get(c)) for c in cols])
 	return buf.getvalue()
 
 
@@ -2001,6 +2004,16 @@ def email_custom_report(
 	emails = [e.strip() for e in (recipients or "").split(",") if e.strip()]
 	if not emails:
 		frappe.throw(_("Add at least one recipient email."))
+	if frappe.flags.get("kamra_agent_call"):
+		# the copilot / MCP reads guest-written text: it may only mail staff
+		staff = {e.lower() for e in frappe.get_all(
+			"User", filters={"email": ["in", emails], "enabled": 1,
+			                 "user_type": "System User"}, pluck="email")}
+		staff.add((frappe.db.get_value("User", frappe.session.user, "email") or "").lower())
+		outside = [e for e in emails if e.lower() not in staff]
+		if outside:
+			frappe.throw(_("Kamra Agent can only email reports to staff of this site, "
+			               "not {0}.").format(", ".join(outside)), frappe.PermissionError)
 
 	# default date window for scheduled-style sends without dates: yesterday
 	if not from_date and not to_date:

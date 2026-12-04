@@ -1,4 +1,8 @@
 {
+  "Linked: {n} more": "Vinculados: mais {n}",
+  "Same problem in other rooms": "O mesmo problema em outros quartos",
+  "Remove room {n}": "Remover o quarto {n}",
+  "Same problem in many rooms, like the Wi-Fi on a floor? Add them all: each room gets its own ticket, linked together.": "O mesmo problema em vários quartos, como o Wi-Fi de um andar? Adicione todos: cada quarto recebe o seu ticket, vinculados entre si.",
   "Back on {date}": "Disponível em {date}",
   "Discounts & allowances": "Descontos e abatimentos",
   ": who makes up the balance": ": quem compõe o saldo",
@@ -7330,5 +7334,21 @@
   "0: no limit. 1: yesterday at the earliest. Covers deliveries, stock takes, wastage and made batches. Cancelling an entry is not affected.": "0: sem limite. 1: a data mais antiga é ontem. Vale para entregas, contagens, perdas e lotes produzidos. Não afeta o cancelamento de lançamentos.",
   "Earliest: {date}": "Data mais antiga: {date}",
   "Give back {amount} by {mode}?": "Devolver {amount} como {mode}?",
-  "Yes, refund {amount}": "Sim, reembolsar {amount}"
+  "Yes, refund {amount}": "Sim, reembolsar {amount}",
+  "{n} people listed in online check-in were removed.": "{n} pessoas indicadas no check-in online foram removidas.",
+  "{n} person listed in online check-in was removed.": "{n} pessoa indicada no check-in online foi removida.",
+  "A guest with this name and phone already on file is used; otherwise a new profile is made.": "Se já existir um hóspede com este nome e telefone, ele é usado; caso contrário, é criado um perfil novo.",
+  "Booked under {name}": "Reservado em nome de {name}",
+  "Change guest": "Trocar hóspede",
+  "Confirm change": "Confirmar a troca",
+  "Exempt this stay from the {levy}": "Isentar esta estadia da {levy}",
+  "Existing guest": "Hóspede existente",
+  "Guest changed. {name} is now on the booking, and its bill and deposit moved with it.": "Hóspede trocado. {name} agora está na reserva, e a conta e o sinal foram junto.",
+  "Move this booking from {from} to {to}? The booking, its bill and its deposit move to them. {from} keeps their profile and other stays.": "Passar esta reserva de {from} para {to}? A reserva, a conta e o sinal passam para essa pessoa. {from} mantém o perfil e as outras estadias.",
+  "New person": "Nova pessoa",
+  "Not the right guest?": "Não é o hóspede certo?",
+  "People they listed in online check-in are removed unless the desk has entered their age, scanned their ID or taken their photo.": "As pessoas indicadas no check-in online são removidas, a menos que a recepção tenha registrado a idade, digitalizado o documento ou tirado a foto delas.",
+  "Permit / registration ID": "Número de licença / registro",
+  "Search by name or phone": "Buscar por nome ou telefone",
+  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "Use quando outra pessoa chegar para a reserva. A reserva e a conta passam para ela. O perfil do hóspede anterior e as outras estadias não mudam."
 }
