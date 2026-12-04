@@ -14,6 +14,8 @@ from hashlib import sha256
 
 import frappe
 
+from kamra.authz import require_perm
+
 _WRITE_TOKEN = object()
 
 
@@ -110,6 +112,7 @@ def prevent_delete(doc):
 		frappe.throw("Prepaid folio references must be retained.", frappe.PermissionError)
 
 
+@require_perm("Folio", "bill")
 def transfer(
 	*,
 	property,
@@ -170,7 +173,12 @@ def transfer(
 			if prior.request_digest != digest:
 				frappe.throw("Allocation idempotency key changed.")
 			return frappe.get_doc("Prepaid Credit Transfer", name).as_dict()
-		if source.status != "Open" or target.status != "Open":
+		if (
+			source.status != "Open"
+			or target.status != "Open"
+			or source.get("invoice_number")
+			or target.get("invoice_number")
+		):
 			frappe.throw("Issued folios cannot be changed by prepaid allocation.")
 		if source.folio_type != "Account" or source.reservation or source.charges:
 			frappe.throw("Prepaid funding requires a standalone advance folio.")
@@ -183,24 +191,34 @@ def transfer(
 			or positives[0].mode != "Bank Transfer"
 		):
 			frappe.throw("A unique canonical advance is required.")
-		if target.folio_type != "Guest" or not target.reservation:
-			frappe.throw("Prepaid credit requires the canonical guest folio.")
-		reservation = frappe.get_doc("Reservation", target.reservation, for_update=True)
-		if reservation.property != property or reservation.status not in (
-			"Held",
-			"Pending Payment",
-			"Confirmed",
-			"Cancelled",
-		):
-			frappe.throw("Prepaid allocation is limited to eligible pre-arrival stays.")
+		reservation = None
+		counter = target.folio_type == "Counter"
+		if counter:
+			from kamra.counter_income import assert_counter_sources
+
+			target.load_doc_before_save()
+			assert_counter_sources(target)
+			if bool(reversal_of) != (len(target.charges) == 2):
+				frappe.throw("Only active Counter supplies receive credit; cancel before releasing it.")
+		else:
+			if target.folio_type != "Guest" or not target.reservation:
+				frappe.throw("Prepaid credit requires a canonical Guest or Counter folio.")
+			reservation = frappe.get_doc("Reservation", target.reservation, for_update=True)
+			if reservation.property != property or reservation.status not in (
+				"Held",
+				"Pending Payment",
+				"Confirmed",
+				"Cancelled",
+			):
+				frappe.throw("Prepaid allocation is limited to eligible pre-arrival stays.")
 		from kamra.folio import _recalculate
 
 		_recalculate(source)
 		_recalculate(target)
 		value = Decimal(amount) / 100
 		sign = -1 if reversal_of else 1
-		target_deposit = value
-		target_guest = Decimal(0)
+		target_deposit = Decimal(0) if counter else value
+		target_guest = value if counter else Decimal(0)
 		if reversal_of:
 			original = frappe.get_doc("Prepaid Credit Transfer", reversal_of, for_update=True)
 			if (
@@ -227,7 +245,7 @@ def transfer(
 			# Canonical cancellation policy charges move advances to Guest.
 			# Return only unused credit, retaining the fee and all issued-bill guards.
 			remaining_guest = Decimal(0)
-			if reservation.status == "Cancelled":
+			if counter or reservation.status == "Cancelled":
 				remaining_guest = Decimal(
 					str(
 						frappe.db.sql(
@@ -242,18 +260,20 @@ def transfer(
 				target_guest > max(Decimal(0), remaining_guest)
 				or amount + int(released) > original.amount_minor
 				or value > -Decimal(str(target.balance))
-				or value > Decimal(str(reservation.advance_paid or 0))
+				or (reservation and value > Decimal(str(reservation.advance_paid or 0)))
 			):
 				frappe.throw("Only unused, unreleased credit can return to its original advance.")
 		else:
-			if reservation.status == "Cancelled":
-				frappe.throw("A cancelled stay cannot receive new credit.")
-			from frappe.utils import get_datetime, now_datetime
+			if reservation:
+				if reservation.status == "Cancelled":
+					frappe.throw("A cancelled stay cannot receive new credit.")
+				from frappe.utils import get_datetime, now_datetime
 
-			if reservation.status != "Confirmed" and (
-				not reservation.hold_expires_on or get_datetime(reservation.hold_expires_on) <= now_datetime()
-			):
-				frappe.throw("The canonical hold has expired.")
+				if reservation.status != "Confirmed" and (
+					not reservation.hold_expires_on
+					or get_datetime(reservation.hold_expires_on) <= now_datetime()
+				):
+					frappe.throw("The canonical hold has expired.")
 			held = Decimal(
 				str(
 					frappe.db.sql(
@@ -264,7 +284,9 @@ def transfer(
 			)
 			if value > held or value > -Decimal(str(source.balance)):
 				frappe.throw("Insufficient unallocated prepaid funds.")
-			if value + Decimal(str(reservation.advance_paid or 0)) > Decimal(
+			if counter and value > Decimal(str(target.balance)):
+				frappe.throw("Prepaid credit exceeds the outstanding Counter supply.")
+			if reservation and value + Decimal(str(reservation.advance_paid or 0)) > Decimal(
 				str(reservation.amount_after_tax or 0)
 			):
 				frappe.throw("Prepaid credit exceeds the canonical room quote.")
@@ -285,7 +307,7 @@ def transfer(
 		if target_deposit:
 			legs.append((target, "Deposit", 0, target_deposit * sign))
 		if target_guest:
-			legs.append((target, "Guest", target_guest, 0))
+			legs.append((target, "Guest", 0, target_guest * sign))
 		for folio, ledger, debit, credit in legs:
 			write_ledger_entry(
 				property=property,
@@ -298,16 +320,31 @@ def transfer(
 				source_name=doc.name,
 				business_date=doc.business_date,
 			)
+		entries = frappe.get_all(
+			"Folio Ledger Entry",
+			filters={"source_doctype": "Prepaid Credit Transfer", "source_name": doc.name},
+			fields=["property", "folio", "ledger", "debit", "credit"],
+		)
+		expected = sorted(
+			(property, f.name, ledger, max(d, 0) + max(-c, 0), max(c, 0) + max(-d, 0))
+			for f, ledger, d, c in legs
+		)
+		actual = sorted(
+			(e.property, e.folio, e.ledger, Decimal(str(e.debit)), Decimal(str(e.credit))) for e in entries
+		)
+		if actual != expected:
+			frappe.throw("Prepaid allocation ledger is incomplete; retry after reconciliation.")
 		for folio in (source, target):
 			folio.has_prepaid_credit = 1
 			_recalculate(folio)
 			folio.save(ignore_permissions=True)
-		frappe.db.set_value(
-			"Reservation",
-			reservation.name,
-			"advance_paid",
-			float(Decimal(str(reservation.advance_paid or 0)) + value * sign),
-		)
+		if reservation:
+			frappe.db.set_value(
+				"Reservation",
+				reservation.name,
+				"advance_paid",
+				float(Decimal(str(reservation.advance_paid or 0)) + value * sign),
+			)
 		return doc.as_dict()
 
 
