@@ -42,6 +42,7 @@
   "room_levy_children_exempt",
   "room_levy_taxable",
   "rates_include_levy",
+  "whole_price_follows_dates",
   "default_company_billing",
   "access_instructions",
   "require_precheckin_for_access",
@@ -328,6 +329,13 @@
    "label": "Displayed rates include the levy",
    "default": "0",
    "description": "On: configured room prices already contain the room levy; the engine backs the levy out of the price and shows it as its own line. Only has an effect when the levy % is above 0."
+  },
+  {
+   "fieldname": "whole_price_follows_dates",
+   "fieldtype": "Check",
+   "label": "A booking priced as a whole follows new dates",
+   "default": "1",
+   "description": "On: when a booking sold at a total (an OTA total, an agent total, an amount typed by the desk) is extended or shortened, Kamra adds or removes nights at that day's rate and asks you to confirm the new total. Off: the booking keeps its total."
   },
   {
    "default": "Room and F&B (liquor to guest)",
@@ -794,7 +802,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-02 11:00:00.000000",
+ "modified": "2026-12-04 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Property",
