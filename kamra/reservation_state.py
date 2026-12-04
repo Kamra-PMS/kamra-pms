@@ -222,3 +222,32 @@ def expire_holds() -> dict:
 			frappe.flags.kamra_cancelling = previous_cancelling
 	# Scheduler commits at end of the job; do not frappe.db.commit() here.
 	return {"expired": expired}
+
+
+def release_unpaid_hold(doc, note: str):
+    """Release a caller-locked unpaid hold through canonical reservation validation.
+
+    Caller must hold Property then Reservation locks. No fees, refund or credit
+    voucher is created for an unconfirmed, unpaid inventory hold.
+    """
+    import frappe
+    from frappe.utils import now_datetime
+    if doc.status not in ("Held", "Pending Payment") or float(doc.get("advance_paid") or 0) > 0:
+        frappe.throw("Only an unpaid inventory hold can be released.")
+    folios = frappe.get_all("Folio", filters={"reservation": doc.name}, pluck="name")
+    if folios and frappe.db.exists("Folio Payment", {"parent": ("in", folios), "amount": ("!=", 0)}):
+        frappe.throw("A hold with payment evidence requires financial reconciliation.")
+    previous_transition = frappe.flags.get("kamra_status_transition")
+    previous_cancelling = frappe.flags.get("kamra_cancelling")
+    try:
+        frappe.flags.kamra_status_transition = True
+        frappe.flags.kamra_cancelling = True
+        doc.status = "Cancelled"
+        doc.cancellation_reason = HOLD_EXPIRY_REASON
+        doc.cancellation_note = note
+        doc.cancelled_on = now_datetime()
+        doc.hold_expires_on = None
+        doc.save(ignore_permissions=True)
+    finally:
+        frappe.flags.kamra_status_transition = previous_transition
+        frappe.flags.kamra_cancelling = previous_cancelling
