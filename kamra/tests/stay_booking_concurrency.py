@@ -50,7 +50,14 @@ def run():
 		stack.enter_context(patch("frappe.sendmail", side_effect=AssertionError("Email forbidden")))
 		stack.enter_context(patch("frappe.enqueue", return_value=None))
 		stack.enter_context(
-			patch.dict(frappe.conf, {"stay_connector_enabled": 1, "stay_connector_bookings_enabled": 1})
+			patch.dict(
+				frappe.conf,
+				{
+					"stay_connector_enabled": 1,
+					"stay_connector_bookings_enabled": 1,
+					"stay_connector_vouchers_enabled": 1,
+				},
+			)
 		)
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- separate disposable CI site
 		code = "STAY-RACE-" + uuid.uuid4().hex[:10]
@@ -100,6 +107,7 @@ def run():
 				try:
 					frappe.conf.stay_connector_enabled = 1
 					frappe.conf.stay_connector_bookings_enabled = 1
+					frappe.conf.stay_connector_vouchers_enabled = 1
 					frappe.set_user(user)  # nosemgrep: frappe-setuser -- isolated concurrent service request
 					barrier.wait(timeout=20)
 					# A database deadlock ends the entire HTTP transaction. Simulate
@@ -147,5 +155,47 @@ def run():
 		state = dispatch("cancel", {"property": prop.name, "correlation_key": winner["correlation_key"]})
 		assert state["status"] == "Cancelled"
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- retain only synthetic evidence in disposable CI site
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- isolated additional capacity
+		make_room(prop.name, room_type, "102")
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- two available rooms distinguish identity rejection from sold-out
+		frappe.set_user(user)  # nosemgrep: frappe-setuser -- scoped synthetic caller
+		voucher = dict(
+			payload,
+			correlation_key=str(uuid.uuid4()),
+			stay_order_reference=str(uuid.uuid4()),
+			stay_redemption_reference=str(uuid.uuid4()),
+		)
+		replays = race([dict(voucher), dict(voucher)])
+		assert all(row["ok"] for row in replays), replays
+		assert replays[0]["state"]["reservation"] == replays[1]["state"]["reservation"], replays
+		frappe.db.rollback()
+		assert frappe.db.count("Reservation", {"property": prop.name, "status": "Held"}) == 1
+		dispatch("release", {"property": prop.name, "correlation_key": voucher["correlation_key"]})
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- unpaid synthetic release before identity race
+		redemption = str(uuid.uuid4())
+		contenders = [
+			dict(voucher, correlation_key=str(uuid.uuid4()), stay_redemption_reference=redemption)
+			for _ in range(2)
+		]
+		outcomes = race(contenders)
+		assert sum(row["ok"] for row in outcomes) == 1, outcomes
+		assert next(row for row in outcomes if not row["ok"])["error"] == "UniqueValidationError", outcomes
+		frappe.db.rollback()
+		assert (
+			frappe.db.count(
+				"Stay Booking Link", {"property": prop.name, "stay_redemption_reference": redemption}
+			)
+			== 1
+		)
+		assert frappe.db.count("Reservation", {"property": prop.name, "status": "Held"}) == 1
+		winner = next(row["state"] for row in outcomes if row["ok"])
+		dispatch("release", {"property": prop.name, "correlation_key": winner["correlation_key"]})
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- leave only cancelled synthetic fixtures
 		frappe.set_user(original_user)  # nosemgrep: frappe-setuser -- restore CI caller
-	return {"same_request_one_booking": True, "overlap_one_winner": True, "canonical_confirm_cancel": True}
+	return {
+		"same_request_one_booking": True,
+		"overlap_one_winner": True,
+		"canonical_confirm_cancel": True,
+		"voucher_replay_one_hold": True,
+		"voucher_unique_one_hold": True,
+	}
