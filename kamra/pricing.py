@@ -1361,7 +1361,11 @@ def quote(
 		tax += levy_tax
 		total_base += levy
 
-	total = total_base + tax
+	# the total the bill will ask for (kamra.ledger.rounding_for, as the folio):
+	# the difference sits outside the tax
+	from kamra.ledger import rounding_for
+	rounding = rounding_for(property, total_base + tax)
+	total = total_base + tax + rounding
 	effective_pct = float(tax / total_base * 100) if total_base else 0
 
 	deposit_required = float(prop.get("security_deposit_amount") or 0)
@@ -1478,6 +1482,7 @@ def quote(
 		"amount_before_tax": float(total_base),
 		"tax_percent": round(effective_pct, 2),
 		"tax_amount": float(tax),
+		"rounding_adjustment": float(rounding),
 		"amount_after_tax": float(total),
 		"line_items": line_items,
 		"totals": {
