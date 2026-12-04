@@ -171,7 +171,7 @@ const themeWords = (lang: Exclude<Lang, "en">) => {
     sidebar: sidebarFor(lang),
     outline: { level: [2, 3] as [number, number], label: es ? "En esta página" : "في هذه الصفحة" },
     editLink: {
-      pattern: "https://github.com/Kamra-PMS/kamra-pms/edit/develop/docs-site/:path",
+      pattern: "https://github.com/ANVIREXMORANTA-HOLDING-PRIVATE-LIMITED/kamra-pms-updated/edit/develop/docs-site/:path",
       text: es ? "Sugerir un cambio en esta página" : "اقترح تعديلاً على هذه الصفحة",
     },
     docFooter: es ? { prev: "Anterior", next: "Siguiente" } : { prev: "السابق", next: "التالي" },
@@ -182,7 +182,7 @@ const themeWords = (lang: Exclude<Lang, "en">) => {
     langMenuLabel: es ? "Idioma" : "اللغة",
     footer: {
       message: es
-        ? `Código abierto (Apache-2.0) · documentación de Kamra v${docCurrent} · todas las funciones incluidas, siempre.`
+        ? `Código abierto (Apache-2.0) · documentación ANVIREX MORANTA v${docCurrent} · todas las funciones incluidas, siempre.`
         : `مفتوح المصدر (Apache-2.0) · توثيق ANVIREX MORANTA الإصدار ${docCurrent} · كل الميزات مشمولة دائماً.`,
       copyright: "ANVIREX MORANTA",
     },
@@ -197,11 +197,11 @@ export default defineConfig({
   outDir,
   cleanUrls: true,
   // /docs/sitemap.xml: robots.txt and the site sitemap index point at it
-  sitemap: { hostname: "https://kamrapms.com/docs/" },
+  sitemap: { hostname: "https://www.anvirexmoranta.com/" },
   // Archived /docs/vX.Y.Z/ builds point at the latest page, so they never compete with it.
   transformHead: ({ page }) => {
     const path = page.replace(/(^|\/)index\.md$/, "$1").replace(/\.md$/, "")
-    return [["link", { rel: "canonical", href: `https://kamrapms.com/docs/${path}` }]]
+    return [["link", { rel: "canonical", href: `https://www.anvirexmoranta.com/` }]]
   },
   // the writing guide for contributors is not a published page
   srcExclude: ["STYLE.md", "README.md", "archives/**"],
@@ -247,7 +247,7 @@ export default defineConfig({
     },
     outline: { level: [2, 3], label: "On this page" },
     editLink: {
-      pattern: "https://github.com/Kamra-PMS/kamra-pms/edit/develop/docs-site/:path",
+      pattern: "https://github.com/ANVIREXMORANTA-HOLDING-PRIVATE-LIMITED/kamra-pms-updated/edit/develop/docs-site/:path",
       text: "Suggest a change to this page",
     },
     socialLinks: [
