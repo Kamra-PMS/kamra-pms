@@ -8,6 +8,7 @@ from frappe.utils import add_days, flt, nowdate
 
 from kamra.api import create_booking, get_quote
 from kamra.folio import post_room_night
+from kamra.tests.audit_fixtures import bill_rounding
 
 NIGHTS = 2
 # (country, currency, room price, extra-guest charge): 0, 2 and 3 decimals
@@ -54,7 +55,7 @@ class TestExtraGuestTax(IntegrationTestCase):
 			post_room_night(frappe.get_doc("Reservation", res.name), night)
 		lines = frappe.get_all("Folio Charge", filters={"reservation": res.name},
 		                       fields=["charge_type", "amount", "gst_rate", "total"])
-		return (sum(flt(r.total) for r in lines),
+		return (sum(flt(r.total) for r in lines) + bill_rounding(reservation=res.name),
 		        [r for r in lines if r.charge_type == "Extra Guests"])
 
 	def set_inclusive(self, prop, value):
