@@ -12958,7 +12958,6 @@ def t_room_stay_competition():
 	assert sold[own[rooms[1]]] == 1 and sold[own[rooms[2]]] == 1, ("a stay in one room closed the other rooms", sold)
 	assert sold[whole] == 0, ("the whole property is still for sale over a booked room", sold)
 
-<<<<<<< HEAD
 @check("a room move that kept the price keeps it when the stay is extended")
 def t_moved_price_survives_extension():
 	from kamra import api
@@ -12980,7 +12979,8 @@ def t_moved_price_survives_extension():
 	after = rates()
 	assert after[:2] == booked, f"booked nights re-priced: {booked} became {after[:2]}"
 	assert after[2] > booked[0], f"the added night is not at the new room's rate: {after}"
-=======
+
+
 @check("walk-in books the extra guest it was quoted with")
 def t_walk_in_party():
 	from kamra import api
@@ -12995,7 +12995,6 @@ def t_walk_in_party():
 		(res.over_capacity_guests, res.over_capacity_charge)
 	assert abs(float(out["amount_after_tax"]) - float(res.amount_after_tax)) < 0.01, out
 	assert float(res.amount_after_tax) > 4000 * 1.05 + 800 - 0.01, res.amount_after_tax
->>>>>>> origin/develop
 
 
 def execute():
@@ -13065,11 +13064,7 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-<<<<<<< HEAD
-		           t_orders_export_formulas, t_moved_price_survives_extension):
-=======
-		           t_orders_export_formulas, t_walk_in_party):
->>>>>>> origin/develop
+		           t_orders_export_formulas, t_walk_in_party, t_moved_price_survives_extension):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
