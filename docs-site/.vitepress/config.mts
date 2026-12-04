@@ -45,9 +45,9 @@ const SIDEBAR: { text: ReturnType<typeof L>; collapsed?: boolean; items: [Return
     text: L("Getting started", "Primeros pasos", "البداية"),
     items: [
       [L("Introduction", "Introducción", "مقدمة"), ""],
-      [L("Why Kamra", "Por qué Kamra", "لماذا Kamra"), "why-kamra"],
-      [L("Kamra is Apache-2.0", "Kamra es Apache-2.0", "Kamra برخصة Apache-2.0"), "apache-2.0"],
-      [L("How Kamra works", "Cómo funciona Kamra", "كيف يعمل Kamra"), "how-it-works"],
+      [L("About ANVIREX MORANTA", "Acerca de ANVIREX MORANTA", "عن ANVIREX MORANTA"), "why-kamra"],
+      [L("License", "Licencia", "الترخيص"), "apache-2.0"],
+      [L("How the platform works", "Cómo funciona la plataforma", "كيف تعمل المنصة"), "how-it-works"],
       [L("Features at a glance", "Funciones de un vistazo", "الميزات بنظرة سريعة"), "features"],
       [L("What's new", "Novedades", "الجديد"), "releases"],
       [L("Video course", "Curso en video", "دورة الفيديو"), "video-course"],
@@ -153,14 +153,14 @@ const navFor = (lang: Lang) => [
       { text: L("REST API reference", "Referencia de la API REST", "مرجع REST API")[lang], link: "/api-reference" },
       {
         text: "Postman collection ↓",
-        link: "https://kamrapms.com/docs/kamra.postman_collection.json",
+        link: "https://www.anvirexmoranta.com/",
         target: "_blank",
       },
     ],
   },
-  { text: L("Website", "Sitio web", "الموقع")[lang], link: "https://kamrapms.com" },
-  { text: L("Live demo", "Demo", "العرض الحي")[lang], link: "https://demo.kamrapms.com" },
-  { text: "GitHub", link: "https://github.com/Kamra-PMS/kamra-pms" },
+  { text: L("Website", "Sitio web", "الموقع")[lang], link: "https://www.anvirexmoranta.com" },
+  { text: L("Live demo", "Demo", "العرض الحي")[lang], link: "https://www.anvirexmoranta.com" },
+  { text: "GitHub", link: "https://github.com/ANVIREXMORANTA-HOLDING-PRIVATE-LIMITED/kamra-pms-updated" },
 ]
 
 // what VitePress's own theme says, per language
@@ -183,16 +183,16 @@ const themeWords = (lang: Exclude<Lang, "en">) => {
     footer: {
       message: es
         ? `Código abierto (Apache-2.0) · documentación de Kamra v${docCurrent} · todas las funciones incluidas, siempre.`
-        : `مفتوح المصدر (Apache-2.0) · توثيق Kamra الإصدار ${docCurrent} · كل الميزات مشمولة دائماً.`,
-      copyright: "Kamra PMS · hello@kamrapms.com",
+        : `مفتوح المصدر (Apache-2.0) · توثيق ANVIREX MORANTA الإصدار ${docCurrent} · كل الميزات مشمولة دائماً.`,
+      copyright: "ANVIREX MORANTA",
     },
   }
 }
 
 export default defineConfig({
-  title: "Kamra Docs",
+  title: "ANVIREX MORANTA Documentation",
   description:
-    "Kamra docs - the open-source hotel PMS agents can run. Governed MCP tools, deterministic pricing, REST and Postman. Install, self-host, connect Claude.",
+    "ANVIREX MORANTA product documentation. Property operations, governed MCP tools, deterministic pricing and REST API.",
   base,
   outDir,
   cleanUrls: true,
@@ -217,16 +217,16 @@ export default defineConfig({
     ar: { label: "العربية", lang: "ar", dir: "rtl", link: "/ar/", themeConfig: themeWords("ar") },
   },
   head: [
-    ["link", { rel: "icon", type: "image/svg+xml", href: `${base}kamra-mark.svg` }],
-    // Ask Kamra: the same drawer as the website, served from kamrapms.com/ask
+    ["link", { rel: "icon", type: "image/png", href: "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png" }],
+    // ANVIREX MORANTA website link
     ["link", { rel: "stylesheet", href: "/ask/widget.css?v=6" }],
     ["script", { src: "/ask/widget.js?v=6", defer: "", "data-mode": "drawer", "data-endpoint": "/ask" }],
   ],
   themeConfig: {
     logo: {
-      light: "/kamra-horizontal.svg",
-      dark: "/kamra-horizontal-white.svg",
-      alt: "Kamra PMS",
+      light: "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png",
+      dark: "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png",
+      alt: "ANVIREX MORANTA",
       height: 28,
     },
     siteTitle: false,
@@ -254,8 +254,8 @@ export default defineConfig({
       { icon: "github", link: "https://github.com/Kamra-PMS/kamra-pms" },
     ],
     footer: {
-      message: `Open source (Apache-2.0) · docs for Kamra v${docCurrent} · every feature included, always.`,
-      copyright: "Kamra PMS · hello@kamrapms.com",
+      message: `Open source (Apache-2.0) · docs for ANVIREX MORANTA v${docCurrent} · every feature included, always.`,
+      copyright: "ANVIREX MORANTA",
     },
     // consumed by the version switcher / outdated banner (custom theme fields)
     ...({
