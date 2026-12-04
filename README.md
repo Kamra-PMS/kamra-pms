@@ -110,7 +110,7 @@ Everything below is in the free, open-source app.
 - Kamra Agent, the in-app assistant, with action cards to check in, collect or open a folio.
 - 178 MCP tools for Claude, ChatGPT or any MCP client. See [Run your hotel with AI](#run-your-hotel-with-ai).
 
-The staff UI is in English, German, Spanish, Arabic (right to left), Portuguese (Brazil), Indonesian, Filipino, Vietnamese, Swahili, Hindi, Tamil and Simplified Chinese. Module by module, with screenshots: [Features](https://kamrapms.com/docs/features).
+The staff UI is in English, German, Spanish, Arabic (right to left), Portuguese (Brazil), Indonesian, Filipino, Vietnamese, Swahili, Hindi, Tamil, Kannada and Simplified Chinese. Module by module, with screenshots: [Features](https://kamrapms.com/docs/features).
 
 ---
 
@@ -178,7 +178,7 @@ Cheapest path in India and South-East Asia: a Hostinger KVM 2 through the [Kamra
 **Bench:**
 
 ```bash
-bench get-app payments
+bench get-app payments --branch version-16
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms --branch main
 bench --site your-site install-app kamra
 ```
@@ -233,8 +233,8 @@ Issues and PRs are welcome. Branch from `develop`, use [Conventional Commits](ht
 ### Quickstart (development)
 
 ```bash
-bench init --frappe-branch v16.25.0 frappe-bench && cd frappe-bench
-bench get-app payments
+bench init --frappe-branch v16.50.0 frappe-bench && cd frappe-bench
+bench get-app payments --branch version-16
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms
 bench new-site kamra.localhost --admin-password admin
 bench --site kamra.localhost install-app kamra

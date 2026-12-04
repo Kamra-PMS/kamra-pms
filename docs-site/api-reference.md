@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **572 endpoints**, generated from the source
+the UI and the AI use. **573 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1424,6 +1424,16 @@ lists hard blockers and pending backfill. Records who checked the guest
 in and when; a connected door-lock system then makes the keys recorded
 in the Keys step.
 
+A stay booked to arrive after today is refused (EarlyArrival) unless
+early_arrival=1: the arrival then moves to today, the nights it was
+booked for keep their booked rate and the extra nights take today's
+price. A stay with a voucher, an Amount or Absolute rate plan, or a
+holiday package is re-quoted for all nights. Call amend_stay_preview
+with early_arrival=1 first and pass confirm_price=1 when the total
+changes. A fixed price stay (an OTA total, a hand-set amount) keeps that
+price and adds the extra nights at today's price. One with no nightly
+rates of its own, or a day-use stay, cannot arrive early here.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
@@ -1452,7 +1462,9 @@ booking, not a walk-in.
 An OTA guest who books and arrives the same day is a walk-in booked
 via that site: booked_via / ota_ref / ota_total / ota_commission_pct
 work as in create_booking (the stay's source is then OTA). night_prices
-books nights at the desk's own prices, as in create_booking.
+books nights at the desk's own prices, as in create_booking, and so do
+the extra guests by arrangement (over_capacity_*), pets and an exempt
+stay (levy_exempt): the stay saved is the one the desk was quoted.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1487,6 +1499,11 @@ books nights at the desk's own prices, as in create_booking.
 | `ota_total` | no | `0` |
 | `ota_commission_pct` | no | `None` |
 | `night_prices` | no | `None` |
+| `over_capacity_reason` | no | `None` |
+| `over_capacity_guests` | no | `0` |
+| `over_capacity_charge` | no | `0` |
+| `pets` | no | `0` |
+| `levy_exempt` | no | `0` |
 
 ### `kamra.api.upload_occupant_id`
 
@@ -1857,8 +1874,9 @@ unless confirm_price=1 when it changes the bill. A same-type move keeps
 the locked nightly rates; a manually-priced booking keeps its amount.
 
 rate_mode: "destination" (the new type's rate, above), "source" (keep
-what the guest pays now) or "custom" (agreed_rate per night; Revenue
-Manager / admins only).
+what the guest pays now; later changes of dates or meals keep the room
+price of the nights already booked, and added nights take the new type's
+rate) or "custom" (agreed_rate per night; Revenue Manager / admins only).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1926,12 +1944,13 @@ allowance) or credited (credit_total, posted by Kamra).
 Extend / shorten a stay; the overlap guard validates the new window.
 
 An auto-priced stay is re-quoted for its new dates and its nightly
-rates re-locked. That changes what the guest pays, so call
-amend_stay_preview first, show the new price, and pass confirm_price=1;
-without it a change in the total is refused. A manually-priced stay
-keeps its amount. Nights already charged are never re-priced in place:
-the property's rate-change policy keeps them or credits them
-(Reservation.hold_charged_nights).
+rates re-locked. A stay priced as a whole (an OTA total, a typed amount)
+keeps that price: a night it gains is added at that day's rate and a
+night it gives up comes off. Either way that changes what the guest pays,
+so call amend_stay_preview first, show the new price, and pass
+confirm_price=1; without it a change in the total is refused. Nights
+already charged are never re-priced in place: the property's rate-change
+policy keeps them or credits them (Reservation.hold_charged_nights).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1960,6 +1979,26 @@ lists the nights without changing anything. Not an agent tool.
 | `reason` | no | `None` |
 | `pin` | no | `None` |
 | `supervisor` | no | `None` |
+| `dry_run` | no | `0` |
+
+### `kamra.api.set_levy_exempt`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Mark an existing stay exempt from the room levy (city tax), or lift it,
+after booking. The stay is re-quoted without / with the levy, and the levy
+lines already on the bill follow: marking it exempt voids each posted levy
+line (a reversal line with the reason, as any void), lifting it posts the
+levy on the nights billed without it. A reason is required and goes on
+the record. Voiding posted lines needs the right to correct charges, and
+is refused when a line sits on an invoiced folio (post an allowance
+there). dry_run=1 only lists the posted lines.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `exempt` | yes |  |
+| `reason` | no | `''` |
 | `dry_run` | no | `0` |
 
 ### `kamra.api.set_late_arrival`
@@ -5398,6 +5437,17 @@ recipe or punch a hole in the ledger. Deactivate instead.
 | --- | --- | --- |
 | `name` | yes |  |
 
+### `kamra.inventory.entry_limit`
+
+**GET/POST** · permission: `Ingredient: manage_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `F&B Manager`
+
+What the date fields of the stock screens allow: `earliest` is the first
+day an entry may be dated, or null when there is no limit.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
 ### `kamra.inventory.receive_stock`
 
 **POST** · permission: `Ingredient: manage_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `F&B Manager`
@@ -5865,6 +5915,7 @@ meal plan and what is due now under the property's payment policy.
 | `children` | no | `0` |
 | `child_ages` | no | `None` |
 | `voucher_code` | no | `None` |
+| `rooms` | no | `None` |
 
 ### `kamra.guest_booking.hold`
 
@@ -8319,6 +8370,7 @@ what it sleeps but within the extra guests it allows by arrangement.
 | `pets` | no | `0` |
 | `child_ages` | no | `None` |
 | `voucher_code` | no | `None` |
+| `rooms` | no | `None` |
 
 ### `kamra.public_api.precheckin_info` <Badge type='tip' text='public' />
 
@@ -8442,6 +8494,7 @@ the sleeping arrangement and agrees the price for them.
 | `child_ages` | no | `None` |
 | `marketing_consent` | no | `0` |
 | `source_tag` | no | `''` |
+| `rooms` | no | `None` |
 
 ### `kamra.public_api.access_info` <Badge type='tip' text='public' />
 

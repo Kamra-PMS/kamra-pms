@@ -17,6 +17,7 @@
   "source",
   "sb_where",
   "room",
+  "linked_to",
   "reservation",
   "column_break_b",
   "guest",
@@ -99,6 +100,14 @@
    "fieldtype": "Link",
    "label": "Room",
    "options": "Room"
+  },
+  {
+   "description": "The first ticket of a problem shared by several rooms (for example the Wi-Fi on a whole floor). Each room keeps its own ticket; they are linked through this one.",
+   "fieldname": "linked_to",
+   "fieldtype": "Link",
+   "label": "Linked to",
+   "options": "Service Ticket",
+   "search_index": 1
   },
   {
    "fieldname": "reservation",
@@ -212,7 +221,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-30 12:32:21.000000",
+ "modified": "2026-12-03 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Service Ticket",

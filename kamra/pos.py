@@ -13,6 +13,7 @@ a separate Start or a per-browser printer switch.
 """
 
 import re
+from decimal import Decimal
 
 import frappe
 from frappe import _
@@ -1309,15 +1310,14 @@ def pay_order(order: str, mode: str, pin: str | None = None,
 		frappe.throw(_("This is an NC (complimentary) bill - close it with "
 		              "Deliver, there is nothing to collect."))
 	prop = doc.property
-	from kamra.authz import require_cashier_pin
+	from kamra.authz import is_agent_identity, require_cashier_pin
 	require_cashier_pin(prop, pin)
 	from kamra.cashier import record_cashier_txn, require_open_session
 	sess = None
 	try:
 		sess = require_open_session(prop, doc.outlet)
 	except Exception:
-		if "Kamra Agent" not in frappe.get_roles() and \
-		   frappe.session.user != "Administrator":
+		if not is_agent_identity():
 			raise
 	from kamra.card_network import clean as clean_card
 	card_network, card_last4 = clean_card(mode, card_network, card_last4)
@@ -1867,6 +1867,7 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 	from frappe.utils import getdate, nowdate
 	prop = frappe.db.get_value("POS Outlet", outlet, "property")
 	from kamra.crs import assert_property_access
+	from kamra.csv_cells import safe_cell
 	assert_property_access(prop)
 	today = getdate(nowdate())
 	start = getdate(date) if date else today
@@ -1914,6 +1915,11 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 	buf = io.StringIO()
 	w = csv.writer(buf)
 	w.writerow(EXPORT_COLUMNS)
+
+	def write(cells):
+		# names, tables and reasons are typed by people: none may run as a formula
+		w.writerow([safe_cell(c) for c in cells])
+
 	n = 0
 	for r in rows:
 		st = _order_list_state(r)
@@ -1921,7 +1927,7 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 			continue
 		n += 1
 		created = frappe.utils.get_datetime(r.creation)
-		w.writerow([
+		write([
 			r.name, r.kot_no or "", created.date().isoformat(),
 			created.strftime("%H:%M"), outlet_name, r.order_type or "",
 			r.table_no or "", (r.room or "").split("-")[-1] if r.room else "",
@@ -1943,7 +1949,7 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 			b = bills[x.pos_order]
 			when = frappe.utils.get_datetime(x.creation)
 			n += 1
-			w.writerow([
+			write([
 				x.pos_order, b.kot_no or "", when.date().isoformat(), when.strftime("%H:%M"),
 				outlet_name, bill_type, b.table_no or "",
 				(b.room or "").split("-")[-1] if b.room else "",
@@ -2210,12 +2216,21 @@ def _bill_tax_base(doc) -> float:
 	return total
 
 
-def _bill_tax(doc) -> tuple[float, float]:
+def _bill_tax(doc, payable: bool = True) -> tuple[float, float]:
 	"""The outlet's tax rate on this bill and the tax amount, as the bill
 	prints it. The guest pays order_total plus this tax."""
 	rate = frappe.db.get_value("POS Outlet", doc.outlet, "gst_rate")
 	rate = 0.0 if doc.nc else float(5 if rate is None else rate)
-	return rate, round(_bill_tax_base(doc) * rate / 100, 2)
+	tax = _bill_tax_base(doc) * rate / 100
+	# the guest pays a whole number of the currency's unit; the POS tax line
+	# carries that rounding (a separate POS rounding line is a later step).
+	# 2-decimal currencies with 2-decimal items come out as before.
+	from kamra.ledger import home_digits, rounding_for, rounding_on
+	if not payable or not rounding_on(doc.property):
+		return rate, round(tax, 2)
+	total = Decimal(str(doc.order_total or 0))
+	tax += float(rounding_for(doc.property, total + Decimal(str(tax))))
+	return rate, round(tax, max(2, home_digits(doc.property)))
 
 
 @frappe.whitelist()

@@ -182,6 +182,28 @@ def _mask(value: str | None) -> str | None:
 	return v if len(v) <= 4 else "•" * (len(v) - 4) + v[-4:]
 
 
+def _unbilled_stay_money(res) -> tuple[float, float] | None:
+	"""(paid, left to pay) for a guest's stay with no night on the bill yet,
+	where the bill's own balance is short of the stay (a down payment alone
+	reads as a negative figure). Counted on the bill as check-out will find it -
+	every night, fee, voucher and booked extra - posted and thrown away again,
+	the way the departures list does it. A security deposit is held to be given
+	back, so it pays nothing. None once a night is billed (the bill speaks for
+	itself), for a booking that is not arriving or in house, or if the bill
+	cannot be worked out."""
+	from kamra.api import _checkout_projection
+	from kamra.deposit import deposit_state
+	from kamra.folio import charged_nights
+	# a cancelled or no-show booking has no nights left to bill
+	if res.status not in ("Confirmed", "Checked In") or charged_nights(res.name):
+		return None
+	after = _checkout_projection([res.name]).get(res.name)
+	if not after:
+		return None
+	held = flt(deposit_state(res).get("held"))
+	return flt(after.paid) - held, max(0.0, flt(flt(after.due) + held, 6))
+
+
 def _billing(res) -> dict:
 	"""Who pays, as the booking says it - the desk confirms or corrects."""
 	company_name = rules = None
@@ -218,6 +240,8 @@ def _billing(res) -> dict:
 		balance = 0.0
 	else:
 		balance = max(0.0, round(total - paid, 2))
+	if payer in ("Guest", "OTA, guest pays here"):
+		paid, balance = _unbilled_stay_money(res) or (paid, balance)
 	labels = {
 		"OTA prepaid": _("{0} has collected the room. Extras are paid by the guest.").format(
 			res.get("channel") or _("The OTA")),

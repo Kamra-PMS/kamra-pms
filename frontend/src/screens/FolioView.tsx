@@ -1,11 +1,13 @@
 import { Fragment, useCallback, useEffect, useState } from "react"
-import { ArrowLeft, ArrowRightLeft, Printer, Trash2, X } from "lucide-react"
+import { ArrowLeft, ArrowRightLeft, Download, Printer, Trash2, X } from "lucide-react"
+import { invoiceFileName, printAs } from "../lib/invoiceFile"
 import { Link, useNavigate, useParams } from "react-router-dom"
 import { call, getCurrentProperty, newIdempotencyKey } from "../lib/api"
 import EditableNationality from "../components/EditableNationality"
 import LinkedRecords from "../components/LinkedRecords"
 import AllowanceRequests from "../components/AllowanceRequests"
 import FolioDiscount from "../components/FolioDiscount"
+import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
 import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
@@ -178,7 +180,7 @@ interface InvoiceData {
 
 const CHARGE_TYPES = [
   "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi",
-  "Early Check-in", "Late Checkout", "Pet Charge", "Discount", "Stolen / Damaged Items", "Misc",
+  "Early Check-in", "Late Checkout", "Pet Charge", "Stolen / Damaged Items", "Misc",
 ]
 
 const inputCls =
@@ -395,6 +397,8 @@ export default function FolioView() {
     !charge.is_alcohol && loc.fnb_tax_rate != null && fnbWords.some((w) => chargeText.includes(w))
       ? Number(loc.fnb_tax_rate)
       : null
+  // the rate the list shows ("" until picked) is the rate that is sent
+  const shownRate = pickedRate(charge.gst_rate, rates)
 
   /** Params helper kept for call sites; unlock happens in act(). */
   const withPin = (params: Record<string, unknown>) => params
@@ -430,6 +434,14 @@ export default function FolioView() {
 
   const { folio, property, stay, gst_summary } = data
   const doc = data.document
+  // a saved PDF is named after who the bill is made out to and its date
+  const fileName = invoiceFileName(data.bill_to?.name ?? data.guest?.name ?? folio.guest_name, doc?.date)
+  const printCopy = () => {
+    void call("kamra.ledger.record_folio_reprint", {
+      folio: folio.name,
+      document: folio.invoice_number ? "Guest Folio" : "Proforma",
+    }).finally(() => printAs(fileName))
+  }
   // the server sends charges enriched with their service code; fall back
   // to the raw folio rows so a cached older payload still renders
   const lines = data.lines ?? folio.charges.map((c) => ({ ...c, row: c.name, qty: 1, rate: c.amount, service_code: null }))
@@ -584,7 +596,7 @@ export default function FolioView() {
           <Button variant="outline" disabled={busy} onClick={() =>
               act(async () => {
                 await call("kamra.ledger.generate_proforma", { folio: folio.name })
-                window.print()
+                printAs(fileName)
               })
             }>
             {t("Proforma")}
@@ -610,15 +622,20 @@ export default function FolioView() {
               {t("Credit note")}
             </Button>
           ) : null}
-          <Button variant="outline" onClick={() => {
-            void call("kamra.ledger.record_folio_reprint", {
-              folio: folio.name,
-              document: folio.invoice_number ? "Guest Folio" : "Proforma",
-            }).finally(() => window.print())
-          }}>
+          <Button variant="outline" onClick={printCopy}>
             <Printer className="size-4" aria-hidden />
             {folio.invoice_number ? t("Print invoice") : t("Print folio")}
           </Button>
+          {folio.invoice_number && (
+            <Button
+              variant="outline"
+              title={`${t("Choose Save as PDF in the print dialog")} · ${fileName}.pdf`}
+              onClick={printCopy}
+            >
+              <Download className="size-4" aria-hidden />
+              {t("Download PDF")}
+            </Button>
+          )}
           {open &&
             folio.balance === 0 &&
             folio.charges.length > 0 && (
@@ -1509,11 +1526,14 @@ export default function FolioView() {
                 <select
                   className={inputCls}
                   aria-label={t("{tax} rate", { tax: taxLabel() })}
-                  value={charge.gst_rate}
+                  value={shownRate}
                   onChange={(e) =>
                     setCharge({ ...charge, gst_rate: e.target.value })
                   }
                 >
+                  {shownRate === "" && (
+                    <option value="" disabled>{t("Pick {tax} rate", { tax: taxLabel() })}</option>
+                  )}
                   {rates.map((n) => String(n)).map((r) => (
                     <option key={r} value={r}>
                       {t("{tax} {rate}%", { tax: taxLabel(), rate: r })}
@@ -1534,16 +1554,17 @@ export default function FolioView() {
                 {t("Alcohol")}
               </label>)}
               <Button
-                disabled={busy || !charge.amount}
+                disabled={busy || !charge.amount || (fixedRate === null && shownRate === "")}
                 onClick={() =>
                   act(() =>
                     call("kamra.api.add_folio_charge", {
                       folio: folio.name,
                       ...charge,
                       amount: Number(charge.amount),
+                      // a food rate that is not in the list is the server's to set
                       gst_rate: fixedRate !== null && rates.includes(fixedRate)
                         ? fixedRate
-                        : Number(charge.gst_rate),
+                        : Number(shownRate || (rates[0] ?? 0)),
                       is_alcohol: charge.is_alcohol ? 1 : 0,
                     }),
                   )

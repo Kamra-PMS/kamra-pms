@@ -8,8 +8,12 @@ from frappe import _
 from frappe.model.document import Document
 
 SHORT_CODE = re.compile(r"^[A-Z0-9]{2,6}$")
-GTM_ID = re.compile(r"^GTM-[A-Z0-9]+$")
-META_PIXEL_ID = re.compile(r"^[0-9]+$")
+# The only tracking a hotel can set: IDs, never code. The booking pages share
+# an origin with the staff desk. Match with fullmatch.
+TRACKING_IDS = {
+	"ga4_measurement_id": re.compile(r"G-[A-Z0-9]{4,20}"),
+	"meta_pixel_id": re.compile(r"[0-9]{5,20}"),
+}
 
 
 def default_short_code(name: str, exclude: str | None = None) -> str:
@@ -54,6 +58,14 @@ class Property(Document):
 			from kamra.property_presets import apply_kind_change
 			apply_kind_change(self)
 
+	def _validate_tracking_ids(self):
+		for field, pattern in TRACKING_IDS.items():
+			value = (self.get(field) or "").strip()
+			self.set(field, value)
+			if value and not pattern.fullmatch(value):
+				frappe.throw(_("{0} is not valid. GA4 looks like G-XXXXXXXXXX; a Meta Pixel ID is digits only.")
+				             .format(_(self.meta.get_label(field))))
+
 	def _validate_short_code(self):
 		# Numbers allowance vouchers (ALW-<code>-YY-#####). The series key
 		# holds the code, so a new code starts a new series and never
@@ -81,22 +93,6 @@ class Property(Document):
 		if code and changed:
 			from kamra.languages import assert_enabled_language
 			self.booking_language = assert_enabled_language(code)
-
-	def _validate_tracking_ids(self):
-		# GTM container only (GTM-…). GA4 gtag.js (G-…) goes in Custom Header.
-		gtm = (self.get("google_tag_manager_id") or "").strip()
-		if gtm != (self.get("google_tag_manager_id") or ""):
-			self.google_tag_manager_id = gtm
-		if gtm and not GTM_ID.match(gtm):
-			frappe.throw(_(
-				"Google Tag Manager ID must look like GTM-XXXXXXX. "
-				"Put a GA4 measurement ID (G-…) in Custom Header Tracking Code with gtag.js."
-			))
-		pixel = (self.get("meta_pixel_id") or "").strip()
-		if pixel != (self.get("meta_pixel_id") or ""):
-			self.meta_pixel_id = pixel
-		if pixel and not META_PIXEL_ID.match(pixel):
-			frappe.throw(_("Meta Pixel ID must be digits only (e.g. 123456789012345)."))
 
 	def after_insert(self):
 		# A new property starts with allowances signed off by a Hotel Admin,

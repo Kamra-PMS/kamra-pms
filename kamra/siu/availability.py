@@ -452,8 +452,14 @@ def _competition_state(
 		filters={"parent": ("in", list(siu_names))} if siu_names else {"parent": ""},
 		fields=["parent", "room"],
 	)
-	for link in room_links:
-		if link.room:
+	# A room can be listed by more than one unit: its own individual unit, a composite and a whole_property
+	# unit that uses it. A stay that only names its room belongs to the individual unit first, then to a
+	# composite; a whole_property unit that merely contains the room comes last. Without this order the
+	# answer depended on which link the database happened to return last.
+	kind_of = {u["name"]: u["unit_kind"] for lst in units_by_group.values() for u in lst}
+	rank = {"individual": 0, "composite": 1}
+	for link in sorted(room_links, key=lambda x: rank.get(kind_of.get(x.parent), 2)):
+		if link.room and link.room not in room_to_siu:
 			room_to_siu[link.room] = link.parent
 
 	for b in bookings:

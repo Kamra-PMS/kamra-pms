@@ -13,7 +13,7 @@ import json
 
 import frappe
 
-from kamra.authz import require_perm
+from kamra.authz import IT_ADMIN, require_perm
 
 DEFAULT_HUB = "https://hub.kamrapms.com"
 HUB_API = "kamra_hub.api"
@@ -68,6 +68,11 @@ def call(name: str, s=None, *, key: str | None = None, json_body: dict | None = 
 
 	import requests
 
+	from kamra.webhooks import safe_post, validate_target_url
+
+	base = _hub(s)
+	if base != DEFAULT_HUB:
+		validate_target_url(base)  # the key rides along: no internal hosts
 	headers = {KEY_HEADER: key}
 	if data is not None:
 		# raw upload: arguments ride in the query string
@@ -79,8 +84,8 @@ def call(name: str, s=None, *, key: str | None = None, json_body: dict | None = 
 		body = {**(json_body or {}), **(params or {})}
 		params = None
 	try:
-		resp = requests.post(f"{_hub(s)}/api/method/{HUB_API}.{name}",
-		                     json=body, data=data, params=params, headers=headers, timeout=60)
+		resp = safe_post(f"{base}/api/method/{HUB_API}.{name}",
+		                 json=body, data=data, params=params, headers=headers, timeout=60)
 	except requests.RequestException as e:
 		frappe.throw(f"Kamra Connect hub is unreachable: {e}")
 	if resp.status_code >= 400:
@@ -101,8 +106,12 @@ def link(connect_key: str, hub_url: str | None = None) -> dict:
 	"""Link with a key issued by Kamra or a partner. The hub must know the
 	key before it is saved."""
 	s = _settings()
-	if hub_url:
-		s.hub_url = hub_url
+	if hub_url and hub_url.strip().rstrip("/") != _hub(s):
+		# one hub for every property, and the key goes to it: IT only
+		if not set(IT_ADMIN) & set(frappe.get_roles()):
+			frappe.throw("Only a System / site administrator (IT) can change the hub URL.",
+			             frappe.PermissionError)
+		s.hub_url = hub_url.strip()  # call("hello") below validates it
 	key = (connect_key or "").strip()
 	call("hello", s, key=key)
 	s.connect_key = key

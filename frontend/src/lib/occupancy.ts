@@ -22,6 +22,17 @@ export function clampGuests(value: number, floor: number, cap: number) {
   return cap > 0 ? Math.min(atLeast, cap) : atLeast
 }
 
+/** The count a box holds after a keystroke, or null while it is empty or
+ * half-typed. To change 1 to 2 on a touch keyboard staff delete the 1 first;
+ * snapping the empty box straight back to 1 made 2 impossible to type, so an
+ * empty box waits and the count is only held inside its limits. */
+export function typedCount(text: string, floor: number, cap: number): number | null {
+  const s = text.trim()
+  if (!s) return null
+  const n = Number(s)
+  return Number.isFinite(n) ? clampGuests(Math.trunc(n), floor, cap) : null
+}
+
 /** What the roomiest of these room types can sleep.
  *
  * A property page lists several and the guest has not picked one yet, so the
@@ -51,4 +62,15 @@ export function sleeps(
   kind: "adults" | "children",
 ) {
   return Number(rt?.[`${kind}_capacity`] || 0)
+}
+
+/** The max total occupants any single room type in the property can accommodate. */
+export function singleRoomMaxCapacity(roomTypes: RoomCapacity[] | undefined): number {
+  if (!roomTypes || roomTypes.length === 0) return 0
+  const totals = roomTypes.map((rt) => {
+    const total = Number(rt.max_total_occupants) || (Number(rt.adults_capacity) || 0) + (Number(rt.children_capacity) || 0)
+    const extra = Number(rt.max_extra_beds) || 0
+    return total + extra
+  })
+  return totals.length ? Math.max(...totals) : 0
 }

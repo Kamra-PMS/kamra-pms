@@ -10,7 +10,7 @@ from decimal import Decimal
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, date_diff, getdate, nowdate
+from frappe.utils import add_days, cint, date_diff, flt, getdate, nowdate
 
 from kamra.localization import default_currency, pack_for
 
@@ -445,11 +445,55 @@ def rates_include_tax(property: str) -> bool:
 	return bool(frappe.get_cached_doc("Property", property).get("rates_include_tax"))
 
 
+LEVY_PERCENT = "Percent of room rate"
+
+
+def levy_is_percent(prop) -> bool:
+	"""The levy is a % of the room rate (the default), not a fixed amount."""
+	return (prop.get("room_levy_basis") or LEVY_PERCENT) == LEVY_PERCENT
+
+
+def levy_people(prop, adults, children, free_children=0) -> int:
+	"""Who a per-person levy counts: the adults, and the children who are not
+	exempt - all of them, or those over the property's exempt age
+	(`free_children` of the billable `children` are at or under it)."""
+	people = max(cint(adults), 0)
+	if not cint(prop.get("room_levy_children_exempt")):
+		people += max(cint(children) - max(cint(free_children), 0), 0)
+	return people
+
+
+def fixed_levy_night(prop, adults, children, exempt=False, room_type=None,
+                     free_children=0) -> Decimal:
+	"""One night of a fixed levy (city tax per person or per room night),
+	before tax. 0 when the levy is a % or the stay is exempt. A room type with
+	its own levy amount (a category the city taxes differently) replaces the
+	property's."""
+	if exempt or levy_is_percent(prop):
+		return Decimal(0)
+	amount = _dec(prop.get("room_levy_amount"))
+	if room_type:
+		own = _dec(frappe.db.get_value("Room Type", room_type, "room_levy_amount"))
+		if own > 0:
+			amount = own
+	if prop.get("room_levy_basis") == "Per person per night":
+		amount *= levy_people(prop, adults, children, free_children)
+	return amount
+
+
+def fixed_levy_nights(prop, nights: int) -> int:
+	"""How many of the stay's nights a fixed levy is charged for: all of
+	them, or the first `room_levy_max_nights` (e.g. 21 in Duesseldorf)."""
+	cap = cint(prop.get("room_levy_max_nights"))
+	return min(nights, cap) if cap > 0 else nights
+
+
 def rates_include_levy(property: str) -> bool:
 	"""Do the displayed room prices already contain the room levy? Off - and
-	meaningless - when the property charges no levy."""
+	meaningless - when the property charges no levy, or a fixed one."""
 	prop = frappe.get_cached_doc("Property", property)
-	return bool(prop.get("rates_include_levy")) and _dec(prop.get("room_levy_percent")) > 0
+	return (bool(prop.get("rates_include_levy")) and levy_is_percent(prop)
+	        and _dec(prop.get("room_levy_percent")) > 0)
 
 
 def room_rate_digits(property: str) -> int:
@@ -473,6 +517,17 @@ def meal_night_net(property: str, plan, adults, children) -> Decimal:
 		from kamra.folio import _fnb_gst
 		price /= Decimal(1) + _dec(_fnb_gst(property)) / Decimal(100)
 	return price
+
+
+def over_capacity_net(property: str, charge, gst,
+                      tax_included: bool | None = None) -> Decimal:
+	"""One night of the agreed extra-guest charge before tax - what the quote
+	adds up and the folio bills. The desk types it as it types room prices:
+	with the tax inside when the property's rates include tax. `tax_included`
+	overrides the setting for a booking already quoted under it."""
+	taxed = rates_include_tax(property) if tax_included is None else tax_included
+	charge = _dec(charge)
+	return charge / (Decimal(1) + _dec(gst) / Decimal(100)) if taxed else charge
 
 
 def levy_digits(property: str) -> int:
@@ -707,6 +762,40 @@ def advance_percent(property: str, stay_rules: dict) -> tuple[float, str | None]
 	                                     "deposit_pct") or 0), None
 
 
+def advance_digits(currency: str | None) -> int:
+	"""Decimals an advance is kept in: two, or the currency's own where it has
+	more (a dinar's fils). Never fewer than two: a bill can carry cents even
+	where the screens show whole money, and an advance rounded below its bill
+	would leave it unsettled."""
+	from kamra.ledger import currency_digits
+	return max(2, currency_digits(currency))
+
+
+def advance_round(value, currency: str | None) -> float:
+	"""An advance figure in its currency's advance decimals. At two it rounds
+	as advances always have: a bill ending in half a cent can't be settled in
+	cents whichever way that goes (#753). Beyond two, half up."""
+	digits = advance_digits(currency)
+	if digits == 2:
+		return round(float(value or 0), 2)
+	from kamra.ledger import round_to
+	return round_to(value, digits)
+
+
+def advance_amount(property: str | None, total, pct: float | None = None) -> float:
+	"""An advance figure at this hotel: pct% of total, or total itself."""
+	from kamra.ledger import home_currency
+	currency = home_currency(property) if property else None
+	value = total
+	if pct is not None and advance_digits(currency) == 2:
+		# the float arithmetic advances have always used: an exact product
+		# would move some half cents by one
+		value = float(total or 0) * pct / 100
+	elif pct is not None:
+		value = Decimal(str(total or 0)) * Decimal(str(pct)) / 100
+	return advance_round(value, currency)
+
+
 def validate_voucher(property: str, voucher_code: str, nights: int,
                      check_limits: bool = True):
 	"""Return the voucher doc if valid, else throw with a guest-readable reason.
@@ -913,7 +1002,13 @@ def quote(
 	check_out_time: str | None = None,
 	night_prices=None,
 	check_restrictions: bool = True,
+	levy_exempt: bool = False,
+	levy_free_children: int = 0,
+	voucher_cap: float = 0,
 ) -> dict:
+	"""`voucher_cap` is this stay's share of a flat voucher that one booking
+	spreads over several rooms; 0 means the whole voucher. A percentage
+	voucher ignores it."""
 	# a stay for a company is priced on the plan the company negotiated,
 	# unless the caller named a plan of its own
 	company_plan = False
@@ -1001,8 +1096,7 @@ def quote(
 
 				rate, gst = room_net_rate(property, rt, rate, night_over_cap)
 				if night_over_cap:
-					net = (night_over_cap / (Decimal(1) + gst / Decimal(100))
-					       if inclusive else night_over_cap)
+					net = over_capacity_net(property, night_over_cap, gst)
 					over_cap += net
 					over_cap_tax += net * gst / Decimal(100)
 
@@ -1062,8 +1156,7 @@ def quote(
 
 				rate, gst = room_net_rate(property, rt, rate, night_over_cap)
 				if night_over_cap:
-					net = (night_over_cap / (Decimal(1) + gst / Decimal(100))
-					       if inclusive else night_over_cap)
+					net = over_capacity_net(property, night_over_cap, gst)
 					over_cap += net
 					over_cap_tax += net * gst / Decimal(100)
 
@@ -1130,8 +1223,7 @@ def quote(
 			# and / or the tax out of it to get the taxable room rate
 			rate, gst = room_net_rate(property, rt, rate, night_over_cap)
 			if night_over_cap:
-				net = (night_over_cap / (Decimal(1) + gst / Decimal(100))
-				       if inclusive else night_over_cap)
+				net = over_capacity_net(property, night_over_cap, gst)
 				over_cap += net
 				over_cap_tax += net * gst / Decimal(100)
 			nightly.append({"date": str(date), "rate": float(rate),
@@ -1207,6 +1299,8 @@ def quote(
 			discount = subtotal * _dec(v.value) / Decimal(100)
 		else:
 			discount = min(_dec(v.value), subtotal)
+			if flt(voucher_cap) > 0:
+				discount = min(discount, _dec(voucher_cap))
 		# ponytail: the floor guard covers long-stay stays only; a voucher
 		# or rate plan alone keeps its old behaviour
 		discount = min(discount, max(Decimal(0), subtotal - los_floor))
@@ -1255,18 +1349,29 @@ def quote(
 
 	# Room levy (municipality fee, city / tourism tax): a % of the room rate
 	# net of discount, posted per night as its own folio line
-	levy_pct = _dec(prop.get("room_levy_percent") or 0)
+	# - or a fixed amount per person or per room night (city tax), which a
+	# discount does not touch
+	levy_pct = _dec(prop.get("room_levy_percent") or 0) if levy_is_percent(prop) else Decimal(0)
 	levy = levy_tax = Decimal(0)
-	if levy_pct > 0 and room_total:
+	if levy_pct > 0 and room_total and not levy_exempt:
 		room_net = room_total * (taxable / subtotal) if subtotal else room_total
 		levy = room_net * levy_pct / Decimal(100)
+	elif room_total:
+		levy = fixed_levy_night(
+			prop, adults, children, levy_exempt, room_type, levy_free_children
+		) * fixed_levy_nights(prop, billable_nights)
+	if levy:
 		if cint(prop.get("room_levy_taxable") if prop.get("room_levy_taxable") is not None else 1):
 			avg_gst = room_tax / room_total * Decimal(100)
 			levy_tax = levy * avg_gst / Decimal(100)
 		tax += levy_tax
 		total_base += levy
 
-	total = total_base + tax
+	# the total the bill will ask for (kamra.ledger.rounding_for, as the folio):
+	# the difference sits outside the tax
+	from kamra.ledger import rounding_for
+	rounding = rounding_for(property, total_base + tax)
+	total = total_base + tax + rounding
 	effective_pct = float(tax / total_base * 100) if total_base else 0
 
 	deposit_required = float(prop.get("security_deposit_amount") or 0)
@@ -1331,7 +1436,8 @@ def quote(
 			"description": prop.get("room_levy_label") or "Room levy",
 			"amount": float(levy),
 			"tax_amount": float(levy_tax),
-			"nights_applied": billable_nights,
+			"nights_applied": billable_nights if levy_is_percent(prop)
+				else fixed_levy_nights(prop, billable_nights),
 		})
 	if discount:
 		line_items.append({
@@ -1366,7 +1472,7 @@ def quote(
 		# what the booking should secure in advance: the % its dates ask
 		# for (a season's advance %, else the property's usual deposit %)
 		"advance": {"percent": adv_pct, "season": adv_season,
-		            "amount": round(float(total) * adv_pct / 100, 2)},
+		            "amount": advance_amount(property, float(total), adv_pct)},
 		"package": {
 			"name": pkg.name,
 			"package_name": pkg.package_name,
@@ -1382,6 +1488,7 @@ def quote(
 		"amount_before_tax": float(total_base),
 		"tax_percent": round(effective_pct, 2),
 		"tax_amount": float(tax),
+		"rounding_adjustment": float(rounding),
 		"amount_after_tax": float(total),
 		"line_items": line_items,
 		"totals": {

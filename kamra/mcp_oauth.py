@@ -37,6 +37,9 @@ LOOPBACK_PATH = "/callback"
 
 
 def hash_token(raw: str) -> str:
+	# Plain sha256 on purpose. Tokens are secrets.token_urlsafe (high
+	# entropy), not passwords, and grants are looked up by this hash: changing
+	# it orphans every stored grant (CodeQL alert #2, dismissed as false positive).
 	return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -368,6 +371,8 @@ def _token_from_refresh(form: dict[str, str]) -> tuple[int, dict]:
 		grant.save(ignore_permissions=True)
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit
 		return _oauth_error("invalid_grant", "Refresh token expired.")
+	if not _user_enabled(grant.user):
+		return _oauth_error("invalid_grant", "This account is disabled.")
 	return _issue_tokens(grant)
 
 
@@ -404,7 +409,14 @@ def lookup_access_token(raw: str):
 	grant = frappe.get_doc("MCP OAuth Grant", name)
 	if grant.access_expires and grant.access_expires < now_datetime():
 		return None
+	if not _user_enabled(grant.user):
+		return None
 	return grant
+
+
+def _user_enabled(user: str) -> bool:
+	"""A disabled account loses MCP access and refresh at once, on every path."""
+	return bool(frappe.db.get_value("User", user, "enabled"))
 
 
 def revoke_grants(user: str, property: str | None = None) -> int:
