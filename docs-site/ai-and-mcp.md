@@ -1,23 +1,23 @@
 # Connect your AI (MCP)
 
-This is Kamra's highlight. Everything staff can do through a governed
+This is ANVIREX MORANTA's highlight. Everything staff can do through a governed
 tool, an agent can do - through the same layer. Prices come from the
 pricing engine, guardrails and policies apply, and every action lands in
 the activity ledger with who / what / why. Other PMS products market AI;
-Kamra ships a real MCP server over the hotel's own APIs.
+ANVIREX MORANTA ships a real MCP server over the hotel's own APIs.
 
 There are two ways to put an AI to work, and they can run side by side.
 
 ## How it works
 
 ```
-Claude  →  HTTPS /mcp (OAuth as you)  →  Kamra tools  →  pricing engine,
+Claude  →  HTTPS /mcp (OAuth as you)  →  ANVIREX MORANTA tools  →  pricing engine,
            RBAC, folio rules, night audit, Activity Log
 ```
 
 The model never invents a rate or skips a cancellation fee. It calls a
 tool; the tool refuses if the number is wrong or the role is short.
-**Kamra Agent**, the in-app assistant (bring-your-own key), uses the same
+**ANVIREX MORANTA Agent**, the in-app assistant (bring-your-own key), uses the same
 APIs.
 
 Staff connect **as themselves**. A front-desk session can quote, book and
@@ -31,16 +31,16 @@ A hotel admin decides, per person, under **Settings → AI access (MCP)**
 
 | MCP role | What the AI may do for this person |
 | --- | --- |
-| No access | Nothing. Sign-in is refused with "Your Kamra user has no MCP access". |
+| No access | Nothing. Sign-in is refused with "Your ANVIREX MORANTA user has no MCP access". |
 | **MCP Read** | Look: arrivals, stays, folios, reports, room boards. Every tool that changes data is hidden and refused. |
 | **MCP Manage** | Look and make changes: book, check in, post charges, assign rooms. |
 
 Hotel Admin and IT always have full access.
 
 The MCP role only opens the door. What a tool can see or change is still
-decided by the person's normal Kamra roles: someone with MCP Manage
+decided by the person's normal ANVIREX MORANTA roles: someone with MCP Manage
 whose only role is Housekeeping still can't book a room or touch a
-folio. Nobody can do more through an AI than they can in Kamra itself.
+folio. Nobody can do more through an AI than they can in ANVIREX MORANTA itself.
 
 Roles and the switches below are read on **every request**. A change
 applies to the person's next tool call: no reconnect, no waiting for a
@@ -62,7 +62,7 @@ On the same page, for the property you are in:
   here, whatever the person's MCP role.
 - **Blocked tools** - switch off single tools (for example
   `run_night_audit` or `void_charge`) for AI clients. Staff can still do
-  the same thing in Kamra.
+  the same thing in ANVIREX MORANTA.
 
 The page also lists **connected AI clients** (who, which client, when it
 connected and was last used) with **Disconnect**, and links to every AI
@@ -80,15 +80,15 @@ approval** while your team gets used to it.
 
 ## 1. Connect Claude (the usual path)
 
-Your Kamra site must be **public HTTPS** - Claude talks to it from
+Your ANVIREX MORANTA site must be **public HTTPS** - Claude talks to it from
 Anthropic's cloud, not from the laptop.
 
-1. In Kamra open **Kamra Agent → Connect your AI**.
+1. In ANVIREX MORANTA open **ANVIREX MORANTA Agent → Connect your AI**.
 2. Click **Connect Claude**. Claude opens with this hotel's MCP URL
    filled in.
-3. Confirm **Add**, then sign in to Kamra if asked, pick the property,
+3. Confirm **Add**, then sign in to ANVIREX MORANTA if asked, pick the property,
    **Allow**.
-4. In a Claude chat, open the **+** menu → Connectors and enable Kamra.
+4. In a Claude chat, open the **+** menu → Connectors and enable ANVIREX MORANTA.
 
 Then talk in hotel language: *"Book Mr. Rao a deluxe Fri-Sun with
 breakfast, company Acme pays the stay"* - it quotes, books, routes
@@ -115,15 +115,15 @@ its advanced settings).
 1. In ChatGPT, add a new connector / app with the MCP server URL
    `https://pms.yourhotel.com/mcp` and OAuth authentication. Leave
    client ID and secret empty.
-2. Sign in to Kamra on the page that opens, pick the property, **Allow**.
+2. Sign in to ANVIREX MORANTA on the page that opens, pick the property, **Allow**.
 
-Kamra accepts ChatGPT's OAuth callbacks
+ANVIREX MORANTA accepts ChatGPT's OAuth callbacks
 (`https://chatgpt.com/connector_platform_oauth_redirect` and
 `https://chatgpt.com/connector/oauth/<id>`) out of the box. The same MCP
 roles and property switches apply.
 
 If ChatGPT shows a Frappe login or "Login to Frappe" consent page instead
-of Kamra's property picker, the connection was made before 2.6.24 and
+of ANVIREX MORANTA's property picker, the connection was made before 2.6.24 and
 registered with Frappe's own OAuth server. Delete the connector in ChatGPT
 and add it again.
 
@@ -132,10 +132,10 @@ and add it again.
 **Unattended workflows** (an n8n agent with nobody to click Allow): use
 an API key. Give the key's user MCP Read or MCP Manage, then send
 `Authorization: token <api_key>:<api_secret>` to `/mcp` with Streamable
-HTTP, and `X-Kamra-Property: <property>` if the user can reach more than
+HTTP, and `X-ANVIREX MORANTA-Property: <property>` if the user can reach more than
 one property.
 
-**Interactive sign-in** from a client Kamra doesn't know by name, such
+**Interactive sign-in** from a client ANVIREX MORANTA doesn't know by name, such
 as your own n8n: an IT admin adds the client's exact OAuth redirect
 address under Settings → AI access (MCP) → **Extra sign-in addresses**
 (for n8n, `https://<your-n8n>/rest/oauth2-credential/callback`). Only
@@ -156,7 +156,7 @@ Remote MCP requests come from Anthropic's egress range
 on the MCP host or Claude will OAuth successfully and then fail to call
 tools.
 
-## 2. Kamra Agent, the in-app assistant (bring your own key)
+## 2. ANVIREX MORANTA Agent, the in-app assistant (bring your own key)
 
 An optional chat assistant for staff, inside the console.
 
@@ -171,7 +171,7 @@ Gemini, Groq, OpenRouter, Ollama, Azure, or Custom) → paste the key →
   (`generativelanguage.googleapis.com/v1beta/openai`).
 - **Your key, your data.** No markup - requests go from your server to
   your provider.
-- **Governed:** the model only calls Kamra's tools.
+- **Governed:** the model only calls ANVIREX MORANTA's tools.
 - **Role-scoped:** tools match the signed-in user's roles.
 - **Demo playgrounds** (demo and nightly) wipe their data every night,
   but this setting and its key are kept. To have the agent on even on a
@@ -182,17 +182,17 @@ Gemini, Groq, OpenRouter, Ollama, Azure, or Custom) → paste the key →
   shows as a card: guest, room, dates, status and what is due, with
   **Check in**, **Check out**, **Collect**, **Open folio**, **Waive
   deposit** and **Open stay**. A priced stay shows as a quote card with
-  **Book**. The buttons open the same sheets as the rest of Kamra, as you;
+  **Book**. The buttons open the same sheets as the rest of ANVIREX MORANTA, as you;
   nothing is paid or posted until you finish that sheet.
 - **Shortcuts:** chips above the message box send the common asks in one
   tap (today's arrivals, departures and balances, in-house guests, a
   quote, the night audit check).
 
-![Kamra Agent: a reply with a stay card for an in-house guest, with Check out, Collect, Open folio, Waive deposit and Open stay](/img/ai/agent-cards.png)
+![ANVIREX MORANTA Agent: a reply with a stay card for an in-house guest, with Check out, Collect, Open folio, Waive deposit and Open stay](/img/ai/agent-cards.png)
 
 ## What work it can do
 
-Kamra ships **178 governed tools** on MCP (see the
+ANVIREX MORANTA ships **178 governed tools** on MCP (see the
 [tool reference](/mcp-tools)). Visibility is the intersection of the
 connected user's **roles**, their **MCP role** (Read hides every write),
 the property's **enabled modules** and its **AI switches** - a house
@@ -236,19 +236,19 @@ the window, closing a folio) in the chat before the tool runs.
 
 - Enable the connector **per conversation** in Claude's + menu. It does
   not stay sticky across every chat unless you pin it.
-- Check **Activity** in Kamra - every MCP call is a row with your name.
+- Check **Activity** in ANVIREX MORANTA - every MCP call is a row with your name.
 - Rotate access with **Disconnect** on the Connect panel, not by
   rotating a Frappe API key.
-- **Kamra Agent** is still there for a desk terminal that should not
+- **ANVIREX MORANTA Agent** is still there for a desk terminal that should not
   leave the browser.
 
 Named always-on jobs (a night auditor that runs at 3am, an owner brief
 on WhatsApp, waitlist chase) are on the backlog below. Until they ship,
 Claude is the loop: you open a chat, it uses the tools.
 
-## Testing Kamra Agent
+## Testing ANVIREX MORANTA Agent
 
-`kamra.scripts.agent_eval` talks to Kamra Agent the way staff do: real
+`kamra.scripts.agent_eval` talks to ANVIREX MORANTA Agent the way staff do: real
 conversations, the property's own AI provider, then checks on what changed
 in the PMS. It covers booking without the security deposit, quote then
 book, check-out that collects what check-out asks for, one charge per bill,
@@ -271,7 +271,7 @@ Be honest with the model, and with buyers:
 - **Channel / OTA and deep ledger / cashier tools** are not on MCP yet
   (AR aging, FX desk, till open/close). REST + roles still cover them.
 - **Claude must reach the site.** NAT / private bench → stdio fallback.
-- **Custom connector confirm.** Until Kamra is in Anthropic's directory,
+- **Custom connector confirm.** Until ANVIREX MORANTA is in Anthropic's directory,
   Claude shows "this URL came from an external link" - click through it.
 - **Front Desk cannot change rates.** Revenue Manager (or admin) can,
   inside guardrails. Tools the property has disabled never appear.
@@ -303,7 +303,7 @@ required to Connect Claude today.
 - Waitlist chase - poll `waitlist_ready` and reach out
 - Guest WhatsApp thread that posts to the folio
 - Public `/try-the-agent` playground with a tool trace
-- Submit Kamra to Anthropic's Connectors Directory
+- Submit ANVIREX MORANTA to Anthropic's Connectors Directory
 
 **Tool holes**
 
