@@ -13,6 +13,9 @@ from frappe.utils import add_days, getdate, now_datetime, nowdate
 
 FNB_GST = 5.0  # F&B / meal-plan GST rate (India default; kept for imports)
 
+# how the folio line for a voucher's share of the room levy starts
+VOUCHER_ON_LEVY = "Booking discount (voucher) on "
+
 # SQL on `tabFolio Charge` fc: a line that is neither voided nor a void's
 # reversal. Both stay on the folio (void_charge) and net to zero, so sums
 # need nothing; counts of rooms sold and "already posted" checks do.
@@ -83,6 +86,18 @@ def open_folio(reservation) -> str:
 			"gst_rate": _room_gst(reservation),
 			"auto_posted": 1,
 		})
+		levy_off, levy_gst, levy_label = _voucher_levy_discount(reservation)
+		if levy_off:
+			folio.append("charges", {
+				"posting_date": nowdate(),
+				"charge_type": "Discount",
+				"description": VOUCHER_ON_LEVY + levy_label,
+				"qty": 1,
+				"rate": -levy_off,
+				"amount": -levy_off,
+				"gst_rate": levy_gst,
+				"auto_posted": 1,
+			})
 	_recalculate(folio)
 	from kamra.ledger import save_folio
 	save_folio(folio)
@@ -94,6 +109,110 @@ def open_folio(reservation) -> str:
 	_post_cleaning_fee(reservation, folio.name)
 	_post_pet_charge(reservation, folio.name)
 	return folio.name
+
+
+def _voucher_on_room(reservation) -> tuple[float, float]:
+	"""(what the voucher takes off the room, the room price it takes it off),
+	as quoted. A voucher discounts the room and the meal plan together."""
+	discount = float(reservation.discount_amount or 0)
+	room = meal = 0.0
+	snap = getattr(reservation, "quote_snapshot", None)
+	if snap:
+		try:
+			data = json.loads(snap) if isinstance(snap, str) else snap
+			room, meal = float(data.get("room_total") or 0), float(data.get("meal_total") or 0)
+		except (ValueError, TypeError):
+			room = meal = 0.0
+	if room + meal > 0:
+		return discount * room / (room + meal), room
+	# no usable snapshot: the whole discount is the room's unless there is a meal plan
+	room = sum(float(r.rate or 0) for r in reservation.get("night_rates") or [])
+	return (0.0 if reservation.get("meal_plan") else discount), room
+
+
+def voucher_room_share(reservation) -> float:
+	"""The share (0 to 1) a voucher takes off the room price."""
+	if float(reservation.discount_amount or 0) <= 0:
+		return 0.0
+	off, room = _voucher_on_room(reservation)
+	return off / room if room else 0.0
+
+
+def _levied_part(reservation) -> float:
+	"""The part of the room price that carries a % levy: all of it, or none on
+	an exempt stay. In between when the exemption changed after nights were
+	billed, since a billed night keeps what the bill holds."""
+	billed = charged_nights(reservation.name) if reservation.get("name") else {}
+	whole = levied = 0.0
+	for row in reservation.get("night_rates") or []:
+		night = billed.get(str(row.stay_date))
+		carries = bool(night["levy_base"]) if night else not reservation.get("levy_exempt")
+		whole += float(row.rate or 0)
+		levied += float(row.rate or 0) if carries else 0.0
+	if not whole:
+		return 0.0 if reservation.get("levy_exempt") else 1.0
+	return levied / whole
+
+
+def _voucher_levy_discount(reservation) -> tuple[float, float, str]:
+	"""(amount, tax %, label) of the voucher's share of the room levy.
+
+	The quote takes a voucher off the room and then charges the levy (service
+	charge, city tax) on what is left; the nights post the levy on the full
+	room rate, so without this line the bill comes to more than the booked
+	total by the voucher's share of the levy and its tax. Only a levy that is a
+	percentage of the room rate follows the discount; a fixed or per-person levy
+	does not, as in the quote. Only the room's share of the voucher carries a
+	levy, and only on nights that are billed one."""
+	from kamra.pricing import levy_digits, levy_is_percent
+	discount = float(reservation.discount_amount or 0)
+	prop = frappe.get_cached_doc("Property", reservation.property)
+	pct = float(prop.get("room_levy_percent") or 0)
+	if discount <= 0 or not pct or not levy_is_percent(prop):
+		return 0.0, 0.0, ""
+	off, _room = _voucher_on_room(reservation)
+	amount = round(off * pct / 100 * _levied_part(reservation),
+	               levy_digits(reservation.property))
+	taxed = prop.get("room_levy_taxable")
+	gst = _room_gst(reservation) if (1 if taxed is None else int(taxed)) else 0.0
+	return amount, gst, (prop.get("room_levy_label") or "Room levy").lower()
+
+
+def sync_voucher_levy_discount(reservation):
+	"""The voucher's discount on the levy goes on the bill when the folio
+	opens. When the stay is made exempt after that, or no longer is, post the
+	difference, so it covers the nights that carry a levy and no others."""
+	from kamra.business_date import get_business_date
+	from kamra.pricing import levy_digits
+	folio = frappe.db.get_value(
+		"Folio", {"reservation": reservation.name, "folio_type": "Guest"})
+	amount, gst, label = _voucher_levy_discount(reservation)
+	if not folio or not label:
+		return
+	posted = frappe.db.sql(
+		"""
+		SELECT SUM(fc.amount) FROM `tabFolio Charge` fc
+		JOIN `tabFolio` f ON fc.parent = f.name
+		WHERE f.reservation = %(res)s AND fc.charge_type = 'Discount'
+		  AND fc.description LIKE %(desc)s AND """ + NOT_VOIDED,
+		{"res": reservation.name, "desc": VOUCHER_ON_LEVY + "%"})[0][0]
+	more = round(amount + float(posted or 0), levy_digits(reservation.property))
+	if not more:
+		return
+	if frappe.db.get_value("Folio", folio, "status") == "Closed":
+		folio = target_folio(reservation, "Room")
+	doc = frappe.get_doc("Folio", folio)
+	doc.append("charges", {
+		"posting_date": get_business_date(reservation.property),
+		"charge_type": "Discount",
+		"description": VOUCHER_ON_LEVY + label,
+		"qty": 1,
+		"rate": -more,
+		"amount": -more,
+		"gst_rate": gst,
+		"auto_posted": 1,
+	})
+	save_folios({folio: doc})
 
 
 def _post_cleaning_fee(reservation, folio_name: str):
@@ -636,6 +755,8 @@ def _post_room_levy(folios, reservation, date, night_rate):
 	from frappe.utils import date_diff
 
 	from kamra.pricing import fixed_levy_night, levy_digits, levy_is_percent
+	if reservation.get("levy_exempt"):
+		return  # quoted without it, a % levy as much as a fixed one
 	prop = frappe.get_cached_doc("Property", reservation.property)
 	label = prop.get("room_levy_label") or "Room levy"
 	if levy_is_percent(prop):
@@ -652,8 +773,7 @@ def _post_room_levy(folios, reservation, date, night_rate):
 			return  # past the nights the city taxes
 		children = reservation.billable_children()  # as the quote counts them
 		levy = round(float(fixed_levy_night(
-			prop, reservation.adults, children,
-			reservation.get("levy_exempt"))), 2)
+			prop, reservation.adults, children)), 2)
 		desc = label
 		if prop.get("room_levy_basis") == "Per person per night":
 			people = int(reservation.adults or 0) + (
