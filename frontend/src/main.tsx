@@ -21,7 +21,6 @@ function setIcon(rel: string, href: string, type?: string) {
   document.head.appendChild(link)
 }
 setIcon("icon", "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png", "image/png")
-setIcon("icon", "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png", "image/png")
 setIcon("apple-touch-icon", "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png", "image/png")
 
 // Offline (#228): the service worker keeps the app shell and built files
