@@ -115,6 +115,8 @@
   "booking_language",
   "og_image",
   "page_slug",
+  "ga4_measurement_id",
+  "meta_pixel_id",
   "overbooking_pct",
   "setup_wants",
   "mcp_section",
@@ -790,6 +792,18 @@
    "fieldname": "page_slug",
    "fieldtype": "Data",
    "label": "Page Slug"
+  },
+  {
+   "description": "GA4 measurement ID (G-XXXXXXXXXX). Loads on the public booking pages only after the guest accepts.",
+   "fieldname": "ga4_measurement_id",
+   "fieldtype": "Data",
+   "label": "GA4 Measurement ID"
+  },
+  {
+   "description": "Meta Pixel ID (digits only). Loads on the public booking pages only after the guest accepts.",
+   "fieldname": "meta_pixel_id",
+   "fieldtype": "Data",
+   "label": "Meta Pixel ID"
   },
   {
    "fieldname": "overbooking_pct",

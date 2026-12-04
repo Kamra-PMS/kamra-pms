@@ -7356,5 +7356,12 @@
   "People they listed in online check-in are removed unless the desk has entered their age, scanned their ID or taken their photo.": "Las personas que registró en el registro de entrada en línea se eliminan, salvo que recepción haya anotado su edad, escaneado su documento o tomado su foto.",
   "Permit / registration ID": "Número de licencia / registro",
   "Search by name or phone": "Buscar por nombre o teléfono",
-  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "Úselo cuando llegue otra persona para la reserva. La reserva y su cuenta pasan a esa persona. El perfil del huésped anterior y sus otras estancias no cambian."
+  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "Úselo cuando llegue otra persona para la reserva. La reserva y su cuenta pasan a esa persona. El perfil del huésped anterior y sus otras estancias no cambian.",
+  "Cookie consent": "Consentimiento de cookies",
+  "May we use Google or Meta cookies to measure visits and bookings on this page? You can book either way.": "¿Podemos usar cookies de Google o Meta para medir las visitas y reservas en esta página? Puede reservar de cualquier forma.",
+  "GA4 measurement ID": "ID de medición de GA4",
+  "Meta Pixel ID": "ID de Meta Pixel",
+  "e.g. G-XXXXXXXXXX": "p. ej. G-XXXXXXXXXX",
+  "e.g. 123456789012345": "p. ej. 123456789012345",
+  "Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.": "Seguimiento de visitas y reservas. Se pide a los huéspedes que acepten antes de cargar cualquier rastreador. Déjelo en blanco para desactivarlo."
 }

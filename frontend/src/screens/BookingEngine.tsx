@@ -86,6 +86,8 @@ export default function BookingEngine() {
         page_slug: doc?.page_slug,
         meta_title: doc?.meta_title,
         meta_description: doc?.meta_description,
+        ga4_measurement_id: doc?.ga4_measurement_id,
+        meta_pixel_id: doc?.meta_pixel_id,
         booking_language: offered.some((l) => l.code === (doc?.booking_language ?? ""))
           ? (doc?.booking_language || "")
           : "",
@@ -830,6 +832,28 @@ export default function BookingEngine() {
                         onChange={(e) => updateField("page_slug", e.target.value)}
                       />
                       <p className="mt-1 text-xs text-zinc-400">{translate("Used when several properties share one site: guests reach this property at /book?property=your-slug or /stay/your-slug. Room types have their own /stay/listing-slug.")}</p>
+                    </label>
+                  </div>
+
+                  <div className="grid gap-4 border-t border-zinc-200/80 pt-5 sm:grid-cols-2">
+                    <p className="text-xs text-zinc-500 sm:col-span-2">{translate("Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.")}</p>
+                    <label className="block">
+                      <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("GA4 measurement ID")}</span>
+                      <input
+                        className={inputCls}
+                        placeholder={translate("e.g. G-XXXXXXXXXX")}
+                        value={doc.ga4_measurement_id ?? ""}
+                        onChange={(e) => updateField("ga4_measurement_id", e.target.value)}
+                      />
+                    </label>
+                    <label className="block">
+                      <span className="mb-1 block text-sm font-medium text-zinc-600">{translate("Meta Pixel ID")}</span>
+                      <input
+                        className={inputCls}
+                        placeholder={translate("e.g. 123456789012345")}
+                        value={doc.meta_pixel_id ?? ""}
+                        onChange={(e) => updateField("meta_pixel_id", e.target.value)}
+                      />
                     </label>
                   </div>
                 </div>
