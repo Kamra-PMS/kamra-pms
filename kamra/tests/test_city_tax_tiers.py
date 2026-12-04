@@ -28,7 +28,8 @@ class CityTaxTiersTestCase(AuditTestCase):
 		super().setUp()
 		self.at(TODAY, "kamra.folio", "kamra.business_date", "kamra.ledger")
 		make_property(PROP, country="Germany", currency="EUR", business_date=TODAY)
-		self.rt = make_room_type(PROP, "STD", base_price=100, free_child_age=2)
+		self.rt = make_room_type(PROP, "STD", base_price=100, free_child_age=2,
+		                         children_capacity=2)
 		make_room(PROP, self.rt, "101")
 		self.suite = make_room_type(PROP, "STE", base_price=200, room_levy_amount=5)
 		make_room(PROP, self.suite, "201")
