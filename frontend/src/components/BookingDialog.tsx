@@ -200,7 +200,11 @@ export function BookingDialog(props: {
   const [offers, setOffers] = useState(false)
   // Day use (hourly): check in and out the same day, inside a time slot.
   // The server prices it (one billable date) - the quote shows that rate.
-  const [dayUse, setDayUse] = useState(false)
+  const [dayUsePicked, setDayUse] = useState(false)
+  // a hotel can turn day use off (Settings > Stay policies); an older server
+  // that does not send the flag still offers it
+  const dayUseOffered = options?.property?.offer_day_use !== 0
+  const dayUse = dayUsePicked && dayUseOffered
   const [slot, setSlot] = useState({ from: "10:00", to: "18:00" })
   const badSlot = dayUse && (!slot.from || !slot.to || slot.to <= slot.from)
   const [moreOpen, setMoreOpen] = useState(false)
@@ -1514,7 +1518,7 @@ export function BookingDialog(props: {
                 )}
                 </div>
 
-                <div
+                {dayUseOffered && <div
                   role="radiogroup"
                   aria-label={t("Stay type")}
                   className="inline-flex rounded-lg border border-zinc-200 bg-zinc-50 p-0.5 text-sm"
@@ -1539,7 +1543,7 @@ export function BookingDialog(props: {
                       {du ? t("Day use") : t("Overnight")}
                     </button>
                   ))}
-                </div>
+                </div>}
 
                 <div className={"grid grid-cols-2 gap-3 " + (dayUse ? "sm:grid-cols-4" : "sm:grid-cols-5")}>
                   <Field label={t("Check-in")}>

@@ -7450,6 +7450,9 @@ def _booking_property_policy(property: str) -> dict:
 	prop["free_cancel_days"] = int(prop.get("free_cancel_days") or 0)
 	prop["deposit_pct"] = float(prop.get("deposit_pct") or 0)
 	prop["sell_message"] = prop.get("sell_message") or ""
+	# a hotel that sells no hourly stays hides the Day use choice
+	from kamra.settings import get_setting
+	prop["offer_day_use"] = 1 if get_setting(property, "offer_day_use") else 0
 	# drives the dial-code prefix on guest phone inputs
 	prop["country"] = prop.get("country") or "India"
 	return prop
@@ -8050,6 +8053,8 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	from kamra.settings import get_setting
 	if not get_setting(property, "assign_room_on_booking"):
 		assign_room = 0
+	if check_in_date == check_out_date and not get_setting(property, "offer_day_use"):
+		frappe.throw(_("This hotel does not sell day-use stays. Book at least one night."))
 
 	if not room and int(assign_room) and not int(waitlist or 0):
 		# Serialize hybrid / SIU capacity before reading free rooms (ADR-007).
