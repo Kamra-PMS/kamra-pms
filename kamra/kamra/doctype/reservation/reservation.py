@@ -664,6 +664,19 @@ class Reservation(Document):
 
 		return max(0, int(self.children or 0) - free_children)
 
+	def levy_free_children(self) -> int:
+		"""Billable children a per-person levy leaves out because they are at or
+		under the property's exempt age (`room_levy_child_exempt_age`), going by
+		the ages on the stay's occupants. Those under the room type's free age
+		are not billable already, so only those above it count here."""
+		age = cint(frappe.db.get_value("Property", self.property, "room_levy_child_exempt_age"))
+		if age <= 0 or not self.get("occupants"):
+			return 0
+		free = frappe.db.get_value("Room Type", self.room_type, "free_child_age")
+		free = 6 if free is None else int(free)
+		return min(self.billable_children(), sum(
+			1 for o in self.occupants if o.age and free < int(o.age) <= age))
+
 	def quote_inputs(self) -> dict:
 		"""What the pricing engine needs to price this stay as it stands."""
 		voucher_code = None
@@ -692,6 +705,9 @@ class Reservation(Document):
 			inputs["agreed_rate"] = flt(self.get("agreed_rate"))
 		if cint(self.get("levy_exempt")):
 			inputs["levy_exempt"] = True
+		# same rule: only when a child is exempt by age
+		if self.levy_free_children():
+			inputs["levy_free_children"] = self.levy_free_children()
 		# nights the desk priced by hand: only when there are some, so every
 		# other booking's rate-lock key stays the same
 		hand = self.hand_set_prices()
@@ -1105,7 +1121,7 @@ class Reservation(Document):
 		so changing them leaves the room price alone."""
 		inputs = self.quote_inputs()
 		for k in ("check_in_date", "check_out_date", "meal_plan", "night_prices",
-		          "pets", "levy_exempt"):
+		          "pets", "levy_exempt", "levy_free_children"):
 			inputs.pop(k, None)
 		return self.rate_lock_key_for(inputs)
 
@@ -1187,7 +1203,9 @@ class Reservation(Document):
 		fixed, cap = 0.0, cint(prop.get("room_levy_max_nights"))
 		if not percent and any(flt(r["rate"]) for r in rows):
 			party = self.quote_inputs()
-			fixed = float(fixed_levy_night(prop, party["adults"], party["children"], exempt))
+			fixed = float(fixed_levy_night(
+				prop, party["adults"], party["children"], exempt, self.room_type,
+				party.get("levy_free_children", 0)))
 
 		def quoted_levy(night, rate):
 			if percent:

@@ -453,17 +453,31 @@ def levy_is_percent(prop) -> bool:
 	return (prop.get("room_levy_basis") or LEVY_PERCENT) == LEVY_PERCENT
 
 
-def fixed_levy_night(prop, adults, children, exempt=False) -> Decimal:
+def levy_people(prop, adults, children, free_children=0) -> int:
+	"""Who a per-person levy counts: the adults, and the children who are not
+	exempt - all of them, or those over the property's exempt age
+	(`free_children` of the billable `children` are at or under it)."""
+	people = max(cint(adults), 0)
+	if not cint(prop.get("room_levy_children_exempt")):
+		people += max(cint(children) - max(cint(free_children), 0), 0)
+	return people
+
+
+def fixed_levy_night(prop, adults, children, exempt=False, room_type=None,
+                     free_children=0) -> Decimal:
 	"""One night of a fixed levy (city tax per person or per room night),
-	before tax. 0 when the levy is a % or the stay is exempt."""
+	before tax. 0 when the levy is a % or the stay is exempt. A room type with
+	its own levy amount (a category the city taxes differently) replaces the
+	property's."""
 	if exempt or levy_is_percent(prop):
 		return Decimal(0)
 	amount = _dec(prop.get("room_levy_amount"))
+	if room_type:
+		own = _dec(frappe.db.get_value("Room Type", room_type, "room_levy_amount"))
+		if own > 0:
+			amount = own
 	if prop.get("room_levy_basis") == "Per person per night":
-		people = max(cint(adults), 0)
-		if not cint(prop.get("room_levy_children_exempt")):
-			people += max(cint(children), 0)
-		amount *= people
+		amount *= levy_people(prop, adults, children, free_children)
 	return amount
 
 
@@ -989,6 +1003,7 @@ def quote(
 	night_prices=None,
 	check_restrictions: bool = True,
 	levy_exempt: bool = False,
+	levy_free_children: int = 0,
 ) -> dict:
 	# a stay for a company is priced on the plan the company negotiated,
 	# unless the caller named a plan of its own
@@ -1336,8 +1351,9 @@ def quote(
 		room_net = room_total * (taxable / subtotal) if subtotal else room_total
 		levy = room_net * levy_pct / Decimal(100)
 	elif room_total:
-		levy = fixed_levy_night(prop, adults, children, levy_exempt) * fixed_levy_nights(
-			prop, billable_nights)
+		levy = fixed_levy_night(
+			prop, adults, children, levy_exempt, room_type, levy_free_children
+		) * fixed_levy_nights(prop, billable_nights)
 	if levy:
 		if cint(prop.get("room_levy_taxable") if prop.get("room_levy_taxable") is not None else 1):
 			avg_gst = room_tax / room_total * Decimal(100)

@@ -42,6 +42,7 @@
   "room_levy_amount",
   "room_levy_max_nights",
   "room_levy_children_exempt",
+  "room_levy_child_exempt_age",
   "room_levy_taxable",
   "rates_include_levy",
   "whole_price_follows_dates",
@@ -332,6 +333,13 @@
    "fieldtype": "Check",
    "label": "Children pay no levy",
    "default": "0"
+  },
+  {
+   "fieldname": "room_levy_child_exempt_age",
+   "fieldtype": "Int",
+   "label": "Children up to this age pay no levy",
+   "default": "0",
+   "description": "0 = off. Per person levy: children at or under this age, going by the ages on the stay's guests, are left out."
   },
   {
    "fieldname": "room_levy_taxable",
