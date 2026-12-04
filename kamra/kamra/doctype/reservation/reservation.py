@@ -413,6 +413,7 @@ class Reservation(Document):
 		self.validate_cancellation_path()
 		self.apply_negotiated_rate_plan()
 		self.keep_hand_set_nights()
+		self.split_held_nights_again()
 		self.apply_pricing()
 		self.stamp_room_assignment()
 
@@ -729,6 +730,38 @@ class Reservation(Document):
 			return
 		self.apply_quote(self.requote(), key)
 
+	def split_held_nights_again(self):
+		"""A booking priced as a whole (an OTA total, an amount typed by the
+		desk) keeps its price when the levy exemption changes. With the levy
+		inside the rates, each night still to be billed is split again from
+		what the guest pays for it, with the levy or without."""
+		before = self.get_doc_before_save()
+		if (not before or self.get("auto_price") or not self.room_type
+				or cint(before.get("levy_exempt")) == cint(self.get("levy_exempt"))
+				or any(flt(r.get("hand_price")) > 0 for r in self.get("night_rates") or [])):
+			return  # typed nights are priced again by keep_hand_set_nights
+		from kamra.pricing import rates_include_levy, room_displayed_rate, room_rate_digits
+		if not rates_include_levy(self.property):
+			return  # the rates never held the levy: it is billed on top, or not
+		from kamra.channel_manager import split_held_night
+		from kamra.folio import charged_nights
+		digits = room_rate_digits(self.property)
+		charged = charged_nights(self.name, digits)
+		was = {str(r.stay_date): flt(r.rate) for r in before.get("night_rates") or []}
+		rt = frappe.get_doc("Room Type", self.room_type)
+		for row in self.get("night_rates") or []:
+			night = str(row.stay_date)
+			if night in charged or night not in was or abs(was[night] - flt(row.rate)) > 1e-6:
+				continue  # on the bill already, or priced again in this save
+			if cint(before.get("levy_exempt")):
+				paid = flt(row.rate) * (1 + flt(row.gst_rate) / 100)
+			else:
+				paid = float(room_displayed_rate(
+					self.property, flt(row.rate), flt(row.gst_rate), tax_included=True))
+			pre, gst = split_held_night(
+				self.property, rt, round(paid, 4), self.get("levy_exempt"))
+			row.rate, row.gst_rate = round(float(pre), digits), float(gst)
+
 	@staticmethod
 	def rate_lock_key_for(inputs: dict) -> str:
 		import hashlib
@@ -900,10 +933,31 @@ class Reservation(Document):
 		policy = get_setting(self.property, "charged_night_rate_change")
 		out["policy"] = policy
 		prop = frappe.get_cached_doc("Property", self.property)
-		from kamra.pricing import levy_is_percent
-		# a fixed levy (city tax per person / night) does not follow the rate
-		levy_pct = flt(prop.get("room_levy_percent")) / 100 if levy_is_percent(prop) else 0
-		fixed_levy = not levy_is_percent(prop)
+		from kamra.folio import voucher_room_share
+		from kamra.pricing import fixed_levy_night, levy_is_percent
+		# the levy the quote charges for a night; an exempt stay is quoted none
+		percent = levy_is_percent(prop)
+		exempt = cint(self.get("levy_exempt"))
+		levy_pct = flt(prop.get("room_levy_percent")) / 100 if percent and not exempt else 0
+		# a fixed levy (city tax per person / night) does not follow the rate,
+		# only the party and the number of nights the city taxes
+		fixed, cap = 0.0, cint(prop.get("room_levy_max_nights"))
+		if not percent and any(flt(r["rate"]) for r in rows):
+			party = self.quote_inputs()
+			fixed = float(fixed_levy_night(prop, party["adults"], party["children"], exempt))
+
+		def quoted_levy(night, rate):
+			if percent:
+				return rate * levy_pct
+			return 0.0 if cap and date_diff(night, self.check_in_date) >= cap else fixed
+
+		# a voucher takes its share off a % levy too. `billed_levy`: the nights
+		# a levy was ever posted for, voided since or not
+		voucher_share = voucher_room_share(self) if percent else 0.0
+		billed_levy = {str(d) for d in frappe.get_all(
+			"Folio Charge", pluck="posting_date",
+			filters={"reservation": self.name, "charge_type": "Room Levy",
+			         "reversal_of": ["is", "not set"]})} if voucher_share else set()
 		levy_taxed = cint(prop.get("room_levy_taxable")
 		                  if prop.get("room_levy_taxable") is not None else 1)
 		# the reversal is the exact charged rate; the replacement and the
@@ -916,8 +970,9 @@ class Reservation(Document):
 			if b:
 				# a booked night is held like a kept charged night, with no folio
 				bb, bg = flt(b.rate), flt(b.gst_rate)
-				c = {"base": bb, "gst_rate": bg, "levy_base": bb * levy_pct,
-				     "levy_tax": bb * levy_pct * bg / 100 if levy_taxed else 0}
+				held_levy = quoted_levy(night, bb)
+				c = {"base": bb, "gst_rate": bg, "levy_base": held_levy,
+				     "levy_tax": held_levy * bg / 100 if levy_taxed else 0}
 				row["demand_premium_pct"] = flt(b.demand_premium_pct)
 			if not c:
 				continue
@@ -947,11 +1002,17 @@ class Reservation(Document):
 			# the folio's levy for the night stays as posted
 			# ponytail: the quote taxes its levy at the stay's average rate;
 			# a per-night levy rate here can differ by a rounding paisa
-			levy_new = c["levy_base"] if fixed_levy else new * levy_pct
-			levy_tax_new = c["levy_tax"] if fixed_levy else (
-				levy_new * new_gst / 100 if levy_taxed else 0)
-			out["base"] += (base - new) + (c["levy_base"] - levy_new)
-			out["tax"] += (base * gst - new * new_gst) / 100 + c["levy_tax"] - levy_tax_new
+			levy_new = quoted_levy(night, new)
+			levy_tax_new = levy_new * new_gst / 100 if levy_taxed else 0
+			# a billed night that gains or loses its levy because the exemption
+			# changed gains or loses it net of the voucher's share
+			counted = 1.0
+			if voucher_share and not b and (
+					c["levy_base"] if exempt else night not in billed_levy):
+				counted -= voucher_share
+			out["base"] += (base - new) + (c["levy_base"] - levy_new) * counted
+			out["tax"] += ((base * gst - new * new_gst) / 100
+			               + (c["levy_tax"] - levy_tax_new) * counted)
 			if action != "same" and not b:  # the summary is of nights on the folio
 				out["nights"].append({"date": night, "charged": c["base"],
 				                      "new": round(new, digits), "action": action})
@@ -1149,6 +1210,11 @@ class Reservation(Document):
 			from kamra.folio import post_rate_lines
 			post_rate_lines(self, lines)
 		previous = self.get_doc_before_save()
+		# a price held whole already is what the guest pays, voucher and all
+		if (previous and self.get("auto_price")
+				and cint(previous.levy_exempt) != cint(self.levy_exempt)):
+			from kamra.folio import sync_voucher_levy_discount
+			sync_voucher_levy_discount(self)
 		old_status = previous.status if previous else None
 		if self.status == old_status:
 			return
