@@ -283,6 +283,30 @@ class TestMoneyAfterwards(PricesIncludeCase):
 				row = next(r for r in checkout._pending_bills(res, ["Cash"]) if r["name"] == order)
 				self.assertEqual(row["amount"], pays)
 
+	def rounding(self, on):
+		frappe.db.set_value("Property", PROP_A, {"currency": "JPY", "round_bill_total": on})
+		frappe.clear_document_cache("Property", PROP_A)
+		frappe.cache().hdel(settings.CACHE_KEY, PROP_A)
+
+	def test_an_inclusive_bill_is_payable_and_closes_at_check_out(self):
+		"""A yen menu price with a fraction: the guest pays whole yen, unless
+		the property keeps every decimal."""
+		self.switches(1, 1)
+		for on, pays, number in ((1, 1000, "101"), (0, 1000.4, "102")):
+			with self.subTest(round_bill_total=on):
+				self.rounding(on)
+				room, res = self.room(number)
+				order = self.order((1000.4, 1), room=room, order_type="Room Service")
+				row = next(r for r in checkout._pending_bills(res, ["Cash"]) if r["name"] == order)
+				self.assertEqual(row["amount"], pays)
+				self.assertEqual(self.total(order), pays)
+				self.assertRaises(frappe.ValidationError, checkout.assert_no_open_bills, res)
+				pos.pay_order(order, "Cash")
+				doc = self.doc(order)
+				self.assertAlmostEqual(doc.paid_amount, pays, places=6)
+				self.assertAlmostEqual(doc.order_total + doc.paid_tax, pays, places=5)
+				checkout.assert_no_open_bills(res)
+
 	def test_the_till_takes_the_menu_price_and_refunds_give_it_back(self):
 		settings.save_settings(PROP_A, "finance", {"use_cashier_tills": 1})
 		cashier.open_session(PROP_A, opening_float=0)

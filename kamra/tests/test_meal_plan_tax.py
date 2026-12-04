@@ -10,6 +10,7 @@ from kamra.api import create_booking, get_quote, promote_waitlist
 from kamra.folio import post_room_night
 from kamra.patches.v48 import take_tax_out_of_meal_nights as patch
 from kamra.pricing import quote
+from kamra.tests.audit_fixtures import bill_rounding
 
 # (country, currency, room price, meal price per adult): 0, 2 and 3 decimals
 HOTELS = (
@@ -59,7 +60,7 @@ class TestMealPlanTax(IntegrationTestCase):
 		lines = frappe.get_all("Folio Charge",
 			filters={"reservation": res.name, "charge_type": ("in", ["Room", "Meal Plan"])},
 			fields=["charge_type", "amount", "total"])
-		return (sum(r.total for r in lines),
+		return (sum(r.total for r in lines) + bill_rounding(reservation=res.name),
 		        sum(r.total for r in lines if r.charge_type == "Meal Plan"))
 
 	def old_booking(self, prop, rt, mp):

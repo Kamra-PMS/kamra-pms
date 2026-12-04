@@ -13,6 +13,7 @@ a separate Start or a per-browser printer switch.
 """
 
 import re
+from decimal import Decimal
 
 import frappe
 from frappe import _
@@ -2223,16 +2224,32 @@ def _bill_tax_base(doc) -> float:
 	return total
 
 
-def _bill_tax(doc) -> tuple[float, float]:
+def _bill_tax(doc, payable: bool = True) -> tuple[float, float]:
 	"""The outlet's tax rate on this bill and the tax amount, as the bill
 	prints it. The guest pays order_total plus this tax. Where the menu prices
 	include the tax, both are the ones the bill was priced with (a cancelled
-	bill reads like any other)."""
-	if doc.get("prices_include_tax") and not doc.nc and doc.get("status") != "Cancelled":
-		return float(doc.get("menu_tax_percent") or 0), flt(doc.get("menu_tax"), 6)
-	rate = frappe.db.get_value("POS Outlet", doc.outlet, "gst_rate")
-	rate = 0.0 if doc.nc else float(5 if rate is None else rate)
-	return rate, round(_bill_tax_base(doc) * rate / 100, 2)
+	bill reads like any other). `payable` rounds what the guest pays to the
+	currency's unit, where the property rounds bill totals."""
+	from kamra.ledger import home_digits, rounding_for, rounding_on
+	included = bool(doc.get("prices_include_tax") and not doc.nc
+	                and doc.get("status") != "Cancelled")
+	if included:
+		rate = float(doc.get("menu_tax_percent") or 0)
+		tax = flt(doc.get("menu_tax"), 6)
+	else:
+		rate = frappe.db.get_value("POS Outlet", doc.outlet, "gst_rate")
+		rate = 0.0 if doc.nc else float(5 if rate is None else rate)
+		tax = _bill_tax_base(doc) * rate / 100
+	# the guest pays a whole number of the currency's unit; the POS tax line
+	# carries that rounding (a separate POS rounding line is a later step).
+	# 2-decimal currencies with 2-decimal items come out as before.
+	if not payable or not rounding_on(doc.property):
+		return rate, tax if included else round(tax, 2)
+	total = Decimal(str(doc.order_total or 0))
+	tax += float(rounding_for(doc.property, total + Decimal(str(tax))))
+	# a total before tax cut out of a menu price has 6+ decimals: so must the
+	# tax, or the two no longer add up to the payable figure
+	return rate, round(tax, 6 if included else max(2, home_digits(doc.property)))
 
 
 @frappe.whitelist()
