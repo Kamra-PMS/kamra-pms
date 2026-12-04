@@ -16,7 +16,7 @@ from kamra.api import (_group_money, _post_folio_charge, add_folio_charge, booki
 from kamra.checkin import log_checkin_requests
 from kamra.folio import (_fnb_gst, charged_nights, open_folio, post_room_night, share_charges,
                          split_charge, split_folio, transfer_charge, transfer_charges)
-from kamra.ledger import batch_post_charge
+from kamra.ledger import batch_post_charge, booked_total
 from kamra.localization import pack_for
 from kamra.pricing import (extra_net, extra_reading, levy_for_screen, levy_on_extras,
                            listed_reading)
@@ -172,7 +172,10 @@ class TestLevyQuote(LevyCase):
 						q = self.quoted(prop, rt, mp, extra, pets=1)
 						want = self.expected(prop, q, room, extra, meal, fee, tax_in,
 						                     levy_in, not room_only)
-						self.assertAlmostEqual(q["amount_after_tax"], want, delta=want * 1e-9)
+						# the prices add up before the Rounding line; the total is payable
+						self.assertAlmostEqual(q["amount_after_tax"] - q["rounding_adjustment"],
+						                       want, delta=want * 1e-9)
+						self.assertAlmostEqual(q["amount_after_tax"], booked_total(prop, want), places=6)
 						self.assertEqual(q["levy_on_extras"], not room_only)
 						self.assertEqual(q["extras_levy"] > 0, not room_only)
 
