@@ -6,7 +6,6 @@ app_description = (
 	"housekeeping, folios and GST billing, with an MCP tool layer so AI "
 	"agents can run the property."
 )
-app_email = "hello@kamrapms.com"
 app_license = "apache-2.0"
 
 # Branding shown in the Desk navbar, app switcher and marketplace listing.
