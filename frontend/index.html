@@ -12,6 +12,40 @@
     <link rel="manifest" href="/manifest.webmanifest" />
     <meta name="theme-color" content="#ffffff" />
     <title>ANVIREX MORANTA | Property Management</title>
+  <script>
+(() => {
+  const logo = "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png";
+  const replacements = new Map([
+    ["Kamra PMS", "ANVIREX MORANTA"],
+    ["KAMRA PMS", "PROPERTY MANAGEMENT"],
+    ["Kamra PMS v", "ANVIREX MORANTA v"],
+    ["Kamra", "ANVIREX MORANTA"],
+    ["kamra", "ANVIREX MORANTA"],
+    ["PMS", "PROPERTY MANAGEMENT"]
+  ]);
+  const apply = () => {
+    document.title = "ANVIREX MORANTA | Property Management";
+    document.querySelectorAll("img").forEach((img) => {
+      if (/kamra-mark\\.svg/i.test(img.getAttribute("src") || "") || img.alt === "Kamra") {
+        img.src = logo;
+        img.alt = "ANVIREX MORANTA";
+      }
+    });
+    document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]').forEach((link) => {
+      link.href = logo;
+      link.type = "image/png";
+    });
+    const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      const next = replacements.get(node.nodeValue.trim());
+      if (next && node.nodeValue.trim() === node.nodeValue) node.nodeValue = next;
+    }
+  };
+  new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  apply();
+})();
+</script>
   </head>
   <body>
     <div id="root"></div>
