@@ -91,6 +91,10 @@ jobs:
         run: npm run refund:check
         working-directory: frontend
 
+      - name: Check a guest count can be retyped on a tablet
+        run: npm run guest-count:check
+        working-directory: frontend
+
       - name: Check the food-order basket survives a typed done
         run: npm run agent-order:check
         working-directory: frontend

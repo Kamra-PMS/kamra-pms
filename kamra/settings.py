@@ -121,6 +121,9 @@ MODULES: tuple[Module, ...] = (
 				  hint="A guest checking out before the booked date: the stay is shortened and the unused "
 				       "nights are charged at none, one or all of them. Finance or a Hotel Admin can "
 				       "change it for one stay, with a reason."),
+				S("offer_day_use", "Sell day-use (hourly) stays", "check", 1,
+				  hint="Off: the booking screen has no Day use option and every booking is overnight. "
+				       "Day-use stays already booked are kept."),
 				S("day_use_overstay", "Day-use overstay", "select", "Next hour",
 				  options=("Next hour", "Next block", "Full day"),
 				  hint="When a day-use guest stays past the planned checkout time: bill the next hour, "

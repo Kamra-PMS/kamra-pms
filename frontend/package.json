@@ -27,7 +27,8 @@
     "bill:check": "node scripts/bill-check.mjs",
     "money:check": "node scripts/money-check.mjs",
     "screen-defaults:check": "node scripts/screen-defaults-check.mjs",
-    "refund:check": "node scripts/refund-check.mjs"
+    "refund:check": "node scripts/refund-check.mjs",
+    "guest-count:check": "node scripts/guest-count-check.mjs"
   },
   "dependencies": {
     "libphonenumber-js": "^1.13.15",
