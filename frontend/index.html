@@ -15,18 +15,18 @@
   <script>
 (() => {
   const logo = "https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png";
-  const replacements = new Map([
-    ["Kamra PMS", "ANVIREX MORANTA"],
-    ["KAMRA PMS", "PROPERTY MANAGEMENT"],
-    ["Kamra PMS v", "ANVIREX MORANTA v"],
-    ["Kamra", "ANVIREX MORANTA"],
-    ["kamra", "ANVIREX MORANTA"],
-    ["PMS", "PROPERTY MANAGEMENT"]
-  ]);
+  const brandText = (value) => value.replace(/kamra(?:\\s+pms)?/gi, "ANVIREX MORANTA");
   const apply = () => {
     document.title = "ANVIREX MORANTA | Property Management";
+    document.querySelectorAll('meta[name="description"], meta[property="og:title"], meta[property="og:description"], meta[name="application-name"]').forEach((meta) => {
+      if (meta.name === "description" || meta.getAttribute("property") === "og:description") {
+        meta.content = "ANVIREX MORANTA property management platform. Visit https://www.anvirexmoranta.com/.";
+      } else {
+        meta.content = "ANVIREX MORANTA";
+      }
+    });
     document.querySelectorAll("img").forEach((img) => {
-      if (/kamra-mark[.]svg/i.test(img.getAttribute("src") || "") || img.alt === "Kamra") {
+      if (/kamra/i.test((img.getAttribute("src") || "") + " " + (img.alt || ""))) {
         img.src = logo;
         img.alt = "ANVIREX MORANTA";
       }
@@ -35,14 +35,24 @@
       link.href = logo;
       link.type = "image/png";
     });
+    document.querySelectorAll("[alt], [title], [aria-label], [placeholder]").forEach((element) => {
+      ["alt", "title", "aria-label", "placeholder"].forEach((name) => {
+        const value = element.getAttribute(name);
+        if (value && /kamra/i.test(value)) element.setAttribute(name, brandText(value));
+      });
+    });
     const walker = document.createTreeWalker(document.body || document.documentElement, NodeFilter.SHOW_TEXT);
     let node;
     while ((node = walker.nextNode())) {
-      const next = replacements.get(node.nodeValue.trim());
-      if (next && node.nodeValue.trim() === node.nodeValue) node.nodeValue = next;
+      if (node.parentElement && /^(SCRIPT|STYLE|NOSCRIPT)$/i.test(node.parentElement.tagName)) continue;
+      const next = brandText(node.nodeValue);
+      if (next !== node.nodeValue) node.nodeValue = next;
     }
   };
-  new MutationObserver(apply).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  new MutationObserver(apply).observe(document.documentElement, {
+    childList: true, subtree: true, characterData: true, attributes: true,
+    attributeFilter: ["src", "alt", "title", "aria-label", "placeholder"]
+  });
   apply();
 })();
 </script>
