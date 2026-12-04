@@ -457,6 +457,17 @@ jobs:
           grep -qE "^Ran 25 tests? in " stay-prepaid-native.out
           grep -qE "^OK$" stay-prepaid-native.out
 
+      - name: Voucher allocations and verified top-up confirmation
+        env:
+          KAMRA_STAY_CONNECTOR_TEST_SITE: test.localhost
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench --site test.localhost run-tests --module kamra.tests.test_stay_voucher_allocation_native \
+            2>&1 | tee stay-voucher-allocation-native.out
+          grep -qE "^Ran 33 tests? in " stay-voucher-allocation-native.out
+          grep -qE "^OK$" stay-voucher-allocation-native.out
+
       - name: Stay Experience projection through installed scope and ORM
         env:
           KAMRA_STAY_CONNECTOR_TEST_SITE: test.localhost

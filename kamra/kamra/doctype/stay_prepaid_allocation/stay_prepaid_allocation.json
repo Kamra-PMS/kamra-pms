@@ -1,0 +1,127 @@
+{
+ "doctype": "DocType",
+ "name": "Stay Prepaid Allocation",
+ "module": "Kamra",
+ "autoname": "",
+ "engine": "InnoDB",
+ "track_changes": 1,
+ "field_order": [
+  "property",
+  "account_user",
+  "allocation_id",
+  "request_digest",
+  "booking_link",
+  "funding",
+  "funding_order_reference",
+  "purpose",
+  "amount_minor",
+  "currency",
+  "transfer",
+  "reversal_of"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Property"
+  },
+  {
+   "fieldname": "account_user",
+   "fieldtype": "Link",
+   "label": "Account user",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "allocation_id",
+   "fieldtype": "Data",
+   "label": "Allocation id",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "request_digest",
+   "fieldtype": "Data",
+   "label": "Request digest",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "booking_link",
+   "fieldtype": "Link",
+   "label": "Booking link",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Stay Booking Link"
+  },
+  {
+   "fieldname": "funding",
+   "fieldtype": "Link",
+   "label": "Funding",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Stay Prepaid Funding"
+  },
+  {
+   "fieldname": "funding_order_reference",
+   "fieldtype": "Data",
+   "label": "Funding order reference",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "purpose",
+   "fieldtype": "Select",
+   "label": "Purpose",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "voucher\ntop_up"
+  },
+  {
+   "fieldname": "amount_minor",
+   "fieldtype": "Int",
+   "label": "Amount minor",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Data",
+   "label": "Currency",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "transfer",
+   "fieldtype": "Link",
+   "label": "Transfer",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Prepaid Credit Transfer",
+   "unique": 1
+  },
+  {
+   "fieldname": "reversal_of",
+   "fieldtype": "Link",
+   "label": "Reversal of",
+   "reqd": 0,
+   "read_only": 1,
+   "options": "Stay Prepaid Allocation"
+  }
+ ],
+ "permissions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 00:00:00.000000",
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "issingle": 0,
+ "istable": 0,
+ "index_web_pages_for_search": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}
