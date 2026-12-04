@@ -6648,8 +6648,9 @@ def move_reservation(reservation: str, new_room: str,
 	the locked nightly rates; a manually-priced booking keeps its amount.
 
 	rate_mode: "destination" (the new type's rate, above), "source" (keep
-	what the guest pays now) or "custom" (agreed_rate per night; Revenue
-	Manager / admins only)."""
+	what the guest pays now; later changes of dates or meals keep the room
+	price of the nights already booked, and added nights take the new type's
+	rate) or "custom" (agreed_rate per night; Revenue Manager / admins only)."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.crs import assert_property_access
 	assert_property_access(doc.property)
@@ -6667,6 +6668,8 @@ def move_reservation(reservation: str, new_room: str,
 	if rate_mode == "source":
 		# keep what the guest pays: re-key the lock so the save keeps the rates
 		doc.rate_lock_key = doc.rate_lock_key_for(doc.quote_inputs())
+		if new_type != old_type:
+			doc.price_kept_for = doc.sold_as_key()  # later changes keep them
 	doc.save()
 	if doc.status == "Checked In" and old_room and old_room != new_room:
 		frappe.db.set_value("Room", old_room,
@@ -7013,6 +7016,9 @@ def _move_price(res, new_type: str | None, rate_mode: str,
 	if rate_mode not in ("destination", "source", "custom"):
 		frappe.throw(_("Unknown rate option: {0}").format(rate_mode))
 	changes = {} if not new_type or new_type == res.room_type else {"room_type": new_type}
+	# a move to another price ends an earlier "Keep current price"
+	if rate_mode == "custom" or (changes and rate_mode == "destination"):
+		res.price_kept_for = None
 	if rate_mode == "source":
 		pv = _reprice_preview(res, **changes)
 		pv.update(new_amount=pv["current_amount"], difference=0.0,
