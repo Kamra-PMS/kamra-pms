@@ -284,9 +284,9 @@ class TestMoneyAfterwards(PricesIncludeCase):
 				self.assertEqual(row["amount"], pays)
 
 	def rounding(self, on):
-		frappe.db.set_value("Property", PROP_A, {"currency": "JPY", "round_bill_total": on})
+		frappe.db.set_value("Property", PROP_A, "currency", "JPY")
 		frappe.clear_document_cache("Property", PROP_A)
-		frappe.cache().hdel(settings.CACHE_KEY, PROP_A)
+		settings.save_settings(PROP_A, "finance", {"round_bill_total": on})
 
 	def test_an_inclusive_bill_is_payable_and_closes_at_check_out(self):
 		"""A yen menu price with a fraction: the guest pays whole yen, unless
