@@ -424,6 +424,17 @@ jobs:
           grep -qE "^Ran 19 tests? in " stay-receipts-native.out
           grep -qE "^OK$" stay-receipts-native.out
 
+      - name: Stay Experience projection through installed scope and ORM
+        env:
+          KAMRA_STAY_CONNECTOR_TEST_SITE: test.localhost
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench --site test.localhost run-tests --module kamra.tests.test_stay_experiences_native \
+            2>&1 | tee stay-experiences-native.out
+          grep -qE "^Ran 11 tests? in " stay-experiences-native.out
+          grep -qE "^OK$" stay-experiences-native.out
+
       - name: Stay concurrent canonical holds on a separate disposable site
         env:
           KAMRA_STAY_BOOKING_CONCURRENCY_SITE: test_stay_booking.test

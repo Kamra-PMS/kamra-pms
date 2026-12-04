@@ -1,0 +1,90 @@
+{
+ "doctype": "DocType",
+ "name": "Stay Experience Snapshot",
+ "module": "Kamra",
+ "autoname": "",
+ "engine": "InnoDB",
+ "track_changes": 1,
+ "field_order": [
+  "property",
+  "account_user",
+  "source_scope",
+  "currency",
+  "revision",
+  "request_digest",
+  "item_count"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Property"
+  },
+  {
+   "fieldname": "account_user",
+   "fieldtype": "Link",
+   "label": "Account User",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "source_scope",
+   "fieldtype": "Data",
+   "label": "Source Scope",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Data",
+   "label": "Currency",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "revision",
+   "fieldtype": "Int",
+   "label": "Revision",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "request_digest",
+   "fieldtype": "Data",
+   "label": "Request Digest",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "item_count",
+   "fieldtype": "Int",
+   "label": "Item Count",
+   "reqd": 1,
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "Hotel Admin",
+   "read": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1
+  }
+ ],
+ "allow_rename": 0,
+ "creation": "2026-12-04 00:00:00.000000",
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "issingle": 0,
+ "istable": 0,
+ "index_web_pages_for_search": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}

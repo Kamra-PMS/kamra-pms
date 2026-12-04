@@ -346,6 +346,8 @@ export const experiencesConfig: ScreenConfig = {
   title: "Experiences",
   description:
     "Add-ons sold with a stay - spa, tours, dinners, transfers. Ticked ones show on /book.",
+  readOnlyRow: (row) => !!row.stay_source,
+  readOnlyMessage: "Managed in Travigo Stay. Edit and sell this add-on in Stay; sync to refresh this reference.",
   searchFields: ["experience_name"],
   filters: [
     { field: "category", label: "Category", options: ["Spa", "Tour", "Dining", "Activity", "Transport", "Other"] },
@@ -356,11 +358,17 @@ export const experiencesConfig: ScreenConfig = {
   columns: [
     { field: "experience_name", label: "Experience" },
     { field: "category", label: "Category", badge: true },
-    { field: "price", label: `Price ${cur()}` },
+    { field: "price", label: `PMS price ${cur()}` },
+    { field: "stay_source", label: "Source", badge: true },
+    { field: "stay_price_display", label: "Stay price / unit" },
+    { field: "stay_source_active", label: "Active in Stay" },
     { field: "duration", label: "Duration" },
     { field: "show_on_booking_page", label: "On booking page" },
   ],
   form: [
+    { field: "stay_source", label: "Source", type: "readonly", dependsOn: (row) => !!row.stay_source },
+    { field: "stay_price_display", label: "Stay price / unit", type: "readonly", dependsOn: (row) => !!row.stay_source },
+    { field: "stay_source_active", label: "Active in Stay", type: "readonly", dependsOn: (row) => !!row.stay_source },
     { field: "experience_name", label: "Name", type: "data", required: true },
     { field: "category", label: "Category", type: "select", options: ["Spa", "Tour", "Dining", "Activity", "Transport", "Other"] },
     { field: "price", label: "Price", type: "currency" },

@@ -149,6 +149,8 @@ export interface ScreenConfig {
   propertyScoped?: boolean
   allowCreate?: boolean
   allowDelete?: boolean
+  readOnlyRow?: (row: Record<string, unknown>) => boolean
+  readOnlyMessage?: string
   orderBy?: string
   /** Fields searched (LIKE) by the search box. Adds a search input when set. */
   searchFields?: string[]
@@ -683,6 +685,7 @@ export function ResourceScreen({
   }
 
   async function save() {
+    if (editing !== "new" && config.readOnlyRow?.(draft)) return
     setBusy(true)
     try {
       // Only persist form fields - never the raw list-row or full-doc dump.
@@ -709,7 +712,7 @@ export function ResourceScreen({
   }
 
   async function remove() {
-    if (editing === "new" || !editing) return
+    if (editing === "new" || !editing || config.readOnlyRow?.(draft)) return
     setBusy(true)
     try {
       await deleteResource(config.doctype, editing.name)
@@ -948,6 +951,7 @@ export function ResourceScreen({
 
       {editing && (() => {
         const useDetail = editing !== "new" && !!config.detailPanel
+        const readOnly = editing !== "new" && !!config.readOnlyRow?.(draft)
         return (
         <Sheet
           wide
@@ -961,7 +965,7 @@ export function ResourceScreen({
           description={(useDetail ? undefined : config.description ? t(config.description) : undefined)}
           onClose={() => setEditing(null)}
           footer={
-            useDetail ? undefined : (
+            useDetail || readOnly ? undefined : (
             <div className="flex flex-wrap items-center justify-between gap-2">
               {editing !== "new" && config.allowDelete !== false ? (
                 <Button
@@ -998,6 +1002,7 @@ export function ResourceScreen({
             </Suspense>
           ) : (
             <div className="space-y-4">
+              {readOnly && config.readOnlyMessage && <p className="text-sm text-zinc-600">{t(config.readOnlyMessage)}</p>}
               <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
                 {config.form.filter(spec => spec.dependsOn ? spec.dependsOn(draft) : true).map((spec) => {
                   const node = spec.type === "switch" ? (
@@ -1005,7 +1010,7 @@ export function ResourceScreen({
                       <div className="flex items-center justify-between gap-4 border-y border-zinc-100 py-3">
                         <span className="text-sm text-zinc-800">{t(spec.label)}</span>
                         <FieldInput
-                          spec={spec}
+                          spec={readOnly ? { ...spec, type: "readonly" } : spec}
                           value={draft[spec.field]}
                           onChange={(v) => setDraft((d) => ({ ...d, [spec.field]: v }))}
                           linkOptions={linkOptions}
@@ -1034,7 +1039,7 @@ export function ResourceScreen({
                         {spec.required && <span className="text-rose-500"> *</span>}
                       </span>
                       <FieldInput
-                        spec={spec}
+                        spec={readOnly ? { ...spec, type: "readonly" } : spec}
                         value={draft[spec.field]}
                         onChange={(v) =>
                           setDraft((d) => ({ ...d, [spec.field]: v }))
