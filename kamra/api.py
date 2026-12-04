@@ -883,6 +883,18 @@ def record_advance(reservation: str, amount: float, mode: str = "Cash",
 
 	Pass idempotency_key (one per "Take advance" press): a retry with the
 	same key returns the first result instead of posting again."""
+	return _record_advance(reservation, amount, mode, reference, pin,
+	                       idempotency_key, card_network, card_last4)
+
+
+def _record_advance(reservation, amount, mode="Cash", reference=None, pin=None,
+                    idempotency_key=None, card_network=None, card_last4=None,
+                    *, confirm=True, require_cashier=True):
+	"""Canonical advance writer; trusted receipts can retain explicit confirmation.
+
+	Only the scoped external receipt adapter opts out of the walk-up till and
+	automatic confirmation. The normal desk entry point keeps both guards.
+	"""
 	# one advance at a time per booking: the lock serializes a double
 	# submit, so advance_paid and the key check below see the first post
 	frappe.db.get_value("Reservation", reservation, "name", for_update=True)
@@ -906,10 +918,12 @@ def record_advance(reservation: str, amount: float, mode: str = "Cash",
 	# money guards before any write: a locked till refuses cleanly
 	from kamra.authz import require_cashier_pin
 	from kamra.cashier import require_open_session
-	require_cashier_pin(res.property, pin)
-	require_open_session(res.property)
+	if require_cashier:
+		require_cashier_pin(res.property, pin)
+		require_open_session(res.property)
 
-	_confirm_status(res)
+	if confirm:
+		_confirm_status(res)
 	from kamra.folio import open_folio
 	folio = open_folio(res)
 	add_folio_payment(folio, mode, amount,
@@ -2068,7 +2082,7 @@ def _prearrival_advance_refund_ledger(doc) -> str | None:
 	if not doc.reservation:
 		return None
 	status = frappe.db.get_value("Reservation", doc.reservation, "status")
-	if status not in ("Confirmed", "Held", "Pending Payment", "Waitlist"):
+	if status not in ("Confirmed", "Held", "Pending Payment", "Waitlist", "Cancelled"):
 		return None
 	held = float(frappe.db.sql(
 		"""SELECT COALESCE(SUM(credit - debit), 0)

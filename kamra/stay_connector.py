@@ -63,7 +63,7 @@ def connection():
 	rows = frappe.get_all("Property", filters={"name": ("in", allowed), "disabled": 0},
 	                     fields=["name", "property_name", "currency"], order_by="name")
 	return {**_stamp(), "provider": "travigo_pms", "properties": rows,
-	        "capabilities": {"catalog": True, "quote": True, "booking": frappe.conf.get("stay_connector_bookings_enabled") in (True, 1) and "stay.bookings" in _parse(account_for().scopes), "payment": False}}
+	        "capabilities": {"catalog": True, "quote": True, "booking": frappe.conf.get("stay_connector_bookings_enabled") in (True, 1) and "stay.bookings" in _parse(account_for().scopes), "payment": False, "receipts": frappe.conf.get("stay_connector_receipts_enabled") in (True, 1) and "stay.receipts" in _parse(account_for().scopes)}}
 
 
 @frappe.whitelist(methods=["GET"])
