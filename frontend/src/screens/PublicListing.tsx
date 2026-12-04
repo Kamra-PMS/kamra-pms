@@ -12,6 +12,7 @@ import {
   Users,
 } from "lucide-react"
 import { callGuest } from "../lib/api"
+import TrackingConsent from "../components/TrackingConsent"
 import { serverError } from "../lib/resource"
 import { accentVars } from "../lib/accents"
 import { Badge } from "../components/ui/badge"
@@ -56,6 +57,8 @@ interface Showcase {
     payment_mode: string
     cleaning_fee: number
     pets_allowed?: number
+    ga4_measurement_id?: string | null
+    meta_pixel_id?: string | null
     pet_charge?: number
     pet_charge_basis?: string
     security_deposit_amount: number
@@ -931,6 +934,8 @@ export default function PublicListing() {
           )}
         </Sheet>
       )}
+      <TrackingConsent key={resolved.property} property={resolved.property}
+        ga4={p.ga4_measurement_id} pixel={p.meta_pixel_id} />
     </div>
   )
 }

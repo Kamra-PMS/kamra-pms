@@ -7362,5 +7362,12 @@
   "{n} not sent": "{n} por enviar",
   "{n} item waiting on {bill} was removed because the bill is closed.": "{n} item pendente em {bill} foi removido porque a conta está fechada.",
   "{n} items waiting on {bill} were removed because the bill is closed.": "{n} itens pendentes em {bill} foram removidos porque a conta está fechada.",
-  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Não enviar” cobra os itens sem enviá-los. Depois que a fatura for fechada, não é possível enviá-los."
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Não enviar” cobra os itens sem enviá-los. Depois que a fatura for fechada, não é possível enviá-los.",
+  "Cookie consent": "Consentimento de cookies",
+  "May we use Google or Meta cookies to measure visits and bookings on this page? You can book either way.": "Podemos usar cookies do Google ou da Meta para medir visitas e reservas nesta página? Você pode reservar de qualquer forma.",
+  "GA4 measurement ID": "ID de métricas do GA4",
+  "Meta Pixel ID": "ID do Meta Pixel",
+  "e.g. G-XXXXXXXXXX": "ex.: G-XXXXXXXXXX",
+  "e.g. 123456789012345": "ex.: 123456789012345",
+  "Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.": "Acompanhamento de visitas e reservas. Os hóspedes precisam aceitar antes que qualquer rastreador seja carregado. Deixe em branco para desativar."
 }
