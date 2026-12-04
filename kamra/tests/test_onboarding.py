@@ -79,3 +79,8 @@ class OnboardingTestCase(AuditTestCase):
 		out = onboarding.setup_checklist(NAME)
 		self.assertEqual(out["total"], len(out["items"]))
 		self.assertLessEqual(out["done"], out["total"])
+
+	def test_checklist_for_a_property_that_does_not_exist_is_a_plain_not_found(self):
+		"""A fresh browser still names the demo hotel on a site without it."""
+		with self.assertRaises(frappe.DoesNotExistError):
+			onboarding.setup_checklist("UT No Such Palace")
