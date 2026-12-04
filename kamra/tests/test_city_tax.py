@@ -95,3 +95,15 @@ class CityTaxTestCase(AuditTestCase):
 		frappe.db.set_value("Property", PROP, "rates_include_levy", 0)
 		frappe.clear_document_cache("Property", PROP)
 		self.assertEqual(self.posted(1), [10.0])
+
+	def test_infants_pay_no_per_person_levy_on_the_bill(self):
+		"""The folio counts children the way the quote does: infants are free."""
+		self.levy("Per person per night", 3)
+		self.assertEqual(self.quoted(1, adults=2, children=1), 9.0)
+		res = make_reservation(PROP, self.rt, d(0), d(1), adults=2, children=2, infants=1)
+		self.assertEqual(res.billable_children(), 1)
+		folio_mod.open_folio(res)
+		folio_mod.post_room_night(res, d(0))
+		self.assertEqual([float(a) for a in frappe.get_all(
+			"Folio Charge", filters={"reservation": res.name, "charge_type": "Room Levy"},
+			pluck="amount")], [9.0])
