@@ -332,12 +332,13 @@ class TestCurrencyDigits(Refunding):
 		self.assertEqual(self.field(order, "paid_amount"), 131000)
 		return order, dishes
 
-	def service_bill(self):
-		"""A tea and a fried rice with 5% service: the bill itself ends in sen."""
+	def service_bill(self, paid=75578):
+		"""A tea and a fried rice with 5% service: 75,577.94 before the bill is
+		rounded to whole rupiah (#753)."""
 		dishes = self.counter(levy_percent=5, Tea=10890, Rice=54545.454545)
 		order = self.bill(*((dish, 1) for dish in dishes))
 		pos.pay_order(order, "Cash")
-		self.assertEqual(self.field(order, "paid_amount"), 75577.94)
+		self.assertEqual(self.field(order, "paid_amount"), paid)
 		return order, dishes
 
 	def test_each_currency_has_the_decimals_the_screen_shows(self):
@@ -363,7 +364,9 @@ class TestCurrencyDigits(Refunding):
 		self.assertEqual([r.tax_amount for r in self.refunds(order)], [6709, 2516, 2684.09])
 
 	def test_the_last_items_still_give_back_the_sen_that_were_paid(self):
-		order, (tea, rice) = self.service_bill()
+		# a bill paid with sen (before rounding, or with it switched off)
+		with patch("kamra.ledger.rounding_on", return_value=False):
+			order, (tea, rice) = self.service_bill(paid=75577.94)
 		self.assertEqual(self.items(order, self.pick(order, tea))["amount"], 12578)
 		last = self.items(order, self.pick(order, rice))
 		self.assertEqual((last["amount"], last["remaining"]), (62999.94, 0))
@@ -371,10 +374,10 @@ class TestCurrencyDigits(Refunding):
 
 	def test_a_whole_rupiah_bill_refund_gives_back_what_was_paid(self):
 		order, _dishes = self.service_bill()
-		self.assertEqual(self.refund(order)["amount"], 75577.94)
+		self.assertEqual(self.refund(order)["amount"], 75578)
 		self.assertEqual(
 			[line.amount for line in frappe.get_doc("POS Refund", self.refunds(order)[0].name).lines],
-			[12578, 62999.94])
+			[12578, 63000])
 
 	def test_a_typed_rupiah_amount_is_whole(self):
 		order, _dishes = self.service_bill()
@@ -385,8 +388,9 @@ class TestCurrencyDigits(Refunding):
 			self.refund(order, "amount", amount=74579)
 
 	def test_typing_what_the_window_shows_as_left_gives_back_all_of_it(self):
-		order, _dishes = self.service_bill()
-		# the window shows Rp 75,578 for 75,577.94
+		# a sen bill: the window shows Rp 75,578 for 75,577.94
+		with patch("kamra.ledger.rounding_on", return_value=False):
+			order, _dishes = self.service_bill(paid=75577.94)
 		got = self.refund(order, "amount", amount=75578)
 		self.assertEqual((got["amount"], got["remaining"]), (75577.94, 0))
 
