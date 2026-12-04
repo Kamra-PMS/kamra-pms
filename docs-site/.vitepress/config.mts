@@ -251,7 +251,7 @@ export default defineConfig({
       text: "Suggest a change to this page",
     },
     socialLinks: [
-      { icon: "github", link: "https://github.com/Kamra-PMS/kamra-pms" },
+      { icon: "github", link: "https://github.com/ANVIREXMORANTA-HOLDING-PRIVATE-LIMITED/kamra-pms-updated" },
     ],
     footer: {
       message: `Open source (Apache-2.0) · docs for ANVIREX MORANTA v${docCurrent} · every feature included, always.`,
