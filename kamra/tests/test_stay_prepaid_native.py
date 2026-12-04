@@ -120,6 +120,17 @@ class StayPrepaidNativeTest(receipt_native.StayReceiptNativeTest):
 		with self.assertRaises(frappe.ValidationError):
 			self.prepaid(source_id=other, stay_order_reference=str(uuid.uuid4()), amount_minor=10000)
 
+	def test_prepaid_source_cannot_rebind_to_another_service_account(self):
+		self.prepaid()
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- synthetic second authorized key
+		other = service_accounts.create_service_account(
+			self.code + " replacement", ["stay.prepaid"], [self.home]
+		)["user"]
+		self.users.append(other)
+		frappe.set_user(other)  # nosemgrep: frappe-setuser -- authorized but unrelated service identity
+		with self.assertRaises(frappe.PermissionError):
+			self.prepaid()
+
 	def test_prepaid_allocation_limits_completed_source_refunds(self):
 		funded = self.prepaid()
 		held = self.hold()

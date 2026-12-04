@@ -1,5 +1,7 @@
 """Immutable reference to an existing canonical folio payment, not another ledger."""
 
+from hashlib import sha256
+
 import frappe
 from frappe.model.document import Document
 
@@ -11,6 +13,9 @@ class StayPrepaidFunding(Document):
 		self.name = _name(self.property, self.account_user, self.source_kind, self.source_id)
 
 	def before_insert(self):
+		self.source_key = sha256(
+			(self.property + "\0" + self.source_kind + "\0" + self.source_id).encode()
+		).hexdigest()
 		from kamra.stay_prepaid import _WRITE_TOKEN
 
 		if frappe.flags.get("stay_prepaid_write_token") is not _WRITE_TOKEN:

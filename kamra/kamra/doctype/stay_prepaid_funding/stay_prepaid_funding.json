@@ -18,7 +18,8 @@
   "currency",
   "original_funding",
   "folio",
-  "payment_row"
+  "payment_row",
+  "source_key"
  ],
  "fields": [
   {
@@ -114,6 +115,14 @@
    "fieldname": "payment_row",
    "fieldtype": "Data",
    "label": "Payment Row",
+   "reqd": 1,
+   "read_only": 1,
+   "unique": 1
+  },
+  {
+   "fieldname": "source_key",
+   "fieldtype": "Data",
+   "label": "Property source key",
    "reqd": 1,
    "read_only": 1,
    "unique": 1

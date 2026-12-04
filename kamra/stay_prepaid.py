@@ -26,7 +26,10 @@ def _authorized(property):
 
 def assert_unclaimed_source(property, user, kind, source):
 	if frappe.db.get_value(
-		"Stay Prepaid Funding", _name(property, user, kind, source), "name", for_update=True
+		"Stay Prepaid Funding",
+		{"property": property, "source_kind": kind, "source_id": source},
+		"name",
+		for_update=True,
 	):
 		frappe.throw("This verified source already funds a prepaid sale.")
 
@@ -160,10 +163,25 @@ def post(
 		# Shared lock with ordinary Stay receipts prevents one source being
 		# accepted by both canonical room and prepaid writers concurrently.
 		_lock(property)
-		if frappe.db.get_value("Stay Receipt", name, "name", for_update=True):
+		if frappe.db.get_value(
+			"Stay Receipt",
+			{"property": property, "source_kind": source_kind, "source_id": source_id},
+			"name",
+			for_update=True,
+		):
 			frappe.throw("This source already posts to a room folio.")
-		if frappe.db.get_value("Stay Prepaid Funding", name, "name", for_update=True):
-			prior = frappe.get_doc("Stay Prepaid Funding", name, for_update=True)
+		prior_name = frappe.db.get_value(
+			"Stay Prepaid Funding",
+			{"property": property, "source_kind": source_kind, "source_id": source_id},
+			"name",
+			for_update=True,
+		)
+		if prior_name:
+			prior = frappe.get_doc("Stay Prepaid Funding", prior_name, for_update=True)
+			if prior.account_user != user:
+				frappe.throw(
+					"Reconcile this source with its original service account.", frappe.PermissionError
+				)
 			if prior.request_digest != digest:
 				frappe.throw("Prepaid source request changed.")
 			return _result(prior, property, user)
