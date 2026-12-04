@@ -859,6 +859,7 @@ export function BookingDialog(props: {
         over_capacity_guests: form.over_capacity_guests || undefined,
         over_capacity_charge: extraCharge || undefined,
         pets: form.pets || undefined,
+        levy_exempt: form.levy_exempt ? 1 : undefined,
         meal_plan: form.meal_plan || undefined,
         rate_plan: form.rate_plan || undefined,
         company: form.company || undefined,
