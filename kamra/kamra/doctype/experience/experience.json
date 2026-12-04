@@ -19,7 +19,16 @@
   "description",
   "image_url",
   "show_on_booking_page",
-  "disabled"
+  "disabled",
+  "stay_source",
+  "stay_snapshot",
+  "stay_source_id",
+  "stay_amount_minor",
+  "stay_currency",
+  "stay_unit",
+  "stay_price_display",
+  "stay_source_active",
+  "stay_revision"
  ],
  "fields": [
   {
@@ -93,6 +102,61 @@
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
+  },
+  {
+   "fieldname": "stay_source",
+   "fieldtype": "Data",
+   "label": "Stay Source",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stay_snapshot",
+   "fieldtype": "Link",
+   "label": "Stay Snapshot",
+   "read_only": 1,
+   "options": "Stay Experience Snapshot"
+  },
+  {
+   "fieldname": "stay_source_id",
+   "fieldtype": "Data",
+   "label": "Stay Source Id",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stay_amount_minor",
+   "fieldtype": "Int",
+   "label": "Stay Amount Minor",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stay_currency",
+   "fieldtype": "Data",
+   "label": "Stay Currency",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stay_unit",
+   "fieldtype": "Data",
+   "label": "Stay Unit",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stay_price_display",
+   "fieldtype": "Data",
+   "label": "Stay Price Display",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stay_source_active",
+   "fieldtype": "Check",
+   "label": "Stay Source Active",
+   "read_only": 1
+  },
+  {
+   "fieldname": "stay_revision",
+   "fieldtype": "Int",
+   "label": "Stay Revision",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
