@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from "react"
 import {
   BedDouble,
   Check,
@@ -21,6 +21,8 @@ import { Badge } from "./ui/badge"
 import { Sheet } from "./ui/sheet"
 import { IdDocumentField } from "./IdDocumentField"
 import CheckInGuests, { type GuestOccupant } from "./CheckInGuests"
+import NationalityList from "./NationalityList"
+import { normalizeNationality } from "../lib/nationalities"
 import type { IdRead } from "./IdScan"
 import { SignaturePad } from "./SignaturePad"
 import DepositPanel, { type DepositState } from "./DepositPanel"
@@ -236,11 +238,12 @@ const BUILT_IN: Record<string, { title: string; instruction: string }> = {
 }
 
 /** Not the property country's own nationality ("Indian" / "IND"); blank is not foreign.
- *  An empty home list (generic pack / no country) never marks anyone foreign. */
+ *  An empty home list (generic pack / no country) never marks anyone foreign.
+ *  Both sides are tidied first, so "india" typed at the desk is home, not foreign. */
 function isForeign(nationality: string, home: string[]): boolean {
-  const n = nationality.trim().toLowerCase()
+  const n = normalizeNationality(nationality).toLowerCase()
   if (!n || home.length === 0) return false
-  return !home.some((h) => h.trim().toLowerCase() === n)
+  return !home.some((h) => normalizeNationality(h).toLowerCase() === n)
 }
 
 const PAYER_LABEL: Record<string, string> = {
@@ -480,7 +483,7 @@ export default function CheckInDialog(props: {
     const f = await run<Flow>("kamra.checkin.save_guest_details", {
       phone: details.phone,
       email: details.email,
-      nationality: details.nationality,
+      nationality: normalizeNationality(details.nationality),
       id_type: details.id_type || undefined,
       id_number: details.id_number || undefined,
       date_of_birth: scanned?.date_of_birth ?? undefined,
@@ -825,9 +828,20 @@ export default function CheckInDialog(props: {
                         setDetails((d) => ({ ...d, [k]: e.target.value }))
                         setDetailsDirty(true)
                       }}
+                      {...(k === "nationality" && {
+                        // pick from the list: the default is selected, so typing replaces it
+                        list: "checkin-nationalities",
+                        autoComplete: "off",
+                        onFocus: (e: FocusEvent<HTMLInputElement>) => e.target.select(),
+                        onBlur: (e: FocusEvent<HTMLInputElement>) => {
+                          const tidy = normalizeNationality(e.target.value)
+                          if (tidy !== e.target.value) setDetails((d) => ({ ...d, nationality: tidy }))
+                        },
+                      })}
                     />
                   </label>
                 ))}
+                <NationalityList id="checkin-nationalities" />
                 <label className="block">
                   <span className="mb-1 block text-xs font-medium text-zinc-500">{t("ID type")}</span>
                   <select

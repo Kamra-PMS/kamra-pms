@@ -19,6 +19,7 @@ import {
 import { pickDefaultRoomType } from "../lib/bookingDefaults"
 import { freeCounts, saleState, sellableRooms, type RoomSales } from "../lib/roomsToSell"
 import { Button } from "./ui/button"
+import { TimeSelect } from "./TimeSelect"
 import { cur, useLocale, fmtAmount } from "../lib/money"
 import { isPhoneComplete } from "../lib/phone"
 import { nightsBetween, parseDate, shiftDate } from "../lib/stay"
@@ -854,6 +855,12 @@ export function BookingDialog(props: {
         guest: profile?.name,
         adults: form.adults,
         children: form.children,
+        // the party that was quoted is the party that is saved
+        over_capacity_reason: form.over_capacity_reason || undefined,
+        over_capacity_guests: form.over_capacity_guests || undefined,
+        over_capacity_charge: extraCharge || undefined,
+        pets: form.pets || undefined,
+        levy_exempt: form.levy_exempt ? 1 : undefined,
         meal_plan: form.meal_plan || undefined,
         rate_plan: form.rate_plan || undefined,
         company: form.company || undefined,
@@ -964,6 +971,7 @@ export function BookingDialog(props: {
     badPhone ||
     badSlot ||
     !walk.room ||
+    extraNeedsReason || // as on a new booking
     payAmount < 0 ||
     (payAmount > 0 && !!cardProblem(walk.pay_mode, walk.pay_network, walk.pay_last4)) ||
     (!!walk.id_number.trim() && !walk.id_type)
@@ -1571,22 +1579,20 @@ export function BookingDialog(props: {
                     <div className="col-span-2 min-w-0 sm:col-span-3">
                       <Field label={t("Time slot")}>
                         <div className="flex min-w-0 items-center gap-1">
-                          <input
-                            type="time"
+                          <TimeSelect
                             aria-label={t("From")}
                             className={inputCls + " min-w-0 flex-1 px-2"}
                             value={slot.from}
-                            onChange={(e) => setSlot((x) => ({ ...x, from: e.target.value }))}
+                            onChange={(v) => setSlot((x) => ({ ...x, from: v }))}
                           />
                           <span className="shrink-0 text-zinc-400" aria-hidden>
                             -
                           </span>
-                          <input
-                            type="time"
+                          <TimeSelect
                             aria-label={t("To")}
                             className={inputCls + " min-w-0 flex-1 px-2"}
                             value={slot.to}
-                            onChange={(e) => setSlot((x) => ({ ...x, to: e.target.value }))}
+                            onChange={(v) => setSlot((x) => ({ ...x, to: v }))}
                           />
                         </div>
                         {badSlot && (
@@ -1658,19 +1664,17 @@ export function BookingDialog(props: {
                 {!dayUse && !walkIn && (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <Field label={t("Arrival time")}>
-                      <input
-                        type="time"
+                      <TimeSelect
                         className={inputCls}
                         value={stayIn}
-                        onChange={(e) => setStayTimes((x) => ({ ...x, from: e.target.value }))}
+                        onChange={(v) => setStayTimes((x) => ({ ...x, from: v }))}
                       />
                     </Field>
                     <Field label={t("Departure time")}>
-                      <input
-                        type="time"
+                      <TimeSelect
                         className={inputCls}
                         value={stayOut}
-                        onChange={(e) => setStayTimes((x) => ({ ...x, to: e.target.value }))}
+                        onChange={(v) => setStayTimes((x) => ({ ...x, to: v }))}
                       />
                     </Field>
                     <p className="col-span-2 self-end pb-2 text-xs text-zinc-500">

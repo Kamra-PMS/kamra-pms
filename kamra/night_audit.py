@@ -330,7 +330,9 @@ def check_arrivals_pending(property: str, bd: str, run_at=None) -> dict:
 		elif o.outcome == "hold":
 			label = f"Held as a late arrival ({o.reason})"
 		else:
-			label = "Stays Due In until the next audit (one day later)"
+			label = ("Left as it is (arrivals check in automatically, "
+			         "No Shows are set by hand)" if pol.auto_check_in
+			         else "Stays Due In until the next audit (one day later)")
 		items.append({
 			**_stay_cols(res),
 			"eta": res.get("eta") or None,
