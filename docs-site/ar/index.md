@@ -2,12 +2,12 @@
 layout: home
 
 hero:
-  name: Kamra
+  name: ANVIREX MORANTA
   text: نظام إدارة فندقية يستطيع الوكلاء تشغيله فعلا
   tagline: نظام إدارة فندقية مفتوح المصدر مع طبقة MCP خاضعة للصلاحيات. يقدّم Claude (أو أي وكيل) عروض الأسعار، ويحجز، ويرحّل الرسوم كمستخدم تُفحص صلاحياته. الأسعار تبقى في الكود. كل إجراء مسجّل في سجل التدقيق.
   image:
-    src: /kamra-mark.svg
-    alt: Kamra
+    src: https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png
+    alt: ANVIREX MORANTA
   actions:
     - theme: brand
       text: اربط Claude (MCP)
@@ -29,7 +29,7 @@ features:
   - title: كل أدوات MCP
     details: الاسم والمعاملات ونقطة النهاية لكل أداة في السجل، يُعاد إنشاؤها من الكود في كل بناء للوثائق.
     link: /mcp-tools
-  - title: كيف يعمل Kamra
+  - title: كيف يعمل ANVIREX MORANTA
     details: مسار كتابة واحد للواجهة وREST والوكلاء. مخططات البنية، ودورة حياة الإقامة، وقواعد المال.
     link: /ar/how-it-works
   - title: REST API و Postman
@@ -43,9 +43,9 @@ features:
     link: /self-hosting/
 ---
 
-## ما الذي يميّز Kamra
+## ما الذي يميّز ANVIREX MORANTA
 
-معظم برامج الفنادق تضيف روبوت محادثة إلى خدمة SaaS مغلقة. **بُني Kamra
+معظم برامج الفنادق تضيف روبوت محادثة إلى خدمة SaaS مغلقة. **بُني ANVIREX MORANTA
 بحيث يتشارك الوكيل وموظف الاستقبال مسار كتابة واحدا خاضعا للصلاحيات.**
 
 1. **MCP أولا.** اربط Claude (أو أي عميل MCP) بـ `/mcp`. تُصفّى الأدوات
@@ -56,28 +56,28 @@ features:
 3. **تدقيق كامل.** كل استدعاء أداة يغيّر البيانات يُسجَّل في سجل النشاط
    مع من فعل، وماذا فعل، ولماذا.
 4. **الواجهات البرمجية نفسها للجميع.** واجهة الموظفين وREST وMCP ووكيل
-   Kamra داخل التطبيق تستدعي دوال `@frappe.whitelist` نفسها. لا يوجد
+   ANVIREX MORANTA داخل التطبيق تستدعي دوال `@frappe.whitelist` نفسها. لا يوجد
    كاتب ثانٍ.
 
 ابدأ من هنا: **[اربط ذكاءك الاصطناعي (MCP)](/ai-and-mcp)** ·
 **[مرجع أدوات MCP](/mcp-tools)** ·
-**[كيف يعمل Kamra](/ar/how-it-works)** ·
+**[كيف يعمل ANVIREX MORANTA](/ar/how-it-works)** ·
 **[اختصارات المطورين](/developers)**
 
 **الإصدار المستقر الحالي:** [v2.6.20](/releases) ·
-[العرض الحي](https://demo.kamrapms.com) ·
-[سوق Frappe Cloud](https://frappecloud.com/marketplace/apps/kamra)
+[العرض الحي](https://www.anvirexmoranta.com/) ·
+[سوق Frappe Cloud](https://www.anvirexmoranta.com/)
 
-![شاشة اليوم في Kamra: الوصول والمغادرة ولوحة الغرف والضيوف المقيمون](/img/front-desk/today.png)
+![شاشة اليوم في ANVIREX MORANTA: الوصول والمغادرة ولوحة الغرف والضيوف المقيمون](/img/front-desk/today.png)
 
 ## من أين تبدأ
 
 - **تريد قصة الذكاء الاصطناعي:** [اربط ذكاءك الاصطناعي](/ai-and-mcp)، ثم
   [مرجع أدوات MCP](/mcp-tools). البنية ومسار الكتابة الواحد:
-  [كيف يعمل Kamra](/ar/how-it-works).
+  [كيف يعمل ANVIREX MORANTA](/ar/how-it-works).
 - **تعمل على التكامل:** [API و MCP و Postman](/developers): أساسيات REST،
   و[مرجع API](/api-reference) الكامل، و
-  [مجموعة Postman ↓](https://kamrapms.com/docs/kamra.postman_collection.json).
+  [مجموعة Postman ↓](https://www.anvirexmoranta.com/).
 - **تدير الفندق:** [أدلة حسب الدور](/ar/user-guide) وأدلة الوحدات في
   الشريط الجانبي.
 - **تقوم بالتثبيت:** [البدء السريع](/quickstart)، أو
@@ -86,6 +86,6 @@ features:
 
 **روابط سريعة:** [ربط MCP](/ai-and-mcp) · [أدوات MCP](/mcp-tools) ·
 [أساسيات API](/api) · [مرجع API](/api-reference) ·
-[Postman ↓](https://kamrapms.com/docs/kamra.postman_collection.json) ·
+[Postman ↓](https://www.anvirexmoranta.com/) ·
 [الجديد](/releases) ·
-[سجل التغييرات](https://github.com/Kamra-PMS/kamra-pms/blob/main/CHANGELOG.md)
+[سجل التغييرات](https://github.com/ANVIREXMORANTA-HOLDING-PRIVATE-LIMITED/kamra-pms-updated/blob/main/CHANGELOG.md)
