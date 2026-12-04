@@ -1857,8 +1857,9 @@ unless confirm_price=1 when it changes the bill. A same-type move keeps
 the locked nightly rates; a manually-priced booking keeps its amount.
 
 rate_mode: "destination" (the new type's rate, above), "source" (keep
-what the guest pays now) or "custom" (agreed_rate per night; Revenue
-Manager / admins only).
+what the guest pays now; later changes of dates or meals keep the room
+price of the nights already booked, and added nights take the new type's
+rate) or "custom" (agreed_rate per night; Revenue Manager / admins only).
 
 | Param | Required | Default |
 | --- | --- | --- |

@@ -303,7 +303,11 @@ goes to the folio.
 3. Moving to another room type, choose the price under **Rate**:
    - **New room's rate**: the stay is priced as the new type.
    - **Keep current price**: the guest keeps the rate they booked, for
-     example for a free upgrade.
+     example for a free upgrade. If the dates or the meal plan change later,
+     the nights already booked keep that room rate and added nights are priced
+     as the new type. A change to the guests, rate plan or extra beds prices
+     the stay again, as does any change to a stay with a voucher, an amount
+     rate plan or a holiday package.
    - **Enter a rate**: type a nightly rate agreed with the guest. Only
      Revenue Manager and Hotel Admin see this option.
 
