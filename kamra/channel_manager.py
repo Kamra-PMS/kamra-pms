@@ -643,6 +643,24 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 	        "reservation": doc.name}
 
 
+def split_held_night(property: str, room_type_doc, gross, exempt) -> tuple:
+	"""(pre-tax room rate, tax %) for one night of a price that is held whole,
+	such as an OTA's total. `gross` is what the guest pays for the night: the
+	tax is inside it, and so is the levy when the property's rates hold it -
+	unless the stay is exempt, which is billed no levy to take out."""
+	from kamra.pricing import rates_include_levy, room_gst_rate, room_net_rate
+
+	if rates_include_levy(property) and not exempt:
+		return room_net_rate(property, room_type_doc, gross, tax_included=True)
+	gst = Decimal(str(room_gst_rate(property, room_type_doc, Decimal(str(gross)))))
+	pre = Decimal(str(gross)) / (1 + gst / 100)
+	gst2 = Decimal(str(room_gst_rate(property, room_type_doc, pre)))
+	if gst2 != gst:  # the slab follows the pre-tax rate
+		gst = gst2
+		pre = Decimal(str(gross)) / (1 + gst / 100)
+	return pre, gst
+
+
 def lock_channel_rates(doc, total_after_tax, nightly=None) -> None:
 	"""Lock an OTA booking's nightly rates from the channel's own prices.
 
@@ -657,7 +675,7 @@ def lock_channel_rates(doc, total_after_tax, nightly=None) -> None:
 		return
 	from frappe.utils import date_diff, getdate
 
-	from kamra.pricing import rates_include_levy, room_gst_rate, room_net_rate, room_rate_digits
+	from kamra.pricing import room_rate_digits
 
 	nights = max(date_diff(doc.check_out_date, doc.check_in_date), 1)
 	dates = [str(add_days(doc.check_in_date, i)) for i in range(nights)]
@@ -671,21 +689,11 @@ def lock_channel_rates(doc, total_after_tax, nightly=None) -> None:
 	scale = total / sum(weights)
 	# the room rate keeps the decimals the property's own bookings keep
 	digits = room_rate_digits(doc.property)
-	# an exempt stay bills no levy, so none comes out of the OTA's total
-	levy_inside = rates_include_levy(doc.property) and not doc.get("levy_exempt")
 	for i, (d, w) in enumerate(zip(dates, weights, strict=True)):
 		gross = round(total - running, 2) if i == nights - 1 else round(w * scale, 2)
 		running += gross
-		if levy_inside:
-			# the OTA's total is the guest's price: the levy comes out of it too
-			pre, gst = room_net_rate(doc.property, rt, gross, tax_included=True)
-		else:
-			gst = Decimal(str(room_gst_rate(doc.property, rt, Decimal(str(gross)))))
-			pre = Decimal(str(gross)) / (1 + gst / 100)
-			gst2 = Decimal(str(room_gst_rate(doc.property, rt, pre)))
-			if gst2 != gst:  # the slab follows the pre-tax rate
-				gst = gst2
-				pre = Decimal(str(gross)) / (1 + gst / 100)
+		# the OTA's total is the guest's price
+		pre, gst = split_held_night(doc.property, rt, gross, doc.get("levy_exempt"))
 		rows.append({"stay_date": d, "rate": round(float(pre), digits),
 		             "gst_rate": float(gst), "meal_amount": 0,
 		             "demand_premium_pct": 0})

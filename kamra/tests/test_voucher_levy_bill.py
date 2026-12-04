@@ -19,7 +19,7 @@ from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
 
 from kamra.api import create_booking
-from kamra.folio import open_folio, post_room_night
+from kamra.folio import open_folio, post_room_night, void_charge
 
 NIGHTS = 3
 # (country, currency, room price, breakfast per adult): 0, 2 and 3 decimals
@@ -75,14 +75,21 @@ class TestVoucherLevyBill(IntegrationTestCase):
 			"voucher_code": "MEMBER", "discount_type": kind, "value": amount,
 			"max_uses": 0}).insert(ignore_permissions=True).voucher_code
 
-	def stay(self, prop, rt, mp, code):
-		"""Book, check the guest in (opens the folio), post every night."""
+	def stay(self, prop, rt, mp, code, exempt=0, changed_to=None, billed_first=0):
+		"""Book, check the guest in (opens the folio), post every night.
+		changed_to: the levy exemption box as it is set after `billed_first` nights."""
 		name = create_booking(prop, rt, self.dates[0], self.dates[-1], "Member Guest",
-		                      adults=2, meal_plan=mp, voucher_code=code)["reservation"]
+		                      adults=2, meal_plan=mp, voucher_code=code,
+		                      levy_exempt=exempt)["reservation"]
 		res = frappe.get_doc("Reservation", name)
 		open_folio(res)
-		for night in self.dates[:-1]:
+		for i, night in enumerate(self.dates[:-1]):
+			if changed_to is not None and i == billed_first:
+				doc = frappe.get_doc("Reservation", name)
+				doc.levy_exempt = changed_to
+				doc.save(ignore_permissions=True)
 			post_room_night(frappe.get_doc("Reservation", name), night)
+		res.reload()
 		folio = frappe.db.get_value("Folio", {"reservation": name, "folio_type": "Guest"})
 		# the booking discount line carries no reservation, so read the folio's lines
 		lines = frappe.get_all("Folio Charge", filters={"parent": folio},
@@ -126,6 +133,78 @@ class TestVoucherLevyBill(IntegrationTestCase):
 		                       msg=str([(r.charge_type, r.description, r.amount) for r in lines]))
 		self.assertTrue([r for r in lines if r.charge_type == "Discount"
 		                 and "levy" in (r.description or "").lower()])
+
+	def test_an_exempt_stay_gets_no_levy_discount(self):
+		"""An exempt stay bills no levy, so the voucher has none to take a share of."""
+		for country, currency, room, meal in HOTELS:
+			for tax_in, levy_in, levy, taxable in SETTINGS:
+				for kind, value in VOUCHERS:
+					with self.subTest(currency=currency, tax_in=tax_in, levy_in=levy_in,
+					                  levy=levy, taxable=taxable, voucher=f"{kind} {value}"):
+						prop, rt, _mp = self.hotel(country, currency, room, tax_in, levy_in,
+						                           levy, taxable)
+						res, billed, lines = self.stay(
+							prop, rt, None, self.voucher(prop, kind, value, room), exempt=1)
+						self.assertFalse([r for r in lines if "levy" in (r.description or "").lower()])
+						self.assertAlmostEqual(billed, flt(res.amount_after_tax), delta=0.009)
+
+	def test_the_exemption_changed_after_check_in(self):
+		"""The voucher's share of the levy follows the nights that carry one."""
+		for country, currency, room, meal in HOTELS:
+			for tax_in, levy_in in ((1, 1), (1, 0)):
+				for kind, value in VOUCHERS:
+					for ticked in (1, 0):
+						for billed_first in (0, 1):
+							with self.subTest(currency=currency, levy_in=levy_in, ticked=ticked,
+							                  voucher=f"{kind} {value}", billed_first=billed_first):
+								prop, rt, mp = self.hotel(country, currency, room, tax_in, levy_in,
+								                          10, 1, meal)
+								res, billed, _lines = self.stay(
+									prop, rt, mp, self.voucher(prop, kind, value, room),
+									exempt=1 - ticked, changed_to=ticked, billed_first=billed_first)
+								# once a night is billed the booked total is built from figures
+								# rounded to 2 decimals, with or without a voucher
+								delta = (0.011 * NIGHTS if not levy_in
+								         else 0.022 if billed_first else 0.009)
+								self.assertAlmostEqual(billed, flt(res.amount_after_tax), delta=delta)
+
+	def test_each_night_with_a_levy_gets_the_voucher_on_it(self):
+		"""15% off 330,000: a night is 255,000 without the levy, 280,500 with it,
+		whichever side of the billed night the exemption changes."""
+		for ticked, levied in ((1, 1), (0, 2)):
+			with self.subTest(ticked=ticked):
+				prop, rt, _mp = self.hotel("Indonesia", "IDR", 330000, 1, 1, 10, 1)
+				res, billed, _lines = self.stay(
+					prop, rt, None, self.voucher(prop, "Percent", 15, 330000),
+					exempt=1 - ticked, changed_to=ticked, billed_first=1)
+				expected = 255000 * NIGHTS + 25500 * levied
+				self.assertAlmostEqual(flt(res.amount_after_tax), expected, delta=0.009)
+				self.assertAlmostEqual(billed, expected, delta=0.009)
+
+	def test_a_voided_levy_line_is_not_taken_for_an_exemption(self):
+		"""The desk voids a night's levy and the stay is saved again with the
+		exemption untouched: the total still agrees with the bill."""
+		prop, rt, _mp = self.hotel("Indonesia", "IDR", 330000, 1, 1, 10, 1)
+		twin = frappe.get_doc({"doctype": "Room Type", "property": prop, "room_type_code": "TWN",
+			"room_type_name": "Twin", "base_price": 330000, "tax_percent": 10,
+			"adults_capacity": 2}).insert(ignore_permissions=True).name
+		frappe.get_doc({"doctype": "Room", "property": prop, "room_type": twin,
+			"room_number": "201"}).insert(ignore_permissions=True)
+		name = create_booking(prop, rt, self.dates[0], self.dates[-1], "Member Guest", adults=2,
+		                      voucher_code=self.voucher(prop, "Percent", 15, 330000))["reservation"]
+		folio = open_folio(frappe.get_doc("Reservation", name))
+		post_room_night(frappe.get_doc("Reservation", name), self.dates[0])
+		levy = frappe.db.get_value("Folio Charge", {"parent": folio, "charge_type": "Room Levy"})
+		void_charge(folio, levy, "posted by mistake")
+		doc = frappe.get_doc("Reservation", name)
+		doc.room_type, doc.room = twin, None
+		doc.save(ignore_permissions=True)
+		for night in self.dates[1:-1]:
+			post_room_night(frappe.get_doc("Reservation", name), night)
+		billed = sum(flt(r.total) for r in frappe.get_all(
+			"Folio Charge", filters={"parent": folio}, fields=["total"]))
+		self.assertAlmostEqual(
+			billed, flt(frappe.db.get_value("Reservation", name, "amount_after_tax")), delta=0.009)
 
 	def test_a_fixed_levy_is_not_discounted(self):
 		"""A per-person levy is a fixed fee, not a share of the room price: the
