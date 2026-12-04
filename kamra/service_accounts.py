@@ -63,7 +63,7 @@ SCOPES: dict[str, dict] = {
     "stay.experiences": {
         "label": "Travigo Stay: project Stay-owned add-ons into Experiences",
         "tools": (),
-        "rest": ("stay_experiences.sync",),
+        "rest": ("stay_experiences.sync", "stay_charges.categories", "stay_charges.mappings", "stay_charges.map_category", "stay_charges.quote"),
     },
     "stay.receipts": {
         "label": "Travigo Stay: post verified property receipts to own booking folios",

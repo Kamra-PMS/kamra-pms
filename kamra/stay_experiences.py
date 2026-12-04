@@ -152,8 +152,8 @@ def sync(property: str, source_scope: str, revision, currency: str, items):
 				or exp.stay_source_id != row["source_id"]
 			):
 				frappe.throw("Experience source ownership changed.")
-			# The regular Experience price is not used: Stay owns units, tax and
-			# sellability. These rows cannot enter PMS's public booking basket.
+			# The regular Experience price is not used: Stay owns base prices,
+			# units and sellability; mapped charges use configured PMS tax. These rows cannot enter PMS's public booking basket.
 			exp.update(
 				dict(
 					property=property,
