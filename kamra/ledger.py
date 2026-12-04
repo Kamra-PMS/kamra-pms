@@ -319,6 +319,8 @@ def transfer_advances_to_guest(reservation: str,
 					transaction_code=code, source_doctype="Folio Payment",
 					source_name=row, business_date=business_date)
 			moved += held
+	from kamra.prepaid_credit import transfer_to_guest
+	moved += transfer_to_guest(reservation)
 	return moved
 
 

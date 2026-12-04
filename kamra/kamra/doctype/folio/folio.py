@@ -12,16 +12,22 @@ class Folio(Document):
 		assert_counter_sources(self)
 		from kamra.ota_finance import assert_claim_sources
 		assert_claim_sources(self)
+		from kamra.prepaid_credit import assert_folio_sources
+		assert_folio_sources(self)
 		self.guard_closed()
 		self.stamp_payment_currency()
 		from kamra.ledger import stamp_gl_codes
 		stamp_gl_codes(self)
 
 	def on_trash(self):
+		from kamra.prepaid_credit import prevent_delete
+		prevent_delete(self)
 		if self.get("folio_type") == "Counter" or self.get("counter_request_hash"):
 			frappe.throw(_("Posted Counter source evidence cannot be deleted."), frappe.PermissionError)
 
 	def before_rename(self, *args, **kwargs):
+		from kamra.prepaid_credit import prevent_delete
+		prevent_delete(self)
 		if self.get("folio_type") == "Counter" or self.get("counter_request_hash"):
 			frappe.throw(_("Counter source references cannot be renamed."), frappe.PermissionError)
 
