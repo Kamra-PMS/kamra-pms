@@ -12336,6 +12336,130 @@ def t_card_network_agent_paths():
 	assert (bill().card_network, bill().card_last4) == (None, None), bill()
 
 
+@check("Beds24 new confirmed inbox bookings prefer ready best-fit rooms and retain safe unassigned fallback")
+def t_beds24_room_allocation():
+	from contextlib import ExitStack
+	from unittest.mock import Mock, patch
+
+	from kamra import beds24_bookings as b
+	from kamra.apartment_access import permitted_properties
+	from kamra.authz import act_as
+	from kamra.tests.audit_fixtures import (
+		ensure_user,
+		make_guest,
+		make_reservation,
+		make_room,
+		make_room_type,
+	)
+
+	# Real document validation and MariaDB current reads; all transport and
+	# background work are synthetic. Even successful checks remove their rows.
+	point = "beds24_allocation_eval"
+	frappe.db.savepoint(point)
+	prop = actor = None
+	try:
+		with ExitStack() as stack:
+			stack.enter_context(patch("requests.sessions.Session.request", side_effect=AssertionError("No HTTP")))
+			stack.enter_context(patch.object(frappe, "enqueue"))
+			stack.enter_context(patch.object(frappe, "sendmail", side_effect=AssertionError("No mail")))
+			client = Mock()
+			stack.enter_context(patch("kamra.channels.beds24.Client", return_value=client))
+			code = "EVAL-ALLOC-" + frappe.generate_hash(length=8).upper()
+			company = frappe.get_doc({"doctype": "PMS Company", "company_code": code,
+				"company_name": code}).insert(ignore_permissions=True)
+			prop = frappe.get_doc({"doctype": "Property", "property_name": code,
+				"company": company.name, "currency": "THB"}).insert(ignore_permissions=True).name
+			# Apartment requires an explicit property grant even for the
+			# harness; Administrator has no User Permission result in Frappe.
+			actor = f"{code.lower()}@example.invalid"
+			ensure_user(actor, ["Hotel Admin"])
+			frappe.get_doc({"doctype": "User Permission", "user": actor, "allow": "Property",
+				"for_value": prop, "apply_to_all_doctypes": 1}).insert(ignore_permissions=True)
+			frappe.clear_cache(user=actor)
+			rt = make_room_type(prop, "ALLOC")
+			dirty, clean = make_room(prop, rt, "101"), make_room(prop, rt, "102")
+			frappe.db.set_value("Room", dirty, "housekeeping_status", "Dirty")
+			frappe.db.set_value("Room", clean, "housekeeping_status", "Inspected")
+			conn = frappe.get_doc({"doctype": "Channel Manager Connection", "provider": "Beds24",
+				"company": company.name, "property": prop, "external_property_id": "42",
+				"active": 1, "beds24_inbound_enabled": 1, "beds24_currency": "THB"}).insert(ignore_permissions=True)
+			frappe.get_doc({"doctype": "Channel Room Mapping", "connection": conn.name,
+				"room_type": rt, "external_room_id": "101"}).insert(ignore_permissions=True)
+			ci, co = str(add_days(nowdate(), 20)), str(add_days(nowdate(), 22))
+			guest = make_guest("Synthetic Allocation Neighbour")
+			make_reservation(prop, rt, str(add_days(ci, -2)), ci, room=dirty, guest=guest)
+			make_reservation(prop, rt, co, str(add_days(co, 2)), room=dirty, guest=guest)
+
+			def deliver(bid, **changes):
+				payload = dict(id=bid, propertyId=42, roomId=101, status="confirmed",
+					arrival=ci, departure=co, numAdult=2, numChild=0, price=2000,
+					modifiedTime="2027-01-01T10:00:00Z", firstName="Synthetic Allocation", channel="agoda")
+				payload.update(changes)
+				client.get_bookings.return_value = {"data": [payload]}
+				key = b._key(conn.name, bid)
+				b._ensure(b.INBOX, key, {"connection": conn.name, "property": prop,
+					"booking_id": str(bid), "generation": 1, "status": "Pending"})
+				result = b.process_inbox(key)
+				name = frappe.db.get_value(b.STATE, key, "reservation")
+				return result, frappe.get_doc("Reservation", name) if name else None
+
+			result, first = deliver(123)
+			assert result == {"status": "Applied", "detail": "booked"}, result
+			assert first.room == clean and first.status == "Confirmed", first.as_dict()
+			assert deliver(123)[0]["detail"] == "duplicate_ignored"
+			result, modified = deliver(123, modifiedTime="2027-01-01T11:00:00Z", departure=str(add_days(co, 1)))
+			assert result["detail"] == "modified" and modified.room == clean, result
+			result, fallback = deliver(124)
+			assert result["status"] == "Applied" and fallback.room == dirty, result
+			result, review = deliver(125)
+			assert result["detail"] == "inventory_review" and review.status == "Requested", result
+			assert not review.room
+			ci2, mid, co2 = (str(add_days(nowdate(), days)) for days in (30, 31, 32))
+			frappe.get_doc({"doctype": "Room Block", "property": prop, "room": dirty,
+				"from_date": ci2, "to_date": mid, "block_status": "Active", "reason": "Maintenance"}).insert(ignore_permissions=True)
+			make_reservation(prop, rt, mid, co2, room=clean, guest=guest)
+			result, unassigned = deliver(126, arrival=ci2, departure=co2)
+			assert result["status"] == "Applied" and unassigned.status == "Confirmed", result
+			assert not unassigned.room
+			result, request = deliver(127, status="request", arrival=ci2, departure=co2)
+			assert result["status"] == "Applied" and request.status == "Requested" and not request.room
+
+			# Use the real Apartment creation path: its owned block is the
+			# authoritative projection shared with reservation admission.
+			from kamra.apartment import create_lease
+			lease_start, lease_end = str(add_days(nowdate(), 50)), str(add_days(nowdate(), 80))
+			with act_as(actor):
+				assert permitted_properties() == {prop}, permitted_properties()
+				lease = create_lease(prop, dirty, "Synthetic Monthly Tenant", lease_start, lease_end,
+					1, 10000, code + "-monthly")
+			assert lease["status"] == "Active"
+			frappe.db.set_value("Room", dirty, "housekeeping_status", "Clean")
+			frappe.db.set_value("Room", clean, "housekeeping_status", "Dirty")
+			ota_start, ota_end = str(add_days(lease_start, -1)), str(add_days(lease_start, 1))
+			result, monthly_conflict = deliver(128, arrival=ota_start, departure=ota_end)
+			assert result["status"] == "Applied" and monthly_conflict.room == clean, result
+			result, no_room = deliver(129, arrival=ota_start, departure=ota_end)
+			assert result["detail"] == "inventory_review" and no_room.status == "Requested", result
+			assert not no_room.room
+			result, boundary = deliver(130, arrival=str(add_days(lease_start, -2)), departure=lease_start)
+			assert result["status"] == "Applied" and boundary.room == dirty, result
+			qstart, qend = str(add_days(nowdate(), 90)), str(add_days(nowdate(), 92))
+			frappe.get_doc({"doctype": "Monthly Room Quota", "property": prop, "room_type": rt,
+				"quota_rooms": 2, "from_date": qstart, "to_date": qend, "status": "Active"}).insert(ignore_permissions=True)
+			result, held_for_monthly = deliver(131, arrival=qstart, departure=qend)
+			assert result["detail"] == "inventory_review" and not held_for_monthly.room, result
+	finally:
+		try:
+			frappe.db.rollback(save_point=point)
+		finally:
+			# Rollback removes the actor/grant; Redis permission caches must
+			# not retain them after either success or a failed assertion.
+			if actor:
+				frappe.clear_cache(user=actor)
+			if prop:
+				frappe.clear_document_cache("Property", prop)
+
+
 @check("Beds24 OTA onboarding remains deterministic, scoped mock mail without operational effects")
 def t_beds24_mock_onboarding():
 	from kamra.channels.beds24_onboarding import OnboardingValidationError, build_preview
@@ -12485,7 +12609,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t_tm30_review_closed_export, t_desk_hybrid_default, t_desk_hybrid_preference, t_nightly_preparation_closed, t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t_tm30_review_closed_export, t_desk_hybrid_default, t_desk_hybrid_preference, t_nightly_preparation_closed, t_rr4_manual_register_closed_export, t_ttlock_pin_default_off, t_beds24_mock_onboarding, t_beds24_room_allocation, t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,

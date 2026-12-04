@@ -525,7 +525,7 @@ def _kept_contact_line(notes: str | None) -> str | None:
 
 
 def _apply_event(conn, e: dict, requested_reason: str | None = None,
-                 *, issue_credit_note: bool = True) -> dict:
+                 *, issue_credit_note: bool = True, assign_room: bool = False) -> dict:
 	"""One normalized OTA event -> the same paths a human would take."""
 	e["channel"] = canonical_channel(e.get("channel")) or "OTA"
 	existing = _locked_live_ota(conn.property, e.get("ota_ref"))
@@ -638,6 +638,9 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None,
 	if e.get("total"):
 		doc.amount_after_tax = e["total"]
 		lock_channel_rates(doc, e["total"], e.get("nightly"))
+	if assign_room and conn.provider == "Beds24" and not requested_reason:
+		from kamra.room_allocation import best_fit_room
+		doc.room = best_fit_room(doc)
 	try:
 		doc.insert(ignore_permissions=True)
 	except frappe.DuplicateEntryError:

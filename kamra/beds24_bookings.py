@@ -16,7 +16,6 @@ from uuid import uuid4
 
 import frappe
 
-
 STATUSES = ("confirmed", "new", "request", "inquiry", "cancelled", "black")
 INBOX = "Beds24 Booking Inbox"
 STATE = "Beds24 Booking State"
@@ -312,7 +311,8 @@ def _apply_snapshot(conn, state, booking: dict) -> dict:
 	frappe.db.savepoint("beds24_booking_apply")
 	try:
 		result = _apply_event(conn, event, requested_reason="Beds24 request — staff review" if requested else None,
-		                      issue_credit_note=False)
+		                      issue_credit_note=False,
+		                      assign_room=not existing and event["external_status"] in ("new", "confirmed"))
 		if not requested and event["event"] != "cancel" and result.get("reservation"):
 			res = frappe.get_doc("Reservation", result["reservation"])
 			if res.status == "Requested":

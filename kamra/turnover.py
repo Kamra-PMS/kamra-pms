@@ -8,6 +8,8 @@ from __future__ import annotations
 import frappe
 from frappe.utils import add_to_date, now_datetime
 
+READY_STATUSES = frozenset(("Ready", "Clean", "Inspected"))
+
 
 def get_turnover_profile(property: str) -> dict | None:
 	if not frappe.db.exists("DocType", "Turnover Profile"):
@@ -94,4 +96,4 @@ def mark_room_ready(room: str) -> None:
 
 def room_is_ready(room: str) -> bool:
 	status = frappe.db.get_value("Room", room, "housekeeping_status")
-	return status in ("Ready", "Clean", "Inspected")
+	return status in READY_STATUSES

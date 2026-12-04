@@ -75,6 +75,7 @@ jobs:
           python -B kamra/tests/test_beds24_adapter.py
           python -B kamra/tests/test_beds24_tenant.py
           python -B kamra/tests/test_beds24_transaction_retry.py
+          python -B kamra/tests/test_beds24_room_allocation.py
           python -B kamra/tests/test_channel_sync_horizon.py
 
   documentation-boundaries:
