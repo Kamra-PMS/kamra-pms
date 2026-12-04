@@ -55,7 +55,7 @@ def credit_total(folio):
 		return Decimal(0)
 	rows = frappe.db.sql(
 		"""SELECT source_folio, target_folio, amount_minor, reversal_of
-        FROM `tabPrepaid Credit Transfer` WHERE source_folio=%s OR target_folio=%s""",
+        FROM `tabPrepaid Credit Transfer` WHERE source_folio=%s OR target_folio=%s FOR UPDATE""",
 		(folio.name, folio.name),
 		as_dict=True,
 	)
@@ -99,6 +99,8 @@ def assert_folio_sources(doc):
 	from kamra.folio import _recalculate
 
 	_recalculate(doc)
+	if doc.folio_type == "Account" and Decimal(str(doc.balance)) > 0:
+		frappe.throw("A prepaid refund cannot consume allocated funds.")
 
 
 def prevent_delete(doc):
@@ -176,6 +178,7 @@ def transfer(
 			or positives[0].name != source_payment
 			or positives[0].payment_kind != "Advance"
 			or positives[0].currency != currency
+			or positives[0].mode != "Bank Transfer"
 		):
 			frappe.throw("A unique canonical advance is required.")
 		if target.folio_type != "Guest" or not target.reservation:
@@ -206,7 +209,7 @@ def transfer(
 			):
 				frappe.throw("Release does not match the original allocation.")
 			released = frappe.db.sql(
-				"SELECT COALESCE(SUM(amount_minor),0) FROM `tabPrepaid Credit Transfer` WHERE reversal_of=%s",
+				"SELECT COALESCE(SUM(amount_minor),0) FROM `tabPrepaid Credit Transfer` WHERE reversal_of=%s FOR UPDATE",
 				(original.name,),
 			)[0][0]
 			if (
@@ -227,7 +230,7 @@ def transfer(
 			held = Decimal(
 				str(
 					frappe.db.sql(
-						"SELECT COALESCE(SUM(credit-debit),0) FROM `tabFolio Ledger Entry` WHERE folio=%s AND ledger='Deposit'",
+						"SELECT COALESCE(SUM(credit-debit),0) FROM `tabFolio Ledger Entry` WHERE folio=%s AND ledger='Deposit' FOR UPDATE",
 						(source.name,),
 					)[0][0]
 				)
@@ -275,7 +278,7 @@ def transfer(
 		return doc.as_dict()
 
 
-def transfer_to_guest(reservation):
+def transfer_to_guest(reservation, business_date=None):
 	"""At check-in, move applied prepaid liability using the existing ledger writer."""
 	from kamra.ledger import write_ledger_entry
 
@@ -306,6 +309,7 @@ def transfer_to_guest(reservation):
 				description="Prepaid credit applied to the stay",
 				source_doctype="Prepaid Credit Transfer",
 				source_name=folio.name,
+				business_date=business_date,
 			)
 		moved += float(held)
 	return moved

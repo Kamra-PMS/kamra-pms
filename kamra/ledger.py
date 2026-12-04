@@ -320,7 +320,7 @@ def transfer_advances_to_guest(reservation: str,
 					source_name=row, business_date=business_date)
 			moved += held
 	from kamra.prepaid_credit import transfer_to_guest
-	moved += transfer_to_guest(reservation)
+	moved += transfer_to_guest(reservation, business_date=business_date)
 	return moved
 
 

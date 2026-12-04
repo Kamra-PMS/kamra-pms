@@ -425,11 +425,11 @@ jobs:
           grep -qE "^OK$" stay-voucher-correlation-native.out
 
       - name: Canonical prepaid allocation without another collection
-        working-directory: /home/runner/frappe-bench
         env:
           KAMRA_STAY_CONNECTOR_TEST_SITE: test.localhost
         run: |
           set -o pipefail
+          cd frappe-bench
           bench --site test.localhost run-tests --module kamra.tests.test_prepaid_credit_native \
             2>&1 | tee prepaid-credit-native.out
           grep -qE "^Ran 19 tests? in " prepaid-credit-native.out
@@ -477,6 +477,18 @@ jobs:
           grep -q '"canonical_confirm_cancel": true' stay-booking-concurrency.out
           grep -q '"voucher_replay_one_hold": true' stay-booking-concurrency.out
           grep -q '"voucher_unique_one_hold": true' stay-booking-concurrency.out
+
+      - name: Prepaid allocations contend on separate database connections
+        env:
+          KAMRA_STAY_BOOKING_CONCURRENCY_SITE: test_stay_booking.test
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench --site test_stay_booking.test execute kamra.tests.prepaid_credit_concurrency.run \
+            2>&1 | tee prepaid-credit-concurrency.out
+          grep -q '"same_key_one_allocation": true' prepaid-credit-concurrency.out
+          grep -q '"limited_credit_one_winner": true' prepaid-credit-concurrency.out
+          grep -q '"one_original_collection": true' prepaid-credit-concurrency.out
 
       - name: Run eval harness
         run: |
