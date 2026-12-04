@@ -842,6 +842,8 @@ class Reservation(Document):
 		in the quote's totals (before tax, tax). Lines it decides to post
 		wait in flags until on_update."""
 		rows = self.quote_night_rows(q)
+		if self.get("price_kept_for") and not self.keeps_moved_price():
+			self.price_kept_for = None  # priced again: the kept price is over
 		hold = self.hold_charged_nights(
 			rows, correct=bool(self.flags.get("correct_charged_nights")))
 		self.flags.rate_change_lines = hold["lines"]
@@ -888,6 +890,32 @@ class Reservation(Document):
 			})
 		return rows
 
+	def sold_as_key(self) -> str:
+		"""What the stay is sold as: everything its room price depends on but
+		the dates and meals. Pets and the levy exemption have their own lines,
+		so changing them leaves the room price alone."""
+		inputs = self.quote_inputs()
+		for k in ("check_in_date", "check_out_date", "meal_plan", "night_prices",
+		          "pets", "levy_exempt"):
+			inputs.pop(k, None)
+		return self.rate_lock_key_for(inputs)
+
+	def keeps_moved_price(self) -> bool:
+		"""Moved to this room with "Keep current price" (api.move_reservation),
+		and nothing the room price depends on changed but the dates or meals: a new
+		party, rate plan, extra bed or agreed rate is priced as always. As on an
+		early arrival, a stay priced as a whole (a voucher, an Amount or Absolute
+		rate plan, a holiday package) is re-quoted too."""
+		if not self.get("price_kept_for") or self.voucher \
+				or self.price_kept_for != self.sold_as_key():
+			return False
+		if self.rate_plan and frappe.db.get_value(
+				"Rate Plan", self.rate_plan, "modifier_type") not in (None, "", "Percent"):
+			return False
+		from kamra.pricing import active_holiday_package
+		return not active_holiday_package(
+			self.property, self.check_in_date, self.check_out_date, self.room_type)
+
 	def hold_charged_nights(self, rows: list[dict], correct: bool = False) -> dict:
 		"""Apply the property's rate-change policy to the nights already
 		charged (kamra.settings charged_night_rate_change). Nobody changes
@@ -927,6 +955,12 @@ class Reservation(Document):
 		for r in self.get("night_rates") or []:
 			if str(r.stay_date) in held and str(r.stay_date) not in charged:
 				booked[str(r.stay_date)] = r
+		# after a room move that kept the price, the nights already booked keep it
+		# through later changes; a price typed for a night still wins
+		if self.keeps_moved_price():
+			for r in self.get("night_rates") or []:
+				if str(r.stay_date) not in charged and flt(r.get("hand_price")) <= 0:
+					booked[str(r.stay_date)] = r
 		if not charged and not booked:
 			return out
 		from kamra.settings import get_setting
