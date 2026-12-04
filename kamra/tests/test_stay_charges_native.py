@@ -11,6 +11,8 @@ from kamra.tests import test_stay_experiences_native as experience_native
 
 
 class StayChargeNativeTest(experience_native.StayExperienceNativeTest):
+	source_amount_minor = 1050
+
 	def setUp(self):
 		super().setUp()
 		self.stack.enter_context(patch.dict(frappe.conf, {"stay_connector_charges_enabled": 1}))
@@ -50,7 +52,6 @@ class StayChargeNativeTest(experience_native.StayExperienceNativeTest):
 			.name
 		)
 		frappe.set_user(self.writer)  # nosemgrep: frappe-setuser -- scoped synthetic writer
-		self.items[0]["amount_minor"] = 1050
 		self.sync()
 
 	def charge_command(self, action, method="GET", **changes):
