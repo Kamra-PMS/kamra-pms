@@ -288,6 +288,11 @@ class Reservation(Document):
 			!= (str(self.check_in_date), str(self.check_out_date), self.room_type)
 
 	def validate(self):
+		# Imported Stay Experiences are source references, never a PMS-priced
+		# basket item. Enforce this below every booking/resource entrypoint.
+		for addon in self.get("addons") or []:
+			if addon.get("experience") and frappe.db.get_value("Experience", addon.experience, "stay_snapshot"):
+				frappe.throw("Sell this add-on through Travigo Stay; its PMS Experience is read-only.", frappe.PermissionError)
 		# Before any other inventory lock, so villa vs room and category
 		# capacity take this row in the same order as booking and accept.
 		if self.property:

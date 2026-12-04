@@ -158,3 +158,20 @@ class StayExperienceNativeTest(connector_native.StayConnectorNativeTest):
 		)
 		self.sync(revision=2)
 		self.assertEqual(self.experience().stay_amount_minor, 999)
+
+	def test_native_booking_cannot_sell_a_projected_price(self):
+		self.sync()
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- isolated native booking attempt
+		from kamra.api import create_booking
+
+		with self.assertRaises(frappe.PermissionError):
+			create_booking(
+				self.home,
+				self.room_type,
+				self.start,
+				self.end,
+				"Synthetic projection buyer",
+				phone="+66810000001",
+				addons=[{"experience": self.experience().name, "qty": 1}],
+			)
+		self.assertEqual(frappe.db.count("Reservation"), self.money_counts["Reservation"])

@@ -133,16 +133,20 @@ def sync(property: str, source_scope: str, revision, currency: str, items):
 				)
 			)
 		doc.update(dict(revision=revision, request_digest=digest, item_count=len(rows)))
-		doc.save(ignore_permissions=True)
+		if exists:
+			doc.save(ignore_permissions=True)
+		else:
+			doc.insert(ignore_permissions=True)
 		present = set()
 		for row in rows:
 			key = sha256((name + "\0" + row["source_id"]).encode()).hexdigest()
+			known = frappe.db.exists("Experience", key)
 			exp = (
 				frappe.get_doc("Experience", key, for_update=True)
-				if frappe.db.exists("Experience", key)
+				if known
 				else frappe.get_doc(dict(doctype="Experience", name=key))
 			)
-			if not exp.is_new() and (
+			if known and (
 				exp.property != property
 				or exp.stay_snapshot != name
 				or exp.stay_source_id != row["source_id"]
@@ -171,7 +175,10 @@ def sync(property: str, source_scope: str, revision, currency: str, items):
 					stay_revision=revision,
 				)
 			)
-			exp.save(ignore_permissions=True)
+			if known:
+				exp.save(ignore_permissions=True)
+			else:
+				exp.insert(ignore_permissions=True)
 			present.add(key)
 		for old in frappe.get_all("Experience", filters={"stay_snapshot": name}, pluck="name"):
 			if old not in present:
