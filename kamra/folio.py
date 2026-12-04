@@ -51,11 +51,20 @@ def _recalculate(folio):
 		charges += amount
 		tax += amount * rate / 100
 	paid = sum(Decimal(str(p.amount or 0)) for p in folio.payments)
+	raw = charges + tax
+	# the bill is a whole number of the currency's unit; the difference is its
+	# own line, outside the tax base. An issued invoice keeps what it had.
+	if folio.get("status") == "Closed":
+		adj = Decimal(str(folio.get("rounding_adjustment") or 0))
+	else:
+		from kamra.ledger import rounding_for
+		adj = rounding_for(folio.get("property"), raw)
 	folio.charges_total = float(charges)
 	folio.tax_total = float(tax)
-	folio.grand_total = float(charges + tax)
+	folio.rounding_adjustment = float(adj)
+	folio.grand_total = float(raw + adj)
 	folio.payments_total = float(paid)
-	folio.balance = float(charges + tax - paid)
+	folio.balance = float(raw + adj - paid)
 
 
 def open_folio(reservation) -> str:
@@ -1260,7 +1269,8 @@ def close_folio(folio_name: str) -> str:
 		return folio.invoice_number
 	_recalculate(folio)
 	balance = float(folio.balance or 0)
-	if abs(balance) > 0.01:
+	from kamra.ledger import settle_tolerance
+	if abs(balance) > settle_tolerance(folio.property):
 		from kamra.localization import pack_for
 		symbol = pack_for(folio.property).locale(
 			frappe.get_cached_doc("Property", folio.property)).get(

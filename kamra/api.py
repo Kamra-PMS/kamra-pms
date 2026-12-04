@@ -2966,7 +2966,8 @@ def settle_group_bill(group_booking: str, mode: str | None = None,
 		                  card_network=card_network, card_last4=card_last4)
 	balance = round(flt(frappe.db.get_value("Folio", folio, "balance")), 2)
 	out = {"folio": folio, "balance": balance, "closed": False}
-	if abs(balance) <= 0.009:
+	from kamra.ledger import settle_tolerance
+	if abs(balance) <= settle_tolerance(gb.property):
 		out["invoice_number"] = close_folio(folio, pin=pin)["invoice_number"]
 		out["closed"] = True
 	in_house = frappe.db.count("Reservation", {"group_booking": gb.name,

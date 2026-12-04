@@ -52,6 +52,10 @@ CHARGE_TYPE_TO_CODE = {
 	                    "Opening Balance"),
 }
 
+# the bill's rounding to a payable total: its own code (so a hotel can map it
+# to its own GL account), never a charge line and never inside the tax base
+ROUNDING_CODE = ("9200", "Rounding", "Adjustment")
+
 PAYMENT_CODES = {
 	"Payment": ("9001", "Payment", "Payment"),
 	"Advance": ("9002", "Advance / Deposit", "Payment"),
@@ -76,6 +80,13 @@ def ensure_default_transaction_codes(property: str | None = None) -> None:
 			"subgroup": charge_type,
 			"charge_type": charge_type,
 			"is_alcohol": 0,
+		}).insert(ignore_permissions=True)
+	code, desc, group = ROUNDING_CODE
+	if not frappe.db.exists("Transaction Code", code):
+		frappe.get_doc({
+			"doctype": "Transaction Code", "code": code, "description": desc,
+			"txn_type": "Adjustment", "revenue_group": group,
+			"subgroup": desc, "is_alcohol": 0,
 		}).insert(ignore_permissions=True)
 	for kind, (code, desc, group) in PAYMENT_CODES.items():
 		if frappe.db.exists("Transaction Code", code):
@@ -2452,6 +2463,61 @@ def currency_digits(currency: str | None) -> int:
 
 	code = (currency or "").upper()
 	return _DIGITS_AS_SHOWN.get(code, get_currency_precision(code))
+
+
+def home_digits(property: str) -> int:
+	return currency_digits(home_currency(property))
+
+
+def rounding_for(property: str | None, raw) -> Decimal:
+	"""What to add to a bill's raw total (charges plus tax) so it is a whole
+	number of the currency's smallest unit: nearest, half up. Zero when the
+	property switched "Round bills" off. The line sits outside the tax base,
+	so it never changes tax; it is posted to its own code (ROUNDING_CODE)."""
+	from kamra.settings import get_setting
+
+	raw = _money(raw)
+	if not property or not int(get_setting(property, "round_bill_total")):
+		return Decimal(0)
+	unit = Decimal(1).scaleb(-home_digits(property))
+	return raw.quantize(unit, rounding=ROUND_HALF_UP) - raw
+
+
+def settle_tolerance(property: str | None) -> float:
+	"""How little counts as settled: a cent (as before) for currencies with
+	cents, half the smallest unit for the rest. One figure for close,
+	check-out and the group bill instead of 0.009 / 0.01 in each."""
+	digits = home_digits(property) if property else 2
+	return 0.01 if digits >= 2 else 0.5 * 10 ** -digits
+
+
+def sync_rounding_ledger(folio_doc) -> None:
+	"""Post the change in a folio's rounding line to the Guest ledger, so the
+	ledger balance equals the bill balance. Idempotent: it posts only the
+	difference from what is already booked, so voids, moves and re-saves
+	stay right."""
+	old = folio_doc.get_doc_before_save()
+	adj = _money(folio_doc.get("rounding_adjustment"))
+	if old and _money(old.get("rounding_adjustment")) == adj:
+		return
+	booked = _money(frappe.db.sql(
+		"""SELECT COALESCE(SUM(debit - credit), 0) FROM `tabFolio Ledger Entry`
+		   WHERE source_doctype = 'Folio Rounding' AND source_name = %s
+		     AND folio = %s""", (folio_doc.name, folio_doc.name))[0][0])
+	delta = adj - booked
+	if abs(delta) < Decimal("0.0000005"):
+		return
+	if not frappe.db.exists("Transaction Code", ROUNDING_CODE[0]):
+		ensure_default_transaction_codes()
+	try:
+		write_ledger_entry(
+			property=folio_doc.property, folio=folio_doc.name, ledger="Guest",
+			debit=float(delta) if delta > 0 else 0,
+			credit=float(-delta) if delta < 0 else 0,
+			description=ROUNDING_CODE[1], transaction_code=ROUNDING_CODE[0],
+			source_doctype="Folio Rounding", source_name=folio_doc.name)
+	except Exception:
+		frappe.log_error(title="ledger rounding write failed")
 
 
 def fx_to_home(fx_amount, rate) -> float:

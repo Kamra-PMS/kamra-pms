@@ -27,6 +27,7 @@
   "sb_totals",
   "charges_total",
   "tax_total",
+  "rounding_adjustment",
   "column_break_b",
   "grand_total",
   "payments_total",
@@ -143,6 +144,13 @@
    "fieldname": "tax_total",
    "fieldtype": "Currency",
    "label": "Tax Total",
+   "read_only": 1
+  },
+  {
+   "description": "Rounds the bill to the currency's smallest unit. Outside the tax base.",
+   "fieldname": "rounding_adjustment",
+   "fieldtype": "Currency",
+   "label": "Rounding",
    "read_only": 1
   },
   {
