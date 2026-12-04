@@ -132,8 +132,8 @@ def assert_counter_sources(doc) -> None:
 		frappe.throw("Counter source currency, date and buyer must agree with the bill.")
 	if currency_for(doc.property) != doc.counter_currency:
 		frappe.throw("Counter bill currency differs from the current property currency; review before recording money.")
-	if len(doc.charges) != 1:
-		frappe.throw("Counter bills keep one immutable supply line. Corrections need reviewed billing evidence.")
+	from kamra.counter_reversal import refund_scope_active, validate_refund, validate_reversal
+	cancelled = validate_reversal(doc, old)
 	charge = doc.charges[0]
 	if (charge.charge_type != source.get("charge_type") or charge.transaction_code != source.get("income_category")
 		or (charge.get("gl_code") or "") != (source.get("gl_code") or "")
@@ -144,11 +144,12 @@ def assert_counter_sources(doc) -> None:
 		or charge.get("voided_by") or charge.get("allowance_serial")
 		or int(charge.get("is_alcohol") or 0) != source.get("is_alcohol", 0)):
 		frappe.throw("Counter income description, category, amount and tax source cannot be edited or replaced.")
-	if old and (len(old.charges) != 1 or _charge_source_signature(charge) != _charge_source_signature(old.charges[0])):
+	if old and _charge_source_signature(charge) != _charge_source_signature(old.charges[0]):
 		frappe.throw("The posted Counter charge source and classification cannot be replaced or changed.")
 	_recalculate_counter(doc)
 	if (aggregate_amount(Decimal(str(charge.gst_amount))) != source.get("tax_amount")
-		or aggregate_amount(Decimal(str(doc.grand_total))) != source.get("grand_total")):
+		or aggregate_amount(Decimal(str(charge.total))) != source.get("grand_total")
+		or (cancelled and Decimal(str(doc.grand_total)) != 0)):
 		frappe.throw("Counter source totals do not agree with the posted supply.")
 	old_payments = {p.name: p for p in old.payments} if old else {}
 	current = {p.name: p for p in doc.payments}
@@ -156,14 +157,17 @@ def assert_counter_sources(doc) -> None:
 		if name not in current or _payment_signature(current[name]) != _payment_signature(payment):
 			frappe.throw("Recorded Counter receipts are immutable; use reviewed correction evidence.")
 	added = [p for p in doc.payments if p.name not in old_payments]
-	if added and _RECEIPT_FOLIO.get() != doc.name:
+	if added and _RECEIPT_FOLIO.get() != doc.name and not refund_scope_active(doc):
 		frappe.throw("Record actual Counter money through Billing after staff confirmation; direct resource payments are blocked.", frappe.PermissionError)
 	for payment in added:
+		if payment.payment_kind == "Refund":
+			validate_refund(doc, payment)
+			continue
 		if (payment.payment_kind != "Payment" or payment.mode in ("OTA Prepaid", "Company Credit", "Foreign Cash")
 			or payment.currency != doc.counter_currency or money(payment.amount) <= 0
 			or money(payment.get("fx_amount") or 0) != 0 or payment.get("refund_of")):
 			frappe.throw("Counter receipts must be positive ordinary payments in the bill's home currency.")
-	if Decimal(str(doc.balance)) < 0:
+	if Decimal(str(doc.balance)) < 0 and not cancelled:
 		frappe.throw("Counter receipts cannot exceed the outstanding bill balance.")
 	if doc.status == "Closed" and Decimal(str(doc.balance)) != 0:
 		frappe.throw("Settle the Counter bill before closing it.")
@@ -179,6 +183,10 @@ def counter_receipt_transaction(doc):
 	frappe.db.savepoint(savepoint)
 	try:
 		yield
+	except frappe.QueryDeadlockError:
+		# The database may have rolled back the entire transaction already.
+		# Let the request retry its unchanged key in a fresh transaction.
+		raise
 	except Exception:
 		frappe.db.rollback(save_point=savepoint)
 		raise
