@@ -1,0 +1,1 @@
+import{e as a,j as n}from"./vendor-CUzWTd7c.js";import{u as i,B as r,P as u}from"./index-C0SBGUtG.js";function p({canBook:s,onClick:t}){const o=a(),{t:e}=i();return s??(o==null?void 0:o.canBook)?n.jsxs(r,{className:"pms-page-booking",onClick:t??(()=>o==null?void 0:o.openBooking({})),children:[n.jsx(u,{className:"size-4","aria-hidden":!0}),e("New booking")]}):null}export{p as P};

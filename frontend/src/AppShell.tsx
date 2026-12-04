@@ -573,7 +573,7 @@ export default function AppShell() {
     <NavLink to="/" end aria-label={t("Home")} className={cn("pms-brand flex min-w-0 items-center gap-2 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700", compact ? "justify-center" : !brand.logo && "flex-col items-start gap-0")}>
       {brand.logo ? <img src={brand.logo} alt="" className="size-8 shrink-0 object-contain" aria-hidden /> : null}
       {!brand.logo && <span className={cn("pms-brand-default inline-flex items-center rounded-md", compact ? "w-12" : "w-48 max-w-full")}>
-        <img src={asset("travigo-pms-logo.png")} alt="Travigo PMS" width="2048" height="682" className="h-auto w-full object-contain" />
+        <img src={asset(compact ? "travigo-pms-symbol.png" : "travigo-pms-logo.png")} alt="Travigo PMS" width={compact ? 408 : 2048} height={compact ? 303 : 682} className="h-auto w-full object-contain" />
       </span>}
       {brand.name ? <span className={compact ? "sr-only" : "min-w-0 leading-tight"}>
         <span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>
