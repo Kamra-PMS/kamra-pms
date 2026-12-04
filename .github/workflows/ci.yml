@@ -20,6 +20,18 @@ permissions:
   contents: read
 
 jobs:
+  stay-connector:
+    name: Stay connector scoped canonical reads (synthetic)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -B kamra/tests/test_stay_connector.py
+
 
   tm30-review:
     name: TM30 review boundaries (synthetic only)
@@ -377,6 +389,18 @@ jobs:
             2>&1 | tee manual-payout-native.out
           grep -qE "^Ran 14 tests? in " manual-payout-native.out
           grep -qE "^OK$" manual-payout-native.out
+
+      - name: Stay connector installed scope, catalog and canonical quote fixtures
+        env:
+          KAMRA_STAY_CONNECTOR_TEST_SITE: test.localhost
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench --site test.localhost set-config allow_tests true
+          bench --site test.localhost run-tests --module kamra.tests.test_stay_connector_native \
+            2>&1 | tee stay-connector-native.out
+          grep -qE "^Ran 5 tests? in " stay-connector-native.out
+          grep -qE "^OK$" stay-connector-native.out
 
       - name: Run eval harness
         run: |
