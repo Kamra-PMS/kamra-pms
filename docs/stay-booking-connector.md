@@ -13,3 +13,10 @@ The immutable Stay Booking Link is inserted in the reservation transaction. Staf
 Confirmation requires a nonexpired canonical hold and the property's snapshotted payment requirement. Payment verification is separate; this API does not accept an assertion that money was paid. Release accepts only unpaid held/pending reservations and does not levy cancellation fees. Confirmed cancellation uses existing PMS cancellation policy and never automatically refunds or issues a second voucher. Financial sync and refunds remain separate work.
 
 CI runs actual installed whitelist/scope/ORM entrypoints on disposable `test.localhost`; network, mail and queues are blocked. A second explicit CI-only site tests committed concurrent requests on separate database connections. No populated property or real guest is used. Local source checks are not tenant smoke.
+
+
+## Voucher redemption prerequisite
+
+Optional `stay_redemption_reference` is an opaque UUIDv4 generated once for a durable Stay entitlement claim, never a redeemable code. It requires the separate default-off `stay_connector_vouchers_enabled` gate. The original `stay_order_reference` remains the prepaid sale identity; separate redemptions can point to that one sale while each redemption owns at most one reservation. A redemption cannot be rebound to a different sale or correlation, even after release. Ordinary room orders retain their existing request digests and one-reservation constraint.
+
+This stage implements only canonical holds, identity and unpaid release for a future prepaid-credit flow. It does not consume a voucher or confirm a redemption. Voucher confirmation and the ordinary bank-receipt endpoint explicitly refuse this link until canonical prepaid allocation is implemented. Pay-at-hotel policy does not bypass that guard. Stay must not expose or enable voucher redemption from this prerequisite alone. It must retain the claim across unavailable/lost responses and release entitlement only after independently verifying canonical release. No migration enables a gate.

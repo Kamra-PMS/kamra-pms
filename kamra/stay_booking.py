@@ -117,6 +117,11 @@ def _state(link, prop):
 		"property": link.property,
 		"correlation_key": link.correlation_key,
 		"stay_order_reference": link.stay_order_reference,
+		**(
+			{"stay_redemption_reference": link.stay_redemption_reference}
+			if link.get("stay_redemption_reference")
+			else {}
+		),
 		"request_digest": link.request_digest,
 		"reservation": doc.name,
 		"room_type": doc.room_type,
@@ -153,9 +158,14 @@ def hold(
 	adults=2,
 	children=0,
 	child_ages=None,
+	stay_redemption_reference: str = "",
 ):
 	prop, user = _authorized(property, new_booking=True)
 	correlation_key, stay_order_reference = _uuid(correlation_key), _uuid(stay_order_reference)
+	if stay_redemption_reference:
+		stay_redemption_reference = _uuid(stay_redemption_reference)
+		if frappe.conf.get("stay_connector_vouchers_enabled") not in (True, 1):
+			frappe.throw("Stay voucher holds are disabled.", frappe.PermissionError)
 	from kamra.public_api import GUEST_AGENT, _advance_terms, _child_ages
 
 	ages = _child_ages(child_ages)
@@ -187,6 +197,8 @@ def hold(
 		"children": children,
 		"child_ages": ages or [],
 	}
+	if stay_redemption_reference:
+		payload["stay_redemption_reference"] = stay_redemption_reference
 	digest = sha256(json.dumps(payload, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 	name = _name(property, correlation_key)
 	with _atomic():
@@ -259,9 +271,20 @@ def hold(
 				"account_user": user,
 				"correlation_key": correlation_key,
 				"stay_order_reference": stay_order_reference,
+				"stay_redemption_reference": stay_redemption_reference or None,
 				"request_digest": digest,
 				"order_key": sha256(
-					(property + "\0" + user + "\0" + stay_order_reference).encode()
+					(
+						property
+						+ "\0"
+						+ user
+						+ "\0"
+						+ (
+							"voucher\0" + stay_redemption_reference
+							if stay_redemption_reference
+							else stay_order_reference
+						)
+					).encode()
 				).hexdigest(),
 				"reservation": res.name,
 				"room_type": room_type,
@@ -290,6 +313,10 @@ def confirm(property: str, correlation_key: str):
 		_lock(property)
 		link = _link(property, correlation_key, user)
 		doc = _reservation(link)
+		if link.get("stay_redemption_reference"):
+			frappe.throw(
+				"Voucher confirmation requires a canonical prepaid allocation; ordinary payments cannot substitute."
+			)
 		if doc.status in ("Confirmed", "Checked In", "Checked Out"):
 			return _state(link, prop)
 		if (

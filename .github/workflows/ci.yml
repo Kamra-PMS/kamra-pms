@@ -116,7 +116,7 @@ jobs:
         run: npm ci
       - name: Reject em dashes in published markdown
         run: |
-          if grep -RIn --include='*.md' -e '—' -e '–' docs-site \
+          if grep -RIn --include='*.md' -e 'โ€”' -e 'โ€“' docs-site \
             --exclude-dir=node_modules --exclude-dir=.vitepress --exclude-dir=archives; then
             echo "Unicode em/en dashes found in docs-site. Use ASCII ' - ' or a colon."
             exit 1
@@ -413,6 +413,17 @@ jobs:
           grep -qE "^Ran 13 tests? in " stay-booking-native.out
           grep -qE "^OK$" stay-booking-native.out
 
+      - name: Stay voucher redemption identities on isolated installed entrypoints
+        env:
+          KAMRA_STAY_CONNECTOR_TEST_SITE: test.localhost
+        run: |
+          set -o pipefail
+          cd frappe-bench
+          bench --site test.localhost run-tests --module kamra.tests.test_stay_voucher_correlation_native \
+            2>&1 | tee stay-voucher-correlation-native.out
+          grep -qE "^Ran 23 tests? in " stay-voucher-correlation-native.out
+          grep -qE "^OK$" stay-voucher-correlation-native.out
+
       - name: Stay verified receipts through canonical folio writers
         env:
           KAMRA_STAY_CONNECTOR_TEST_SITE: test.localhost
@@ -453,6 +464,8 @@ jobs:
           grep -q '"same_request_one_booking": true' stay-booking-concurrency.out
           grep -q '"overlap_one_winner": true' stay-booking-concurrency.out
           grep -q '"canonical_confirm_cancel": true' stay-booking-concurrency.out
+          grep -q '"voucher_replay_one_hold": true' stay-booking-concurrency.out
+          grep -q '"voucher_unique_one_hold": true' stay-booking-concurrency.out
 
       - name: Run eval harness
         run: |

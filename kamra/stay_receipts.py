@@ -147,6 +147,8 @@ def post(
 	with _atomic():
 		_lock(property)
 		link = _link(property, correlation_key, user)
+		if link.get("stay_redemption_reference"):
+			frappe.throw("Voucher redemption must apply prepaid credit, not post another collection.")
 		if link.stay_order_reference != stay_order_reference:
 			frappe.throw("Receipt is not for this Stay sale.")
 		if frappe.db.exists("Stay Receipt", name):

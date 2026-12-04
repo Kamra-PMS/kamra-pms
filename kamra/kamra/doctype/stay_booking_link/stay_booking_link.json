@@ -10,6 +10,7 @@
   "account_user",
   "correlation_key",
   "stay_order_reference",
+  "stay_redemption_reference",
   "order_key",
   "request_digest",
   "reservation",
@@ -112,6 +113,12 @@
    "reqd": 1,
    "read_only": 1,
    "unique": 1
+  },
+  {
+   "fieldname": "stay_redemption_reference",
+   "fieldtype": "Data",
+   "label": "Stay Redemption Reference",
+   "read_only": 1
   }
  ],
  "permissions": [
