@@ -606,6 +606,33 @@ def t5():
 		pass
 
 
+@check("voucher: the bill takes the voucher off the room levy too, so it equals the booked total")
+def t_voucher_levy_bill():
+	from kamra.api import create_booking
+	from kamra.folio import open_folio, post_room_night
+	saved = frappe.db.get_value("Property", P, ["room_levy_percent"], as_dict=True)
+	frappe.db.set_value("Property", P, "room_levy_percent", 10)
+	frappe.clear_document_cache("Property", P)
+	try:
+		name = create_booking(P, RT, "2037-03-03", "2037-03-05", "Eval Voucher Levy",
+		                      "+91 70000 00777", adults=2, voucher_code="EVAL10")["reservation"]
+		res = frappe.get_doc("Reservation", name)
+		assert float(res.discount_amount) > 0, res.discount_amount
+		open_folio(res)
+		for night in ("2037-03-03", "2037-03-04"):
+			post_room_night(frappe.get_doc("Reservation", name), night)
+		folio = frappe.db.get_value("Folio", {"reservation": name, "folio_type": "Guest"})
+		billed = float(frappe.db.get_value("Folio", folio, "grand_total"))
+		# a levy added on top is posted in whole cents a night at a time
+		assert abs(billed - float(res.amount_after_tax)) <= 0.011 * 2, (billed, res.amount_after_tax)
+		levy_off = frappe.db.count("Folio Charge", {
+			"parent": folio, "charge_type": "Discount", "description": ("like", "%levy%")})
+		assert levy_off == 1, levy_off
+	finally:
+		frappe.db.set_value("Property", P, "room_levy_percent", saved.room_levy_percent)
+		frappe.clear_document_cache("Property", P)
+
+
 @check("guardrail blocks rates outside floor/ceiling")
 def t6():
 	from kamra.api import set_room_rate
@@ -12378,6 +12405,52 @@ def t_rates_include_levy():
 		frappe.clear_document_cache("Property", "EVAL Levy Hotel")
 
 
+@check("a stay exempt from the levy is billed without it, and stays equal to its bill when extended")
+def t_levy_exempt_billed():
+	from kamra.api import _apply_country_defaults
+	from kamra.folio import open_folio, post_room_night
+
+	sp = "levy_exempt_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Exempt Hotel", "country": "Indonesia",
+		          "city": "Jakarta", "rates_include_tax": 1,
+		          "rates_include_levy": 1, "room_levy_percent": 10}
+		_apply_country_defaults(values)
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 331, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		guest = frappe.get_doc({"doctype": "Guest", "first_name": "Exempt Eval"}
+		                       ).insert(ignore_permissions=True)
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "room_type": rt.name,
+			"guest": guest.name, "status": "Confirmed", "adults": 2, "children": 0,
+			"check_in_date": "2033-10-10", "check_out_date": "2033-10-11", "levy_exempt": 1})
+		res.flags.allow_past_check_in = True
+		res.insert(ignore_permissions=True)
+		open_folio(res)
+		post_room_night(res, "2033-10-10")
+		res = frappe.get_doc("Reservation", res.name)
+		res.check_out_date = "2033-10-12"
+		res.save(ignore_permissions=True)
+		post_room_night(frappe.get_doc("Reservation", res.name), "2033-10-11")
+		levy = frappe.get_all("Folio Charge", filters={
+			"reservation": res.name, "charge_type": "Room Levy"}, pluck="amount")
+		assert not levy, levy
+		grand = float(frappe.db.get_value("Folio", {"reservation": res.name}, "grand_total"))
+		total = float(frappe.db.get_value("Reservation", res.name, "amount_after_tax"))
+		# 331 holds 10% levy: the exempt guest pays 331 / 1.1 a night
+		assert abs(total - 2 * 331 / 1.1) < 1e-5, total
+		assert abs(grand - total) < 1e-5, (grand, total)
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Exempt Hotel")
+
+
 @check("night audit: seeded anomalies are flagged with a reason and rows, and wait for history (#558)")
 def t_audit_anomalies():
 	from unittest.mock import patch
@@ -12988,6 +13061,38 @@ def t_ota_total_follows_dates():
 	assert abs(float(res.amount_after_tax) - nights) < 0.05, (res.amount_after_tax, nights)
 
 
+@check("check-in says what is still to pay after a down payment")
+def t_checkin_left_to_pay():
+	from kamra import api
+	from kamra.checkin import _billing
+	rt, _rooms = _t300_rooms("LTPY")
+	name = api.create_booking(P, rt, nowdate(), str(add_days(nowdate(), 1)),
+	                          "Eval Down Payment", phone="+91 70000 31102", adults=2)["reservation"]
+	api.record_advance(name, 1000)
+	res = frappe.get_doc("Reservation", name)
+	shown = _billing(res)
+	want = float(res.amount_after_tax) - 1000
+	assert abs(float(shown["advance_paid"]) - 1000) < 0.01, shown["advance_paid"]
+	assert abs(float(shown["balance_due"]) - want) < 0.01, \
+		f"left to pay {shown['balance_due']}, expected {want}"
+
+
+@check("walk-in books the extra guest it was quoted with")
+def t_walk_in_party():
+	from kamra import api
+	rt, (_busy, free) = _t300_rooms("TWIP")
+	frappe.db.set_value("Room Type", rt, "max_extra_beds", 1)
+	out = api.walk_in(P, rt, free, add_days(nowdate(), 1), "Eval Walk Party",
+	                  phone="+91 70000 31101", adults=3, defer_check_in=1,
+	                  over_capacity_guests=1, over_capacity_charge=800,
+	                  over_capacity_reason="eval extra bed")
+	res = frappe.get_doc("Reservation", out["reservation"])
+	assert (res.over_capacity_guests, float(res.over_capacity_charge)) == (1, 800.0), \
+		(res.over_capacity_guests, res.over_capacity_charge)
+	assert abs(float(out["amount_after_tax"]) - float(res.amount_after_tax)) < 0.01, out
+	assert float(res.amount_after_tax) > 4000 * 1.05 + 800 - 0.01, res.amount_after_tax
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -13029,7 +13134,7 @@ def execute():
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
 		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_nicaragua_pack,
-		           t_philippines_pack,
+		           t_philippines_pack, t_voucher_levy_bill,
 		           t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,
@@ -13046,7 +13151,7 @@ def execute():
 		           t_change_guest_online_companions,
 		           t_night_prices_refused, t_folio_no_close_in_house,
 		           t_extra_guest_tax_inside,
-		           t_rates_include_levy, t_pos_outlet_levy, t_pos_outlet_receipt,
+		           t_rates_include_levy, t_levy_exempt_billed, t_pos_outlet_levy, t_pos_outlet_receipt,
 		           t_audit_anomalies, t_early_arrival_check_in,
 		           t_ota_contact_never_drops_booking, t_card_network, t_card_network_agent_paths,
 		           t_menu_modifiers, t_kitchen_stock_pick_and_level, t_banquet_issue_indent,
@@ -13055,7 +13160,7 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas, t_ota_total_follows_dates):
+		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_ota_total_follows_dates):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

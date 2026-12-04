@@ -196,6 +196,17 @@ class TestWholePriceDates(IntegrationTestCase):
 			self.assertAlmostEqual(self.total(res), total, delta=0.01)
 			self.assertAlmostEqual(self.billed(res), total, delta=0.5)
 
+	def test_a_hotel_can_keep_the_total_as_sold(self):
+		"""With the setting off, new dates leave a whole-price total alone and
+		nothing asks the desk to confirm a new price."""
+		prop, rt = self.hotel(whole_price_follows_dates=0)
+		res = self.sold(prop, rt)
+		preview = api.amend_stay_preview(res.name, self.day[10], self.day[13])
+		self.assertFalse(preview["needs_confirmation"])
+		out = api.amend_stay(res.name, self.day[10], self.day[13])
+		self.assertAlmostEqual(flt(out["amount_after_tax"]), SOLD, delta=0.01)
+		self.assertEqual(len(self.reload(res).night_rates), 2)
+
 	def test_a_save_without_a_date_change_keeps_the_total(self):
 		prop, rt = self.hotel()
 		res = self.sold(prop, rt)
