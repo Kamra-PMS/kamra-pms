@@ -62,7 +62,7 @@ export const roomsConfig: ScreenConfig = {
     { field: "notes", label: "Notes", type: "data" },
     { field: "accessible", label: "Accessible room", type: "check", hint: "Allocation gives it to guests who need an accessible room." },
     { field: "accessibility_features", label: "Accessibility features", type: "data", hint: "For example: roll-in shower, grab bars, wide door.", dependsOn: (d) => !!Number(d.accessible) },
-    { field: "connects_to", label: "Connecting room", type: "link", linkDoctype: "Room", hint: "The room behind the connecting door. Kept on both rooms." },
+    { field: "connects_to", label: "Connecting room", type: "link", linkDoctype: "Room", linkPropertyScoped: true, hint: "The room behind the connecting door. Kept on both rooms." },
   ],
 }
 
@@ -479,7 +479,7 @@ export const roomBlocksConfig: ScreenConfig = {
     { field: "note", label: "Note" },
   ],
   form: [
-    { field: "room", label: "Room", type: "link", linkDoctype: "Room", required: true },
+    { field: "room", label: "Room", type: "link", linkDoctype: "Room", linkPropertyScoped: true, required: true },
     { field: "reason", label: "Reason", type: "select", options: ["House Use", "VIP Hold", "Owner", "Maintenance", "Other"], required: true },
     { field: "from_date", label: "From date", type: "date", required: true },
     { field: "to_date", label: "To date (exclusive)", type: "date", required: true },
@@ -582,7 +582,7 @@ export const lostFoundConfig: ScreenConfig = {
   form: [
     { field: "condition", label: "Kind", type: "select", options: ["Found", "Missing", "Damaged"], required: true },
     { field: "item_description", label: "Item", type: "data", required: true },
-    { field: "found_in_room", label: "Room", type: "link", linkDoctype: "Room" },
+    { field: "found_in_room", label: "Room", type: "link", linkDoctype: "Room", linkPropertyScoped: true },
     { field: "found_on", label: "Logged on", type: "date", required: true },
     { field: "found_by", label: "Logged by", type: "data" },
     { field: "status", label: "Status", type: "select", options: ["In Storage", "Returned", "Disposed"] },

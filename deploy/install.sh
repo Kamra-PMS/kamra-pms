@@ -257,7 +257,7 @@ write_apps_json() {
   fi
   cat > "$APPS_JSON" <<EOF
 [
-  {"url": "https://github.com/frappe/payments", "branch": "develop"},
+  {"url": "https://github.com/frappe/payments", "branch": "version-16"},
   {"url": "${KAMRA_GIT_URL}", "branch": "${KAMRA_BRANCH}"}
 ]
 EOF

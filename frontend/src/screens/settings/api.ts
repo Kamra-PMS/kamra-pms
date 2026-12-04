@@ -54,7 +54,7 @@ export const settingsSchema = () =>
   })
 
 export const saveSettings = (module: string, changes: Record<string, unknown>) =>
-  call<{ ok: boolean; values: Record<string, unknown>; changed?: string[] }>(
+  call<{ ok: boolean; values: Record<string, unknown>; changed?: string[]; renamed_to?: string }>(
     "kamra.settings.save_settings",
     { property: getCurrentProperty(), module, changes },
   )
