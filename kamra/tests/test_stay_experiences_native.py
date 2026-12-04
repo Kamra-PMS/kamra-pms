@@ -11,6 +11,8 @@ from kamra.tests import test_stay_connector_native as connector_native
 
 
 class StayExperienceNativeTest(connector_native.StayConnectorNativeTest):
+	source_amount_minor = 12345
+
 	def setUp(self):
 		super().setUp()
 		self.stack.enter_context(patch.dict(frappe.conf, {"stay_connector_experiences_enabled": 1}))
@@ -27,7 +29,7 @@ class StayExperienceNativeTest(connector_native.StayConnectorNativeTest):
 				name="Synthetic Thai Massage",
 				description="Synthetic only",
 				unit="person",
-				amount_minor=12345,
+				amount_minor=self.source_amount_minor,
 				active=True,
 			)
 		]
@@ -63,8 +65,8 @@ class StayExperienceNativeTest(connector_native.StayConnectorNativeTest):
 		self.assertEqual(self.sync()["request_digest"], first["request_digest"])
 		exp = self.experience()
 		identity = exp.name
-		self.assertEqual(exp.stay_amount_minor, 12345)
-		self.assertEqual(exp.stay_price_display, "THB 123.45 / person")
+		self.assertEqual(exp.stay_amount_minor, self.source_amount_minor)
+		self.assertEqual(exp.stay_price_display, f"THB {self.source_amount_minor / 100:.2f} / person")
 		self.assertEqual(exp.price, 0)
 		self.assertEqual(exp.disabled, 1)
 		self.assertEqual(exp.show_on_booking_page, 0)
@@ -104,7 +106,7 @@ class StayExperienceNativeTest(connector_native.StayConnectorNativeTest):
 			self.sync(revision=3, items=self.items * 2)
 		with self.assertRaises(frappe.ValidationError):
 			self.sync(revision=3, items=[{**self.items[0], "guest": "not allowed"}])
-		self.assertEqual(self.experience().stay_amount_minor, 12345)
+		self.assertEqual(self.experience().stay_amount_minor, self.source_amount_minor)
 
 	def test_manual_edit_delete_reparent_and_forged_projection_are_blocked(self):
 		self.sync()
@@ -152,7 +154,7 @@ class StayExperienceNativeTest(connector_native.StayConnectorNativeTest):
 		):
 			with self.assertRaises(ValueError):
 				self.sync(revision=2)
-		self.assertEqual(self.experience().stay_amount_minor, 12345)
+		self.assertEqual(self.experience().stay_amount_minor, self.source_amount_minor)
 		self.assertEqual(
 			frappe.db.get_value("Stay Experience Snapshot", {"property": self.home}, "revision"), 1
 		)

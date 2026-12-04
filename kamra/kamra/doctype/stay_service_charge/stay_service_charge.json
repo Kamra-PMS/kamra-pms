@@ -1,0 +1,140 @@
+{
+ "doctype": "DocType",
+ "name": "Stay Service Charge",
+ "module": "Kamra",
+ "autoname": "",
+ "engine": "InnoDB",
+ "track_changes": 1,
+ "field_order": [
+  "property",
+  "account_user",
+  "charge_key",
+  "stay_order_reference",
+  "source_scope",
+  "source_id",
+  "source_revision",
+  "quantity",
+  "quote_digest",
+  "request_digest",
+  "funding",
+  "folio",
+  "charge_row",
+  "currency"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Property"
+  },
+  {
+   "fieldname": "account_user",
+   "fieldtype": "Link",
+   "label": "Account user",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "User"
+  },
+  {
+   "fieldname": "charge_key",
+   "fieldtype": "Data",
+   "label": "Charge key",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "stay_order_reference",
+   "fieldtype": "Data",
+   "label": "Stay order reference",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_scope",
+   "fieldtype": "Data",
+   "label": "Source scope",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_id",
+   "fieldtype": "Data",
+   "label": "Source id",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "source_revision",
+   "fieldtype": "Int",
+   "label": "Source revision",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "quantity",
+   "fieldtype": "Int",
+   "label": "Quantity",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "quote_digest",
+   "fieldtype": "Data",
+   "label": "Quote digest",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "request_digest",
+   "fieldtype": "Data",
+   "label": "Request digest",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "funding",
+   "fieldtype": "Link",
+   "label": "Funding",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Stay Prepaid Funding"
+  },
+  {
+   "fieldname": "folio",
+   "fieldtype": "Link",
+   "label": "Folio",
+   "reqd": 1,
+   "read_only": 1,
+   "options": "Folio",
+   "unique": 1
+  },
+  {
+   "fieldname": "charge_row",
+   "fieldtype": "Data",
+   "label": "Charge row",
+   "reqd": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "currency",
+   "fieldtype": "Data",
+   "label": "Currency",
+   "reqd": 1,
+   "read_only": 1
+  }
+ ],
+ "permissions": [],
+ "allow_rename": 0,
+ "creation": "2026-12-04 00:00:00.000000",
+ "modified": "2026-12-04 00:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "issingle": 0,
+ "istable": 0,
+ "index_web_pages_for_search": 0,
+ "sort_field": "modified",
+ "sort_order": "DESC"
+}
