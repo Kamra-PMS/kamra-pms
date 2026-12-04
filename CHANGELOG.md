@@ -26,6 +26,33 @@ upgrade-breaking changes (removed doctypes / API contracts).
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
 
+## [2.8.6](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.5...v2.8.6) (2026-12-04)
+
+
+### Features
+
+* **city-tax:** per-room-type amount, children exempt by age, exemption after booking ([#730](https://github.com/Kamra-PMS/kamra-pms/issues/730)) ([#807](https://github.com/Kamra-PMS/kamra-pms/issues/807)) ([223d9d8](https://github.com/Kamra-PMS/kamra-pms/commit/223d9d8e220a6f123fe675476aceae1cbbd03287))
+* **front-desk:** check in arrivals automatically ([#729](https://github.com/Kamra-PMS/kamra-pms/issues/729)) ([#806](https://github.com/Kamra-PMS/kamra-pms/issues/806)) ([8cccfc8](https://github.com/Kamra-PMS/kamra-pms/commit/8cccfc85db0425ddcef98edce78a1195e6173323))
+* **guests:** pick the nationality from a list at check-in ([#764](https://github.com/Kamra-PMS/kamra-pms/issues/764)) ([91b43bd](https://github.com/Kamra-PMS/kamra-pms/commit/91b43bde33129cf03239c5b091522e00c20eacd3))
+* **settings:** a hotel can stop selling day-use stays ([#788](https://github.com/Kamra-PMS/kamra-pms/issues/788)) ([404bd9d](https://github.com/Kamra-PMS/kamra-pms/commit/404bd9dc2d13b94b3c770f03c7450ba431b97ed3))
+
+
+### Bug Fixes
+
+* **booking:** let staff retype a guest count on a tablet ([#789](https://github.com/Kamra-PMS/kamra-pms/issues/789)) ([dc356ba](https://github.com/Kamra-PMS/kamra-pms/commit/dc356ba5a6de24ca7417b1f20139951527ad5e16))
+* **booking:** pick arrival and departure times from a list ([#787](https://github.com/Kamra-PMS/kamra-pms/issues/787)) ([d480674](https://github.com/Kamra-PMS/kamra-pms/commit/d480674db9e8952694d886e5c37a5aef20ceb0d0))
+* **check-in:** "Left to pay" counts the stay after a down payment ([#798](https://github.com/Kamra-PMS/kamra-pms/issues/798)) ([70453c6](https://github.com/Kamra-PMS/kamra-pms/commit/70453c6d681c68771c33eaf83376f364e97164a7))
+* **folio:** a per-person city tax counts children the way the quote does ([#801](https://github.com/Kamra-PMS/kamra-pms/issues/801)) ([e92799e](https://github.com/Kamra-PMS/kamra-pms/commit/e92799ea9d5cf0dd7dfab07e07d4a1474c4931d3))
+* **folio:** keep the bill and the booked total equal around the room levy ([#795](https://github.com/Kamra-PMS/kamra-pms/issues/795)) ([781c6f1](https://github.com/Kamra-PMS/kamra-pms/commit/781c6f111d84febfb62c8dd14c4c14724b2c7e15))
+* **folio:** the charge form sends the tax rate it shows, and no "Discount" charge ([#794](https://github.com/Kamra-PMS/kamra-pms/issues/794)) ([96d97ca](https://github.com/Kamra-PMS/kamra-pms/commit/96d97caa76b0b0dd4f7132790b95dcbedc58ce3f))
+* **housekeeping:** read a typed amount in the property's number format ([#797](https://github.com/Kamra-PMS/kamra-pms/issues/797)) ([2b04831](https://github.com/Kamra-PMS/kamra-pms/commit/2b04831ca7678ecbccfc8619ff2ede615ae90add))
+* **i18n:** clearer Chinese for the recreation screen, and the gym sentence that read '已点' ([#804](https://github.com/Kamra-PMS/kamra-pms/issues/804)) ([53423cd](https://github.com/Kamra-PMS/kamra-pms/commit/53423cd574485dd76d10cdfc00ec154d6ee130e3))
+* **reservation:** a stay priced as a whole follows new dates ([#800](https://github.com/Kamra-PMS/kamra-pms/issues/800)) ([719359f](https://github.com/Kamra-PMS/kamra-pms/commit/719359f09dc13cc5145962f5f8307725c8e78787))
+* **rooms:** a move that kept the price keeps it when the dates change ([#799](https://github.com/Kamra-PMS/kamra-pms/issues/799)) ([20c73bc](https://github.com/Kamra-PMS/kamra-pms/commit/20c73bc05eedfc1b155738eb7cd5905c4aca18c5))
+* **setup:** a stale browser's property gets a plain not-found, and the nag waits for the user's properties ([#803](https://github.com/Kamra-PMS/kamra-pms/issues/803)) ([d3fe800](https://github.com/Kamra-PMS/kamra-pms/commit/d3fe800544f81b621da78f0249880644eb2f1b56))
+* **walk-in:** an exempt stay stays exempt on the walk-in ([#802](https://github.com/Kamra-PMS/kamra-pms/issues/802)) ([15591f1](https://github.com/Kamra-PMS/kamra-pms/commit/15591f188b9265659ed70e010d61a3947a1d56cc))
+* **walk-in:** save the extra guests and pets the desk was quoted ([#796](https://github.com/Kamra-PMS/kamra-pms/issues/796)) ([09298c9](https://github.com/Kamra-PMS/kamra-pms/commit/09298c9188375a51cfcc4c24529c45196936e36c))
+
 ## [2.8.5](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.4...v2.8.5) (2026-12-03)
 
 
