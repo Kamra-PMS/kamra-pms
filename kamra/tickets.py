@@ -18,6 +18,7 @@ from frappe.query_builder import Case, Order
 from frappe.utils import add_to_date, get_datetime, now_datetime, time_diff_in_seconds
 
 from kamra.authz import assert_property_access, require_perm
+from kamra.kamra.doctype.service_ticket.service_ticket import linked_counts, linked_tickets
 
 OPS_ROLES = ("Front Desk", "Housekeeping", "Housekeeping Supervisor",
              "Hotel Admin", "Kamra Agent")
@@ -72,7 +73,7 @@ def tickets_search(property: str, view: str = "open", category: str | None = Non
 	unassigned_q = t.assigned_to_user.isnull() | (t.assigned_to_user == "")
 	query = (
 		frappe.qb.from_(t)
-		.select(t.name, t.subject, t.category, t.priority, t.status, t.source, t.room,
+		.select(t.name, t.subject, t.category, t.priority, t.status, t.source, t.room, t.linked_to,
 		        t.guest_name, t.due_by, t.resolved_on, t.breached, t.assigned_to_user,
 		        t.resolved_by, t.first_response_at, t.reopened_count, t.creation)
 		.where(t.property == property)
@@ -108,7 +109,9 @@ def tickets_search(property: str, view: str = "open", category: str | None = Non
 		.run(as_dict=True)
 	)
 	names = _names([r.assigned_to_user for r in rows] + [r.resolved_by for r in rows])
+	group = linked_counts(rows)
 	for r in rows:
+		r["linked_count"] = group.get(r.name, 1) - 1
 		is_open = r.status in OPEN_STATES
 		r["assigned_to_name"] = names.get(r.assigned_to_user)
 		r["resolved_by_name"] = names.get(r.resolved_by)
@@ -162,6 +165,7 @@ def ticket_detail(ticket: str):
 	end = get_datetime(doc.resolved_on) if doc.resolved_on else now_datetime()
 	d = doc.as_dict()
 	d.update({
+		"linked": linked_tickets(doc.name, doc.linked_to),
 		"assigned_to_name": names.get(doc.assigned_to_user),
 		"assigned_by_name": names.get(doc.assigned_by),
 		"resolved_by_name": names.get(doc.resolved_by),

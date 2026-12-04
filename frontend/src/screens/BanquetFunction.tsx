@@ -607,12 +607,14 @@ function DetailTab({
   useEffect(() => {
     listResource("Room", {
       fields: ["name", "room_number", "room_type"],
+      // only the rooms of the hotel the function is in
+      filters: [["property", "=", fn.property]],
       orderBy: "room_number asc",
-      limit: 300,
+      limit: 1000,
     })
       .then(setRooms)
       .catch(() => {})
-  }, [])
+  }, [fn.property])
 
   return (
     <div className="space-y-4">

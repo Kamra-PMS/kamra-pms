@@ -85,6 +85,24 @@ City business tax is paid by the hotel, not added to the guest's rate. If
 a city ordinance charges guests a fee, type its name and percent here, or
 post a flat fee as a charge.
 
+### City tax as a fixed amount
+
+Set **Levy is charged** to *Per person per night* or *Per night* and type the
+**Levy amount**. Optional rules, all off by default:
+
+- **Charge the levy for at most** N nights (e.g. 21 where the city taxes only
+  the first 21).
+- **Children pay no levy**, or **Children up to this age pay no levy**: a
+  child at or under that age is left out, going by the ages typed on the
+  stay's guests. A stay with no ages typed counts every child.
+- **A different amount for one room type** (a category the city taxes
+  differently): set **Levy amount** on the Room Type. It replaces the
+  property's amount for that type; 0 keeps the property's.
+- **A stay exempt from the levy**: tick it when booking, or later with
+  `set_levy_exempt` (reason required). Marking a stay exempt after nights
+  were billed voids their levy lines; lifting it posts the levy on those
+  nights again. Not possible once the folio is invoiced: post an allowance.
+
 ## Saudi Arabia: ZATCA e-invoicing
 
 ### What Kamra does (Phase 1 - generation)

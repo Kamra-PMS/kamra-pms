@@ -46,7 +46,7 @@ does **not** run `npm`. The UI is the committed build under
 That is why every release must keep:
 
 - `pyproject.toml` with `requires-python >= 3.10` and Frappe
-  `>=16.0.0-dev,<17.0.0`
+  `>=16.50.0,<17.0.0`
 - `required_apps = ["payments"]`
 - `add_to_apps_screen` + `/kamra/<path:app_path>` route
 - the prebuilt SPA (`index.html` pointing at `/assets/kamra/frontend/`)

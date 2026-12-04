@@ -141,7 +141,11 @@ From the booking's detail panel:
 - **New dates:** change **Check-in** or **Check-out** in the **Stay** card
   and click **Update dates & re-price**. Kamra prices the new dates and
   asks you to confirm the new total with the guest before it saves. A
-  booking with a manual price keeps its amount.
+  booking priced by hand (an OTA total, a typed amount) keeps that price:
+  a night it gains is added at that day's rate, and a night it gives up
+  comes off.
+  Turn off **A booking priced as a whole follows new dates** in
+  **Settings > Property** to keep such a booking's total exactly as sold.
 - **Another room:** click **Change room** (or **Assign room**) in the
   **Room** card. See [Move a guest to another room](/front-desk#move-a-guest-to-another-room).
 - **Late arrival:** tick **Late arrival** so the night audit keeps the
