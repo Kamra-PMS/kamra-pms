@@ -1,34 +1,18 @@
-# Kamra name and brand
+# ANVIREX MORANTA product identity
 
-The code is Apache-2.0: you may use, change, host and sell it under that
-license. The name "Kamra", "Kamra PMS", "Kamra Agent" and the Kamra mark
-(see [`branding/`](branding/README.md)) are not part of that license. This
-page says how to use them, in the same spirit as Frappe and ERPNext.
+This distribution is presented to customers as **ANVIREX MORANTA**.
 
-## Fine without asking
+- Website: https://www.anvirexmoranta.com/
+- Official logo: https://www.anvirexmoranta.com/assets/logo-D0UYuP-7.png
 
-- Running Kamra for your own hotels, or for clients, and saying so:
-  "runs on Kamra PMS", "Kamra implementation by Example Co".
-- Putting a hotel's or a partner's own logo and name in Kamra's settings.
-  Kamra shows them on screen, bills and emails next to its own name.
-- Writing about Kamra, teaching it, and linking to it with the mark.
-- Shipping the unmodified Kamra mark with an unmodified or patched release.
+Customer-facing application names, logos, metadata, documentation and
+communications should use the ANVIREX MORANTA identity. Do not display
+legacy product names or marks in the application.
 
-## Needs a different name
-
-- A fork you distribute or offer as a service with changes we did not
-  ship. Call it something else and say it is based on Kamra PMS.
-- A product, company or domain name that contains "Kamra", or a logo that
-  looks like the Kamra mark.
-- Removing Kamra's name or mark from the app and presenting it as your
-  own product. Apache-2.0 lets you do that in your own fork; it does not
-  let that fork use the Kamra name.
-
-## Not allowed
-
-- Implying that you are the Kamra project, or that we certify, endorse or
-  support your build or service when we do not.
-
-Implementing Kamra for hotels and want to be listed as a partner, or not
-sure whether a use is fine? Open an issue or write to the maintainers
-listed in [README.md](README.md).
+This branding change does not remove or replace the repository's Apache-2.0
+license, third-party notices, dependency licenses, or upstream copyright
+attributions. Preserve those notices as required by their respective
+licenses. Internal package names, database identifiers, API routes and
+migration keys may retain legacy identifiers where changing them would
+risk compatibility; they are implementation details, not customer-facing
+branding.
