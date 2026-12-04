@@ -16,6 +16,7 @@ import frappe
 from kamra import api
 from kamra import folio as folio_mod
 from kamra import ledger, pos
+from kamra.pricing import quote
 from kamra.tests.audit_fixtures import (
 	TODAY,
 	AuditTestCase,
@@ -160,3 +161,25 @@ class PayableTotalsTestCase(AuditTestCase):
 		self.assertTrue(frappe.db.exists(
 			"Folio Ledger Entry", {"folio": folio, "transaction_code": code}))
 		self.assertEqual(Decimal(str(doc.rounding_adjustment)), Decimal("0.5"))
+
+	# the booked total is the bill total ----------------------------------------
+
+	def test_quote_and_booking_total_what_the_folio_totals(self):
+		self.prop("JPY")
+		rt = make_room_type(PROP, "STD", base_price=9999)
+		q = quote(PROP, rt, d(0), d(1), 2, 0, check_restrictions=False)
+		self.assertEqual(q["amount_after_tax"], round(q["amount_after_tax"]))
+		self.assertAlmostEqual(
+			q["amount_after_tax"] - q["rounding_adjustment"],
+			q["amount_before_tax"] + q["tax_amount"], places=6)
+		f = bill([q["amount_before_tax"]], 0)
+		f.charges.append(frappe._dict(amount=q["tax_amount"], gst_rate=0))
+		folio_mod._recalculate(f)
+		self.assertEqual(f.grand_total, q["amount_after_tax"])
+
+	def test_off_switch_leaves_the_booked_total(self):
+		self.prop("IDR")
+		with patch("kamra.settings.get_setting", return_value=0):
+			self.assertEqual(ledger.booked_total(PROP, 601.818), 601.818)
+			self.assertEqual(ledger.settle_tolerance(PROP), 0.01)
+			self.assertEqual(ledger.rounding_slack(PROP), 0)

@@ -500,6 +500,7 @@ A bill is always a whole number of the currency's smallest unit: 1 for yen and r
 
 - The Rounding line is outside the tax. Tax never changes because of it.
 - It posts to its own transaction code, **9200 Rounding**, so you can map it to its own GL account in Transaction codes.
+- Quotes and booking totals are rounded the same way, so a booking says what its bill will. A POS bill carries the rounding in its tax line, and refunds add up to the rounded amount paid.
 - A closed invoice keeps the total it was issued with.
 - Close, check-out and the group bill treat a bill as settled when what is left is under a cent (half the unit for yen and rupiah).
 

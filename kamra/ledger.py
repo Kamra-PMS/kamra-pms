@@ -2469,25 +2469,46 @@ def home_digits(property: str) -> int:
 	return currency_digits(home_currency(property))
 
 
+def rounding_on(property: str | None) -> bool:
+	"""The property's "Round the bill total" switch."""
+	from kamra.settings import get_setting
+
+	return bool(property and int(get_setting(property, "round_bill_total")))
+
+
 def rounding_for(property: str | None, raw) -> Decimal:
 	"""What to add to a bill's raw total (charges plus tax) so it is a whole
 	number of the currency's smallest unit: nearest, half up. Zero when the
 	property switched "Round bills" off. The line sits outside the tax base,
 	so it never changes tax; it is posted to its own code (ROUNDING_CODE)."""
-	from kamra.settings import get_setting
-
 	raw = _money(raw)
-	if not property or not int(get_setting(property, "round_bill_total")):
+	if not rounding_on(property):
 		return Decimal(0)
 	unit = Decimal(1).scaleb(-home_digits(property))
-	return raw.quantize(unit, rounding=ROUND_HALF_UP) - raw
+	# to 4 decimals first: rates stored to 6 decimals leave a half at x.4999999
+	near = raw.quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+	return near.quantize(unit, rounding=ROUND_HALF_UP) - raw
+
+
+def booked_total(property: str, raw) -> float:
+	"""A booking's total as the bill will total it: the one rounding the
+	quote, the booking and the folio share. Unchanged when the switch is off."""
+	return float(_money(raw) + rounding_for(property, raw))
+
+
+def rounding_slack(property: str) -> float:
+	"""How far a rounded booking total may sit from the sum of its nights,
+	beyond a cent: half the unit of a currency without cents, else nothing."""
+	if not rounding_on(property) or home_digits(property) >= 2:
+		return 0.0
+	return 0.5 * 10 ** -home_digits(property)
 
 
 def settle_tolerance(property: str | None) -> float:
 	"""How little counts as settled: a cent (as before) for currencies with
 	cents, half the smallest unit for the rest. One figure for close,
 	check-out and the group bill instead of 0.009 / 0.01 in each."""
-	digits = home_digits(property) if property else 2
+	digits = home_digits(property) if rounding_on(property) else 2
 	return 0.01 if digits >= 2 else 0.5 * 10 ** -digits
 
 
