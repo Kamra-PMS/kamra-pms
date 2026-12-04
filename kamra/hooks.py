@@ -54,6 +54,9 @@ scheduler_events = {
 			# group blocks past their cutoff give unpicked rooms back to sale
 			"kamra.group_blocks.release_expired_blocks",
 			"kamra.no_show.release_non_guaranteed_arrivals",
+			# properties that check arrivals in / departures out by themselves
+			# (off unless a property turns it on)
+			"kamra.auto_stay.run_auto_stays",
 			# day-use past planned ETD → front-desk bell once per stay
 			"kamra.day_use.alert_overdue_day_use",
 		],

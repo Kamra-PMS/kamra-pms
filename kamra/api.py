@@ -7311,6 +7311,51 @@ def _amend_dates(doc, check_in_date: str, check_out_date: str,
 
 
 @frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "handle_stays")
+def set_levy_exempt(reservation: str, exempt: int, reason: str = "", dry_run: int = 0):
+	"""Mark an existing stay exempt from the room levy (city tax), or lift it,
+	after booking. The stay is re-quoted without / with the levy, and the levy
+	lines already on the bill follow: marking it exempt voids each posted levy
+	line (a reversal line with the reason, as any void), lifting it posts the
+	levy on the nights billed without it. A reason is required and goes on
+	the record. Voiding posted lines needs the right to correct charges, and
+	is refused when a line sits on an invoiced folio (post an allowance
+	there). dry_run=1 only lists the posted lines."""
+	doc = frappe.get_doc("Reservation", reservation)
+	from kamra.crs import assert_property_access
+	assert_property_access(doc.property)
+	if doc.status not in ("Confirmed", "Checked In"):
+		frappe.throw(_("Only an active stay can be made exempt or liable."))
+	want = 1 if cint(exempt) else 0
+	if cint(doc.get("levy_exempt")) == want:
+		return {"ok": True, "changed": False}
+	from kamra.folio import post_missing_levy, posted_levy_lines, void_charge
+	lines = posted_levy_lines(doc.name) if want else []
+	if cint(dry_run):
+		return {"ok": True, "changed": False, "levy_lines": lines}
+	if not (reason or "").strip():
+		frappe.throw(_("A change of exemption needs a reason. It goes on the record."))
+	if lines:
+		if not frappe.has_permission("Folio", "correct_charges"):
+			frappe.throw(_("Taking the levy off nights already billed needs the right "
+			               "to correct charges."), frappe.PermissionError)
+		if any(r.status == "Closed" for r in lines):
+			frappe.throw(_("A levy line is on an invoiced folio. Post an allowance "
+			               "there, or cancel the invoice first."))
+	for r in lines:
+		void_charge(r.folio, r.row, f"City tax exemption: {reason.strip()}")
+	doc.levy_exempt = want
+	posted = 0 if want else post_missing_levy(doc)
+	doc.save()
+	from kamra.savings import log_action
+	log_action("set_levy_exempt", "Reservation", doc.name, doc.property,
+	           rationale=f"{'Exempt from' if want else 'Liable for'} the room levy: "
+	                     f"{reason.strip()}; {len(lines)} line(s) voided, {posted} posted")
+	return {"ok": True, "changed": True, "voided": len(lines), "posted": posted,
+	        "amount_after_tax": doc.amount_after_tax}
+
+
+@frappe.whitelist(methods=["POST"])
 @require_perm("Folio", "correct_charges")
 def correct_charged_nights(reservation: str, reason: str | None = None,
                            pin: str | None = None,
