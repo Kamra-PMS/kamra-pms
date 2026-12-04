@@ -509,7 +509,7 @@ class PublicBookingTestCase(IntegrationTestCase):
 		import threading
 
 		self._second_room()
-		frappe.db.commit()  # the other connections must see the fixtures
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- the other connections must see the fixtures
 		site, sites_path = frappe.local.site, frappe.local.sites_path
 		key = "RACE-" + frappe.generate_hash(length=10)
 		start = threading.Barrier(2)
@@ -523,7 +523,7 @@ class PublicBookingTestCase(IntegrationTestCase):
 				frappe.local.lang = "en"
 				start.wait(timeout=30)
 				results.append(self._book_two(idempotency_key=key))
-				frappe.db.commit()
+				frappe.db.commit()  # nosemgrep: frappe-manual-commit -- as the request would at its end
 			except Exception as e:
 				errors.append(repr(e))
 			finally:
