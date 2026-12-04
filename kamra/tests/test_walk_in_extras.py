@@ -50,3 +50,12 @@ class TestWalkInExtras(IntegrationTestCase):
 		res = frappe.get_doc("Reservation", out["reservation"])
 		self.assertEqual(res.pets, 1)
 		self.assertAlmostEqual(flt(res.amount_after_tax), quote["amount_after_tax"], delta=0.01)
+
+	def test_an_exempt_stay_is_saved_exempt(self):
+		frappe.db.set_value("Property", self.prop, "room_levy_percent", 10)
+		frappe.clear_document_cache("Property", self.prop)
+		exempt = self.quote(levy_exempt=1)["amount_after_tax"]
+		self.assertLess(exempt, self.quote()["amount_after_tax"])
+		res = frappe.get_doc("Reservation", self.walk_in(levy_exempt=1)["reservation"])
+		self.assertEqual(res.levy_exempt, 1)
+		self.assertAlmostEqual(flt(res.amount_after_tax), exempt, delta=0.01)
