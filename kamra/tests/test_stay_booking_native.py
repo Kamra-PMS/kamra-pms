@@ -176,7 +176,7 @@ class StayBookingNativeTest(connector_native.StayConnectorNativeTest):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- isolated extra-room fixture
 		make_room(self.home, self.room_type, "102")
 		frappe.set_user(self.writer)  # nosemgrep: frappe-setuser -- return to scoped writer
-		with self.assertRaises(frappe.DuplicateEntryError):
+		with self.assertRaises(frappe.UniqueValidationError):
 			self.hold(correlation_key=str(uuid.uuid4()))
 		self.assertEqual(frappe.db.count("Reservation"), self.money_counts["Reservation"] + 1)
 		self.assertEqual(self.hold()["reservation"], first["reservation"])
