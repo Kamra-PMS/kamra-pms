@@ -117,9 +117,7 @@ def run():
 				frappe.connect()
 				try:
 					frappe.conf.prepaid_folio_credit_enabled = 1
-					frappe.set_user(
-						GUEST_AGENT
-					)  # nosemgrep: frappe-setuser -- internal canonical service test only
+					frappe.set_user(GUEST_AGENT)  # nosemgrep: frappe-setuser -- isolated fixture
 					# Establish an old repeatable-read snapshot deliberately.
 					frappe.db.count("Prepaid Credit Transfer")
 					barrier.wait(timeout=20)
