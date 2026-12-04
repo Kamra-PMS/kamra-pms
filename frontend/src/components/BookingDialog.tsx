@@ -854,6 +854,11 @@ export function BookingDialog(props: {
         guest: profile?.name,
         adults: form.adults,
         children: form.children,
+        // the party that was quoted is the party that is saved
+        over_capacity_reason: form.over_capacity_reason || undefined,
+        over_capacity_guests: form.over_capacity_guests || undefined,
+        over_capacity_charge: extraCharge || undefined,
+        pets: form.pets || undefined,
         meal_plan: form.meal_plan || undefined,
         rate_plan: form.rate_plan || undefined,
         company: form.company || undefined,
@@ -964,6 +969,7 @@ export function BookingDialog(props: {
     badPhone ||
     badSlot ||
     !walk.room ||
+    extraNeedsReason || // as on a new booking
     payAmount < 0 ||
     (payAmount > 0 && !!cardProblem(walk.pay_mode, walk.pay_network, walk.pay_last4)) ||
     (!!walk.id_number.trim() && !walk.id_type)
