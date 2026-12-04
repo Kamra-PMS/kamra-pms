@@ -1970,6 +1970,26 @@ lists the nights without changing anything. Not an agent tool.
 | `supervisor` | no | `None` |
 | `dry_run` | no | `0` |
 
+### `kamra.api.set_levy_exempt`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Mark an existing stay exempt from the room levy (city tax), or lift it,
+after booking. The stay is re-quoted without / with the levy, and the levy
+lines already on the bill follow: marking it exempt voids each posted levy
+line (a reversal line with the reason, as any void), lifting it posts the
+levy on the nights billed without it. A reason is required and goes on
+the record. Voiding posted lines needs the right to correct charges, and
+is refused when a line sits on an invoiced folio (post an allowance
+there). dry_run=1 only lists the posted lines.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `exempt` | yes |  |
+| `reason` | no | `''` |
+| `dry_run` | no | `0` |
+
 ### `kamra.api.set_late_arrival`
 
 **POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`

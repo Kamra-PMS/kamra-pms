@@ -754,7 +754,7 @@ def _post_room_levy(folios, reservation, date, night_rate):
 	ledger books it apart from room revenue."""
 	from frappe.utils import date_diff
 
-	from kamra.pricing import fixed_levy_night, levy_digits, levy_is_percent
+	from kamra.pricing import fixed_levy_night, levy_digits, levy_is_percent, levy_people
 	if reservation.get("levy_exempt"):
 		return  # quoted without it, a % levy as much as a fixed one
 	prop = frappe.get_cached_doc("Property", reservation.property)
@@ -772,13 +772,12 @@ def _post_room_levy(folios, reservation, date, night_rate):
 		if cap > 0 and date_diff(date, reservation.check_in_date) >= cap:
 			return  # past the nights the city taxes
 		children = reservation.billable_children()  # as the quote counts them
+		free = reservation.levy_free_children()  # over the exempt age only
 		levy = round(float(fixed_levy_night(
-			prop, reservation.adults, children)), 2)
+			prop, reservation.adults, children, False, reservation.room_type, free)), 2)
 		desc = label
 		if prop.get("room_levy_basis") == "Per person per night":
-			people = int(reservation.adults or 0) + (
-				0 if prop.get("room_levy_children_exempt") else children)
-			desc = f"{label} × {people}"
+			desc = f"{label} × {levy_people(prop, reservation.adults, children, free)}"
 	if not levy or _charge_posted(reservation.name, "Room Levy", date):
 		return
 	_append_charge(folios, reservation, "Room Levy", {
@@ -794,6 +793,32 @@ def _post_room_levy(folios, reservation, date, night_rate):
 		            else 0,
 		"auto_posted": 1,
 	})
+
+
+def posted_levy_lines(reservation_name: str) -> list:
+	"""The stay's Room Levy lines still standing: [{folio, row, amount, status}]."""
+	return frappe.db.sql(
+		"""
+		SELECT fc.parent AS folio, fc.name AS row, fc.amount, f.status
+		FROM `tabFolio Charge` fc
+		JOIN `tabFolio` f ON fc.parent = f.name
+		WHERE fc.charge_type = 'Room Levy' AND """ + NOT_VOIDED + """
+		  AND (fc.reservation = %(res)s
+		       OR (IFNULL(fc.reservation, '') = '' AND f.reservation = %(res)s))
+		""", {"res": reservation_name}, as_dict=True)
+
+
+def post_missing_levy(reservation) -> int:
+	"""Post the levy on every night already charged without one (the stay was
+	exempt when it was billed and no longer is). Call with the stay's
+	`levy_exempt` already off. Returns the lines posted."""
+	folios: dict = {}
+	before = len(posted_levy_lines(reservation.name))
+	for night, n in charged_nights(reservation.name).items():
+		if not n["levy_base"]:
+			_post_room_levy(folios, reservation, night, n["base"])
+	save_folios(folios)
+	return len(posted_levy_lines(reservation.name)) - before
 
 
 # A posted night is never re-priced in place: a later rate change reaches it

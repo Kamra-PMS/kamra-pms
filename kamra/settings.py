@@ -454,6 +454,10 @@ MODULES: tuple[Module, ...] = (
 				  hint="0 = every night. E.g. 21 where the city taxes only the first 21 nights."),
 				S("room_levy_children_exempt", "Children pay no levy", "check", 0, P,
 				  hint="Per person levy: count adults only."),
+				S("room_levy_child_exempt_age", "Children up to this age pay no levy", "number", 0, P,
+				  min=0, max=17, unit="years",
+				  hint="0 = off. Per person levy: a child at or under this age (from the ages on the stay's guests) is left out. "
+				       "A different amount for one room type: set Levy amount on the Room Type."),
 				S("room_levy_taxable", "Tax applies to the levy", "check", 1, P),
 				S("rates_include_levy", "Displayed rates include the levy", "check", 0, P,
 				  hint="On: your room prices already contain the levy and Kamra backs it out. "
