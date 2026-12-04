@@ -16,7 +16,7 @@ Authorization: token <api_key>:<api_secret>
 Content-Type: application/json
 ```
 
-- Get keys from **Kamra Agent → Connect your AI** (Claude OAuth, role-scoped) or the
+- Get keys from **ANVIREX MORANTA Agent → Connect your AI** (Claude OAuth, role-scoped) or the
   dedicated agent user for services.
 - Responses: `{"message": <return value>}`. Errors are HTTP 4xx with a
   readable reason.
@@ -32,9 +32,9 @@ Content-Type: application/json
 
 ### `kamra.api.enabled_modules`
 
-**GET/POST** · permission: `Property: view_modules` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
+**GET/POST** · permission: `Property: view_modules` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
 
-Which parts of Kamra this property runs. Empty setting = all of
+Which parts of ANVIREX MORANTA this property runs. Empty setting = all of
 them, so an existing property keeps working untouched.
 
 | Param | Required | Default |
@@ -92,13 +92,13 @@ once here and stored hashed thereafter.
 
 ### `kamra.api.upload_room_image`
 
-**GET/POST** · permission: `Property: upload_images` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Property: upload_images` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Uploads an image file for room types / properties to public files.
 
 ### `kamra.api.set_room_rate`
 
-**GET/POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 Set the nightly rate for a room type over a date range - bounded by
 the owner's Rate Guardrails (PRD FR-30). This is the Revenue Agent's
@@ -159,7 +159,7 @@ it (auto_price off); others are priced by the engine.
 
 ### `kamra.api.registration_card`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Everything the printed GRC (guest registration card) needs.
 
@@ -169,7 +169,7 @@ Everything the printed GRC (guest registration card) needs.
 
 ### `kamra.api.cash_summary`
 
-**GET/POST** · permission: `Cashier Session: view_cash_summary` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `Night Auditor`, `Revenue Manager`
+**GET/POST** · permission: `Cashier Session: view_cash_summary` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`, `Revenue Manager`
 
 Cashier reconciliation: what the system says was collected today,
 per payment mode - the number the drawer must match at shift close.
@@ -185,7 +185,7 @@ payments for properties that have not opened a till yet.
 
 ### `kamra.api.record_advance`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Take a deposit / advance on a booking before arrival (#114). Opens
 the guest folio early so the money sits on the stay from day one and
@@ -207,7 +207,7 @@ same key returns the first result instead of posting again.
 
 ### `kamra.api.deposit_payment_link`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 A payment link for the booking deposit - the deposit still due by
 default, or any amount the desk agrees with the guest. Paid through the
@@ -231,7 +231,7 @@ paid - for demos and training, never on a live gateway.
 
 ### `kamra.api.security_deposit`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 The stay's refundable security (damage) deposit: policy amount, what
 is held, withheld and refunded, its history and which actions are open.
@@ -242,7 +242,7 @@ is held, withheld and refunded, its history and which actions are open.
 
 ### `kamra.api.collect_security_deposit`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Take a refundable security deposit (villas: the damage deposit). Lands
 on the guest folio as a Security Deposit payment and in the Deposit
@@ -263,7 +263,7 @@ returns the first result instead of posting again.
 
 ### `kamra.api.waive_security_deposit`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Waive the property's security deposit for this stay (reason required).
 Refused once money has been taken - refund it instead.
@@ -306,7 +306,7 @@ refund path - till, folio and a Deposit-ledger debit. Cashier PIN.
 
 ### `kamra.api.release_access_instructions`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -315,7 +315,7 @@ refund path - till, folio and a Deposit-ledger debit. Cashier PIN.
 
 ### `kamra.api.confirm_pending_reservation`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Mark Held / Pending Payment / Requested as Confirmed (host or payment).
 
@@ -325,7 +325,7 @@ Mark Held / Pending Payment / Requested as Confirmed (host or payment).
 
 ### `kamra.api.folio_payment_link`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -333,7 +333,7 @@ Mark Held / Pending Payment / Requested as Confirmed (host or payment).
 
 ### `kamra.api.hk_queue`
 
-**GET/POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 The housekeeper's phone view: prioritized task queue + room board.
 Checkout cleans for rooms with an arrival today jump the queue.
@@ -344,7 +344,7 @@ Checkout cleans for rooms with an arrival today jump the queue.
 
 ### `kamra.api.hk_update_task`
 
-**GET/POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Start or complete a housekeeping task from the phone.
 
@@ -366,7 +366,7 @@ set_housekeeping_status applies to Inspected / Ready.
 
 ### `kamra.api.hk_upload_media`
 
-**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Attach a completion photo/video (proof of clean) to a housekeeping task.
 
@@ -380,7 +380,7 @@ closes and drops out of the live queue.
 
 ### `kamra.api.hk_delete_media`
 
-**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Remove a completion photo/video from a housekeeping task.
 
@@ -391,7 +391,7 @@ Remove a completion photo/video from a housekeeping task.
 
 ### `kamra.api.hk_task_media`
 
-**GET/POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Completion photos/videos attached to one housekeeping task (newest first).
 
@@ -401,7 +401,7 @@ Completion photos/videos attached to one housekeeping task (newest first).
 
 ### `kamra.api.hk_room_media`
 
-**GET/POST** · permission: `Room: update_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Room: update_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Photos/videos from the room's LATEST cleaning only - so the front desk
 sees just the most recent clean, not older cycles. Lets reception confirm a
@@ -413,7 +413,7 @@ room is genuinely guest-ready.
 
 ### `kamra.api.hk_staff`
 
-**GET/POST** · permission: `Housekeeping Task: supervise` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Housekeeping Task: supervise` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Who a supervisor can hand a housekeeping task to at this property.
 
@@ -423,7 +423,7 @@ Who a supervisor can hand a housekeeping task to at this property.
 
 ### `kamra.api.hk_assign_task`
 
-**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 A supervisor hands a task to a specific housekeeper (awaits accept).
 Attendants take work from the pool with hk_claim_task; handing a task to
@@ -437,7 +437,7 @@ housekeeper who can work this property.
 
 ### `kamra.api.hk_claim_task`
 
-**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 A housekeeper takes an unassigned task from the pool for themselves.
 
@@ -447,7 +447,7 @@ A housekeeper takes an unassigned task from the pool for themselves.
 
 ### `kamra.api.hk_accept_task`
 
-**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 The assigned housekeeper accepts the task handed to them.
 
@@ -457,7 +457,7 @@ The assigned housekeeper accepts the task handed to them.
 
 ### `kamra.api.hk_reject_task`
 
-**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Decline a task - it drops back into the pool for someone else,
 keeping the reason on record.
@@ -469,7 +469,7 @@ keeping the reason on record.
 
 ### `kamra.api.hk_log_item`
 
-**POST** · permission: `Room: update_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Room: update_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 A floor housekeeper logs a lost/found/missing/damaged item from the
 phone. Lands in the Lost & Found register for the desk to reconcile.
@@ -483,7 +483,7 @@ phone. Lands in the Lost & Found register for the desk to reconcile.
 
 ### `kamra.api.hk_post_consumable`
 
-**POST** · permission: `Room: update_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Room: update_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Housekeeping posts what they find in the room - minibar consumption or
 laundry - onto the in-house guest's folio. Scoped to those two types so
@@ -498,7 +498,7 @@ the floor can't touch discounts, allowances or room charges.
 
 ### `kamra.api.create_ticket`
 
-**GET/POST** · permission: `Service Ticket: handle_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Service Ticket: handle_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Create a guest-request ticket. This is also the agent tool for
 'guest wants towels / AC is broken' - PRD FR-42.
@@ -517,7 +517,7 @@ Create a guest-request ticket. This is also the agent tool for
 
 ### `kamra.api.tickets_list`
 
-**GET/POST** · permission: `Service Ticket: handle_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Service Ticket: handle_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -526,7 +526,7 @@ Create a guest-request ticket. This is also the agent tool for
 
 ### `kamra.api.advance_ticket`
 
-**GET/POST** · permission: `Service Ticket: handle_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Service Ticket: handle_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -536,7 +536,7 @@ Create a guest-request ticket. This is also the agent tool for
 
 ### `kamra.api.get_folio`
 
-**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Folio for a reservation - opens one if the guest is checked in.
 
@@ -546,7 +546,7 @@ Folio for a reservation - opens one if the guest is checked in.
 
 ### `kamra.api.add_folio_charge`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -561,7 +561,7 @@ Folio for a reservation - opens one if the guest is checked in.
 
 ### `kamra.api.add_folio_payment`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Record money received on the stay ledger. kind labels WHY it came
 in - Payment (against the bill), Advance (collected before/at
@@ -588,7 +588,7 @@ posting again.
 
 ### `kamra.api.add_folio_payments`
 
-**POST** · roles: `Finance`, `Front Desk`, `Kamra Agent`
+**POST** · roles: `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Record several payments in one request: one guest settling a bill
 part by cash, part by card, part by UPI.
@@ -607,7 +607,7 @@ were posted.
 
 ### `kamra.api.refund_folio_payment`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Give money back on an open folio - a held security deposit at
 checkout, or an over-collected advance. Stored as a negative ledger
@@ -632,7 +632,7 @@ refund instead of paying out twice.
 
 ### `kamra.api.set_actual_times`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Correct the recorded arrival/departure moments - early check-ins
 and late checkouts should show what actually happened, not just when
@@ -646,7 +646,7 @@ the button was pressed. Early/late charges stay explicit folio lines.
 
 ### `kamra.api.void_folio_charge`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Remove a wrong charge line from an open folio (the bill-correction
 path): the line stays and a signed reversal line with the reason and
@@ -664,7 +664,7 @@ actions for humans; agents are accountable through the action log.
 
 ### `kamra.api.correct_folio_charge`
 
-**POST** · roles: `Finance`, `Front Desk`, `Kamra Agent`
+**POST** · roles: `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Correct a posted line on an open folio without editing it: a reversal
 of the original and a repost with the right amount, tax rate or charge
@@ -688,7 +688,7 @@ idempotency_key returns the first correction.
 
 ### `kamra.api.post_stay_charge`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Post a charge to a stay letting the billing rules pick the folio -
 corporate room/meals land on the Company folio, alcohol and anything
@@ -705,7 +705,7 @@ unruled lands on the guest. The agent-facing way to post charges.
 
 ### `kamra.api.set_billing_rules`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Replace a company's billing rules. rules = [{charge_type, pay_by}].
 
@@ -716,7 +716,7 @@ Replace a company's billing rules. rules = [{charge_type, pay_by}].
 
 ### `kamra.api.get_billing_rules`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -724,7 +724,7 @@ Replace a company's billing rules. rules = [{charge_type, pay_by}].
 
 ### `kamra.api.company_billing_default`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 What this company pays when it has no billing rules: the property's
 `default_company_billing` for a credit company, nothing otherwise.
@@ -737,7 +737,7 @@ What this company pays when it has no billing rules: the property's
 
 ### `kamra.api.add_occupant_names`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Add the other people staying to the stay's occupant register by name
 (at booking, before anyone's ID is seen). Names already on the register
@@ -750,7 +750,7 @@ are left as they are; age and ID are filled at check-in.
 
 ### `kamra.api.update_occupants`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Replace the stay's occupant register.
 occupants = [{full_name, age, gender, nationality, id_type, id_number, phone,
@@ -767,7 +767,7 @@ country's register needs them (see localization.minor_id_kept).
 
 ### `kamra.api.split_folio`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -776,7 +776,7 @@ country's register needs them (see localization.minor_id_kept).
 
 ### `kamra.api.delete_folio`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Remove an empty split/extra folio created by mistake.
 
@@ -789,7 +789,7 @@ charges and no payments - money is never dropped this way.
 
 ### `kamra.api.transfer_folio_charge`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -799,7 +799,7 @@ charges and no payments - money is never dropped this way.
 
 ### `kamra.api.transfer_folio_charges`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Move charge lines off one open folio, ledger and all. Give one target:
 to_folio (another folio of the same stay or group), to_company=1 (the
@@ -819,7 +819,7 @@ reason). A retry with the same idempotency_key returns the first move.
 
 ### `kamra.api.split_folio_charge`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Split one charge line between two folios - by percent or amount.
 
@@ -833,7 +833,7 @@ Split one charge line between two folios - by percent or amount.
 
 ### `kamra.api.open_guest_bills`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 A separate bill for each guest sharing the room: one Extra folio per
 other occupant (or per name given), invoiced in that guest's name. The
@@ -846,7 +846,7 @@ main guest keeps the Guest folio.
 
 ### `kamra.api.share_folio_charges`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Share charge lines (room nights) between the guests' bills: evenly,
 or by a percent per other bill (`shares`); the source keeps the rest.
@@ -860,7 +860,7 @@ or by a percent per other bill (`shares`); the source keeps the rest.
 
 ### `kamra.api.change_stay_company`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Change (or remove) the company a stay bills to, mid-stay or at
 check-out. Charges posted from now on route by the new company's
@@ -881,7 +881,7 @@ why go on the record.
 
 ### `kamra.api.reservation_folios`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 All folios of a stay (guest + splits) with balances - plus the
 group master folio when the stay belongs to a group, so charges can
@@ -893,7 +893,7 @@ be moved between a guest's bill and the company's consolidated one.
 
 ### `kamra.api.group_master_folio`
 
-**GET/POST** · permission: `Group Booking: bill_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Group Booking: bill_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Get-or-create the group's consolidated company folio.
 
@@ -903,7 +903,7 @@ Get-or-create the group's consolidated company folio.
 
 ### `kamra.api.group_folios`
 
-**GET/POST** · permission: `Group Booking: bill_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Group Booking: bill_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 The whole group's billing picture: the master folio plus every
 member reservation's folios, with balances.
@@ -914,7 +914,7 @@ member reservation's folios, with balances.
 
 ### `kamra.api.set_group_master`
 
-**POST** · permission: `Group Booking: manage_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Group Booking: manage_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Make this room the group's main room: its guest pays for the group.
 An open group bill moves with it (re-anchored to the new main room).
@@ -926,7 +926,7 @@ An open group bill moves with it (re-anchored to the new main room).
 
 ### `kamra.api.set_pays_own_charges`
 
-**POST** · permission: `Reservation: plan_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+**POST** · permission: `Reservation: plan_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 Opt a group room out of the main room's bill (or back in). Affects new
 charges only; move lines already posted with transfer_folio_charges.
@@ -938,7 +938,7 @@ charges only; move lines already posted with transfer_folio_charges.
 
 ### `kamra.api.settle_group_bill`
 
-**POST** · permission: `Group Booking: bill_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Group Booking: bill_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Settle the group's master bill: take a payment on it (`mode`, and
 `amount`, default the whole balance) or, for a group whose company has
@@ -958,7 +958,7 @@ house: the reply warns, and their later charges open a new group bill.
 
 ### `kamra.api.close_folio`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Close a settled folio and issue its invoice number.
 
@@ -975,7 +975,7 @@ guest is in house.
 
 ### `kamra.api.post_allowance`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Write off part of a bill against a specific folio, with a reason.
 
@@ -1000,7 +1000,7 @@ voucher serial (allowance_voucher).
 
 ### `kamra.api.post_discount`
 
-**POST** · roles: `Finance`, `Front Desk`, `Kamra Agent`
+**POST** · roles: `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Give a discount on the room nights already on the bill: a percent, or
 an amount for the whole stay or per room night. A promo code
@@ -1044,7 +1044,7 @@ AI agents never decide.
 
 ### `kamra.api.allowance_requests`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Allowances waiting for a manager (or decided ones, by status), with
 the stay they are for. can_decide says if the caller may approve.
@@ -1081,7 +1081,7 @@ the property setting, cashier PIN set). Names only.
 
 ### `kamra.api.part_settle_folio`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Interim invoice mid-stay: freeze the paid folio, open a fresh one.
 
@@ -1092,7 +1092,7 @@ Interim invoice mid-stay: freeze the paid folio, open a fresh one.
 
 ### `kamra.api.cancel_invoice`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Void an invoice into the register and reopen the folio for correction.
 
@@ -1104,7 +1104,7 @@ Void an invoice into the register and reopen the folio for correction.
 
 ### `kamra.api.folio_invoice`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Everything the bill needs to print itself.
 
@@ -1141,7 +1141,7 @@ Statement fields (stable for integrations):
 
 ### `kamra.api.run_night_audit`
 
-**GET/POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Close the current business date. Refused while a blocking pre-check
 (kamra.night_audit.night_audit_precheck) has items, unless each is
@@ -1171,7 +1171,7 @@ only the user's India properties are included.
 
 ### `kamra.api.guests_with_stats`
 
-**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Guest list with stay stats - the CRM index.
 
@@ -1181,7 +1181,7 @@ Guest list with stay stats - the CRM index.
 
 ### `kamra.api.guest_search`
 
-**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Typeahead for attaching a booking to an existing profile.
 
@@ -1191,7 +1191,7 @@ Typeahead for attaching a booking to an existing profile.
 
 ### `kamra.api.guest_alert`
 
-**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Is the guest a booking would attach to blacklisted? The desk asks
 before booking so the warning shows up front, not as a refusal at the
@@ -1243,7 +1243,7 @@ and bills stay for the books. Irreversible.
 
 ### `kamra.api.guest_journey`
 
-**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 One guest's full story: profile, stats, chronological timeline.
 This is the CRM detail view - and the context an AI concierge loads
@@ -1262,7 +1262,7 @@ User Permissions, so a property-restricted user sees only theirs.
 
 ### `kamra.api.front_desk_snapshot`
 
-**GET/POST** · permission: `Property: view_snapshot` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Property: view_snapshot` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Everything the front desk needs for one day, in one call.
 
@@ -1273,7 +1273,7 @@ Everything the front desk needs for one day, in one call.
 
 ### `kamra.api.find_reservations`
 
-**GET/POST** · permission: `Reservation: view_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: view_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 Search reservations by guest name, room number, or reference - optionally
 filtered by status. The way to resolve a room number or a name to an actual
@@ -1288,7 +1288,7 @@ reservation before acting on it.
 
 ### `kamra.api.find_invoices`
 
-**GET/POST** · permission: `Folio: find_invoices` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
+**GET/POST** · permission: `Folio: find_invoices` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Resolve an invoice number (or partial) to its folio and stay, so the
 command palette can jump straight from 'INV-KDP-26-00042' to the bill.
@@ -1301,7 +1301,7 @@ command palette can jump straight from 'INV-KDP-26-00042' to the bill.
 
 ### `kamra.api.stay_instructions`
 
-**GET/POST** · permission: `Reservation: follow_instructions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Reservation: follow_instructions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 The special instructions on a stay (a VIP amenity, a 6am wake-up, a
 no-feather pillow) - each for one department, Open until someone marks
@@ -1313,7 +1313,7 @@ it Done.
 
 ### `kamra.api.add_stay_instruction`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Add an instruction to a stay for one department. Written as its own
 child row so it never re-saves (and re-validates) the whole booking.
@@ -1326,7 +1326,7 @@ child row so it never re-saves (and re-validates) the whole booking.
 
 ### `kamra.api.set_stay_instruction_status`
 
-**POST** · permission: `Reservation: follow_instructions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Reservation: follow_instructions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Mark one instruction Done (stamping who and when), or reopen it.
 
@@ -1338,7 +1338,7 @@ Mark one instruction Done (stamping who and when), or reopen it.
 
 ### `kamra.api.reservation_detail`
 
-**GET/POST** · permission: `Reservation: view_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: view_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 Everything about one booking in a single call - stay, money, guest,
 booker and the actions currently available. Powers the reservation drawer.
@@ -1349,7 +1349,7 @@ booker and the actions currently available. Powers the reservation drawer.
 
 ### `kamra.api.upload_id_document`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Capture the guest's ID at the counter, when they never uploaded one.
 
@@ -1365,7 +1365,7 @@ fixes it in the same breath instead of turning the guest away.
 
 ### `kamra.api.id_document_image`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 The ID scan as a data URL, for the desk to eyeball.
 
@@ -1374,7 +1374,7 @@ authorise that through File.has_permission -> the Reservation's own
 doctype permissions. On a site whose Custom DocPerm rows omit Front Desk
 (as ours do - any custom perm on a doctype REPLACES all its standard
 perms), that check says no, and the desk gets a broken image while a
-Hotel Admin sees it. Kamra's authorization has always lived on the
+Hotel Admin sees it. ANVIREX MORANTA's authorization has always lived on the
 endpoint rather than the doctype (see authz.py), so the image is served
 the same way as everything else here: one gate, one rule, works for
 every role the app actually grants.
@@ -1385,7 +1385,7 @@ every role the app actually grants.
 
 ### `kamra.api.verify_precheckin`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 The desk has held the document against the human and agrees.
 
@@ -1401,7 +1401,7 @@ moment this lands; that guard was clearly written for this.
 
 ### `kamra.api.checkin_context`
 
-**GET/POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Everything the check-in flow needs in one round trip: how complete
 the guest's registration is, the assigned room - or the allocator's
@@ -1413,7 +1413,7 @@ suggestion plus every room the desk may hand over instead.
 
 ### `kamra.api.check_in`
 
-**GET/POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Check the guest in: the last step of the guided check-in.
 
@@ -1441,7 +1441,7 @@ rates of its own, or a day-use stay, cannot arrive early here.
 
 ### `kamra.api.walk_in`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Walk-in in one step: book, register the ID, check into the chosen
 room and take the money - the counter flow that used to be four screens.
@@ -1507,7 +1507,7 @@ stay (levy_exempt): the stay saved is the one the desk was quoted.
 
 ### `kamra.api.upload_occupant_id`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 ID document (kind "id") or face photo (kind "photo") for one
 occupant on the stay register. Same security pipeline as every ID
@@ -1524,7 +1524,7 @@ rules find it. Checkout discards the ID, never the photo.
 
 ### `kamra.api.upload_guest_document`
 
-**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 The desk captures or replaces a guest's document while preparing
 the GRC - walk-ins, or a newer copy over last visit's. kind is 'id'
@@ -1538,7 +1538,7 @@ or 'address'; stored privately, one current copy per slot.
 
 ### `kamra.api.cancellation_preview`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 What cancelling right now would cost - shown before confirming.
 
@@ -1548,7 +1548,7 @@ What cancelling right now would cost - shown before confirming.
 
 ### `kamra.api.cancel_reservation`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Cancel a booking, applying the property's cancellation policy:
 free outside the window, else the configured fee lands on the folio.
@@ -1568,7 +1568,7 @@ The cancellation is recorded in the action log.
 
 ### `kamra.api.cancellation_letter`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Everything the printable cancellation confirmation needs.
 
@@ -1578,7 +1578,7 @@ Everything the printable cancellation confirmation needs.
 
 ### `kamra.api.checkout_context`
 
-**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Everything the guided check-out needs in one round trip, without
 changing anything: each folio with its lines and invoice, as it will
@@ -1633,7 +1633,7 @@ when someone else is in the room, or when the company has paid.
 
 ### `kamra.api.check_out`
 
-**GET/POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Check a guest out. What the company pays moves to the city ledger,
 after the property's credit control: a warning comes back in
@@ -1656,7 +1656,7 @@ under "All Nights" every booked night is billed as before.
 
 ### `kamra.api.early_departure`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 A guest in house is leaving before the booked date: shorten the stay
 to today through the amend path (availability, channel manager and
@@ -1674,7 +1674,7 @@ needs Finance or a Hotel Admin. checkout_context shows the plan
 
 ### `kamra.api.set_housekeeping_status`
 
-**POST** · permission: `Room: update_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Room: update_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Change a room's housekeeping status - role, property and DocPerm
 checked (#99): an attendant can mark Clean / Dirty, only a supervisor
@@ -1691,7 +1691,7 @@ queued offline, #228): refused if the room's status moved on since.
 
 ### `kamra.api.room_board`
 
-**GET/POST** · permission: `Room: view_board` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Room: view_board` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Every room at a glance for the housekeeping supervisor: status,
 occupancy, who is in it, and its open task - the board the desk has,
@@ -1703,7 +1703,7 @@ inside the Housekeeping module (#99).
 
 ### `kamra.api.availability_calendar`
 
-**GET/POST** · permission: `Room: view_tape` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Room: view_tape` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Per room-type, per date: rooms available and the 2-adult rate.
 Powers the calendar view and, later, the agent's availability tool.
@@ -1716,7 +1716,7 @@ Powers the calendar view and, later, the agent's availability tool.
 
 ### `kamra.api.tape_chart`
 
-**GET/POST** · permission: `Room: view_tape` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Room: view_tape` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Rooms × dates grid with reservation bars - the front desk's home.
 
@@ -1728,7 +1728,7 @@ Rooms × dates grid with reservation bars - the front desk's home.
 
 ### `kamra.api.send_precheckin_link`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Send the guest their self check-in link (mints a token if needed). Sends
 over a connected channel when there is one; otherwise returns the link for
@@ -1742,7 +1742,7 @@ a link nobody was sent is not marked.
 
 ### `kamra.api.set_stay_times`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Set the planned arrival (ETA) and departure (ETD) times for any stay.
 These drive the hotel-position view on the tape chart: back-to-back
@@ -1760,7 +1760,7 @@ On a day-use stay the times also re-price an hourly or block rate plan
 
 ### `kamra.api.set_day_use_times`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Set planned check-in/out times for a day-use booking (drives the hourly
 tape view).
@@ -1788,9 +1788,9 @@ forecast.
 
 ### `kamra.api.position_briefing`
 
-**GET/POST** · permission: `Property: view_briefing` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Property: view_briefing` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
-The GM / front-desk position briefing - what Kamra Agent reads out
+The GM / front-desk position briefing - what ANVIREX MORANTA Agent reads out
 at the morning meeting: today's occupancy against the overbooking
 ceiling, arrivals with ETAs, departures with ETDs and balances,
 back-to-back conflicts, the demand tier pricing is applying, and a
@@ -1803,7 +1803,7 @@ back-to-back conflicts, the demand tier pricing is applying, and a
 
 ### `kamra.api.hurdle_rates`
 
-**GET/POST** · permission: `Hurdle Rate: manage_hurdles` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
+**GET/POST** · permission: `Hurdle Rate: manage_hurdles` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 The demand tiers: at each occupancy threshold, the premium applied
 and the minimum sell rate enforced. A row with a room type applies to
@@ -1815,7 +1815,7 @@ that type only and beats the property-wide row at the same threshold.
 
 ### `kamra.api.save_hurdle_rate`
 
-**POST** · permission: `Hurdle Rate: manage_hurdles` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Hurdle Rate: manage_hurdles` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1828,7 +1828,7 @@ that type only and beats the property-wide row at the same threshold.
 
 ### `kamra.api.delete_hurdle_rate`
 
-**POST** · permission: `Hurdle Rate: manage_hurdles` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Hurdle Rate: manage_hurdles` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1836,7 +1836,7 @@ that type only and beats the property-wide row at the same threshold.
 
 ### `kamra.api.tape_chart_hourly`
 
-**GET/POST** · permission: `Room: view_tape` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Room: view_tape` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Single-day, rooms x hours. Day-use bookings sit at their planned times;
 an overnight stay covering this day shows as a full-width occupied band.
@@ -1848,7 +1848,7 @@ an overnight stay covering this day shows as a full-width occupied band.
 
 ### `kamra.api.venue_calendar`
 
-**GET/POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**GET/POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Venues × dates with their bookings - the banquet/function diary. Shows
 each venue's schedule so you can see availability and spot conflicts.
@@ -1861,7 +1861,7 @@ each venue's schedule so you can see availability and spot conflicts.
 
 ### `kamra.api.move_reservation`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Room move / upgrade - mid-stay or before arrival. Overlap guard re-runs.
 One writer for the tape chart, the reservation drawer and the GRC (#113).
@@ -1889,7 +1889,7 @@ rate) or "custom" (agreed_rate per night; Revenue Manager / admins only).
 
 ### `kamra.api.room_move_preview`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 What a move would do to the bill before the desk confirms it: a
 same-type swap keeps the price (and the locked nightly rates); an
@@ -1906,7 +1906,7 @@ confirm_price=1.
 
 ### `kamra.api.movable_rooms`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Every room the booking could move into - across ALL room types, so the
 front desk can upgrade (Standard -> Suite) as well as swap same-type. Each
@@ -1921,7 +1921,7 @@ booking's current type is listed first.
 
 ### `kamra.api.amend_stay_preview`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 What new dates would do to the bill, before anything changes: the
 current and new totals and the new nightly rates, priced by the engine
@@ -1929,7 +1929,7 @@ from today's rules. amend_stay needs confirm_price=1 when the total
 changes. For a stay in house, `charged_nights` says what the property's
 rate-change policy does to nights already on the folio: kept at their
 charged rate (kept_difference is what the desk may give back as an
-allowance) or credited (credit_total, posted by Kamra).
+allowance) or credited (credit_total, posted by ANVIREX MORANTA).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1939,7 +1939,7 @@ allowance) or credited (credit_total, posted by Kamra).
 
 ### `kamra.api.amend_stay`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Extend / shorten a stay; the overlap guard validates the new window.
 
@@ -1983,7 +1983,7 @@ lists the nights without changing anything. Not an agent tool.
 
 ### `kamra.api.set_levy_exempt`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Mark an existing stay exempt from the room levy (city tax), or lift it,
 after booking. The stay is re-quoted without / with the levy, and the levy
@@ -2003,7 +2003,7 @@ there). dry_run=1 only lists the posted lines.
 
 ### `kamra.api.set_late_arrival`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Flag (or unflag) a confirmed arrival as arriving late, optionally with
 the ETA the guest gave. With the property's late-arrival protection on,
@@ -2018,7 +2018,7 @@ a no-show; the next audit decides.
 
 ### `kamra.api.booking_options`
 
-**GET/POST** · permission: `Rate Plan: quote` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Rate Plan: quote` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Everything the booking form needs to render its dropdowns.
 
@@ -2028,7 +2028,7 @@ Everything the booking form needs to render its dropdowns.
 
 ### `kamra.api.get_quote`
 
-**GET/POST** · permission: `Rate Plan: quote` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Rate Plan: quote` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Price a stay. With a company and no rate plan, the company's
 negotiated plan applies - the same plan create_booking stores.
@@ -2060,7 +2060,7 @@ refused.
 
 ### `kamra.api.create_booking`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 One-call booking: attach to an existing guest profile when given,
 else reuse a profile whose phone and full name both match (a
@@ -2143,7 +2143,7 @@ total or group block rate with typed nights is refused.
 
 ### `kamra.api.waitlist`
 
-**GET/POST** · permission: `Reservation: plan_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: plan_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 All waitlisted stays for the property, by arrival date.
 
@@ -2153,7 +2153,7 @@ All waitlisted stays for the property, by arrival date.
 
 ### `kamra.api.promote_waitlist`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Promote a waitlisted stay to Confirmed when a room is free for its
 dates. Assigns the first free room; the overlap guard validates it.
@@ -2164,7 +2164,7 @@ dates. Assigns the first free room; the overlap guard validates it.
 
 ### `kamra.api.waitlist_ready`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Waitlisted stays that CAN now be accommodated - a room is free for
 their dates. This is the signal the voice/WhatsApp agent watches so it
@@ -2176,7 +2176,7 @@ can proactively reach the guest the moment a room opens.
 
 ### `kamra.api.create_group_booking`
 
-**GET/POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Create a Group Booking plus one reservation per requested room.
 `stay_details` (as in create_booking, e.g. needs_connecting) goes on
@@ -2232,7 +2232,7 @@ types) and Other guests, with a sheet explaining how to fill it.
 
 ### `kamra.api.create_group_with_rooming_list`
 
-**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 The desk's group flow: group -> room blocks -> rooming list ->
 reservations. A Confirmed group holds `blocks` ([{room_type,
@@ -2269,7 +2269,7 @@ group is made, so a refusal leaves nothing behind.
 
 ### `kamra.api.inventory_availability`
 
-**GET/POST** · permission: `Room: view_availability` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Room: view_availability` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 Sellable Unit availability (ADR-003). Prefer this over ad-hoc room SQL.
 
@@ -2284,7 +2284,7 @@ Sellable Unit availability (ADR-003). Prefer this over ad-hoc room SQL.
 
 ### `kamra.api.available_rooms`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Rooms of a type with no overlapping live reservation - the same
 logic the double-booking guard enforces, exposed as a query. Confirmed
@@ -2311,7 +2311,7 @@ accessible=1 keeps only rooms marked Accessible (#536).
 
 ### `kamra.api.rooms_to_sell`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 For each room type on sale, how many stays can still be sold for these
 dates by the rules saving a booking applies. Stays with no room number
@@ -2329,7 +2329,7 @@ for a guest taking the room now.
 
 ### `kamra.api.room_blocks`
 
-**GET/POST** · permission: `Room Block: manage_blocks` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Room Block: manage_blocks` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Rooms held out of sale (house use, VIP, maintenance).
 
@@ -2340,7 +2340,7 @@ Rooms held out of sale (house use, VIP, maintenance).
 
 ### `kamra.api.create_room_block`
 
-**POST** · permission: `Room Block: manage_blocks` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Room Block: manage_blocks` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Hold a room out of sale for a date range. Refused if the room is
 already booked in that window (move the guest first).
@@ -2356,7 +2356,7 @@ already booked in that window (move the guest first).
 
 ### `kamra.api.release_room_block`
 
-**POST** · permission: `Room Block: manage_blocks` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Room Block: manage_blocks` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Free a held room before its end date (the room returns to sale).
 
@@ -2410,7 +2410,7 @@ PinPad unlock: validate PIN and open a 15-minute sliding window.
 
 ### `kamra.api.group_price_preview`
 
-**GET/POST** · permission: `Group Booking: manage_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**GET/POST** · permission: `Group Booking: manage_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 The price of a block before it is booked (New group booking).
 
@@ -2423,7 +2423,7 @@ The price of a block before it is booked (New group booking).
 
 ### `kamra.api.group_quotation`
 
-**GET/POST** · permission: `Group Booking: manage_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**GET/POST** · permission: `Group Booking: manage_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 The group's quotation / proforma: the hotel, the group, its rooms per
 type and night with the rate and tax, the total, the deposit asked and
@@ -2435,7 +2435,7 @@ the terms (cutoff, allowed shortfall, who pays). Nothing is posted.
 
 ### `kamra.api.group_detail`
 
-**GET/POST** · permission: `Group Booking: manage_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**GET/POST** · permission: `Group Booking: manage_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Everything Group Rooms Control needs: the block, per-type pickup,
 the rooming list, the tied event and the master folio.
@@ -2446,7 +2446,7 @@ the rooming list, the tied event and the master folio.
 
 ### `kamra.api.bulk_stays`
 
-**POST** · roles: `Front Desk`, `Night Auditor`, `Kamra Agent`
+**POST** · roles: `Front Desk`, `Night Auditor`, `ANVIREX MORANTA Agent`
 
 Check in, check out or cancel several stays at once (a group, a busy
 morning). Each stay goes through the same call as one at a time -
@@ -2463,7 +2463,7 @@ and reported with why, and the rest go on. Returns
 
 ### `kamra.api.set_rooming_names`
 
-**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Name the rooms of a group from the rooming list.
 `names` = [{"reservation": ..., "guest_name": ..., "phone": ...}, ...].
@@ -2478,7 +2478,7 @@ unchanged are skipped.
 
 ### `kamra.api.group_assign_rooms`
 
-**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Give every confirmed room of the group that has no room number a
 free room of its type (the picked ones, or all).
@@ -2490,7 +2490,7 @@ free room of its type (the picked ones, or all).
 
 ### `kamra.api.group_cancel`
 
-**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Cancel the group's confirmed rooms (the picked ones, or all), each
 under the cancellation policy. When no active room is left the group
@@ -2506,7 +2506,7 @@ room has already stayed.
 
 ### `kamra.api.group_amend_dates`
 
-**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Move the group's rooms (the picked ones, or all) to new dates. Each
 stay is re-quoted as amend_stay does, so pass confirm_price=1 once the
@@ -2527,7 +2527,7 @@ the whole change is refused.
 
 ### `kamra.api.group_check_in`
 
-**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Check in a group's arrivals in one go. Rooms still unassigned get
 the same suggestion the tape chart makes; then each stay goes through
@@ -2543,7 +2543,7 @@ check-in. `reservations` limits it to some of the group.
 
 ### `kamra.api.save_group_blocks`
 
-**POST** · permission: `Group Booking: manage_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Group Booking: manage_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Set the room block (list of {room_type, rooms_blocked, block_rate,
 nightly_counts}) and optionally the cutoff/status, allowed shortfall %
@@ -2562,7 +2562,7 @@ unchanged; a new Rooms Blocked makes every night that number.
 
 ### `kamra.api.pickup_group_room`
 
-**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Name a guest into the block: creates a reservation on the group's
 dates against its held inventory. Every call books a room (a block is
@@ -2581,7 +2581,7 @@ retry safe.
 
 ### `kamra.api.create_group_block`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 One call drafts the whole piece of MICE business: the group, its room
 block, and (optionally) the banquet event - the agent wedge: an inquiry
@@ -2633,7 +2633,7 @@ can offer one-tap paths to billing and editing. One endpoint, all types.
 
 ### `kamra.api.property_locale`
 
-**GET/POST** · permission: `Property: view_locale` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
+**GET/POST** · permission: `Property: view_locale` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
 
 Currency, number locale and tax vocabulary for this property, from its
 localization pack. Drives the frontend's money formatting and tax dropdowns
@@ -2707,7 +2707,7 @@ data for the setup wizard and Settings.
 
 ### `kamra.api.pending_deposit_refunds`
 
-**GET/POST** · permission: `Security Deposit: view_refunds` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Security Deposit: view_refunds` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Returns a list of checked-out reservations with pending security deposit refunds
 for NEFT processing (e.g. Tuesday/Saturday payout batches).
@@ -2721,7 +2721,7 @@ for NEFT processing (e.g. Tuesday/Saturday payout batches).
 
 ### `kamra.booking_requests.booking_requests`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Pending Request-to-Book stays (status Requested), oldest first, each
 with whether it can be accepted right now. Requests hold no inventory
@@ -2733,7 +2733,7 @@ until accepted - rooms_free is live availability, not a reservation.
 
 ### `kamra.booking_requests.accept_booking_request`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Accept a Request-to-Book stay: confirm it and take the inventory,
 assigning a free room of its type (or `room`). Every booking rule runs
@@ -2748,7 +2748,7 @@ refused with the reason; decline it instead.
 
 ### `kamra.booking_requests.decline_booking_request`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Decline a Request-to-Book stay with a reason (required). The stay is
 cancelled with no cancellation fee - a request was never confirmed - and
@@ -2766,7 +2766,7 @@ An OTA request must also be declined on the OTA's side.
 
 ### `kamra.pos.outlets`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Open outlets, each with `auto_kot` already resolved against the F&B
 setting, so the till never has to know where the answer came from.
@@ -2777,7 +2777,7 @@ setting, so the till never has to know where the answer came from.
 
 ### `kamra.pos.pos_menu`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The digital menu for an outlet: available items grouped by category.
 
@@ -2787,7 +2787,7 @@ The digital menu for an outlet: available items grouped by category.
 
 ### `kamra.pos.in_house_rooms`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Rooms with a checked-in guest, for the till's room picker: only these
 can take a room charge. "101 · Guest Name". `room_charges_allowed` is the
@@ -2799,7 +2799,7 @@ check-in's decision; a blocked room is shown but cannot be charged.
 
 ### `kamra.pos.charge_to_room`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Point a running bill (a dine-in table, say) at an in-house guest's
 room, so Deliver posts it to their folio through the same controller
@@ -2812,7 +2812,7 @@ path as room service - billing rules and the alcohol rule included.
 
 ### `kamra.pos.move_room_bill`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 A bill charged to the wrong room: move it to the right one, the same
 business day it was posted. The charge leaves the first guest's folio
@@ -2829,7 +2829,7 @@ than that day it is a correction for Finance (allowance, then repost).
 
 ### `kamra.pos.create_order`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Captain takes an order. A room (room service, or a dine-in guest
 charging to their room) must have a checked-in stay: it is resolved now
@@ -2860,7 +2860,7 @@ attach_customer); a room bill takes the in-house guest by itself.
 
 ### `kamra.pos.open_orders`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Every running tab at an outlet - the tables/rooms being served right
 now, so a captain can juggle several at once. A bill nobody has sent to
@@ -2873,7 +2873,7 @@ setting's limit, so a forgotten order is sent or cancelled.
 
 ### `kamra.pos.table_map`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The table view a captain starts from: every table at the outlet with
 its live state - vacant, running (open bill), fired (KOT in the kitchen)
@@ -2887,7 +2887,7 @@ them all and shows the most urgent state.
 
 ### `kamra.pos.reserve_table`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Reserve a table - it shows as Reserved on the map from an hour
 before the time until it's seated, cancelled or marked a no-show.
@@ -2904,7 +2904,7 @@ before the time until it's seated, cancelled or marked a no-show.
 
 ### `kamra.pos.set_reservation`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Seat / cancel / no-show a table reservation.
 
@@ -2915,7 +2915,7 @@ Seat / cancel / no-show a table reservation.
 
 ### `kamra.pos.mark_table_clean`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Housekeeping done - the table goes back to vacant on the map.
 
@@ -2926,7 +2926,7 @@ Housekeeping done - the table goes back to vacant on the map.
 
 ### `kamra.pos.recent_orders`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The outlet's latest bills, newest first - open or settled - so a
 captain can jump back to a running bill or reprint a settled one.
@@ -2938,7 +2938,7 @@ captain can jump back to a running bill or reprint a settled one.
 
 ### `kamra.pos.split_order`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Split a bill: move the chosen lines to a new bill on the same table
 (or a named one) - separate bills for two parties sharing a table, or
@@ -2953,7 +2953,7 @@ the two bills conserve the original total.
 
 ### `kamra.pos.order_detail`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 One order's full contents - to load a running tab back into the till,
 or to look at a closed one from the orders list. `kitchen_lines` counts
@@ -2966,7 +2966,7 @@ cancel the bill alone; after that a supervisor approves.
 
 ### `kamra.pos.add_items`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Add rounds to a running tab - new lines are priced from the menu and
 start as New (a later fire_kot sends them to the kitchen).
@@ -2978,7 +2978,7 @@ start as New (a later fire_kot sends them to the kitchen).
 
 ### `kamra.pos.confirm_order`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Captain confirmation for a Placed order that has no captain yet
 (legacy guest QR). Sets the captain and moves Placed -> Confirmed.
@@ -2989,7 +2989,7 @@ Captain confirmation for a Placed order that has no captain yet
 
 ### `kamra.pos.apply_discount`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The guest-discount popup - a captain grants a discount with a reason.
 
@@ -3001,7 +3001,7 @@ The guest-discount popup - a captain grants a discount with a reason.
 
 ### `kamra.pos.fire_kot`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Send the order to the kitchen: new lines become Fired and show on the
 kitchen display. Stamps the KOT number (a daily sequence per outlet) and
@@ -3023,7 +3023,7 @@ response tells the till to print.
 
 ### `kamra.pos.send_order`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 A captain's new bill straight to the kitchen, in one call: what
 create_order, apply_discount, confirm_order and fire_kot do one after
@@ -3053,7 +3053,7 @@ round trip instead of four, and the kitchen gets a single update.
 
 ### `kamra.pos.send_round`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Another round on a running bill, straight to the kitchen: add_items
 and fire_kot in one call and one save.
@@ -3066,7 +3066,7 @@ and fire_kot in one call and one save.
 
 ### `kamra.pos.kitchen_queue`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The kitchen display: fired orders the kitchen still has work on. Scope
 to one outlet (each restaurant's own kitchen) and/or one station.
@@ -3094,7 +3094,7 @@ hour over drinks must not hand the kitchen a ticket that is already red.
 
 ### `kamra.pos.mark_prepared`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Kitchen marks one line (or every cooking line) prepared. Voided lines
 are never swept up by "all ready" - that food is cancelled, not cooked.
@@ -3106,7 +3106,7 @@ are never swept up by "all ready" - that food is cancelled, not cooked.
 
 ### `kamra.pos.accept_ticket`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The kitchen takes the ticket on. Until a ticket is accepted the floor
 has no evidence anyone has seen it - a KOT can print to an empty pass.
@@ -3117,7 +3117,7 @@ has no evidence anyone has seen it - a KOT can print to an empty pass.
 
 ### `kamra.pos.recall_prepared`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Undo a mark-prepared: the line goes back to Fired and reappears on the
 display. A mis-tap on a greasy touchscreen must not be one-way.
@@ -3129,7 +3129,7 @@ display. A mis-tap on a greasy touchscreen must not be one-way.
 
 ### `kamra.pos.mark_picked_up`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 A waiter takes food from the pass: one prepared line, or every
 prepared line still waiting there. Stamps picked_up_at; kot_status stays
@@ -3142,7 +3142,7 @@ Prepared so nothing that reads it changes.
 
 ### `kamra.pos.set_waiter`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Name who serves this bill (a steward may have no login). Blank
 clears it, and the bill shows the captain instead.
@@ -3154,7 +3154,7 @@ clears it, and the bill shows the captain instead.
 
 ### `kamra.pos.waiters`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Till suggestions: the outlet's active staff list first, then other
 names typed as waiter here in the last 60 days, most used first.
@@ -3165,7 +3165,7 @@ names typed as waiter here in the last 60 days, most used first.
 
 ### `kamra.pos.outlet_waiters`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The outlet's waiter list (active and not), and whether this user
 may change it.
@@ -3189,7 +3189,7 @@ A name already on the list (any case) is updated, never doubled.
 
 ### `kamra.pos.acknowledge_void`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The chef has seen that a fired line was cancelled and can stop cooking
 it; drop it from the display. The void itself stays on the order.
@@ -3201,7 +3201,7 @@ it; drop it from the display. The void itself stays on the order.
 
 ### `kamra.pos.deliver_order`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Order served - moves to Delivered, which posts it to the room folio
 (controller) when there's a linked stay.
@@ -3212,7 +3212,7 @@ Order served - moves to Delivered, which posts it to the room folio
 
 ### `kamra.pos.pay_order`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Settle a bill at the outlet (walk-ins, takeaway - or a guest who'd
 rather pay now than post to the room). Records the payment mode and
@@ -3227,7 +3227,7 @@ cashier session so FO + POS cash reconcile together.
 
 ### `kamra.pos.change_payment_mode`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Correct the tender on a bill that was settled with the wrong mode (Card
 pressed for Cash). The till keeps its history: a reversing entry for the
@@ -3245,7 +3245,7 @@ from the till screens.
 
 ### `kamra.pos.mark_nc`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Mark a bill NC (no charge / complimentary). Needs who authorized it
 (captain, chef, GM, management…) and takes a free-text reference (the
@@ -3262,7 +3262,7 @@ never touches a folio. `undo=1` lifts it.
 
 ### `kamra.pos.cancel_order`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Cancel an open bill with a reason. Nothing sent to the kitchen yet: the
 captain (or an agent) cancels alone. Items already sent: every live line
@@ -3282,7 +3282,7 @@ on the bill and in the activity log; the table is freed.
 
 ### `kamra.pos.void_item`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Void one line with a reason. The line stays on the order (struck
 through, amount zero) so the KOT-vs-bill audit holds up. A line the
@@ -3300,7 +3300,7 @@ prints a VOID slip; a line never sent is simpler to remove_item.
 
 ### `kamra.pos.remove_item`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Take a line off a bill before it goes to the kitchen: a mis-tap or a
 change of mind. No reason and no approval, because nothing was cooked.
@@ -3314,7 +3314,7 @@ line (cancel the bill instead).
 
 ### `kamra.pos.void_approvers`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Who can approve a void at this outlet's till: enabled Hotel Admin,
 Finance and F&B Manager users with access to the property and a cashier PIN set. Names
@@ -3326,7 +3326,7 @@ only.
 
 ### `kamra.pos.orders_list`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The outlet's bills for a day, or a range of up to a year, newest
 first: open (not sent to the kitchen), sent, paid, posted to a room, NC,
@@ -3354,7 +3354,7 @@ Looking at today also brings in bills still open from earlier days
 
 ### `kamra.pos.orders_export`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The outlet's bill history as CSV for a day or up to a year: every
 bill with its state, payment mode, amount, discount, who it was for and
@@ -3374,7 +3374,7 @@ except to a supervisor, as on the till. Returns {filename, csv, rows}.
 
 ### `kamra.pos.find_customer`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Find a guest profile for a bill by phone (4+ digits) or name (3+
 letters): the same guest records the front desk uses. Each match says
@@ -3388,7 +3388,7 @@ Phones show their last digits only.
 
 ### `kamra.pos.attach_customer`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Say who a walk-in bill is for: an existing guest profile (`guest`),
 or a name and phone. A phone that matches a profile reuses it; otherwise
@@ -3408,7 +3408,7 @@ customer off the bill. A room bill is always for its in-house guest.
 
 ### `kamra.pos.guest_panel`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Who a bill is for, without leaving the till. For a room bill: the
 in-house guest, room, stay dates and whether the stay can take room
@@ -3427,7 +3427,7 @@ yet.
 
 ### `kamra.pos.bill_data`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Everything the thermal bill print needs: outlet and property names,
 live lines, the discount, and the CGST/SGST split at the outlet's rate.
@@ -3438,7 +3438,7 @@ live lines, the discount, and the CGST/SGST split at the outlet's rate.
 
 ### `kamra.pos.outlet_dashboard`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 One shift at a glance: what the outlet sold, what's still open, the
 exceptions that need a manager's eye (NC, voids, cancellations), and how
@@ -3474,7 +3474,7 @@ times how long it takes to arrive, which proves live updates work.
 
 ### `kamra.pos_refunds.refund_options`
 
-**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Everything the refund window needs: whether the bill can be refunded,
 what is left, its lines, the ways money may go back, the reasons, who may
@@ -3487,7 +3487,7 @@ refunds so far.
 
 ### `kamra.pos_refunds.refund_quote`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 What a refund would give back, line by line, before anyone approves it.
 
@@ -3500,7 +3500,7 @@ What a refund would give back, line by line, before anyone approves it.
 
 ### `kamra.pos_refunds.refund_bill`
 
-**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Give money back on a paid bill: the whole of what is left ("whole"),
 chosen items ("items", lines = [{row, qty, back_to_stock}]), or an amount
@@ -3531,7 +3531,7 @@ made for this key, pressing again is refused rather than answered with it.
 
 ### `kamra.onboarding.setup_checklist`
 
-**GET/POST** · permission: `Property: view_briefing` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Property: view_briefing` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 What is set up and what is still to do, for the Finish setup screen.
 Only items that matter for the modules this property runs.
@@ -3547,7 +3547,7 @@ Only items that matter for the modules this property runs.
 
 ### `kamra.rates.rate_calendar`
 
-**GET/POST** · permission: `Rate Plan: view_rates` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Rate Plan: view_rates` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 Every room type's rate for each of the next `days` dates, with what
 moved it. A room type's own days are read with the same functions the
@@ -3563,7 +3563,7 @@ quote uses; nothing here sets a price.
 
 ### `kamra.rates.rate_options`
 
-**GET/POST** · permission: `Rate Plan: view_rates` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Rate Plan: view_rates` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 For the booking dialog: this stay night by night (BAR, season,
 demand), the whole stay under each active rate plan against the plain
@@ -3585,7 +3585,7 @@ rate, and what the voucher would do. Each total is a real quote.
 
 ### `kamra.tickets.tickets_search`
 
-**GET/POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Tickets for a property with the filters a supervisor needs.
 
@@ -3606,7 +3606,7 @@ data does, and older_than_days narrows to the ones still open past that.
 
 ### `kamra.tickets.ticket_detail`
 
-**GET/POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 One ticket in full: its fields, SLA, and the timeline.
 
@@ -3616,7 +3616,7 @@ One ticket in full: its fields, SLA, and the timeline.
 
 ### `kamra.tickets.ticket_assignees`
 
-**GET/POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Staff a ticket can be handed to.
 
@@ -3626,7 +3626,7 @@ Staff a ticket can be handed to.
 
 ### `kamra.tickets.assign_ticket`
 
-**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Hand a ticket to someone, or clear the assignee (user empty).
 
@@ -3638,7 +3638,7 @@ Hand a ticket to someone, or clear the assignee (user empty).
 
 ### `kamra.tickets.claim_ticket`
 
-**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Take a ticket yourself.
 
@@ -3648,7 +3648,7 @@ Take a ticket yourself.
 
 ### `kamra.tickets.start_ticket`
 
-**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Begin work: moves it to In Progress and, if nobody has it, gives it to you.
 
@@ -3658,7 +3658,7 @@ Begin work: moves it to In Progress and, if nobody has it, gives it to you.
 
 ### `kamra.tickets.add_ticket_note`
 
-**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 A comment on the timeline (what was tried, who was called).
 
@@ -3669,7 +3669,7 @@ A comment on the timeline (what was tried, who was called).
 
 ### `kamra.tickets.resolve_ticket`
 
-**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 Mark a ticket solved, recording who did it and what was done.
 
@@ -3681,7 +3681,7 @@ Mark a ticket solved, recording who did it and what was done.
 
 ### `kamra.tickets.reopen_ticket`
 
-**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+**POST** · permission: `Service Ticket: work_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`
 
 A solved ticket that came back. Needs a reason; it is kept in the timeline.
 
@@ -3736,7 +3736,7 @@ Everything up to now counts as read for this person.
 
 ### `kamra.id_scan.read_id_scan`
 
-**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Turn what an ID scanner (or a camera reading a QR) sent into guest
 fields: name, ID type and number, date of birth, age, gender,
@@ -3755,7 +3755,7 @@ only: nothing is saved until the desk saves the guest.
 
 ### `kamra.guest_documents.save_guest_file`
 
-**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Keep a photo, ID image or address proof on the profile, replacing the
 previous one. A property on Verify & Discard keeps no ID images, so only
@@ -3769,7 +3769,7 @@ the photo is accepted there (the check-in ID step verifies and discards).
 
 ### `kamra.guest_documents.guest_file`
 
-**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 One of the profile's images as a data URL.
 
@@ -3780,7 +3780,7 @@ One of the profile's images as a data URL.
 
 ### `kamra.guest_documents.remove_guest_file`
 
-**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -3792,7 +3792,7 @@ One of the profile's images as a data URL.
 
 ### `kamra.printing.print_bill`
 
-**POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Send a bill to the station set up to print bills. No bill printer
 configured: nothing is queued and the till prints from its own device,
@@ -3805,7 +3805,7 @@ exactly as before.
 
 ### `kamra.printing.claim_jobs`
 
-**POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 A print station asks for its printer's work. Hands over every queued
 job (and any claimed one nobody confirmed within a minute) and marks
@@ -3817,7 +3817,7 @@ them Printing. The station prints them and calls ack_jobs.
 
 ### `kamra.printing.ack_jobs`
 
-**POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The station's answer. Printed jobs are done; failed ones move to the
 printer's fallback, or stay Failed for a reprint.
@@ -3831,7 +3831,7 @@ printer's fallback, or stay Failed for a reprint.
 
 ### `kamra.printing.printers`
 
-**GET/POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Every printer with its routes and whether it's online - for the
 F&B Printers screen and for a kitchen screen choosing what to print for.
@@ -3872,7 +3872,7 @@ Queue a test page on one printer.
 
 ### `kamra.printing.reprint`
 
-**POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Print a job again - on its own printer or another one.
 
@@ -3883,7 +3883,7 @@ Print a job again - on its own printer or another one.
 
 ### `kamra.printing.order_print_status`
 
-**GET/POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Kitchen Printer: print_tickets` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Where an order's tickets went and whether they printed - for the till.
 
@@ -3896,7 +3896,7 @@ Where an order's tickets went and whether they printed - for the till.
 
 ### `kamra.laundry.laundry_rates`
 
-**GET/POST** · permission: `Laundry Order: view_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Laundry Order: view_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Housekeeping`, `Housekeeping Supervisor`
 
 The property's laundry price list (the card the attendant quotes
 from). Grouped by item for the pickers.
@@ -3907,7 +3907,7 @@ from). Grouped by item for the pickers.
 
 ### `kamra.laundry.save_laundry_rate`
 
-**POST** · permission: `Laundry Order: price_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Laundry Order: price_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Add or edit one line of the rate card.
 
@@ -3931,7 +3931,7 @@ Add or edit one line of the rate card.
 
 ### `kamra.laundry.import_laundry_rates`
 
-**POST** · permission: `Laundry Order: price_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Laundry Order: price_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Bulk-load or bulk-update the rate card from a CSV - the same file
 the Export button produces (item, service, rate, express rate).
@@ -3945,7 +3945,7 @@ created, nothing is deleted. Headers are matched tolerantly.
 
 ### `kamra.laundry.request_pickup`
 
-**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Housekeeping`, `Housekeeping Supervisor`
+**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Housekeeping`, `Housekeeping Supervisor`
 
 Log that a guest wants laundry picked up - it lands on the floor
 team's queue. Items are counted at the door, not here. A House order
@@ -3962,7 +3962,7 @@ team's queue. Items are counted at the door, not here. A House order
 
 ### `kamra.laundry.collect_laundry`
 
-**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Housekeeping`, `Housekeeping Supervisor`
+**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Housekeeping`, `Housekeeping Supervisor`
 
 The attendant counts the bag with the guest. Prices come from the
 rate card (express uses the express column, or 1.5x). Pass `order` to
@@ -3983,7 +3983,7 @@ walk-up (uniforms / linen) needs no room or guest and is never billed.
 
 ### `kamra.laundry.laundry_status`
 
-**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Housekeeping`, `Housekeeping Supervisor`
+**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Housekeeping`, `Housekeeping Supervisor`
 
 Move the bag along: Collected -> In Process -> Ready.
 
@@ -3994,7 +3994,7 @@ Move the bag along: Collected -> In Process -> Ready.
 
 ### `kamra.laundry.return_items`
 
-**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Housekeeping`, `Housekeeping Supervisor`
+**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Housekeeping`, `Housekeeping Supervisor`
 
 Tick items back in as they return from the laundry. rows =
 {child_row_name: returned_qty} - counts, not deltas.
@@ -4006,7 +4006,7 @@ Tick items back in as they return from the laundry. rows =
 
 ### `kamra.laundry.deliver_laundry`
 
-**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Housekeeping`, `Housekeeping Supervisor`
+**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Housekeeping`, `Housekeeping Supervisor`
 
 Hand the bag back and bill the stay. If pieces are still pending, a
 shortage note is required - the discrepancy is recorded, never silent.
@@ -4019,7 +4019,7 @@ Posting rides the governed agent path (HK can only bill laundry).
 
 ### `kamra.laundry.cancel_laundry`
 
-**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Housekeeping`, `Housekeeping Supervisor`
+**POST** · permission: `Laundry Order: handle_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Housekeeping`, `Housekeeping Supervisor`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4028,7 +4028,7 @@ Posting rides the governed agent path (HK can only bill laundry).
 
 ### `kamra.laundry.laundry_board`
 
-**GET/POST** · permission: `Laundry Order: view_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Laundry Order: view_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Housekeeping`, `Housekeeping Supervisor`
 
 Everything the floor and the desk need at a glance: open bags by
 status with piece counts and what's still pending, plus the last few
@@ -4040,7 +4040,7 @@ delivered ones for reprints/queries.
 
 ### `kamra.laundry.laundry_revenue`
 
-**GET/POST** · permission: `Laundry Order: price_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Laundry Order: price_laundry` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Delivered-laundry revenue over the last N days, with a per-service
 breakdown. Only billed guest orders count as revenue; House and
@@ -4058,7 +4058,7 @@ complimentary bags are counted as volume but earn nothing.
 
 ### `kamra.housekeeping.room_discrepancies`
 
-**GET/POST** · roles: `Front Desk`, `Housekeeping`, `Hotel Admin`, `Kamra Agent`
+**GET/POST** · roles: `Front Desk`, `Housekeeping`, `Hotel Admin`, `ANVIREX MORANTA Agent`
 
 Rooms where the front office and housekeeping disagree now (the night
 audit's room status check) that have no open case yet, and the open
@@ -4108,7 +4108,7 @@ kept; it counts against that attendant's pass rate.
 
 ### `kamra.housekeeping.hk_quality`
 
-**GET/POST** · roles: `Hotel Admin`, `Kamra Agent`
+**GET/POST** · roles: `Hotel Admin`, `ANVIREX MORANTA Agent`
 
 Inspection pass rate and checkout-clean turn time (task made to task
 done, in minutes) by attendant and by room type, over inspections and
@@ -4125,7 +4125,7 @@ cleans completed between the dates (default: the last 30 days).
 
 ### `kamra.banquet.banquet_catalogue`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 What the property sells: the menu packages (with their courses) and
 the service list. This is the picker behind every line item.
@@ -4185,7 +4185,7 @@ and the pack list.
 
 ### `kamra.banquet.create_enquiry`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Open a function sheet from an enquiry. The hall's rack rental goes on
 as the first line (that's the number the conversation starts from), and
@@ -4218,10 +4218,10 @@ are ignored. Custom Hours, or no session with times, keeps the times.
 
 ### `kamra.banquet.function_sheet`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 One function, everything about it - the sheet the banquet screen
-renders and Kamra Agent reads.
+renders and ANVIREX MORANTA Agent reads.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4229,7 +4229,7 @@ renders and Kamra Agent reads.
 
 ### `kamra.banquet.update_function`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Edit the sheet's own fields (not its tables - those have their own
 calls, because each one means something different).
@@ -4241,7 +4241,7 @@ calls, because each one means something different).
 
 ### `kamra.banquet.linkable_groups`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 Group bookings this function could ride: same property, not
 cancelled, staying within a month either side of the event.
@@ -4252,7 +4252,7 @@ cancelled, staying within a month either side of the event.
 
 ### `kamra.banquet.link_group`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Tie a function to a group booking so its bill can ride the group's
 master folio (post_to_folio), or untie it (group_booking empty).
@@ -4264,7 +4264,7 @@ master folio (post_to_folio), or untie it (group_booking empty).
 
 ### `kamra.banquet.set_status`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Move the function along its pipeline. Confirming takes the hall -
 the controller refuses a clash with another confirmed function.
@@ -4278,7 +4278,7 @@ the controller refuses a clash with another confirmed function.
 
 ### `kamra.banquet.add_menu`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Put a menu package on the function. Left alone the quantity follows
 the pax rule (guaranteed, or actual if more turned up) and the price is
@@ -4295,7 +4295,7 @@ the package's own plate price - pass `rate` when it's been negotiated.
 
 ### `kamra.banquet.add_service`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Put a service on the function - projector, LED wall, DJ, podium,
 stage, decor, laptop, bar. The catalogue decides whether it's chargeable
@@ -4312,7 +4312,7 @@ by default; pass `chargeable` to override for this function.
 
 ### `kamra.banquet.save_items`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Replace the line grid wholesale - what the user is looking at is the
 truth. Rows keep their catalogue links so the event order can still
@@ -4325,7 +4325,7 @@ print a menu's courses.
 
 ### `kamra.banquet.remove_item`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4334,7 +4334,7 @@ print a menu's courses.
 
 ### `kamra.banquet.negotiate`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 The price moves. `rows` is {line_row_name: new_rate} - or pass
 `venue_rental` to move just the hall - and `discount_amount` is the
@@ -4353,7 +4353,7 @@ after, so the fourth revision of a wedding quote can be explained.
 
 ### `kamra.banquet.save_open_items`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 What is still unsettled while the price is being agreed - the
 sangeet stage, whether the bar is on consumption, who pays for the
@@ -4366,7 +4366,7 @@ extra generator. Each carries what agreeing it would do to the price.
 
 ### `kamra.banquet.set_payment_terms`
 
-**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 The schedule the customer signs up to. A term stated as a percentage
 follows the quote as it moves; one stated as an amount is a number both
@@ -4380,7 +4380,7 @@ sides agreed and stays put.
 
 ### `kamra.banquet.default_payment_terms`
 
-**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 The usual three-milestone schedule, dated off this function: an
 advance to hold the hall, a second call before the date, the rest on
@@ -4396,7 +4396,7 @@ come from Settings -> Banquets & Groups.
 
 ### `kamra.banquet.record_receipt`
 
-**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 Money in against the function. Pass `settle_term` to tick off the
 payment-term row it pays, so the schedule and the ledger agree.
@@ -4413,7 +4413,7 @@ payment-term row it pays, so the schedule and the ledger agree.
 
 ### `kamra.banquet.assign_green_room`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Hold a changing room for the wedding party. The controller puts a
 Room Block on it so it genuinely leaves the sellable inventory; pass
@@ -4430,7 +4430,7 @@ Room Block on it so it genuinely leaves the sellable inventory; pass
 
 ### `kamra.banquet.venue_availability`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 Which halls are free for these dates and hours. A confirmed function
 takes the hall; a tentative one is shown as a soft hold you can still
@@ -4448,7 +4448,7 @@ sell over. Halls too small for the pax are flagged, not hidden.
 
 ### `kamra.banquet.banquet_calendar`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 The function diary - halls down the side, days across the top, every
 function in its cell with what it's worth and what's still owed.
@@ -4463,7 +4463,7 @@ Multi-day functions appear on each of their days.
 
 ### `kamra.banquet.banquet_pipeline`
 
-**GET/POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**GET/POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 The sales view: where the business is by month and by status, what
 converted, what died and why. Dated on the event, not the enquiry -
@@ -4478,7 +4478,7 @@ a banquet team's month is the month the function happens.
 
 ### `kamra.banquet.banquet_reminders`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 Everything across the property that needs chasing - the banquet
 team's morning list.
@@ -4490,7 +4490,7 @@ team's morning list.
 
 ### `kamra.banquet.banquet_document`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 The paper. One shape for every document so the front end can print
 them all the same way:
@@ -4508,7 +4508,7 @@ them all the same way:
 
 ### `kamra.banquet.generate_quote`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Stamp a quotation. Bumps the version, dates it, and snapshots what
 it was worth - so 'the price we sent on the 3rd' is answerable.
@@ -4521,7 +4521,7 @@ it was worth - so 'the price we sent on the 3rd' is answerable.
 
 ### `kamra.banquet.generate_beo`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Issue the banquet event order - the sheet the banquet, kitchen and
 AV teams run the day from. Only a confirmed function gets one; the
@@ -4533,7 +4533,7 @@ teams shouldn't be preparing for business that isn't sold.
 
 ### `kamra.banquet.generate_invoice`
 
-**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 Raise the tax invoice for a function.
 
@@ -4547,7 +4547,7 @@ have to agree on what it was called.
 
 ### `kamra.banquet.post_to_folio`
 
-**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 Push the chargeable lines onto a bill. A function tied to a group
 rides the group's master folio; otherwise pass one explicitly.
@@ -4563,7 +4563,7 @@ settled separately instead of failing the whole post.
 
 ### `kamra.banquet.close_out`
 
-**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 Hand the hall back. The last ritual of a function, and the one that
 usually happens on a WhatsApp message and a scrap of paper: walk the
@@ -4599,7 +4599,7 @@ reason, and lands on the activity log.
 
 ### `kamra.banquet.receipt_document`
 
-**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 One receipt, as a document the customer can keep. Every advance a
 banquet office takes needs a piece of paper against it - this is that
@@ -4612,7 +4612,7 @@ piece of paper.
 
 ### `kamra.banquet.menu_card`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 The menu the customer signs off - what will actually be served,
 course by course, with nothing about money on it. The kitchen and the
@@ -4624,7 +4624,7 @@ customer read the same sheet, which is the whole point.
 
 ### `kamra.banquet.month_availability`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 Every hall × every session, across a whole month.
 
@@ -4640,7 +4640,7 @@ side split by session, days across the top, and what's in each cell.
 
 ### `kamra.banquet.banquet_register`
 
-**GET/POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**GET/POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 The listings a banquet office runs the week on - the same five books
 every hall has kept on paper forever, dated and totalled:
@@ -4660,7 +4660,7 @@ every hall has kept on paper forever, dated and totalled:
 
 ### `kamra.banquet.dish_library`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 Every dish the banquet kitchen can produce, with what it costs to
 make. This is the picker behind menu building and the spine of margin.
@@ -4706,7 +4706,7 @@ onions.
 
 ### `kamra.banquet.menu_cost`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 What one plate of this menu costs to make, and what it earns.
 
@@ -4721,7 +4721,7 @@ before anyone has booked it.
 
 ### `kamra.banquet.menu_choices`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 The course-by-course picker for one menu on one function: what the
 course offers, how many the guest may take, and what's chosen so far.
@@ -4733,7 +4733,7 @@ course offers, how many the guest may take, and what's chosen so far.
 
 ### `kamra.banquet.compose_menu`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Record what the customer actually chose - "one soup of these two, the
 paneer not the mushroom".
@@ -4751,7 +4751,7 @@ upgrade is a price change and should be visible as one.
 
 ### `kamra.banquet.kitchen_indent`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 What the kitchen has to buy and pull for this function.
 
@@ -4771,7 +4771,7 @@ Without it `on_hand` adds up every outlet.
 
 ### `kamra.banquet.issue_indent`
 
-**POST** · permission: `Venue Booking: issue_indent` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**POST** · permission: `Venue Booking: issue_indent` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 Pull the indent off the shelf. Writes real stock movements through
 the same single writer the restaurant uses, so the store room reflects
@@ -4790,7 +4790,7 @@ back; a stock take does that. Rows named by the caller are issued as given.
 
 ### `kamra.banquet.record_consumption`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 What was actually served, against what was quoted.
 
@@ -4806,7 +4806,7 @@ rows = {line_row_name: actual_qty}.
 
 ### `kamra.banquet.add_supplementary`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Something ordered on the night that wasn't on the quote - another
 round at the bar, twenty extra plates, a second cake. It bills on top
@@ -4827,7 +4827,7 @@ agreed.
 
 ### `kamra.banquet.function_economics`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 The P&L of one function: what it sold, what it cost, what the input
 credit is worth, and what's left - plus where the quote and the night
@@ -4839,7 +4839,7 @@ disagreed.
 
 ### `kamra.banquet.link_customer`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Tie the function to a real guest record instead of a name in a box.
 
@@ -4854,7 +4854,7 @@ sees the same person the front desk does.
 
 ### `kamra.banquet.customer_profile`
 
-**GET/POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**GET/POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 Everything the banquet office should know before picking up the
 phone: what this client has run with us, what they spent, what they
@@ -4868,7 +4868,7 @@ usually book, and what's still owed.
 
 ### `kamra.banquet.quote_advisor`
 
-**GET/POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
+**GET/POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`
 
 Would this function make money at the price we're about to send?
 
@@ -4887,7 +4887,7 @@ the cost actually sits.
 
 ### `kamra.banquet.offer_amenities`
 
-**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Put the hall's chargeable extras on the function.
 
@@ -4905,7 +4905,7 @@ where most of them actually sit while a wedding is being agreed.
 
 ### `kamra.banquet.venue_detail`
 
-**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Venue Booking: view_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
 
 One hall in full: what it holds, what it comes with, what it costs
 to open, and which other spaces it shares its floor with.
@@ -5224,7 +5224,7 @@ business, so they never reach outbound webhook subscribers.
 
 **GET/POST** · permission: `Property: go_live` · default roles: `System Manager`, `Hotel Admin`, `Finance`
 
-The header row of one of Kamra's go-live CSV templates.
+The header row of one of ANVIREX MORANTA's go-live CSV templates.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5273,7 +5273,7 @@ that can't be posted. Nothing is written.
 **POST** · permission: `Property: go_live` · default roles: `System Manager`, `Hotel Admin`, `Finance`
 
 Post the opening balances. Each item is posted once: a re-run of the
-same file finds it in Kamra and skips it (and says so). Company bills
+same file finds it in ANVIREX MORANTA and skips it (and says so). Company bills
 go in before company credits, so a credit settles the oldest bill.
 
 | Param | Required | Default |
@@ -5285,7 +5285,7 @@ go in before company credits, so a credit settles the oldest bill.
 
 **POST** · permission: `Property: go_live` · default roles: `System Manager`, `Hotel Admin`, `Finance`
 
-Counts and totals in each go-live file against what is now in Kamra,
+Counts and totals in each go-live file against what is now in ANVIREX MORANTA,
 per category. `ready` is true only when every category matches and no
 row of any file was left out - the gate before the hotel goes live.
 
@@ -5325,7 +5325,7 @@ problem are skipped and listed; the rest go in.
 
 ### `kamra.inventory.ingredients`
 
-**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 The ingredient master - the picker behind the recipe editor. A made one
 without a cost also names what in it still needs one (`missing`).
@@ -5337,7 +5337,7 @@ without a cost also names what in it still needs one (`missing`).
 
 ### `kamra.inventory.menu_recipe`
 
-**GET/POST** · permission: `Menu Item: view_recipes` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Menu Item: view_recipes` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 One dish's recipe, with each line's unit and what the dish's own outlet
 has on hand right now - so the editor can say "you have 0.4 kg left". The
@@ -5350,7 +5350,7 @@ see stock.
 
 ### `kamra.inventory.recipe_overview`
 
-**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Every dish and whether it has a recipe yet. Dishes without one are not
 a problem to be nagged about - most menus will only ever cost their big
@@ -5554,7 +5554,7 @@ ingredients to check by hand.
 
 ### `kamra.inventory.stock_list`
 
-**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Everything this outlet holds. Stock is per outlet, so there is no such
 thing as a merged total across outlets and this never offers one.
@@ -5573,7 +5573,7 @@ ingredient could never get one.
 
 ### `kamra.inventory.ingredient_ledger`
 
-**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Where did my paneer go? Newest first by when it happened, each row
 carrying the balance it produced, so the history explains the number on the
@@ -5596,7 +5596,7 @@ would otherwise push them off the end.
 
 ### `kamra.inventory.stock_summary`
 
-**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 For a period: what each ingredient started with, what came in and went
 out by kind, and what was left - per outlet, never a merged total. Days are
@@ -5616,7 +5616,7 @@ its low-stock level now.
 
 ### `kamra.inventory.stock_at`
 
-**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 What the outlet's shelf held at a moment, per ingredient: today's figure
 less everything dated after it. The stock take screen compares against
@@ -5630,7 +5630,7 @@ this when the count is dated in the past.
 
 ### `kamra.inventory.low_stock`
 
-**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Everything at or under par, out, or negative - and, for each, the
 dishes that use it. That last part is what makes the flag actionable:
@@ -5644,7 +5644,7 @@ it. We flag and offer; a human decides. Nothing is ever auto-86'd.
 
 ### `kamra.inventory.wastage_report`
 
-**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Ingredient: view_stock` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 Food that was cooked and then binned: lines voided after they fired.
 
@@ -5737,7 +5737,7 @@ The CSV headers + one sample row, so the file starts out right.
 
 ### `kamra.crs.crs_search`
 
-**GET/POST** · permission: `Reservation: plan_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: plan_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 Find a room across the chain: for every property the user can access,
 the room types with space for these dates and their all-in rate.
@@ -5751,7 +5751,7 @@ the room types with space for these dates and their all-in rate.
 
 ### `kamra.crs.quote_itinerary`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Price a multi-property trip before booking it: each leg priced by
 get_quote (the same engine create_booking uses), rooms free per leg,
@@ -5767,7 +5767,7 @@ check_out_date, adults?, children?, meal_plan?, rate_plan?}].
 
 ### `kamra.crs.create_itinerary`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Book a trip across properties in one go: one reservation per leg
 (each a normal booking at its own property, with its own folio) under
@@ -5792,7 +5792,7 @@ or per leg with record_advance.
 
 ### `kamra.crs.add_itinerary_leg`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Add one more stay to an existing trip. It can't overlap a live leg.
 
@@ -5810,7 +5810,7 @@ Add one more stay to an existing trip. It can't overlap a live leg.
 
 ### `kamra.crs.get_itinerary`
 
-**GET/POST** · permission: `Itinerary: view_trips` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Itinerary: view_trips` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 A trip with its legs in date order: each leg's property, dates,
 status, price, advance paid and deposit still due, plus the combined
@@ -5822,7 +5822,7 @@ total (live legs) - what the combined confirmation prints.
 
 ### `kamra.crs.list_itineraries`
 
-**GET/POST** · permission: `Itinerary: view_trips` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Itinerary: view_trips` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Recent trips the user can work with (every leg at a property they
 may access), newest first, with their legs and status.
@@ -5834,7 +5834,7 @@ may access), newest first, with their legs and status.
 
 ### `kamra.crs.cancel_itinerary_preview`
 
-**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 What cancelling the whole trip would cost now: each leg's own
 cancellation_preview (its property's policy) and the total fee. Legs
@@ -5846,7 +5846,7 @@ already checked in or finished can't be cancelled and are listed apart.
 
 ### `kamra.crs.cancel_itinerary`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Cancel every confirmed leg of a trip, each through cancel_reservation
 so its own property's policy and fee apply (waive_fee=1 waives them all,
@@ -5862,7 +5862,7 @@ cancel_reservation on it.
 
 ### `kamra.crs.trip_advance_preview`
 
-**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 How one advance for the whole trip would be split across its legs,
 before taking it: each leg's advance % and amount still due, and its
@@ -5876,7 +5876,7 @@ the guest or staff, then call record_trip_advance with the same amount.
 
 ### `kamra.crs.record_trip_advance`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Take one advance for the whole trip. The payment is split as
 trip_advance_preview shows and each share is recorded through
@@ -5977,7 +5977,7 @@ Where a booking this connection made stands.
 
 ### `kamra.dashboards.property_dashboard`
 
-**GET/POST** · permission: `Property: view_dashboard` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Property: view_dashboard` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Everything one hotel's dashboard needs, by department. The year on
 year comparison is heavy, so only the Dashboard screen asks for it.
@@ -5990,7 +5990,7 @@ year comparison is heavy, so only the Dashboard screen asks for it.
 
 ### `kamra.dashboards.portfolio_dashboard`
 
-**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 The chain's central view: headline metrics rolled up across every
 property the signed-in user may access, plus a per-property table.
@@ -6001,7 +6001,7 @@ property the signed-in user may access, plus a per-property table.
 
 ### `kamra.dashboards.owner_snapshot`
 
-**GET/POST** · permission: `Property: view_flash` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Property: view_flash` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 The owner's phone view of one hotel: the flash for a day (or
 from_date..date), what guests and companies still owe (as of now), and
@@ -6037,7 +6037,7 @@ cannot drift from what actually happened.
 
 ### `kamra.reports.manager_flash`
 
-**GET/POST** · permission: `Property: view_flash` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Property: view_flash` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 The daily flash: yesterday's performance, month to date, today's
 movement, collections by mode, and the 7-day outlook. With from_date,
@@ -6051,7 +6051,7 @@ the day figures, trend, movement and collections cover from_date..date.
 
 ### `kamra.reports.business_date`
 
-**GET/POST** · roles: `Front Desk`, `Finance`, `Revenue Manager`, `Night Auditor`, `Housekeeping`, `Kamra Agent`
+**GET/POST** · roles: `Front Desk`, `Finance`, `Revenue Manager`, `Night Auditor`, `Housekeeping`, `ANVIREX MORANTA Agent`
 
 The property's open business date (the day the night audit closes
 next) and the calendar date, so a connected app dates what it posts.
@@ -6062,7 +6062,7 @@ next) and the calendar date, so a connected app dates what it posts.
 
 ### `kamra.reports.kpi_snapshots`
 
-**GET/POST** · roles: `Finance`, `Revenue Manager`, `Night Auditor`, `Kamra Agent`
+**GET/POST** · roles: `Finance`, `Revenue Manager`, `Night Auditor`, `ANVIREX MORANTA Agent`
 
 The daily KPI snapshots of closed business dates from_date..to_date
 (both included, at most 366 days), oldest first. A date with no
@@ -6077,7 +6077,7 @@ absent, never estimated.
 
 ### `kamra.reports.budget_vs_actual`
 
-**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 Monthly target vs actual: room revenue, occupancy %, ADR, RevPAR - with
 variance. period is 'YYYY-MM' (defaults to the current month).
@@ -6111,7 +6111,7 @@ of Day, so a zero is explained rather than mysterious.
 
 ### `kamra.reports.contribution`
 
-**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `ANVIREX MORANTA Agent`
 
 Who brings the business: revenue + room nights + share + the
 commission paid for it (travel agent or OTA), grouped by booking source,
@@ -6127,7 +6127,7 @@ by = source | company | travel_agent | channel.
 
 ### `kamra.reports.sla_report`
 
-**GET/POST** · permission: `Service Ticket: handle_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Service Ticket: handle_requests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Operations SLA health from Service Tickets over a window: overall
 resolution and breach rates, a breakdown by category and by priority,
@@ -6144,7 +6144,7 @@ breached if it was resolved after due_by, or is still open past due_by.
 
 ### `kamra.reports.booking_link_sources`
 
-**GET/POST** · roles: `Revenue Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · roles: `Revenue Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Bookings made from booking links, per source tag (#560): how many,
 room nights and booked value, by the date the booking was made
@@ -6163,7 +6163,7 @@ room nights and booked value, by the date the booking was made
 
 ### `kamra.audit_report.night_audit_report`
 
-**GET/POST** · permission: `Property: view_flash` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Property: view_flash` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 The night audit report for a business date (default: the last one
 closed): rooms, food and beverage separately, each outlet, banquets,
@@ -6178,11 +6178,11 @@ year to date, plus each ledger's balance brought and carried forward.
 
 ## Custom reports (builder, save, email)
 
-> Whitelisted datasets only - no Desk Query Reports or free SQL. Saved definitions live on Kamra Custom Report; staff use Finance → Reports.
+> Whitelisted datasets only - no Desk Query Reports or free SQL. Saved definitions live on ANVIREX MORANTA Custom Report; staff use Finance → Reports.
 
 ### `kamra.custom_reports.list_report_datasets`
 
-**GET/POST** · permission: `Kamra Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `Kamra Agent`, `Night Auditor`, `F&B Manager`
+**GET/POST** · permission: `ANVIREX MORANTA Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `ANVIREX MORANTA Agent`, `Night Auditor`, `F&B Manager`
 
 Whitelisted datasets the current user may run on this property.
 
@@ -6192,7 +6192,7 @@ Whitelisted datasets the current user may run on this property.
 
 ### `kamra.custom_reports.list_report_packs`
 
-**GET/POST** · permission: `Kamra Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `Kamra Agent`, `Night Auditor`, `F&B Manager`
+**GET/POST** · permission: `ANVIREX MORANTA Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `ANVIREX MORANTA Agent`, `Night Auditor`, `F&B Manager`
 
 Department packs with the sections this user may run here.
 
@@ -6202,7 +6202,7 @@ Department packs with the sections this user may run here.
 
 ### `kamra.custom_reports.run_report_pack`
 
-**GET/POST** · permission: `Kamra Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `Kamra Agent`, `Night Auditor`, `F&B Manager`
+**GET/POST** · permission: `ANVIREX MORANTA Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `ANVIREX MORANTA Agent`, `Night Auditor`, `F&B Manager`
 
 Run a department pack (id from list_report_packs) for a date range.
 format=json (sections of rows) or html (one printable page).
@@ -6220,7 +6220,7 @@ compare=1 (default) adds this-vs-previous totals on each section.
 
 ### `kamra.custom_reports.list_custom_reports`
 
-**GET/POST** · permission: `Kamra Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `Kamra Agent`, `Night Auditor`, `F&B Manager`
+**GET/POST** · permission: `ANVIREX MORANTA Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `ANVIREX MORANTA Agent`, `Night Auditor`, `F&B Manager`
 
 Saved reports visible to this user on the property.
 
@@ -6230,7 +6230,7 @@ Saved reports visible to this user on the property.
 
 ### `kamra.custom_reports.get_custom_report`
 
-**GET/POST** · permission: `Kamra Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `Kamra Agent`, `Night Auditor`, `F&B Manager`
+**GET/POST** · permission: `ANVIREX MORANTA Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `ANVIREX MORANTA Agent`, `Night Auditor`, `F&B Manager`
 
 Full saved definition for the builder.
 
@@ -6241,7 +6241,7 @@ Full saved definition for the builder.
 
 ### `kamra.custom_reports.save_custom_report`
 
-**POST** · permission: `Kamra Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `Kamra Agent`, `Night Auditor`, `F&B Manager`
+**POST** · permission: `ANVIREX MORANTA Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `ANVIREX MORANTA Agent`, `Night Auditor`, `F&B Manager`
 
 Create or update a saved custom report definition. lang (en, es, ar)
 is the language its scheduled emails go out in.
@@ -6265,7 +6265,7 @@ is the language its scheduled emails go out in.
 
 ### `kamra.custom_reports.delete_custom_report`
 
-**POST** · permission: `Kamra Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `Kamra Agent`, `Night Auditor`, `F&B Manager`
+**POST** · permission: `ANVIREX MORANTA Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `ANVIREX MORANTA Agent`, `Night Auditor`, `F&B Manager`
 
 Delete a saved report the user can edit.
 
@@ -6276,7 +6276,7 @@ Delete a saved report the user can edit.
 
 ### `kamra.custom_reports.run_custom_report`
 
-**GET/POST** · permission: `Kamra Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `Kamra Agent`, `Night Auditor`, `F&B Manager`
+**GET/POST** · permission: `ANVIREX MORANTA Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `ANVIREX MORANTA Agent`, `Night Auditor`, `F&B Manager`
 
 Run a saved report or an ad-hoc definition. format=json|csv|html.
 compare=1 adds this-vs-previous totals for number columns.
@@ -6298,7 +6298,7 @@ compare=1 adds this-vs-previous totals for number columns.
 
 ### `kamra.custom_reports.email_custom_report`
 
-**POST** · permission: `Kamra Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `Kamra Agent`, `Night Auditor`, `F&B Manager`
+**POST** · permission: `ANVIREX MORANTA Custom Report: run_reports` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`, `ANVIREX MORANTA Agent`, `Night Auditor`, `F&B Manager`
 
 Run a report and email it (CSV or HTML attachment).
 
@@ -6322,7 +6322,7 @@ Run a report and email it (CSV or HTML attachment).
 
 ### `kamra.ledger.ledger_balances`
 
-**GET/POST** · permission: `City Ledger Entry: view_ledgers` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `City Ledger Entry: view_ledgers` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Four-ledger trial balance for a property (optionally as-of a date).
 
@@ -6333,7 +6333,7 @@ Four-ledger trial balance for a property (optionally as-of a date).
 
 ### `kamra.ledger.ledger_detail`
 
-**GET/POST** · roles: `Finance`, `Front Desk`, `Hotel Admin`, `Night Auditor`, `Kamra Agent`
+**GET/POST** · roles: `Finance`, `Front Desk`, `Hotel Admin`, `Night Auditor`, `ANVIREX MORANTA Agent`
 
 The drill-down under a ledger card: every folio with a balance in that
 ledger as of the date (guest, booking, status, company), biggest first.
@@ -6348,7 +6348,7 @@ For AR the company the bill is billed to comes with it.
 
 ### `kamra.ledger.journal_by_transaction_code`
 
-**GET/POST** · permission: `City Ledger Entry: view_ledgers` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `City Ledger Entry: view_ledgers` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Ledger postings summed by transaction code: for one business date, or
 from_date to to_date (both inclusive) when a range is given.
@@ -6362,7 +6362,7 @@ from_date to to_date (both inclusive) when a range is given.
 
 ### `kamra.ledger.financial_activity`
 
-**GET/POST** · permission: `City Ledger Entry: view_financials` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `City Ledger Entry: view_financials` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6372,7 +6372,7 @@ from_date to to_date (both inclusive) when a range is given.
 
 ### `kamra.ledger.city_ledger_transfer`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Move a folio's unpaid balance to the company's city ledger. Runs the
 property's credit control: over the credit limit or with overdue bills
@@ -6388,7 +6388,7 @@ passes `credit_override_reason`. Agents can't override.
 
 ### `kamra.ledger.city_ledger_settle`
 
-**POST** · permission: `City Ledger Account: settle_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**POST** · permission: `City Ledger Account: settle_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 Record a company's payment against its city ledger account and clear
 the AR it pays.
@@ -6477,7 +6477,7 @@ it stays on the account, in aging and on statements, flagged.
 
 ### `kamra.ledger.city_ledger_aging`
 
-**GET/POST** · permission: `City Ledger Entry: view_ledgers` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `City Ledger Entry: view_ledgers` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Every company's AR at the property, aged by due date (not_due,
 d1_30, d31_60, d61_90, d90p and their sum `overdue`). The invoice-age
@@ -6489,7 +6489,7 @@ keys (current, b30, b60, b90, b90p) are kept for older callers.
 
 ### `kamra.ledger.city_ledger_history`
 
-**GET/POST** · roles: `Finance`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · roles: `Finance`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Everything that ever moved on one company's account, oldest first, with
 the running balance: each bill (and the guest it was for), credit note,
@@ -6501,7 +6501,7 @@ adjustment and payment (with the bills it cleared).
 
 ### `kamra.ledger.city_ledger_account`
 
-**GET/POST** · permission: `City Ledger Account: view_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `City Ledger Account: view_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 One company's city ledger: balance, aging, each open bill (oldest
 first) and recent payments - what the payment screen needs.
@@ -6512,7 +6512,7 @@ first) and recent payments - what the payment screen needs.
 
 ### `kamra.ledger.force_advance_bill`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Post future room (+ meal) charges ahead of night audit.
 
@@ -6526,7 +6526,7 @@ nights: 'tonight' | 'entire' | integer string of nights.
 
 ### `kamra.ledger.generate_proforma`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6535,7 +6535,7 @@ nights: 'tonight' | 'entire' | integer string of nights.
 
 ### `kamra.ledger.issue_credit_note`
 
-**POST** · permission: `Folio: issue_credit_note` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: issue_credit_note` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6546,7 +6546,7 @@ nights: 'tonight' | 'entire' | integer string of nights.
 
 ### `kamra.ledger.record_folio_reprint`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6556,7 +6556,7 @@ nights: 'tonight' | 'entire' | integer string of nights.
 
 ### `kamra.ledger.folio_history`
 
-**GET/POST** · permission: `City Ledger Entry: view_ledgers` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `City Ledger Entry: view_ledgers` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6568,7 +6568,7 @@ nights: 'tonight' | 'entire' | integer string of nights.
 
 ### `kamra.ledger.batch_post_charge`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 Post the same charge to many folios (group / event).
 
@@ -6582,7 +6582,7 @@ Post the same charge to many folios (group / event).
 
 ### `kamra.ledger.batch_print_folios`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6590,7 +6590,7 @@ Post the same charge to many folios (group / event).
 
 ### `kamra.ledger.quick_checkout`
 
-**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Check out and close the guest folio in one step. check_out settles the
 stay the one way: the company's folio (Company, or the group master)
@@ -6605,7 +6605,7 @@ the company.
 
 ### `kamra.ledger.group_checkout`
 
-**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Group Booking: book_group` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Quick-checkout every Checked In reservation on a group, or only the
 `reservations` picked on the rooming list.
@@ -6618,7 +6618,7 @@ Quick-checkout every Checked In reservation on a group, or only the
 
 ### `kamra.ledger.list_exchange_rates`
 
-**GET/POST** · permission: `Exchange Rate: use_currency_desk` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Exchange Rate: use_currency_desk` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6657,7 +6657,7 @@ already set for today is kept.
 
 ### `kamra.ledger.currency_calculator`
 
-**GET/POST** · permission: `Exchange Rate: use_currency_desk` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Exchange Rate: use_currency_desk` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6668,7 +6668,7 @@ already set for today is kept.
 
 ### `kamra.ledger.post_exchange`
 
-**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6682,7 +6682,7 @@ already set for today is kept.
 
 ### `kamra.ledger.folio_in_currency`
 
-**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 A folio's total and balance shown in another currency, at today's
 rate. Display only: the bill and tax invoice stay in home currency.
@@ -6694,7 +6694,7 @@ rate. Display only: the bill and tax invoice stay in home currency.
 
 ### `kamra.ledger.exchange_history`
 
-**GET/POST** · permission: `Exchange Rate: use_currency_desk` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `Exchange Rate: use_currency_desk` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6703,7 +6703,7 @@ rate. Display only: the bill and tax invoice stay in home currency.
 
 ### `kamra.ledger.list_reason_codes`
 
-**GET/POST** · permission: `Reason Code: view_codes` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `F&B Manager`
+**GET/POST** · permission: `Reason Code: view_codes` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`, `F&B Manager`
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -6716,7 +6716,7 @@ rate. Display only: the bill and tax invoice stay in home currency.
 
 ### `kamra.credit.company_credit_status`
 
-**GET/POST** · permission: `Corporate Account: view_credit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`, `Revenue Manager`
+**GET/POST** · permission: `Corporate Account: view_credit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`, `Revenue Manager`
 
 The credit check for billing `amount` more to a company, without
 doing anything: what the booking dialog shows before a company stay is
@@ -6730,7 +6730,7 @@ booked. `applies` is False for a company not on credit.
 
 ### `kamra.credit.checkout_credit_preview`
 
-**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Before check-out: the credit check for each company the stay's bills
 would move to, so the desk can warn, or ask Finance / a Hotel Admin to
@@ -6825,7 +6825,7 @@ skipped and named; the sending runs in the background.
 
 ### `kamra.statements.company_monthly_bill`
 
-**GET/POST** · permission: `City Ledger Entry: view_financials` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `City Ledger Entry: view_financials` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 A company's month-end bill: every bill of the month with its invoice
 number, taxable value and tax, the company's payments, and the balance
@@ -6859,7 +6859,7 @@ recipients it goes to the company's billing contact email.
 
 ### `kamra.receivables.ar_accounts`
 
-**GET/POST** · permission: `City Ledger Account: view_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `City Ledger Account: view_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Every AR account at the property with its contact and position - the
 receivables list. Aging and balance come from city_ledger_aging so the
@@ -6871,7 +6871,7 @@ two screens always agree.
 
 ### `kamra.receivables.guests_owing`
 
-**GET/POST** · roles: `Finance`, `Front Desk`, `Hotel Admin`, `Night Auditor`, `Kamra Agent`
+**GET/POST** · roles: `Finance`, `Front Desk`, `Hotel Admin`, `Night Auditor`, `ANVIREX MORANTA Agent`
 
 Guest bills still owed after the stay ended: departed, no-show or
 cancelled with a balance (a no-show fee, a bill left open).
@@ -6910,7 +6910,7 @@ account it opened instead of failing.
 
 ### `kamra.receivables.create_ar_invoice`
 
-**POST** · permission: `City Ledger Account: settle_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**POST** · permission: `City Ledger Account: settle_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 Bill a company directly, without a stay. `lines` is
 [{charge_type, description, amount, qty, gst_rate}]: amount is the unit
@@ -6928,7 +6928,7 @@ balance.
 
 ### `kamra.receivables.ar_invoice`
 
-**GET/POST** · permission: `City Ledger Account: view_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `City Ledger Account: view_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 One AR bill's lines and totals, whether it came from a stay or was
 raised on the account - what the invoice drawer shows and prints.
@@ -6956,7 +6956,7 @@ re-run - finance is choosing who pays.
 
 ### `kamra.receivables.write_off_ar_bill`
 
-**POST** · roles: `Finance`, `Hotel Admin`, `Kamra Agent`
+**POST** · roles: `Finance`, `Hotel Admin`, `ANVIREX MORANTA Agent`
 
 Write off part or all of what a bill still owes on a company's account
 as bad debt, with a reason (an Adjust reason code and/or a note).
@@ -6991,7 +6991,7 @@ and period. The amount stays as recorded.
 
 ### `kamra.receivables.withheld_tax`
 
-**GET/POST** · roles: `Finance`, `Hotel Admin`, `Kamra Agent`
+**GET/POST** · roles: `Finance`, `Hotel Admin`, `ANVIREX MORANTA Agent`
 
 Tax companies withheld from their payments: by default the amounts
 still waiting for a certificate, oldest first, with totals per tax.
@@ -7009,7 +7009,7 @@ still waiting for a certificate, oldest first, with totals per tax.
 
 ### `kamra.payables.vendors`
 
-**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 Every vendor at the property with what the hotel still owes them,
 aged by due date - the payables list.
@@ -7042,7 +7042,7 @@ unique per property, so a bill can name its vendor by name.
 
 ### `kamra.payables.create_vendor_bill`
 
-**POST** · permission: `Vendor Bill: enter_bills` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**POST** · permission: `Vendor Bill: enter_bills` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 Enter a supplier's bill. `amount` is before tax; the tax is
 amount x `tax_rate` %. The due date is the bill date plus the vendor's
@@ -7101,7 +7101,7 @@ be cancelled.
 
 ### `kamra.payables.vendor_bill`
 
-**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 One bill with its payments.
 
@@ -7111,7 +7111,7 @@ One bill with its payments.
 
 ### `kamra.payables.vendor_bills`
 
-**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 Bills at the property, most urgent first. `status` is "open"
 (not paid or cancelled, the default), "all", or one status.
@@ -7125,7 +7125,7 @@ Bills at the property, most urgent first. `status` is "open"
 
 ### `kamra.payables.payables_aging`
 
-**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `Vendor Bill: view_payables` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 What the hotel owes each vendor, aged by due date: not_due, d1_30,
 d31_60, d61_90, d90p and their sum `overdue`, plus totals.
@@ -7191,7 +7191,7 @@ Post every approved supplier bill and payment not in ERPNext yet.
 
 **GET/POST** · roles: `Hotel Admin`
 
-Kamra staff at this property with the HR Employee each is linked to
+ANVIREX MORANTA staff at this property with the HR Employee each is linked to
 (Employee.user_id), and the Employees not linked to anyone yet.
 
 | Param | Required | Default |
@@ -7203,7 +7203,7 @@ Kamra staff at this property with the HR Employee each is linked to
 **POST** · roles: `Hotel Admin`
 
 Link a staff login to its HR Employee (or unlink with no employee).
-The link is the Employee's own user_id, so HR and Kamra agree.
+The link is the Employee's own user_id, so HR and ANVIREX MORANTA agree.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -7217,7 +7217,7 @@ The link is the Employee's own user_id, so HR and Kamra agree.
 
 ### `kamra.books.cash_forecast`
 
-**GET/POST** · permission: `City Ledger Entry: view_financials` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `City Ledger Entry: view_financials` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 Money expected in and out over the next `days` days (5, 15 or 30;
 default 5), day by day from today, with a running position and
@@ -7238,14 +7238,14 @@ Read-only.
 
 ### `kamra.books.profit_and_loss`
 
-**GET/POST** · permission: `City Ledger Entry: view_financials` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `City Ledger Entry: view_financials` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 A management P&L for the period, before tax: revenue by department
 (rooms, food and beverage, banquets, other, less allowances) and
 expenses (approved supplier bills by category on their bill date, petty
 cash by category, cash paid out from the tills). Credit notes on
 closed bills count under allowances. Not statutory accounts: payroll, depreciation and anything
-paid outside Kamra are not in it.
+paid outside ANVIREX MORANTA are not in it.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -7255,14 +7255,14 @@ paid outside Kamra are not in it.
 
 ### `kamra.books.balance_sheet`
 
-**GET/POST** · permission: `City Ledger Entry: view_financials` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`
+**GET/POST** · permission: `City Ledger Entry: view_financials` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`
 
 What is owed to the hotel and what it owes, as of a date (default
 today): guest ledger and city ledger against advance deposits and
 supplier bills, plus cash in open tills when the date is today. Tax
-collected this month is shown for reference, not in the totals: Kamra
+collected this month is shown for reference, not in the totals: ANVIREX MORANTA
 does not record tax paid to the government. Not a full balance sheet:
-the bank, fixed assets, loans and equity are not in Kamra.
+the bank, fixed assets, loans and equity are not in ANVIREX MORANTA.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -7274,7 +7274,7 @@ the bank, fixed assets, loans and equity are not in Kamra.
 
 ### `kamra.night_audit.night_audit_precheck`
 
-**GET/POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 The night audit checklist for the property's current business date.
 Read-only. Each check: key, title, severity (block | warn | info),
@@ -7289,7 +7289,7 @@ acknowledged with a reason (run_night_audit acknowledge=[keys], note).
 
 ### `kamra.night_audit.night_audit_pack`
 
-**GET/POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 The saved audit pack of one Night Audit Run. Missing packs answer
 has_pack: false with a message; rebuild_audit_pack can recreate them.
@@ -7300,7 +7300,7 @@ has_pack: false with a message; rebuild_audit_pack can recreate them.
 
 ### `kamra.night_audit.rebuild_audit_pack`
 
-**POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Rebuild and save the printable audit pack for a completed run.
 Use when the automatic night left has_pack false, or to refresh the
@@ -7312,7 +7312,7 @@ pack. Does not re-post charges or roll the business date.
 
 ### `kamra.night_audit.recover_stuck_business_date`
 
-**POST** · permission: `Night Audit Run: recover_date` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Kamra Agent`, `Night Auditor`
+**POST** · permission: `Night Audit Run: recover_date` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Advance the business date when a completed audit exists for the
 current date but the roll did not stick. Never re-posts room nights.
@@ -7323,7 +7323,7 @@ current date but the roll did not stick. Never re-posts room nights.
 
 ### `kamra.night_audit.night_audit_history`
 
-**GET/POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Night Audit Runs of a property, newest first, with whether each has a
 saved audit pack. from_date/to_date narrow it to business dates in that
@@ -7350,7 +7350,7 @@ runs, scheduled and manual, from the Night Audit Log.
 
 ### `kamra.night_audit.eod_session`
 
-**POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Open (or resume) End of Day for the property's current business date:
 the draft run that keeps the wizard's progress, every pre-check and
@@ -7364,7 +7364,7 @@ the step list with each step's status (pending, done, blocked). With
 
 ### `kamra.night_audit.eod_progress`
 
-**POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Save the wizard's place: the current step (1-based), a step's status
 (`key` + `status`: done | skipped | pending) and the manager notes.
@@ -7380,7 +7380,7 @@ A blocked step cannot be marked done - acknowledge it first.
 
 ### `kamra.night_audit.eod_acknowledge`
 
-**POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Acknowledge a blocking check with a reason so End of Day can go on.
 Who and when are recorded on the run and in the Activity log.
@@ -7407,7 +7407,7 @@ the property's default for it (refund or keep).
 
 ### `kamra.night_audit.eod_mark_no_show`
 
-**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Mark an arrival that did not come a No Show now - from Today, the
 reservation or End of Day - with the property's no-show fee policy
@@ -7423,7 +7423,7 @@ guest paid beyond the fee; settle it with settle_no_show_credit.
 
 ### `kamra.night_audit.settle_no_show_credit`
 
-**POST** · roles: `Front Desk`, `Finance`, `Hotel Admin`, `Kamra Agent`
+**POST** · roles: `Front Desk`, `Finance`, `Hotel Admin`, `ANVIREX MORANTA Agent`
 
 A no-show paid more than its fee: refund the rest to the guest (the
 refund writer, so till and ledger move) or keep it as a forfeited
@@ -7439,7 +7439,7 @@ deposit, with a reason. Same roles as a folio refund.
 
 ### `kamra.night_audit.eod_overview`
 
-**GET/POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Night Audit Run: run_audit` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Manage End of Day: one row per property the user can access - the
 business date, the property's local time, arrivals and departures
@@ -7450,7 +7450,7 @@ pending, open cashiers and POS bills, and the number of blockers.
 
 ### `kamra.agents_api.activity_feed`
 
-**GET/POST** · permission: `Agent Action Log: view_activity` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
+**GET/POST** · permission: `Agent Action Log: view_activity` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 The one ledger: every action anyone took - human or AI - newest first.
 actor_kind filters to "human" or "agent".
@@ -7465,7 +7465,7 @@ actor_kind filters to "human" or "agent".
 
 ### `kamra.agents_api.activity_detail`
 
-**GET/POST** · permission: `Agent Action Log: view_activity` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
+**GET/POST** · permission: `Agent Action Log: view_activity` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Revenue Manager`
 
 Everything one ledger row knows  -  including the before/after
 snapshots that are too heavy for the feed.
@@ -7478,7 +7478,7 @@ snapshots that are too heavy for the feed.
 
 **GET/POST** · permission: `Agent Action Log: view_sign_ins` · default roles: `System Manager`, `Hotel Admin`, `Finance`
 
-Who signed in to and out of Kamra, newest first: Frappe's own Login /
+Who signed in to and out of ANVIREX MORANTA, newest first: Frappe's own Login /
 Logout records (Activity Log), limited to this property's staff. Only
 what Frappe already stores is shown - who, when, in or out, and whether
 the attempt worked. IP addresses are left out.
@@ -7495,7 +7495,7 @@ the attempt worked. IP addresses are left out.
 
 ### `kamra.settings.menu_masters`
 
-**GET/POST** · permission: `Menu Item: view_menu_lists` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`, `Night Auditor`
+**GET/POST** · permission: `Menu Item: view_menu_lists` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `F&B Manager`, `Night Auditor`
 
 Allergen tags, prep stations, courses and category suggestions for
 the Menu form and kitchen display. Edited under Settings → F&B → Menu
@@ -7577,7 +7577,7 @@ after the list was last saved.
 
 ### `kamra.rooms.rooms_board`
 
-**GET/POST** · permission: `Room: view_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`
+**GET/POST** · permission: `Room: view_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`, `Night Auditor`
 
 Every room of the property as a tile: housekeeping status, who is in
 it, who arrives or leaves today, whether it is out of service, and its
@@ -7589,7 +7589,7 @@ open housekeeping task. One call, a fixed number of queries.
 
 ### `kamra.rooms.room_detail`
 
-**GET/POST** · permission: `Room: view_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`
+**GET/POST** · permission: `Room: view_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`, `Night Auditor`
 
 Everything about one room right now: what it is, its status, who is
 in it (with the balance), who arrives next, whether it is held out of
@@ -7601,7 +7601,7 @@ service, and its open housekeeping work.
 
 ### `kamra.rooms.room_availability`
 
-**GET/POST** · permission: `Room: view_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`
+**GET/POST** · permission: `Room: view_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`, `Night Auditor`
 
 This room, night by night: booked (by whom), held out of service, or
 free. Same overlap rules as the tape chart and the block guard (the
@@ -7615,7 +7615,7 @@ check-out night is free; a day-use stay holds its own date).
 
 ### `kamra.rooms.room_history`
 
-**GET/POST** · permission: `Room: view_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`
+**GET/POST** · permission: `Room: view_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`, `Night Auditor`
 
 Who stayed in this room lately (nights, room revenue), who cleaned
 and checked it and when, its service tickets, and the guests moved in
@@ -7628,7 +7628,7 @@ or out of it.
 
 ### `kamra.rooms.room_insights`
 
-**GET/POST** · permission: `Room: view_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`
+**GET/POST** · permission: `Room: view_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`, `Night Auditor`
 
 Per-room numbers for the last `days` nights (7, 30, 90, 180 or 365,
 up to yesterday): room nights sold and occupancy, room revenue posted to
@@ -7672,7 +7672,7 @@ Add rooms.
 
 ### `kamra.today_layout.get_today_layout`
 
-**GET/POST** · permission: `Property: use_console` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`
+**GET/POST** · permission: `Property: use_console` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`, `Night Auditor`
 
 The layout this person sees on Today, and where it came from
 ("user", "property" or "default").
@@ -7683,7 +7683,7 @@ The layout this person sees on Today, and where it came from
 
 ### `kamra.today_layout.save_today_layout`
 
-**POST** · permission: `Property: use_console` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`
+**POST** · permission: `Property: use_console` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`, `Night Auditor`
 
 Save this person's own Today layout.
 
@@ -7694,7 +7694,7 @@ Save this person's own Today layout.
 
 ### `kamra.today_layout.reset_today_layout`
 
-**POST** · permission: `Property: use_console` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`
+**POST** · permission: `Property: use_console` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `ANVIREX MORANTA Agent`, `Housekeeping Supervisor`, `Night Auditor`
 
 Drop this person's own layout: back to the hotel default.
 
@@ -7719,7 +7719,7 @@ customise their own. Pass no layout to go back to the built-in one.
 
 ### `kamra.sop.get_sop`
 
-**GET/POST** · permission: `SOP Template: read_sops` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `SOP Template: read_sops` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 Return evaluated SOP steps for a procedure.
 
@@ -7734,7 +7734,7 @@ omitted, steps return as todo with template tips only.
 
 ### `kamra.sop.list_sops`
 
-**GET/POST** · permission: `SOP Template: read_sops` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**GET/POST** · permission: `SOP Template: read_sops` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`
 
 List SOP templates for the settings editor.
 
@@ -7780,7 +7780,7 @@ Create or update an SOP template and its steps.
 
 ### `kamra.checkin.checkin_flow`
 
-**GET/POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Everything the guided check-in shows, in one round trip: the steps
 (required or optional, done, skipped or to do, and who did them), plus
@@ -7792,7 +7792,7 @@ what each step screen needs.
 
 ### `kamra.checkin.check_in_readiness`
 
-**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `ANVIREX MORANTA Agent`, `Night Auditor`
 
 Read-only: which check-in steps are done, whether check_in would go
 through now (room assigned), and which soft-required steps are still
@@ -7948,7 +7948,7 @@ The roles a person can hold, and whether the caller may hand each out.
 
 **GET/POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
 
-Everyone with a Kamra role who can reach this property.
+Everyone with a ANVIREX MORANTA role who can reach this property.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -8089,7 +8089,7 @@ Send a signed `ping` to one endpoint right now and report the result.
 
 ### `kamra.pos_interface.pos_room_lookup`
 
-**GET/POST** · permission: `Folio: post_from_pos` · default roles: `System Manager`, `Hotel Admin`, `Kamra Agent`, `POS Integrator`
+**GET/POST** · permission: `Folio: post_from_pos` · default roles: `System Manager`, `Hotel Admin`, `ANVIREX MORANTA Agent`, `POS Integrator`
 
 In-house stays matching a room number and/or the guest's last name.
 Only checked-in guests, only this property, only what a cashier needs to
@@ -8104,7 +8104,7 @@ Ask with a room or a last name (2+ letters) - never the whole list.
 
 ### `kamra.pos_interface.pos_post_room_charge`
 
-**POST** · permission: `Folio: post_from_pos` · default roles: `System Manager`, `Hotel Admin`, `Kamra Agent`, `POS Integrator`
+**POST** · permission: `Folio: post_from_pos` · default roles: `System Manager`, `Hotel Admin`, `ANVIREX MORANTA Agent`, `POS Integrator`
 
 Post one POS ticket to an in-house guest's bill.
 
@@ -8318,7 +8318,7 @@ what a bug report and the login screen quote.
 
 Which Property the public booking engine (``/book``) should show.
 
-Each Kamra deploy is single-tenant: one site = one hotel/villa. The
+Each ANVIREX MORANTA deploy is single-tenant: one site = one hotel/villa. The
 frontend used to hardcode the demo property name, which only worked
 on the seeded demo site and broke the booking engine on every other
 tenant (``Property &lt;name> not found`` / permission error for Guest).
