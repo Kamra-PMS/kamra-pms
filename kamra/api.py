@@ -3004,7 +3004,8 @@ def settle_group_bill(group_booking: str, mode: str | None = None,
 		                  card_network=card_network, card_last4=card_last4)
 	balance = round(flt(frappe.db.get_value("Folio", folio, "balance")), 2)
 	out = {"folio": folio, "balance": balance, "closed": False}
-	if abs(balance) <= 0.009:
+	from kamra.ledger import settle_tolerance
+	if abs(balance) <= settle_tolerance(gb.property):
 		out["invoice_number"] = close_folio(folio, pin=pin)["invoice_number"]
 		out["closed"] = True
 	in_house = frappe.db.count("Reservation", {"group_booking": gb.name,
@@ -7127,7 +7128,9 @@ def _reprice_preview(res, **changes) -> dict:
 	if not res.get("auto_price") and not hand:
 		change = res.whole_price_change(was_in, was_out)
 		if change:
-			new = round(current + change["base"] + change["tax"], 3)
+			from kamra.ledger import booked_total
+			new = booked_total(res.property,
+			                   round(current + change["base"] + change["tax"], 3))
 			out.update({
 				"new_amount": new, "difference": round(new - current, 3),
 				"reprices": True, "needs_confirmation": abs(new - current) >= 0.01,
@@ -7143,7 +7146,12 @@ def _reprice_preview(res, **changes) -> dict:
 	# the same nights the save locks: charged nights held by the policy
 	rows = res.quote_night_rows(q)
 	hold = res.hold_charged_nights(rows)
-	new = round(float(q["amount_after_tax"]) + hold["base"] + hold["tax"], 2)
+	from kamra.ledger import booked_total, rounding_on
+	# as the save totals it (apply_quote)
+	new = float(q["amount_after_tax"])
+	if hold["base"] or hold["tax"] or not rounding_on(res.property):
+		new = booked_total(res.property, round(
+			new - flt(q.get("rounding_adjustment")) + hold["base"] + hold["tax"], 2))
 	out.update({
 		"new_amount": new,
 		"difference": round(new - current, 2),
@@ -9192,7 +9200,8 @@ def _block_prices(property: str, check_in_date: str, check_out_date: str,
 			# levy and tax per unit of room rate, as the engine worked them out
 			levied = flt(q.get("room_levy")) + flt(q.get("extras_levy"))
 			levy_share = levied / room_total if room_total else 0
-			tax_share = (flt(q["amount_after_tax"]) - room_total - levied) \
+			tax_share = (flt(q["amount_after_tax"]) - flt(q.get("rounding_adjustment"))
+			             - room_total - levied) \
 				/ room_total if room_total else 0
 		except frappe.ValidationError:
 			# a closed or restricted date: show the card price, tax at its slab

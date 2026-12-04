@@ -20,6 +20,7 @@ from frappe.utils import add_days, flt, nowdate
 
 from kamra.api import create_booking
 from kamra.folio import open_folio, post_room_night, void_charge
+from kamra.tests.audit_fixtures import bill_rounding
 
 NIGHTS = 3
 # (country, currency, room price, breakfast per adult): 0, 2 and 3 decimals
@@ -94,7 +95,7 @@ class TestVoucherLevyBill(IntegrationTestCase):
 		# the booking discount line carries no reservation, so read the folio's lines
 		lines = frappe.get_all("Folio Charge", filters={"parent": folio},
 		                       fields=["charge_type", "description", "amount", "total"])
-		return res, sum(flt(r.total) for r in lines), lines
+		return res, sum(flt(r.total) for r in lines) + bill_rounding(name=folio), lines
 
 	def test_the_bill_equals_the_booked_total_with_a_voucher(self):
 		for country, currency, room, meal in HOTELS:
@@ -202,7 +203,7 @@ class TestVoucherLevyBill(IntegrationTestCase):
 		for night in self.dates[1:-1]:
 			post_room_night(frappe.get_doc("Reservation", name), night)
 		billed = sum(flt(r.total) for r in frappe.get_all(
-			"Folio Charge", filters={"parent": folio}, fields=["total"]))
+			"Folio Charge", filters={"parent": folio}, fields=["total"])) + bill_rounding(name=folio)
 		self.assertAlmostEqual(
 			billed, flt(frappe.db.get_value("Reservation", name, "amount_after_tax")), delta=0.009)
 

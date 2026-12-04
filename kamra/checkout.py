@@ -44,14 +44,14 @@ def settlement_position(reservation: str) -> dict:
 	refund_due      what the guest is owed back
 	to_city_ledger  [(folio, company, balance)] check-out will move
 	"""
-	from kamra.ledger import company_payer_of
+	from kamra.ledger import company_payer_of, settle_tolerance
 
 	owed = refund = 0.0
 	to_city_ledger: list[tuple[str, str, float]] = []
 	folios = []
 	for f in frappe.get_all(
 			"Folio", filters={"reservation": reservation},
-			fields=["name", "balance", "folio_type", "group_booking",
+			fields=["name", "property", "balance", "folio_type", "group_booking",
 			        "reservation", "status", "invoice_number",
 			        "grand_total", "payments_total"],
 			order_by="creation asc"):
@@ -61,12 +61,13 @@ def settlement_position(reservation: str) -> dict:
 			# is settled with the group (settle_group_bill), not this stay
 			continue
 		balance = round(flt(f.balance), 2)
-		payer = company_payer_of(f) if balance > EPS else None
+		eps = max(EPS, settle_tolerance(f.property))
+		payer = company_payer_of(f) if balance > eps else None
 		if payer:
 			to_city_ledger.append((f.name, payer, balance))
-		elif balance > EPS:
+		elif balance > eps:
 			owed += balance
-		elif balance < -EPS:
+		elif balance < -eps:
 			refund -= balance
 		folios.append({**f, "balance": balance, "city_ledger_company": payer})
 	return {"owed": round(owed, 2), "refund_due": round(refund, 2),

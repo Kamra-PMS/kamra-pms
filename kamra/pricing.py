@@ -10,7 +10,7 @@ from decimal import Decimal
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, cint, date_diff, getdate, nowdate
+from frappe.utils import add_days, cint, date_diff, flt, getdate, nowdate
 
 from kamra.localization import default_currency, pack_for
 
@@ -1088,7 +1088,11 @@ def quote(
 	extras_carry_levy: bool | None = None,
 	levy_exempt: bool = False,
 	levy_free_children: int = 0,
+	voucher_cap: float = 0,
 ) -> dict:
+	"""`voucher_cap` is this stay's share of a flat voucher that one booking
+	spreads over several rooms; 0 means the whole voucher. A percentage
+	voucher ignores it."""
 	# a stay for a company is priced on the plan the company negotiated,
 	# unless the caller named a plan of its own
 	company_plan = False
@@ -1388,6 +1392,8 @@ def quote(
 			discount = subtotal * _dec(v.value) / Decimal(100)
 		else:
 			discount = min(_dec(v.value), subtotal)
+			if flt(voucher_cap) > 0:
+				discount = min(discount, _dec(voucher_cap))
 		# ponytail: the floor guard covers long-stay stays only; a voucher
 		# or rate plan alone keeps its old behaviour
 		discount = min(discount, max(Decimal(0), subtotal - los_floor))
@@ -1466,7 +1472,11 @@ def quote(
 		tax += extras_levy_tax
 		total_base += extras_levy
 
-	total = total_base + tax
+	# the total the bill will ask for (kamra.ledger.rounding_for, as the folio):
+	# the difference sits outside the tax
+	from kamra.ledger import rounding_for
+	rounding = rounding_for(property, total_base + tax)
+	total = total_base + tax + rounding
 	effective_pct = float(tax / total_base * 100) if total_base else 0
 
 	deposit_required = float(prop.get("security_deposit_amount") or 0)
@@ -1597,6 +1607,7 @@ def quote(
 		"amount_before_tax": float(total_base),
 		"tax_percent": round(effective_pct, 2),
 		"tax_amount": float(tax),
+		"rounding_adjustment": float(rounding),
 		"amount_after_tax": float(total),
 		"line_items": line_items,
 		"totals": {

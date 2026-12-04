@@ -494,6 +494,18 @@ A trip across properties can take one advance for all its stops: Kamra
 splits it and posts each share as an Advance on that stop's own folio and
 till. See [Book a trip across properties](/reservations#book-a-trip-across-properties).
 
+## Round the bill to a payable total
+
+A bill is always a whole number of the currency's smallest unit: 1 for yen and rupiah, 0.01 for dollars, 0.001 for dinar. Kamra adds up the charges and tax, then rounds the total to the nearest unit (half up). The difference shows as a **Rounding** line on the folio. For example, a night of Rp333.333 with 10% tax is Rp366.666,30, so the bill is Rp366.666 and Rounding is -Rp0,30.
+
+- The Rounding line is outside the tax. Tax never changes because of it.
+- It posts to its own transaction code, **9200 Rounding**, so you can map it to its own GL account in Transaction codes.
+- Quotes and booking totals are rounded the same way, so a booking says what its bill will. A POS bill carries the rounding in its tax line, and refunds add up to the rounded amount paid.
+- A closed invoice keeps the total it was issued with.
+- Close, check-out and the group bill treat a bill as settled when what is left is under a cent (half the unit for yen and rupiah).
+
+To keep every decimal, go to Settings, Finance, Bill rounding and turn off **Round the bill total**. It is on by default. A rounding unit per payment method (cash to 0.05, for example) is not part of this yet.
+
 ## Close the folio and print the invoice
 
 1. Make sure the balance is zero: collect what is owed, refund an
