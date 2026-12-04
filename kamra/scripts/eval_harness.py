@@ -12465,8 +12465,9 @@ def t_levy_exempt_billed():
 		assert not levy, levy
 		grand = float(frappe.db.get_value("Folio", {"reservation": res.name}, "grand_total"))
 		total = float(frappe.db.get_value("Reservation", res.name, "amount_after_tax"))
-		# 331 holds 10% levy: the exempt guest pays 331 / 1.1 a night
-		assert abs(total - 2 * 331 / 1.1) < 1e-5, total
+		# 331 holds 10% levy: the exempt guest pays 331 / 1.1 a night, and the
+		# rupiah total is whole (#753: was 601.818..., which nobody can pay)
+		assert total == 602, total
 		assert abs(grand - total) < 1e-5, (grand, total)
 	finally:
 		frappe.db.rollback(save_point=sp)
@@ -13023,7 +13024,7 @@ def t_pos_refunds_whole_units():
 		pos.apply_discount(order, 50, "regular")
 		pos.pay_order(order, "Cash")
 		paid = frappe.db.get_value("POS Order", order, "paid_amount")
-		assert paid == 892.5, paid
+		assert paid == 893, paid  # was 892.50: rupiah has no half (#753)
 		row = frappe.get_doc("POS Order", order).items[0].name
 
 		def give():
@@ -13032,7 +13033,7 @@ def t_pos_refunds_whole_units():
 				idempotency_key=frappe.generate_hash(length=16))["amount"]
 
 		given = [give(), give(), give()]
-		assert given == [298, 298, 296.5], ("a third of 892.50 each time", given)
+		assert given == [298, 298, 297], ("a third of 893 each time", given)
 	finally:
 		frappe.db.set_value("Property", P, {
 			"currency": was.currency, "require_cashier_pin": was.require_cashier_pin or 0})

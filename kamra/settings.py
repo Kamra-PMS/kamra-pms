@@ -449,6 +449,14 @@ MODULES: tuple[Module, ...] = (
 				S("gst_rate_high", "Rate above threshold", "number", 18, P, min=0, max=100, unit="%"),
 				S("rates_include_tax", "Displayed rates include tax", "check", 0, P),
 			)),
+			Section("rounding", "Bill rounding",
+			        "Every bill is a whole number of the currency's smallest unit (1 for yen and rupiah, "
+			        "0.01 for dollars, 0.001 for dinar), so the guest can pay it in real money.", (
+				S("round_bill_total", "Round the bill total", "check", 1,
+				  hint="On: a Rounding line (nearest, half up) is added to the bill so the total is payable. "
+				       "It sits outside the tax, which never changes, and posts to the Rounding transaction "
+				       "code. Off: the bill keeps every decimal. Closed invoices never change."),
+			)),
 			Section("fees", "Fees & levies", "", (
 				S("room_levy_label", "Room levy name", store=P, hint="Municipality fee, city or tourism tax."),
 				S("room_levy_basis", "Levy is charged", "select", "Percent of room rate", P,

@@ -818,8 +818,8 @@ Administrator or you@hotel.com,Administrator or you@hotel.com,Administrator أو
 ADR,ADR,متوسط سعر الغرفة,ADR,Diária média (ADR),平均房价,screens/AuditPack.tsx; screens/Dashboard.tsx; screens/Owner.tsx; screens/Reports.tsx,,translated
 ADR {cur},ADR {cur},متوسط سعر الغرفة {cur},ADR {cur},Diária média {cur},平均房价 {cur},screens/Reports.tsx,cur,translated
 "ADR, month to date","ADR, month to date",متوسط سعر الغرفة، الشهر حتى اليوم,"ADR, mes a la fecha","Diária média, acumulado do mês",平均房价（本月至今）,screens/Today.tsx,,translated
-adult,adult,,,,,screens/PublicBooking.tsx,,needs_translation
-adults,adults,,,,,screens/PublicBooking.tsx,,needs_translation
+adult,adult,,adulto,adulto,,screens/PublicBooking.tsx,,needs_translation
+adults,adults,,adultos,adultos,,screens/PublicBooking.tsx,,needs_translation
 Adults,Adults,البالغون,Adultos,Adultos,成人,components/BookingDialog.tsx; screens/CRS.tsx; screens/PublicBooking.tsx; screens/PublicListing.tsx; screens/Setup.tsx; screens/UnitOwners.tsx,,translated
 Adults included in base price,Adults included in base price,البالغون المشمولون في السعر الأساسي,Adultos incluidos en el precio base,Adultos incluídos no preço base,基础价包含成人数,,,translated
 Advance,Advance,دفعة مقدمة,Anticipo,Avançar,预付款,components/CheckOutDialog.tsx; screens/FolioView.tsx,,translated

@@ -77,6 +77,7 @@
   "is_pay_at_hotel",
   "voucher",
   "discount_amount",
+  "voucher_cap",
   "auto_price",
   "agreed_rate",
   "price_kept_for",
@@ -527,6 +528,15 @@
    "fieldname": "discount_amount",
    "fieldtype": "Currency",
    "label": "Discount",
+   "read_only": 1
+  },
+  {
+   "description": "This stay's share of a flat voucher spread over a multi-room booking. 0: the whole voucher.",
+   "fieldname": "voucher_cap",
+   "fieldtype": "Currency",
+   "hidden": 1,
+   "label": "Voucher Share",
+   "no_copy": 1,
    "read_only": 1
   },
   {
@@ -985,7 +995,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 09:00:00.000000",
+ "modified": "2026-12-04 15:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",

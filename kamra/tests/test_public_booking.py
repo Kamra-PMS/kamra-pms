@@ -436,3 +436,108 @@ class PublicBookingTestCase(IntegrationTestCase):
 		                  rooms=[{"adults": 1}, {"adults": 1}])
 		first, second = (r[0]["quote"]["amount_after_tax"] for r in res["rooms"])
 		self.assertGreater(flt(first), flt(second))
+
+	def _second_room(self):
+		frappe.get_doc({"doctype": "Room", "property": self.property,
+			"room_type": self.room_type, "room_number": "102"}).insert(ignore_permissions=True)
+
+	def _flat_voucher(self, **extra):
+		return frappe.get_doc({"doctype": "Discount Voucher", "property": self.property,
+			"voucher_code": "FLAT101", "discount_type": "Amount", "value": 101,
+			"min_nights": 1, **extra}).insert(ignore_permissions=True).name
+
+	def _book_two(self, **kw):
+		from kamra.public_api import book
+		args = dict(property=self.property, check_in_date=self.ci, check_out_date=self.co,
+		            guest_name="Two Rooms", phone="+5511988887777",
+		            rooms=[{"room_type": self.room_type, "adults": 1}] * 2)
+		args.update(kw)
+		return book(**args)
+
+	def test_flat_voucher_split_adds_up(self):
+		from kamra.public_api import _split_flat_voucher
+		self.assertEqual(_split_flat_voucher(100, [100] * 3), [33.34, 33.33, 33.33])
+		# a room too cheap for its share passes the rest on
+		self.assertEqual(_split_flat_voucher(100, [500, 10, 500]), [56.67, 10.0, 33.33])
+		# never more than the rooms cost
+		self.assertEqual(_split_flat_voucher(100, [20, 30]), [20.0, 30.0])
+
+	def test_flat_voucher_applies_once_across_rooms(self):
+		from kamra.api import cancel_reservation
+		self._second_room()
+		voucher = self._flat_voucher(max_uses=5)
+		search = search_stay(self.property, self.ci, self.co, voucher_code="FLAT101",
+		                     rooms=[{"adults": 1}, {"adults": 1}])
+		quoted = [next(r for r in room if r["room_type"] == self.room_type)["plans"][0]
+		          for room in search["rooms"]]
+
+		out = self._book_two(voucher_code="FLAT101")
+
+		rooms = [frappe.get_doc("Reservation", n) for n in out["reservations"]]
+		self.assertEqual(flt(sum(flt(r.discount_amount) for r in rooms), 2), 101)
+		self.assertEqual([flt(r.amount_after_tax) for r in rooms],
+		                 [flt(p["amount_after_tax"]) for p in quoted])
+		self.assertEqual([r.voucher for r in rooms], [voucher, voucher])
+		# re-pricing a room keeps its share, not the whole voucher again
+		self.assertEqual(flt(rooms[1].requote()["discount"], 2), flt(rooms[1].discount_amount, 2))
+		self.assertEqual(frappe.db.get_value("Discount Voucher", voucher, "times_used"), 1)
+		cancel_reservation(rooms[1].name)
+		self.assertEqual(frappe.db.get_value("Discount Voucher", voucher, "times_used"), 1)
+
+	def test_single_room_replay_after_a_single_use_voucher(self):
+		from kamra.public_api import book
+		self._flat_voucher(max_uses=1)
+		args = dict(property=self.property, room_type=self.room_type,
+		            check_in_date=self.ci, check_out_date=self.co, adults=1,
+		            guest_name="One Room", phone="+5511988887777",
+		            voucher_code="FLAT101",
+		            idempotency_key="ONE-" + frappe.generate_hash(length=10))
+		first, again = book(**args), book(**args)
+		self.assertEqual(again["idempotent_replay"], 1)
+		self.assertEqual(again["reservation"], first["reservation"])
+		self.assertEqual(flt(again["amount_after_tax"]), flt(first["amount_after_tax"]))
+
+	def test_replay_with_another_number_of_rooms_is_refused(self):
+		self._second_room()
+		key = "COUNT-" + frappe.generate_hash(length=10)
+		self._book_two(idempotency_key=key)
+		with self.assertRaises(frappe.ValidationError):
+			self._book_two(idempotency_key=key,
+			               rooms=[{"room_type": self.room_type, "adults": 1}] * 3)
+
+	def test_concurrent_double_submit_books_once(self):
+		import threading
+
+		self._second_room()
+		frappe.db.commit()  # the other connections must see the fixtures
+		site, sites_path = frappe.local.site, frappe.local.sites_path
+		key = "RACE-" + frappe.generate_hash(length=10)
+		start = threading.Barrier(2)
+		results, errors = [], []
+
+		def submit():
+			frappe.init(site, sites_path=sites_path)
+			try:
+				frappe.connect()
+				frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
+				frappe.local.lang = "en"
+				start.wait(timeout=30)
+				results.append(self._book_two(idempotency_key=key))
+				frappe.db.commit()
+			except Exception as e:
+				errors.append(repr(e))
+			finally:
+				frappe.destroy()
+
+		threads = [threading.Thread(target=submit) for _ in range(2)]
+		for t in threads:
+			t.start()
+		for t in threads:
+			t.join(timeout=60)
+		frappe.db.rollback()  # a fresh snapshot, to see what they committed
+
+		self.assertEqual(errors, [])
+		self.assertEqual(sorted(r["idempotent_replay"] for r in results), [0, 1])
+		self.assertEqual(results[0]["reservations"], results[1]["reservations"])
+		self.assertEqual(frappe.db.count("Reservation", {"property": self.property}), 2)
+		self.assertEqual(frappe.db.count("Group Booking", {"property": self.property}), 1)

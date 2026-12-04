@@ -29,7 +29,7 @@ import {
   X,
   Zap,
 } from "lucide-react"
-import { callGuest, getDefaultProperty } from "../lib/api"
+import { callGuest, getDefaultProperty, newIdempotencyKey } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { accentVars } from "../lib/accents"
 import { Badge } from "../components/ui/badge"
@@ -1019,6 +1019,10 @@ export default function PublicBooking() {
     }
   }
 
+  // one key per booking attempt: a retry of the same request (double tap,
+  // lost response) replays it, any change to what is booked gets a new key
+  const attempt = useRef<{ body: string; key: string } | null>(null)
+
   async function submitBooking() {
     const isMulti = (search.rooms || 1) > 1
     if (!property) return
@@ -1049,6 +1053,28 @@ export default function PublicBooking() {
         })
       : undefined
 
+    const body = {
+      property,
+      room_type: isMulti ? selectedRooms[0]?.room_type : booking,
+      check_in_date: search.check_in_date,
+      check_out_date: checkOut,
+      adults: search.adults,
+      children: search.children,
+      child_ages: agesToSend(childAges),
+      pets: search.pets,
+      ...form,
+      meal_plan: isMulti ? selectedRooms[0]?.meal_plan : selected?.meal_plan,
+      voucher_code: appliedVoucher,
+      source_tag: sourceTag || undefined,
+      rooms: roomsPayload,
+      addons: Object.entries(addons)
+        .filter(([, qty]) => qty > 0)
+        .map(([experience, qty]) => ({ experience, qty })),
+    }
+    const fingerprint = JSON.stringify(body)
+    if (attempt.current?.body !== fingerprint)
+      attempt.current = { body: fingerprint, key: newIdempotencyKey() }
+
     try {
       const res = await callGuest<{
         reservation: string
@@ -1058,26 +1084,7 @@ export default function PublicBooking() {
         advance_due: number
         balance_at_hotel: number
         status: string
-      }>("kamra.public_api.book",
-        {
-          property,
-          room_type: isMulti ? selectedRooms[0]?.room_type : booking,
-          check_in_date: search.check_in_date,
-          check_out_date: checkOut,
-          adults: search.adults,
-          children: search.children,
-          child_ages: agesToSend(childAges),
-          pets: search.pets,
-          ...form,
-          meal_plan: isMulti ? selectedRooms[0]?.meal_plan : selected?.meal_plan,
-          voucher_code: appliedVoucher,
-          source_tag: sourceTag || undefined,
-          rooms: roomsPayload,
-          addons: Object.entries(addons)
-            .filter(([, qty]) => qty > 0)
-            .map(([experience, qty]) => ({ experience, qty })),
-        },
-      )
+      }>("kamra.public_api.book", { ...body, idempotency_key: attempt.current.key })
       setDone({
         reservation: res.reservation,
         reservations: res.reservations,
@@ -1087,6 +1094,7 @@ export default function PublicBooking() {
         balance_at_hotel: Number(res.balance_at_hotel ?? res.amount_after_tax ?? 0),
         status: res.status,
       })
+      attempt.current = null
     } catch (e) {
       setError(serverError(e))
       setErrorRoomIndex(roomIndexFromError(e))
