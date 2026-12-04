@@ -18,12 +18,12 @@ CONTRACT_VERSION = 1
 QUOTE_SECONDS = 60
 
 
-def _account():
+def _account(required_scope: str = "stay.catalog"):
 	# A site operator must opt in separately from issuing a scoped key.
 	if frappe.conf.get("stay_connector_enabled") not in (True, 1):
 		frappe.throw(_("Stay connector is disabled."), frappe.PermissionError)
 	account = account_for()
-	if not account or not account.enabled or "stay.catalog" not in _parse(account.scopes):
+	if not account or not account.enabled or required_scope not in _parse(account.scopes):
 		frappe.throw(_("A Stay catalog service account is required."), frappe.PermissionError)
 	allowed = restricted_properties(account.user)
 	if not allowed:
@@ -31,8 +31,8 @@ def _account():
 	return allowed
 
 
-def _property(property: str):
-	if not isinstance(property, str) or property not in _account():
+def _property(property: str, required_scope: str = "stay.catalog"):
+	if not isinstance(property, str) or property not in _account(required_scope):
 		frappe.throw(_("Property is outside this connection."), frappe.PermissionError)
 	prop = frappe.get_cached_doc("Property", property)
 	if prop.get("disabled"):
@@ -152,3 +152,18 @@ def quote(property: str, room_type: str, check_in_date: str, check_out_date: str
 	        "nightly": q.get("nightly") or [], "line_items": q.get("line_items") or [],
 	        "stay_rules": rules, "payment": _payment_split(prop, float(total), rules),
 	        "reservation_confirmed": False}
+
+@frappe.whitelist(methods=["GET"])
+@require_perm("Kamra Service Account", "read")
+def reservation(property: str, reservation: str):
+	"""Minimal canonical identity for explicit, authorized staff linkage.
+
+	No guest details, folio values, payment claims or booking writes.
+	This requires an additional scope beyond the catalog reader.
+	"""
+	prop = _property(property, "stay.reservations.read")
+	doc = _choice("Reservation", reservation, property)
+	return {**_stamp(), "property": property, "reservation": doc.name,
+	        "room_type": doc.room_type, "check_in_date": str(doc.check_in_date),
+	        "check_out_date": str(doc.check_out_date), "status": doc.status,
+	        "currency": prop.currency}

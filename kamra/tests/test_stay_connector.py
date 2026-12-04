@@ -106,6 +106,22 @@ class ConnectorTests(unittest.TestCase):
 		self.f.get_cached_doc.assert_not_called()
 		self.pricing.quote.assert_not_called()
 
+	def test_reservation_identity_requires_separate_scope_and_excludes_guest_data(self):
+		with self.assertRaises(PermissionError):
+			self.module.reservation("HOME", "RES-1")
+		self.account.scopes = ["stay.reservations.read"]
+		self.room.update(name="RES-1", room_type="HOME-TWIN", check_in_date="2027-01-10",
+		                 check_out_date="2027-01-12", status="Confirmed", guest="SECRET-GUEST",
+		                 email="guest@example.invalid")
+		result = self.module.reservation("HOME", "RES-1")
+		self.assertEqual(result["reservation"], "RES-1")
+		self.assertEqual(result["status"], "Confirmed")
+		self.assertNotIn("guest", result)
+		self.assertNotIn("email", result)
+		self.room.property = "OTHER"
+		with self.assertRaises(PermissionError):
+			self.module.reservation("HOME", "RES-1")
+
 	def test_disabled_property_is_rejected(self):
 		self.prop.disabled = 1
 		self.prop["disabled"] = 1

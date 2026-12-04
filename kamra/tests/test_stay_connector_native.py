@@ -136,7 +136,14 @@ class StayConnectorNativeTest(IntegrationTestCase):
 
     def test_overlapping_booking_removes_sellable_room(self):
         frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- synthetic booking fixture only
-        make_reservation(self.home, self.room_type, self.start, self.end, room=self.room)
+        booking = make_reservation(self.home, self.room_type, self.start, self.end, room=self.room)
+        identity = service_accounts.create_service_account(self.code + " identity", ["stay.reservations.read"], [self.home])
+        self.users.append(identity["user"])
+        frappe.set_user(identity["user"])  # nosemgrep: frappe-setuser -- isolated reservation-reader persona
+        observed = self.command("reservation", property=self.home, reservation=booking.name)
+        self.assertEqual(observed["reservation"], booking.name)
+        self.assertEqual(observed["status"], "Confirmed")
+        self.assertNotIn("guest", observed)
         frappe.set_user(self.user)  # nosemgrep: frappe-setuser -- return to connector persona
         with self.assertRaises(frappe.ValidationError):
             self.quote()

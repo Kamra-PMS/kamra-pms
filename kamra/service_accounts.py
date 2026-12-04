@@ -50,6 +50,11 @@ _ROLE_PREFERENCE = (ROLE, "Finance", "Front Desk", "Revenue Manager", "Night Aud
 # with ast.literal_eval (every read scope opens property_profile + property_locale
 # so a paired app can brand and format money without asking for a folio).
 SCOPES: dict[str, dict] = {
+	"stay.reservations.read": {
+		"label": "Travigo Stay: verify authorized reservation identity",
+		"tools": (),
+		"rest": ("stay_connector.reservation",),
+	},
 	"stay.catalog": {
 		"label": "Travigo Stay: read authorized catalog and canonical quotes",
 		"tools": (),
