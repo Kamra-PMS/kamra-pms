@@ -8214,6 +8214,8 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 					ota_ref or doc.ota_ref, existing))
 			raise
 		except frappe.QueryDeadlockError:
+			if frappe.flags.get("stay_booking_atomic"):
+				raise  # retry the whole correlated operation, never lose its transaction
 			frappe.db.rollback()
 			if attempt == 3:
 				raise

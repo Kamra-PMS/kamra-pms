@@ -63,7 +63,7 @@ def connection():
 	rows = frappe.get_all("Property", filters={"name": ("in", allowed), "disabled": 0},
 	                     fields=["name", "property_name", "currency"], order_by="name")
 	return {**_stamp(), "provider": "travigo_pms", "properties": rows,
-	        "capabilities": {"catalog": True, "quote": True, "booking": False, "payment": False}}
+	        "capabilities": {"catalog": True, "quote": True, "booking": frappe.conf.get("stay_connector_bookings_enabled") in (True, 1) and "stay.bookings" in _parse(account_for().scopes), "payment": False}}
 
 
 @frappe.whitelist(methods=["GET"])
@@ -151,6 +151,11 @@ def quote(property: str, room_type: str, check_in_date: str, check_out_date: str
 	        "amount_after_tax": str(total.quantize(Decimal("0.01"))), "package": package,
 	        "nightly": q.get("nightly") or [], "line_items": q.get("line_items") or [],
 	        "stay_rules": rules, "payment": _payment_split(prop, float(total), rules),
+	        "cancellation_policy": {"free_cancel_days": int(prop.get("free_cancel_days") or 0),
+	            "fee_basis": prop.get("cancellation_fee") or "None",
+	            "tiers": [{k: row.get(k) for k in ("days_before", "charge_pct", "label")}
+	                      for row in (prop.get("cancellation_tiers") or [])],
+	            "non_refundable": bool(rules.get("non_refundable")), "season": rules.get("season")},
 	        "reservation_confirmed": False}
 
 @frappe.whitelist(methods=["GET"])
