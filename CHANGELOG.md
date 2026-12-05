@@ -26,6 +26,23 @@ upgrade-breaking changes (removed doctypes / API contracts).
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
 
+## [2.8.7](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.6...v2.8.7) (2026-12-05)
+
+
+### Features
+
+* add "Levy applies to room only", so the levy can cover extras too ([#761](https://github.com/Kamra-PMS/kamra-pms/issues/761)) ([0a16881](https://github.com/Kamra-PMS/kamra-pms/commit/0a16881a358df064964baf82bf35b4baff8617f2))
+* **billing:** bills total an amount somebody can pay ([#753](https://github.com/Kamra-PMS/kamra-pms/issues/753), step 1) ([#805](https://github.com/Kamra-PMS/kamra-pms/issues/805)) ([c88116b](https://github.com/Kamra-PMS/kamra-pms/commit/c88116b2f8c06357d76abd4828b8d7efcf2db58e))
+* **booking:** native multi-room booking with dynamic guest allocation and card occupant titles ([#720](https://github.com/Kamra-PMS/kamra-pms/issues/720)) ([821866b](https://github.com/Kamra-PMS/kamra-pms/commit/821866b3ecddc269365e0e9f8e4ca392127811cb))
+* **i18n:** add Kannada (kn) for staff and guest screens ([#808](https://github.com/Kamra-PMS/kamra-pms/issues/808)) ([95da287](https://github.com/Kamra-PMS/kamra-pms/commit/95da2877f3871ab7ebcb5c109c34934be05def4e))
+* **pos:** let an outlet's menu prices include tax and the levy ([#762](https://github.com/Kamra-PMS/kamra-pms/issues/762)) ([58458b4](https://github.com/Kamra-PMS/kamra-pms/commit/58458b4fc02fda2ddfde5e8901809e978d73a95d))
+* **seo:** GA4 and Meta Pixel on the booking pages, loaded only after the guest accepts ([#737](https://github.com/Kamra-PMS/kamra-pms/issues/737)) ([1c593d9](https://github.com/Kamra-PMS/kamra-pms/commit/1c593d93360e871a70597cb9a1266f695bb02909))
+
+
+### Bug Fixes
+
+* **pos:** keep paid orders on the kitchen screen, and ask before settling unsent dishes ([#767](https://github.com/Kamra-PMS/kamra-pms/issues/767)) ([fd7821b](https://github.com/Kamra-PMS/kamra-pms/commit/fd7821b817257092983e1ab71e8fa72028c8e7a5))
+
 ## [2.8.6](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.5...v2.8.6) (2026-12-04)
 
 
