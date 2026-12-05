@@ -151,8 +151,8 @@ export default function BookingRequests({
                   <div className="mt-0.5 text-xs text-zinc-500">
                     {r.room_type_name} · {r.check_in_date} → {r.check_out_date} ·{" "}
                     {tn(r.nights, "{n} night", "{n} nights")} ·{" "}
-                    {t("{n} ad", { n: r.adults })}
-                    {r.children ? translate(" + {v0} ch", { v0: String(r.children) }) : ""}
+                    {tn(r.adults, "{n} adult", "{n} adults")}
+                    {r.children ? " + " + tn(r.children, "{n} child", "{n} children") : ""}
                     {Number(r.amount_after_tax) > 0 &&
                       ` · ${cur()}${money0(Number(r.amount_after_tax))}`}
                   </div>
