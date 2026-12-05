@@ -7332,5 +7332,9 @@
   "{n} not sent": "{n} नहीं भेजे गए",
   "{n} item waiting on {bill} was removed because the bill is closed.": "{bill} का {n} बाकी आइटम हटा दिया गया क्योंकि बिल बंद है।",
   "{n} items waiting on {bill} were removed because the bill is closed.": "{bill} के {n} बाकी आइटम हटा दिए गए क्योंकि बिल बंद है।",
-  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“न भेजें” उन्हें भेजे बिना चार्ज करता है। बिल बंद होने के बाद उन्हें नहीं भेजा जा सकता।"
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“न भेजें” उन्हें भेजे बिना चार्ज करता है। बिल बंद होने के बाद उन्हें नहीं भेजा जा सकता।",
+  "Every property you have access to, in one list.": "वे सभी प्रॉपर्टी जिन तक आपकी पहुँच है, एक ही सूची में।",
+  "All owners": "सभी मालिक",
+  "Guest, room or reference": "अतिथि, कमरा या रेफ़रेंस",
+  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।"
 }

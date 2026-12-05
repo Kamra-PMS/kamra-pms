@@ -7332,5 +7332,9 @@
   "{n} not sent": "{n} hazijatumwa",
   "{n} item waiting on {bill} was removed because the bill is closed.": "Bidhaa {n} iliyosubiri kwenye {bill} imeondolewa kwa sababu bili imefungwa.",
   "{n} items waiting on {bill} were removed because the bill is closed.": "Bidhaa {n} zilizosubiri kwenye {bill} zimeondolewa kwa sababu bili imefungwa.",
-  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Usitume” hutoza bila kuzituma. Haziwezi kutumwa baada ya bili kufungwa."
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Usitume” hutoza bila kuzituma. Haziwezi kutumwa baada ya bili kufungwa.",
+  "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
+  "All owners": "Wamiliki wote",
+  "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
 }

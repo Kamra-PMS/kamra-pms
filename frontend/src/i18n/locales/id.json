@@ -392,5 +392,9 @@
   "{n} not sent": "{n} belum dikirim",
   "{n} item waiting on {bill} was removed because the bill is closed.": "{n} item yang menunggu di {bill} dihapus karena tagihan sudah ditutup.",
   "{n} items waiting on {bill} were removed because the bill is closed.": "{n} item yang menunggu di {bill} dihapus karena tagihan sudah ditutup.",
-  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Jangan kirim” menagihnya tanpa mengirim. Item tidak bisa dikirim setelah tagihan ditutup."
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Jangan kirim” menagihnya tanpa mengirim. Item tidak bisa dikirim setelah tagihan ditutup.",
+  "Every property you have access to, in one list.": "Semua properti yang dapat Anda akses, dalam satu daftar.",
+  "All owners": "Semua pemilik",
+  "Guest, room or reference": "Tamu, kamar, atau referensi",
+  "Showing the first 200. Search to narrow the list.": "Menampilkan 200 pertama. Cari untuk mempersempit daftar."
 }
