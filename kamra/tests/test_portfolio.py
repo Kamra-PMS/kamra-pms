@@ -34,6 +34,9 @@ class PortfolioTest(AuditTestCase):
 			self.stays[number] = make_reservation(
 				prop, rt, TODAY, d(2), room=make_room(prop, rt, number),
 				guest=make_guest(f"Guest{number}"))
+		# a booking with no unit yet belongs to no owner
+		self.stays["none"] = make_reservation(
+			PROP_A, make_room_type(PROP_A), TODAY, d(2), guest=make_guest("GuestNone"))
 		# the same owner at both properties, holding PF1 and PF3
 		owner = ensure_user("pf.owner@example.com", ["Owner"])
 		for prop, number in ((PROP_A, "PF1"), (PROP_B, "PF3")):
@@ -60,7 +63,7 @@ class PortfolioTest(AuditTestCase):
 
 	def test_unrestricted_admin_sees_all_with_property_names(self):
 		rows = portfolio.today()["arrivals"]
-		self.assertEqual(self.names(rows), self.mine("PF1", "PF2", "PF3"))
+		self.assertEqual(self.names(rows), self.mine("PF1", "PF2", "PF3", "none"))
 		self.assertTrue(all(r["property_name"] for r in rows))
 
 	def test_owner_filter_keeps_to_their_units_at_every_property(self):
@@ -72,7 +75,7 @@ class PortfolioTest(AuditTestCase):
 	def test_a_restricted_user_never_sees_the_other_property(self):
 		frappe.set_user(self.restricted)  # nosemgrep: frappe-setuser -- the user under test
 		other = self.stays["PF3"]
-		for owner, own in ((None, ("PF1", "PF2")), ("PF Owner", ("PF1",))):
+		for owner, own in ((None, ("PF1", "PF2", "none")), ("PF Owner", ("PF1",))):
 			board = portfolio.today(owner)
 			self.assertEqual(self.names(board["arrivals"]), self.mine(*own))
 			rows = portfolio.reservations(owner)

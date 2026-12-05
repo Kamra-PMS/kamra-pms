@@ -26,7 +26,7 @@ def _properties() -> dict:
 
 def _owner_records(properties) -> list:
 	return frappe.get_all(
-		"Unit Owner", filters={"property": ["in", list(properties) or [""]]},
+		"Unit Owner", filters={"property": ["in", list(properties) or ["-1"]]},
 		fields=["name", "owner_name"], order_by="owner_name asc")
 
 
@@ -39,7 +39,8 @@ def _scope(owner: str | None) -> tuple[dict, dict]:
 	if not frappe.has_permission("Reservation", "view_stays"):
 		frappe.throw("Not permitted to see reservations.", frappe.PermissionError)
 	names = _properties()
-	filters = {"property": ["in", list(names) or [""]]}
+	# "-1" matches nothing; "" in an `in` list would match unset values
+	filters = {"property": ["in", list(names) or ["-1"]]}
 	if owner:
 		# ponytail: owners are matched by name across properties; give Unit
 		# Owner a shared person link if two people ever share a name
@@ -47,14 +48,14 @@ def _scope(owner: str | None) -> tuple[dict, dict]:
 		for row in _owner_records(names):
 			if row.owner_name.strip().casefold() == owner.strip().casefold():
 				rooms += owned_rooms(frappe.get_doc("Unit Owner", row.name))
-		filters["room"] = ["in", rooms or [""]]
+		filters["room"] = ["in", rooms or ["-1"]]
 	return names, filters
 
 
 def _rows(names: dict, filters: dict, **kwargs) -> list:
 	rows = frappe.get_all("Reservation", filters=filters, fields=FIELDS, **kwargs)
 	numbers = dict(frappe.get_all(
-		"Room", filters={"name": ["in", [r.room for r in rows if r.room] or [""]]},
+		"Room", filters={"name": ["in", [r.room for r in rows if r.room] or ["-1"]]},
 		fields=["name", "room_number"], as_list=True))
 	for r in rows:
 		r["property_name"] = names[r.property]
