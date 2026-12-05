@@ -7,8 +7,8 @@ our side of the ledger, the audit log.
 
 Sync model: availability + rates per (room type, day) pushed to the
 provider on demand, on a schedule (hourly cron), and after any booking
-lands. Bookings arrive on one webhook per connection; modifications
-and cancellations match on the OTA's own reference (Reservation.ota_ref).
+lands. Bookings arrive on one webhook per connection, or from the
+provider's feed (pull_bookings); modifications and cancellations match on the OTA's own reference (Reservation.ota_ref).
 """
 
 from __future__ import annotations
@@ -372,7 +372,13 @@ def webhook(connection: str | None = None, **kwargs):
 	except Exception:
 		payload = dict(kwargs)
 
-	events = provider_for(conn.provider).parse_webhook(conn, payload)
+	provider = provider_for(conn.provider)
+	events = provider.parse_webhook(conn, payload)
+	if not events and hasattr(provider, "booking_feed"):
+		# the notice only names a revision: nothing in it is trusted, the
+		# worker reads the property's feed with its own key
+		enqueue_pull(conn.name)
+		return {"ok": True, "results": [], "queued": True}
 	results = [_apply_event(conn, e) for e in events]
 	return {"ok": True, "results": results}
 
@@ -509,6 +515,9 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 	"""One normalized OTA event -> the same paths a human would take."""
 	e["channel"] = canonical_channel(e.get("channel")) or "OTA"
 	existing = _locked_live_ota(conn.property, e.get("ota_ref"))
+	if existing and existing.status == "Cancelled" and e["event"] == "modify" \
+			and e.get("reopen"):
+		existing = None
 
 	if e["event"] == "cancel":
 		# A cancel frees the room(s) and - per the property's cancellation
@@ -726,15 +735,19 @@ def _release(doc, reason: str, note: str) -> None:
 def process_webhook_events(connection: str, payload: dict) -> None:
 	"""Enqueued worker for an inbound OTA webhook (one delivery = one booking).
 
-	Kept off the request path so the endpoint can answer Aiosell instantly.
-	The whole booking is applied atomically. A capacity refusal rolls back
-	all lines, then retains them as Requested for staff to resolve."""
+	Kept off the request path so the endpoint can answer Aiosell instantly."""
 	conn = frappe.get_doc("Channel Manager Connection", connection)
 	if not conn.active:
 		return
 	events = provider_for(conn.provider).parse_webhook(conn, payload)
-	if not events:
-		return
+	if events:
+		_apply_booking(conn, events)
+
+
+def _apply_booking(conn, events: list[dict]) -> bool:
+	"""Apply one booking's events atomically and commit; True once saved. A
+	capacity refusal rolls back all lines, then retains them as Requested for
+	staff to resolve."""
 	action = events[0].get("event")
 	booking_id = events[0].get("booking_id") or events[0].get("ota_ref")
 	try:
@@ -752,9 +765,72 @@ def process_webhook_events(connection: str, payload: dict) -> None:
 			for e in events:
 				_apply_event(conn, e, requested_reason="OTA overbooking — resolve")
 			frappe.db.commit()  # nosemgrep: frappe-manual-commit -- background worker persists the non-inventory booking for resolution
-			return
+			return True
 		frappe.log_error(
 			title=f"OTA webhook apply failed: {conn.name} / {booking_id}")
+		return False
+	return True
+
+
+def enqueue_pull(connection: str) -> None:
+	"""One feed reader per connection at a time: two at once could apply an
+	older revision over a newer one. A notice that lands while one runs is
+	picked up by the next poll."""
+	frappe.enqueue("kamra.channel_manager.pull_bookings", queue="short",
+	               connection=connection, job_id=f"ota_pull::{connection}",
+	               deduplicate=True, enqueue_after_commit=True)
+
+
+def pull_all_bookings() -> None:
+	"""Every five minutes: read the feed of each active connection that has
+	one, so a lost webhook loses no booking."""
+	for name in _connections():
+		provider = frappe.db.get_value("Channel Manager Connection", name, "provider")
+		try:
+			if hasattr(provider_for(provider), "booking_feed"):
+				enqueue_pull(name)
+		except Exception:
+			frappe.log_error(title=f"OTA booking pull not queued: {name}")
+
+
+def pull_bookings(connection: str) -> None:
+	"""Save every unacknowledged revision of this property, oldest first, and
+	acknowledge each one after its commit. A revision that can't be saved or
+	acknowledged stays in the feed for the next run, and holds back the later
+	revisions of its booking so they are never applied out of order."""
+	conn = frappe.get_doc("Channel Manager Connection", connection)
+	if not conn.active:
+		return
+	provider = provider_for(conn.provider)
+	try:
+		revisions = provider.booking_feed(conn)
+	except Exception:
+		frappe.log_error(title=f"OTA booking feed failed: {conn.name}")
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- background worker keeps its error log
+		return
+	held = set()
+	for rev in revisions:
+		booking = rev.get("booking_id") or rev["id"]
+		if rev.get("property_id") != conn.external_property_id or booking in held:
+			continue
+		try:
+			events = provider.parse_webhook(conn, rev)
+			unmapped = sorted({e["room_type_external_id"] for e in events
+			                   if e["event"] != "cancel"
+			                   and not _room_type_for(conn.name, e["room_type_external_id"])})
+			if not events or not events[0]["ota_ref"] or unmapped:
+				frappe.log_error(
+					title=f"OTA booking not saved: {conn.name} / {booking}",
+					message=f"Revision {rev['id']}: unmapped room ids {unmapped}"
+					        if unmapped else f"Revision {rev['id']}: no booking reference")
+			elif _apply_booking(conn, events):
+				provider.ack_booking(conn, rev["id"])
+				continue
+		except Exception:
+			frappe.db.rollback()
+			frappe.log_error(title=f"OTA booking pull failed: {conn.name} / {booking}")
+		held.add(booking)
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- background worker keeps its error log past a later rollback
 
 
 def _norm(s: str) -> str:
