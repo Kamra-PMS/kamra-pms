@@ -380,5 +380,17 @@
   "Menu prices include tax": "Harga menu sudah termasuk pajak",
   "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "Aktif: harga menu Anda sudah mengandung pajak dan Kamra memisahkannya. Tagihan yang sudah dibuka tetap memakai harganya.",
   "Menu prices include the levy": "Harga menu sudah termasuk biaya tambahan",
-  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Aktif: harga menu Anda sudah mengandung biaya tambahan dan Kamra memisahkannya. Tagihan yang sudah dibuka tetap memakai harganya."
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Aktif: harga menu Anda sudah mengandung biaya tambahan dan Kamra memisahkannya. Tagihan yang sudah dibuka tetap memakai harganya.",
+  "READY": "SIAP",
+  "{v0}m ago": "{v0} mnt lalu",
+  "{n} item not sent to the kitchen": "{n} item belum dikirim ke dapur",
+  "{n} items not sent to the kitchen": "{n} item belum dikirim ke dapur",
+  "Don't send": "Jangan kirim",
+  "Items with no price: {names}. Add them to the bill anyway?": "Item tanpa harga: {names}. Tetap tambahkan ke tagihan?",
+  "Send to kitchen": "Kirim ke dapur",
+  "Back": "Kembali",
+  "{n} not sent": "{n} belum dikirim",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "{n} item yang menunggu di {bill} dihapus karena tagihan sudah ditutup.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} item yang menunggu di {bill} dihapus karena tagihan sudah ditutup.",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Jangan kirim” menagihnya tanpa mengirim. Item tidak bisa dikirim setelah tagihan ditutup."
 }

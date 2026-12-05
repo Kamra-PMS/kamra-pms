@@ -6,6 +6,7 @@ import {
 } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
+import { serverError } from "../lib/resource"
 import { subscribeRealtime } from "../lib/realtime"
 import { Button } from "../components/ui/button"
 import { cn } from "../lib/utils"
@@ -105,6 +106,21 @@ function statusWord(secs: number | null): string {
   const m = secs / 60
   return m >= LATE_AT ? "LATE" : m >= AMBER_AT ? "COOKING" : "NEW"
 }
+
+/* Nothing left to make. The server keeps such a ticket for a few minutes, so a
+   wrong tap can be undone from the screen. */
+function isReady(o: KotOrder): boolean {
+  return o.items.length > 0 && o.items.every((i) => i.state === "done")
+}
+
+/* Since the last dish was marked ready; never negative on a device whose clock
+   runs behind the hotel's. */
+function readySecs(o: KotOrder, now: number): number {
+  const stamps = o.items.filter((i) => i.prepared_at).map((i) => parse(i.prepared_at!))
+  return stamps.length ? Math.max(0, Math.round((now - Math.max(...stamps)) / 1000)) : 0
+}
+
+const READY_TONE = { border: "border-emerald-500", text: "text-emerald-700", bar: "bg-emerald-600" }
 
 /* Ordered -> Fired -> Started -> Ready. Fired is the earliest line sent (a
    coursed table fires more than once); Started the first Start; Ready only
@@ -322,7 +338,8 @@ function TicketDetail({ order, onClose, onAction, busy, now, stations }: {
 }) {
   const { t } = useT()
   const secs = firedAgeSecs(order, now)
-  const tone = ageTone(secs)
+  const ready = isReady(order)
+  const tone = ready ? READY_TONE : ageTone(secs)
   const live = order.items.filter((i) => i.state === "cooking" || i.state === "done")
   const held = order.items.filter((i) => i.state === "held")
   const cancelled = order.items.filter((i) => i.state === "cancelled")
@@ -366,9 +383,11 @@ function TicketDetail({ order, onClose, onAction, busy, now, stations }: {
         <div className="flex shrink-0 items-center gap-3">
           <div className="text-right">
             <div className={cn("text-3xl font-black tabular-nums leading-none", tone.text)}>
-              {secs === null ? "-" : translate("{v0}m", { v0: String(Math.floor(secs / 60)) })}
+              {ready ? translate("{v0}m ago", { v0: String(Math.floor(readySecs(order, now) / 60)) })
+                : secs === null ? "-" : translate("{v0}m", { v0: String(Math.floor(secs / 60)) })}
             </div>
-            <div className="mt-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400">{t("elapsed")}</div>
+            <div className={cn("mt-1 text-[10px] font-bold uppercase tracking-widest",
+              ready ? tone.text : "text-zinc-400")}>{ready ? t("READY") : t("elapsed")}</div>
           </div>
           <button onClick={onClose} aria-label={t("Back to board")}
             className="grid size-12 place-items-center rounded-xl border border-zinc-300 text-zinc-600 hover:bg-zinc-100">
@@ -494,6 +513,7 @@ export default function Kitchen() {
   const [courses, setCourses] = useState<string[]>(DEFAULT_COURSES)
   const [orders, setOrders] = useState<KotOrder[]>([])
   const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null) // the last action the server refused
   const [openOrder, setOpenOrder] = useState<string | null>(null)
   // the POS and kitchen sound has its own switch (also in the sidebar)
   const [sound, setSoundPref] = usePref("pos")
@@ -547,14 +567,19 @@ export default function Kitchen() {
     return () => { unsub(); clearInterval(t) }
   }, [load, outlet])
 
-  // Chime only for tickets that arrive after this screen has settled, so a
-  // reload or a filter change does not sound like a rush.
-  const seen = useRef<Set<string> | null>(null)
+  // Chime only for work that arrives after this screen has settled, so a
+  // reload or a filter change does not sound like a rush: a ticket that was not
+  // cooking and now has a dish the screen did not have. A finished ticket given
+  // another round counts; an undo does not.
+  const seen = useRef<{ cooking: Set<string>; dishes: Set<string> } | null>(null)
   useEffect(() => {
-    const ids = new Set(orders.map((o) => o.name))
-    if (seen.current === null) { seen.current = ids; return }
-    const fresh = [...ids].some((id) => !seen.current!.has(id))
-    seen.current = ids
+    const before = seen.current
+    seen.current = {
+      cooking: new Set(orders.filter((o) => !isReady(o)).map((o) => o.name)),
+      dishes: new Set(orders.flatMap((o) => o.items.map((i) => i.name))),
+    }
+    const fresh = !!before && orders.some((o) => !isReady(o) && !before.cooking.has(o.name)
+      && o.items.some((i) => !before.dishes.has(i.name)))
     if (fresh && sound) playAlert("pos")
   }, [orders, sound])
 
@@ -565,11 +590,15 @@ export default function Kitchen() {
 
   const act = useCallback(async (order: string, fn: string, params: Record<string, unknown>) => {
     setBusy(order + (params.item_row ?? params.course ?? ""))
+    setError(null)
     try {
       await call(`kamra.pos.${fn}`, { order, ...params })
-      load()
+    } catch (e) {
+      // e.g. an undo on a ticket whose ready minutes have just run out
+      setError(serverError(e))
     } finally {
       setBusy(null)
+      load()
     }
   }, [load])
 
@@ -577,6 +606,7 @@ export default function Kitchen() {
   // the thing closest to being late should be the first thing a cook sees.
   const sorted = useMemo(() => {
     return [...orders].sort((a, b) => {
+      if (isReady(a) !== isReady(b)) return isReady(a) ? 1 : -1
       const sa = firedAgeSecs(a, now), sb = firedAgeSecs(b, now)
       if (sa === null) return sb === null ? 0 : 1
       if (sb === null) return -1
@@ -585,8 +615,9 @@ export default function Kitchen() {
   }, [orders, now])
 
   // The open ticket is re-read from the live list, so it stays in step with
-  // the board; if it clears (all ready, or the captain settles it) we fall
-  // back to the board rather than stranding the chef on a dead ticket.
+  // the board; once it leaves (its ready minutes run out, or it is cancelled
+  // and acknowledged) we fall back to the board rather than stranding the chef
+  // on a dead ticket.
   const open = openOrder ? orders.find((o) => o.name === openOrder) : undefined
   useEffect(() => {
     // Clear even when the queue empties - requiring orders.length left a stale
@@ -604,7 +635,7 @@ export default function Kitchen() {
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
         <h1 className="flex items-center gap-2 text-xl font-bold text-zinc-800">
           <ChefHat className="size-5 text-brand-600" />{t("Kitchen pass")}
-          <span className="text-sm font-medium text-zinc-400">{t("{n} tickets", { n: orders.length })}</span>
+          <span className="text-sm font-medium text-zinc-400">{t("{n} tickets", { n: orders.filter((o) => !isReady(o)).length })}</span>
         </h1>
         <div className="flex flex-wrap items-center gap-2">
           <select
@@ -680,6 +711,13 @@ export default function Kitchen() {
         </div>
       </div>
 
+      {error && (
+        <div role="alert" className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">
+          <span>{error}</span>
+          <button type="button" className="shrink-0 underline" onClick={() => setError(null)}>{t("Dismiss")}</button>
+        </div>
+      )}
+
       {orders.length === 0 ? (
         <div className="flex flex-1 items-center justify-center rounded-2xl border border-dashed border-zinc-300 p-12 text-center text-zinc-400">
           {t("No open tickets. The kitchen is clear.")}
@@ -690,7 +728,8 @@ export default function Kitchen() {
           open ? "lg:grid-cols-2" : "sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4")}>
           {sorted.map((o) => {
             const secs = firedAgeSecs(o, now)
-            const tone = ageTone(secs)
+            const ready = isReady(o)
+            const tone = ready ? READY_TONE : ageTone(secs)
             const live = o.items.filter((i) => i.state === "cooking" || i.state === "done")
             const held = o.items.filter((i) => i.state === "held")
             const cancelled = o.items.filter((i) => i.state === "cancelled")
@@ -712,7 +751,7 @@ export default function Kitchen() {
                     </span>
                     <span className={cn("shrink-0 text-[10px] font-black uppercase tracking-wider",
                       waiting ? "text-amber-700" : tone.text)}>
-                      {waiting
+                      {ready ? t("READY") : waiting
                         ? (statusWord(secs) === "LATE" ? t("LATE") : t("WAITING"))
                         : statusWord(secs) === "HELD" ? t("HELD")
                           : statusWord(secs) === "LATE" ? t("LATE")
@@ -723,7 +762,9 @@ export default function Kitchen() {
                   <div className="flex items-end justify-between gap-2">
                     <span className="min-w-0 truncate text-lg font-bold text-zinc-900">{destination(o)}</span>
                     <span className={cn("inline-flex shrink-0 items-center gap-1 text-lg font-black tabular-nums", tone.text)}>
-                      <Clock className="size-4" />{secs === null ? "-" : translate("{v0}m", { v0: String(Math.floor(secs / 60)) })}
+                      {ready ? <Check className="size-4" /> : <Clock className="size-4" />}
+                      {ready ? translate("{v0}m ago", { v0: String(Math.floor(readySecs(o, now) / 60)) })
+                        : secs === null ? "-" : translate("{v0}m", { v0: String(Math.floor(secs / 60)) })}
                     </span>
                   </div>
                   <div className="truncate text-xs text-zinc-400">

@@ -7318,5 +7318,15 @@
   "Menu prices include tax": "Bei za menyu zinajumuisha kodi",
   "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "Ikiwa imewashwa: bei za menyu yako tayari zina kodi na Kamra huitenga. Bili zilizokwisha anzishwa hubaki na bei zake.",
   "Menu prices include the levy": "Bei za menyu zinajumuisha ushuru",
-  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Ikiwa imewashwa: bei za menyu yako tayari zina ushuru na Kamra huutenga. Bili zilizokwisha anzishwa hubaki na bei zake."
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Ikiwa imewashwa: bei za menyu yako tayari zina ushuru na Kamra huutenga. Bili zilizokwisha anzishwa hubaki na bei zake.",
+  "READY": "TAYARI",
+  "{v0}m ago": "dk {v0} zilizopita",
+  "{n} item not sent to the kitchen": "Bidhaa {n} haijatumwa jikoni",
+  "{n} items not sent to the kitchen": "Bidhaa {n} hazijatumwa jikoni",
+  "Don't send": "Usitume",
+  "Items with no price: {names}. Add them to the bill anyway?": "Bidhaa zisizo na bei: {names}. Ziongezwe kwenye bili hata hivyo?",
+  "{n} not sent": "{n} hazijatumwa",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "Bidhaa {n} iliyosubiri kwenye {bill} imeondolewa kwa sababu bili imefungwa.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "Bidhaa {n} zilizosubiri kwenye {bill} zimeondolewa kwa sababu bili imefungwa.",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Usitume” hutoza bila kuzituma. Haziwezi kutumwa baada ya bili kufungwa."
 }

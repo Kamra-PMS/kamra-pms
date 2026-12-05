@@ -7325,5 +7325,15 @@
   "Meta Pixel ID": "معرّف Meta Pixel",
   "e.g. G-XXXXXXXXXX": "مثال: G-XXXXXXXXXX",
   "e.g. 123456789012345": "مثال: 123456789012345",
-  "Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.": "تتبّع الزيارات والحجوزات. يُطلب من الضيوف الموافقة قبل تحميل أي أداة تتبّع. اتركه فارغًا لإيقافه."
+  "Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.": "تتبّع الزيارات والحجوزات. يُطلب من الضيوف الموافقة قبل تحميل أي أداة تتبّع. اتركه فارغًا لإيقافه.",
+  "READY": "جاهز",
+  "{v0}m ago": "قبل {v0} د",
+  "{n} item not sent to the kitchen": "{n} بند لم يُرسل إلى المطبخ",
+  "{n} items not sent to the kitchen": "{n} بنود لم تُرسل إلى المطبخ",
+  "Don't send": "لا ترسل",
+  "Items with no price: {names}. Add them to the bill anyway?": "أصناف بلا سعر: {names}. هل تريد إضافتها إلى الفاتورة؟",
+  "{n} not sent": "{n} لم يُرسل",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "{n} بند بانتظار الفاتورة {bill} أُزيل لأن الفاتورة مغلقة.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{n} بنود بانتظار الفاتورة {bill} أُزيلت لأن الفاتورة مغلقة.",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "«لا ترسل» يحتسبها دون إرسالها. لا يمكن إرسالها بعد إغلاق الفاتورة."
 }

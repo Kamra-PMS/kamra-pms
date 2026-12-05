@@ -7363,5 +7363,15 @@
   "Meta Pixel ID": "ID de Meta Pixel",
   "e.g. G-XXXXXXXXXX": "p. ej. G-XXXXXXXXXX",
   "e.g. 123456789012345": "p. ej. 123456789012345",
-  "Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.": "Seguimiento de visitas y reservas. Se pide a los huéspedes que acepten antes de cargar cualquier rastreador. Déjelo en blanco para desactivarlo."
+  "Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.": "Seguimiento de visitas y reservas. Se pide a los huéspedes que acepten antes de cargar cualquier rastreador. Déjelo en blanco para desactivarlo.",
+  "READY": "LISTO",
+  "{v0}m ago": "hace {v0} min",
+  "{n} item not sent to the kitchen": "{n} artículo sin enviar a cocina",
+  "{n} items not sent to the kitchen": "{n} artículos sin enviar a cocina",
+  "Don't send": "No enviar",
+  "Items with no price: {names}. Add them to the bill anyway?": "Artículos sin precio: {names}. ¿Añadirlos a la cuenta de todos modos?",
+  "{n} not sent": "{n} sin enviar",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "Se quitó {n} artículo pendiente de {bill} porque la cuenta está cerrada.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "Se quitaron {n} artículos pendientes de {bill} porque la cuenta está cerrada.",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "«No enviar» los cobra sin enviarlos. No se pueden enviar después de cerrar la cuenta."
 }

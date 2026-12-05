@@ -1811,8 +1811,11 @@ def t38():
 	# "all ready" must never mark cancelled food as cooked
 	assert pos.mark_prepared(o["order"])["all_prepared"], "void blocked all_prepared"
 	assert frappe.db.get_value("POS Order Item", rows["Eval Lager"], "kot_status") == "Fired"
-	# the ack clears the alert, and with it the ticket
+	# the ack clears the alert; the finished ticket stays a few minutes, then goes
 	pos.acknowledge_void(o["order"], rows["Eval Lager"])
+	tick = next(r for r in pos.kitchen_queue(P, outlet=outlet) if r["name"] == o["order"])
+	assert [i["state"] for i in tick["items"]] == ["done"], tick
+	_age_ready(o["order"])
 	assert not [r for r in pos.kitchen_queue(P, outlet=outlet) if r["name"] == o["order"]]
 
 	# a mis-tap is recoverable: recall puts the ticket back on the board
@@ -1823,9 +1826,46 @@ def t38():
 	# serving is the kitchen's mark_prepared; the bill closes on payment
 	pos.pay_order(o["order"], "Cash")
 	# once it has left the kitchen there is nothing to recall
+	_age_ready(o["order"])
 	try:
 		pos.recall_prepared(o["order"])
 		raise AssertionError("recall allowed after delivery")
+	except frappe.ValidationError:
+		pass
+
+
+def _age_ready(order):
+	"""Move the order's ready times past the minutes the kitchen display keeps them."""
+	from frappe.utils import add_to_date, now_datetime
+	for name in frappe.get_all(
+			"POS Order Item", filters={"parent": order, "prepared_at": ["is", "set"]},
+			pluck="name"):
+		frappe.db.set_value("POS Order Item", name, "prepared_at",
+		                    add_to_date(now_datetime(), minutes=-16))
+
+
+@check("kitchen display: a paid order stays until cooked, then 15 minutes")
+def t_kitchen_paid_tickets():
+	from kamra import pos
+	outlet, dish = _eval_bill_outlet("Eval Pay First")
+	o = pos.send_order(outlet, [{"menu_item": dish, "qty": 1}], order_type="Takeaway")
+	pos.pay_order(o["order"], "Cash")
+
+	def states():
+		return [i["state"] for t in pos.kitchen_queue(P, outlet=outlet)
+		        if t["name"] == o["order"] for i in t["items"]]
+
+	assert states() == ["cooking"], "paying took the ticket off the kitchen display"
+	pos.mark_prepared(o["order"])
+	assert states() == ["done"], states()
+	pos.recall_prepared(o["order"])
+	assert states() == ["cooking"], states()
+	pos.mark_prepared(o["order"])
+	_age_ready(o["order"])
+	assert states() == [], states()
+	try:
+		pos.recall_prepared(o["order"])
+		raise AssertionError("recall allowed after the ticket left")
 	except frappe.ValidationError:
 		pass
 
@@ -13219,7 +13259,7 @@ def execute():
 		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t_crs_search_currency, t_crs_trip_total, t_trip_advance_rounding, t25, t26, t27, t28,
-		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t39, t39b, t39c, t39d,
+		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t_kitchen_paid_tickets, t39, t39b, t39c, t39d,
 		           t40, t41, t42, t43, t44, t45, t46, t47, t47b, t47c, t47d, t48,
 		           t49, t50, t51, t53, t54, t55, t56, t57, t58, t59, t60, t61,
 		           t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73,

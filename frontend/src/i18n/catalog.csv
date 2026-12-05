@@ -303,8 +303,12 @@ Same problem in other rooms,Same problem in other rooms,نفس المشكلة ف
 {n} ingredients,{n} ingredients,{n} مكوّن,{n} ingredientes,{n} ingredientes,{n} 种食材,screens/BanquetCatalogue.tsx,n,translated
 {n} item,{n} item,{n} بند,{n} artículo,{n} item,{n} 个项目,lib/thermal.ts; screens/Kitchen.tsx; screens/POS.tsx,n,translated
 {n} item left for after check-in. The guest can go to the room now.,{n} item left for after check-in. The guest can go to the room now.,{n} بند متبقٍ لما بعد تسجيل الوصول. يمكن للضيف التوجه إلى الغرفة الآن.,{n} tarea pendiente para después del registro de entrada. El huésped ya puede pasar a su habitación.,{n} item restante para após o check-in. O hóspede já pode ir para o quarto.,还有 {n} 项入住后处理。宾客现在可进入客房。,components/CheckInDialog.tsx,n,translated
+{n} item not sent to the kitchen,{n} item not sent to the kitchen,{n} بند لم يُرسل إلى المطبخ,{n} artículo sin enviar a cocina,{n} item não enviado à cozinha,{n} 个项目未发至厨房,,n,translated
+{n} item waiting on {bill} was removed because the bill is closed.,{n} item waiting on {bill} was removed because the bill is closed.,{n} بند بانتظار الفاتورة {bill} أُزيل لأن الفاتورة مغلقة.,Se quitó {n} artículo pendiente de {bill} porque la cuenta está cerrada.,{n} item pendente em {bill} foi removido porque a conta está fechada.,账单 {bill} 已关闭，已移除等待中的 {n} 个项目。,screens/POS.tsx,n bill,translated
 {n} items,{n} items,{n} بند,{n} artículos,{n} itens,{n} 个项目,lib/thermal.ts; screens/Kitchen.tsx; screens/POS.tsx,n,translated
 {n} items left for after check-in. The guest can go to the room now.,{n} items left for after check-in. The guest can go to the room now.,{n} بند متبقٍ لما بعد تسجيل الوصول. يمكن للضيف التوجه إلى الغرفة الآن.,{n} tareas pendientes para después del registro de entrada. El huésped ya puede pasar a su habitación.,{n} itens restantes para após o check-in. O hóspede já pode ir para o quarto.,还有 {n} 项入住后处理。宾客现在可进入客房。,components/CheckInDialog.tsx,n,translated
+{n} items not sent to the kitchen,{n} items not sent to the kitchen,{n} بنود لم تُرسل إلى المطبخ,{n} artículos sin enviar a cocina,{n} itens não enviados à cozinha,{n} 个项目未发至厨房,,n,translated
+{n} items waiting on {bill} were removed because the bill is closed.,{n} items waiting on {bill} were removed because the bill is closed.,{n} بنود بانتظار الفاتورة {bill} أُزيلت لأن الفاتورة مغلقة.,Se quitaron {n} artículos pendientes de {bill} porque la cuenta está cerrada.,{n} itens pendentes em {bill} foram removidos porque a conta está fechada.,账单 {bill} 已关闭，已移除等待中的 {n} 个项目。,screens/POS.tsx,n bill,translated
 {n} key(s) handed over.,{n} key(s) handed over.,تم تسليم {n} مفتاح.,Llaves entregadas: {n}.,{n} chave(s) entregue(s).,已交接 {n} 把钥匙。,components/CheckInDialog.tsx,n,translated
 {n} late arrival(s) held,{n} late arrival(s) held,{n} وصول متأخر محجوز,Reservas mantenidas por llegada tardía: {n},{n} chegada(s) tardia(s) retida(s),已保留 {n} 个晚到订单,screens/Billing.tsx,n,translated
 {n} left,{n} left,المتبقي: {n},Disponibles: {n},Disponíveis: {n},剩余 {n},components/BookingDialog.tsx,n,translated
@@ -331,6 +335,7 @@ Same problem in other rooms,Same problem in other rooms,نفس المشكلة ف
 {n} nights. Stay total {from} to {to} (+{amt}).,{n} nights. Stay total {from} to {to} (+{amt}).,{n} ليالٍ. إجمالي الإقامة من {from} إلى {to} (+{amt}).,"{n} noches. Total de la estancia, del {from} al {to}: +{amt}.",{n} noites. Fique total {from} a {to} (+{amt}).,{n} 晚。住宿合计由 {from} 变为 {to}（+{amt}）。,screens/TapeChart.tsx,n from to amt,translated
 {n} no-show,{n} no-show,{n} لم يحضر,{n} no presentado,{n} não comparecimento,{n} 个未到店,screens/Billing.tsx,n,translated
 {n} no-shows,{n} no-shows,{n} لم يحضر,{n} no presentados,{n} não comparecimentos,{n} 个未到店,screens/Billing.tsx,n,translated
+{n} not sent,{n} not sent,{n} لم يُرسل,{n} sin enviar,{n} por enviar,{n} 项未发送,screens/pos/WaitingBadge.tsx,n,translated
 {n} of {m},{n} of {m},{n} من {m},{n} de {m},{n} de {m},{n}/{m},screens/EndOfDayWizard.tsx,n m,translated
 {n} of {total} room(s) named.,{n} of {total} room(s) named.,تم تسمية {n} من {total} غرفة.,{n} de {total} habitación(es) con nombre.,{n} de {total} quarto(s) com hóspedes identificados.,{total} 间中已填 {n} 间宾客姓名。,components/GroupBookingDialog.tsx,n total,translated
 {n} out of service,{n} out of service,{n} خارج الخدمة,Fuera de servicio: {n},{n} fora de serviço,{n} 间停用,components/RoomInsights.tsx,n,translated
@@ -527,6 +532,7 @@ Same problem in other rooms,Same problem in other rooms,نفس المشكلة ف
 {v0}/night,{v0}/night,{v0}/ليلة,{v0}/noche,{v0}/noite,{v0}/晚,,v0,translated
 {v0}% after {v1} cost,{v0}% after {v1} cost,{v0}% بعد تكلفة {v1},{v0}% después del costo de {v1},{v0}% após custo {v1},扣除 {v1} 成本后 {v0}%,screens/BanquetFunction.tsx,v0 v1,translated
 {v0}m,{v0}m,{v0} د,{v0} min,{v0}m,{v0} 分钟,screens/Kitchen.tsx,v0,translated
+{v0}m ago,{v0}m ago,قبل {v0} د,hace {v0} min,há {v0}m,{v0} 分钟前,screens/Kitchen.tsx,v0,translated
 {view} view,{view} view,إطلالة: {view},Vista: {view},Vista: {view},{view} 视图,screens/PublicBooking.tsx,view,translated
 {who} added a note,{who} added a note,أضاف {who} ملاحظة,{who} agregó una nota,{who} adicionou uma nota,{who} 添加了备注,screens/Tickets.tsx,who,translated
 {who} assigned it to {to},{who} assigned it to {to},أسنده {who} إلى {to},{who} lo asignó a {to},{who} atribuiu-o a {to},{who} 将其分配给 {to},screens/Tickets.tsx,who to,translated
@@ -1181,7 +1187,7 @@ Awaiting approval,Awaiting approval,بانتظار الموافقة,Pendiente de
 Awaiting Approval,Awaiting Approval,بانتظار الموافقة,Pendiente de aprobación,Aguardando aprovação,待批准,,,translated
 Awaiting guest response,Awaiting guest response,بانتظار رد الضيف,Esperando respuesta del huésped,Aguardando resposta do hóspede,等待客人回复,screens/Banquet.tsx,,translated
 Awaiting response,Awaiting response,بانتظار الرد,Esperando respuesta,Aguardando resposta,等待回复,screens/Banquet.tsx,,translated
-Back,Back,رجوع,Atrás,Voltar,返回,components/GroupBookingDialog.tsx; components/NoShowDialog.tsx; components/StepFlow.tsx; screens/BanquetFunction.tsx; screens/CityLedgerPayment.tsx; screens/MenuImport.tsx; screens/RoomsSetup.tsx; screens/Setup.tsx; screens/pos/PosSidePanel.tsx; screens/pos/RefundDialog.tsx; screens/pos/SettleSheet.tsx; screens/pos/VoidApproval.tsx,,translated
+Back,Back,رجوع,Atrás,Voltar,返回,components/GroupBookingDialog.tsx; components/NoShowDialog.tsx; components/StepFlow.tsx; screens/BanquetFunction.tsx; screens/CityLedgerPayment.tsx; screens/MenuImport.tsx; screens/RoomsSetup.tsx; screens/Setup.tsx; screens/pos/PosSidePanel.tsx; screens/pos/RefundDialog.tsx; screens/pos/SettleSheet.tsx; screens/pos/UnsentDialog.tsx; screens/pos/VoidApproval.tsx,,translated
 Back from the laundry. Hand it to the guest and post it to the room.,Back from the laundry. Hand it to the guest and post it to the room.,عادت من المغسلة. سلّمها للنزيل وأضفها إلى الغرفة.,Las prendas regresaron de lavandería. Entréguelas al huésped y cargue el servicio a la habitación.,Retorno da lavanderia. Entregue ao hóspede e lance na conta do quarto.,洗衣已送回。交给宾客并挂房账。,,,translated
 Back in service,Back in service,إعادة إلى الخدمة,De nuevo en servicio,De volta ao serviço,恢复可用,components/RoomDrawer.tsx,,translated
 Back on (first night it can be sold),Back on (first night it can be sold),تعود في (أول ليلة يمكن بيعها),Disponible de nuevo (primera noche que se puede reservar),De volta (na primeira noite pode ser vendido),恢复可售（首个可售间夜）,components/RoomDrawer.tsx,,translated
@@ -2368,6 +2374,8 @@ docs/ai-and-api.md →,docs/ai-and-api.md →,docs/ai-and-api.md →,docs/ai-and
 Document type,Document type,نوع الوثيقة,Tipo de documento,Tipo de documento,证件类型,components/GuestDocuments.tsx,,translated
 Documents,Documents,المستندات,Documentos,Documentos,证件,components/GuestDocuments.tsx; screens/RegistrationCard.tsx,,translated
 Don't print here,Don't print here,لا تطبع هنا,No imprimir aquí,Não imprima aqui,不要在此打印,screens/Kitchen.tsx,,translated
+Don't send,Don't send,لا ترسل,No enviar,Não enviar,不发送,screens/pos/UnsentDialog.tsx,,translated
+Don't send charges them without sending. They cannot be sent after the bill is closed.,Don't send charges them without sending. They cannot be sent after the bill is closed.,«لا ترسل» يحتسبها دون إرسالها. لا يمكن إرسالها بعد إغلاق الفاتورة.,«No enviar» los cobra sin enviarlos. No se pueden enviar después de cerrar la cuenta.,"“Não enviar” cobra os itens sem enviá-los. Depois que a fatura for fechada, não é possível enviá-los.",“不发送”会照常收费但不发送。账单关闭后无法再发送。,screens/pos/UnsentDialog.tsx,,translated
 done,done,تم,hecho,feito,完成,components/StepFlow.tsx,,translated
 Done,Done,تم,Hecho,Feito,完成,components/BookingDialog.tsx; components/ChangeGuestDialog.tsx; components/CheckInDialog.tsx; components/GroupBookingDialog.tsx; components/ResourceScreen.tsx; components/RoomStayPanels.tsx; screens/Assistant.tsx; screens/CityLedgerPayment.tsx; screens/Guests.tsx; screens/HkApp.tsx; screens/MenuImport.tsx; screens/PublicBooking.tsx; screens/PublicListing.tsx; screens/RoomsSetup.tsx; screens/Today.tsx,,translated
 Done ✓,Done ✓,تم ✓,Hecho ✓,Concluído ✓,完成 ✓,screens/HkApp.tsx,,translated
@@ -3460,6 +3468,7 @@ Items,Items,العناصر,Artículos,Itens,项目,screens/POS.tsx; screens/pos/
 Items by menu,Items by menu,الأصناف حسب القائمة,Artículos por menú,Itens por cardápio,按菜单统计项目,,,translated
 Items found on property; track storage and returns.,Items found on property; track storage and returns.,أغراض عُثر عليها في العقار، تتبع التخزين والإرجاع.,Objetos encontrados en el alojamiento; seguimiento de custodia y devoluciones.,Itens encontrados na propriedade; rastrear armazenamento e devoluções.,酒店内拾获的物品；跟踪存放与归还。,,,translated
 "Items logged as found, missing or damaged, by date found.","Items logged as found, missing or damaged, by date found.",الأغراض المسجلة كمعثور عليها أو مفقودة أو تالفة، حسب تاريخ العثور.,"Objetos registrados como encontrados, faltantes o dañados, por fecha de hallazgo.","Itens registrados como encontrados, ausentes ou danificados, por data de localização.",按拾获日期登记为已拾获、缺失或损坏的物品。,,,translated
+Items with no price: {names}. Add them to the bill anyway?,Items with no price: {names}. Add them to the bill anyway?,أصناف بلا سعر: {names}. هل تريد إضافتها إلى الفاتورة؟,Artículos sin precio: {names}. ¿Añadirlos a la cuenta de todos modos?,Itens sem preço: {names}. Adicioná-los à conta mesmo assim?,以下项目没有价格：{names}。仍要加入账单吗？,screens/POS.tsx,names,translated
 Jain,Jain,جايني,Jainista,Jain,耆那教餐,,,translated
 Japanese,Japanese,ياباني,Japonesa,Japonês,日式,,,translated
 Job title,Job title,المسمى الوظيفي,Cargo,Cargo,职位,screens/settings/AccessPages.tsx,,translated
@@ -5331,6 +5340,7 @@ Reading,Reading,جارٍ القراءة,Leyendo,Lendo,读取中,components/IdSca
 Reading…,Reading…,جارٍ القراءة…,Leyendo…,Lendo…,读取中…,screens/RegistrationCard.tsx,,translated
 ready,ready,جاهز,listo,pronto,就绪,screens/Kitchen.tsx,,translated
 Ready,Ready,جاهز,Listo,Pronto,就绪,screens/EndOfDay.tsx; screens/EndOfDayWizard.tsx; screens/Kitchen.tsx,,translated
+READY,READY,جاهز,LISTO,PRONTO,已备好,screens/Kitchen.tsx,,translated
 Ready / unpaid,Ready / unpaid,جاهز / غير مدفوع,Listo / pendiente de pago,Pronto/não pago,就绪 / 未付款,screens/POS.tsx; screens/pos/OpenBillsPopup.tsx,,translated
 Ready at the pass,Ready at the pass,جاهز عند نافذة التسليم,Listo en el pase,Pronto no passe,出菜口就绪,screens/POS.tsx,,translated
 Ready by,Ready by,جاهز بحلول,Entrega prevista para,Preparado por,就绪时间,screens/Laundry.tsx,,translated
@@ -5979,7 +5989,7 @@ Send the statement to (comma-separated). Leave blank for the company's billing c
 Send them free,Send them free,أرسلها مجاناً,Enviarlos sin cargo,Enviar sem custo,免费发送,screens/Assistant.tsx,,translated
 Send to cash office,Send to cash office,إرسال إلى مكتب النقدية,Enviar a caja central,Enviar para caixa,发送至现金办公室,screens/CashierTill.tsx,,translated
 Send to company,Send to company,إرسال إلى الشركة,Enviar a la empresa,Faturar para a empresa,转至公司,components/GroupControl.tsx,,translated
-Send to kitchen,Send to kitchen,إرسال للمطبخ,Enviar a cocina,Enviar para a cozinha,发送至厨房,,,translated
+Send to kitchen,Send to kitchen,إرسال للمطبخ,Enviar a cocina,Enviar para a cozinha,发送至厨房,screens/pos/UnsentDialog.tsx,,translated
 Send to laundry,Send to laundry,إرسال للغسيل,Enviar a lavandería,Enviar para lavanderia,发送至洗衣房,screens/HkLaundry.tsx; screens/Laundry.tsx,,translated
 Send to the company account (they pay later),Send to the company account (they pay later),إرسال إلى حساب الشركة (تدفع لاحقاً),Enviar a la cuenta de la empresa (paga después),Faturar na conta da empresa (pagamento a prazo),转入公司账户（稍后付款）,components/GroupControl.tsx,,translated
 Send to the company's city ledger,Send to the company's city ledger,إرسال إلى حساب الذمم المدينة للشركة,Enviar a la cuenta por cobrar de la empresa,Enviar para a conta a receber da empresa,发送至公司的城市挂账,,,translated

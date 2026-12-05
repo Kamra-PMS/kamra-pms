@@ -21,6 +21,7 @@ import { Button } from "../../components/ui/button"
 import { billHtml, printThermal, type BillData } from "../../lib/thermal"
 import { refundBadge, refundSlipHtml } from "../../lib/refunds"
 import RefundDialog from "./RefundDialog"
+import WaitingBadge from "./WaitingBadge"
 
 
 export type ListState = "open" | "sent" | "paid" | "room" | "nc" | "closed" | "cancelled"
@@ -212,7 +213,10 @@ export function RefundBadge({ paid, refunded }: { paid?: number; refunded?: numb
 
 export default function PosSidePanel({
   outlet, tab, onTab, onClose, refreshKey, order, draft, onDraftGuest, onOpenBill, onGuestChanged, onHistory,
+  waitingOn,
 }: {
+  /** items waiting on this till for a bill */
+  waitingOn: (order: string) => number
   outlet: string
   tab: "orders" | "guest"
   onTab: (t: "orders" | "guest") => void
@@ -272,7 +276,8 @@ export default function PosSidePanel({
           wide ? "flex flex-col overflow-hidden p-4 sm:p-5" : "overflow-y-auto p-4",
         )}>
           {tab === "orders"
-            ? <OrdersTab outlet={outlet} refreshKey={refreshKey} onOpenBill={onOpenBill} onHistory={onHistory} />
+            ? <OrdersTab outlet={outlet} refreshKey={refreshKey} onOpenBill={onOpenBill} onHistory={onHistory}
+                waitingOn={waitingOn} />
             : <GuestTab outlet={outlet} order={order} draft={draft} refreshKey={refreshKey}
                 onDraftGuest={onDraftGuest} onChanged={onGuestChanged} />}
         </div>
@@ -328,8 +333,9 @@ function escXml(v: string) {
   return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 }
 
-function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory }: {
+function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory, waitingOn }: {
   outlet: string; refreshKey: number; onOpenBill: (name: string) => void; onHistory?: () => void
+  waitingOn: (order: string) => number
 }) {
   const { t } = useT()
   const label = useStateLabel()
@@ -478,6 +484,7 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory }: {
                   <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] text-zinc-500">
                     <StateBadge state={r.state} />
                     <RefundBadge paid={r.paid_amount} refunded={r.refunded} />
+                    <WaitingBadge n={waitingOn(r.name)} />
                     <span className="tabular-nums">{shortDay(dayOf(r.time))} {hhmm(r.time)}</span>
                     {r.kot_no ? <span>· {t("KOT {n}", { n: r.kot_no })}</span> : null}
                     {r.served_by ? <span>· {r.served_by}</span> : null}
@@ -516,7 +523,9 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory }: {
                       {!!r.carried && <span className="ms-1 text-[10px] font-semibold text-rose-600">{t("carried")}</span>}
                     </td>
                     <td className="px-3 py-2.5">
-                      <div className="font-semibold text-zinc-800">{translate(r.label)}</div>
+                      <div className="flex items-center gap-1.5 font-semibold text-zinc-800">
+                        {translate(r.label)}<WaitingBadge n={waitingOn(r.name)} />
+                      </div>
                       <div className="text-[11px] text-zinc-400">
                         {r.name}{r.kot_no ? translate(" · KOT {v0}", { v0: String(r.kot_no) }) : ""}
                       </div>
