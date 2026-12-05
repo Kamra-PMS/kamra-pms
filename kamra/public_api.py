@@ -1003,6 +1003,8 @@ def _annotate_last_message(room_index: int | None = None, **extra):
 		data.update(extra)
 		log[-1] = frappe.as_json(data) if isinstance(entry, str) else data
 	except Exception:
+		# annotating is a nicety: the refusal being raised must reach the guest
+		# as it is, so an odd message shape is left alone
 		pass
 
 
