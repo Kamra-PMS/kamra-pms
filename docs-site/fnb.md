@@ -195,6 +195,30 @@ Hall, Patio…) or search a table.
 - A dine-in or takeaway bill can't be closed unpaid, and serving it
   doesn't settle it. To close a bill nobody will pay, cancel it (below).
 
+## Menu prices that include tax or the levy
+
+Some outlets print prices the guest pays as they stand. Each outlet has two
+switches (**F&B → Outlets**), both off to start with. They read like the room
+ones under Settings → Finance.
+
+| Switch | On |
+| --- | --- |
+| **Menu prices include tax** | Your menu prices already contain the tax and Kamra backs it out. |
+| **Menu prices include the levy** | Your menu prices already contain the levy and Kamra backs it out. |
+
+For a dish at 100,000 with 10% tax, a 10% levy and the levy taxed: both on, the
+guest pays 100,000; one on, 110,000; both off, 121,000.
+
+- The till buttons and a new bill's lines show the menu price. A saved bill and
+  its print read like a room bill: lines before tax and levy, then the levy,
+  the tax and the total.
+- With both on, the total is exactly the menu price.
+- A discount is money off what the menu says.
+- A bill keeps the switches it was started with, even if the outlet is switched
+  while it is open. The percentages follow the outlet until it is closed.
+- Recipe margins are worked on the price before tax and levy.
+- Not available where every bill is e-invoiced (Saudi Arabia).
+
 ## Cancel a bill, remove or void an item
 
 What you can undo depends on what the kitchen already has. Each line on

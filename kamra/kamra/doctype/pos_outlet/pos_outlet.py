@@ -5,6 +5,8 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 
+from kamra import pos_prices
+
 
 class POSOutlet(Document):
 	def validate(self):
@@ -17,6 +19,10 @@ class POSOutlet(Document):
 			frappe.throw(_(
 				"The levy is not available while this property's e-invoicing is on: "
 				"the e-invoice is built from the item lines and would not include it."))
+		if pos_prices.included(self) and self.property and _issues_pos_invoices(self.property):
+			frappe.throw(_(
+				"Menu prices cannot include tax or the levy while this property's "
+				"e-invoicing is on: the e-invoice adds the tax on top of each line."))
 
 
 def _is_safe_logo(url: str) -> bool:

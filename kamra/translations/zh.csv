@@ -2175,3 +2175,4 @@ A stock entry cannot be dated before {0}.,库存记录的日期不能早于 {0}�
 Room {0} is not in this hotel.,房间 {0} 不属于本酒店。
 A ticket can only be linked to one in the same hotel.,工单只能关联到同一酒店的工单。
 This hotel does not sell day-use stays. Book at least one night.,本酒店不提供日间房。请至少预订一晚。
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,本物业启用电子发票时，菜单价格不能包含税或附加费：电子发票会在每一行之上加税。

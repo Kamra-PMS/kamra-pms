@@ -1204,6 +1204,7 @@ A stock entry cannot be dated before {0}.,Un movimiento de existencias no puede 
 Room {0} is not in this hotel.,La habitación {0} no es de este hotel.
 A ticket can only be linked to one in the same hotel.,Un ticket solo puede vincularse a otro del mismo hotel.
 This hotel does not sell day-use stays. Book at least one night.,Este hotel no vende estancias de uso diurno. Reserve al menos una noche.
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,Los precios del menú no pueden incluir impuestos ni la tasa mientras la facturación electrónica de este establecimiento esté activa: la factura electrónica añade el impuesto sobre cada línea.
 Room {0}: {1},Habitación {0}: {1}
 Room {0}:,Habitación {0}:
 Invalid rooms format.,Formato de habitaciones no válido.

@@ -122,3 +122,4 @@ A stock entry cannot be dated before {0}.,स्टॉक प्रविष्�
 Room {0} is not in this hotel.,कमरा {0} इस होटल में नहीं है।
 A ticket can only be linked to one in the same hotel.,टिकट को सिर्फ़ इसी होटल के टिकट से जोड़ा जा सकता है।
 This hotel does not sell day-use stays. Book at least one night.,यह होटल डे-यूज़ स्टे नहीं देता। कम से कम एक रात बुक करें।
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,इस प्रॉपर्टी में ई-इनवॉइसिंग चालू रहते मेन्यू की कीमतों में कर या लेवी शामिल नहीं हो सकती: ई-इनवॉइस हर पंक्ति के ऊपर कर जोड़ता है।

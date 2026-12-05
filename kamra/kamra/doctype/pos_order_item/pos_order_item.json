@@ -11,6 +11,7 @@
   "item_name",
   "qty",
   "rate",
+  "menu_rate",
   "amount",
   "instructions",
   "modifiers",
@@ -59,6 +60,13 @@
    "label": "Rate",
    "fetch_if_empty": 1,
    "description": "The dish's price plus its choices, fixed when the line was added. A later menu price change does not re-price a bill that is open."
+  },
+  {
+   "fieldname": "menu_rate",
+   "fieldtype": "Currency",
+   "label": "Menu Price",
+   "read_only": 1,
+   "description": "The dish's price plus its choices as the menu says it, where that includes tax or the levy. Rate is then the price before them."
   },
   {
    "fieldname": "amount",
@@ -171,7 +179,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-11-26 21:00:00.000000",
+ "modified": "2026-11-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "POS Order Item",
