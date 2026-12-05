@@ -211,7 +211,7 @@ class PublicBookingTestCase(IntegrationTestCase):
 
 	def test_multi_room_atomic_rollback_on_partial_failure(self):
 		from unittest.mock import patch
-		import kamra.public_api
+		from kamra import public_api
 		from kamra.public_api import book
 
 		for r_num in ["102", "103"]:
@@ -224,7 +224,7 @@ class PublicBookingTestCase(IntegrationTestCase):
 		before_res = frappe.db.count("Reservation", {"property": self.property})
 		before_gb = frappe.db.count("Group Booking", {"property": self.property})
 
-		real_book_single = kamra.public_api._book_single_stay
+		real_book_single = public_api._book_single_stay
 		calls = [0]
 		inserted_in_flight = []
 
