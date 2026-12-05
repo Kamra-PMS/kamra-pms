@@ -86,6 +86,12 @@ or *"KOT 4 printed and on the kitchen display"* when the till prints it.
 to cycle through open bills), add the dishes and press **Send round**.
 Only the new lines go to the kitchen.
 
+Dishes you add to an open bill but don't send **stay with that bill** when
+you open another one, leave the till or reload it, and the bill is marked
+**1 not sent**. They are kept on that device only. **Settle** asks about
+them. If the bill is closed on another till first, they are removed and the
+till says so. A new order you haven't saved is not kept.
+
 **Hold a bill** without sending it (**F5**) when the guests are still
 deciding. It stays in **Open bills → Open, not sent to kitchen**, with how
 long it has waited. After 15 minutes (change it in **Settings → F&B**) the
@@ -153,7 +159,11 @@ Hall, Patio…) or search a table.
 
 ## Settle a bill
 
-1. Open the bill and press **Settle** (or **F4**).
+1. Open the bill and press **Settle** (or **F4**). If anything on the bill
+   hasn't gone to the kitchen, the till asks first: **Send to kitchen**,
+   **Don't send** (settle without sending) or **Back**. Items you added but
+   hadn't sent go on the bill with either of the first two, so they are
+   charged. A new order you settle straight away is sent without asking.
 2. Pick how the guest pays: **Cash**, **Card**, **Bank Transfer** or your
    country's instant mode (**UPI** in India, **QRIS** in Indonesia). Or post it to an
    in-house guest's room with **Charge to room**.
@@ -363,8 +373,18 @@ on**).
    POS tile turns **Ready** so the captain knows to pick it up.
 4. On the till, the dish shows **Ready at the pass**. The waiter taps
    **Picked up** on the line when they take it.
-5. Bumped a dish too soon? Open the ticket and **recall** it; it goes back
-   on the display and its ready and pickup times are cleared.
+5. Bumped a dish too soon? Press its **Ready** button again, or open the
+   ticket and press **Recall** for all of them. It goes back to cooking and
+   its ready and pickup times are cleared.
+
+A ticket with every dish ready says **READY** and stays for 15 minutes,
+after the tickets still cooking, so a wrong tap can be undone.
+
+Paying a bill, charging it to a room or making it complimentary doesn't
+take its ticket off: it stays until its dishes are ready. On such a closed
+bill, dishes never sent don't show, unfinished dishes drop off 12 hours
+after they were sent, and undo works only while the ticket is on the
+screen. A bill refunded in full leaves the screen.
 
 ![Starting a ticket and marking it ready on the kitchen display](/img/fnb/kitchen-flow.gif)
 

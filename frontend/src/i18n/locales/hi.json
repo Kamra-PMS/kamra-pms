@@ -7322,5 +7322,15 @@
   "Menu prices include tax": "मेन्यू की कीमतों में कर शामिल है",
   "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "चालू: आपकी मेन्यू कीमतों में कर पहले से शामिल है और Kamra उसे अलग निकालता है। पहले से शुरू हुए बिल अपनी कीमतें बनाए रखते हैं।",
   "Menu prices include the levy": "मेन्यू की कीमतों में लेवी शामिल है",
-  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "चालू: आपकी मेन्यू कीमतों में लेवी पहले से शामिल है और Kamra उसे अलग निकालता है। पहले से शुरू हुए बिल अपनी कीमतें बनाए रखते हैं।"
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "चालू: आपकी मेन्यू कीमतों में लेवी पहले से शामिल है और Kamra उसे अलग निकालता है। पहले से शुरू हुए बिल अपनी कीमतें बनाए रखते हैं।",
+  "READY": "तैयार",
+  "{v0}m ago": "{v0} मि पहले",
+  "{n} item not sent to the kitchen": "{n} आइटम किचन को नहीं भेजा गया",
+  "{n} items not sent to the kitchen": "{n} आइटम किचन को नहीं भेजे गए",
+  "Don't send": "न भेजें",
+  "Items with no price: {names}. Add them to the bill anyway?": "बिना कीमत वाले आइटम: {names}। फिर भी इन्हें बिल में जोड़ें?",
+  "{n} not sent": "{n} नहीं भेजे गए",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "{bill} का {n} बाकी आइटम हटा दिया गया क्योंकि बिल बंद है।",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "{bill} के {n} बाकी आइटम हटा दिए गए क्योंकि बिल बंद है।",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“न भेजें” उन्हें भेजे बिना चार्ज करता है। बिल बंद होने के बाद उन्हें नहीं भेजा जा सकता।"
 }

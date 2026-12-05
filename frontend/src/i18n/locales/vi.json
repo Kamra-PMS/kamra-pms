@@ -7322,5 +7322,15 @@
   "Menu prices include tax": "Giá thực đơn đã gồm thuế",
   "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "Bật: giá thực đơn của bạn đã có thuế và Kamra sẽ tách ra. Các hóa đơn đã mở giữ nguyên giá.",
   "Menu prices include the levy": "Giá thực đơn đã gồm phụ phí",
-  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Bật: giá thực đơn của bạn đã có phụ phí và Kamra sẽ tách ra. Các hóa đơn đã mở giữ nguyên giá."
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Bật: giá thực đơn của bạn đã có phụ phí và Kamra sẽ tách ra. Các hóa đơn đã mở giữ nguyên giá.",
+  "READY": "SẴN SÀNG",
+  "{v0}m ago": "{v0} phút trước",
+  "{n} item not sent to the kitchen": "{n} món chưa gửi xuống bếp",
+  "{n} items not sent to the kitchen": "{n} món chưa gửi xuống bếp",
+  "Don't send": "Không gửi",
+  "Items with no price: {names}. Add them to the bill anyway?": "Món chưa có giá: {names}. Vẫn thêm vào hóa đơn?",
+  "{n} not sent": "{n} chưa gửi",
+  "{n} item waiting on {bill} was removed because the bill is closed.": "Đã xóa {n} món đang chờ của {bill} vì hóa đơn đã đóng.",
+  "{n} items waiting on {bill} were removed because the bill is closed.": "Đã xóa {n} món đang chờ của {bill} vì hóa đơn đã đóng.",
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Không gửi” sẽ tính tiền mà không gửi món. Không thể gửi sau khi hóa đơn đã đóng."
 }
