@@ -36,7 +36,7 @@ upgrade-breaking changes (removed doctypes / API contracts).
 * **booking:** native multi-room booking with dynamic guest allocation and card occupant titles ([#720](https://github.com/Kamra-PMS/kamra-pms/issues/720)) ([821866b](https://github.com/Kamra-PMS/kamra-pms/commit/821866b3ecddc269365e0e9f8e4ca392127811cb))
 * **i18n:** add Kannada (kn) for staff and guest screens ([#808](https://github.com/Kamra-PMS/kamra-pms/issues/808)) ([95da287](https://github.com/Kamra-PMS/kamra-pms/commit/95da2877f3871ab7ebcb5c109c34934be05def4e))
 * **pos:** let an outlet's menu prices include tax and the levy ([#762](https://github.com/Kamra-PMS/kamra-pms/issues/762)) ([58458b4](https://github.com/Kamra-PMS/kamra-pms/commit/58458b4fc02fda2ddfde5e8901809e978d73a95d))
-* **seo:** Google Tag Manager, Meta Pixel and custom tracking scripts for booking engine ([#737](https://github.com/Kamra-PMS/kamra-pms/issues/737)) ([1c593d9](https://github.com/Kamra-PMS/kamra-pms/commit/1c593d93360e871a70597cb9a1266f695bb02909))
+* **seo:** GA4 and Meta Pixel on the booking pages, loaded only after the guest accepts ([#737](https://github.com/Kamra-PMS/kamra-pms/issues/737)) ([1c593d9](https://github.com/Kamra-PMS/kamra-pms/commit/1c593d93360e871a70597cb9a1266f695bb02909))
 
 
 ### Bug Fixes
