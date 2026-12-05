@@ -79,7 +79,7 @@
    "label": "Purpose",
    "reqd": 1,
    "read_only": 1,
-   "options": "voucher\ntop_up"
+   "options": "voucher\ntop_up\norder"
   },
   {
    "fieldname": "amount_minor",
@@ -116,7 +116,7 @@
  "permissions": [],
  "allow_rename": 0,
  "creation": "2026-12-04 00:00:00.000000",
- "modified": "2026-12-04 00:00:00.000000",
+ "modified": "2026-12-05 00:00:00.000000",
  "modified_by": "Administrator",
  "owner": "Administrator",
  "issingle": 0,

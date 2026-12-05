@@ -94,6 +94,8 @@ def _digest(values):
 def allocation(property: str, allocation_id: str):
 	_, user = _authorized(property)
 	doc = _owned(property, allocation_id, user)
+	if doc.purpose not in ("voucher", "top_up"):
+		frappe.throw("No voucher allocation owned by this connection.", frappe.DoesNotExistError)
 	link = frappe.get_doc("Stay Booking Link", doc.booking_link)
 	if link.property != property or link.account_user != user:
 		frappe.throw("Allocation booking ownership changed.", frappe.PermissionError)
@@ -245,6 +247,8 @@ def release(property: str, allocation_id: str, original_allocation_id: str, amou
 	with _atomic():
 		_lock(property)
 		original = _owned(property, original_key, user)
+		if original.purpose not in ("voucher", "top_up"):
+			frappe.throw("Order credit is released only through its order credit service.")
 		if original.reversal_of:
 			frappe.throw("A release must reference an original allocation.")
 		link = frappe.get_doc("Stay Booking Link", original.booking_link, for_update=True)
