@@ -376,5 +376,9 @@
   "e-Visa": "e-Visa",
   "New visa number (leave empty to keep)": "Nomor visa baru (kosongkan untuk mempertahankan)",
   "Check the amount. Type it like {example}.": "Periksa jumlahnya. Ketik seperti {example}.",
-  "Pick {tax} rate": "Pilih rate {tax}"
+  "Pick {tax} rate": "Pilih rate {tax}",
+  "Menu prices include tax": "Harga menu sudah termasuk pajak",
+  "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "Aktif: harga menu Anda sudah mengandung pajak dan Kamra memisahkannya. Tagihan yang sudah dibuka tetap memakai harganya.",
+  "Menu prices include the levy": "Harga menu sudah termasuk biaya tambahan",
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Aktif: harga menu Anda sudah mengandung biaya tambahan dan Kamra memisahkannya. Tagihan yang sudah dibuka tetap memakai harganya."
 }

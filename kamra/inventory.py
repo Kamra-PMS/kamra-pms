@@ -41,6 +41,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, getdate, nowdate
 
+from kamra import pos_prices
 from kamra.authz import require_perm
 from kamra.localization import money_text
 
@@ -599,7 +600,9 @@ def menu_recipe(menu_item: str):
 				"Ingredient Stock", f"{mi.outlet}::{mi.stock_ingredient}", "qty_on_hand") or 0),
 		})
 	if costs:
-		out["price"] = mi.price
+		# the margin is on what the dish brings in, before any tax or levy
+		out["price"] = pos_prices.before_charges(frappe.db.get_value(
+			"POS Outlet", mi.outlet, pos_prices.OUTLET_FIELDS, as_dict=True), mi.price)
 	return out
 
 
@@ -633,9 +636,9 @@ def recipe_overview(property: str):
 			fields=["name", "ingredient_name", "cost_per_unit"])
 	}
 	outlets = {
-		o.name: o.outlet_name for o in frappe.get_all(
+		o.name: o for o in frappe.get_all(
 			"POS Outlet", filters={"name": ["in", list({d.outlet for d in dishes})]},
-			fields=["name", "outlet_name"])
+			fields=["name", "outlet_name", *pos_prices.OUTLET_FIELDS])
 	}
 	bare = [n for n, i in ings.items() if float(i.cost_per_unit or 0) <= 0]
 	gaps = _cost_gaps(bare)
@@ -649,9 +652,11 @@ def recipe_overview(property: str):
 		rows = lines.get(d.name, [])
 		d["lines"] = len(rows)
 		d["tracked"] = bool(d.pop("stock_ingredient"))
-		d["outlet_name"] = outlets.get(d.outlet)
+		outlet = outlets.get(d.outlet)
+		d["outlet_name"] = outlet.outlet_name if outlet else None
 		d["cost"] = portion_cost(
 			[(r.qty, ings[r.ingredient].cost_per_unit) for r in rows])
+		d["price"] = pos_prices.before_charges(outlet, d.price)
 		d["margin"], d["margin_pct"] = margin_of(d.price, d["cost"])
 		d["uncosted"] = list(dict.fromkeys(
 			label for r in rows if r.ingredient in bare for label in needs_cost(r.ingredient)))
