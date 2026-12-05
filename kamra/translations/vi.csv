@@ -121,3 +121,4 @@ A stock entry cannot be dated before {0}.,Bút toán kho không thể ghi ngày 
 Room {0} is not in this hotel.,Phòng {0} không thuộc khách sạn này.
 A ticket can only be linked to one in the same hotel.,Phiếu chỉ có thể liên kết với phiếu cùng khách sạn.
 This hotel does not sell day-use stays. Book at least one night.,Khách sạn này không bán lưu trú trong ngày. Hãy đặt ít nhất một đêm.
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,Giá thực đơn không thể gồm thuế hoặc phụ phí khi cơ sở này đang bật hóa đơn điện tử: hóa đơn điện tử cộng thuế lên trên từng dòng.

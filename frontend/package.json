@@ -24,10 +24,13 @@
     "stock:check": "node scripts/stock-check.mjs",
     "addup:check": "node scripts/addup-check.mjs",
     "agent-order:check": "node scripts/agent-order-check.mjs",
+    "unsent:check": "node scripts/unsent-check.mjs",
+    "waiting:check": "node scripts/waiting-check.mjs",
     "dates:check": "node scripts/local-dates-check.mjs",
     "offline:check": "node scripts/offline-check.mjs",
     "bill:check": "node scripts/bill-check.mjs",
     "money:check": "node scripts/money-check.mjs",
+    "pos-prices:check": "node scripts/pos-prices-check.mjs",
     "screen-defaults:check": "node scripts/screen-defaults-check.mjs",
     "refund:check": "node scripts/refund-check.mjs",
     "guest-count:check": "node scripts/guest-count-check.mjs"

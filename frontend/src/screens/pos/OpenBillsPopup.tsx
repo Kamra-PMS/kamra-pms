@@ -9,6 +9,7 @@ import { Button } from "../../components/ui/button"
 import { cn } from "../../lib/utils"
 import { cur, fmtAmount } from "../../lib/money"
 import { useT, t as translate } from "../../lib/i18n"
+import WaitingBadge from "./WaitingBadge"
 
 
 export interface OpenBillRow {
@@ -65,7 +66,10 @@ export default function OpenBillsPopup({
   onClose,
   onVoid,
   onRemove,
+  waitingOn,
 }: {
+  /** items waiting on this till for a bill */
+  waitingOn: (order: string) => number
   open: OpenBillRow[]
   selected: string | null
   detailLabel: string
@@ -155,6 +159,7 @@ export default function OpenBillsPopup({
                       <span className="mt-1 flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wide text-zinc-600">
                         <Clock className="size-3.5" />
                         {tag}
+                        <WaitingBadge n={waitingOn(o.name)} className="normal-case" />
                       </span>
                       <span className="mt-1 text-sm font-semibold tabular-nums text-zinc-800">
                         {cur()}
@@ -190,6 +195,8 @@ export default function OpenBillsPopup({
                       {cur()}
                       {fmtAmount(grand)}
                     </div>
+                    {/* dishes waiting on this till: in the total, not in the lines below */}
+                    <WaitingBadge n={waitingOn(selected)} />
                   </div>
                 </div>
                 <div className="min-h-0 flex-1 overflow-y-auto px-4 py-3 sm:px-5">

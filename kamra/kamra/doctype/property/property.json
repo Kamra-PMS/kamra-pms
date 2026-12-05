@@ -45,6 +45,7 @@
   "room_levy_child_exempt_age",
   "room_levy_taxable",
   "rates_include_levy",
+  "levy_room_only",
   "whole_price_follows_dates",
   "default_company_billing",
   "access_instructions",
@@ -114,6 +115,8 @@
   "booking_language",
   "og_image",
   "page_slug",
+  "ga4_measurement_id",
+  "meta_pixel_id",
   "overbooking_pct",
   "setup_wants",
   "mcp_section",
@@ -300,13 +303,13 @@
   {
    "fieldname": "room_levy_label",
    "fieldtype": "Data",
-   "label": "Room levy name",
-   "description": "A per-night levy charged on the room rate - municipality fee (Saudi Arabia, UAE), tourism or city tax. Leave the % at 0 when none applies."
+   "label": "Levy name",
+   "description": "A levy charged on the room rate - municipality fee (Saudi Arabia, UAE), tourism or city tax, or a service charge. Leave the % at 0 when none applies."
   },
   {
    "fieldname": "room_levy_percent",
    "fieldtype": "Percent",
-   "label": "Room levy %",
+   "label": "Levy %",
    "default": "0"
   },
   {
@@ -352,7 +355,14 @@
    "fieldtype": "Check",
    "label": "Displayed rates include the levy",
    "default": "0",
-   "description": "On: configured room prices already contain the room levy; the engine backs the levy out of the price and shows it as its own line. Only has an effect when the levy % is above 0."
+   "description": "On: configured prices already contain the levy; the engine backs the levy out of the price and shows it as its own line. Only has an effect when the levy % is above 0."
+  },
+  {
+   "default": "1",
+   "description": "On: the levy is added to room charges only. Off: it is also added to extra guests, meal plans and other charges on the guest's bill, such as mini bar and laundry. Café and banquet bills keep their own service charge.",
+   "fieldname": "levy_room_only",
+   "fieldtype": "Check",
+   "label": "Levy applies to room only"
   },
   {
    "fieldname": "whole_price_follows_dates",
@@ -784,6 +794,18 @@
    "label": "Page Slug"
   },
   {
+   "description": "GA4 measurement ID (G-XXXXXXXXXX). Loads on the public booking pages only after the guest accepts.",
+   "fieldname": "ga4_measurement_id",
+   "fieldtype": "Data",
+   "label": "GA4 Measurement ID"
+  },
+  {
+   "description": "Meta Pixel ID (digits only). Loads on the public booking pages only after the guest accepts.",
+   "fieldname": "meta_pixel_id",
+   "fieldtype": "Data",
+   "label": "Meta Pixel ID"
+  },
+  {
    "fieldname": "overbooking_pct",
    "fieldtype": "Percent",
    "label": "Overbooking Allowance %",
@@ -826,7 +848,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 13:00:00.000000",
+ "modified": "2026-12-04 14:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Property",

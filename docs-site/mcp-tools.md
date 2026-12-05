@@ -1478,7 +1478,7 @@ Mutating - logged to the activity ledger.
 
 ### `pos_kitchen_queue(outlet)`
 
-KDS view: tickets waiting / cooking for the property (optional outlet).
+KDS view of the property's kitchen tickets (optional outlet): open bills, paid, room-charged and complimentary ones with dishes still to make, and tickets made ready in the last 15 minutes. Each item's state is cooking, held, cancelled or done; a ticket with every item done is finished.
 
 Endpoint: `kamra.pos.kitchen_queue`.
 

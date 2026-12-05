@@ -195,15 +195,23 @@ def on_folio_update(doc, method=None):
 		       doctype=doc.doctype, name=doc.name, route=route)
 
 
-def _all_prepared(order) -> bool:
-	live = [i for i in order.get("items") or [] if not i.get("voided")]
+def all_prepared(items, closed: bool) -> bool:
+	"""Every dish the kitchen has to make is made. On a closed bill a dish
+	never sent will not be made, so it does not count."""
+	live = [i for i in items or [] if not i.get("voided")
+	        and not (closed and (i.get("kot_status") or "New") == "New")]
 	return bool(live) and all(i.get("kot_status") == "Prepared" for i in live)
 
 
 def on_pos_order_update(doc, method=None):
 	"""The kitchen has finished every dish on the order: tell the floor."""
 	before = doc.get_doc_before_save()
-	if not before or _all_prepared(before) or not _all_prepared(doc):
+	if not before:
+		return
+	# both sides by the bill as it is now, so closing it tells nobody by itself
+	closed = doc.get("status") == "Delivered"
+	if all_prepared(before.get("items"), closed) or \
+			not all_prepared(doc.get("items"), closed):
 		return
 	where = (f"Room {room_no(doc.room)}" if doc.get("room")
 	         else f"Table {doc.table_no}" if doc.get("table_no")

@@ -449,13 +449,21 @@ MODULES: tuple[Module, ...] = (
 				S("gst_rate_high", "Rate above threshold", "number", 18, P, min=0, max=100, unit="%"),
 				S("rates_include_tax", "Displayed rates include tax", "check", 0, P),
 			)),
+			Section("rounding", "Bill rounding",
+			        "Every bill is a whole number of the currency's smallest unit (1 for yen and rupiah, "
+			        "0.01 for dollars, 0.001 for dinar), so the guest can pay it in real money.", (
+				S("round_bill_total", "Round the bill total", "check", 1,
+				  hint="On: a Rounding line (nearest, half up) is added to the bill so the total is payable. "
+				       "It sits outside the tax, which never changes, and posts to the Rounding transaction "
+				       "code. Off: the bill keeps every decimal. Closed invoices never change."),
+			)),
 			Section("fees", "Fees & levies", "", (
-				S("room_levy_label", "Room levy name", store=P, hint="Municipality fee, city or tourism tax."),
+				S("room_levy_label", "Levy name", store=P, hint="Municipality fee, city or tourism tax."),
 				S("room_levy_basis", "Levy is charged", "select", "Percent of room rate", P,
 				  options=("Percent of room rate", "Per person per night", "Per night"),
 				  hint="City tax in much of Europe is a fixed amount per person and night."),
-				S("room_levy_percent", "Room levy", "number", 0, P, min=0, max=100, unit="%",
-				  hint="Used when the levy is a percent of the room rate."),
+				S("room_levy_percent", "Levy", "number", 0, P, min=0, max=100, unit="%",
+				  hint="Used when the levy is a percent."),
 				S("room_levy_amount", "Levy amount", "number", 0, P, min=0,
 				  hint="Used when the levy is per person per night or per night."),
 				S("room_levy_max_nights", "Charge the levy for at most", "number", 0, P, min=0, unit="nights",
@@ -468,9 +476,14 @@ MODULES: tuple[Module, ...] = (
 				       "A different amount for one room type: set Levy amount on the Room Type."),
 				S("room_levy_taxable", "Tax applies to the levy", "check", 1, P),
 				S("rates_include_levy", "Displayed rates include the levy", "check", 0, P,
-				  hint="On: your room prices already contain the levy and Kamra backs it out. "
-				       "Changing this changes what your room prices mean for new quotes; "
+				  hint="On: your prices already contain the levy and Kamra backs it out. "
+				       "Changing this changes what your prices mean for new quotes; "
 				       "bookings already made keep their rates."),
+				S("levy_room_only", "Levy applies to room only", "check", 1, P,
+				  hint="On: the levy is added to room charges only. Off: it is also added to "
+				       "extra guests, meal plans and other charges on the guest's bill, such as "
+				       "mini bar and laundry. Café and banquet bills keep their own service charge. "
+				       "Only for a levy that is a percent."),
 				S("whole_price_follows_dates", "A booking priced as a whole follows new dates", "check", 1, P,
 				  hint="On: when a booking sold at a total (an OTA total, an agent total, an amount "
 				       "typed at the desk) is extended or shortened, Kamra adds or removes nights at "

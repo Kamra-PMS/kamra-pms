@@ -86,6 +86,12 @@ or *"KOT 4 printed and on the kitchen display"* when the till prints it.
 to cycle through open bills), add the dishes and press **Send round**.
 Only the new lines go to the kitchen.
 
+Dishes you add to an open bill but don't send **stay with that bill** when
+you open another one, leave the till or reload it, and the bill is marked
+**1 not sent**. They are kept on that device only. **Settle** asks about
+them. If the bill is closed on another till first, they are removed and the
+till says so. A new order you haven't saved is not kept.
+
 **Hold a bill** without sending it (**F5**) when the guests are still
 deciding. It stays in **Open bills → Open, not sent to kitchen**, with how
 long it has waited. After 15 minutes (change it in **Settings → F&B**) the
@@ -153,7 +159,11 @@ Hall, Patio…) or search a table.
 
 ## Settle a bill
 
-1. Open the bill and press **Settle** (or **F4**).
+1. Open the bill and press **Settle** (or **F4**). If anything on the bill
+   hasn't gone to the kitchen, the till asks first: **Send to kitchen**,
+   **Don't send** (settle without sending) or **Back**. Items you added but
+   hadn't sent go on the bill with either of the first two, so they are
+   charged. A new order you settle straight away is sent without asking.
 2. Pick how the guest pays: **Cash**, **Card**, **Bank Transfer** or your
    country's instant mode (**UPI** in India, **QRIS** in Indonesia). Or post it to an
    in-house guest's room with **Charge to room**.
@@ -184,6 +194,30 @@ Hall, Patio…) or search a table.
   closes at zero without touching a folio.
 - A dine-in or takeaway bill can't be closed unpaid, and serving it
   doesn't settle it. To close a bill nobody will pay, cancel it (below).
+
+## Menu prices that include tax or the levy
+
+Some outlets print prices the guest pays as they stand. Each outlet has two
+switches (**F&B → Outlets**), both off to start with. They read like the room
+ones under Settings → Finance.
+
+| Switch | On |
+| --- | --- |
+| **Menu prices include tax** | Your menu prices already contain the tax and Kamra backs it out. |
+| **Menu prices include the levy** | Your menu prices already contain the levy and Kamra backs it out. |
+
+For a dish at 100,000 with 10% tax, a 10% levy and the levy taxed: both on, the
+guest pays 100,000; one on, 110,000; both off, 121,000.
+
+- The till buttons and a new bill's lines show the menu price. A saved bill and
+  its print read like a room bill: lines before tax and levy, then the levy,
+  the tax and the total.
+- With both on, the total is exactly the menu price.
+- A discount is money off what the menu says.
+- A bill keeps the switches it was started with, even if the outlet is switched
+  while it is open. The percentages follow the outlet until it is closed.
+- Recipe margins are worked on the price before tax and levy.
+- Not available where every bill is e-invoiced (Saudi Arabia).
 
 ## Cancel a bill, remove or void an item
 
@@ -339,8 +373,18 @@ on**).
    POS tile turns **Ready** so the captain knows to pick it up.
 4. On the till, the dish shows **Ready at the pass**. The waiter taps
    **Picked up** on the line when they take it.
-5. Bumped a dish too soon? Open the ticket and **recall** it; it goes back
-   on the display and its ready and pickup times are cleared.
+5. Bumped a dish too soon? Press its **Ready** button again, or open the
+   ticket and press **Recall** for all of them. It goes back to cooking and
+   its ready and pickup times are cleared.
+
+A ticket with every dish ready says **READY** and stays for 15 minutes,
+after the tickets still cooking, so a wrong tap can be undone.
+
+Paying a bill, charging it to a room or making it complimentary doesn't
+take its ticket off: it stays until its dishes are ready. On such a closed
+bill, dishes never sent don't show, unfinished dishes drop off 12 hours
+after they were sent, and undo works only while the ticket is on the
+screen. A bill refunded in full leaves the screen.
 
 ![Starting a ticket and marking it ready on the kitchen display](/img/fnb/kitchen-flow.gif)
 

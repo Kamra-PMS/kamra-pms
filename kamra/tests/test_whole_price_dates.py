@@ -11,6 +11,7 @@ from kamra import api
 from kamra.api import PriceConfirmationRequired
 from kamra.channel_manager import lock_channel_rates
 from kamra.folio import post_room_night
+from kamra.tests.audit_fixtures import bill_rounding
 
 ROOM = 400000
 SOLD = 770000  # what the OTA sold two nights for, everything included
@@ -63,7 +64,8 @@ class TestWholePriceDates(IntegrationTestCase):
 			post_room_night(self.reload(res), night)
 			night = str(add_days(night, 1))
 		return sum(flt(r.total) for r in frappe.get_all(
-			"Folio Charge", filters={"reservation": res.name}, fields=["total"]))
+			"Folio Charge", filters={"reservation": res.name}, fields=["total"])) \
+			+ bill_rounding(reservation=res.name)
 
 	def billed_for(self, res):
 		"""What the locked nights come to, without posting them."""

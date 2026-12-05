@@ -13,6 +13,10 @@ class Folio(Document):
 		from kamra.ledger import stamp_gl_codes
 		stamp_gl_codes(self)
 
+	def on_update(self):
+		from kamra.ledger import sync_rounding_ledger
+		sync_rounding_ledger(self)
+
 	def stamp_payment_currency(self):
 		"""Every payment row carries the property's currency unless a writer
 		set one (FX rows do). One guard here covers all writers (#341)."""

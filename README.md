@@ -18,6 +18,7 @@
   <img src="https://img.shields.io/badge/licence%20fee-%240%20forever-1E7B4F?style=flat-square" alt="Licence fee: $0 forever" />
   <a href="https://cloud.frappe.io/marketplace/apps/kamra"><img src="https://img.shields.io/badge/Frappe%20Cloud-Marketplace-ed8936?style=flat-square" alt="Frappe Cloud Marketplace" /></a>
   <a href="https://github.com/Kamra-PMS/kamra-pms/stargazers"><img src="https://img.shields.io/github/stars/Kamra-PMS/kamra-pms?style=flat-square" alt="GitHub stars" /></a>
+  <a href="https://www.youtube.com/@KamraPMS?sub_confirmation=1"><img src="https://img.shields.io/badge/YouTube-subscribe-FF0000?style=flat-square&logo=youtube&logoColor=white" alt="Subscribe on YouTube" /></a>
 </p>
 
 <p align="center">
@@ -25,7 +26,7 @@
   <a href="#install"><b>Install free</b></a> ·
   <a href="https://kamrapms.com/compare/"><b>Compare PMS</b></a> ·
   <a href="https://kamrapms.com/docs/"><b>Docs</b></a> ·
-  <a href="https://www.youtube.com/@KamraPMS"><b>Videos</b></a>
+  <a href="https://www.youtube.com/@KamraPMS?sub_confirmation=1"><b>Videos</b></a>
 </p>
 
 ![Kamra's Today screen: arrivals, departures, KPIs, the room board and in-house guests](docs-site/public/img/front-desk/today.png)
@@ -55,6 +56,7 @@ Kamra is that PMS. It is open source under Apache-2.0, so every feature is in th
 **Is open source safe for a hotel?** Your guest data sits on a server you control, not in a vendor's shared cloud. The code is public, so anyone can check it, and it is: every pull request runs Semgrep security rules and a large suite of hotel-flow checks (double booking, folio math, tax, property scope), and outside researchers have reported issues privately and had them fixed and credited (see [Security](#security)). Access is role-based per property, and every change by staff or AI is logged with who, what and why.
 
 [![Star Kamra on GitHub](https://img.shields.io/badge/%E2%AD%90%20Star%20Kamra-help%20other%20hotels%20find%20it-1C3F38?style=for-the-badge)](https://github.com/Kamra-PMS/kamra-pms/stargazers)
+[![Subscribe to Kamra PMS on YouTube](https://img.shields.io/badge/Subscribe%20on%20YouTube-setup%20walkthroughs%20and%20feature%20videos-FF0000?style=for-the-badge&logo=youtube&logoColor=white)](https://www.youtube.com/@KamraPMS?sub_confirmation=1)
 
 ---
 
@@ -110,7 +112,7 @@ Everything below is in the free, open-source app.
 - Kamra Agent, the in-app assistant, with action cards to check in, collect or open a folio.
 - 178 MCP tools for Claude, ChatGPT or any MCP client. See [Run your hotel with AI](#run-your-hotel-with-ai).
 
-The staff UI is in English, German, Spanish, Arabic (right to left), Portuguese (Brazil), Indonesian, Filipino, Vietnamese, Swahili, Hindi, Tamil and Simplified Chinese. Module by module, with screenshots: [Features](https://kamrapms.com/docs/features).
+The staff UI is in English, German, Spanish, Arabic (right to left), Portuguese (Brazil), Indonesian, Filipino, Vietnamese, Swahili, Hindi, Tamil, Kannada and Simplified Chinese. Module by module, with screenshots: [Features](https://kamrapms.com/docs/features).
 
 ---
 
@@ -216,7 +218,7 @@ More answers: [FAQ](https://kamrapms.com/docs/faq).
 ## Docs and help
 
 - **Manual:** [kamrapms.com/docs](https://kamrapms.com/docs/) (guides by role, every module, self-hosting, FAQ), also in [Spanish](https://kamrapms.com/docs/es/) and [Arabic](https://kamrapms.com/docs/ar/)
-- **Videos:** [youtube.com/@KamraPMS](https://www.youtube.com/@KamraPMS)
+- **Videos:** [youtube.com/@KamraPMS](https://www.youtube.com/@KamraPMS?sub_confirmation=1): setup walkthroughs and a video for each feature. Subscribe to get new ones.
 - **Developers:** [REST API reference](https://kamrapms.com/docs/api-reference), [Postman collection](https://kamrapms.com/docs/kamra.postman_collection.json), [How Kamra works](https://kamrapms.com/docs/how-it-works)
 - **Why Kamra, and how we fund it:** [kamrapms.com/why-kamra](https://kamrapms.com/why-kamra/) and [kamrapms.com/how-kamra-makes-money](https://kamrapms.com/how-kamra-makes-money/)
 - **Bugs and ideas:** [GitHub issues](https://github.com/Kamra-PMS/kamra-pms/issues)

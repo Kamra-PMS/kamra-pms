@@ -3068,8 +3068,9 @@ and fire_kot in one call and one save.
 
 **GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
 
-The kitchen display: fired orders the kitchen still has work on. Scope
-to one outlet (each restaurant's own kitchen) and/or one station.
+The kitchen display: fired orders the kitchen still has work on, and
+those it finished in the last few minutes. Scope to one outlet (each
+restaurant's own kitchen) and/or one station.
 
 Each line carries a `state` the screen renders directly:
   cooking   - fired, still to make
@@ -3079,9 +3080,12 @@ Each line carries a `state` the screen renders directly:
               now, so it stays on the ticket (loudly) until acknowledged
   done      - already prepared; kept for context and to allow a recall
 
-A ticket is on the board while it has cooking, held or cancelled lines.
-Done lines ride along but never hold a ticket open, so "all ready" still
-clears it.
+A ticket is on the board while it has cooking, held or cancelled lines,
+and for 15 minutes after the last line is marked ready, so a wrong tap
+can be undone. Paying a bill, charging it to a room or making it
+complimentary does not take it off: its sent lines stay until ready.
+Unfinished lines of a closed bill drop off 12 hours after they were sent,
+lines never sent do not show on it, and a bill refunded in full leaves.
 
 `fired_at` per line is what the display ages against - a table that sat an
 hour over drinks must not hand the kitchen a ticket that is already red.
@@ -3120,7 +3124,8 @@ has no evidence anyone has seen it - a KOT can print to an empty pass.
 **POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
 
 Undo a mark-prepared: the line goes back to Fired and reappears on the
-display. A mis-tap on a greasy touchscreen must not be one-way.
+display. A mis-tap on a greasy touchscreen must not be one-way. On a
+closed bill this works while the bill is still on the display.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5915,6 +5920,7 @@ meal plan and what is due now under the property's payment policy.
 | `children` | no | `0` |
 | `child_ages` | no | `None` |
 | `voucher_code` | no | `None` |
+| `rooms` | no | `None` |
 
 ### `kamra.guest_booking.hold`
 
@@ -8369,6 +8375,7 @@ what it sleeps but within the extra guests it allows by arrangement.
 | `pets` | no | `0` |
 | `child_ages` | no | `None` |
 | `voucher_code` | no | `None` |
+| `rooms` | no | `None` |
 
 ### `kamra.public_api.precheckin_info` <Badge type='tip' text='public' />
 
@@ -8492,6 +8499,7 @@ the sleeping arrangement and agrees the price for them.
 | `child_ages` | no | `None` |
 | `marketing_consent` | no | `0` |
 | `source_tag` | no | `''` |
+| `rooms` | no | `None` |
 
 ### `kamra.public_api.access_info` <Badge type='tip' text='public' />
 

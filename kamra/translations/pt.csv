@@ -143,3 +143,18 @@ A stock entry cannot be dated before {0}.,Um lançamento de estoque não pode te
 Room {0} is not in this hotel.,O quarto {0} não é deste hotel.
 A ticket can only be linked to one in the same hotel.,Um ticket só pode ser vinculado a outro do mesmo hotel.
 This hotel does not sell day-use stays. Book at least one night.,Este hotel não vende estadias de uso diurno. Reserve pelo menos uma noite.
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,Os preços do menu não podem incluir impostos nem a taxa enquanto a faturação eletrónica desta propriedade estiver ativa: a fatura eletrónica acrescenta o imposto a cada linha.
+Room {0}: {1},Quarto {0}: {1}
+Room {0}:,Quarto {0}:
+Invalid rooms format.,Formato de quartos inválido.
+Rooms must be a list of room configurations.,Os quartos devem ser uma lista de configurações.
+At least 1 room is required.,É necessário pelo menos 1 quarto.
+Cannot search more than 10 rooms.,Não é possível pesquisar mais de 10 quartos.
+Each room must be an object.,Cada quarto deve ser um objeto.
+Each room must have at least 1 adult.,Cada quarto deve ter pelo menos 1 adulto.
+Children count cannot be negative.,O número de crianças não pode ser negativo.
+Booking limit exceeded (maximum 10 rooms per hour). Please try again later.,Limite de reservas excedido (máximo de 10 quartos por hora). Tente novamente mais tarde.
+Cannot book more than 10 rooms in a single transaction.,Não é possível reservar mais de 10 quartos de uma só vez.
+Each room must specify a room_type.,Cada quarto deve indicar um tipo de quarto.
+"Not enough rooms available for {0} (requested {1}, only {2} left).","Não há quartos suficientes de {0} (solicitados {1}, restam {2})."
+This booking was already made with a different number of rooms.,Esta reserva já foi feita com outro número de quartos.

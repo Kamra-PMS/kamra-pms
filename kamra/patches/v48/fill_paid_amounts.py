@@ -27,7 +27,8 @@ def execute():
 				tills[bill.property] = tills_required(bill.property)
 			if tills[bill.property]:
 				continue
-			tax = _bill_tax(frappe.get_doc("POS Order", bill.name))[1]
+			# what was taken then: bills were not rounded
+			tax = _bill_tax(frappe.get_doc("POS Order", bill.name), payable=False)[1]
 			amount = round(float(bill.order_total or 0) + tax, 2)
 		frappe.db.set_value("POS Order", bill.name, {"paid_amount": amount, "paid_tax": tax},
 		                    update_modified=False)

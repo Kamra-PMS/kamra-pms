@@ -31,6 +31,8 @@ const inr = (n: unknown) =>
   fmtAmount(n ?? 0)
 
 interface InvoiceData {
+  /** the levy's name where it can be chosen per charge, else null */
+  levy?: string | null
   folio: {
     name: string
     property?: string
@@ -42,6 +44,8 @@ interface InvoiceData {
       name: string
       posting_date: string
       charge_type: string
+      /** shared by an extra's charge and its levy line */
+      levy_link?: string | null
       description: string
       allowance_serial?: string | null
       /** on a void's reversal line: the line it reverses (both stay on the bill) */
@@ -284,7 +288,7 @@ export default function FolioView() {
 
   const [charge, setCharge] = useState({
     charge_type: "Food & Beverage", description: "", amount: "", gst_rate: "5",
-    is_alcohol: false,
+    is_alcohol: false, levy: true,
   })
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [voidFor, setVoidFor] = useState<string | null>(null)
@@ -752,7 +756,9 @@ export default function FolioView() {
         const bills = siblings.filter((s) => s.bill_to_name && s.status === "Open" && s.name !== folio.name)
         const rows = selected.size
           ? folio.charges.filter((c) => selected.has(c.name))
-          : folio.charges.filter((c) => ["Room", "Meal Plan", "Room Levy"].includes(c.charge_type) && c.amount > 0)
+          : folio.charges.filter((c) => ["Room", "Meal Plan", "Room Levy"].includes(c.charge_type) && c.amount > 0
+              // an extra's levy is shared with its charge, not on its own
+              && !(c.charge_type === "Room Levy" && c.levy_link))
         const even = (100 / (bills.length + 1)).toFixed(2)
         const pct = (f: string) => shares[f] ?? even
         const total = bills.reduce((n, b) => n + Number(pct(b.name) || 0), 0)
@@ -971,6 +977,14 @@ export default function FolioView() {
                   const sel = folio.charges.filter((c) => selected.has(c.name))
                   const selTotal = sel.reduce((s, c) => s + (c.total || 0), 0)
                   const one = sel.length === 1 ? sel[0] : null
+                  // an extra and its levy move and split together, so what
+                  // goes includes the lines that share a ticked line's key
+                  const links = new Set(sel.map((c) => c.levy_link).filter(Boolean))
+                  const goingTotal = folio.charges
+                    .filter((c) => selected.has(c.name) || (
+                      !!c.levy_link && links.has(c.levy_link) && c.amount > 0 && !c.reversal_of
+                      && !folio.charges.some((r) => r.reversal_of === c.name)))
+                    .reduce((s, c) => s + (c.total || 0), 0)
                   const v = partVal.trim()
                   const isPct = v.endsWith("%")
                   const num = Number(v.replace("%", ""))
@@ -979,10 +993,11 @@ export default function FolioView() {
                     (isPct ? num < 100 : num < (one.amount || 0))
                   const partBad = !!one && !!v && !partOk
                   const movedTotal = !one || !partOk
-                    ? selTotal
-                    : isPct
+                    ? goingTotal
+                    : (isPct
                       ? ((one.total || 0) * num) / 100
-                      : num * (1 + (one.gst_rate || 0) / 100)
+                      : num * (1 + (one.gst_rate || 0) / 100))
+                      + (goingTotal - (one.total || 0)) * (isPct ? num / 100 : num / one.amount)
                   const moveTo = (to: string) =>
                     act(async () => {
                       if (one && partOk) {
@@ -1553,6 +1568,18 @@ export default function FolioView() {
                 />
                 {t("Alcohol")}
               </label>)}
+              {data.levy && charge.charge_type !== "Stolen / Damaged Items" && (
+              <label className="flex items-center gap-1.5 text-sm text-zinc-600">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-brand-600"
+                  checked={charge.levy}
+                  onChange={(e) =>
+                    setCharge({ ...charge, levy: e.target.checked })
+                  }
+                />
+                {t("Add {levy}", { levy: data.levy })}
+              </label>)}
               <Button
                 disabled={busy || !charge.amount || (fixedRate === null && shownRate === "")}
                 onClick={() =>
@@ -1566,6 +1593,7 @@ export default function FolioView() {
                         ? fixedRate
                         : Number(shownRate || (rates[0] ?? 0)),
                       is_alcohol: charge.is_alcohol ? 1 : 0,
+                      levy: charge.levy ? 1 : 0,
                     }),
                   )
                 }

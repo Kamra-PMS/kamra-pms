@@ -24,6 +24,12 @@
   "levy_percent",
   "levy_taxable",
   "levy_amount",
+  "prices_include_tax",
+  "prices_include_levy",
+  "menu_discount",
+  "menu_total",
+  "menu_tax_percent",
+  "menu_tax",
   "column_break_b",
   "posted_to_folio",
   "notes",
@@ -165,6 +171,47 @@
    "fieldtype": "Currency",
    "label": "Levy",
    "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "prices_include_tax",
+   "fieldtype": "Check",
+   "label": "Menu Prices Include Tax",
+   "read_only": 1
+  },
+  {
+   "default": "0",
+   "fieldname": "prices_include_levy",
+   "fieldtype": "Check",
+   "label": "Menu Prices Include The Levy",
+   "read_only": 1
+  },
+  {
+   "fieldname": "menu_discount",
+   "fieldtype": "Currency",
+   "label": "Discount On Menu Prices",
+   "read_only": 1,
+   "description": "The discount as typed at the till, off the menu prices. Set only where menu prices include tax or the levy."
+  },
+  {
+   "fieldname": "menu_total",
+   "fieldtype": "Currency",
+   "label": "Total At Menu Prices",
+   "read_only": 1,
+   "description": "What the bill comes to at menu prices, after the discount. Set only where menu prices include tax or the levy."
+  },
+  {
+   "fieldname": "menu_tax_percent",
+   "fieldtype": "Percent",
+   "label": "Tax % In Menu Prices",
+   "read_only": 1
+  },
+  {
+   "fieldname": "menu_tax",
+   "fieldtype": "Currency",
+   "label": "Tax In Menu Prices",
+   "read_only": 1,
+   "description": "The tax the bill was priced with. Set only where menu prices include tax."
   },
   {
    "fieldname": "column_break_b",
@@ -402,7 +449,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-26 22:00:00.000000",
+ "modified": "2026-11-29 13:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "POS Order",

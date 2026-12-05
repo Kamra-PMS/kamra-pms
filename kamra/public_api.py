@@ -8,8 +8,9 @@ behind auth. Money still comes only from the pricing engine.
 import re
 
 import frappe
+from frappe import _
 from frappe.rate_limiter import rate_limit
-from frappe.utils import cint, date_diff
+from frappe.utils import cint, date_diff, flt
 
 from kamra.authz import act_as
 from kamra.booking_slugs import resolve_public_slug, slugify
@@ -52,6 +53,14 @@ def _room_type_payload(rt) -> dict:
 		"latitude": rt.get("latitude"),
 		"longitude": rt.get("longitude"),
 	}
+
+
+def _tracking_ids(prop) -> dict:
+	"""Checked again on the way out: a value written past validate() is dropped."""
+	from kamra.kamra.doctype.property.property import TRACKING_IDS
+
+	return {field: value if pattern.fullmatch(value := prop.get(field) or "") else None
+	        for field, pattern in TRACKING_IDS.items()}
 
 
 def _property_payload(prop) -> dict:
@@ -97,6 +106,7 @@ def _property_payload(prop) -> dict:
 		"meta_description": prop.get("meta_description"),
 		"og_image": prop.get("og_image"),
 		"page_slug": prop.get("page_slug"),
+		**_tracking_ids(prop),
 		"booking_engine_enabled": prop.get("booking_engine_enabled"),
 		"payment_mode": prop.get("booking_payment_mode") or "Pay at hotel",
 		"advance_percent": float(prop.get("advance_percent") or 0),
@@ -339,14 +349,15 @@ def showcase(property: str, listing_slug: str | None = None,
 
 	locations = _build_locations(prop, room_types)
 
-	experiences = frappe.get_all(
+	from kamra.pricing import offered_extras
+	experiences = offered_extras(property, frappe.get_all(
 		"Experience",
 		filters={"property": property, "disabled": 0,
 		         "show_on_booking_page": 1},
 		fields=["name", "experience_name", "category", "price", "duration",
 		        "description", "image_url", "gst_rate"],
 		order_by="category asc",
-	)
+	))
 
 	meal_plans = frappe.get_all(
 		"Meal Plan", filters={"property": property, "disabled": 0},
@@ -369,11 +380,13 @@ def showcase(property: str, listing_slug: str | None = None,
 
 
 @frappe.whitelist(allow_guest=True)
+@rate_limit(limit=120, seconds=3600)
 def search_stay(property: str, check_in_date: str, check_out_date: str,
                 adults: int = 2, children: int = 0,
                 listing_slug: str | None = None,
                 location_slug: str | None = None, pets: int = 0,
-                child_ages=None, voucher_code: str | None = None):
+                child_ages=None, voucher_code: str | None = None,
+                rooms=None):
 	"""Availability + real quoted price per room type for the stay.
 
 	Each available row also carries `plans`: the stay quoted room only
@@ -386,7 +399,8 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 	is free, a child or an adult; without it `children` are all children.
 	Each row says whether the room type can take the party: `available`, a
 	`reason` when it cannot, and `needs_confirmation` when the party is above
-	what it sleeps but within the extra guests it allows by arrangement."""
+	what it sleeps but within the extra guests it allows by arrangement.
+	`rooms` ([{adults, children, child_ages}, ...]) evaluates multi-room availability."""
 	# available_rooms is staff-only (@require_roles) since it's also an
 	# MCP / Kamra Agent tool; guests need the same availability math without
 	# role gate, so this calls the same underlying helpers directly.
@@ -412,7 +426,41 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 		order_by="price_per_adult asc")
 	free = [m.name for m in mps if not (m.price_per_adult or m.price_per_child)]
 	meal_plans = [free[0] if free else ""] + [m.name for m in mps if m.name not in free]
-	results = []
+
+	parsed_rooms = None
+	if rooms:
+		if isinstance(rooms, str):
+			try:
+				parsed_rooms = frappe.parse_json(rooms)
+			except Exception:
+				frappe.throw(_("Invalid rooms format."))
+		elif isinstance(rooms, list):
+			parsed_rooms = rooms
+		else:
+			frappe.throw(_("Rooms must be a list of room configurations."))
+
+		if not parsed_rooms:
+			frappe.throw(_("At least 1 room is required."))
+		if len(parsed_rooms) > 10:
+			frappe.throw(_("Cannot search more than 10 rooms."))
+
+		for idx, r in enumerate(parsed_rooms):
+			if not isinstance(r, dict):
+				_throw_for_room(idx, _("Each room must be an object."))
+			r_a = cint(r.get("adults", 0))
+			r_c = cint(r.get("children", 0))
+			if r_a < 1:
+				_throw_for_room(idx, _("Each room must have at least 1 adult."))
+			if r_c < 0:
+				_throw_for_room(idx, _("Children count cannot be negative."))
+
+		if len(parsed_rooms) == 1:
+			adults = cint(parsed_rooms[0].get("adults", 1))
+			children = cint(parsed_rooms[0].get("children", 0))
+			ages = _child_ages(parsed_rooms[0].get("child_ages"))
+			parsed_rooms = None
+
+	available_map = {}
 	for rt in frappe.get_all(
 		"Room Type",
 		filters=_room_type_filters(property, listing_slug, location_slug),
@@ -430,54 +478,84 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 			left = len(free)
 		# stays with no room number leave the physical rooms free
 		left = cap_to_unsold(property, rt, check_in_date, check_out_date, left)
-		rtd = frappe.get_cached_doc("Room Type", rt)
-		a, c, infants = _party(rtd, adults, children, ages)
-		above, beds = capacity_overflow(rtd, a, c)
-		row = {"room_type": rt, "rooms_left": left, "quote": None,
-		       "available": bool(left), "adults": a, "children": c,
-		       "infants": infants}
-		if above > beds:
-			row.update(available=False, reason=TOO_MANY_GUESTS)
-			results.append(row)
-			continue
-		if above:
-			row.update(needs_confirmation=True,
-			           confirmation_reason=_over_capacity_note(above))
-		blocked = left and stay_restriction_error(
-			property, rt, None, check_in_date, check_out_date)
-		if blocked:
-			row.update(available=False, reason=blocked)
-		elif left:
-			try:
-				plans = []
-				for mp in meal_plans:
-					pq = quote(property, rt, check_in_date, check_out_date,
-					           a, c, mp or None, voucher_code=voucher,
-					           pets=int(pets or 0))
-					plan = {"meal_plan": mp, "amount_after_tax": pq["amount_after_tax"],
-					        **_payment_split(prop, pq["amount_after_tax"],
-					                         pq.get("stay_rules"))}
-					if voucher:
-						plan["list_amount"] = quote(
-							property, rt, check_in_date, check_out_date, a, c,
-							mp or None, pets=int(pets or 0))["amount_after_tax"]
-					if not plans:
-						q = pq
-					plans.append(plan)
-				rules = q.get("stay_rules") or {}
-				q.update(_payment_split(prop, q.get("amount_after_tax"), rules))
-				row["quote"] = q
-				row["plans"] = plans
-				need = max(int(rules.get("minimum_nights") or 0),
-				           int(prop.get("minimum_nights") or 1))
-				if nights < need:
-					row.update(available=False, reason=(
-						f"These dates need a stay of at least {need} nights"
-						+ (f" ({rules['season']})." if rules.get("season") else ".")))
-			except Exception:
-				pass  # still list the room type even if this date range cannot be quoted
-		results.append(row)
-	return results
+		available_map[rt] = left
+
+	def _eval_party(p_adults, p_children, p_ages, p_pets=int(pets or 0),
+	                p_voucher=voucher, p_cap=0):
+		res = []
+		for rt, left in available_map.items():
+			rtd = frappe.get_cached_doc("Room Type", rt)
+			a, c, infants = _party(rtd, p_adults, p_children, p_ages)
+			above, beds = capacity_overflow(rtd, a, c)
+			row = {"room_type": rt, "rooms_left": left, "quote": None,
+			       "available": bool(left), "adults": a, "children": c,
+			       "infants": infants}
+			if above > beds:
+				row.update(available=False, reason=TOO_MANY_GUESTS)
+				res.append(row)
+				continue
+			if above:
+				row.update(needs_confirmation=True,
+				           confirmation_reason=_over_capacity_note(above))
+			blocked = left and stay_restriction_error(
+				property, rt, None, check_in_date, check_out_date)
+			if blocked:
+				row.update(available=False, reason=blocked)
+			elif left:
+				try:
+					plans = []
+					for mp in meal_plans:
+						pq = quote(property, rt, check_in_date, check_out_date,
+						           a, c, mp or None, voucher_code=p_voucher,
+						           voucher_cap=p_cap, pets=p_pets)
+						plan = {"meal_plan": mp, "amount_after_tax": pq["amount_after_tax"],
+						        **_payment_split(prop, pq["amount_after_tax"],
+						                         pq.get("stay_rules"))}
+						if voucher:
+							plan["list_amount"] = quote(
+								property, rt, check_in_date, check_out_date, a, c,
+								mp or None, pets=p_pets)["amount_after_tax"]
+						if not plans:
+							q = pq
+						plans.append(plan)
+					rules = q.get("stay_rules") or {}
+					q.update(_payment_split(prop, q.get("amount_after_tax"), rules))
+					row["quote"] = q
+					row["plans"] = plans
+					need = max(int(rules.get("minimum_nights") or 0),
+					           int(prop.get("minimum_nights") or 1))
+					if nights < need:
+						row.update(available=False, reason=(
+							f"These dates need a stay of at least {need} nights"
+							+ (f" ({rules['season']})." if rules.get("season") else ".")))
+				except Exception:
+					pass  # still list the room type even if this date range cannot be quoted
+			res.append(row)
+		return res
+
+	if parsed_rooms and len(parsed_rooms) > 1:
+		n = len(parsed_rooms)
+		flat = _flat_voucher_value(property, voucher)
+		# the same even split book() makes: one flat voucher over all rooms
+		shares = _split_flat_voucher(flat, [flat] * n) if flat else [0] * n
+		return {
+			"multi_room": True,
+			"rooms": [
+				_eval_party(
+					cint(r.get("adults", 1)),
+					cint(r.get("children", 0)),
+					_child_ages(r.get("child_ages")),
+					# book() puts the pets on the first room only
+					int(pets or 0) if idx == 0 else 0,
+					None if flat and not shares[idx] else voucher,
+					shares[idx],
+				)
+				for idx, r in enumerate(parsed_rooms)
+			],
+			"inventory": available_map,
+		}
+
+	return _eval_party(adults, children, ages)
 
 
 def _usable_voucher(property: str, code: str | None, nights: int) -> str | None:
@@ -490,6 +568,35 @@ def _usable_voucher(property: str, code: str | None, nights: int) -> str | None:
 	except frappe.ValidationError:
 		return None
 	return code.strip()
+
+
+def _flat_voucher_value(property: str, code: str | None) -> float:
+	"""The amount of a flat voucher; 0 for no voucher or a percentage one."""
+	if not code:
+		return 0.0
+	v = frappe.db.get_value(
+		"Discount Voucher",
+		{"property": property, "voucher_code": code.strip().upper()},
+		["discount_type", "value"], as_dict=True)
+	return flt(v.value) if v and v.discount_type != "Percent" else 0.0
+
+
+def _split_flat_voucher(value: float, caps: list[float]) -> list[float]:
+	"""Spread one flat voucher over the rooms of a booking: evenly, and what a
+	room cannot take (its `cap`, the most the voucher could take off it) goes
+	to the others, so the shares add up to the voucher."""
+	total = round(flt(value) * 100)
+	limits = [round(flt(c) * 100) for c in caps]
+	each = total // len(limits)
+	shares = [each] * len(limits)
+	shares[0] += total - each * len(limits)
+	shares = [min(s, c) for s, c in zip(shares, limits, strict=True)]
+	left = total - sum(shares)
+	for i, cap in enumerate(limits):
+		extra = min(left, cap - shares[i])
+		shares[i] += extra
+		left -= extra
+	return [s / 100 for s in shares]
 
 
 def _res_by_token(token: str):
@@ -860,6 +967,48 @@ def request_guest_laundry(token: str, notes: str = "", express: int = 0):
 TOO_MANY_GUESTS = "The property cannot accommodate the number of people requested."
 
 
+def _throw_for_room(room_index: int, msg: str):
+	"""Refuse a multi-room request naming which room failed.
+
+	`room_index` is 0-based (matches the `rooms[]` payload / frontend tabs).
+	The human message is prefixed with a 1-based "Room N:" for text matchers;
+	`room_index` is also attached on the last `_server_messages` entry so the
+	client can mark the right room without scraping the string.
+	"""
+	labeled = _("Room {0}: {1}").format(room_index + 1, msg)
+	try:
+		frappe.throw(labeled)
+	except Exception:
+		_annotate_last_message(room_index=room_index)
+		raise
+
+
+def _annotate_last_message(room_index: int | None = None, **extra):
+	"""Merge keys onto the most recent frappe message_log entry, if any.
+
+	When `room_index` is set, also prefix the message with a 1-based
+	"Room N:" so text-based UI matchers keep working.
+	"""
+	log = getattr(frappe.local, "message_log", None) or []
+	if not log:
+		return
+	try:
+		entry = log[-1]
+		data = frappe.parse_json(entry) if isinstance(entry, str) else dict(entry)
+		if room_index is not None:
+			extra = {**extra, "room_index": room_index}
+			msg = str(data.get("message") or "")
+			prefix = _("Room {0}:").format(room_index + 1)
+			if msg and prefix not in msg and f"Room {room_index + 1}:" not in msg:
+				data["message"] = f"{prefix} {msg}"
+		data.update(extra)
+		log[-1] = frappe.as_json(data) if isinstance(entry, str) else data
+	except Exception:
+		# annotating is a nicety: the refusal being raised must reach the guest
+		# as it is, so an odd message shape is left alone
+		pass
+
+
 def _child_ages(child_ages) -> list[int] | None:
 	"""Ages from the request - a list, a JSON list or "3,8,13". None when the
 	caller sent only a children count."""
@@ -952,54 +1101,23 @@ def clean_source_tag(property: str, tag: str | None) -> str | None:
 	return tag
 
 
-@frappe.whitelist(allow_guest=True, methods=["POST"])
-@rate_limit(limit=10, seconds=3600)
-def book(property: str, room_type: str, check_in_date: str,
-         check_out_date: str, guest_name: str, phone: str,
-         email: str = "", adults: int = 2, children: int = 0,
-         meal_plan: str = "", special_requests: str = "", addons=None,
-         voucher_code: str = "", idempotency_key: str = "", pets: int = 0,
-         child_ages=None, marketing_consent: int = 0, source_tag: str = ""):
-	"""Create a Website booking. `source_tag` is the src / utm_source tag of
-	the booking link the guest came in on, kept on the reservation when the
-	property has booking links on (#560). An existing guest profile is reused when
-	both the phone and the full name match; staff verify at check-in.
-	The advance owed is computed from the property's
-	current payment policy and snapshotted onto the booking.
-
-	Instant mode (default): Confirmed when nothing is due now, else
-	Pending Payment with a hold window. Request to Book: Requested (no
-	inventory) until the host approves. A party above what the room sleeps,
-	within the extra guests it allows, is also Requested: the host confirms
-	the sleeping arrangement and agrees the price for them.
-	"""
-	if not guest_name.strip() or not phone.strip():
-		frappe.throw("Name and phone are required.")
-
+def _book_single_stay(property: str, room_type: str, check_in_date: str,
+                      check_out_date: str, guest_name: str, phone: str,
+                      email: str = "", adults: int = 2, children: int = 0,
+                      meal_plan: str = "", special_requests: str = "",
+                      safe_addons=None, voucher_code: str = "",
+                      idempotency_key: str = "", pets: int = 0,
+                      child_ages=None, marketing_consent: int = 0,
+                      source_tag: str = "", prop=None, commit: bool = True,
+                      voucher_cap: float = 0):
 	from kamra.pricing import capacity_overflow
-
-	prop = _public_property(frappe.get_cached_doc("Property", property))
+	if not prop:
+		prop = _public_property(frappe.get_cached_doc("Property", property))
 	rtd = frappe.get_cached_doc("Room Type", room_type)
 	adults, children, infants = _party(rtd, adults, children, _child_ages(child_ages))
 	above, beds = capacity_overflow(rtd, adults, children)
 	if above > beds:
 		frappe.throw(TOO_MANY_GUESTS)
-
-	# a guest may only add experiences the hotel actually publishes for this
-	# property - never a private, disabled or another property's experience,
-	# and always at the hotel's own price (qty is all the guest controls)
-	if isinstance(addons, str):
-		addons = frappe.parse_json(addons)
-	public_ids = set(frappe.get_all(
-		"Experience",
-		filters={"property": property, "disabled": 0, "show_on_booking_page": 1},
-		pluck="name",
-	))
-	safe_addons = [
-		{"experience": a["experience"], "qty": max(1, int(a.get("qty") or 1))}
-		for a in (addons or [])
-		if a.get("experience") in public_ids
-	]
 
 	from kamra.api import create_booking
 	from kamra.pricing import advance_amount
@@ -1014,7 +1132,8 @@ def book(property: str, room_type: str, check_in_date: str,
 	q = price_quote(
 		property, room_type, check_in_date, check_out_date,
 		int(adults), int(children), meal_plan or None,
-		voucher_code=voucher_code or None, pets=int(pets or 0),
+		voucher_code=voucher_code or None, voucher_cap=voucher_cap,
+		pets=int(pets or 0),
 	)
 	stay_rules = q.get("stay_rules") or {}
 	advance_due, policy = _advance_terms(
@@ -1036,6 +1155,7 @@ def book(property: str, room_type: str, check_in_date: str,
 		# a blacklisted number gets the hidden refusal (validate_blacklist)
 		frappe.flags.kamra_public_booking = True
 		started = frappe.utils.now_datetime()  # creation keeps microseconds
+		frappe.flags.kamra_voucher_cap = voucher_cap
 		try:
 			result = create_booking(
 				property=property,
@@ -1064,6 +1184,7 @@ def book(property: str, room_type: str, check_in_date: str,
 			)
 		finally:
 			frappe.flags.kamra_public_booking = False
+			frappe.flags.kamra_voucher_cap = None
 		# snapshot the advance owed from the policy in force RIGHT NOW, so a
 		# later change to the property's payment config never re-bills this guest
 		total = float(result["amount_after_tax"] or 0)
@@ -1105,7 +1226,8 @@ def book(property: str, room_type: str, check_in_date: str,
 			# the guest ticked the (unticked by default) offers box
 			from kamra.privacy import set_marketing_consent
 			set_marketing_consent(result["guest"], 1, "Booking Page", property)
-		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
+		if commit:
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
 
 	final_status = frappe.db.get_value(
 		"Reservation", result["reservation"], "status")
@@ -1129,6 +1251,352 @@ def book(property: str, room_type: str, check_in_date: str,
 			frappe.db.get_value("Property", property, "security_deposit_amount") or 0
 		),
 	}
+
+
+def _check_booking_room_rate_limit(num_rooms: int = 1):
+	"""Abuse limit: count total rooms held per IP per hour, rejecting > 10."""
+	ip = getattr(frappe.local, "request_ip", None) or "127.0.0.1"
+	key = f"kamra:rate_limit:book_rooms:{ip}"
+	cache = frappe.cache()
+	counter = cache.make_key(key)
+	# SET NX + INCRBY: parallel requests cannot all read the same old count
+	cache.set(counter, 0, ex=3600, nx=True)
+	if cache.incrby(counter, num_rooms) > 10:
+		cache.decrby(counter, num_rooms)
+		frappe.throw(
+			_("Booking limit exceeded (maximum 10 rooms per hour). Please try again later."),
+			frappe.TooManyRequestsError,
+		)
+
+
+def _public_replay(property, key, check_in_date, check_out_date, guest_name,
+                   phone, rooms, room_type) -> dict | None:
+	"""What book() answers when this key has already booked: the same stays,
+	nothing new. None when the key is unused. A key used for another stay or
+	guest, or another number of rooms, is refused."""
+	from kamra.api import _assert_key_matches
+	from kamra.booking_refs import resolve_room_type
+	from kamra.pricing import advance_amount, stay_season_rules
+
+	# the keys book() writes: the caller's own for one room, key-N for several
+	keys = [f"{key}-{i}" for i in range(10)] if rooms else [key]
+	found = frappe.get_all(
+		"Reservation",
+		filters={"property": property, "idempotency_key": ("in", keys)},
+		fields=["name", "idempotency_key", "group_booking", "payment_policy",
+		        "status", "amount_after_tax", "advance_due",
+		        "over_capacity_guests", "room_type", "check_in_date",
+		        "check_out_date"])
+	if not found:
+		return None
+	found.sort(key=lambda r: keys.index(r.idempotency_key))
+	if rooms and len(found) != len(rooms):
+		frappe.throw(_("This booking was already made with a different number of rooms."))
+	for r in found:
+		wanted = (rooms[keys.index(r.idempotency_key)]["room_type"]
+		          if rooms else resolve_room_type(property, room_type))
+		_assert_key_matches(
+			r.name, r.idempotency_key, wanted, check_in_date, check_out_date,
+			guest=None, guest_name=guest_name, phone=phone)
+
+	total = sum(flt(r.amount_after_tax) for r in found)
+	due = sum(flt(r.advance_due) for r in found)
+	above = [cint(r.over_capacity_guests) for r in found if cint(r.over_capacity_guests) > 0]
+	out = {
+		"reservation": found[0].name,
+		"amount_after_tax": round(total, 2),
+		"advance_due": round(due, 2),
+		"balance_at_hotel": advance_amount(property, max(0.0, total - due)),
+		"payment_policy": found[0].payment_policy,
+		"pay_at_hotel": due <= 0,
+		"status": next((r.status for r in found if r.status != "Confirmed"), "Confirmed"),
+		"needs_confirmation": bool(above),
+		"confirmation_reason": _over_capacity_note(above[0]) if above else None,
+		"is_holiday": any(
+			stay_season_rules(property, r.check_in_date, r.check_out_date,
+			                  r.room_type).get("is_holiday") for r in found),
+		"idempotent_replay": 1,
+		"cleaning_fee": float(
+			frappe.db.get_value("Property", property, "cleaning_fee") or 0
+		),
+		"security_deposit_amount": float(
+			frappe.db.get_value("Property", property, "security_deposit_amount") or 0
+		),
+	}
+	if rooms:
+		out["reservations"] = [r.name for r in found]
+		out["group_booking"] = found[0].group_booking
+	return out
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=10, seconds=3600)
+def book(property: str, room_type: str = "", check_in_date: str = "",
+         check_out_date: str = "", guest_name: str = "", phone: str = "",
+         email: str = "", adults: int = 2, children: int = 0,
+         meal_plan: str = "", special_requests: str = "", addons=None,
+         voucher_code: str = "", idempotency_key: str = "", pets: int = 0,
+         child_ages=None, marketing_consent: int = 0, source_tag: str = "",
+         rooms=None):
+	"""Create a Website booking. `source_tag` is the src / utm_source tag of
+	the booking link the guest came in on, kept on the reservation when the
+	property has booking links on (#560). An existing guest profile is reused when
+	both the phone and the full name match; staff verify at check-in.
+	The advance owed is computed from the property's
+	current payment policy and snapshotted onto the booking.
+
+	Instant mode (default): Confirmed when nothing is due now, else
+	Pending Payment with a hold window. Request to Book: Requested (no
+	inventory) until the host approves. A party above what the room sleeps,
+	within the extra guests it allows, is also Requested: the host confirms
+	the sleeping arrangement and agrees the price for them.
+
+	`rooms` ([{room_type, adults, children, meal_plan, child_ages}, ...])
+	supports booking multiple rooms in a single checkout transaction."""
+	if not guest_name.strip() or not phone.strip():
+		frappe.throw("Name and phone are required.")
+
+	prop = _public_property(frappe.get_cached_doc("Property", property))
+	if isinstance(addons, str):
+		addons = frappe.parse_json(addons)
+	public_ids = set(frappe.get_all(
+		"Experience",
+		filters={"property": property, "disabled": 0, "show_on_booking_page": 1},
+		pluck="name",
+	))
+	safe_addons = [
+		{"experience": a["experience"], "qty": max(1, int(a.get("qty") or 1))}
+		for a in (addons or [])
+		if a.get("experience") in public_ids
+	]
+
+	from kamra.pricing import capacity_overflow
+	parsed_rooms = None
+	if rooms:
+		if isinstance(rooms, str):
+			try:
+				parsed_rooms = frappe.parse_json(rooms)
+			except Exception:
+				frappe.throw(_("Invalid rooms format."))
+		elif isinstance(rooms, list):
+			parsed_rooms = rooms
+		else:
+			frappe.throw(_("Rooms must be a list of room configurations."))
+
+		if not parsed_rooms:
+			frappe.throw(_("At least 1 room is required."))
+		if len(parsed_rooms) > 10:
+			frappe.throw(_("Cannot book more than 10 rooms in a single transaction."))
+
+		for idx, rm in enumerate(parsed_rooms):
+			if not isinstance(rm, dict):
+				_throw_for_room(idx, _("Each room must be an object."))
+			rt = rm.get("room_type")
+			if not rt:
+				_throw_for_room(idx, _("Each room must specify a room_type."))
+			r_a = cint(rm.get("adults", 0))
+			r_c = cint(rm.get("children", 0))
+			if r_a < 1:
+				_throw_for_room(idx, _("Each room must have at least 1 adult."))
+			if r_c < 0:
+				_throw_for_room(idx, _("Children count cannot be negative."))
+			rtd = frappe.get_cached_doc("Room Type", rt)
+			a, c, infants = _party(rtd, r_a, r_c, _child_ages(rm.get("child_ages")))
+			above, beds = capacity_overflow(rtd, a, c)
+			if above > beds:
+				_throw_for_room(idx, TOO_MANY_GUESTS)
+
+		if len(parsed_rooms) == 1:
+			room_type = parsed_rooms[0]["room_type"]
+			adults = cint(parsed_rooms[0].get("adults", 1))
+			children = cint(parsed_rooms[0].get("children", 0))
+			meal_plan = parsed_rooms[0].get("meal_plan") or meal_plan
+			child_ages = parsed_rooms[0].get("child_ages")
+			parsed_rooms = None
+
+	idempotency_key = (idempotency_key or "").strip()[:130]
+	if idempotency_key or parsed_rooms:
+		# One booking decision at a time for this property, taken before any
+		# read of what is already booked: a double submit waits here, then
+		# sees the first request's rooms and replays them. The commit (nothing
+		# is written yet) drops the older read snapshot.
+		from kamra.kamra.doctype.reservation.reservation import (
+			lock_property_for_inventory,
+		)
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- ends the read snapshot before the inventory lock; nothing has been written
+		lock_property_for_inventory(property)
+	if idempotency_key:
+		replay = _public_replay(
+			property, idempotency_key, check_in_date, check_out_date,
+			guest_name, phone, parsed_rooms, room_type)
+		if replay:
+			return replay
+
+	if parsed_rooms and len(parsed_rooms) > 1:
+		_check_booking_room_rate_limit(len(parsed_rooms))
+
+		from kamra.api import _available_rooms_raw, _block_hold
+		from kamra.siu.availability import has_active_sius, sellable_count
+
+		req_by_rt = {}
+		for rm in parsed_rooms:
+			rt = rm["room_type"]
+			req_by_rt[rt] = req_by_rt.get(rt, 0) + 1
+
+		for rt, count in req_by_rt.items():
+			hold = _block_hold(property, rt, check_in_date, check_out_date)
+			if has_active_sius(property, rt):
+				left = max(0, sellable_count(property, rt, check_in_date, check_out_date) - (hold or 0))
+			else:
+				free = _available_rooms_raw(property, rt, check_in_date, check_out_date)
+				if hold:
+					free = free[:max(0, len(free) - hold)]
+				left = len(free)
+			if count > left:
+				frappe.throw(_("Not enough rooms available for {0} (requested {1}, only {2} left).").format(rt, count, left))
+
+		created_list = []
+		total_advance_due = 0.0
+		total_amount = 0.0
+		overall_status = "Confirmed"
+		policy = None
+		any_needs_confirmation = False
+		confirmation_reasons = []
+		any_holiday = False
+
+		# a flat voucher counts once: each room holds a share of it
+		shares = None
+		if voucher_code:
+			from kamra.pricing import quote, validate_voucher
+			v = validate_voucher(
+				property, voucher_code,
+				max(date_diff(check_out_date, check_in_date), 1))
+			if v.discount_type != "Percent":
+				caps = []
+				for idx, rm in enumerate(parsed_rooms):
+					a, c, _infants = _party(
+						frappe.get_cached_doc("Room Type", rm["room_type"]),
+						cint(rm.get("adults", 1)), cint(rm.get("children", 0)),
+						_child_ages(rm.get("child_ages")))
+					caps.append(quote(
+						property, rm["room_type"], check_in_date, check_out_date,
+						a, c, rm.get("meal_plan") or None,
+						voucher_code=voucher_code,
+						pets=int(pets or 0) if idx == 0 else 0)["discount"])
+				shares = _split_flat_voucher(v.value, caps)
+
+		frappe.flags.kamra_skip_voucher_consume = True
+		try:
+			for idx, rm in enumerate(parsed_rooms):
+				rt = rm["room_type"]
+				rm_adults = cint(rm.get("adults", 1))
+				rm_children = cint(rm.get("children", 0))
+				rm_meal_plan = rm.get("meal_plan") or ""
+				rm_ages = rm.get("child_ages")
+				rm_key = f"{idempotency_key}-{idx}" if idempotency_key else ""
+
+				try:
+					res = _book_single_stay(
+						property=property, room_type=rt, check_in_date=check_in_date,
+						check_out_date=check_out_date, guest_name=guest_name, phone=phone,
+						email=email, adults=rm_adults, children=rm_children,
+						meal_plan=rm_meal_plan, special_requests=special_requests if idx == 0 else "",
+						safe_addons=safe_addons if idx == 0 else None,
+						voucher_code="" if shares and not shares[idx] else voucher_code,
+						voucher_cap=shares[idx] if shares else 0,
+						idempotency_key=rm_key, pets=pets if idx == 0 else 0,
+						child_ages=rm_ages, marketing_consent=marketing_consent if idx == 0 else 0,
+						source_tag=source_tag, prop=prop, commit=False,
+					)
+				except frappe.ValidationError:
+					_annotate_last_message(room_index=idx)
+					raise
+				created_list.append(res)
+				total_advance_due += float(res.get("advance_due") or 0)
+				total_amount += float(res.get("amount_after_tax") or 0)
+				policy = res.get("payment_policy") or policy
+				if res.get("status") != "Confirmed":
+					overall_status = res.get("status")
+				if res.get("needs_confirmation"):
+					any_needs_confirmation = True
+					if res.get("confirmation_reason"):
+						confirmation_reasons.append(res["confirmation_reason"])
+				if res.get("is_holiday"):
+					any_holiday = True
+
+			res_names = [r["reservation"] for r in created_list]
+			gb_status = "Confirmed" if overall_status == "Confirmed" else "Open"
+			gb = frappe.get_doc({
+				"doctype": "Group Booking",
+				"property": property,
+				"group_name": f"{guest_name} ({len(res_names)} rooms)",
+				"check_in_date": check_in_date,
+				"check_out_date": check_out_date,
+				"status": gb_status,
+				"deposit_due": round(total_advance_due, 2),
+				"master_reservation": res_names[0],
+				"master_pays": "Room only",
+				"notes": f"Website multi-room booking ({len(res_names)} rooms): {', '.join(res_names)}" + (f"\n{special_requests}" if special_requests else ""),
+			}).insert(ignore_permissions=True)
+
+			for r in res_names:
+				frappe.db.set_value("Reservation", r, "group_booking", gb.name)
+
+			# One booking, one use, counted under the lock below, as a
+			# single-room booking counts it; cancelling a room gives none back.
+			# Every discounted room keeps the voucher link (and its share of a
+			# flat one) so amendments and night pricing still see it.
+
+			if voucher_code:
+				v_name = frappe.db.get_value(
+					"Discount Voucher",
+					{"voucher_code": voucher_code.strip().upper(),
+					 "property": property})
+				if v_name:
+					from kamra.pricing import consume_voucher_use
+					consume_voucher_use(v_name)
+
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
+
+			return {
+				"reservation": res_names[0],
+				"reservations": res_names,
+				"group_booking": gb.name,
+				"amount_after_tax": round(total_amount, 2),
+				"advance_due": round(total_advance_due, 2),
+				"balance_at_hotel": round(max(0.0, total_amount - total_advance_due), 2),
+				"payment_policy": policy,
+				"pay_at_hotel": total_advance_due <= 0,
+				"status": overall_status,
+				"needs_confirmation": any_needs_confirmation,
+				"confirmation_reason": confirmation_reasons[0] if confirmation_reasons else None,
+				"is_holiday": any_holiday,
+				"idempotent_replay": 0,
+				"cleaning_fee": float(
+					frappe.db.get_value("Property", property, "cleaning_fee") or 0
+				),
+				"security_deposit_amount": float(
+					frappe.db.get_value("Property", property, "security_deposit_amount") or 0
+				),
+			}
+		except Exception:
+			frappe.db.rollback()
+			raise
+		finally:
+			frappe.flags.kamra_skip_voucher_consume = False
+
+	_check_booking_room_rate_limit(1)
+
+	return _book_single_stay(
+		property=property, room_type=room_type, check_in_date=check_in_date,
+		check_out_date=check_out_date, guest_name=guest_name, phone=phone,
+		email=email, adults=adults, children=children,
+		meal_plan=meal_plan, special_requests=special_requests,
+		safe_addons=safe_addons, voucher_code=voucher_code,
+		idempotency_key=idempotency_key, pets=pets,
+		child_ages=child_ages, marketing_consent=marketing_consent,
+		source_tag=source_tag, prop=prop,
+	)
 
 
 @frappe.whitelist(allow_guest=True)
