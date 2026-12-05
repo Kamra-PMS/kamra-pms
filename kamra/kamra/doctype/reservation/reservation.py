@@ -888,13 +888,15 @@ class Reservation(Document):
 		"""(before tax, tax) of one locked night: the room, its % levy and its
 		meal plan. With `on_top`, all the folio bills on the night's own lines:
 		also the agreed extra-guest charge, and a % levy that sits outside the
-		shown prices. A fixed levy goes by the number of nights
+		shown prices. An extra carries its levy as the booking was sold
+		(booking_reading). A fixed levy goes by the number of nights
 		(_fixed_levy_money)."""
-		from kamra.folio import _fnb_gst, _over_cap_tax_included
+		from kamra.folio import _fnb_gst, booking_reading
 		from kamra.pricing import (
+			extra_net,
 			levy_digits,
+			levy_extras_percent,
 			levy_is_percent,
-			over_capacity_net,
 			rates_include_levy,
 		)
 		prop = frappe.get_cached_doc("Property", self.property)
@@ -907,14 +909,21 @@ class Reservation(Document):
 		levy = round(base * pct, levy_digits(self.property))
 		tax = (base + (levy if self._levy_is_taxed() else 0)) * gst / 100
 		base += levy
+		extras = []  # (before tax, tax %, how it was read)
 		over = flt(self.get("over_capacity_charge")) if on_top else 0.0
 		if over:
-			extra = flt(over_capacity_net(
-				self.property, over, gst, _over_cap_tax_included(self)))
-			base, tax = base + extra, tax + extra * gst / 100
+			reading = booking_reading(self, "over_capacity")
+			extras.append((flt(extra_net(self.property, over, gst, reading)), gst, reading))
 		meal = flt(row.meal_amount) if self.meal_plan else 0.0
 		if meal:
-			base, tax = base + meal, tax + meal * flt(_fnb_gst(self.property)) / 100
+			extras.append((meal, flt(_fnb_gst(self.property)), booking_reading(self)))
+		for amount, rate, reading in extras:
+			base, tax = base + amount, tax + amount * rate / 100
+			if reading["levy_on_extras"] and not cint(self.get("levy_exempt")) \
+					and (on_top or reading["levy_included"]):
+				one = amount * flt(levy_extras_percent(prop)) / 100
+				base += one
+				tax += one * rate / 100 if self._levy_is_taxed() else 0
 		return base, tax
 
 	def _fixed_levy_money(self, nights: int, gst) -> tuple[float, float]:
@@ -1012,9 +1021,15 @@ class Reservation(Document):
 		in the house's occupancy. Used by the save path and the amendment
 		previews, so a preview and the save that follows agree."""
 		from kamra.pricing import quote
+		# a stay already sold keeps whether its extras carry the levy: nights
+		# and fees already billed could not follow a changed switch
+		carries = None
+		if not self.is_new() and self.get("quote_snapshot"):
+			from kamra.folio import booking_reading
+			carries = booking_reading(self)["levy_on_extras"]
 		# restrictions are checked in validate_minimum_nights, which knows
 		# whether the stay changed and whether it came from a channel
-		return quote(**self.quote_inputs(),
+		return quote(**self.quote_inputs(), extras_carry_levy=carries,
 		             check_voucher_limits=check_voucher_limits,
 		             check_restrictions=False,
 		             exclude_reservation=None if self.is_new() else self.name)
@@ -1108,9 +1123,10 @@ class Reservation(Document):
 			mp = frappe.db.get_value(
 				"Meal Plan", self.meal_plan,
 				["price_per_adult", "price_per_child"], as_dict=True) or {}
-			from kamra.pricing import meal_night_net
+			from kamra.pricing import extra_reading, meal_night_net
 			meal = round(float(meal_night_net(
-				self.property, mp, self.adults or 1, self.children)), 6)
+				self.property, mp, self.adults or 1, self.children,
+				extra_reading(self.property, q.get("levy_on_extras")))), 6)
 		# a price shown with tax / the levy inside it is split by division; the
 		# pieces only add back up to the shown price at 6 decimals
 		from kamra.pricing import room_rate_digits

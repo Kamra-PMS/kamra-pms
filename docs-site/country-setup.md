@@ -102,6 +102,8 @@ Set **Levy is charged** to *Per person per night* or *Per night* and type the
   `set_levy_exempt` (reason required). Marking a stay exempt after nights
   were billed voids their levy lines; lifting it posts the levy on those
   nights again. Not possible once the folio is invoiced: post an allowance.
+  With **Levy applies to room only** off, an exempt stay's extras carry no
+  levy either, and lifting the exemption posts theirs too.
 
 ## Saudi Arabia: ZATCA e-invoicing
 

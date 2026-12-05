@@ -7328,5 +7328,9 @@
   "{n} not sent": "{n} ಕಳುಹಿಸಿಲ್ಲ",
   "{n} item waiting on {bill} was removed because the bill is closed.": "{bill} ಮುಚ್ಚಿರುವುದರಿಂದ ಅದರಲ್ಲಿ ಬಾಕಿಯಿದ್ದ {n} ಐಟಂ ಅನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.",
   "{n} items waiting on {bill} were removed because the bill is closed.": "{bill} ಮುಚ್ಚಿರುವುದರಿಂದ ಅದರಲ್ಲಿ ಬಾಕಿಯಿದ್ದ {n} ಐಟಂಗಳನ್ನು ತೆಗೆದುಹಾಕಲಾಗಿದೆ.",
-  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“ಕಳುಹಿಸಬೇಡಿ” ಆಯ್ಕೆಯು ಅವುಗಳನ್ನು ಕಳುಹಿಸದೆಯೇ ಶುಲ್ಕ ವಿಧಿಸುತ್ತದೆ. ಬಿಲ್ ಮುಚ್ಚಿದ ನಂತರ ಅವುಗಳನ್ನು ಕಳುಹಿಸಲಾಗದು."
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“ಕಳುಹಿಸಬೇಡಿ” ಆಯ್ಕೆಯು ಅವುಗಳನ್ನು ಕಳುಹಿಸದೆಯೇ ಶುಲ್ಕ ವಿಧಿಸುತ್ತದೆ. ಬಿಲ್ ಮುಚ್ಚಿದ ನಂತರ ಅವುಗಳನ್ನು ಕಳುಹಿಸಲಾಗದು.",
+  "Levy name": "ಲೆವಿ ಹೆಸರು",
+  "Levy": "ಲೆವಿ",
+  "Levy applies to room only": "ಲೆವಿ ರೂಮ್‌ಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತದೆ",
+  "Add {levy}": "{levy} ಸೇರಿಸಿ"
 }
