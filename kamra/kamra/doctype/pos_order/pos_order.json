@@ -316,7 +316,7 @@
    "fieldname": "payment_mode",
    "fieldtype": "Select",
    "label": "Payment Mode",
-   "options": "\nCash\nCard\nUPI\nQRIS\nBank Transfer",
+   "options": "\nCash\nCard\nUPI\nQRIS\nAlipay\nWeChat Pay\nBank Transfer",
    "read_only": 1
   },
   {
@@ -449,7 +449,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-29 13:00:00.000000",
+ "modified": "2026-12-06 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "POS Order",
