@@ -12357,6 +12357,48 @@ def t_pos_outlet_levy():
 		raise AssertionError("a Saudi outlet was allowed a levy")
 
 
+@check("POS: with menu prices including tax and the levy, the guest pays what the menu says and the bill's pieces add up; off, nothing changes")
+def t_pos_menu_prices_include():
+	from kamra import pos
+
+	for doctype, field in (("POS Outlet", "prices_include_tax"), ("POS Outlet", "prices_include_levy"),
+	                       ("POS Order", "menu_total"), ("POS Order Item", "menu_rate")):
+		assert frappe.get_meta(doctype).has_field(field), (doctype, field)
+
+	P7 = "EVAL Nett Hotel"
+	if not frappe.db.exists("Property", P7):
+		frappe.get_doc({"doctype": "Property", "property_name": P7, "city": "Ubud",
+		                "country": "Indonesia"}).insert(ignore_permissions=True)
+	outlet = frappe.get_doc({
+		"doctype": "POS Outlet", "property": P7, "outlet_name": "Eval Nett Warung",
+		"outlet_type": "Restaurant", "gst_rate": 10, "levy_label": "Service charge",
+		"levy_percent": 10, "levy_taxable": 1, "prices_include_tax": 1, "prices_include_levy": 1,
+	}).insert(ignore_permissions=True).name
+	dish = frappe.get_doc({
+		"doctype": "Menu Item", "property": P7, "outlet": outlet, "item_name": "Eval Nett Nasi",
+		"category": "Food", "price": 50000, "is_veg": 0, "available": 1,
+		"prep_station": "Kitchen"}).insert(ignore_permissions=True).name
+
+	def bill():
+		return pos.create_order(outlet, [{"menu_item": dish, "qty": 3}], property=P7,
+		                        table_no="T1", order_type="Dine In")["order"]
+
+	order = bill()
+	doc, b = frappe.get_doc("POS Order", order), pos.bill_data(order)
+	assert b["grand_total"] == 150000, b
+	assert abs(doc.subtotal + doc.levy_amount - doc.order_total) < 0.000001, doc.as_dict()
+	assert (doc.items[0].menu_rate, round(doc.items[0].rate, 2)) == (50000, 41322.31), doc.items[0].as_dict()
+	pos.apply_discount(order, 15000, "regular")
+	assert pos.bill_data(order)["grand_total"] == 135000, pos.bill_data(order)
+	pos.pay_order(order, "Cash")
+	assert frappe.db.get_value("POS Order", order, "paid_amount") == 135000
+
+	frappe.db.set_value("POS Outlet", outlet, {"prices_include_tax": 0, "prices_include_levy": 0})
+	plain = frappe.get_doc("POS Order", bill())
+	assert (plain.items[0].rate, plain.menu_total, plain.levy_amount) == (50000, 0, 15000), plain.as_dict()
+	assert pos.bill_data(plain.name)["grand_total"] == 181500, pos.bill_data(plain.name)
+
+
 @check("POS outlet: the receipt logo takes only an uploaded file or an https link, and the bill's barcode is on unless the outlet turns it off")
 def t_pos_outlet_receipt():
 	from kamra import pos
@@ -13244,8 +13286,7 @@ def execute():
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,
 		           t_night_prices_refused, t_folio_no_close_in_house,
-		           t_extra_guest_tax_inside, t_levy_on_extras,
-		           t_rates_include_levy, t_levy_exempt_billed, t_pos_outlet_levy, t_pos_outlet_receipt,
+		           t_extra_guest_tax_inside, t_rates_include_levy, t_levy_exempt_billed, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
 		           t_audit_anomalies, t_early_arrival_check_in,
 		           t_ota_contact_never_drops_booking, t_card_network, t_card_network_agent_paths,
 		           t_menu_modifiers, t_kitchen_stock_pick_and_level, t_banquet_issue_indent,

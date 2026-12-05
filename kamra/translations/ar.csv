@@ -340,3 +340,4 @@ A stock entry cannot be dated before {0}.,لا يمكن تأريخ قيد الم
 Room {0} is not in this hotel.,الغرفة {0} ليست في هذا الفندق.
 A ticket can only be linked to one in the same hotel.,لا يمكن ربط التذكرة إلا بتذكرة في نفس الفندق.
 This hotel does not sell day-use stays. Book at least one night.,هذا الفندق لا يبيع إقامات الاستخدام النهاري. احجز ليلة واحدة على الأقل.
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,لا يمكن أن تشمل أسعار القائمة الضريبة أو الرسم ما دامت الفوترة الإلكترونية مفعّلة في هذه المنشأة: فالفاتورة الإلكترونية تضيف الضريبة فوق كل بند.

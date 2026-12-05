@@ -7318,5 +7318,9 @@
   "Promotional flyer or banner for the package": "पैकेज के लिए प्रचार फ़्लायर या बैनर",
   "Search by name or phone": "नाम या फ़ोन से खोजें",
   "Total nights included in the package": "पैकेज में शामिल कुल रातें",
-  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "जब बुकिंग पर कोई दूसरा व्यक्ति आए तब इसका इस्तेमाल करें। बुकिंग और उसका बिल उनके पास चले जाते हैं। पुराने गेस्ट की प्रोफ़ाइल और बाकी स्टे नहीं बदलते।"
+  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "जब बुकिंग पर कोई दूसरा व्यक्ति आए तब इसका इस्तेमाल करें। बुकिंग और उसका बिल उनके पास चले जाते हैं। पुराने गेस्ट की प्रोफ़ाइल और बाकी स्टे नहीं बदलते।",
+  "Menu prices include tax": "मेन्यू की कीमतों में कर शामिल है",
+  "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "चालू: आपकी मेन्यू कीमतों में कर पहले से शामिल है और Kamra उसे अलग निकालता है। पहले से शुरू हुए बिल अपनी कीमतें बनाए रखते हैं।",
+  "Menu prices include the levy": "मेन्यू की कीमतों में लेवी शामिल है",
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "चालू: आपकी मेन्यू कीमतों में लेवी पहले से शामिल है और Kamra उसे अलग निकालता है। पहले से शुरू हुए बिल अपनी कीमतें बनाए रखते हैं।"
 }

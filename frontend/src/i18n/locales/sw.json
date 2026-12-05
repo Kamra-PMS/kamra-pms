@@ -7318,5 +7318,9 @@
   "Promotional flyer or banner for the package": "Kipeperushi au bango la matangazo la kifurushi",
   "Search by name or phone": "Tafuta kwa jina au simu",
   "Total nights included in the package": "Jumla ya usiku uliojumuishwa kwenye kifurushi",
-  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "Tumia hii mtu mwingine anapofika kwa uhifadhi. Uhifadhi na bili yake vinahamia kwake. Wasifu wa mgeni wa awali na ukaaji wake mwingine haviguswi."
+  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "Tumia hii mtu mwingine anapofika kwa uhifadhi. Uhifadhi na bili yake vinahamia kwake. Wasifu wa mgeni wa awali na ukaaji wake mwingine haviguswi.",
+  "Menu prices include tax": "Bei za menyu zinajumuisha kodi",
+  "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "Ikiwa imewashwa: bei za menyu yako tayari zina kodi na Kamra huitenga. Bili zilizokwisha anzishwa hubaki na bei zake.",
+  "Menu prices include the levy": "Bei za menyu zinajumuisha ushuru",
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "Ikiwa imewashwa: bei za menyu yako tayari zina ushuru na Kamra huutenga. Bili zilizokwisha anzishwa hubaki na bei zake."
 }

@@ -7318,5 +7318,9 @@
   "Promotional flyer or banner for the package": "பேக்கேஜுக்கான விளம்பர ஃப்ளையர் அல்லது பேனர்",
   "Search by name or phone": "பெயர் அல்லது ஃபோன் மூலம் தேடு",
   "Total nights included in the package": "பேக்கேஜில் சேர்க்கப்பட்ட மொத்த இரவுகள்",
-  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "புக்கிங்கிற்கு வேறொருவர் வரும்போது இதைப் பயன்படுத்தவும். புக்கிங்கும் அதன் பில்லும் அவருக்குச் செல்லும். பழைய கெஸ்ட்டின் சுயவிவரமும் மற்ற தங்குதல்களும் மாறாது."
+  "Use this when a different person arrives for the booking. The booking and its bill move to them. The old guest's profile and other stays are not touched.": "புக்கிங்கிற்கு வேறொருவர் வரும்போது இதைப் பயன்படுத்தவும். புக்கிங்கும் அதன் பில்லும் அவருக்குச் செல்லும். பழைய கெஸ்ட்டின் சுயவிவரமும் மற்ற தங்குதல்களும் மாறாது.",
+  "Menu prices include tax": "மெனு விலைகளில் வரி அடங்கும்",
+  "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices.": "இயக்கத்தில்: உங்கள் மெனு விலைகளில் ஏற்கனவே வரி உள்ளது, Kamra அதைப் பிரித்துக் காட்டும். ஏற்கனவே தொடங்கிய பில்கள் அவற்றின் விலைகளை வைத்திருக்கும்.",
+  "Menu prices include the levy": "மெனு விலைகளில் கூடுதல் கட்டணம் அடங்கும்",
+  "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices.": "இயக்கத்தில்: உங்கள் மெனு விலைகளில் ஏற்கனவே கூடுதல் கட்டணம் உள்ளது, Kamra அதைப் பிரித்துக் காட்டும். ஏற்கனவே தொடங்கிய பில்கள் அவற்றின் விலைகளை வைத்திருக்கும்."
 }

@@ -13,9 +13,11 @@
   "outlet_type",
   "column_break_a",
   "gst_rate",
+  "prices_include_tax",
   "levy_label",
   "levy_percent",
   "levy_taxable",
+  "prices_include_levy",
   "disabled",
   "kot_mode",
   "logo",
@@ -59,6 +61,13 @@
    "label": "GST %"
   },
   {
+   "default": "0",
+   "fieldname": "prices_include_tax",
+   "fieldtype": "Check",
+   "label": "Menu prices include tax",
+   "description": "On: your menu prices already contain the tax and Kamra backs it out. Bills already started keep their prices."
+  },
+  {
    "description": "The name printed on the bill, e.g. Service charge. Empty means Service charge.",
    "fieldname": "levy_label",
    "fieldtype": "Data",
@@ -77,6 +86,13 @@
    "fieldname": "levy_taxable",
    "fieldtype": "Check",
    "label": "Tax applies to the levy"
+  },
+  {
+   "default": "0",
+   "fieldname": "prices_include_levy",
+   "fieldtype": "Check",
+   "label": "Menu prices include the levy",
+   "description": "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices."
   },
   {
    "default": "0",
@@ -130,7 +146,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-25 12:00:00.000000",
+ "modified": "2026-11-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "POS Outlet",
