@@ -470,7 +470,8 @@ class PropertyWriteTests(unittest.TestCase):
 
 	def test_property_write_accepts_only_this_property_room_qty_and_webhook(self):
 		body = [{"success": True, "modified": {"roomTypes": []}}]
-		payload = {"id": 42, "roomTypes": [{"id": 101, "qty": 3, "maxPeople": 2}],
+		payload = {"id": 42, "roomTypes": [{"id": 101, "qty": 3, "maxPeople": 2,
+			"priceRules": [{"id": 1, "priceFor": {"type": "upToPerson", "upToPersonValue": 2}}]}],
 			"webhooks": {"version": "one", "url": "https://pms.example/x", "customHeader": "X-Webhook-Secret: s"}}
 		with patch.object(beds24.Client, "_http", side_effect=[
 				Response({"token": "synthetic-access", "expiresIn": 900}), Response(body)]) as http:
@@ -486,7 +487,11 @@ class PropertyWriteTests(unittest.TestCase):
 		bad = [
 			{"id": 43, "roomTypes": [{"id": 101, "qty": 1}]},
 			{"id": 42, "name": "Renamed hotel"},
-			{"id": 42, "roomTypes": [{"id": 101, "qty": 1, "priceRules": []}]},
+			{"id": 42, "roomTypes": [{"id": 101, "qty": 1, "priceRules": [{"id": 1, "name": "x"}]}]},
+			{"id": 42, "roomTypes": [{"id": 101, "qty": 1,
+				"priceRules": [{"id": 1, "priceFor": {"type": "perPerson"}}]}]},
+			{"id": 42, "roomTypes": [{"id": 101, "qty": 1,
+				"priceRules": [{"id": 1, "priceFor": {"type": "upToPerson"}}]}]},
 			{"id": 42, "roomTypes": [{"id": 101}]},
 			{"id": 42, "webhooks": {"version": "one", "additionalData": "token"}},
 			{"id": 42, "roomTypes": [{"id": 101, "qty": 1}] * (beds24._MAX_ROOM_WRITES + 1)},

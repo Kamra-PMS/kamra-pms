@@ -7,7 +7,7 @@ Stop-sell is rejected until a closure contract excludes fallback prices.
 Inventory remains gated until the account's numAvail semantics are verified.
 No OTA channel provisioning, booking mutations or live probes here. The only
 property write is ``Client.update_property``, limited to this property's room
-types, quantities and webhooks.
+types, quantities, daily-price occupancy basis and webhooks.
 """
 
 from __future__ import annotations
@@ -33,7 +33,9 @@ _MAX_DAYS = 730
 _MAX_ITEMS = 500
 _MAX_ROOM_WRITES = 50
 _PROPERTY_WRITE_KEYS = {"id", "roomTypes", "webhooks"}
-_ROOM_WRITE_KEYS = {"id", "name", "qty", "maxPeople", "roomType"}
+_ROOM_WRITE_KEYS = {"id", "name", "qty", "maxPeople", "roomType", "priceRules"}
+_PRICE_RULE_WRITE_KEYS = {"id", "priceFor"}
+_PRICE_FOR_TYPES = {"maxCapacity", "upToPerson"}
 _WEBHOOK_WRITE_KEYS = {"version", "url", "customHeader"}
 _CLOSURE_REASON = (
 	"Stop-sell requires a verified closure contract: removing a Daily Price "
@@ -96,6 +98,41 @@ def _integer(value, minimum=1, maximum=None):
 	if value < minimum or (maximum is not None and value > maximum):
 		raise Beds24Error(422, "An identifier or quantity is outside its allowed range.")
 	return value
+
+
+def _valid_price_for(price_for):
+	if not isinstance(price_for, dict) or set(price_for) - {"type", "upToPersonValue"}:
+		return False
+	kind = price_for.get("type")
+	if kind not in _PRICE_FOR_TYPES:
+		return False
+	if kind == "upToPerson":
+		try:
+			_integer(price_for.get("upToPersonValue"), maximum=99)
+		except Beds24Error:
+			return False
+		return True
+	return price_for.get("upToPersonValue") in (None,)
+
+
+def _valid_room_write(room):
+	if not isinstance(room, dict) or "qty" not in room or set(room) - _ROOM_WRITE_KEYS:
+		return False
+	rules = room.get("priceRules")
+	if rules is None:
+		return True
+	if not isinstance(rules, list) or len(rules) > 16:
+		return False
+	for rule in rules:
+		if not isinstance(rule, dict) or set(rule) - _PRICE_RULE_WRITE_KEYS:
+			return False
+		try:
+			_integer(rule.get("id"), maximum=16)
+		except Beds24Error:
+			return False
+		if "priceFor" in rule and not _valid_price_for(rule.get("priceFor")):
+			return False
+	return True
 
 
 def _money(value):
@@ -321,7 +358,7 @@ class Client:
 			params = self._scope(self._next_params(link, "inventory/rooms/calendar"))
 
 	def update_property(self, payload):
-		"""Narrow property write: this property's room types qty/capacity and webhook only."""
+		"""Narrow property write: room qty/capacity, daily-price basis, and webhook only."""
 		self._assert_scope()
 		denied = "This property update is not permitted by the adapter."
 		if not isinstance(payload, dict) or set(payload) - _PROPERTY_WRITE_KEYS:
@@ -329,8 +366,8 @@ class Client:
 		if _integer(payload.get("id")) != self.property_id:
 			raise Beds24Error(422, denied)
 		rooms = payload.get("roomTypes")
-		if rooms is not None and (not isinstance(rooms, list) or len(rooms) > _MAX_ROOM_WRITES or any(
-				not isinstance(room, dict) or set(room) - _ROOM_WRITE_KEYS or "qty" not in room for room in rooms)):
+		if rooms is not None and (not isinstance(rooms, list) or len(rooms) > _MAX_ROOM_WRITES
+				or any(not _valid_room_write(room) for room in rooms)):
 			raise Beds24Error(422, denied)
 		hooks = payload.get("webhooks")
 		if hooks is not None and (not isinstance(hooks, dict) or set(hooks) - _WEBHOOK_WRITE_KEYS):
