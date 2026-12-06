@@ -4009,7 +4009,7 @@
         "kamra.api.check_out"
        ]
       },
-      "description": "Check a guest out. What the company pays moves to the city ledger,\nafter the property's credit control: a warning comes back in\n`credit_warnings`; a block refuses (CREDIT_BLOCKED) unless Finance or a\nHotel Admin passes `credit_override_reason` (logged). Agents can't\noverride.\n\nLeaving before the booked date: pass `early_reason` and the stay is\nfirst shortened to today with the property's early-departure charge\n(early_departure, below). Without it, a property whose charge is not\n\"All Nights\" refuses, so unused nights are never billed by accident;\nunder \"All Nights\" every booked night is billed as before.",
+      "description": "Check a guest out. What the company pays moves to the city ledger,\nafter the property's credit control: a warning comes back in\n`credit_warnings`; a block refuses (CREDIT_BLOCKED) unless Finance or a\nHotel Admin passes `credit_override_reason` (logged). Agents can't\noverride.\n\nThe last room of a group in house is refused while the group bill has a\nbalance: collect it on the group bill (a company with credit has it moved\nto the city ledger). A Hotel Admin can let the group leave by passing\n`group_bill_override_reason` (logged). Agents can't override.\n\nLeaving before the booked date: pass `early_reason` and the stay is\nfirst shortened to today with the property's early-departure charge\n(early_departure, below). Without it, a property whose charge is not\n\"All Nights\" refuses, so unused nights are never billed by accident;\nunder \"All Nights\" every booked night is billed as before.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",

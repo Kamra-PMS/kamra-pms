@@ -242,8 +242,12 @@ to the city ledger automatically, after the property's credit
 control: over the credit limit or with overdue bills it either warns
 (credit_warnings in the result) or is refused with CREDIT_BLOCKED and
 the reason. An agent can never override a credit block - tell the
-user; Finance or a Hotel Admin can override it at the desk. Confirm
-with the user first.
+user; Finance or a Hotel Admin can override it at the desk. The last
+room of a group in house is also refused while the group bill has a
+balance (checkout_context shows `group_bill`): collect it on the
+group bill first. An agent can never let a group leave unpaid either
+- tell the user; a Hotel Admin can at the desk. Confirm with the user
+first.
 
 Leaving before the booked date (checkout_context shows
 `early_departure`): call early_departure first so the stay is
