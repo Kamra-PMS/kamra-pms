@@ -7332,5 +7332,9 @@
   "{n} not sent": "{n} அனுப்பப்படவில்லை",
   "{n} item waiting on {bill} was removed because the bill is closed.": "பில் மூடப்பட்டதால் {bill} இல் காத்திருந்த {n} உருப்படி நீக்கப்பட்டது.",
   "{n} items waiting on {bill} were removed because the bill is closed.": "பில் மூடப்பட்டதால் {bill} இல் காத்திருந்த {n} உருப்படிகள் நீக்கப்பட்டன.",
-  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“அனுப்ப வேண்டாம்” என்பது அவற்றை அனுப்பாமலே கட்டணம் விதிக்கும். பில் மூடப்பட்ட பிறகு அவற்றை அனுப்ப முடியாது."
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“அனுப்ப வேண்டாம்” என்பது அவற்றை அனுப்பாமலே கட்டணம் விதிக்கும். பில் மூடப்பட்ட பிறகு அவற்றை அனுப்ப முடியாது.",
+  "Every property you have access to, in one list.": "உங்களுக்கு அணுகல் உள்ள அனைத்து சொத்துகளும், ஒரே பட்டியலில்.",
+  "All owners": "அனைத்து உரிமையாளர்கள்",
+  "Guest, room or reference": "விருந்தினர், அறை அல்லது குறிப்பு எண்",
+  "Showing the first 200. Search to narrow the list.": "முதல் 200 காட்டப்படுகின்றன. பட்டியலைச் சுருக்கத் தேடவும்."
 }

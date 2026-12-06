@@ -7341,5 +7341,9 @@
   "{n} items waiting on {bill} were removed because the bill is closed.": "账单 {bill} 已关闭，已移除等待中的 {n} 个项目。",
   "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“不发送”会照常收费但不发送。账单关闭后无法再发送。",
   "Alipay": "支付宝",
-  "WeChat Pay": "微信支付"
+  "WeChat Pay": "微信支付",
+  "Every property you have access to, in one list.": "您有权访问的所有物业，汇总在一个列表中。",
+  "All owners": "所有业主",
+  "Guest, room or reference": "客人、房间或参考号",
+  "Showing the first 200. Search to narrow the list.": "仅显示前 200 条。请搜索以缩小范围。"
 }

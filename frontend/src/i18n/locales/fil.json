@@ -1097,5 +1097,9 @@
   "Visa number": "Numero ng visa",
   "Visa type": "Uri ng visa",
   "e-Visa": "e-Visa",
-  "New visa number (leave empty to keep)": "Bagong numero ng visa (iwanang blangko para panatilihin)"
+  "New visa number (leave empty to keep)": "Bagong numero ng visa (iwanang blangko para panatilihin)",
+  "Every property you have access to, in one list.": "Lahat ng property na may access ka, sa iisang listahan.",
+  "All owners": "Lahat ng may-ari",
+  "Guest, room or reference": "Bisita, kuwarto o reference",
+  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan."
 }
