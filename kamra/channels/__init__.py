@@ -16,6 +16,10 @@ two functions:
           room_type_external_id, check_in, check_out, adults, children,
           guest_name, phone, email, total, currency, notes}]
 
+A provider whose webhook only announces a booking (Channex) also offers
+booking_feed(conn) and ack_booking(conn, revision_id);
+channel_manager.pull_bookings reads, saves and acknowledges.
+
 Adapters hold ONLY protocol translation. Booking creation, validation,
 availability math and pricing stay in kamra.channel_manager - an OTA
 booking obeys exactly the rules a front-desk booking does.

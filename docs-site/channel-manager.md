@@ -34,7 +34,8 @@ to them, certified with Booking.com, Agoda, Expedia, Airbnb and more.
    the connection's ID: it's the value you picked in the **Connection**
    field of the room mapping in step 3 (for example `CMC-00001`).
 
-That's the whole setup.
+That's the whole setup. On a Channex staging account, also set **API
+Endpoint Override** to `https://staging.channex.io/api/v1`.
 
 ### What Channex sends
 
@@ -65,6 +66,12 @@ map it by hand.
 
 ### Bookings that arrive
 
+- **Channex bookings are fetched, not pushed.** Its webhook only says
+  that something changed. Kamra then reads the unconfirmed bookings
+  from Channex with your API key, saves them, and confirms each one.
+  The same check runs every five minutes, so a lost webhook loses no
+  booking. A booking with an unmapped room is not confirmed: it is
+  listed in the Error Log and tried again until the room is mapped.
 - **OTA bookings arrive as reservations**: source OTA, the channel's
   name and booking reference kept, the guest matched by phone or email
   or created, the OTA's sell price preserved (never re-priced), and the
