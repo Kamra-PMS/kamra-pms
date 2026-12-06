@@ -165,7 +165,7 @@ Hall, Patio…) or search a table.
    hadn't sent go on the bill with either of the first two, so they are
    charged. A new order you settle straight away is sent without asking.
 2. Pick how the guest pays: **Cash**, **Card**, **Bank Transfer** or your
-   country's instant mode (**UPI** in India, **QRIS** in Indonesia). Or post it to an
+   country's instant mode (**UPI** in India, **QRIS** in Indonesia, **Alipay** or **WeChat Pay** in China). Or post it to an
    in-house guest's room with **Charge to room**.
 3. **Print bill** prints the bill on the till's printer, with the tax split
    your country uses. The bill shows **Served by** (the waiter, or the
