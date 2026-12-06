@@ -8182,5 +8182,17 @@
   "No counters are configured for this branch yet. Ask an admin to configure counters before opening a shift.": "ยังไม่ได้ตั้งค่าเคาน์เตอร์รับเงินสำหรับสาขานี้ กรุณาให้แอดมินตั้งค่าเคาน์เตอร์ก่อนเปิดกะ",
   "Select a counter and open your till {purpose}. Count the cash in the drawer and enter it as the opening float (0 if it is empty).": "เลือกเคาน์เตอร์และเปิดกะ{purpose} นับเงินสดในลิ้นชักแล้วกรอกเป็นเงินสดตั้งต้น (0 หากไม่มี)",
   "Select a counter and open your till to take or give back money. Count the cash in the drawer and enter it as the opening float (0 if it is empty).": "เลือกเคาน์เตอร์และเปิดกะเพื่อรับหรือคืนเงิน นับเงินสดในลิ้นชักแล้วกรอกเป็นเงินสดตั้งต้น (0 หากไม่มี)",
-  "Open shift carried over from {date}": "มีกะเปิดค้างจากวันที่ {date}"
+  "Open shift carried over from {date}": "มีกะเปิดค้างจากวันที่ {date}",
+  "Search room…": "ค้นหาเลขห้อง…",
+  "Floor {n}": "ชั้น {n}",
+  "Fl. {n}": "ชั้น {n}",
+  "Housekeeping: {status}": "แม่บ้าน: {status}",
+  "Sellable from availability": "ยอดพร้อมขายจากข้อมูลจริง",
+  "Sellable not confirmed": "ไม่มียอดยืนยัน",
+  "Check-in {date} — pick check-out, guest name, then confirm.": "เข้า {date} — เลือกวันออก ใส่ชื่อ แล้วยืนยัน",
+  "Check-in locked from the tape chart": "วันเข้าถูกล็อกจากผังห้อง",
+  "More details (meals, rates, company, OTA & extras)": "รายละเอียดเพิ่มเติม (อาหาร เรท บริษัท OTA และอื่นๆ)",
+  "Visible days": "ช่วงวันที่แสดง",
+  "Filter by floor": "กรองตามชั้น",
+  "Sellable": "พร้อมขาย"
 }

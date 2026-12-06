@@ -23,8 +23,8 @@ const d4 = isoOffset(4)
 const d5 = isoOffset(5)
 const d14 = isoOffset(14)
 
-function buildDataset(roomCount = 4) {
-  const dates = Array.from({ length: 14 }, (_, i) => isoOffset(i))
+function buildDataset(roomCount = 4, dayCount = 15) {
+  const dates = Array.from({ length: dayCount }, (_, i) => isoOffset(i))
   const rooms = []
   for (let i = 0; i < roomCount; i++) {
     const isSuite = i >= Math.ceil(roomCount * 0.7)
@@ -151,7 +151,7 @@ function buildDataset(roomCount = 4) {
 
   return {
     start: d0,
-    days: 14,
+    days: dayCount,
     dates,
     rooms,
     position,
@@ -212,7 +212,7 @@ try {
   page.on("pageerror", (e) => { pageErrors.push(e.message); console.error("PAGEERROR:", e.message) })
   page.on("console", (m) => { if (m.type() === "error") console.error("CONSOLE ERROR:", m.text()) })
 
-  let dataset = buildDataset(6)
+  let dataset = buildDataset(6, 15)
   let createCalls = []
   let moveCalls = []
   let movePriceBumped = false
@@ -271,7 +271,13 @@ try {
     if (method === "kamra.onboarding.setup_checklist") return ok({ percent: 100, done: 1, total: 1 })
     if (method === "kamra.apps.my_apps") return ok([])
     if (method === "kamra.assistant.assistant_status") return ok({ enabled: false })
-    if (method === "kamra.api.tape_chart") return ok(dataset)
+    if (method === "kamra.api.tape_chart") {
+      const days = Math.min(Number(body.days || 15), 31)
+      if (dataset.days !== days) {
+        dataset = buildDataset(dataset.rooms.length || 6, days)
+      }
+      return ok(dataset)
+    }
     if (method === "kamra.api.tape_chart_hourly") {
       return ok({
         date: body.date || d0,
@@ -291,21 +297,28 @@ try {
         property: {
           name: "SYNTH-HOTEL",
           property_name: "Synth Hotel",
+          sell_message: null,
+          free_cancel_days: 1,
+          cancellation_fee: "None",
+          no_show_charge: "None",
+          deposit_pct: 0,
+          country: "Thailand",
           pets_allowed: 0,
-          pet_fee: 0,
-          pet_charge_basis: "Per Night",
+          pet_charge: 0,
+          pet_charge_basis: "Per night",
+          checkin_time: "14:00",
+          checkout_time: "12:00",
         },
         room_types: [
-          { name: "RT-STD", room_type_name: "Standard", base_price: 1000, max_adults: 2, max_children: 1 },
-          { name: "RT-SUITE", room_type_name: "Suite", base_price: 2000, max_adults: 3, max_children: 2 },
+          { name: "RT-STD", room_type_name: "Standard", base_price: 1000, adults_capacity: 2, children_capacity: 1 },
+          { name: "RT-SUITE", room_type_name: "Suite", base_price: 2000, adults_capacity: 3, children_capacity: 2 },
         ],
         meal_plans: [],
         rate_plans: [],
         companies: [],
         travel_agents: [],
         experiences: [],
-        otas: [],
-        channels: [],
+        ota_channels: [],
         can_set_rate: false,
       })
     }
@@ -318,13 +331,23 @@ try {
       const nights = Math.max(1, Math.round((co - ci) / 86400000))
       return ok({
         nights,
-        nightly_rate: 1000,
-        subtotal: 1000 * nights,
-        tax: 0,
-        amount_after_tax: 1000 * nights,
-        total: 1000 * nights,
+        nightly: Array.from({ length: nights }, (_, i) => ({
+          date: isoOffset(i),
+          rate: 1000,
+        })),
+        room_total: 1000 * nights,
+        meal_total: 0,
+        discount: 0,
+        tax_percent: 7,
+        tax_amount: Math.round(1000 * nights * 0.07),
+        amount_after_tax: Math.round(1000 * nights * 1.07),
         available: 5,
       })
+    }
+    if (method === "kamra.api.guest_search") return ok([])
+    if (method === "kamra.api.guest_alert") return ok({ blacklisted: 0 })
+    if (method === "kamra.deposits.deposit_status") {
+      return ok({ required: 0, paid: 0, due: 0, lines: [] })
     }
     if (method === "kamra.api.check_room_bookable") {
       const target = dataset.rooms.find((r) => r.name === body.room)
@@ -428,7 +451,7 @@ try {
     localStorage.setItem("kamra-lang", "en")
   })
 
-  // 1. Open Tape Chart (/tape) and verify categories, unassigned row, and sellable count
+  // 1. Open Tape Chart (/tape) and verify categories, unassigned row, sellable, day spans
   await page.goto(`${origin}/tape`)
   await page.getByTestId("tape-grid-scroll").waitFor()
   assert.ok(await page.locator('[data-block-category="monthly"]').count() >= 1, "Monthly block rendered with category")
@@ -436,8 +459,19 @@ try {
   assert.ok(await page.locator('[data-unassigned-row="RT-STD"]').count() === 1, "Unassigned row rendered for RT-STD")
   assert.ok(await page.getByTestId(`unassigned-mq-RT-STD-${d0}`).isVisible(), "Unassigned monthly quota badge shown")
   assert.ok(await page.getByTestId(`rt-sellable-RT-STD-${d0}`).isVisible(), "Sellable count shown")
+  assert.ok(await page.getByTestId("tape-day-span").isVisible(), "Day span controls visible")
+  await page.getByTestId("tape-span-7").click()
+  await pause(200)
+  assert.equal(dataset.days, 7, "7-day span reloads tape with 7 dates")
+  await page.getByTestId("tape-span-15").click()
+  await pause(200)
+  assert.equal(dataset.days, 15, "15-day span restored")
+  await page.getByTestId("tape-floor-filter").selectOption("1")
+  await pause(100)
+  assert.ok(await page.locator("[data-room]").count() >= 1, "Floor filter keeps rooms on floor 1")
+  await page.getByTestId("tape-floor-filter").selectOption("")
 
-  // 2. Drag empty cells on RM-105 from d1 -> d3 (checkout d3 = 2 nights) -> Cancel creates 0 bookings
+  // 2. Drag empty cells on RM-105 from d1 -> d3 (checkout d3 = 2 nights) -> confirm booking
   const startCell = page.locator(`[data-cell-room="RM-105"][data-cell-date="${d1}"]`)
   const endCell = page.locator(`[data-cell-room="RM-105"][data-cell-date="${d3}"]`)
   const b1 = await startCell.boundingBox()
@@ -448,11 +482,25 @@ try {
   await page.mouse.up()
 
   await page.getByRole("dialog").waitFor()
+  await page.getByTestId("tape-booking-lock").waitFor()
+  assert.ok(await page.getByTestId("tape-locked-check-in").isVisible(), "Check-in locked from tape")
   const dialogText = await page.getByRole("dialog").innerText()
   assert.ok(dialogText.includes("105"), "BookingDialog prefilled room 105")
+  await page.getByPlaceholder("Type to find or create").fill("Tape Guest")
+  await page.getByRole("dialog").getByLabel("Phone", { exact: true }).fill("812345678")
+  await page.getByRole("button", { name: /Confirm booking/i }).click()
+  await page.getByText(/Booked · RES-NEW-/i).waitFor()
+  assert.equal(createCalls.length, 1, "Confirm creates exactly one booking")
+  assert.equal(createCalls[0].room, "RM-105", "Pinned room sent on create_booking")
+  await page.getByRole("button", { name: /^Done$/i }).click()
+  await pause(150)
+
+  // 2b. Cancel path still creates 0 additional bookings
+  await startCell.click()
+  await page.getByRole("dialog").waitFor()
   await page.keyboard.press("Escape")
   await pause(150)
-  assert.equal(createCalls.length, 0, "Cancelling Create Reservation creates 0 bookings")
+  assert.equal(createCalls.length, 1, "Cancelling Create Reservation creates no extra bookings")
 
   // 3. Keyboard cell menu + keyboard range selection (Shift+ArrowRight -> Enter)
   await startCell.focus()

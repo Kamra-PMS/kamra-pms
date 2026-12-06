@@ -302,6 +302,7 @@ export function BookingDialog(props: {
       : {}
   // the room clicked on the tape chart; dropped once the desk picks another type
   const pinnedRoom = !!props.initial.room && !walkIn && form.room_type === props.initial.room_type
+  const fromTape = pinnedRoom && !!props.initial.date
   const [freeRooms, setFreeRooms] = useState<FreeRoom[] | null>(null)
   const [walk, setWalk] = useState({
     room: "",
@@ -1421,10 +1422,10 @@ export function BookingDialog(props: {
             </div>
           </div>
         ) : (
-          <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-            {/* Form */}
-            <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 md:px-8 md:py-6">
-              <div className="w-full max-w-none space-y-6">
+          <div className="flex min-h-0 flex-1 flex-col overflow-y-auto lg:flex-row lg:overflow-hidden">
+            {/* Form — natural height on mobile so form + quote scroll together; independent rail on lg+ */}
+            <div className="px-6 py-5 md:px-8 md:py-6 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pb-6">
+              <div className="w-full max-w-none space-y-6 pb-8 lg:pb-0">
                 {options?.property?.sell_message && (
                   <div className="flex items-start gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900">
                     <Megaphone
@@ -1432,6 +1433,24 @@ export function BookingDialog(props: {
                       aria-hidden
                     />
                     <span>{options.property.sell_message}</span>
+                  </div>
+                )}
+
+                {fromTape && (
+                  <div
+                    className="rounded-xl border border-brand-200 bg-brand-50/70 px-4 py-3 text-sm text-brand-900"
+                    data-testid="tape-booking-lock"
+                  >
+                    <p className="font-semibold">
+                      {t("Room {n}", { n: props.initial.room_number || props.initial.room || "" })}
+                      <span className="mx-1.5 text-brand-300">·</span>
+                      {roomTypeName || form.room_type}
+                    </p>
+                    <p className="mt-0.5 text-xs text-brand-800/80">
+                      {t("Check-in {date} — pick check-out, guest name, then confirm.", {
+                        date: form.check_in_date,
+                      })}
+                    </p>
                   </div>
                 )}
 
@@ -1447,6 +1466,12 @@ export function BookingDialog(props: {
                         }}
                         placeholder={t("Type to find or create")}
                         autoFocus
+                        onFocus={(e) => {
+                          // keep the focused field above the mobile keyboard / quote rail
+                          requestAnimationFrame(() =>
+                            e.target.scrollIntoView({ block: "center", behavior: "smooth" }),
+                          )
+                        }}
                       />
                       {hits.length > 0 && (
                         <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-lg">
@@ -1645,6 +1670,7 @@ export function BookingDialog(props: {
                 )}
 
                 <div className={walkIn ? "grid gap-3 sm:grid-cols-2" : ""}>
+                {!fromTape && (
                 <Field label={t("Room type")}>
                   <select
                     className={inputCls}
@@ -1695,6 +1721,7 @@ export function BookingDialog(props: {
                       </p>
                     )}
                 </Field>
+                )}
                 {walkIn && (
                   <Field label={t("Room")}>
                     <select
@@ -1769,11 +1796,18 @@ export function BookingDialog(props: {
                   <Field label={t("Check-in")}>
                     <input
                       type="date"
-                      className={inputCls + (walkIn ? " bg-zinc-50 text-zinc-500" : "")}
+                      className={inputCls + ((walkIn || fromTape) ? " bg-zinc-50 text-zinc-500" : "")}
                       min={todayLocal()}
                       value={form.check_in_date}
-                      readOnly={walkIn}
-                      title={(walkIn ? t("A walk-in arrives today") : undefined)}
+                      readOnly={walkIn || fromTape}
+                      title={
+                        walkIn
+                          ? t("A walk-in arrives today")
+                          : fromTape
+                            ? t("Check-in locked from the tape chart")
+                            : undefined
+                      }
+                      data-testid={fromTape ? "tape-locked-check-in" : undefined}
                       onChange={(e) => {
                         setOutDraft(null)
                         set("check_in_date", e.target.value)
@@ -1888,7 +1922,7 @@ export function BookingDialog(props: {
                   </Field>
                 </div>
 
-                {!dayUse && !walkIn && (
+                {!fromTape && !dayUse && !walkIn && (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <Field label={t("Arrival time")}>
                       <input
@@ -1912,7 +1946,7 @@ export function BookingDialog(props: {
                   </div>
                 )}
 
-                {options?.property.pets_allowed ? (
+                {!fromTape && options?.property.pets_allowed ? (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                     <Field label={t("Pets")}>
                       <input
@@ -2000,6 +2034,7 @@ export function BookingDialog(props: {
                   </div>
                 )}
 
+                {!fromTape && (
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Field label={t("Meal plan")}>
                     <select
@@ -2047,6 +2082,7 @@ export function BookingDialog(props: {
                     />
                   </Field>
                 </div>
+                )}
 
                 {form.room_type && (
                   <RateOptions
@@ -2300,7 +2336,11 @@ export function BookingDialog(props: {
                     onClick={() => setMoreOpen((o) => !o)}
                     aria-expanded={moreOpen}
                   >
-                    <span>{t("More details (Company, OTA, voucher & extra rooms)")}</span>
+                    <span>
+                      {fromTape
+                        ? t("More details (meals, rates, company, OTA & extras)")
+                        : t("More details (Company, OTA, voucher & extra rooms)")}
+                    </span>
                     <ChevronDown
                       className={
                         "size-4 text-zinc-400 transition-transform " +
@@ -2312,6 +2352,88 @@ export function BookingDialog(props: {
 
                   {moreOpen && (
                     <div className="space-y-5 pb-2 pt-1">
+                      {fromTape && (
+                        <div className="grid gap-3 sm:grid-cols-2">
+                          <Field label={t("Meal plan")}>
+                            <select
+                              className={inputCls}
+                              value={form.meal_plan}
+                              onChange={(e) => set("meal_plan", e.target.value)}
+                            >
+                              <option value="">{t("Room only")}</option>
+                              {options?.meal_plans.map((mp) => (
+                                <option key={mp.name} value={mp.name}>
+                                  {translate(mp.label)} (+{cur()}
+                                  {inr(mp.price_per_adult)}{translate("/adult)")}</option>
+                              ))}
+                            </select>
+                          </Field>
+                          {(options?.rate_plans.length ?? 0) > 0 && (
+                            <Field label={t("Rate plan")}>
+                              <select
+                                className={inputCls}
+                                value={form.rate_plan}
+                                onChange={(e) => set("rate_plan", e.target.value)}
+                              >
+                                <option value="">
+                                  {companyPlan
+                                    ? `${t("Company rate")}: ${companyPlan.rate_plan_name}`
+                                    : t("Standard rate (no plan)")}
+                                </option>
+                                {options?.rate_plans.map((rp) => (
+                                  <option key={rp.name} value={rp.name}>
+                                    {rp.rate_plan_name}
+                                    {rp.code ? ` (${rp.code})` : ""}
+                                  </option>
+                                ))}
+                              </select>
+                            </Field>
+                          )}
+                          <Field label={t("Voucher")}>
+                            <input
+                              className={inputCls}
+                              value={form.voucher_code}
+                              onChange={(e) =>
+                                set("voucher_code", e.target.value.toUpperCase())
+                              }
+                              placeholder={t("Optional code")}
+                            />
+                          </Field>
+                          {!dayUse && !walkIn && (
+                            <>
+                              <Field label={t("Arrival time")}>
+                                <input
+                                  type="time"
+                                  className={inputCls}
+                                  value={stayIn}
+                                  onChange={(e) => setStayTimes((x) => ({ ...x, from: e.target.value }))}
+                                />
+                              </Field>
+                              <Field label={t("Departure time")}>
+                                <input
+                                  type="time"
+                                  className={inputCls}
+                                  value={stayOut}
+                                  onChange={(e) => setStayTimes((x) => ({ ...x, to: e.target.value }))}
+                                />
+                              </Field>
+                            </>
+                          )}
+                          {options?.property.pets_allowed ? (
+                            <Field label={t("Pets")}>
+                              <input
+                                type="number"
+                                min={0}
+                                className={inputCls}
+                                value={form.pets}
+                                onChange={(e) =>
+                                  set("pets", Math.max(0, Number(e.target.value)))
+                                }
+                              />
+                            </Field>
+                          ) : null}
+                        </div>
+                      )}
                       {!dayUse && !walkIn && (
                         <div className="flex flex-wrap items-center gap-3">
                           <button
@@ -2701,9 +2823,9 @@ export function BookingDialog(props: {
               </div>
             </div>
 
-            {/* Quote rail - always visible on lg */}
-            <aside className="flex w-full shrink-0 flex-col border-t border-zinc-200 bg-zinc-50 lg:w-80 lg:border-l lg:border-t-0 xl:w-[22rem]">
-              <div className="flex-1 overflow-y-auto px-6 py-5 md:px-7">
+            {/* Quote rail: scrolls with the form on mobile; independent rail on lg+ */}
+            <aside className="flex w-full shrink-0 flex-col border-t border-zinc-200 bg-zinc-50 lg:h-full lg:w-80 lg:overflow-hidden lg:border-l lg:border-t-0 xl:w-[22rem]">
+              <div className="flex-1 px-6 py-5 md:px-7 lg:overflow-y-auto">
                 <div className="mb-4 flex items-center justify-between">
                   <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500">
                     {t("Quote")}

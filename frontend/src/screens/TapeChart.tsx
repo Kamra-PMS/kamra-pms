@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useOutletContext } from "react-router-dom"
 import type { ShellContext } from "../AppShell"
 import {
-  ArrowLeftRight, BedDouble, Building2, CalendarDays, CalendarRange, ChevronDown,
-  ChevronLeft, ChevronRight, ExternalLink, Layers, Lock, LogIn, LogOut,
-  Minimize2, Maximize2, Plus, Search, Sparkles, Star, Trash2, Users, Wrench, X,
+  ArrowLeftRight, BedDouble, Building2, CalendarRange, CheckCircle2,
+  ChevronDown, ChevronLeft, ChevronRight, CircleDot, ExternalLink, Filter,
+  Layers, Lock, LogIn, LogOut, Minimize2, Maximize2, Plus, Search, Sparkles,
+  Star, Trash2, Users, Wrench, X,
 } from "lucide-react"
 import { amendStay, amendStayPreview, call, getCurrentProperty, type RepricePreview } from "../lib/api"
 import { serverError } from "../lib/resource"
@@ -201,11 +202,23 @@ interface AllocData {
   unfittable: { reservation: string; guest_name: string; reason: string }[]
 }
 
-const DAYS = 14
+const DAY_SPANS = [7, 15, 30] as const
+type DaySpan = (typeof DAY_SPANS)[number]
+const DEFAULT_SPAN: DaySpan = 15
 
 function todayIso() {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
+}
+
+function hkTone(status: string): { cls: string; Icon: typeof CheckCircle2 | typeof Sparkles | typeof Wrench | typeof CircleDot } {
+  if (status === "Clean" || status === "Inspected")
+    return { cls: "text-emerald-700", Icon: CheckCircle2 }
+  if (status === "Dirty")
+    return { cls: "text-amber-700", Icon: Sparkles }
+  if (status === "Out of Order")
+    return { cls: "text-rose-700", Icon: Wrench }
+  return { cls: "text-zinc-500", Icon: CircleDot }
 }
 
 const dayDiff = (a: string, b: string) =>
@@ -293,6 +306,14 @@ function roomMatchesSearch(room: { room_number: string; room_type: string; room_
 export default function TapeChart() {
   const { t, tn } = useT()
   const [start, setStart] = useState(todayIso())
+  const [spanDays, setSpanDays] = useState<DaySpan>(() => {
+    try {
+      const raw = Number(localStorage.getItem("kamra:tape-span") || DEFAULT_SPAN)
+      return (DAY_SPANS as readonly number[]).includes(raw) ? (raw as DaySpan) : DEFAULT_SPAN
+    } catch {
+      return DEFAULT_SPAN
+    }
+  })
   const [data, setData] = useState<TapeData | null>(null)
   const [sel, setSel] = useState<TapeBooking | null>(null)
   const [checkingOut, setCheckingOut] = useState<string | null>(null)
@@ -318,8 +339,10 @@ export default function TapeChart() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [rtFilter, setRtFilter] = useState("")
+  const [floorFilter, setFloorFilter] = useState("")
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
   const [search, setSearch] = useState("")
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [compact, setCompact] = useState<boolean>(() => {
     try {
       return localStorage.getItem("kamra:tape-compact") === "1"
@@ -369,12 +392,23 @@ export default function TapeChart() {
       return next
     })
 
+  const setSpan = (n: DaySpan) => {
+    setSpanDays(n)
+    try {
+      localStorage.setItem("kamra:tape-span", String(n))
+    } catch {
+      // ignore
+    }
+  }
+
   const { refreshKey, canBook, openBooking: newBooking } = useOutletContext<ShellContext>()
 
   const roomColW = compact ? 156 : 184
   const cellW = compact ? 46 : 64
   const rowHCls = compact ? "h-8" : "h-11"
   const barCls = compact ? "top-1 h-6 text-[11px]" : "top-1.5 h-8 text-xs"
+  const sellableConfirmed = !!data?.room_type_summary?.length
+  const activeFilterCount = [rtFilter, floorFilter, statusFilter !== "all" ? statusFilter : "", search].filter(Boolean).length
 
   const summaryByType = useMemo(() => {
     const m = new Map<string, RoomTypeSummary>()
@@ -394,6 +428,15 @@ export default function TapeChart() {
     return out
   }, [data, hourly, mode])
 
+  const floorsList = useMemo(() => {
+    const sourceRooms = mode === "day" ? (data?.rooms ?? []) : (hourly?.rooms ?? [])
+    const floors = new Set<string>()
+    for (const r of sourceRooms) {
+      if (r.floor) floors.add(String(r.floor))
+    }
+    return [...floors].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+  }, [data, hourly, mode])
+
   const groups = useMemo(() => {
     const out: {
       key: string
@@ -407,6 +450,7 @@ export default function TapeChart() {
     for (const r of data?.rooms ?? []) {
       const label = r.room_type_name || r.room_type
       if (rtFilter && label !== rtFilter) continue
+      if (floorFilter && String(r.floor || "") !== floorFilter) continue
       let entry = byType.get(r.room_type)
       if (!entry) {
         entry = { key: r.room_type, label, all: [], shown: [] }
@@ -432,13 +476,13 @@ export default function TapeChart() {
       }
     }
     return out
-  }, [data, rtFilter, search, statusFilter, summaryByType])
+  }, [data, rtFilter, floorFilter, search, statusFilter, summaryByType])
 
   const load = useCallback(() => {
     if (!parseDate(start)) return
     if (mode === "day") {
       call<TapeData>("kamra.api.tape_chart", {
-        property: getCurrentProperty(), start_date: start, days: DAYS,
+        property: getCurrentProperty(), start_date: start, days: spanDays,
       }).then((res) => {
         setData(res)
         if (res.monthly_quotas) setQuotas(res.monthly_quotas)
@@ -448,7 +492,7 @@ export default function TapeChart() {
         property: getCurrentProperty(), date: start,
       }).then(setHourly)
     }
-  }, [start, refreshKey, mode])
+  }, [start, spanDays, refreshKey, mode])
 
   useEffect(load, [load])
 
@@ -847,103 +891,183 @@ export default function TapeChart() {
   const activeRangeBounds = cellRange ? rangeBounds(cellRange.anchor, cellRange.current) : null
 
   return (
-    <div>
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h1 className="text-lg font-semibold">{t("Tape chart")}</h1>
-        <label className="relative">
-          <Search className="pointer-events-none absolute start-2.5 top-2.5 size-4 text-zinc-400" aria-hidden />
-          <input
-            type="search"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder={t("Search room or type…")}
-            aria-label={t("Search room number or room type")}
-            data-testid="tape-search"
-            className="w-44 rounded-lg border border-zinc-300 bg-white py-1.5 ps-8 pe-2.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
-          />
-        </label>
-        <select
-          className={cn(inputCls, "w-auto py-1.5")}
-          value={rtFilter}
-          onChange={(e) => setRtFilter(e.target.value)}
-          aria-label={t("Filter by room type")}
-        >
-          <option value="">{t("All room types")}</option>
-          {roomTypesList.map((rt) => (
-            <option key={rt.id} value={rt.label}>
-              {rt.label}
-            </option>
-          ))}
-        </select>
-        <select
-          className={cn(inputCls, "w-auto py-1.5")}
-          value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
-          aria-label={t("Filter by status")}
-          data-testid="tape-status-filter"
-        >
-          <option value="all">{t("All statuses")}</option>
-          <option value="daily">{t("Daily bookings")}</option>
-          <option value="monthly">{t("Monthly contracts")}</option>
-          <option value="maintenance">{t("Maintenance / OOO")}</option>
-          <option value="held">{t("Held rooms")}</option>
-          <option value="unassigned">{t("Unassigned")}</option>
-        </select>
-        <div className="inline-flex rounded-lg border border-zinc-200 p-0.5 text-sm">
-          {(["day", "hour"] as const).map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => setMode(m)}
+    <div className="pms-tape space-y-3" data-testid="tape-screen">
+      <div className="space-y-2 rounded-2xl border border-zinc-200/80 bg-[#fbfaf8] px-3 py-3 sm:px-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <h1 className="text-lg font-semibold tracking-tight text-zinc-900">{t("Tape chart")}</h1>
+          <label className="relative min-w-0 flex-1 sm:max-w-[14rem] sm:flex-none">
+            <Search className="pointer-events-none absolute start-2.5 top-2.5 size-4 text-zinc-400" aria-hidden />
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder={t("Search room…")}
+              aria-label={t("Search room number or room type")}
+              data-testid="tape-search"
+              className="w-full rounded-lg border border-zinc-200 bg-white py-1.5 ps-8 pe-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+            />
+          </label>
+          <div
+            className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5 text-sm"
+            role="group"
+            aria-label={t("Visible days")}
+            data-testid="tape-day-span"
+          >
+            <Button
+              variant="ghost"
               className={cn(
-                "rounded-md px-2.5 py-1 font-medium transition",
-                mode === m
-                  ? "bg-brand-50 text-brand-700"
-                  : "text-zinc-500 hover:text-zinc-700",
+                "h-8 rounded-md px-2.5 text-xs font-semibold",
+                start === todayIso() ? "bg-brand-600 text-white hover:bg-brand-700 hover:text-white" : "text-zinc-600",
               )}
+              onClick={() => setStart(todayIso())}
+              data-testid="tape-today-btn"
             >
-              {m === "day" ? t("Days") : t("Hourly")}
-            </button>
-          ))}
-        </div>
-        <Button variant="outline" onClick={openQuotaSheet} data-testid="tape-monthly-quota-btn">
-          <Layers className="size-4 text-emerald-600" />
-          {t("Monthly quota")}
-        </Button>
-        <Button variant="outline" disabled={allocBusy} onClick={suggestAlloc}>
-          <Sparkles className="size-4 text-brand-600" />
-          {allocBusy ? t("Thinking...") : t("Auto-assign arrivals")}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={toggleCompact}
-          aria-pressed={compact}
-          data-testid="tape-compact-toggle"
-          title={t("Toggle compact view for large hotels")}
-        >
-          {compact ? <Maximize2 className="size-4" /> : <Minimize2 className="size-4" />}
-          {compact ? t("Comfortable") : t("Compact")}
-        </Button>
-        <div className="pms-tape-date-controls ms-auto flex items-center gap-1">
+              {t("Today")}
+            </Button>
+            {DAY_SPANS.map((n) => (
+              <button
+                key={n}
+                type="button"
+                data-testid={`tape-span-${n}`}
+                onClick={() => setSpan(n)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 text-xs font-semibold transition",
+                  spanDays === n
+                    ? "bg-brand-50 text-brand-800"
+                    : "text-zinc-500 hover:text-zinc-800",
+                )}
+              >
+                {t("{n} days", { n })}
+              </button>
+            ))}
+          </div>
           <Button
             variant="outline"
-            className="shrink-0 whitespace-nowrap"
-            onClick={() => setStart(todayIso())}
-            data-testid="tape-today-btn"
+            className="sm:hidden"
+            aria-expanded={filtersOpen}
+            aria-controls="tape-filters-panel"
+            data-testid="tape-filters-toggle"
+            onClick={() => setFiltersOpen((v) => !v)}
           >
-            <CalendarDays className="size-4 shrink-0" />
-            {t("Today")}
+            <Filter className="size-4" />
+            {t("Filters")}
+            {activeFilterCount > 0 && (
+              <span className="ms-1 rounded-full bg-brand-600 px-1.5 text-[10px] font-semibold text-white">
+                {activeFilterCount}
+              </span>
+            )}
           </Button>
-          <Button variant="outline" aria-label={t("Previous")}
-            onClick={() => setStart(shiftDate(start, mode === "day" ? -7 : -1) || todayIso())}>
-            <ChevronLeft className="size-4 rtl:rotate-180" />
+          <div className="pms-tape-date-controls ms-auto flex items-center gap-1">
+            <Button variant="outline" aria-label={t("Previous")}
+              onClick={() => setStart(shiftDate(start, mode === "day" ? -spanDays : -1) || todayIso())}>
+              <ChevronLeft className="size-4 rtl:rotate-180" />
+            </Button>
+            <input type="date" className={cn(inputCls, "w-36 py-1.5")} value={start}
+              onChange={(e) => setStart(e.target.value)} aria-label={t("Start date")} />
+            <Button variant="outline" aria-label={t("Next")}
+              onClick={() => setStart(shiftDate(start, mode === "day" ? spanDays : 1) || todayIso())}>
+              <ChevronRight className="size-4 rtl:rotate-180" />
+            </Button>
+          </div>
+        </div>
+
+        <div
+          id="tape-filters-panel"
+          className={cn(
+            "flex flex-wrap items-center gap-2",
+            filtersOpen ? "flex" : "hidden sm:flex",
+          )}
+        >
+          <select
+            className={cn(inputCls, "w-auto max-w-[10rem] py-1.5")}
+            value={rtFilter}
+            onChange={(e) => setRtFilter(e.target.value)}
+            aria-label={t("Filter by room type")}
+            data-testid="tape-type-filter"
+          >
+            <option value="">{t("All room types")}</option>
+            {roomTypesList.map((rt) => (
+              <option key={rt.id} value={rt.label}>
+                {rt.label}
+              </option>
+            ))}
+          </select>
+          <select
+            className={cn(inputCls, "w-auto max-w-[8rem] py-1.5")}
+            value={floorFilter}
+            onChange={(e) => setFloorFilter(e.target.value)}
+            aria-label={t("Filter by floor")}
+            data-testid="tape-floor-filter"
+          >
+            <option value="">{t("All floors")}</option>
+            {floorsList.map((fl) => (
+              <option key={fl} value={fl}>
+                {t("Floor {n}", { n: fl })}
+              </option>
+            ))}
+          </select>
+          <select
+            className={cn(inputCls, "w-auto max-w-[11rem] py-1.5")}
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as StatusFilter)}
+            aria-label={t("Filter by status")}
+            data-testid="tape-status-filter"
+          >
+            <option value="all">{t("All statuses")}</option>
+            <option value="daily">{t("Daily bookings")}</option>
+            <option value="monthly">{t("Monthly contracts")}</option>
+            <option value="maintenance">{t("Maintenance / OOO")}</option>
+            <option value="held">{t("Held rooms")}</option>
+            <option value="unassigned">{t("Unassigned")}</option>
+          </select>
+          <div className="inline-flex rounded-lg border border-zinc-200 bg-white p-0.5 text-sm">
+            {(["day", "hour"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                onClick={() => setMode(m)}
+                className={cn(
+                  "rounded-md px-2.5 py-1 font-medium transition",
+                  mode === m
+                    ? "bg-brand-50 text-brand-700"
+                    : "text-zinc-500 hover:text-zinc-700",
+                )}
+              >
+                {m === "day" ? t("Days") : t("Hourly")}
+              </button>
+            ))}
+          </div>
+          <Button variant="outline" className="hidden md:inline-flex" onClick={openQuotaSheet} data-testid="tape-monthly-quota-btn">
+            <Layers className="size-4 text-emerald-600" />
+            {t("Monthly quota")}
           </Button>
-          <input type="date" className={cn(inputCls, "w-36 py-1.5")} value={start}
-            onChange={(e) => setStart(e.target.value)} aria-label={t("Start date")} />
-          <Button variant="outline" aria-label={t("Next")}
-            onClick={() => setStart(shiftDate(start, mode === "day" ? 7 : 1) || todayIso())}>
-            <ChevronRight className="size-4 rtl:rotate-180" />
+          <Button variant="outline" className="hidden lg:inline-flex" disabled={allocBusy} onClick={suggestAlloc}>
+            <Sparkles className="size-4 text-brand-600" />
+            {allocBusy ? t("Thinking...") : t("Auto-assign arrivals")}
           </Button>
+          <Button
+            variant="outline"
+            onClick={toggleCompact}
+            aria-pressed={compact}
+            data-testid="tape-compact-toggle"
+            title={t("Toggle compact view for large hotels")}
+          >
+            {compact ? <Maximize2 className="size-4" /> : <Minimize2 className="size-4" />}
+            <span className="hidden sm:inline">{compact ? t("Comfortable") : t("Compact")}</span>
+          </Button>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-zinc-200/70 pt-2 text-[11px] text-zinc-500">
+          <span className="inline-flex items-center gap-1"><BedDouble className="size-3 text-sky-600" />{t("Booking")}</span>
+          <span className="inline-flex items-center gap-1"><Building2 className="size-3 text-emerald-700" />{t("Monthly")}</span>
+          <span className="inline-flex items-center gap-1"><Wrench className="size-3 text-rose-600" />{t("Maintenance")}</span>
+          <span className="inline-flex items-center gap-1"><Lock className="size-3 text-zinc-500" />{t("Held")}</span>
+          <span className="inline-flex items-center gap-1"><Sparkles className="size-3 text-amber-600" />{t("Housekeeping")}</span>
+          <span className="ms-auto text-zinc-400">
+            {sellableConfirmed
+              ? t("Sellable from availability")
+              : t("Sellable not confirmed")}
+          </span>
         </div>
       </div>
 
@@ -991,6 +1115,7 @@ export default function TapeChart() {
         <TapeHourly
           data={hourly}
           rtFilter={rtFilter}
+          floorFilter={floorFilter}
           statusFilter={statusFilter}
           search={search}
           compact={compact}
@@ -1018,16 +1143,16 @@ export default function TapeChart() {
 
       {mode === "day" && (
         <div
-          className="max-h-[72vh] overflow-auto rounded-xl border border-zinc-200 bg-white shadow-sm"
+          className="max-h-[72vh] overflow-auto rounded-2xl border border-zinc-200 bg-white"
           data-testid="tape-grid-scroll"
         >
-          <div style={{ minWidth: roomColW + DAYS * cellW }}>
+          <div style={{ minWidth: roomColW + spanDays * cellW }}>
             {/* sticky header + position block */}
             <div className="sticky top-0 z-20 bg-white shadow-[0_1px_0_0_rgba(228,228,231,1)]">
-              <div className="flex border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-500">
+              <div className="flex border-b border-zinc-200 bg-[#f8f6f3] text-xs font-medium text-zinc-500">
                 <div
                   style={{ width: roomColW }}
-                  className="sticky start-0 z-30 shrink-0 border-e border-zinc-200 bg-zinc-50 px-3 py-2"
+                  className="sticky start-0 z-30 shrink-0 border-e border-zinc-200 bg-[#f8f6f3] px-3 py-2"
                 >
                   {t("Room / Type")}
                 </div>
@@ -1039,8 +1164,8 @@ export default function TapeChart() {
                     <div key={d} style={{ width: cellW }}
                       className={cn(
                         "shrink-0 border-s border-zinc-100 px-1 py-2 text-center",
-                        weekend && "bg-brand-50 text-brand-700",
-                        isToday && "ring-2 ring-inset ring-brand-500/40",
+                        weekend && "bg-brand-50/70 text-brand-800",
+                        isToday && "bg-brand-600 text-white",
                       )}>
                       {day.toLocaleDateString(uiDateLocale(moneyLocale()), { weekday: "short" })}{" "}
                       <span className="font-semibold">{day.getDate()}</span>
@@ -1053,31 +1178,44 @@ export default function TapeChart() {
                   style={{ width: roomColW }}
                   className="sticky start-0 z-30 shrink-0 border-e border-zinc-200 bg-white px-3 py-1 font-medium uppercase tracking-wide text-zinc-400"
                 >
-                  {t("Sellable / Pos.")}
+                  {t("Sellable")}
                 </div>
-                {data?.position?.map((p) => (
+                {data?.position?.map((p) => {
+                  const confirmed = sellableConfirmed && p.sellable !== undefined
+                  return (
                   <div key={p.date} style={{ width: cellW }}
-                    title={[
-                      p.sellable !== undefined ? t("{n} sellable", { n: p.sellable }) : null,
-                      t("{sold}/{capacity} sold ({occupancy}%)", { sold: p.sold, capacity: p.capacity, occupancy: p.occupancy }),
-                      p.limit > p.capacity ? t("can sell to {limit} (overbooking)", { limit: p.limit }) : null,
-                      p.premium_pct ? t("demand premium +{premium}%", { premium: p.premium_pct }) : null,
-                      p.min_rate ? t("hurdle {amount}", { amount: `${cur()}${p.min_rate.toLocaleString(moneyLocale())}` }) : null,
-                    ].filter(Boolean).join(" · ")}
+                    title={confirmed
+                      ? [
+                          t("{n} sellable", { n: p.sellable ?? 0 }),
+                          t("{sold}/{capacity} sold ({occupancy}%)", { sold: p.sold, capacity: p.capacity, occupancy: p.occupancy }),
+                          p.limit > p.capacity ? t("can sell to {limit} (overbooking)", { limit: p.limit }) : null,
+                          p.premium_pct ? t("demand premium +{premium}%", { premium: p.premium_pct }) : null,
+                          p.min_rate ? t("hurdle {amount}", { amount: `${cur()}${p.min_rate.toLocaleString(moneyLocale())}` }) : null,
+                        ].filter(Boolean).join(" · ")
+                      : t("Sellable not confirmed")}
                     className={cn("shrink-0 border-s border-zinc-100 px-1 py-1 text-center tabular-nums",
-                      p.overbooked ? "bg-rose-50 font-bold text-rose-600"
-                        : p.occupancy >= 80 ? "bg-emerald-50 font-semibold text-emerald-700"
-                          : p.occupancy >= 50 ? "text-amber-600" : "text-zinc-500")}>
-                    <div className="font-semibold text-zinc-800" data-testid={`house-sellable-${p.date}`}>
-                      {p.sellable !== undefined ? p.sellable : Math.max(0, p.capacity - p.sold)}
+                      !confirmed ? "text-zinc-400"
+                        : p.overbooked ? "bg-rose-50 font-bold text-rose-600"
+                        : (p.sellable ?? 0) === 0 ? "bg-rose-50/60 text-rose-600"
+                        : (p.sellable ?? 0) <= 2 ? "text-amber-700"
+                          : "text-emerald-700")}>
+                    <div className="font-semibold" data-testid={`house-sellable-${p.date}`}>
+                      {confirmed ? p.sellable : "—"}
                     </div>
                     <div className="text-[9px] text-zinc-400">
-                      {p.sold}/{p.capacity}
-                      {p.premium_pct > 0 && <span className="ms-0.5 text-emerald-600">▲</span>}
-                      {p.overbooked && translate(" OB")}
+                      {confirmed ? (
+                        <>
+                          {p.sold}/{p.capacity}
+                          {p.premium_pct > 0 && <span className="ms-0.5 text-emerald-600">▲</span>}
+                          {p.overbooked && translate(" OB")}
+                        </>
+                      ) : (
+                        t("n/a")
+                      )}
                     </div>
                   </div>
-                ))}
+                  )
+                })}
               </div>
             </div>
 
@@ -1099,7 +1237,7 @@ export default function TapeChart() {
                 return (
                   <div key={g.key} data-room-type={g.key}>
                     <div
-                      style={{ minWidth: roomColW + DAYS * cellW }}
+                      style={{ minWidth: roomColW + spanDays * cellW }}
                       className="flex items-center border-b border-zinc-200 bg-zinc-50/90 text-xs"
                     >
                       <button
@@ -1117,22 +1255,27 @@ export default function TapeChart() {
                           {booked}/{g.totalRooms}
                         </span>
                       </button>
-                      {/* per-type sellable count per date from booking availability */}
+                      {/* per-type sellable from availability API — never from on-screen empty cells */}
                       {data.dates.map((d) => {
                         const cell = summaryDates.find((x) => x.date === d)
-                        const avail = cell?.sellable ?? 0
+                        const confirmed = sellableConfirmed && cell?.sellable !== undefined
+                        const avail = cell?.sellable
                         return (
                           <div
                             key={d}
                             style={{ width: cellW }}
-                            title={t("{type} · {n} sellable on {date}", { type: g.label, n: avail, date: d })}
+                            title={confirmed
+                              ? t("{type} · {n} sellable on {date}", { type: g.label, n: avail ?? 0, date: d })
+                              : t("Sellable not confirmed")}
                             data-testid={`rt-sellable-${g.key}-${d}`}
                             className={cn(
                               "shrink-0 border-s border-zinc-200/60 px-1 py-1.5 text-center text-[11px] font-semibold tabular-nums",
-                              avail === 0 ? "bg-rose-50/70 text-rose-600" : "text-emerald-700",
+                              !confirmed ? "text-zinc-400"
+                                : avail === 0 ? "bg-rose-50/70 text-rose-600"
+                                  : "text-emerald-700",
                             )}
                           >
-                            {avail}
+                            {confirmed ? avail : "—"}
                           </div>
                         )
                       })}
@@ -1177,8 +1320,8 @@ export default function TapeChart() {
                           const s0 = dayDiff(data.start, b.check_in_date)
                           const e0 = b.is_day_use ? s0 + 1 : dayDiff(data.start, b.check_out_date)
                           const s = Math.max(0, s0)
-                          const e = Math.min(DAYS, e0)
-                          if (e <= 0 || s >= DAYS) return null
+                          const e = Math.min(spanDays, e0)
+                          if (e <= 0 || s >= spanDays) return null
                           return (
                             <button
                               key={b.name}
@@ -1221,19 +1364,30 @@ export default function TapeChart() {
                               <span className={cn("font-semibold text-zinc-900", compact ? "text-xs" : "text-sm")}>
                                 {room.room_number}
                               </span>
-                              <span className="ms-1.5 text-[10px] text-zinc-400">
-                                {room.room_type_name || room.room_type}
-                              </span>
-                            </div>
-                            <span className={cn("shrink-0 text-[9px] font-medium uppercase",
-                              room.housekeeping_status === "Dirty" ? "text-amber-600"
-                                : room.housekeeping_status === "Out of Order" ? "inline-flex items-center gap-0.5 text-rose-600"
-                                  : "text-zinc-400")}>
-                              {room.housekeeping_status === "Out of Order" && (
-                                <Wrench className="size-2.5 shrink-0" aria-hidden />
+                              {room.floor ? (
+                                <span className="ms-1.5 text-[10px] text-zinc-400">
+                                  {t("Fl. {n}", { n: room.floor })}
+                                </span>
+                              ) : (
+                                <span className="ms-1.5 text-[10px] text-zinc-400">
+                                  {room.room_type_name || room.room_type}
+                                </span>
                               )}
-                              {t(room.housekeeping_status)}
-                            </span>
+                            </div>
+                            {(() => {
+                              const hk = hkTone(room.housekeeping_status)
+                              const HkIcon = hk.Icon
+                              return (
+                                <span
+                                  className={cn("inline-flex shrink-0 items-center gap-0.5 text-[9px] font-medium uppercase", hk.cls)}
+                                  title={t("Housekeeping: {status}", { status: t(room.housekeeping_status) })}
+                                  data-hk-status={room.housekeeping_status}
+                                >
+                                  <HkIcon className="size-2.5 shrink-0" aria-hidden />
+                                  {t(room.housekeeping_status)}
+                                </span>
+                              )
+                            })()}
                           </div>
                           {data.dates.map((d, dIdx) => {
                             const free = isNightFree(room, d)
@@ -1274,8 +1428,8 @@ export default function TapeChart() {
                           {/* blocks: Monthly lease, Maintenance, or Held */}
                           {(room.blocks ?? []).map((k) => {
                             const s = Math.max(0, dayDiff(data.start, k.from_date))
-                            const e = Math.min(DAYS, dayDiff(data.start, k.to_date))
-                            if (e <= 0 || s >= DAYS) return null
+                            const e = Math.min(spanDays, dayDiff(data.start, k.to_date))
+                            if (e <= 0 || s >= spanDays) return null
                             const cat = blockCategory(k)
                             const isMonthly = cat === "monthly"
                             const isMaint = cat === "maintenance"
@@ -1329,8 +1483,8 @@ export default function TapeChart() {
                             if (dd?.mode === "start") s0 += dd.days
                             if (dd?.mode === "end") e0 += dd.days
                             const s = Math.max(0, s0)
-                            const e = Math.min(DAYS, e0)
-                            if (e <= 0 || s >= DAYS) return null
+                            const e = Math.min(spanDays, e0)
+                            if (e <= 0 || s >= spanDays) return null
                             const seg = segment(b)
                             const eta = hhmm(b.planned_check_in_time)
                             const etd = hhmm(b.planned_check_out_time)
@@ -1368,7 +1522,7 @@ export default function TapeChart() {
                                     onPointerDown={(ev) => beginDrag(ev, b, "start")}
                                     className="absolute inset-y-0 start-0 w-2 cursor-ew-resize rounded-s-md group-hover:bg-white/30" />
                                 )}
-                                {resizable && e0 <= DAYS && (
+                                {resizable && e0 <= spanDays && (
                                   <span aria-hidden data-handle="end"
                                     onPointerDown={(ev) => beginDrag(ev, b, "end")}
                                     className="absolute inset-y-0 end-0 w-2 cursor-ew-resize rounded-e-md group-hover:bg-white/30" />
@@ -1905,6 +2059,7 @@ export default function TapeChart() {
 function TapeHourly({
   data,
   rtFilter,
+  floorFilter,
   statusFilter,
   search,
   compact,
@@ -1913,6 +2068,7 @@ function TapeHourly({
 }: {
   data: HourlyData
   rtFilter: string
+  floorFilter: string
   statusFilter: StatusFilter
   search: string
   compact: boolean
@@ -1938,20 +2094,22 @@ function TapeHourly({
     return data.rooms.filter((r) => {
       const label = r.room_type_name || r.room_type
       if (rtFilter && label !== rtFilter) return false
+      if (floorFilter && String(r.floor || "") !== floorFilter) return false
       if (!roomMatchesSearch(r, search)) return false
       return roomMatchesStatus(r, statusFilter)
     })
-  }, [data.rooms, rtFilter, search, statusFilter])
+  }, [data.rooms, rtFilter, floorFilter, search, statusFilter])
 
   const unassignedRows = useMemo(() => {
-    const out: { roomType: string; label: string; bookings: HourlyBooking[]; mq: number; sellable: number }[] = []
+    const out: { roomType: string; label: string; bookings: HourlyBooking[]; mq: number; sellable: number | null }[] = []
+    const sellableConfirmed = !!(data.room_type_summary?.length)
     for (const s of data.room_type_summary ?? []) {
       if (rtFilter && s.room_type_name !== rtFilter) continue
       if (search.trim() && !s.room_type_name.toLowerCase().includes(search.trim().toLowerCase())) continue
       const bookings = data.unassigned_by_type?.[s.room_type] ?? []
       const dCell = s.dates?.[0]
       const mq = dCell?.unassigned_monthly_quota ?? 0
-      const sellable = dCell?.sellable ?? 0
+      const sellable = sellableConfirmed && dCell?.sellable !== undefined ? dCell.sellable : null
       if (statusFilter === "unassigned" || bookings.length > 0 || mq > 0) {
         out.push({ roomType: s.room_type, label: s.room_type_name, bookings, mq, sellable })
       }
@@ -1960,7 +2118,7 @@ function TapeHourly({
   }, [data, rtFilter, search, statusFilter])
 
   return (
-    <div className="max-h-[72vh] overflow-auto rounded-xl border border-zinc-200 bg-white shadow-sm" data-testid="tape-hourly-grid">
+    <div className="max-h-[72vh] overflow-auto rounded-2xl border border-zinc-200 bg-white" data-testid="tape-hourly-grid">
       <div style={{ minWidth: roomColW + gridW }}>
         <div className="sticky top-0 z-20 flex border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-500">
           <div style={{ width: roomColW }} className="sticky start-0 z-30 shrink-0 border-e border-zinc-200 bg-zinc-50 px-3 py-2">
@@ -1981,7 +2139,9 @@ function TapeHourly({
           <div key={`u-${u.roomType}`} className={cn("flex items-center border-b border-dashed border-amber-300 bg-amber-50/40", rowHCls)}>
             <div style={{ width: roomColW }} className="sticky start-0 z-10 flex shrink-0 items-center justify-between gap-1 border-e border-amber-200 bg-amber-50 px-3 text-xs font-medium text-amber-800">
               <span className="truncate">{t("Unassigned")} · {u.label}</span>
-              <span className="shrink-0 text-[10px] text-emerald-700">{t("Avail {n}", { n: u.sellable })}</span>
+              <span className={cn("shrink-0 text-[10px]", u.sellable === null ? "text-zinc-400" : "text-emerald-700")}>
+                {u.sellable === null ? t("Sellable not confirmed") : t("Avail {n}", { n: u.sellable })}
+              </span>
             </div>
             <div className="flex flex-1 items-center gap-2 px-3 text-xs">
               {u.mq > 0 && (
