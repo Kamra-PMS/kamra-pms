@@ -107,6 +107,10 @@ jobs:
         run: npm run guest-count:check
         working-directory: frontend
 
+      - name: Check the count boxes in New booking keep room for their number
+        run: npm run count-box:check
+        working-directory: frontend
+
       - name: Check the food-order basket survives a typed done
         run: npm run agent-order:check
         working-directory: frontend

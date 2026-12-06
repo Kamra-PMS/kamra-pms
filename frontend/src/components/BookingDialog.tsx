@@ -1211,7 +1211,10 @@ export function BookingDialog(props: {
           <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
             {/* Form */}
             <div className="min-h-0 flex-1 overflow-y-auto px-6 py-5 md:px-8 md:py-6">
-              <div className="w-full max-w-none space-y-6">
+              {/* @container: the dates / nights / guests row below picks its columns from
+                  the width of this form, not the window. The quote rail shares the sheet
+                  with the form, so a 1440 px window leaves the form about 540 px wide. */}
+              <div className="@container w-full max-w-none space-y-6">
                 {options?.property?.sell_message && (
                   <div className="flex items-start gap-2 rounded-xl bg-brand-50 px-4 py-3 text-sm text-brand-900">
                     <Megaphone
@@ -1553,7 +1556,10 @@ export function BookingDialog(props: {
                   ))}
                 </div>}
 
-                <div className={"grid grid-cols-2 gap-3 " + (dayUse ? "sm:grid-cols-4" : "sm:grid-cols-5")}>
+                {/* A count box (Nights, Adults, Children) needs about 9 rem with its - and +
+                    buttons, so it gets 2 columns on a phone, 3 on a narrow form, and the
+                    one-row layout only once the form is wide enough for every box. */}
+                <div className={"grid grid-cols-2 gap-3 @md:grid-cols-3 " + (dayUse ? "@3xl:grid-cols-4" : "@3xl:grid-cols-5")}>
                   <Field label={t("Check-in")}>
                     <input
                       type="date"
@@ -1576,7 +1582,7 @@ export function BookingDialog(props: {
                   {dayUse ? (
                     /* Two time inputs need two columns - a single cell overflows
                        into Adults and looks like a double text box. */
-                    <div className="col-span-2 min-w-0 sm:col-span-3">
+                    <div className="col-span-2 min-w-0 @3xl:col-span-3">
                       <Field label={t("Time slot")}>
                         <div className="flex min-w-0 items-center gap-1">
                           <TimeSelect
