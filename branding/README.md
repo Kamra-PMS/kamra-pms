@@ -6,9 +6,15 @@ The mark: a geometric **TP** monogram.
 
 | Token | Hex | Use |
 |---|---|---|
-| Travigo Teal | `#00A090` | mark, PMS tag, accents |
+| Travigo Teal | `#00A090` | mark, PMS tag, primary buttons, selected states |
+| Brand hover | `#008072` | primary hover |
+| Soft teal | `#eef8f6` / `#d5efe9` | selected / chip fills |
 | Ink Navy | `#001828` | wordmark "Travigo" |
+| Warm paper | `#f8f6f3` | light app canvas |
+| Ink | `#1a1816` | body and titles |
 | Black | `#000000` | brand boards |
+
+SPA tokens live in `frontend/src/index.css` (`@theme`) and the light presentation layer in `frontend/src/pms-light.css`.
 
 ## Files
 

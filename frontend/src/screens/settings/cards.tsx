@@ -14,6 +14,7 @@ import { getLang, setLang, langDef, type Lang } from "../../lib/dir"
 import { useOfferedLanguages, useT, t as translateUI, useUILanguage } from "../../lib/i18n"
 import { probeSocket } from "../../lib/realtime"
 import { Button } from "../../components/ui/button"
+import { inputCls } from "../../components/ui/input"
 import ImageField from "../../components/ImageField"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { cur, moneyLocale, useLocale } from "../../lib/money"
@@ -25,9 +26,6 @@ import { LocalPaymentMethodsCards } from "./PaymentMethodsCards"
 
 type Doc = Record<string, unknown>
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 interface Spec {
   field: string

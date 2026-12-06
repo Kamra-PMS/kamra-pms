@@ -9,15 +9,13 @@ import { useAuth } from "../lib/auth"
 import { useT, t as translate } from "../lib/i18n"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 
 
 const WRITE_ROLES = ["Finance", "F&B Manager", "Hotel Admin", "System Manager", "Administrator"]
 const STATIONS = ["Kitchen", "Tandoor", "Grill", "Fryer", "Bar"]
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 interface KitchenPrinter {
   name: string

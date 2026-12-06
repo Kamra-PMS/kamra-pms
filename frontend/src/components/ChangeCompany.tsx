@@ -8,12 +8,9 @@ import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { inputCls } from "./ui/input"
 
 interface Company { name: string; company_name: string }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function ChangeCompany({ reservation, current, onDone, onCancel }: {
   reservation: string

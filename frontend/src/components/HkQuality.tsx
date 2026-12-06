@@ -10,9 +10,8 @@ import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { inputCls } from "./ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
-
-const inputCls = "rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm"
 
 type Detected = { room: string; room_id: string; issue: string; front_office: string; room_board: string; housekeeping_status: string; guest_name?: string | null }
 type Case = { name: string; room: string; room_number: string; issue: string; case_owner: string; opened_on: string; note?: string | null }

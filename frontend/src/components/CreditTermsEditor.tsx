@@ -4,6 +4,7 @@ import { serverError, type Row } from "../lib/resource"
 import { fmtMoney } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { inputCls } from "./ui/input"
 
 
 /** A company's credit terms at the current property: credit limit and
@@ -23,8 +24,6 @@ interface Terms {
   policy: string
   can_edit: boolean
 }
-
-const inputCls = "w-full rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
 
 export default function CreditTermsEditor({ row }: { row: Row; reload: () => void }) {
   const { t } = useT()

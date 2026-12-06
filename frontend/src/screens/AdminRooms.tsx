@@ -4,14 +4,12 @@ import { Plus } from "lucide-react"
 import { ResourceScreen } from "../components/ResourceScreen"
 import { Sheet } from "../components/ui/sheet"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import { call, getCurrentProperty } from "../lib/api"
 import { listResource, serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
 import { roomsConfig } from "./configs"
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 type Plan = { create: string[]; skipped: string[]; created: number }
 type Opt = { value: string; label: string }

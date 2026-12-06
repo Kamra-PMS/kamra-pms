@@ -4,8 +4,10 @@ import { getCurrentProperty } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
 import { t, useUILanguage } from "../lib/i18n"
+import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader } from "../components/ui/card"
+import { inputCls } from "../components/ui/input"
 import {
   actionKeys, allocate, createClaim, dailyClose, downloadContent, exportClose,
   financeError, importStatement, listClaims, listStatements, MUTATION_ROLES,
@@ -15,7 +17,7 @@ import {
   type StatementRow, type Statements,
 } from "../lib/hotelFinance"
 
-const field = "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm disabled:bg-zinc-50"
+const field = inputCls
 const EMPTY: Statements = { imports: [], rows: [], allocations: [] }
 const initialClaim: ClaimInput = { folio: "", collection_mode: "Agoda Collect", gross_amount: "", commission_amount: "0.00", commission_mode: "Deducted", source_ref: "", evidence: "", vendor: "" }
 const blankAllocation: AllocationInput = { claim: "", bank_row: "", statement_rows: [], amount: "", kind: "Payout", note: "" }
@@ -28,7 +30,8 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   return <label className="block space-y-1 text-sm"><span className="font-medium text-zinc-700">{t(label)}</span>{children}</label>
 }
 function Status({ value }: { value: string }) {
-  return <span className={`inline-flex rounded-full px-2 py-0.5 text-xs ${/Matched|Approved|Settled|^Paid$/.test(value) ? "bg-emerald-50 text-emerald-800" : /Rejected/.test(value) ? "bg-rose-50 text-rose-700" : "bg-amber-50 text-amber-800"}`}>{t(value || "Open")}</span>
+  const tone = /Matched|Approved|Settled|^Paid$/.test(value) ? "green" : /Rejected/.test(value) ? "rose" : "amber"
+  return <Badge tone={tone}>{t(value || "Open")}</Badge>
 }
 function Table({ headers, children }: { headers: string[]; children: ReactNode }) {
   return <div className="pms-table-wrap overflow-x-auto"><table className="pms-table w-full text-left text-sm"><thead><tr className="border-b border-zinc-200 text-xs text-zinc-500">{headers.map((h) => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{t(h)}</th>)}</tr></thead><tbody className="divide-y divide-zinc-100 [&_td]:px-3 [&_td]:py-3 [&_td]:align-top">{children}</tbody></table></div>

@@ -4,6 +4,7 @@ import { call, getCurrentProperty } from "../lib/api"
 import { listResource, serverError } from "../lib/resource"
 import { Sheet } from "../components/ui/sheet"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import { Badge } from "../components/ui/badge"
 import { cn } from "../lib/utils"
 import { cur, sellsAlcohol } from "../lib/money"
@@ -46,10 +47,6 @@ interface RunReport {
   skipped: number
   errors: { row: number; item: string; error: string }[]
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function MenuImport({
   onClose,

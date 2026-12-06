@@ -7,6 +7,7 @@ import { Badge } from "../components/ui/badge"
 import { serverError } from "../lib/resource"
 import { Card, CardContent } from "../components/ui/card"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import { Sheet } from "../components/ui/sheet"
 import { cur, useLocale, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
@@ -16,10 +17,6 @@ import { shiftDate } from "../lib/stay"
 
 const inr = (n: unknown) =>
   fmtAmount(n ?? 0)
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 interface RoomTypeAvail {
   room_type: string

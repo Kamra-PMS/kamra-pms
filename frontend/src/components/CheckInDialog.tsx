@@ -18,6 +18,7 @@ import { useT, t as translateUI, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 import { Badge } from "./ui/badge"
+import { inputCls as deskInputCls } from "./ui/input"
 import { Sheet } from "./ui/sheet"
 import { IdDocumentField } from "./IdDocumentField"
 import CheckInGuests, { type GuestOccupant } from "./CheckInGuests"
@@ -244,9 +245,7 @@ const hkTone: Record<string, string> = {
   Dirty: "border-amber-200 bg-amber-50 text-amber-800",
 }
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2.5 text-base sm:text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+const inputCls = deskInputCls + " py-2.5 text-base sm:text-sm"
 
 const who = (u?: string | null) => (u ?? "").split("@")[0]
 const when = (d?: string | null) => (d ? d.replace("T", " ").slice(0, 16) : "")

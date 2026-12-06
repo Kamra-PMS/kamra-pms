@@ -5,7 +5,7 @@ type Variant = "primary" | "outline" | "ghost"
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-brand-600 text-white hover:bg-brand-700 focus-visible:outline-brand-600",
+    "bg-brand-700 text-white hover:bg-[#00695f] focus-visible:outline-brand-700",
   outline:
     "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100 focus-visible:outline-zinc-400",
   ghost: "text-zinc-600 hover:bg-zinc-100 focus-visible:outline-zinc-400",
@@ -21,7 +21,7 @@ export function Button({
       className={cn(
         "pms-button",
         variant === "primary" && !/(?:^|\s)(?:[\w-]+:)*bg-/.test(className ?? "") && "pms-button-primary",
-        "inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium leading-normal",
+        "inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pms)] px-3 py-1.5 text-sm font-medium leading-normal tracking-wide",
         "transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
         "disabled:pointer-events-none disabled:opacity-50",
         variants[variant],

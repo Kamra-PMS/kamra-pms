@@ -12,6 +12,7 @@ import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
 import { useT } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { inputCls } from "./ui/input"
 import PhoneInput from "./PhoneInput"
 
 /** New group booking (corporate, wedding, event), in the order the desk
@@ -66,9 +67,6 @@ const MASTER_PAYS: { value: string; label: string }[] = [
   { value: "Everything except liquor", label: "Everything except liquor" },
 ]
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 const ymd = (x: Date) =>
   `${x.getFullYear()}-${`${x.getMonth() + 1}`.padStart(2, "0")}-${`${x.getDate()}`.padStart(2, "0")}`

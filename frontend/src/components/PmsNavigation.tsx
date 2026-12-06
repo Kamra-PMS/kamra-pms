@@ -68,7 +68,7 @@ export default function PmsNavigation({ apps, collapsed = false, mobile = false 
     const content = <><item.icon className="size-4 shrink-0" aria-hidden />
       <span className={iconOnly ? "pms-nav-tooltip" : "min-w-0 truncate"}>{t(item.label)}</span>
       {item.featured && !iconOnly && <span className="ms-auto rounded-full bg-brand-50 px-1.5 text-[10px] text-brand-700">{t("AI")}</span>}</>
-    const base = cn("pms-nav-link relative flex min-h-10 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700", iconOnly && "justify-center px-0")
+    const base = cn("pms-nav-link relative flex min-h-10 items-center gap-2.5 rounded-[var(--radius-pms)] px-3 py-2 text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700", iconOnly && "justify-center px-0")
     return item.href ? <a key={destination(item)} href={item.href} target="_blank" rel="noreferrer" aria-label={t(item.label)}
       className={cn(base, "text-zinc-600 hover:bg-zinc-100")}>{content}</a> :
       <NavLink key={destination(item)} to={item.to!} end={item.to === "/"} state={{ app: app.id }}
@@ -94,7 +94,7 @@ export default function PmsNavigation({ apps, collapsed = false, mobile = false 
               setOpen(expanded ? null : group.app.id)
               if (collapsed) setFlyout(!expanded)
             }}
-            className={cn("pms-nav-group relative flex min-h-10 w-full items-center gap-2.5 rounded-lg px-3 py-2 text-start text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700", owner === group.app.id ? "text-brand-700" : "text-zinc-600", "hover:bg-zinc-100", collapsed && "justify-center px-0")}
+            className={cn("pms-nav-group relative flex min-h-10 w-full items-center gap-2.5 rounded-[var(--radius-pms)] px-3 py-2 text-start text-sm font-medium outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700", owner === group.app.id ? "text-brand-700" : "text-zinc-600", "hover:bg-zinc-100", collapsed && "justify-center px-0")}
           >
             <group.app.icon className="size-4 shrink-0" aria-hidden />
             <span className={collapsed ? "pms-nav-tooltip" : "min-w-0 flex-1 truncate"}>{t(group.app.name)}</span>
@@ -105,9 +105,9 @@ export default function PmsNavigation({ apps, collapsed = false, mobile = false 
       })}
     </div>
     {collapsed && flyout && current && <div ref={panel} id={`pms-${prefix}-${current.app.id}-items`}
-      className="pms-chrome pms-nav-flyout fixed z-50 max-h-[calc(100dvh-1.5rem)] w-64 overflow-y-auto rounded-xl border border-zinc-200 bg-white p-2 shadow-xl"
+      className="pms-chrome pms-nav-flyout fixed z-50 max-h-[calc(100dvh-1.5rem)] w-64 overflow-y-auto rounded-[0.875rem] border border-zinc-200 bg-white p-2"
       style={{ top, insetInlineStart: "5rem", maxHeight: `calc(100dvh - ${top + 12}px)` }}>
-      <p className="px-3 py-2 text-sm font-semibold text-zinc-900">{t(current.app.name)}</p>
+      <p className="px-3 py-2 text-sm font-medium tracking-tight text-zinc-900">{t(current.app.name)}</p>
       {renderItems(current)}
     </div>}
   </nav>

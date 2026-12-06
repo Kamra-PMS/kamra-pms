@@ -40,15 +40,15 @@ export function Sheet(props: {
       <div
         className={
           props.wide
-            ? "absolute inset-y-0 end-0 flex h-[100dvh] w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3"
-            : "absolute inset-y-0 end-0 flex h-[100dvh] w-full max-w-md flex-col bg-white shadow-2xl animate-sheet-in"
+            ? "absolute inset-y-0 end-0 flex h-[100dvh] w-full flex-col border-s border-zinc-200 bg-white shadow-[0_0_40px_rgb(26_24_22/0.08)] animate-sheet-in md:w-2/3"
+            : "absolute inset-y-0 end-0 flex h-[100dvh] w-full max-w-md flex-col border-s border-zinc-200 bg-white shadow-[0_0_40px_rgb(26_24_22/0.08)] animate-sheet-in"
         }
       >
-        <div className="flex items-start justify-between gap-3 border-b border-zinc-100 px-4 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">
+        <div className="flex items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">
           <div className="min-w-0 flex-1">
-            <h2 className="break-words text-base font-semibold leading-snug sm:text-lg">{props.title}</h2>
+            <h2 className="break-words text-base font-medium tracking-tight leading-snug text-zinc-900 sm:text-lg">{props.title}</h2>
             {props.description && (
-              <p className="mt-0.5 break-words text-sm text-zinc-400">
+              <p className="mt-0.5 break-words text-sm text-zinc-500">
                 {props.description}
               </p>
             )}
@@ -61,7 +61,7 @@ export function Sheet(props: {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-4 sm:px-6 sm:py-5">{props.children}</div>
 
         {props.footer && (
-          <div className="border-t border-zinc-100 bg-zinc-50 px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
+          <div className="border-t border-zinc-200 bg-zinc-50 px-4 py-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6 sm:py-4">
             {props.footer}
           </div>
         )}

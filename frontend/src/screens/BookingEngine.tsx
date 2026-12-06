@@ -8,15 +8,13 @@ import BookingLinks from "../components/BookingLinks"
 import { PRESETS, accentHex } from "../lib/accents"
 import { serverError, updateResource } from "../lib/resource"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cur } from "../lib/money"
 import { useOfferedLanguages, t as translate, useUILanguage } from "../lib/i18n"
 
 type Doc = Record<string, any>
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 const isVideo = (u: string) =>
   /\.(mp4|mov|webm|m4v|3gp|avi)$/i.test((u ?? "").trim())

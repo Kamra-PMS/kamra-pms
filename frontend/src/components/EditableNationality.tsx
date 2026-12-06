@@ -1,11 +1,8 @@
 import { useEffect, useId, useState } from "react"
 import { updateResource, serverError } from "../lib/resource"
 import { Button } from "./ui/button"
+import { inputCls } from "./ui/input"
 import { t as translate, useUILanguage } from "../lib/i18n"
-
-const inputCls =
-  "rounded-lg border border-zinc-300 bg-white px-2 py-1 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 /** Inline nationality edit - updates the Guest profile (shown on folio & GRC). */
 export default function EditableNationality(props: {

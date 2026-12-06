@@ -10,6 +10,7 @@ import { call, getCurrentProperty, serverError } from "../lib/api"
 import { csvCell } from "../lib/csv"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
+import { inputCls } from "../components/ui/input"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
 
@@ -74,9 +75,6 @@ interface Statement {
   cost_lines?: { date: string; description: string; amount: number }[]
 }
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 function iso(offset: number) {
   const d = new Date()

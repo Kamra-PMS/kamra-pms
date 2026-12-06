@@ -7,6 +7,7 @@ import { call, getCurrentProperty } from "../lib/api"
 import { listResource, serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import {
   Card,
   CardContent,
@@ -107,10 +108,6 @@ const prioTone: Record<string, "zinc" | "sky" | "amber" | "rose"> = {
   High: "amber",
   Urgent: "rose",
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 /** One ticket in full: SLA, who has it, who solved it, the timeline. */
 function TicketSheet({

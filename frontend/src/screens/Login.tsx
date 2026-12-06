@@ -9,9 +9,9 @@ import { useOfferedLanguages, useT, t as translate } from "../lib/i18n"
 
 
 const inputCls =
-  "w-full rounded border border-[#E2E8F0] bg-[#ffffff] px-3 py-2 text-sm " +
-  "text-[#191c1e] placeholder:text-[#6f7a71] " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-[#00A090]"
+  "pms-input w-full rounded-[var(--radius-pms)] border border-zinc-300 bg-white px-3 py-2 text-sm " +
+  "text-zinc-900 placeholder:text-zinc-500 " +
+  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 const DEMO_ACCOUNTS = [
   { label: "System Admin", usr: "admin@kamra.local", pwd: "KamraAdmin1!" },

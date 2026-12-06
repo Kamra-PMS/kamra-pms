@@ -126,9 +126,9 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
             <Columns3 className="size-4" />{translate("Columns")}
           </Button>
           {picking ? (
-            <div className="absolute end-0 z-20 mt-1 max-h-[60dvh] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-lg border border-zinc-200 bg-white p-2 shadow-lg">
+            <div className="absolute end-0 z-20 mt-1 max-h-[60dvh] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[var(--radius-pms)] border border-zinc-200 bg-white p-2 shadow-[0_8px_24px_rgb(26_24_22/0.08)]">
               {columns.filter((c) => c.label).map((c) => (
-                <label key={c.key} className="flex items-center gap-2 rounded px-2 py-1.5 text-sm hover:bg-zinc-50">
+                <label key={c.key} className="flex items-center gap-2 rounded-[var(--radius-pms)] px-2 py-1.5 text-sm hover:bg-zinc-50">
                   <input type="checkbox" checked={!hidden.includes(c.key)} onChange={() => toggle(c.key)} />
                   <span className="min-w-0 break-words">{c.label}</span>
                 </label>
@@ -142,12 +142,12 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
       </div>
       <div className="pms-table-wrap overflow-x-auto overscroll-x-contain">
         <table className="pms-table w-full text-sm">
-          <thead className="pms-table-head text-xs uppercase text-zinc-400">
+          <thead className="pms-table-head text-xs text-zinc-500">
             <tr>
               {shown.map((c) => (
-                <th key={c.key} className="pms-table-head-cell whitespace-nowrap px-2 py-2 text-center font-medium">
+                <th key={c.key} className="pms-table-head-cell whitespace-nowrap px-2 py-2 text-center font-medium tracking-wide">
                   {c.noSort || !c.label ? c.label : (
-                    <button type="button" className="inline-flex items-center gap-1 uppercase hover:text-zinc-700"
+                    <button type="button" className="inline-flex items-center gap-1 hover:text-zinc-700"
                       onClick={() => setSort((s) => s?.key === c.key
                         ? (s.dir === 1 ? { key: c.key, dir: -1 } : null) : { key: c.key, dir: 1 })}>
                       {c.label}

@@ -7,6 +7,7 @@ import { useAuth } from "../lib/auth"
 import { Sheet } from "../components/ui/sheet"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { cn } from "../lib/utils"
 import { cur } from "../lib/money"
@@ -45,9 +46,6 @@ const RATE_EDIT_ROLES = [
   "Administrator",
 ]
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 type Tab = "board" | "menu" | "billing"
 

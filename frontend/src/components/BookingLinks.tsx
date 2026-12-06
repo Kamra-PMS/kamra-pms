@@ -9,10 +9,8 @@ import { serverError } from "../lib/resource"
 import { fmtMoney } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { inputCls } from "./ui/input"
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 type Showcase = {
   room_types: { name: string; room_type_name: string }[]

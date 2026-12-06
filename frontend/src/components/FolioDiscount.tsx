@@ -9,10 +9,7 @@ import { cur, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
 import { Button } from "./ui/button"
-
-const inputCls =
-  "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+import { inputCls } from "./ui/input"
 
 interface Preview { total: number; label: string; lines: { nights: number; base: number }[] }
 

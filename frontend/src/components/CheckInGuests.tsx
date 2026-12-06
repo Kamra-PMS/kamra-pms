@@ -14,6 +14,7 @@ import { useLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
+import { inputCls } from "./ui/input"
 import CameraCapture from "./CameraCapture"
 import IdScan, { type IdRead } from "./IdScan"
 
@@ -57,10 +58,6 @@ const draft = (o?: GuestOccupant): Draft => ({
   has_photo: !!o?.has_photo,
   stated: o?.guest_stated_age ?? null,
 })
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 type Shot = { who: "main" } | { who: number; kind: "id" | "photo" }
 

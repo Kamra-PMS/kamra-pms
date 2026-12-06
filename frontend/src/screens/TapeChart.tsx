@@ -10,6 +10,7 @@ import { amendStay, amendStayPreview, call, getCurrentProperty, type RepricePrev
 import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import { Sheet } from "../components/ui/sheet"
 import { cn } from "../lib/utils"
 import { parseDate, shiftDate } from "../lib/stay"
@@ -201,9 +202,6 @@ interface AllocData {
 }
 
 const DAYS = 14
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 function todayIso() {
   const d = new Date()

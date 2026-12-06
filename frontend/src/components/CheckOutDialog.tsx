@@ -10,6 +10,7 @@ import { useLocale, fmtAmount, sellsAlcohol } from "../lib/money"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
+import { inputCls } from "./ui/input"
 import { Sheet } from "./ui/sheet"
 import { StepFlowFooter, StepFlowHeader, useStepFlow, type FlowStep } from "./StepFlow"
 import TillCard, { type TillState } from "./TillCard"
@@ -229,9 +230,6 @@ type StepKey = "early" | "review" | "late" | "company" | "settle" | "guest" | "c
 const GROUP_ORDER = ["Room", "Restaurant", "Laundry", "Spa", "Damages", "Discounts", "Extras"]
 const EPS = 0.009
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 function Section(props: { title: string; tone?: "warn" | "info" | "ok"; children: ReactNode }) {
   useUILanguage()

@@ -570,14 +570,14 @@ export default function AppShell() {
     .sort((a, b) => b.to!.length - a.to!.length)[0]
 
   const navBrand = (compact = false) => (
-    <NavLink to="/" end aria-label={t("Home")} className={cn("pms-brand flex min-w-0 items-center gap-2 rounded-lg outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700", compact ? "justify-center" : !brand.logo && "flex-col items-start gap-0")}>
+    <NavLink to="/" end aria-label={t("Home")} className={cn("pms-brand flex min-w-0 items-center gap-2 rounded-[var(--radius-pms)] outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-700", compact ? "justify-center" : !brand.logo && "flex-col items-start gap-0")}>
       {brand.logo ? <img src={brand.logo} alt="" className="size-8 shrink-0 object-contain" aria-hidden /> : null}
-      {!brand.logo && <span className={cn("pms-brand-default inline-flex items-center rounded-md", compact ? "w-12" : "w-48 max-w-full")}>
+      {!brand.logo && <span className={cn("pms-brand-default inline-flex items-center rounded-md", compact ? "w-10" : "w-48 max-w-full")}>
         <img src={asset(compact ? "travigo-pms-symbol.png" : "travigo-pms-logo.png")} alt="Travigo PMS" width={compact ? 408 : 2048} height={compact ? 303 : 682} className="h-auto w-full object-contain" />
       </span>}
-      {brand.name ? <span className={compact ? "sr-only" : "min-w-0 leading-tight"}>
-        <span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>
-        <span className="block text-[10px] font-semibold tracking-[0.15em] text-brand-700">TRAVIGO PMS</span>
+      {brand.name ? <span className={cn("pms-brand-name", compact ? "sr-only" : "min-w-0 leading-tight")}>
+        <span className="block truncate text-sm font-medium tracking-tight text-zinc-900">{brand.name}</span>
+        <span className="block text-[10px] font-medium tracking-[0.16em] text-brand-700">TRAVIGO PMS</span>
       </span> : null}
     </NavLink>
   )
@@ -608,7 +608,7 @@ export default function AppShell() {
       {!kiosk && (
       <aside data-testid="pms-desktop-sidebar" data-collapsed={sidebarCollapsed} inert={navOpen}
         className={cn("pms-chrome pms-sidebar hidden shrink-0 flex-col border-e border-zinc-200 bg-white px-3 py-4 sm:sticky sm:top-0 sm:flex sm:h-[100dvh] sm:overflow-y-auto sm:overscroll-contain", sidebarCollapsed ? "w-[4.5rem]" : "w-56")}>
-        <div className="pms-sidebar-brand mb-4 flex min-h-10 items-center">{navBrand(sidebarCollapsed)}</div>
+        <div className={cn("pms-sidebar-brand mb-4 flex min-h-10 items-center", sidebarCollapsed && "justify-center")}>{navBrand(sidebarCollapsed)}</div>
         <PmsNavigation apps={navApps} collapsed={sidebarCollapsed} />
         {navFooter(sidebarCollapsed)}
       </aside>
@@ -646,7 +646,7 @@ export default function AppShell() {
           <button
             ref={mobileOpener} data-testid="pms-mobile-menu-toggle"
             type="button"
-            className="grid size-9 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:hidden"
+            className="grid size-9 shrink-0 place-items-center rounded-[var(--radius-pms)] text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:hidden"
             aria-label={t("Open menu")}
             title={t("Open menu")}
             aria-expanded={navOpen}
@@ -657,10 +657,10 @@ export default function AppShell() {
           <button type="button" data-testid="pms-sidebar-toggle" onClick={toggleSidebar}
             aria-label={t(sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar")}
             title={t(sidebarCollapsed ? "Expand sidebar" : "Collapse sidebar")} aria-expanded={!sidebarCollapsed}
-            className="hidden size-9 shrink-0 items-center justify-center rounded-md text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-700 sm:inline-flex">
+            className="hidden size-9 shrink-0 items-center justify-center rounded-[var(--radius-pms)] text-zinc-600 hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-700 sm:inline-flex">
             {sidebarCollapsed ? <PanelLeftOpen className="size-4" aria-hidden /> : <PanelLeftClose className="size-4" aria-hidden />}
           </button>
-          <span className="pms-header-page hidden min-w-0 truncate text-sm font-medium text-zinc-900 sm:block">{t(pageItem?.label ?? currentApp?.name ?? "Today")}</span>
+          <span className="pms-header-page hidden min-w-0 truncate text-sm font-medium tracking-tight text-zinc-900 sm:block">{t(pageItem?.label ?? currentApp?.name ?? "Today")}</span>
           <AppSwitcher apps={apps} current={currentApp ?? apps[0]} />
           {properties.length > 1 ? (
             <select

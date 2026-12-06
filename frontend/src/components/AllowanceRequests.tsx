@@ -13,6 +13,7 @@ import { useCashierAuth } from "../lib/cashierAuth"
 import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { inputCls } from "./ui/input"
 
 interface Req {
   name: string
@@ -38,9 +39,6 @@ interface Req {
 }
 interface Approver { user: string; full_name: string }
 
-const inputCls =
-  "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 const money = (n: number) =>
   `${cur()}${fmtAmount(n || 0)}`
 

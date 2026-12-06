@@ -12,6 +12,7 @@ import { call, getCurrentProperty, serverError } from "../lib/api"
 import { listResource } from "../lib/resource"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
+import { inputCls } from "../components/ui/input"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
 
@@ -43,9 +44,6 @@ interface Desk {
 }
 interface Stay { name: string; guest_name: string }
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function Recreation() {
   const { t } = useT()

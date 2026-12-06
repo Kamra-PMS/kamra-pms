@@ -13,6 +13,7 @@ import { fmtMoney, useLocale } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useT } from "../lib/i18n"
 import { Button } from "./ui/button"
+import { inputCls } from "./ui/input"
 
 interface Preview {
   guest_name: string
@@ -27,9 +28,6 @@ interface Preview {
 }
 
 type CreditAction = "Refund" | "Keep as forfeited deposit"
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function NoShowDialog(props: {
   reservation: string

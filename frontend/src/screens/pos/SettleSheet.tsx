@@ -6,6 +6,7 @@
 import { useEffect, useState } from "react"
 import { BedDouble, Gift, X } from "lucide-react"
 import { Button } from "../../components/ui/button"
+import { inputCls } from "../../components/ui/input"
 import { cn } from "../../lib/utils"
 import { useT, t as translate } from "../../lib/i18n"
 import { CardNetworkPicker } from "../../components/CardNetworkPicker"
@@ -20,9 +21,6 @@ export interface SettleRoom {
   room_charges_allowed?: 0 | 1
 }
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function SettleSheet({
   subtitle,

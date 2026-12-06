@@ -14,6 +14,7 @@ import { serverError } from "../lib/resource"
 import { cur, moneyLocale } from "../lib/money"
 import { cn } from "../lib/utils"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
+import { inputCls } from "../components/ui/input"
 
 const inr = (n: unknown) =>
   Number(n ?? 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })
@@ -138,10 +139,6 @@ export default function PosDashboard() {
     const t = setInterval(load, 30_000)
     return () => { unsub(); clearInterval(t) }
   }, [load, date, toDate])
-
-  const inputCls =
-    "rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm " +
-    "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
   return (
     <div className="space-y-3">

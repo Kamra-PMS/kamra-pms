@@ -5,7 +5,7 @@ export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return (
     <div
       className={cn(
-        "pms-card rounded-xl border border-zinc-200 bg-white shadow-sm",
+        "pms-card rounded-[0.875rem] border border-zinc-200 bg-white shadow-[var(--shadow-pms)]",
         className,
       )}
       {...props}
@@ -32,7 +32,7 @@ export function CardTitle({
   return (
     <h2
       className={cn(
-        "pms-card-title text-sm font-semibold tracking-wide text-zinc-700",
+        "pms-card-title text-sm font-medium tracking-tight text-zinc-800",
         className,
       )}
       {...props}

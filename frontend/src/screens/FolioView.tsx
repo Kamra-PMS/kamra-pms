@@ -13,6 +13,7 @@ import { useCashierAuth } from "../lib/cashierAuth"
 import { useAuth } from "../lib/auth"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import { cur, locale, taxLabel, useLocale } from "../lib/money"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import {
@@ -193,10 +194,6 @@ const CHARGE_TYPES = [
   "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi",
   "Early Check-in", "Late Checkout", "Pet Charge", "Discount", "Misc",
 ]
-
-const inputCls =
-  "rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 interface SiblingFolio {
   name: string

@@ -1193,7 +1193,7 @@ export default function Today() {
     <div className="pms-today">
       <div className="pms-today-heading mb-5 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="pms-page-title text-xl font-semibold text-zinc-900">
+          <h1 className="pms-page-title text-xl font-medium tracking-tight text-zinc-900">
             {t("Front Desk Overview")}
           </h1>
           <p className="pms-page-description mt-0.5 text-sm text-zinc-500">

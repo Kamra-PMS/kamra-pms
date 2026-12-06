@@ -14,14 +14,13 @@ import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
+import { inputCls as deskInputCls } from "./ui/input"
 import type { RoomDetail } from "../lib/rooms"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 
 
-const inputCls =
-  "block min-h-11 w-full min-w-0 rounded-lg border border-zinc-300 bg-white px-3 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+const inputCls = deskInputCls + " block min-h-11 min-w-0 text-base"
 
 const CATEGORIES = [
   "Housekeeping", "Room Service", "Maintenance", "Front Desk", "Concierge", "Complaint", "Other",

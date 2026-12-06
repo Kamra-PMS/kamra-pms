@@ -20,6 +20,7 @@ import { useCashierAuth } from "../lib/cashierAuth"
 import { printThermal, kotHtml, billHtml, PRINT_DIALOG_EVENT, type BillData, type KotLine } from "../lib/thermal"
 import { useFloorFullscreen } from "../lib/kiosk"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import { cn } from "../lib/utils"
 import { cur, fmtAmount, moneyDigits, useLocale } from "../lib/money"
 import { addUp } from "../lib/addUp"
@@ -189,9 +190,6 @@ const TILE: Record<TableTile["state"], string> = {
   cleaning: "border-zinc-300 bg-zinc-100 text-zinc-500 hover:border-brand-400",
 }
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 /** "23m" / "2h 5m" since a server timestamp. */
 function ago(ts?: string) {

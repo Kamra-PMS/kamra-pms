@@ -108,7 +108,7 @@ export function StatCard({
   )
 
   const shell = cn(
-    "pms-stat flex min-w-0 flex-col rounded-xl border border-zinc-200 bg-white p-4",
+    "pms-stat flex min-w-0 flex-col rounded-[0.875rem] border border-zinc-200 bg-white p-4 shadow-[var(--shadow-pms)]",
     to && "transition-colors hover:border-brand-300 hover:bg-brand-50/30",
     className,
   )

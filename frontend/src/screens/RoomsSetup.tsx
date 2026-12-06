@@ -3,6 +3,7 @@ import { Check, Download, Plus, Upload } from "lucide-react"
 import { ResourceScreen } from "../components/ResourceScreen"
 import { Sheet } from "../components/ui/sheet"
 import { Button } from "../components/ui/button"
+import { inputCls } from "../components/ui/input"
 import { Badge } from "../components/ui/badge"
 import { call, getCurrentProperty } from "../lib/api"
 import { downloadCsv } from "../lib/csv"
@@ -24,10 +25,6 @@ interface Preview {
   sample: { room_number: string; room_type: string; floor: string; existing: string | null }[]
 }
 interface Report { created: number; updated: number; skipped: number; issues: Issue[] }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function RoomsSetup() {
   useUILanguage()

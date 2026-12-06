@@ -19,6 +19,7 @@ import {
 } from "../lib/api"
 import { pickDefaultRoomType } from "../lib/bookingDefaults"
 import { Button } from "./ui/button"
+import { inputCls as deskInputCls } from "./ui/input"
 import { cur, useLocale, fmtAmount } from "../lib/money"
 import { isPhoneComplete } from "../lib/phone"
 import { nightsBetween, parseDate, shiftDate } from "../lib/stay"
@@ -64,9 +65,7 @@ interface ExtraRoom {
   night_prices?: NightPrice[]
 }
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+const inputCls = deskInputCls + " px-3.5 py-2.5 text-base"
 
 
 function Field(props: { label: string; children: React.ReactNode }) {

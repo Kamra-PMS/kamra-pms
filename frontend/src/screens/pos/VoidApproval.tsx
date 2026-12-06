@@ -9,6 +9,7 @@ import { AlertTriangle, ShieldCheck } from "lucide-react"
 import { call } from "../../lib/api"
 import { useT, t as translate } from "../../lib/i18n"
 import { Button } from "../../components/ui/button"
+import { inputCls } from "../../components/ui/input"
 
 
 export interface VoidArgs {
@@ -20,10 +21,6 @@ export interface VoidArgs {
 
 interface ReasonCode { name: string; code: string; description: string }
 interface Approver { user: string; full_name: string }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function VoidApproval({
   outlet, title, kitchenCount, canApprove, busy, confirmLabel, onConfirm, onClose,

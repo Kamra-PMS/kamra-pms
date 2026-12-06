@@ -23,6 +23,7 @@ import { frappeFetch } from "../lib/api"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
+import { inputCls } from "./ui/input"
 import { Switch } from "./ui/switch"
 import ImageField from "./ImageField"
 import { fmtAmount } from "../lib/money"
@@ -170,11 +171,6 @@ export interface ScreenConfig {
     onClose: () => void
   }>
 }
-
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 " +
-  "disabled:bg-zinc-50 disabled:text-zinc-400"
 
 function parseTags(value: unknown): string[] {
   if (Array.isArray(value))

@@ -6,6 +6,9 @@ import type { ReactNode } from "react"
 import type { FunctionStatus } from "../../lib/api"
 import { cur, fmtAmount, locale } from "../../lib/money"
 import { t as translate, useUILanguage, uiDateLocale } from "../../lib/i18n"
+import { inputCls } from "../../components/ui/input"
+
+export { inputCls }
 
 export const inr = (n: unknown) => cur() + fmtAmount(n || 0)
 
@@ -161,10 +164,6 @@ export const payModes = () => [
   "Cheque",
   "Other",
 ]
-
-export const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export const today = () => new Date().toISOString().slice(0, 10)
 

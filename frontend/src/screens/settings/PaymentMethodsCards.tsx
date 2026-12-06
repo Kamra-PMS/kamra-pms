@@ -10,13 +10,11 @@ import {
   type PropertyPaymentSettings,
 } from "../../lib/promptpay"
 import { Button } from "../../components/ui/button"
+import { inputCls } from "../../components/ui/input"
 import { Badge } from "../../components/ui/badge"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { QrCodeSvg } from "../../components/QrCodeSvg"
 
-const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export function LocalPaymentMethodsCards({ property }: { property: string }) {
   const { t } = useT()

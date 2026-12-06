@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react"
 import { Link } from "react-router-dom"
 import { ArrowUpRight, Lock, RotateCcw } from "lucide-react"
-
 import ImageField from "../../components/ImageField"
 import { Card } from "../../components/ui/card"
+import { inputCls } from "../../components/ui/input"
 import { Switch } from "../../components/ui/switch"
 import { setCurrentProperty } from "../../lib/api"
 import { useT, t as translate } from "../../lib/i18n"
@@ -12,11 +12,7 @@ import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
 import { saveSettings, type SettingSpec, type SettingsModule } from "./api"
 
-
-export const inputCls =
-  "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 " +
-  "disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500"
+export { inputCls }
 
 /** Money amounts carry the property currency instead of a unit. */
 const MONEY_KEYS = new Set([

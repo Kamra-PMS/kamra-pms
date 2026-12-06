@@ -7,9 +7,13 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* TravigoPMS brand: teal + navy, warm neutrals */
-  --color-brand-50: #e6f7f5;
-  --color-brand-100: #c5ebe6;
+  /* TravigoPMS boutique light: teal brand + warm neutrals + ink text.
+     Luxury comes from spacing and type, not gold, gradients, or heavy shadow. */
+  --color-brand-50: #eef8f6;
+  --color-brand-100: #d5efe9;
+  --color-brand-200: #a9ddd3;
+  --color-brand-300: #6fc7b9;
+  --color-brand-500: #14b09f;
   --color-brand-600: #00A090;
   --color-brand-700: #008072;
   --color-brand-900: #001828;
@@ -22,11 +26,21 @@
     "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji";
 
-  /* Neutrals carry a faint warm bias so the greys read as chosen, not the
-     stock cool zinc. Dark mode + print remap these below. */
-  --color-zinc-50: #f8f7f5;
-  --color-zinc-100: #f1efec;
-  --color-zinc-200: #e6e3de;
+  /* Warm paper neutrals — chosen, not stock cool zinc. */
+  --color-zinc-50: #f8f6f3;
+  --color-zinc-100: #f1eeea;
+  --color-zinc-200: #e5e0d9;
+  --color-zinc-300: #d4cdc4;
+  --color-zinc-400: #a89f94;
+  --color-zinc-500: #7a7268;
+  --color-zinc-600: #5c564e;
+  --color-zinc-700: #433f39;
+  --color-zinc-800: #2c2925;
+  --color-zinc-900: #1a1816;
+  --color-zinc-950: #0f0e0c;
+
+  --radius-pms: 0.625rem;
+  --shadow-pms: 0 1px 0 rgb(26 24 22 / 0.04);
 }
 
 html {
@@ -68,6 +82,9 @@ body {
   --color-zinc-950: #ffffff;
   --color-brand-50: #0a2e2a;
   --color-brand-100: #0f3d38;
+  --color-brand-200: #164f48;
+  --color-brand-300: #1f6b61;
+  --color-brand-500: #00A090;
   --color-brand-600: #00A090;
   --color-brand-700: #2dd4bf;
   --color-brand-900: #ccfbf1;
@@ -95,6 +112,7 @@ body {
   --color-sky-700: #7dd3fc;
   --color-sky-800: #a5deff;
   --color-sky-900: #cfeeff;
+  --shadow-pms: none;
 }
 
 /* Inherited text was resolved outside this palette boundary. Give chrome
@@ -123,19 +141,22 @@ body {
   .hybrid .pms-chrome {
     color-scheme: light;
     --color-white: #ffffff;
-    --color-zinc-50: #fafafa;
-    --color-zinc-100: #f4f4f5;
-    --color-zinc-200: #e4e4e7;
-    --color-zinc-300: #d4d4d8;
-    --color-zinc-400: #a1a1aa;
-    --color-zinc-500: #71717a;
-    --color-zinc-600: #52525b;
-    --color-zinc-700: #3f3f46;
-    --color-zinc-800: #27272a;
-    --color-zinc-900: #18181b;
-    --color-zinc-950: #09090b;
-    --color-brand-50: #e6f7f5;
-    --color-brand-100: #c5ebe6;
+    --color-zinc-50: #f8f6f3;
+    --color-zinc-100: #f1eeea;
+    --color-zinc-200: #e5e0d9;
+    --color-zinc-300: #d4cdc4;
+    --color-zinc-400: #a89f94;
+    --color-zinc-500: #7a7268;
+    --color-zinc-600: #5c564e;
+    --color-zinc-700: #433f39;
+    --color-zinc-800: #2c2925;
+    --color-zinc-900: #1a1816;
+    --color-zinc-950: #0f0e0c;
+    --color-brand-50: #eef8f6;
+    --color-brand-100: #d5efe9;
+    --color-brand-200: #a9ddd3;
+    --color-brand-300: #6fc7b9;
+    --color-brand-500: #14b09f;
     --color-brand-600: #00A090;
     --color-brand-700: #008072;
     --color-brand-900: #001828;
@@ -170,6 +191,42 @@ body {
   @apply bg-zinc-50 text-zinc-900 antialiased;
 }
 
+/* Shared form surface — keeps desks, sheets, and resource editors aligned. */
+.pms-input,
+.pms-field-control {
+  width: 100%;
+  min-height: 2.25rem;
+  border-radius: var(--radius-pms);
+  border: 1px solid var(--color-zinc-300);
+  background: #fff;
+  padding: 0.375rem 0.75rem;
+  font-size: 0.875rem;
+  line-height: 1.4;
+  color: var(--color-zinc-900);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.pms-input:hover:not(:disabled):not(:focus),
+.pms-field-control:hover:not(:disabled):not(:focus) {
+  border-color: var(--color-zinc-400);
+}
+.pms-input:focus,
+.pms-field-control:focus {
+  outline: 2px solid var(--color-brand-600);
+  outline-offset: 1px;
+  border-color: var(--color-brand-600);
+}
+.pms-input:disabled,
+.pms-field-control:disabled {
+  background: var(--color-zinc-50);
+  color: var(--color-zinc-400);
+  cursor: not-allowed;
+}
+textarea.pms-input,
+textarea.pms-field-control {
+  min-height: 5.5rem;
+  padding-block: 0.625rem;
+}
+
 /* Dropdowns: the browser's own arrow sits flush against the border. Draw
    our own chevron with room around it. Unlayered on purpose - it outranks
    Tailwind's padding utilities (px-3 etc.), so every select gets the space
@@ -178,7 +235,7 @@ select:not([multiple]):not([size]) {
   appearance: none;
   -webkit-appearance: none;
   padding-inline-end: 2.25rem;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2378716c' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%237a7268' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
   background-repeat: no-repeat;
   background-position: right 0.7rem center;
   background-size: 1rem 1rem;
