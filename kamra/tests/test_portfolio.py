@@ -35,8 +35,16 @@ class PortfolioTest(AuditTestCase):
 				prop, rt, TODAY, d(2), room=make_room(prop, rt, number),
 				guest=make_guest(f"Guest{number}"))
 		# a booking with no unit yet belongs to no owner
-		self.stays["none"] = make_reservation(
-			PROP_A, make_room_type(PROP_A), TODAY, d(2), guest=make_guest("GuestNone"))
+		# (db_insert: the normal insert would auto-assign a free unit or refuse
+		# for lack of one, and a setUp that raises skips tearDown's rollback)
+		none = frappe.get_doc({
+			"doctype": "Reservation", "property": PROP_A, "guest": make_guest("GuestNone"),
+			"room_type": make_room_type(PROP_A), "status": "Confirmed",
+			"check_in_date": TODAY, "check_out_date": d(2),
+		})
+		none.set_new_name()
+		none.db_insert()
+		self.stays["none"] = none
 		# the same owner at both properties, holding PF1 and PF3
 		owner = ensure_user("pf.owner@example.com", ["Owner"])
 		for prop, number in ((PROP_A, "PF1"), (PROP_B, "PF3")):
