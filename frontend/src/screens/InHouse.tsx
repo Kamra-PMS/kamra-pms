@@ -229,8 +229,8 @@ export default function InHouse() {
                         <div className="min-w-0">
                           <div className="truncate font-medium text-zinc-900">{row.guest_name}</div>
                           <div className="text-xs text-zinc-500">
-                            {t("{n} ad", { n: row.adults })}
-                            {row.children ? translate(" + {v0} ch", { v0: String(row.children) }) : ""}
+                            {tn(row.adults, "{n} adult", "{n} adults")}
+                            {row.children ? " + " + tn(row.children, "{n} child", "{n} children") : ""}
                             {row.eta && translate(" · ETA {v0}", { v0: String(row.eta) })}
                           </div>
                         </div>

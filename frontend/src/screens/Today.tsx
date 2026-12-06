@@ -272,8 +272,8 @@ function ReservationList(props: {
                 ? t("Room {n}", { n: row.room.split("-").pop() ?? "" })
                 : t("Unassigned")}{" "}
               · {tn(row.nights, "{n} night", "{n} nights")} ·{" "}
-              {t("{n} ad", { n: row.adults })}
-              {row.children ? translate(" + {v0} ch", { v0: String(row.children) }) : ""}
+              {tn(row.adults, "{n} adult", "{n} adults")}
+              {row.children ? " + " + tn(row.children, "{n} child", "{n} children") : ""}
               {row.eta && translate(" · ETA {v0}", { v0: String(row.eta) })}
               {row.booked_by_name && (
                 <span

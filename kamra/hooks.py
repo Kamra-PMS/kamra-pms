@@ -126,6 +126,7 @@ kamra_localization = {
 	"Nicaragua": "kamra.localization.nicaragua",
 	"Germany": "kamra.localization.germany",
 	"Philippines": "kamra.localization.philippines",
+	"China": "kamra.localization.china",
 }
 
 # Served single-page app
