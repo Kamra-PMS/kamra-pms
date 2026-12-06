@@ -13253,6 +13253,46 @@ def t_checkin_left_to_pay():
 		f"left to pay {shown['balance_due']}, expected {want}"
 
 
+@check("an OTA that collected the room: its account takes the room and the guest owes only the extras")
+def t_ota_prepaid_company_account():
+	from kamra import api
+	from kamra import checkin as ci
+	from kamra.checkin import _billing
+	from kamra.folio import open_folio, post_remaining_nights
+	rt, _rooms = _t300_rooms("OTAC")
+	ota = "EvalOta" + frappe.generate_hash(length=6)
+
+	def book(phone):
+		return api.create_booking(P, rt, nowdate(), str(add_days(nowdate(), 1)), "Eval OTA Prepaid",
+		                          phone=phone, adults=2, booked_via=ota,
+		                          ota_ref="EV" + frappe.generate_hash(length=8),
+		                          ota_total=5000)["reservation"]
+
+	first, second = book("+91 70000 31104"), book("+91 70000 31105")
+	offer = _billing(frappe.get_doc("Reservation", first))["ota_offer"]
+	assert offer and offer["channel"] == ota and not offer["match"] and offer["can_create"], offer
+	flow = ci.bill_room_to_ota_account(first, create=1)
+	assert flow["billing"]["payer"] == "Company" and not flow["billing"]["ota_offer"], flow["billing"]
+	acc = frappe.get_doc("Corporate Account", ota)
+	assert acc.credit_allowed and not acc.billing_rules, acc.as_dict()
+	# the next booking finds the account; asking again opens no second one
+	assert _billing(frappe.get_doc("Reservation", second))["ota_offer"]["match"] == ota
+	ci.bill_room_to_ota_account(second, create=1)
+	assert frappe.db.count("Corporate Account", {"company_name": ota}) == 1
+	# the guest owes only the extras; the room waits on the account
+	assert abs(float(_billing(frappe.get_doc("Reservation", first))["balance_due"])) < 0.01
+	api.check_in(first, room=frappe.db.get_value("Reservation", first, "room"))
+	res = frappe.get_doc("Reservation", first)
+	api.add_folio_charge(open_folio(res), "Laundry", "Pressing", 500, gst_rate=12)
+	post_remaining_nights(res)
+	guest = frappe.db.get_value("Folio", {"reservation": first, "folio_type": "Guest"},
+	                            ["grand_total", "balance"], as_dict=True)
+	room = frappe.db.get_value("Folio", {"reservation": first, "folio_type": "Company"},
+	                           ["grand_total", "balance"], as_dict=True)
+	assert abs(float(guest.grand_total) - 560) < 0.01, guest
+	assert abs(float(room.grand_total) - float(res.amount_after_tax)) < 0.01, (room, res.amount_after_tax)
+
+
 @check("walk-in books the extra guest it was quoted with")
 def t_walk_in_party():
 	from kamra import api
@@ -13335,7 +13375,7 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_moved_price_survives_extension, t_no_discount_charge, t_ota_total_follows_dates,
+		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_ota_prepaid_company_account, t_moved_price_survives_extension, t_no_discount_charge, t_ota_total_follows_dates,
 		           t_multi_room_booking):
 			fn()
 	finally:

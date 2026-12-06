@@ -19486,6 +19486,43 @@
      }
     },
     {
+     "name": "bill_room_to_ota_account",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.checkin.bill_room_to_ota_account",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.checkin.bill_room_to_ota_account"
+       ]
+      },
+      "description": "The OTA collected the room: bill the room to the OTA's company account,\nso the room goes to the account at check-out and the guest settles only\nthe extras. `company` picks an account that exists; `create` takes the\nOTA's own account, opening it first when there is none (Finance or a Hotel\nAdmin). Only for a booking that says the OTA prepaid and has no company -\nwhat that means for the bill is change_stay_company's job, which this\ncalls. Hands back the check-in flow, with Who pays recorded as Company.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"create\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "assign_checkin_room",
      "request": {
       "method": "POST",
