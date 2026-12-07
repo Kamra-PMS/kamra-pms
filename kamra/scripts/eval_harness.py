@@ -1661,15 +1661,17 @@ def t_calendar_night_price():
 		return quote(hotel, rt, night, after, 2, 0)["nightly"][0]["rate"]
 
 	assert priced() == 5200, priced()  # the house is full
-	rates.set_night_price(hotel, rt, night, 4500)
+	rates.set_night_prices(hotel, [{"room_type": rt, "date": night}], price=4500)
 	assert priced() == 4500, priced()  # the typed price is final
-	rates.clear_night_price(hotel, rt, night)
+	rates.set_night_prices(hotel, [{"room_type": rt, "date": night}], percent=10)
+	assert priced() == 5500, priced()  # 4400, then the busy house's 25%
+	rates.clear_night_prices(hotel, [{"room_type": rt, "date": night}])
 	assert priced() == 5200, priced()
 
 	me = frappe.session.user
 	try:
 		frappe.set_user("frontdesk@kamra.local")  # nosemgrep: frappe-setuser -- the role under test
-		rates.set_night_price(P, RT, night, 4500)
+		rates.set_night_prices(P, [{"room_type": RT, "date": night}], price=4500)
 		raise AssertionError("the front desk set a room rate")
 	except frappe.PermissionError:
 		pass

@@ -1,18 +1,22 @@
 /** Rate calendar: what every room type costs, date by date, and what moved
  *  it. BAR (the base price) is the starting point; seasons and busy-house
  *  rules move it. This screen explains the rate; the quote is what charges.
- *  Whoever may set room rates can also type the price of one night: it is
- *  kept as a one-night season, and a night priced this way is final. */
-import { useCallback, useEffect, useState } from "react"
+ *  Whoever may set room rates can also price nights here, one or many (drag,
+ *  or Ctrl / Cmd and click). Each is kept as a one-night season: a typed price
+ *  is final, and a percentage is an ordinary Percent season on the BAR. */
+import { useCallback, useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, X } from "lucide-react"
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { InfoTip } from "../components/InfoTip"
 import { cur, fmtAmount, moneyDigits } from "../lib/money"
-import { maxPriceDigits, parsePrice, priceText } from "../lib/nightPrices"
+import {
+  cellsBetween, maxPriceDigits, nightLabel, parsePercent, parsePrice,
+  raisedPrice, type Cell,
+} from "../lib/nightPrices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import type { NightRate, Restriction } from "../components/RateOptions"
@@ -38,6 +42,8 @@ interface Calendar {
   days: number
   tax_inclusive: boolean
   levy_inclusive?: boolean
+  /** the hotel charges a room levy that its prices do not hold */
+  levy_on_top?: boolean
   room_types: { room_type: string; code: string; name: string; base_price: number; nights: NightRate[] }[]
 }
 
@@ -47,18 +53,31 @@ const shift = (iso: string, days: number) => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`
 }
 
+const keyOf = (roomType: string, date: string) => `${roomType}|${date}`
+
+/** The selection after a drag (or a click) over `keys`, added to or taken
+ *  from what was picked when it started. */
+const withKeys = (base: string[], keys: string[], add: boolean) =>
+  add ? [...new Set([...base, ...keys])] : base.filter((k) => !keys.includes(k))
+
 export default function RateCalendar() {
   const { t } = useT()
   const [from, setFrom] = useState<string | undefined>(undefined)
   const [days, setDays] = useState(14)
   const [data, setData] = useState<Calendar | null>(null)
   const [err, setErr] = useState<string | null>(null)
-  const [pick, setPick] = useState<{ rt: string; i: number } | null>(null)
-  // the price being typed for the picked night
+  // the picked nights, as "room type|date"
+  const [sel, setSel] = useState<string[]>([])
+  // one price for all of them, or a percentage on each night's BAR
+  const [mode, setMode] = useState<"price" | "percent">("price")
   const [draft, setDraft] = useState("")
+  const [pct, setPct] = useState("")
   const [busy, setBusy] = useState(false)
   const [note, setNote] = useState<string | null>(null)
   const digits = maxPriceDigits(moneyDigits())
+  // a mouse drag in progress: where it started and what was picked then
+  const drag = useRef<{ anchor: Cell; base: string[]; add: boolean } | null>(null)
+  const pointer = useRef("mouse")
 
   const load = useCallback(() => {
     call<Calendar>("kamra.rates.rate_calendar", { property: getCurrentProperty(), from_date: from, days })
@@ -70,8 +89,62 @@ export default function RateCalendar() {
   }, [from, days])
   useEffect(load, [load])
 
-  const picked = data && pick ? data.room_types.find((r) => r.room_type === pick.rt)?.nights[pick.i] : null
-  const pickedType = data && pick ? data.room_types.find((r) => r.room_type === pick.rt) : null
+  useEffect(() => setSel([]), [from, days])
+  useEffect(() => {
+    const stop = () => {
+      drag.current = null
+    }
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setSel([])
+    }
+    window.addEventListener("pointerup", stop)
+    window.addEventListener("pointercancel", stop)
+    window.addEventListener("keydown", escape)
+    return () => {
+      window.removeEventListener("pointerup", stop)
+      window.removeEventListener("pointercancel", stop)
+      window.removeEventListener("keydown", escape)
+    }
+  }, [])
+
+  const chosen = (data?.room_types ?? []).flatMap((r) =>
+    r.nights
+      .filter((x) => sel.includes(keyOf(r.room_type, x.date)))
+      .map((night) => ({ type: r, night })),
+  )
+  const one = chosen.length === 1 ? chosen[0] : null
+  const picked = one?.night ?? null
+
+  const keyAt = (c: Cell) => {
+    const r = data!.room_types[c.row]
+    return keyOf(r.room_type, r.nights[c.col].date)
+  }
+  // a mouse or pen presses a cell: pick it, and start a drag from it
+  const press = (e: React.PointerEvent, cell: Cell) => {
+    pointer.current = e.pointerType
+    if (e.pointerType === "touch" || e.button !== 0) return
+    const key = keyAt(cell)
+    const more = e.metaKey || e.ctrlKey
+    const on = sel.includes(key)
+    // a plain click on the only picked night lets it go
+    if (!more && on && sel.length === 1) {
+      setSel([])
+      return
+    }
+    drag.current = { anchor: cell, base: more ? sel : [], add: !(more && on) }
+    setSel(withKeys(drag.current.base, [key], drag.current.add))
+  }
+  const over = (cell: Cell) => {
+    const d = drag.current
+    if (d) setSel(withKeys(d.base, cellsBetween(d.anchor, cell).map(keyAt), d.add))
+  }
+  // the keyboard and touch pick through click; a mouse already did, on press
+  const tap = (e: React.MouseEvent, cell: Cell) => {
+    if (e.detail !== 0 && pointer.current !== "touch") return
+    const key = keyAt(cell)
+    if (e.metaKey || e.ctrlKey) setSel(withKeys(sel, [key], !sel.includes(key)))
+    else setSel(sel.length === 1 && sel[0] === key ? [] : [key])
+  }
 
   // what the number means: the price as the room's own price is shown, with the
   // tax and the levy inside it or before it, by the property's settings
@@ -81,18 +154,39 @@ export default function RateCalendar() {
       ? data.tax_inclusive
         ? t("Prices include tax and the levy.")
         : t("Prices include the levy, before tax.")
-      : data.tax_inclusive
-        ? t("Prices include tax.")
-        : t("Prices are before tax.")
+      : data.levy_on_top
+        ? data.tax_inclusive
+          ? t("Prices include tax. The levy is added on top.")
+          : t("Prices are before tax and the levy.")
+        : data.tax_inclusive
+          ? t("Prices include tax.")
+          : t("Prices are before tax.")
   const typed = parsePrice(draft, digits)
+  const percent = parsePercent(pct)
+  const selKey = sel.join(",")
+  const ratesKey = chosen.map((c) => c.night.rate).join(",")
+  // the percentage every picked night already carries from the calendar, if one
+  const season = chosen[0]?.night.season
+  const sharedPercent = season && chosen.every((c) =>
+    c.night.calendar_price && c.night.season?.type === "Percent" && c.night.season.value === season.value)
+    ? String(season.value)
+    : ""
+  // a new pick, or new prices after a save: an empty price box (the card shows
+  // the price now), and the percentage that is already set
   useEffect(() => {
-    setDraft(picked ? priceText(picked.rate, digits) : "")
-  }, [picked?.date, pick?.rt, picked?.rate, digits])
-  useEffect(() => setNote(null), [pick?.rt, pick?.i, from])
+    setDraft("")
+    setPct(sharedPercent)
+  }, [selKey, ratesKey, sharedPercent])
+  useEffect(() => setNote(null), [selKey, from])
+
+  const rates = chosen.map((c) => c.night.rate)
+  const money = (n: number) => `${cur()}${n0(n)}`
+  const nights = (n: number) => t("{n} nights", { n })
+  const setHere = chosen.filter((c) => c.night.calendar_price)
 
   const save = (clear = false) => {
-    if (!picked || !pickedType || busy) return
-    if (!clear && typed === null) {
+    if (!chosen.length || busy) return
+    if (!clear && mode === "price" && typed === null) {
       setNote(
         digits === 0
           ? t("Type a price above zero, in whole numbers.")
@@ -100,18 +194,24 @@ export default function RateCalendar() {
       )
       return
     }
+    if (!clear && mode === "percent" && percent === null) {
+      setNote(t("Type a percentage, such as 10 or -10."))
+      return
+    }
     setBusy(true)
-    call<{ applies?: boolean }>(clear ? "kamra.rates.clear_night_price" : "kamra.rates.set_night_price", {
-      property: getCurrentProperty(),
-      room_type: pickedType.room_type,
-      date: picked.date,
-      ...(clear ? {} : { price: typed }),
-    })
+    call<{ nights?: { applies?: boolean }[] }>(
+      clear ? "kamra.rates.clear_night_prices" : "kamra.rates.set_night_prices",
+      {
+        property: getCurrentProperty(),
+        nights: (clear ? setHere : chosen).map((c) => ({ room_type: c.type.room_type, date: c.night.date })),
+        ...(clear ? {} : mode === "price" ? { price: typed } : { percent }),
+      },
+    )
       .then((r) => {
         setNote(
           clear
-            ? t("Back to BAR.")
-            : r.applies === false
+            ? t("Removed.")
+            : r.nights?.some((n) => n.applies === false)
               ? t("Saved, but another season for this room type has a higher priority, so its price still applies.")
               : t("Saved."),
         )
@@ -120,6 +220,114 @@ export default function RateCalendar() {
       .catch((e) => setNote(serverError(e)))
       .finally(() => setBusy(false))
   }
+
+  const onEnter = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") {
+      e.preventDefault()
+      save()
+    }
+  }
+
+  // what the card says about the pick: the rooms, when, the price and, for one
+  // night, what moved it
+  const rooms = [...new Set(chosen.map((c) => c.type.name))].join(", ")
+  const when = picked ? nightLabel(picked.date, uiDateLocale(undefined)) : nights(chosen.length)
+  // one price, or the lowest and the highest
+  const span = (values: number[]) => {
+    const low = Math.min(...values)
+    const high = Math.max(...values)
+    return low === high ? money(low) : `${money(low)} – ${money(high)}`
+  }
+  // what the nights will sell for is the big figure
+  const big = "text-2xl font-semibold tabular-nums text-zinc-900"
+  const why = picked && (picked.season || picked.demand || picked.rate !== picked.bar)
+    ? [
+        picked.calendar_price
+          ? picked.season?.type === "Percent"
+            ? t("{change} set here", { change: picked.season.change })
+            : t("Typed here")
+          : picked.season &&
+            [picked.season.label, picked.season.type === "Absolute" ? "" : picked.season.change].filter(Boolean).join(" "),
+        picked.demand &&
+          `${t("Busy house")} +${picked.demand.premium_pct}%` +
+            (picked.demand.min_rate ? `, ${t("never below")} ${money(picked.demand.min_rate)}` : ""),
+        `${t("BAR")} ${money(picked.bar)}`,
+      ].filter(Boolean).join(", ")
+    : ""
+
+  const box = "rounded-md border px-2 py-1.5 text-end font-medium tabular-nums"
+  const editor = data?.can_edit && (
+    <div className="space-y-2 border-t border-zinc-100 pt-3">
+      <div className="flex items-center gap-2">
+        <div className="inline-flex rounded-lg border border-zinc-300 p-0.5 text-xs" role="group">
+          {([["price", t("Price")], ["percent", t("Percent")]] as const).map(([m, label]) => (
+            <button
+              key={m}
+              type="button"
+              aria-pressed={mode === m}
+              onClick={() => {
+                setMode(m)
+                setNote(null)
+              }}
+              className={cn("rounded-md px-3 py-1", mode === m ? "bg-brand-600 text-white" : "text-zinc-600 hover:bg-zinc-50")}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        <InfoTip key={mode}>
+          {mode === "price"
+            ? t("A typed price is final: a busy house or a long stay does not change it.")
+            : t("A percentage works like a season on the BAR: it replaces any other season on the night, and busy-house and long-stay rules still apply. A minus lowers the price.")}
+        </InfoTip>
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {mode === "price" ? (
+          <span className="inline-flex items-center gap-1">
+            <span className="text-zinc-500">{cur()}</span>
+            <input
+              inputMode="decimal"
+              className={cn(box, "w-36", draft && typed === null ? "border-rose-400" : "border-zinc-300")}
+              value={draft}
+              aria-label={t("Price")}
+              placeholder={t("New price")}
+              aria-invalid={!!draft && typed === null}
+              aria-describedby="night-price-basis"
+              onChange={(e) => setDraft(e.target.value.trim())}
+              onKeyDown={onEnter}
+            />
+          </span>
+        ) : (
+          <span className="inline-flex items-center gap-1">
+            <input
+              inputMode="text"
+              className={cn(box, "w-20", pct && percent === null ? "border-rose-400" : "border-zinc-300")}
+              value={pct}
+              placeholder="0"
+              aria-label={t("Percent")}
+              aria-invalid={!!pct && percent === null}
+              onChange={(e) => setPct(e.target.value)}
+              onKeyDown={onEnter}
+            />
+            <span className="text-zinc-500">%</span>
+          </span>
+        )}
+        <Button onClick={() => save()} disabled={busy}>{t("Save")}</Button>
+        {setHere.length > 0 && (
+          <Button variant="outline" onClick={() => save(true)} disabled={busy}>{t("Reset")}</Button>
+        )}
+        {note && <span role="status" className="text-xs text-zinc-500">{translate(note)}</span>}
+      </div>
+      {mode === "price" ? (
+        <div>
+          {typed !== null && <p className={big}>{money(typed)}</p>}
+          <p id="night-price-basis" className="text-xs text-zinc-500">{basis}</p>
+        </div>
+      ) : percent !== null && chosen.length > 0 && (
+        <p className={big}>{span(chosen.map(({ night }) => raisedPrice(night.bar, percent, night.busy_house)))}</p>
+      )}
+    </div>
+  )
 
   return (
     <div className="space-y-4">
@@ -161,7 +369,7 @@ export default function RateCalendar() {
       {data && (
         <Card>
           <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-max text-sm">
+            <table className="w-full min-w-max select-none text-sm">
               <thead>
                 <tr className="border-b border-zinc-200 text-xs text-zinc-500">
                   <th className="sticky start-0 bg-white px-3 py-2 text-start font-medium">{t("Room type")}</th>
@@ -179,7 +387,7 @@ export default function RateCalendar() {
                 </tr>
               </thead>
               <tbody>
-                {data.room_types.map((r) => (
+                {data.room_types.map((r, row) => (
                   <tr key={r.room_type} className="border-b border-zinc-100">
                     <td className="sticky start-0 bg-white px-3 py-2 font-medium">{r.name}</td>
                     <td className="px-2 py-2 text-end tabular-nums text-zinc-500">
@@ -188,22 +396,25 @@ export default function RateCalendar() {
                     {r.nights.map((x, i) => {
                       const up = x.rate > r.base_price
                       const down = x.rate < r.base_price
-                      const on = pick?.rt === r.room_type && pick.i === i
+                      const on = sel.includes(keyOf(r.room_type, x.date))
                       const rs = x.restrictions ?? []
                       const closed = rs.some((z) => z.stop_sell && !z.rate_plan)
                       return (
                         <td key={x.date} className="p-0.5 text-center">
                           <button
                             type="button"
-                            onClick={() => setPick(on ? null : { rt: r.room_type, i })}
+                            onPointerDown={(e) => press(e, { row, col: i })}
+                            onPointerEnter={() => over({ row, col: i })}
+                            onClick={(e) => tap(e, { row, col: i })}
+                            // Ctrl-click on a Mac opens the menu; here it picks
+                            onContextMenu={(e) => e.ctrlKey && e.preventDefault()}
                             aria-pressed={on}
                             className={cn(
                               "w-full min-w-16 rounded-md px-2 py-1.5 tabular-nums",
-                              up && "bg-amber-50 text-amber-900",
-                              down && "bg-sky-50 text-sky-900",
-                              !up && !down && "text-zinc-700 hover:bg-zinc-50",
+                              up ? "text-amber-900" : down ? "text-sky-900" : "text-zinc-700",
+                              // a picked night is shown by its green background alone
+                              on ? "bg-brand-100" : up ? "bg-amber-50" : down ? "bg-sky-50" : "hover:bg-zinc-50",
                               x.calendar_price && "font-semibold underline decoration-dotted decoration-brand-600 underline-offset-4",
-                              on && "ring-2 ring-brand-600",
                               closed && "line-through opacity-60",
                             )}
                             title={
@@ -231,81 +442,29 @@ export default function RateCalendar() {
         </Card>
       )}
 
-      <div className="flex flex-wrap gap-4 text-xs text-zinc-500">
-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-amber-50 ring-1 ring-amber-200" aria-hidden />{t("Above BAR")}</span>
-        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-sky-50 ring-1 ring-sky-200" aria-hidden />{t("Below BAR")}</span>
-        <span>{t("A dot means a season or busy-house rule moved it. Select a night to see which.")}</span>
-        <span>{t("R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).")}</span>
-        <span>
-          <span className="font-semibold tabular-nums underline decoration-dotted decoration-brand-600 underline-offset-4">123</span>
-          {" = "}{t("a price typed in the calendar. It is final: a busy house or a long stay does not change it.")}
-        </span>
-      </div>
-
-      {picked && pickedType && (
+      {chosen.length > 0 && (
         <Card>
-          <CardHeader>
-            <CardTitle className="text-base">
-              {pickedType.name} · {picked.date}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-1.5 text-sm">
-            <p>{t("BAR")}: <span className="font-medium tabular-nums">{cur()}{n0(picked.bar)}</span></p>
-            {picked.season ? (
-              <p>
-                {t("Season")}: <span className="font-medium">{picked.season.label}</span> ({picked.season.change}) {"->"}{" "}
-                <span className="tabular-nums">{cur()}{n0(picked.after_season)}</span>
+          <CardContent className="space-y-3 text-sm">
+            <div className="flex items-start justify-between gap-3">
+              <h2>
+                <span className="font-semibold text-zinc-900">{rooms}</span>{" "}
+                <span className="text-zinc-500">{when}</span>
+              </h2>
+              <button type="button" aria-label={t("Close")} className="text-zinc-400 hover:text-zinc-700" onClick={() => setSel([])}>
+                <X className="size-4" aria-hidden />
+              </button>
+            </div>
+            <div>
+              <p className="font-semibold tabular-nums text-zinc-900">
+                {span(rates)}
               </p>
-            ) : (
-              <p className="text-zinc-400">{t("No season covers this date.")}</p>
+              {why && <p className="text-zinc-500">{why}</p>}
+            </div>
+            {editor}
+            {chosen.some((c) => c.night.package) && (
+              <p className="text-zinc-500">{t("A stay priced by a Holiday Package keeps the package price.")}</p>
             )}
-            {picked.demand ? (
-              <p>
-                {t("Busy house")}: {Math.round(picked.occupancy)}% {t("full")}, +{picked.demand.premium_pct}%
-                {picked.demand.min_rate ? `, ${t("never below")} ${cur()}${n0(picked.demand.min_rate)}` : ""}
-              </p>
-            ) : (
-              <p className="text-zinc-400">{t("No busy-house rule applies ({p}% full).", { p: Math.round(picked.occupancy) })}</p>
-            )}
-            <p className="font-semibold">{t("Rate")}: <span className="tabular-nums">{cur()}{n0(picked.rate)}</span></p>
-            {picked.package && (
-              <p className="text-zinc-500">
-                {t("A Holiday Package covers this date ({name}). A stay it prices keeps the package price.", { name: picked.package.label })}
-              </p>
-            )}
-            {data?.can_edit && (
-              <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3">
-                <label htmlFor="night-price" className="text-zinc-600">{t("Price for this night")}</label>
-                <span className="inline-flex items-center gap-1">
-                  <span className="text-zinc-500">{cur()}</span>
-                  <input
-                    id="night-price"
-                    inputMode="decimal"
-                    className={cn(
-                      "w-36 rounded-md border px-2 py-1.5 text-end font-medium tabular-nums",
-                      draft && typed === null ? "border-rose-400" : "border-zinc-300",
-                    )}
-                    value={draft}
-                    aria-invalid={!!draft && typed === null}
-                    aria-describedby="night-price-basis"
-                    onChange={(e) => setDraft(e.target.value.trim())}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault()
-                        save()
-                      }
-                    }}
-                  />
-                </span>
-                <Button onClick={() => save()} disabled={busy}>{t("Save")}</Button>
-                {picked.calendar_price && (
-                  <Button variant="outline" onClick={() => save(true)} disabled={busy}>{t("Back to BAR")}</Button>
-                )}
-                <span id="night-price-basis" className="text-xs text-zinc-500">{basis}</span>
-                {note && <span role="status" className="text-xs text-zinc-500">{translate(note)}</span>}
-              </div>
-            )}
-            {(picked.restrictions ?? []).map((z) => (
+            {(picked?.restrictions ?? []).map((z) => (
               <p key={`${z.name}-${z.rate_plan}`} className="text-rose-700">
                 {t("Restriction")}: <span className="font-medium">{z.name}</span>
                 {" "}({z.rate_plan || t("all rate plans")}) {restrictionText(z, t)}
@@ -314,6 +473,18 @@ export default function RateCalendar() {
           </CardContent>
         </Card>
       )}
+
+      <div className="flex flex-wrap gap-4 text-xs text-zinc-500">
+        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-amber-50 ring-1 ring-amber-200" aria-hidden />{t("Above BAR")}</span>
+        <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-sky-50 ring-1 ring-sky-200" aria-hidden />{t("Below BAR")}</span>
+        <span>{t("A dot means a season or busy-house rule moved it. Select a night to see which.")}</span>
+        {data?.can_edit && <span>{t("Drag or Ctrl/Cmd-click to pick several nights.")}</span>}
+        <span>{t("R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).")}</span>
+        <span>
+          <span className="font-semibold tabular-nums underline decoration-dotted decoration-brand-600 underline-offset-4">123</span>
+          {" = "}{t("set in the calendar")}
+        </span>
+      </div>
 
       <Card>
         <CardHeader>

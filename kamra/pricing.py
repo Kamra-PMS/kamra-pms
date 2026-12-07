@@ -349,20 +349,27 @@ def active_season(property: str, date, room_type: str | None = None):
 	                                  float(x.priority or 0)))
 
 
-# A night priced in the Rate calendar (kamra.rates.set_night_price) is a one-night
-# Season whose name starts with this. The name is the only mark: a Season a hotel
-# makes itself never carries it, and it never needs a field on the Season.
+# A night set in the Rate calendar (kamra.rates.set_night_prices) is a one-night
+# Season whose name starts with this. The name is the only mark: a
+# Season a hotel makes itself never carries it, and it never needs a field.
 CALENDAR_SEASON_PREFIX = "Calendar · "
 
 
 def is_calendar_season(season) -> bool:
-	"""Is this Season (as active_season returns it) a Rate calendar price?"""
+	"""Is this Season (as active_season returns it) one the Rate calendar made?"""
 	return bool(season and str(season.season_name or "").startswith(CALENDAR_SEASON_PREFIX))
 
 
+def is_final_price(season) -> bool:
+	"""A price typed in the Rate calendar is final: no busy-house premium or
+	minimum, no long-stay discount. A percentage set there is an ordinary
+	Percent season, so both still apply to it."""
+	return is_calendar_season(season) and season.adjustment_type == "Absolute"
+
+
 def is_calendar_night(property: str, date, room_type: str | None = None) -> bool:
-	"""Is this night priced by a Rate calendar price? Only when that Season is
-	the one that prices it (a hotel's own season with a higher priority for the
+	"""Is this night priced by the Rate calendar? Only when its Season is the
+	one that prices it (a hotel's own season with a higher priority for the
 	room type wins, as it does over any other season)."""
 	return is_calendar_season(active_season(property, date, room_type))
 
@@ -1297,9 +1304,9 @@ def quote(
 			if str(date) not in occ_cache:
 				occ_cache[str(date)] = forecast_occupancy(
 					property, date, exclude=exclude_reservation)
-			# a night priced in the Rate calendar is final: no busy-house
-			# premium or floor, no long-stay discount (rates.set_night_price)
-			final = is_calendar_season(season)
+			# a price typed in the Rate calendar is final: no busy-house
+			# premium or floor, no long-stay discount (is_final_price)
+			final = is_final_price(season)
 			rate, tier = ((rate, None) if final else demand_adjust(
 				property, room_type, date, rate, occupancy=occ_cache[str(date)]))
 			if agreed_rate:

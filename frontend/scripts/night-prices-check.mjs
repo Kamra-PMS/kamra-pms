@@ -14,7 +14,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice, priceText } = mod
+const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice, parsePercent, raisedPrice, cellsBetween } = mod
 
 const sum = (xs, d) => Math.round(xs.reduce((a, b) => a + b, 0) * 10 ** d)
 
@@ -77,17 +77,28 @@ assert.deepEqual(samePrice(100, open, 2), { "2030-02-02": 100 })
 assert.deepEqual(samePrice(90, open, 2), { "2030-02-01": 90, "2030-02-02": 90, "2030-02-03": 90 })
 assert.deepEqual(samePrice(90, [], 2), {})
 
-// the Rate calendar puts a night's price back into its box without needless zeros,
-// in whole units for a currency without decimals and never more than 2 decimals
-assert.equal(priceText(389000, 0), "389000")
-assert.equal(priceText(425000.4, 0), "425000")
-assert.equal(priceText(94.5, 2), "94.5")
-assert.equal(priceText(94, 2), "94")
-assert.equal(priceText(119.988, 2), "119.99")
-assert.equal(priceText(42.5, 2), "42.5")
-// ...and what it puts back is always a price the box accepts
-for (const [n, digits] of [[389000, 0], [94.5, 2], [119.988, 2], [42.5, 2], [0.07, 2]]) {
-  assert.notEqual(parsePrice(priceText(n, digits), digits), null, `${n}`)
-}
+// Rate calendar, several nights at once: a percentage as it is typed
+assert.equal(parsePercent("10"), 10)
+assert.equal(parsePercent(" +10 % "), 10)
+assert.equal(parsePercent("-7.5"), -7.5)
+for (const bad of ["", "0", "-100", "1001", "ten", "1e3", "10,5", "%"]) assert.equal(parsePercent(bad), null, bad)
+// ...and the price it makes of a BAR, as a Percent season does: nothing rounded
+// (the screen shows it through the same money formatter as the cells)
+assert.equal(raisedPrice(389000, 10), 427900)
+assert.equal(raisedPrice(330000, 7), 353100)
+assert.equal(raisedPrice(425000, -10), 382500)
+assert.equal(raisedPrice(89, 2.5), 91.225)
+assert.ok(Math.abs(raisedPrice(389000, 7.333) - 417525.37) < 1e-6)
+// ...with the busy-house rule on top where one applies: premium, then its minimum
+const busy = { premium_pct: 20, min_rate: 400000 }
+assert.equal(raisedPrice(389000, -10, busy), 420120)
+assert.equal(raisedPrice(330000, -10, busy), 400000)
+assert.equal(raisedPrice(389000, 10, null), 427900)
+
+// a drag picks the block between where it started and where it is, either way round
+assert.deepEqual(cellsBetween({ row: 1, col: 3 }, { row: 1, col: 1 }), [{ row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 }])
+assert.deepEqual(cellsBetween({ row: 1, col: 0 }, { row: 0, col: 1 }),
+  [{ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 1, col: 0 }, { row: 1, col: 1 }])
+assert.deepEqual(cellsBetween({ row: 2, col: 2 }, { row: 2, col: 2 }), [{ row: 2, col: 2 }])
 
 console.log("night-prices-check: ok")

@@ -23,10 +23,6 @@ export function parsePrice(text: string, digits: number): number | null {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
-/** A price as it is put back into a box to be edited: the figure without
- *  needless zeros ("389000", "94.5"), rounded to `digits` decimals. */
-export const priceText = (n: number, digits: number) => String(Number(n.toFixed(digits)))
-
 /** A room total spread over `nights` so the nights add up to it exactly in
  *  the currency's smallest unit; the first nights take any odd unit. */
 export function splitRoomTotal(total: number, nights: number, digits: number): number[] {
@@ -79,4 +75,34 @@ export function samePrice(
   digits: number,
 ): Record<string, number> {
   return Object.fromEntries(nights.filter((n) => isOverride(price, n.price, digits)).map((n) => [n.date, price]))
+}
+
+/** A percentage typed to raise (or, with a minus, lower) prices: "10",
+ *  "+10%", "-7.5". Null for zero, -100 or less, over 1000 or not a number. */
+export function parsePercent(text: string): number | null {
+  const m = /^([+-]?\d+(?:\.\d+)?)\s*%?$/.exec(text.trim())
+  if (!m) return null
+  const n = Number(m[1])
+  return n !== 0 && n > -100 && n <= 1000 ? n : null
+}
+
+/** What a night sells for with a Percent season on its BAR: nothing rounded,
+ *  and the busy-house rule on top where one applies (its premium, then its
+ *  minimum). The screen formats it like any other price. */
+export function raisedPrice(bar: number, percent: number, busy?: { premium_pct: number; min_rate: number } | null) {
+  const season = (bar * (100 + percent)) / 100
+  return busy ? Math.max((season * (100 + busy.premium_pct)) / 100, busy.min_rate) : season
+}
+
+export interface Cell {
+  row: number
+  col: number
+}
+
+/** Every cell of the block between two cells of a grid, row by row. */
+export function cellsBetween(a: Cell, b: Cell): Cell[] {
+  const out: Cell[] = []
+  for (let row = Math.min(a.row, b.row); row <= Math.max(a.row, b.row); row++)
+    for (let col = Math.min(a.col, b.col); col <= Math.max(a.col, b.col); col++) out.push({ row, col })
+  return out
 }

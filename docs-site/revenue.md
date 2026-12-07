@@ -23,7 +23,8 @@ model ever calculates money. For each night of a stay:
 3. **Demand.** When the house is filling up, the demand premium is added
    and the hurdle (minimum rate) holds. See
    [Price by demand](#price-by-demand-hurdle-rates). A night whose price
-   was [typed in the Rate calendar](#type-a-night-s-price) skips this step.
+   was [typed in the Rate calendar](#price-nights-in-the-rate-calendar) skips
+   this step.
 
 Then, for the whole stay:
 
@@ -60,33 +61,46 @@ The panel on a booking explains a price and never sets one. So does the
 calendar, apart from the one thing below. Every figure comes from the same
 code as the quote, so what you see is what is charged.
 
-## Type a night's price
+## Price nights in the Rate calendar
 
 Someone who may set room rates (the **Rate Plan: Set rates** right, which
 Revenue Manager and Hotel Admin hold unless you change it in Role Permission
-Manager) can price one night straight from the Rate calendar:
+Manager) can price one night or many from **Revenue → Rate Calendar**:
 
-1. Select the night. The panel below the table opens.
-2. Type the price in **Price for this night** and click **Save**.
+1. Click a night. To pick several, drag across them, or Ctrl-click (Cmd on a
+   Mac) to add them one at a time. A panel opens below the table.
+2. Choose **Price** and type one price for all of them, or choose **Percent**
+   and type a percentage. A minus lowers the price.
+3. Click **Save**. **Reset** takes the picked nights back.
 
+Each night is kept as a one-night season named like
+`Calendar · DLX · 2026-12-07` (priority 1000), so it shows under **Revenue →
+Seasons**, and the booking page and the channel manager read it like any
+season. Bookings already made keep their prices. If another season for the
+room type has a priority above 1000, it still sets the price, and Kamra says
+so after you save.
+
+### A typed price is final
+
+- A busy-house premium or minimum and a long-stay discount leave it alone. A
+  holiday package still prices its own stays. A rate plan and a voucher still
+  apply to the stay, and a price typed on a booking beats it.
+- It is the price of the room whoever stays: extra adult and child prices are
+  not added, as with any season that sets a fixed price.
 - Type it as you type any room price: with the tax and the levy inside it or
-  before them, as set in **Settings, Finance**. The line beside the box says
-  which. A price including tax and levy bills to exactly that figure.
-- Kamra keeps it as a one-night season named like
-  `Calendar · DLX · 2026-12-07` (priority 1000), so it shows under **Revenue,
-  Seasons** and the booking page and the channel manager read it like any
-  season. Typing again changes it; **Back to BAR** removes it. Bookings
-  already made keep their prices.
-- A night priced this way is final. A busy-house premium or minimum and a
-  long-stay discount leave it alone. A holiday package still prices its own
-  stays. A rate plan and a voucher still apply to the stay, and a price typed
-  on a booking beats it.
-- The limits are the ones for typing a night on a booking: above zero, at
-  most 2 decimals, and whole numbers where the currency has no decimals.
-- The floor and ceiling of [guardrails](#set-the-floor-and-ceiling-guardrails)
-  bind `set_room_rate`, not a price a person types here, as with the seasons
-  your staff make. If another season for the room type has a priority above
-  1000, it still sets the night's price; Kamra says so after you save.
+  before them, as set in **Settings → Finance**. The line under the box says
+  which.
+- It must be above zero, with at most 2 decimals, and in whole numbers where
+  the currency has no decimals.
+
+### A percentage works like any season
+
+- It is taken from the BAR for the party, so extra adults and children are
+  included.
+- It replaces any other season on that night and does not add to it. On a
+  night a +20% weekend season covers, +10% here sells at BAR +10%.
+- Saving it again does not add up: it is always taken from the BAR.
+- Busy-house and long-stay rules still apply on top.
 
 ## Set room type prices
 
@@ -302,7 +316,8 @@ Guardrails check **rate changes made through the AI assistant, the MCP
 `set_room_rate` tool or the API**. A change outside the rails is refused
 with the reason. Each accepted change is saved as a season named
 "Rate set …" with priority 100, so you can see it and undo it on the
-Seasons screen. Guardrails don't check seasons that staff create by hand.
+Seasons screen. Guardrails don't check seasons that staff create by hand,
+or nights set in the Rate calendar.
 
 ## Price by demand (hurdle rates)
 
@@ -381,8 +396,9 @@ this year, for the same dates one year back, and the change in percent.
 ## Good to know
 
 - A season with **Absolute** sets the price before the demand premium, so
-  a busy night can still sell above it. A night [typed in the Rate
-  calendar](#type-a-night-s-price) is the exception: nothing moves it.
+  a busy night can still sell above it. A night with a price [typed in the
+  Rate calendar](#price-nights-in-the-rate-calendar) is the exception: nothing
+  moves it.
 - **Minimum nights** and **Non-refundable** on a season apply to any stay
   that touches those dates, not only stays inside them.
 - A voucher can't discount more than the room and meal total. It doesn't
