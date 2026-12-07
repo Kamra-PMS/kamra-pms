@@ -29,6 +29,10 @@ export interface NightRate {
   season: { label: string; change: string } | null
   demand: { premium_pct: number; min_rate: number; from_occupancy: number } | null
   occupancy: number
+  /** the price of this night was typed in the Rate calendar (a final price) */
+  calendar_price?: boolean
+  /** a Holiday Package covers this date: a stay it prices keeps the package price */
+  package?: { label: string } | null
 }
 
 interface PlanRow {

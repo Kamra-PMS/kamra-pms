@@ -1,6 +1,8 @@
 /** Rate calendar: what every room type costs, date by date, and what moved
  *  it. BAR (the base price) is the starting point; seasons and busy-house
- *  rules move it. This screen explains the rate; the quote is what charges. */
+ *  rules move it. This screen explains the rate; the quote is what charges.
+ *  Whoever may set room rates can also type the price of one night: it is
+ *  kept as a one-night season, and a night priced this way is final. */
 import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router-dom"
 import { ChevronLeft, ChevronRight } from "lucide-react"
@@ -9,7 +11,8 @@ import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { InfoTip } from "../components/InfoTip"
-import { cur, fmtAmount } from "../lib/money"
+import { cur, fmtAmount, moneyDigits } from "../lib/money"
+import { maxPriceDigits, parsePrice, priceText } from "../lib/nightPrices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import type { NightRate, Restriction } from "../components/RateOptions"
@@ -29,6 +32,8 @@ function restrictionText(r: Restriction, t: typeof translate) {
 const n0 = (n: number) => fmtAmount(n ?? 0)
 
 interface Calendar {
+  /** who may type a night's price here: the Rate Plan "set_rates" right */
+  can_edit?: boolean
   from: string
   days: number
   tax_inclusive: boolean
@@ -49,6 +54,11 @@ export default function RateCalendar() {
   const [data, setData] = useState<Calendar | null>(null)
   const [err, setErr] = useState<string | null>(null)
   const [pick, setPick] = useState<{ rt: string; i: number } | null>(null)
+  // the price being typed for the picked night
+  const [draft, setDraft] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [note, setNote] = useState<string | null>(null)
+  const digits = maxPriceDigits(moneyDigits())
 
   const load = useCallback(() => {
     call<Calendar>("kamra.rates.rate_calendar", { property: getCurrentProperty(), from_date: from, days })
@@ -63,6 +73,54 @@ export default function RateCalendar() {
   const picked = data && pick ? data.room_types.find((r) => r.room_type === pick.rt)?.nights[pick.i] : null
   const pickedType = data && pick ? data.room_types.find((r) => r.room_type === pick.rt) : null
 
+  // what the number means: the price as the room's own price is shown, with the
+  // tax and the levy inside it or before it, by the property's settings
+  const basis = !data
+    ? ""
+    : data.levy_inclusive
+      ? data.tax_inclusive
+        ? t("Prices include tax and the levy.")
+        : t("Prices include the levy, before tax.")
+      : data.tax_inclusive
+        ? t("Prices include tax.")
+        : t("Prices are before tax.")
+  const typed = parsePrice(draft, digits)
+  useEffect(() => {
+    setDraft(picked ? priceText(picked.rate, digits) : "")
+  }, [picked?.date, pick?.rt, picked?.rate, digits])
+  useEffect(() => setNote(null), [pick?.rt, pick?.i, from])
+
+  const save = (clear = false) => {
+    if (!picked || !pickedType || busy) return
+    if (!clear && typed === null) {
+      setNote(
+        digits === 0
+          ? t("Type a price above zero, in whole numbers.")
+          : t("Type a price above zero, with at most {n} decimals.", { n: digits }),
+      )
+      return
+    }
+    setBusy(true)
+    call<{ applies?: boolean }>(clear ? "kamra.rates.clear_night_price" : "kamra.rates.set_night_price", {
+      property: getCurrentProperty(),
+      room_type: pickedType.room_type,
+      date: picked.date,
+      ...(clear ? {} : { price: typed }),
+    })
+      .then((r) => {
+        setNote(
+          clear
+            ? t("Back to BAR.")
+            : r.applies === false
+              ? t("Saved, but another season for this room type has a higher priority, so its price still applies.")
+              : t("Saved."),
+        )
+        load()
+      })
+      .catch((e) => setNote(serverError(e)))
+      .finally(() => setBusy(false))
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -74,15 +132,7 @@ export default function RateCalendar() {
             </InfoTip>
           </h1>
           <p className="text-sm text-zinc-500">
-            {t("What each room costs per night, and what moved it.")}{" "}
-            {data &&
-              (data.levy_inclusive
-                ? data.tax_inclusive
-                  ? t("Prices include tax and the levy.")
-                  : t("Prices include the levy, before tax.")
-                : data.tax_inclusive
-                  ? t("Prices include tax.")
-                  : t("Prices are before tax."))}
+            {t("What each room costs per night, and what moved it.")} {basis}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -152,10 +202,15 @@ export default function RateCalendar() {
                               up && "bg-amber-50 text-amber-900",
                               down && "bg-sky-50 text-sky-900",
                               !up && !down && "text-zinc-700 hover:bg-zinc-50",
+                              x.calendar_price && "font-semibold underline decoration-dotted decoration-brand-600 underline-offset-4",
                               on && "ring-2 ring-brand-600",
                               closed && "line-through opacity-60",
                             )}
-                            title={rs.length ? rs.map((z) => restrictionText(z, t)).join("\n") : undefined}
+                            title={
+                              [x.calendar_price && t("Priced in the calendar"), ...rs.map((z) => restrictionText(z, t))]
+                                .filter(Boolean)
+                                .join("\n") || undefined
+                            }
                           >
                             {n0(x.rate)}
                             {rs.length > 0 && (
@@ -181,6 +236,10 @@ export default function RateCalendar() {
         <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-sky-50 ring-1 ring-sky-200" aria-hidden />{t("Below BAR")}</span>
         <span>{t("A dot means a season or busy-house rule moved it. Select a night to see which.")}</span>
         <span>{t("R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).")}</span>
+        <span>
+          <span className="font-semibold tabular-nums underline decoration-dotted decoration-brand-600 underline-offset-4">123</span>
+          {" = "}{t("a price typed in the calendar. It is final: a busy house or a long stay does not change it.")}
+        </span>
       </div>
 
       {picked && pickedType && (
@@ -209,6 +268,43 @@ export default function RateCalendar() {
               <p className="text-zinc-400">{t("No busy-house rule applies ({p}% full).", { p: Math.round(picked.occupancy) })}</p>
             )}
             <p className="font-semibold">{t("Rate")}: <span className="tabular-nums">{cur()}{n0(picked.rate)}</span></p>
+            {picked.package && (
+              <p className="text-zinc-500">
+                {t("A Holiday Package covers this date ({name}). A stay it prices keeps the package price.", { name: picked.package.label })}
+              </p>
+            )}
+            {data?.can_edit && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-zinc-100 pt-3">
+                <label htmlFor="night-price" className="text-zinc-600">{t("Price for this night")}</label>
+                <span className="inline-flex items-center gap-1">
+                  <span className="text-zinc-500">{cur()}</span>
+                  <input
+                    id="night-price"
+                    inputMode="decimal"
+                    className={cn(
+                      "w-36 rounded-md border px-2 py-1.5 text-end font-medium tabular-nums",
+                      draft && typed === null ? "border-rose-400" : "border-zinc-300",
+                    )}
+                    value={draft}
+                    aria-invalid={!!draft && typed === null}
+                    aria-describedby="night-price-basis"
+                    onChange={(e) => setDraft(e.target.value.trim())}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault()
+                        save()
+                      }
+                    }}
+                  />
+                </span>
+                <Button onClick={() => save()} disabled={busy}>{t("Save")}</Button>
+                {picked.calendar_price && (
+                  <Button variant="outline" onClick={() => save(true)} disabled={busy}>{t("Back to BAR")}</Button>
+                )}
+                <span id="night-price-basis" className="text-xs text-zinc-500">{basis}</span>
+                {note && <span role="status" className="text-xs text-zinc-500">{translate(note)}</span>}
+              </div>
+            )}
             {(picked.restrictions ?? []).map((z) => (
               <p key={`${z.name}-${z.rate_plan}`} className="text-rose-700">
                 {t("Restriction")}: <span className="font-medium">{z.name}</span>

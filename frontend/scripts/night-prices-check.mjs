@@ -14,7 +14,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice } = mod
+const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice, priceText } = mod
 
 const sum = (xs, d) => Math.round(xs.reduce((a, b) => a + b, 0) * 10 ** d)
 
@@ -76,5 +76,18 @@ const open = [{ date: "2030-02-01", price: 100 }, { date: "2030-02-02", price: 1
 assert.deepEqual(samePrice(100, open, 2), { "2030-02-02": 100 })
 assert.deepEqual(samePrice(90, open, 2), { "2030-02-01": 90, "2030-02-02": 90, "2030-02-03": 90 })
 assert.deepEqual(samePrice(90, [], 2), {})
+
+// the Rate calendar puts a night's price back into its box without needless zeros,
+// in whole units for a currency without decimals and never more than 2 decimals
+assert.equal(priceText(389000, 0), "389000")
+assert.equal(priceText(425000.4, 0), "425000")
+assert.equal(priceText(94.5, 2), "94.5")
+assert.equal(priceText(94, 2), "94")
+assert.equal(priceText(119.988, 2), "119.99")
+assert.equal(priceText(42.5, 2), "42.5")
+// ...and what it puts back is always a price the box accepts
+for (const [n, digits] of [[389000, 0], [94.5, 2], [119.988, 2], [42.5, 2], [0.07, 2]]) {
+  assert.notEqual(parsePrice(priceText(n, digits), digits), null, `${n}`)
+}
 
 console.log("night-prices-check: ok")

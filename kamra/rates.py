@@ -38,18 +38,23 @@ def _season_label(s) -> dict:
 def explain_night(property: str, rt, date, adults: int = 2, children: int = 0,
                   occupancy: float | None = None, small_ok: bool = True) -> dict:
 	"""One night, layer by layer. `rt` is the Room Type document."""
-	from kamra.pricing import (_dec, active_season, demand_adjust, forecast_occupancy,
-	                           occupancy_rate, package_covering_date, season_adjust)
+	from kamra.pricing import (_dec, active_season, apply_season, demand_adjust,
+	                           forecast_occupancy, is_calendar_season, occupancy_rate,
+	                           package_covering_date)
 	bar = occupancy_rate(rt, adults, children, date, allow_small_group=small_ok)
 	season = active_season(property, date, rt.name)
-	after_season = season_adjust(property, date, bar, rt.name)
+	after_season = apply_season(season, bar)
 	occ = forecast_occupancy(property, date) if occupancy is None else occupancy
-	final, tier = demand_adjust(property, rt.name, date, after_season, occupancy=occ)
+	# a night priced in the Rate calendar is final: the busy-house rule leaves it alone
+	calendar = is_calendar_season(season)
+	final, tier = ((after_season, None) if calendar else
+	               demand_adjust(property, rt.name, date, after_season, occupancy=occ))
 	pkg = package_covering_date(property, date, rt.name)
 	return {
 		"date": str(date),
 		"bar": float(_dec(bar)),
 		"season": _season_label(season) if season else None,
+		"calendar_price": calendar,
 		"package": {
 			"name": pkg.name,
 			"label": pkg.package_name,
@@ -112,7 +117,9 @@ def rate_calendar(property: str, from_date: str | None = None, days: int = 14,
 		             "nights": nights})
 	return {"from": str(start), "days": days, "tax_inclusive": bool(rates_include_tax(property)),
 	        "levy_inclusive": bool(rates_include_levy(property)),
-	        "adults": int(adults), "room_types": rows}
+	        "adults": int(adults), "room_types": rows,
+	        # the screen shows its price editor to whoever may set room rates
+	        "can_edit": _can_set_rates()}
 
 
 @frappe.whitelist()
@@ -175,3 +182,98 @@ def rate_options(property: str, room_type: str, check_in_date: str, check_out_da
 	        # the basis of every nightly figure above (and of a typed night price)
 	        "tax_inclusive": bool(rates_include_tax(property)),
 	        "levy_inclusive": bool(rates_include_levy(property))}
+
+
+# -- typing a night's price in the Rate calendar -------------------------------
+#
+# A revenue manager clicks a night and types the price the room should sell for
+# that night. It is kept as a one-night Absolute Season named
+# "<CALENDAR_SEASON_PREFIX><room code> · <date>", so the quote, the booking page
+# and the channel push read it like any season. The number is the room's own
+# price, typed the way the property shows its prices: with the tax and the levy
+# inside it or before it, by the property's settings. A night priced this way is
+# final: busy-house and long-stay rules leave it alone (pricing.is_calendar_night).
+
+# above the seasons a hotel makes for itself (typically 10 to 100), so a price
+# typed for one night is the price of that night
+CALENDAR_SEASON_PRIORITY = 1000
+
+
+def _can_set_rates() -> bool:
+	"""Whoever holds Rate Plan "set_rates" (Role Permission Manager): the same
+	people who may set room rates through set_room_rate."""
+	return bool(frappe.has_permission("Rate Plan", "set_rates", ignore_share_permissions=True))
+
+
+def _night(date) -> str:
+	try:
+		day = getdate(date) if date else None
+	except Exception:
+		day = None
+	if not day:
+		frappe.throw(_("{0} is not a valid night.").format(date), frappe.ValidationError)
+	return str(day)
+
+
+def _calendar_season(property: str, room_type: str, day: str) -> tuple[str, str | None]:
+	"""(the season's name for this night, the Season record if it exists)."""
+	from kamra.pricing import CALENDAR_SEASON_PREFIX
+	code = frappe.db.get_value("Room Type", room_type, "room_type_code") or room_type
+	name = f"{CALENDAR_SEASON_PREFIX}{code} · {day}"
+	return name, frappe.db.get_value(
+		"Season", {"property": property, "room_type": room_type, "season_name": name})
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Rate Plan", "set_rates")
+def set_night_price(property: str, room_type: str, date: str, price) -> dict:
+	"""Price one room type's night as typed (a Season named for the night; typing
+	again changes it). The same limits as a price typed on New booking: above
+	zero, at most 2 decimals, below the ceiling. `applies` says whether this
+	season is the one pricing the night: a hotel season of the same room type
+	with a higher priority still wins."""
+	from kamra.booking_refs import resolve_room_type
+	from kamra.localization import money_text
+	from kamra.pricing import is_calendar_night, normalize_night_prices
+	from kamra.savings import log_action
+	from kamra.webhooks import emit_rate_overridden
+
+	room_type = resolve_room_type(property, room_type)
+	day = _night(date)
+	rate = float(normalize_night_prices([{"date": day, "price": price}], day, add_days(day, 1))[day])
+	name, existing = _calendar_season(property, room_type, day)
+	fields = {"adjustment_type": "Absolute", "adjustment_value": rate,
+	          "priority": CALENDAR_SEASON_PRIORITY, "start_date": day, "end_date": day,
+	          "days_of_week": None, "disabled": 0}
+	# the caller was checked above, as in set_room_rate
+	if existing:
+		season = frappe.get_doc("Season", existing)
+		season.update(fields)
+		season.save(ignore_permissions=True)
+	else:
+		season = frappe.get_doc({"doctype": "Season", "property": property, "room_type": room_type,
+		                         "season_name": name, **fields}).insert(ignore_permissions=True)
+	# no link to the Season in the log: a linked Season could never be deleted again
+	log_action("set_night_price", property=property,
+	           rationale=f"Set {name} to {money_text(property, rate)}")
+	emit_rate_overridden(property, {
+		"scope": "room_type", "season": season.name, "room_type": room_type, "rate": rate,
+		"start_date": day, "end_date": day, "days_of_week": None, "reason": None})
+	return {"season": season.name, "rate": rate,
+	        "applies": is_calendar_night(property, day, room_type)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Rate Plan", "set_rates")
+def clear_night_price(property: str, room_type: str, date: str) -> dict:
+	"""Take a night back to what its room type's price and the hotel's own
+	seasons say: removes the Season set_night_price made, and only that."""
+	from kamra.booking_refs import resolve_room_type
+	from kamra.savings import log_action
+
+	room_type = resolve_room_type(property, room_type)
+	name, existing = _calendar_season(property, room_type, _night(date))
+	if existing:
+		frappe.delete_doc("Season", existing, ignore_permissions=True)
+		log_action("clear_night_price", property=property, rationale=f"Cleared {name}")
+	return {"cleared": bool(existing)}

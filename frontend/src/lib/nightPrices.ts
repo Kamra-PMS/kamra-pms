@@ -23,6 +23,10 @@ export function parsePrice(text: string, digits: number): number | null {
   return Number.isFinite(n) && n > 0 ? n : null
 }
 
+/** A price as it is put back into a box to be edited: the figure without
+ *  needless zeros ("389000", "94.5"), rounded to `digits` decimals. */
+export const priceText = (n: number, digits: number) => String(Number(n.toFixed(digits)))
+
 /** A room total spread over `nights` so the nights add up to it exactly in
  *  the currency's smallest unit; the first nights take any odd unit. */
 export function splitRoomTotal(total: number, nights: number, digits: number): number[] {

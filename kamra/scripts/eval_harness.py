@@ -1628,6 +1628,55 @@ def t31():
 	assert c2["total"] == 200, c2
 
 
+@check("revenue: a night priced in the Rate calendar is final until cleared")
+def t_calendar_night_price():
+	from kamra import api, rates
+	from kamra.pricing import quote
+
+	# an own property: the busy-house rule below must not touch other checks
+	hotel = "EVAL Calendar Hotel"
+	if not frappe.db.exists("Property", hotel):
+		frappe.get_doc({
+			"doctype": "Property", "property_name": hotel, "city": "Testville",
+			"gst_mode": "Fixed", "gst_rate_low": 5, "gst_rate_high": 5,
+		}).insert(ignore_permissions=True)
+	rt = frappe.get_doc({
+		"doctype": "Room Type", "property": hotel, "room_type_code": "CAL",
+		"room_type_name": "Calendar Room", "base_price": 4000,
+		"base_occupancy": 2, "adults_capacity": 3, "children_capacity": 2,
+		"tax_percent": 5,
+	}).insert(ignore_permissions=True).name
+	frappe.get_doc({
+		"doctype": "Room", "property": hotel, "room_number": "C101", "room_type": rt,
+	}).insert(ignore_permissions=True)
+	night, after = "2031-04-01", "2031-04-02"
+	frappe.get_doc({
+		"doctype": "Reservation", "property": hotel,
+		"guest": _guest("Eval Calendar", "+91 70000 77701"), "room_type": rt,
+		"check_in_date": night, "check_out_date": after, "adults": 2, "auto_price": 1,
+	}).insert(ignore_permissions=True)
+	api.save_hurdle_rate(hotel, 80, premium_pct=25, min_rate=5200)
+
+	def priced():
+		return quote(hotel, rt, night, after, 2, 0)["nightly"][0]["rate"]
+
+	assert priced() == 5200, priced()  # the house is full
+	rates.set_night_price(hotel, rt, night, 4500)
+	assert priced() == 4500, priced()  # the typed price is final
+	rates.clear_night_price(hotel, rt, night)
+	assert priced() == 5200, priced()
+
+	me = frappe.session.user
+	try:
+		frappe.set_user("frontdesk@kamra.local")  # nosemgrep: frappe-setuser -- the role under test
+		rates.set_night_price(P, RT, night, 4500)
+		raise AssertionError("the front desk set a room rate")
+	except frappe.PermissionError:
+		pass
+	finally:
+		frappe.set_user(me)  # nosemgrep: frappe-setuser -- restore the caller
+
+
 @check("revenue: overbooking allowance, hurdle premium & floor, position briefing")
 def t32():
 	from kamra import api
@@ -13287,7 +13336,7 @@ def execute():
 		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t_crs_search_currency, t_crs_trip_total, t_trip_advance_rounding, t25, t26, t27, t28,
-		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t_kitchen_paid_tickets, t39, t39b, t39c, t39d,
+		           t29, t30, t31, t32, t_calendar_night_price, t33, t34, t35, t36, t37, t38, t_kitchen_paid_tickets, t39, t39b, t39c, t39d,
 		           t40, t41, t42, t43, t44, t45, t46, t47, t47b, t47c, t47d, t48,
 		           t49, t50, t51, t53, t54, t55, t56, t57, t58, t59, t60, t61,
 		           t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73,
