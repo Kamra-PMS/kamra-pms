@@ -29,9 +29,21 @@ from kamra.localization.generic import (  # noqa: F401 - the pack interface
 	tax_rate_options,
 )
 
-# the pack interface, re-exported from the generic pack on purpose
-__all__ = ["FX_CURRENCIES", "PAYMENT_GATEWAYS", "calculate_room_tax", "fnb_tax_rate",
-           "invoice_context", "tax_rate_options"]
+# Pack interface: getattr'd by kamra.localization and re-exported from generic.
+# Listed in __all__ so CodeQL py/unused-global-variable / unused-import stay clear
+# (same pattern as #826).
+__all__ = [
+	"DEFAULT_CURRENCY",
+	"DEFAULT_TIMEZONE",
+	"PAYMENT_MODES",
+	"INSTANT_PAYMENT_MODES",
+	"PAYMENT_GATEWAYS",
+	"FX_CURRENCIES",
+	"calculate_room_tax",
+	"fnb_tax_rate",
+	"invoice_context",
+	"tax_rate_options",
+]
 
 DEFAULT_CURRENCY = "CNY"
 DEFAULT_TIMEZONE = "Asia/Shanghai"
