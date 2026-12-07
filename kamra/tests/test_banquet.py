@@ -201,25 +201,29 @@ class TestPricing(BanquetTestCase):
 		self.assertTrue(doc.revisions)
 
 	def test_tax_inclusive_venue_menu_and_service(self):
-		frappe.db.set_value("Venue", self.f["ballroom"],
+		# Tax-inclusive catalogue prices: quoted gross stays put, taxable
+		# amount and GST are backed out of each line.
+		hall, menu, led = self.f["hall"], self.f["menu"], self.f["led"]
+		frappe.db.set_value("Venue", hall,
 		                    {"base_price": 59000, "rates_include_tax": 1})
-		self.addCleanup(frappe.db.set_value, "Venue", self.f["ballroom"],
+		frappe.db.set_value("Banquet Menu", menu,
+		                    {"rate_per_pax": 1050, "rates_include_tax": 1})
+		frappe.db.set_value("Banquet Service Item", led,
+		                    {"rate": 11800, "rates_include_tax": 1})
+		self.addCleanup(frappe.db.set_value, "Venue", hall,
 		                {"base_price": 50000, "rates_include_tax": 0})
-		menu_inc = bq.save_banquet_menu(
-			PROPERTY, "Test Inclusive Buffet", 1050,
-			min_pax=100, gst_rate=5, rates_include_tax=1)["name"]
-		self.addCleanup(bq.delete_banquet_menu, menu_inc)
-		svc_inc = bq.save_service_item(
-			PROPERTY, "Test Inclusive LED", "Audio Visual",
-			rate=11800, gst_rate=18, rates_include_tax=1)["name"]
-		self.addCleanup(bq.delete_service_item, svc_inc)
+		self.addCleanup(frappe.db.set_value, "Banquet Menu", menu,
+		                {"rate_per_pax": 1200, "rates_include_tax": 0})
+		self.addCleanup(frappe.db.set_value, "Banquet Service Item", led,
+		                {"rate": 40000, "rates_include_tax": 0})
 
 		fn = enquiry(self.f)
 		bq.update_function(fn, {"pax_guaranteed": 100})
-		bq.add_menu(fn, menu_inc)
-		bq.add_service(fn, svc_inc)
+		bq.add_menu(fn, menu)
+		bq.add_service(fn, led)
 		doc = self.sheet(fn)
-		# 59,000 hall (50,000 + 9,000) + 105,000 food (100,000 + 5,000) + 11,800 AV (10,000 + 1,800)
+		# 59,000 hall (50,000 + 9,000) + 105,000 food (100,000 + 5,000)
+		# + 11,800 AV (10,000 + 1,800)
 		self.assertAlmostEqual(doc.subtotal, 175800, places=2)
 		self.assertAlmostEqual(doc.taxable_amount, 160000, places=2)
 		self.assertAlmostEqual(doc.tax_amount, 15800, places=2)
