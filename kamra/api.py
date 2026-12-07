@@ -165,8 +165,9 @@ def upload_room_image():
 
 
 def _assert_within_guardrails(guardrails, room_type, rate: float,
-                              start_date, end_date) -> list:
-	"""Refuse a rate that breaks the owner's rails on any day in the range,
+                              start_date, end_date,
+                              days_of_week: str | None = None) -> list:
+	"""Refuse a rate that breaks the owner's rails on any covered day in the range,
 	and return the rails that were actually applied.
 
 	Rails can be scoped to days of the week, so a property can hold a hard
@@ -179,13 +180,15 @@ def _assert_within_guardrails(guardrails, room_type, rate: float,
 		return applied
 	from frappe.utils import add_days, date_diff
 
-	from kamra.pricing import rail_for_day
+	from kamra.pricing import days_cover, rail_for_day
 
 	span = min(int(date_diff(end_date, start_date)) + 1, 92)
 	checked: set = set()
 	for i in range(span):
 		day = add_days(start_date, i)
 		day_abbr = getdate(day).strftime("%a").lower()
+		if days_of_week and not days_cover(days_of_week, day_abbr):
+			continue
 		if day_abbr in checked:
 			continue  # the rails repeat weekly; one check per weekday is enough
 		checked.add(day_abbr)
@@ -208,6 +211,103 @@ def _assert_within_guardrails(guardrails, room_type, rate: float,
 	return applied
 
 
+_CANONICAL_WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+_WEEKDAY_ALIASES = {
+	"mon": "Mon", "monday": "Mon", "lun": "Mon", "lunes": "Mon",
+	"seg": "Mon", "segunda": "Mon", "segunda-feira": "Mon", "segunda feira": "Mon", "2a": "Mon",
+	"tue": "Tue", "tues": "Tue", "tuesday": "Tue", "mar": "Tue", "martes": "Tue",
+	"ter": "Tue", "terca": "Tue", "terca-feira": "Tue", "terca feira": "Tue", "3a": "Tue",
+	"wed": "Wed", "wednesday": "Wed", "mie": "Wed", "mier": "Wed", "miercoles": "Wed",
+	"qua": "Wed", "quarta": "Wed", "quarta-feira": "Wed", "quarta feira": "Wed", "4a": "Wed",
+	"thu": "Thu", "thur": "Thu", "thurs": "Thu", "thursday": "Thu", "jue": "Thu", "jueves": "Thu",
+	"qui": "Thu", "quinta": "Thu", "quinta-feira": "Thu", "quinta feira": "Thu", "5a": "Thu",
+	"fri": "Fri", "friday": "Fri", "vie": "Fri", "viernes": "Fri",
+	"sex": "Fri", "sexta": "Fri", "sexta-feira": "Fri", "sexta feira": "Fri", "6a": "Fri",
+	"sat": "Sat", "saturday": "Sat", "sab": "Sat", "sabado": "Sat",
+	"sun": "Sun", "sunday": "Sun", "dom": "Sun", "domingo": "Sun",
+}
+_WEEKEND_ALIASES = {"weekend", "weekends", "fin de semana", "fines de semana", "fim de semana", "fds"}
+_WEEKDAY_GROUP_ALIASES = {
+	"weekday", "weekdays", "entre semana", "dia de semana", "dias de semana",
+	"dias uteis", "dia util", "dias habiles", "dia habil",
+}
+_ALL_DAYS_ALIASES = {"all", "every day", "everyday", "todos", "todas", "todos los dias", "todos os dias", "*"}
+_ALL_ROOM_TYPES_ALIASES = {
+	"", "all", "todos", "todas", "all room types", "todos los cuartos",
+	"todos os quartos", "todas las habitaciones", "todas as acomodacoes", "*",
+}
+
+
+def _strip_accents(value: str) -> str:
+	import unicodedata
+	return unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode("ascii")
+
+
+def _normalize_days_of_week(days_of_week: list | tuple | set | str | None, *, strict: bool = True) -> str | None:
+	"""Canonicalize weekday selectors to sorted English abbreviations ('Mon,Tue,Wed') or None (all days).
+
+	Treats empty, '*', 'all', or all 7 days equivalently as None so deduplication
+	matches regardless of order, language (EN/ES/PT), or shorthand ('weekend' == 'Sat,Sun').
+	"""
+	if days_of_week is None:
+		return None
+	if isinstance(days_of_week, str):
+		raw = days_of_week.strip()
+		if not raw:
+			return None
+		if raw.startswith("[") and raw.endswith("]"):
+			try:
+				parsed = json.loads(raw)
+				if isinstance(parsed, list):
+					days_of_week = parsed
+			except ValueError:
+				pass
+	if isinstance(days_of_week, (list, tuple, set)):
+		tokens = [str(item) for item in days_of_week if item is not None and str(item).strip()]
+	else:
+		import re
+		tokens = [t for t in re.split(r"[,;/|]+", str(days_of_week)) if t.strip()]
+
+	if not tokens:
+		return None
+
+	matched: set[str] = set()
+	for raw_tok in tokens:
+		tok = " ".join(_strip_accents(raw_tok).strip().lower().split())
+		if not tok:
+			continue
+		if tok in _ALL_DAYS_ALIASES:
+			return None
+		if tok in _WEEKEND_ALIASES:
+			matched.update(("Sat", "Sun"))
+		elif tok in _WEEKDAY_GROUP_ALIASES:
+			matched.update(("Mon", "Tue", "Wed", "Thu", "Fri"))
+		elif tok in _WEEKDAY_ALIASES:
+			matched.add(_WEEKDAY_ALIASES[tok])
+		elif len(tok) >= 3 and tok[:3] in _WEEKDAY_ALIASES:
+			matched.add(_WEEKDAY_ALIASES[tok[:3]])
+		elif strict:
+			frappe.throw(
+				f"Invalid day of week '{raw_tok}'. Use Mon..Sun (or ES/PT equivalents), 'weekday', or 'weekend'."
+			)
+		else:
+			return ",".join(t.strip() for t in tokens)
+
+	if not matched or len(matched) == len(_CANONICAL_WEEKDAYS):
+		return None
+	return ",".join(d for d in _CANONICAL_WEEKDAYS if d in matched)
+
+
+def _normalize_optional_room_type(property: str, room_type: str | None) -> str | None:
+	if room_type is None:
+		return None
+	cleaned = " ".join(_strip_accents(str(room_type)).strip().lower().split())
+	if cleaned in _ALL_ROOM_TYPES_ALIASES:
+		return None
+	from kamra.booking_refs import resolve_room_type
+	return resolve_room_type(property, room_type)
+
+
 @frappe.whitelist()
 @require_perm("Rate Plan", "set_rates")
 def set_room_rate(property: str, room_type: str, start_date: str,
@@ -217,11 +317,26 @@ def set_room_rate(property: str, room_type: str, start_date: str,
 	the owner's Rate Guardrails (PRD FR-30). This is the Revenue Agent's
 	write tool: it can never price outside the rails.
 
-	Guardrails still clamp the rate; the change is recorded in the action log.
+	Upserts any existing active Absolute Season matching the exact same
+	(property, room_type, start_date, end_date, canonical days_of_week) so
+	repeated adjustments do not accumulate duplicate rules.
 	"""
+	from frappe.utils import add_days, date_diff, getdate
 	from kamra.booking_refs import resolve_room_type
+
 	room_type = resolve_room_type(property, room_type)
 	rate = float(rate)
+	if rate <= 0:
+		frappe.throw("Rate must be greater than zero.")
+
+	d_start = getdate(start_date)
+	d_end = getdate(end_date)
+	if d_end < d_start:
+		frappe.throw(f"Invalid date range: end_date ({end_date}) cannot be before start_date ({start_date}).")
+	start_iso = str(d_start)
+	end_iso = str(d_end)
+
+	days_str = _normalize_days_of_week(days_of_week, strict=True)
 
 	guardrails = frappe.get_all(
 		"Rate Guardrail",
@@ -231,17 +346,17 @@ def set_room_rate(property: str, room_type: str, start_date: str,
 		        "days_of_week"],
 	)
 	rails_applied = _assert_within_guardrails(guardrails, room_type, rate,
-	                                          start_date, end_date)
+	                                          start_iso, end_iso,
+	                                          days_of_week=days_str)
 
 	# the hurdle is the DYNAMIC floor: when demand tiers are active for any
-	# date in range, a manual rate can't undercut the minimum sell rate
-	from frappe.utils import add_days, date_diff
-
-	# Validate hurdle rates for each day in range
+	# covered date in range, a manual rate can't undercut the minimum sell rate
 	from kamra.localization import money_text
-	from kamra.pricing import demand_tier
-	for i in range(min(int(date_diff(end_date, start_date)) + 1, 92)):
-		day = add_days(start_date, i)
+	from kamra.pricing import days_cover, demand_tier
+	for i in range(min(int(date_diff(end_iso, start_iso)) + 1, 92)):
+		day = add_days(start_iso, i)
+		if days_str and not days_cover(days_str, getdate(day).strftime("%a").lower()):
+			continue
 		tier = demand_tier(property, room_type, day)
 		if tier and tier["min_rate"] and rate < tier["min_rate"]:
 			frappe.throw(
@@ -251,42 +366,82 @@ def set_room_rate(property: str, room_type: str, start_date: str,
 				f"{money_text(property, round(rate))} undercuts it."
 			)
 
-	from frappe.utils import date_diff
+	season_name_suffix = f" {days_str}" if days_str else ""
+	desired_season_name = f"Rate set {room_type.split('-')[-1]} {start_iso}→{end_iso}{season_name_suffix}"
 
-	season_name_suffix = f" {days_of_week}" if days_of_week else ""
-	days_str = ",".join(days_of_week) if isinstance(days_of_week, list) else days_of_week
+	existing_rows = frappe.get_all(
+		"Season",
+		filters={
+			"property": property,
+			"room_type": room_type,
+			"start_date": start_iso,
+			"end_date": end_iso,
+			"disabled": 0,
+			"adjustment_type": "Absolute",
+		},
+		fields=["name", "days_of_week", "adjustment_value", "priority"],
+		order_by="priority desc, modified desc",
+	)
+	matches = [
+		r for r in existing_rows
+		if _normalize_days_of_week(r.get("days_of_week"), strict=False) == days_str
+	]
 
-	season = frappe.get_doc({
-		"doctype": "Season",
-		"property": property,
-		"season_name": f"Rate set {room_type.split('-')[-1]} {start_date}→{end_date}{season_name_suffix}",
-		# scope it to the room type the caller priced - a blank room_type
-		# would set this rate for every room type in the house
-		"room_type": room_type,
-		"start_date": start_date,
-		"end_date": end_date,
-		"adjustment_type": "Absolute",
-		"adjustment_value": rate,
-		"priority": 100,
-		"days_of_week": days_str
-	})
-	# require_roles already gated the caller; Kamra Agent (owner path via
-	# act_as) has no Season DocPerm
-	season.insert(ignore_permissions=True)
-	from kamra.localization import money_text
+	previous_rate = None
+	was_updated = False
+	removed_duplicates: list[str] = []
+
+	if matches:
+		season = frappe.get_doc("Season", matches[0]["name"])
+		previous_rate = float(season.adjustment_value) if season.adjustment_value is not None else None
+		season.season_name = desired_season_name
+		season.adjustment_type = "Absolute"
+		season.adjustment_value = rate
+		season.priority = max(int(season.priority or 0), 100)
+		season.days_of_week = days_str
+		season.save(ignore_permissions=True)
+		was_updated = True
+		for dup in matches[1:]:
+			frappe.delete_doc("Season", dup["name"], ignore_permissions=True)
+			removed_duplicates.append(dup["name"])
+	else:
+		season = frappe.get_doc({
+			"doctype": "Season",
+			"property": property,
+			"season_name": desired_season_name,
+			# scope it to the room type the caller priced - a blank room_type
+			# would set this rate for every room type in the house
+			"room_type": room_type,
+			"start_date": start_iso,
+			"end_date": end_iso,
+			"adjustment_type": "Absolute",
+			"adjustment_value": rate,
+			"priority": 100,
+			"days_of_week": days_str,
+		})
+		# require_perm already gated the caller; Kamra Agent (owner path via
+		# act_as) has no Season DocPerm
+		season.insert(ignore_permissions=True)
+
 	from kamra.savings import log_action
 	log_action("set_room_rate", "Season", season.name, property,
 	           minutes_saved=6, rationale=reason or (
-	               f"Set {room_type.split('-')[-1]} rate "
+	               f"{'Updated' if was_updated else 'Set'} {room_type.split('-')[-1]} rate "
 	               f"{money_text(property, round(rate))} "
-	               f"for {start_date}→{end_date}"))
+	               f"for {start_iso}→{end_iso}{season_name_suffix}"))
 	from kamra.webhooks import emit_rate_overridden
 	emit_rate_overridden(property, {
 		"scope": "room_type", "season": season.name, "room_type": room_type,
-		"rate": rate, "start_date": str(start_date), "end_date": str(end_date),
+		"rate": rate, "previous_rate": previous_rate, "updated": was_updated,
+		"start_date": start_iso, "end_date": end_iso,
 		"days_of_week": days_str or None, "reason": (reason or "").strip() or None})
 	return {
-		"season": season.name, "rate": rate,
+		"season": season.name,
+		"rate": rate,
+		"previous_rate": previous_rate,
+		"updated": was_updated,
+		"duplicates_removed": removed_duplicates,
+		"days_of_week": days_str,
 		"guardrail_checked": rails_applied[0] if rails_applied else None,
 		"guardrails_checked": rails_applied,
 	}
@@ -6569,31 +6724,113 @@ def hurdle_rates(property: str):
 def save_hurdle_rate(property: str, occupancy_from: float,
                      premium_pct: float = 0, min_rate: float = 0,
                      room_type: str | None = None, name: str | None = None):
-	if not (0 <= float(occupancy_from) <= 100):
+	occ = float(occupancy_from)
+	prem = float(premium_pct or 0)
+	mrate = float(min_rate or 0)
+	if not (0 <= occ <= 100):
 		frappe.throw("Occupancy threshold must be between 0 and 100.")
-	if float(premium_pct or 0) < 0 or float(min_rate or 0) < 0:
+	if prem < 0 or mrate < 0:
 		frappe.throw("Premium and hurdle must not be negative.")
-	if room_type:
-		from kamra.booking_refs import resolve_room_type
-		room_type = resolve_room_type(property, room_type)
-	doc = (frappe.get_doc("Hurdle Rate", name) if name
-	       else frappe.new_doc("Hurdle Rate"))
+
+	room_type = _normalize_optional_room_type(property, room_type)
+
+	was_updated = False
+	previous = None
+	removed_duplicates: list[str] = []
+
+	if name:
+		doc = frappe.get_doc("Hurdle Rate", name)
+		previous = {
+			"occupancy_from": float(doc.occupancy_from or 0),
+			"premium_pct": float(doc.premium_pct or 0),
+			"min_rate": float(doc.min_rate or 0),
+			"room_type": doc.room_type or None,
+		}
+		was_updated = True
+	else:
+		existing = frappe.get_all(
+			"Hurdle Rate",
+			filters={"property": property, "disabled": 0},
+			fields=["name", "room_type", "occupancy_from", "premium_pct", "min_rate"],
+			order_by="modified desc",
+		)
+		matches = [
+			r for r in existing
+			if (r.get("room_type") or None) == (room_type or None)
+			and abs(float(r.get("occupancy_from") or 0) - occ) < 1e-6
+		]
+		if matches:
+			doc = frappe.get_doc("Hurdle Rate", matches[0]["name"])
+			previous = {
+				"occupancy_from": float(doc.occupancy_from or 0),
+				"premium_pct": float(doc.premium_pct or 0),
+				"min_rate": float(doc.min_rate or 0),
+				"room_type": doc.room_type or None,
+			}
+			was_updated = True
+			for dup in matches[1:]:
+				frappe.delete_doc("Hurdle Rate", dup["name"], ignore_permissions=True)
+				removed_duplicates.append(dup["name"])
+		else:
+			doc = frappe.new_doc("Hurdle Rate")
+
 	doc.update({
-		"property": property, "room_type": room_type or None,
-		"occupancy_from": float(occupancy_from),
-		"premium_pct": float(premium_pct or 0),
-		"min_rate": float(min_rate or 0),
+		"property": property,
+		"room_type": room_type or None,
+		"occupancy_from": occ,
+		"premium_pct": prem,
+		"min_rate": mrate,
 	})
-	# the role gate above is the permission; Revenue Manager has no DocPerm
+	# the permission gate above is the guard; Revenue Manager has no DocPerm
 	doc.save(ignore_permissions=True)
-	return {"ok": True, "name": doc.name}
+	return {
+		"ok": True,
+		"name": doc.name,
+		"updated": was_updated,
+		"previous": previous,
+		"occupancy_from": occ,
+		"premium_pct": prem,
+		"min_rate": mrate,
+		"room_type": room_type or None,
+		"duplicates_removed": removed_duplicates,
+	}
 
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Hurdle Rate", "manage_hurdles", scope={"name": "Hurdle Rate"})
-def delete_hurdle_rate(name: str):
-	frappe.delete_doc("Hurdle Rate", name, ignore_permissions=True)
-	return {"ok": True}
+def delete_hurdle_rate(name: str | None = None, property: str | None = None,
+                       occupancy_from: float | None = None, room_type: str | None = None):
+	if name:
+		if property:
+			doc_prop = frappe.db.get_value("Hurdle Rate", name, "property")
+			if doc_prop and doc_prop != property:
+				frappe.throw("Hurdle Rate does not belong to this property.", frappe.PermissionError)
+		frappe.delete_doc("Hurdle Rate", name, ignore_permissions=True)
+		return {"ok": True, "deleted": [name]}
+
+	if not property or occupancy_from is None:
+		frappe.throw("Provide either 'name' or 'occupancy_from' to delete a hurdle rate.")
+
+	occ = float(occupancy_from)
+	norm_rt = _normalize_optional_room_type(property, room_type)
+	existing = frappe.get_all(
+		"Hurdle Rate",
+		filters={"property": property, "disabled": 0},
+		fields=["name", "room_type", "occupancy_from"],
+	)
+	matches = [
+		r["name"] for r in existing
+		if (r.get("room_type") or None) == (norm_rt or None)
+		and abs(float(r.get("occupancy_from") or 0) - occ) < 1e-6
+	]
+	if not matches:
+		frappe.throw(
+			f"No active hurdle rate found for occupancy >= {occ:g}%"
+			+ (f" and room_type '{norm_rt}'." if norm_rt else " (all room types).")
+		)
+	for rec_name in matches:
+		frappe.delete_doc("Hurdle Rate", rec_name, ignore_permissions=True)
+	return {"ok": True, "deleted": matches}
 
 
 @frappe.whitelist()

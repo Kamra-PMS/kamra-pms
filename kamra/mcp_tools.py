@@ -1155,17 +1155,70 @@ TOOLS: tuple[ToolSpec, ...] = (
 	_t(
 		"set_room_rate",
 		"api.set_room_rate",
-		"""Set the nightly rate for a room type over a date range. Bounded by
-		the owner's rate guardrails - the PMS rejects rates outside the
-		floor/ceiling. Always give a reason (it goes in the audit trail).""",
+		"""Set the nightly rate for a room type over a date range (optionally
+		restricted to specific days_of_week). Bounded by the owner's rate
+		guardrails - the PMS rejects rates outside the floor/ceiling. Upserts
+		any existing active rate rule matching the exact same room type, date
+		range, and weekday set instead of creating duplicates. Always give a
+		reason (it goes in the audit trail).""",
 		{
 			"room_type": ROOM_TYPE_PARAM,
 			"start_date": _p("string"),
 			"end_date": _p("string"),
 			"rate": _p("number"),
+			"days_of_week": _p(
+				"string",
+				description="Optional comma-separated weekdays (e.g. 'Mon,Tue,Wed', 'Fri,Sat', 'weekday', 'weekend'). Omit for all days.",
+			),
 			"reason": _p("string"),
 		},
 		required=("room_type", "start_date", "end_date", "rate"),
+		property=True,
+		mutating=True,
+		group="Revenue",
+	),
+	_t(
+		"list_hurdle_rates",
+		"api.hurdle_rates",
+		"""List active demand-based pricing / hurdle rate tiers for this
+		property: occupancy_from (%), room_type (null means all room types),
+		premium_pct (% surcharge), and min_rate (hurdle floor).""",
+		{},
+		property=True,
+		mutating=False,
+		group="Revenue",
+	),
+	_t(
+		"save_hurdle_rate",
+		"api.save_hurdle_rate",
+		"""Create or update a demand-based pricing / hurdle rate tier. When
+		forecast occupancy reaches occupancy_from (0-100%), quotes
+		automatically add premium_pct (%) and enforce min_rate as a floor.
+		Omit room_type (or pass null) to apply to all room types. Upserts any
+		existing active tier with the same room_type and occupancy_from
+		threshold instead of creating duplicates.""",
+		{
+			"occupancy_from": _p("number", description="Occupancy threshold percentage (0-100), e.g. 90 for >= 90% occupancy."),
+			"premium_pct": _p("number", description="Percentage premium added to rates when threshold is reached (e.g. 15 for +15%)."),
+			"min_rate": _p("number", description="Optional minimum sell rate (hurdle floor) enforced while the tier is active."),
+			"room_type": _p("string", description="Optional room type ID, code, or name. Leave omitted/null to apply to all room types."),
+			"name": _p("string", description="Optional existing Hurdle Rate document ID to edit explicitly."),
+		},
+		required=("occupancy_from",),
+		property=True,
+		mutating=True,
+		group="Revenue",
+	),
+	_t(
+		"delete_hurdle_rate",
+		"api.delete_hurdle_rate",
+		"""Delete an active demand-based pricing / hurdle rate tier either by
+		its document name or by (occupancy_from, optional room_type).""",
+		{
+			"name": _p("string", description="Hurdle Rate document ID to delete (optional if occupancy_from is provided)."),
+			"occupancy_from": _p("number", description="Occupancy threshold % of the tier to delete when name is not known."),
+			"room_type": _p("string", description="Optional room type ID/name when deleting by occupancy_from (omit for all-types tier)."),
+		},
 		property=True,
 		mutating=True,
 		group="Revenue",
@@ -2675,14 +2728,14 @@ def input_schema(spec: ToolSpec) -> dict[str, Any]:
 DESTRUCTIVE = frozenset({
 	"cancel_booking", "cancel_itinerary", "decline_booking_request", "check_out", "early_departure",
 	"void_charge", "close_folio", "waive_security_deposit", "pos_cancel_order", "pos_remove_item",
-	"pos_move_room_bill",
+	"pos_move_room_bill", "delete_hurdle_rate",
 	"run_night_audit", "recover_stuck_business_date",
 })
 # Writes where the same call twice has the effect of one (idempotency keys,
 # set-to-value, once per business date)
 IDEMPOTENT = frozenset({
 	"create_booking", "create_itinerary", "add_to_waitlist", "pickup_group_room", "set_late_arrival",
-	"set_room_hk_status", "set_room_rate", "run_night_audit", "rebuild_audit_pack",
+	"set_room_hk_status", "set_room_rate", "save_hurdle_rate", "run_night_audit", "rebuild_audit_pack",
 	"assign_rooms_apply", "open_guest_bills",
 	"create_ar_account", "update_ar_account", "record_ar_payment",
 	"guest_hold_booking", "guest_confirm_booking",
