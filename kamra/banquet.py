@@ -129,7 +129,7 @@ def banquet_catalogue(property: str):
 		filters={"property": property, "disabled": 0},
 		fields=["name", "menu_name", "menu_code", "meal_period", "food_type",
 		        "service_style", "cuisine", "rate_per_pax", "min_pax",
-		        "gst_rate", "inclusions", "exclusions"],
+		        "gst_rate", "rates_include_tax", "inclusions", "exclusions"],
 		order_by="meal_period, rate_per_pax")
 	for m in menus:
 		m["courses"] = frappe.get_all(
@@ -140,14 +140,15 @@ def banquet_catalogue(property: str):
 		"Banquet Service Item",
 		filters={"property": property, "disabled": 0},
 		fields=["name", "item_name", "category", "uom", "rate", "gst_rate",
-		        "chargeable", "is_alcohol", "on_pack_list", "description",
-		        "stock_qty"],
+		        "rates_include_tax", "chargeable", "is_alcohol",
+		        "on_pack_list", "description", "stock_qty"],
 		order_by="category, item_name")
 	venues = frappe.get_all(
 		"Venue", filters={"property": property, "disabled": 0},
 		fields=["name", "venue_name", "venue_code", "venue_type", "capacity",
 		        "min_capacity", "area_sqft", "base_price", "hourly_rate",
-		        "min_hours", "gst_rate", "setup_styles", "amenities"],
+		        "min_hours", "gst_rate", "rates_include_tax", "setup_styles",
+		        "amenities"],
 		order_by="venue_name")
 	return {"menus": menus, "services": services, "venues": venues}
 
@@ -170,8 +171,8 @@ def save_banquet_menu(property: str, menu_name: str, rate_per_pax: float,
 		"rate_per_pax": float(rate_per_pax),
 	})
 	for field in ("menu_code", "meal_period", "food_type", "service_style",
-	              "cuisine", "min_pax", "gst_rate", "inclusions", "exclusions",
-	              "disabled"):
+	              "cuisine", "min_pax", "gst_rate", "rates_include_tax",
+	              "inclusions", "exclusions", "disabled"):
 		if field in kw and kw[field] is not None:
 			doc.set(field, kw[field])
 	if courses is not None:
@@ -215,8 +216,8 @@ def save_service_item(property: str, item_name: str, category: str,
 		"property": property, "item_name": item_name.strip()[:140],
 		"category": category, "rate": float(rate or 0), "uom": uom,
 	})
-	for field in ("gst_rate", "chargeable", "is_alcohol", "on_pack_list",
-	              "description", "disabled", "stock_qty"):
+	for field in ("gst_rate", "rates_include_tax", "chargeable", "is_alcohol",
+	              "on_pack_list", "description", "disabled", "stock_qty"):
 		if field in kw and kw[field] is not None:
 			doc.set(field, kw[field])
 	doc.save(ignore_permissions=True)
@@ -284,7 +285,7 @@ def create_enquiry(property: str, venue: str, event_date: str,
 	if int(with_venue_line or 0):
 		v = frappe.db.get_value(
 			"Venue", venue, ["venue_name", "base_price", "hourly_rate",
-			                 "gst_rate"], as_dict=True)
+			                 "gst_rate", "rates_include_tax"], as_dict=True)
 		if v and (v.base_price or v.hourly_rate):
 			hourly = bool(start_time and end_time and v.hourly_rate
 			              and not v.base_price)
@@ -297,6 +298,7 @@ def create_enquiry(property: str, venue: str, event_date: str,
 				"rate": float(v.hourly_rate if hourly else v.base_price),
 				"chargeable": 1,
 				"gst_rate": float(v.gst_rate or 18),
+				"rates_include_tax": 1 if v.get("rates_include_tax") else 0,
 			})
 	doc.insert(ignore_permissions=True)
 	from kamra.savings import log_action
@@ -540,6 +542,7 @@ def add_menu(function: str, menu: str, qty=None, rate=None, chargeable: int = 1,
 		"cost_rate": _default_menu_cost(m),
 		"chargeable": 1 if int(chargeable or 0) else 0,
 		"gst_rate": float(m.gst_rate or 0),
+		"rates_include_tax": 1 if m.get("rates_include_tax") else 0,
 		"notes": notes,
 	})
 	doc.save(ignore_permissions=True)
@@ -575,6 +578,7 @@ def add_service(function: str, service_item: str, qty=None, rate=None,
 		"is_alcohol": 1 if s.is_alcohol else 0,
 		"on_pack_list": 1 if s.on_pack_list else 0,
 		"gst_rate": float(s.gst_rate or 0),
+		"rates_include_tax": 1 if s.get("rates_include_tax") else 0,
 		"notes": notes,
 	})
 	doc.save(ignore_permissions=True)
@@ -609,6 +613,7 @@ def save_items(function: str, items):
 			"chargeable": 1 if r.get("chargeable", 1) else 0,
 			"is_alcohol": 1 if r.get("is_alcohol") else 0,
 			"on_pack_list": 1 if r.get("on_pack_list") else 0,
+			"rates_include_tax": 1 if r.get("rates_include_tax") else 0,
 			"tax_exempt": 1 if r.get("tax_exempt") else 0,
 			"gst_rate": float(r.get("gst_rate") or 0),
 			"notes": r.get("notes"),
@@ -1317,6 +1322,7 @@ def banquet_document(function: str, kind: str = "quote"):
 			"chargeable": bool(r.chargeable), "is_alcohol": bool(r.is_alcohol),
 			"on_pack_list": bool(r.on_pack_list),
 			"amount": r.amount, "net_amount": r.net_amount,
+			"rates_include_tax": bool(r.get("rates_include_tax")),
 			"gst_rate": r.gst_rate, "gst_amount": r.gst_amount,
 			"total": r.total, "notes": r.notes,
 			"banquet_menu": r.banquet_menu,
@@ -2095,8 +2101,8 @@ def dish_library(property: str, course_type: str | None = None):
 	dishes = frappe.get_all(
 		"Banquet Dish", filters=filters,
 		fields=["name", "dish_name", "course_type", "food_type", "kitchen",
-		        "portion_per_pax", "cost_per_portion", "allergens",
-		        "description"],
+		        "portion_per_pax", "rates_include_tax", "cost_per_portion",
+		        "allergens", "description"],
 		order_by="course_type, dish_name")
 	for d in dishes:
 		d["recipe"] = frappe.get_all(
@@ -2118,7 +2124,7 @@ def save_dish(property: str, dish_name: str, recipe=None,
 	       else frappe.new_doc("Banquet Dish"))
 	doc.update({"property": property, "dish_name": dish_name.strip()[:140]})
 	for field in ("course_type", "food_type", "kitchen", "portion_per_pax",
-	              "allergens", "description", "disabled"):
+	              "rates_include_tax", "allergens", "description", "disabled"):
 		if field in kw and kw[field] is not None:
 			doc.set(field, kw[field])
 	if recipe is not None:
@@ -2221,10 +2227,13 @@ def menu_cost(menu: str, pax: int = 0):
 		                "cost_per_pax": round(line, 2),
 		                "costed": bool(offered)})
 	sell = float(m.rate_per_pax or 0)
+	if int(m.get("rates_include_tax") or 0) and float(m.gst_rate or 0) > 0:
+		sell = round(sell / (1 + float(m.gst_rate) / 100), 2)
 	pax = int(pax or m.min_pax or 0)
 	return {
 		"menu": m.name, "menu_name": m.menu_name,
 		"rate_per_pax": sell, "cost_per_pax": round(cost, 2),
+		"rates_include_tax": bool(m.get("rates_include_tax")),
 		"margin_per_pax": round(sell - cost, 2),
 		"margin_percent": round((sell - cost) / sell * 100, 2) if sell else 0,
 		"courses": courses,
@@ -2293,15 +2302,19 @@ def compose_menu(function: str, menu: str, picks):
 	# the picks for THIS menu are replaced; other menus on the function stay
 	doc.set("selections", [s for s in doc.selections if s.banquet_menu != menu])
 	supplement = 0.0
+	supplement_inc = False
 	for r in _rows(picks):
 		dish = frappe.db.get_value(
 			"Banquet Dish", r.get("dish"),
 			["dish_name", "food_type", "kitchen", "cost_per_portion",
-			 "portion_per_pax"], as_dict=True) if r.get("dish") else None
+			 "portion_per_pax", "rates_include_tax"], as_dict=True) if r.get("dish") else None
 		name = (dish or {}).get("dish_name") or r.get("dish_name")
 		if not name:
 			continue
-		supplement += float(r.get("supplement_per_pax") or 0)
+		sup = float(r.get("supplement_per_pax") or 0)
+		supplement += sup
+		if sup > 0 and (dish or {}).get("rates_include_tax"):
+			supplement_inc = True
 		doc.append("selections", {
 			"banquet_menu": menu, "course": r.get("course"),
 			"dish": r.get("dish") or None, "dish_name": name,
@@ -2309,7 +2322,7 @@ def compose_menu(function: str, menu: str, picks):
 			"kitchen": (dish or {}).get("kitchen"),
 			"cost_per_portion": (dish or {}).get("cost_per_portion") or 0,
 			"portion_per_pax": (dish or {}).get("portion_per_pax") or 1,
-			"supplement_per_pax": float(r.get("supplement_per_pax") or 0),
+			"supplement_per_pax": sup,
 			"note": r.get("note"),
 		})
 
@@ -2320,7 +2333,7 @@ def compose_menu(function: str, menu: str, picks):
 		if row.banquet_menu == menu:
 			row.cost_rate = round(per_pax, 4)
 
-	_sync_supplement(doc, menu, supplement)
+	_sync_supplement(doc, menu, supplement, supplement_inc)
 	doc.save(ignore_permissions=True)
 	return {"ok": True,
 	        "chosen": len([s for s in doc.selections if s.banquet_menu == menu]),
@@ -2330,18 +2343,20 @@ def compose_menu(function: str, menu: str, picks):
 	        "margin_percent": doc.margin_percent}
 
 
-def _sync_supplement(doc, menu: str, per_pax: float):
+def _sync_supplement(doc, menu: str, per_pax: float, dish_inc: bool = False):
 	"""An upgraded dish is a price change; it belongs on the quote as its
 	own line, not buried in the package rate."""
 	tag = f"supplement:{menu}"
 	doc.set("items", [r for r in doc.items if r.notes != tag])
 	if per_pax <= 0:
 		return
-	menu_name = frappe.db.get_value("Banquet Menu", menu, "menu_name") or menu
+	m = frappe.db.get_value(
+		"Banquet Menu", menu, ["menu_name", "rates_include_tax"], as_dict=True) or {}
 	doc.append("items", {
 		"item_type": "Menu", "banquet_menu": menu,
-		"item_name": _("{0} - upgrades").format(menu_name),
+		"item_name": _("{0} - upgrades").format(m.get("menu_name") or menu),
 		"qty": 0, "uom": "Pax", "list_rate": per_pax, "rate": per_pax,
+		"rates_include_tax": 1 if (m.get("rates_include_tax") or dish_inc) else 0,
 		"chargeable": 1, "notes": tag,
 	})
 

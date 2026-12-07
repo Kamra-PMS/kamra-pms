@@ -200,6 +200,31 @@ class TestPricing(BanquetTestCase):
 		self.assertEqual(doc.venue_rental_list, 50000)
 		self.assertTrue(doc.revisions)
 
+	def test_tax_inclusive_venue_menu_and_service(self):
+		frappe.db.set_value("Venue", self.f["ballroom"],
+		                    {"base_price": 59000, "rates_include_tax": 1})
+		self.addCleanup(frappe.db.set_value, "Venue", self.f["ballroom"],
+		                {"base_price": 50000, "rates_include_tax": 0})
+		menu_inc = bq.save_banquet_menu(
+			PROPERTY, "Test Inclusive Buffet", 1050,
+			min_pax=100, gst_rate=5, rates_include_tax=1)["name"]
+		self.addCleanup(bq.delete_banquet_menu, menu_inc)
+		svc_inc = bq.save_service_item(
+			PROPERTY, "Test Inclusive LED", "Audio Visual",
+			rate=11800, gst_rate=18, rates_include_tax=1)["name"]
+		self.addCleanup(bq.delete_service_item, svc_inc)
+
+		fn = enquiry(self.f)
+		bq.update_function(fn, {"pax_guaranteed": 100})
+		bq.add_menu(fn, menu_inc)
+		bq.add_service(fn, svc_inc)
+		doc = self.sheet(fn)
+		# 59,000 hall (50,000 + 9,000) + 105,000 food (100,000 + 5,000) + 11,800 AV (10,000 + 1,800)
+		self.assertAlmostEqual(doc.subtotal, 175800, places=2)
+		self.assertAlmostEqual(doc.taxable_amount, 160000, places=2)
+		self.assertAlmostEqual(doc.tax_amount, 15800, places=2)
+		self.assertAlmostEqual(doc.grand_total, 175800, places=2)
+
 
 # ══ what it costs the hotel ══════════════════════════════════════════════
 
