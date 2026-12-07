@@ -478,6 +478,16 @@ paying by writing a reason on the Payment step; the reason is logged with
 their name and the amount. Who may is the **Override group bill** right on
 Group Booking (Settings → Roles and access); an AI agent never can.
 
+**In house** means checked in. A room that has not arrived yet does not
+count, so the last room checked in is asked for the group bill even while
+another is still expected. If two rooms of a group are checked out at the
+very same moment, one may be told to check out again.
+
+**A bill left open after an override** is for Finance to follow up. It stays
+on the open group bill: night audit lists it under **Balances on departed
+stays** once the room it is kept on has checked out, and the group's **Bill**
+tab offers **Settle group bill** once everyone has left.
+
 ## Take and return a security deposit
 
 A refundable damage deposit (villas, long stays) is held for the guest,

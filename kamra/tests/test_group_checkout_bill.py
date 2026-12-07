@@ -16,12 +16,18 @@ with a reason that is logged.
 from __future__ import annotations
 
 import re
+import threading
+import time
 
 import frappe
+from frappe.tests import IntegrationTestCase
+from frappe.utils import add_days, nowdate
 
 from kamra import api
 from kamra.checkout import checkout_context, group_bill_position, settlement_position
+from kamra.folio import post_remaining_nights
 from kamra.ledger import round_cents
+from kamra.night_audit import check_departed_balances
 from kamra.tests.audit_fixtures import (
 	PROP_A,
 	TODAY,
@@ -205,6 +211,9 @@ class GroupCheckoutBillTestCase(AuditTestCase):
 		self.assertTrue(out["ok"])
 		self.assertEqual(self.status(last), "Checked Out")
 		self.assertGreater(_balance(self.bill_of(gb)), 0)  # still owed, and on record
+		# where Finance finds it: night audit's balances on departed stays
+		self.assertIn(self.bill_of(gb),
+		              [i["folio"] for i in check_departed_balances(PROP_A)["items"]])
 		logs = self.logs("group_bill_override")
 		self.assertEqual(len(logs), 1)
 		self.assertEqual((logs[0].reference_name, logs[0].approver), (last.name, MANAGER))
@@ -299,6 +308,171 @@ class GroupCheckoutBillTestCase(AuditTestCase):
 
 	def test_the_refusal_reads_in_fils(self):
 		self.assertRegex(self.collected_in("KWD"), r"^\D*[\d,]+\.\d{3}$")
+
+
+class GroupCheckoutRaceTestCase(IntegrationTestCase):
+	"""The last two rooms of a group checking out at the same moment, each on
+	its own database connection, as two desks would be. These commit, so the
+	property and everything in it is removed afterwards.
+
+	Run with the database as it is set up: from MariaDB 11.6 it refuses a read
+	of a row that changed after the request began, so the second desk may only
+	be told to press again."""
+
+	snapshot_isolation = None  # the server's own setting
+	refusal = "group bill|Check out again"
+
+	def setUp(self):
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
+		frappe.local.lang = "en"
+		today = nowdate()
+		self.prop = make_property("UT Race " + frappe.generate_hash(length=8),
+		                          business_date=today)
+		rt = make_room_type(self.prop, "STD", base_price=1000)
+		self.gb = frappe.get_doc({
+			"doctype": "Group Booking", "property": self.prop,
+			"group_name": "UT Race Wedding", "status": "Confirmed",
+			"check_in_date": add_days(today, -1), "check_out_date": today,
+		}).insert(ignore_permissions=True)
+		self.stays = [make_reservation(
+			self.prop, rt, add_days(today, -1), today, status="Checked In",
+			room=make_room(self.prop, rt, n), group_booking=self.gb.name)
+			for n in ("101", "102")]
+		self.gb.db_set({"master_reservation": self.stays[0].name,
+		                "master_pays": "Room only"})
+		self.addCleanup(self.remove)
+
+	def remove(self):
+		frappe.db.rollback()
+		guests = [r.guest for r in self.stays]
+		folios = frappe.get_all("Folio", filters={"property": self.prop}, pluck="name")
+		for child in ("Folio Charge", "Folio Payment"):
+			frappe.db.delete(child, {"parent": ("in", folios or [""])})
+		for doctype in ("Folio", "Reservation", "Group Booking", "Room", "Room Type",
+		                "Housekeeping Task", "Agent Action Log"):
+			frappe.db.delete(doctype, {"property": self.prop})
+		frappe.db.delete("Guest", {"name": ("in", guests)})
+		frappe.db.delete("Property", {"name": self.prop})
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- undo the committed fixtures
+		frappe.clear_document_cache("Property", self.prop)
+
+	def bill(self):
+		return frappe.db.get_value(
+			"Folio", {"group_booking": self.gb.name, "folio_type": "Group"}, "name")
+
+	def desk(self, work):
+		"""Run `work` on its own database connection, as a request of its own
+		does. Returns the thread."""
+		site, sites_path = frappe.local.site, frappe.local.sites_path
+
+		def run():
+			frappe.init(site, sites_path=sites_path)
+			try:
+				frappe.connect()
+				frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
+				frappe.local.lang = "en"
+				if self.snapshot_isolation and frappe.db.sql(
+						"SHOW VARIABLES LIKE 'innodb_snapshot_isolation'"):
+					frappe.db.sql("SET SESSION innodb_snapshot_isolation = %s",
+					              self.snapshot_isolation)
+				work()
+			finally:
+				frappe.destroy()
+
+		thread = threading.Thread(target=run)
+		thread.start()
+		return thread
+
+	def at_the_same_moment(self, second=None, **check_out_args):
+		"""Check both rooms out at once. Each desk has already read from the
+		database when it presses, as a real request has, which is what lets
+		them miss each other. `second` names a stay whose desk presses a moment
+		later, when the order matters. Returns {stay: "left" or the refusal}."""
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- the other connections must see the fixtures
+		both_read = threading.Barrier(2)
+		outcomes = {}
+
+		def leave(name):
+			def work():
+				try:
+					frappe.db.get_value("Reservation", name, "status")
+					both_read.wait(timeout=30)
+					if name == second:
+						time.sleep(1)
+					api.check_out(name, **check_out_args)
+					frappe.db.commit()  # nosemgrep: frappe-manual-commit -- as the request would at its end
+					outcomes[name] = "left"
+				except Exception as e:
+					frappe.db.rollback()
+					outcomes[name] = e
+			return work
+
+		for thread in [self.desk(leave(r.name)) for r in self.stays]:
+			thread.join(timeout=90)
+		frappe.db.rollback()  # a fresh snapshot, to see what they committed
+		return outcomes
+
+	def assert_one_is_held(self, outcomes):
+		"""One room leaves, the other is refused and stays, and pressing Check
+		out again for it finds the first one gone and asks for the group bill."""
+		left = [n for n, o in outcomes.items() if o == "left"]
+		self.assertEqual(len(left), 1, f"expected one room to leave: {outcomes}")
+		held = next(r.name for r in self.stays if r.name not in left)
+		self.assertRegex(str(outcomes[held]), self.refusal)
+		self.assertEqual(frappe.db.get_value("Reservation", held, "status"), "Checked In")
+		with self.assertRaises(frappe.ValidationError) as caught:
+			api.check_out(held)
+		self.assertIn("group bill", str(caught.exception))
+
+	def test_both_last_rooms_at_once_cannot_leave_the_bill_unpaid(self):
+		for stay in self.stays:
+			post_remaining_nights(stay)  # night audit has run: nothing left to post
+		self.assertGreater(_balance(self.bill()), 0)
+		self.assert_one_is_held(self.at_the_same_moment())
+
+	def test_a_night_posted_by_the_other_check_out_is_not_missed(self):
+		# the bill is paid up, but the main room's night is not on it yet: its
+		# own check-out posts it while the other desk is looking at the bill
+		post_remaining_nights(self.stays[1])
+		api.add_folio_payment(self.bill(), "Cash", _balance(self.bill()))
+		self.assert_one_is_held(self.at_the_same_moment(second=self.stays[1].name))
+
+	def test_a_check_out_waits_its_turn_in_the_group(self):
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- the other connection must see the fixtures
+		# another check-out of this group is under way
+		frappe.db.get_value("Group Booking", self.gb.name, "name", for_update=True)
+		done = []
+
+		def work():
+			api.check_out(self.stays[1].name)
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit -- as the request would at its end
+			done.append(True)
+
+		thread = self.desk(work)
+		thread.join(timeout=3)
+		self.assertTrue(thread.is_alive(), "it did not wait for the group")
+		frappe.db.rollback()  # the first one finishes
+		thread.join(timeout=60)
+		self.assertEqual(done, [True])
+
+	def test_two_rooms_leaving_early_at_once(self):
+		for stay in self.stays:
+			frappe.db.set_value("Reservation", stay.name, "check_out_date",
+			                    add_days(nowdate(), 1))
+		outcomes = self.at_the_same_moment(early_reason="Flight moved")
+		held = [o for o in outcomes.values() if o != "left"]
+		self.assertEqual(len(held), 1, f"expected one room to leave: {outcomes}")
+		# a message the desk can act on, never a database error
+		self.assertIsInstance(held[0], frappe.ValidationError, repr(held[0]))
+
+
+class GroupCheckoutRaceCurrentReadTestCase(GroupCheckoutRaceTestCase):
+	"""The same with MariaDB's snapshot isolation off, as before 11.6: nothing
+	fails by itself there. The second desk waits for the first, sees that room
+	as gone and is told about the group bill straight away."""
+
+	snapshot_isolation = "OFF"
+	refusal = "group bill"
 
 
 def _corp():

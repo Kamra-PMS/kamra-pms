@@ -32,7 +32,7 @@ OPEN_POS_STATUSES = ("Placed", "Confirmed", "Preparing")
 OPEN_LAUNDRY_STATUSES = ("Requested", "Collected", "In Process", "Ready")
 
 
-def settlement_position(reservation: str) -> dict:
+def settlement_position(reservation: str, for_update: bool = False) -> dict:
 	"""Every folio of the stay, sorted into the guest's side and the
 	company's. The group master of a group with a main room is left out
 	while other rooms of the group are in house: it is settled with the
@@ -49,6 +49,8 @@ def settlement_position(reservation: str) -> dict:
 	group_bill      the group's shared bill the last room must settle, or
 	                None (see group_bill_position); its `owed` is on top of
 	                `owed` above, its company part is in `to_city_ledger`
+
+	for_update      passed on to group_bill_position (check_out only)
 	"""
 	from kamra.ledger import company_payer_of, settle_tolerance
 
@@ -76,7 +78,7 @@ def settlement_position(reservation: str) -> dict:
 		elif balance < -eps:
 			refund -= balance
 		folios.append({**f, "balance": balance, "city_ledger_company": payer})
-	group = group_bill_position(reservation)
+	group = group_bill_position(reservation, for_update=for_update)
 	if group:
 		to_city_ledger.extend(group["to_city_ledger"])
 	return {"owed": round(owed, 2), "refund_due": round(refund, 2),
@@ -84,7 +86,7 @@ def settlement_position(reservation: str) -> dict:
 	        "group_bill": group}
 
 
-def group_bill_position(reservation: str) -> dict | None:
+def group_bill_position(reservation: str, for_update: bool = False) -> dict | None:
 	"""The group's shared bill that this stay's check-out has to settle, or
 	None.
 
@@ -103,7 +105,12 @@ def group_bill_position(reservation: str) -> dict | None:
 
 	A Group folio that is this stay's own, in a group with no main room, is
 	already part of its settlement_position and is not counted twice.
-	Reads only."""
+	Reads only.
+
+	for_update      judge who is still in house and what the bill holds as
+	                they are now, not as this request first read them, and
+	                hold those rows until it ends. For check_out, which would
+	                otherwise miss a room leaving at the same moment."""
 	from kamra.ledger import company_payer_of, round_cents, settle_tolerance
 
 	res = frappe.db.get_value(
@@ -111,10 +118,14 @@ def group_bill_position(reservation: str) -> dict | None:
 		as_dict=True)
 	if not res or not res.group_booking or res.status != "Checked In":
 		return None
-	if frappe.db.exists("Reservation", {
+	# a locking read goes one row at a time, by name: nothing indexes
+	# group_booking, so locking on it would hold every stay and every bill
+	for other in frappe.get_all("Reservation", filters={
 			"group_booking": res.group_booking, "status": "Checked In",
-			"name": ("!=", reservation)}):
-		return None
+			"name": ("!=", reservation)}, pluck="name"):
+		if not for_update or frappe.db.get_value(
+				"Reservation", other, "status", for_update=True) == "Checked In":
+			return None
 	group = frappe.db.get_value(
 		"Group Booking", res.group_booking,
 		["group_name", "master_reservation", "company"], as_dict=True)
@@ -129,6 +140,10 @@ def group_bill_position(reservation: str) -> dict | None:
 			order_by="creation asc"):
 		if f.reservation == reservation and not group.master_reservation:
 			continue  # this stay's own folio: settlement_position has it
+		if for_update:
+			f.update(frappe.db.get_value(
+				"Folio", f.name, ["balance", "status", "invoice_number"],
+				as_dict=True, for_update=True))
 		balance = round_cents(f.balance)
 		if balance <= eps:
 			continue

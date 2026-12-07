@@ -6,6 +6,7 @@ surface serves the React console today and the MCP layer next.
 
 import json
 import math
+from contextlib import contextmanager
 
 import frappe
 from frappe import _
@@ -5678,7 +5679,7 @@ def _assert_settled(doc, credit_override_reason: str | None = None,
 		frappe.get_cached_doc("Property", doc.property)).get("currency_symbol", "")
 	# the one judgement of what is owed either way, shared with the desk's
 	# check-out sheet (checkout_context)
-	position = settlement_position(doc.name)
+	position = settlement_position(doc.name, for_update=True)
 	owed, refund = position["owed"], position["refund_due"]
 	to_city_ledger = [(f, c) for f, c, _b in position["to_city_ledger"]]
 	if owed:
@@ -5955,6 +5956,24 @@ def reinstate_checkout(reservation: str, reason: str, pin: str | None = None):
 	        "warnings": warnings}
 
 
+@contextmanager
+def _in_turn_with_the_group(group_booking: str | None):
+	"""Check-outs of one group run one at a time, so two last rooms leaving
+	together can't each count the other as staying. The lock is held until the
+	request ends and is taken before anything else of the stay is locked."""
+	if not group_booking:
+		yield
+		return
+	try:
+		frappe.db.get_value("Group Booking", group_booking, "name", for_update=True)
+		yield
+	except frappe.QueryDeadlockError:
+		# MariaDB refuses a locking read of a row that changed after this
+		# request began (another room, a payment): pressing again sees it
+		frappe.throw(_("The group's rooms or bill changed while this check-out was "
+		               "running. Check out again."), title=_("Check out again"))
+
+
 @frappe.whitelist()
 @require_perm("Reservation", "check_in_out")
 def check_out(reservation: str, credit_override_reason: str | None = None,
@@ -5978,22 +5997,23 @@ def check_out(reservation: str, credit_override_reason: str | None = None,
 	under "All Nights" every booked night is billed as before."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.checkout import apply_early_departure, early_departure_plan
-	if (early_reason or "").strip():
-		apply_early_departure(doc.name, early_reason, early_fee)
-		doc = frappe.get_doc("Reservation", reservation)
-	else:
-		plan = early_departure_plan(doc)
-		if plan and plan["policy"] != "All Nights":
-			frappe.throw(
-				_("{0} is leaving {1} night(s) early (booked to {2}). Give the reason "
-				  "(early_reason) so the stay is shortened and the property's early "
-				  "departure charge ({3}) applies.").format(
-					doc.guest_name, plan["unused_nights"], plan["booked_check_out"],
-					_(plan["policy"])),
-				title=_("Leaving early"))
-	from kamra.checkout import assert_no_open_bills
-	assert_no_open_bills(doc)
-	credit = _assert_settled(doc, credit_override_reason, group_bill_override_reason)
+	with _in_turn_with_the_group(doc.group_booking):
+		if (early_reason or "").strip():
+			apply_early_departure(doc.name, early_reason, early_fee)
+			doc = frappe.get_doc("Reservation", reservation)
+		else:
+			plan = early_departure_plan(doc)
+			if plan and plan["policy"] != "All Nights":
+				frappe.throw(
+					_("{0} is leaving {1} night(s) early (booked to {2}). Give the reason "
+					  "(early_reason) so the stay is shortened and the property's early "
+					  "departure charge ({3}) applies.").format(
+						doc.guest_name, plan["unused_nights"], plan["booked_check_out"],
+						_(plan["policy"])),
+					title=_("Leaving early"))
+		from kamra.checkout import assert_no_open_bills
+		assert_no_open_bills(doc)
+		credit = _assert_settled(doc, credit_override_reason, group_bill_override_reason)
 	# a held security deposit that the settled bill used up is recorded as
 	# applied, so the Deposit ledger doesn't keep a departed guest's money
 	from kamra.deposit import apply_held_to_bill
