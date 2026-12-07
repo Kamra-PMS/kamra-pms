@@ -4,13 +4,13 @@ import type { HTMLAttributes } from "react"
 type Tone = "green" | "amber" | "rose" | "sky" | "zinc" | "indigo" | "brand"
 
 const tones: Record<Tone, string> = {
-  green: "bg-emerald-50 text-emerald-700 ring-emerald-600/15",
-  amber: "bg-amber-50 text-amber-800 ring-amber-600/15",
-  rose: "bg-rose-50 text-rose-700 ring-rose-600/15",
-  sky: "bg-sky-50 text-sky-700 ring-sky-600/15",
-  indigo: "bg-indigo-50 text-indigo-700 ring-indigo-600/15",
-  zinc: "bg-zinc-100 text-zinc-600 ring-zinc-500/15",
-  brand: "bg-brand-50 text-brand-700 ring-brand-600/15",
+  green: "bg-emerald-50 text-emerald-800 ring-emerald-600/10",
+  amber: "bg-amber-50 text-amber-900 ring-amber-600/10",
+  rose: "bg-rose-50 text-rose-800 ring-rose-600/10",
+  sky: "bg-sky-50 text-sky-800 ring-sky-600/10",
+  indigo: "bg-indigo-50 text-indigo-800 ring-indigo-600/10",
+  zinc: "bg-zinc-100 text-zinc-700 ring-zinc-500/10",
+  brand: "bg-brand-50 text-brand-700 ring-brand-600/10",
 }
 
 export function Badge({

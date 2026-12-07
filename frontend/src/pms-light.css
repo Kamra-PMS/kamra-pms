@@ -1,5 +1,5 @@
 /* PMS presentation only. Dark/Hybrid keep their existing palette/surfaces.
-   Boutique light: warm paper, ink type, Travigo teal CTAs, quiet borders. */
+   Light colors: warm paper canvas, white chrome, ink type, teal CTA/selected. */
 .pms-page-booking, .pms-booking-menu-item, .pms-header-page { display: none; }
 .pms-brand-default { background: #fff; }
 .pms-sidebar { z-index: 41; }
@@ -13,7 +13,7 @@
   max-width: 14rem;
   border-radius: .5rem;
   padding: .4rem .65rem;
-  background: #1a1816;
+  background: var(--color-zinc-900);
   color: #fff;
   font-size: .75rem;
   letter-spacing: .01em;
@@ -37,10 +37,10 @@
     --color-zinc-900: #1a1816;
   }
   html:not(.dark):not(.hybrid) body,
-  html:not(.dark):not(.hybrid) .pms-content { background: #f8f6f3; }
+  html:not(.dark):not(.hybrid) .pms-content { background: var(--color-zinc-50); }
   html:not(.dark):not(.hybrid) .pms-sidebar {
-    background: #faf8f5;
-    border-color: #e5e0d9;
+    background: #fff;
+    border-color: var(--color-zinc-200);
   }
   html:not(.dark):not(.hybrid) .pms-sidebar[data-collapsed="false"] { width: 16rem; }
   html:not(.dark):not(.hybrid) .pms-sidebar[data-collapsed="true"] {
@@ -64,13 +64,13 @@
   html:not(.dark):not(.hybrid) .pms-nav-link[aria-current="page"],
   html:not(.dark):not(.hybrid) .pms-nav-group[data-active="true"] {
     background: var(--color-brand-50);
-    color: #00695f;
+    color: color-mix(in srgb, var(--color-brand-700) 78%, black);
   }
   html:not(.dark):not(.hybrid) .pms-navigation :is(a,button):focus-visible { outline-color: var(--color-brand-600); }
   html:not(.dark):not(.hybrid) .pms-topbar {
     min-height: 3.5rem;
-    background: rgb(250 248 245 / .92);
-    border-color: #e5e0d9;
+    background: rgb(255 255 255 / .92);
+    border-color: var(--color-zinc-200);
     gap: .5rem;
     padding-top: max(.5rem, env(safe-area-inset-top));
     padding-bottom: .5rem;
@@ -81,7 +81,7 @@
     max-width: 13rem;
     font-weight: 500;
     letter-spacing: -.01em;
-    color: #1a1816;
+    color: var(--color-zinc-900);
   }
   html:not(.dark):not(.hybrid) .pms-header-search { justify-content: flex-end; }
   html:not(.dark):not(.hybrid) .pms-header-search > div { max-width: 15rem; }
@@ -101,15 +101,17 @@
     letter-spacing: .01em;
     box-shadow: none;
   }
-  /* Filled CTAs use brand-700 so white label text stays ≥4.5:1; brand-600 stays the accent/selected teal. */
+  /* Filled CTA uses brand-700 (≥4.5:1 on white); brand-600 remains accent/selected. */
   html:not(.dark):not(.hybrid) .pms-button-primary {
     background: var(--color-brand-700);
     color: #fff;
   }
-  html:not(.dark):not(.hybrid) .pms-button-primary:hover { background: #00695f; }
+  html:not(.dark):not(.hybrid) .pms-button-primary:hover {
+    background: color-mix(in srgb, var(--color-brand-700) 82%, black);
+  }
   html:not(.dark):not(.hybrid) .pms-button-primary:focus-visible { outline-color: var(--color-brand-700); }
   html:not(.dark):not(.hybrid) .pms-card {
-    border-color: #e5e0d9;
+    border-color: var(--color-zinc-200);
     border-radius: .875rem;
     box-shadow: var(--shadow-pms);
     background: #fff;
@@ -119,7 +121,7 @@
     font-size: .9375rem;
     font-weight: 500;
     letter-spacing: -.015em;
-    color: #1a1816;
+    color: var(--color-zinc-900);
   }
   html:not(.dark):not(.hybrid) .pms-card-content { padding-inline: 1.5rem; padding-bottom: 1.375rem; }
   html:not(.dark):not(.hybrid) .pms-badge {
@@ -127,21 +129,21 @@
     font-weight: 500;
     letter-spacing: .01em;
   }
-  html:not(.dark):not(.hybrid) .pms-table thead { background: #faf8f5; }
+  html:not(.dark):not(.hybrid) .pms-table thead { background: var(--color-zinc-50); }
   html:not(.dark):not(.hybrid) .pms-table th,
   html:not(.dark):not(.hybrid) .pms-table thead button {
     text-transform: none;
     letter-spacing: .02em;
     font-size: .75rem;
     font-weight: 500;
-    color: #5c564e;
+    color: var(--color-zinc-600);
   }
   html:not(.dark):not(.hybrid) .pms-table :is(th,td) { padding: .85rem 1rem; }
-  html:not(.dark):not(.hybrid) .pms-table tbody tr { border-color: #efebe5; }
-  html:not(.dark):not(.hybrid) .pms-table-row:hover { background: #faf8f5; }
+  html:not(.dark):not(.hybrid) .pms-table tbody tr { border-color: var(--color-zinc-100); }
+  html:not(.dark):not(.hybrid) .pms-table-row:hover { background: var(--color-zinc-50); }
   html:not(.dark):not(.hybrid) .pms-input,
   html:not(.dark):not(.hybrid) .pms-field-control {
-    border-color: #d4cdc4;
+    border-color: var(--color-zinc-300);
     background: #fff;
     border-radius: .625rem;
   }
@@ -151,12 +153,12 @@
     line-height: 1.3;
     font-weight: 500;
     letter-spacing: -.03em;
-    color: #1a1816;
+    color: var(--color-zinc-900);
   }
   html:not(.dark):not(.hybrid) .pms-page-header-description {
     margin-top: .4rem;
     font-size: .875rem;
-    color: #7a7268;
+    color: var(--color-zinc-500);
   }
   html:not(.dark):not(.hybrid) .pms-today { max-width: 1240px; margin-inline: auto; }
   html:not(.dark):not(.hybrid) .pms-today-heading { margin-bottom: 1.75rem; gap: 1rem; }
@@ -165,19 +167,19 @@
     line-height: 1.3;
     font-weight: 500;
     letter-spacing: -.03em;
-    color: #1a1816;
+    color: var(--color-zinc-900);
   }
-  html:not(.dark):not(.hybrid) .pms-page-description { margin-top: .4rem; font-size: .875rem; color: #7a7268; }
+  html:not(.dark):not(.hybrid) .pms-page-description { margin-top: .4rem; font-size: .875rem; color: var(--color-zinc-500); }
   html:not(.dark):not(.hybrid) .pms-today-date {
     border-radius: .625rem;
     font-weight: 400;
-    border-color: #e5e0d9;
+    border-color: var(--color-zinc-200);
   }
   html:not(.dark):not(.hybrid) .pms-today-grid { gap: 1.5rem; }
   html:not(.dark):not(.hybrid) .pms-today-column > :not(:last-child) { margin-bottom: 1.5rem; }
   html:not(.dark):not(.hybrid) .pms-today-metrics {
     gap: 0;
-    border: 1px solid #e5e0d9;
+    border: 1px solid var(--color-zinc-200);
     border-radius: .875rem;
     overflow: hidden;
     background: #fff;
@@ -187,36 +189,36 @@
     border-radius: 0;
     padding: 1.35rem 1.25rem;
     background: #fff;
-    box-shadow: inset -1px 0 #e5e0d9;
+    box-shadow: inset -1px 0 var(--color-zinc-200);
   }
-  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat:hover { background: #faf8f5; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat:hover { background: var(--color-zinc-50); }
   html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-icon {
     width: 1rem;
     height: 1rem;
     background: transparent;
-    color: #7a7268;
+    color: var(--color-zinc-500);
   }
-  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-label { color: #5c564e; font-size: .8125rem; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-label { color: var(--color-zinc-600); font-size: .8125rem; }
   html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-value {
     font-size: clamp(1.5rem, 2vw, 1.875rem);
     line-height: 1.2;
     letter-spacing: -.03em;
-    color: #1a1816;
+    color: var(--color-zinc-900);
   }
-  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-sub { color: #7a7268; }
-  html:not(.dark):not(.hybrid) .pms-stat-progress > div:last-child:not(.pms-stat-progress-track) { color: #7a7268; }
+  html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-sub { color: var(--color-zinc-500); }
+  html:not(.dark):not(.hybrid) .pms-stat-progress > div:last-child:not(.pms-stat-progress-track) { color: var(--color-zinc-500); }
   html:not(.dark):not(.hybrid) .pms-today .pms-money-currency { display: block; font-size: .75rem; line-height: 1.25; font-weight: 500; }
   html:not(.dark):not(.hybrid) .pms-today .pms-money-amount { font-size: 1.5rem; letter-spacing: -.02em; }
   html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-spark svg { width: 4rem; height: auto; }
-  html:not(.dark):not(.hybrid) .pms-card .text-zinc-400 { color: #7a7268; }
+  html:not(.dark):not(.hybrid) .pms-card .text-zinc-400 { color: var(--color-zinc-500); }
   html:not(.dark):not(.hybrid) .pms-reservation-meta { flex-wrap: wrap; gap: .4rem; }
   html:not(.dark):not(.hybrid) .pms-reservation-name { flex-basis: 100%; white-space: normal; overflow-wrap: anywhere; }
   html:not(.dark):not(.hybrid) .pms-today-money-tile,
-  html:not(.dark):not(.hybrid) .pms-today-forecast { border-radius: .75rem; border-color: #e5e0d9; }
+  html:not(.dark):not(.hybrid) .pms-today-forecast { border-radius: .75rem; border-color: var(--color-zinc-200); }
   html:not(.dark):not(.hybrid) .pms-nav-flyout {
-    border-color: #e5e0d9;
+    border-color: var(--color-zinc-200);
     border-radius: .875rem;
-    box-shadow: 0 8px 24px rgb(26 24 22 / .08);
+    box-shadow: 0 8px 24px rgb(26 24 22 / .05);
   }
   @media (min-width: 1280px) {
     html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat:last-child { box-shadow: none; }
@@ -249,7 +251,7 @@
     html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat {
       min-height: 8rem;
       padding: 1.5rem;
-      box-shadow: inset 0 -1px #e5e0d9;
+      box-shadow: inset 0 -1px var(--color-zinc-200);
     }
     html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat:last-child { box-shadow: none; }
     html:not(.dark):not(.hybrid) .pms-today-metrics .pms-stat-body { align-items: center; }

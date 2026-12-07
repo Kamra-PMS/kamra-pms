@@ -40,8 +40,8 @@ export function Sheet(props: {
       <div
         className={
           props.wide
-            ? "absolute inset-y-0 end-0 flex h-[100dvh] w-full flex-col border-s border-zinc-200 bg-white shadow-[0_0_40px_rgb(26_24_22/0.08)] animate-sheet-in md:w-2/3"
-            : "absolute inset-y-0 end-0 flex h-[100dvh] w-full max-w-md flex-col border-s border-zinc-200 bg-white shadow-[0_0_40px_rgb(26_24_22/0.08)] animate-sheet-in"
+            ? "absolute inset-y-0 end-0 flex h-[100dvh] w-full flex-col border-s border-zinc-200 bg-white shadow-[0_0_40px_rgb(26_24_22/0.05)] animate-sheet-in md:w-2/3"
+            : "absolute inset-y-0 end-0 flex h-[100dvh] w-full max-w-md flex-col border-s border-zinc-200 bg-white shadow-[0_0_40px_rgb(26_24_22/0.05)] animate-sheet-in"
         }
       >
         <div className="flex items-start justify-between gap-3 border-b border-zinc-200 px-4 py-3.5 pt-[max(0.875rem,env(safe-area-inset-top))] sm:px-6 sm:py-4">

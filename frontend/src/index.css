@@ -7,8 +7,8 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  /* TravigoPMS boutique light: teal brand + warm neutrals + ink text.
-     Luxury comes from spacing and type, not gold, gradients, or heavy shadow. */
+  /* Light: warm paper + ink + Travigo teal. Brand green only on primary CTA
+     and selected chrome; borders stay mid neutrals. No gold/gradients. */
   --color-brand-50: #eef8f6;
   --color-brand-100: #d5efe9;
   --color-brand-200: #a9ddd3;
@@ -26,7 +26,7 @@
     "Source Han Sans SC", "WenQuanYi Micro Hei", sans-serif,
     "Apple Color Emoji", "Segoe UI Emoji";
 
-  /* Warm paper neutrals — chosen, not stock cool zinc. */
+  /* Warm paper neutrals — canvas/ink from brand tokens, mid scale for chrome. */
   --color-zinc-50: #f8f6f3;
   --color-zinc-100: #f1eeea;
   --color-zinc-200: #e5e0d9;
@@ -40,7 +40,7 @@
   --color-zinc-950: #0f0e0c;
 
   --radius-pms: 0.625rem;
-  --shadow-pms: 0 1px 0 rgb(26 24 22 / 0.04);
+  --shadow-pms: 0 1px 0 rgb(26 24 22 / 0.03);
 }
 
 html {

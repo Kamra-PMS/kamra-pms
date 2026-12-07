@@ -5,9 +5,9 @@ type Variant = "primary" | "outline" | "ghost"
 
 const variants: Record<Variant, string> = {
   primary:
-    "bg-brand-700 text-white hover:bg-[#00695f] focus-visible:outline-brand-700",
+    "bg-brand-700 text-white hover:bg-[color-mix(in_srgb,var(--color-brand-700)_82%,black)] focus-visible:outline-brand-700",
   outline:
-    "border border-zinc-300 bg-white text-zinc-800 hover:bg-zinc-100 focus-visible:outline-zinc-400",
+    "border border-zinc-300 bg-white text-zinc-700 hover:bg-zinc-50 focus-visible:outline-zinc-400",
   ghost: "text-zinc-600 hover:bg-zinc-100 focus-visible:outline-zinc-400",
 }
 

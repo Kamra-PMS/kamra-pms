@@ -126,7 +126,7 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, exportName
             <Columns3 className="size-4" />{translate("Columns")}
           </Button>
           {picking ? (
-            <div className="absolute end-0 z-20 mt-1 max-h-[60dvh] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[var(--radius-pms)] border border-zinc-200 bg-white p-2 shadow-[0_8px_24px_rgb(26_24_22/0.08)]">
+            <div className="absolute end-0 z-20 mt-1 max-h-[60dvh] w-56 max-w-[calc(100vw-2rem)] overflow-y-auto rounded-[var(--radius-pms)] border border-zinc-200 bg-white p-2 shadow-[0_8px_24px_rgb(26_24_22/0.05)]">
               {columns.filter((c) => c.label).map((c) => (
                 <label key={c.key} className="flex items-center gap-2 rounded-[var(--radius-pms)] px-2 py-1.5 text-sm hover:bg-zinc-50">
                   <input type="checkbox" checked={!hidden.includes(c.key)} onChange={() => toggle(c.key)} />

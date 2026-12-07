@@ -1149,10 +1149,10 @@ export default function TapeChart() {
           <div style={{ minWidth: roomColW + spanDays * cellW }}>
             {/* sticky header + position block */}
             <div className="sticky top-0 z-20 bg-white shadow-[0_1px_0_0_rgba(228,228,231,1)]">
-              <div className="flex border-b border-zinc-200 bg-[#f8f6f3] text-xs font-medium text-zinc-500">
+              <div className="flex border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-500">
                 <div
                   style={{ width: roomColW }}
-                  className="sticky start-0 z-30 shrink-0 border-e border-zinc-200 bg-[#f8f6f3] px-3 py-2"
+                  className="sticky start-0 z-30 shrink-0 border-e border-zinc-200 bg-zinc-50 px-3 py-2"
                 >
                   {t("Room / Type")}
                 </div>
