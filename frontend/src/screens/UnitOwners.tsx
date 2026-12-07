@@ -158,6 +158,8 @@ function DeskPanel() {
   const [users, setUsers] = useState("")
   const [costFor, setCostFor] = useState("")
   const [cost, setCost] = useState({ date: new Date().toISOString().slice(0, 10), description: "", amount: "" })
+  const [previewFor, setPreviewFor] = useState("")
+  const [preview, setPreview] = useState<(Portal & { statement?: Statement }) | null>(null)
 
   const load = useCallback(() => {
     call<Desk>("kamra.owners.desk", { property })
@@ -283,6 +285,29 @@ function DeskPanel() {
               </div>
             </div>
             <div className="flex gap-3">
+              <button type="button" className="text-sm text-zinc-700 underline"
+                onClick={async () => {
+                  if (previewFor === row.name) {
+                    setPreviewFor("")
+                    setPreview(null)
+                    return
+                  }
+                  setPreviewFor(row.name)
+                  setPreview(null)
+                  try {
+                    const p = await call<Portal & { statement?: Statement }>("kamra.owners.owner_portal", {
+                      owner: row.name,
+                      from_date: iso(0),
+                      to_date: iso(30),
+                      month: iso(0).slice(0, 7),
+                    })
+                    setPreview(p)
+                  } catch (e) {
+                    setError(serverError(e))
+                  }
+                }}>
+                {t("My units")}
+              </button>
               <button type="button" className="text-sm text-zinc-700 underline" onClick={() => edit(row)}>
                 {t("Edit")}
               </button>
@@ -291,6 +316,22 @@ function DeskPanel() {
                 {t("Add cost")}
               </button>
             </div>
+            {previewFor === row.name && preview && (
+              <div className="mt-3 w-full space-y-2 rounded-xl border border-zinc-100 bg-zinc-50 p-3 text-xs">
+                <div className="grid grid-cols-3 gap-2">
+                  <Stat label={t("Occupancy")} value={`${preview.occupancy_pct}%`} />
+                  <Stat label={t("Room nights")} value={String(preview.room_nights)} />
+                  <Stat label={t("Room revenue")} value={fmtAmount(preview.revenue)} />
+                </div>
+                {preview.statement && (
+                  <div className="grid grid-cols-3 gap-2">
+                    <Stat label={t("Commission")} value={fmtAmount(preview.statement.commission)} />
+                    <Stat label={t("Costs")} value={fmtAmount(preview.statement.costs)} />
+                    <Stat label={t("Payout")} value={fmtAmount(preview.statement.payout)} />
+                  </div>
+                )}
+              </div>
+            )}
             {costFor === row.name && (
               <div className="mt-2 flex w-full flex-wrap gap-2">
                 <input type="date" className={inputCls + " max-w-40"} value={cost.date}
