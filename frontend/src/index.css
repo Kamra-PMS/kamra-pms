@@ -200,7 +200,7 @@ select:disabled {
 
 @media print {
   aside,
-  header {
+  header:not(main header, article header) {
     display: none !important;
   }
   body {
