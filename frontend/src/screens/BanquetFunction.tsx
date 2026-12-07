@@ -1955,6 +1955,7 @@ function MoneyTab({
                   ? translate("Posts to {v0}'s master folio - one bill for the rooms and the function.", { v0: String(fn.group_detail.group_name) })
                   : translate("Tie this function to a group booking to bill it onto the group's master folio.")}
               </p>
+              <p className="text-sm text-zinc-500">{translate("The service charge and the money already received go on the bill too. Security deposits stay off it.")}</p>
               <GroupLinkField fn={fn} busy={busy} act={act} />
               <Button
                 disabled={busy || !fn.group_booking || fn.status === "Enquiry"}

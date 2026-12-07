@@ -439,8 +439,6 @@ class VenueBooking(Document):
 
 	def on_update(self):
 		self._sync_green_room()
-		from kamra.banquet import follow_to_bill
-		follow_to_bill(self)
 
 	# ── the green room ───────────────────────────────────────────────────
 

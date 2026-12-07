@@ -8511,10 +8511,11 @@ def t_banquet_bill():
 	def agrees():
 		doc = frappe.get_doc("Venue Booking", fn)
 		bill = frappe.get_doc("Folio", folio)
-		for ours, theirs in ((doc.grand_total, bill.grand_total),
+		adj = bill.rounding_adjustment or 0  # the bill's own Rounding line
+		for ours, theirs in ((doc.grand_total, bill.grand_total - adj),
 		                     (doc.advance_received, bill.payments_total),
-		                     (doc.balance_due, bill.balance)):
-			assert abs(ours - theirs) <= 0.5, (ours, theirs)
+		                     (doc.balance_due, bill.balance - adj)):
+			assert abs(ours - theirs) <= 0.01, (ours, theirs)
 
 	agrees()
 	bq.record_receipt(fn, 5000, mode="UPI", kind="Payment")

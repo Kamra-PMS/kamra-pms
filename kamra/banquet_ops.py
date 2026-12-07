@@ -768,6 +768,8 @@ def settle_term_link(ref: str, link_id: str, amount: float) -> bool:
 	if row and row.status != "Received":
 		row.status, row.received_on, row.reference = "Received", rd, link_id
 	doc.save(ignore_permissions=True)
+	from kamra.banquet import copy_to_bill
+	copy_to_bill(doc, ignore_permissions=True)
 	log_action("banquet_receipt", "Venue Booking", doc.name, doc.property,
 	           agent_name="Payments", channel="API",
 	           rationale=f"{amount:,.2f} received by payment link for {doc.customer_name}")
