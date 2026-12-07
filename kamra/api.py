@@ -5520,8 +5520,12 @@ CANCEL_REASONS = ["Guest request", "Change of plans", "Duplicate booking",
 
 
 def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
-               waive_fee: int = 0, issue_credit_note: int = 0) -> dict:
-	"""Shared cancel path for desk API and OTA channel manager."""
+               waive_fee: int = 0, issue_credit_note: int = 0,
+               unpaid_hold: bool = False) -> dict:
+	"""Shared cancel path for desk API and OTA channel manager.
+
+	`unpaid_hold`: a Held / Pending Payment booking the guest never secured.
+	It is released with no fee - the policy is for confirmed stays."""
 	from frappe.model.naming import make_autoname
 
 	if reason not in CANCEL_REASONS:
@@ -5529,10 +5533,11 @@ def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
 	terms = _cancellation_terms(res)
 
 	summary = (f"Cancel {res.name} · {reason}"
-	           + (" · fee waived" if int(waive_fee or 0) else ""))
+	           + (" · unpaid hold released" if unpaid_hold
+	              else " · fee waived" if int(waive_fee or 0) else ""))
 
 	fee = 0.0
-	if terms["inside_window"] and not int(waive_fee or 0) \
+	if not unpaid_hold and terms["inside_window"] and not int(waive_fee or 0) \
 			and terms["fee_basis"] != "None":
 		from kamra.folio import post_policy_fee
 		tier = terms.get("tier")
@@ -5599,14 +5604,20 @@ def cancel_reservation(reservation: str, reason: str = "Guest request",
 	Issues a cancellation number the guest can hold on to. Pass
 	waive_fee=1 to cancel graciously (logged).
 
+	A Held or Pending Payment booking (the advance was never paid) is
+	released at no fee, so the room goes back on sale at once instead of
+	waiting for the hold to expire.
+
 	The cancellation is recorded in the action log.
 	"""
 	res = frappe.get_doc("Reservation", reservation)
-	if res.status != "Confirmed":
-		frappe.throw("Only confirmed bookings can be cancelled - "
-		             "checked-in stays check out.")
+	unpaid_hold = res.status in ("Held", "Pending Payment")
+	if res.status != "Confirmed" and not unpaid_hold:
+		frappe.throw("Only confirmed, held or pending-payment bookings can be "
+		             "cancelled - checked-in stays check out.")
 	return _do_cancel(res, reason=reason, note=note, waive_fee=waive_fee,
-	                  issue_credit_note=issue_credit_note)
+	                  issue_credit_note=issue_credit_note,
+	                  unpaid_hold=unpaid_hold)
 
 
 @frappe.whitelist()
