@@ -1621,7 +1621,8 @@ def _refuse_opening_balance(charge_type: str):
 def _post_folio_charge(folio: str, charge_type: str, description: str,
                        amount: float, gst_rate: float = 0,
                        posting_date: str | None = None, is_alcohol: int = 0,
-                       reservation: str | None = None, levy: int | None = None):
+                       reservation: str | None = None, levy: int | None = None,
+                       rate_is_final: bool = False, key: str | None = None):
 	"""Put one charge on a bill. Not whitelisted and does no amount or rate
 	check: a caller that takes an amount or rate from outside calls
 	_check_charge_amount_and_tax on it first. Code that posts rates the
@@ -1631,7 +1632,10 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
 	`levy` matters where extras carry the levy: 1 adds the charge's levy line,
 	taking the levy out of the amount first when displayed rates include it.
 	0 and None post the amount as it is, with no levy (None: charges with their
-	own service charge, deposits, penalties). Tax goes on top either way."""
+	own service charge, deposits, penalties). Tax goes on top either way.
+
+	`rate_is_final` keeps `gst_rate` as given, 0 included: for a line already
+	taxed on the document it comes from. `key` is stored on the line."""
 	_refuse_opening_balance(charge_type)
 	doc = frappe.get_doc("Folio", folio)
 	if doc.status == "Closed":
@@ -1641,8 +1645,9 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
 		             "post it to the guest folio.")
 	# tax is the hotel's rule, not the caller's guess - without this an
 	# F&B/minibar charge posted without a rate lands on the bill untaxed
-	gst_rate = _resolve_charge_gst(doc.property, charge_type, description,
-	                               int(is_alcohol or 0), float(gst_rate or 0))
+	if not rate_is_final:
+		gst_rate = _resolve_charge_gst(doc.property, charge_type, description,
+		                               int(is_alcohol or 0), float(gst_rate or 0))
 	from kamra.business_date import assert_transaction_date
 	from kamra.ledger import code_for_charge_type, record_charge_ledger
 	bd = assert_transaction_date(doc.property, posting_date, label="Posting date")
@@ -1658,6 +1663,7 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
 		"amount": float(amount),
 		"gst_rate": float(gst_rate),
 		"is_alcohol": 1 if int(is_alcohol or 0) else 0,
+		"idempotency_key": key,
 	}
 	from kamra.folio import _recalculate, add_extra_lines
 	new_lines = add_extra_lines(doc, line, levy)

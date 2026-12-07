@@ -44,6 +44,7 @@ from frappe.utils import (
 )
 
 from kamra.authz import require_perm
+from kamra.kamra.doctype.venue_booking.venue_booking import SERVICE_CHARGE_TYPES
 from kamra.localization import money_text
 from kamra.settings import get_setting
 
@@ -1565,8 +1566,9 @@ _FOLIO_CHARGE_TYPE = {
 @frappe.whitelist(methods=["POST"])
 @require_perm("Venue Booking", "bill_functions")
 def post_to_folio(function: str, folio: str | None = None):
-	"""Push the chargeable lines onto a bill. A function tied to a group
-	rides the group's master folio; otherwise pass one explicitly.
+	"""Push the chargeable lines, the service charge and the money already
+	received onto a bill. A function tied to a group rides the group's
+	master folio; otherwise pass one explicitly.
 
 	Alcohol is reported back rather than posted when the bill is a company
 	or group folio - the same rule the folio itself enforces - so it can be
@@ -1593,7 +1595,7 @@ def post_to_folio(function: str, folio: str | None = None):
 		              "group booking, or pass a folio."))
 
 	folio_type = frappe.db.get_value("Folio", target, "folio_type")
-	posted, deferred = [], []
+	posted, deferred, billed = [], [], []
 	for r in doc.items:
 		if not r.chargeable or not float(r.net_amount or 0):
 			continue
@@ -1608,8 +1610,26 @@ def post_to_folio(function: str, folio: str | None = None):
 			+ (f" ({r.qty:g} {r.uom})" if r.qty else ""),
 			float(r.net_amount),
 			gst_rate=float(r.gst_rate or 0),
-			is_alcohol=1 if r.is_alcohol else 0)
+			is_alcohol=1 if r.is_alcohol else 0,
+			rate_is_final=True, key=_bill_key(doc, r.name))
 		posted.append({"item_name": r.item_name, "amount": float(r.net_amount)})
+		billed.append(r)
+
+	# the service charge goes with the lines it was charged on; the share on
+	# lines held back is settled with them
+	service, rate = _service_charge_on(doc, billed)
+	if service:
+		label = _("Service charge ({0}%)").format(
+			f"{float(doc.service_charge_percent):g}")
+		_post_folio_charge(
+			target, "Food & Beverage", f"{doc.name} · {label}", service,
+			gst_rate=rate, rate_is_final=True,
+			key=_bill_key(doc, "service-charge"))
+		posted.append({"item_name": label, "amount": service})
+	apart = float(doc.service_charge or 0) - service
+	if deferred and apart > 0.000001:
+		deferred.append({"item_name": _("Service charge"),
+		                 "amount": apart * (1 + rate / 100)})
 
 	doc.folio = target
 	# the flag is the double-post guard, so it goes up the moment anything
@@ -1633,6 +1653,130 @@ def post_to_folio(function: str, folio: str | None = None):
 	        "settle_separately": deferred,
 	        "note": _("Alcohol can't ride a company bill - settle those lines "
 	                  "separately.") if deferred else None}
+
+
+def _bill_key(doc, part: str) -> str:
+	"""Marks a bill line or payment as this function's, so it lands once."""
+	return f"banquet:{doc.name}:{part}"
+
+
+def _service_charge_on(doc, rows) -> tuple[float, float]:
+	"""(the service charge that belongs to `rows`, the tax rate on it),
+	worked out the way the function itself does (VenueBooking._totals)."""
+	def basis(lines):
+		return [r for r in lines
+		        if r.chargeable and r.item_type in SERVICE_CHARGE_TYPES]
+
+	everything = basis(doc.items)
+	total = sum(float(r.net_amount or 0) for r in everything)
+	if not total or not float(doc.service_charge or 0):
+		return 0.0, 0.0
+	share = sum(float(r.net_amount or 0) for r in basis(rows)) / total
+	return (round(float(doc.service_charge) * share, 6),
+	        max(float(r.gst_rate or 0) for r in everything))
+
+
+def follow_to_bill(doc) -> None:
+	"""Keep a billed function's bill in step: copy over the money received on
+	the function and a damage line added at close-out, each once. Called on
+	every save of a function.
+
+	The money was recorded on the function, so no till entry is written.
+	Security deposits stay off the bill; what a close-out keeps of one for
+	damage goes on as a payment. A bill that did not get its lines from the
+	current post_to_folio (no keyed line) is left alone."""
+	if not doc.posted_to_folio or not doc.folio:
+		return
+	prefix = _bill_key(doc, "")
+	if not frappe.db.exists("Folio Charge", {
+			"parent": doc.folio, "idempotency_key": ("like", f"{prefix}%")}):
+		return
+	from kamra.api import _post_folio_charge
+
+	folio = frappe.get_doc("Folio", doc.folio)
+	closed = folio.status == "Closed"
+	missed = []
+	on_bill = {c.idempotency_key for c in folio.charges}
+	for r in doc.items:
+		if r.notes != "damage-recovery" or _bill_key(doc, r.name) in on_bill:
+			continue
+		if closed:
+			missed.append(r.item_name)
+			continue
+		_post_folio_charge(
+			folio.name, "Misc", f"{doc.name} · {r.item_name}",
+			float(r.net_amount), gst_rate=float(r.gst_rate or 0),
+			rate_is_final=True, key=_bill_key(doc, r.name))
+		folio = frappe.get_doc("Folio", doc.folio)
+
+	# the close-out's Refund receipt returns the deposit, which never
+	# reached the bill. (A re-close moves closed_out_on, so match on amount.)
+	returned = next((
+		r.name for r in reversed(doc.receipts)
+		if r.kind == "Refund"
+		and float(r.amount or 0) == float(doc.deposit_refunded or 0)), None)
+	money = [(r.name, r.receipt_date, r.mode,
+	          -float(r.amount) if r.kind == "Refund" else float(r.amount),
+	          " ".join(filter(None, [r.kind, r.reference])))
+	         for r in doc.receipts
+	         if r.kind != "Security Deposit" and r.name != returned]
+	kept = doc.kept_from_deposit()
+	if kept:
+		mode = [r.mode for r in doc.receipts if r.kind == "Security Deposit"][-1]
+		money.append(("kept", getdate(doc.closed_out_on or nowdate()), mode,
+		              kept, _("Kept from the security deposit")))
+
+	# alcohol held back from a company or group bill: money covers what is
+	# on this bill, the rest stays against the lines settled separately
+	cap = None
+	if folio.folio_type in ("Company", "Group"):
+		held = [r for r in doc.items if r.chargeable and r.is_alcohol]
+		if held:
+			service, rate = _service_charge_on(doc, held)
+			cap = max(0.0, min(
+				float(doc.advance_received or 0),
+				float(doc.grand_total or 0) - service * (1 + rate / 100)
+				- sum(float(r.total or 0) for r in held)))
+	carried = sum(float(p.amount or 0) for p in folio.payments
+	              if (p.idempotency_key or "").startswith(prefix))
+
+	have = {p.idempotency_key for p in folio.payments}
+	new = []
+	for part, date, mode, amount, note in money:
+		key = _bill_key(doc, part)
+		if key in have:
+			continue
+		if cap is not None:
+			room = cap - carried
+			amount = min(amount, max(room, 0)) if amount > 0 \
+				else max(amount, min(room, 0))
+		if abs(amount) < 0.000001:
+			continue
+		if closed and amount < 0:
+			missed.append(note)
+			continue
+		carried += amount
+		new.append(folio.append("payments", {
+			"posting_date": date,
+			# not "Advance": that would sit in the Deposit ledger and count
+			# as a deposit on the group's rooms
+			"payment_kind": "Payment" if amount > 0 else "Refund",
+			"mode": mode, "amount": amount,
+			"reference": f"{doc.name} · {note}"[:140],
+			"idempotency_key": key,
+		}))
+	if new:
+		from kamra.folio import _recalculate
+		from kamra.ledger import record_payment_ledger
+		_recalculate(folio)
+		folio.save(ignore_permissions=True)
+		for pay in new:
+			record_payment_ledger(folio, pay.as_dict(), ledger="Guest")
+	if missed:
+		frappe.msgprint(
+			_("Bill {0} is closed, so this is not on it: {1}").format(
+				folio.name, ", ".join(missed)),
+			indicator="orange", alert=True)
 
 
 # ══ the close-out ════════════════════════════════════════════════════════
