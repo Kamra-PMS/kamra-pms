@@ -1649,7 +1649,9 @@ def t_calendar_night_price():
 	frappe.get_doc({
 		"doctype": "Room", "property": hotel, "room_number": "C101", "room_type": rt,
 	}).insert(ignore_permissions=True)
-	night, after = "2031-04-01", "2031-04-02"
+	# the calendar prices from the business date up to 500 days ahead
+	night = str(add_days(nowdate(), 45))
+	after = str(add_days(night, 1))
 	frappe.get_doc({
 		"doctype": "Reservation", "property": hotel,
 		"guest": _guest("Eval Calendar", "+91 70000 77701"), "room_type": rt,
@@ -1661,8 +1663,13 @@ def t_calendar_night_price():
 		return quote(hotel, rt, night, after, 2, 0)["nightly"][0]["rate"]
 
 	assert priced() == 5200, priced()  # the house is full
-	rates.set_night_prices(hotel, [{"room_type": rt, "date": night}], price=4500)
-	assert priced() == 4500, priced()  # the typed price is final
+	try:
+		rates.set_night_prices(hotel, [{"room_type": rt, "date": night}], price=4500)
+		raise AssertionError("a price under the hurdle minimum was saved")
+	except frappe.ValidationError:
+		pass
+	rates.set_night_prices(hotel, [{"room_type": rt, "date": night}], price=5400)
+	assert priced() == 5400, priced()  # the typed price is final
 	rates.set_night_prices(hotel, [{"room_type": rt, "date": night}], percent=10)
 	assert priced() == 5500, priced()  # 4400, then the busy house's 25%
 	rates.clear_night_prices(hotel, [{"room_type": rt, "date": night}])

@@ -164,10 +164,40 @@ def upload_room_image():
 	return {"file_url": saved.file_url}
 
 
+def _room_guardrails(property: str, room_type: str) -> list:
+	"""The active rails that can govern this room type: its own and the
+	property-wide ones."""
+	return frappe.get_all(
+		"Rate Guardrail",
+		filters={"property": property, "disabled": 0,
+		         "room_type": ("in", [room_type, "", None])},
+		fields=["name", "room_type", "floor_price", "ceiling_price",
+		        "days_of_week"],
+	)
+
+
+def _assert_above_hurdle(property: str, room_type: str, day, rate: float) -> None:
+	"""The hurdle is the DYNAMIC floor: when a demand tier is active for the
+	night, a rate set by hand can't undercut its minimum sell rate."""
+	from kamra.localization import money_text
+	from kamra.pricing import demand_tier
+
+	tier = demand_tier(property, room_type, day)
+	if tier and tier["min_rate"] and rate < tier["min_rate"]:
+		frappe.throw(
+			f"Blocked by the hurdle rate: occupancy for {day} is "
+			f"{tier['occupancy']:.0f}%, so the minimum sell rate is "
+			f"{money_text(property, tier['min_rate'])} - "
+			f"{money_text(property, rate)} undercuts it."
+		)
+
+
 def _assert_within_guardrails(guardrails, room_type, rate: float,
-                              start_date, end_date) -> list:
+                              start_date, end_date, property: str | None = None,
+                              night: str | None = None) -> list:
 	"""Refuse a rate that breaks the owner's rails on any day in the range,
-	and return the rails that were actually applied.
+	and return the rails that were actually applied. The refusal shows money in
+	`property`'s currency and names `night` when the caller prices night by night.
 
 	Rails can be scoped to days of the week, so a property can hold a hard
 	weekend floor while still allowing a midweek discount. The most specific
@@ -179,6 +209,7 @@ def _assert_within_guardrails(guardrails, room_type, rate: float,
 		return applied
 	from frappe.utils import add_days, date_diff
 
+	from kamra.localization import money_text
 	from kamra.pricing import rail_for_day
 
 	span = min(int(date_diff(end_date, start_date)) + 1, 92)
@@ -195,15 +226,17 @@ def _assert_within_guardrails(guardrails, room_type, rate: float,
 		if rail.name not in applied:
 			applied.append(rail.name)
 		scope = f" on {day_abbr.title()}" if rail.days_of_week else ""
+		if night:
+			scope = f" for {night}"
 		if rate < float(rail.floor_price):
 			frappe.throw(
-				f"Blocked by guardrail {rail.name}: \u20b9{rate:,.0f} is below "
-				f"the floor of \u20b9{float(rail.floor_price):,.0f}{scope}."
+				f"Blocked by guardrail {rail.name}: {money_text(property, rate)} is below "
+				f"the floor of {money_text(property, rail.floor_price)}{scope}."
 			)
 		if rate > float(rail.ceiling_price):
 			frappe.throw(
-				f"Blocked by guardrail {rail.name}: \u20b9{rate:,.0f} is above "
-				f"the ceiling of \u20b9{float(rail.ceiling_price):,.0f}{scope}."
+				f"Blocked by guardrail {rail.name}: {money_text(property, rate)} is above "
+				f"the ceiling of {money_text(property, rail.ceiling_price)}{scope}."
 			)
 	return applied
 
@@ -223,33 +256,15 @@ def set_room_rate(property: str, room_type: str, start_date: str,
 	room_type = resolve_room_type(property, room_type)
 	rate = float(rate)
 
-	guardrails = frappe.get_all(
-		"Rate Guardrail",
-		filters={"property": property, "disabled": 0,
-		         "room_type": ("in", [room_type, "", None])},
-		fields=["name", "room_type", "floor_price", "ceiling_price",
-		        "days_of_week"],
-	)
-	rails_applied = _assert_within_guardrails(guardrails, room_type, rate,
-	                                          start_date, end_date)
+	rails_applied = _assert_within_guardrails(
+		_room_guardrails(property, room_type), room_type, rate, start_date, end_date,
+		property)
 
-	# the hurdle is the DYNAMIC floor: when demand tiers are active for any
-	# date in range, a manual rate can't undercut the minimum sell rate
+	# the hurdle is checked for each night in the range
 	from frappe.utils import add_days, date_diff
 
-	# Validate hurdle rates for each day in range
-	from kamra.localization import money_text
-	from kamra.pricing import demand_tier
 	for i in range(min(int(date_diff(end_date, start_date)) + 1, 92)):
-		day = add_days(start_date, i)
-		tier = demand_tier(property, room_type, day)
-		if tier and tier["min_rate"] and rate < tier["min_rate"]:
-			frappe.throw(
-				f"Blocked by the hurdle rate: occupancy for {day} is "
-				f"{tier['occupancy']:.0f}%, so the minimum sell rate is "
-				f"{money_text(property, round(tier['min_rate']))} - "
-				f"{money_text(property, round(rate))} undercuts it."
-			)
+		_assert_above_hurdle(property, room_type, add_days(start_date, i), rate)
 
 	from frappe.utils import date_diff
 
@@ -6119,7 +6134,7 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 	Powers the calendar view and, later, the agent's availability tool."""
 	from kamra.group_blocks import block_hold_by_night
 	from kamra.kamra.doctype.reservation.reservation import villa_locked_nights
-	from kamra.pricing import occupancy_rate, season_adjust
+	from kamra.pricing import active_season, seasoned_rate
 	from kamra.siu.availability import (capacity_by_night, has_active_sius,
 	                                    unsold_by_night)
 
@@ -6144,8 +6159,8 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 			"""The 2-adult shelf rate for one night. Priced per night rather
 			than once for the range, so a day-scoped rule (small-group
 			pricing, a weekend season) shows on the right columns."""
-			return float(season_adjust(
-				property, date, occupancy_rate(rt_doc, 2, 0, date), rt_name))
+			return float(seasoned_rate(
+				active_season(property, date, rt_name), rt_doc, 2, 0, date))
 
 		# nights the villa <-> room lockout or a group block takes off sale
 		locked = villa_locked_nights(property, rt.name, start, end)

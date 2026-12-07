@@ -106,3 +106,11 @@ export function cellsBetween(a: Cell, b: Cell): Cell[] {
     for (let col = Math.min(a.col, b.col); col <= Math.max(a.col, b.col); col++) out.push({ row, col })
   return out
 }
+
+/** What a tap (or a key press) on a night leaves picked: with `several` it adds
+ *  or takes that night; otherwise that night alone, or nothing if it already
+ *  was the only one. */
+export function tapped(sel: string[], key: string, several: boolean): string[] {
+  if (several) return sel.includes(key) ? sel.filter((k) => k !== key) : [...sel, key]
+  return sel.length === 1 && sel[0] === key ? [] : [key]
+}

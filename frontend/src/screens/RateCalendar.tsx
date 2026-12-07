@@ -2,8 +2,9 @@
  *  it. BAR (the base price) is the starting point; seasons and busy-house
  *  rules move it. This screen explains the rate; the quote is what charges.
  *  Whoever may set room rates can also price nights here, one or many (drag,
- *  or Ctrl / Cmd and click). Each is kept as a one-night season: a typed price
- *  is final, and a percentage is an ordinary Percent season on the BAR. */
+ *  Ctrl / Cmd and click, or "Pick several" on a touch screen). Each is kept as
+ *  a one-night season: a typed price is final, and a percentage is an ordinary
+ *  Percent season on the BAR. */
 import { useCallback, useEffect, useRef, useState } from "react"
 import { Link } from "react-router-dom"
 import { ChevronLeft, ChevronRight, X } from "lucide-react"
@@ -15,7 +16,7 @@ import { InfoTip } from "../components/InfoTip"
 import { cur, fmtAmount, moneyDigits } from "../lib/money"
 import {
   cellsBetween, maxPriceDigits, nightLabel, parsePercent, parsePrice,
-  raisedPrice, type Cell,
+  raisedPrice, tapped, type Cell,
 } from "../lib/nightPrices"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
@@ -68,6 +69,8 @@ export default function RateCalendar() {
   const [err, setErr] = useState<string | null>(null)
   // the picked nights, as "room type|date"
   const [sel, setSel] = useState<string[]>([])
+  // a touch screen has no Ctrl key: with this on, each tap adds or takes a night
+  const [several, setSeveral] = useState(false)
   // one price for all of them, or a percentage on each night's BAR
   const [mode, setMode] = useState<"price" | "percent">("price")
   const [draft, setDraft] = useState("")
@@ -124,7 +127,7 @@ export default function RateCalendar() {
     pointer.current = e.pointerType
     if (e.pointerType === "touch" || e.button !== 0) return
     const key = keyAt(cell)
-    const more = e.metaKey || e.ctrlKey
+    const more = several || e.metaKey || e.ctrlKey
     const on = sel.includes(key)
     // a plain click on the only picked night lets it go
     if (!more && on && sel.length === 1) {
@@ -141,9 +144,7 @@ export default function RateCalendar() {
   // the keyboard and touch pick through click; a mouse already did, on press
   const tap = (e: React.MouseEvent, cell: Cell) => {
     if (e.detail !== 0 && pointer.current !== "touch") return
-    const key = keyAt(cell)
-    if (e.metaKey || e.ctrlKey) setSel(withKeys(sel, [key], !sel.includes(key)))
-    else setSel(sel.length === 1 && sel[0] === key ? [] : [key])
+    setSel(tapped(sel, keyAt(cell), several || e.metaKey || e.ctrlKey))
   }
 
   // what the number means: the price as the room's own price is shown, with the
@@ -277,7 +278,7 @@ export default function RateCalendar() {
         </div>
         <InfoTip key={mode}>
           {mode === "price"
-            ? t("A typed price is final: a busy house or a long stay does not change it.")
+            ? t("A typed price is final: a busy house or a long stay does not change it. Extra adults and children pay on top. One-guest and small-group prices do not apply.")
             : t("A percentage works like a season on the BAR: it replaces any other season on the night, and busy-house and long-stay rules still apply. A minus lowers the price.")}
         </InfoTip>
       </div>
@@ -365,6 +366,14 @@ export default function RateCalendar() {
       </div>
 
       {err && <p className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(err)}</p>}
+
+      {data?.can_edit && (
+        <div className="hidden any-pointer-coarse:flex">
+          <Button variant={several ? "primary" : "outline"} aria-pressed={several} onClick={() => setSeveral(!several)}>
+            {t("Pick several")}
+          </Button>
+        </div>
+      )}
 
       {data && (
         <Card>
@@ -478,7 +487,7 @@ export default function RateCalendar() {
         <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-amber-50 ring-1 ring-amber-200" aria-hidden />{t("Above BAR")}</span>
         <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-sky-50 ring-1 ring-sky-200" aria-hidden />{t("Below BAR")}</span>
         <span>{t("A dot means a season or busy-house rule moved it. Select a night to see which.")}</span>
-        {data?.can_edit && <span>{t("Drag or Ctrl/Cmd-click to pick several nights.")}</span>}
+        {data?.can_edit && <span className="pointer-coarse:hidden">{t("Drag or Ctrl/Cmd-click to pick several nights.")}</span>}
         <span>{t("R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).")}</span>
         <span>
           <span className="font-semibold tabular-nums underline decoration-dotted decoration-brand-600 underline-offset-4">123</span>

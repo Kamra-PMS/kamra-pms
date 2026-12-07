@@ -14,7 +14,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice, parsePercent, raisedPrice, cellsBetween } = mod
+const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice, parsePercent, raisedPrice, cellsBetween, tapped } = mod
 
 const sum = (xs, d) => Math.round(xs.reduce((a, b) => a + b, 0) * 10 ** d)
 
@@ -100,5 +100,13 @@ assert.deepEqual(cellsBetween({ row: 1, col: 3 }, { row: 1, col: 1 }), [{ row: 1
 assert.deepEqual(cellsBetween({ row: 1, col: 0 }, { row: 0, col: 1 }),
   [{ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 1, col: 0 }, { row: 1, col: 1 }])
 assert.deepEqual(cellsBetween({ row: 2, col: 2 }, { row: 2, col: 2 }), [{ row: 2, col: 2 }])
+
+// a tap picks that night alone, and lets it go when it was the only one
+assert.deepEqual(tapped([], "a", false), ["a"])
+assert.deepEqual(tapped(["a", "b"], "a", false), ["a"])
+assert.deepEqual(tapped(["a"], "a", false), [])
+// picking several: a tap adds or takes that night and leaves the rest
+assert.deepEqual(tapped(["a"], "b", true), ["a", "b"])
+assert.deepEqual(tapped(["a", "b"], "a", true), ["b"])
 
 console.log("night-prices-check: ok")

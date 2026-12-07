@@ -24,10 +24,14 @@ for 2 and 3 decimals.
 
 from __future__ import annotations
 
-import frappe
+import threading
+import time
 
+import frappe
+from frappe.tests import IntegrationTestCase
+
+from kamra import api, pricing, rates
 from kamra import folio as folio_mod
-from kamra import pricing, rates
 from kamra.tests.audit_fixtures import (
 	TODAY,
 	AuditTestCase,
@@ -55,7 +59,7 @@ OTHER_HOTEL_MANAGER = "ut.calendar.elsewhere@test.local"
 def price_night(prop, rt, day, price):
 	"""Type one night's price, as the calendar does with one night picked."""
 	out = rates.set_night_prices(prop, [{"room_type": rt, "date": day}], price=price)["nights"][0]
-	return {**out, "season": rates._calendar_season(prop, out["room_type"], out["date"])[1]}
+	return {**out, "season": rates._calendar_seasons(prop, out["room_type"], out["date"])[0].name}
 
 
 def clear_night(prop, rt, day):
@@ -243,7 +247,7 @@ class CalendarPriceTestCase(AuditTestCase):
 		"""The screen shows what a percentage will sell for before it is saved,
 		also on a night that holds a typed price (which no busy house moves)."""
 		self.busy_house()
-		price_night(IDR, self.dlx, d(1), 365_000)
+		price_night(IDR, self.dlx, d(1), 410_000)
 		cell = self.night(self.dlx, d(1))
 		self.assertIsNone(cell["demand"])
 		self.assertEqual(cell["busy_house"], {"premium_pct": 20.0, "min_rate": 400_000.0})
@@ -587,20 +591,20 @@ class CalendarPriceTestCase(AuditTestCase):
 
 	def test_a_busy_house_does_not_move_a_calendar_night(self):
 		self.busy_house()
-		price_night(IDR, self.dlx, d(1), 365000)
+		price_night(IDR, self.dlx, d(1), 410000)
 		q = self.quote(self.dlx, 1, nights=2)
 		typed, normal = q["nightly"]
-		# 365.000 is below the tier's 400.000 minimum and has no premium on it
-		self.assertEqual((typed["rate"], typed["demand_premium_pct"]), (365000, 0))
+		# 410.000 as typed: the tier's 20% is not added to it
+		self.assertEqual((typed["rate"], typed["demand_premium_pct"]), (410000, 0))
 		# the next night, priced by the card, still pays the busy-house premium
 		self.assertEqual((normal["rate"], normal["demand_premium_pct"]), (466800, 20))
-		self.assertEqual(q["room_total"], 365000 + 466800)
+		self.assertEqual(q["room_total"], 410000 + 466800)
 
 	def test_the_calendar_explains_what_the_quote_charges(self):
 		self.busy_house()
-		price_night(IDR, self.dlx, d(1), 365000)
+		price_night(IDR, self.dlx, d(1), 410000)
 		typed, normal = self.night(self.dlx, d(1)), self.night(self.dlx, d(2))
-		self.assertEqual((typed["rate"], typed["demand"], typed["calendar_price"]), (365000.0, None, True))
+		self.assertEqual((typed["rate"], typed["demand"], typed["calendar_price"]), (410000.0, None, True))
 		self.assertEqual((normal["rate"], normal["demand"]["premium_pct"], normal["calendar_price"]),
 		                 (466800.0, 20, False))
 		q = self.quote(self.dlx, 1, nights=2)
@@ -608,9 +612,9 @@ class CalendarPriceTestCase(AuditTestCase):
 
 	def test_the_booking_dialog_explains_it_the_same_way(self):
 		self.busy_house()
-		price_night(IDR, self.dlx, d(1), 365000)
+		price_night(IDR, self.dlx, d(1), 410000)
 		out = rates.rate_options(IDR, self.dlx, d(1), d(3))
-		self.assertEqual([n["rate"] for n in out["nights"]], [365000.0, 466800.0])
+		self.assertEqual([n["rate"] for n in out["nights"]], [410000.0, 466800.0])
 		self.assertEqual([n["calendar_price"] for n in out["nights"]], [True, False])
 
 	def test_a_long_stay_discount_leaves_a_calendar_night_alone(self):
@@ -678,10 +682,395 @@ class CalendarPriceTestCase(AuditTestCase):
 		frappe.get_doc({
 			"doctype": "Season", "property": IDR, "season_name": "Weekend", "room_type": self.dlx,
 			"start_date": d(1), "end_date": d(1), "adjustment_type": "Absolute",
-			"adjustment_value": 365000, "priority": 1000}).insert(ignore_permissions=True)
+			"adjustment_value": 410000, "priority": 1000}).insert(ignore_permissions=True)
 		# a season with the same price but its own name is not final: the tier still moves it
-		self.assertEqual(self.quote(self.dlx, 1)["nightly"][0]["rate"], 438000)
+		self.assertEqual(self.quote(self.dlx, 1)["nightly"][0]["rate"], 492000)
 		self.assertFalse(pricing.is_calendar_night(IDR, d(1), self.dlx))
 		frappe.db.delete("Season", {"property": IDR})
-		price_night(IDR, self.dlx, d(1), 365000)
+		price_night(IDR, self.dlx, d(1), 410000)
 		self.assertTrue(pricing.is_calendar_night(IDR, d(1), self.dlx))
+
+	# -- guardrails and the busy house's minimum ----------------------------------
+
+	def rail(self, floor=1, ceiling=10**9, prop=IDR, rt=None, days=None):
+		frappe.get_doc({"doctype": "Rate Guardrail", "property": prop, "room_type": rt,
+		                "floor_price": floor, "ceiling_price": ceiling,
+		                "days_of_week": days}).insert(ignore_permissions=True)
+
+	def test_a_typed_price_outside_a_guardrail_saves_nothing(self):
+		self.rail(floor=300_000, ceiling=600_000, rt=self.dlx)
+		for price, why in ((250_000, "250,000 is below the floor of [^0-9]*300,000"),
+		                   (650_000, "650,000 is above the ceiling of [^0-9]*600,000")):
+			with self.subTest(price=price), self.assertRaisesRegex(frappe.ValidationError, why):
+				rates.set_night_prices(
+					IDR, self.picked(self.rt["SUP"], 1) + self.picked(self.dlx, 1), price=price)
+		self.assertEqual(self.seasons(), 0)
+		rates.set_night_prices(IDR, self.picked(self.dlx, 1), price=600_000)
+		self.assertEqual(self.rate_of(self.dlx, 1), 600_000.0)
+
+	def test_the_refusal_names_the_night_in_the_property_currency(self):
+		frappe.db.set_value("Property", EUR, "country", "Germany")
+		frappe.clear_document_cache("Property", EUR)
+		self.rail(floor=90, ceiling=150, prop=EUR)
+		for save in (
+			lambda: rates.set_night_prices(EUR, self.picked(self.eur, 3), price=85.5),
+			lambda: api.set_room_rate(EUR, self.eur, d(3), d(3), 85.5),
+		):
+			with self.assertRaises(frappe.ValidationError) as caught:
+				save()
+			self.assertIn("\u20ac85.50 is below the floor of \u20ac90", str(caught.exception))
+			self.assertNotIn("\u20b9", str(caught.exception))
+		with self.assertRaisesRegex(frappe.ValidationError, f"STD {d(3)}"):
+			rates.set_night_prices(EUR, self.picked(self.eur, 3), price=85.5)
+
+	def test_a_guardrail_for_some_weekdays_holds_on_those_only(self):
+		self.rail(floor=500_000, rt=self.dlx, days="sat")  # d(3) is a Saturday
+		with self.assertRaisesRegex(frappe.ValidationError, "below the floor"):
+			rates.set_night_prices(IDR, self.picked(self.dlx, 2, 3), price=425_000)
+		self.assertEqual(self.seasons(), 0)
+		rates.set_night_prices(IDR, self.picked(self.dlx, 2), price=425_000)
+
+	def test_a_percentage_is_held_to_the_guardrails_by_the_price_it_makes(self):
+		self.rail(floor=360_000, ceiling=420_000, rt=self.dlx)
+		for percent, why in ((10, "427,900 is above the ceiling"), (-10, "350,100 is below the floor")):
+			with self.subTest(percent=percent), self.assertRaisesRegex(frappe.ValidationError, why):
+				rates.set_night_prices(IDR, self.picked(self.dlx, 1), percent=percent)
+		self.assertEqual(self.seasons(), 0)
+		rates.set_night_prices(IDR, self.picked(self.dlx, 1), percent=5)
+		self.assertEqual(self.rate_of(self.dlx, 1), 408_450.0)
+
+	def test_a_percentage_has_to_fit_before_and_after_the_busy_house(self):
+		"""The night is 50% sold, so a +20% rule sits on it. Cancellations would
+		take the rule away again, so the floor reads the season's own price and
+		the ceiling reads what the night sells for."""
+		self.busy_house()
+		self.rail(floor=380_000, ceiling=460_000, rt=self.dlx)
+		with self.assertRaisesRegex(frappe.ValidationError, "369,550 is below the floor"):
+			rates.set_night_prices(IDR, self.picked(self.dlx, 1), percent=-5)
+		with self.assertRaisesRegex(frappe.ValidationError, "462,132 is above the ceiling"):
+			rates.set_night_prices(IDR, self.picked(self.dlx, 1), percent=-1)
+		self.assertEqual(self.seasons(), 0)
+
+	def test_a_typed_price_under_the_busy_house_minimum_is_refused(self):
+		self.busy_house()  # 50% full on d(1) and d(2): never below Rp 400.000
+		with self.assertRaisesRegex(frappe.ValidationError, "Blocked by the hurdle rate.*400,000"):
+			rates.set_night_prices(IDR, self.picked(self.dlx, 10, 1), price=365_000)
+		self.assertEqual(self.seasons(), 0)
+		# a night that is not that full takes it
+		rates.set_night_prices(IDR, self.picked(self.dlx, 10), price=365_000)
+		self.assertEqual(self.rate_of(self.dlx, 10), 365_000.0)
+
+	# -- extra adults and children pay on top of a typed price ----------------------
+
+	def extras(self, rt, adult=75_000, child=50_000, **fields):
+		frappe.db.set_value("Room Type", rt, {
+			"extra_adult_price": adult, "child_price": child,
+			"adults_capacity": 4, "children_capacity": 2, **fields})
+		frappe.clear_document_cache("Room Type", rt)
+
+	def night_for(self, rt, day, adults, children=0, prop=IDR):
+		return pricing.quote(prop, rt, d(day), d(day + 1), adults, children)["nightly"][0]["rate"]
+
+	PARTIES = (((1, 0), 425_000), ((2, 0), 425_000), ((3, 0), 500_000),
+	           ((3, 1), 550_000), ((2, 2), 525_000))
+
+	def test_extra_adults_and_children_pay_on_top_of_a_typed_price(self):
+		self.extras(self.dlx)
+		price_night(IDR, self.dlx, d(3), 425_000)
+		for (adults, children), want in self.PARTIES:
+			with self.subTest(adults=adults, children=children):
+				self.assertEqual(self.night_for(self.dlx, 3, adults, children), want)
+				cal = rates.rate_calendar(IDR, d(3), days=1, adults=adults, children=children)
+				row = [r for r in cal["room_types"] if r["room_type"] == self.dlx][0]
+				self.assertEqual(row["nights"][0]["rate"], float(want))
+				options = rates.rate_options(IDR, self.dlx, d(3), d(4), adults, children)
+				self.assertEqual(options["nights"][0]["rate"], float(want))
+
+	def test_a_party_at_a_typed_price_quotes_like_a_room_listed_at_it(self):
+		"""Three adults and a child, in 0, 2 and 3 decimals and however the
+		property shows its prices: the typed night is the money of a room whose
+		own price is the typed one, with the same extra-guest prices."""
+		for label, prop, attr, typed, listed in self.SCENARIOS:
+			rt = self.dlx if attr == "dlx" else getattr(self, attr)
+			extra = {"extra_adult_price": listed / 5, "child_price": listed / 10}
+			self.extras(rt, adult=extra["extra_adult_price"], child=extra["child_price"])
+			own = make_room_type(prop, "OWN", base_price=typed, **extra,
+			                     **({"tax_percent": 10} if prop != IDR else {}))
+			self.extras(own, adult=extra["extra_adult_price"], child=extra["child_price"])
+			price_night(prop, rt, d(3), typed)
+			for cfg in self.SETTINGS:
+				with self.subTest(hotel=label, **cfg):
+					self.settings(prop, levy=10, **cfg)
+					got = pricing.quote(prop, rt, d(3), d(4), 3, 1)
+					want = pricing.quote(prop, own, d(3), d(4), 3, 1)
+					for key in ("amount_after_tax", "room_levy", "room_total", "totals"):
+						self.assertEqual(got[key], want[key], key)
+
+	def test_a_booking_and_its_bill_carry_the_extra_guests(self):
+		self.settings(IDR, tax=1, levy_in=1, levy=10)
+		self.extras(self.dlx)
+		price_night(IDR, self.dlx, d(3), 425_000)
+		res = make_reservation(IDR, self.dlx, d(3), d(4), adults=3, children=1)
+		self.assertAlmostEqual(float(res.night_rates[0].rate) * 1.21, 550_000, places=3)
+		folio_mod.open_folio(res)
+		folio_mod.post_room_night(res, d(3))
+		total = frappe.db.get_value("Folio", guest_folio(res.name), "grand_total")
+		self.assertAlmostEqual(float(total), 550_000, places=4)
+
+	def test_a_stay_with_no_locked_rates_bills_the_extra_guests_too(self):
+		"""Stays booked before rates were locked are priced when billed."""
+		self.settings(IDR)
+		self.extras(self.dlx)
+		res = make_reservation(IDR, self.dlx, d(3), d(4), adults=3)
+		folio_mod.open_folio(res)
+		price_night(IDR, self.dlx, d(3), 425_000)
+		res.set("night_rates", [])
+		folio_mod.post_room_night(res, d(3))
+		line = frappe.db.get_value("Folio Charge", {"reservation": res.name, "charge_type": "Room"},
+		                           "amount")
+		self.assertEqual(float(line), 500_000.0)
+
+	def test_a_room_sold_for_one_shows_the_second_guest_on_top(self):
+		"""The calendar's cell is for two adults. Where the room is sold for one,
+		the second is an extra adult, on the cell and on what saving answers."""
+		self.extras(self.dlx, base_occupancy=1)
+		out = rates.set_night_prices(IDR, self.picked(self.dlx, 3), price=425_000)
+		self.assertEqual(out["nights"][0]["rate"], 500_000.0)
+		self.assertEqual(self.rate_of(self.dlx, 3), 500_000.0)
+		self.assertEqual(self.night_for(self.dlx, 3, 1), 425_000)
+		grid = api.availability_calendar(IDR, d(3), days=1)
+		row = [r for r in grid["room_types"] if r["room_type"] == self.dlx][0]
+		self.assertEqual(row["cells"][0]["rate"], 500_000.0)
+
+	def test_a_one_guest_price_and_a_small_group_rate_give_way_to_the_typed_price(self):
+		self.extras(self.dlx, single_occupancy_price=300_000, base_occupancy=4,
+		            small_group_max_adults=4, small_group_price_per_adult=90_000)
+		price_night(IDR, self.dlx, d(3), 425_000)
+		for adults, children, want in ((1, 0, 425_000), (2, 0, 425_000), (2, 1, 475_000)):
+			with self.subTest(adults=adults, children=children):
+				self.assertEqual(self.night_for(self.dlx, 3, adults, children), want)
+
+	def test_a_season_the_hotel_set_to_a_price_still_charges_one_price(self):
+		self.extras(self.dlx)
+		self.hotel_season(self.dlx, 3, 3, 425_000, kind="Absolute")
+		self.assertEqual([self.night_for(self.dlx, 3, a, c) for a, c in ((2, 0), (3, 1))],
+		                 [425_000, 425_000])
+
+	# -- only the calendar's own seasons are the calendar's ------------------------
+
+	def test_a_hotel_season_named_like_ours_stays_an_ordinary_season(self):
+		self.busy_house()
+		self.extras(self.dlx)
+		ours = dict(season_name=f"Calendar · DLX · {d(1)}", room_type=self.dlx,
+		            start_date=d(1), end_date=d(1), priority=1000)
+		for change in ({"season_name": "Calendar · Gala dinner"},
+		               {"season_name": f"Calendar · DLX · {d(2)}"},
+		               {"priority": 100}, {"end_date": d(2)}, {"room_type": ""}):
+			with self.subTest(**change):
+				name = frappe.get_doc({
+					"doctype": "Season", "property": IDR, "adjustment_type": "Absolute",
+					"adjustment_value": 410_000, **ours, **change,
+				}).insert(ignore_permissions=True).name
+				# the busy house moves it and a third guest adds nothing
+				self.assertEqual(self.night_for(self.dlx, 1, 3), 492_000)
+				self.assertFalse(self.night(self.dlx, d(1))["calendar_price"])
+				self.assertEqual(clear_night(IDR, self.dlx, d(1)), {"cleared": 0})
+				self.assertTrue(frappe.db.exists("Season", name))
+				frappe.delete_doc("Season", name, ignore_permissions=True)
+
+	def test_a_calendar_season_changed_by_hand_becomes_the_hotels_own(self):
+		first = price_night(IDR, self.dlx, d(3), 425_000)["season"]
+		frappe.db.set_value("Season", first, "priority", 50)
+		self.assertFalse(self.night(self.dlx, d(3))["calendar_price"])
+		second = price_night(IDR, self.dlx, d(3), 449_000)["season"]
+		self.assertNotEqual(first, second)
+		self.assertEqual(self.rate_of(self.dlx, 3), 449_000.0)
+		clear_night(IDR, self.dlx, d(3))
+		self.assertEqual((self.rate_of(self.dlx, 3), self.seasons()), (425_000.0, 1))
+
+	def test_renaming_a_room_code_keeps_its_calendar_prices(self):
+		price_night(IDR, self.dlx, d(3), 425_000)
+		frappe.db.set_value("Room Type", self.dlx, "room_type_code", "DLXR")
+		frappe.clear_document_cache("Room Type", self.dlx)
+		self.assertTrue(self.night(self.dlx, d(3))["calendar_price"])
+		price_night(IDR, self.dlx, d(3), 449_000)
+		self.assertEqual((self.seasons(), self.rate_of(self.dlx, 3)), (1, 449_000.0))
+		self.assertEqual(clear_night(IDR, self.dlx, d(3)), {"cleared": 1})
+		self.assertEqual(self.seasons(), 0)
+
+	# -- one night, one season -----------------------------------------------------
+
+	def twin(self, season):
+		return frappe.copy_doc(frappe.get_doc("Season", season)).insert(ignore_permissions=True).name
+
+	def test_reset_removes_every_calendar_season_of_the_night(self):
+		self.twin(price_night(IDR, self.dlx, d(3), 425_000)["season"])
+		self.assertEqual(self.seasons(), 2)
+		self.assertEqual(clear_night(IDR, self.dlx, d(3)), {"cleared": 1})
+		self.assertEqual((self.seasons(), self.rate_of(self.dlx, 3)), (0, 389_000.0))
+
+	def test_saving_a_night_that_holds_two_leaves_one(self):
+		self.twin(price_night(IDR, self.dlx, d(3), 425_000)["season"])
+		price_night(IDR, self.dlx, d(3), 449_000)
+		self.assertEqual((self.seasons(), self.rate_of(self.dlx, 3)), (1, 449_000.0))
+
+	# -- limits ---------------------------------------------------------------------
+
+	def test_at_most_400_nights_are_priced_at_once(self):
+		one = self.picked(self.dlx, 1)
+		for save in (lambda n: rates.set_night_prices(IDR, n, price=425_000),
+		             lambda n: rates.clear_night_prices(IDR, n)):
+			with self.assertRaisesRegex(frappe.ValidationError, "at most 400 nights"):
+				save(one * 401)
+		self.assertEqual(self.seasons(), 0)
+		rates.set_night_prices(IDR, one * 400, price=425_000)
+		self.assertEqual(self.seasons(), 1)
+
+	def test_nights_are_priced_from_the_business_date_to_500_days_ahead(self):
+		for day in (-1, 500):
+			with self.subTest(day=day), self.assertRaisesRegex(frappe.ValidationError, "can be priced"):
+				rates.set_night_prices(IDR, self.picked(self.dlx, 1, day), price=425_000)
+		self.assertEqual(self.seasons(), 0)
+		rates.set_night_prices(IDR, self.picked(self.dlx, 0, 499), price=425_000)
+		self.assertEqual(self.seasons(), 2)
+
+	def test_past_calendar_seasons_are_removed_after_90_days(self):
+		self.settings(IDR)
+		make_room(IDR, self.rt["SUP"], "101")
+		rates.set_night_prices(IDR, self.picked(self.dlx, 1, 9, 10, 99, 120)
+		                       + self.picked(self.rt["SUP"], 1, 2), price=425_000)
+		# a guest still in the house, whose stay covers the SUP night d(2) only
+		make_reservation(IDR, self.rt["SUP"], d(2), d(101), status="Checked In",
+		                 room=make_room(IDR, self.rt["SUP"], "102"))
+		self.hotel_season(self.dlx, 1, 1, 20)
+		frappe.db.set_value("Property", IDR, "business_date", d(100))
+		rates.expire_past_night_prices()
+		left = sorted((r.room_type == self.dlx, str(r.start_date), r.season_name.split(" · ")[0])
+		              for r in frappe.get_all("Season", filters={"property": IDR},
+		                                      fields=["room_type", "start_date", "season_name"]))
+		self.assertEqual(left, [
+			(False, d(2), "Calendar"),  # the open stay covers it
+			(True, d(1), "High season"),  # the hotel's own is not ours to remove
+			(True, d(10), "Calendar"), (True, d(99), "Calendar"), (True, d(120), "Calendar")])
+
+	def test_the_expiry_runs_every_day(self):
+		from kamra import hooks
+		jobs = [job for slot in hooks.scheduler_events["cron"].values() for job in slot]
+		self.assertIn("kamra.rates.expire_past_night_prices", jobs)
+
+	# -- the channel manager hears of it ------------------------------------------------
+
+	def test_setting_and_resetting_a_night_queue_a_channel_update(self):
+		self.at(TODAY, "kamra.channel_ari")
+		connection = frappe.get_doc({
+			"doctype": "Channel Manager Connection", "property": IDR, "provider": "Channex",
+			"active": 1, "external_property_id": "ut-calendar", "webhook_secret": "ut-hook",
+			"ari_batch_seconds": 0}).insert(ignore_permissions=True).name
+
+		def queued():
+			rows = frappe.get_all("Channel ARI Outbox", filters={"connection": connection},
+			                      fields=["date_from", "date_to", "kinds"])
+			frappe.db.delete("Channel ARI Outbox", {"connection": connection})
+			return sorted((str(r.date_from), str(r.date_to), r.kinds) for r in rows)
+
+		queued()
+		night = [(d(3), d(3), "restrictions")]
+		price_night(IDR, self.dlx, d(3), 425_000)
+		self.assertEqual(queued(), night)
+		price_night(IDR, self.dlx, d(3), 449_000)
+		self.assertEqual(queued(), night)
+		clear_night(IDR, self.dlx, d(3))
+		self.assertEqual(queued(), night)
+
+
+class TwoPeoplePriceOneNightTestCase(IntegrationTestCase):
+	"""Two people saving the same night at the same moment, each on a database
+	connection of their own, as two requests are."""
+
+	PROP = "UT Calendar Race"
+
+	def setUp(self):
+		super().setUp()
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
+		make_property(self.PROP, country="Indonesia", currency="IDR", business_date=TODAY)
+		self.rt = make_room_type(self.PROP, "DLX", base_price=389_000)
+		self.addCleanup(self.remove)
+
+	def remove(self):
+		frappe.db.rollback()
+		for doctype in ("Season", "Agent Action Log", "Room Type"):
+			frappe.db.delete(doctype, {"property": self.PROP})
+		frappe.db.delete("Property", {"name": self.PROP})
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- undo the committed fixtures
+		frappe.clear_document_cache("Property", self.PROP)
+
+	def two_desks(self, first, second, *, one_after_the_other: bool, snapshot_isolation: int | None = None):
+		"""Both read, then both save one night. With `one_after_the_other` the
+		second saves once the first has written but not yet committed, the order
+		that leaves two seasons behind; without it they press together. Returns
+		{price: "saved" or what stopped it}."""
+		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- the other connections must see the fixtures
+		site, sites_path = frappe.local.site, frappe.local.sites_path
+		both_read, written = threading.Barrier(2), threading.Event()
+		outcomes = {}
+
+		def save(price):
+			frappe.init(site, sites_path=sites_path)
+			try:
+				frappe.connect()
+				frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
+				frappe.local.lang = "en"
+				# MariaDB 11.8 has this on and stops a late writer by itself; older
+				# servers (and 11.8 with it off) let both through
+				if snapshot_isolation is not None and frappe.db.sql(
+						"SHOW VARIABLES LIKE 'innodb_snapshot_isolation'"):
+					frappe.db.sql("SET SESSION innodb_snapshot_isolation = %s", snapshot_isolation)
+				frappe.db.get_value("Room Type", self.rt, "name")  # a request has read already
+				both_read.wait(timeout=30)
+				if one_after_the_other and price == second:
+					written.wait(timeout=30)
+				rates.set_night_prices(self.PROP, [{"room_type": self.rt, "date": d(3)}], price=price)
+				written.set()
+				time.sleep(1)  # still open when the other one writes
+				frappe.db.commit()  # nosemgrep: frappe-manual-commit -- as the request would at its end
+				outcomes[price] = "saved"
+			except Exception as e:
+				frappe.db.rollback()
+				outcomes[price] = e
+			finally:
+				frappe.destroy()
+
+		threads = [threading.Thread(target=save, args=(price,)) for price in (first, second)]
+		for thread in threads:
+			thread.start()
+		for thread in threads:
+			thread.join(timeout=90)
+		frappe.db.rollback()  # a fresh snapshot, to see what they committed
+		return outcomes
+
+	def seasons(self):
+		return [float(v) for v in frappe.get_all(
+			"Season", filters={"property": self.PROP}, pluck="adjustment_value")]
+
+	def second_save_before_the_first_is_done(self, snapshot_isolation):
+		outcomes = self.two_desks(425_000, 449_000, one_after_the_other=True,
+		                          snapshot_isolation=snapshot_isolation)
+		self.assertEqual(outcomes[425_000], "saved", outcomes)
+		self.assertIsInstance(outcomes[449_000], frappe.ValidationError, outcomes)
+		self.assertIn("Try again", str(outcomes[449_000]))
+		self.assertEqual(self.seasons(), [425_000.0])
+		# and trying again changes that one season
+		rates.set_night_prices(self.PROP, [{"room_type": self.rt, "date": d(3)}], price=449_000)
+		self.assertEqual(self.seasons(), [449_000.0])
+
+	def test_a_late_second_save_is_asked_to_try_again(self):
+		self.second_save_before_the_first_is_done(None)
+
+	def test_a_late_second_save_leaves_one_season_without_snapshot_isolation(self):
+		self.second_save_before_the_first_is_done(0)
+
+	def test_two_saves_at_the_same_moment_leave_one_season(self):
+		outcomes = self.two_desks(425_000, 449_000, one_after_the_other=False)
+		saved = [price for price, out in outcomes.items() if out == "saved"]
+		self.assertEqual(len(saved), 1, outcomes)
+		self.assertEqual(self.seasons(), [float(saved[0])])
