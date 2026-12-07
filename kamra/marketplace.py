@@ -192,6 +192,10 @@ def registry(property: str):
 				        "USt-IdNr., Euro. City tax as a folio line. "
 				        "Community-requested.",
 				        detail="Included"),
+				_module("China",
+				        "Alipay and WeChat Pay at the desk, POS and online "
+				        "payment links, Yuan.",
+				        detail="Included"),
 				_link("Your country",
 				      "Not listed yet? A country pack is one Python file. "
 				      "Follow the guide, or pick up an open country pack "

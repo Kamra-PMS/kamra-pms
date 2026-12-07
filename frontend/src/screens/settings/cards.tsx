@@ -363,11 +363,15 @@ function GatewayHelp({ property, gateway, hasKeys }: {
           {t("In Razorpay, add a webhook for the payment_link.paid event pointing to")}{" "}
           <code className="select-all break-all rounded bg-white px-1 py-0.5 text-xs">{info.webhook_url}</code>
         </p>
-      ) : (
+      ) : info.gateway === "Cashfree" ? (
         <p>
           {t("Nothing to set up in Cashfree: every link reports back to")}{" "}
           <code className="select-all break-all rounded bg-white px-1 py-0.5 text-xs">{info.webhook_url}</code>
           . {t("Guests need a mobile number on their profile to receive a Cashfree link.")}
+        </p>
+      ) : (
+        <p>
+          <code className="select-all break-all rounded bg-white px-1 py-0.5 text-xs">{info.webhook_url}</code>
         </p>
       )}
     </div>

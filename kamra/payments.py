@@ -149,6 +149,18 @@ def cashfree_webhook():
 	return _webhook("Cashfree")
 
 
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def alipay_webhook():
+	"""Alipay posts here for every payment link (set per link as notify_url)."""
+	return _webhook("Alipay")
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+def wechat_pay_webhook():
+	"""WeChat Pay posts here for every payment link (set per link as notify_url)."""
+	return _webhook("WeChat Pay")
+
+
 @frappe.whitelist()
 @require_perm("Folio", "audit_voids")
 def gateway_info(property: str, gateway: str = "") -> dict:
