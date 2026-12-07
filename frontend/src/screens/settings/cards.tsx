@@ -1030,7 +1030,8 @@ export function LaundryRatesCard({ property }: { property: string }) {
         {rates.length === 0 ? (
           <p className="py-3 text-sm text-zinc-400">{translateUI("No rates yet - add the first item.")}</p>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[28rem] text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
                 <th className="py-1.5">{translateUI("Item")}</th><th>{translateUI("Service")}</th>
@@ -1054,6 +1055,7 @@ export function LaundryRatesCard({ property }: { property: string }) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -1167,7 +1169,8 @@ export function HurdleRatesCard({ property }: { property: string }) {
           <p className="py-3 text-sm text-zinc-400">{translateUI("No tiers yet - e.g. `at 80% occupancy, +15% premium, minimum $")}{cur()}6,000`.
           </p>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[32rem] text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
                 <th className="py-1.5">{translateUI("When occupancy ≥")}</th>
@@ -1193,6 +1196,7 @@ export function HurdleRatesCard({ property }: { property: string }) {
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </CardContent>
     </Card>

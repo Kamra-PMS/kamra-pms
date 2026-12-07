@@ -473,7 +473,8 @@ function IndentSheet({
         <div className="mb-3 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">{translate("No recipe for ")}{indent.uncosted.join(", ")}{translate(" - those dishes aren't on this list and won't be pulled from stock.")}</div>
       )}
 
-      <table className="w-full text-sm">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[32rem] text-sm">
         <thead>
           <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-400">
             <th className="py-2 pr-3 font-medium">{translate("Ingredient")}</th>
@@ -511,6 +512,7 @@ function IndentSheet({
           ))}
         </tbody>
       </table>
+      </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         {indent.by_kitchen.map((k) => (
@@ -601,7 +603,8 @@ function CountSheet({
           onChange={(e) => setActual(e.target.value)}
         />
       </Field>
-      <table className="w-full text-sm">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[24rem] text-sm">
         <thead>
           <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-400">
             <th className="py-2 pr-3 font-medium">{translate("Item")}</th>
@@ -630,6 +633,7 @@ function CountSheet({
           ))}
         </tbody>
       </table>
+      </div>
     </Sheet>
   )
 }

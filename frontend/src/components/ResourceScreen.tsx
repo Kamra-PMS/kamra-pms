@@ -756,7 +756,7 @@ export function ResourceScreen({
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder={t("Search…")}
-                  className="w-full rounded-lg border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 sm:w-56"
+                  className="w-full rounded-lg border border-zinc-300 bg-white py-1.5 pl-8 pr-3 text-base focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 sm:w-56 sm:text-sm"
                 />
               </div>
             ) : null}
@@ -767,7 +767,7 @@ export function ResourceScreen({
                 onChange={(e) =>
                   setFilterVals((v) => ({ ...v, [f.field]: e.target.value }))
                 }
-                className="max-w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+                className="max-w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-base focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 sm:text-sm"
               >
                 <option value="">{t("{label}: all", { label: t(f.label) })}</option>
                 {f.options
@@ -789,7 +789,7 @@ export function ResourceScreen({
                 <input
                   type="date"
                   aria-label={(`${t(config.dateFilter.label)} ${t("from")}`)}
-                  className="max-w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                  className="max-w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-base sm:text-sm"
                   value={dateFrom}
                   onChange={(e) => setDateFrom(e.target.value)}
                 />
@@ -797,7 +797,7 @@ export function ResourceScreen({
                 <input
                   type="date"
                   aria-label={(`${t(config.dateFilter.label)} ${t("to")}`)}
-                  className="max-w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+                  className="max-w-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-base sm:text-sm"
                   value={dateTo}
                   onChange={(e) => setDateTo(e.target.value)}
                 />

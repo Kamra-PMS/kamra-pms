@@ -1873,7 +1873,7 @@ export default function POS() {
 
       {/* phone: the bill's essentials ride along on the other panes */}
       {mobilePane !== "bill" && (cart.length > 0 || selected) && (
-        <div className="sticky bottom-2 z-30 flex shrink-0 items-center gap-2 rounded-xl border border-brand-200 bg-white p-2 shadow-lg md:hidden">
+        <div className="sticky bottom-[max(0.5rem,env(safe-area-inset-bottom))] z-30 flex shrink-0 items-center gap-2 rounded-xl border border-brand-200 bg-white p-2 shadow-lg md:hidden">
           <button type="button" onClick={() => setMobilePane("bill")} className="min-w-0 flex-1 text-left">
             <div className="truncate text-[10px] font-semibold uppercase tracking-wide text-brand-700">
               {cart.length > 0

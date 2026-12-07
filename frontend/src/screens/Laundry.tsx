@@ -995,7 +995,8 @@ function PriceMenu({
             })}
           </p>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[28rem] text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
                 <th className="py-1.5">{t("Item")}</th>
@@ -1049,6 +1050,7 @@ function PriceMenu({
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </CardContent>
     </Card>
@@ -1106,7 +1108,8 @@ function Billing({
               </p>
             )}
             {rev.by_service.length > 0 && (
-              <table className="mt-3 w-full text-sm">
+              <div className="mt-3 overflow-x-auto">
+              <table className="w-full min-w-[20rem] text-sm">
                 <thead>
                   <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
                     <th className="py-1.5">{t("Service")}</th>
@@ -1129,6 +1132,7 @@ function Billing({
                   ))}
                 </tbody>
               </table>
+              </div>
             )}
           </CardContent>
         </Card>
@@ -1141,7 +1145,8 @@ function Billing({
         {recent.length === 0 ? (
           <p className="py-3 text-sm text-zinc-400">{t("Nothing delivered yet.")}</p>
         ) : (
-          <table className="w-full text-sm">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[36rem] text-sm">
             <thead>
               <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
                 <th className="py-1.5">{t("Room")}</th>
@@ -1194,6 +1199,7 @@ function Billing({
               ))}
             </tbody>
           </table>
+          </div>
         )}
         {delivered.length > 0 && (
           <p className="mt-3 text-right text-sm font-semibold">

@@ -370,7 +370,18 @@ export default function GuestJourney() {
   const load = useCallback(() => {
     if (name)
       call<Journey>("kamra.api.guest_journey", { guest: name }).then((d) => {
-        setData(d)
+        if (!d?.guest) return
+        setData({
+          ...d,
+          reservations: d.reservations ?? [],
+          timeline: d.timeline ?? [],
+          stats: d.stats ?? { bookings: 0, stays: 0, nights: 0, lifetime_value: 0, first_seen: "" },
+          documents: d.documents ?? {
+            id: { type: null, number: null, place_of_issue: null, issue_date: null, expiry_date: null, status: "none", on_file: false, scan_reservation: null, scan_on: null, file: false },
+            address_proof: { on_file: false }, photo: false,
+            used: { count: 0, last_on: null, last_reservation: null }, retention: null,
+          },
+        })
         setNotes(d.guest.notes ?? "")
       })
   }, [name])
@@ -413,7 +424,7 @@ export default function GuestJourney() {
       {/* identity card */}
       <Card className="mb-4">
         <CardContent className="py-5">
-          <div className="flex flex-wrap items-start gap-4">
+          <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-start">
             <GuestAvatar guestId={guest.name} has={!!data.documents?.photo} initial={guest.full_name?.slice(0, 1) ?? "G"} />
             <div className="min-w-0 flex-1">
               <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
@@ -430,38 +441,39 @@ export default function GuestJourney() {
               </h1>
               <p className="mt-0.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-zinc-500">
                 {guest.phone && (
-                  <span className="inline-flex items-center gap-1">
-                    <Phone className="size-3.5" aria-hidden />
+                  <span className="inline-flex min-w-0 items-center gap-1 break-all">
+                    <Phone className="size-3.5 shrink-0" aria-hidden />
                     {guest.phone}
                   </span>
                 )}
                 {guest.email && (
-                  <span className="inline-flex items-center gap-1">
-                    <Mail className="size-3.5" aria-hidden />
+                  <span className="inline-flex min-w-0 items-center gap-1 break-all">
+                    <Mail className="size-3.5 shrink-0" aria-hidden />
                     {guest.email}
                   </span>
                 )}
                 {guest.address && (
-                  <span className="inline-flex items-center gap-1">
-                    <MapPin className="size-3.5" aria-hidden />
+                  <span className="inline-flex min-w-0 items-center gap-1 break-words">
+                    <MapPin className="size-3.5 shrink-0" aria-hidden />
                     {guest.address}
                   </span>
                 )}
                 {guest.id_type && (
-                  <span className="inline-flex items-center gap-1">
-                    <Fingerprint className="size-3.5" aria-hidden />
+                  <span className="inline-flex min-w-0 items-center gap-1 break-all">
+                    <Fingerprint className="size-3.5 shrink-0" aria-hidden />
                     {guest.id_type} {guest.id_number ?? ""}
                   </span>
                 )}
               </p>
-              <div className="mt-4">
+              <div className="mt-4 min-w-0 overflow-x-auto">
                 <StayStrip rows={reservations} />
               </div>
             </div>
-            <div className="flex flex-col items-end gap-3">
+            <div className="flex w-full min-w-0 flex-col gap-3 sm:w-auto sm:items-end">
               {canBook && (
-                <div className="flex gap-2">
+                <div className="flex w-full gap-2 sm:w-auto">
                   <Button
+                    className="w-full sm:w-auto"
                     onClick={() =>
                       openBooking({
                         guest: guest.name,
@@ -474,7 +486,7 @@ export default function GuestJourney() {
                     <CalendarPlus className="size-4" aria-hidden />{translate("Book a stay")}</Button>
                 </div>
               )}
-              <div className="flex gap-6 text-right">
+              <div className="grid w-full grid-cols-2 gap-3 sm:flex sm:w-auto sm:gap-6 sm:text-right">
                 <StatCell label={translate("Stays")} value={String(stats.stays)} />
                 <StatCell label={translate("Nights")} value={String(stats.nights)} />
                 <StatCell

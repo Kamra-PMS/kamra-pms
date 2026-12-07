@@ -409,7 +409,8 @@ function PortalPanel() {
                 {unit.room_number}
                 <span className="ms-2 font-normal text-zinc-500">{unit.occupancy_status}</span>
               </div>
-              <div className="grid grid-cols-7 gap-1">
+              <div className="overflow-x-auto overscroll-x-contain">
+              <div className="grid min-w-[18rem] grid-cols-7 gap-1">
                 {days.map((day) => {
                   const stay = data.bookings.some((b) => b.room_number === unit.room_number && covers(day, b.check_in, b.check_out))
                   const held = blocks.some((b) => b.room === unit.room && covers(day, b.from_date, b.to_date))
@@ -421,6 +422,7 @@ function PortalPanel() {
                     </div>
                   )
                 })}
+              </div>
               </div>
             </section>
           ))}

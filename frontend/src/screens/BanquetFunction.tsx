@@ -912,7 +912,7 @@ function DetailTab({
       </div>
 
       {dirty && (
-        <div className="sticky bottom-4 flex items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
+        <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-3 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3">
           <span className="text-sm text-brand-900">
             {Object.keys(draft).length}{translate(" unsaved change")}{Object.keys(draft).length === 1 ? "" : translate("s")}
           </span>

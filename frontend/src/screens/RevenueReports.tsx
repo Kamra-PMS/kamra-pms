@@ -115,7 +115,7 @@ function BudgetVsActual() {
             <Target className="size-4 text-brand-600" aria-hidden />{translate("Budget vs Actual")}</CardTitle>
           <p className="mt-0.5 text-xs text-zinc-400">{translate("Month-to-date performance against your targets.")}</p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button variant="outline" onClick={() => setPeriod((p) => shiftMonth(p, -1))}>
             <ChevronLeft className="size-4" />
           </Button>

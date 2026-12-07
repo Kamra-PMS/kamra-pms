@@ -174,7 +174,7 @@ export default function BanquetCatalogue() {
       </CardHeader>
       <CardContent>
         <ErrorNote error={error} />
-        <div className="mb-4 flex gap-1 border-b border-zinc-200">
+        <div className="mb-4 flex gap-1 overflow-x-auto overscroll-x-contain shadow-[inset_0_-1px_0_var(--color-zinc-200)]">
           {(
             [
               ["menus", `Menus (${cat?.menus.length ?? 0})`, UtensilsCrossed],
@@ -186,7 +186,7 @@ export default function BanquetCatalogue() {
               key={id}
               onClick={() => setTab(id)}
               className={
-                "-mb-px inline-flex items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium " +
+                "inline-flex shrink-0 items-center gap-1.5 border-b-2 px-3 py-2 text-sm font-medium " +
                 (tab === id
                   ? "border-brand-600 text-brand-700"
                   : "border-transparent text-zinc-500 hover:text-zinc-800")

@@ -21,7 +21,7 @@ export function Button({
       className={cn(
         "pms-button",
         variant === "primary" && !/(?:^|\s)(?:[\w-]+:)*bg-/.test(className ?? "") && "pms-button-primary",
-        "inline-flex min-h-9 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pms)] px-3 py-1.5 text-sm font-medium leading-normal tracking-wide",
+        "inline-flex min-h-11 items-center justify-center gap-1.5 whitespace-nowrap rounded-[var(--radius-pms)] px-3 py-1.5 text-sm font-medium leading-normal tracking-wide sm:min-h-9",
         "transition-colors focus-visible:outline-2 focus-visible:outline-offset-2",
         "disabled:pointer-events-none disabled:opacity-50",
         variants[variant],

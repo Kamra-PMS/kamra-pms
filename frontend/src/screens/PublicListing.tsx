@@ -432,7 +432,7 @@ export default function PublicListing() {
 
   return (
     <div className="min-h-[100dvh] bg-zinc-50" style={accent}>
-      <header className="sticky top-0 z-20 border-b border-zinc-200/80 bg-white/90 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-zinc-200/80 bg-white/90 pt-[env(safe-area-inset-top)] backdrop-blur">
         <div className="mx-auto flex max-w-5xl items-center gap-3 px-5 py-3">
           <Link
             to={isSite ? `/book/${stayPathSuffix}` : backToSite}

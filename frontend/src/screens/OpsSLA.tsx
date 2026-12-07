@@ -155,11 +155,11 @@ export default function OpsSLA() {
             <AlarmClock className="size-5 text-brand-600" />{translate("Operations SLA")}</h1>
           <p className="text-xs text-zinc-500">{translate("Are guest requests being resolved inside their promised window?")}</p>
         </div>
-        <div className="flex items-center gap-2 text-sm">
-          <input type="date" className={inputCls} value={from}
+        <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 text-sm sm:w-auto sm:max-w-md">
+          <input type="date" className={`${inputCls} min-w-0`} value={from}
             onChange={(e) => setFrom(e.target.value)} />
           <span className="text-zinc-400">→</span>
-          <input type="date" className={inputCls} value={to}
+          <input type="date" className={`${inputCls} min-w-0`} value={to}
             onChange={(e) => setTo(e.target.value)} />
         </div>
       </div>

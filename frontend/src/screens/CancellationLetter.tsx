@@ -44,14 +44,16 @@ export default function CancellationLetter() {
   useEffect(() => {
     if (name)
       call<Letter>("kamra.api.cancellation_letter", { reservation: name }).then(
-        setD,
+        (letter) => {
+          if (letter?.reservation && letter.guest && letter.property) setD(letter)
+        },
       )
   }, [name])
 
   if (!d) return <p className="py-10 text-center text-zinc-400">{translate("Loading…")}</p>
 
   const r = d.reservation
-  const refundDue = Math.max(0, r.advance_paid - r.cancellation_fee)
+  const refundDue = Math.max(0, (r.advance_paid ?? 0) - (r.cancellation_fee ?? 0))
 
   return (
     <div className="mx-auto max-w-2xl">

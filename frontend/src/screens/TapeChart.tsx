@@ -904,7 +904,7 @@ export default function TapeChart() {
               placeholder={t("Search room…")}
               aria-label={t("Search room number or room type")}
               data-testid="tape-search"
-              className="w-full rounded-lg border border-zinc-200 bg-white py-1.5 ps-8 pe-2.5 text-sm text-zinc-900 placeholder:text-zinc-400 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+              className="w-full rounded-lg border border-zinc-200 bg-white py-1.5 ps-8 pe-2.5 text-base text-zinc-900 placeholder:text-zinc-400 focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 sm:text-sm"
             />
           </label>
           <div
@@ -1096,7 +1096,7 @@ export default function TapeChart() {
 
       {activeRangeBounds && cellRange && (
         <div
-          className="fixed bottom-4 end-4 z-40 rounded-lg border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-medium text-sky-900 shadow-lg"
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] end-[max(1rem,env(safe-area-inset-right))] z-40 rounded-lg border border-sky-300 bg-sky-50 px-3.5 py-2 text-xs font-medium text-sky-900 shadow-lg"
           data-testid="tape-range-preview"
         >
           {t("Room {room}: {from} → {to} ({n} nights)", {

@@ -34,7 +34,7 @@ export function GuestLaundryCard({ token }: Readonly<{ token: string }>) {
       .catch(() => setInfo(null)) // not checked in / no rate card → hide
   }, [token])
 
-  if (!info || info.rates.length === 0) return null
+  if (!info || !Array.isArray(info.rates) || info.rates.length === 0) return null
 
   const alreadyOpen = info.has_open_order || requested
 

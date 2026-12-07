@@ -72,7 +72,7 @@ export default function ConnectionBanner() {
 
   if (!offlineNow && !refused.length) return null
   return (
-    <div role="status" className="fixed inset-x-0 top-0 z-[100] text-sm font-medium text-white shadow">
+    <div role="status" className="fixed inset-x-0 top-0 z-[100] pt-[env(safe-area-inset-top)] text-sm font-medium text-white shadow">
       {offlineNow && (
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 bg-amber-500 px-4 py-1.5">
           <span className="flex items-center gap-2">

@@ -758,7 +758,8 @@ export default function RegistrationCard() {
 
           <section className="mt-5">
             <h2 className={sectionCls}>{t("Occupants")}</h2>
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[36rem] text-sm">
               <thead>
                 <tr className="border-b border-zinc-300 text-left text-[11px] uppercase tracking-wider text-zinc-400">
                   <th className="py-1 pe-3 font-medium">{t("Name")}</th>
@@ -791,6 +792,7 @@ export default function RegistrationCard() {
                   ))}
               </tbody>
             </table>
+            </div>
           </section>
 
           <p className="mt-6 text-[11px] leading-relaxed text-zinc-500">

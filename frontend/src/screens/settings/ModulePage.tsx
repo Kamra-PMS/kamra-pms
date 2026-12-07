@@ -289,7 +289,7 @@ export function ModulePage({
 
       {/* contextual save bar - only while there is something to save or report */}
       {(changed.length > 0 || msg) && !readOnly && (
-        <div className="sticky bottom-4 z-30">
+        <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-30">
           <div
             role="status"
             className="flex flex-wrap items-center gap-3 rounded-xl border border-zinc-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur"

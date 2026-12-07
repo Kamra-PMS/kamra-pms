@@ -522,7 +522,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
         </div>
       </div>
 
-      <div className="mb-4 flex gap-1 border-b border-zinc-200 print:hidden">
+      <div className="mb-4 flex gap-1 overflow-x-auto overscroll-x-contain border-b border-zinc-200 print:hidden">
         {tabs.map((x) => (
           <button
             key={x.id}
@@ -531,7 +531,7 @@ export default function Reports({ initialTab = "saved" }: { initialTab?: Tab }) 
               if (x.id === "builder" && tab !== "builder") resetBuilder(activeDataset || undefined)
               setTab(x.id)
             }}
-            className={`px-3 py-2 text-sm font-medium ${
+            className={`shrink-0 px-3 py-2 text-sm font-medium ${
               tab === x.id
                 ? "border-b-2 border-brand-600 text-brand-700"
                 : "text-zinc-500 hover:text-zinc-800"

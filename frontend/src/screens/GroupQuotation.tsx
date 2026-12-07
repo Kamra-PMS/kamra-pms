@@ -116,7 +116,8 @@ export default function GroupQuotation() {
           </div>
         </section>
 
-        <table className="w-full">
+        <div className="overflow-x-auto">
+        <table className="w-full min-w-[40rem]">
           <thead>
             <tr className="border-b border-zinc-200 text-left text-xs text-zinc-500">
               <th className="py-2 pr-2 font-medium">{translate("Room type")}</th>
@@ -159,6 +160,7 @@ export default function GroupQuotation() {
             )}
           </tfoot>
         </table>
+        </div>
 
         <section className="space-y-1 text-zinc-600">
           <div className="font-medium text-zinc-800">{translate("Terms")}</div>

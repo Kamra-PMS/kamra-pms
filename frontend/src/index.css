@@ -191,7 +191,9 @@ body {
   @apply bg-zinc-50 text-zinc-900 antialiased;
 }
 
-/* Shared form surface — keeps desks, sheets, and resource editors aligned. */
+/* Shared form surface — keeps desks, sheets, and resource editors aligned.
+   Mobile keeps ≥16px so iOS Safari does not auto-zoom on focus. Desktop
+   can stay denser; the mobile rule below also covers raw text-sm inputs. */
 .pms-input,
 .pms-field-control {
   width: 100%;
@@ -200,10 +202,30 @@ body {
   border: 1px solid var(--color-zinc-300);
   background: #fff;
   padding: 0.375rem 0.75rem;
-  font-size: 0.875rem;
+  font-size: 1rem;
   line-height: 1.4;
   color: var(--color-zinc-900);
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+@media (min-width: 640px) {
+  .pms-input,
+  .pms-field-control {
+    font-size: 0.875rem;
+  }
+}
+
+/* Beat Tailwind text-xs/text-sm on any focusable field at phone widths.
+   Do not use user-scalable=no / maximum-scale=1 — keep pinch-zoom available. */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="hidden"]):not([type="button"]):not([type="submit"]):not([type="reset"]):not([type="image"]),
+  textarea,
+  select {
+    font-size: 1rem !important;
+  }
+  .pms-input,
+  .pms-field-control {
+    min-height: 2.75rem;
+  }
 }
 .pms-input:hover:not(:disabled):not(:focus),
 .pms-field-control:hover:not(:disabled):not(:focus) {

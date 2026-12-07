@@ -392,7 +392,7 @@ export function BookingDialog(props: {
       setOptions(o)
       setForm((f) => ({
         ...f,
-        meal_plan: o.meal_plans.find((m) => m.is_default)?.name ?? "",
+        meal_plan: (o.meal_plans ?? []).find((m) => m.is_default)?.name ?? "",
       }))
     })
   }, [])

@@ -3,7 +3,7 @@ import type { InputHTMLAttributes, SelectHTMLAttributes, TextareaHTMLAttributes 
 
 /** Shared desk/form control classes — use with any native control. */
 export const inputCls =
-  "pms-input w-full rounded-[var(--radius-pms)] border border-zinc-300 bg-white px-3 py-1.5 text-sm text-zinc-900 " +
+  "pms-input w-full rounded-[var(--radius-pms)] border border-zinc-300 bg-white px-3 py-1.5 text-base text-zinc-900 sm:text-sm " +
   "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 " +
   "disabled:bg-zinc-50 disabled:text-zinc-400"
 

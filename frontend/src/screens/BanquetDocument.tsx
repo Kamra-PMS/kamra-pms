@@ -129,7 +129,8 @@ export default function BanquetDocument() {
 
         {kind === "invoice" && doc.receipts && doc.receipts.length > 0 && (
           <Section title={translate("Received")}>
-            <table className="w-full">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[28rem]">
               <tbody>
                 {doc.receipts.map((r, i) => (
                   <tr key={i} className="border-b border-zinc-100">
@@ -144,12 +145,14 @@ export default function BanquetDocument() {
                 ))}
               </tbody>
             </table>
+            </div>
           </Section>
         )}
 
         {doc.terms.length > 0 && kind !== "pack_list" && (
           <Section title={translate("Payment schedule")}>
-            <table className="w-full">
+            <div className="overflow-x-auto">
+            <table className="w-full min-w-[28rem]">
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-400">
                   <th className="py-1.5 font-medium">{translate("Milestone")}</th>
@@ -185,6 +188,7 @@ export default function BanquetDocument() {
                 ))}
               </tbody>
             </table>
+            </div>
           </Section>
         )}
 
@@ -524,7 +528,8 @@ function Lines({ doc, showsMoney }: { doc: Doc; showsMoney: boolean }) {
   const taxed = Number(doc.totals.tax) !== 0
   return (
     <Section title={(showsMoney ? translate("Charges") : translate("What's included"))}>
-      <table className="w-full">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[32rem]">
         <thead>
           <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-400">
             <th className="py-1.5 font-medium">{translate("Item")}</th>
@@ -588,6 +593,7 @@ function Lines({ doc, showsMoney }: { doc: Doc; showsMoney: boolean }) {
           ))}
         </tbody>
       </table>
+      </div>
     </Section>
   )
 }
@@ -661,7 +667,8 @@ function PackList({ doc }: { doc: Doc }) {
       </Section>
       {p.groups.map((g) => (
         <Section key={g.group} title={translate(g.group)}>
-          <table className="w-full">
+          <div className="overflow-x-auto">
+          <table className="w-full min-w-[20rem]">
             <tbody>
               {g.items.map((it, i) => (
                 <tr key={i} className="border-b border-zinc-100">
@@ -688,6 +695,7 @@ function PackList({ doc }: { doc: Doc }) {
               ))}
             </tbody>
           </table>
+          </div>
         </Section>
       ))}
     </>
@@ -701,7 +709,8 @@ function TaxBreakup({ doc }: { doc: Doc }) {
   const label = doc.header.tax_label ?? "GST"
   return (
     <Section title={translate("{v0} breakup", { v0: String(label) })}>
-      <table className="w-full">
+      <div className="overflow-x-auto">
+      <table className="w-full min-w-[28rem]">
         <thead>
           <tr className="border-b border-zinc-200 text-left text-xs uppercase tracking-wider text-zinc-400">
             <th className="py-1.5 font-medium">{(lang !== "en") ? t("Tax rate") : translate("Rate")}</th>
@@ -734,6 +743,7 @@ function TaxBreakup({ doc }: { doc: Doc }) {
           ))}
         </tbody>
       </table>
+      </div>
     </Section>
   )
 }

@@ -191,7 +191,7 @@ function AccountMenu({
               aria-label={t("Language")}
               value={lang}
               onChange={(e) => setLang(e.target.value)}
-              className="min-w-0 flex-1 rounded-md border border-zinc-200 bg-white px-2 py-1 text-xs text-zinc-800 outline-none focus:border-brand-600"
+              className="min-w-0 flex-1 rounded-md border border-zinc-200 bg-white px-2 py-2 text-base text-zinc-800 outline-none focus:border-brand-600"
             >
               {langs.map((l) => (
                 <option key={l.code} value={l.code}>
@@ -664,7 +664,7 @@ export default function AppShell() {
           <AppSwitcher apps={apps} current={currentApp ?? apps[0]} />
           {properties.length > 1 ? (
             <select
-              className="min-w-0 flex-1 truncate rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-sm font-medium focus:outline-2 focus:outline-brand-600 sm:max-w-[11rem] sm:flex-initial sm:px-2.5 md:max-w-[13rem] lg:max-w-xs"
+              className="min-w-0 flex-1 truncate rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-base font-medium focus:outline-2 focus:outline-brand-600 sm:max-w-[11rem] sm:flex-initial sm:px-2.5 sm:text-sm md:max-w-[13rem] lg:max-w-xs"
               value={property}
               onChange={(e) => switchProperty(e.target.value)}
               aria-label={t("Property")}
@@ -762,11 +762,13 @@ export default function AppShell() {
 
       {booking && canBook && (
         <Suspense fallback={null}>
-          <BookingDialog
-            initial={booking}
-            onClose={() => setBooking(null)}
-            onBooked={() => setRefreshKey((k) => k + 1)}
-          />
+          <ErrorBoundary>
+            <BookingDialog
+              initial={booking}
+              onClose={() => setBooking(null)}
+              onBooked={() => setRefreshKey((k) => k + 1)}
+            />
+          </ErrorBoundary>
         </Suspense>
       )}
 

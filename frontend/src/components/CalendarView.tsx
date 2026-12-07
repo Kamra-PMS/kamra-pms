@@ -76,7 +76,7 @@ export function CalendarView(props: {
           <CardTitle>{translate("Availability · ")}{rangeLabel(data.dates)}</CardTitle>
           <span className="text-xs text-zinc-400">{translate("Click a cell to start a booking")}</span>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           <Button
             variant="outline"
             aria-label={translate("Previous 14 days")}
@@ -93,7 +93,7 @@ export function CalendarView(props: {
           <input
             type="date"
             aria-label={translate("Jump to date")}
-            className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
+            className="order-last min-w-0 basis-full rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-base focus:outline-2 focus:outline-offset-1 focus:outline-brand-600 sm:order-none sm:basis-auto sm:text-sm"
             value={start}
             onChange={(e) => e.target.value && setStart(e.target.value)}
           />
