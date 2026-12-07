@@ -72,7 +72,7 @@ const inputCls =
 function Field(props: { label: string; children: React.ReactNode }) {
   useUILanguage()
   return (
-    <label className="block">
+    <label className="block min-w-0">
       <span className="mb-1.5 block text-sm font-medium text-zinc-600">
         {translate(props.label)}
       </span>
@@ -1553,7 +1553,7 @@ export function BookingDialog(props: {
                   ))}
                 </div>}
 
-                <div className={"grid grid-cols-2 gap-3 " + (dayUse ? "sm:grid-cols-4" : "sm:grid-cols-5")}>
+                <div className={"grid grid-cols-2 gap-3 " + (dayUse ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
                   <Field label={t("Check-in")}>
                     <input
                       type="date"
@@ -2005,7 +2005,7 @@ export function BookingDialog(props: {
                       min={1}
                       max={sleeps(rt, "adults")}
                       aria-label={translate("Room {v0} adults", { v0: String(i + 2) })}
-                      className="w-32 shrink-0"
+                      className="!w-32 shrink-0"
                       inputClassName={inputCls}
                       value={r.adults}
                       onChange={(n) =>

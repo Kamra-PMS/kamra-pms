@@ -35,10 +35,10 @@ export function CountInput({
     onChange(clampGuests(value + by, min, max))
   }
   const btn =
-    "flex shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white px-2 " +
+    "flex w-9 shrink-0 items-center justify-center rounded-lg border border-zinc-300 bg-white " +
     "text-zinc-600 hover:bg-zinc-50 disabled:opacity-40"
   return (
-    <div className={cn("flex items-stretch gap-1", className)}>
+    <div className={cn("flex w-full min-w-0 items-stretch gap-1", className)}>
       <button
         type="button"
         className={btn}
@@ -54,7 +54,12 @@ export function CountInput({
         min={min}
         max={max || undefined}
         aria-label={ariaLabel}
-        className={cn(inputClassName, "min-w-0 flex-1 text-center")}
+        // narrow box: little padding and no browser spinners, so the number shows
+        className={cn(
+          inputClassName,
+          "min-w-0 flex-1 !px-1 text-center [appearance:textfield]",
+          "[&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+        )}
         value={draft ?? String(value)}
         onChange={(e) => {
           setDraft(e.target.value)
