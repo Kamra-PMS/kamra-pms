@@ -7702,5 +7702,7 @@
   "A company account on credit, with no billing rules. Your next {ota} booking finds it here.": "Akun perusahaan dengan kredit, tanpa aturan penagihan. Pemesanan {ota} berikutnya akan menemukannya di sini.",
   "There is no account for {ota} yet. Ask Finance or a Hotel Admin to open it, or pick another account.": "Belum ada akun untuk {ota}. Minta Keuangan atau Admin Hotel membukanya, atau pilih akun lain.",
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Jika dilewati, kamar tetap ada di tagihan tamu. Nanti Anda masih bisa memakai Ganti perusahaan di tagihan.",
-  "The room is billed to {account}. The guest pays only the extras.": "Kamar ditagihkan ke {account}. Tamu hanya membayar biaya tambahan."
+  "The room is billed to {account}. The guest pays only the extras.": "Kamar ditagihkan ke {account}. Tamu hanya membayar biaya tambahan.",
+  "Bill the room to {account}?": "Tagihkan kamar ke {account}?",
+  "Yes, bill the room": "Ya, tagihkan kamar"
 }

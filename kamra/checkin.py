@@ -280,7 +280,8 @@ def _ota_key(name: str | None) -> str:
 def _ota_account_for(channel: str | None) -> tuple[str | None, str | None]:
 	"""(the company account that is this OTA's, why the one by its name can't
 	be used). One OTA, one account: a name that is already taken - switched
-	off, or not on credit - is never opened a second time."""
+	off, or not on credit - is never opened a second time. Looks at every
+	account whoever asks (get_all): one this person may not see is still taken."""
 	key = _ota_key(channel)
 	if not key:
 		return None, None
@@ -310,19 +311,28 @@ def _ota_offer(res) -> dict | None:
 	from kamra.channel_manager import canonical_channel
 	channel = canonical_channel(res.get("channel"))
 	match, blocked = _ota_account_for(channel)
-	accounts = frappe.get_all(
-		"Corporate Account", filters={"disabled": 0, "credit_allowed": 1},
-		fields=["name", "company_name"], order_by="company_name asc", limit=500)
-	if match and match not in {a.name for a in accounts}:
-		accounts.append(frappe._dict(name=match, company_name=frappe.db.get_value(
-			"Corporate Account", match, "company_name") or match))
+	# list only what this person may see. get_list refuses someone with no right
+	# on accounts at all, and check-in and the booking drawer both come through
+	# here, so they are listed none rather than stopped
+	may_see = bool(frappe.has_permission("Corporate Account", "select"))
+	accounts = []
+	if may_see:
+		# a role that may only pick (Night Auditor) gets the names alone
+		fields = ["name", "company_name"]
+		accounts = frappe.get_list(
+			"Corporate Account", filters={"disabled": 0, "credit_allowed": 1},
+			fields=fields, order_by="company_name asc", limit=500)
+		# the OTA's own can sit past the first 500
+		if match and match not in {a.name for a in accounts}:
+			accounts += frappe.get_list("Corporate Account", filters={"name": match},
+			                            fields=fields)
 	return {
 		"channel": channel,
 		"match": match,
 		"blocked": blocked,
-		"accounts": [{"name": a.name, "company_name": a.company_name or a.name}
+		"accounts": [{"name": a.name, "company_name": a.get("company_name") or a.name}
 		             for a in accounts],
-		"can_link": bool(frappe.has_permission("Folio", "bill")),
+		"can_link": bool(may_see and frappe.has_permission("Folio", "bill")),
 		"can_create": bool(channel and not match and not blocked
 		                   and frappe.has_permission("Corporate Account", "create")
 		                   and frappe.has_permission("City Ledger Account", "manage_accounts")),
@@ -869,9 +879,21 @@ def bill_room_to_ota_account(reservation: str, company: str | None = None, creat
 			frappe.throw(_("{0} is not on credit, so it cannot take the room. Tick \"Credit "
 			               "allowed\" on it under Companies first.").format(company))
 	from kamra.api import change_stay_company
+	from kamra.credit import CreditBlocked
 	name = frappe.db.get_value("Corporate Account", company, "company_name") or company
-	change_stay_company(res.name, _("{0} collected the room: billed to the account {1} at check-in")
-	                    .format(offer["channel"] or _("The OTA"), name), company)
+	try:
+		change_stay_company(res.name, _("{0} collected the room: billed to the account {1} at check-in")
+		                    .format(offer["channel"] or _("The OTA"), name), company)
+	except CreditBlocked as blocked:
+		# there is no override on this screen: say how to carry on instead.
+		# Still raised, so the request rolls the company change back
+		frappe.clear_messages()
+		frappe.throw(
+			_("Credit control blocks {0}. {1} Carry on with the check-in without the "
+			  "account and take no money for the room. Finance or a Hotel Admin can bill "
+			  "the room to it later with Change company on the bill.").format(
+				name, " ".join(blocked.reasons)),
+			CreditBlocked, title=_("Company credit"))
 	res.reload()
 	record_step(res, "billing_check", "done", payer="Company",
 	            note=_("Room billed to {0}").format(name))

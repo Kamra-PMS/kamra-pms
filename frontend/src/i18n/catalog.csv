@@ -1300,6 +1300,7 @@ Bill moved to {v0}.,Bill moved to {v0}.,نُقلت الفاتورة إلى {v0}.
 Bill no,Bill no,رقم الفاتورة,N.º de cuenta,Nº da fatura,账单编号,,,translated
 bill printer,bill printer,طابعة الفواتير,impresora de cuentas,impressora de faturas,账单打印机,,,translated
 Bill printer,Bill printer,طابعة الفواتير,Impresora de cuentas,Impressora de faturas,账单打印机,screens/CashierBoard.tsx,,translated
+Bill the room to {account}?,Bill the room to {account}?,تحميل الغرفة على {account}؟,¿Cargar la habitación a {account}?,Cobrar o quarto em {account}?,将房费记入 {account}？,components/OtaAccountOffer.tsx,account,translated
 Bill the room to {ota}'s account,Bill the room to {ota}'s account,تحميل الغرفة على حساب {ota},Cargar la habitación a la cuenta de {ota},Cobrar o quarto na conta de {ota},将房费记入 {ota} 的账户,components/OtaAccountOffer.tsx,ota,translated
 Bill the room to this account,Bill the room to this account,حمّل الغرفة على هذا الحساب,Cargar la habitación a esta cuenta,Cobrar o quarto nesta conta,将房费记入此账户,components/OtaAccountOffer.tsx,,translated
 Bill to,Bill to,فوترة إلى,Facturar a,Faturar para,付款方,screens/FolioView.tsx; screens/Receivables.tsx,,translated
@@ -4105,7 +4106,7 @@ Nights out of service,Nights out of service,ليالٍ خارج الخدمة,Noc
 Nights short,Nights short,ليالٍ ناقصة,Noches de menos,Diárias a menos,缺少间夜,,,translated
 Nights sold,Nights sold,الليالي المباعة,Noches vendidas,Noites vendidas,已售间夜,components/RoomInsights.tsx,,translated
 Nights you leave alone keep the price they were booked at.,Nights you leave alone keep the price they were booked at.,الليالي التي لا تغيّرها تحتفظ بالسعر الذي حُجزت به.,Las noches que no modifique conservan el precio con el que se reservaron.,As noites que você não alterar mantêm o preço da reserva.,未改动的夜晚保持预订时的价格。,components/StayRates.tsx,,translated
-No,No,لا,No,Não,否,components/RoomDrawer.tsx; screens/AuditPack.tsx; screens/BanquetFunction.tsx; screens/EndOfDayWizard.tsx; screens/Reports.tsx; screens/Today.tsx,,translated
+No,No,لا,No,Não,否,components/OtaAccountOffer.tsx; components/RoomDrawer.tsx; screens/AuditPack.tsx; screens/BanquetFunction.tsx; screens/EndOfDayWizard.tsx; screens/Reports.tsx; screens/Today.tsx,,translated
 No {gateway} account yet?,No {gateway} account yet?,لا تملك حساب {gateway} بعد؟,¿Aún no tiene cuenta {gateway}?,Ainda não tem conta {gateway}?,还没有 {gateway} 账户？,screens/settings/cards.tsx,gateway,translated
 No account matches.,No account matches.,لا يوجد حساب مطابق.,Ninguna cuenta coincide.,Nenhuma conta corresponde.,无匹配账户。,screens/Receivables.tsx,,translated
 No activity yet - their story starts with the first booking.,No activity yet - their story starts with the first booking.,لا نشاط بعد، تبدأ قصته مع أول حجز.,Aún no hay actividad. El historial comienza con la primera reserva.,Nenhuma atividade ainda - a história deles começa com a primeira reserva.,暂无活动 - 其记录从首次预订开始。,screens/GuestJourney.tsx,,translated
@@ -7383,6 +7384,7 @@ x regular,x regular,أضعاف السعر العادي,veces la normal,x normal,
 Year,Year,سنة,Año,Ano,年,screens/Recreation.tsx,,translated
 Year to date,Year to date,منذ بداية السنة,Acumulado del año,Acumulado do ano,本年至今,screens/Dashboard.tsx,,translated
 Yes,Yes,نعم,Sí,Sim,是,components/RoomDrawer.tsx; screens/AuditPack.tsx; screens/BanquetFunction.tsx; screens/EndOfDayWizard.tsx; screens/Reports.tsx; screens/Today.tsx,,translated
+"Yes, bill the room","Yes, bill the room",نعم، حمّل الغرفة,"Sí, cargar la habitación","Sim, cobrar o quarto",是，记入房费,components/OtaAccountOffer.tsx,,translated
 "Yes, refund {amount}","Yes, refund {amount}",نعم، رد {amount},"Sí, reembolsar {amount}","Sim, reembolsar {amount}",是，退款 {amount},screens/pos/RefundDialog.tsx,amount,translated
 yesterday,yesterday,أمس,ayer,ontem,昨天,screens/Inventory.tsx,,translated
 Yesterday,Yesterday,أمس,Ayer,Ontem,昨天,screens/Owner.tsx; screens/StockSummary.tsx; screens/pos/OrderHistory.tsx,,translated

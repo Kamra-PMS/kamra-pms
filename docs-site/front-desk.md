@@ -145,13 +145,19 @@ and the guest pays only the extras.
 
 - **The account exists:** it is already picked, matched on the OTA's name
   whatever the letter case. Press **Bill the room to this account**, or pick
-  another account from the list.
+  another account from the list, then confirm with **Yes, bill the room**.
+  The list holds the accounts you are allowed to see.
 - **There is no account yet:** press **Open an account for the OTA and bill
   the room to it**. Kamra opens a company account on credit with no billing
   rules, and your next booking from that OTA finds it. Only Finance and a
   Hotel Admin can open accounts; Front Desk can pick one that exists.
 - **Skip it** and nothing changes: the room stays on the guest's bill, as
   before. **Change company** on the bill still works later.
+- **Credit control blocks the account** (the property is set to **Block** and
+  the account is overdue, over its limit or restricted): nothing is billed,
+  and the screen says why. Carry on with the check-in and take no money for
+  the room. Finance or a Hotel Admin can bill it to the account later with
+  **Change company** on the bill, giving a reason.
 
 Once the room is billed, **Who pays** reads **Company pays**, the guest
 sees only the extras, and check-out gives two invoices: the extras to the
