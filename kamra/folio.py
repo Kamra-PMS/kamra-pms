@@ -482,6 +482,77 @@ def target_folio(reservation, charge_type: str, is_alcohol: int = 0) -> str:
 	return open_folio(reservation)
 
 
+def invoice_company(folio) -> str | None:
+	"""The company a folio's invoice is made out to, or None when it is the
+	guest's (the printed bill, the books export and the e-invoice all ask here).
+
+	A company's own bill names the company. The guest's own bill names the
+	guest once the company pays part of the stay on a bill of its own; when
+	the guest pays everything it keeps the company's name and tax ID, which
+	they need to claim it back. An issued invoice keeps what it was issued
+	with."""
+	if folio.folio_type == "Account":
+		# billed to the account it was raised on
+		return _ledger_company(folio.name)
+	if folio.get("bill_to_name"):
+		return None  # one guest's bill in a shared room
+	if folio.folio_type == "Group" and folio.get("group_booking"):
+		company = frappe.db.get_value(
+			"Group Booking", folio.group_booking, "company")
+		if company:
+			return company
+	company = folio.reservation and frappe.db.get_value(
+		"Reservation", folio.reservation, "company")
+	if folio.folio_type == "Company":
+		return company
+	# moved to a company's account: that company pays this very bill
+	moved_to = _ledger_company(folio.name)
+	if moved_to or not company:
+		return moved_to
+	if folio.status == "Closed":
+		return None if folio.get("billed_to_guest") else company
+	return None if _company_has_own_bill(folio.reservation) else company
+
+
+def _ledger_company(folio_name: str) -> str | None:
+	account = frappe.db.get_value(
+		"City Ledger Entry", {"folio": folio_name, "kind": "Invoice"},
+		"account", order_by="creation asc")
+	return account and frappe.db.get_value(
+		"City Ledger Account", account, "company")
+
+
+def _company_has_own_bill(reservation_name: str) -> bool:
+	"""Does a company pay part of this stay on a company or group bill?"""
+	if frappe.db.sql(
+		"""
+		SELECT 1 FROM `tabFolio Charge` fc
+		JOIN `tabFolio` f ON fc.parent = f.name
+		LEFT JOIN `tabGroup Booking` g ON g.name = f.group_booking
+		WHERE ((f.folio_type = 'Company' AND f.reservation = %(res)s)
+		    OR (f.folio_type = 'Group' AND IFNULL(g.company, '') != ''
+		        AND IFNULL(fc.reservation, f.reservation) = %(res)s))
+		  AND """ + NOT_VOIDED + " LIMIT 1", {"res": reservation_name}):
+		return True
+	# before the first night is posted there is nothing on the company's bill
+	# yet: go by who the room will be billed to
+	if frappe.db.sql(
+		"""
+		SELECT 1 FROM `tabFolio Charge` fc
+		JOIN `tabFolio` f ON fc.parent = f.name
+		WHERE IFNULL(fc.reservation, f.reservation) = %(res)s
+		  AND fc.charge_type = 'Room' AND """ + NOT_VOIDED + " LIMIT 1",
+		{"res": reservation_name}):
+		return False
+	res = frappe.db.get_value(
+		"Reservation", reservation_name,
+		["property", "company", "group_booking"], as_dict=True)
+	group_company = res.group_booking and frappe.db.get_value(
+		"Group Booking", res.group_booking, "company")
+	return any(c and _company_pays(c, "Room", res.property)
+	           for c in (res.company, group_company))
+
+
 def _charge_posted(reservation_name: str, charge_type: str, date: str) -> bool:
 	"""Has this charge type already been posted for this date on ANY folio
 	of the stay? Routing can land a member's room night on the GROUP
@@ -1607,6 +1678,9 @@ def close_folio(folio_name: str) -> str:
 			"Issue the refund first.").format(symbol, -balance))
 	from frappe.model.naming import make_autoname
 
+	# decided before it closes, and kept: charges posted later must not
+	# rename an issued invoice
+	folio.billed_to_guest = int(invoice_company(folio) is None)
 	folio.status = "Closed"
 	folio.closed_on = now_datetime()
 	# one series per property: each GSTIN must have its own unique

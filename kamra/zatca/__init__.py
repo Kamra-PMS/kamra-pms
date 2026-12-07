@@ -168,21 +168,8 @@ def _folio_lines(folio) -> list[dict]:
 
 
 def _folio_buyer(folio) -> tuple[str, dict]:
-	res = frappe.db.get_value(
-		"Reservation", folio.reservation,
-		["guest_name", "company", "check_out_date"], as_dict=True) or {}
-	company = res.get("company")
-	if folio.folio_type == "Group" and folio.get("group_booking"):
-		company = frappe.db.get_value(
-			"Group Booking", folio.group_booking, "company") or company
-	if folio.folio_type == "Account":
-		# an invoice raised on a company's AR account: the buyer is the
-		# account's company (billed before the folio closes)
-		account = frappe.db.get_value(
-			"City Ledger Entry", {"folio": folio.name, "kind": "Invoice"},
-			"account", order_by="creation asc")
-		company = account and frappe.db.get_value(
-			"City Ledger Account", account, "company")
+	from kamra.folio import invoice_company
+	company = invoice_company(folio)
 	if company:
 		c = frappe.db.get_value("Corporate Account", company,
 		                        ["company_name", "gstin"], as_dict=True) or {}
@@ -190,7 +177,8 @@ def _folio_buyer(folio) -> tuple[str, dict]:
 			# a VAT-registered buyer gets a standard (B2B) tax invoice
 			return "Standard", {"name": c.company_name, "vat": c.gstin}
 		return "Simplified", {"name": c.get("company_name")}
-	return "Simplified", {"name": res.get("guest_name")}
+	return "Simplified", {"name": folio.get("bill_to_name") or (folio.reservation and frappe.db.get_value(
+		"Reservation", folio.reservation, "guest_name"))}
 
 
 def issue_for_folio(folio_name: str):
@@ -216,6 +204,9 @@ def credit_note_for_folio(folio_name: str, invoice_number: str, reason: str):
 	if not original:
 		return None  # issued before ZATCA was on - nothing to reverse
 	folio = frappe.get_doc("Folio", folio_name)
+	# already reopened here, but the credit note names the buyer of the
+	# invoice it reverses
+	folio.status = "Closed"
 	_, buyer = _folio_buyer(folio)
 	return issue(folio.property, f"CN-{invoice_number}", _folio_lines(folio),
 	             source_doctype="Folio", source_name=folio.name,

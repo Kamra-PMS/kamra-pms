@@ -3654,21 +3654,9 @@ def folio_invoice(folio: str):
 	_loc_ctx = pack.invoice_context(prop)
 
 	# B2B: corporate bookings carry the buyer's GSTIN on the invoice.
-	# A group master folio bills to the GROUP's company.
+	from kamra.folio import invoice_company
 	bill_to = None
-	# a guest's own bill in a shared room is made out to that guest, never
-	# the company
-	bill_company = None if doc.get("bill_to_name") or not res else res.company
-	if doc.folio_type == "Group" and doc.get("group_booking"):
-		bill_company = frappe.db.get_value(
-			"Group Booking", doc.group_booking, "company") or bill_company
-	if doc.folio_type == "Account":
-		# billed to the account it was raised on (as zatca._folio_buyer)
-		account = frappe.db.get_value(
-			"City Ledger Entry", {"folio": doc.name, "kind": "Invoice"},
-			"account", order_by="creation asc")
-		bill_company = account and frappe.db.get_value(
-			"City Ledger Account", account, "company")
+	bill_company = invoice_company(doc)
 	if bill_company:
 		company = frappe.db.get_value(
 			"Corporate Account", bill_company, ["company_name", "gstin"], as_dict=True)

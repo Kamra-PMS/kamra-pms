@@ -570,6 +570,20 @@ Other buttons in the action bar:
 - **Group folio** (group stays) opens one consolidated company bill for
   every room of the group.
 
+### Whose name is on a company stay's invoices
+
+- The company's bill (and a group's bill) is made out to the company, with
+  its tax ID.
+- The guest's own bill is made out to the guest once the company pays part
+  of the stay on a bill of its own.
+- When the guest pays everything (the company is only recorded on the
+  stay), the guest's bill carries the company's name and tax ID, so they
+  can claim it back.
+- A guest bill moved to the company's account is made out to the company.
+
+An invoice already issued keeps its name. To change it, cancel it and close
+the folio again.
+
 ## Cancel an invoice or issue a credit note
 
 **Cancel invoice** (on a closed folio): type the reason and press
