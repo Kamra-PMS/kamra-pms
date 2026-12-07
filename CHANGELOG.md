@@ -11,6 +11,14 @@ upgrade-breaking changes (removed doctypes / API contracts).
 
 ### Features
 
+* **banquet:** tax-inclusive pricing on halls, venues, menus, services and
+  dishes ([#831](https://github.com/Kamra-PMS/kamra-pms/issues/831))
+* **payments:** Alipay and WeChat Pay gateways for the China pack, with
+  signed webhook settlement
+  ([#814](https://github.com/Kamra-PMS/kamra-pms/issues/814))
+* **portfolio:** All properties in the header switcher, plus Rooms,
+  Calendar and Reports across properties, and an owner-portal preview
+  ([#713](https://github.com/Kamra-PMS/kamra-pms/issues/713))
 * **admin:** System Health screen — GitHub version check, site diagnostics,
   and upgrade guidance for self-host / bench / Docker (no auto-upgrade)
 * **settings:** Time zone on Admin → Settings → Property (syncs site System
@@ -25,6 +33,11 @@ upgrade-breaking changes (removed doctypes / API contracts).
 * **banquet:** Phase 1 enterprise ops (issue #67) — email/WhatsApp send
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
+
+### Bug Fixes
+
+* **banquet:** keep quotation letterhead and document headers when printing
+  or saving as PDF ([#827](https://github.com/Kamra-PMS/kamra-pms/issues/827))
 
 ## [2.8.3](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.2...v2.8.3) (2026-11-26)
 

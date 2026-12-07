@@ -30,8 +30,8 @@ from kamra.localization.generic import (  # noqa: F401 - the pack interface
 )
 
 # the pack interface, re-exported from the generic pack on purpose
-__all__ = ["FX_CURRENCIES", "calculate_room_tax", "fnb_tax_rate", "invoice_context",
-           "tax_rate_options"]
+__all__ = ["FX_CURRENCIES", "PAYMENT_GATEWAYS", "calculate_room_tax", "fnb_tax_rate",
+           "invoice_context", "tax_rate_options"]
 
 DEFAULT_CURRENCY = "CNY"
 DEFAULT_TIMEZONE = "Asia/Shanghai"
@@ -165,6 +165,5 @@ wechat_pay = _make_wallet_gateway(
 
 
 def payment_provider(gateway: str):
-	if gateway == "WeChat Pay":
-		return wechat_pay
-	return alipay
+	providers = {PAYMENT_GATEWAYS[0]: alipay, PAYMENT_GATEWAYS[1]: wechat_pay}
+	return providers.get(gateway, alipay)
