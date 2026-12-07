@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **573 endpoints**, generated from the source
+the UI and the AI use. **578 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -204,6 +204,8 @@ same key returns the first result instead of posting again.
 | `reference` | no | `None` |
 | `pin` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `card_network` | no | `None` |
+| `card_last4` | no | `None` |
 
 ### `kamra.api.deposit_payment_link`
 
@@ -503,6 +505,9 @@ the floor can't touch discounts, allowances or room charges.
 Create a guest-request ticket. This is also the agent tool for
 'guest wants towels / AC is broken' - PRD FR-42.
 
+rooms: more rooms with the same problem (a floor's Wi-Fi, say). Each
+room gets its own ticket, all linked to the first one.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
@@ -514,6 +519,7 @@ Create a guest-request ticket. This is also the agent tool for
 | `guest` | no | `None` |
 | `description` | no | `None` |
 | `source` | no | `'Manual'` |
+| `rooms` | no | `None` |
 
 ### `kamra.api.tickets_list`
 
@@ -558,6 +564,7 @@ Folio for a reservation - opens one if the guest is checked in.
 | `posting_date` | no | `None` |
 | `is_alcohol` | no | `0` |
 | `reservation` | no | `None` |
+| `levy` | no | `None` |
 
 ### `kamra.api.add_folio_payment`
 
@@ -575,6 +582,10 @@ home amount and keeps the foreign amount and rate on the row.
 A retry with the same idempotency_key returns the folio without
 posting again.
 
+card_network / card_last4: for a Card payment, the network from the card
+machine slip (Visa, RuPay, ...) and optionally the last 4 digits. Kept on
+the payment and the till entry so collections can be split by network.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `folio` | yes |  |
@@ -585,16 +596,18 @@ posting again.
 | `kind` | no | `'Payment'` |
 | `currency` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `card_network` | no | `None` |
+| `card_last4` | no | `None` |
 
 ### `kamra.api.add_folio_payments`
 
-**POST** · roles: `Finance`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
 
 Record several payments in one request: one guest settling a bill
 part by cash, part by card, part by UPI.
 
 `payments` is a list of {folio, mode, amount, reference?, kind?,
-idempotency_key?}. Each row is posted exactly as add_folio_payment
+idempotency_key?, card_network?, card_last4?}. Each row is posted exactly as add_folio_payment
 posts it (till, ledger, activity log), and all rows share one
 transaction, so if any row is refused none is kept and the folio is
 never left half-paid. Returns the folios touched and how many rows
@@ -616,7 +629,9 @@ row so every balance still sums exactly; a reason is mandatory.
 payment_row refunds against one payment line: mode defaults to that
 payment's mode (pass Cash to give cash back instead) and amount to what
 is left of it. A retry with the same idempotency_key returns the first
-refund instead of paying out twice.
+refund instead of paying out twice. A Cash refund above the cashier's
+limit (Cashier.max_cash_refund) needs a supervisor: one signed in, or one
+who approves on the spot (supervisor + supervisor_pin).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -629,6 +644,7 @@ refund instead of paying out twice.
 | `supervisor_pin` | no | `None` |
 | `payment_row` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `supervisor` | no | `None` |
 
 ### `kamra.api.set_actual_times`
 
@@ -702,6 +718,7 @@ unruled lands on the guest. The agent-facing way to post charges.
 | `amount` | yes |  |
 | `gst_rate` | no | `0` |
 | `is_alcohol` | no | `0` |
+| `levy` | no | `None` |
 
 ### `kamra.api.set_billing_rules`
 
@@ -955,6 +972,8 @@ house: the reply warns, and their later charges open a new group bill.
 | `reference` | no | `None` |
 | `pin` | no | `None` |
 | `credit_override_reason` | no | `None` |
+| `card_network` | no | `None` |
+| `card_last4` | no | `None` |
 
 ### `kamra.api.close_folio`
 
@@ -1230,6 +1249,42 @@ lines and totals.
 | `source` | yes |  |
 | `target` | yes |  |
 
+### `kamra.api.change_booking_guest`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+A different person turns up for a booking made under someone else's
+name or number: move the booking to them, before check-in.
+
+Pass `guest` (an existing profile) or `guest_name` + `phone` (a new
+person). A new name and phone that match an existing profile reuse it, as
+a booking does; otherwise a new profile is made. (A typed number that is
+blacklisted is refused, without naming the profile to someone who may not
+see it; a Hotel Admin's reason books the name typed.) The booking, and its own
+folio, deposits, tickets and orders, now name the new guest and nothing
+else changes: the old profile and its other stays are untouched, folio
+lines and totals stay, the ID documents and photos stay with the old
+profile, and WhatsApp messages already sent stay with the person they went
+to. A pre-check-in link or form the old guest already used is cleared, and
+so is the ID scan they uploaded for this booking (the file is deleted), so
+their link stops working and the new guest starts again. People they listed
+in online check-in are removed from the stay, unless the desk has since
+confirmed one (an age, an ID scan or a photo).
+
+Refused once the guest has checked in, checked out or the booking is
+cancelled, and for a blacklisted guest unless a Hotel Admin gives a
+reason (`blacklist_override_reason`). The change is commented on the
+booking and logged.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `guest` | no | `None` |
+| `guest_name` | no | `None` |
+| `phone` | no | `None` |
+| `reason` | no | `None` |
+| `blacklist_override_reason` | no | `None` |
+
 ### `kamra.api.anonymize_guest`
 
 **GET/POST** · permission: `Guest: configure` · default roles: `System Manager`, `Hotel Admin`
@@ -1438,6 +1493,8 @@ rates of its own, or a day-use stay, cannot arrive early here.
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `room` | no | `None` |
+| `early_arrival` | no | `0` |
+| `confirm_price` | no | `0` |
 
 ### `kamra.api.walk_in`
 
@@ -1489,6 +1546,8 @@ stay (levy_exempt): the stay saved is the one the desk was quoted.
 | `payment_reference` | no | `None` |
 | `pin` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `payment_card_network` | no | `None` |
+| `payment_card_last4` | no | `None` |
 | `check_in_time` | no | `None` |
 | `check_out_time` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
@@ -1554,6 +1613,10 @@ Cancel a booking, applying the property's cancellation policy:
 free outside the window, else the configured fee lands on the folio.
 Issues a cancellation number the guest can hold on to. Pass
 waive_fee=1 to cancel graciously (logged).
+
+A Held or Pending Payment booking (the advance was never paid) is
+released at no fee, so the room goes back on sale at once instead of
+waiting for the hold to expire.
 
 The cancellation is recorded in the action log.
 
@@ -1887,6 +1950,63 @@ rate) or "custom" (agreed_rate per night; Revenue Manager / admins only).
 | `rate_mode` | no | `'destination'` |
 | `agreed_rate` | no | `None` |
 
+### `kamra.api.stay_rates`
+
+**GET/POST** · permission: `Reservation: view_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Kamra Agent`
+
+The nights of a booking for the desk's price box on the reservation
+page: what the guest pays for each night now (`price`, tax and the levy
+inside when the property's rates include them), the rate card's price for
+that date today (`rate`), whether the night is already on the bill
+(`posted`: its price is closed) and whether the desk typed it (`hand_set`).
+`editable` is false, with `why_not`, when something else sets the
+booking's price; `can_set` says whether the caller may change it (a
+Revenue Manager or Hotel Admin, as on a new booking). Not an agent tool.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+
+### `kamra.api.stay_prices_preview`
+
+**GET/POST** · permission: `Reservation: plan_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+What new nightly prices ([{date, price}], the nights to change) would do
+to a booking's bill, before anything changes: the current and new totals
+and the new nightly rates, priced by the same code the save runs, plus
+what the guest has paid so far (`paid`) and what they will still owe after
+the change (`new_balance`, below zero when they are in credit; for an
+in-house guest it is the guest folio's balance at check-out, extras
+included, and null when that cannot be worked out). Nights not listed keep
+their rate. set_stay_prices wants the new total back as expected_total. A
+Revenue Manager or Hotel Admin only. Not an agent tool.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `night_prices` | no | `None` |
+
+### `kamra.api.set_stay_prices`
+
+**GET/POST** · permission: `Reservation: plan_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Change the price of some nights of a confirmed or in-house booking
+([{date, price}], tax included when the property's rates include tax, as
+in create_booking). The nights listed take the typed price; every other
+night keeps the rate it was booked at. A night already on the bill cannot
+be changed here. The change is logged and commented on the booking. Call
+stay_prices_preview first, show the new total, and pass it as
+expected_total: the save is refused when the new total is not the one that
+was shown (someone else changed the booking in between), and a change in
+the total without it is refused too. A Revenue Manager or Hotel Admin
+only. Not an agent tool.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `night_prices` | no | `None` |
+| `expected_total` | no | `None` |
+
 ### `kamra.api.room_move_preview`
 
 **GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
@@ -1931,11 +2051,15 @@ rate-change policy does to nights already on the folio: kept at their
 charged rate (kept_difference is what the desk may give back as an
 allowance) or credited (credit_total, posted by Kamra).
 
+early_arrival=1 previews check_in(early_arrival=1) instead: the arrival
+moves to today and the passed dates are not used.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `check_in_date` | yes |  |
 | `check_out_date` | yes |  |
+| `early_arrival` | no | `0` |
 
 ### `kamra.api.amend_stay`
 
@@ -1959,6 +2083,26 @@ policy keeps them or credits them (Reservation.hold_charged_nights).
 | `check_out_date` | yes |  |
 | `confirm_price` | no | `0` |
 
+### `kamra.api.set_levy_exempt`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Mark an existing stay exempt from the room levy (city tax), or lift it,
+after booking. The stay is re-quoted without / with the levy, and the levy
+lines already on the bill follow: marking it exempt voids each posted levy
+line (a reversal line with the reason, as any void), lifting it posts the
+levy on the nights billed without it. A reason is required and goes on
+the record. Voiding posted lines needs the right to correct charges, and
+is refused when a line sits on an invoiced folio (post an allowance
+there). dry_run=1 only lists the posted lines.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `exempt` | yes |  |
+| `reason` | no | `''` |
+| `dry_run` | no | `0` |
+
 ### `kamra.api.correct_charged_nights`
 
 **POST** · permission: `Folio: correct_charges` · default roles: `System Manager`, `Hotel Admin`, `Finance`
@@ -1979,26 +2123,6 @@ lists the nights without changing anything. Not an agent tool.
 | `reason` | no | `None` |
 | `pin` | no | `None` |
 | `supervisor` | no | `None` |
-| `dry_run` | no | `0` |
-
-### `kamra.api.set_levy_exempt`
-
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
-
-Mark an existing stay exempt from the room levy (city tax), or lift it,
-after booking. The stay is re-quoted without / with the levy, and the levy
-lines already on the bill follow: marking it exempt voids each posted levy
-line (a reversal line with the reason, as any void), lifting it posts the
-levy on the nights billed without it. A reason is required and goes on
-the record. Voiding posted lines needs the right to correct charges, and
-is refused when a line sits on an invoiced folio (post an allowance
-there). dry_run=1 only lists the posted lines.
-
-| Param | Required | Default |
-| --- | --- | --- |
-| `reservation` | yes |  |
-| `exempt` | yes |  |
-| `reason` | no | `''` |
 | `dry_run` | no | `0` |
 
 ### `kamra.api.set_late_arrival`
@@ -2057,6 +2181,7 @@ refused.
 | `check_in_time` | no | `None` |
 | `check_out_time` | no | `None` |
 | `night_prices` | no | `None` |
+| `levy_exempt` | no | `0` |
 
 ### `kamra.api.create_booking`
 
@@ -2132,6 +2257,7 @@ total or group block rate with typed nights is refused.
 | `check_out_time` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
 | `pets` | no | `0` |
+| `levy_exempt` | no | `0` |
 | `credit_override_reason` | no | `None` |
 | `booked_via` | no | `None` |
 | `ota_ref` | no | `None` |
@@ -2633,7 +2759,7 @@ can offer one-tap paths to billing and editing. One endpoint, all types.
 
 ### `kamra.api.property_locale`
 
-**GET/POST** · permission: `Property: view_locale` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
+**GET/POST** · permission: `Property: view_locale` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`, `Kamra Service Account`
 
 Currency, number locale and tax vocabulary for this property, from its
 localization pack. Drives the frontend's money formatting and tax dropdowns
@@ -3221,7 +3347,8 @@ Order served - moves to Delivered, which posts it to the room folio
 
 Settle a bill at the outlet (walk-ins, takeaway - or a guest who'd
 rather pay now than post to the room). Records the payment mode and
-closes the order without touching any folio. Posts into the open
+closes the order without touching any folio. For a Card payment,
+card_network / card_last4 record the network from the slip. Posts into the open
 cashier session so FO + POS cash reconcile together.
 
 | Param | Required | Default |
@@ -3229,6 +3356,8 @@ cashier session so FO + POS cash reconcile together.
 | `order` | yes |  |
 | `mode` | yes |  |
 | `pin` | no | `None` |
+| `card_network` | no | `None` |
+| `card_last4` | no | `None` |
 
 ### `kamra.pos.change_payment_mode`
 
@@ -3239,7 +3368,8 @@ pressed for Cash). The till keeps its history: a reversing entry for the
 old mode and a new entry for the right one, same till session, with a
 comment on the bill. Only while that till is still open - once it is
 counted and closed, the day's cash is final and a manager must correct it
-from the till screens.
+from the till screens. Changing to Card can carry the card network (and
+last 4) from the slip; the old mode's card details always go with it.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -3247,6 +3377,8 @@ from the till screens.
 | `mode` | yes |  |
 | `reason` | no | `''` |
 | `pin` | no | `None` |
+| `card_network` | no | `None` |
+| `card_last4` | no | `None` |
 
 ### `kamra.pos.mark_nc`
 
@@ -5920,7 +6052,6 @@ meal plan and what is due now under the property's payment policy.
 | `children` | no | `0` |
 | `child_ages` | no | `None` |
 | `voucher_code` | no | `None` |
-| `rooms` | no | `None` |
 
 ### `kamra.guest_booking.hold`
 
@@ -6585,6 +6716,7 @@ Post the same charge to many folios (group / event).
 | `amount` | yes |  |
 | `description` | no | `None` |
 | `pin` | no | `None` |
+| `levy` | no | `None` |
 
 ### `kamra.ledger.batch_print_folios`
 
@@ -7841,7 +7973,8 @@ Skip a step to finish later. Only the room cannot be skipped.
 
 Correct the primary guest's contact and ID details at the desk, or
 keep what an ID scan read. Only what is passed changes; an ID type must
-be one the country recognises.
+be one the country recognises. A foreign guest's visa (or India OCI
+card) is kept beside the ID  -  types come from the country pack.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -7856,6 +7989,9 @@ be one the country recognises.
 | `id_expiry_date` | no | `None` |
 | `address_line` | no | `None` |
 | `city` | no | `None` |
+| `visa_type` | no | `None` |
+| `visa_number` | no | `None` |
+| `visa_expiry_date` | no | `None` |
 
 ### `kamra.checkin.confirm_billing`
 
@@ -8362,6 +8498,7 @@ is free, a child or an adult; without it `children` are all children.
 Each row says whether the room type can take the party: `available`, a
 `reason` when it cannot, and `needs_confirmation` when the party is above
 what it sleeps but within the extra guests it allows by arrangement.
+`rooms` ([{adults, children, child_ages}, ...]) evaluates multi-room availability.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -8479,14 +8616,17 @@ inventory) until the host approves. A party above what the room sleeps,
 within the extra guests it allows, is also Requested: the host confirms
 the sleeping arrangement and agrees the price for them.
 
+`rooms` ([{room_type, adults, children, meal_plan, child_ages}, ...])
+supports booking multiple rooms in a single checkout transaction.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
-| `room_type` | yes |  |
-| `check_in_date` | yes |  |
-| `check_out_date` | yes |  |
-| `guest_name` | yes |  |
-| `phone` | yes |  |
+| `room_type` | no | `''` |
+| `check_in_date` | no | `''` |
+| `check_out_date` | no | `''` |
+| `guest_name` | no | `''` |
+| `phone` | no | `''` |
 | `email` | no | `''` |
 | `adults` | no | `2` |
 | `children` | no | `0` |

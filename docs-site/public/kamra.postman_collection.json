@@ -1363,7 +1363,7 @@
         "kamra.api.create_ticket"
        ]
       },
-      "description": "Create a guest-request ticket. This is also the agent tool for\n'guest wants towels / AC is broken' - PRD FR-42.",
+      "description": "Create a guest-request ticket. This is also the agent tool for\n'guest wants towels / AC is broken' - PRD FR-42.\n\nrooms: more rooms with the same problem (a floor's Wi-Fi, say). Each\nroom gets its own ticket, all linked to the first one.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"subject\": \"<subject>\",\n  \"category\": \"<category>\",\n  \"priority\": \"Medium\",\n  \"room\": \"Your Property-101\",\n  \"reservation\": \"RES-2026-00001\",\n  \"guest\": \"G-00001\",\n  \"source\": \"Manual\"\n}",
@@ -1548,7 +1548,7 @@
         "kamra.api.add_folio_payment"
        ]
       },
-      "description": "Record money received on the stay ledger. kind labels WHY it came\nin - Payment (against the bill), Advance (collected before/at\ncheck-in) or Security Deposit (held, refundable). Refunds go through\nrefund_folio_payment so they can never be entered by accident.\n\ncurrency: leave out (or pass the home currency) for a normal payment.\nA foreign code means `amount` is the foreign money received (cash or a\nbank transfer); the server converts it at today's buy rate, posts the\nhome amount and keeps the foreign amount and rate on the row.\nA retry with the same idempotency_key returns the folio without\nposting again.",
+      "description": "Record money received on the stay ledger. kind labels WHY it came\nin - Payment (against the bill), Advance (collected before/at\ncheck-in) or Security Deposit (held, refundable). Refunds go through\nrefund_folio_payment so they can never be entered by accident.\n\ncurrency: leave out (or pass the home currency) for a normal payment.\nA foreign code means `amount` is the foreign money received (cash or a\nbank transfer); the server converts it at today's buy rate, posts the\nhome amount and keeps the foreign amount and rate on the row.\nA retry with the same idempotency_key returns the folio without\nposting again.\n\ncard_network / card_last4: for a Card payment, the network from the card\nmachine slip (Visa, RuPay, ...) and optionally the last 4 digits. Kept on\nthe payment and the till entry so collections can be split by network.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"mode\": \"<mode>\",\n  \"amount\": 1000,\n  \"kind\": \"Payment\"\n}",
@@ -1585,7 +1585,7 @@
         "kamra.api.add_folio_payments"
        ]
       },
-      "description": "Record several payments in one request: one guest settling a bill\npart by cash, part by card, part by UPI.\n\n`payments` is a list of {folio, mode, amount, reference?, kind?,\nidempotency_key?}. Each row is posted exactly as add_folio_payment\nposts it (till, ledger, activity log), and all rows share one\ntransaction, so if any row is refused none is kept and the folio is\nnever left half-paid. Returns the folios touched and how many rows\nwere posted.",
+      "description": "Record several payments in one request: one guest settling a bill\npart by cash, part by card, part by UPI.\n\n`payments` is a list of {folio, mode, amount, reference?, kind?,\nidempotency_key?, card_network?, card_last4?}. Each row is posted exactly as add_folio_payment\nposts it (till, ledger, activity log), and all rows share one\ntransaction, so if any row is refused none is kept and the folio is\nnever left half-paid. Returns the folios touched and how many rows\nwere posted.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"payments\": \"<payments>\"\n}",
@@ -1622,7 +1622,7 @@
         "kamra.api.refund_folio_payment"
        ]
       },
-      "description": "Give money back on an open folio - a held security deposit at\ncheckout, or an over-collected advance. Stored as a negative ledger\nrow so every balance still sums exactly; a reason is mandatory.\n\npayment_row refunds against one payment line: mode defaults to that\npayment's mode (pass Cash to give cash back instead) and amount to what\nis left of it. A retry with the same idempotency_key returns the first\nrefund instead of paying out twice.",
+      "description": "Give money back on an open folio - a held security deposit at\ncheckout, or an over-collected advance. Stored as a negative ledger\nrow so every balance still sums exactly; a reason is mandatory.\n\npayment_row refunds against one payment line: mode defaults to that\npayment's mode (pass Cash to give cash back instead) and amount to what\nis left of it. A retry with the same idempotency_key returns the first\nrefund instead of paying out twice. A Cash refund above the cashier's\nlimit (Cashier.max_cash_refund) needs a supervisor: one signed in, or one\nwho approves on the spot (supervisor + supervisor_pin).",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"amount\": 1000,\n  \"reason\": \"\"\n}",
@@ -3106,6 +3106,43 @@
      }
     },
     {
+     "name": "change_booking_guest",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.change_booking_guest",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.change_booking_guest"
+       ]
+      },
+      "description": "A different person turns up for a booking made under someone else's\nname or number: move the booking to them, before check-in.\n\nPass `guest` (an existing profile) or `guest_name` + `phone` (a new\nperson). A new name and phone that match an existing profile reuse it, as\na booking does; otherwise a new profile is made. (A typed number that is\nblacklisted is refused, without naming the profile to someone who may not\nsee it; a Hotel Admin's reason books the name typed.) The booking, and its own\nfolio, deposits, tickets and orders, now name the new guest and nothing\nelse changes: the old profile and its other stays are untouched, folio\nlines and totals stay, the ID documents and photos stay with the old\nprofile, and WhatsApp messages already sent stay with the person they went\nto. A pre-check-in link or form the old guest already used is cleared, and\nso is the ID scan they uploaded for this booking (the file is deleted), so\ntheir link stops working and the new guest starts again. People they listed\nin online check-in are removed from the stay, unless the desk has since\nconfirmed one (an age, an ID scan or a photo).\n\nRefused once the guest has checked in, checked out or the booking is\ncancelled, and for a blacklisted guest unless a Hotel Admin gives a\nreason (`blacklist_override_reason`). The change is commented on the\nbooking and logged.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"guest\": \"G-00001\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "anonymize_guest",
      "request": {
       "method": "POST",
@@ -3642,7 +3679,7 @@
       "description": "Check the guest in: the last step of the guided check-in.\n\nHard gate: a room must be assigned (or passed here). Soft-required\nsteps (ID, deposit, registration card, \u2026) may still be open \u2014 the desk\nis warned and finishes them later. kamra.checkin.check_in_readiness\nlists hard blockers and pending backfill. Records who checked the guest\nin and when; a connected door-lock system then makes the keys recorded\nin the Keys step.\n\nA stay booked to arrive after today is refused (EarlyArrival) unless\nearly_arrival=1: the arrival then moves to today, the nights it was\nbooked for keep their booked rate and the extra nights take today's\nprice. A stay with a voucher, an Amount or Absolute rate plan, or a\nholiday package is re-quoted for all nights. Call amend_stay_preview\nwith early_arrival=1 first and pass confirm_price=1 when the total\nchanges. A fixed price stay (an OTA total, a hand-set amount) keeps that\nprice and adds the extra nights at today's price. One with no nightly\nrates of its own, or a day-use stay, cannot arrive early here.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"room\": \"Your Property-101\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"room\": \"Your Property-101\",\n  \"early_arrival\": 0,\n  \"confirm_price\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -3824,7 +3861,7 @@
         "kamra.api.cancel_reservation"
        ]
       },
-      "description": "Cancel a booking, applying the property's cancellation policy:\nfree outside the window, else the configured fee lands on the folio.\nIssues a cancellation number the guest can hold on to. Pass\nwaive_fee=1 to cancel graciously (logged).\n\nThe cancellation is recorded in the action log.",
+      "description": "Cancel a booking, applying the property's cancellation policy:\nfree outside the window, else the configured fee lands on the folio.\nIssues a cancellation number the guest can hold on to. Pass\nwaive_fee=1 to cancel graciously (logged).\n\nA Held or Pending Payment booking (the advance was never paid) is\nreleased at no fee, so the room goes back on sale at once instead of\nwaiting for the hold to expire.\n\nThe cancellation is recorded in the action log.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"reason\": \"Guest request\",\n  \"waive_fee\": 0,\n  \"issue_credit_note\": 0\n}",
@@ -4614,6 +4651,117 @@
      }
     },
     {
+     "name": "stay_rates",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.stay_rates",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.stay_rates"
+       ]
+      },
+      "description": "The nights of a booking for the desk's price box on the reservation\npage: what the guest pays for each night now (`price`, tax and the levy\ninside when the property's rates include them), the rate card's price for\nthat date today (`rate`), whether the night is already on the bill\n(`posted`: its price is closed) and whether the desk typed it (`hand_set`).\n`editable` is false, with `why_not`, when something else sets the\nbooking's price; `can_set` says whether the caller may change it (a\nRevenue Manager or Hotel Admin, as on a new booking). Not an agent tool.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "stay_prices_preview",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.stay_prices_preview",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.stay_prices_preview"
+       ]
+      },
+      "description": "What new nightly prices ([{date, price}], the nights to change) would do\nto a booking's bill, before anything changes: the current and new totals\nand the new nightly rates, priced by the same code the save runs, plus\nwhat the guest has paid so far (`paid`) and what they will still owe after\nthe change (`new_balance`, below zero when they are in credit; for an\nin-house guest it is the guest folio's balance at check-out, extras\nincluded, and null when that cannot be worked out). Nights not listed keep\ntheir rate. set_stay_prices wants the new total back as expected_total. A\nRevenue Manager or Hotel Admin only. Not an agent tool.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "set_stay_prices",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.set_stay_prices",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.set_stay_prices"
+       ]
+      },
+      "description": "Change the price of some nights of a confirmed or in-house booking\n([{date, price}], tax included when the property's rates include tax, as\nin create_booking). The nights listed take the typed price; every other\nnight keeps the rate it was booked at. A night already on the bill cannot\nbe changed here. The change is logged and commented on the booking. Call\nstay_prices_preview first, show the new total, and pass it as\nexpected_total: the save is refused when the new total is not the one that\nwas shown (someone else changed the booking in between), and a change in\nthe total without it is refused too. A Revenue Manager or Hotel Admin\nonly. Not an agent tool.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "room_move_preview",
      "request": {
       "method": "POST",
@@ -4712,10 +4860,10 @@
         "kamra.api.amend_stay_preview"
        ]
       },
-      "description": "What new dates would do to the bill, before anything changes: the\ncurrent and new totals and the new nightly rates, priced by the engine\nfrom today's rules. amend_stay needs confirm_price=1 when the total\nchanges. For a stay in house, `charged_nights` says what the property's\nrate-change policy does to nights already on the folio: kept at their\ncharged rate (kept_difference is what the desk may give back as an\nallowance) or credited (credit_total, posted by Kamra).",
+      "description": "What new dates would do to the bill, before anything changes: the\ncurrent and new totals and the new nightly rates, priced by the engine\nfrom today's rules. amend_stay needs confirm_price=1 when the total\nchanges. For a stay in house, `charged_nights` says what the property's\nrate-change policy does to nights already on the folio: kept at their\ncharged rate (kept_difference is what the desk may give back as an\nallowance) or credited (credit_total, posted by Kamra).\n\nearly_arrival=1 previews check_in(early_arrival=1) instead: the arrival\nmoves to today and the passed dates are not used.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"early_arrival\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -4753,6 +4901,43 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"confirm_price\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "set_levy_exempt",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.set_levy_exempt",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.set_levy_exempt"
+       ]
+      },
+      "description": "Mark an existing stay exempt from the room levy (city tax), or lift it,\nafter booking. The stay is re-quoted without / with the levy, and the levy\nlines already on the bill follow: marking it exempt voids each posted levy\nline (a reversal line with the reason, as any void), lifting it posts the\nlevy on the nights billed without it. A reason is required and goes on\nthe record. Voiding posted lines needs the right to correct charges, and\nis refused when a line sits on an invoiced folio (post an allowance\nthere). dry_run=1 only lists the posted lines.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"exempt\": \"<exempt>\",\n  \"reason\": \"\",\n  \"dry_run\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -4900,7 +5085,7 @@
       "description": "Price a stay. With a company and no rate plan, the company's\nnegotiated plan applies - the same plan create_booking stores.\ncheck_in_time / check_out_time price an hourly or block day-use plan.\n\nnight_prices ([{date, price}], a Revenue Manager / Hotel Admin only)\nprices those nights at the typed figure - tax included when the\nproperty's rates include tax - and the rest at the rate card. A voucher,\nrate plan, long-stay discount or holiday package with typed nights is\nrefused.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"over_capacity_charge\": 0,\n  \"pets\": 0\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"over_capacity_charge\": 0,\n  \"pets\": 0,\n  \"levy_exempt\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -4937,7 +5122,7 @@
       "description": "One-call booking: attach to an existing guest profile when given,\nelse reuse a profile whose phone and full name both match (a\nblacklisted phone always resolves to its profile) / create one.\nOptional auto room assignment,\nvoucher applied, price computed by the engine.\n\nwaitlist=1 parks the stay with no room and status Waitlist - for dates\nthat are sold out or restricted; promote it later when a room frees.\n\nstatus / idempotency_key / hold_expires_on support Instant public booking\n(ADR-006 / ADR-007). Desk callers leave them unset \u2192 Confirmed.\n\nDay use: check_out_date == check_in_date books a same-day stay, priced\nby the quote engine (one billable date). check_in_time / check_out_time\n(HH:MM) are its slot - they place it on the hourly tape and tell\nhousekeeping when the room turns; on an overnight stay they are the\nETA / ETD.\n\nA stay billed to a company on credit runs the property's credit control\n(kamra.credit) for its amount: a warning comes back as `credit_warning`;\na block refuses (CREDIT_BLOCKED) unless Finance or a Hotel Admin passes\n`credit_override_reason`, which is logged. Agents can't override.\n\nnight_prices ([{date, price}]) books those nights at the figure the desk\nagreed (tax included when the property's rates include tax) and the rest\nat the rate card; the booking is then priced by hand (auto_price off),\neach typed night is locked in night_rates and logged. Only a Revenue\nManager or Hotel Admin may; a voucher, rate plan, company plan, OTA\ntotal or group block rate with typed nights is refused.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"booking_type\": \"Individual\",\n  \"source\": \"Manual\",\n  \"assign_room\": 1,\n  \"guest\": \"G-00001\",\n  \"waitlist\": 0,\n  \"room\": \"Your Property-101\",\n  \"over_capacity_guests\": 0,\n  \"over_capacity_charge\": 0,\n  \"pets\": 0,\n  \"ota_total\": 0,\n  \"marketing_consent\": 0\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"booking_type\": \"Individual\",\n  \"source\": \"Manual\",\n  \"assign_room\": 1,\n  \"guest\": \"G-00001\",\n  \"waitlist\": 0,\n  \"room\": \"Your Property-101\",\n  \"over_capacity_guests\": 0,\n  \"over_capacity_charge\": 0,\n  \"pets\": 0,\n  \"levy_exempt\": 0,\n  \"ota_total\": 0,\n  \"marketing_consent\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -7599,7 +7784,7 @@
         "kamra.pos.pay_order"
        ]
       },
-      "description": "Settle a bill at the outlet (walk-ins, takeaway - or a guest who'd\nrather pay now than post to the room). Records the payment mode and\ncloses the order without touching any folio. Posts into the open\ncashier session so FO + POS cash reconcile together.",
+      "description": "Settle a bill at the outlet (walk-ins, takeaway - or a guest who'd\nrather pay now than post to the room). Records the payment mode and\ncloses the order without touching any folio. For a Card payment,\ncard_network / card_last4 record the network from the slip. Posts into the open\ncashier session so FO + POS cash reconcile together.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"order\": \"ORD-2026-00001\",\n  \"mode\": \"<mode>\"\n}",
@@ -7636,7 +7821,7 @@
         "kamra.pos.change_payment_mode"
        ]
       },
-      "description": "Correct the tender on a bill that was settled with the wrong mode (Card\npressed for Cash). The till keeps its history: a reversing entry for the\nold mode and a new entry for the right one, same till session, with a\ncomment on the bill. Only while that till is still open - once it is\ncounted and closed, the day's cash is final and a manager must correct it\nfrom the till screens.",
+      "description": "Correct the tender on a bill that was settled with the wrong mode (Card\npressed for Cash). The till keeps its history: a reversing entry for the\nold mode and a new entry for the right one, same till session, with a\ncomment on the bill. Only while that till is still open - once it is\ncounted and closed, the day's cash is final and a manager must correct it\nfrom the till screens. Changing to Card can carry the card network (and\nlast 4) from the slip; the old mode's card details always go with it.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"order\": \"ORD-2026-00001\",\n  \"mode\": \"<mode>\",\n  \"reason\": \"\"\n}",
@@ -19436,7 +19621,7 @@
         "kamra.checkin.save_guest_details"
        ]
       },
-      "description": "Correct the primary guest's contact and ID details at the desk, or\nkeep what an ID scan read. Only what is passed changes; an ID type must\nbe one the country recognises.",
+      "description": "Correct the primary guest's contact and ID details at the desk, or\nkeep what an ID scan read. Only what is passed changes; an ID type must\nbe one the country recognises. A foreign guest's visa (or India OCI\ncard) is kept beside the ID \u2014 types come from the country pack.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\"\n}",
@@ -20856,10 +21041,10 @@
         "kamra.public_api.search_stay"
        ]
       },
-      "description": "Availability + real quoted price per room type for the stay.\n\nEach available row also carries `plans`: the stay quoted room only\n(first) and with each meal plan, so the page lists real totals per plan. A valid\n`voucher_code` discounts every quote, and each plan then keeps its\nundiscounted `list_amount` for the strike-through; an invalid one is\nignored here (check_voucher tells the guest why).\n\n`child_ages` (e.g. [3, 8, 13]) lets each room type's age bands decide who\nis free, a child or an adult; without it `children` are all children.\nEach row says whether the room type can take the party: `available`, a\n`reason` when it cannot, and `needs_confirmation` when the party is above\nwhat it sleeps but within the extra guests it allows by arrangement.",
+      "description": "Availability + real quoted price per room type for the stay.\n\nEach available row also carries `plans`: the stay quoted room only\n(first) and with each meal plan, so the page lists real totals per plan. A valid\n`voucher_code` discounts every quote, and each plan then keeps its\nundiscounted `list_amount` for the strike-through; an invalid one is\nignored here (check_voucher tells the guest why).\n\n`child_ages` (e.g. [3, 8, 13]) lets each room type's age bands decide who\nis free, a child or an adult; without it `children` are all children.\nEach row says whether the room type can take the party: `available`, a\n`reason` when it cannot, and `needs_confirmation` when the party is above\nwhat it sleeps but within the extra guests it allows by arrangement.\n`rooms` ([{adults, children, child_ages}, ...]) evaluates multi-room availability.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"pets\": 0,\n  \"rooms\": null\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"pets\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -21054,10 +21239,10 @@
         "kamra.public_api.book"
        ]
       },
-      "description": "Create a Website booking. `source_tag` is the src / utm_source tag of\nthe booking link the guest came in on, kept on the reservation when the\nproperty has booking links on (#560). An existing guest profile is reused when\nboth the phone and the full name match; staff verify at check-in.\nThe advance owed is computed from the property's\ncurrent payment policy and snapshotted onto the booking.\n\nInstant mode (default): Confirmed when nothing is due now, else\nPending Payment with a hold window. Request to Book: Requested (no\ninventory) until the host approves. A party above what the room sleeps,\nwithin the extra guests it allows, is also Requested: the host confirms\nthe sleeping arrangement and agrees the price for them.",
+      "description": "Create a Website booking. `source_tag` is the src / utm_source tag of\nthe booking link the guest came in on, kept on the reservation when the\nproperty has booking links on (#560). An existing guest profile is reused when\nboth the phone and the full name match; staff verify at check-in.\nThe advance owed is computed from the property's\ncurrent payment policy and snapshotted onto the booking.\n\nInstant mode (default): Confirmed when nothing is due now, else\nPending Payment with a hold window. Request to Book: Requested (no\ninventory) until the host approves. A party above what the room sleeps,\nwithin the extra guests it allows, is also Requested: the host confirms\nthe sleeping arrangement and agrees the price for them.\n\n`rooms` ([{room_type, adults, children, meal_plan, child_ages}, ...])\nsupports booking multiple rooms in a single checkout transaction.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"meal_plan\": \"\",\n  \"special_requests\": \"\",\n  \"voucher_code\": \"\",\n  \"idempotency_key\": \"\",\n  \"pets\": 0,\n  \"marketing_consent\": 0,\n  \"source_tag\": \"\",\n  \"rooms\": null\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"meal_plan\": \"\",\n  \"special_requests\": \"\",\n  \"voucher_code\": \"\",\n  \"idempotency_key\": \"\",\n  \"pets\": 0,\n  \"marketing_consent\": 0,\n  \"source_tag\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"
