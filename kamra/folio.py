@@ -485,8 +485,11 @@ def _charge_posted(reservation_name: str, charge_type: str, date: str) -> bool:
 	lines predating the provenance field. Only automated lines count: a
 	charge the desk posted by hand (an extra bed asked for at check-in) is
 	not the night's own posting and must not suppress it."""
-	# a levy on an extra (it carries a levy_link) is not the room's levy
-	own = " AND IFNULL(fc.levy_link, '') = ''" if charge_type == "Room Levy" else ""
+	# a levy on an extra (it carries a levy_link) is not the room's levy, and a
+	# later change to a night's levy (it carries a stay_date) is not the levy of
+	# the day it was posted on
+	own = (" AND IFNULL(fc.levy_link, '') = '' AND fc.stay_date IS NULL"
+	       if charge_type == "Room Levy" else "")
 	return bool(frappe.db.sql(
 		"""
 		SELECT 1 FROM `tabFolio Charge` fc
@@ -1079,11 +1082,13 @@ RATE_ADJUSTMENT = "Rate Adjustment"
 def charged_nights(reservation_name: str, digits: int = 2) -> dict:
 	"""What the folios hold for each night of the stay already charged: the
 	room line(s) posted for the night plus every rate adjustment made to it
-	since, and the night's levy. {night: {base, tax, gst_rate, levy_base,
-	levy_tax, folio}} - folio is where the night's room line went."""
+	since, and the night's levy with the changes made to that. {night: {base,
+	tax, gst_rate, levy_base, levy_tax, folio, levy_folio}} - folio is where
+	the night's room line went, levy_folio where its levy went (None: none)."""
 	rows = frappe.db.sql(
 		"""
-		SELECT IF(fc.charge_type = %(adj)s, fc.stay_date, fc.posting_date) AS night,
+		SELECT IF(fc.charge_type IN (%(adj)s, 'Room Levy') AND fc.stay_date IS NOT NULL,
+		          fc.stay_date, fc.posting_date) AS night,
 		       fc.charge_type, fc.amount, fc.gst_rate, fc.parent
 		FROM `tabFolio Charge` fc
 		JOIN `tabFolio` f ON fc.parent = f.name
@@ -1096,6 +1101,7 @@ def charged_nights(reservation_name: str, digits: int = 2) -> dict:
 		ORDER BY fc.charge_type = 'Room' DESC, fc.amount DESC
 		""", {"res": reservation_name, "adj": RATE_ADJUSTMENT}, as_dict=True)
 	out: dict = {}
+	levy_on: dict = {}  # {night: {folio: levy it holds}}
 	for r in rows:
 		key = str(r.night)
 		amount = float(r.amount or 0)
@@ -1104,11 +1110,16 @@ def charged_nights(reservation_name: str, digits: int = 2) -> dict:
 			if key in out:
 				out[key]["levy_base"] += amount
 				out[key]["levy_tax"] += tax
+				held = levy_on.setdefault(key, {})
+				held[r.parent] = held.get(r.parent, 0.0) + amount
 			continue  # a levy with no room line is not a charged night
 		n = out.setdefault(key, {"base": 0.0, "tax": 0.0, "levy_base": 0.0,
-		                         "levy_tax": 0.0, "folio": r.parent})
+		                         "levy_tax": 0.0, "folio": r.parent,
+		                         "levy_folio": None})
 		n["base"] += amount
 		n["tax"] += tax
+	for key, held in levy_on.items():
+		out[key]["levy_folio"] = max(held, key=held.get)
 	for n in out.values():
 		n["base"] = round(n["base"], digits)
 		n["gst_rate"] = round(n["tax"] / n["base"] * 100, 2) if n["base"] else 0.0
@@ -1119,20 +1130,22 @@ def post_rate_lines(reservation, lines: list) -> None:
 	"""Post rate-change / rate-correction lines (from
 	Reservation.hold_charged_nights) on the folio each night went to, dated
 	the business date. Posted lines are never edited or deleted; a night
-	whose folio has since been invoiced takes its line on the open folio."""
+	whose folio has since been invoiced takes its line on the open folio. A
+	line is a Rate Adjustment unless it says otherwise (the night's levy)."""
 	from kamra.business_date import get_business_date
 	day = get_business_date(reservation.property)
 	folios: dict = {}
 	for line in lines:
 		name = line["folio"]
-		if frappe.db.get_value("Folio", name, "status") == "Closed":
-			name = target_folio(reservation, "Room")
+		charge_type = line.get("charge_type") or RATE_ADJUSTMENT
+		if not name or frappe.db.get_value("Folio", name, "status") == "Closed":
+			name = target_folio(reservation, charge_type)
 		if name not in folios:
 			folios[name] = frappe.get_doc("Folio", name)
 		folios[name].append("charges", {
 			"posting_date": day,
 			"stay_date": line["night"],
-			"charge_type": RATE_ADJUSTMENT,
+			"charge_type": charge_type,
 			"reservation": reservation.name,
 			"description": line["description"],
 			"qty": 1,

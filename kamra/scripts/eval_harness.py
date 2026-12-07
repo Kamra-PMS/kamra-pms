@@ -12537,6 +12537,54 @@ def t_rates_include_levy():
 		frappe.clear_document_cache("Property", "EVAL Levy Hotel")
 
 
+@check("a changed price on a charged night moves its levy: the night bills the new price")
+def t_charged_night_levy():
+	from kamra.api import _apply_country_defaults
+	from kamra.folio import charged_nights, open_folio, post_rate_lines, post_room_night
+	from kamra.settings import clear_cache, write_kv
+
+	sp = "charged_night_levy_state"
+	frappe.db.savepoint(sp)
+	name = "EVAL Night Levy Hotel"
+	try:
+		values = {"property_name": name, "country": "Indonesia", "city": "Bandar Lampung",
+		          "rates_include_tax": 1, "rates_include_levy": 1, "room_levy_percent": 10}
+		_apply_country_defaults(values)
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name, "room_type_code": "STD",
+			"room_type_name": "Standard", "base_price": 330, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1}).insert(ignore_permissions=True)
+		ci, co = "2033-09-10", "2033-09-11"
+		for policy, price, correct in (("Correct back-dated rates", 360, True),
+		                               ("Credit the difference", 300, False)):
+			write_kv(prop.name, "charged_night_rate_change", policy)
+			clear_cache(prop.name)
+			frappe.db.set_value("Room Type", rt.name, "base_price", 330)
+			frappe.clear_document_cache("Room Type", rt.name)
+			guest = frappe.get_doc({"doctype": "Guest", "first_name": "Night Levy Eval"}
+			                       ).insert(ignore_permissions=True)
+			res = frappe.get_doc({
+				"doctype": "Reservation", "property": prop.name, "room_type": rt.name,
+				"guest": guest.name, "status": "Confirmed", "adults": 2, "children": 0,
+				"check_in_date": ci, "check_out_date": co})
+			res.flags.allow_past_check_in = True
+			res.insert(ignore_permissions=True)
+			open_folio(res)
+			post_room_night(res, ci)
+			frappe.db.set_value("Room Type", rt.name, "base_price", price)
+			frappe.clear_document_cache("Room Type", rt.name)
+			hold = res.hold_charged_nights(res.quote_night_rows(res.requote()), correct=correct)
+			post_rate_lines(res, hold["lines"])
+			n = charged_nights(res.name, 6)[ci]
+			night = n["base"] + n["tax"] + n["levy_base"] + n["levy_tax"]
+			assert abs(night - price) < 1e-4, (policy, night, price)
+	finally:
+		frappe.db.rollback(save_point=sp)
+		clear_cache(name)
+		frappe.clear_document_cache("Property", name)
+
+
 @check("a stay exempt from the levy is billed without it, and stays equal to its bill when extended")
 def t_levy_exempt_billed():
 	from kamra.api import _apply_country_defaults
@@ -13326,7 +13374,7 @@ def execute():
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,
 		           t_night_prices_refused, t_folio_no_close_in_house,
-		           t_extra_guest_tax_inside, t_rates_include_levy, t_levy_exempt_billed, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
+		           t_extra_guest_tax_inside, t_rates_include_levy, t_charged_night_levy, t_levy_exempt_billed, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
 		           t_audit_anomalies, t_early_arrival_check_in,
 		           t_ota_contact_never_drops_booking, t_card_network, t_card_network_agent_paths,
 		           t_menu_modifiers, t_kitchen_stock_pick_and_level, t_banquet_issue_indent,
