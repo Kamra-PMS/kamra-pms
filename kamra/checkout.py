@@ -54,7 +54,9 @@ def settlement_position(reservation: str, for_update: bool = False) -> dict:
 	"""
 	from kamra.ledger import company_payer_of, home_digits, settle_tolerance
 
-	digits = home_digits(frappe.db.get_value("Reservation", reservation, "property"))
+	# never fewer than 2: a bill not rounded to a whole unit (round_bill_total off)
+	# keeps its fraction in a no-decimal currency, and check-out must ask for it
+	digits = max(home_digits(frappe.db.get_value("Reservation", reservation, "property")), 2)
 	owed = refund = 0.0
 	to_city_ledger: list[tuple[str, str, float]] = []
 	folios = []
@@ -325,7 +327,7 @@ def _pending_bills(res, modes: list[str]) -> list[dict]:
 	from kamra.laundry import LAUNDRY_ROLES
 	from kamra.ledger import home_digits
 	from kamra.pos import POS_ROLES, _bill_tax
-	digits = home_digits(res.property)
+	digits = max(home_digits(res.property), 2)
 	out = []
 	if frappe.db.exists("DocType", "POS Order"):
 		can_pos = _has_role(POS_ROLES)
@@ -478,7 +480,7 @@ def _checkout_context(reservation: str) -> dict:
 	assert_property_access(res.property)
 	prop = frappe.get_cached_doc("Property", res.property)
 	symbol = pack_for(res.property).locale(prop).get("currency_symbol", "")
-	digits = home_digits(res.property)
+	digits = max(home_digits(res.property), 2)
 	modes = _modes(res.property)
 	in_house = res.status == "Checked In"
 	blockers: list[dict] = []
@@ -909,7 +911,7 @@ def early_departure_plan(res) -> dict | None:
 	from kamra.ledger import home_digits
 	from kamra.settings import get_setting
 
-	digits = home_digits(res.property)
+	digits = max(home_digits(res.property), 2)
 	booked_out = getdate(res.check_out_date)
 	# the calendar too: leaving in the morning before the night audit has
 	# rolled the business date, last night was slept, not unused
