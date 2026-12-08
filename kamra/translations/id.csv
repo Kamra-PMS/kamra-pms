@@ -23,7 +23,7 @@ A closed folio cannot be reopened or renumbered.,Folio yang sudah ditutup tidak 
 A correction can't repost as {0}.,Koreksi tidak bisa diposting ulang sebagai {0}.
 A correction needs a reason. It goes on the record.,Koreksi memerlukan alasan. Alasan itu masuk ke catatan.
 A cost needs a description and an amount.,Biaya aktual memerlukan deskripsi dan jumlah.
-"A credit note or adjustment already changed this bill on the company's account, so the checkout can't be undone. Finance can correct it on the account.","Credit note atau penyesuaian sudah mengubah bill ini di akun perusahaan, jadi check-out tidak bisa dibatalkan. Finance bisa mengoreksinya di akun."
+"A credit note or adjustment already changed this bill on the company's account, so the checkout can't be undone. Finance can correct it on the account.","Credit note atau penyesuaian sudah mengubah bill ini di akun perusahaan, jadi check-out tidak bisa dibatalkan. Keuangan bisa mengoreksinya di akun."
 A day-use booking can't arrive early; change its date first.,Booking day-use tidak bisa datang lebih awal; ubah dulu tanggalnya.
 A day-use slot must end after it starts.,Slot day-use harus berakhir setelah waktu mulainya.
 "A day-use stay is priced by its time slot, not night by night.","Menginap day-use dihargai per slot waktu, bukan per malam."
@@ -183,9 +183,9 @@ Amount before tax,Jumlah sebelum pajak
 Amounts,Jumlah
 An AI agent can never refund.,Agen AI tidak pernah boleh melakukan refund.
 An AI agent can't approve or reject an allowance. Ask a manager.,Agen AI tidak bisa menyetujui atau menolak potongan. Mintalah ke manajer.
-An AI agent can't confirm a company payment. Ask Finance.,Agen AI tidak bisa mengonfirmasi pembayaran perusahaan. Mintalah ke Finance.
-An AI agent can't put a bill in dispute. Ask Finance.,Agen AI tidak bisa menyengketakan bill. Mintalah ke Finance.
-An AI agent can't reverse a company payment. Ask Finance.,Agen AI tidak bisa membatalkan pembayaran perusahaan. Mintalah ke Finance.
+An AI agent can't confirm a company payment. Ask Finance.,Agen AI tidak bisa mengonfirmasi pembayaran perusahaan. Mintalah ke Keuangan.
+An AI agent can't put a bill in dispute. Ask Finance.,Agen AI tidak bisa menyengketakan bill. Mintalah ke Keuangan.
+An AI agent can't reverse a company payment. Ask Finance.,Agen AI tidak bisa membatalkan pembayaran perusahaan. Mintalah ke Keuangan.
 An NC (complimentary) bill needs who authorized it before it can close.,Bill NC (complimentary) memerlukan nama pemberi otorisasi sebelum bisa ditutup.
 An account's property and company can't change.,Properti dan perusahaan pada sebuah akun tidak bisa diubah.
 An allowance needs a reason - it goes on the record.,Potongan memerlukan alasan - alasan itu masuk ke catatan.
@@ -1223,7 +1223,7 @@ Monthly,Bulanan
 Monthly bill,Bill bulanan
 More guests than blocked rooms for {0} on {1}.,Jumlah tamu melebihi kamar yang diblok untuk {0} pada {1}.
 Most choices,Maksimal pilihan
-Moving charges to another stay needs Finance or Hotel Admin.,Memindahkan biaya ke masa menginap lain memerlukan Finance atau Hotel Admin.
+Moving charges to another stay needs Finance or Hotel Admin.,Memindahkan biaya ke masa menginap lain memerlukan Keuangan atau Hotel Admin.
 Must Reset,Wajib reset
 Must choose,Wajib pilih
 NC Authorized By,NC diotorisasi oleh
@@ -1364,10 +1364,10 @@ One of these guests also has records at a property you don't manage. Ask an admi
 Online booking is not enabled for this property.,Booking online tidak diaktifkan untuk properti ini.
 Online booking page,Halaman booking online
 Online payment links are not available for this property's country.,Tautan pembayaran online tidak tersedia untuk negara properti ini.
-Only Finance or Hotel Admin can schedule email.,Hanya Finance atau Hotel Admin yang bisa menjadwalkan email.
-Only Finance or Hotel Admin can share a report.,Hanya Finance atau Hotel Admin yang bisa membagikan laporan.
-Only Finance or a Hotel Admin can change the early departure charge from the property's policy ({0}).,Hanya Finance atau Hotel Admin yang bisa mengubah biaya keberangkatan awal dari kebijakan properti ({0}).
-Only Finance or a Hotel Admin can override a credit block.,Hanya Finance atau Hotel Admin yang bisa mengesampingkan blokir kredit.
+Only Finance or Hotel Admin can schedule email.,Hanya Keuangan atau Hotel Admin yang bisa menjadwalkan email.
+Only Finance or Hotel Admin can share a report.,Hanya Keuangan atau Hotel Admin yang bisa membagikan laporan.
+Only Finance or a Hotel Admin can change the early departure charge from the property's policy ({0}).,Hanya Keuangan atau Hotel Admin yang bisa mengubah biaya keberangkatan awal dari kebijakan properti ({0}).
+Only Finance or a Hotel Admin can override a credit block.,Hanya Keuangan atau Hotel Admin yang bisa mengesampingkan blokir kredit.
 Only IT can change an IT administrator.,Hanya IT yang dapat mengubah administrator IT.
 Only IT can change the Kamra Connect hub address.,Hanya IT yang bisa mengubah alamat hub Kamra Connect.
 Only IT can change this person's access.,Hanya IT yang bisa mengubah akses orang ini.
@@ -1382,7 +1382,7 @@ Only a Revenue Manager or Hotel Admin can enter a new rate.,Hanya Revenue Manage
 Only a Revenue Manager or Hotel Admin can set a group rate.,Hanya Revenue Manager atau Hotel Admin yang bisa mengatur rate grup.
 Only a Revenue Manager or Hotel Admin can set nightly prices.,Hanya Revenue Manager atau Hotel Admin yang bisa mengatur harga per malam.
 Only a bill paid at the outlet can be refunded.,Hanya bill yang dibayar di outlet yang bisa di-refund.
-"Only a bill posted today can be moved. For an earlier day, ask Finance to correct both folios.","Hanya bill yang diposting hari ini yang bisa dipindahkan. Untuk hari sebelumnya, minta Finance mengoreksi kedua folio."
+"Only a bill posted today can be moved. For an earlier day, ask Finance to correct both folios.","Hanya bill yang diposting hari ini yang bisa dipindahkan. Untuk hari sebelumnya, minta Keuangan mengoreksi kedua folio."
 Only a bill that was paid at the outlet can change its payment mode.,Hanya bill yang dibayar di outlet yang bisa diganti metode pembayarannya.
 Only a checked-in stay can have its check-in reversed.,Pembatalan check-in hanya dapat dilakukan untuk masa menginap yang sudah berstatus check-in.
 Only a checked-out stay can be reinstated.,Hanya masa menginap yang sudah check-out yang bisa diaktifkan kembali.
@@ -1727,7 +1727,7 @@ Recent payments,Pembayaran terbaru
 Recipe,Resep
 Recipients,Penerima
 Recorded by,Dicatat oleh
-Recorded for Finance to confirm. It does not change the account until a Finance user confirms it with their PIN.,Dicatat untuk dikonfirmasi Finance. Akun tidak berubah sampai pengguna Finance mengonfirmasinya dengan PIN mereka.
+Recorded for Finance to confirm. It does not change the account until a Finance user confirms it with their PIN.,Dicatat untuk dikonfirmasi Keuangan. Akun tidak berubah sampai pengguna Keuangan mengonfirmasinya dengan PIN mereka.
 Redirect URI,Redirect URI
 Redirect URIs,Redirect URI
 Reference,Referensi
@@ -2205,7 +2205,7 @@ The arrival date has passed.,Tanggal kedatangan sudah lewat.
 The arrival date of {0} has passed - decline it.,Tanggal kedatangan {0} sudah lewat - tolak saja.
 The bill date can't be in the future.,Tanggal bill tidak boleh di masa depan.
 The bill is already on this room.,Bill sudah ada di kamar ini.
-The bill is on a folio that is already closed. Ask Finance to correct it.,Bill ada di folio yang sudah ditutup. Minta Finance mengoreksinya.
+The bill is on a folio that is already closed. Ask Finance to correct it.,Bill ada di folio yang sudah ditutup. Minta Keuangan mengoreksinya.
 The bill owes {0} - a write-off can't be more.,Sisa bill adalah {0} — nilai hapus buku tidak boleh lebih besar dari jumlah tersebut.
 The bill owes {0} now - a write-off can't be more.,Sisa bill saat ini adalah {0} — nilai hapus buku tidak boleh lebih besar dari jumlah tersebut.
 The block's 'To' date must be after its 'From' date.,Tanggal 'Sampai' pada blok harus setelah tanggal 'Dari'.
@@ -2220,7 +2220,7 @@ The city ledger account of {0} is disabled.,Akun city ledger {0} dinonaktifkan.
 The city ledger account of {0} is restricted{1}. Lift the restriction to bill it.,Akun city ledger {0} dibatasi{1}. Cabut pembatasannya untuk menagihkan ke akun ini.
 The company,Perusahaan
 The company bill {0} already has payments or was moved to the city ledger. Settle that with the old company first.,Bill perusahaan {0} sudah ada pembayarannya atau sudah dipindahkan ke city ledger. Selesaikan dulu dengan perusahaan lama.
-"The company has already paid part of this bill (or money it paid ahead was applied), so the checkout can't be undone. Finance can correct it on the account.","Perusahaan sudah membayar sebagian bill ini (atau uang muka yang dibayarkan sebelumnya sudah diperhitungkan), sehingga check-out tidak dapat dibatalkan. Finance dapat mengoreksinya pada akun perusahaan."
+"The company has already paid part of this bill (or money it paid ahead was applied), so the checkout can't be undone. Finance can correct it on the account.","Perusahaan sudah membayar sebagian bill ini (atau uang muka yang dibayarkan sebelumnya sudah diperhitungkan), sehingga check-out tidak dapat dibatalkan. Keuangan dapat mengoreksinya pada akun perusahaan."
 The connecting room must be at the same property.,Kamar connecting harus berada di properti yang sama.
 The contract is still unsigned.,Kontrak belum ditandatangani.
 "The count by note adds up to {0}, not {1}.","Hitungan per pecahan berjumlah {0}, bukan {1}."
@@ -2268,7 +2268,7 @@ The manifest's roles must be a list.,Peran pada manifest harus berupa daftar.
 The menu needs a name.,Menu memerlukan nama.
 "The new total is {0}, not the {1} you were shown. The booking may have changed in the meantime: look at the new price and save again.","Total baru adalah {0}, bukan {1} yang tadi ditampilkan kepada Anda. Booking mungkin sudah berubah: periksa harga baru lalu simpan lagi."
 "The night audit has run since this check-in, so it can't be reversed. Check the guest out instead.","Night audit sudah dijalankan setelah check-in ini, sehingga check-in tidak dapat dibatalkan. Lakukan check-out untuk tamu sebagai gantinya."
-"The night audit has run since this checkout, so it can't be undone. Make a new booking, or ask Finance to correct the bills.","Night audit sudah dijalankan setelah check-out ini, sehingga proses check-out tidak dapat dibatalkan. Buat booking baru atau minta Finance mengoreksi bill."
+"The night audit has run since this checkout, so it can't be undone. Make a new booking, or ask Finance to correct the bills.","Night audit sudah dijalankan setelah check-out ini, sehingga proses check-out tidak dapat dibatalkan. Buat booking baru atau minta Keuangan mengoreksi bill."
 "The night of {0} is already on the bill, so its price cannot be changed here.","Malam {0} sudah masuk bill, jadi harganya tidak bisa diubah di sini."
 The night {0} is priced twice.,Malam {0} diberi harga dua kali.
 The numbered rooms the front desk assigns.,Kamar bernomor yang ditetapkan oleh front desk.
@@ -2616,7 +2616,7 @@ You cannot edit this report.,Anda tidak bisa mengedit laporan ini.
 You don't have access to {0}.,Anda tidak memiliki akses ke {0}.
 You don't have units at any property.,Anda tidak punya unit di properti mana pun.
 You don't have units at this property.,Anda tidak punya unit di properti ini.
-You recorded this payment; another Finance user confirms it.,Anda yang mencatat pembayaran ini; pengguna Finance lain yang harus mengonfirmasinya.
+You recorded this payment; another Finance user confirms it.,Anda yang mencatat pembayaran ini; pengguna Keuangan lain yang harus mengonfirmasinya.
 You will get offers from {0} on WhatsApp. Reply STOP at any time to opt out.,Anda akan menerima penawaran dari {0} di WhatsApp. Balas STOP kapan saja untuk berhenti.
 You will no longer get offers from {0}. Booking and stay messages continue. Reply START to opt in again.,Anda tidak akan menerima penawaran dari {0} lagi. Pesan soal booking dan masa menginap tetap dikirim. Balas START untuk berlangganan lagi.
 Your AI key is out of credit. Top it up with your provider or change the key in Settings > AI assistant.,Saldo kredit untuk API key AI Anda sudah habis. Isi ulang melalui penyedia layanan Anda atau ganti key di Pengaturan > Asisten AI.
@@ -2691,7 +2691,7 @@ vs previous period,vs periode sebelumnya
 {0} can't be switched off.,{0} tidak dapat dinonaktifkan.
 {0} can't go back to stock.,{0} tidak bisa dikembalikan ke stok.
 "{0} can't sleep {1}. Reduce the party, pick a bigger room type, or book additional rooms — use a Group Booking for large parties.","Kapasitas {0} tidak cukup untuk menampung {1} orang. Kurangi jumlah tamu, pilih tipe kamar yang lebih besar, atau booking kamar tambahan — gunakan Booking grup untuk rombongan besar."
-{0} cannot approve this. A rate correction needs a Finance or Hotel Admin user.,{0} tidak bisa menyetujui ini. Koreksi rate memerlukan pengguna Finance atau Hotel Admin.
+{0} cannot approve this. A rate correction needs a Finance or Hotel Admin user.,{0} tidak bisa menyetujui ini. Koreksi rate memerlukan pengguna Keuangan atau Hotel Admin.
 {0} cannot be assigned tickets (needs a front desk or housekeeping role).,{0} tidak bisa diberi tugas tiket (perlu peran front desk atau housekeeping).
 {0} cannot be made from itself.,{0} tidak bisa dibuat dari dirinya sendiri.
 {0} cannot be skipped — assign a room first.,{0} tidak bisa dilewati — tetapkan kamar dulu.
@@ -2795,11 +2795,11 @@ vs previous period,vs periode sebelumnya
 {0} still has open items - resolve them or acknowledge with a reason.,{0} masih punya item terbuka - selesaikan atau akui dengan alasan.
 {0} to {1},{0} sampai {1}
 {0} tracks its own stock: its recipe is that one item. Stop tracking to change it.,{0} melacak stoknya sendiri: resepnya adalah item itu saja. Pilih Berhenti melacak untuk mengubahnya.
-{0} {1} is before the business date ({2}). Only Finance or Hotel Admin can use a past date.,{0} {1} lebih awal daripada tanggal bisnis ({2}). Hanya Finance atau Hotel Admin yang bisa memakai tanggal lampau.
+{0} {1} is before the business date ({2}). Only Finance or Hotel Admin can use a past date.,{0} {1} lebih awal daripada tanggal bisnis ({2}). Hanya Keuangan atau Hotel Admin yang bisa memakai tanggal lampau.
 {0}. Nothing to pay now.,{0}. Tidak ada yang perlu dibayar sekarang.
 {0}. Still to pay: {1}.,{0}. Masih harus dibayar: {1}.
 {0}: a choice cannot take money off the price.,{0}: pilihan tidak boleh mengurangi harga.
-{0}: an AI agent can't override a credit block. {1} Ask Finance or a Hotel Admin.,{0}: agen AI tidak bisa mengesampingkan blokir kredit. {1} Mintalah ke Finance atau Hotel Admin.
+{0}: an AI agent can't override a credit block. {1} Ask Finance or a Hotel Admin.,{0}: agen AI tidak bisa mengesampingkan blokir kredit. {1} Mintalah ke Keuangan atau Hotel Admin.
 {0}: an address with # can't be a redirect.,{0}: alamat yang memuat # tidak bisa dipakai sebagai redirect.
 {0}: choose {1}. Choices: {2}.,{0}: pilih {1}. Pilihan: {2}.
 {0}: every ingredient needs a quantity above zero.,{0}: setiap bahan memerlukan jumlah di atas nol.
@@ -2811,7 +2811,7 @@ vs previous period,vs periode sebelumnya
 {0}: use a full https:// address.,{0}: gunakan alamat https:// lengkap.
 {0}: wildcards are not allowed; enter the exact address.,{0}: wildcard tidak diizinkan; masukkan alamat yang persis.
 {0}: {1},{0}: {1}
-{0}: {1} - {2} Credit control blocks this {3}. Finance or a Hotel Admin can override it with a reason.,{0}: {1} - {2} Kontrol kredit memblokir {3} ini. Finance atau Hotel Admin bisa mengesampingkannya dengan alasan.
+{0}: {1} - {2} Credit control blocks this {3}. Finance or a Hotel Admin can override it with a reason.,{0}: {1} - {2} Kontrol kredit memblokir {3} ini. Keuangan atau Hotel Admin bisa mengesampingkannya dengan alasan.
 {0}: {1} belongs to another outlet.,{0}: {1} milik outlet lain.
 "{0}: {1} blocked, {2} free","{0}: {1} diblok, {2} tersedia"
 {0}: {1} due {2}.,{0}: {1} jatuh tempo {2}.
