@@ -166,6 +166,25 @@ class CreditControlTestCase(AuditTestCase):
 		self.terms(use_default=1)
 		self.assertEqual(ledger.effective_credit_days(self.account), 30)
 
+	def test_month_end_bill_prints_the_effective_terms(self):
+		from kamra import statements
+
+		def printed():
+			mb = statements.monthly_bill(self.account, TODAY[:7])
+			self.assertIn(f"Payment terms: {mb['credit_days']} days",
+			              statements.monthly_bill_html(mb))
+			return mb["credit_days"]
+
+		# on the property default the account's own field holds 0
+		self.assertEqual(printed(), 30)
+		set_setting(PROP_A, "default_credit_days", 14)
+		self.assertEqual(printed(), 14)
+		self.terms(days=45)
+		self.assertEqual(printed(), 45)
+		# the account's own 0 days is due on the invoice date, not the default
+		self.terms(days=0)
+		self.assertEqual(printed(), 0)
+
 	def test_use_default_patch_keeps_old_behaviour(self):
 		from kamra.patches.v42 import credit_days_use_property_default as patch_mod
 		other = frappe.get_doc({"doctype": "Corporate Account",

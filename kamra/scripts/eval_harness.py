@@ -8948,6 +8948,19 @@ def _credit_folio(name, phone, room_code, amount):
 	return f
 
 
+@check("credit: the month-end bill prints the account's effective payment terms")
+def t_month_end_bill_terms():
+	from kamra.ledger import effective_credit_days
+	from kamra.statements import monthly_bill
+	corp = _credit_corp("EVAL Month End Terms Corp")
+	acct, _f = _credit_bill(corp, "Eval Month Terms", "+91 70009 22411", "C2411", 100)
+	got = monthly_bill(acct, nowdate()[:7])["credit_days"]
+	assert got == effective_credit_days(acct) and got > 0, got
+	frappe.db.set_value("City Ledger Account", acct,
+	                    {"credit_days": 0, "use_default_credit_days": 0})
+	assert monthly_bill(acct, nowdate()[:7])["credit_days"] == 0
+
+
 @check("credit: a 45-day company's bill is Not due at day 35, overdue at day 50")
 def t225():
 	from unittest.mock import patch
@@ -10013,6 +10026,20 @@ TAPE_PANEL_ENDPOINTS = (
 	"kamra.api.amend_stay", "kamra.api.set_stay_times",
 	"kamra.checkin.checkin_flow", "kamra.api.checkout_context",
 )
+
+
+@check("screens: links to one booking open it (/reservations?open=), none go to a page that doesn't exist")
+def t_booking_links_open_the_booking():
+	import pathlib
+	import re
+
+	src = pathlib.Path(frappe.get_app_path("kamra")).parent / "frontend" / "src"
+	if not src.exists():
+		return
+	# the bookings screen has no /reservations/<name> page and reads only ?open=
+	bad = [f"{p.name}: {m}" for p in src.rglob("*.ts*")
+	       for m in re.findall(r"/reservations(?:/\$\{|\?(?!open=)\w+=)", p.read_text(encoding="utf-8"))]
+	assert not bad, bad
 
 
 @check("tape chart stay panel: its endpoints are whitelisted for the desk, and move / change dates round-trip with the price confirmed")
@@ -13423,6 +13450,7 @@ def execute():
 		           t215, t216, t300, t301, t302, t390, t303, t304, t305, t220, t221, t223, t222, t224,
 		           t320, t321, t322, t323, t324, t325, t326, t327, t328, t310, t311, t312, t313,
 		           t314, t315, t316, t317, t318, t330, t331, t332, t333, t334, t335, t336,
+		           t_month_end_bill_terms, t_booking_links_open_the_booking,
 		           t225, t226, t227, t228, t229, t230, t340, t341, t342, t343, t344,
 		           t350, t351, t352, t353, t354, t355, t389, t356,
 		           t360, t361, t362, t363, t364, t365,

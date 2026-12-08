@@ -344,7 +344,7 @@ export function CommandPalette() {
           navigate(
             r.guest
               ? `/guests/${encodeURIComponent(r.guest)}`
-              : `/reservations?q=${encodeURIComponent(r.name)}`,
+              : `/reservations?open=${encodeURIComponent(r.name)}`,
           )
         },
       })),
