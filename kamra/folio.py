@@ -622,19 +622,18 @@ def _rate_plan_factor(reservation, plan) -> Decimal:
 def _plan_free_night_rate(reservation, date) -> Decimal:
 	"""One night before the rate plan - the per-night step of pricing.quote."""
 	from kamra.pricing import (
-		occupancy_rate,
+		active_season,
 		room_net_rate,
-		season_adjust,
+		seasoned_rate,
 		small_group_allows_stay,
 	)
 
 	rt = frappe.get_doc("Room Type", reservation.room_type)
-	base = occupancy_rate(
+	rate = seasoned_rate(
+		active_season(reservation.property, date, reservation.room_type),
 		rt, reservation.adults, reservation.children, date,
 		allow_small_group=small_group_allows_stay(
 			rt, reservation.check_in_date, reservation.check_out_date))
-	rate = season_adjust(reservation.property, date, base,
-	                     reservation.room_type)
 	rate, _gst = room_net_rate(reservation.property, rt, rate,
 	                           _over_cap_night(reservation),
 	                           bed_holds_levy=booking_reading(reservation)["levy_on_extras"])
@@ -721,19 +720,18 @@ def _nightly_gst(reservation, date) -> float:
 	if locked is not None:
 		return float(locked.gst_rate or 0)
 	from kamra.pricing import (
-		occupancy_rate,
+		active_season,
 		room_net_rate,
-		season_adjust,
+		seasoned_rate,
 		small_group_allows_stay,
 	)
 
 	rt = frappe.get_doc("Room Type", reservation.room_type)
-	base = occupancy_rate(
+	gross = seasoned_rate(
+		active_season(reservation.property, date, reservation.room_type),
 		rt, reservation.adults, reservation.children, date,
 		allow_small_group=small_group_allows_stay(
 			rt, reservation.check_in_date, reservation.check_out_date))
-	gross = season_adjust(reservation.property, date, base,
-	                      reservation.room_type)
 	_net, gst = room_net_rate(reservation.property, rt, gross,
 	                          _over_cap_night(reservation),
 	                          bed_holds_levy=booking_reading(reservation)["levy_on_extras"])
