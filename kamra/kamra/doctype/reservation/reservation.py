@@ -1181,6 +1181,8 @@ class Reservation(Document):
 
 		- Keep charged nights (default): the night keeps what the folio
 		  holds; only nights still to come take the new rate.
+		A night credited or corrected takes its % levy with it, on its own
+		Room Levy lines, so the night's bill comes to the new price.
 		- Credit the difference: a lower new rate is credited per night
 		  (one Rate Adjustment line, taxed like the night); a higher one is
 		  kept, as with Keep.
@@ -1226,7 +1228,7 @@ class Reservation(Document):
 		out["policy"] = policy
 		prop = frappe.get_cached_doc("Property", self.property)
 		from kamra.folio import voucher_room_share
-		from kamra.pricing import fixed_levy_night, levy_is_percent
+		from kamra.pricing import fixed_levy_night, levy_digits, levy_is_percent
 		# the levy the quote charges for a night; an exempt stay is quoted none
 		percent = levy_is_percent(prop)
 		exempt = cint(self.get("levy_exempt"))
@@ -1248,8 +1250,8 @@ class Reservation(Document):
 		# a voucher takes its share off a % levy too. `billed_levy`: the nights
 		# a levy was ever posted for, voided since or not
 		voucher_share = voucher_room_share(self) if percent else 0.0
-		billed_levy = {str(d) for d in frappe.get_all(
-			"Folio Charge", pluck="posting_date",
+		billed_levy = {str(r.stay_date or r.posting_date) for r in frappe.get_all(
+			"Folio Charge", fields=["posting_date", "stay_date"],
 			filters={"reservation": self.name, "charge_type": "Room Levy",
 			         "reversal_of": ["is", "not set"]})} if voucher_share else set()
 		levy_taxed = cint(prop.get("room_levy_taxable")
@@ -1257,6 +1259,41 @@ class Reservation(Document):
 		# the reversal is the exact charged rate; the replacement and the
 		# credit have to use the same decimals or the difference comes back
 		money = f",.{digits}f"
+		# a % levy is posted at these decimals (folio._post_room_levy). A fixed
+		# levy does not follow the rate, and an exempt stay has none to move
+		follows = percent and not exempt
+		places = levy_digits(self.property) if follows else 2
+		label = prop.get("room_levy_label") or "Room levy"
+
+		def move_levy(night, c, new, tax_rate, whole):
+			"""Lines that take a night's posted levy to the new rate's: one
+			credit, or (`whole`) the old out and the new in like the room."""
+			if not follows:
+				return
+			was = round(c["levy_base"], places)
+			was_gst = round(c["levy_tax"] / c["levy_base"] * 100, 2) if was else 0.0
+			now = round(new * levy_pct, places)
+			now_gst = tax_rate if levy_taxed else 0.0
+			if whole:
+				if now == was and (not now or now_gst == was_gst):
+					return
+				parts = [(-was, was_gst, f"correction: night of {night} reversed at {was:,.{places}f}"),
+				         (now, now_gst, f"correction: night of {night} at {now:,.{places}f}")]
+			else:
+				if now >= was:
+					return  # a credit never raises what a charged night holds
+				parts = [(round(now - was, places), was_gst,
+				          f"change: night of {night} {was:,.{places}f} to {now:,.{places}f}")]
+			for amount, rate, what in parts:
+				if not amount:
+					continue
+				out["lines"].append({
+					"night": night, "folio": c.get("levy_folio"),
+					"charge_type": "Room Levy", "amount": amount, "gst_rate": rate,
+					"description": f"{label} {what}"[:140]})
+				c["levy_base"] += amount
+				c["levy_tax"] += amount * rate / 100
+
 		for row in rows:
 			night = str(row["stay_date"])
 			c = charged.get(night)
@@ -1285,15 +1322,17 @@ class Reservation(Document):
 					 "gst_rate": new_gst,
 					 "description": f"Rate correction: night of {night} at {new:{money}}"},
 				]
+				move_levy(night, c, new, new_gst, whole=True)
 				base, gst, action = new, new_gst, "corrected"
 			elif changed and policy == "Credit the difference" and new < base:
 				out["lines"].append(
 					{"night": night, "folio": c["folio"],
 					 "amount": round(new - base, digits), "gst_rate": gst,
 					 "description": f"Rate change: night of {night} {base:{money}} to {new:{money}}"})
+				move_levy(night, c, new, gst, whole=False)
 				action = "credited"
 				base = new
-			# the folio's levy for the night stays as posted
+			# a kept night's levy stays as posted
 			# ponytail: the quote taxes its levy at the stay's average rate;
 			# a per-night levy rate here can differ by a rounding paisa
 			levy_new = quoted_levy(night, new)

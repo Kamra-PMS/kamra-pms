@@ -261,12 +261,13 @@ def monthly_bill(account: str, month: str) -> dict:
 	from frappe.utils import get_last_day, getdate
 
 	from kamra.credit import _symbol
+	from kamra.ledger import effective_credit_days
 	if not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", str(month or "")):
 		frappe.throw(_("Pick a month as YYYY-MM, like 2026-10."))
 	start = getdate(f"{month}-01")
 	end = get_last_day(start)
 	acc = frappe.db.get_value("City Ledger Account", account,
-	                          ["property", "company", "account_number", "credit_days",
+	                          ["property", "company", "account_number",
 	                           "billing_address"], as_dict=True)
 	if not acc:
 		frappe.throw(_("No such account."))
@@ -314,7 +315,7 @@ def monthly_bill(account: str, month: str) -> dict:
 			"".join(w[0] for w in prop.split())[:3].upper(),
 			acc.account_number or account, start.strftime("%Y%m")),
 		"month": start.strftime("%Y-%m"), "from_date": str(start), "to_date": str(end),
-		"credit_days": acc.credit_days, "currency_symbol": _symbol(prop),
+		"credit_days": effective_credit_days(account, prop), "currency_symbol": _symbol(prop),
 		"opening": opening, "billed": billed, "paid": paid,
 		"closing": opening + billed - paid,
 		"taxable": sum(b["taxable"] or 0 for b in bills),

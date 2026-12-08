@@ -331,7 +331,7 @@ def active_season(property: str, date, room_type: str | None = None):
 			"room_type": ("in", [room_type, "", None]),
 		},
 		fields=["name", "season_name", "adjustment_type", "adjustment_value",
-		        "days_of_week", "room_type", "priority"],
+		        "days_of_week", "room_type", "priority", "start_date", "end_date"],
 		order_by="priority desc",
 	)
 	if not seasons:
@@ -349,10 +349,68 @@ def active_season(property: str, date, room_type: str | None = None):
 	                                  float(x.priority or 0)))
 
 
+# A night set in the Rate calendar (kamra.rates.set_night_prices) is a one-night
+# Season of one room type, named "<prefix><room code> · <night>". Its shape is
+# the only mark, so it never needs a field.
+CALENDAR_SEASON_PREFIX = "Calendar · "
+# above the seasons a hotel makes for itself (typically 10 to 100), so a price
+# typed for one night is the price of that night
+CALENDAR_SEASON_PRIORITY = 1000
+
+
+def is_calendar_season(season) -> bool:
+	"""Is this Season one the Rate calendar wrote? It has to look like one all
+	over: one room type, one night, the calendar's priority and the night at the
+	end of its name. A hotel's own season that merely starts with the prefix is
+	an ordinary season, and so is a calendar season somebody has since changed
+	by hand. The room code in the name is not compared, so renaming a room code
+	leaves its nights as they were."""
+	if not season or not season.room_type or cint(season.priority) != CALENDAR_SEASON_PRIORITY:
+		return False
+	night, name = str(season.start_date), str(season.season_name or "")
+	return (str(season.end_date) == night and name.startswith(CALENDAR_SEASON_PREFIX)
+	        and name.endswith(f" · {night}"))
+
+
+def is_final_price(season) -> bool:
+	"""A price typed in the Rate calendar is final: no busy-house premium or
+	minimum, no long-stay discount. A percentage set there is an ordinary
+	Percent season, so both still apply to it."""
+	return is_calendar_season(season) and season.adjustment_type == "Absolute"
+
+
+def is_calendar_night(property: str, date, room_type: str | None = None) -> bool:
+	"""Is this night priced by the Rate calendar? Only when its Season is the
+	one that prices it (a hotel's own season with a higher priority for the
+	room type wins, as it does over any other season)."""
+	return is_calendar_season(active_season(property, date, room_type))
+
+
+def seasoned_rate(season, rt, adults: int, children: int, date=None,
+                  allow_small_group: bool = True) -> Decimal:
+	"""A party's rate for a night under `season` (as active_season returns it),
+	before busy-house and long-stay rules.
+
+	A price typed in the Rate calendar is the price of the room as sold, so
+	adults beyond its base occupancy and children pay their own price on top of
+	it. Every other season moves, or replaces, the party's occupancy rate."""
+	if is_final_price(season):
+		adults = max(1, int(adults or 1))
+		return (_dec(season.adjustment_value) + _extra_adult_charge(rt, adults)
+		        + _child_charge(rt, adults, int(children or 0)))
+	return apply_season(season, occupancy_rate(rt, adults, children, date,
+	                                           allow_small_group=allow_small_group))
+
+
 def season_adjust(property: str, date, base: Decimal,
                   room_type: str | None = None) -> Decimal:
 	"""Apply the active season covering `date` for this room type."""
-	s = active_season(property, date, room_type)
+	return apply_season(active_season(property, date, room_type), base)
+
+
+def apply_season(s, base: Decimal) -> Decimal:
+	"""`base` moved by the season `s` (as active_season returns it); `base`
+	itself when there is none."""
 	if not s:
 		return base
 	v = _dec(s.adjustment_value)
@@ -1263,20 +1321,20 @@ def quote(
 		# a day-use stay bills one "night" on the check-in date
 		for i in range(max(nights, 1)):
 			date = add_days(check_in_date, i)
-			rate = season_adjust(
-				property, date,
-				occupancy_rate(rt, adults, children, date,
-				               allow_small_group=small_ok),
-				room_type
-			)
+			season = active_season(property, date, room_type)
+			rate = seasoned_rate(season, rt, adults, children, date,
+			                     allow_small_group=small_ok)
 			# demand pricing: when the house fills past a hurdle tier, the
 			# premium applies and the tier's floor holds - decided here, in
 			# code, never by the caller
 			if str(date) not in occ_cache:
 				occ_cache[str(date)] = forecast_occupancy(
 					property, date, exclude=exclude_reservation)
-			rate, tier = demand_adjust(property, room_type, date, rate,
-			                           occupancy=occ_cache[str(date)])
+			# a price typed in the Rate calendar is final: no busy-house
+			# premium or floor, no long-stay discount (is_final_price)
+			final = is_final_price(season)
+			rate, tier = ((rate, None) if final else demand_adjust(
+				property, room_type, date, rate, occupancy=occ_cache[str(date)]))
 			if agreed_rate:
 				# a rate the desk agreed replaces the card and the premium
 				rate, tier = _dec(agreed_rate), None
@@ -1287,7 +1345,7 @@ def quote(
 				# figure is gross, and the slab / back-out below read it the
 				# way they read the card.
 				rate, tier = hand, None
-			if los_pct:
+			if los_pct and not final:
 				off = rate * (Decimal(1) - los_pct / Decimal(100))
 				# never below the owner's floor or the hurdle tier's minimum for
 				# this night (a rate already under them is not raised by them)
