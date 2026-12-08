@@ -26,9 +26,15 @@ export interface NightRate {
   bar: number
   after_season: number
   rate: number
-  season: { label: string; change: string } | null
+  season: { label: string; change: string; type?: string; value?: number } | null
   demand: { premium_pct: number; min_rate: number; from_occupancy: number } | null
+  /** the busy-house rule a percentage season on this night would meet */
+  busy_house?: { premium_pct: number; min_rate: number } | null
   occupancy: number
+  /** set in the Rate calendar: a typed (final) price, or a percentage season */
+  calendar_price?: boolean
+  /** a Holiday Package covers this date: a stay it prices keeps the package price */
+  package?: { label: string } | null
 }
 
 interface PlanRow {

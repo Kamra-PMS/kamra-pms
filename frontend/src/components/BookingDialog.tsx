@@ -526,6 +526,11 @@ export function BookingDialog(props: {
         over_capacity_charge: extraCharge || undefined,
         pets: form.pets || undefined,
         levy_exempt: form.levy_exempt ? 1 : undefined,
+        // the slot prices an Hourly / Block plan: without it the quote showed
+        // the plan's minimum hours while the booking was charged the slot
+        ...(dayUse && !badSlot
+          ? { check_in_time: slot.from, check_out_time: slot.to }
+          : {}),
         ...nightPricesParam,
       })
         .then((q) => {
@@ -557,6 +562,10 @@ export function BookingDialog(props: {
     form.pets,
     form.levy_exempt,
     checkOut,
+    // a new day-use slot re-quotes its hours
+    dayUse,
+    slot.from,
+    slot.to,
     // a typed price re-quotes: the totals, tax and advance follow it
     JSON.stringify(nightPricesArg),
   ])

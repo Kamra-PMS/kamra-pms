@@ -199,6 +199,7 @@ select:disabled {
 }
 
 @media print {
+  /* the app's own bars only: a document's <header> is its letterhead */
   aside,
   header:not(main header, article header) {
     display: none !important;

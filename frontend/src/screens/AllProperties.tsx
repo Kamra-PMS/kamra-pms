@@ -108,7 +108,7 @@ const short = (d: string) =>
 
 function open(row: Row) {
   setCurrentProperty(row.property)
-  window.location.assign(toFullPath(`/reservations?q=${encodeURIComponent(row.name)}`))
+  window.location.assign(toFullPath(`/reservations?open=${encodeURIComponent(row.name)}`))
 }
 
 function Rows({ rows }: { rows: Row[] }) {
