@@ -267,7 +267,9 @@ folio as it is posted:
 
 - A company's own **billing rules** decide which charge types it pays
   (set them on the company under **Revenue → Companies**, where **Credit
-  allowed (city ledger)** is also ticked).
+  allowed (city ledger)** is also ticked). Whoever pays **Room** also
+  pays the room's levy and any correction of the room rate. The levy on
+  an extra goes with that extra, and tax goes with the line it is on.
 - A credit company with no rules uses **Settings → Finance → Corporate
   billing**. The default, **Room and F&B (liquor to guest)**, bills the
   room night, its meal plan, levies, early check-in / late checkout,

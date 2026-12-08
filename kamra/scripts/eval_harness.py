@@ -10585,6 +10585,37 @@ def t264():
 	assert abs(q["advance_due"] - q["amount_after_tax"]) < 0.01, (q["advance_due"], q["amount_after_tax"])
 
 
+@check("company billing rules: whoever pays Room pays the room's levy; an extra's levy follows the extra")
+def t_company_room_levy():
+	from kamra import api
+	from kamra.folio import post_room_night
+	corp = frappe.get_doc({
+		"doctype": "Corporate Account", "company_name": "EVAL Room Levy Corp",
+		"credit_allowed": 1,
+		"billing_rules": [{"charge_type": "Room", "pay_by": "Company"}],
+	}).insert(ignore_permissions=True).name
+	fields = ("room_levy_percent", "levy_room_only")
+	before = frappe.db.get_value("Property", P, fields, as_dict=True)
+	try:
+		frappe.db.set_value("Property", P, {"room_levy_percent": 10, "levy_room_only": 0})
+		frappe.clear_document_cache("Property", P)
+		res, guest = _in_house("Eval Room Levy", "+91 70000 00619", "2037-06-10",
+		                       "2037-06-11", _ledger_room("RL1"), company=corp)
+		post_room_night(frappe.get_doc("Reservation", res.name), "2037-06-10")
+		api.post_stay_charge(res.name, "Laundry", "eval laundry", 500, gst_rate=18, levy=1)
+		company = frappe.db.get_value(
+			"Folio", {"reservation": res.name, "folio_type": "Company"})
+
+		def kinds(folio):
+			return sorted(c.charge_type for c in frappe.get_doc("Folio", folio).charges)
+
+		assert kinds(company) == ["Room", "Room Levy"], kinds(company)
+		assert kinds(guest) == ["Laundry", "Room Levy"], kinds(guest)
+	finally:
+		frappe.db.set_value("Property", P, before)
+		frappe.clear_document_cache("Property", P)
+
+
 @check("multi-room booking on website links rooms to Group Booking with atomic inventory check")
 def t_multi_room_booking():
 	from kamra import public_api
@@ -13336,7 +13367,7 @@ def execute():
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_moved_price_survives_extension, t_no_discount_charge, t_ota_total_follows_dates,
-		           t_multi_room_booking):
+		           t_multi_room_booking, t_company_room_levy):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
