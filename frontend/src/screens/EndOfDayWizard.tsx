@@ -166,7 +166,7 @@ const ANOMALY_KINDS: Record<string, string> = {
 
 const resLink = (r: CheckItem) =>
   r.reservation ? (
-    <Link className="font-medium text-brand-700 hover:underline" to={`/reservations?q=${encodeURIComponent(String(r.reservation))}`}>
+    <Link className="font-medium text-brand-700 hover:underline" to={`/reservations?open=${encodeURIComponent(String(r.reservation))}`}>
       {String(r.reservation)}
     </Link>
   ) : (
@@ -574,7 +574,7 @@ export default function EndOfDayWizard() {
                       {t("Check out")}
                     </Button>
                     <Button variant="ghost" className="h-7 px-2 text-xs"
-                      onClick={() => navigate(`/reservations?q=${encodeURIComponent(String(r.reservation))}`)}>
+                      onClick={() => navigate(`/reservations?open=${encodeURIComponent(String(r.reservation))}`)}>
                       {t("Extend stay")}
                     </Button>
                   </div>

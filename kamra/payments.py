@@ -103,6 +103,7 @@ def settle_payment_link(folio_name: str, link_id: str, amount: float) -> bool:
 		                    float(res.advance_paid or 0) + amount)
 		if res.status in ("Pending Payment", "Held"):
 			from kamra.api import _confirm_status
+			res.reload()  # the set_value above changed its modified stamp: saving the old copy is refused
 			_confirm_status(res)
 	from kamra.savings import log_action
 	log_action("payment_received", "Folio", folio.name, folio.property,

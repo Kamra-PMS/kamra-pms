@@ -99,7 +99,7 @@ its own property.
 | `folio.charge_voided` | A charge line is voided off an open folio. Carries the line as it was and the reason. |
 | `folio.discount_applied` | A discount, promo code or allowance posts to a folio. One event per line (a discount over several tax rates posts several lines). An allowance waiting for approval sends `approval.requested` first and this one once it is approved. |
 | `folio.refunded` | Money is refunded on a folio: an over-payment, an advance or a security deposit. |
-| `rate.overridden` | A rate is typed in by hand: a stay's nightly rate on a room move (`scope: "stay"`), or a room type's rate for dates set by a Revenue Manager (`scope: "room_type"`), or the nights a Revenue Manager priced one by one on a new booking (`scope: "night"`). |
+| `rate.overridden` | A rate is typed in by hand: a stay's nightly rate on a room move (`scope: "stay"`), or a room type's rate for dates set by a Revenue Manager (`scope: "room_type"`; the Rate calendar sends one for each night it sets, with `start_date` equal to `end_date`, and for a percentage `rate` is what that percentage makes of the BAR), or the nights a Revenue Manager priced one by one on a new booking (`scope: "night"`). |
 | `approval.requested` | An allowance or discount above the approval line waits for a manager. |
 | `approval.decided` | A manager approves or rejects it. `status` is `Approved` or `Rejected`. |
 | `deposit.received` | An advance or a security deposit is taken. |

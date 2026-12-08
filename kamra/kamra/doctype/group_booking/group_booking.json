@@ -147,7 +147,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-31 12:00:00.000000",
+ "modified": "2026-12-06 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Group Booking",
@@ -168,6 +168,7 @@
    "bill_group": 1,
    "book_group": 1,
    "manage_group": 1,
+   "override_group_bill": 1,
    "rooming_template": 1
   },
   {
@@ -183,6 +184,7 @@
    "bill_group": 1,
    "book_group": 1,
    "manage_group": 1,
+   "override_group_bill": 1,
    "rooming_template": 1
   },
   {

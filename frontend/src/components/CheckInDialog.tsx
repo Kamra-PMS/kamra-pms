@@ -22,6 +22,7 @@ import { Sheet } from "./ui/sheet"
 import { IdDocumentField } from "./IdDocumentField"
 import CheckInGuests, { type GuestOccupant } from "./CheckInGuests"
 import NationalityList from "./NationalityList"
+import OtaAccountOffer, { type OtaOffer } from "./OtaAccountOffer"
 import { normalizeNationality } from "../lib/nationalities"
 import type { IdRead } from "./IdScan"
 import { SignaturePad } from "./SignaturePad"
@@ -146,6 +147,8 @@ interface Flow {
     advance_paid: number
     balance_due: number
     options: string[]
+    /** the OTA collected the room and no company is set: bill the room to its account */
+    ota_offer: OtaOffer | null
   }
   room: {
     room: string | null
@@ -353,6 +356,8 @@ export default function CheckInDialog(props: {
   // what an ID scan read beyond the form's fields; saved with the details
   const [scanned, setScanned] = useState<IdRead | null>(null)
   const [payer, setPayer] = useState("")
+  // set once the room is billed to the OTA's account, so the step says so
+  const [otaBilled, setOtaBilled] = useState<string | null>(null)
   const [room, setRoom] = useState("")
   const [changeRoom, setChangeRoom] = useState(false)
   const [upgrade, setUpgrade] = useState(false)
@@ -502,6 +507,16 @@ export default function CheckInDialog(props: {
       setDetails((d) => ({ ...d, id_number: "", visa_number: "" }))
     }
     return !!f
+  }
+
+  async function billToOtaAccount(args: { company?: string; create?: boolean }) {
+    const f = await run<Flow>("kamra.checkin.bill_room_to_ota_account", {
+      company: args.company, create: args.create ? 1 : 0,
+    }, false)
+    if (f) {
+      setPayer("Company")
+      setOtaBilled(f.billing.company_name ?? f.billing.company)
+    }
   }
 
   async function onContinue() {
@@ -1042,6 +1057,14 @@ export default function CheckInDialog(props: {
                   </ul>
                   {sellsAlcohol() && <p className="mt-1 text-xs text-zinc-400">{t("Alcohol is always paid by the guest.")}</p>}
                 </div>
+              )}
+              {payer === "Company" && otaBilled && flow.billing.company && (
+                <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
+                  {t("The room is billed to {account}. The guest pays only the extras.", { account: otaBilled })}
+                </p>
+              )}
+              {payer === "OTA prepaid" && flow.billing.ota_offer && (
+                <OtaAccountOffer offer={flow.billing.ota_offer} busy={busy} onBill={(a) => void billToOtaAccount(a)} />
               )}
               {payer === "OTA prepaid" && (
                 <p className="text-sm text-zinc-600">

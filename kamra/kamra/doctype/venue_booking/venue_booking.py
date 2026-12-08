@@ -341,6 +341,11 @@ class VenueBooking(Document):
 					Decimal(-1) if r.kind == "Refund" else Decimal(1))
 				 for r in self.receipts if r.kind != "Security Deposit"),
 				Decimal(0))
+			# the close-out returns the deposit as a Refund receipt: that is
+			# held money going back, not part of the advance
+			paid += Decimal(str(self.deposit_refunded or 0))
+			# damages kept out of the deposit pay toward the damage line
+			paid += Decimal(str(self.kept_from_deposit()))
 			self.advance_received = float(paid)
 			# what's still the customer's: taken in, less what went back,
 			# less what we kept for damage (that became a charge on the
@@ -353,6 +358,13 @@ class VenueBooking(Document):
 		self.balance_due = float(
 			Decimal(str(self.grand_total))
 			- Decimal(str(self.advance_received or 0)))
+
+	def kept_from_deposit(self) -> float:
+		"""How much of the security deposit the close-out kept for damage."""
+		held = sum((Decimal(str(r.amount or 0)) for r in self.receipts
+		            if r.kind == "Security Deposit"), Decimal(0))
+		left = max(Decimal(0), held - Decimal(str(self.deposit_refunded or 0)))
+		return float(min(Decimal(str(self.damage_amount or 0)), left))
 
 	def _payment_terms(self):
 		"""A term stated as a percentage follows the quote as it moves; one
