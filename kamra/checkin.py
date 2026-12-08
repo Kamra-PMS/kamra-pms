@@ -314,7 +314,7 @@ def _ota_offer(res) -> dict | None:
 	# list only what this person may see. get_list refuses someone with no right
 	# on accounts at all, and check-in and the booking drawer both come through
 	# here, so they are listed none rather than stopped
-	may_see = bool(frappe.has_permission("Corporate Account", "select"))
+	may_see = frappe.has_permission("Corporate Account", "select")
 	accounts = []
 	if may_see:
 		# a role that may only pick (Night Auditor) gets the names alone
