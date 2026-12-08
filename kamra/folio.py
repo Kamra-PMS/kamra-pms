@@ -428,13 +428,18 @@ def default_company_billing(property: str | None) -> str:
 def _company_pays(company: str, charge_type: str,
                   property: str | None = None) -> bool:
 	"""Does the company pay this charge type? Its own billing rules decide
-	when it has any. A credit company with none falls back to the
+	when it has any; the room's levy and rate corrections follow the "Room"
+	rule (an extra's levy goes with its extra and is never asked about here:
+	it carries a levy_link). A credit company with none falls back to the
 	property's default; a company without credit pays nothing by default."""
 	rules = frappe.get_all(
 		"Company Billing Rule",
 		filters={"parent": company},
 		fields=["charge_type", "pay_by"])
 	if rules:
+		# no rule can name these: they are part of what the room costs
+		if charge_type in ("Room Levy", "Rate Adjustment"):
+			charge_type = "Room"
 		return any(r.charge_type == charge_type and r.pay_by == "Company"
 		           for r in rules)
 	if not frappe.db.get_value("Corporate Account", company, "credit_allowed"):
