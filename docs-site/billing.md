@@ -471,6 +471,27 @@ already posted with **Move charges** on the folio.
 You can settle while rooms are still in house. Kamra warns you; their later
 charges open a new group bill.
 
+**The last room can't leave with the group bill unpaid.** Rooms check out
+one at a time, the main room too, and the group bill stays open for the
+rest. The last room of the group in house is stopped while the group bill has a
+balance: its check-out screen shows what to **Collect** on the group bill,
+and the guest checks out once it is paid. When the group's company has
+credit, the check-out moves the group bill to the company's city ledger, as
+it does for a company stay. A Hotel Admin can let the group leave without
+paying by writing a reason on the Payment step; the reason is logged with
+their name and the amount. Who may is the **Override group bill** right on
+Group Booking (Settings → Roles and access); an AI agent never can.
+
+**In house** means checked in. A room that has not arrived yet does not
+count, so the last room checked in is asked for the group bill even while
+another is still expected. If two rooms of a group are checked out at the
+very same moment, one may be told to check out again.
+
+**A bill left open after an override** is for Finance to follow up. It stays
+on the open group bill: night audit lists it under **Balances on departed
+stays** once the room it is kept on has checked out, and the group's **Bill**
+tab offers **Settle group bill** once everyone has left.
+
 ## Take and return a security deposit
 
 A refundable damage deposit (villas, long stays) is held for the guest,

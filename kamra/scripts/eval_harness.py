@@ -4738,6 +4738,67 @@ def t86():
 	assert not frappe.db.exists("City Ledger Entry", {"folio": guest2}), "guest folio billed to AR"
 
 
+@check("checkout: the last room of a group can't leave while the group bill is owed, whatever an agent says; paid, it can")
+def t_group_bill_blocks_last_checkout():
+	from kamra import api
+	from kamra.checkout import checkout_context, group_bill_position
+	room2 = frappe.get_doc({"doctype": "Room", "property": P, "room_number": "E1G2",
+	                        "room_type": RT}).insert(ignore_permissions=True).name
+	room3 = frappe.get_doc({"doctype": "Room", "property": P, "room_number": "E1G3",
+	                        "room_type": RT}).insert(ignore_permissions=True).name
+	gb = frappe.get_doc({"doctype": "Group Booking", "property": P,
+	                     "group_name": "EVAL Group Leaves", "check_in_date": "2036-06-01",
+	                     "check_out_date": "2036-06-02",
+	                     "status": "Confirmed"}).insert(ignore_permissions=True)
+	stays = []
+	for i, room in enumerate((ROOM, room2, room3)):
+		res = _res(_guest(f"Eval Group Leaves {i}", f"+91 70000 0300{i}"),
+		           "2036-06-01", "2036-06-02", room)
+		res.group_booking = gb.name
+		res.status = "Checked In"
+		res.save(ignore_permissions=True)
+		stays.append(res)
+	gb.db_set({"master_reservation": stays[0].name, "master_pays": "Room only"})
+	api.post_stay_charge(stays[1].name, "Room", "eval group night", 1000)
+	bill = frappe.db.get_value("Folio", {"group_booking": gb.name, "folio_type": "Group"})
+	assert bill, "the main room's bill was never opened"
+
+	# earlier rooms leave while the group bill is owed, the main room too
+	assert group_bill_position(stays[0].name) is None
+	api.check_out(stays[1].name)
+	api.check_out(stays[0].name)
+
+	# the last one is stopped, and the screen says so, with the amount to collect
+	last = stays[2]
+	ctx = checkout_context(last.name)
+	assert any(b["code"] == "group_bill_owed" for b in ctx["blockers"]), ctx["blockers"]
+	assert not ctx["actions"]["can_checkout"]
+	owed = ctx["group_bill"]["owed"]
+	assert owed > 0 and [c["folio"] for c in ctx["collect"]] == [bill], ctx["collect"]
+	try:
+		api.check_out(last.name)
+		raise AssertionError("the whole group left with its bill unpaid")
+	except frappe.ValidationError as e:
+		assert "group bill" in str(e), e
+	assert frappe.db.get_value("Reservation", last.name, "status") == "Checked In"
+
+	# a reason from an agent call is no pass (the manager's own release is in test_group_checkout_bill)
+	frappe.flags.kamra_agent_call = "MCP"
+	try:
+		api.check_out(last.name, group_bill_override_reason="eval: agent says ok")
+		raise AssertionError("an agent let the group leave unpaid")
+	except frappe.PermissionError:
+		pass
+	finally:
+		frappe.flags.kamra_agent_call = None
+
+	# paid on the group bill, it goes
+	api.add_folio_payment(bill, "Cash", owed)
+	assert api.check_out(last.name)["ok"]
+	assert frappe.db.get_value("Reservation", last.name, "status") == "Checked Out"
+	assert abs(float(frappe.db.get_value("Folio", bill, "balance") or 0)) < 0.01
+
+
 @check("city ledger transfer posts balanced legs: guest ledger credited, AR debited")
 def t93():
 	from kamra import api
@@ -13624,8 +13685,8 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_ota_prepaid_company_account, t_moved_price_survives_extension, t_no_discount_charge,
-		           t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy):
+		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
+		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

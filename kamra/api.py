@@ -6,6 +6,7 @@ surface serves the React console today and the MCP layer next.
 
 import json
 import math
+from contextlib import contextmanager
 
 import frappe
 from frappe import _
@@ -5676,7 +5677,8 @@ def cancellation_letter(reservation: str):
 	}
 
 
-def _assert_settled(doc, credit_override_reason: str | None = None) -> list[dict]:
+def _assert_settled(doc, credit_override_reason: str | None = None,
+                    group_bill_override_reason: str | None = None) -> list[dict]:
 	"""A guest never departs owing money, or owed it (issue #132).
 
 	Every night is posted first, because night audit may not have run for the
@@ -5687,6 +5689,12 @@ def _assert_settled(doc, credit_override_reason: str | None = None) -> list[dict
 	there refuses the check-out. Closed folios count too: a bill closed with
 	money still on it is still owed. frappe.flags.allow_unsettled_checkout is
 	for seed and test scripts only - no endpoint sets it.
+
+	The last room of a group in house also carries the group's bill (the
+	Group folio): collected on it, or moved to the city ledger when the
+	group's company has credit. A manager (Group Booking: override_group_bill)
+	can let the group leave with it unpaid, with a reason that is logged;
+	an AI agent never can.
 
 	Before anything moves, the property's credit control (kamra.credit)
 	checks each company once for everything the stay bills to it. Returns
@@ -5703,7 +5711,7 @@ def _assert_settled(doc, credit_override_reason: str | None = None) -> list[dict
 		frappe.get_cached_doc("Property", doc.property)).get("currency_symbol", "")
 	# the one judgement of what is owed either way, shared with the desk's
 	# check-out sheet (checkout_context)
-	position = settlement_position(doc.name)
+	position = settlement_position(doc.name, for_update=True)
 	owed, refund = position["owed"], position["refund_due"]
 	to_city_ledger = [(f, c) for f, c, _b in position["to_city_ledger"]]
 	if owed:
@@ -5714,6 +5722,9 @@ def _assert_settled(doc, credit_override_reason: str | None = None) -> list[dict
 		frappe.throw(_("Cannot check out: the guest is owed {0}{1:,.2f}. Issue the "
 		               "refund before departure.").format(symbol, refund),
 		             title=_("Settle before check-out"))
+	if position["group_bill"] and position["group_bill"]["owed"]:
+		_assert_group_bill_released(doc, position["group_bill"],
+		                            group_bill_override_reason)
 	# nothing moves until the guest's side is settled - and the company's
 	# credit is checked once for everything the stay bills to it
 	from kamra.credit import enforce_company_credit
@@ -5736,6 +5747,40 @@ def _assert_settled(doc, credit_override_reason: str | None = None) -> list[dict
 		transfer_to_city_ledger(folio, company, credit_check=False)
 	return credit
 
+
+
+def _assert_group_bill_released(doc, group: dict, reason: str | None) -> None:
+	"""The last room of a group can't leave while the group bill is owed,
+	unless a manager lets the group go: the reason is required, logged with
+	who and how much, and never accepted from an AI agent."""
+	from kamra.checkout import can_release_unpaid_group, group_bill_text
+	owed = group["owed"]
+	reason = (reason or "").strip()
+	if not reason:
+		frappe.throw(
+			_("Cannot check out: {0} is the last room of {1} in house and the group bill "
+			  "still has {2} to pay. Collect it on the group bill before departure. "
+			  "A Hotel Admin can let the group leave with a reason.").format(
+				doc.guest_name, group["group_name"], group_bill_text(doc.property, owed)),
+			title=_("Settle the group bill"))
+	from kamra.credit import _is_agent
+	if _is_agent():
+		frappe.throw(_("An AI agent can't let a group leave with its bill unpaid. "
+		               "Ask a Hotel Admin."), frappe.PermissionError)
+	if not can_release_unpaid_group():
+		frappe.throw(_("Only a Hotel Admin (or a role given the right to override the "
+		               "group bill) can let a group leave with its bill unpaid."),
+		             frappe.PermissionError)
+	from kamra.savings import log_action
+	user = frappe.session.user
+	log_action("group_bill_override", "Reservation", doc.name, doc.property,
+	           rationale=f"{group['group_name']}: {doc.guest_name} left as the last room "
+	                     f"with {owed:,.2f} unpaid on the group bill "
+	                     f"({', '.join(g['name'] for g in group['folios'])}). "
+	                     f"Overridden by {user}: {reason[:300]}",
+	           approver=user, channel=agent_channel() or "Desk",
+	           after_snapshot={"amount": owed, "reason": reason[:500], "by": user,
+	                           "group_booking": group["group_booking"]})
 
 
 @frappe.whitelist()
@@ -5943,15 +5988,39 @@ def reinstate_checkout(reservation: str, reason: str, pin: str | None = None):
 	        "warnings": warnings}
 
 
+@contextmanager
+def _in_turn_with_the_group(group_booking: str | None):
+	"""Check-outs of one group run one at a time, so two last rooms leaving
+	together can't each count the other as staying. The lock is held until the
+	request ends and is taken before anything else of the stay is locked."""
+	if not group_booking:
+		yield
+		return
+	try:
+		frappe.db.get_value("Group Booking", group_booking, "name", for_update=True)
+		yield
+	except frappe.QueryDeadlockError:
+		# MariaDB refuses a locking read of a row that changed after this
+		# request began (another room, a payment): pressing again sees it
+		frappe.throw(_("The group's rooms or bill changed while this check-out was "
+		               "running. Check out again."), title=_("Check out again"))
+
+
 @frappe.whitelist()
 @require_perm("Reservation", "check_in_out")
 def check_out(reservation: str, credit_override_reason: str | None = None,
-              early_reason: str | None = None, early_fee: str | None = None):
+              early_reason: str | None = None, early_fee: str | None = None,
+              group_bill_override_reason: str | None = None):
 	"""Check a guest out. What the company pays moves to the city ledger,
 	after the property's credit control: a warning comes back in
 	`credit_warnings`; a block refuses (CREDIT_BLOCKED) unless Finance or a
 	Hotel Admin passes `credit_override_reason` (logged). Agents can't
 	override.
+
+	The last room of a group in house is refused while the group bill has a
+	balance: collect it on the group bill (a company with credit has it moved
+	to the city ledger). A Hotel Admin can let the group leave by passing
+	`group_bill_override_reason` (logged). Agents can't override.
 
 	Leaving before the booked date: pass `early_reason` and the stay is
 	first shortened to today with the property's early-departure charge
@@ -5960,22 +6029,23 @@ def check_out(reservation: str, credit_override_reason: str | None = None,
 	under "All Nights" every booked night is billed as before."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.checkout import apply_early_departure, early_departure_plan
-	if (early_reason or "").strip():
-		apply_early_departure(doc.name, early_reason, early_fee)
-		doc = frappe.get_doc("Reservation", reservation)
-	else:
-		plan = early_departure_plan(doc)
-		if plan and plan["policy"] != "All Nights":
-			frappe.throw(
-				_("{0} is leaving {1} night(s) early (booked to {2}). Give the reason "
-				  "(early_reason) so the stay is shortened and the property's early "
-				  "departure charge ({3}) applies.").format(
-					doc.guest_name, plan["unused_nights"], plan["booked_check_out"],
-					_(plan["policy"])),
-				title=_("Leaving early"))
-	from kamra.checkout import assert_no_open_bills
-	assert_no_open_bills(doc)
-	credit = _assert_settled(doc, credit_override_reason)
+	with _in_turn_with_the_group(doc.group_booking):
+		if (early_reason or "").strip():
+			apply_early_departure(doc.name, early_reason, early_fee)
+			doc = frappe.get_doc("Reservation", reservation)
+		else:
+			plan = early_departure_plan(doc)
+			if plan and plan["policy"] != "All Nights":
+				frappe.throw(
+					_("{0} is leaving {1} night(s) early (booked to {2}). Give the reason "
+					  "(early_reason) so the stay is shortened and the property's early "
+					  "departure charge ({3}) applies.").format(
+						doc.guest_name, plan["unused_nights"], plan["booked_check_out"],
+						_(plan["policy"])),
+					title=_("Leaving early"))
+		from kamra.checkout import assert_no_open_bills
+		assert_no_open_bills(doc)
+		credit = _assert_settled(doc, credit_override_reason, group_bill_override_reason)
 	# a held security deposit that the settled bill used up is recorded as
 	# applied, so the Deposit ledger doesn't keep a departed guest's money
 	from kamra.deposit import apply_held_to_bill

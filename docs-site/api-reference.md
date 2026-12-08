@@ -1641,6 +1641,11 @@ after the property's credit control: a warning comes back in
 Hotel Admin passes `credit_override_reason` (logged). Agents can't
 override.
 
+The last room of a group in house is refused while the group bill has a
+balance: collect it on the group bill (a company with credit has it moved
+to the city ledger). A Hotel Admin can let the group leave by passing
+`group_bill_override_reason` (logged). Agents can't override.
+
 Leaving before the booked date: pass `early_reason` and the stay is
 first shortened to today with the property's early-departure charge
 (early_departure, below). Without it, a property whose charge is not
@@ -1653,6 +1658,7 @@ under "All Nights" every booked night is billed as before.
 | `credit_override_reason` | no | `None` |
 | `early_reason` | no | `None` |
 | `early_fee` | no | `None` |
+| `group_bill_override_reason` | no | `None` |
 
 ### `kamra.api.early_departure`
 
