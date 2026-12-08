@@ -12793,10 +12793,11 @@ def t_rates_include_levy():
 		frappe.clear_document_cache("Property", "EVAL Levy Hotel")
 
 
-@check("a changed price on a charged night moves its levy: the night bills the new price")
+@check("a changed price on a charged night moves its levy: the night bills the new price, a waived levy stays waived")
 def t_charged_night_levy():
 	from kamra.api import _apply_country_defaults
-	from kamra.folio import charged_nights, open_folio, post_rate_lines, post_room_night
+	from kamra.folio import (charged_nights, open_folio, post_rate_lines, post_room_night,
+	                         void_charge)
 	from kamra.settings import clear_cache, write_kv
 
 	sp = "charged_night_levy_state"
@@ -12812,8 +12813,9 @@ def t_charged_night_levy():
 			"room_type_name": "Standard", "base_price": 330, "base_occupancy": 2,
 			"adults_capacity": 2, "children_capacity": 1}).insert(ignore_permissions=True)
 		ci, co = "2033-09-10", "2033-09-11"
-		for policy, price, correct in (("Correct back-dated rates", 360, True),
-		                               ("Credit the difference", 300, False)):
+		for policy, price, correct, waived in (("Correct back-dated rates", 360, True, False),
+		                                       ("Credit the difference", 300, False, False),
+		                                       ("Correct back-dated rates", 360, True, True)):
 			write_kv(prop.name, "charged_night_rate_change", policy)
 			clear_cache(prop.name)
 			frappe.db.set_value("Room Type", rt.name, "base_price", 330)
@@ -12828,13 +12830,18 @@ def t_charged_night_levy():
 			res.insert(ignore_permissions=True)
 			open_folio(res)
 			post_room_night(res, ci)
+			if waived:
+				levy = frappe.db.get_value("Folio Charge", {
+					"reservation": res.name, "charge_type": "Room Levy"}, ["parent", "name"])
+				void_charge(*levy, "Waived by the manager")
 			frappe.db.set_value("Room Type", rt.name, "base_price", price)
 			frappe.clear_document_cache("Room Type", rt.name)
 			hold = res.hold_charged_nights(res.quote_night_rows(res.requote()), correct=correct)
 			post_rate_lines(res, hold["lines"])
 			n = charged_nights(res.name, 6)[ci]
 			night = n["base"] + n["tax"] + n["levy_base"] + n["levy_tax"]
-			assert abs(night - price) < 1e-4, (policy, night, price)
+			want = price / 1.1 if waived else price  # the price less its levy
+			assert abs(night - want) < 1e-4, (policy, waived, night, want)
 	finally:
 		frappe.db.rollback(save_point=sp)
 		clear_cache(name)
