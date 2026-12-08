@@ -307,17 +307,17 @@ Only Finance or a Hotel Admin can change the early departure charge from the pro
 Restaurant,Restaurante
 The remaining nights could not be posted.,No se pudieron registrar las noches restantes.
 "This stay is {0}, so there is nothing to check out.","Esta estancia está {0}, así que no hay check-out que hacer."
-"The security deposit of {0}{1:,.2f} still held counts toward the bill; check-out records it as applied.","El depósito de garantía de {0}{1:,.2f} que sigue retenido cuenta para la cuenta; el check-out lo registra como aplicado."
+"The security deposit of {0}{1:,.{digits}f} still held counts toward the bill; check-out records it as applied.","El depósito de garantía de {0}{1:,.{digits}f} que sigue retenido cuenta para la cuenta; el check-out lo registra como aplicado."
 Part of a group. This checks out this room only; {0} other room(s) of the group are still in house.,Parte de un grupo. Esto hace el check-out solo de esta habitación; {0} habitación(es) más del grupo siguen ocupadas.
 Company credit is blocked: {0},El crédito de la empresa está bloqueado: {0}
-"Collect {0}{1:,.2f} before departure.","Cobre {0}{1:,.2f} antes de la salida."
-"Refund {0}{1:,.2f} before departure.","Reembolse {0}{1:,.2f} antes de la salida."
+"Collect {0}{1:,.{digits}f} before departure.","Cobre {0}{1:,.{digits}f} antes de la salida."
+"Refund {0}{1:,.{digits}f} before departure.","Reembolse {0}{1:,.{digits}f} antes de la salida."
 "Still at the laundry ({0}). It can be billed once it is back: when the bag is at the desk, mark it ready, then post it to the room.","Sigue en la lavandería ({0}). Se puede facturar cuando vuelva: cuando la bolsa esté en recepción, márquela como lista y cárguela a la habitación."
 Leaving {0} night(s) early: shorten the stay before settling the bill.,Se va {0} noche(s) antes: acorte la estancia antes de liquidar la cuenta.
 "Taking or giving back money needs an open till, and your role can't open one. Ask {0} to settle the bill.","Para cobrar o devolver dinero hace falta una caja abierta, y su rol no puede abrirla. Pida a {0} que liquide la cuenta."
 Early departure: {0} of {1} unused night(s) at {2}% tax,Salida anticipada: {0} de {1} noche(s) sin usar al {2} % de impuesto
-"{0}{1:,.2f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","Se deben devolver {0}{1:,.2f} en el folio {2}, que ya está facturado ({3}). Para reembolsar, primero hay que anular la factura: abra el folio."
-"Folio {0} shows {1}{2:,.2f} in the guest's favour but only {1}{3:,.2f} was collected on it, so it can't all be refunded. Open the folio and correct it (move a charge or a payment).","El folio {0} muestra {1}{2:,.2f} a favor del huésped, pero solo se cobraron {1}{3:,.2f} en él, así que no se puede reembolsar todo. Abra el folio y corríjalo (mueva un cargo o un pago)."
+"{0}{1:,.{digits}f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","Se deben devolver {0}{1:,.{digits}f} en el folio {2}, que ya está facturado ({3}). Para reembolsar, primero hay que anular la factura: abra el folio."
+"Folio {0} shows {1}{2:,.{digits}f} in the guest's favour but only {1}{3:,.{digits}f} was collected on it, so it can't all be refunded. Open the folio and correct it (move a charge or a payment).","El folio {0} muestra {1}{2:,.{digits}f} a favor del huésped, pero solo se cobraron {1}{3:,.{digits}f} en él, así que no se puede reembolsar todo. Abra el folio y corríjalo (mueva un cargo o un pago)."
 Only Finance or a Hotel Admin can override a credit block.,Solo Finanzas o un administrador del hotel pueden levantar un bloqueo de crédito.
 {0}: {1},{0}: {1}
 Company credit,Crédito de la empresa
@@ -1219,3 +1219,4 @@ Cannot book more than 10 rooms in a single transaction.,No se pueden reservar m�
 Each room must specify a room_type.,Cada habitación debe indicar un tipo de habitación.
 "Not enough rooms available for {0} (requested {1}, only {2} left).","No hay suficientes habitaciones de {0} (solicitó {1}, quedan {2})."
 This booking was already made with a different number of rooms.,Esta reserva ya se hizo con otro número de habitaciones.
+Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,El control de crédito bloquea a {0}. {1} Siga con el check-in sin la cuenta y no cobre nada por la habitación. Finanzas o un administrador del hotel pueden cargarle la habitación más adelante con «Cambiar empresa» en la cuenta del huésped.

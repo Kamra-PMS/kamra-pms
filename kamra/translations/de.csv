@@ -643,17 +643,17 @@ Only Finance or a Hotel Admin can change the early departure charge from the pro
 Restaurant,Restaurant
 The remaining nights could not be posted.,Die verbleibenden Nächte konnten nicht gebucht werden.
 "This stay is {0}, so there is nothing to check out.","Dieser Aufenthalt ist {0}, daher gibt es nichts auszuchecken."
-"The security deposit of {0}{1:,.2f} still held counts toward the bill; check-out records it as applied.","Die noch gehaltene Kaution von {0}{1:,.2f} wird auf die Rechnung angerechnet; der Check-out erfasst sie als verrechnet."
+"The security deposit of {0}{1:,.{digits}f} still held counts toward the bill; check-out records it as applied.","Die noch gehaltene Kaution von {0}{1:,.{digits}f} wird auf die Rechnung angerechnet; der Check-out erfasst sie als verrechnet."
 Part of a group. This checks out this room only; {0} other room(s) of the group are still in house.,Teil einer Gruppe. Dies checkt nur diese Einheit aus; {0} weitere Einheit(en) der Gruppe sind noch im Haus.
 Company credit is blocked: {0},Firmenkredit gesperrt: {0}
-"Collect {0}{1:,.2f} before departure.","{0}{1:,.2f} vor der Abreise einziehen."
-"Refund {0}{1:,.2f} before departure.","{0}{1:,.2f} vor der Abreise erstatten."
+"Collect {0}{1:,.{digits}f} before departure.","{0}{1:,.{digits}f} vor der Abreise einziehen."
+"Refund {0}{1:,.{digits}f} before departure.","{0}{1:,.{digits}f} vor der Abreise erstatten."
 "Still at the laundry ({0}). It can be billed once it is back: when the bag is at the desk, mark it ready, then post it to the room.","Noch in der Wäscherei ({0}). Sie kann berechnet werden, sobald sie zurück ist: Liegt der Beutel an der Rezeption, als bereit markieren und dann auf die Einheit buchen."
 Leaving {0} night(s) early: shorten the stay before settling the bill.,{0} Nacht/Nächte früher abreisend: den Aufenthalt vor dem Begleichen der Rechnung verkürzen.
 "Taking or giving back money needs an open till, and your role can't open one. Ask {0} to settle the bill.","Das Annehmen oder Zurückgeben von Geld erfordert eine offene Kasse, und die Rolle kann keine öffnen. {0} bitten, die Rechnung zu begleichen."
 Early departure: {0} of {1} unused night(s) at {2}% tax,Frühe Abreise: {0} von {1} ungenutzten Nacht/Nächten bei {2} % Steuer
-"{0}{1:,.2f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","{0}{1:,.2f} sind auf Gästekonto {2} zurückzuerstatten, das bereits fakturiert ist ({3}). Für eine Erstattung muss zuerst die Rechnung storniert werden: das Gästekonto öffnen."
-"Folio {0} shows {1}{2:,.2f} in the guest's favour but only {1}{3:,.2f} was collected on it, so it can't all be refunded. Open the folio and correct it (move a charge or a payment).","Gästekonto {0} zeigt {1}{2:,.2f} zugunsten des Gastes, aber nur {1}{3:,.2f} wurden darauf eingezogen, daher kann nicht alles erstattet werden. Das Gästekonto öffnen und korrigieren (einen Posten oder eine Zahlung verschieben)."
+"{0}{1:,.{digits}f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","{0}{1:,.{digits}f} sind auf Gästekonto {2} zurückzuerstatten, das bereits fakturiert ist ({3}). Für eine Erstattung muss zuerst die Rechnung storniert werden: das Gästekonto öffnen."
+"Folio {0} shows {1}{2:,.{digits}f} in the guest's favour but only {1}{3:,.{digits}f} was collected on it, so it can't all be refunded. Open the folio and correct it (move a charge or a payment).","Gästekonto {0} zeigt {1}{2:,.{digits}f} zugunsten des Gastes, aber nur {1}{3:,.{digits}f} wurden darauf eingezogen, daher kann nicht alles erstattet werden. Das Gästekonto öffnen und korrigieren (einen Posten oder eine Zahlung verschieben)."
 Only Finance or a Hotel Admin can override a credit block.,Nur die Finanzabteilung oder Hotel-Admin kann eine Kreditsperre übersteuern.
 {0}: {1},{0}: {1}
 Company credit,Firmenkredit
@@ -2386,3 +2386,4 @@ statements,Kontoauszüge
 Room {0} is not in this hotel.,Zimmer {0} gehört nicht zu diesem Hotel.
 A ticket can only be linked to one in the same hotel.,Ein Ticket kann nur mit einem Ticket desselben Hotels verknüpft werden.
 This hotel does not sell day-use stays. Book at least one night.,Dieses Hotel bietet keine Tagesnutzung an. Buchen Sie mindestens eine Nacht.
+Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,Die Kreditkontrolle sperrt {0}. {1} Führen Sie den Check-in ohne das Konto fort und kassieren Sie nichts für die Einheit. Die Finanzabteilung oder Hotel-Admin kann die Einheit später auf der Rechnung mit „Firma ändern“ auf das Konto buchen.

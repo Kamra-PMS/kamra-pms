@@ -14,7 +14,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice } = mod
+const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice, parsePercent, raisedPrice, cellsBetween, tapped } = mod
 
 const sum = (xs, d) => Math.round(xs.reduce((a, b) => a + b, 0) * 10 ** d)
 
@@ -76,5 +76,37 @@ const open = [{ date: "2030-02-01", price: 100 }, { date: "2030-02-02", price: 1
 assert.deepEqual(samePrice(100, open, 2), { "2030-02-02": 100 })
 assert.deepEqual(samePrice(90, open, 2), { "2030-02-01": 90, "2030-02-02": 90, "2030-02-03": 90 })
 assert.deepEqual(samePrice(90, [], 2), {})
+
+// Rate calendar, several nights at once: a percentage as it is typed
+assert.equal(parsePercent("10"), 10)
+assert.equal(parsePercent(" +10 % "), 10)
+assert.equal(parsePercent("-7.5"), -7.5)
+for (const bad of ["", "0", "-100", "1001", "ten", "1e3", "10,5", "%"]) assert.equal(parsePercent(bad), null, bad)
+// ...and the price it makes of a BAR, as a Percent season does: nothing rounded
+// (the screen shows it through the same money formatter as the cells)
+assert.equal(raisedPrice(389000, 10), 427900)
+assert.equal(raisedPrice(330000, 7), 353100)
+assert.equal(raisedPrice(425000, -10), 382500)
+assert.equal(raisedPrice(89, 2.5), 91.225)
+assert.ok(Math.abs(raisedPrice(389000, 7.333) - 417525.37) < 1e-6)
+// ...with the busy-house rule on top where one applies: premium, then its minimum
+const busy = { premium_pct: 20, min_rate: 400000 }
+assert.equal(raisedPrice(389000, -10, busy), 420120)
+assert.equal(raisedPrice(330000, -10, busy), 400000)
+assert.equal(raisedPrice(389000, 10, null), 427900)
+
+// a drag picks the block between where it started and where it is, either way round
+assert.deepEqual(cellsBetween({ row: 1, col: 3 }, { row: 1, col: 1 }), [{ row: 1, col: 1 }, { row: 1, col: 2 }, { row: 1, col: 3 }])
+assert.deepEqual(cellsBetween({ row: 1, col: 0 }, { row: 0, col: 1 }),
+  [{ row: 0, col: 0 }, { row: 0, col: 1 }, { row: 1, col: 0 }, { row: 1, col: 1 }])
+assert.deepEqual(cellsBetween({ row: 2, col: 2 }, { row: 2, col: 2 }), [{ row: 2, col: 2 }])
+
+// a tap picks that night alone, and lets it go when it was the only one
+assert.deepEqual(tapped([], "a", false), ["a"])
+assert.deepEqual(tapped(["a", "b"], "a", false), ["a"])
+assert.deepEqual(tapped(["a"], "a", false), [])
+// picking several: a tap adds or takes that night and leaves the rest
+assert.deepEqual(tapped(["a"], "b", true), ["a", "b"])
+assert.deepEqual(tapped(["a", "b"], "a", true), ["b"])
 
 console.log("night-prices-check: ok")

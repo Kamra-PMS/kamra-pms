@@ -32,20 +32,31 @@ OPEN_POS_STATUSES = ("Placed", "Confirmed", "Preparing")
 OPEN_LAUNDRY_STATUSES = ("Requested", "Collected", "In Process", "Ready")
 
 
-def settlement_position(reservation: str) -> dict:
+def settlement_position(reservation: str, for_update: bool = False) -> dict:
 	"""Every folio of the stay, sorted into the guest's side and the
-	company's. The group master of a group with a main room is left out:
-	it is settled with the group. Only the stay's Company folio, or the
-	group master when the group's company has credit, goes to the city
-	ledger; anything else with money on it is the guest's to settle. Closed folios count too: a bill
-	closed with money on it is still owed.
+	company's. The group master of a group with a main room is left out
+	while other rooms of the group are in house: it is settled with the
+	group. The last room of the group in house carries it (group_bill_position).
+	Only the stay's Company folio, or the group master when the group's
+	company has credit, goes to the city ledger; anything else with money on
+	it is the guest's to settle. Closed folios count too: a bill closed with
+	money on it is still owed.
 
-	owed            what the guest still has to pay
+	owed            what the guest still has to pay (their own folios)
 	refund_due      what the guest is owed back
-	to_city_ledger  [(folio, company, balance)] check-out will move
-	"""
-	from kamra.ledger import company_payer_of, settle_tolerance
+	to_city_ledger  [(folio, company, balance)] check-out will move, the
+	                group bill of the last room in house included
+	group_bill      the group's shared bill the last room must settle, or
+	                None (see group_bill_position); its `owed` is on top of
+	                `owed` above, its company part is in `to_city_ledger`
 
+	for_update      passed on to group_bill_position (check_out only)
+	"""
+	from kamra.ledger import company_payer_of, home_digits, settle_tolerance
+
+	# never fewer than 2: a bill not rounded to a whole unit (round_bill_total off)
+	# keeps its fraction in a no-decimal currency, and check-out must ask for it
+	digits = max(home_digits(frappe.db.get_value("Reservation", reservation, "property")), 2)
 	owed = refund = 0.0
 	to_city_ledger: list[tuple[str, str, float]] = []
 	folios = []
@@ -60,7 +71,7 @@ def settlement_position(reservation: str) -> dict:
 			# a main room's group bill stays open past its own departure and
 			# is settled with the group (settle_group_bill), not this stay
 			continue
-		balance = round(flt(f.balance), 2)
+		balance = round(flt(f.balance), digits)
 		eps = max(EPS, settle_tolerance(f.property))
 		payer = company_payer_of(f) if balance > eps else None
 		if payer:
@@ -70,8 +81,111 @@ def settlement_position(reservation: str) -> dict:
 		elif balance < -eps:
 			refund -= balance
 		folios.append({**f, "balance": balance, "city_ledger_company": payer})
-	return {"owed": round(owed, 2), "refund_due": round(refund, 2),
-	        "to_city_ledger": to_city_ledger, "folios": folios}
+	group = group_bill_position(reservation, for_update=for_update)
+	if group:
+		to_city_ledger.extend(group["to_city_ledger"])
+	return {"owed": round(owed, digits), "refund_due": round(refund, digits),
+	        "to_city_ledger": to_city_ledger, "folios": folios,
+	        "group_bill": group}
+
+
+def group_bill_position(reservation: str, for_update: bool = False) -> dict | None:
+	"""The group's shared bill that this stay's check-out has to settle, or
+	None.
+
+	A room of a group settles its own folios, but the group bill (the Group
+	folio: what the main room, or the group's company, pays for every room)
+	belongs to no room in particular, and nothing stopped the whole group
+	leaving with it unpaid. It is settled with the group: the last room of the
+	group still in house carries it. Rooms that leave earlier go as before,
+	the main room too (the bill stays open for the rest).
+
+	owed            what is still to collect on the group bill (a bill nobody
+	                pays on credit)
+	to_city_ledger  [(folio, company, balance)] the part the group's company
+	                pays on credit: check-out moves it, like a Company folio
+	folios          every Group folio with a balance, with its own figures
+
+	A Group folio that is this stay's own, in a group with no main room, is
+	already part of its settlement_position and is not counted twice.
+	Reads only.
+
+	for_update      judge who is still in house and what the bill holds as
+	                they are now, not as this request first read them, and
+	                hold those rows until it ends. For check_out, which would
+	                otherwise miss a room leaving at the same moment."""
+	from kamra.ledger import company_payer_of, round_cents, settle_tolerance
+
+	res = frappe.db.get_value(
+		"Reservation", reservation, ["property", "status", "group_booking"],
+		as_dict=True)
+	if not res or not res.group_booking or res.status != "Checked In":
+		return None
+	# a locking read goes one row at a time, by name: nothing indexes
+	# group_booking, so locking on it would hold every stay and every bill
+	for other in frappe.get_all("Reservation", filters={
+			"group_booking": res.group_booking, "status": "Checked In",
+			"name": ("!=", reservation)}, pluck="name"):
+		if not for_update or frappe.db.get_value(
+				"Reservation", other, "status", for_update=True) == "Checked In":
+			return None
+	group = frappe.db.get_value(
+		"Group Booking", res.group_booking,
+		["group_name", "master_reservation", "company"], as_dict=True)
+	eps = max(EPS, settle_tolerance(res.property))
+	owed = 0.0
+	to_city_ledger: list[tuple[str, str, float]] = []
+	folios = []
+	for f in frappe.get_all(
+			"Folio", filters={"group_booking": res.group_booking, "folio_type": "Group"},
+			fields=["name", "property", "balance", "folio_type", "group_booking",
+			        "reservation", "status", "invoice_number"],
+			order_by="creation asc"):
+		if f.reservation == reservation and not group.master_reservation:
+			continue  # this stay's own folio: settlement_position has it
+		if for_update:
+			f.update(frappe.db.get_value(
+				"Folio", f.name, ["balance", "status", "invoice_number"],
+				as_dict=True, for_update=True))
+		balance = round_cents(f.balance)
+		if balance <= eps:
+			continue
+		payer = company_payer_of(f)
+		if payer:
+			to_city_ledger.append((f.name, payer, balance))
+		else:
+			owed += balance
+		folios.append({**f, "balance": balance, "city_ledger_company": payer})
+	if not folios:
+		return None
+	return {"group_booking": res.group_booking, "group_name": group.group_name,
+	        "owed": round_cents(owed), "to_city_ledger": to_city_ledger,
+	        "folios": folios, "can_override": can_release_unpaid_group() if owed else False}
+
+
+def can_release_unpaid_group() -> bool:
+	"""May the person acting now let a group leave with its bill unpaid?
+	A Hotel Admin by default (Group Booking: override_group_bill in Role
+	Permission Manager), never an AI agent."""
+	from kamra.credit import _is_agent
+	if _is_agent():
+		return False
+	return frappe.has_permission("Group Booking", "override_group_bill",
+	                             ignore_share_permissions=True)
+
+
+def group_bill_text(property: str, amount) -> str:
+	"""An amount for the refusal's text in the property's own digits (whole
+	rupiah, cents, fils), the way the screens print it."""
+	from kamra.ledger import home_digits
+	from kamra.localization import pack_for
+	symbol = pack_for(property).locale(
+		frappe.get_cached_doc("Property", property)).get("currency_symbol", "")
+	digits = home_digits(property)
+	amount = flt(amount)
+	if abs(amount - round(amount, digits)) > 1e-9:
+		digits = max(digits, 2)  # a bill with a fraction the currency doesn't show
+	return f"{symbol}{amount:,.{digits}f}"
 
 
 def _plain(msg) -> str:
@@ -211,7 +325,9 @@ def _pending_bills(res, modes: list[str]) -> list[dict]:
 	A billable one stops the check-out (assert_no_open_bills): left open, it
 	was billed to the departed stay later and never collected."""
 	from kamra.laundry import LAUNDRY_ROLES
+	from kamra.ledger import home_digits
 	from kamra.pos import POS_ROLES, _bill_tax
+	digits = max(home_digits(res.property), 2)
 	out = []
 	if frappe.db.exists("DocType", "POS Order"):
 		can_pos = _has_role(POS_ROLES)
@@ -230,7 +346,7 @@ def _pending_bills(res, modes: list[str]) -> list[dict]:
 				"label": (frappe.db.get_value("POS Outlet", o.outlet, "outlet_name")
 				          if o.outlet else None) or _("Restaurant"),
 				"status": o.status,
-				"amount": round(flt(o.order_total) + _bill_tax(o)[1], 2),
+				"amount": round(flt(o.order_total) + _bill_tax(o)[1], digits),
 				"complimentary": bool(o.nc),
 				"can_act": can_pos,
 				"can_post_to_room": can_pos,
@@ -267,7 +383,7 @@ def _pending_bills(res, modes: list[str]) -> list[dict]:
 				         "post it to the room.").format(_(o.status))
 			out.append({
 				"kind": "laundry", "name": o.name, "label": _("Laundry"),
-				"status": o.status, "amount": round(flt(o.total), 2),
+				"status": o.status, "amount": round(flt(o.total), digits),
 				"complimentary": bool(o.complimentary),
 				"can_act": can_laundry,
 				# delivery bills the stay; a bag still being washed can't go
@@ -356,6 +472,7 @@ def _checkout_context(reservation: str) -> dict:
 	their credit check, and every refusal check-out would give (`blockers`,
 	each tied to the step it belongs to)."""
 	from kamra.authz import assert_property_access
+	from kamra.ledger import home_digits
 	from kamra.localization import pack_for
 	from kamra.sop import group_for_charge
 
@@ -363,6 +480,7 @@ def _checkout_context(reservation: str) -> dict:
 	assert_property_access(res.property)
 	prop = frappe.get_cached_doc("Property", res.property)
 	symbol = pack_for(res.property).locale(prop).get("currency_symbol", "")
+	digits = max(home_digits(res.property), 2)
 	modes = _modes(res.property)
 	in_house = res.status == "Checked In"
 	blockers: list[dict] = []
@@ -381,7 +499,7 @@ def _checkout_context(reservation: str) -> dict:
 		for n in frappe.get_all(
 				"Folio Charge", filters={"parent": f0.name}, pluck="name"):
 			posted_charge_names.add(n)
-	posted_charges = round(posted_charges, 2)
+	posted_charges = round(posted_charges, digits)
 	folio_rows: list[dict] = []
 	will_post_lines: list[dict] = []
 	early = early_departure_plan(res)
@@ -423,7 +541,7 @@ def _checkout_context(reservation: str) -> dict:
 					        "invoice_number", "grand_total", "payments_total",
 					        "reservation", "group_booking"]):
 				if m.name not in seen:
-					display.append({**m, "balance": round(flt(m.balance), 2),
+					display.append({**m, "balance": round(flt(m.balance), digits),
 					                "city_ledger_company": None, "_group_only": True})
 		for f in display:
 			doc = frappe.get_doc("Folio", f["name"])
@@ -447,7 +565,7 @@ def _checkout_context(reservation: str) -> dict:
 				if not f.get("_group_only"):
 					g = groups.setdefault(grp, {"group": grp, "amount": 0.0,
 					                            "count": 0, "lines": []})
-					g["amount"] = round(g["amount"] + line["amount"] + line["gst_amount"], 2)
+					g["amount"] = round(g["amount"] + line["amount"] + line["gst_amount"], digits)
 					g["count"] += 1
 					g["lines"].append(line)
 			company = f.get("city_ledger_company")
@@ -457,9 +575,9 @@ def _checkout_context(reservation: str) -> dict:
 				"status": doc.status or "Open",
 				"invoice_number": doc.invoice_number,
 				"balance": f["balance"],
-				"grand_total": round(flt(doc.grand_total), 2),
-				"paid_total": round(flt(doc.payments_total), 2),
-				"refundable": round(max(received - refunded, 0.0), 2),
+				"grand_total": round(flt(doc.grand_total), digits),
+				"paid_total": round(flt(doc.payments_total), digits),
+				"refundable": round(max(received - refunded, 0.0), digits),
 				"city_ledger_company": company,
 				"city_ledger_company_name": (
 					frappe.db.get_value("Corporate Account", company, "company_name")
@@ -521,24 +639,24 @@ def _checkout_context(reservation: str) -> dict:
 				blockers.append({
 					"code": "refund_on_invoiced_folio", "step": "settle",
 					"folio": f["folio"],
-					"message": _("{0}{1:,.2f} is owed back on folio {2}, which is "
+					"message": _("{0}{1:,.{digits}f} is owed back on folio {2}, which is "
 					             "already invoiced ({3}). A refund needs the invoice "
 					             "cancelled first: open the folio.").format(
-						symbol, due, f["folio"], f["invoice_number"] or "")})
+						symbol, due, f["folio"], f["invoice_number"] or "", digits=digits)})
 				continue
 			from_deposit = 0.0
 			if f["folio"] == dep_folio and held > EPS:
-				from_deposit = round(min(held, due), 2)
+				from_deposit = round(min(held, due), digits)
 				refunds.append({
 					"kind": "deposit", "folio": f["folio"],
 					"folio_type": f["folio_type"], "amount": from_deposit,
 					"source": "security_deposit",
 					"mode": _deposit_mode(f["folio"], modes) or f["main_mode"]
 					or _fallback_mode(modes)})
-			rest = round(due - from_deposit, 2)
+			rest = round(due - from_deposit, digits)
 			if rest > EPS:
-				avail = round(f["refundable"] - from_deposit, 2)
-				amount = round(min(rest, max(avail, 0.0)), 2)
+				avail = round(f["refundable"] - from_deposit, digits)
+				amount = round(min(rest, max(avail, 0.0)), digits)
 				if amount > EPS:
 					refunds.append({
 						"kind": "folio", "folio": f["folio"],
@@ -549,18 +667,27 @@ def _checkout_context(reservation: str) -> dict:
 					blockers.append({
 						"code": "refund_exceeds_collected", "step": "settle",
 						"folio": f["folio"],
-						"message": _("Folio {0} shows {1}{2:,.2f} in the guest's "
-						             "favour but only {1}{3:,.2f} was collected on it, "
+						"message": _("Folio {0} shows {1}{2:,.{digits}f} in the guest's "
+						             "favour but only {1}{3:,.{digits}f} was collected on it, "
 						             "so it can't all be refunded. Open the folio and "
 						             "correct it (move a charge or a payment).").format(
-							f["folio"], symbol, rest, max(avail, 0.0))})
+							f["folio"], symbol, rest, max(avail, 0.0), digits=digits)})
+
+	# the group bill this last room carries: collected on the group folio itself
+	# (a company that pays on credit is in the city-ledger moves instead)
+	group = pos["group_bill"]
+	for g in (group or {}).get("folios", []):
+		if not g["city_ledger_company"]:
+			collect.append({"folio": g["name"], "folio_type": "Group",
+			                "amount": g["balance"], "invoiced": g["status"] == "Closed",
+			                "group_bill": True})
 
 	if held > EPS and in_house and not any(r["kind"] == "deposit" for r in refunds):
 		notices.append({
 			"code": "deposit_applied",
-			"message": _("The security deposit of {0}{1:,.2f} still held counts "
+			"message": _("The security deposit of {0}{1:,.{digits}f} still held counts "
 			             "toward the bill; check-out records it as applied.")
-			.format(symbol, held)})
+			.format(symbol, held, digits=digits)})
 	companions = _companions(res)
 	if res.get("group_booking"):
 		notices.append({
@@ -601,10 +728,11 @@ def _checkout_context(reservation: str) -> dict:
 			"message": _open_bills_message(open_bills)})
 
 	owed, refund_due = pos["owed"], pos["refund_due"]
-	settled = owed <= EPS and refund_due <= EPS
+	group_owed = group["owed"] if group else 0.0
+	settled = owed <= EPS and refund_due <= EPS and group_owed <= EPS
 	hard = [b for b in blockers if b["code"] != "credit_blocked"]
 	credit_stuck = bool(credit and credit["blocked"] and not credit["can_override"])
-	city_total = round(sum(b for _f, _c, b in pos["to_city_ledger"]), 2)
+	city_total = round(sum(b for _f, _c, b in pos["to_city_ledger"]), digits)
 	company_name = frappe.db.get_value(
 		"Corporate Account", res.company, "company_name") if res.get("company") else None
 	billing_rules = [
@@ -620,18 +748,28 @@ def _checkout_context(reservation: str) -> dict:
 		b.setdefault("amount", 0)
 	if owed > EPS:
 		blockers.append({"code": "owed", "step": "settle", "amount": owed,
-		                 "message": _("Collect {0}{1:,.2f} before departure.")
-		                 .format(symbol, owed)})
+		                 "message": _("Collect {0}{1:,.{digits}f} before departure.")
+		                 .format(symbol, owed, digits=digits)})
 	if refund_due > EPS:
 		blockers.append({"code": "refund", "step": "settle", "amount": refund_due,
-		                 "message": _("Refund {0}{1:,.2f} before departure.")
-		                 .format(symbol, refund_due)})
+		                 "message": _("Refund {0}{1:,.{digits}f} before departure.")
+		                 .format(symbol, refund_due, digits=digits)})
+	if group_owed > EPS:
+		# not in `hard`: a manager may let the group leave (check_out's
+		# group_bill_override_reason), so the screen asks for the reason
+		blockers.append({
+			"code": "group_bill_owed", "step": "settle", "amount": group_owed,
+			"can_override": group["can_override"],
+			"message": _("This is the last room of {0} in house, so the group bill "
+			             "is settled with it. Collect {1} on the group bill before "
+			             "departure.").format(
+				group["group_name"], group_bill_text(res.property, group_owed))})
 
-	checkout_charges = round(sum(f["grand_total"] for f in own), 2)
+	checkout_charges = round(sum(f["grand_total"] for f in own), digits)
 	will_post = round(sum(
-		flt(l["amount"]) + flt(l["gst_amount"]) for l in will_post_lines), 2)
+		flt(l["amount"]) + flt(l["gst_amount"]) for l in will_post_lines), digits)
 	pending_not_on_folio = round(sum(
-		flt(b["amount"]) for b in pending if b.get("billable")), 2)
+		flt(b["amount"]) for b in pending if b.get("billable")), digits)
 	# Plain split for the desk: Folio View shows on_folio_now; this sheet
 	# shows at_checkout (after remaining nights). Pending restaurant /
 	# laundry is separate until posted or settled at the outlet.
@@ -682,9 +820,10 @@ def _checkout_context(reservation: str) -> dict:
 		"bill_split": bill_split,
 		"totals": {
 			"charges": checkout_charges,
-			"paid": round(sum(f["paid_total"] for f in own), 2),
-			"balance": round(sum(f["balance"] for f in own), 2),
+			"paid": round(sum(f["paid_total"] for f in own), digits),
+			"balance": round(sum(f["balance"] for f in own), digits),
 			"owed": owed, "refund_due": refund_due,
+			"group_owed": group_owed,
 			"city_ledger_eligible": city_total,
 			"to_city_ledger": city_total,
 		},
@@ -692,6 +831,7 @@ def _checkout_context(reservation: str) -> dict:
 		            "credit_allowed": bool(pos["to_city_ledger"]),
 		            "rules": billing_rules},
 		"city_ledger": [{"folio": f, "company": c, "amount": b,
+		                 "folio_type": frappe.db.get_value("Folio", f, "folio_type"),
 		                 "company_name": frappe.db.get_value(
 			                 "Corporate Account", c, "company_name") or c}
 		                for f, c, b in pos["to_city_ledger"]],
@@ -710,11 +850,26 @@ def _checkout_context(reservation: str) -> dict:
 		"late_checkout": late,
 		"early_departure": early,
 		"companions": companions,
+		"group_bill": ({"group_booking": group["group_booking"],
+		                "group_name": group["group_name"], "owed": group_owed,
+		                "to_city_ledger": round(sum(
+			                b for _f, _c, b in group["to_city_ledger"]), 2),
+		                "folios": [g["name"] for g in group["folios"]],
+		                "can_override": group["can_override"]}
+		               if group else None),
 		"blockers": blockers,
 		"notices": notices,
 		"settled": settled,
 		"actions": {
 			"can_checkout": in_house and settled and not hard and not credit_stuck,
+			# the same, if a manager lets the group leave without paying its bill:
+			# no money changes hands, so a closed till is no obstacle then
+			"can_checkout_if_group_released": bool(
+				in_house and group_owed > EPS and group["can_override"]
+				and owed <= EPS and refund_due <= EPS and not credit_stuck
+				and not [b for b in hard if not (
+					b["code"] == "till_closed" and not refunds
+					and all(c.get("group_bill") for c in collect))]),
 			"can_check_out_role": can_check_out,
 			"can_collect": bool(collect),
 			"can_refund": bool(refunds),
@@ -753,8 +908,10 @@ def early_departure_plan(res) -> dict | None:
 
 	from kamra.business_date import get_business_date
 	from kamra.folio import _nightly_gst, _nightly_room_rate
+	from kamra.ledger import home_digits
 	from kamra.settings import get_setting
 
+	digits = max(home_digits(res.property), 2)
 	booked_out = getdate(res.check_out_date)
 	# the calendar too: leaving in the morning before the night audit has
 	# rolled the business date, last night was slept, not unused
@@ -764,13 +921,13 @@ def early_departure_plan(res) -> dict | None:
 		return None
 	unused = [getdate(add_days(new_out, i))
 	          for i in range(date_diff(booked_out, new_out))]
-	rates = [round(flt(_nightly_room_rate(res, d)), 2) for d in unused]
+	rates = [round(flt(_nightly_room_rate(res, d)), digits) for d in unused]
 	taxes = [flt(_nightly_gst(res, d)) for d in unused]
 	by_tax = {}
 	for rate, tax in zip(rates, taxes):
 		line = by_tax.setdefault(tax, {"nights": 0, "amount": 0.0, "tax_rate": tax})
 		line["nights"] += 1
-		line["amount"] = round(line["amount"] + rate, 2)
+		line["amount"] = round(line["amount"] + rate, digits)
 	policy = get_setting(res.property, "early_departure_fee")
 	if policy not in EARLY_FEES:
 		policy = "All Nights"
@@ -781,7 +938,7 @@ def early_departure_plan(res) -> dict | None:
 		"unused_nights": len(unused),
 		"policy": policy,
 		"fees": {"None": 0.0, "One Night": rates[0],
-		         "All Nights": round(sum(rates), 2)},
+		         "All Nights": round(sum(rates), digits)},
 		"lines": {"None": [],
 		          "One Night": [{"nights": 1, "amount": rates[0], "tax_rate": taxes[0]}],
 		          "All Nights": list(by_tax.values())},

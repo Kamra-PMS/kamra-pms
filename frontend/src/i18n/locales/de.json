@@ -7329,5 +7329,17 @@
   "Every property you have access to, in one list.": "Alle Unterkünfte, auf die Sie Zugriff haben, in einer Liste.",
   "All owners": "Alle Eigentümer",
   "Guest, room or reference": "Gast, Zimmer oder Referenz",
-  "Showing the first 200. Search to narrow the list.": "Die ersten 200 werden angezeigt. Suchen Sie, um die Liste einzugrenzen."
+  "Showing the first 200. Search to narrow the list.": "Die ersten 200 werden angezeigt. Suchen Sie, um die Liste einzugrenzen.",
+  "Bill the room to {ota}'s account": "Die Einheit auf das Konto von {ota} buchen",
+  "the OTA": "die OTA",
+  "{ota} has already collected the room. On its account the room is settled with {ota}, and the guest pays only the extras.": "{ota} hat die Einheit bereits eingezogen. Über das Konto wird sie mit {ota} abgerechnet, und der Gast zahlt nur die Extras.",
+  "Billing the room to an account is for the Front Desk or a Hotel Admin.": "Die Einheit auf ein Konto zu buchen ist Sache der Rezeption oder eines Hotel-Admins.",
+  "Bill the room to this account": "Die Einheit auf dieses Konto buchen",
+  "Open an account for {ota} and bill the room to it": "Ein Konto für {ota} eröffnen und die Einheit darauf buchen",
+  "A company account on credit, with no billing rules. Your next {ota} booking finds it here.": "Ein Firmenkonto auf Kredit, ohne Abrechnungsregeln. Die nächste Buchung von {ota} findet es hier.",
+  "There is no account for {ota} yet. Ask Finance or a Hotel Admin to open it, or pick another account.": "Für {ota} gibt es noch kein Konto. Bitten Sie Finanzen oder einen Hotel-Admin, es zu eröffnen, oder wählen Sie ein anderes Konto.",
+  "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Überspringen Sie das, bleibt die Einheit auf der Rechnung des Gastes. Später können Sie auf der Rechnung noch „Firma ändern“ nutzen.",
+  "The room is billed to {account}. The guest pays only the extras.": "Die Einheit wird auf {account} gebucht. Der Gast zahlt nur die Extras.",
+  "Bill the room to {account}?": "Die Einheit auf {account} buchen?",
+  "Yes, bill the room": "Ja, die Einheit buchen"
 }

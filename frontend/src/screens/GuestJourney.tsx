@@ -553,7 +553,7 @@ export default function GuestJourney() {
                       <div className="flex flex-wrap items-baseline gap-x-3">
                         {e.reference && e.type !== "agent" ? (
                           <Link
-                            to={`/reservations?q=${encodeURIComponent(e.reference)}`}
+                            to={`/reservations?open=${encodeURIComponent(e.reference)}`}
                             className="text-sm font-medium text-brand-700 hover:underline"
                             title={translate("Open {v0}", { v0: String(e.reference) })}
                           >

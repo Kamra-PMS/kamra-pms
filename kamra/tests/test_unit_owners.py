@@ -120,6 +120,23 @@ class UnitOwnerTest(AuditTestCase):
 		finally:
 			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
 
+	def test_admin_preview_shows_what_that_owner_sees_and_no_one_else_may(self):
+		# the Hotel Admin's preview (#713) is that owner's own portal
+		preview = owners.owner_portal(self.doc_a.name, TODAY, TODAY)
+		self.assertEqual([u["room"] for u in preview["units"]], [self.room_a])
+		blob = json.dumps(preview)
+		self.assertNotIn("Lina", blob)
+		self.assertNotIn(self.stay_b.name, blob)
+		# an owner cannot use it to read another owner, nor can the desk
+		desk = ensure_user("ut.owner.desk@example.com", ["Front Desk"])
+		for user in (self.owner_b, desk):
+			frappe.set_user(user)  # nosemgrep: frappe-setuser -- test fixture
+			try:
+				with self.assertRaises(frappe.PermissionError):
+					owners.owner_portal(self.doc_a.name, TODAY, TODAY)
+			finally:
+				frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
+
 	def test_manage_can_hold_only_its_own_unit(self):
 		frappe.set_user(self.owner_a)  # nosemgrep: frappe-setuser -- test fixture
 		try:

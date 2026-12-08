@@ -200,6 +200,72 @@ class TestPricing(BanquetTestCase):
 		self.assertEqual(doc.venue_rental_list, 50000)
 		self.assertTrue(doc.revisions)
 
+	def test_tax_inclusive_venue_menu_and_service(self):
+		# Tax-inclusive catalogue prices: quoted gross stays put, taxable
+		# amount and GST are backed out of each line.
+		hall, menu, led = self.f["hall"], self.f["menu"], self.f["led"]
+		frappe.db.set_value("Venue", hall,
+		                    {"base_price": 59000, "rates_include_tax": 1})
+		frappe.db.set_value("Banquet Menu", menu,
+		                    {"rate_per_pax": 1050, "rates_include_tax": 1})
+		frappe.db.set_value("Banquet Service Item", led,
+		                    {"rate": 11800, "rates_include_tax": 1})
+		self.addCleanup(frappe.db.set_value, "Venue", hall,
+		                {"base_price": 50000, "rates_include_tax": 0})
+		self.addCleanup(frappe.db.set_value, "Banquet Menu", menu,
+		                {"rate_per_pax": 1200, "rates_include_tax": 0})
+		self.addCleanup(frappe.db.set_value, "Banquet Service Item", led,
+		                {"rate": 40000, "rates_include_tax": 0})
+
+		fn = enquiry(self.f)
+		bq.update_function(fn, {"pax_guaranteed": 100})
+		bq.add_menu(fn, menu)
+		bq.add_service(fn, led)
+		doc = self.sheet(fn)
+		# 59,000 hall (50,000 + 9,000) + 105,000 food (100,000 + 5,000)
+		# + 11,800 AV (10,000 + 1,800)
+		self.assertAlmostEqual(doc.subtotal, 175800, places=2)
+		self.assertAlmostEqual(doc.taxable_amount, 160000, places=2)
+		self.assertAlmostEqual(doc.tax_amount, 15800, places=2)
+		self.assertAlmostEqual(doc.grand_total, 175800, places=2)
+
+	def test_a_tax_exempt_customer_pays_an_inclusive_price_without_its_tax(self):
+		# the 11,800 holds 1,800 of tax this customer does not pay: the line
+		# is 10,000, not 11,800 with the tax relabelled as price
+		led = self.f["led"]
+		frappe.db.set_value("Banquet Service Item", led,
+		                    {"rate": 11800, "rates_include_tax": 1})
+		self.addCleanup(frappe.db.set_value, "Banquet Service Item", led,
+		                {"rate": 40000, "rates_include_tax": 0})
+		fn = enquiry(self.f)
+		bq.add_service(fn, led)
+		doc = self.sheet(fn)
+		line = next(r for r in doc.items if r.service_item == led)
+		line.tax_exempt = 1
+		doc.save(ignore_permissions=True)
+		doc = self.sheet(fn)
+		line = next(r for r in doc.items if r.service_item == led)
+		self.assertAlmostEqual(line.net_amount, 10000, places=2)
+		self.assertEqual(line.gst_amount, 0)
+		self.assertAlmostEqual(line.total, 10000, places=2)
+		# the hall (50,000 + 9,000, tax on top) is untouched
+		self.assertAlmostEqual(doc.taxable_amount, 60000, places=2)
+		self.assertAlmostEqual(doc.tax_amount, 9000, places=2)
+		self.assertAlmostEqual(doc.grand_total, 69000, places=2)
+
+	def test_a_line_typed_at_the_desk_is_priced_as_the_hall_is(self):
+		hall = self.f["hall"]
+		fn = enquiry(self.f)
+		bq.add_supplementary(fn, "Extra bar round", qty=1, rate=1180)
+		frappe.db.set_value("Venue", hall, "rates_include_tax", 1)
+		self.addCleanup(frappe.db.set_value, "Venue", hall, "rates_include_tax", 0)
+		bq.add_supplementary(fn, "Second cake", qty=1, rate=1180)
+		rows = {r.item_name: r for r in self.sheet(fn).items if r.is_supplementary}
+		self.assertEqual(rows["Extra bar round"].rates_include_tax, 0)
+		self.assertGreater(rows["Extra bar round"].total, 1180)   # tax on top
+		self.assertEqual(rows["Second cake"].rates_include_tax, 1)
+		self.assertAlmostEqual(rows["Second cake"].total, 1180, places=2)
+
 
 # ══ what it costs the hotel ══════════════════════════════════════════════
 
@@ -1383,3 +1449,272 @@ class TestModuleGate(BanquetTestCase):
 
 		with self.assertRaises(frappe.ValidationError):
 			set_enabled_modules(PROPERTY, "front-desk,spa-and-wellness")
+
+
+class TestPostToTheBill(BanquetTestCase):
+	"""The bill a function is posted to says what the function says."""
+
+	def _sold(self, alcohol=False, **fields):
+		fn = enquiry(self.f)
+		bq.update_function(fn, {"pax_guaranteed": 100,
+		                        "service_charge_percent": 10, **fields})
+		bq.add_menu(fn, self.f["menu"])
+		if alcohol:
+			bq.add_supplementary(fn, "Bar", qty=1, rate=20000,
+			                     item_type="Alcohol", is_alcohol=1)
+		bq.set_status(fn, "Confirmed")
+		return fn
+
+	def _folio(self, fn, folio_type="Guest"):
+		doc = self.sheet(fn)
+		guest = frappe.get_doc({
+			"doctype": "Guest", "first_name": "Bill", "full_name": "Bill Payer",
+			"phone": f"+91 70000 {fn[-5:]}"}).insert(ignore_permissions=True).name
+		return frappe.get_doc({
+			"doctype": "Folio", "property": doc.property, "guest": guest,
+			"folio_type": folio_type, "status": "Open",
+		}).insert(ignore_permissions=True).name
+
+	def _bill(self, name):
+		return frappe.get_doc("Folio", name)
+
+	def _assert_agrees(self, fn, folio, step=0.01):
+		doc, bill = self.sheet(fn), self._bill(folio)
+		# the bill's own Rounding line is not part of what the function sold
+		adj = bill.rounding_adjustment or 0
+		self.assertAlmostEqual(bill.grand_total - adj, doc.grand_total, delta=step)
+		self.assertAlmostEqual(bill.payments_total, doc.advance_received, delta=step)
+		self.assertAlmostEqual(bill.balance - adj, doc.balance_due, delta=step)
+
+	def test_service_charge_and_advance_reach_the_bill_in_any_currency(self):
+		for currency in ("IDR", "INR", "KWD"):
+			with self.subTest(currency=currency):
+				frappe.db.set_value("Property", PROPERTY, "currency", currency)
+				frappe.clear_document_cache("Property", PROPERTY)
+				fn = self._sold()
+				bq.record_receipt(fn, 59125.5, mode="Cheque")
+				bq.record_receipt(fn, 10000, kind="Security Deposit", mode="Cash")
+				tills = frappe.db.count("Cashier Transaction")
+				folio = self._folio(fn)
+				bq.post_to_folio(fn, folio)
+				self._assert_agrees(fn, folio, 0.001 if currency == "KWD" else 0.01)
+				self.assertAlmostEqual(self._bill(folio).payments_total, 59125.5)
+				# the money was taken on the function: no till sees it again
+				self.assertEqual(frappe.db.count("Cashier Transaction"), tills)
+				ledger = frappe.db.sql(
+					"""SELECT SUM(debit - credit) FROM `tabFolio Ledger Entry`
+					   WHERE folio = %s AND ledger = 'Guest'""", folio)[0][0]
+				self.assertAlmostEqual(ledger, self._bill(folio).balance, places=2)
+
+	def test_the_bill_keeps_the_functions_own_tax_rates(self):
+		fn = self._sold()
+		line = next(r for r in self.sheet(fn).items if r.item_type == "Menu")
+		doc = self.sheet(fn)
+		next(r for r in doc.items if r.name == line.name).gst_rate = 18
+		doc.save(ignore_permissions=True)
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		self._assert_agrees(fn, folio)
+
+	def test_alcohol_held_back_takes_its_share_of_the_service_charge(self):
+		fn = self._sold(alcohol=True)
+		total = self.sheet(fn).grand_total
+		bq.record_receipt(fn, total, mode="Bank Transfer")
+		folio = self._folio(fn, "Company")
+		out = bq.post_to_folio(fn, folio)
+		bill = self._bill(folio)
+		apart = sum(d["amount"] for d in out["settle_separately"])
+		self.assertAlmostEqual(
+			bill.grand_total - bill.rounding_adjustment + apart, total, delta=0.01)
+		self.assertGreater(apart, 20000)
+		# the advance covers this bill, not the bar that isn't on it
+		self.assertAlmostEqual(bill.balance - bill.rounding_adjustment, 0, delta=0.01)
+
+	def test_money_recorded_after_posting_follows_to_the_bill(self):
+		fn = self._sold()
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		bq.record_receipt(fn, 40000, mode="UPI", kind="Payment")
+		bq.record_receipt(fn, 5000, mode="UPI", kind="Refund")
+		bq.record_receipt(fn, 9000, mode="Cash", kind="Security Deposit")
+		self._assert_agrees(fn, folio)
+		self.assertEqual(self._bill(folio).payments_total, 35000)
+
+	def test_a_returned_deposit_does_not_undo_the_advance(self):
+		fn = self._sold()
+		bq.record_receipt(fn, 50000, mode="UPI")
+		bq.record_receipt(fn, 10000, mode="Cash", kind="Security Deposit")
+		bq.close_out(fn)
+		# a later re-close moves the close-out date past the refund's
+		frappe.db.set_value("Venue Booking", fn, "closed_out_on",
+		                    add_days(nowdate(), 2))
+		self.assertEqual(self.sheet(fn).advance_received, 50000)
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		self.assertEqual(self._bill(folio).payments_total, 50000)
+		self._assert_agrees(fn, folio)
+
+	def test_damage_at_close_out_reaches_a_bill_already_posted(self):
+		fn = self._sold()
+		bq.record_receipt(fn, 50000, mode="UPI")
+		bq.record_receipt(fn, 10000, mode="Cash", kind="Security Deposit")
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		bq.close_out(fn, damage_amount=3000, damage_note="Two chairs")
+		# the 3000 kept from the deposit pays toward the damage
+		self.assertEqual(self.sheet(fn).advance_received, 53000)
+		self._assert_agrees(fn, folio)
+
+	def test_a_bill_posted_before_this_fix_is_left_alone(self):
+		fn = self._sold()
+		folio = self._folio(fn)
+		frappe.db.set_value("Venue Booking", fn,
+		                    {"folio": folio, "posted_to_folio": 1})
+		bq.record_receipt(fn, 40000, mode="UPI")
+		self.assertEqual(self._bill(folio).payments, [])
+
+	def test_a_closed_bill_does_not_block_the_close_out(self):
+		fn = self._sold()
+		bq.record_receipt(fn, 10000, mode="Cash", kind="Security Deposit")
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		frappe.db.set_value("Folio", folio, "status", "Closed")
+		lines = len(self._bill(folio).charges)
+		bq.close_out(fn, damage_amount=3000, damage_note="Two chairs")
+		self.assertEqual(self.sheet(fn).status, "Completed")
+		self.assertEqual(len(self._bill(folio).charges), lines)
+		# no damage line, so the deposit kept for it is not paid in either
+		self.assertEqual(self._bill(folio).payments_total, 0)
+		# money against what the invoice already says still settles it, no more
+		owed = self._bill(folio).balance
+		bq.record_receipt(fn, owed + 5000, mode="UPI", kind="Payment")
+		self.assertAlmostEqual(self._bill(folio).payments_total, owed, delta=0.01)
+
+	def test_only_an_open_bill_of_the_same_hotel_takes_a_function(self):
+		fn = self._sold()
+		other = frappe.get_doc({
+			"doctype": "Property", "property_name": "TEST Other Hotel",
+			"city": "Elsewhere"}).insert(ignore_permissions=True).name
+		theirs, shut = self._folio(fn), self._folio(fn)
+		frappe.db.set_value("Folio", theirs, "property", other)
+		frappe.db.set_value("Folio", shut, "status", "Closed")
+		for folio in (theirs, shut):
+			with self.assertRaises(frappe.ValidationError):
+				bq.post_to_folio(fn, folio)
+			self.assertEqual(self._bill(folio).charges, [])
+		self.assertFalse(self.sheet(fn).posted_to_folio)
+
+	def test_posting_and_saving_again_add_nothing(self):
+		fn = self._sold()
+		bq.record_receipt(fn, 40000, mode="UPI")
+		folio = self._folio(fn)
+		out = bq.post_to_folio(fn, folio)
+		self.assertEqual([p["amount"] for p in out["payments"]], [40000])
+		before = (len(self._bill(folio).charges), len(self._bill(folio).payments))
+		with self.assertRaises(frappe.ValidationError):
+			bq.post_to_folio(fn, folio)
+		for _i in range(2):
+			self.sheet(fn).save(ignore_permissions=True)
+			bq.follow_to_bill(self.sheet(fn))
+		self.assertEqual(
+			(len(self._bill(folio).charges), len(self._bill(folio).payments)), before)
+
+	def test_money_already_on_the_bill_stays(self):
+		fn = self._sold()
+		bq.record_receipt(fn, 40000, mode="UPI")
+		folio = self._folio(fn)
+		bill = self._bill(folio)
+		bill.append("payments", {"posting_date": nowdate(), "mode": "Cash",
+		                         "payment_kind": "Payment", "amount": 1000})
+		bill.save(ignore_permissions=True)
+		bq.post_to_folio(fn, folio)
+		self.assertEqual(sorted(p.amount for p in self._bill(folio).payments),
+		                 [1000, 40000])
+
+	def test_india_slab_rates_go_on_the_bill_as_quoted(self):
+		fn = self._sold()
+		bq.add_service(fn, self.f["led"])
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		rates = {c.description.split(" · ")[1].split(" (")[0]: c.gst_rate
+		         for c in self._bill(folio).charges}
+		self.assertEqual(rates["Test Buffet"], 5)
+		self.assertEqual(rates["Test LED wall"], 18)
+		self.assertEqual(rates["Service charge"], 5)
+		self._assert_agrees(fn, folio)
+
+	def test_a_backdated_receipt_lands_on_the_business_date(self):
+		fn = self._sold()
+		earlier = add_days(nowdate(), -3)
+		bq.record_receipt(fn, 40000, mode="UPI", receipt_date=earlier)
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		pay = self._bill(folio).payments[0]
+		booked = frappe.db.get_value(
+			"Folio Ledger Entry", {"folio": folio, "source_name": pay.name},
+			"business_date")
+		self.assertEqual(str(pay.posting_date), str(booked))
+		self.assertNotEqual(str(pay.posting_date), str(earlier))
+		self.assertIn(str(earlier), pay.reference)
+
+	def test_saving_a_billed_function_writes_no_money(self):
+		fn = self._sold()
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		doc = self.sheet(fn)
+		doc.append("receipts", {"receipt_date": nowdate(), "kind": "Payment",
+		                        "mode": "UPI", "amount": 500})
+		doc.save(ignore_permissions=True)
+		self.assertEqual(self._bill(folio).payments, [])
+
+	def test_a_bill_that_cannot_be_updated_does_not_lose_the_receipt(self):
+		fn = self._sold()
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		with patch("kamra.banquet.follow_to_bill",
+		           side_effect=frappe.ValidationError("boom")):
+			bq.record_receipt(fn, 40000, mode="UPI", kind="Payment")
+		self.assertEqual(self.sheet(fn).advance_received, 40000)
+
+	def test_the_bill_is_updated_for_the_desk_and_for_a_payment_link(self):
+		from kamra import banquet_ops as ops
+
+		fn = self._sold()
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		for i, user in enumerate(("banquet.sales@test.local",
+		                          "banquet.finance@test.local"), 1):
+			frappe.set_user(user)  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+			bq.record_receipt(fn, 1000, mode="UPI", kind="Payment")
+			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+			self.assertEqual(len(self._bill(folio).payments), i, user)
+		frappe.set_user("Guest")  # nosemgrep: frappe-setuser -- controlled user context switch; the gateway callback has no session user
+		self.assertTrue(ops.settle_term_link(
+			f"{ops.LINK_PREFIX}{fn}:none", f"plink_{fn}", 500))
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+		self.assertEqual(self._bill(folio).payments_total, 2500)
+
+	def test_a_carried_refund_names_the_payment_it_undoes(self):
+		fn = self._sold()
+		bq.record_receipt(fn, 3000, mode="UPI")
+		bq.record_receipt(fn, 2000, mode="Cash")
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		bq.record_receipt(fn, 4000, mode="UPI", kind="Refund")
+		pays = self._bill(folio).payments
+		left = {p.name: p.amount for p in pays if p.amount > 0}
+		for p in pays:
+			if p.amount < 0:
+				left[p.refund_of] += p.amount
+		self.assertEqual(sorted(left.values()), [0, 1000])
+		self.assertEqual(frappe.db.count("Agent Action Log", {
+			"action_type": "folio_payment", "reference_name": folio}), 4)
+
+	def test_item_names_are_escaped_in_the_closed_bill_message(self):
+		fn = self._sold()
+		folio = self._folio(fn)
+		bq.post_to_folio(fn, folio)
+		frappe.db.set_value("Folio", folio, "status", "Closed")
+		frappe.clear_messages()
+		bq.record_receipt(fn, 100, mode="UPI", kind="Refund", reference="<b>x</b>")
+		self.assertNotIn("<b>x", str(frappe.get_message_log()))

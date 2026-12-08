@@ -7343,5 +7343,17 @@
   "Every property you have access to, in one list.": "كل منشأة لديك صلاحية الوصول إليها، في قائمة واحدة.",
   "All owners": "كل الملاك",
   "Guest, room or reference": "الضيف أو الغرفة أو المرجع",
-  "Showing the first 200. Search to narrow the list.": "يتم عرض أول 200. ابحث لتضييق القائمة."
+  "Showing the first 200. Search to narrow the list.": "يتم عرض أول 200. ابحث لتضييق القائمة.",
+  "Bill the room to {ota}'s account": "تحميل الغرفة على حساب {ota}",
+  "the OTA": "الـ OTA",
+  "{ota} has already collected the room. On its account the room is settled with {ota}, and the guest pays only the extras.": "{ota} حصّلت ثمن الغرفة بالفعل. على حسابها تُسوّى الغرفة مع {ota}، ويدفع الضيف الإضافات فقط.",
+  "Billing the room to an account is for the Front Desk or a Hotel Admin.": "تحميل الغرفة على حساب من مهام الاستقبال أو مدير الفندق.",
+  "Bill the room to this account": "حمّل الغرفة على هذا الحساب",
+  "Open an account for {ota} and bill the room to it": "افتح حسابًا لـ {ota} وحمّل الغرفة عليه",
+  "A company account on credit, with no billing rules. Your next {ota} booking finds it here.": "حساب شركة بالآجل، دون قواعد فوترة. ستجد حجوزات {ota} القادمة هذا الحساب هنا.",
+  "There is no account for {ota} yet. Ask Finance or a Hotel Admin to open it, or pick another account.": "لا يوجد حساب لـ {ota} بعد. اطلب من المالية أو من مدير الفندق فتحه، أو اختر حسابًا آخر.",
+  "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "إذا تخطيت هذا تبقى الغرفة على فاتورة الضيف. يمكنك لاحقًا استخدام تغيير الشركة في الفاتورة.",
+  "The room is billed to {account}. The guest pays only the extras.": "الغرفة محمّلة على {account}. يدفع الضيف الإضافات فقط.",
+  "Bill the room to {account}?": "تحميل الغرفة على {account}؟",
+  "Yes, bill the room": "نعم، حمّل الغرفة"
 }

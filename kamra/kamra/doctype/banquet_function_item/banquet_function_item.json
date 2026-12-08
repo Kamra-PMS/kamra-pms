@@ -25,6 +25,7 @@
   "column_break_b",
   "amount",
   "net_amount",
+  "rates_include_tax",
   "tax_exempt",
   "gst_rate",
   "gst_amount",
@@ -150,6 +151,13 @@
    "fieldtype": "Currency",
    "label": "After Discount",
    "read_only": 1
+  },
+  {
+   "default": "0",
+   "description": "Agreed rate already includes tax.",
+   "fieldname": "rates_include_tax",
+   "fieldtype": "Check",
+   "label": "Rates Include Tax"
   },
   {
    "fieldname": "tax_exempt",

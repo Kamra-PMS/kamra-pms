@@ -16,6 +16,7 @@
   "cost_rate",
   "cost_gst_rate",
   "gst_rate",
+  "rates_include_tax",
   "sb_flags",
   "chargeable",
   "is_alcohol",
@@ -88,6 +89,13 @@
    "fieldtype": "Percent",
    "label": "GST %",
    "default": "18"
+  },
+  {
+   "default": "0",
+   "description": "Rate already includes tax.",
+   "fieldname": "rates_include_tax",
+   "fieldtype": "Check",
+   "label": "Rates Include Tax"
   },
   {
    "fieldname": "sb_flags",

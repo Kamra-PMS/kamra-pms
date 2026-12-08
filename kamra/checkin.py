@@ -21,6 +21,7 @@ with a reason, or left open and finished after check-in.
 from __future__ import annotations
 
 import json
+import re
 from contextlib import nullcontext
 
 import frappe
@@ -240,7 +241,8 @@ def _billing(res) -> dict:
 		balance = 0.0
 	else:
 		balance = max(0.0, round(total - paid, 2))
-	if payer in ("Guest", "OTA, guest pays here"):
+	# a company's stay too: what the company pays is not the guest's to pay
+	if payer in ("Guest", "OTA, guest pays here", "Company"):
 		paid, balance = _unbilled_stay_money(res) or (paid, balance)
 	labels = {
 		"OTA prepaid": _("{0} has collected the room. Extras are paid by the guest.").format(
@@ -264,6 +266,76 @@ def _billing(res) -> dict:
 		"group_master_folio": master,
 		"stay_total": total, "advance_paid": paid, "balance_due": balance,
 		"options": list(PAYERS),
+		# an OTA that collected the room: its account can take the room
+		"ota_offer": _ota_offer(res) if payer == "OTA prepaid" else None,
+	}
+
+
+def _ota_key(name: str | None) -> str:
+	"""A site's name as a comparison key: letters and digits only, in lower
+	case, so "Booking.com", "booking com" and "BOOKING.COM" are one OTA."""
+	return re.sub(r"[^a-z0-9]", "", (name or "").lower())
+
+
+def _ota_account_for(channel: str | None) -> tuple[str | None, str | None]:
+	"""(the company account that is this OTA's, why the one by its name can't
+	be used). One OTA, one account: a name that is already taken - switched
+	off, or not on credit - is never opened a second time. Looks at every
+	account whoever asks (get_all): one this person may not see is still taken."""
+	key = _ota_key(channel)
+	if not key:
+		return None, None
+	taken = None
+	for a in frappe.get_all("Corporate Account", order_by="company_name asc",
+	                        fields=["name", "company_name", "credit_allowed", "disabled"]):
+		if _ota_key(a.company_name) != key:
+			continue
+		if not a.disabled and a.credit_allowed:
+			return a.name, None
+		taken = taken or (
+			_("The account {0} is switched off. Switch it on under Companies instead of "
+			  "opening a second one.").format(a.name) if a.disabled else
+			_("The account {0} is not on credit. Tick \"Credit allowed\" on it under "
+			  "Companies, then bill the room to it.").format(a.name))
+	return None, taken
+
+
+def _ota_offer(res) -> dict | None:
+	"""What the Who pays step offers when the OTA collected the room and the
+	booking has no company: bill the room to the OTA's company account, so
+	the guest settles only the extras. The account matching the booking's OTA
+	is preselected; if there is none, someone allowed to open accounts can
+	open it in one click."""
+	if res.status not in ("Confirmed", "Checked In"):
+		return None
+	from kamra.channel_manager import canonical_channel
+	channel = canonical_channel(res.get("channel"))
+	match, blocked = _ota_account_for(channel)
+	# list only what this person may see. get_list refuses someone with no right
+	# on accounts at all, and check-in and the booking drawer both come through
+	# here, so they are listed none rather than stopped
+	may_see = frappe.has_permission("Corporate Account", "select")
+	accounts = []
+	if may_see:
+		# a role that may only pick (Night Auditor) gets the names alone
+		fields = ["name", "company_name"]
+		accounts = frappe.get_list(
+			"Corporate Account", filters={"disabled": 0, "credit_allowed": 1},
+			fields=fields, order_by="company_name asc", limit=500)
+		# the OTA's own can sit past the first 500
+		if match and match not in {a.name for a in accounts}:
+			accounts += frappe.get_list("Corporate Account", filters={"name": match},
+			                            fields=fields)
+	return {
+		"channel": channel,
+		"match": match,
+		"blocked": blocked,
+		"accounts": [{"name": a.name, "company_name": a.get("company_name") or a.name}
+		             for a in accounts],
+		"can_link": bool(may_see and frappe.has_permission("Folio", "bill")),
+		"can_create": bool(channel and not match and not blocked
+		                   and frappe.has_permission("Corporate Account", "create")
+		                   and frappe.has_permission("City Ledger Account", "manage_accounts")),
 	}
 
 
@@ -745,6 +817,86 @@ def confirm_billing(reservation: str, payer: str, note: str | None = None):
 	if payer == "Group" and not res.get("group_booking"):
 		frappe.throw(_("This booking is not part of a group."))
 	record_step(res, "billing_check", "done", note=note, payer=payer)
+	return checkin_flow(reservation)
+
+
+def _open_ota_account(res, offer: dict) -> str:
+	"""The company account of the booking's OTA: the one it has, or - for
+	whoever may open accounts - a new one on credit with no billing rules
+	(the way Receivables opens any account)."""
+	if offer["match"]:
+		return offer["match"]
+	if offer["blocked"]:
+		frappe.throw(offer["blocked"])
+	if not offer["channel"]:
+		frappe.throw(_("This booking does not say which OTA it came from. Pick an account instead."))
+	if not offer["can_create"]:
+		frappe.throw(_("Only Finance or a Hotel Admin can open an account. Pick an account "
+		               "that exists, or ask them to open one for {0}.").format(offer["channel"]),
+		             frappe.PermissionError)
+	from kamra.receivables import save_ar_account
+	frappe.db.savepoint("kamra_ota_account")
+	try:
+		doc = frappe.get_doc({"doctype": "Corporate Account", "company_name": offer["channel"],
+		                      "credit_allowed": 1}).insert()
+	except frappe.DuplicateEntryError:
+		# a second desk opened it a moment ago: use that one
+		frappe.db.rollback(save_point="kamra_ota_account")
+		match, blocked = _ota_account_for(offer["channel"])
+		if not match:
+			frappe.throw(blocked or _("The account for {0} could not be opened.").format(offer["channel"]))
+		return match
+	save_ar_account(res.property, doc.name)
+	return doc.name
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "guided_check_in")
+def bill_room_to_ota_account(reservation: str, company: str | None = None, create: int = 0):
+	"""The OTA collected the room: bill the room to the OTA's company account,
+	so the room goes to the account at check-out and the guest settles only
+	the extras. `company` picks an account that exists; `create` takes the
+	OTA's own account, opening it first when there is none (Finance or a Hotel
+	Admin). Only for a booking that says the OTA prepaid and has no company -
+	what that means for the bill is change_stay_company's job, which this
+	calls. Hands back the check-in flow, with Who pays recorded as Company."""
+	res = _res(reservation)
+	_open(res)
+	offer = _billing(res).get("ota_offer")
+	if not offer:
+		frappe.throw(_("The OTA has not prepaid this booking, or it already has a company."))
+	if cint(create):
+		company = _open_ota_account(res, offer)
+	else:
+		company = (company or "").strip()
+		if not company:
+			frappe.throw(_("Pick the account to bill the room to."))
+		row = frappe.db.get_value("Corporate Account", company,
+		                          ["disabled", "credit_allowed"], as_dict=True)
+		if not row or row.disabled:
+			frappe.throw(_("Pick an active company account."))
+		if not row.credit_allowed:
+			frappe.throw(_("{0} is not on credit, so it cannot take the room. Tick \"Credit "
+			               "allowed\" on it under Companies first.").format(company))
+	from kamra.api import change_stay_company
+	from kamra.credit import CreditBlocked
+	name = frappe.db.get_value("Corporate Account", company, "company_name") or company
+	try:
+		change_stay_company(res.name, _("{0} collected the room: billed to the account {1} at check-in")
+		                    .format(offer["channel"] or _("The OTA"), name), company)
+	except CreditBlocked as blocked:
+		# there is no override on this screen: say how to carry on instead.
+		# Still raised, so the request rolls the company change back
+		frappe.clear_messages()
+		frappe.throw(
+			_("Credit control blocks {0}. {1} Carry on with the check-in without the "
+			  "account and take no money for the room. Finance or a Hotel Admin can bill "
+			  "the room to it later with Change company on the bill.").format(
+				name, " ".join(blocked.reasons)),
+			CreditBlocked, title=_("Company credit"))
+	res.reload()
+	record_step(res, "billing_check", "done", payer="Company",
+	            note=_("Room billed to {0}").format(name))
 	return checkin_flow(reservation)
 
 

@@ -1,0 +1,2825 @@
+% of Total,% dari total
+(empty),(kosong)
+(none),(tidak ada)
+({n} late arrival(s) held that night — list not saved on the original pack),({n} kedatangan terlambat ditahan malam itu — daftarnya tidak tersimpan pada paket audit asli)
+1 more adult,1 dewasa lagi
+1 to 30,1 s.d. 30
+15 days overdue,terlambat 15 hari
+31 to 60,31 s.d. 60
+61 to 90,61 s.d. 90
+90+,90+
+"<p>Dear {name},</p><p>We sent a quotation for your event on {date} and have not heard back. Please reply to this email, call us, or message on WhatsApp so we can hold the hall for you.</p><p>Thank you.</p>","<p>Yth. {name},</p><p>Kami telah mengirim penawaran untuk acara Anda pada {date} dan belum menerima kabar. Silakan balas email ini, telepon kami, atau kirim pesan lewat WhatsApp agar kami bisa meng-hold hall untuk Anda.</p><p>Terima kasih.</p>"
+"<p>Dear {name},</p><p>Your food tasting is booked for <strong>{when}</strong> for {pax} people.</p>{menu}<p>The calendar invite is attached. Reply to this email if you need another time.</p>","<p>Yth. {name},</p><p>Food tasting Anda dijadwalkan pada <strong>{when}</strong> untuk {pax} orang.</p>{menu}<p>Undangan kalender terlampir. Balas email ini jika Anda memerlukan waktu lain.</p>"
+"<p>Dear {name},</p><p>{milestone}: <strong>{amount}</strong> is due {due} for {event} on {date}.</p>{pay}<p>If you have already paid, thank you - please ignore this note.</p>","<p>Yth. {name},</p><p>{milestone}: <strong>{amount}</strong> jatuh tempo {due} untuk {event} pada {date}.</p>{pay}<p>Jika Anda sudah membayar, terima kasih - mohon abaikan pesan ini.</p>"
+A Direct IP printer needs its IP address.,Printer IP langsung memerlukan alamat IP.
+A booking priced as a whole follows new dates,Booking dengan harga total akan mengikuti tanggal baru
+A buying unit must hold more than zero {0}.,Satuan beli harus berisi lebih dari nol {0}.
+A cancellation reason is required.,Alasan pembatalan wajib diisi.
+A cancelled membership can't be renewed. Sell a new one.,Keanggotaan yang sudah dibatalkan tidak bisa diperpanjang. Jual yang baru.
+A change of exemption needs a reason. It goes on the record.,Perubahan pembebasan harus disertai alasan. Alasan tersebut akan dicatat.
+"A charge or payment is on the bill: void it, or check the guest out.","Sudah ada biaya atau pembayaran pada bill ini. Batalkan transaksi tersebut (void), atau lakukan check-out untuk tamu."
+A choice needs a name.,Pilihan memerlukan nama.
+A closed folio cannot be reopened or renumbered.,Folio yang sudah ditutup tidak bisa dibuka kembali atau dinomori ulang.
+A correction can't repost as {0}.,Koreksi tidak bisa diposting ulang sebagai {0}.
+A correction needs a reason. It goes on the record.,Koreksi memerlukan alasan. Alasan itu masuk ke catatan.
+A cost needs a description and an amount.,Biaya aktual harus memiliki deskripsi dan nominal.
+"A credit note or adjustment already changed this bill on the company's account, so the checkout can't be undone. Finance can correct it on the account.","Nota kredit atau penyesuaian sudah mengubah bill ini di akun perusahaan, jadi check-out tidak bisa dibatalkan. Keuangan bisa mengoreksinya di akun."
+A day-use booking can't arrive early; change its date first.,Booking day-use tidak bisa datang lebih awal; ubah dulu tanggalnya.
+A day-use slot must end after it starts.,Slot day-use harus berakhir setelah waktu mulainya.
+"A day-use stay is priced by its time slot, not night by night.","Menginap day-use dihargai per slot waktu, bukan per malam."
+A deposit is taken before arrival - this booking is {0}. Take in-house payments on the folio.,Deposit diterima sebelum kedatangan — status booking ini adalah {0}. Terima pembayaran selama tamu in-house melalui folio.
+A discount can't be more than 100%.,Diskon tidak boleh lebih dari 100%.
+A discount can't be negative.,Diskon tidak boleh negatif.
+"A discount can't be posted as a charge: it would add to the bill. Use Give a discount, or pass an allowance.",Diskon tidak dapat dicatat sebagai biaya karena akan menambah total bill. Gunakan Beri diskon atau Setujui potongan.
+A discount needs a reason - it goes on the record.,Diskon memerlukan alasan - alasan itu masuk ke catatan.
+A group cannot move to another outlet.,Grup tidak bisa dipindahkan ke outlet lain.
+A group needs a name.,Grup memerlukan nama.
+A group takes {0} choices at most.,Satu grup memuat paling banyak {0} pilihan.
+A guest,Seorang tamu
+A hotel admin has blocked {0} for AI clients at {1}.,Admin hotel telah memblokir {0} untuk klien AI di {1}.
+"A levy line is on an invoiced folio. Post an allowance there, or cancel the invoice first.",Folio ini sudah memiliki baris biaya tambahan dan invoice telah diterbitkan. Catat potongan pada folio tersebut atau batalkan invoice terlebih dahulu.
+A low-stock level cannot be below zero.,Batas stok menipis tidak boleh di bawah nol.
+A new allowance request is always Pending.,Permintaan potongan baru selalu berstatus Menunggu.
+A new company payment request is always Pending.,Permintaan pembayaran perusahaan yang baru selalu berstatus Menunggu.
+A paid bill needs its payment mode.,Bill yang sudah lunas memerlukan metode pembayaran.
+A plate price can't be negative.,Harga per porsi tidak boleh negatif.
+A price cannot be below zero.,Harga tidak boleh di bawah nol.
+A printer can't be its own fallback.,Printer tidak bisa menjadi cadangan untuk dirinya sendiri.
+"A printer has to print KOTs, bills, or both.","Printer harus mencetak KOT, bill, atau keduanya."
+A rate can't be negative.,Rate tidak boleh negatif.
+A reason is required to cancel.,Alasan wajib diisi untuk membatalkan.
+A reason is required.,Alasan wajib diisi.
+A receipt has to be a positive amount - use kind 'Refund' to give money back.,Kuitansi harus bernilai positif - gunakan jenis 'Refund' untuk mengembalikan uang.
+A room can't connect to itself.,Kamar tidak bisa connecting dengan dirinya sendiri.
+A security deposit can't be taken on a {0} booking.,Uang jaminan tidak bisa diambil pada booking berstatus {0}.
+"A security deposit is held for this stay: release or refund it first, or check the guest out.","Ada uang jaminan yang ditahan untuk masa menginap ini: lepaskan atau refund dulu, atau check-out-kan tamu."
+"A security deposit is refunded from the stay's deposit (refund_deposit), not from the bill.","Pengembalian uang jaminan diambil dari deposit masa menginap (refund_deposit), bukan dari bill."
+A served quantity can't be negative.,Jumlah yang disajikan tidak boleh negatif.
+A stay arriving on {0} can be at most {1} nights.,Menginap dengan kedatangan {0} maksimal {1} malam.
+A stay arriving on {0} needs at least {1} nights.,Menginap dengan kedatangan {0} minimal {1} malam.
+A stay joins or leaves a trip only through the trip itself.,Masa menginap hanya bisa masuk atau keluar dari sebuah perjalanan lewat perjalanan itu sendiri.
+A stay needs at least one adult.,Setiap masa menginap memerlukan minimal satu orang dewasa.
+A stock entry cannot be dated before {0}.,Entri stok tidak boleh bertanggal sebelum {0}.
+A stock entry cannot be dated in the future.,Entri stok tidak boleh bertanggal di masa depan.
+"A stock take needs a note - what did you count, and why does it differ?","Stok opname memerlukan catatan - apa yang Anda hitung, dan mengapa berbeda?"
+A supplementary needs a positive quantity.,Item tambahan memerlukan jumlah lebih dari nol.
+A tasting is Done or Waived.,Status tasting adalah Selesai atau Dibebaskan.
+A ticket can only be linked to one in the same hotel.,Tiket hanya bisa ditautkan ke tiket di hotel yang sama.
+A {0} bag can't move to {1}.,Kantong berstatus {0} tidak bisa dipindahkan ke {1}.
+A {0} function can't go straight to {1}. From here: {2}.,Acara berstatus {0} tidak bisa langsung ke {1}. Dari status ini: {2}.
+A {0} function doesn't get a tasting.,Acara berstatus {0} tidak mendapat tasting.
+A {0} line can't be corrected here. Room nights change through the stay's rate; reverse an allowance or discount with a charge.,"Baris {0} tidak bisa dikoreksi di sini. Rate malam kamar diubah melalui rate masa menginap; untuk membalikkan potongan atau diskon, masukkan charge sebagai penyeimbang."
+ADR,ADR
+ADR / ARR Target,Target ADR / ARR
+AI Provider,Penyedia AI
+AI access (MCP),Akses AI (MCP)
+AI access over MCP,Akses AI lewat MCP
+"AI access over MCP is turned off for {0}. A hotel admin can turn it on under Settings, AI access (MCP).","Akses AI lewat MCP nonaktif untuk {0}. Admin hotel bisa mengaktifkannya di Pengaturan, Akses AI (MCP)."
+AI clients are read-only at {0}: a hotel admin has blocked every tool that makes changes.,Klien AI hanya bisa membaca di {0}: admin hotel telah memblokir semua tool yang membuat perubahan.
+API Endpoint Override,Override endpoint API
+API Key,API key
+API Key / Password,API key / kata sandi
+API Keys,API key
+API Username,Nama pengguna API
+AR Balance,Saldo AR
+ARI calls per minute,Panggilan ARI per menit
+AV & Engineering Notes,Catatan AV & engineering
+Accepted At,Diterima pada
+Access,Akses
+Access Expires,Akses kedaluwarsa
+Access Instructions,Petunjuk akses
+Access Released,Akses diberikan
+Access Released On,Akses diberikan pada
+Access Token Hash,Hash access token
+Accessibility Features,Fitur aksesibilitas
+Accessibility and connecting,Aksesibilitas dan connecting
+Accessible Room,Kamar aksesibel
+Account,Akun
+Account Entry,Entri akun
+Account Number,Nomor akun
+Account number {0} is already used at this property.,Nomor akun {0} sudah dipakai di properti ini.
+Acknowledgements (JSON),Konfirmasi pemeriksaan (JSON)
+Action,Tindakan
+Action Type,Jenis tindakan
+Active,Aktif
+Actor,Pelaku
+Actor (User),Pelaku (pengguna)
+Actual Check In,Check-in aktual
+Actual Check Out,Check-out aktual
+Actual Pax,Pax aktual
+Actual check-out,Check-out aktual
+Actually Served,Aktual disajikan
+Actuals,Data aktual
+Add a customer email or phone before sending.,Tambahkan email atau telepon pelanggan sebelum mengirim.
+Add at least one available item.,Tambahkan minimal satu item yang tersedia.
+Add at least one choice.,Tambahkan minimal satu pilihan.
+Add at least one line to the invoice.,Tambahkan minimal satu baris ke invoice.
+Add at least one login.,Tambahkan minimal satu login.
+Add at least one recipient email for a scheduled report.,Tambahkan minimal satu email penerima untuk laporan terjadwal.
+Add at least one recipient email.,Tambahkan minimal satu email penerima.
+Add at least one stay to the itinerary.,Tambahkan minimal satu masa menginap ke itinerary.
+Add at least one unit or unit type.,Tambahkan minimal satu unit atau tipe unit.
+Add at most 500 rooms at a time.,Tambahkan paling banyak 500 kamar sekaligus.
+Add the other guests' names to the stay first.,Tambahkan dulu nama tamu lain ke masa menginap.
+Add-ons,Tambahan
+Additional number,Nomor tambahan
+Address,Alamat
+Address Line,Baris Alamat
+Address Proof,Bukti alamat
+Adds to the price,Menambah harga
+Adjustment Type,Jenis penyesuaian
+Adjustment Value,Nilai penyesuaian
+Adults,Dewasa
+Adults Capacity,Kapasitas dewasa
+Advance %,Persentase uang muka
+Advance % at booking is between 25 and 100. Leave it empty to use the property's usual deposit.,Persentase uang muka saat booking harus antara 25 dan 100. Kosongkan untuk menggunakan persentase deposit standar properti.
+Advance Deposit %,Persentase uang muka/deposit
+Advance Deposit % must be between 0 and 100.,Persentase uang muka/deposit harus berada di antara 0 dan 100.
+Advance Due,Uang muka yang harus dibayar
+Advance Paid,Uang muka dibayar
+Advance Received,Uang muka diterima
+After Discount,Setelah diskon
+After Snapshot,Snapshot sesudah
+"After collecting, give a receipt or confirm the link.","Setelah menerima pembayaran, berikan kuitansi atau konfirmasi tautannya."
+Age,Usia
+Age Stated by Guest,Usia yang disebutkan tamu
+Agent,Agen
+Agent Commission,Komisi agen
+Agent Name,Nama agen
+Agent Type,Jenis agen
+Aging by days overdue,Umur piutang menurut hari keterlambatan
+Agree a fee amount with the guest (or waive).,Sepakati jumlah biaya dengan tamu (atau bebaskan).
+Agreed Nightly Rate,Rate per malam yang disepakati
+Agreed Rate,Rate yang disepakati
+Agreed fee {0} for {1}. Confirm with the guest before posting.,Biaya yang disepakati {0} untuk {1}. Konfirmasikan ke tamu sebelum posting.
+Air Conditioning,Pendingin Ruangan (AC)
+Airport / Station Drop,Antar ke bandara / stasiun
+Airport / Station Pickup,Jemput di bandara / stasiun
+Alcohol,Alkohol
+Alcohol ({0}) can't be billed to {1} - it will have to settle separately.,Alkohol ({0}) tidak bisa ditagihkan ke {1} - harus dilunasi terpisah.
+Alcohol can't ride a company bill - settle those lines separately.,Alkohol tidak bisa masuk bill perusahaan - lunasi baris tersebut secara terpisah.
+Alcohol cannot be billed to a company folio.,Alkohol tidak bisa ditagihkan ke folio perusahaan.
+All companies,Semua perusahaan
+Allergens,Alergen
+Allocations,Alokasi
+Allowance Serial,Nomor seri potongan
+Allowance amount is required.,Jumlah potongan wajib diisi.
+Allowances,Potongan
+Allowed Modes,Metode yang diizinkan
+Allowed Payment Modes,Metode pembayaran yang diizinkan
+Allowed Shortfall %,Toleransi kekurangan %
+Allowed shortfall must be between 0 and 100%.,Kekurangan yang diizinkan harus antara 0 dan 100%.
+Already booked,Sudah dibooking
+Already paid.,Sudah lunas.
+Already posted to the room folio - settle it there.,Sudah diposting ke folio kamar - lunasi di sana.
+Amenities,Fasilitas
+Amenities List,Daftar fasilitas
+Amenity,Fasilitas
+Amount,Jumlah
+Amount After Tax,Jumlah setelah pajak
+Amount Before Tax,Jumlah sebelum pajak
+Amount Posted,Jumlah diposting
+Amount before tax,Jumlah sebelum pajak
+Amounts,Jumlah
+An AI agent can never refund.,Agen AI tidak pernah boleh melakukan refund.
+An AI agent can't approve or reject an allowance. Ask a manager.,Agen AI tidak bisa menyetujui atau menolak potongan. Mintalah ke manajer.
+An AI agent can't confirm a company payment. Ask Finance.,Agen AI tidak bisa mengonfirmasi pembayaran perusahaan. Mintalah ke Keuangan.
+An AI agent can't put a bill in dispute. Ask Finance.,Agen AI tidak bisa menyengketakan bill. Mintalah ke Keuangan.
+An AI agent can't reverse a company payment. Ask Finance.,Agen AI tidak bisa membatalkan pembayaran perusahaan. Mintalah ke Keuangan.
+An NC (complimentary) bill needs who authorized it before it can close.,Bill NC (complimentary) memerlukan nama pemberi otorisasi sebelum bisa ditutup.
+An account's property and company can't change.,Properti dan perusahaan pada sebuah akun tidak bisa diubah.
+An allowance needs a reason - it goes on the record.,Potongan memerlukan alasan - alasan itu masuk ke catatan.
+"An allowance was posted on this folio after the bill. Reverse the allowance first, then move the bill.","Ada potongan yang diposting di folio ini setelah bill tersebut. Batalkan potongannya dulu, lalu pindahkan bill."
+An ingredient called {0} already exists. Pick it instead.,Bahan bernama {0} sudah ada. Pilih bahan itu saja.
+An ingredient needs a name.,Bahan memerlukan nama.
+"And some lines still cost nothing, so it loses more.","Dan beberapa baris belum ada biaya aktualnya, jadi ruginya lebih besar lagi."
+Answer,Jawaban
+App ID,ID aplikasi
+App Secret,App secret
+App URL,URL aplikasi
+App address,Alamat aplikasi
+Applied to the bill at check-out,Diterapkan ke bill saat check-out
+Approval,Persetujuan
+Approve bill {0} before paying it.,Setujui bill {0} sebelum membayarnya.
+Approve or reject an allowance from Allowances to approve.,Setujui atau tolak potongan dari Potongan untuk disetujui.
+Approved By,Disetujui oleh
+Approved by,Disetujui oleh
+Approved on,Disetujui pada
+Approver,Penyetuju
+Area (sq ft),Luas (sq ft)
+Area Sqft,Luas (sq ft)
+Arrival & transport,Kedatangan & transportasi
+Arrival Mode,Moda kedatangan
+Arrival Time,Jam kedatangan
+Arrivals,Kedatangan
+Arrivals are closed on {0}.,Kedatangan ditutup pada {0}.
+Arrivals by source,Kedatangan per sumber
+Arrived At,Tiba pada
+As of {0},Per {0}
+Ask for the guest's name and a government ID.,Minta nama tamu dan kartu identitas resmi.
+Ask for {0} nights or fewer at a time.,Minta paling banyak {0} malam sekaligus.
+Assign a room before check-in.,Tetapkan kamar sebelum check-in.
+Assigned At,Ditugaskan pada
+Assigned By,Ditugaskan oleh
+Assigned To,Ditugaskan ke
+Assigned to,Ditugaskan ke
+Assignment,Status penugasan
+At,Waktu
+At least 1 room is required.,Minimal 1 kamar harus dipilih.
+At least one adult is required.,Wajib ada minimal satu orang dewasa.
+At most 20 extra addresses.,Paling banyak 20 alamat tambahan.
+Attempt Key,Kunci percobaan
+Attempts,Percobaan
+Audit,Audit
+Audit Pack,Paket audit
+Auth,Autentikasi
+Authorised signatory,Penandatangan resmi
+Auto Assignable,Bisa ditetapkan otomatis
+Auto Posted,Diposting otomatis
+Auto Price,Harga otomatis
+Auto-send self check-in links to arrivals,Kirim otomatis tautan check-in mandiri ke tamu yang akan datang
+Autonomy,Otonomi
+Available,Tersedia
+Back To Stock,Kembali ke stok
+Back from the laundry. Hand it to the guest and post it to the room.,Sudah kembali dari laundry. Serahkan ke tamu dan posting ke kamar.
+Backfill after check-in,Dilengkapi setelah check-in
+Balance,Saldo
+Balance After,Saldo setelahnya
+Balance Due,Saldo jatuh tempo
+Balance due,Saldo jatuh tempo
+Balance due: {0},Saldo jatuh tempo: {0}
+Balances are clear: ready to check out.,Saldo sudah beres: siap check-out.
+Banquet Event Order,Banquet Event Order
+Banquet Menu,Menu banquet
+Banquet confirmed: {customer} · {venue} on {date} · {total},Banquet terkonfirmasi: {customer} · {venue} pada {date} · {total}
+Banquet indent for {0},Permintaan bahan banquet untuk {0}
+Banquet manager,Manajer banquet
+Banquet: {0} at {1} on {2} - {3},Banquet: {0} di {1} pada {2} - {3}
+Banquets,Banquet
+Bar Setup,Setup bar
+Base Occupancy,Occupancy dasar
+Base Price,Harga dasar
+Base Price (BAR),Harga dasar (BAR)
+Base URL,Base URL
+Batch,Batch
+Bathroom Type,Jenis kamar mandi
+Bed Type,Tipe tempat tidur
+Before Snapshot,Snapshot sebelum
+Before the function,Sebelum acara
+Behaviour,Perilaku
+"Below the {0}% floor. Worth taking only for the rooms it brings, or a date that would otherwise sit empty.","Di bawah batas minimum {0}%. Layak diambil hanya demi kamar yang dibawanya, atau untuk tanggal yang kalau tidak diambil akan kosong."
+Beo Generated On,BEO dibuat pada
+Beverage,Minuman
+Bill,Bill
+Bill Line,Baris bill
+Bill Printer,Printer bill
+Bill To Name,Nama pada bill
+"Bill a confirmed function, not a {0} one.","Tagih acara yang sudah dikonfirmasi, bukan yang berstatus {0}."
+Bill date,Tanggal bill
+Bill {0} from {1} is already entered.,Bill {0} dari {1} sudah dimasukkan.
+Bill {0} has payments on it and can't be cancelled.,Bill {0} sudah ada pembayarannya dan tidak bisa dibatalkan.
+Bill {0} is already approved.,Bill {0} sudah disetujui.
+Bill {0} is {1}.,Bill {0} berstatus {1}.
+Bill {0} only has {1} left to pay.,Bill {0} hanya menyisakan {1} untuk dibayar.
+Bill-to for {0}: {1}. Alcohol always bills the guest.,Bill-to untuk {0}: {1}. Minuman beralkohol selalu ditagihkan ke bill tamu.
+Billable Hours,Jam yang ditagih
+Billed,Ditagih
+Billed this month,Ditagih bulan ini
+Billing,Billing
+Billing Address,Alamat penagihan
+Billing Name,Nama penagihan
+Billing Rules,Aturan billing
+Bills paid,Bill yang sudah dibayar
+Bills still open,Bill masih terbuka
+Bills this month,Bill bulan ini
+Blacklist Reason,Alasan blacklist
+Blacklisted,Masuk blacklist
+Blacklisted guest,Tamu masuk blacklist
+Block Cutoff Date,Tanggal cut-off blok
+Block Hours,Durasi blok (jam)
+Block Rate,Rate per blok
+Block Released On,Blok dilepas pada
+Block at least one room.,Blok minimal satu kamar.
+Block write tools,Blokir tool pengubah data
+Blocked MCP tools,Tool MCP yang diblokir
+Blocked Rooms,Kamar yang diblok
+Blocking Checks Open,Pemeriksaan wajib belum beres
+Booked By,Dipesan oleh
+Booked By (if not the guest),Dipesan oleh (jika bukan tamu)
+Booked Check Out,Check-out sesuai booking
+Booker Name,Nama pemesan
+Booker Phone,Telepon pemesan
+Booking,Booking
+Booking Engine,Booking Engine
+Booking Engine Enabled,Booking engine aktif
+Booking Engine Language,Bahasa booking engine
+Booking Mode,Mode booking
+Booking Page Accent,Warna aksen halaman booking
+Booking Payment,Pembayaran booking
+Booking Terms & Policies,Syarat & kebijakan booking
+Booking Type,Jenis booking
+Booking advance,Uang muka booking
+Booking limit exceeded (maximum 10 rooms per hour). Please try again later.,Jumlah booking melebihi batas (maksimal 10 kamar per jam). Silakan coba lagi nanti.
+Booking notes: {0},Catatan booking: {0}
+Bookings,Booking
+Both accounts must be at the same property.,Kedua akun harus berada di properti yang sama.
+Bought Qty,Jumlah dibeli
+Bought Unit,Satuan beli
+Breached,Terlampaui
+Brought forward,Saldo awal
+Buffer After Ready (minutes),Jeda setelah siap (menit)
+Building number,Nomor gedung
+Building number (4 digits),Nomor gedung (4 digit)
+Business Date,Tanggal bisnis
+Business date {0} is already ahead of today ({1}). Night audit for it can run once that day has started.,Tanggal bisnis {0} sudah melampaui hari ini ({1}). Night audit untuk tanggal itu bisa dijalankan setelah harinya dimulai.
+Buy Rate,Kurs beli
+Buying unit,Satuan beli
+By,Oleh
+By item,Per item
+By status,Per status
+CSID certificate (binarySecurityToken),Sertifikat CSID (binarySecurityToken)
+CSID secret,Secret CSID
+"Can't accept {0}: no {1} room is free for {2} to {3} any more. Decline the request, or move it to another room type first.","{0} tidak bisa diterima: sudah tidak ada kamar {1} yang tersedia untuk {2} sampai {3}. Tolak permintaan ini, atau pindahkan dulu ke tipe kamar lain."
+"Can't accept {0}: the villa and its rooms can't both be sold, and {1} is already booked for these dates. Decline the request or offer other dates.","{0} tidak bisa diterima: villa dan kamar-kamarnya tidak bisa dijual sekaligus, dan {1} sudah dibooking pada tanggal ini. Tolak permintaan atau tawarkan tanggal lain."
+Can't hold {0} as the green room: {1},Tidak bisa meng-hold {0} sebagai green room: {1}
+Cancel Approved By,Pembatalan disetujui oleh
+Cancel Reason,Alasan pembatalan
+Cancellation,Pembatalan
+Cancellation Fee,Biaya pembatalan
+Cancellation Note,Catatan pembatalan
+Cancellation Number,Nomor pembatalan
+Cancellation Policy,Kebijakan pembatalan
+Cancellation Reason,Alasan pembatalan
+Cancellation Tiers,Tingkatan pembatalan
+Cancelled,Dibatalkan
+Cancelled At,Dibatalkan pada
+Cancelled By,Dibatalkan oleh
+Cancelled On,Dibatalkan pada
+Cancelling {0} · arrival {1}.,Membatalkan {0} · kedatangan {1}.
+Cannot book more than 10 rooms in a single transaction.,Tidak bisa booking lebih dari 10 kamar dalam satu transaksi.
+"Cannot check out: the guest is owed {0}{1:,.2f}. Issue the refund before departure.","Tidak bisa check-out: masih ada {0}{1:,.2f} yang harus dikembalikan ke tamu. Lakukan refund sebelum keberangkatan."
+"Cannot check out: {0}{1:,.2f} is still owed. Collect payment or transfer it to the city ledger before departure.","Tidak bisa check-out: {0}{1:,.2f} masih belum dibayar. Terima pembayaran atau pindahkan ke city ledger sebelum keberangkatan."
+"Cannot close the folio: {0}{1:,.2f} is owed back to the guest. Issue the refund first.","Folio tidak bisa ditutup: {0}{1:,.2f} harus dikembalikan ke tamu. Lakukan refund dulu."
+"Cannot close the folio: {0}{1:,.2f} is still owed. Collect payment, or move the company's share to the city ledger, first.","Folio tidak bisa ditutup: {0}{1:,.2f} masih belum dibayar. Terima pembayaran, atau pindahkan bagian perusahaan ke city ledger, lebih dulu."
+Cannot move reservation from {0} to {1}.,Tidak dapat mengubah status reservasi dari {0} ke {1}.
+Cannot release access yet. Failed gates: {0},Akses belum bisa diberikan. Syarat yang belum terpenuhi: {0}
+Cannot search more than 10 rooms.,Tidak bisa mencari lebih dari 10 kamar.
+Capacity,Kapasitas
+Capacity & Attributes,Kapasitas & atribut
+Captain,Captain
+Caption,Keterangan
+Card Last 4 Digits,4 digit terakhir kartu
+Card Network,Jaringan kartu
+Card network must be one of: {0}.,Jaringan kartu harus salah satu dari: {0}.
+Cash Collected,Uang tunai diterima
+Cash Count,Hitungan kas
+Cash Drops,Cash drop
+Cash collected,Uang tunai diterima
+Cashier,Kasir
+Cashier ID,ID kasir
+Cashier Terminal,Terminal kasir
+Category,Kategori
+Ceiling Price,Harga maksimum
+Certificate,Bukti potong
+Certificate Number,Nomor bukti potong
+Certificate Period,Periode bukti potong
+Certificate Received On,Bukti potong diterima pada
+Chain,Rantai
+Change Before Cancel,Perubahan sebelum dibatalkan
+Change Note,Catatan perubahan
+Channel,Channel
+Channel / Notes,Channel / Catatan
+Channel Manager & OTA Strategy,Strategi channel manager & OTA
+Channel manager,Channel manager
+Charge,Biaya
+Charge %,Biaya %
+Charge Type,Jenis biaya
+Charge type,Jenis biaya
+Charge {0} is not on {1}.,Biaya {0} tidak ada di {1}.
+Chargeable,Berbayar
+Charged,Ditagih
+Charges,Biaya
+Charges Total,Total biaya
+Charges by type,Biaya per jenis
+Charges move only to a stay that is checked in.,Biaya hanya bisa dipindahkan ke masa menginap yang sudah check-in.
+Charges to the room are allowed unless you block them.,Biaya boleh dibebankan ke kamar kecuali Anda memblokirnya.
+Check In Date,Tanggal check-in
+Check Out Date,Tanggal check-out
+Check in Arrivals Automatically,Check-in otomatis untuk tamu yang tiba
+Check out,Check-out
+Check out Departures Automatically,Check-out otomatis untuk tamu yang berangkat
+Check-in,Check-in
+Check-in Link Sent,Tautan check-in terkirim
+Check-in Steps,Langkah check-in
+Check-in Time,Jam Check-in
+Check-in date is in the past,Tanggal check-in sudah lewat
+Check-in details were already verified by the desk.,Detail check-in sudah diverifikasi oleh front desk.
+Check-in not finished,Check-in belum selesai
+Check-in record,Catatan check-in
+Check-in {0} has already passed. Pick today or a later date.,Check-in {0} sudah lewat. Pilih hari ini atau tanggal setelahnya.
+Check-out,Check-out
+Check-out Business Date,Tanggal bisnis check-out
+Check-out Time,Jam Check-out
+Check-out cannot be before check-in.,Check-out tidak boleh sebelum check-in.
+Check-out must be after check-in.,Check-out harus setelah check-in.
+Check-out must be today (day use) or later ({0}).,Check-out harus hari ini (day use) atau setelahnya ({0}).
+"Check-out posts the remaining nights first, and that failed: {0}","Proses check-out terlebih dahulu memposting malam yang tersisa, tetapi proses tersebut gagal: {0}"
+Check-out time must be after check-in.,Jam check-out harus setelah check-in.
+Checked In At,Check-in pada
+Checked In By,Di-check-in oleh
+Chef,Chef
+Child Age Limit,Batas usia anak
+Child Package Rate,Rate paket anak
+Child Price,Harga anak
+Child ages must be between 0 and 17.,Usia anak harus antara 0 dan 17 tahun.
+Children,Anak
+Children Capacity,Kapasitas anak
+Children Count Towards Base Occupancy,Anak dihitung dalam occupancy dasar
+Children Policy,Kebijakan Anak
+Children count cannot be negative.,Jumlah anak tidak boleh negatif.
+Children pay no levy,Anak bebas biaya tambahan
+Children up to this age pay no levy,Anak hingga usia ini tidak dikenakan biaya tambahan
+Choice,Pilihan
+Choice groups,Grup pilihan
+Choices,Pilihan
+Choices Add,Tambahan harga pilihan
+"Choose 5, 15 or 30 days.","Pilih 5, 15, atau 30 hari."
+Choose Refund or Keep as forfeited deposit.,Pilih Refund atau Simpan sebagai deposit hangus.
+Choose how the group bill is paid.,Pilih cara pembayaran bill grup.
+Chosen,Dipilih
+City,Kota
+City Ledger Account,Akun city ledger
+Claimed at,Diklaim pada
+Clean Duration (minutes),Durasi pembersihan (menit)
+Clean Inspected,Bersih
+Clean minutes,Menit pembersihan
+Cleaning Fee,Biaya Pembersihan
+Cleaning Fee Taxable,Biaya kebersihan kena pajak
+Clear message text after (days),Hapus teks pesan setelah (hari)
+Client,Klien
+Client ID,Client ID
+Client Name,Nama klien
+Close,Tutup
+Close Notes,Catatan penutupan
+Close Reason,Alasan penutupan
+"Close the function out instead - close-out counts the covers, settles the deposit and then marks it Completed.","Gunakan Tutup acara - proses itu menghitung pax, menyelesaikan deposit, lalu menandai acara Selesai."
+Closed At,Ditutup pada
+Closed By,Ditutup oleh
+Closed On,Ditutup pada
+Closed Out By,Ditutup oleh
+Closed Out On,Ditutup pada
+Closed to Arrival,Tidak menerima kedatangan
+Closed to Departure,Tidak menerima keberangkatan
+Closes,Jam tutup
+Closing Cash,Kas akhir
+Closing balance,Saldo akhir
+Closing cash,Kas akhir
+Code,Kode
+Code Challenge,Code challenge
+Code Expires,Kode kedaluwarsa
+Code Hash,Hash kode
+Collect {0} (or note company billing) before handing keys.,Tagih {0} (atau catat penagihan ke perusahaan) sebelum menyerahkan kunci.
+Collect {0} at the desk or send a payment link.,Terima {0} di front desk atau kirim tautan pembayaran.
+Collect {0} before departure.,Tagih {0} sebelum keberangkatan.
+"Collect {0}{1:,.2f} before departure.","Tagih {0}{1:,.2f} sebelum keberangkatan."
+Collected,Terkumpul
+Collected Amount,Jumlah diterima
+Collected At,Diambil pada
+Collected By,Diambil oleh
+Collected at,Diambil pada
+"Collecting {0} now, then check in and hand keys.","Terima pembayaran sebesar {0} sekarang, lalu lakukan check-in dan serahkan kunci."
+Collections,Penerimaan
+Collections by mode,Penerimaan per metode
+Column Break A,Column Break A
+Column Break At,Column Break At
+Column Break B,Column Break B
+Column Break C,Column Break C
+Column Break Ch,Column Break Ch
+Column Break D,Column Break D
+Column Break E,Column Break E
+Column Break Loc,Column Break Loc
+Column Break P,Column Break P
+Column Break Snap,Column Break Snap
+Columns JSON,JSON kolom
+Comfortably profitable at this price.,Keuntungannya aman pada harga ini.
+Commercial Registration,Nomor Registrasi Komersial (CR)
+Commercial Registration (CRN),Nomor Registrasi Komersial (CRN)
+Commercial Terms,Ketentuan komersial
+Commission,Komisi
+Commission %,Komisi %
+Commission must be between 0 and 100.,Komisi harus antara 0 dan 100.
+Company,Perusahaan
+Company Name,Nama perusahaan
+Company credit,Kredit perusahaan
+Company credit is blocked: {0},Kredit perusahaan diblokir: {0}
+Company emails at {0},Email perusahaan di {0}
+Company {0} not found.,Perusahaan {0} tidak ditemukan.
+Competition Group,Grup kompetisi
+Completed By,Diselesaikan oleh
+Completed On,Diselesaikan pada
+Complimentary,Gratis
+Complimentary (no charge),Complimentary (tanpa biaya)
+Condition,Kondisi
+Confirm Channel,Channel konfirmasi
+Confirm discount / voucher / allowance lines totaling {0}.,Konfirmasi baris diskon / voucher / potongan dengan total {0}.
+Confirm guest name and arrival before cancelling.,Konfirmasi nama tamu dan kedatangan sebelum membatalkan.
+Confirm only when the guest agrees. They get a cancellation number and a printable letter.,Konfirmasi hanya jika tamu setuju. Tamu mendapat nomor pembatalan dan surat yang bisa dicetak.
+Confirm or reject it from the company account.,Konfirmasi atau tolak dari akun perusahaan.
+Confirm the agreed time for {0}.,Konfirmasi jam yang disepakati untuk {0}.
+Confirm the guest has a receipt / link confirmation for {0}.,Pastikan tamu sudah menerima kuitansi / konfirmasi tautan untuk {0}.
+Confirm the new price,Konfirmasi harga baru
+Confirm the payment link reached the guest.,Pastikan tautan pembayaran sudah diterima tamu.
+Confirm tonight's rate and meal plan before collecting.,Konfirmasi rate malam ini dan paket makan sebelum menerima pembayaran.
+Confirm with the guest: {0}.,Konfirmasikan ke tamu: {0}.
+Confirm you are cancelling {0}.,Konfirmasi bahwa Anda membatalkan {0}.
+Confirm {0} in restaurant / minibar charges with the guest.,Konfirmasikan biaya restoran / minibar sebesar {0} kepada tamu.
+Confirmed Night Rates,Rate per malam terkonfirmasi
+Connect key,Kunci Connect
+Connect your channel manager so OTA bookings arrive and rates and availability go out.,Hubungkan channel manager Anda agar booking OTA masuk serta rate dan ketersediaan terkirim.
+Connecting Room,Connecting room
+Connection,Koneksi
+Consecutive failures,Kegagalan beruntun
+Consent changed on,Persetujuan diubah pada
+Consent source,Sumber persetujuan
+Contact Email,Email kontak
+Contact For This Stay,Kontak untuk masa menginap ini
+Contact Name,Nama kontak
+Contact Phone,Telepon kontak
+Contact from {0} could not be saved on the guest profile and is kept here: {1},Kontak dari {0} tidak bisa disimpan di profil tamu dan disimpan di sini: {1}
+Contact name,Nama kontak
+Content,Isi
+Contract Signed On,Kontrak ditandatangani pada
+Contribution by source,Kontribusi per sumber
+Copies,Salinan
+"Corporate stay for {0}, confirm which charges the company pays.","Menginap korporat atas nama {0}, konfirmasi biaya mana yang dibayar perusahaan."
+Correct this on the room's bill at the desk.,Koreksi ini pada bill kamar di front desk.
+"Correcting charged nights is off. Choose Correct back-dated rates under Settings, Stay policies, Rate changes in house.",Koreksi malam yang sudah ditagih sedang nonaktif. Pilih Koreksi rate tanggal lampau di Pengaturan > Kebijakan menginap > Perubahan rate saat in-house.
+Corrects Line,Mengoreksi baris
+Cost & Margin,Biaya & Margin
+Cost / Unit,Biaya aktual / satuan
+Cost After,Biaya aktual sesudah
+Cost Amount,Jumlah biaya aktual
+Cost Before,Biaya aktual sebelum
+Cost Per Portion,Biaya aktual per porsi
+Cost Rate,Biaya aktual per satuan
+Costs,Biaya aktual
+Couldn't find the item / service / rate columns.,"Kolom item, layanan, atau rate tidak ditemukan."
+Couldn't find this bill on the room's folio. It may have been moved or voided already.,Bill ini tidak ditemukan di folio kamar. Mungkin sudah dipindahkan atau di-void.
+Couldn't reach {0}.,Tidak bisa menghubungi {0}.
+Count at least one item.,Hitung minimal satu item.
+Count whole notes and coins of a positive value.,Hitung uang kertas dan koin utuh yang bernilai positif.
+Counted,Dihitung
+Counted By,Dihitung oleh
+Counted Cash,Kas terhitung
+Country,Negara
+Course,Course
+Course Type,Jenis course
+Courses,Course
+Covers,Pax
+Created,Dibuat
+Credentials,Kredensial
+Credit,Kredit
+Credit Allowed,Kredit diizinkan
+Credit Days,Tempo kredit (hari)
+Credit Limit,Batas kredit
+Credit Note Number,Nomor nota kredit
+Credit days must be between 0 and 365.,Tempo kredit (hari) harus antara 0 dan 365.
+Credit limit and credit days can't be negative.,Batas kredit dan tempo kredit tidak boleh negatif.
+Credits invoice,Invoice yang dikredit
+Cuisine,Jenis masakan
+Currency,Mata uang
+Custom Hours needs a start and an end time - or pick a session.,Jam Khusus memerlukan waktu mulai dan selesai - atau pilih sesi.
+Customer,Pelanggan
+Customer Email,Email pelanggan
+Customer Name,Nama Pelanggan
+Customer Phone,Telepon pelanggan
+Customer email is required to send by email.,Email pelanggan wajib diisi untuk mengirim lewat email.
+Customer name,Nama pelanggan
+DSO (days),DSO (hari)
+Damage / withhold of {0} is already on the bill: confirm with the guest.,Biaya kerusakan atau uang jaminan yang ditahan sebesar {0} sudah tercatat di bill. Konfirmasikan dengan tamu.
+Damage Amount,Biaya kerusakan
+Damage Note,Catatan kerusakan
+Damage recovery,Ganti rugi kerusakan
+Damages can't be negative.,Nilai kerusakan tidak boleh negatif.
+Damages of {0} exceed the {1} held. Bill the difference as a charge instead of over-deducting.,"Kerusakan senilai {0} melebihi {1} yang ditahan. Tagih selisihnya sebagai biaya, jangan memotong berlebihan."
+Damages were settled at the first close-out ({0}). Bill anything further as a charge on the function.,Kerusakan sudah diselesaikan pada penutupan acara pertama ({0}). Tagih tambahan apa pun sebagai biaya pada acara.
+Dataset,Dataset
+Date,Tanggal
+Date & Setup,Tanggal & setup
+Date of Birth,Tanggal lahir
+Date range cannot exceed {0} days.,Rentang tanggal tidak boleh lebih dari {0} hari.
+Day Use,Day use
+Day-use billing,Penagihan day use
+Day-use stays check out the same day.,Masa menginap day-use harus check-out pada hari yang sama.
+Days Before Arrival,Hari sebelum kedatangan
+Days of Week,Hari dalam minggu
+Days overdue,Hari terlambat
+Days sales outstanding (DSO),Rata-rata hari penagihan piutang (DSO)
+Days to push,Jumlah hari yang dikirim
+"Dear {0},","Yth. {0},"
+Debit,Debit
+Decided By,Diputuskan oleh
+Decided On,Diputuskan pada
+Decision Note,Catatan keputusan
+Decline it on the OTA's extranet too ({0}).,Tolak juga di extranet OTA ({0}).
+Default Opening Float,Uang kas awal default
+Default Tax %,Pajak default %
+Default company billing,Default penagihan perusahaan
+Default for Property,Default untuk properti
+Delivered At,Diantar pada
+Delivered By,Diantar oleh
+Delivered at,Diantar pada
+Delivery Address,Alamat pengantaran
+Delivery needs the customer's name or phone.,Pesanan delivery memerlukan nama atau telepon pelanggan.
+Demand Premium %,Premi permintaan %
+Department,Departemen
+Departure Flight / Train No.,No. penerbangan / kereta keberangkatan
+Departure Mode,Moda keberangkatan
+Departure Time,Jam keberangkatan
+Departure must be after arrival.,Keberangkatan harus setelah kedatangan.
+Departures,Keberangkatan
+Departures are closed on {0}.,Keberangkatan ditutup pada {0}.
+Deposit %,Deposit %
+Deposit & Close-out,Deposit & penutupan
+Deposit Due,Uang muka yang diminta
+Deposit Held,Deposit ditahan
+Deposit Refunded,Deposit yang dikembalikan
+Deposit is fully applied or refunded: nothing left to withhold.,Deposit sudah diperhitungkan seluruhnya atau sudah dikembalikan. Tidak ada lagi saldo yang dapat ditahan.
+Deposit is secured: remaining stay balance settles at check-in / check-out.,Deposit sudah diterima. Sisa biaya menginap dilunasi saat check-in atau check-out.
+Deposit is taken or waived.,Deposit sudah diterima atau dibebaskan.
+Deposit not open for collection on this booking.,Deposit tidak dapat ditagih untuk booking ini.
+Deposit returned,Deposit dikembalikan
+Deposit secured ({0} received).,Deposit sudah diterima ({0}).
+Describe the charge (e.g. 'Rooftop bar - check 1042').,Jelaskan biayanya (contoh: 'Rooftop bar - bill 1042').
+Description,Deskripsi
+Description (public),Deskripsi (publik)
+Detail,Detail
+Direction,Arah transaksi
+Disabled,Nonaktif
+Discount,Diskon
+Discount %,Diskon %
+Discount Amount,Jumlah diskon
+Discount On Menu Prices,Diskon atas harga menu
+Discount Reason,Alasan diskon
+Discount Type,Jenis diskon
+Discount {0} per night,Diskon {0} per malam
+Discount {0}%,Diskon {0}%
+Discounts and allowances,Diskon dan potongan
+Dish,Hidangan
+Dish Name,Nama hidangan
+Dishes,Hidangan
+Dishes Offered,Hidangan yang ditawarkan
+Dishes and prices per outlet.,Hidangan dan harga per outlet.
+Displayed rates include the levy,Rate yang ditampilkan termasuk biaya tambahan
+Dispute Note,Catatan sengketa
+Disputed,Disengketakan
+District,Distrik
+Document,Dokumen
+Don't put credentials in the URL - verify the signature instead.,"Jangan menaruh kredensial di URL - sebagai gantinya, verifikasi signature-nya."
+Done By,Dikerjakan oleh
+Done On,Dikerjakan pada
+Double Booking Blocked,Double Booking Diblokir
+Double booking blocked,Double booking diblokir
+Driving Directions,Petunjuk Arah Berkendara
+Drop Note,Catatan pengantaran
+Due By,Tenggat
+Due Date,Tenggat
+Due Days Before Event,Tenggat (hari sebelum acara)
+Due by,Tenggat
+Due date,Tanggal jatuh tempo
+Duration,Durasi
+Duration (ms),Durasi (ms)
+EGS private key,Private key EGS
+EGS serial,Serial EGS
+ERPNext is not installed on this site.,ERPNext tidak terpasang di situs ini.
+ETA,ETA
+"Each bill above is a tax invoice of its own; this is a summary of the month, not a tax invoice. Taxable value and tax show where the whole invoice is on this account.","Setiap bill di atas merupakan tax invoice tersendiri. Dokumen ini adalah ringkasan bulanan, bukan tax invoice. Nilai kena pajak dan pajak menunjukkan bagian invoice yang tercatat pada akun ini."
+Each login can only be listed once.,Setiap login hanya boleh dicantumkan sekali.
+"Each night price must be exactly {date, price}.","Setiap harga malam harus persis berbentuk {date, price}."
+Each note count needs a value and a number.,Setiap hitungan pecahan memerlukan nilai dan jumlahnya.
+Each place that sells food or drink.,Setiap tempat yang menjual makanan atau minuman.
+Each room must be an object.,Setiap kamar harus berupa objek.
+Each room must have at least 1 adult.,Setiap kamar harus mencakup minimal 1 orang dewasa.
+Each room must specify a room_type.,Setiap kamar harus mencantumkan room_type.
+Each stay in an itinerary is at least one night.,Setiap masa menginap dalam itinerary minimal satu malam.
+Each stay needs {0}.,Setiap masa menginap memerlukan {0}.
+Each unit can only be listed once.,Setiap unit hanya boleh dicantumkan sekali.
+Each unit type can only be listed once.,Setiap tipe unit hanya boleh dicantumkan sekali.
+Early Check-in,Early Check-in
+Early Check-in Requested,Minta early check-in
+Early Departure,Keberangkatan Lebih Awal
+Early Departure Reason,Alasan check-out lebih awal
+Early arrival,Kedatangan lebih awal
+Early departure: {0} of {1} unused night(s) at {2}% tax,Keberangkatan awal: {0} dari {1} malam tidak terpakai dengan pajak {2}%
+Early departures,Keberangkatan lebih awal
+Email,Email
+Email schedule,Jadwal email
+Enabled,Aktif
+Encode {0} key card(s) for room {1} at the encoder.,Encode {0} kartu kunci untuk kamar {1} di encoder.
+End Date,Tanggal selesai
+End Time,Jam selesai
+End of Day,Akhir Hari
+End of Day Progress (JSON),Progres akhir hari (JSON)
+End of Day Step,Langkah akhir hari
+Ended,Selesai
+Endpoint URL,URL endpoint
+Ends,Selesai
+Engineering & HR,Engineering & HR
+Engineering pack,Paket Engineering
+Enquiries received,Enquiry masuk
+Enquiry,Inquiry
+Enquiry Date,Tanggal inquiry
+Enter a discount above zero.,Masukkan diskon di atas nol.
+Enter a number for the low-stock level.,Masukkan angka untuk batas stok menipis.
+Enter a valid contact email.,Masukkan email kontak yang valid.
+Enter a valid email address.,Masukkan alamat email yang valid.
+Enter the advance amount.,Masukkan jumlah uang muka.
+"Enter the amount to collect, then confirm the walk-in.","Masukkan jumlah yang akan diterima, lalu konfirmasi walk-in."
+Enter the amount to withhold.,Masukkan jumlah yang akan ditahan.
+Enter the amount to write off.,Masukkan jumlah yang akan dihapus buku.
+Enter the certificate number.,Masukkan nomor bukti potong.
+Enter the deposit amount.,Masukkan jumlah deposit.
+Enter the endpoint URL.,Masukkan URL endpoint.
+Enter the first and last room number as whole numbers.,Masukkan nomor kamar pertama dan terakhir sebagai bilangan bulat.
+Enter the guest's name.,Masukkan nama tamu.
+Enter the new nightly rate.,Masukkan rate per malam yang baru.
+Enter the property name.,Masukkan nama properti.
+Enter their name.,Masukkan namanya.
+Entered by,Diinput oleh
+Environment,Environment
+Erase guest data after (months),Hapus data tamu setelah (bulan)
+Error,Error
+Escalation Level,Tingkat eskalasi
+Event,Acara
+Event (Venue Booking),Acara (booking venue)
+Event Date,Tanggal acara
+Event ID,ID event
+Event Name,Nama acara
+Event Order No.,No. event order
+Event Order Notes,Catatan event order
+Event Type,Jenis acara
+Events,Event
+Every charged night already has the current rate.,Setiap malam yang ditagih sudah memakai rate saat ini.
+Every choice needs a name.,Setiap pilihan memerlukan nama.
+Every line is moving - rename the table on this bill instead of splitting it.,"Semua baris ikut dipindahkan - ganti saja meja pada bill ini, jangan di-split."
+Every line needs a description.,Setiap baris memerlukan deskripsi.
+Every recipe line needs a quantity above zero.,Setiap baris resep memerlukan jumlah di atas nol.
+Every rooming list row needs a guest name.,Setiap baris rooming list memerlukan nama tamu.
+Evidence URL / Ref,URL / ref. bukti
+Exchange Rate,Kurs
+Exclusions,Tidak termasuk
+Executed At,Dijalankan pada
+Exempt from the room levy,Bebas biaya tambahan kamar
+Expected Cash,Kas seharusnya
+Expected Pax,Perkiraan pax
+Expected deposit {0}. Still due {1}.,Deposit yang diharapkan {0}. Masih harus dibayar {1}.
+Expense category,Kategori pengeluaran
+Experience,Pengalaman
+Experience Name,Nama experience
+Explain the {0} cancellation fee ({1}) before they confirm.,Jelaskan biaya pembatalan {0} ({1}) sebelum tamu mengonfirmasi.
+Explainability,Penjelasan tindakan
+Express,Express
+Express Rate,Rate express
+Extend unchecked-out departures one night,Perpanjang satu malam bagi tamu yang belum check-out
+External Account ID,ID akun eksternal
+External IDs,ID eksternal
+Extra Adult Package Rate,Rate paket dewasa tambahan
+Extra Adult Price,Harga dewasa tambahan
+Extra Bed Policy,Kebijakan Extra Bed
+Extra Bed Price,Harga extra bed
+Extra Beds,Extra bed
+Extra Guest Charge / Night,Biaya tamu tambahan / malam
+Extra Guests,Tamu Tambahan
+Extra Guests By Arrangement,Tamu tambahan sesuai kesepakatan
+Extra Instructions,Instruksi tambahan
+Extra Night Fixed Override,Rate tetap untuk malam tambahan
+Extra Night Fixed Override cannot be negative.,Rate tetap untuk malam tambahan tidak boleh negatif.
+Extra Night Rate %,Rate malam tambahan %
+Extra Night Rate % cannot be negative.,Persentase rate malam tambahan tidak boleh negatif.
+Extra Staff (Female),Staf tambahan (perempuan)
+Extra Staff (Male),Staf tambahan (laki-laki)
+F&B So Far,F&B sejauh ini
+F&B pack,Paket F&B
+F&B revenue,Pendapatan F&B
+FAQs,FAQ
+FX Amount,Jumlah valas
+FX Service Tax %,Pajak layanan valas %
+Facilities,Fasilitas
+Facility,Fasilitas
+Facility Name,Nama fasilitas
+Facility name,Nama fasilitas
+Failed Attempts,Percobaan gagal
+Fallback printer,Printer cadangan
+"Fee of {0} will be WAIVED: manager call, logged on the stay. Tell the guest cancellation is free.","Biaya {0} akan DIBEBASKAN: keputusan manajer, dicatat pada data menginap. Beri tahu tamu bahwa pembatalan gratis."
+"Fee waived (free {0}). Confirm with the guest, then save.","Biaya dibebaskan ({0} gratis). Konfirmasikan ke tamu, lalu simpan."
+Figures,Angka
+Filters JSON,JSON filter
+Finish End of Day before printing the audit pack.,Selesaikan Akhir Hari sebelum mencetak paket audit.
+Finished At,Selesai pada
+Fired At,Dikirim ke dapur pada
+First Name,Nama depan
+First Response At,Respons pertama pada
+Flight / Train No.,No. penerbangan / kereta
+Float & Close,Uang kas awal & penutupan
+Floating Cashier,Kasir floating
+Floor,Lantai
+Floor Plan,Denah
+Floor Price,Harga minimum
+Floor order,Urutan lantai
+Floor plan,Denah
+Floor {0} still has rooms. Move them to another floor before deleting it.,Lantai {0} masih memiliki kamar. Pindahkan kamarnya ke lantai lain sebelum menghapus lantai ini.
+Floor {0} still has rooms. Move them to another floor before disabling it.,Lantai {0} masih memiliki kamar. Pindahkan kamarnya ke lantai lain sebelum menonaktifkan lantai ini.
+Flyer / Promo Image,Gambar flyer / promo
+Folio,Folio
+Folio Type,Jenis folio
+Folio balance after,Saldo folio setelahnya
+Folio charges,Biaya folio
+"Folio {0} shows {1}{2:,.2f} in the guest's favour but only {1}{3:,.2f} was collected on it, so it can't all be refunded. Open the folio and correct it (move a charge or a payment).","Folio {0} menunjukkan saldo kredit sebesar {1}{2:,.2f} untuk tamu, tetapi jumlah yang diterima di folio tersebut hanya {1}{3:,.2f}, sehingga tidak dapat di-refund seluruhnya. Buka folio dan lakukan koreksi (pindahkan charge atau pembayaran)."
+Folios Opened,Folio dibuka
+Follow Up Date,Tanggal follow-up
+Follow-up was due {0}.,Follow-up sudah jatuh tempo {0}.
+Following up: quotation {0},Tindak lanjut: penawaran {0}
+Food Cost,Food Cost
+Food Tasting,Food tasting
+Food Type,Jenis makanan
+Food and beverage on folios,Makanan dan minuman di folio
+"Food tasting: {customer} on {when}, {pax} pax ({event} {date}).","Food tasting: {customer} pada {when}, {pax} pax ({event} {date})."
+Food tastings are switched off for this property (Settings -> Banquets & Groups).,Food tasting dinonaktifkan untuk properti ini (Pengaturan -> Banquet & Grup).
+For,Untuk
+Found By,Ditemukan oleh
+Found In Room,Ditemukan di kamar
+Found On,Ditemukan pada
+Found by,Ditemukan oleh
+Found on,Ditemukan pada
+Frappe HR is not installed on this site.,Frappe HR tidak terpasang di situs ini.
+Free Cancellation (days before arrival),Pembatalan gratis (hari sebelum kedatangan)
+Free Child Age,Batas usia anak gratis
+Free {0} rooms for these dates: {1}.,Kamar tipe {0} tersedia untuk tanggal ini: {1}.
+From,Dari
+From Session,Dari sesi
+From Terminal,Dari terminal
+From date and to date are required.,Tanggal awal dan tanggal akhir wajib diisi.
+Front Office Says,Menurut Front Office
+Front Office pack,Paket Front Office
+Full Name,Nama lengkap
+Full Payment On Booking,Bayar penuh saat booking
+Full sync,Sinkronisasi penuh
+Function Contract,Kontrak Acara
+Function register,Register acara
+GA4 Measurement ID,ID Pengukuran GA4
+GL Code,Kode GL
+GST,GST
+GST %,GST %
+GST Rules,Aturan GST
+GST above threshold,GST di atas ambang
+GST at/below threshold,GST sampai dengan ambang
+GSTIN,GSTIN
+Gateway,Gateway
+Gender,Jenis kelamin
+Generated By,Dibuat oleh
+Generated On,Dibuat pada
+Give a buying unit both a name and how many {0} it holds.,Beri nama satuan pembelian dan tentukan berapa {0} yang terkandung di dalamnya.
+Give a reason for acknowledging the blocking checks.,Berikan alasan saat menandai pemeriksaan penghambat sebagai sudah diketahui.
+Give a reason for acknowledging this check.,Beri alasan untuk mengonfirmasi pemeriksaan ini.
+Give a reason for declining the request.,Isi alasan menolak permintaan.
+Give a reason for the early departure.,Isi alasan keberangkatan awal.
+Give a reason to move charges to another stay.,Isi alasan untuk memindahkan biaya ke masa menginap lain.
+Give each other bill a share above 0%; together under 100%.,Beri setiap bill lain bagian di atas 0%; jumlahnya di bawah 100%.
+"Give exactly the last 4 digits of the card, or leave it empty.","Isi tepat 4 digit terakhir kartu, atau kosongkan."
+"Give one target: to_folio, to_company or to_reservation.","Isi satu tujuan: to_folio, to_company, atau to_reservation."
+Give the amount and the mode to refund.,Isi jumlah dan metode refund.
+Give the booking an end time.,Isi jam selesai booking.
+Give the counted cash or the count by note.,Isi jumlah kas yang dihitung atau hitungan per pecahan.
+Give the floor a name.,Beri nama lantai.
+Give the printer a name.,Beri nama printer.
+Give the vendor a name.,Beri nama pemasok.
+Given Back As,Dikembalikan sebagai
+Given back as,Dikembalikan sebagai
+"Good news, {0}: {1} accepted your booking request for {2} to {3}. Reference {4}.","Kabar baik, {0}: {1} menerima permintaan booking Anda untuk {2} sampai {3}. Referensi {4}."
+Google Maps Link,Tautan Google Maps
+Google Reviews URL,URL Google Reviews
+Grand Total,Total keseluruhan
+Grant Types,Jenis grant
+Green Room,Green room
+Green Room / Change Room,Green room / Ruang ganti
+Green Room Block,Blok green room
+Green Room Complimentary,Green room complimentary
+Green Room From,Green room dari
+Green Room To,Green room sampai
+Green room ({0}),Green room ({0})
+Green room for {0} ({1}),Green room untuk {0} ({1})
+Gross Margin,Margin kotor
+Group,Grup
+Group Booking,Booking grup
+Group By JSON,JSON pengelompokan
+Group Name,Nama grup
+Group Type,Jenis grup
+Group booking {0} not found.,Booking grup {0} tidak ditemukan.
+Group not found.,Grup tidak ditemukan.
+Group {0} belongs to another property - a function can only ride a group at its own hotel.,Grup {0} milik properti lain - acara hanya bisa dikaitkan ke grup di hotelnya sendiri.
+Group {0} is already tied to function {1}. Untie it there first.,Grup {0} sudah terkait dengan acara {1}. Lepaskan dulu kaitannya di sana.
+Group {0} is cancelled.,Grup {0} dibatalkan.
+Gst Amount,Jumlah GST
+Guaranteed Pax,Pax dijamin
+Guest,Tamu
+Guest / Room,Tamu / Kamar
+Guest Allergy,Alergi tamu
+Guest Category,Kategori tamu
+Guest Confirmed On,Tamu mengonfirmasi pada
+Guest ETA,ETA tamu
+Guest ID verification,Verifikasi identitas tamu
+Guest Invited On,Tamu diundang pada
+Guest Name,Nama tamu
+Guest Notes,Catatan tamu
+Guest Picks,Jumlah pilihan tamu
+Guest Reminded On,Tamu diingatkan pada
+Guest Response,Respons tamu
+Guest Response Notes,Catatan respons tamu
+Guest changed from {0} to {1}.,Tamu diganti dari {0} menjadi {1}.
+Guest pays the bill (no company on this stay).,Tamu membayar bill (tidak ada perusahaan pada masa menginap ini).
+Guest profile {0} not found.,Profil tamu {0} tidak ditemukan.
+"Guest {0} is blacklisted{1}. Only a Hotel Admin can book a blacklisted guest, with a reason.","Tamu {0} masuk blacklist{1}. Hanya Hotel Admin yang bisa membuat booking untuk tamu yang di-blacklist, dengan alasan."
+Guest {0} is blacklisted{1}. Remove the flag on the guest profile to book.,Tamu {0} masuk blacklist{1}. Hapus tandanya di profil tamu untuk membuat booking.
+Guest {0} was not found.,Tamu {0} tidak ditemukan.
+Guests,Tamu
+HK status,Status HK
+Hall Waived,Sewa hall dibebaskan
+Hall deal,Skema penjualan hall
+Hand over keys for room {0}. {1},Serahkan kunci kamar {0}. {1}
+Hand-over,Serah terima
+Hand-set nightly prices: {0}. The other nights are at the rate card.,Harga per malam yang diatur manual: {0}. Malam lainnya mengikuti rate card.
+Handed Over To,Diserahterimakan kepada
+Handed over to,Diserahterimakan kepada
+Handover,Serah terima
+Handover Notes,Catatan serah terima
+Handover notes,Catatan serah terima
+"Have the guest sign on screen, or tick that they signed the printed card.","Minta tamu tanda tangan di layar, atau centang bahwa mereka sudah menandatangani kartu cetak."
+Held for a group,Ditahan untuk grup
+"Hello {guest}, please pay the deposit of {cur} {amount} to secure your booking {ref} at {property} ({checkin} → {checkout}): {url}","Halo {guest}, silakan bayar deposit {cur} {amount} untuk mengamankan booking Anda {ref} di {property} ({checkin} → {checkout}): {url}"
+Hero Image,Gambar utama
+Hold Expires On,Hold berakhir pada
+Hold Window (minutes),Durasi hold (menit)
+Holiday / Long Weekend,Hari libur / akhir pekan panjang
+Hotel Manager pack,Paket Hotel Manager
+Hotel admins and IT always have full AI access.,Admin hotel dan IT selalu punya akses AI penuh.
+Hourly Rate,Rate per jam
+Hourly View End,Akhir tampilan per jam
+Hourly View Start,Awal tampilan per jam
+House Item,Barang milik hotel
+House Rules,Tata Tertib
+Housekeeping Says,Menurut Housekeeping
+Housekeeping Status,Status housekeeping
+Housekeeping pack,Paket Housekeeping
+Housekeeping tasks,Tugas housekeeping
+How it bills,Cara penagihan
+Hub URL,URL hub
+Hurdle (Min Sell Rate),Hurdle (rate jual min.)
+ID Captured By,Identitas diambil oleh
+ID Captured On,Identitas diambil pada
+ID Date of Expiry,Tanggal kedaluwarsa identitas
+ID Date of Issue,Tanggal terbit identitas
+ID Discarded,Dokumen identitas dihapus
+ID Document,Dokumen identitas
+ID Number,Nomor identitas
+ID Place of Issue,Tempat terbit identitas
+ID Retention,Penyimpanan identitas
+ID Type,Jenis identitas
+ID still needed for: {0}.,Identitas masih diperlukan untuk: {0}.
+ID type and number are required.,Jenis dan nomor identitas wajib diisi.
+IDs are on file. Check them against the guest at the desk.,Identitas sudah tersimpan. Cocokkan dengan tamu di front desk.
+IP address,Alamat IP
+ITC Claimable,ITC dapat diklaim
+Icon URL,URL ikon
+Id Number,Nomor identitas
+Id Type,Jenis identitas
+Idempotency Key,Idempotency key
+Idempotency key already used,Idempotency key sudah dipakai
+Identity,Identitas
+"If you can read this, the printer works","Jika Anda bisa membaca ini, printer berfungsi"
+Image,Gambar
+Image Url,URL gambar
+In house by room type,In-house per tipe kamar
+In-house guests,Tamu in-house
+Inbound Webhook Secret,Secret webhook masuk
+Included,Termasuk
+Inclusions,Sudah termasuk
+Infants,Bayi
+Ingredient,Bahan
+Input GST %,GST Masukan %
+Input Tax,Pajak masukan
+Input Tax Credit,Kredit pajak masukan
+Inspect Duration (minutes),Durasi pemeriksaan (menit)
+Inspection Result,Hasil pemeriksaan
+Instruction,Instruksi
+Instruction must be for one of: {0}.,Instruksi harus ditujukan untuk salah satu dari: {0}.
+Instructions,Instruksi
+Interested in,Tertarik pada
+Internal Notes,Catatan internal
+Invalid link.,Tautan tidak valid.
+Invalid rooms format.,Format data kamar tidak valid.
+Invalid schedule frequency.,Frekuensi jadwal tidak valid.
+Invalid status change,Perubahan status tidak valid
+Invite staff and give each the right role.,Undang staf dan beri masing-masing peran yang tepat.
+Invoice,Invoice
+Invoice Date,Tanggal Invoice
+Invoice Footer,Footer invoice
+Invoice No,No. invoice
+Invoice No.,No. invoice
+Invoice Number,Nomor Invoice
+"Invoice a confirmed function, not a {0} one.","Buat invoice untuk acara yang sudah dikonfirmasi, bukan yang berstatus {0}."
+Invoice chain,Rantai invoice
+Invoice counter (ICV),Penghitung invoice (ICV)
+Invoice date,Tanggal invoice
+Invoice hash,Hash invoice
+Invoice number,Nomor invoice
+Invoice {0} for {1} is due on {2}.,Invoice {0} senilai {1} jatuh tempo pada {2}.
+Invoice {0} for {1} is due today.,Invoice {0} senilai {1} jatuh tempo hari ini.
+Invoice {0} for {1} was due on {2} and is {3} days overdue.,Invoice {0} senilai {1} jatuh tempo pada {2} dan sudah terlambat {3} hari.
+Invoice {0} is issued — its charges are frozen. Post adjustments on a new folio.,Invoice {0} sudah diterbitkan — biayanya dibekukan. Posting penyesuaian di folio baru.
+"Invoice {0} was already issued to the old company. Cancel that invoice first, then change the company.","Invoice {0} sudah diterbitkan ke perusahaan lama. Batalkan invoice itu dulu, baru ganti perusahaannya."
+Is Alcohol,Termasuk alkohol
+Is Default,Default
+Issue,Terbitkan
+Issue Date,Tanggal terbit
+"Issue against a confirmed function, not a {0} one.","Terbitkan untuk acara yang sudah dikonfirmasi, bukan yang berstatus {0}."
+Issued At,Diterbitkan pada
+Issued By,Diterbitkan oleh
+Issued on,Diterbitkan pada
+It shares part of {0}.,Ruang ini memakai sebagian area {0}.
+Item,Item
+Item Description,Deskripsi barang
+Item Name,Nama Item
+Item Type,Jenis item
+Item name is required.,Nama item wajib diisi.
+Items,Item
+Items by menu,Item per menu
+Itinerary,Itinerary
+Itinerary dates overlap,Tanggal itinerary tumpang tindih
+Itinerary not found.,Itinerary tidak ditemukan.
+Journal Entry,Entri jurnal
+KOT,KOT
+KOT #,KOT #
+KOT Fired,KOT dikirim ke dapur
+KOT no,No. KOT
+KOT on send,KOT saat kirim
+"Kamra Agent can only email reports to staff of this site, not {0}.","Kamra Agent hanya bisa mengirim laporan lewat email ke staf situs ini, bukan {0}."
+Kamra Verify isn't available yet.,Kamra Verify belum tersedia.
+"Kamra can't read this ID's code. Type the details in, and take a picture of the ID.","Kamra tidak bisa membaca kode pada identitas ini. Ketik detailnya, lalu foto identitasnya."
+Kamra front-end is not built. Run <code>cd apps/kamra/frontend && yarn install && yarn build</code> (Frappe Cloud runs this automatically on deploy).,Front-end Kamra belum di-build. Jalankan <code>cd apps/kamra/frontend && yarn install && yarn build</code> (Frappe Cloud menjalankannya otomatis saat deploy).
+Kamra report,Laporan Kamra
+Key,Kunci
+Key Card Numbers,Nomor kartu kunci
+Key ID,Key ID
+Key Secret,Key secret
+Keys Issued,Kunci diserahkan
+Keys Issued At,Kunci diserahkan pada
+Keys Issued By,Kunci diserahkan oleh
+Keys: between 1 and 10.,Kunci: antara 1 dan 10.
+Kind,Jenis
+Kinds,Jenis
+Kitchen,Dapur
+Kitchen Access,Akses dapur
+Kitchen printers,Printer dapur
+Kitchen times,Waktu dapur
+Kitchen turnaround,Waktu proses dapur
+Label,Label
+Language,Bahasa
+Last ARI push,Push ARI terakhir
+Last Counted,Terakhir dihitung
+Last Name,Nama belakang
+Last Reject Reason,Alasan penolakan terakhir
+Last Used,Terakhir digunakan
+Last delivery,Pengiriman terakhir
+Last delivery on,Pengiriman terakhir pada
+Last error,Error terakhir
+Last full sync,Sinkronisasi penuh terakhir
+Last invoice counter (ICV),Penghitung invoice terakhir (ICV)
+Last invoice hash (PIH for the next),Hash invoice terakhir (PIH untuk berikutnya)
+Last printed,Terakhir mencetak
+Last push result,Hasil push terakhir
+Last seen,Terakhir aktif
+Last sent on,Terakhir dikirim pada
+Late Arrival,Kedatangan terlambat
+Late Arrivals Held,Kedatangan terlambat ditahan
+Late Cancellation Fee,Biaya pembatalan terlambat
+Late Check-out Requested,Minta late check-out
+Late Checkout,Late Check-out
+Latitude,Latitude
+Laundry,Laundry
+Laundry orders,Pesanan laundry
+Laundry pack,Paket Laundry
+Laundry pickup is available once you're checked in.,Penjemputan laundry tersedia setelah Anda check-in.
+Layout Note,Catatan layout
+Leaving early,Pulang lebih awal
+Leaving {0} night(s) early: shorten the stay before settling the bill.,Berangkat {0} malam lebih awal: persingkat masa menginap sebelum melunasi bill.
+Ledger,Buku besar
+Left At,Pergi pada
+Legacy Charge Type,Jenis biaya lama
+Legal Name,Nama Resmi
+Levy,Biaya tambahan
+Levy %,Biaya tambahan %
+Levy Amount %,Persentase biaya tambahan
+Levy Link,Tautan biaya tambahan
+Levy Name,Nama biaya tambahan
+Levy Part,Bagian biaya tambahan
+Levy amount,Jumlah biaya tambahan
+Levy applies to room only,Biaya tambahan hanya untuk kamar
+Levy at most (nights),Biaya tambahan maksimal (malam)
+Levy is charged,Dasar pengenaan biaya tambahan
+Levy name,Nama biaya tambahan
+Line Items,Rincian item
+Linked,Tertaut
+Linked to,Tertaut ke
+Listed in Online Check-in,Terdaftar lewat check-in online
+Listing Slug,Slug listing
+Live Counter,Live Counter
+Local Amount,Jumlah mata uang lokal
+Locale,Locale
+Location,Lokasi
+Location Address,Alamat lokasi
+Location Name,Nama lokasi
+Locked Until,Terkunci sampai
+Log,Log
+Login,Masuk
+Logins,Akun login
+Logo,Logo
+Longitude,Longitude
+Look up by room number or by the guest's last name (2+ letters).,Cari berdasarkan nomor kamar atau nama belakang tamu (2 huruf atau lebih).
+Lost Reason,Alasan batal deal
+Lost and found,Lost and found
+MCP client,Klien MCP
+Made from,Terbuat dari
+Made here,Dibuat di sini
+Made here (semi-finished),Dibuat di sini (setengah jadi)
+Main Room,Kamar utama
+Main Room Pays,Ditanggung kamar utama
+Manifest,Manifest
+Manifest URL,URL manifest
+"Map these in Settings, Finance, ERPNext books first: {0}","Petakan dulu ini di Pengaturan, Keuangan, Pembukuan ERPNext: {0}"
+Margin %,Margin %
+Market Mid Rate,Kurs tengah pasar
+Market Segment,Segmen pasar
+Marketing consent,Persetujuan pemasaran
+"Marketing consent is changed from the guest profile, the booking page or a STOP / START reply.","Persetujuan pemasaran diubah dari profil tamu, halaman booking, atau balasan STOP / START."
+Max Cash Refund,Maks. refund tunai
+Max Extra Beds,Maks. extra bed
+Max Occupants,Maks. penghuni
+Max Total Occupants,Maks. total penghuni
+Max Uses,Maks. pemakaian
+Maximum Nights,Jumlah malam maksimum
+Meal Period,Waktu makan
+Meal Plan,Paket Makan
+Meal plans and minibar,Paket makan dan minibar
+Media Gallery,Galeri media
+Media Type,Jenis media
+Membership,Membership
+Memberships (several facilities),Keanggotaan (beberapa fasilitas)
+Menu,Menu
+Menu Chosen,Menu yang dipilih
+Menu Code,Kode menu
+Menu Item,Item Menu
+Menu Name,Nama menu
+Menu Price,Harga menu
+Menu Prices Include Tax,Harga menu termasuk pajak
+Menu Prices Include The Levy,Harga menu termasuk biaya tambahan
+Menu item not found.,Item menu tidak ditemukan.
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,"Harga menu tidak boleh sudah termasuk pajak atau biaya tambahan selama fitur e-invoice properti ini aktif, karena e-invoice menambahkan pajak di atas setiap baris item."
+Menu prices include tax,Harga menu sudah termasuk pajak
+Menu prices include the levy,Harga menu sudah termasuk biaya tambahan
+Message,Pesan
+Messages,Pesan
+Meta Cloud API (bring your own number),Meta Cloud API (pakai nomor sendiri)
+Meta Description,Deskripsi Meta
+Meta Message ID,ID pesan Meta
+Meta Pixel ID,ID Meta Pixel
+Meta Title,Judul Meta
+Method,Metode
+Metric,Metrik
+Milestone,Termin
+Min Nights,Min. malam
+Minimum F&B spend,Minimum belanja F&B
+Minimum Hours,Minimal jam
+Minimum Nights,Jumlah malam minimum
+Minimum Pax,Minimum pax
+Minimum Stay Nights,Minimum malam menginap
+Minimum nights is at least 1.,Jumlah malam minimum paling sedikit 1.
+Minimum nights is more than maximum nights.,Jumlah malam minimum lebih besar daripada jumlah malam maksimum.
+Minimum stay,Minimum menginap
+Minutes,Menit
+Minutes Saved,Menit dihemat
+Misc,Lain-lain
+Mode,Metode
+Model,Model
+Modifier Type,Jenis penyesuaian
+Modifier Value,Nilai penyesuaian
+Module,Modul
+Modules,Modul
+Modules In Use,Modul yang digunakan
+Money,Keuangan
+Money goes back as {0}.,Uang dikembalikan sebagai {0}.
+Money has already been taken - refund the deposit instead of waiving it.,"Uang sudah diterima - refund deposit-nya, jangan dibebaskan."
+Month (YYYY-MM),Bulan (YYYY-MM)
+Monthly,Bulanan
+Monthly bill,Bill bulanan
+More guests than blocked rooms for {0} on {1}.,Jumlah tamu melebihi kamar yang diblok untuk {0} pada {1}.
+Most choices,Maksimal pilihan
+Moving charges to another stay needs Finance or Hotel Admin.,Memindahkan biaya ke masa menginap lain memerlukan Keuangan atau Hotel Admin.
+Must Reset,Wajib reset
+Must choose,Wajib pilih
+NC Authorized By,NC diotorisasi oleh
+NC Reference,Referensi NC
+Name,Nama
+Name and email are required.,Nama dan email wajib diisi.
+Name and phone are required.,Nama dan telepon wajib diisi.
+"Name each till, tie it to an outlet. Without any, everyone uses the Default till.","Beri nama setiap laci kasir dan hubungkan ke outlet. Jika belum ada laci kasir yang ditambahkan, semua orang akan menggunakan laci kasir Default."
+Name the connected app.,Beri nama aplikasi yang terhubung.
+Name the main room's guest in the rooming list.,Isi nama tamu kamar utama di rooming list.
+Name the room or the reservation to charge.,Sebutkan kamar atau reservasi yang akan ditagih.
+Nationality,Kewarganegaraan
+Needs an Accessible Room,Butuh kamar aksesibel
+Negotiated Rate / Night,Rate negosiasi / malam
+Negotiated Rate Plan,Rate plan hasil negosiasi
+Negotiation History,Riwayat negosiasi
+Net Cost,Biaya bersih
+Never send guest contact details to the AI provider,Jangan pernah kirim detail kontak tamu ke penyedia AI
+Next Attempt At,Percobaan berikutnya pada
+Next retry at,Percobaan ulang berikutnya pada
+Night,Malam
+Night Audit Run,Proses night audit
+Night Of,Untuk malam
+Night audit can only close the current business date ({0}).,Night audit hanya bisa menutup tanggal bisnis saat ini ({0}).
+"Night audit is blocked: {0}. Resolve them, or acknowledge each with a reason to run anyway.","Night audit terblokir: {0}. Selesaikan temuan tersebut, atau konfirmasi setiap temuan dengan menyertakan alasan agar night audit tetap dapat dijalankan."
+Night audit pre-checks,Pemeriksaan awal night audit
+Night audit run {0} not found.,Proses night audit {0} tidak ditemukan.
+Nightly prices changed: {0}. The other nights keep their price.,Harga per malam diubah: {0}. Malam lainnya tetap dengan harganya.
+Nightly prices need an overnight stay; a day-use stay is priced by its time slot.,Harga per malam memerlukan masa menginap bermalam; menginap day-use dihargai per slot waktu.
+"Nightly prices typed by hand cannot be combined with {0}. Clear the typed prices, or remove {0}.","Harga per malam yang diketik manual tidak bisa digabung dengan {0}. Hapus harga yang diketik, atau lepas {0}."
+Nights,Malam
+Nights can't be below zero.,Jumlah malam tidak boleh di bawah nol.
+Nights short,Malam tidak terpakai
+No Charge (NC),Tanpa biaya (NC)
+No Shows Flagged,No-show ditandai
+No Small-group Rate,Tanpa rate grup kecil
+No ZATCA record for {0}.,Tidak ada data ZATCA untuk {0}.
+No audit pack was saved for this run. Rebuild it to print the night's reports.,Tidak ada paket audit yang disimpan untuk proses ini. Susun ulang untuk mencetak laporan malam itu.
+No booking {0} made through this connection.,Tidak ada booking {0} yang dibuat lewat koneksi ini.
+No checked-in guest in that room.,Tidak ada tamu yang check-in di kamar tersebut.
+No deposit is due - enter the amount to request.,Tidak ada deposit yang jatuh tempo - masukkan jumlah yang akan diminta.
+No discount or voucher lines on the folio.,Tidak ada baris diskon atau voucher di folio.
+No event order yet and the function is in {0} days.,"Belum ada event order, padahal acaranya {0} hari lagi."
+No fixed deposit %: take an advance amount the guest agrees.,Tidak ada persentase deposit tetap: terima uang muka sebesar jumlah yang disepakati tamu.
+No guaranteed pax - the kitchen can't order.,Belum ada pax garansi - dapur tidak bisa memesan bahan.
+No guest folio for this stay.,Tidak ada folio tamu untuk masa menginap ini.
+No guest has that phone number yet. Add their name to create one.,Belum ada tamu dengan nomor telepon itu. Tambahkan namanya untuk membuat data tamu baru.
+No inventory left,Ketersediaan habis
+No login named {0}.,Tidak ada login bernama {0}.
+No payment link has been sent for this booking.,Belum ada tautan pembayaran yang dikirim untuk booking ini.
+No property configured for this site.,Belum ada properti yang dikonfigurasi untuk situs ini.
+No rate for {0} ({1}) - add it to the rate card first.,Belum ada tarif untuk {0} ({1}) - tambahkan dulu ke daftar tarif.
+No restaurant or minibar charges on this stay.,Tidak ada biaya restoran atau minibar pada masa menginap ini.
+"No room could be booked, so the group was not created. {0}","Tidak ada kamar yang bisa dibooking, jadi grup tidak dibuat. {0}"
+No room mappings yet - map your room types to the provider's room and rate ids first.,Belum ada pemetaan kamar - petakan dulu tipe kamar Anda ke ID kamar dan rate milik penyedia.
+No room type matches it.,Tidak ada tipe kamar yang cocok.
+No rooms blocked for {0}.,Tidak ada kamar yang diblok untuk {0}.
+No security deposit has been taken on this stay.,Belum ada uang jaminan yang diambil pada masa menginap ini.
+No security deposit is required for this stay.,Masa menginap ini tidak memerlukan uang jaminan.
+No security deposit on this stay. Note any damage as a Misc charge before settling.,Tidak ada uang jaminan pada masa menginap ini. Catat kerusakan sebagai biaya Lain-lain sebelum pelunasan.
+No stay on this trip is waiting for an advance. Take in-house payments on the leg's folio.,Tidak ada masa menginap pada perjalanan ini yang menunggu pembayaran uang muka. Terima pembayaran in-house melalui folio pada segmen perjalanan tersebut.
+No such account.,Akun tersebut tidak ada.
+No such allowance.,Potongan tersebut tidak ada.
+No such guest.,Tamu tersebut tidak ada.
+No such line on this function: {0},Baris tersebut tidak ada pada acara ini: {0}
+No such menu.,Menu tersebut tidak ada.
+No such payment term on this function.,Termin pembayaran tersebut tidak ada pada acara ini.
+No such receipt on this function.,Kuitansi tersebut tidak ada pada acara ini.
+No {0} room is free for these dates.,Tidak ada kamar {0} yang tersedia pada tanggal ini.
+No {0} rooms are free for these dates.,Tidak ada kamar {0} yang tersedia pada tanggal ini.
+No-show Charge,Biaya no-show
+No-show Credit Default,Pilihan default untuk saldo no-show
+No-show Fees Waived (OTA),Biaya no-show dibebaskan (OTA)
+No-show Timing,Waktu penetapan no-show
+No-shows & cancellations,No-show & pembatalan
+No-shows and cancellations,No-show dan pembatalan
+Non-Refundable,Non-refundable
+Non-refundable,Non-refundable
+None of the nights with a typed price is in this stay.,Tidak satu pun malam yang harganya diketik termasuk dalam masa menginap ini.
+Not a booking request,Bukan permintaan booking
+Not due,Belum jatuh tempo
+Not editable here: {0},Tidak bisa diedit di sini: {0}
+"Not enough rooms available for {0} (requested {1}, only {2} left).","Kamar tipe {0} tidak mencukupi (diminta {1}, tersisa {2})."
+Not enough rooms for these dates. {0},Kamar tidak cukup untuk tanggal ini. {0}
+"Not on the bill yet. Post it to the room, or the guest pays for it at the outlet.","Belum masuk bill. Posting ke kamar, atau tamu membayarnya di outlet."
+"Not sent, no billing contact email: {0}","Tidak terkirim, tidak ada email kontak penagihan: {0}"
+"Not sent, see the Error Log: {0}","Tidak terkirim, lihat Error Log: {0}"
+Note,Catatan
+Notes,Catatan
+Notes for the Manager,Catatan untuk manajer
+"Nothing chosen yet. Compose the menu, then the kitchen can be told what to pull.","Belum ada yang dipilih. Susun menunya dulu, baru dapur bisa diberi tahu bahan apa yang harus diambil."
+Nothing counted.,Tidak ada yang dihitung.
+Nothing is due now - the rest is paid at the hotel.,Tidak ada yang perlu dibayar sekarang - sisanya dibayar di hotel.
+Nothing is held on that course.,Tidak ada item yang ditahan pada course tersebut.
+Nothing is held to refund.,Tidak ada dana ditahan yang bisa di-refund.
+Nothing is left to refund on this bill.,Tidak ada lagi yang bisa di-refund pada bill ini.
+Nothing is owed on that bill on this account.,Tidak ada saldo terutang pada bill tersebut di akun ini.
+Nothing is waiting at the pass.,Tidak ada yang menunggu di pass dapur.
+Nothing needed,Tidak perlu apa-apa
+Nothing on file.,Tidak ada yang tersimpan.
+"Nothing on this quote carries a cost yet, so any margin shown is imaginary. Choose the menu's dishes and put cost rates on the services before trusting the number.","Belum ada biaya aktual yang tercatat pada penawaran ini, sehingga margin yang ditampilkan belum mencerminkan kondisi sebenarnya. Pilih hidangan dari menu dan masukkan tarif biaya aktual untuk layanan sebelum menggunakan angka ini."
+Nothing received yet against {0}.,Belum ada yang diterima untuk {0}.
+Nothing to cancel: no leg of this itinerary is confirmed.,Tidak ada yang bisa dibatalkan: tidak ada leg pada itinerary ini yang terkonfirmasi.
+Nothing to correct: the line already has these values.,Tidak ada yang perlu dikoreksi: nilai baris ini sudah sama.
+Nothing to receive.,Tidak ada yang bisa diterima.
+Nothing was collected on this order.,Tidak ada barang yang diambil pada pesanan ini.
+Nothing was scanned.,Tidak ada yang terpindai.
+Nothing was sent — check channels and guest contact.,Tidak ada yang terkirim — periksa channel dan kontak tamu.
+Notification,Notifikasi
+OAuth Redirect URI,Redirect URI OAuth
+OG Image,Gambar OG
+OTA,OTA
+OTA Booking Ref,Ref. booking OTA
+OTA Daily Rate,Rate Harian OTA
+OTA Daily Rate cannot be negative.,Rate Harian OTA tidak boleh negatif.
+OTA Live Key,OTA live key
+OTA Strategy,Strategi OTA
+OTA booking {0} is already reservation {1}.,Booking OTA {0} sudah menjadi reservasi {1}.
+OTA prepaid stay with nothing held for extras. Blocking charges to the room is safer.,Menginap prabayar OTA tanpa dana ditahan untuk biaya tambahan. Lebih aman memblokir biaya ke kamar.
+Occ %,Occ %
+Occupancy,Occupancy
+Occupancy % Target,Target occupancy %
+Occupancy & revenue by day,Occupancy & pendapatan per hari
+Occupancy Status,Status occupancy
+Occupancy and revenue,Occupancy dan pendapatan
+Occupancy by day,Occupancy per hari
+Occupancy-based Pricing,Harga berdasarkan occupancy
+Occupants,Penghuni
+"Off for a dry property: every alcohol field, tick box and label is hidden, in every language. Nothing posted before changes.","Nonaktif untuk properti tanpa alkohol: semua kolom, kotak centang, dan label alkohol disembunyikan, di semua bahasa. Yang sudah diposting sebelumnya tidak berubah."
+Oldest due date,Jatuh tempo terlama
+On Hand,Stok tersedia
+On Pack List,Masuk packing list
+On completion,Saat selesai
+"On: a guest still Checked In past their departure date is extended by one night when the audit runs, and that night is posted like any other. A stay that can't be extended (the room is booked) stays on the checklist.","Aktif: tamu yang masih berstatus Sudah Check-in setelah tanggal keberangkatannya akan diperpanjang satu malam saat audit dijalankan, dan biaya kamar untuk malam tersebut akan dicatat seperti biasa. Masa menginap yang tidak dapat diperpanjang (karena kamar sudah dipesan) tetap tercantum di checklist."
+Onboarding status,Status onboarding
+One batch makes,Satu batch menghasilkan
+One of these guests also has records at a property you don't manage. Ask an admin with access to every property to merge them.,Salah satu tamu ini juga punya data di properti yang tidak Anda kelola. Minta admin yang punya akses ke semua properti untuk menggabungkannya.
+Online booking is not enabled for this property.,Booking online tidak diaktifkan untuk properti ini.
+Online booking page,Halaman booking online
+Online payment links are not available for this property's country.,Tautan pembayaran online tidak tersedia untuk negara properti ini.
+Only Finance or Hotel Admin can schedule email.,Hanya Keuangan atau Hotel Admin yang bisa menjadwalkan email.
+Only Finance or Hotel Admin can share a report.,Hanya Keuangan atau Hotel Admin yang bisa membagikan laporan.
+Only Finance or a Hotel Admin can change the early departure charge from the property's policy ({0}).,Hanya Keuangan atau Hotel Admin yang bisa mengubah biaya keberangkatan awal dari kebijakan properti ({0}).
+Only Finance or a Hotel Admin can override a credit block.,Hanya Keuangan atau Hotel Admin yang bisa mengesampingkan blokir kredit.
+Only IT can change an IT administrator.,Hanya IT yang dapat mengubah administrator IT.
+Only IT can change the Kamra Connect hub address.,Hanya IT yang bisa mengubah alamat hub Kamra Connect.
+Only IT can change this person's access.,Hanya IT yang bisa mengubah akses orang ini.
+Only IT can grant or remove the IT administrator role.,Hanya IT yang dapat memberikan atau mencabut peran administrator IT.
+Only a Confirmed arrival can be marked no-show (this one is {0}).,Hanya kedatangan Terkonfirmasi yang bisa ditandai no-show (yang ini berstatus {0}).
+Only a Hotel Admin can book a blacklisted guest.,Hanya Hotel Admin yang bisa membuat booking untuk tamu yang di-blacklist.
+Only a Hotel Admin can grant or remove {0}.,Hanya Hotel Admin yang dapat memberikan atau mencabut {0}.
+Only a Hotel Admin can set a job title.,Hanya Hotel Admin yang dapat mengatur jabatan.
+Only a No Show's credit is settled here (this one is {0}).,Hanya kredit No-show yang diselesaikan di sini (yang ini berstatus {0}).
+Only a Revenue Manager or Hotel Admin can change a group rate.,Hanya Revenue Manager atau Hotel Admin yang bisa mengubah rate grup.
+Only a Revenue Manager or Hotel Admin can enter a new rate.,Hanya Revenue Manager atau Hotel Admin yang bisa memasukkan rate baru.
+Only a Revenue Manager or Hotel Admin can set a group rate.,Hanya Revenue Manager atau Hotel Admin yang bisa mengatur rate grup.
+Only a Revenue Manager or Hotel Admin can set nightly prices.,Hanya Revenue Manager atau Hotel Admin yang bisa mengatur harga per malam.
+Only a bill paid at the outlet can be refunded.,Hanya bill yang dibayar di outlet yang bisa di-refund.
+"Only a bill posted today can be moved. For an earlier day, ask Finance to correct both folios.","Hanya bill yang diposting hari ini yang bisa dipindahkan. Untuk hari sebelumnya, minta Keuangan mengoreksi kedua folio."
+Only a bill that was paid at the outlet can change its payment mode.,Hanya bill yang dibayar di outlet yang bisa diganti metode pembayarannya.
+Only a checked-in stay can have its check-in reversed.,Pembatalan check-in hanya dapat dilakukan untuk masa menginap yang sudah berstatus check-in.
+Only a checked-out stay can be reinstated.,Hanya masa menginap yang sudah check-out yang bisa diaktifkan kembali.
+Only a closed (Completed) function can be reopened - this one is {0}.,Hanya acara yang sudah ditutup (Selesai) yang bisa dibuka kembali - acara ini berstatus {0}.
+Only a company group can go to the city ledger.,Hanya grup perusahaan yang bisa masuk city ledger.
+Only a confirmed function can be closed out - this one is {0}.,Hanya acara terkonfirmasi yang bisa ditutup - acara ini berstatus {0}.
+Only a confirmed function gets an event order - this one is {0}.,Hanya acara terkonfirmasi yang mendapat event order - acara ini berstatus {0}.
+Only a confirmed or in-house stay can change this.,Hanya masa menginap yang terkonfirmasi atau in-house yang bisa mengubah ini.
+Only a confirmed or in-house stay has check-in steps (this one is {0}).,Hanya masa menginap terkonfirmasi atau in-house yang punya langkah check-in (yang ini berstatus {0}).
+Only a hotel admin can manage AI access.,Hanya admin hotel yang bisa mengelola akses AI.
+Only a housekeeping supervisor can assign tasks.,Hanya supervisor housekeeping yang bisa menetapkan tugas.
+Only a housekeeping supervisor can pass an inspection or verify a clean.,Hanya supervisor housekeeping yang dapat menyetujui hasil inspeksi atau memverifikasi kamar yang sudah bersih.
+Only a housekeeping supervisor can set a room to {0}.,Hanya supervisor housekeeping yang bisa mengubah status kamar menjadi {0}.
+Only a posted allowance has a voucher.,Hanya potongan yang sudah diposting yang punya voucher.
+Only a room of a group booking can pay its own charges.,Hanya kamar dalam booking grup yang bisa membayar biayanya sendiri.
+Only a stay with charged nights can be corrected.,Hanya masa menginap yang sudah punya malam tertagih yang bisa dikoreksi.
+Only a walk-in payment has a receipt here; folio charges are on the guest bill.,Hanya pembayaran walk-in yang punya kuitansi di sini; biaya folio ada di bill tamu.
+Only an active stay can be made exempt or liable.,Hanya masa menginap aktif yang dapat dibebaskan dari biaya tambahan atau dikenakan biaya tambahan.
+Only an arrival that has not checked in can be flagged late.,Hanya kedatangan yang belum check-in yang bisa ditandai terlambat.
+Only an item the kitchen is cooking can be marked ready.,Hanya item yang sedang dimasak dapur yang bisa ditandai siap.
+Only an open inspection can be failed.,Hanya pemeriksaan yang masih terbuka yang bisa dinyatakan gagal.
+Only an open ticket can be started.,Hanya tiket terbuka yang dapat dimulai.
+Only available while the payment gateway is in test mode.,Hanya tersedia saat payment gateway dalam mode tes.
+Only charges above zero can be shared.,Hanya biaya di atas nol yang bisa dibagi.
+"Only deliveries, stock takes and wastage can be cancelled.","Hanya penerimaan barang, stok opname, dan bahan terbuang yang bisa dibatalkan."
+"Only deliveries, stock takes, wastage and production batches can be cancelled.","Hanya penerimaan barang, stok opname, bahan terbuang, dan batch produksi yang bisa dibatalkan."
+"Only {0:,.2f} of the deposit is still held.","Dari deposit hanya {0:,.2f} yang masih ditahan."
+Only {0} is due back to the guest - can't refund more than that.,Hanya {0} yang harus dikembalikan ke tamu - tidak bisa refund lebih dari itu.
+Only {0} of this payment is left to refund.,Dari pembayaran ini hanya tersisa {0} yang bisa di-refund.
+Only {0} of {1} left to refund.,Hanya tersisa {0} dari {1} yang bisa di-refund.
+Only {0} {1} - {2} are needed on {3} with the other confirmed functions.,Hanya ada {0} {1} - dibutuhkan {2} pada {3} bersama acara terkonfirmasi lainnya.
+Open Items,Poin yang belum disepakati
+Open and close room status cases from the Housekeeping Board.,Buka dan tutup kasus status kamar dari Papan Housekeeping.
+Open bills,Bill terbuka
+Open tickets,Tiket terbuka
+Opened At,Dibuka pada
+Opened By,Dibuka oleh
+Opened On,Dibuka pada
+Opening Cash,Kas awal
+Opening Float,Uang kas awal
+Opening cash,Kas awal
+Opens,Jam buka
+Operations,Operasional
+Order,Pesanan
+Order Total,Total pesanan
+Order Type,Jenis pesanan
+Order line not found.,Baris pesanan tidak ditemukan.
+Order to pickup minutes,Menit pesanan ke pengambilan
+Order to start minutes,Menit pesanan ke mulai
+Order type,Jenis pesanan
+Ordered On The Day,Dipesan pada hari acara
+Ordered at,Dipesan pada
+Orders by status,Pesanan per status
+Original Invoice,Invoice asli
+Other revenue,Pendapatan lain
+Outbound URL,URL keluar
+Outcome,Hasil
+Outlet,Outlet
+Outlet Name,Nama outlet
+Outlet Type,Jenis outlet
+Outlet not found.,Outlet tidak ditemukan.
+Outlet {0} is not at this property.,Outlet {0} tidak ada di properti ini.
+Outside this service account's scope: {0},Di luar cakupan akun layanan ini: {0}
+Outstanding,Belum dibayar
+Over room capacity,Melebihi kapasitas kamar
+"Over the credit limit by {0}{1:,.2f} (limit {0}{2:,.2f}, owed and billed with this {0}{3:,.2f}).","Melebihi limit kredit sebesar {0}{1:,.2f} (limit {0}{2:,.2f}, terutang dan ditagih termasuk ini {0}{3:,.2f})."
+Over-capacity Reason,Alasan melebihi kapasitas
+Overbooking Allowance %,Toleransi overbooking %
+Overbooking limit,Batas overbooking
+Overdue,Terlambat
+Overdue by company,Tunggakan per perusahaan
+Own Stock,Stok sendiri
+Own Stock Taken,Stok sendiri terpakai
+Owner,Penanggung jawab
+Owner hold,Hold pemilik
+PIN,PIN
+PMS Slug,Slug PMS
+POS Order,Pesanan POS
+POS Outlet,Outlet POS
+POS items,Item POS
+POS order,Pesanan POS
+POS orders,Pesanan POS
+POS refunds,Refund POS
+POS ticket,Tiket POS
+POS ticket {0} was already posted with a different amount or stay. Use a new ticket number.,Tiket POS {0} sudah diposting dengan jumlah atau masa menginap yang berbeda. Gunakan nomor tiket baru.
+Pack List,Packing List
+Package Name,Nama paket
+Package Nights,Malam Paket
+Package Nights must be at least 1.,Malam Paket minimal 1.
+Package Rate 1 Pax,Rate paket 1 pax
+Package Rate 2 Pax (Base),Rate paket 2 pax (dasar)
+Package Rate 2 Pax (Base) must be greater than zero.,Rate Paket 2 Pax (Dasar) harus lebih besar dari nol.
+Package Rate 3 Pax,Rate paket 3 pax
+Package Rate 4 Pax,Rate paket 4 pax
+Package Rate 5 Pax,Rate paket 5 pax
+Package Rates,Rate paket
+Page Slug,Slug halaman
+Paid,Lunas
+Paid Amount,Jumlah dibayar
+Paid By,Dibayar dengan
+Paid Outs,Pengeluaran kas
+Paid by,Dibayar dengan
+Paid this month,Dibayar bulan ini
+Paired On,Dipasangkan pada
+Pairing Code Expires,Kode pairing kedaluwarsa
+Pairing Code Hash,Hash kode pairing
+Paper width,Lebar kertas
+Par Level,Par stock
+Part of a group. This checks out this room only; {0} other room(s) of the group are still in house.,Bagian dari grup. Ini hanya men-check-out kamar ini; {0} kamar lain dari grup masih in-house.
+Part paid {0}: give a receipt for what was taken.,Dibayar sebagian {0}: berikan kuitansi untuk jumlah yang diterima.
+Party Size,Jumlah pax
+Past date not allowed,Tanggal lampau tidak diizinkan
+Pax,Pax
+Pay By,Dibayar oleh
+Pay at Hotel,Bayar di hotel
+Pay within (days),Bayar dalam (hari)
+Pay {0} online,Bayar {0} online
+Payee,Penerima
+Payload,Payload
+Payment,Pembayaran
+Payment Link,Tautan Pembayaran
+Payment Link ID,ID tautan pembayaran
+Payment Mode,Metode pembayaran
+Payment Policy,Kebijakan pembayaran
+Payment Terms,Termin pembayaran
+Payment Terms Note,Catatan termin pembayaran
+Payment amount cannot be negative.,Jumlah pembayaran tidak boleh negatif.
+"Payment details are set by the till, not by editing the bill.","Detail pembayaran ditentukan oleh sesi kasir, bukan dengan mengedit bill."
+Payment link already sent: follow up or record a desk payment of {0}.,Tautan pembayaran sudah dikirim: tindak lanjuti atau catat pembayaran {0} di front desk.
+Payment link amount,Jumlah tautan pembayaran
+Payment mode changed from {0} to {1}: {2},Metode pembayaran diganti dari {0} menjadi {1}: {2}
+Payment reminder from {0},Pengingat pembayaran dari {0}
+Payment reminders at {0},Pengingat pembayaran di {0}
+Payment terms can't be negative.,Termin pembayaran tidak boleh negatif.
+Payment terms: {0} days,Termin pembayaran: {0} hari
+Payments,Pembayaran
+Payments Total,Total pembayaran
+Payments cannot be removed from a closed folio.,Pembayaran tidak bisa dihapus dari folio yang sudah ditutup.
+Payments this month,Pembayaran bulan ini
+Payouts,Kas keluar
+Pays Own Charges,Bayar biaya sendiri
+People listed in online check-in and removed: {0}.,Tamu yang tercantum dalam online check-in dan dihapus: {0}.
+Per,Per
+Per-Txn Limit,Batas per transaksi
+Period,Periode
+Permit / Registration ID,Nomor izin / registrasi
+Pet Charge,Biaya hewan peliharaan
+Pet Charge Basis,Dasar biaya hewan peliharaan
+Pets,Hewan peliharaan
+Pets Allowed,Hewan peliharaan diizinkan
+Pets Policy,Kebijakan Hewan Peliharaan
+Petty Cash,Kas Kecil
+Petty cash float,Dana tetap kas kecil
+Phase 2 (integration) - EGS unit,Fase 2 (integrasi) - unit EGS
+Phone,Telepon
+Phone Number,Nomor telepon
+Photo,Foto
+Photo Gallery,Galeri Foto
+Physical Rooms,Kamar fisik
+Pick a cancellation reason before confirming.,Pilih alasan pembatalan sebelum konfirmasi.
+"Pick a clean, empty room of the booked type.",Pilih kamar bersih dan kosong dengan tipe yang dipesan.
+Pick a customer or a stay.,Pilih pelanggan atau masa menginap.
+Pick a date and time.,Pilih tanggal dan jam.
+Pick a different account to transfer to.,Pilih akun lain sebagai tujuan transfer.
+Pick a different folio to move the charges to.,Pilih folio lain sebagai tujuan pemindahan biaya.
+Pick a free room for tonight before collecting.,Pilih kamar yang tersedia untuk malam ini sebelum menerima pembayaran.
+"Pick a month as YYYY-MM, like 2026-10.","Pilih bulan dalam format YYYY-MM, contoh: 2026-10."
+"Pick a month, like 2026-10.","Pilih bulan, contoh: 2026-10."
+Pick a month.,Pilih bulan.
+Pick a payment mode: {0}.,Pilih metode pembayaran: {0}.
+"Pick a percent or an amount, per night or for the stay.","Pilih persen atau jumlah, per malam atau untuk seluruh masa menginap."
+Pick a period of a year or less.,Pilih periode paling lama satu tahun.
+Pick a range of one year or less.,Pilih rentang paling lama satu tahun.
+Pick a refund reason.,Pilih alasan refund.
+Pick a room first.,Pilih kamar terlebih dahulu.
+Pick a short code for this property.,Pilih kode singkat untuk properti ini.
+Pick a visa type: {0}.,Pilih jenis visa: {0}.
+Pick a void reason from the list.,Pilih alasan void dari daftar.
+Pick a year or less.,Pilih periode paling lama satu tahun.
+Pick an Adjust reason code for an allowance.,Pilih kode alasan Sesuaikan untuk potongan.
+Pick an active company.,Pilih perusahaan yang aktif.
+Pick an expense category: {0}.,Pilih kategori pengeluaran: {0}.
+Pick at least one account.,Pilih minimal satu akun.
+Pick at least one event.,Pilih setidaknya satu event.
+Pick at least one item.,Pilih minimal satu item.
+Pick at least one line to move.,Pilih minimal satu baris untuk dipindahkan.
+Pick at least one property.,Pilih setidaknya satu properti.
+Pick at least one role.,Pilih setidaknya satu peran.
+Pick at least one scope.,Pilih setidaknya satu cakupan.
+Pick at least one stay.,Pilih minimal satu masa menginap.
+Pick at most {0} stays at a time.,Pilih paling banyak {0} masa menginap sekaligus.
+"Pick check in, check out or cancel.","Pilih check-in, check-out, atau batalkan."
+"Pick none, read or manage.","Pilih none, read, atau manage."
+Pick statement or monthly.,Pilih statement atau opsi bulanan.
+Pick the charges to move.,Pilih biaya yang akan dipindahkan.
+Pick the charges to share.,Pilih biaya yang akan dibagi.
+Pick the company to open an account for.,Pilih perusahaan yang akan dibukakan akun.
+Pick the other guests' bills to share with.,Pilih bill tamu lain yang ikut berbagi.
+Pick the tax that was withheld ({0}).,Pilih pajak yang dipotong ({0}).
+Pick today or a date in the past.,Pilih hari ini atau tanggal yang sudah lewat.
+Pick when the tasting is.,Pilih waktu tasting.
+Pick who pays: {0}.,Pilih siapa yang membayar: {0}.
+Picked Up At,Diambil pada
+Picked up at,Diambil pada
+Pickup Note,Catatan penjemputan
+"Pickup requested, nothing collected yet: there is nothing to bill.","Penjemputan sudah diminta, belum ada yang diambil: belum ada yang bisa ditagih."
+Pincode,Kode pos
+Place Of Supply,Tempat penyerahan
+Plan,Paket
+Plan name,Nama paket
+Planned Check-in Time,Rencana jam check-in
+Planned Check-out Time,Rencana jam check-out
+Plated at,Plating pada
+Plated to pickup minutes,Menit plating ke pengambilan
+Please accept the registration declaration to sign.,Mohon setujui pernyataan registrasi untuk menandatangani.
+Please upload a JPG or PNG photo.,Silakan unggah foto JPG atau PNG.
+Please upload a photo of your ID.,Silakan unggah foto identitas Anda.
+Policy deposit {0} ({1}% of stay). Still due {2}.,Deposit sesuai kebijakan {0} ({1}% dari total menginap). Masih harus dibayar {2}.
+Port,Port
+Portion Per Pax,Porsi per pax
+Post {0} as {1} on the folio.,Masukkan {0} ke folio sebagai {1}.
+Postal code,Kode pos
+Postal code (5 digits),Kode pos (5 digit)
+Posted,Diposting
+Posted At,Diposting pada
+Posted By,Diposting oleh
+Posted To Folio,Diposting ke folio
+Posted by,Diposting oleh
+Posting Date,Tanggal posting
+Pre-arrival Check-in,Check-in pra-kedatangan
+Pre-check-in Signature,Tanda tangan pra-check-in
+Pre-checkin,Pra-check-in
+Pre-checkin Submitted On,Pra-check-in dikirim pada
+Pre-checkin Token,Token pra-check-in
+Pre-checks,Pemeriksaan awal
+Premium %,Premi %
+Prep Station,Prep station
+Prepared At,Selesai disiapkan pada
+Previous invoice hash (PIH),Hash invoice sebelumnya (PIH)
+Previous period,Periode sebelumnya
+Price,Harga
+Price Impact,Dampak harga
+Price Kept For,Harga dipertahankan selama
+Price Per Adult,Harga per dewasa
+Price Per Child,Harga per anak
+Price per Bought Unit,Harga per satuan beli
+Prices can be changed on a confirmed or in-house booking only.,Harga hanya bisa diubah pada booking yang terkonfirmasi atau in-house.
+Prices cannot be changed,Harga tidak bisa diubah
+Prices typed by hand,Harga diketik manual
+Print Barcode,Cetak barcode
+Printed By,Dicetak oleh
+Printed On,Dicetak pada
+Printed at,Dicetak pada
+Printed on invoices. Add it when you have it.,Dicetak di invoice. Tambahkan jika sudah ada.
+Printer,Printer
+Printer name,Nama printer
+Prints Bills,Mencetak bill
+Prints KOTs,Mencetak KOT
+Prints KOTs for,Mencetak KOT untuk
+Priority,Prioritas
+Privacy,Privasi
+Privacy contact (Grievance Officer),Kontak privasi (Grievance Officer)
+Procedure,Prosedur
+Profile Name,Nama profil
+Promo code {0},Kode promo {0}
+Promo code {0} is already on this stay.,Kode promo {0} sudah ada pada masa menginap ini.
+Properties,Properti
+Property,Properti
+Property Amenities (public),Fasilitas properti (publik)
+Property Kind,Jenis properti
+Property Name,Nama Properti
+Property name can't be empty.,Nama properti tidak boleh kosong.
+Property not found.,Properti tidak ditemukan.
+Property standard is {0}. Pick the agreed time for {1}.,Standar properti adalah {0}. Pilih jam yang disepakati untuk {1}.
+Property {0} not found,Properti {0} tidak ditemukan
+Protect Late Arrivals,Lindungi kedatangan terlambat
+Provider,Penyedia
+Provider Credentials,Kredensial provider
+Provider ID,ID provider
+Provider Rate Plan ID,ID rate plan di penyedia
+Provider Room ID,ID kamar di penyedia
+Provider Task IDs,ID tugas provider
+Provider rate plan {0} is already mapped on this connection.,Rate plan penyedia {0} sudah dipetakan pada koneksi ini.
+Provider's Property ID,ID properti di penyedia
+Provisional Bill,Bill Sementara
+Purpose of Visit,Tujuan kunjungan
+"QR (TLV, base64)","QR (TLV, base64)"
+Qty,Qty
+Qty Change,Perubahan jumlah
+Quantity must be a whole number above zero.,Jumlah harus bilangan bulat di atas nol.
+Question,Pertanyaan
+Queued At,Masuk antrean pada
+Quotation,Penawaran
+Quotation {0} — {1},Penawaran {0} — {1}
+Quotation {num} for {event} on {date}: total {total}. Please reply to confirm or request changes.,Penawaran {num} untuk {event} pada {date}: total {total}. Silakan balas untuk konfirmasi atau meminta perubahan.
+Quotations issued,Penawaran diterbitkan
+Quote Emailed On,Penawaran diemail pada
+Quote Issued On,Penawaran diterbitkan pada
+Quote Number,Nomor penawaran
+Quote Snapshot,Snapshot penawaran
+Quote Valid Till,Penawaran berlaku sampai
+Quote Version,Versi penawaran
+"Quote free, half night ({0}), or full night ({1}) for {2}.","Tawarkan gratis, setengah malam ({0}), atau satu malam penuh ({1}) untuk {2}."
+Quote v{0} issued,Penawaran v{0} diterbitkan
+Quote {0} was {1} on {2} with no guest response yet.,Penawaran {0} sudah {1} pada {2} dan belum ada respons dari tamu.
+Quoted Amount,Jumlah penawaran
+Rack Rate,Rack rate
+Rate,Rate
+Rate / Pax,Rate per orang
+Rate Basis,Dasar rate
+Rate Date,Tanggal kurs
+Rate Lock Key,Rate lock key
+Rate Plan,Rate Plan
+Rate Plan Name,Nama rate plan
+Rate batch window (seconds),Jendela batch rate (detik)
+Rate must be positive.,Tarif harus bernilai positif.
+"Rate plan {0} adds a fixed amount: on the channels it applies every night, on direct bookings once per stay.","Rate plan {0} menambahkan jumlah tetap: di channel berlaku setiap malam, pada booking langsung sekali per masa menginap."
+"Rate plan {0} belongs to {1}, not to this connection's property {2}.","Rate plan {0} milik {1}, bukan milik properti koneksi ini, yaitu {2}."
+Rate plan {0} is a block plan but has no block rate.,Rate plan {0} adalah paket blok tetapi tidak punya rate blok.
+Rate plan {0} is hourly but has no hourly rate.,Rate plan {0} bersifat per jam tetapi tidak punya rate per jam.
+Rate plan {0} is priced per person; Kamra sends one price per room.,Rate plan {0} dihargai per orang; Kamra mengirim satu harga per kamar.
+Rates Include Tax,Rate termasuk pajak
+Rationale,Alasan
+Re-clean: inspection failed - {0},Bersihkan ulang: tidak lolos pemeriksaan - {0}
+Ready By,Siap paling lambat
+Ready Marked By,Ditandai siap oleh
+Reason,Alasan
+Reason Code,Kode Alasan
+Reason on file: {0}.,Alasan tercatat: {0}.
+Reason required,Alasan wajib diisi
+Receipt,Kuitansi
+Receipt Date,Tanggal kuitansi
+Receipt Design,Desain struk
+Receipt Logo,Logo struk
+Receipt. Not a tax invoice.,Kuitansi. Bukan tax invoice.
+Receipts,Kuitansi
+Received At,Diterima pada
+Received By,Diterima oleh
+Received On,Diterima pada
+Received quantity must be above zero.,Jumlah yang diterima harus di atas nol.
+Recent payments,Pembayaran terbaru
+Recipe,Resep
+Recipients,Penerima
+Recorded by,Dicatat oleh
+Recorded for Finance to confirm. It does not change the account until a Finance user confirms it with their PIN.,Dicatat untuk dikonfirmasi Keuangan. Akun tidak berubah sampai pengguna Keuangan mengonfirmasinya dengan PIN mereka.
+Redirect URI,Redirect URI
+Redirect URIs,Redirect URI
+Reference,Referensi
+Reference Doctype,Doctype referensi
+Reference Name,Nama referensi
+Reference Type,Jenis referensi
+Refresh Expires,Refresh kedaluwarsa
+Refresh Token Hash,Hash refresh token
+Refund,Refund
+Refund Of,Refund atas
+Refund Reference,Referensi refund
+"Refund the whole bill, chosen items, or an amount.","Refund seluruh bill, item terpilih, atau nominal tertentu."
+Refund {0} before departure.,Refund {0} sebelum keberangkatan.
+"Refund {0}{1:,.2f} before departure.","Refund {0}{1:,.2f} sebelum keberangkatan."
+Refundable Balance,Saldo yang dapat di-refund
+Refundable Deposit,Deposit yang dapat dikembalikan
+Refunded,Di-refund
+Refunded Amount,Jumlah di-refund
+Refunded By,Di-refund oleh
+Refunded by,Di-refund oleh
+"Refunds are made at the till, and are never edited or deleted.",Refund dilakukan melalui laci kasir dan tidak dapat diedit atau dihapus.
+"Region, currency and tax","Wilayah, mata uang, dan pajak"
+Registration Consent Given,Persetujuan registrasi diberikan
+Registration Fee,Biaya registrasi
+Relation,Hubungan
+Release Non-guaranteed Arrivals At,Lepas kedatangan tanpa jaminan pada pukul
+Released By,Dilepas oleh
+Released On,Dilepas pada
+Reminder: {0} due for your event on {1},Pengingat: {0} jatuh tempo untuk acara Anda pada {1}
+Renewal Of,Perpanjangan dari
+Rental GST %,GST sewa %
+Reopened by {0}: {1},Dibuka kembali oleh {0}: {1}
+Report,Laporan
+Report Pack (JSON),Paket laporan (JSON)
+Report does not belong to this property.,Laporan ini bukan milik properti ini.
+Request expired,Permintaan kedaluwarsa
+Requested At,Diminta pada
+Requested By,Diminta oleh
+Requested On,Diminta pada
+Require Pre-check-in for Access,Wajib pra-check-in untuk akses
+Require cashier PIN on money actions,Wajibkan PIN kasir untuk tindakan keuangan
+Required,Wajib
+Required Amount,Jumlah wajib
+Requirements,Kebutuhan
+Requires Inspection,Perlu pemeriksaan
+Requires Supervisor,Perlu supervisor
+Reservation,Reservasi
+Reservation {0} not found.,Reservasi {0} tidak ditemukan.
+Reserved At,Waktu reservasi
+Resolution Note,Catatan penyelesaian
+Resolution minutes,Menit penyelesaian
+Resolved By,Diselesaikan oleh
+Resolved On,Diselesaikan pada
+Resolved on,Diselesaikan pada
+Response code,Kode respons
+Response minutes,Menit respons
+Restaurant,Restoran
+Restaurant outlets,Outlet restoran
+Restricted,Dibatasi
+Restricted Reason,Alasan pembatasan
+Return,Pengembalian
+Returned,Dikembalikan
+Returned On,Dikembalikan pada
+Returned on,Dikembalikan pada
+RevPAR,RevPAR
+RevPAR Target,Target RevPAR
+RevPAX,RevPAX
+Revenue,Pendapatan
+Revenue Group,Grup pendapatan
+Revenue by department,Pendapatan per departemen
+Revenue by source,Pendapatan per sumber
+Reversal Of,Pembatalan atas
+Reverses,Membatalkan entri
+Reverses Line,Membatalkan baris
+"Review {0} open folio(s). Total charges {1}, paid {2}.","Tinjau {0} folio terbuka. Total biaya {1}, dibayar {2}."
+"Reviewed, no change","Ditinjau, tanpa perubahan"
+Revised By,Direvisi oleh
+Revised On,Direvisi pada
+Revision,Revisi
+Revisions,Revisi
+Revoked,Dicabut
+Revoked By,Dicabut oleh
+Revoked On,Dicabut pada
+Room,Kamar
+Room Assigned At,Kamar ditetapkan pada
+Room Assigned By,Kamar ditetapkan oleh
+Room Block,Blok Kamar
+Room Category,Kategori kamar
+Room Charges Allowed,Boleh dibebankan ke kamar
+Room Charges Posted,Biaya kamar diposting
+Room GST Mode,Mode GST kamar
+Room Number,Nomor kamar
+Room Rate,Rate kamar
+Room Revenue,Pendapatan Kamar
+Room Revenue Target,Target pendapatan kamar
+Room Type,Tipe kamar
+Room Type / Listing,Tipe kamar / Listing
+Room Type Code,Kode tipe kamar
+Room Type Name,Nama tipe kamar
+Room capacity,Kapasitas kamar
+Room charges allowed,Boleh dibebankan ke kamar
+Room charges blocked,Biaya ke kamar diblokir
+"Room is booked ({0}, {1}, arriving {2}) during this window. Move or cancel that stay before holding the room.","Kamar sudah dibooking ({0}, {1}, tiba {2}) dalam rentang waktu ini. Pindahkan atau batalkan masa menginap itu sebelum meng-hold kamar."
+Room levy %,Biaya tambahan kamar %
+Room levy name,Nama biaya tambahan kamar
+Room nights,Room night
+Room revenue,Pendapatan kamar
+Room status,Status kamar
+Room still occupied,Kamar masih terisi
+Room type,Tipe kamar
+"Room type code must use Latin letters or digits (e.g. DLX, RWBT3).","Kode tipe kamar harus memakai huruf Latin atau angka (contoh: DLX, RWBT3)."
+Room type code {0} is already used at this property.,Kode tipe kamar {0} sudah dipakai di properti ini.
+"Room type {0} belongs to {1}, not to this connection's property {2}.","Tipe kamar {0} milik {1}, bukan milik properti koneksi ini, yaitu {2}."
+Room type {0} does not belong to this property.,Tipe kamar {0} bukan milik properti ini.
+Room types and rates,Tipe kamar dan rate
+Room {0},Kamar {0}
+"Room {0} belongs to {1}, not {2}.","Kamar {0} milik {1}, bukan {2}."
+"Room {0} cannot take charges to the room (set at check-in). Take payment at the outlet, or ask the front desk.",Biaya tidak dapat dibebankan ke kamar {0} (pengaturan ini ditetapkan saat check-in). Terima pembayaran di outlet atau hubungi front desk.
+Room {0} has no checked-in guest. Room charges need an in-house stay - take this as a walk-in bill instead.,Kamar {0} tidak punya tamu yang check-in. Biaya ke kamar memerlukan tamu in-house - proses sebagai bill walk-in saja.
+Room {0} is Dirty: warn the guest before handing keys.,Kamar {0} Kotor: peringatkan tamu sebelum menyerahkan kunci.
+Room {0} is already booked ({1}) for these dates.,Kamar {0} sudah dibooking ({1}) pada tanggal ini.
+Room {0} is not a room of this property.,Kamar {0} bukan kamar di properti ini.
+Room {0} is not a {1} room here.,Kamar {0} bukan kamar {1} di sini.
+Room {0} is not cleaned yet. Pick a clean room or ask housekeeping first.,Kamar {0} belum dibersihkan. Pilih kamar bersih atau tanyakan dulu ke housekeeping.
+Room {0} is not in this hotel.,Kamar {0} tidak ada di hotel ini.
+Room {0} is not in this property.,Kamar {0} tidak ada di properti ini.
+Room {0} is not in {1}.,Kamar {0} tidak ada di {1}.
+Room {0} is part of sellable unit {1} and cannot change room type.,Kamar {0} adalah bagian dari unit jual {1} dan tidak dapat diubah tipe kamarnya.
+Room {0} is ready.,Kamar {0} siap.
+"Room {0} is still occupied by {1} ({2}). Check them out first, or choose another room.","Kamar {0} masih ditempati oleh {1} ({2}). Lakukan check-out terlebih dahulu, atau pilih kamar lain."
+Room {0} is {1}: ready for walk-in.,Kamar {0} berstatus {1}: siap untuk walk-in.
+Room {0} not found.,Kamar {0} tidak ditemukan.
+Room {0} selected.,Kamar {0} dipilih.
+Room {0}:,Kamar {0}:
+Room {0}: {1},Kamar {0}: {1}
+Rooms,Kamar
+Rooms Blocked,Kamar diblok
+Rooms Released,Kamar dilepas
+Rooms must be a list of room configurations.,Data kamar harus berupa daftar konfigurasi kamar.
+Rooms per Night,Kamar per malam
+Rooms sold,Kamar terjual
+"Rooms, each outlet, banquets and each minor department (laundry, spa, taxi...), as on the night audit report.","Kamar, tiap outlet, banquet, dan tiap departemen kecil (laundry, spa, taksi...), seperti pada laporan night audit."
+Rounding,Pembulatan
+Route,Rute
+Routes,Rute
+Rules,Aturan
+Run By,Dijalankan oleh
+Running Cost,Biaya operasional
+SLA,SLA
+SLA Breached,SLA terlampaui
+SLA breaches,Pelanggaran SLA
+SUPERVISOR_REQUIRED: a cash refund above {0} needs a supervisor's approval.,SUPERVISOR_REQUIRED: refund tunai di atas {0} memerlukan persetujuan supervisor.
+SUPERVISOR_REQUIRED: the kitchen already has items on this bill. A supervisor approves voiding them with their PIN.,SUPERVISOR_REQUIRED: dapur sudah menerima item pada bill ini. Supervisor menyetujui void-nya dengan PIN mereka.
+Sales Owner,PIC sales
+Sales by outlet,Penjualan per outlet
+Sales summary,Ringkasan penjualan
+Same-day Turn Allowed,Boleh turnover di hari yang sama
+"Save as waived: no folio charge, stay time still updates.","Simpan sebagai biaya yang dibebaskan: tidak ada biaya yang dicatat pada folio, tetapi jam menginap tetap diperbarui."
+Saved KOT tickets,Tiket KOT tersimpan
+Say how it was paid.,Isi cara pembayarannya.
+"Say how much one batch makes, above zero.","Isi berapa hasil satu batch, di atas nol."
+"Say how much was made, above zero.","Isi berapa yang dibuat, di atas nol."
+Say what failed - the attendant sees it on the re-clean.,Jelaskan apa yang tidak lolos - petugas akan melihatnya saat membersihkan ulang.
+Say what the company disputes - it shows on the bill.,Jelaskan bagian bill yang disengketakan perusahaan. Keterangan ini akan ditampilkan pada bill.
+Say what was damaged - a deduction the customer can't see the reason for is a dispute waiting.,Jelaskan apa yang rusak - pemotongan tanpa alasan yang bisa dilihat pelanggan tinggal menunggu jadi sengketa.
+Say what was found - it closes the case on the record.,Jelaskan temuannya - kasus ditutup dengan catatan tersebut.
+Say who is coming in: a checked-in guest or an external customer.,Isi siapa yang datang: tamu yang sudah check-in atau pelanggan luar.
+Say who the booking is for: a checked-in guest or an external customer.,Isi untuk siapa booking ini: tamu yang sudah check-in atau pelanggan luar.
+Say why - a cancelled or lost function needs a reason so the pipeline stays honest.,Jelaskan alasannya - acara yang dibatalkan atau lepas memerlukan alasan agar pipeline penjualan tetap akurat.
+Say why - reopening a closed function needs a reason.,Jelaskan alasannya - membuka kembali acara yang sudah ditutup memerlukan alasan.
+Say why in the note.,Jelaskan alasannya di catatan.
+Say why it is being reopened.,Sebutkan alasan tiket dibuka kembali.
+Say why the account is restricted - it shows to whoever tries to bill it.,Jelaskan mengapa akun dibatasi - alasan itu tampil ke siapa pun yang mencoba menagihkan ke akun ini.
+Say why the allowance is rejected - it goes on the record.,Jelaskan mengapa potongan ditolak - alasan itu masuk ke catatan.
+Say why the bill is cancelled.,Jelaskan mengapa bill dibatalkan.
+Say why the bill is moving.,Jelaskan mengapa bill dipindahkan.
+Say why the check-in is being reversed.,Jelaskan mengapa check-in dibatalkan.
+Say why the checkout is being undone.,Jelaskan mengapa check-out dibatalkan.
+Say why the company changes - it goes on the record.,Jelaskan mengapa perusahaan diganti - alasan itu masuk ke catatan.
+Say why the payment is rejected - it goes on the record.,Jelaskan mengapa pembayaran ditolak - alasan itu masuk ke catatan.
+Say why the posting is reversed.,Jelaskan mengapa posting dibatalkan.
+Say why this went away - a cancelled or lost function needs a reason.,Jelaskan mengapa acara ini tidak jadi - acara yang dibatalkan atau lepas memerlukan alasan.
+Schedule,Jadwal
+Scheduled check-out,Check-out terjadwal
+Scope,Cakupan
+Scopes,Cakupan
+Season Name,Nama season
+Seats (round table),Kursi (meja bundar)
+Section,Bagian ruang
+Sections,Bagian ruang
+Security Deposit Amount,Jumlah Uang Jaminan
+Security deposit {0} is held ({1} refundable). Check the room; withhold damage or refund.,Uang jaminan sebesar {0} sedang ditahan ({1} dapat dikembalikan). Periksa kamar; potong biaya kerusakan dari uang jaminan atau kembalikan sisanya.
+Security deposits are not set up on this site.,Uang jaminan belum diatur di situs ini.
+Selected Menu,Menu Terpilih
+Selections,Pilihan
+Sell Message,Pesan penjualan
+Sell Rate,Kurs jual
+Sellable Unit,Unit jual
+Seller (as registered with ZATCA),Penjual (sesuai pendaftaran di ZATCA)
+Seller name,Nama penjual
+Sells alcohol,Menjual alkohol
+Send a list of language codes.,Kirim daftar kode bahasa.
+Send at,Kirim pukul
+"Send the nights to change as [{date, price}].","Kirim malam yang akan diubah sebagai [{date, price}]."
+Sent At,Dikirim pada
+Sent Values (JSON),Nilai terkirim (JSON)
+Sent {0} to {1} companies.,Mengirim {0} ke {1} perusahaan.
+Separate bills open once the guests are checked in.,Bill terpisah dibuka setelah para tamu check-in.
+Serial,Nomor seri
+Served by,Dilayani oleh
+Service,Layanan
+Service Account,Akun layanan
+Service Charge,Service charge
+Service Charge %,Service charge %
+Service Cost,Biaya layanan
+Service Style,Gaya penyajian
+Service Tax,Pajak layanan
+Service must be one of: {0},Layanan harus salah satu dari: {0}
+Service tickets,Tiket layanan
+Session,Sesi
+Session Minutes,Menit per sesi
+Session price,Harga per sesi
+Set By,Ditetapkan oleh
+Set access instructions on the Property first.,Atur dulu petunjuk akses di Properti.
+"Set at least one restriction: minimum or maximum nights, closed to arrival, closed to departure or stop-sell.","Atur minimal satu batasan: malam minimum atau maksimum, tidak menerima kedatangan, tidak menerima keberangkatan, atau stop-sell."
+Set from the country you chose.,Diatur berdasarkan negara yang Anda pilih.
+"Set the ERPNext company in Settings, Finance, ERPNext books.","Atur perusahaan ERPNext di Pengaturan, Keuangan, Pembukuan ERPNext."
+Set the guaranteed pax first - an indent without a headcount is a guess.,Isi dulu pax garansi - permintaan bahan tanpa jumlah orang hanyalah tebakan.
+Set up at least one room type first.,Siapkan minimal satu tipe kamar dulu.
+Setting,Pengaturan
+Settle before check-out,Lunasi sebelum check-out
+Settle separately (alcohol can't ride a company bill): {0},Lunasi terpisah (alkohol tidak bisa masuk bill perusahaan): {0}
+Settled By,Dilunasi oleh
+Setup Access From,Akses setup mulai
+Setup Notes,Catatan setup
+Setup Style,Gaya setup
+Setup Styles,Gaya setup
+Setup Wishlist,Daftar keinginan saat setup
+Several choices allowed,Boleh lebih dari satu pilihan
+Several rate plans of this room match no Kamra rate plan: map them by hand.,Beberapa rate plan kamar ini tidak cocok dengan rate plan Kamra mana pun: petakan secara manual.
+Share %,Porsi %
+Shared with property,Dibagikan ke properti
+Shift,Shift
+Shift Date,Tanggal shift
+Shift date,Tanggal shift
+Shift handover,Serah terima shift
+Shift handovers,Serah terima shift
+Shop,Toko
+Short Code,Kode singkat
+Short code {0} is already used by another property.,Kode singkat {0} sudah dipakai properti lain.
+Short code: 2 to 6 letters (A-Z) or digits.,Kode singkat: 2 sampai 6 huruf (A-Z) atau angka.
+Shortage Note,Catatan kekurangan
+Show In App Switcher,Tampilkan di pengalih aplikasi
+Show On Booking Page,Tampilkan di halaman booking
+Show guest contact,Tampilkan kontak tamu
+Show the card to the guest and have them sign it.,Tunjukkan kartu kepada tamu dan minta tamu menandatanganinya.
+Showcase,Tampilan publik
+Showcase Media,Media tampilan
+Shown To Guest,Ditampilkan kepada tamu
+Shown To Roles,Ditampilkan untuk peran
+Signed By A Trusted Key,Ditandatangani kunci tepercaya
+Signed on paper,Ditandatangani di kertas
+Signed on screen,Ditandatangani di layar
+Signing secret,Signing secret
+Single Occupancy Price,Harga single occupancy
+Site Slug,Slug lokasi
+Slab Threshold (₹/night),Ambang slab (₹/malam)
+Small-group Days,Hari rate grup kecil
+Small-group Price Per Adult,Harga grup kecil per dewasa
+Small-group Rate Needs The Whole Stay,Rate grup kecil hanya bila seluruh masa menginap memenuhi syarat
+Small-group Threshold (adults),Ambang grup kecil (dewasa)
+Smoking Allowed,Boleh merokok
+Snapshot JSON,JSON snapshot
+Snapshots (undo),Snapshot (untuk undo)
+"Some accounts are not on this property, or are closed.","Beberapa akun tidak ada di properti ini, atau sudah ditutup."
+"Some lines still cost nothing, so the real margin is lower than this. Treat it as a ceiling, not an answer.","Beberapa baris belum ada biaya aktualnya, jadi margin sebenarnya lebih rendah dari ini. Anggap sebagai batas atas, bukan jawaban pasti."
+Some lines were not found (or already voided).,Beberapa baris tidak ditemukan (atau sudah di-void).
+Something made here needs at least one ingredient in its recipe.,Barang yang dibuat di sini memerlukan minimal satu bahan dalam resepnya.
+"Sorry, {0}: {1} can't accept your booking request for {2} to {3}. Reason: {4}. Reference {5}.","Mohon maaf, {0}: {1} tidak dapat menerima permintaan booking Anda untuk {2} sampai {3}. Alasan: {4}. Referensi {5}."
+Sort JSON,JSON pengurutan
+Sort Order,Urutan
+Source,Sumber
+Source DocType,DocType sumber
+Source Name,Nama sumber
+Source Tag,Tag sumber
+Source type,Jenis sumber
+Spa,Spa
+Special Instructions,Instruksi khusus
+Special Requests,Permintaan khusus
+Special instructions,Instruksi khusus
+Speed Test (Mbps),Tes kecepatan (Mbps)
+Split the charge this levy belongs to: its levy goes with it.,Pisahkan biaya yang dikenai biaya tambahan ini; biaya tambahannya akan ikut terpisah.
+Stamp a quotation first (Issue → Stamp quote).,Terbitkan penawaran terlebih dahulu (Terbitkan → Terbitkan penawaran).
+Standard {0} · agreed {1} for {2}.,Standar {0} · disepakati {1} untuk {2}.
+Start Date,Tanggal mulai
+Start Date cannot be after End Date.,Tanggal mulai tidak boleh setelah Tanggal selesai.
+Start Time,Jam mulai
+Start to plated minutes,Menit mulai ke plating
+Started,Dimulai
+Started At,Dimulai pada
+Started at,Dimulai pada
+Starts,Mulai
+State,Provinsi
+Statement of account,Statement of account
+Statement of account from {0},Statement of account dari {0}
+Station,Station
+Status,Status
+Status must be Open or Done.,Status harus Terbuka atau Selesai.
+"Status must be Seated, Cancelled or No Show.","Status harus Sudah duduk, Dibatalkan, atau No-show."
+Stay,Menginap
+Stay details,Detail menginap
+Stay restriction,Batasan menginap
+Stays longer than 30 nights: please contact the hotel.,Menginap lebih dari 30 malam: silakan hubungi hotel.
+Stays overlap: {0} to {1} and {2} to {3}. A guest can't be in two places on one night.,Masa menginap tumpang tindih: {0} sampai {1} dan {2} sampai {3}. Tamu tidak bisa berada di dua tempat pada malam yang sama.
+Step Key,Kunci langkah
+"Step status must be done, skipped or pending.","Status langkah harus done, skipped, atau pending."
+Step {0} is listed twice.,Langkah {0} tercantum dua kali.
+Steps,Langkah
+"Still at the laundry ({0}). It can be billed once it is back: when the bag is at the desk, mark it ready, then post it to the room.","Masih di laundry ({0}). Bisa ditagih setelah kembali: saat kantongnya sudah di front desk, tandai siap, lalu posting ke kamar."
+Still due {0} before arrival (or at check-in). Tell the guest clearly.,Masih harus dibayar {0} sebelum kedatangan (atau saat check-in). Sampaikan dengan jelas kepada tamu.
+Still owed,Sisa utang
+"Still pending: {0}. Return everything, or deliver with a shortage note.","Masih tertunda: {0}. Kembalikan semuanya, atau antar dengan catatan kekurangan."
+Still to take: {0}.,Masih harus diterima: {0}.
+Stock,Stok
+Stock Item Returned,Item stok yang dikembalikan
+Stock Posted,Stok sudah dipotong
+Stock entry not found.,Entri stok tidak ditemukan.
+Stock units per buying unit,Satuan stok per satuan beli
+Stolen / Damaged Items,Barang Hilang / Rusak
+Stop Sell,Stop sell
+Street,Jalan
+Subgroup,Subgrup
+Subject,Subjek
+Subtotal,Subtotal
+Supplement Per Pax,Biaya tambahan per pax
+Supplier,Pemasok
+Supplier's bill number,Nomor bill pemasok
+Switch the webhook on first.,Aktifkan webhook terlebih dahulu.
+Sync,Sinkronisasi
+System Card,Kartu menurut sistem
+System Cash,Tunai menurut sistem
+System Other,Lainnya menurut sistem
+System UPI,UPI menurut sistem
+Table,Meja
+Tables,Meja
+"Taking or giving back money needs an open till, and your role can't open one. Ask {0} to settle the bill.","Menerima atau mengembalikan uang memerlukan laci kasir yang terbuka, dan peran Anda tidak memiliki izin untuk membukanya. Minta {0} menyelesaikan bill."
+Taking the levy off nights already billed needs the right to correct charges.,Menghapus biaya tambahan dari malam yang sudah ditagih memerlukan hak akses untuk mengoreksi tagihan.
+Task,Tugas
+Task Type,Jenis tugas
+Task {0},Tugas {0}
+Task {0} is already {1}.,Tugas {0} sudah {1}.
+Tasks,Tugas
+Tasks by attendant,Tugas per attendant
+Tasks by type,Tugas per jenis
+Tasting,Tasting
+Tasting Notes,Catatan tasting
+Tasting On,Tasting pada
+Tasting Pax,Pax tasting
+Tasting {0} for {1}: {2},Tasting {0} untuk {1}: {2}
+Tax,Pajak
+Tax %,Pajak %
+Tax % In Menu Prices,Persentase pajak dalam harga menu
+Tax Amount,Jumlah pajak
+Tax Applies To The Levy,Pajak dikenakan atas biaya tambahan
+Tax Exempt,Bebas pajak
+Tax ID,ID pajak
+Tax ID verification,Verifikasi ID pajak
+Tax In Menu Prices,Pajak termasuk dalam harga menu
+Tax Name,Nama pajak
+Tax Paid,Pajak dibayar
+Tax Part,Bagian pajak
+Tax Rate,Tarif pajak
+Tax Total,Total pajak
+Tax Withheld,Pajak dipotong
+Tax applies to the levy,Pajak dikenakan atas biaya tambahan
+Tax rate,Tarif pajak
+Tax rate {0}% is not allowed. Use one of: {1}.,Tarif pajak {0}% tidak diizinkan. Gunakan salah satu: {1}.
+Tax registration number,Nomor registrasi pajak
+Tax withheld is recorded with the company's payment.,Pajak yang dipotong dicatat bersama pembayaran perusahaan.
+Tax withheld must be a positive amount.,Pajak yang dipotong harus bernilai positif.
+Tax withheld on {0} is more than it owes.,Pajak yang dipotong atas {0} melebihi sisa tagihannya.
+Taxable Amount,Jumlah kena pajak
+Taxable value,Nilai kena pajak
+Taxi,Taksi
+Teardown By,Bongkar paling lambat
+Tell the guest cancellation is free under the policy.,Beri tahu tamu bahwa pembatalan gratis sesuai kebijakan.
+Template,Template
+Template Language Code,Kode bahasa template
+Template Tasks,Tugas template
+Template: booking confirmation,Template: konfirmasi booking
+Template: payment request,Template: permintaan pembayaran
+Template: room charge alert,Template: pemberitahuan biaya ke kamar
+Template: self check-in link,Template: tautan check-in mandiri
+Tentative Until,Tentatif sampai
+Terminal,Terminal
+Terminal Name,Nama terminal
+Terms (days),Termin (hari)
+Test Mode,Mode uji coba
+Test page,Halaman tes
+That account can't be managed here.,Akun tersebut tidak dapat dikelola di sini.
+That address is too long.,Alamat tersebut terlalu panjang.
+That belongs to another property.,Itu milik properti lain.
+That bill belongs to another outlet.,Bill tersebut milik outlet lain.
+That booking is already {0}.,Booking tersebut sudah {0}.
+That charge line is not on this folio.,Baris biaya tersebut tidak ada di folio ini.
+That connection isn't at this property.,Koneksi tersebut tidak ada di properti ini.
+That customer is not at this property.,Pelanggan tersebut tidak terdaftar di properti ini.
+That discount is more than the quote itself.,Diskon tersebut lebih besar daripada nilai penawarannya.
+That doesn't look like a photo. Please retake it.,Itu sepertinya bukan foto. Silakan foto ulang.
+That facility belongs to another property.,Fasilitas tersebut milik properti lain.
+That file didn't upload correctly. Please try again.,File tidak terunggah dengan benar. Silakan coba lagi.
+That file is no longer stored.,File tersebut sudah tidak disimpan.
+That guest is not checked in at this property.,Tamu tersebut tidak sedang check-in di properti ini.
+That guest is not staying in this room.,Tamu tersebut tidak menginap di kamar ini.
+That guest profile was not found.,Profil tamu tersebut tidak ditemukan.
+That instruction is not on this stay.,Instruksi tersebut tidak ada pada masa menginap ini.
+That is already the guest on this booking.,Tamu tersebut sudah menjadi tamu pada booking ini.
+That is not a recreation pass.,Itu bukan pass rekreasi.
+That is not a valid URL.,Itu bukan URL yang valid.
+That is the last item on the bill. Cancel the bill instead.,Itu item terakhir di bill. Batalkan saja bill-nya.
+That is the same stay. Use to_folio.,Itu masa menginap yang sama. Gunakan to_folio.
+That is too little to take anything from stock.,Jumlah itu terlalu kecil untuk mengurangi stok apa pun.
+That line is already voided.,Baris tersebut sudah di-void.
+That line is not on this bill.,Baris tersebut tidak ada di bill ini.
+That line is not voided.,Baris tersebut tidak di-void.
+That menu belongs to another property.,Menu tersebut milik properti lain.
+That outlet is not at this property.,Outlet tersebut tidak ada di properti ini.
+That owner belongs to another property.,Pemilik tersebut terdaftar di properti lain.
+That payment is not on this folio.,Pembayaran tersebut tidak ada di folio ini.
+That person isn't on the staff list for this property.,Orang tersebut tidak ada di daftar staf properti ini.
+That photo couldn't be processed. Please retake it.,Foto tersebut tidak bisa diproses. Silakan foto ulang.
+That photo is too large. Please retake it.,Foto tersebut terlalu besar. Silakan foto ulang.
+That plan belongs to another property.,Paket tersebut milik properti lain.
+That printer is not at this property.,Printer tersebut tidak ada di properti ini.
+That reason code is not in use.,Kode alasan tersebut tidak dipakai.
+That reservation is not part of this group.,Reservasi tersebut bukan bagian dari grup ini.
+"That room is another type. Use Upgrade or change type, so the price is shown first.","Kamar itu tipenya berbeda. Gunakan Upgrade atau ganti tipe, agar harganya ditampilkan dulu."
+That room is not at this property.,Kamar tersebut tidak ada di properti ini.
+That room type is not at this property.,Tipe kamar tersebut tidak ada di properti ini.
+That scan is too long to be an ID.,Hasil pindaian itu terlalu panjang untuk sebuah identitas.
+That service belongs to another property.,Layanan tersebut milik properti lain.
+That signature image is too large.,Gambar tanda tangan itu terlalu besar.
+That stay has no open guest folio.,Masa menginap tersebut tidak punya folio tamu yang terbuka.
+That stay is not at this property.,Masa menginap tersebut bukan di properti ini.
+That stay is not booked at this property.,Masa menginap tersebut tidak dibooking di properti ini.
+That stay is not checked in here - a bill can only be charged to an in-house guest.,Masa menginap tersebut tidak sedang check-in di sini - bill hanya bisa ditagihkan ke tamu in-house.
+That terminal is not at this property.,Terminal tersebut tidak ada di properti ini.
+That therapist already has a booking then.,Terapis tersebut sudah punya booking pada waktu itu.
+That therapist is not at this property.,Terapis tersebut tidak ada di properti ini.
+That treatment is not offered here.,Treatment tersebut tidak tersedia di sini.
+That unit is already booked for those dates.,Unit tersebut sudah dibooking pada tanggal itu.
+That unit is not free for those dates.,Unit tersebut tidak tersedia pada tanggal itu.
+That vendor belongs to another property.,Pemasok tersebut milik properti lain.
+That visit is already closed.,Kunjungan tersebut sudah ditutup.
+That webhook belongs to another property.,Webhook tersebut milik properti lain.
+That {0} is not at this property.,{0} tersebut tidak tersedia di properti ini.
+The CSV needs a header row and at least one data row.,CSV memerlukan baris header dan minimal satu baris data.
+The CSV needs a header row and at least one rate.,CSV memerlukan baris header dan minimal satu tarif.
+The ID cannot expire before the day it was issued.,Tanggal kedaluwarsa identitas tidak boleh sebelum tanggal terbitnya.
+The ID didn't read cleanly. Scan it again.,Identitas tidak terbaca dengan baik. Pindai lagi.
+The ID photo is too large - please retake it.,Foto identitas terlalu besar - silakan foto ulang.
+"The ID photo must be a JPEG, PNG or WebP image.","Foto identitas harus berupa gambar JPEG, PNG, atau WebP."
+The OTA,OTA
+The URL has no host.,URL tidak memiliki host.
+The URL is too long.,URL terlalu panjang.
+The account is restricted{0}.,Akun ini dibatasi{0}.
+The advance and interim add up to more than the bill.,Jumlah uang muka dan pembayaran interim melebihi bill.
+The advance isn't paid yet - send the payment link.,Uang muka belum dibayar — kirim tautan pembayaran.
+The amount must be above zero.,Jumlah harus di atas nol.
+The amount must be more than zero.,Jumlah harus lebih dari nol.
+The amount to give back has changed: it is now {0}. Check it and refund again.,Jumlah yang harus dikembalikan sudah berubah: sekarang {0}. Periksa lalu refund lagi.
+The app didn't ask for: {0},Aplikasi tidak meminta: {0}
+The app manifest is too large.,Manifest aplikasi terlalu besar.
+The arrival date has passed.,Tanggal kedatangan sudah lewat.
+The arrival date of {0} has passed - decline it.,Tanggal kedatangan {0} sudah lewat - tolak saja.
+The bill date can't be in the future.,Tanggal bill tidak boleh di masa depan.
+The bill is already on this room.,Bill sudah ada di kamar ini.
+The bill is on a folio that is already closed. Ask Finance to correct it.,Bill ada di folio yang sudah ditutup. Minta Keuangan mengoreksinya.
+The bill owes {0} - a write-off can't be more.,Sisa bill adalah {0} — nilai hapus buku tidak boleh lebih besar dari jumlah tersebut.
+The bill owes {0} now - a write-off can't be more.,Sisa bill saat ini adalah {0} — nilai hapus buku tidak boleh lebih besar dari jumlah tersebut.
+The block's 'To' date must be after its 'From' date.,Tanggal 'Sampai' pada blok harus setelah tanggal 'Dari'.
+The booking system was busy. Nothing was booked; please try again.,Sistem booking sedang sibuk. Tidak ada yang dibooking; silakan coba lagi.
+The business date is not stuck — no completed audit for today's open date.,Tanggal bisnis tidak macet — belum ada audit selesai untuk tanggal yang terbuka hari ini.
+The buying unit of {0} changed. Close the window and open it again.,Satuan beli {0} sudah berubah. Tutup jendela ini lalu buka lagi.
+The card is signed.,Kartu sudah ditandatangani.
+The channel manager has {0} rooms of {1}; Kamra has {2}.,Channel manager punya {0} kamar {1}; Kamra punya {2}.
+The channel manager sells in {0}; this property is in {1}.,Channel manager menjual dalam {0}; properti ini memakai {1}.
+The channel manager's property time zone is {0}; this property's is {1}.,Zona waktu properti di channel manager adalah {0}; zona waktu properti ini {1}.
+The city ledger account of {0} is disabled.,Akun city ledger {0} dinonaktifkan.
+The city ledger account of {0} is restricted{1}. Lift the restriction to bill it.,Akun city ledger {0} dibatasi{1}. Cabut pembatasannya untuk menagihkan ke akun ini.
+The company,Perusahaan
+The company bill {0} already has payments or was moved to the city ledger. Settle that with the old company first.,Bill perusahaan {0} sudah ada pembayarannya atau sudah dipindahkan ke city ledger. Selesaikan dulu dengan perusahaan lama.
+"The company has already paid part of this bill (or money it paid ahead was applied), so the checkout can't be undone. Finance can correct it on the account.","Perusahaan sudah membayar sebagian bill ini (atau uang muka yang dibayarkan sebelumnya sudah diperhitungkan), sehingga check-out tidak dapat dibatalkan. Keuangan dapat mengoreksinya pada akun perusahaan."
+The connecting room must be at the same property.,Kamar connecting harus berada di properti yang sama.
+The contract is still unsigned.,Kontrak belum ditandatangani.
+"The count by note adds up to {0}, not {1}.","Hitungan per pecahan berjumlah {0}, bukan {1}."
+The credit limit can't be negative.,Limit kredit tidak boleh negatif.
+The customer's name is required.,Nama pelanggan wajib diisi.
+The desk has already verified your check-in details.,Front desk sudah memverifikasi detail check-in Anda.
+The discount ({0}) is more than the quote itself ({1}).,Diskon ({0}) lebih besar daripada nilai penawarannya sendiri ({1}).
+The discount is more than 0% and under 100%.,Diskon harus lebih dari 0% dan kurang dari 100%.
+The discount is more than the room nights on the bill ({0}).,Diskon lebih besar daripada biaya malam kamar di bill ({0}).
+The dish needs a name.,Hidangan memerlukan nama.
+The due date can't be before the bill date.,Tanggal jatuh tempo tidak boleh sebelum tanggal bill.
+The early departure charge must be one of: {0}.,Biaya keberangkatan awal harus salah satu dari: {0}.
+The end date is before the start date.,Tanggal akhir lebih awal daripada tanggal mulai.
+The fallback printer must be at this property.,Printer cadangan harus ada di properti ini.
+"The folio was invoiced before every night was posted. Open it and cancel the invoice, then check out.","Invoice folio dibuat sebelum semua malam diposting. Buka folionya dan batalkan invoice, lalu check-out."
+The front office and housekeeping agree on this room now.,Front Office dan Housekeeping kini memiliki status yang sama untuk kamar ini.
+The function can't end before it starts.,Acara tidak boleh berakhir sebelum dimulai.
+The function has passed - close it and settle the bill.,Acara sudah lewat - tutup acaranya dan lunasi bill.
+The group account {0} pays as agreed.,Akun grup {0} membayar sesuai kesepakatan.
+The guest asked for a food tasting - book it.,Tamu meminta food tasting - jadwalkan.
+The guest can only be changed before check-in. This booking is {0}.,Tamu hanya bisa diganti sebelum check-in. Booking ini berstatus {0}.
+"The guest checked in online. Review what they sent, then confirm.","Tamu sudah check-in online. Tinjau data yang dikirim, lalu konfirmasi."
+The guest folio is already closed.,Folio tamu sudah ditutup.
+The guest folio is closed - withhold before closing it.,Folio tamu sudah ditutup - lakukan penahanan sebelum menutupnya.
+"The guest folio only has {0:,.2f} in credit. Settle the bill or withhold against it before refunding the deposit.","Folio tamu hanya memiliki saldo kredit sebesar {0:,.2f}. Lunasi bill atau tahan sebagian uang jaminan untuk menutup saldo tersebut sebelum mengembalikan deposit."
+The guest has no open folio to take these charges.,Tamu tidak punya folio terbuka untuk menampung biaya ini.
+The guest is already in house. Use Room move to change rooms.,Tamu sudah in-house. Gunakan Pindah kamar untuk ganti kamar.
+"The guest is still in house, so their bill stays open for tonight's charges. To invoice what is paid so far, use Settle & continue stay.","Tamu masih in-house, jadi bill-nya tetap terbuka untuk biaya malam ini. Untuk membuat invoice atas yang sudah dibayar sejauh ini, gunakan Lunasi & lanjutkan penginapan."
+The guest list changed since you opened it. Reload and save again.,Daftar tamu sudah berubah sejak Anda membukanya. Muat ulang lalu simpan lagi.
+The guest owes {0} - nothing is due back to refund.,Tamu masih berutang {0} - tidak ada yang perlu di-refund.
+The guest pays.,Tamu yang membayar.
+The guest's ID was discarded at checkout. Capture it again in the check-in steps.,Identitas tamu sudah dihapus saat check-out. Ambil lagi di langkah check-in.
+The host {0} can't be resolved.,Host {0} tidak dapat ditemukan.
+The kitchen already has items on this bill. An agent cannot void them: a supervisor does that at the till.,Dapur sudah menerima item pada bill ini. Agen AI tidak dapat membatalkannya (void); pembatalan harus dilakukan oleh supervisor melalui POS.
+The kitchen already has {0}. Void it with a reason instead.,Dapur sudah menerima {0}. Void saja dengan alasan.
+The last room number must not be below the first.,Nomor kamar terakhir tidak boleh lebih kecil dari yang pertama.
+The levy is not available while this property's e-invoicing is on: the e-invoice is built from the item lines and would not include it.,Fitur biaya tambahan tidak tersedia selama e-invoice properti ini aktif. E-invoice dibuat dari baris item sehingga biaya tambahan tersebut tidak akan tercakup.
+The levy must be between 0 and 100%.,Biaya tambahan harus antara 0 dan 100%.
+The lock system did not answer. Cancel the keys at the encoder.,Sistem kunci tidak merespons. Batalkan kunci di encoder.
+The lock system did not answer. Make the keys at the encoder.,Sistem kunci tidak merespons. Buat kunci di encoder.
+The manifest asks for unknown scopes: {0},Manifest meminta scope yang tidak dikenal: {0}
+The manifest needs a name.,Manifest memerlukan nama.
+"The manifest needs an id: lowercase letters, digits and dashes.","Manifest memerlukan id: huruf kecil, angka, dan tanda hubung."
+The manifest's roles must be a list.,Peran pada manifest harus berupa daftar.
+The menu needs a name.,Menu memerlukan nama.
+"The new total is {0}, not the {1} you were shown. The booking may have changed in the meantime: look at the new price and save again.","Total baru adalah {0}, bukan {1} yang tadi ditampilkan kepada Anda. Booking mungkin sudah berubah: periksa harga baru lalu simpan lagi."
+"The night audit has run since this check-in, so it can't be reversed. Check the guest out instead.","Night audit sudah dijalankan setelah check-in ini, sehingga check-in tidak dapat dibatalkan. Lakukan check-out untuk tamu sebagai gantinya."
+"The night audit has run since this checkout, so it can't be undone. Make a new booking, or ask Finance to correct the bills.","Night audit sudah dijalankan setelah check-out ini, sehingga proses check-out tidak dapat dibatalkan. Buat booking baru atau minta Keuangan mengoreksi bill."
+"The night of {0} is already on the bill, so its price cannot be changed here.","Malam {0} sudah masuk bill, jadi harganya tidak bisa diubah di sini."
+The night {0} is priced twice.,Malam {0} diberi harga dua kali.
+The numbered rooms the front desk assigns.,Kamar bernomor yang ditetapkan oleh front desk.
+"The old guest's ID scan could not be removed, so the guest was not changed. Try again.","Pindaian identitas tamu lama tidak bisa dihapus, jadi tamu tidak diganti. Coba lagi."
+The payment date must be between the bill date and today.,Tanggal pembayaran harus antara tanggal bill dan hari ini.
+The payment this was withheld from was reversed.,Pembayaran tempat pajak ini dipotong sudah dibatalkan.
+The price for {0} can have at most 2 decimals.,Harga untuk {0} maksimal 2 angka desimal.
+The price for {0} is above the highest price Kamra accepts ({1}).,Harga untuk {0} melebihi harga tertinggi yang diterima Kamra ({1}).
+The price for {0} must be a number.,Harga untuk {0} harus berupa angka.
+The price for {0} must be above zero.,Harga untuk {0} harus di atas nol.
+The print station could not print.,Stasiun cetak gagal mencetak.
+The receipt logo must be an uploaded file or an https link.,Logo struk harus berupa file yang diunggah atau tautan https.
+The received date can't be after the business date ({0}).,Tanggal terima tidak boleh setelah tanggal bisnis ({0}).
+The recipe of {0} just changed. Try again.,Resep {0} baru saja berubah. Coba lagi.
+The remaining nights could not be posted.,Malam yang tersisa tidak bisa diposting.
+The report is attached.,Laporan terlampir.
+"The room has been given to {0} since the checkout, so it can't be undone. Move that stay first, or make a new booking.","Kamar sudah diberikan ke {0} sejak check-out, jadi tidak bisa dibatalkan. Pindahkan dulu masa menginap itu, atau buat booking baru."
+The rooms kept for this group are not free on those dates. {0},Kamar yang disimpan untuk grup ini tidak tersedia pada tanggal tersebut. {0}
+"The security deposit of {0}{1:,.2f} still held counts toward the bill; check-out records it as applied.","Uang jaminan {0}{1:,.2f} yang masih ditahan diperhitungkan ke bill; check-out mencatatnya sebagai sudah diterapkan."
+The security deposit was applied to the bill at checkout and stays applied. Take a new deposit if the guest needs one.,Uang jaminan sudah diperhitungkan ke bill saat check-out dan tetap tercatat sebagai pembayaran. Terima uang jaminan baru jika tamu memerlukannya.
+The service needs a name.,Layanan memerlukan nama.
+The start date is after the end date.,Tanggal mulai lebih lambat daripada tanggal akhir.
+The stay already bills to that company.,Masa menginap ini sudah ditagihkan ke perusahaan tersebut.
+The stays on this trip are in different currencies. Take the advance on each stay instead.,Masa menginap pada perjalanan ini menggunakan mata uang yang berbeda. Terima uang muka untuk setiap masa menginap.
+The tax rate must be between 0 and 100.,Tarif pajak harus antara 0 dan 100.
+The tax return export,Ekspor SPT pajak
+The tentative hold on {0} runs out {1}.,Hold tentatif atas {0} berakhir {1}.
+The till this bill was taken on is already closed and counted. Ask a manager to correct it.,Pembayaran bill ini diterima melalui laci kasir yang sudah ditutup dan dihitung. Minta manajer untuk melakukan koreksi.
+The unit of {0} changed. Close the window and open it again.,Satuan {0} sudah berubah. Tutup jendela ini lalu buka lagi.
+The {0} payment gateway,Payment gateway {0}
+Therapist,Terapis
+There are no room nights on this bill yet. A discount comes off posted nights: give it after night audit or at check-out.,Belum ada room night di bill ini. Diskon dipotong dari malam yang sudah diposting: berikan setelah night audit atau saat check-out.
+There is already a vendor called {0} here.,Sudah ada pemasok bernama {0} di sini.
+There's already a printer called {0}.,Sudah ada printer bernama {0}.
+"There's no bill to post to. Tie the function to a group booking, or pass a folio.","Tidak ada bill untuk tujuan posting. Kaitkan acara ke booking grup, atau tentukan folio."
+There's nothing to invoice.,Tidak ada yang bisa dibuatkan invoice.
+There's nothing to quote yet - put some lines on it.,Belum ada yang bisa ditawarkan - tambahkan baris dulu.
+These dates,Tanggal ini
+These dates conflict with another stay on this trip.,Tanggal ini bentrok dengan masa menginap lain pada perjalanan ini.
+"These dishes have no price: {0}. Set a price on the menu, or confirm they are free.","Hidangan ini belum punya harga: {0}. Atur harganya di menu, atau konfirmasi bahwa memang gratis."
+This allowance was already {0}.,Potongan ini sudah {0}.
+"This app's manifest is not signed by a trusted publisher. IT can allow unsigned, self-hosted apps in Marketplace.",Manifest aplikasi ini tidak ditandatangani penerbit tepercaya. IT bisa mengizinkan aplikasi self-hosted tanpa tanda tangan di Marketplace.
+"This arrival is due on {0}, after the business date {1}.","Kedatangan ini dijadwalkan pada {0}, setelah tanggal bisnis {1}."
+This attempt already refunded {0}. Close the window to see it.,Percobaan ini sudah me-refund {0}. Tutup jendela untuk melihatnya.
+This bill changed while it was being moved to the company's account. Try again.,Bill ini berubah saat sedang dipindahkan ke akun perusahaan. Coba lagi.
+"This bill has a refund, so its payment mode can't change.","Bill ini sudah ada refund-nya, jadi metode pembayarannya tidak bisa diganti."
+"This bill has no payment record, so it can't be refunded here.","Bill ini tidak punya catatan pembayaran, jadi tidak bisa di-refund di sini."
+This bill is already marked {0}.,Bill ini sudah ditandai {0}.
+This bill is closed. The waiter on it cannot change.,Bill ini sudah ditutup. Pelayannya tidak bisa diganti.
+This bill is for the in-house guest of its room.,Bill ini untuk tamu in-house di kamarnya.
+This bill is not on a room yet. Use Charge to room instead.,Bill ini belum ada di kamar mana pun. Gunakan Tagihkan ke kamar.
+"This bill is not settled. Take payment at the outlet, charge it to an in-house guest's room, or mark it NC with an authorization before closing it.","Bill ini belum dilunasi. Terima pembayaran di outlet, tagihkan ke kamar tamu in-house, atau tandai NC dengan otorisasi sebelum menutupnya."
+This bill was posted to a room or made complimentary - there is no payment mode to change.,Bill ini sudah diposting ke kamar atau dijadikan complimentary - tidak ada metode pembayaran yang bisa diganti.
+"This bill was settled at the outlet, so it is on no room.","Bill ini dilunasi di outlet, jadi tidak ada di kamar mana pun."
+"This bill was split or changed on the folio, so it can't be moved in one go. Move its lines from the folio instead.","Bill ini sudah di-split atau diubah di folio, jadi tidak bisa dipindahkan sekaligus. Pindahkan baris-barisnya dari folio."
+This booking already belongs to another trip.,Booking ini sudah termasuk dalam perjalanan lain.
+"This booking has a fixed price, so the extra night(s) can't be priced here. Book them as a separate stay, or have the price changed first.","Booking ini menggunakan harga tetap, sehingga harga malam tambahan tidak dapat diatur di sini. Buat booking terpisah untuk malam tambahan atau ubah harga booking ini terlebih dahulu."
+This booking has no company. Add the company to the booking first.,Booking ini tidak punya perusahaan. Tambahkan dulu perusahaan ke booking.
+This booking has no guest profile.,Booking ini tidak punya profil tamu.
+This booking has no nightly rates to change.,Booking ini tidak punya rate per malam untuk diubah.
+"This booking has {0}, so its nights cannot be priced one by one.","Booking ini memakai {0}, jadi harga tiap malamnya tidak bisa diatur satu per satu."
+This booking is no longer active.,Booking ini sudah tidak aktif.
+This booking is not arriving early.,Booking ini tidak datang lebih awal.
+This booking is not part of a group.,Booking ini bukan bagian dari grup.
+"This booking is priced as a whole (an OTA total, or an amount typed by the desk), not night by night.","Harga booking ini ditetapkan berdasarkan total keseluruhan (total OTA atau jumlah yang dimasukkan oleh front desk), bukan dihitung per malam."
+This booking is priced by hand; change its amount instead.,Harga booking ini diatur manual; ubah jumlahnya saja.
+This booking is {0}.,Booking ini berstatus {0}.
+This booking was already made with a different number of rooms.,Booking ini sudah dibuat dengan jumlah kamar yang berbeda.
+This case is already closed.,Kasus ini sudah ditutup.
+"This change re-prices the stay from {0} to {1}. Show the guest the new price, then confirm it (confirm_price=1).","Perubahan ini menghitung ulang harga menginap dari {0} menjadi {1}. Tunjukkan harga baru ke tamu, lalu konfirmasi (confirm_price=1)."
+"This change re-prices the stay from {0} to {1}. Show the guest the new total, then save it with expected_total.","Perubahan ini menghitung ulang harga menginap dari {0} menjadi {1}. Tunjukkan total baru ke tamu, lalu simpan dengan expected_total."
+This check-in link is not valid anymore.,Tautan check-in ini sudah tidak berlaku.
+This connection is not active.,Koneksi ini tidak aktif.
+This dataset's module is disabled for the property.,Modul untuk dataset ini dinonaktifkan di properti ini.
+This deposit has already been refunded.,Deposit ini sudah di-refund.
+This deposit was waived.,Deposit ini sudah dibebaskan.
+This entry is already cancelled.,Entri ini sudah dibatalkan.
+This file type can't be uploaded. Use one of: {0}.,Jenis file ini tidak bisa diunggah. Gunakan salah satu: {0}.
+This folio has no open balance. Use a refund or credit note instead.,Folio ini tidak punya saldo terbuka. Gunakan refund atau nota kredit.
+"This folio is settled - give the discount on the guest's open folio, or cancel the invoice first.","Folio ini sudah dilunasi - berikan diskon di folio tamu yang terbuka, atau batalkan invoice dulu."
+"This folio is settled - issue a credit note, or cancel the invoice first.","Folio ini sudah dilunasi - terbitkan nota kredit, atau batalkan invoice dulu."
+"This folio is settled - pass the allowance on the guest's open folio, or cancel the invoice first.",Folio ini sudah dilunasi — terapkan potongan pada folio tamu yang masih terbuka atau batalkan invoice terlebih dahulu.
+This folio is settled now. Reject this request and pass the allowance on the guest's open folio.,Folio ini sudah dilunasi. Tolak permintaan ini dan terapkan potongan pada folio tamu yang masih terbuka.
+This function has already been billed to {0}.,Acara ini sudah ditagihkan ke {0}.
+This function has no venue rental line to move.,Acara ini tidak punya baris sewa venue untuk dipindahkan.
+This function is already billed to {0} - its group can't change now.,Acara ini sudah ditagihkan ke {0} - grupnya tidak bisa diganti sekarang.
+This function is already billed to {0}. Correct the bill there (void / reverse) rather than reopening.,"Acara ini sudah ditagihkan ke {0}. Koreksi bill di sana (void / reverse), jangan membuka kembali acaranya."
+This function is closed. Reopen it (with a reason) before moving it.,Acara ini sudah ditutup. Buka kembali (dengan alasan) sebelum memindahkannya.
+This function is closed. Reopen it before editing.,Acara ini sudah ditutup. Buka kembali sebelum mengedit.
+This function was already closed out on {0}.,Acara ini sudah ditutup pada {0}.
+This group has no open group bill.,Grup ini tidak punya bill grup yang terbuka.
+This guest also stayed at a property you don't manage. Ask an admin with access to every property to erase them.,Tamu ini juga pernah menginap di properti yang tidak Anda kelola. Minta admin yang punya akses ke semua properti untuk menghapus datanya.
+This guest has no phone number on file.,Tamu ini belum punya nomor telepon yang tercatat.
+This guest has not agreed to marketing messages.,Tamu ini belum menyetujui pesan pemasaran.
+This guest's own nights fall outside the new dates.,Malam milik tamu ini sendiri berada di luar tanggal baru.
+This hall has no chargeable extras on it.,Hall ini tidak punya tambahan berbayar.
+This hotel does not sell day-use stays. Book at least one night.,Hotel ini tidak menyediakan layanan day-use. Booking minimal satu malam.
+"This idempotency_key ({0}) was already used for a different booking ({1}: {2}, {3} to {4}, {5}). Use a new key for a new booking.","idempotency_key ini ({0}) sudah dipakai untuk booking lain ({1}: {2}, {3} sampai {4}, {5}). Gunakan key baru untuk booking baru."
+This idempotency_key was already used for another correction.,idempotency_key ini sudah dipakai untuk koreksi lain.
+This ingredient has stock history. Deactivate it instead.,Bahan ini punya riwayat stok. Nonaktifkan saja.
+"This is an NC (complimentary) bill - close it with Deliver, there is nothing to collect.",Ini bill NC (complimentary). Tutup bill ini menggunakan tombol Tutup bill complimentary; tidak ada pembayaran yang perlu diterima.
+"This is switched off in Settings, Housekeeping.","Fitur ini dinonaktifkan di Pengaturan, Housekeeping."
+This key already opened another account ({0}).,Kunci ini sudah dipakai untuk membuka akun lain ({0}).
+This laundry order is closed.,Pesanan laundry ini sudah ditutup.
+This line is itself a correction. Correct the reposted line instead.,Baris ini sendiri adalah koreksi. Koreksi saja baris yang diposting ulang.
+This line was already corrected. Correct the reposted line instead.,Baris ini sudah dikoreksi. Koreksi saja baris yang diposting ulang.
+This login is read only.,Login ini hanya bisa membaca.
+This loses money at the current price.,Acara ini merugi pada harga saat ini.
+This membership is not paid yet.,Keanggotaan ini belum dibayar.
+This no-show has no credit on its folio.,No-show ini tidak punya kredit di folionya.
+This order has already left the kitchen.,Pesanan ini sudah keluar dari dapur.
+This order is already closed.,Pesanan ini sudah ditutup.
+This order was cancelled.,Pesanan ini sudah dibatalkan.
+This outlet already has a group called {0}.,Outlet ini sudah punya grup bernama {0}.
+"This pairing code is wrong, used or expired. Ask IT for a new one.","Kode pairing ini salah, sudah dipakai, atau kedaluwarsa. Minta kode baru ke IT."
+This payment is already refunded in full.,Pembayaran ini sudah di-refund penuh.
+This payment was already recorded on {0}.,Pembayaran ini sudah dicatat pada {0}.
+This payment was already reversed.,Pembayaran ini sudah dibatalkan.
+This payment was already {0}.,Pembayaran ini sudah {0}.
+This period,Periode ini
+This person has access beyond your properties - ask IT.,Orang ini punya akses di luar properti Anda - hubungi IT.
+"This phone number belongs to a blacklisted guest. Only a Hotel Admin can book them, with a reason.","Nomor telepon ini milik tamu yang masuk blacklist. Hanya Hotel Admin yang bisa membuat booking untuknya, dengan alasan."
+This pickup was already collected.,Laundry ini sudah diambil.
+This printer is not a print station.,Printer ini bukan stasiun cetak.
+This property cannot be booked as an Entire Villa for these dates because an individual room is already booked at {0} under Reservation {1}.,Properti ini tidak bisa dibooking sebagai Seluruh Villa pada tanggal ini karena satu kamar sudah dibooking di {0} dengan Reservasi {1}.
+This property does not keep ID images. Verify the ID at check-in instead.,Properti ini tidak menyimpan gambar identitas. Verifikasi identitas saat check-in saja.
+This property does not take payments through {0}.,Properti ini tidak menerima pembayaran lewat {0}.
+This property requires a stay of at least {0} nights.,Properti ini mengharuskan menginap minimal {0} malam.
+This report is private.,Laporan ini bersifat pribadi.
+This room already has an open case.,Kamar ini sudah punya kasus terbuka.
+This room cannot be booked for these dates because the Entire Villa is already booked at {0} under Reservation {1}.,Kamar ini tidak bisa dibooking pada tanggal ini karena Seluruh Villa sudah dibooking di {0} dengan Reservasi {1}.
+This room type,Tipe kamar ini
+This service account has been revoked.,Akun layanan ini telah dicabut.
+This service account has no properties.,Akun layanan ini tidak memiliki properti.
+This service account is revoked. Create a new one.,Akun layanan ini sudah dicabut. Buat yang baru.
+This service account's scope has no MCP tools.,Cakupan akun layanan ini tidak memiliki tool MCP.
+This stay bills to no company. Set one with change_stay_company first.,Masa menginap ini tidak ditagihkan ke perusahaan mana pun. Atur dulu dengan change_stay_company.
+This stay is not leaving before its booked date.,Masa menginap ini tidak berakhir sebelum tanggal yang dibooking.
+This stay is priced by hand; its rates are not re-quoted.,Harga masa menginap ini diatur manual; rate-nya tidak dihitung ulang.
+This stay is {0} - no new instructions.,Masa menginap ini berstatus {0} - tidak bisa menambah instruksi baru.
+"This stay is {0}, so there is nothing to check out.","Masa menginap ini berstatus {0}, sehingga tidak ada proses check-out yang dapat dilakukan."
+This stay is {0}; its company can't change now.,Masa menginap ini berstatus {0}; perusahaannya tidak bisa diganti sekarang.
+This step is not finished yet.,Langkah ini belum selesai.
+This ticket is already open.,Tiket ini sudah terbuka.
+This ticket is already {0}.,Tiket ini sudah {0}.
+This ticket is {0}. Reopen it before assigning it.,Status tiket ini {0}. Buka kembali sebelum menugaskannya.
+Ticket,Tiket
+Tickets,Tiket
+Tickets by category,Tiket per kategori
+Tickets by priority,Tiket per prioritas
+Till,Laci kasir
+Tills,Laci kasir
+Times Reopened,Jumlah dibuka kembali
+Times Used,Jumlah dipakai
+"Times are HH:MM, e.g. 10:00.","Format jam HH:MM, contoh: 10:00."
+Timezone,Zona waktu
+Timing,Waktu
+Title,Judul
+To,Sampai
+To (exclusive),Sampai (tidak termasuk)
+To Terminal,Ke terminal
+To date must be on or after from date.,Tanggal akhir harus sama dengan atau setelah tanggal awal.
+Token Auth Method,Metode autentikasi token
+Too many requests - try again within the hour.,Terlalu banyak permintaan - coba lagi dalam satu jam.
+Total,Total
+Total At Menu Prices,Total berdasarkan harga menu
+Total Cost,Total biaya aktual
+Total Revenue,Total pendapatan
+Total excl. VAT,Total tanpa VAT
+Total incl. VAT,Total termasuk VAT
+Total revenue,Total pendapatan
+Totals,Total
+Tracking stock also needs the right to manage stock.,Melacak stok juga memerlukan izin mengelola stok.
+Transaction Code,Kode Transaksi
+Travel Agent,Agen perjalanan
+Treatment,Treatment
+Trigger,Pemicu
+TripAdvisor URL,URL TripAdvisor
+Try again,Coba lagi
+Try again from the refund window.,Coba lagi dari jendela refund.
+"Turn it on, add photos and policies.","Aktifkan, lalu tambahkan foto dan kebijakan."
+Turnaround,Waktu proses
+Turnaround hours,Jam proses
+Turnover Buffer (hours),Jeda turnover (jam)
+Type,Tipe
+"Type the new guest's name, or pick an existing guest.","Ketik nama tamu baru, atau pilih tamu yang sudah ada."
+Type the waiter's name.,Ketik nama pelayan.
+Typed Price,Harga yang diketik
+UBL XML,UBL XML
+UUID,UUID
+Unapplied credit,Kredit belum dialokasikan
+Unit,Unit
+Unit Kind,Jenis unit
+Unit Name,Nama unit
+Unit Type,Tipe unit
+Unit Types,Tipe unit
+Unit locked,Satuan terkunci
+Units,Unit
+Units Owned,Unit yang dimiliki
+Units per Bought Unit,Satuan stok per satuan beli
+Unknown End of Day step: {0},Langkah Akhir Hari tidak dikenal: {0}
+Unknown ID type {0}. Use one of: {1}.,Jenis identitas {0} tidak dikenal. Gunakan salah satu: {1}.
+Unknown category: {0},Kategori tidak dikenal: {0}
+Unknown channel: {0},Channel tidak dikenal: {0}
+Unknown check: {0},Pemeriksaan tidak dikenal: {0}
+Unknown company {0}.,Perusahaan {0} tidak dikenal.
+Unknown connection type.,Jenis koneksi tidak dikenal.
+Unknown dataset: {0},Dataset tidak dikenal: {0}
+Unknown document.,Dokumen tidak dikenal.
+Unknown document: {0},Dokumen tidak dikenal: {0}
+Unknown event {0}. Use one of: {1}.,Event {0} tidak dikenal. Gunakan salah satu dari: {1}.
+Unknown guest response: {0},Respons tamu tidak dikenal: {0}
+Unknown ledger {0}.,Ledger {0} tidak dikenal.
+Unknown membership period.,Periode keanggotaan tidak dikenal.
+Unknown module(s): {0},Modul tidak dikenal: {0}
+Unknown order.,Pesanan tidak dikenal.
+Unknown printer.,Printer tidak dikenal.
+Unknown property.,Properti tidak dikenal.
+Unknown property: {0},Properti tidak dikenal: {0}
+Unknown rate option: {0},Opsi rate tidak dikenal: {0}
+Unknown receipt kind: {0},Jenis kuitansi tidak dikenal: {0}
+Unknown register: {0},Register tidak dikenal: {0}
+Unknown report pack: {0},Paket laporan tidak dikenal: {0}
+Unknown role: {0},Peran tidak dikenal: {0}
+Unknown scope: {0},Cakupan tidak dikenal: {0}
+Unknown session {0}. Pick one of: {1}.,Sesi {0} tidak dikenal. Pilih salah satu: {1}.
+Unknown settings page: {0},Halaman pengaturan tidak dikenal: {0}
+Unknown template: {0}.,Template tidak dikenal: {0}.
+Unknown tool: {0},Tool tidak dikenal: {0}
+Url,URL
+Use Check out to check a guest out: it makes sure every bill is cleared first.,Gunakan fitur Check-out untuk memproses check-out tamu. Sistem akan memastikan semua bill sudah diselesaikan terlebih dahulu.
+Use Property Default Credit Days,Gunakan tempo kredit default properti
+Use the Cancel action (or the cancel_reservation API) so the cancellation policy is applied.,Gunakan tindakan Batalkan (atau API cancel_reservation) agar kebijakan pembatalan diterapkan.
+Use the {0} screen for this step.,Gunakan layar {0} untuk langkah ini.
+User,Pengguna
+Uses,Bahan yang dipakai
+Usual Room,Ruang yang biasa dipakai
+Usual expense category,Kategori pengeluaran biasa
+VAT,VAT
+VAT / tax applies to the levy,VAT / pajak berlaku atas biaya tambahan
+"VAT number (15 digits, starting and ending with 3)","Nomor VAT (15 digit, diawali dan diakhiri angka 3)"
+VAT registration number,Nomor registrasi VAT
+VIP,VIP
+Valet Parking,Parkir valet
+Valid From,Berlaku dari
+Valid To,Berlaku sampai
+Value,Nilai
+Variance,Selisih
+Variance %,Selisih %
+Variance Approved By,Selisih disetujui oleh
+Variance Review,Peninjauan selisih
+Veg,Veg
+Vendor,Pemasok
+Vendor name,Nama pemasok
+Vendor {0} not found at this property.,Pemasok {0} tidak ditemukan di properti ini.
+Venue,Venue
+Venue Agreed Rate,Rate venue disepakati
+Venue Booking,Booking Venue
+Venue Code,Kode venue
+Venue Name,Nama venue
+Venue Rack Rate,Rack rate venue
+Venue Type,Jenis venue
+Verified By,Diverifikasi oleh
+Verified On,Diverifikasi pada
+"Verify ID for {0}, capture on the GRC after check-in if needed.","Verifikasi identitas {0}, rekam di GRC setelah check-in jika perlu."
+Version,Versi
+View,Lihat
+Villa has no rooms,Villa tidak punya kamar
+Villa lockout: {0} is booked for these dates.,Villa terkunci: {0} sudah dibooking pada tanggal ini.
+Visa (foreign guests),Visa (tamu asing)
+Visa Document,Dokumen visa
+Visa Number,Nomor visa
+Visa Type,Jenis visa
+Visa Valid Until,Visa berlaku sampai
+Visit,Kunjungan
+Visit limit,Batas kunjungan
+Visits used,Kunjungan terpakai
+Void Approved By,Void disetujui oleh
+Void Reason,Alasan void
+Void Seen,Void sudah dilihat
+Voided,Di-void
+Voided By,Di-void oleh
+Voids & allowances,Void & potongan
+Voids and allowances,Void dan potongan
+Volume by guest vs house,Volume tamu vs house
+Voucher,Voucher
+Voucher Code,Kode voucher
+Voucher Share,Porsi voucher
+Waiter,Waiter
+Waiters,Waiter
+Waive No-show Fee for OTA Bookings,Bebaskan biaya no-show untuk booking OTA
+Waiving a deposit needs a reason.,Membebaskan deposit memerlukan alasan.
+Wants Connecting Rooms,Ingin kamar connecting
+Wastage needs a reason.,Bahan terbuang memerlukan alasan.
+Wasted quantity must be above zero.,Jumlah terbuang harus di atas nol.
+We will serve:,Kami akan menyajikan:
+Webhook,Webhook
+Webhook Secret,Secret webhook
+Webhook URLs must use https://.,URL webhook harus menggunakan https://.
+Webhooks can't be sent to internal hosts.,Webhook tidak dapat dikirim ke host internal.
+"Webhooks can't be sent to private, loopback or internal addresses.","Webhook tidak dapat dikirim ke alamat privat, loopback, atau internal."
+Website,Situs web
+Weekday,Hari dalam minggu
+"Welcome, please let us know if you need anything.","Selamat datang, silakan beri tahu kami jika Anda memerlukan sesuatu."
+What it comes with,Sudah termasuk
+What to say to the guest,Yang disampaikan kepada tamu
+What was asked for can't change. Reject it and ask again.,"Yang sudah diajukan tidak bisa diubah. Tolak, lalu ajukan lagi."
+What was proposed can't change. Reject it and record it again.,"Yang sudah diusulkan tidak bisa diubah. Tolak, lalu catat lagi."
+What was withheld can't change. Reverse the payment instead.,Jumlah yang sudah dipotong tidak bisa diubah. Batalkan saja pembayarannya.
+What you sell and the base rate (BAR) for each.,Tipe kamar yang dijual beserta rate dasar (BAR) untuk masing-masing tipe.
+When,Waktu
+When Occupancy ≥ %,Saat occupancy ≥ %
+Where / Who,Di mana / Siapa
+"Which station prints which tickets, and where bills print.","Station mana mencetak tiket apa, dan di mana bill dicetak."
+Who,Siapa
+Who authorized the NC? (captain / chef / GM…),Siapa yang mengotorisasi NC? (captain / chef / GM…)
+Whole place,Seluruh tempat
+Whole place: the guest gets every room as one unit.,Seluruh tempat: tamu mendapat semua kamar sebagai satu unit.
+Whose function is this? A customer name is required.,Ini acara siapa? Nama pelanggan wajib diisi.
+Whose reservation is it?,Reservasi atas nama siapa?
+Why,Alasan
+Why It Failed,Alasan tidak lolos
+Why it was cancelled,Alasan dibatalkan
+WiFi Network,Jaringan WiFi
+WiFi Password / Coupons,Kata sandi / kupon WiFi
+Wish farewell and return the remaining deposit of {0}.,Sampaikan salam perpisahan dan kembalikan sisa deposit sebesar {0}.
+Withheld Amount,Jumlah ditahan
+Withheld On,Dipotong pada
+Withholding a deposit needs a reason.,Menahan deposit memerlukan alasan.
+"Workable, though under the {0}% a banquet normally holds.","Masih layak, meski di bawah {0}% yang biasanya diperoleh banquet."
+Write the instruction.,Tulis instruksinya.
+Write the note first.,Tulis catatannya dulu.
+Wrong payment mode pressed,Salah tekan metode pembayaran
+You asked for this allowance; another manager approves it.,Anda yang mengajukan potongan ini; manajer lain yang harus menyetujuinya.
+You can only book a unit you manage.,Anda hanya bisa membooking unit yang Anda kelola.
+You can only give access to your own properties.,Anda hanya dapat memberikan akses ke properti Anda sendiri.
+You can only hold a unit you manage.,Anda hanya bisa meng-hold unit yang Anda kelola.
+You can only release a hold you placed.,Anda hanya bisa melepas hold yang Anda buat.
+You can refund up to {0}.,Anda bisa me-refund hingga {0}.
+You can set the rate only of a unit type whose units are all yours.,Anda hanya bisa mengatur rate untuk tipe unit yang seluruh unitnya milik Anda.
+You can't change your own AI access.,Anda tidak bisa mengubah akses AI Anda sendiri.
+You can't change your own access - ask another admin.,Anda tidak dapat mengubah akses Anda sendiri - minta admin lain.
+You can't change your own job title - ask another admin.,Anda tidak dapat mengubah jabatan Anda sendiri - minta admin lain.
+You cannot edit this report.,Anda tidak bisa mengedit laporan ini.
+You don't have access to {0}.,Anda tidak memiliki akses ke {0}.
+You don't have units at any property.,Anda tidak punya unit di properti mana pun.
+You don't have units at this property.,Anda tidak punya unit di properti ini.
+You recorded this payment; another Finance user confirms it.,Anda yang mencatat pembayaran ini; pengguna Keuangan lain yang harus mengonfirmasinya.
+You will get offers from {0} on WhatsApp. Reply STOP at any time to opt out.,Anda akan menerima penawaran dari {0} di WhatsApp. Balas STOP kapan saja untuk berhenti.
+You will no longer get offers from {0}. Booking and stay messages continue. Reply START to opt in again.,Anda tidak akan menerima penawaran dari {0} lagi. Pesan soal booking dan masa menginap tetap dikirim. Balas START untuk berlangganan lagi.
+Your AI key is out of credit. Top it up with your provider or change the key in Settings > AI assistant.,Saldo kredit untuk API key AI Anda sudah habis. Isi ulang melalui penyedia layanan Anda atau ganti key di Pengaturan > Asisten AI.
+"Your AI provider will act as {0}, within your role. Prices, taxes and availability stay in Kamra. Every action is recorded under your name in the Activity log.","Penyedia AI Anda akan bertindak sebagai {0}, sebatas peran Anda. Harga, pajak, dan ketersediaan tetap di Kamra. Setiap tindakan dicatat atas nama Anda di Log Aktivitas."
+"Your bill for {0} is attached: {1} billed, {2} due.","Bill Anda untuk {0} terlampir: {1} telah ditagihkan, {2} masih harus dibayar."
+Your booking request at {0},Permintaan booking Anda di {0}
+Your food tasting for {0},Food tasting Anda untuk {0}
+Your own role. What it may do is set in Role Permission Manager.,Peran buatan Anda sendiri. Izin yang dimiliki peran tersebut diatur di Role Permission Manager.
+Your role can settle the bill but not check the guest out. Ask Front Desk or a Hotel Admin to press Check out.,Peran Anda bisa melunasi bill tetapi tidak bisa check-out tamu. Minta Front Desk atau Hotel Admin menekan Check-out.
+Your role can't change {0} settings.,Peran Anda tidak dapat mengubah pengaturan {0}.
+Your role cannot open this report.,Peran Anda tidak bisa membuka laporan ini.
+Your role cannot run any part of this pack.,Peran Anda tidak bisa menjalankan bagian mana pun dari paket ini.
+Your role cannot run this dataset.,Peran Anda tidak bisa menjalankan dataset ini.
+Your role cannot save this dataset.,Peran Anda tidak bisa menyimpan dataset ini.
+Your statement of account is attached.,Statement of account Anda terlampir.
+Your stay at {0} is confirmed,Masa menginap Anda di {0} sudah dikonfirmasi
+Your team,Tim Anda
+Your till is closed. Open it here to take or give back money.,Laci kasir Anda tertutup. Buka di sini untuk menerima atau mengembalikan uang.
+ZATCA response,Respons ZATCA
+a holiday package,paket liburan
+a rate plan,rate plan
+a voucher,voucher
+acknowledge must be a list of check keys.,acknowledge harus berupa daftar kunci pemeriksaan.
+advance {0},uang muka {0}
+"an OTA total, which already sets the price","total OTA, yang sudah menentukan harga"
+an agreed rate,rate yang disepakati
+and,dan
+billing,billing
+charge_type must be one of: {0}.,charge_type harus salah satu dari: {0}.
+company change,pergantian perusahaan
+dataset or name is required.,dataset atau name wajib diisi.
+due in 3 days,jatuh tempo dalam 3 hari
+due today,jatuh tempo hari ini
+early check-in,early check-in
+emailed,terkirim melalui email
+issued,diterbitkan
+late checkout,late check-out
+master_pays must be one of: {0},master_pays harus salah satu dari: {0}
+month-end bills for {0},bill akhir bulan untuk {0}
+move must be rules or guest.,move harus rules atau guest.
+"night_prices must be a list of {date, price}.","night_prices harus berupa daftar {date, price}."
+none,tidak ada
+nowhere,tidak ada
+property and key are required to create an SOP.,properti dan kunci wajib diisi untuk membuat SOP.
+security deposit {0},uang jaminan {0}
+statements,statement
+the company's negotiated rate plan,rate plan negosiasi perusahaan
+the group's block rate,rate blok grup
+the guest,tamu
+the long-stay discount,diskon long stay
+this bill,bill ini
+"ticket_id is required (the POS check number, up to 140 characters).","ticket_id wajib diisi (nomor bill POS, maksimal 140 karakter)."
+vs previous period,vs periode sebelumnya
+{0} (in {1}),{0} (dalam {1})
+{0} - upgrades,{0} - upgrade
+{0} adults (max {1}),{0} dewasa (maks. {1})
+{0} already has a floor called {1}.,{0} sudah punya lantai bernama {1}.
+{0} already has an account here ({1}).,{0} sudah punya akun di sini ({1}).
+"{0} already has stock history or is on a recipe, so its unit stays {1}.","{0} sudah punya riwayat stok atau dipakai di resep, jadi satuannya tetap {1}."
+"{0} already has stock history, so ""Made here"" stays as it is.","{0} sudah punya riwayat stok, jadi ""Dibuat di sini"" tidak bisa diubah."
+{0} already tracks its own stock.,{0} sudah melacak stoknya sendiri.
+"{0} answered {1}, not the app manifest.","{0} membalas {1}, bukan manifest aplikasi."
+{0} belongs to another property.,{0} milik properti lain.
+{0} bill from {1},Bill {0} dari {1}
+{0} bill(s) for this stay are not on the guest's bill yet: {1}. Post them to the room or settle them before check-out.,{0} bill untuk masa menginap ini belum dibebankan ke bill tamu: {1}. Masukkan biayanya ke kamar atau lunasi sebelum check-out.
+{0} booking. The guest pays the hotel.,Booking {0}. Tamu membayar ke hotel.
+"{0} can move to the city ledger (company has credit). Confirm, then check out.","{0} dapat dipindahkan ke city ledger (perusahaan punya kredit). Konfirmasi, lalu check-out."
+{0} can't approve allowances here. It needs: {1}.,{0} tidak bisa menyetujui potongan di sini. Diperlukan: {1}.
+{0} can't be above {1}.,{0} tidak boleh lebih dari {1}.
+{0} can't be below {1}.,{0} tidak boleh kurang dari {1}.
+{0} can't be billed on an invoice.,{0} tidak bisa ditagihkan lewat invoice.
+{0} can't be switched off.,{0} tidak dapat dinonaktifkan.
+{0} can't go back to stock.,{0} tidak bisa dikembalikan ke stok.
+"{0} can't sleep {1}. Reduce the party, pick a bigger room type, or book additional rooms — use a Group Booking for large parties.","Kapasitas {0} tidak cukup untuk menampung {1} orang. Kurangi jumlah tamu, pilih tipe kamar yang lebih besar, atau booking kamar tambahan — gunakan Booking grup untuk rombongan besar."
+{0} cannot approve this. A rate correction needs a Finance or Hotel Admin user.,{0} tidak bisa menyetujui ini. Koreksi rate memerlukan pengguna Keuangan atau Hotel Admin.
+{0} cannot be assigned tickets (needs a front desk or housekeeping role).,{0} tidak bisa diberi tugas tiket (perlu peran front desk atau housekeeping).
+{0} cannot be made from itself.,{0} tidak bisa dibuat dari dirinya sendiri.
+{0} cannot be skipped — assign a room first.,{0} tidak bisa dilewati — tetapkan kamar dulu.
+{0} cannot leave before they arrived.,{0} tidak bisa berangkat sebelum tiba.
+{0} children (max {1}),{0} anak (maks. {1})
+{0} day(s) before arrival: inside the fee window. Estimated fee {1} ({2}).,{0} hari sebelum kedatangan: masuk periode kena biaya. Perkiraan biaya {1} ({2}).
+{0} day(s) before arrival: outside the fee window (or no fee). Cancellation is free.,{0} hari sebelum kedatangan: di luar periode kena biaya (atau tanpa biaya). Pembatalan gratis.
+{0} dish(es) use this ingredient. Deactivate it instead.,{0} hidangan memakai bahan ini. Nonaktifkan saja.
+{0} does not offer that choice.,{0} tidak menawarkan pilihan tersebut.
+{0} does not take ARI changes.,{0} tidak menerima perubahan ARI.
+{0} existing {1} line(s) totaling {2}: avoid a duplicate unless intentional.,Sudah ada {0} baris biaya {1} dengan total {2}: hindari duplikasi kecuali memang disengaja.
+{0} extra guests (max {1}),{0} tamu tambahan (maks. {1})
+{0} for your event on {1},{0} untuk acara Anda pada {1}
+{0} for your event on {1}: {2}. Pay here: {3},{0} untuk acara Anda pada {1}: {2}. Bayar di sini: {3}
+{0} guests above what it sleeps (max {1}),{0} tamu melebihi kapasitas tidurnya (maks. {1})
+{0} has a recipe. Delete the recipe first.,{0} punya resep. Hapus dulu resepnya.
+{0} has collected the room. Extras are paid by the guest.,{0} sudah menagih biaya kamar. Biaya tambahan dibayar tamu.
+{0} has no amount to pay.,{0} tidak punya jumlah yang harus dibayar.
+{0} has no billing contact email. Add one on the corporate account or type an address.,{0} tidak punya email kontak penagihan. Tambahkan di akun korporat atau ketik alamatnya.
+{0} has no buying unit.,{0} tidak punya satuan beli.
+{0} has no checked-in guest to post to. Take payment at the outlet to close it.,Tidak ada tamu yang sudah check-in di {0} untuk menerima posting ini. Terima pembayaran di outlet untuk menutup bill.
+"{0} has no rooms of its own and the property has other villa types, so Kamra can't tell which rooms it takes. Add Room records under {0}, or assign a room before check-in.","{0} tidak memiliki kamar sendiri dan properti ini memiliki tipe villa lain, sehingga Kamra tidak dapat menentukan kamar mana saja yang termasuk di dalamnya. Tambahkan data kamar di bawah {0}, atau tetapkan kamar sebelum check-in."
+{0} has nothing open on this account.,{0} tidak punya tagihan terbuka di akun ini.
+{0} has staff roles: their property access is left as set in Staff & Access.,{0} punya peran staf: akses propertinya dibiarkan sesuai pengaturan di Staf & Akses.
+"{0} is a guest account, not a login.","{0} adalah akun tamu, bukan login."
+"{0} is a guest account, not staff.","{0} adalah akun tamu, bukan staf."
+"{0} is already confirmed for {1} on {2}{3}.{4} Move one of them, or use a different hall.","{0} sudah dikonfirmasi untuk {1} pada {2}{3}.{4} Pindahkan salah satunya, atau gunakan hall lain."
+{0} is already connected. Disconnect it first.,{0} sudah terhubung. Putuskan dulu koneksinya.
+{0} is already received.,{0} sudah diterima.
+{0} is at capacity ({1}).,{0} sudah mencapai kapasitas ({1}).
+{0} is booked to arrive on {1}. Checking in now moves the arrival to {2} and bills the extra night(s).,{0} dijadwalkan tiba pada {1}. Check-in sekarang memindahkan kedatangan ke {2} dan menagih malam tambahannya.
+{0} is closed at that time.,{0} tutup pada jam tersebut.
+{0} is closed for sale on {1}.,{0} ditutup untuk penjualan pada {1}.
+{0} is disabled. Turn it back on to enter a bill.,{0} dinonaktifkan. Aktifkan lagi untuk memasukkan bill.
+{0} is fully booked then.,{0} sudah penuh dipesan pada waktu tersebut.
+{0} is in this group twice.,{0} ada dua kali di grup ini.
+{0} is leaving {1} night(s) early (booked to {2}). Give the reason (early_reason) so the stay is shortened and the property's early departure charge ({3}) applies.,{0} berangkat {1} malam lebih awal (dibooking sampai {2}). Isi alasan (early_reason) agar masa menginap dipersingkat dan biaya keberangkatan awal properti ({3}) diterapkan.
+{0} is made here itself. Take it out of the recipe of {1}.,{0} sendiri dibuat di sini. Keluarkan dari resep {1}.
+{0} is made here too. Use only bought ingredients.,{0} juga dibuat di sini. Gunakan hanya bahan yang dibeli.
+"{0} is made here. Record it with Produce, not as a delivery.","{0} dibuat di sini. Catat dengan Produksi, bukan sebagai penerimaan barang."
+{0} is more than the trip still owes ({1}).,{0} melebihi sisa yang masih harus dibayar untuk perjalanan ini ({1}).
+{0} is not a Kamra language.,{0} bukan bahasa yang ada di Kamra.
+{0} is not a base64 Ed25519 public key.,{0} bukan public key Ed25519 base64.
+{0} is not a check-in step at this property.,{0} bukan langkah check-in di properti ini.
+{0} is not a company payment.,{0} bukan pembayaran perusahaan.
+{0} is not a dish of this outlet.,{0} bukan hidangan outlet ini.
+{0} is not a night of this booking.,{0} bukan salah satu malam pada booking ini.
+{0} is not a night of this stay ({1} to {2}).,{0} bukan malam dalam masa menginap ini ({1} sampai {2}).
+{0} is not a note or coin here. Count in: {1}.,{0} bukan pecahan uang kertas atau koin di sini. Hitung dalam: {1}.
+{0} is not a payment mode here. Pick one of: {1}.,{0} bukan metode pembayaran di sini. Pilih salah satu: {1}.
+{0} is not a unit of this property.,{0} bukan unit di properti ini.
+{0} is not a unit type of this property.,{0} bukan tipe unit di properti ini.
+{0} is not a valid app manifest.,{0} bukan manifest aplikasi yang valid.
+{0} is not a valid night.,{0} bukan malam yang valid.
+{0} is not an active user.,{0} bukan pengguna aktif.
+{0} is not an email address.,{0} bukan alamat email.
+{0} is not available for this property's country.,{0} tidak tersedia untuk negara properti ini.
+{0} is not billed on this account.,{0} tidak ditagihkan ke akun ini.
+{0} is not blocking the audit - nothing to acknowledge.,{0} tidak memblokir audit - tidak ada yang perlu diakui.
+{0} is not closed yet. It posts after its night audit.,{0} belum ditutup. Posting dilakukan setelah night audit-nya.
+{0} is not housekeeping staff at this property.,{0} bukan staf housekeeping di properti ini.
+{0} is not made here.,{0} tidak dibuat di sini.
+{0} is not offered for this property's country. Available: {1}.,{0} tidak tersedia di negara tempat properti ini berada. Tersedia: {1}.
+{0} is not one of this owner's units.,{0} bukan salah satu unit pemilik ini.
+{0} is not open.,{0} sedang tidak buka.
+{0} is not posted to ERPNext.,{0} belum diposting ke ERPNext.
+{0} is not valid. GA4 looks like G-XXXXXXXXXX; a Meta Pixel ID is digits only.,{0} tidak valid. ID Pengukuran GA4 memiliki format seperti G-XXXXXXXXXX; ID Meta Pixel hanya berisi angka.
+{0} is not waiting to pair.,{0} tidak sedang menunggu pairing.
+{0} is outside this service account's scope.,{0} berada di luar cakupan akun layanan ini.
+{0} is over this property's limit for one POS room charge ({1}). Settle it at the outlet or ask the front desk.,{0} melebihi batas properti untuk satu transaksi POS yang dibebankan ke kamar ({1}). Lunasi di outlet atau hubungi front desk.
+{0} is paid access. Complimentary is not available.,{0} adalah akses berbayar. Complimentary tidak tersedia.
+{0} is sold out for {1}: {2} of {3} rooms sold and the overbooking allowance ({4}%) is used up.,{0} habis terjual untuk {1}: {2} dari {3} kamar terjual dan kuota overbooking ({4}%) sudah terpakai habis.
+{0} is sold out for {1}: {2} of {3} rooms sold and {4} held for group blocks until their cutoff.,{0} habis terjual untuk {1}: {2} dari {3} kamar terjual dan {4} kamar ditahan untuk alokasi grup hingga batas waktu pengambilan.
+{0} is sold out for {1}: {2} of {3} sellable rooms sold ({4} out of order or blocked).,{0} habis terjual untuk {1}: {2} dari {3} kamar yang dapat dijual sudah terjual ({4} kamar tidak dapat digunakan atau diblokir).
+{0} is switched off. Turn it on from Languages in Settings.,{0} dinonaktifkan. Aktifkan dari Bahasa di Pengaturan.
+"{0} is used to make {1}, so it cannot be made here itself.","{0} dipakai untuk membuat {1}, jadi bahan itu sendiri tidak bisa dibuat di sini."
+{0} is withheld at {1}%.,{0} dipotong dengan tarif {1}%.
+"{0} is {1} now (it was {2} when you changed it offline), so your change to {3} was not applied.","{0} sekarang berstatus {1} (statusnya {2} saat Anda mengubahnya secara offline), jadi perubahan Anda ke {3} tidak diterapkan."
+"{0} is {1}, not a pending request.","{0} berstatus {1}, bukan permintaan yang masih menunggu."
+{0} isn't a setting on this page.,{0} bukan pengaturan di halaman ini.
+{0} key(s),{0} kunci
+{0} key(s) issued.,{0} kunci diserahkan.
+{0} more adults,{0} dewasa lagi
+{0} must be a number.,{0} harus berupa angka.
+{0} must be a time like 14:00.,"{0} harus berupa jam, contoh: 14:00."
+"{0} must be on {1}, where the manifest is.","{0} harus berada di {1}, tempat manifest berada."
+{0} needs a stay of at least {1} nights.,{0} mengharuskan menginap minimal {1} malam.
+{0} needs an admin and can't be in a scope.,{0} memerlukan admin dan tidak bisa dimasukkan ke cakupan.
+{0} of deposit is still held. Record the refund as a receipt before closing again.,Deposit sebesar {0} masih ditahan. Catat refund-nya sebagai kuitansi sebelum menutup lagi.
+{0} on extras,{0} atas biaya ekstra
+{0} on {1} - not yet agreed.,{0} di {1} - belum disepakati.
+"{0} on {1}: {2} blocked, {3} free","{0} pada {1}: {2} diblok, {3} tersedia"
+{0} open item(s) still unsettled.,{0} poin yang masih terbuka belum diselesaikan.
+{0} pays as agreed; the rest is paid by the guest.,{0} membayar sesuai kesepakatan; sisanya dibayar tamu.
+{0} recipe(s) use this ingredient. Deactivate it instead.,{0} resep memakai bahan ini. Nonaktifkan saja.
+{0} rental,Sewa {0}
+{0} room(s) of the group are still in house. Their new charges open a new group bill.,{0} kamar grup masih in-house. Biaya barunya akan membuka bill grup baru.
+{0} rows,{0} baris
+{0} seats {1}; this function is {2} pax.,{0} berkapasitas {1} kursi; acara ini {2} pax.
+{0} sleeps {1}. Up to {2} more can be booked by arrangement - give a reason on the booking to record who agreed it.,Kapasitas {0} adalah {1} orang. Hingga {2} orang tambahan dapat diterima berdasarkan kesepakatan. Cantumkan alasan pada booking untuk mencatat siapa yang menyetujuinya.
+{0} still has open items - resolve them or acknowledge with a reason.,{0} masih punya item terbuka - selesaikan atau akui dengan alasan.
+{0} to {1},{0} sampai {1}
+{0} tracks its own stock: its recipe is that one item. Stop tracking to change it.,{0} melacak stoknya sendiri: resepnya adalah item itu saja. Pilih Berhenti melacak untuk mengubahnya.
+{0} {1} is before the business date ({2}). Only Finance or Hotel Admin can use a past date.,{0} {1} lebih awal daripada tanggal bisnis ({2}). Hanya Keuangan atau Hotel Admin yang bisa memakai tanggal lampau.
+{0}. Nothing to pay now.,{0}. Tidak ada yang perlu dibayar sekarang.
+{0}. Still to pay: {1}.,{0}. Masih harus dibayar: {1}.
+{0}: a choice cannot take money off the price.,{0}: pilihan tidak boleh mengurangi harga.
+{0}: an AI agent can't override a credit block. {1} Ask Finance or a Hotel Admin.,{0}: agen AI tidak bisa mengesampingkan blokir kredit. {1} Mintalah ke Keuangan atau Hotel Admin.
+{0}: an address with # can't be a redirect.,{0}: alamat yang memuat # tidak bisa dipakai sebagai redirect.
+{0}: choose {1}. Choices: {2}.,{0}: pilih {1}. Pilihan: {2}.
+{0}: every ingredient needs a quantity above zero.,{0}: setiap bahan memerlukan jumlah di atas nol.
+{0}: pick one of {1}.,{0}: pilih salah satu dari {1}.
+{0}: reminder sent for {1} ({2}),{0}: pengingat terkirim untuk {1} ({2})
+{0}: remove the user name and password.,{0}: hapus nama pengguna dan kata sandi.
+{0}: returned count must be between 0 and {1}.,{0}: jumlah yang dikembalikan harus antara 0 dan {1}.
+{0}: the stay must be inside the group's dates.,{0}: masa menginap harus berada dalam rentang tanggal grup.
+{0}: use a full https:// address.,{0}: gunakan alamat https:// lengkap.
+{0}: wildcards are not allowed; enter the exact address.,{0}: wildcard tidak diizinkan; masukkan alamat yang persis.
+{0}: {1},{0}: {1}
+{0}: {1} - {2} Credit control blocks this {3}. Finance or a Hotel Admin can override it with a reason.,{0}: {1} - {2} Kontrol kredit memblokir {3} ini. Keuangan atau Hotel Admin bisa mengesampingkannya dengan alasan.
+{0}: {1} belongs to another outlet.,{0}: {1} milik outlet lain.
+"{0}: {1} blocked, {2} free","{0}: {1} diblok, {2} tersedia"
+{0}: {1} due {2}.,{0}: {1} jatuh tempo {2}.
+{0}: {1} is listed twice.,{0}: {1} tercantum dua kali.
+"{0}: {1} kept, {2} free","{0}: {1} ditahan, {2} tersedia"
+{0}: {1} takes at most {2} choices.,{0}: {1} maksimal {2} pilihan.
+{0}: {1} takes one choice only.,{0}: {1} hanya boleh satu pilihan.
+"{0}{1:,.2f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","{0}{1:,.2f} harus dikembalikan pada folio {2}, yang sudah dibuatkan invoice ({3}). Untuk refund, invoice harus dibatalkan dulu: buka folionya."
+"{0}{1:,.2f} overdue (oldest due {2}).","{0}{1:,.2f} lewat jatuh tempo (jatuh tempo tertua {2})."
+"{0}{1:,.2f} overdue by more than {2} days (oldest due {3}).","{0}{1:,.2f} lewat jatuh tempo lebih dari {2} hari (jatuh tempo tertua {3})."
+Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,Kontrol kredit memblokir {0}. {1} Lanjutkan check-in tanpa akun ini dan jangan terima uang untuk kamar. Keuangan atau Hotel Admin bisa menagihkan kamar ke akun ini nanti lewat Ganti perusahaan di tagihan.

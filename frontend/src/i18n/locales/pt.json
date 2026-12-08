@@ -7381,5 +7381,17 @@
   "Every property you have access to, in one list.": "Todas as propriedades às quais você tem acesso, em uma só lista.",
   "All owners": "Todos os proprietários",
   "Guest, room or reference": "Hóspede, quarto ou referência",
-  "Showing the first 200. Search to narrow the list.": "Mostrando as primeiras 200. Pesquise para filtrar a lista."
+  "Showing the first 200. Search to narrow the list.": "Mostrando as primeiras 200. Pesquise para filtrar a lista.",
+  "Bill the room to {ota}'s account": "Cobrar o quarto na conta de {ota}",
+  "the OTA": "a OTA",
+  "{ota} has already collected the room. On its account the room is settled with {ota}, and the guest pays only the extras.": "{ota} já recebeu pelo quarto. Na conta de {ota}, o quarto é acertado com ela e o hóspede paga só os extras.",
+  "Billing the room to an account is for the Front Desk or a Hotel Admin.": "Cobrar o quarto em uma conta é função da Recepção ou de um Administrador do hotel.",
+  "Bill the room to this account": "Cobrar o quarto nesta conta",
+  "Open an account for {ota} and bill the room to it": "Abrir uma conta para {ota} e cobrar o quarto nela",
+  "A company account on credit, with no billing rules. Your next {ota} booking finds it here.": "Uma conta de empresa a crédito, sem regras de cobrança. A próxima reserva de {ota} a encontrará aqui.",
+  "There is no account for {ota} yet. Ask Finance or a Hotel Admin to open it, or pick another account.": "Ainda não há uma conta para {ota}. Peça às Finanças ou a um Administrador do hotel que a abra, ou escolha outra conta.",
+  "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",
+  "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
+  "Bill the room to {account}?": "Cobrar o quarto em {account}?",
+  "Yes, bill the room": "Sim, cobrar o quarto"
 }

@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **578 endpoints**, generated from the source
+the UI and the AI use. **581 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1706,6 +1706,11 @@ after the property's credit control: a warning comes back in
 Hotel Admin passes `credit_override_reason` (logged). Agents can't
 override.
 
+The last room of a group in house is refused while the group bill has a
+balance: collect it on the group bill (a company with credit has it moved
+to the city ledger). A Hotel Admin can let the group leave by passing
+`group_bill_override_reason` (logged). Agents can't override.
+
 Leaving before the booked date: pass `early_reason` and the stay is
 first shortened to today with the property's early-departure charge
 (early_departure, below). Without it, a property whose charge is not
@@ -1718,6 +1723,7 @@ under "All Nights" every booked night is billed as before.
 | `credit_override_reason` | no | `None` |
 | `early_reason` | no | `None` |
 | `early_fee` | no | `None` |
+| `group_bill_override_reason` | no | `None` |
 
 ### `kamra.api.early_departure`
 
@@ -3722,6 +3728,40 @@ rate, and what the voucher would do. Each total is a real quote.
 | `meal_plan` | no | `None` |
 | `voucher_code` | no | `None` |
 
+### `kamra.rates.set_night_prices`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Price one or many nights, each [{room_type, date}], with a Season named
+for the night (setting it again changes it): either one `price` for all of
+them, with the limits of a price typed on New booking (above zero, at most 2
+decimals, below the ceiling), or a `percent` that goes on each night as a
+Percent season, taken from its BAR. At most 400 nights, from the business
+date up to 500 days ahead, inside the Rate Guardrails (and, for a price, the
+hurdle minimum). Every night is checked before any is written. `applies`
+says whether that season is the one pricing the night: a hotel season of the
+same room type with a higher priority still wins.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `nights` | yes |  |
+| `price` | no | `None` |
+| `percent` | no | `None` |
+
+### `kamra.rates.clear_night_prices`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Take nights back to what the room type's price and the hotel's own
+seasons say: removes the Seasons set_night_prices made, and only those.
+`cleared` counts the nights.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `nights` | yes |  |
+
 
 ## Service tickets (assign, resolve, timeline)
 
@@ -4691,8 +4731,12 @@ have to agree on what it was called.
 
 **POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
 
-Push the chargeable lines onto a bill. A function tied to a group
-rides the group's master folio; otherwise pass one explicitly.
+Push the chargeable lines, the service charge and the money already
+received onto a bill. A function tied to a group rides the group's
+master folio; otherwise pass one explicitly.
+
+The bill must be open and belong to the function's property. The
+response lists the lines posted and the payments copied.
 
 Alcohol is reported back rather than posted when the bill is a company
 or group folio - the same rule the folio itself enforces - so it can be
@@ -8009,6 +8053,24 @@ The desk confirms who pays (OTA, guest, company, group).
 | `reservation` | yes |  |
 | `payer` | yes |  |
 | `note` | no | `None` |
+
+### `kamra.checkin.bill_room_to_ota_account`
+
+**POST** · permission: `Reservation: guided_check_in` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+The OTA collected the room: bill the room to the OTA's company account,
+so the room goes to the account at check-out and the guest settles only
+the extras. `company` picks an account that exists; `create` takes the
+OTA's own account, opening it first when there is none (Finance or a Hotel
+Admin). Only for a booking that says the OTA prepaid and has no company -
+what that means for the bill is change_stay_company's job, which this
+calls. Hands back the check-in flow, with Who pays recorded as Company.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `company` | no | `None` |
+| `create` | no | `0` |
 
 ### `kamra.checkin.assign_checkin_room`
 

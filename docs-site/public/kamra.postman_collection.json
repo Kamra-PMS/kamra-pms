@@ -4046,7 +4046,7 @@
         "kamra.api.check_out"
        ]
       },
-      "description": "Check a guest out. What the company pays moves to the city ledger,\nafter the property's credit control: a warning comes back in\n`credit_warnings`; a block refuses (CREDIT_BLOCKED) unless Finance or a\nHotel Admin passes `credit_override_reason` (logged). Agents can't\noverride.\n\nLeaving before the booked date: pass `early_reason` and the stay is\nfirst shortened to today with the property's early-departure charge\n(early_departure, below). Without it, a property whose charge is not\n\"All Nights\" refuses, so unused nights are never billed by accident;\nunder \"All Nights\" every booked night is billed as before.",
+      "description": "Check a guest out. What the company pays moves to the city ledger,\nafter the property's credit control: a warning comes back in\n`credit_warnings`; a block refuses (CREDIT_BLOCKED) unless Finance or a\nHotel Admin passes `credit_override_reason` (logged). Agents can't\noverride.\n\nThe last room of a group in house is refused while the group bill has a\nbalance: collect it on the group bill (a company with credit has it moved\nto the city ledger). A Hotel Admin can let the group leave by passing\n`group_bill_override_reason` (logged). Agents can't override.\n\nLeaving before the booked date: pass `early_reason` and the stay is\nfirst shortened to today with the property's early-departure charge\n(early_departure, below). Without it, a property whose charge is not\n\"All Nights\" refuses, so unused nights are never billed by accident;\nunder \"All Nights\" every booked night is billed as before.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
@@ -8550,6 +8550,80 @@
        }
       }
      }
+    },
+    {
+     "name": "set_night_prices",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rates.set_night_prices",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rates.set_night_prices"
+       ]
+      },
+      "description": "Price one or many nights, each [{room_type, date}], with a Season named\nfor the night (setting it again changes it): either one `price` for all of\nthem, with the limits of a price typed on New booking (above zero, at most 2\ndecimals, below the ceiling), or a `percent` that goes on each night as a\nPercent season, taken from its BAR. At most 400 nights, from the business\ndate up to 500 days ahead, inside the Rate Guardrails (and, for a price, the\nhurdle minimum). Every night is checked before any is written. `applies`\nsays whether that season is the one pricing the night: a hotel season of the\nsame room type with a higher priority still wins.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"nights\": \"<nights>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "clear_night_prices",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rates.clear_night_prices",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rates.clear_night_prices"
+       ]
+      },
+      "description": "Take nights back to what the room type's price and the hotel's own\nseasons say: removes the Seasons set_night_prices made, and only those.\n`cleared` counts the nights.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"nights\": \"<nights>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },
@@ -11243,7 +11317,7 @@
         "kamra.banquet.post_to_folio"
        ]
       },
-      "description": "Push the chargeable lines onto a bill. A function tied to a group\nrides the group's master folio; otherwise pass one explicitly.\n\nAlcohol is reported back rather than posted when the bill is a company\nor group folio - the same rule the folio itself enforces - so it can be\nsettled separately instead of failing the whole post.",
+      "description": "Push the chargeable lines, the service charge and the money already\nreceived onto a bill. A function tied to a group rides the group's\nmaster folio; otherwise pass one explicitly.\n\nThe bill must be open and belong to the function's property. The\nresponse lists the lines posted and the payments copied.\n\nAlcohol is reported back rather than posted when the bill is a company\nor group folio - the same rule the folio itself enforces - so it can be\nsettled separately instead of failing the whole post.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"function\": \"EVT-2026-0001\",\n  \"folio\": \"FOLIO-2026-00001\"\n}",
@@ -19662,6 +19736,43 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"payer\": \"<payer>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "bill_room_to_ota_account",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.checkin.bill_room_to_ota_account",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.checkin.bill_room_to_ota_account"
+       ]
+      },
+      "description": "The OTA collected the room: bill the room to the OTA's company account,\nso the room goes to the account at check-out and the guest settles only\nthe extras. `company` picks an account that exists; `create` takes the\nOTA's own account, opening it first when there is none (Finance or a Hotel\nAdmin). Only for a booking that says the OTA prepaid and has no company -\nwhat that means for the bill is change_stay_company's job, which this\ncalls. Hands back the check-in flow, with Who pays recorded as Company.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"create\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
