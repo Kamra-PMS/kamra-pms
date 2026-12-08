@@ -906,7 +906,7 @@ export default function FolioView() {
               <span className="font-medium">
                 {data.guest?.name ?? folio.guest_name}
               </span>
-              {stay.company && (
+              {stay.company && data.bill_to && (
                 <span className="text-zinc-500"> · {stay.company}</span>
               )}
             </Fact>

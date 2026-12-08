@@ -775,6 +775,30 @@ def t13():
 		pass
 
 
+@check("invoice buyer: the guest's own bill is the guest's when the company pays the room")
+def t_guest_bill_buyer():
+	from kamra import api
+	from kamra.folio import post_room_night, target_folio
+	comp = frappe.get_doc({
+		"doctype": "Corporate Account", "company_name": "EVAL OTA Buyer",
+		"gstin": "300000000000003",
+		"billing_rules": [{"charge_type": "Room", "pay_by": "Company"}],
+	}).insert(ignore_permissions=True)
+	g = _guest("Eval Own Bill", "+91 70000 09107")
+	res = _res(g, "2030-08-11", "2030-08-12", ROOM)
+	res.booking_type = "Corporate"
+	res.company = comp.name
+	res.status = "Checked In"
+	res.save(ignore_permissions=True)
+	post_room_night(res, "2030-08-11")
+	own = target_folio(res, "Laundry")
+	api.add_folio_charge(own, "Laundry", "eval laundry", 500, 0)
+	assert api.folio_invoice(own)["bill_to"] is None, api.folio_invoice(own)["bill_to"]
+	company_bill = frappe.db.get_value(
+		"Folio", {"reservation": res.name, "folio_type": "Company"})
+	assert api.folio_invoice(company_bill)["bill_to"]["name"] == comp.name
+
+
 @check("split billing: % and ₹ splits conserve totals, bulk move works")
 def t14():
 	from kamra import api
@@ -13776,7 +13800,8 @@ def execute():
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
-		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_mcp_set_room_rate_upsert, t_mcp_hurdle_rates):
+		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
+		           t_mcp_hurdle_rates):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

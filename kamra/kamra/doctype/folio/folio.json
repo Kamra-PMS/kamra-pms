@@ -13,6 +13,8 @@
   "guest",
   "guest_name",
   "bill_to_name",
+  "billed_to_guest",
+  "billed_company",
   "column_break_a",
   "status",
   "folio_type",
@@ -71,6 +73,23 @@
    "label": "Bill To Name",
    "read_only": 1,
    "description": "Set on a separate guest bill: the invoice is made out to this name, not the company."
+  },
+  {
+   "default": "0",
+   "fieldname": "billed_to_guest",
+   "fieldtype": "Check",
+   "label": "Billed To Guest",
+   "read_only": 1,
+   "description": "Set when the invoice is issued: it is made out to the guest, not a company."
+  },
+  {
+   "fieldname": "billed_company",
+   "fieldtype": "Link",
+   "ignore_user_permissions": 1,
+   "label": "Billed To Company",
+   "options": "Corporate Account",
+   "read_only": 1,
+   "description": "Set when the invoice is issued: the company it is made out to."
   },
   {
    "fieldname": "column_break_a",
@@ -213,7 +232,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-31 12:00:00.000000",
+ "modified": "2026-12-08 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Folio",
