@@ -95,11 +95,26 @@ class PortfolioTest(AuditTestCase):
 		self.assertEqual(portfolio.reservations(query=other.name), [])
 		self.assertEqual(portfolio.reservations(query="GuestPF3"), [])
 
+	def test_rooms_calendar_and_reports_follow_scope_and_owner(self):
+		rm_all = portfolio.rooms("PF Owner")
+		self.assertEqual({r["room_number"] for r in rm_all}, {"PF1", "PF3"})
+		cal = portfolio.calendar(from_date=TODAY, days=3, owner="PF Owner")
+		self.assertEqual({g["property"] for g in cal["properties"]}, {PROP_A, PROP_B})
+		rep = portfolio.reports(from_date=TODAY, to_date=d(2), owner="PF Owner")
+		self.assertEqual(rep["totals"]["units"], 2)
+		self.assertEqual(rep["totals"]["room_nights"], 4)
+
+		frappe.set_user(self.restricted)  # nosemgrep: frappe-setuser -- the user under test
+		self.assertEqual({r["room_number"] for r in portfolio.rooms("PF Owner")}, {"PF1"})
+		self.assertEqual({g["property"] for g in portfolio.calendar(owner="PF Owner")["properties"]}, {PROP_A})
+		self.assertEqual(portfolio.reports(from_date=TODAY, to_date=d(2), owner="PF Owner")["totals"]["units"], 1)
+
 	def test_roles_without_owner_access_are_refused(self):
 		for role in ("Front Desk", "Owner"):
 			user = ensure_user(f"pf.{role.split()[0].lower()}@example.com", [role])
 			frappe.set_user(user)  # nosemgrep: frappe-setuser -- the user under test
-			for call in (portfolio.owners, portfolio.today, portfolio.reservations):
+			for call in (portfolio.owners, portfolio.today, portfolio.reservations,
+			             portfolio.rooms, portfolio.calendar, portfolio.reports):
 				with self.assertRaises(frappe.PermissionError):
 					call()
 			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture

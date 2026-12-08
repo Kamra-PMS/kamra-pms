@@ -373,6 +373,24 @@ def save_owner(property: str, owner_name: str, rooms, users,
 
 
 @frappe.whitelist()
+@require_roles("Hotel Admin")
+def owner_portal(owner: str, from_date: str | None = None,
+                 to_date: str | None = None, month: str | None = None) -> dict:
+	"""Admin preview of what a specific Unit Owner sees in their portal (#713),
+	without signing in as them."""
+	doc = frappe.get_doc("Unit Owner", owner)
+	from kamra.authz import assert_property_access
+	assert_property_access(doc.property)
+	start = from_date or nowdate()
+	end = to_date or start
+	out = _portal([doc], doc.property, start, end)
+	out["priceable_types"] = _priceable_types([doc], doc.property) if out["access"] == "Manage" else []
+	if month:
+		out["statement"] = statement([doc], doc.property, month)
+	return out
+
+
+@frappe.whitelist()
 @require_roles(OWNER_ROLE)
 def my_portal(property: str, from_date: str | None = None,
               to_date: str | None = None) -> dict:

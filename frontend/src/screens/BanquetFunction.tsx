@@ -1103,6 +1103,7 @@ function ItemsTab({
                     chargeable: 1,
                     is_alcohol: 0,
                     on_pack_list: 0,
+                    rates_include_tax: 0,
                     tax_exempt: 0,
                     amount: 0,
                     net_amount: 0,
@@ -1237,6 +1238,7 @@ function ItemsTab({
                       {chargesTax() && (
                       <td className="py-1.5 pr-2">
                         {l.chargeable ? (
+                          <div>
                           <input
                             type="number"
                             className={inputCls + " !py-1 text-right"}
@@ -1257,6 +1259,21 @@ function ItemsTab({
                               })
                             }}
                           />
+                          <label
+                            className="mt-0.5 flex items-center justify-end gap-1 text-[11px] text-zinc-500"
+                            title={translate("Agreed rate already includes tax")}
+                          >
+                            <input
+                              type="checkbox"
+                              className="size-3 accent-brand-600"
+                              checked={Boolean(l.rates_include_tax)}
+                              onChange={(e) =>
+                                edit(i, { rates_include_tax: e.target.checked ? 1 : 0 })
+                              }
+                            />
+                            {translate("incl.")}
+                          </label>
+                          </div>
                         ) : (
                           <span className="block text-right text-zinc-400">-</span>
                         )}

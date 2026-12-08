@@ -473,8 +473,15 @@ export default function AppShell() {
   }, [property])
 
   function switchProperty(name: string) {
+    if (name === "__all__") {
+      navigate("/all-properties")
+      return
+    }
     setCurrentProperty(name)
     setProperty(name)
+    if (location.pathname === "/all-properties") {
+      navigate("/")
+    }
   }
   // a screen can switch the property too (the owner view on a phone)
   useEffect(() => {
@@ -743,10 +750,13 @@ export default function AppShell() {
           {properties.length > 1 ? (
             <select
               className="min-w-0 max-w-[40vw] truncate rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-sm font-medium focus:outline-2 focus:outline-brand-600 lg:max-w-xs"
-              value={property}
+              value={location.pathname === "/all-properties" ? "__all__" : property}
               onChange={(e) => switchProperty(e.target.value)}
               aria-label={t("Property")}
             >
+              {allowed("Unit Owner", "read", ["Hotel Admin", "System Manager", "Administrator"]) && (
+                <option value="__all__">{t("All properties")}</option>
+              )}
               {properties.map((p) => (
                 <option key={p.name} value={p.name}>
                   {p.property_name}

@@ -200,6 +200,72 @@ class TestPricing(BanquetTestCase):
 		self.assertEqual(doc.venue_rental_list, 50000)
 		self.assertTrue(doc.revisions)
 
+	def test_tax_inclusive_venue_menu_and_service(self):
+		# Tax-inclusive catalogue prices: quoted gross stays put, taxable
+		# amount and GST are backed out of each line.
+		hall, menu, led = self.f["hall"], self.f["menu"], self.f["led"]
+		frappe.db.set_value("Venue", hall,
+		                    {"base_price": 59000, "rates_include_tax": 1})
+		frappe.db.set_value("Banquet Menu", menu,
+		                    {"rate_per_pax": 1050, "rates_include_tax": 1})
+		frappe.db.set_value("Banquet Service Item", led,
+		                    {"rate": 11800, "rates_include_tax": 1})
+		self.addCleanup(frappe.db.set_value, "Venue", hall,
+		                {"base_price": 50000, "rates_include_tax": 0})
+		self.addCleanup(frappe.db.set_value, "Banquet Menu", menu,
+		                {"rate_per_pax": 1200, "rates_include_tax": 0})
+		self.addCleanup(frappe.db.set_value, "Banquet Service Item", led,
+		                {"rate": 40000, "rates_include_tax": 0})
+
+		fn = enquiry(self.f)
+		bq.update_function(fn, {"pax_guaranteed": 100})
+		bq.add_menu(fn, menu)
+		bq.add_service(fn, led)
+		doc = self.sheet(fn)
+		# 59,000 hall (50,000 + 9,000) + 105,000 food (100,000 + 5,000)
+		# + 11,800 AV (10,000 + 1,800)
+		self.assertAlmostEqual(doc.subtotal, 175800, places=2)
+		self.assertAlmostEqual(doc.taxable_amount, 160000, places=2)
+		self.assertAlmostEqual(doc.tax_amount, 15800, places=2)
+		self.assertAlmostEqual(doc.grand_total, 175800, places=2)
+
+	def test_a_tax_exempt_customer_pays_an_inclusive_price_without_its_tax(self):
+		# the 11,800 holds 1,800 of tax this customer does not pay: the line
+		# is 10,000, not 11,800 with the tax relabelled as price
+		led = self.f["led"]
+		frappe.db.set_value("Banquet Service Item", led,
+		                    {"rate": 11800, "rates_include_tax": 1})
+		self.addCleanup(frappe.db.set_value, "Banquet Service Item", led,
+		                {"rate": 40000, "rates_include_tax": 0})
+		fn = enquiry(self.f)
+		bq.add_service(fn, led)
+		doc = self.sheet(fn)
+		line = next(r for r in doc.items if r.service_item == led)
+		line.tax_exempt = 1
+		doc.save(ignore_permissions=True)
+		doc = self.sheet(fn)
+		line = next(r for r in doc.items if r.service_item == led)
+		self.assertAlmostEqual(line.net_amount, 10000, places=2)
+		self.assertEqual(line.gst_amount, 0)
+		self.assertAlmostEqual(line.total, 10000, places=2)
+		# the hall (50,000 + 9,000, tax on top) is untouched
+		self.assertAlmostEqual(doc.taxable_amount, 60000, places=2)
+		self.assertAlmostEqual(doc.tax_amount, 9000, places=2)
+		self.assertAlmostEqual(doc.grand_total, 69000, places=2)
+
+	def test_a_line_typed_at_the_desk_is_priced_as_the_hall_is(self):
+		hall = self.f["hall"]
+		fn = enquiry(self.f)
+		bq.add_supplementary(fn, "Extra bar round", qty=1, rate=1180)
+		frappe.db.set_value("Venue", hall, "rates_include_tax", 1)
+		self.addCleanup(frappe.db.set_value, "Venue", hall, "rates_include_tax", 0)
+		bq.add_supplementary(fn, "Second cake", qty=1, rate=1180)
+		rows = {r.item_name: r for r in self.sheet(fn).items if r.is_supplementary}
+		self.assertEqual(rows["Extra bar round"].rates_include_tax, 0)
+		self.assertGreater(rows["Extra bar round"].total, 1180)   # tax on top
+		self.assertEqual(rows["Second cake"].rates_include_tax, 1)
+		self.assertAlmostEqual(rows["Second cake"].total, 1180, places=2)
+
 
 # ══ what it costs the hotel ══════════════════════════════════════════════
 

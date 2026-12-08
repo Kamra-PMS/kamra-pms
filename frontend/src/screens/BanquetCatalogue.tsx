@@ -245,7 +245,7 @@ export default function BanquetCatalogue() {
                         <span className="text-xs text-zinc-400">{translate("/pax")}</span>
                       </p>
                       <p className="text-xs text-zinc-400">
-                        {taxLabel()} {m.gst_rate}%
+                        {taxLabel()} {m.gst_rate}%{m.rates_include_tax ? ` · ${translate("incl.")}` : ""}
                       </p>
                     </div>
                   </div>
@@ -322,7 +322,7 @@ export default function BanquetCatalogue() {
                       {inr(s.rate)}
                     </td>
                     <td className="py-2 pr-3 text-right tabular-nums text-zinc-500">
-                      {s.gst_rate}%
+                      {s.gst_rate}%{s.rates_include_tax ? ` (${translate("incl.")})` : ""}
                     </td>
                     <td className="py-2 pr-3 text-xs">
                       <span
@@ -452,6 +452,7 @@ function MenuSheet({
                 rate_per_pax: Number(m.rate_per_pax) || 0,
                 min_pax: Number(m.min_pax) || 0,
                 gst_rate: Number(m.gst_rate) || 0,
+                rates_include_tax: m.rates_include_tax ? 1 : 0,
                 inclusions: m.inclusions ?? null,
                 exclusions: m.exclusions ?? null,
                 courses: courses.filter((c) => (c.course ?? "").trim()),
@@ -535,6 +536,15 @@ function MenuSheet({
               onChange={(e) => set("gst_rate", e.target.value)}
             />
           </Field>
+        </div>
+
+        <div className="rounded-lg border border-zinc-200 px-3 py-2">
+          <Toggle
+            checked={Boolean(m.rates_include_tax)}
+            onChange={(v) => set("rates_include_tax", v ? 1 : 0)}
+            label={translate("Rates include tax")}
+            hint={translate("On: the plate price already contains the tax and Kamra backs it out on quotes and bills.")}
+          />
         </div>
 
         <div>
@@ -670,6 +680,7 @@ function ServiceSheet({
                 uom: s.uom,
                 rate: Number(s.rate) || 0,
                 gst_rate: Number(s.gst_rate) || 0,
+                rates_include_tax: s.rates_include_tax ? 1 : 0,
                 chargeable: s.chargeable ? 1 : 0,
                 is_alcohol: s.is_alcohol ? 1 : 0,
                 on_pack_list: s.on_pack_list ? 1 : 0,
@@ -740,6 +751,12 @@ function ServiceSheet({
           />
         </Field>
         <div className="space-y-2 rounded-lg border border-zinc-200 px-3 py-2">
+          <Toggle
+            checked={Boolean(s.rates_include_tax)}
+            onChange={(v) => set("rates_include_tax", v ? 1 : 0)}
+            label={translate("Rates include tax")}
+            hint={translate("On: the service rate already contains the tax and Kamra backs it out on quotes and bills.")}
+          />
           <Toggle
             checked={Boolean(s.chargeable)}
             onChange={(v) => set("chargeable", v ? 1 : 0)}

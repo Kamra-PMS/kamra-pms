@@ -451,6 +451,8 @@ export const venuesConfig: ScreenConfig = {
     { field: "hourly_rate", label: "Hourly rental", type: "currency" },
     { field: "min_hours", label: "Minimum hours", type: "int" },
     { field: "gst_rate", label: "Rental GST %", type: "int" },
+    { field: "rates_include_tax", label: "Rates include tax", type: "switch", ownRow: true,
+      hint: "On: your hall rental rates already contain the tax and Kamra backs it out." },
     { field: "setup_styles", label: "Layouts it takes", type: "data" },
     { field: "amenities", label: "Amenities", type: "data" },
     { field: "disabled", label: "Disabled", type: "check" },
