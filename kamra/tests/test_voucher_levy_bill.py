@@ -263,8 +263,11 @@ class TestVoucherLevyBill(IntegrationTestCase):
 					self.assertAlmostEqual(
 						-sum(flt(r.amount) for r in lines if r.description == "Booking discount (voucher)"),
 						flt(doc.discount_amount), delta=0.009)
-					# built from figures rounded to 2 decimals once a night is billed
-					self.assertAlmostEqual(billed, flt(doc.amount_after_tax), delta=0.022,
+					# built from figures rounded to 2 decimals once a night is billed.
+					# Where the bill is a whole number of the currency that 0.02 can
+					# fall either side of a half (JPY: 66,325.49 against 66,325.51)
+					delta = 1 if currency in ("IDR", "JPY") else 0.022
+					self.assertAlmostEqual(billed, flt(doc.amount_after_tax), delta=delta,
 					                       msg=str([(r.charge_type, r.description, r.amount) for r in lines]))
 
 	def test_a_voucher_taken_off_after_check_in_leaves_the_bill(self):
