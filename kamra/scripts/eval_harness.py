@@ -9318,6 +9318,29 @@ def t344():
 			"action_type": action, "reference_name": ref, "actor": user}), action
 
 
+@check("checkout context: a three-decimal currency is asked to the last baisa, not to the cent")
+def t_checkout_three_decimals():
+	from kamra import api
+	was = frappe.db.get_value("Property", P, "currency")
+	frappe.db.set_value("Property", P, "currency", "OMR")
+	frappe.clear_document_cache("Property", P)
+	try:
+		res, folio = _settle_stay("E3DP", "+968 9000 0753")
+		api.add_folio_charge(folio, "Laundry", "eval baisa laundry", 1.125, gst_rate=0)
+		s = api.checkout_context(res.name)
+		owed = s["totals"]["owed"]
+		msg = next(b["message"] for b in s["blockers"] if b["code"] == "owed")
+		assert f"{owed:,.3f}" in msg, (owed, msg)
+		# paying what check-out asks leaves nothing on the bill, either way
+		api.add_folio_payment(folio, "Cash", owed)
+		api.check_out(res.name)
+		left = float(frappe.db.get_value("Folio", folio, "balance"))
+		assert abs(left) < 0.0005, ("left on the bill after paying what check-out asked", owed, left)
+	finally:
+		frappe.db.set_value("Property", P, "currency", was)
+		frappe.clear_document_cache("Property", P)
+
+
 # ── guided check-in (t350-t355) ──────────────────────────────────────────
 
 class _steps_enforced:
@@ -13304,7 +13327,7 @@ def execute():
 		           t215, t216, t300, t301, t302, t390, t303, t304, t305, t220, t221, t223, t222, t224,
 		           t320, t321, t322, t323, t324, t325, t326, t327, t328, t310, t311, t312, t313,
 		           t314, t315, t316, t317, t318, t330, t331, t332, t333, t334, t335, t336,
-		           t225, t226, t227, t228, t229, t230, t340, t341, t342, t343, t344,
+		           t225, t226, t227, t228, t229, t230, t340, t341, t342, t343, t344, t_checkout_three_decimals,
 		           t350, t351, t352, t353, t354, t355, t389, t356,
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
