@@ -180,8 +180,8 @@ def amount_in_words(pack, prop_doc, amount) -> str:
 # A pack declares ID_TYPES / PAYMENT_MODES / DEFAULT_* as module constants.
 # The desk offers Cash, Card and Bank Transfer everywhere. A pack may add
 # its own instant / wallet modes (INSTANT_PAYMENT_MODES, e.g. India's UPI,
-# Indonesia's QRIS): each must also be an option on Folio Payment, Cashier
-# Transaction, Banquet Receipt and POS Order, and the till keeps them in
+# Indonesia's QRIS, China's Alipay and WeChat Pay): each must also be an
+# option on Folio Payment, Cashier Transaction, Banquet Receipt and POS Order, and the till keeps them in
 # their own bucket (Cashier Session.system_upi).
 
 GENERIC_ID_TYPES = ["Passport", "National ID", "Driving License", "Other"]

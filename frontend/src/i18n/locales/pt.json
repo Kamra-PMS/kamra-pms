@@ -295,7 +295,7 @@
   "{label}: all": "{label}: todos",
   "{lock} makes the keys when you check the guest in.": "{lock} emite as chaves quando você faz o check-in do hóspede.",
   "{n} A4 pages": "{n} páginas A4",
-  "{n} ad": "{n} anúncio",
+  "{n} ad": "{n} ad.",
   "adult": "adulto",
   "adults": "adultos",
   "{n} adult": "{n} adulto",
@@ -7377,5 +7377,9 @@
   "{n} not sent": "{n} por enviar",
   "{n} item waiting on {bill} was removed because the bill is closed.": "{n} item pendente em {bill} foi removido porque a conta está fechada.",
   "{n} items waiting on {bill} were removed because the bill is closed.": "{n} itens pendentes em {bill} foram removidos porque a conta está fechada.",
-  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Não enviar” cobra os itens sem enviá-los. Depois que a fatura for fechada, não é possível enviá-los."
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "“Não enviar” cobra os itens sem enviá-los. Depois que a fatura for fechada, não é possível enviá-los.",
+  "Every property you have access to, in one list.": "Todas as propriedades às quais você tem acesso, em uma só lista.",
+  "All owners": "Todos os proprietários",
+  "Guest, room or reference": "Hóspede, quarto ou referência",
+  "Showing the first 200. Search to narrow the list.": "Mostrando as primeiras 200. Pesquise para filtrar a lista."
 }

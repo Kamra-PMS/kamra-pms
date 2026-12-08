@@ -7332,5 +7332,9 @@
   "Levy name": "ಲೆವಿ ಹೆಸರು",
   "Levy": "ಲೆವಿ",
   "Levy applies to room only": "ಲೆವಿ ರೂಮ್‌ಗೆ ಮಾತ್ರ ಅನ್ವಯಿಸುತ್ತದೆ",
-  "Add {levy}": "{levy} ಸೇರಿಸಿ"
+  "Add {levy}": "{levy} ಸೇರಿಸಿ",
+  "Every property you have access to, in one list.": "ನಿಮಗೆ ಪ್ರವೇಶವಿರುವ ಎಲ್ಲ ಪ್ರಾಪರ್ಟಿಗಳು, ಒಂದೇ ಪಟ್ಟಿಯಲ್ಲಿ.",
+  "All owners": "ಎಲ್ಲ ಮಾಲೀಕರು",
+  "Guest, room or reference": "ಅತಿಥಿ, ರೂಮ್ ಅಥವಾ ರೆಫರೆನ್ಸ್",
+  "Showing the first 200. Search to narrow the list.": "ಮೊದಲ 200 ತೋರಿಸಲಾಗುತ್ತಿದೆ. ಪಟ್ಟಿಯನ್ನು ಕಿರಿದುಗೊಳಿಸಲು ಹುಡುಕಿ."
 }

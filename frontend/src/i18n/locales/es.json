@@ -7377,5 +7377,9 @@
   "{n} not sent": "{n} sin enviar",
   "{n} item waiting on {bill} was removed because the bill is closed.": "Se quitó {n} artículo pendiente de {bill} porque la cuenta está cerrada.",
   "{n} items waiting on {bill} were removed because the bill is closed.": "Se quitaron {n} artículos pendientes de {bill} porque la cuenta está cerrada.",
-  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "«No enviar» los cobra sin enviarlos. No se pueden enviar después de cerrar la cuenta."
+  "Don't send charges them without sending. They cannot be sent after the bill is closed.": "«No enviar» los cobra sin enviarlos. No se pueden enviar después de cerrar la cuenta.",
+  "Every property you have access to, in one list.": "Todas las propiedades a las que tiene acceso, en una sola lista.",
+  "All owners": "Todos los propietarios",
+  "Guest, room or reference": "Huésped, habitación o referencia",
+  "Showing the first 200. Search to narrow the list.": "Se muestran las primeras 200. Busque para acotar la lista."
 }

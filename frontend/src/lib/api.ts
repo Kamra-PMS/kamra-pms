@@ -626,6 +626,9 @@ export interface QuoteParams {
   levy_exempt?: number
   /** nights the desk priced by hand; the rest are priced by Kamra */
   night_prices?: NightPrice[]
+  /** a day-use slot (HH:MM): an Hourly or Block plan prices these hours */
+  check_in_time?: string
+  check_out_time?: string
 }
 
 export const getQuote = (params: QuoteParams) =>

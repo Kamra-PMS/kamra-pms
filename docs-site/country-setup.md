@@ -11,13 +11,20 @@ create the property selects its *localization pack*, and the pack decides:
 | Guests | the default nationality, the data-protection authority named in the privacy notice, the languages that notice is offered in (India: Hindi, Kannada, Tamil, Telugu, Malayalam, Marathi, Bengali), and whether a child's ID is kept (by default only for foreign nationals; Saudi Arabia: always, for Shomoos) |
 | Invoices | the invoice title and, where the law requires it, e-invoicing (Saudi Arabia: ZATCA) |
 
-Packs today: **Brazil, Germany, India, Indonesia, Malaysia, Nicaragua,
+Packs today: **Brazil, China (payment methods only), Germany, India, Indonesia, Malaysia, Nicaragua,
 Philippines, Saudi Arabia, Thailand and the United Arab Emirates**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
 Germany charges 7% MwSt on short-term lodging and 19% on food, drink and
 other guest services. Invoices use MwSt wording and the USt-IdNr. The pack
 does not file DATEV and does not cover the small-business exemption
 (Kleinunternehmer).
+
+China adds **Alipay** and **WeChat Pay** as payment methods for folios,
+deposits and the POS; the till counts them apart from drawer cash. Record
+the payment after the guest has paid on your own merchant QR or terminal:
+Kamra does not collect it, and there are no online payment links for China
+yet. Tax stays the flat rate from your property settings, and no fapiao is
+issued.
 
 ## Choosing the country
 
@@ -37,6 +44,7 @@ does not file DATEV and does not cover the small-business exemption
 | Thailand | Thai ID Card, Passport, Driving License | Cash, Card, Bank Transfer |
 | Malaysia | MyKad, Passport, Driving License | Cash, Card, Bank Transfer |
 | Philippines | PhilSys National ID, Passport, Driver's License, UMID, SSS, PRC, PhilHealth, Postal ID, Senior Citizen ID, PWD ID, ACR I-Card | Cash, Card (incl. GCash and Maya), Bank Transfer |
+| China | Passport, National ID, Driving License | Cash, Card, Alipay, WeChat Pay, Bank Transfer |
 | Brazil | CPF, RG, Passport, Driving License (CNH) | Cash, Card, Bank Transfer |
 | Germany | Personalausweis, Passport, Residence Permit, Driving License | Cash, Card, Bank Transfer |
 | Nicaragua | National ID, Passport, Residence Card, Driving License | Cash, Card, Bank Transfer |
@@ -52,7 +60,7 @@ buttons are hidden and the API refuses the call.
 | --- | --- | --- | --- |
 | India | Razorpay, Cashfree | GSTR-1 (`gstr1_rows`) | Form C for foreign nationals (named in the privacy notice) |
 | Saudi Arabia | - | - | ZATCA e-invoicing (below); Shomoos guest registration (named in the privacy notice) |
-| Brazil, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Thailand, UAE, Other | - | - | - |
+| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Thailand, UAE, Other | - | - | - |
 
 ### India: payment links
 

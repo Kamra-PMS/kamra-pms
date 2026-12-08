@@ -1,0 +1,37 @@
+"""China pack: ways to pay only (#814).
+
+Alipay and WeChat Pay are instant modes, as UPI is India's: the guest pays by
+QR from a wallet, the desk and POS record it, and the till counts it apart
+from cash and card. Kamra records the payment; it does not collect it (there
+is no online gateway here).
+
+Tax, invoice wording and FX currencies are the generic pack's, unchanged: this
+pack states no Chinese tax rule and files nothing (no fapiao).
+"""
+
+import frappe
+
+from kamra.localization import generic
+from kamra.localization.generic import (  # noqa: F401 - the pack interface
+	FX_CURRENCIES,
+	calculate_room_tax,
+	fnb_tax_rate,
+	invoice_context,
+	tax_rate_options,
+)
+
+# the pack interface, re-exported from the generic pack on purpose
+__all__ = ["FX_CURRENCIES", "calculate_room_tax", "fnb_tax_rate", "invoice_context",
+           "tax_rate_options"]
+
+DEFAULT_CURRENCY = "CNY"
+DEFAULT_TIMEZONE = "Asia/Shanghai"
+PAYMENT_MODES = ["Cash", "Card", "Alipay", "WeChat Pay", "Bank Transfer"]
+INSTANT_PAYMENT_MODES = ["Alipay", "WeChat Pay"]
+
+
+def locale(prop_doc) -> dict:
+	# the generic locale, falling back to yuan where it would fall back to USD
+	return generic.locale(frappe._dict(
+		name=prop_doc.get("name"),
+		currency=prop_doc.get("currency") or DEFAULT_CURRENCY))

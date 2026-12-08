@@ -8,7 +8,10 @@ Channex property id, and mappings carry Channex room_type/rate_plan ids.
 
 Webhook: register a Channex webhook (event: booking) pointing at
 /api/method/kamra.channel_manager.webhook?connection=<name>; put the
-same secret on both sides.
+same secret on both sides. It only names the revision (booking_id,
+revision_id), so bookings are read from the revision feed and
+acknowledged once saved (channel_manager.pull_bookings); the same feed
+is polled every five minutes in case a webhook is lost.
 
 Availability and rates go out through the ARI outbox (kamra.channel_ari):
 only what changed, as date ranges, one call per endpoint, under Channex's
@@ -223,27 +226,54 @@ def push_ari(conn, snapshot) -> tuple[bool, str]:
 	return True, f"{sent.get('availability', 0)} availability, {sent.get('restrictions', 0)} rate values"
 
 
-def parse_webhook(conn, payload) -> list[dict]:
-	"""Channex booking webhook -> normalized events.
+def booking_feed(conn) -> list[dict]:
+	"""The property's unacknowledged booking revisions, oldest first, read
+	with the connection's own key."""
+	pid = conn.external_property_id
+	if not pid:  # unfiltered, the feed holds every property of the account
+		return []
+	return [_attributes(item) for item in _all_pages(conn, "booking_revisions/feed", {
+		"filter[property_id]": pid, "order[inserted_at]": "asc"})]
 
-	Payload: {event: "booking", payload: {status, ota_reservation_code,
-	ota_name, arrival_date, departure_date, customer{...}, rooms[...]}}
-	"""
-	body = payload.get("payload") or payload
+
+def ack_booking(conn, revision_id: str) -> None:
+	"""Tell Channex the revision is stored; the feed stops sending it. Channex
+	then drops the guest's contact details, so ack only after the save."""
+	_request(conn, "POST", f"booking_revisions/{revision_id}/ack")
+
+
+def parse_webhook(conn, payload) -> list[dict]:
+	"""A Channex booking revision -> normalized events, one per room.
+
+	Takes a revision's attributes (from the feed) or a webhook that carries
+	them: {event: "booking", payload: {status, ota_reservation_code,
+	ota_name, arrival_date, departure_date, customer{...}, rooms[...]}}.
+	Anything else (Channex's usual booking_id/revision_id notice, its test
+	message) yields no events. The first room keeps the bare reference, the
+	others "<reference>-<n>"."""
+	body = (payload.get("payload") or payload) if isinstance(payload, dict) else None
+	if not isinstance(body, dict):
+		return []
+	ref = str(body.get("ota_reservation_code") or body.get("unique_id") or "")
+	if not (ref or body.get("rooms")):
+		return []
 	status = (body.get("status") or "new").lower()
 	event = {"new": "book", "modified": "modify",
 	         "cancelled": "cancel"}.get(status, "book")
 	customer = body.get("customer") or {}
+	rooms = body.get("rooms") or [{}]
 	out = []
-	for room in body.get("rooms") or [{}]:
+	for i, room in enumerate(rooms):
 		days = room.get("days") or {}
-		total = sum(float(v or 0) for v in days.values()) or \
-			float(body.get("amount") or 0)
+		total = sum(float(v or 0) for v in days.values()) or float(
+			room.get("amount") or (body.get("amount") if len(rooms) == 1 else 0) or 0)
 		occ = room.get("occupancy") or {}
 		out.append({
 			"event": event,
-			"ota_ref": body.get("ota_reservation_code")
-			           or body.get("unique_id") or "",
+			"booking_id": ref,
+			"ota_ref": f"{ref}-{i}" if ref and i else ref,
+			# a room line dropped by one modify may come back in a later one
+			"reopen": True,
 			"channel": body.get("ota_name") or "OTA",
 			"room_type_external_id": room.get("room_type_id") or "",
 			"check_in": room.get("checkin_date") or body.get("arrival_date"),
@@ -260,4 +290,5 @@ def parse_webhook(conn, payload) -> list[dict]:
 			"currency": body.get("currency") or "",
 			"notes": body.get("notes") or "",
 		})
-	return out
+	# a cancel reaches every room of the booking through booking_id
+	return out[:1] if event == "cancel" else out

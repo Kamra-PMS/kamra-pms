@@ -281,7 +281,8 @@ TOOLS: tuple[ToolSpec, ...] = (
 		"api.cancel_reservation",
 		"""Cancel a confirmed booking. The property's cancellation policy
 		applies automatically - free outside the window, else the configured
-		fee posts to the folio. Returns a cancellation number - always give
+		fee posts to the folio. A held or pending-payment booking (advance
+		never paid) is released at no fee. Returns a cancellation number - always give
 		it to the guest. Reasons: Guest request, Change of plans, Duplicate
 		booking, Payment failed, Weather / travel disruption, Booked
 		elsewhere, Other. Only waive the fee when a manager authorizes it;
