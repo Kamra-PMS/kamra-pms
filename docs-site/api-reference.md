@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **573 endpoints**, generated from the source
+the UI and the AI use. **574 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -7868,6 +7868,24 @@ The desk confirms who pays (OTA, guest, company, group).
 | `reservation` | yes |  |
 | `payer` | yes |  |
 | `note` | no | `None` |
+
+### `kamra.checkin.bill_room_to_ota_account`
+
+**POST** · permission: `Reservation: guided_check_in` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+The OTA collected the room: bill the room to the OTA's company account,
+so the room goes to the account at check-out and the guest settles only
+the extras. `company` picks an account that exists; `create` takes the
+OTA's own account, opening it first when there is none (Finance or a Hotel
+Admin). Only for a booking that says the OTA prepaid and has no company -
+what that means for the bill is change_stay_company's job, which this
+calls. Hands back the check-in flow, with Who pays recorded as Company.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `company` | no | `None` |
+| `create` | no | `0` |
 
 ### `kamra.checkin.assign_checkin_room`
 
