@@ -263,7 +263,7 @@ class GroupCheckoutBillTestCase(AuditTestCase):
 			"Permission Type", {"doc_type": "Group Booking", "perm_type": "override_group_bill"}))
 		from kamra.authz import perm_roles
 		roles = perm_roles("Group Booking", "override_group_bill")
-		self.assertTrue({"Hotel Admin", "System Manager"} <= roles)
+		self.assertLessEqual({"Hotel Admin", "System Manager"}, roles)
 		self.assertFalse({"Front Desk", "Kamra Agent"} & roles)
 
 	# whole units, cents and fils -----------------------------------------
@@ -294,7 +294,7 @@ class GroupCheckoutBillTestCase(AuditTestCase):
 	def collected_in(self, currency):
 		"""The amount the refusal asks for, as written in its text."""
 		make_property(PROP_A, currency=currency, business_date=TODAY)
-		gb, (only,) = self.group(count=1)
+		_gb, (only,) = self.group(count=1)
 		self.post(only, amount=1000)
 		message = next(b["message"] for b in checkout_context(only.name)["blockers"]
 		               if b["code"] == CODE)
