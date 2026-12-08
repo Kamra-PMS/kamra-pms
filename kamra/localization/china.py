@@ -20,8 +20,10 @@ from kamra.localization.generic import (  # noqa: F401 - the pack interface
 	tax_rate_options,
 )
 
-# the pack interface, re-exported from the generic pack on purpose
-__all__ = ["FX_CURRENCIES", "calculate_room_tax", "fnb_tax_rate", "invoice_context",
+# the pack interface: the generic pack's, re-exported on purpose, and this pack's
+# own constants, which the loader reads by name (getattr)
+__all__ = ["DEFAULT_CURRENCY", "DEFAULT_TIMEZONE", "FX_CURRENCIES", "INSTANT_PAYMENT_MODES",
+           "PAYMENT_MODES", "calculate_room_tax", "fnb_tax_rate", "invoice_context", "locale",
            "tax_rate_options"]
 
 DEFAULT_CURRENCY = "CNY"
