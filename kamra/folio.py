@@ -154,10 +154,16 @@ def _levied_part(reservation) -> float:
 	an exempt stay. In between when the exemption changed after nights were
 	billed, since a billed night keeps what the bill holds."""
 	billed = charged_nights(reservation.name) if reservation.get("name") else {}
+	# a billed night carries a levy when one was ever posted for it: a levy the
+	# desk voided is not an exemption (as Reservation.hold_charged_nights)
+	with_levy = {str(r.stay_date or r.posting_date) for r in frappe.get_all(
+		"Folio Charge", fields=["posting_date", "stay_date"],
+		filters={"reservation": reservation.name, "charge_type": "Room Levy",
+		         "reversal_of": ["is", "not set"]})} if billed else set()
 	whole = levied = 0.0
 	for row in reservation.get("night_rates") or []:
-		night = billed.get(str(row.stay_date))
-		carries = bool(night["levy_base"]) if night else not reservation.get("levy_exempt")
+		night = str(row.stay_date)
+		carries = night in with_levy if night in billed else not reservation.get("levy_exempt")
 		whole += float(row.rate or 0)
 		levied += float(row.rate or 0) if carries else 0.0
 	if not whole:
