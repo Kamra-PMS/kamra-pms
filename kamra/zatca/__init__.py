@@ -200,14 +200,12 @@ def credit_note_for_folio(folio_name: str, invoice_number: str, reason: str):
 	for the same lines, referencing it."""
 	original = frappe.db.get_value(RECORD, {
 		"invoice_number": invoice_number, "document_type": "Invoice"},
-		["invoice_kind"], as_dict=True)
+		["invoice_kind", "xml"], as_dict=True)
 	if not original:
 		return None  # issued before ZATCA was on - nothing to reverse
 	folio = frappe.get_doc("Folio", folio_name)
-	# already reopened here, but the credit note names the buyer of the
-	# invoice it reverses
-	folio.status = "Closed"
-	_, buyer = _folio_buyer(folio)
+	# the buyer the invoice states, whoever the bill would name by now
+	buyer = _stated_buyer(original.xml)
 	return issue(folio.property, f"CN-{invoice_number}", _folio_lines(folio),
 	             source_doctype="Folio", source_name=folio.name,
 	             kind=original.invoice_kind, doc_type="Credit Note",
@@ -227,6 +225,17 @@ def issue_for_pos_order(order_name: str, vat_rate: float):
 	             source_doctype="POS Order", source_name=o.name,
 	             buyer={"name": o.customer_name} if o.customer_name else None,
 	             payment_mode=o.payment_mode)
+
+
+def _stated_buyer(xml: str) -> dict:
+	"""Name and VAT number of the buyer on an issued invoice."""
+	root = etree.fromstring(xml.encode("utf-8"))
+	party = f".//{ubl.CAC}AccountingCustomerParty/{ubl.CAC}Party/"
+	stated = {
+		"name": root.findtext(f"{party}{ubl.CAC}PartyLegalEntity/{ubl.CBC}RegistrationName"),
+		"vat": root.findtext(f"{party}{ubl.CAC}PartyTaxScheme/{ubl.CBC}CompanyID"),
+	}
+	return {key: value for key, value in stated.items() if value}
 
 
 def _stated_rate(xml: str) -> float:

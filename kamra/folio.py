@@ -490,7 +490,12 @@ def invoice_company(folio) -> str | None:
 	guest once the company pays part of the stay on a bill of its own; when
 	the guest pays everything it keeps the company's name and tax ID, which
 	they need to claim it back. An issued invoice keeps what it was issued
-	with."""
+	with, whatever happens to the stay's company afterwards."""
+	closed = folio.status == "Closed"
+	if closed and folio.get("billed_to_guest"):
+		return None
+	if closed and folio.get("billed_company"):
+		return folio.billed_company
 	if folio.folio_type == "Account":
 		# billed to the account it was raised on
 		return _ledger_company(folio.name)
@@ -503,15 +508,26 @@ def invoice_company(folio) -> str | None:
 			return company
 	company = folio.reservation and frappe.db.get_value(
 		"Reservation", folio.reservation, "company")
-	if folio.folio_type == "Company":
+	if folio.folio_type == "Company" or closed:
+		# a company's bill, or one closed before the name was recorded
 		return company
 	# moved to a company's account: that company pays this very bill
-	moved_to = _ledger_company(folio.name)
+	moved_to = _moved_to_account(folio)
 	if moved_to or not company:
 		return moved_to
-	if folio.status == "Closed":
-		return None if folio.get("billed_to_guest") else company
 	return None if _company_has_own_bill(folio.reservation) else company
+
+
+def _moved_to_account(folio) -> str | None:
+	"""The company whose account this bill is on now: moved there and not
+	brought back (a reinstated check-out reverses the move)."""
+	moves = [p for p in folio.get("payments") or [] if p.mode == "Company Credit"
+	         and (p.reference or "").startswith(("city-ledger:", "city-ledger-back:"))]
+	if sum(float(p.amount or 0) for p in moves) <= 0.0005:
+		return None
+	account = [p.reference for p in moves
+	           if p.reference.startswith("city-ledger:")][-1].split(":", 1)[1]
+	return frappe.db.get_value("City Ledger Account", account, "company")
 
 
 def _ledger_company(folio_name: str) -> str | None:
@@ -546,7 +562,9 @@ def _company_has_own_bill(reservation_name: str) -> bool:
 		return False
 	res = frappe.db.get_value(
 		"Reservation", reservation_name,
-		["property", "company", "group_booking"], as_dict=True)
+		["property", "company", "group_booking", "status"], as_dict=True)
+	if res.status in ("Checked Out", "Cancelled", "No Show"):
+		return False  # no night is coming: a fee here is the guest's to pay
 	group_company = res.group_booking and frappe.db.get_value(
 		"Group Booking", res.group_booking, "company")
 	return any(c and _company_pays(c, "Room", res.property)
@@ -1678,9 +1696,11 @@ def close_folio(folio_name: str) -> str:
 			"Issue the refund first.").format(symbol, -balance))
 	from frappe.model.naming import make_autoname
 
-	# decided before it closes, and kept: charges posted later must not
-	# rename an issued invoice
-	folio.billed_to_guest = int(invoice_company(folio) is None)
+	# decided before it closes, and kept: nothing that happens to the stay
+	# later may rename an issued invoice
+	company = invoice_company(folio)
+	folio.billed_to_guest = int(company is None)
+	folio.billed_company = company
 	folio.status = "Closed"
 	folio.closed_on = now_datetime()
 	# one series per property: each GSTIN must have its own unique

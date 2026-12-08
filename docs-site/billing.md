@@ -580,9 +580,13 @@ Other buttons in the action bar:
   stay), the guest's bill carries the company's name and tax ID, so they
   can claim it back.
 - A guest bill moved to the company's account is made out to the company.
+  In a shared room, a named guest's separate bill always keeps that name.
 
-An invoice already issued keeps its name. To change it, cancel it and close
-the folio again.
+An invoice keeps the name it was issued with, even if the stay's company is
+changed or removed afterwards. To change it, cancel the invoice and issue it
+again. (Invoices issued before this version still follow the stay's company.)
+A credit note on a guest's own invoice takes nothing off the company's
+account.
 
 ## Cancel an invoice or issue a credit note
 

@@ -135,6 +135,59 @@ class GuestBillBuyerTestCase(AuditTestCase):
 		folio_mod.close_folio(own)
 		self.assertToGuest(own, res.guest_name)
 
+	def test_changing_the_company_does_not_rename_an_issued_invoice(self):
+		first = self.corp("UT Buyer Cash", [], credit=0)
+		second = self.corp("UT Buyer Other", [], credit=0)
+		res = self.stay(first)
+		folio_mod.post_room_night(res, d(-1))
+		own = guest_folio(res.name)
+		self.settle(own)
+		self.assertToCompany(own, first)
+		api.change_stay_company(res.name, "UT booked under the wrong company", second)
+		self.assertToCompany(own, first)
+		api.change_stay_company(res.name, "UT not a company stay")
+		self.assertToCompany(own, first)
+
+	def test_a_no_show_fee_the_guest_pays_keeps_the_company_name(self):
+		res = self.stay(self.ota)
+		frappe.db.set_value("Reservation", res.name, "status", "No Show")
+		res.reload()
+		folio_mod.post_policy_fee(res, "First Night", "UT No-show fee")
+		own = guest_folio(res.name)
+		self.assertToCompany(own, self.ota)
+		self.settle(own)
+		self.assertToCompany(own, self.ota)
+
+	def test_a_move_to_the_account_that_was_reversed_no_longer_names_the_company(self):
+		res = self.stay(self.ota)
+		folio_mod.post_room_night(res, d(-1))
+		own = self.laundry(res)
+		ledger.transfer_to_city_ledger(own)
+		self.assertToCompany(own, self.ota)
+		ledger.reverse_city_ledger_transfer(own, "UT check-out undone")
+		self.assertToGuest(own, res.guest_name)
+
+	def test_a_credit_note_on_the_guests_invoice_leaves_the_company_alone(self):
+		res = self.stay(self.ota)
+		folio_mod.post_room_night(res, d(-1))
+		own = self.laundry(res)
+		self.settle(own)
+		ledger.issue_credit_note(own, 100, "UT torn shirt")
+		self.assertFalse(frappe.db.exists("City Ledger Entry", {"folio": own}))
+
+	def test_the_einvoice_credit_note_names_the_invoices_own_buyer(self):
+		res = self.stay(self.ota)
+		folio_mod.post_room_night(res, d(-1))
+		own = self.laundry(res)
+		number = self.settle(own)
+		# as filed before this rule: the company, whatever the bill says today
+		zatca.issue(PROP_A, number, zatca._folio_lines(frappe.get_doc("Folio", own)),
+		            source_doctype="Folio", source_name=own, kind="Standard",
+		            buyer={"name": "UT Filed Buyer", "vat": TAX_ID})
+		folio_mod.cancel_invoice(own, "UT wrong name")
+		note = zatca.credit_note_for_folio(own, number, "UT wrong name")
+		self.assertIn("UT Filed Buyer", note.xml)
+
 	def test_a_later_company_charge_does_not_rename_an_issued_invoice(self):
 		corp = self.corp("UT Buyer Meals", [("Food & Beverage", "Company")])
 		res = self.stay(corp)

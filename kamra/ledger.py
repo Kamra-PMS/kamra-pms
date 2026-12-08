@@ -1921,13 +1921,14 @@ def issue_credit_note(folio: str, amount: float, reason: str,
 	else:
 		# AR credit on the account the bill was last invoiced to (an Account
 		# folio has no stay; a transferred bill lives on the new account),
-		# else the stay's company
+		# else the company the invoice is made out to: a guest's own invoice
+		# takes nothing off what a company owes
 		account = frappe.db.get_value(
 			"City Ledger Entry", {"folio": folio, "kind": "Invoice"}, "account",
 			order_by="creation desc")
-		if not account and doc.get("reservation"):
-			company = frappe.db.get_value(
-				"Reservation", doc.reservation, "company")
+		if not account:
+			from kamra.folio import invoice_company
+			company = invoice_company(doc)
 			account = _ar_account(doc.property, company) if company else None
 		if account:
 			frappe.get_doc({
