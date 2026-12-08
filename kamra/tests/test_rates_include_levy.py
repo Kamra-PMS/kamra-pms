@@ -241,14 +241,14 @@ class RatesIncludeLevyTestCase(AuditTestCase):
 
 		corrected = res.hold_charged_nights(rows, correct=True)
 		self.assertEqual([round(line["amount"], 6) for line in corrected["lines"]],
-		                 [-273.553719, 272.727273])
+		                 [-273.553719, 272.727273, -27.355372, 27.272727])
 		self.assertEqual(round(corrected["nights"][0]["new"], 6), 272.727273)
 
 		write_kv(PROP, "charged_night_rate_change", "Credit the difference")
 		clear_cache(PROP)
 		credited = res.hold_charged_nights(rows, correct=False)
 		self.assertEqual([round(line["amount"], 6) for line in credited["lines"]],
-		                 [-0.826446])
+		                 [-0.826446, -0.082645])
 		self.assertEqual(round(credited["nights"][0]["new"], 6), 272.727273)
 
 	def test_moving_a_night_to_another_folio_leaves_nothing_on_the_ledger(self):
