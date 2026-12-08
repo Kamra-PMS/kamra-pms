@@ -46,38 +46,8 @@ class TestChinaPack(unittest.TestCase):
 			for mode in WALLETS:
 				localization.assert_payment_mode("P", mode)
 
-	def test_tax_is_generic_and_gateways_are_alipay_and_wechat_pay(self):
+	def test_tax_is_generic_and_no_gateway(self):
 		for name in ("calculate_room_tax", "fnb_tax_rate", "tax_rate_options",
 		             "invoice_context"):
 			self.assertIs(getattr(china, name), getattr(generic, name))
-		self.assertEqual(localization.payment_gateways(china), WALLETS)
-		self.assertTrue(
-			localization.test_gateway_link(china, "Alipay", "lnk_1")
-			.startswith("https://openapi.alipay.com/test/lnk_1")
-		)
-		self.assertTrue(
-			localization.test_gateway_link(china, "WeChat Pay", "lnk_2")
-			.startswith("https://pay.weixin.qq.com/test/lnk_2")
-		)
-
-	def test_wallet_webhooks_verify_signature_and_extract_folio(self):
-		import json
-		for gw, mod, header in (
-			("Alipay", china.alipay, "x-alipay-signature"),
-			("WeChat Pay", china.wechat_pay, "x-wechat-signature"),
-		):
-			payload = json.dumps({
-				"trade_status": "TRADE_SUCCESS",
-				"out_trade_no": f"{gw}-link-1",
-				"total_amount": 388.0,
-				"notes": {"folio": "FOL-0001"},
-			}).encode()
-			self.assertEqual(mod.webhook_folio(payload), "FOL-0001")
-			settings = frappe._dict(
-				get_password=lambda field, raise_exception=False: "cn-secret"
-			)
-			sig = mod.signature("cn-secret", payload)
-			verified = mod.verify_webhook(settings, payload, {header: sig})
-			self.assertEqual(verified, {"link_id": f"{gw}-link-1", "amount": 388.0})
-			with self.assertRaises(frappe.PermissionError):
-				mod.verify_webhook(settings, payload, {header: "forged"})
+		self.assertEqual(localization.payment_gateways(china), [])

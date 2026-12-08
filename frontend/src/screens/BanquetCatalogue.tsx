@@ -1047,7 +1047,6 @@ function DishSheet({
                   food_type: d.food_type,
                   kitchen: d.kitchen,
                   portion_per_pax: Number(d.portion_per_pax) || 1,
-                  rates_include_tax: d.rates_include_tax ? 1 : 0,
                   allergens: d.allergens ?? null,
                   description: d.description ?? null,
                   recipe: recipe
@@ -1115,15 +1114,6 @@ function DishSheet({
               onChange={(e) => set("allergens", e.target.value)}
             />
           </Field>
-        </div>
-
-        <div className="rounded-lg border border-zinc-200 px-3 py-2">
-          <Toggle
-            checked={Boolean(d.rates_include_tax)}
-            onChange={(v) => set("rates_include_tax", v ? 1 : 0)}
-            label={translate("Rates include tax")}
-            hint={translate("On: any dish supplement or upgrade price already contains the tax and Kamra backs it out.")}
-          />
         </div>
 
         <div>

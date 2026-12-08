@@ -1363,7 +1363,6 @@ export interface BanquetDish {
   food_type: string
   kitchen: string
   portion_per_pax: number
-  rates_include_tax?: 0 | 1
   cost_per_portion: number
   allergens: string | null
   description: string | null

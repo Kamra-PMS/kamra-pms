@@ -33,9 +33,9 @@
    "fieldname": "gateway",
    "fieldtype": "Select",
    "in_list_view": 1,
-   "description": "Offered by the property's country pack (India: Razorpay, Cashfree; China: Alipay, WeChat Pay)",
+   "description": "Offered by the property's country pack (India: Razorpay, Cashfree)",
    "label": "Gateway",
-   "options": "Razorpay\nCashfree\nAlipay\nWeChat Pay"
+   "options": "Razorpay\nCashfree"
   },
   {
    "fieldname": "column_break_a",

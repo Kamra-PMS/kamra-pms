@@ -129,6 +129,11 @@ class VenueBooking(Document):
 		whoever posted it - the same discipline folio charges follow."""
 		if row.tax_exempt:
 			return 0.0
+		return self._standard_gst(row)
+
+	def _standard_gst(self, row) -> float:
+		"""The rate the line carries when it is taxed. A tax-inclusive price
+		holds this rate even when the customer is exempt from paying it."""
 		if row.gst_rate:
 			return float(row.gst_rate)
 		if row.banquet_menu:
@@ -295,7 +300,14 @@ class VenueBooking(Document):
 				continue
 			discounted = Decimal(str(row.amount or 0)) * factor
 			rate = Decimal(str(row.gst_rate or 0))
-			if int(row.get("rates_include_tax") or 0) and rate > 0:
+			inclusive = int(row.get("rates_include_tax") or 0)
+			if inclusive and row.tax_exempt:
+				# the price still contains the tax this customer does not
+				# pay: take it out, charge none (11,800 at 18% -> 10,000)
+				held = Decimal(str(self._standard_gst(row)))
+				net = discounted / (Decimal(1) + held / Decimal(100))
+				gst = Decimal(0)
+			elif inclusive and rate > 0:
 				net = discounted / (Decimal(1) + rate / Decimal(100))
 				gst = discounted - net
 			else:
@@ -324,7 +336,8 @@ class VenueBooking(Document):
 			tax += service * service_gst / 100
 		self.service_charge = float(service)
 
-		any_inclusive = any(int(r.get("rates_include_tax") or 0) and float(r.gst_rate or 0) > 0
+		any_inclusive = any(int(r.get("rates_include_tax") or 0)
+		                    and (float(r.gst_rate or 0) > 0 or r.tax_exempt)
 		                    for r in chargeable)
 		taxable_base = net_lines if any_inclusive else (subtotal - discount)
 		self.subtotal = float(subtotal)

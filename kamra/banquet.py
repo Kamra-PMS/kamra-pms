@@ -2334,8 +2334,8 @@ def dish_library(property: str, course_type: str | None = None):
 	dishes = frappe.get_all(
 		"Banquet Dish", filters=filters,
 		fields=["name", "dish_name", "course_type", "food_type", "kitchen",
-		        "portion_per_pax", "rates_include_tax", "cost_per_portion",
-		        "allergens", "description"],
+		        "portion_per_pax", "cost_per_portion", "allergens",
+		        "description"],
 		order_by="course_type, dish_name")
 	for d in dishes:
 		d["recipe"] = frappe.get_all(
@@ -2357,7 +2357,7 @@ def save_dish(property: str, dish_name: str, recipe=None,
 	       else frappe.new_doc("Banquet Dish"))
 	doc.update({"property": property, "dish_name": dish_name.strip()[:140]})
 	for field in ("course_type", "food_type", "kitchen", "portion_per_pax",
-	              "rates_include_tax", "allergens", "description", "disabled"):
+	              "allergens", "description", "disabled"):
 		if field in kw and kw[field] is not None:
 			doc.set(field, kw[field])
 	if recipe is not None:
@@ -2535,19 +2535,16 @@ def compose_menu(function: str, menu: str, picks):
 	# the picks for THIS menu are replaced; other menus on the function stay
 	doc.set("selections", [s for s in doc.selections if s.banquet_menu != menu])
 	supplement = 0.0
-	supplement_inc = False
 	for r in _rows(picks):
 		dish = frappe.db.get_value(
 			"Banquet Dish", r.get("dish"),
 			["dish_name", "food_type", "kitchen", "cost_per_portion",
-			 "portion_per_pax", "rates_include_tax"], as_dict=True) if r.get("dish") else None
+			 "portion_per_pax"], as_dict=True) if r.get("dish") else None
 		name = (dish or {}).get("dish_name") or r.get("dish_name")
 		if not name:
 			continue
 		sup = float(r.get("supplement_per_pax") or 0)
 		supplement += sup
-		if sup > 0 and (dish or {}).get("rates_include_tax"):
-			supplement_inc = True
 		doc.append("selections", {
 			"banquet_menu": menu, "course": r.get("course"),
 			"dish": r.get("dish") or None, "dish_name": name,
@@ -2566,7 +2563,7 @@ def compose_menu(function: str, menu: str, picks):
 		if row.banquet_menu == menu:
 			row.cost_rate = round(per_pax, 4)
 
-	_sync_supplement(doc, menu, supplement, supplement_inc)
+	_sync_supplement(doc, menu, supplement)
 	doc.save(ignore_permissions=True)
 	return {"ok": True,
 	        "chosen": len([s for s in doc.selections if s.banquet_menu == menu]),
@@ -2576,9 +2573,10 @@ def compose_menu(function: str, menu: str, picks):
 	        "margin_percent": doc.margin_percent}
 
 
-def _sync_supplement(doc, menu: str, per_pax: float, dish_inc: bool = False):
+def _sync_supplement(doc, menu: str, per_pax: float):
 	"""An upgraded dish is a price change; it belongs on the quote as its
-	own line, not buried in the package rate."""
+	own line, not buried in the package rate. Its price is with or without
+	tax as the menu's own price is."""
 	tag = f"supplement:{menu}"
 	doc.set("items", [r for r in doc.items if r.notes != tag])
 	if per_pax <= 0:
@@ -2589,7 +2587,7 @@ def _sync_supplement(doc, menu: str, per_pax: float, dish_inc: bool = False):
 		"item_type": "Menu", "banquet_menu": menu,
 		"item_name": _("{0} - upgrades").format(m.get("menu_name") or menu),
 		"qty": 0, "uom": "Pax", "list_rate": per_pax, "rate": per_pax,
-		"rates_include_tax": 1 if (m.get("rates_include_tax") or dish_inc) else 0,
+		"rates_include_tax": 1 if m.get("rates_include_tax") else 0,
 		"chargeable": 1, "notes": tag,
 	})
 
@@ -2824,6 +2822,7 @@ def add_supplementary(function: str, item_name: str, qty: float, rate: float,
 		"qty": float(qty), "uom": uom, "rate": float(rate),
 		"list_rate": float(rate), "cost_rate": float(cost_rate or 0),
 		"chargeable": 1, "is_supplementary": 1,
+		"rates_include_tax": _hall_includes_tax(doc),
 		"is_alcohol": 1 if int(is_alcohol or 0) else 0, "notes": notes,
 	})
 	doc.save(ignore_permissions=True)
@@ -3108,6 +3107,14 @@ def _verdict(pct: float, uncosted: bool, cost,
 	return "good", _("Comfortably profitable at this price.")
 
 
+def _hall_includes_tax(doc) -> int:
+	"""A line typed at the desk (a hall extra, something ordered on the night)
+	is priced the way the hall is: with tax when the hall's prices hold it.
+	The desk can change it per line on the quote."""
+	return 1 if doc.venue and frappe.db.get_value(
+		"Venue", doc.venue, "rates_include_tax") else 0
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Venue Booking", "manage_functions")
 def offer_amenities(function: str, amenities=None, as_open_items: int = 0):
@@ -3146,6 +3153,7 @@ def offer_amenities(function: str, amenities=None, as_open_items: int = 0):
 				"item_name": a.amenity, "description": a.note,
 				"qty": 0, "uom": _UOM_FROM_CATALOGUE.get(a.uom, "Lot"),
 				"list_rate": float(a.rate or 0), "rate": float(a.rate or 0),
+				"rates_include_tax": _hall_includes_tax(doc),
 				"chargeable": 1, "notes": "hall-amenity",
 			})
 	doc.save(ignore_permissions=True)

@@ -13,7 +13,6 @@
   "column_break_a",
   "kitchen",
   "portion_per_pax",
-  "rates_include_tax",
   "allergens",
   "sb_recipe",
   "recipe",
@@ -71,13 +70,6 @@
    "label": "Portion Per Pax",
    "default": "1",
    "description": "Portions of this dish per head. 0.5 means one portion feeds two."
-  },
-  {
-   "default": "0",
-   "description": "Supplement / dish price already includes tax.",
-   "fieldname": "rates_include_tax",
-   "fieldtype": "Check",
-   "label": "Rates Include Tax"
   },
   {
    "fieldname": "allergens",

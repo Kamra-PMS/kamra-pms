@@ -8550,6 +8550,80 @@
        }
       }
      }
+    },
+    {
+     "name": "set_night_prices",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rates.set_night_prices",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rates.set_night_prices"
+       ]
+      },
+      "description": "Price one or many nights, each [{room_type, date}], with a Season named\nfor the night (setting it again changes it): either one `price` for all of\nthem, with the limits of a price typed on New booking (above zero, at most 2\ndecimals, below the ceiling), or a `percent` that goes on each night as a\nPercent season, taken from its BAR. At most 400 nights, from the business\ndate up to 500 days ahead, inside the Rate Guardrails (and, for a price, the\nhurdle minimum). Every night is checked before any is written. `applies`\nsays whether that season is the one pricing the night: a hotel season of the\nsame room type with a higher priority still wins.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"nights\": \"<nights>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "clear_night_prices",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rates.clear_night_prices",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rates.clear_night_prices"
+       ]
+      },
+      "description": "Take nights back to what the room type's price and the hotel's own\nseasons say: removes the Seasons set_night_prices made, and only those.\n`cleared` counts the nights.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"nights\": \"<nights>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },
@@ -11243,7 +11317,7 @@
         "kamra.banquet.post_to_folio"
        ]
       },
-      "description": "Push the chargeable lines onto a bill. A function tied to a group\nrides the group's master folio; otherwise pass one explicitly.\n\nAlcohol is reported back rather than posted when the bill is a company\nor group folio - the same rule the folio itself enforces - so it can be\nsettled separately instead of failing the whole post.",
+      "description": "Push the chargeable lines, the service charge and the money already\nreceived onto a bill. A function tied to a group rides the group's\nmaster folio; otherwise pass one explicitly.\n\nThe bill must be open and belong to the function's property. The\nresponse lists the lines posted and the payments copied.\n\nAlcohol is reported back rather than posted when the bill is a company\nor group folio - the same rule the folio itself enforces - so it can be\nsettled separately instead of failing the whole post.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"function\": \"EVT-2026-0001\",\n  \"folio\": \"FOLIO-2026-00001\"\n}",

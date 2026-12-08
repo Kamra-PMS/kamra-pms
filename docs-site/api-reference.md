@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **574 endpoints**, generated from the source
+the UI and the AI use. **581 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -3723,6 +3723,40 @@ rate, and what the voucher would do. Each total is a real quote.
 | `meal_plan` | no | `None` |
 | `voucher_code` | no | `None` |
 
+### `kamra.rates.set_night_prices`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Price one or many nights, each [{room_type, date}], with a Season named
+for the night (setting it again changes it): either one `price` for all of
+them, with the limits of a price typed on New booking (above zero, at most 2
+decimals, below the ceiling), or a `percent` that goes on each night as a
+Percent season, taken from its BAR. At most 400 nights, from the business
+date up to 500 days ahead, inside the Rate Guardrails (and, for a price, the
+hurdle minimum). Every night is checked before any is written. `applies`
+says whether that season is the one pricing the night: a hotel season of the
+same room type with a higher priority still wins.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `nights` | yes |  |
+| `price` | no | `None` |
+| `percent` | no | `None` |
+
+### `kamra.rates.clear_night_prices`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Take nights back to what the room type's price and the hotel's own
+seasons say: removes the Seasons set_night_prices made, and only those.
+`cleared` counts the nights.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `nights` | yes |  |
+
 
 ## Service tickets (assign, resolve, timeline)
 
@@ -4692,8 +4726,12 @@ have to agree on what it was called.
 
 **POST** · permission: `Venue Booking: bill_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Finance`, `Revenue Manager`
 
-Push the chargeable lines onto a bill. A function tied to a group
-rides the group's master folio; otherwise pass one explicitly.
+Push the chargeable lines, the service charge and the money already
+received onto a bill. A function tied to a group rides the group's
+master folio; otherwise pass one explicitly.
+
+The bill must be open and belong to the function's property. The
+response lists the lines posted and the payments copied.
 
 Alcohol is reported back rather than posted when the bill is a company
 or group folio - the same rule the folio itself enforces - so it can be
