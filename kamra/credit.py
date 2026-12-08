@@ -40,7 +40,10 @@ BLOCKED = "CREDIT_BLOCKED"
 
 
 class CreditBlocked(frappe.ValidationError):
-	"""A company's credit check failed and the property blocks it."""
+	"""A company's credit check failed and the property blocks it. `reasons`
+	says why, for a caller that words its own way out."""
+
+	reasons: list | tuple = ()
 
 
 # --- policy ------------------------------------------------------------------
@@ -253,11 +256,15 @@ def enforce_company_credit(company: str, property: str, amount: float,
 		return res
 	reason = (override_reason or "").strip()
 	if not reason:
-		frappe.throw(
-			_("{0}: {1} - {2} Credit control blocks this {3}. Finance or a "
-			  "Hotel Admin can override it with a reason.").format(
-				BLOCKED, company, summary, context or _("billing")),
-			CreditBlocked, title=_("Company credit"))
+		try:
+			frappe.throw(
+				_("{0}: {1} - {2} Credit control blocks this {3}. Finance or a "
+				  "Hotel Admin can override it with a reason.").format(
+					BLOCKED, company, summary, context or _("billing")),
+				CreditBlocked, title=_("Company credit"))
+		except CreditBlocked as blocked:
+			blocked.reasons = res["reasons"]
+			raise
 	if _is_agent():
 		frappe.throw(_("{0}: an AI agent can't override a credit block. {1} "
 		               "Ask Finance or a Hotel Admin.").format(BLOCKED, summary),

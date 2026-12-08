@@ -2386,3 +2386,4 @@ statements,Kontoauszüge
 Room {0} is not in this hotel.,Zimmer {0} gehört nicht zu diesem Hotel.
 A ticket can only be linked to one in the same hotel.,Ein Ticket kann nur mit einem Ticket desselben Hotels verknüpft werden.
 This hotel does not sell day-use stays. Book at least one night.,Dieses Hotel bietet keine Tagesnutzung an. Buchen Sie mindestens eine Nacht.
+Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,Die Kreditkontrolle sperrt {0}. {1} Führen Sie den Check-in ohne das Konto fort und kassieren Sie nichts für die Einheit. Die Finanzabteilung oder Hotel-Admin kann die Einheit später auf der Rechnung mit „Firma ändern“ auf das Konto buchen.

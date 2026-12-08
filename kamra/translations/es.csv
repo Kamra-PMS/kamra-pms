@@ -1219,3 +1219,4 @@ Cannot book more than 10 rooms in a single transaction.,No se pueden reservar m�
 Each room must specify a room_type.,Cada habitación debe indicar un tipo de habitación.
 "Not enough rooms available for {0} (requested {1}, only {2} left).","No hay suficientes habitaciones de {0} (solicitó {1}, quedan {2})."
 This booking was already made with a different number of rooms.,Esta reserva ya se hizo con otro número de habitaciones.
+Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,El control de crédito bloquea a {0}. {1} Siga con el check-in sin la cuenta y no cobre nada por la habitación. Finanzas o un administrador del hotel pueden cargarle la habitación más adelante con «Cambiar empresa» en la cuenta del huésped.

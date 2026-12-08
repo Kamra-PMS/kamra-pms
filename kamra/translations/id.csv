@@ -2822,3 +2822,4 @@ vs previous period,vs periode sebelumnya
 "{0}{1:,.2f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","{0}{1:,.2f} harus dikembalikan pada folio {2}, yang sudah dibuatkan invoice ({3}). Untuk refund, invoice harus dibatalkan dulu: buka folionya."
 "{0}{1:,.2f} overdue (oldest due {2}).","{0}{1:,.2f} lewat jatuh tempo (jatuh tempo tertua {2})."
 "{0}{1:,.2f} overdue by more than {2} days (oldest due {3}).","{0}{1:,.2f} lewat jatuh tempo lebih dari {2} hari (jatuh tempo tertua {3})."
+Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,Kontrol kredit memblokir {0}. {1} Lanjutkan check-in tanpa akun ini dan jangan terima uang untuk kamar. Keuangan atau Hotel Admin bisa menagihkan kamar ke akun ini nanti lewat Ganti perusahaan di tagihan.

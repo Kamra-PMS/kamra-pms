@@ -10,16 +10,25 @@ check-in screen now offers that account (or opens it, once) and does the
 rest. Skipping the offer leaves the booking exactly as it was."""
 
 import frappe
+from frappe.permissions import add_permission, add_user_permission, update_permission_property
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, flt, nowdate
 
 from kamra import api, checkin, checkout
 from kamra.checkin import _billing
+from kamra.credit import CreditBlocked
 from kamra.folio import open_folio, post_remaining_nights
+from kamra.ledger import _ar_account
 from kamra.tests.audit_fixtures import ensure_user
+from kamra.tests.test_credit_control import set_setting
 
 DESK = "ut.otaco.desk@test.local"
 BOSS = "ut.otaco.admin@test.local"
+AUDITOR = "ut.otaco.auditor@test.local"
+OUTSIDER = "ut.otaco.outsider@test.local"
+# a hotel's own roles: one with nothing on company accounts, one that only bills
+NO_ACCOUNTS = "UT OTA No Accounts"
+BILLER = "UT OTA Biller"
 # (country, currency, room price, what the OTA sold the stay for, an extra, its tax %):
 # 0, 2 and 3 decimals
 HOTELS = (
@@ -245,6 +254,122 @@ class TestOtaCompanyAccount(IntegrationTestCase):
 		self.assertTrue(self.billing(res)["ota_offer"]["can_create"])
 		checkin.bill_room_to_ota_account(res, create=1)
 		self.assertEqual(frappe.db.get_value("Reservation", res, "company"), self.ota)
+
+	# an account credit control blocks
+
+	def test_a_blocked_account_tells_the_desk_how_to_carry_on(self):
+		ensure_user(DESK, ["Front Desk"])
+		ensure_user(BOSS, ["Hotel Admin"])
+		co = self.account()
+		set_setting(self.prop, "credit_control", "Block")
+		frappe.db.set_value("City Ledger Account", _ar_account(self.prop, co),
+		                    {"restricted": 1, "restricted_reason": "unpaid statements"})
+		res = self.book()
+		frappe.set_user(DESK)  # nosemgrep: frappe-setuser -- test persona
+		# picking it, and "open an account" (which finds the same one), say the same
+		for args in ({"company": co}, {"create": 1}):
+			with self.subTest(args=args):
+				frappe.clear_messages()
+				frappe.db.savepoint("ut_blocked")
+				with self.assertRaises(CreditBlocked) as refused:
+					checkin.bill_room_to_ota_account(res, **args)
+				frappe.db.rollback(save_point="ut_blocked")  # as the web request does
+				text = str(refused.exception)
+				for part in (co, "unpaid statements", "take no money for the room",
+				             "Change company"):
+					self.assertIn(part, text)
+				self.assertNotIn("CREDIT_BLOCKED", text)
+				# the screen shows the first message the server sends
+				self.assertEqual(frappe.local.message_log[0]["message"], text)
+		# the desk carries on without the account
+		checkin.confirm_billing(res, "OTA prepaid")
+		api.check_in(res, room=frappe.db.get_value("Reservation", res, "room"))
+		self.assertFalse(frappe.db.get_value("Reservation", res, "company"))
+		# and the way out the message names works
+		frappe.set_user(BOSS)  # nosemgrep: frappe-setuser -- test persona
+		api.change_stay_company(res, "The OTA collected the room", co,
+		                        override_reason="Agreed with the OTA")
+		self.assertEqual(frappe.db.get_value("Reservation", res, "company"), co)
+
+	# the offer lists only the accounts the person may see
+
+	def grant(self, role, **rights):
+		"""A hotel's own role with these rights, as ticked in Role Permission
+		Manager. Undone after the test."""
+		if not frappe.db.exists("Role", role):
+			frappe.get_doc({"doctype": "Role", "role_name": role}).insert(ignore_permissions=True)
+
+		def undo():
+			frappe.db.rollback()
+			for doctype in rights:
+				frappe.clear_cache(doctype=doctype)
+			for user in (AUDITOR, OUTSIDER):
+				frappe.clear_cache(user=user)
+
+		self.addCleanup(undo)
+		for doctype, ptypes in rights.items():
+			add_permission(doctype, role, 0)  # read
+			for ptype in ptypes:
+				update_permission_property(doctype, role, 0, ptype, 1)
+			frappe.clear_cache(doctype=doctype)
+
+	def test_a_role_with_no_right_on_accounts_is_listed_none_and_still_checks_in(self):
+		self.grant(NO_ACCOUNTS,
+		           Reservation=("check_in_out", "guided_check_in", "view_stays"),
+		           Folio=("bill",))
+		ensure_user(OUTSIDER, [NO_ACCOUNTS])
+		self.account()  # the OTA's own
+		res = self.book()
+		frappe.set_user(OUTSIDER)  # nosemgrep: frappe-setuser -- test persona
+		self.assertFalse(frappe.has_permission("Corporate Account", "select"))
+		offer = checkin.checkin_flow(res)["billing"]["ota_offer"]
+		self.assertEqual(offer["accounts"], [])
+		self.assertFalse(offer["can_link"])
+		self.assertFalse(offer["can_create"])
+		# the booking still opens, and the guest still checks in
+		api.reservation_detail(res)
+		api.check_in(res, room=frappe.db.get_value("Reservation", res, "room"))
+		self.assertEqual(frappe.db.get_value("Reservation", res, "status"), "Checked In")
+
+	def test_the_night_auditor_who_may_only_pick_accounts_gets_them_by_name(self):
+		ensure_user(AUDITOR, ["Night Auditor"])
+		co = self.account()
+		res = self.book()
+		frappe.set_user(AUDITOR)  # nosemgrep: frappe-setuser -- test persona
+		offer = checkin.checkin_flow(res)["billing"]["ota_offer"]
+		self.assertEqual(offer["match"], co)
+		self.assertIn({"name": co, "company_name": co}, offer["accounts"])
+		self.assertFalse(offer["can_link"])  # billing needs Folio: bill
+		api.check_in(res, room=frappe.db.get_value("Reservation", res, "room"))
+		# a hotel that lets the night auditor bill: the pick works
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test persona
+		self.grant(BILLER, Folio=("bill",))
+		ensure_user(AUDITOR, ["Night Auditor", BILLER])
+		second = self.book()
+		frappe.set_user(AUDITOR)  # nosemgrep: frappe-setuser -- test persona
+		offer = checkin.checkin_flow(second)["billing"]["ota_offer"]
+		self.assertTrue(offer["can_link"])
+		self.assertIn(co, [a["name"] for a in offer["accounts"]])
+		checkin.bill_room_to_ota_account(second, company=co)
+		self.assertEqual(frappe.db.get_value("Reservation", second, "company"), co)
+
+	def test_the_list_keeps_to_the_persons_user_permissions(self):
+		ensure_user(DESK, ["Front Desk"])
+		allowed = self.account("Allowed Co " + frappe.generate_hash(length=6))
+		hidden = self.account("Hidden Co " + frappe.generate_hash(length=6))
+		theirs = self.account()  # the OTA's own, not allowed to this person either
+		add_user_permission("Corporate Account", allowed, DESK, ignore_permissions=True)
+		self.addCleanup(frappe.clear_cache, user=DESK)
+		self.addCleanup(frappe.db.delete, "User Permission", {"user": DESK})
+		res = self.book()
+		frappe.set_user(DESK)  # nosemgrep: frappe-setuser -- test persona
+		offer = self.billing(res)["ota_offer"]
+		listed = [a["name"] for a in offer["accounts"]]
+		self.assertIn(allowed, listed)
+		self.assertNotIn(hidden, listed)
+		self.assertNotIn(theirs, listed)
+		# it is still known to exist, so nobody is offered to open a second one
+		self.assertEqual(offer["match"], theirs)
 
 	# what it is all for: the guest pays only the extras
 

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Loader2 } from "lucide-react"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
@@ -35,7 +35,17 @@ export default function OtaAccountOffer(props: {
   const { t } = useT()
   const { offer } = props
   const ota = offer.channel ?? t("the OTA")
-  const [picked, setPicked] = useState(offer.match ?? "")
+  // the OTA's own is preselected only where this person is listed it
+  const [picked, setPicked] = useState(
+    offer.accounts.find((a) => a.name === offer.match)?.name ?? "",
+  )
+  // billing a picked account asks first: one slip in the list is easy
+  const [asking, setAsking] = useState(false)
+  const question = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (asking) question.current?.scrollIntoView({ block: "nearest" })
+  }, [asking])
+  const pickedName = offer.accounts.find((a) => a.name === picked)?.company_name ?? picked
 
   return (
     <div className="space-y-3 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm" data-testid="ota-offer">
@@ -57,17 +67,35 @@ export default function OtaAccountOffer(props: {
             <div className="flex flex-wrap items-end gap-2">
               <label className="block min-w-48 flex-1">
                 <span className="mb-1 block text-xs font-medium text-zinc-500">{t("Account")}</span>
-                <select className={inputCls} value={picked} onChange={(e) => setPicked(e.target.value)}>
+                <select className={inputCls} value={picked}
+                  onChange={(e) => { setPicked(e.target.value); setAsking(false) }}>
                   <option value="">{t("Pick an account…")}</option>
                   {offer.accounts.map((a) => (
                     <option key={a.name} value={a.name}>{a.company_name}</option>
                   ))}
                 </select>
               </label>
-              <Button disabled={!picked || props.busy} onClick={() => props.onBill({ company: picked })}>
+              <Button disabled={!picked || props.busy || asking} onClick={() => setAsking(true)}>
                 {props.busy && <Loader2 className="size-4 animate-spin" aria-hidden />}
                 {t("Bill the room to this account")}
               </Button>
+            </div>
+          )}
+          {/* below the button, so the second click of a double click cannot answer it */}
+          {asking && (
+            <div ref={question} className="flex flex-wrap items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2">
+              <span role="alert" className="mr-auto font-semibold text-amber-900">
+                {t("Bill the room to {account}?", { account: pickedName })}
+              </span>
+              <div className="flex gap-2">
+                <Button disabled={props.busy}
+                  onClick={() => { setAsking(false); props.onBill({ company: picked }) }}>
+                  {t("Yes, bill the room")}
+                </Button>
+                <Button variant="outline" disabled={props.busy} onClick={() => setAsking(false)}>
+                  {t("No")}
+                </Button>
+              </div>
             </div>
           )}
           {!offer.match && !offer.blocked && offer.channel && (
