@@ -104,9 +104,10 @@ Set the nightly rate for a room type over a date range - bounded by
 the owner's Rate Guardrails (PRD FR-30). This is the Revenue Agent's
 write tool: it can never price outside the rails.
 
-Upserts any existing active Absolute Season matching the exact same
-(property, room_type, start_date, end_date, canonical days_of_week) so
-repeated adjustments do not accumulate duplicate rules.
+Upserts the active Absolute Season this tool wrote earlier for the exact
+same (property, room_type, start_date, end_date, canonical days_of_week) so
+repeated adjustments do not accumulate duplicate rules. A season made by
+hand on the same dates is left as it is.
 
 | Param | Required | Default |
 | --- | --- | --- |

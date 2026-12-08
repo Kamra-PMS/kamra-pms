@@ -245,6 +245,10 @@ def _assert_within_guardrails(guardrails, room_type, rate: float,
 	return applied
 
 
+# set_room_rate names the seasons it writes with this prefix, and only ever
+# updates or removes seasons that carry it: a season made by hand is the owner's
+_RATE_SET_PREFIX = "Rate set "
+
 _CANONICAL_WEEKDAYS = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 _WEEKDAY_ALIASES = {
 	"mon": "Mon", "monday": "Mon", "lun": "Mon", "lunes": "Mon",
@@ -318,8 +322,14 @@ def _normalize_days_of_week(days_of_week: list | tuple | set | str | None, *, st
 			matched.update(("Mon", "Tue", "Wed", "Thu", "Fri"))
 		elif tok in _WEEKDAY_ALIASES:
 			matched.add(_WEEKDAY_ALIASES[tok])
-		elif len(tok) >= 3 and tok[:3] in _WEEKDAY_ALIASES:
+		elif "-" not in tok and len(tok) >= 3 and tok[:3] in _WEEKDAY_ALIASES:
 			matched.add(_WEEKDAY_ALIASES[tok[:3]])
+		elif strict and "-" in tok:
+			# "Mon-Fri" would otherwise read as Monday alone, by its first three letters
+			frappe.throw(
+				f"Day ranges like '{raw_tok}' are not supported. List each day, "
+				"for example 'Mon,Tue,Wed,Thu,Fri', or use 'weekday' / 'weekend'."
+			)
 		elif strict:
 			frappe.throw(
 				f"Invalid day of week '{raw_tok}'. Use Mon..Sun (or ES/PT equivalents), 'weekday', or 'weekend'."
@@ -351,9 +361,10 @@ def set_room_rate(property: str, room_type: str, start_date: str,
 	the owner's Rate Guardrails (PRD FR-30). This is the Revenue Agent's
 	write tool: it can never price outside the rails.
 
-	Upserts any existing active Absolute Season matching the exact same
-	(property, room_type, start_date, end_date, canonical days_of_week) so
-	repeated adjustments do not accumulate duplicate rules.
+	Upserts the active Absolute Season this tool wrote earlier for the exact
+	same (property, room_type, start_date, end_date, canonical days_of_week) so
+	repeated adjustments do not accumulate duplicate rules. A season made by
+	hand on the same dates is left as it is.
 	"""
 	from frappe.utils import add_days, date_diff, getdate
 	from kamra.booking_refs import resolve_room_type
@@ -386,13 +397,18 @@ def set_room_rate(property: str, room_type: str, start_date: str,
 		_assert_above_hurdle(property, room_type, day, rate)
 
 	season_name_suffix = f" {days_str}" if days_str else ""
-	desired_season_name = f"Rate set {room_type.split('-')[-1]} {start_iso}→{end_iso}{season_name_suffix}"
+	desired_season_name = f"{_RATE_SET_PREFIX}{room_type.split('-')[-1]} {start_iso}→{end_iso}{season_name_suffix}"
+
+	# two first calls at once would both find nothing and both insert; the
+	# property row is the lock they queue on
+	frappe.db.get_value("Property", property, "name", for_update=True)
 
 	existing_rows = frappe.get_all(
 		"Season",
 		filters={
 			"property": property,
 			"room_type": room_type,
+			"season_name": ("like", _RATE_SET_PREFIX + "%"),
 			"start_date": start_iso,
 			"end_date": end_iso,
 			"disabled": 0,
@@ -6834,6 +6850,9 @@ def save_hurdle_rate(property: str, occupancy_from: float,
 
 	if name:
 		doc = frappe.get_doc("Hurdle Rate", name)
+		# a name from another property must not be rewritten into this one
+		if doc.property != property:
+			frappe.throw("Hurdle Rate does not belong to this property.", frappe.PermissionError)
 		previous = {
 			"occupancy_from": float(doc.occupancy_from or 0),
 			"premium_pct": float(doc.premium_pct or 0),

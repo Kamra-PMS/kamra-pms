@@ -1161,9 +1161,10 @@ TOOLS: tuple[ToolSpec, ...] = (
 		"api.set_room_rate",
 		"""Set the nightly rate for a room type over a date range (optionally
 		restricted to specific days_of_week). Bounded by the owner's rate
-		guardrails - the PMS rejects rates outside the floor/ceiling. Upserts
-		any existing active rate rule matching the exact same room type, date
-		range, and weekday set instead of creating duplicates. Always give a
+		guardrails - the PMS rejects rates outside the floor/ceiling. Updates
+		the rule this tool set earlier for the exact same room type, date
+		range, and weekday set instead of creating duplicates; a season the
+		owner made by hand is never changed. Always give a
 		reason (it goes in the audit trail).""",
 		{
 			"room_type": ROOM_TYPE_PARAM,
