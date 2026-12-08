@@ -1544,10 +1544,12 @@ class Reservation(Document):
 			post_rate_lines(self, lines)
 		previous = self.get_doc_before_save()
 		# a price held whole already is what the guest pays, voucher and all
-		if (previous and self.get("auto_price")
-				and cint(previous.levy_exempt) != cint(self.levy_exempt)):
-			from kamra.folio import sync_voucher_levy_discount
-			sync_voucher_levy_discount(self)
+		if previous and self.get("auto_price") and (
+				cint(previous.levy_exempt) != cint(self.levy_exempt)
+				# priced again: a Percent voucher is worth more or less now (#842)
+				or flt(previous.discount_amount) != flt(self.discount_amount)):
+			from kamra.folio import sync_voucher_discount
+			sync_voucher_discount(self)
 		old_status = previous.status if previous else None
 		if self.status == old_status:
 			return

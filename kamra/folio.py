@@ -13,8 +13,10 @@ from frappe.utils import add_days, getdate, now_datetime, nowdate
 
 FNB_GST = 5.0  # F&B / meal-plan GST rate (India default; kept for imports)
 
-# how the folio line for a voucher's share of the room levy starts
-VOUCHER_ON_LEVY = "Booking discount (voucher) on "
+# the folio line for a voucher's discount on the room and meals, and how the
+# line for its share of the room levy starts
+VOUCHER_LINE = "Booking discount (voucher)"
+VOUCHER_ON_LEVY = VOUCHER_LINE + " on "
 
 # SQL on `tabFolio Charge` fc: a line that is neither voided nor a void's
 # reversal. Both stay on the folio (void_charge) and net to zero, so sums
@@ -88,7 +90,7 @@ def open_folio(reservation) -> str:
 		folio.append("charges", {
 			"posting_date": nowdate(),
 			"charge_type": "Discount",
-			"description": "Booking discount (voucher)",
+			"description": VOUCHER_LINE,
 			"qty": 1,
 			"rate": -float(reservation.discount_amount),
 			"amount": -float(reservation.discount_amount),
@@ -177,50 +179,69 @@ def _voucher_levy_discount(reservation) -> tuple[float, float, str]:
 	discount = float(reservation.discount_amount or 0)
 	prop = frappe.get_cached_doc("Property", reservation.property)
 	pct = float(prop.get("room_levy_percent") or 0)
-	if discount <= 0 or not pct or not levy_is_percent(prop):
+	if not pct or not levy_is_percent(prop):
 		return 0.0, 0.0, ""
+	taxed = prop.get("room_levy_taxable")
+	gst = _room_gst(reservation) if (1 if taxed is None else int(taxed)) else 0.0
+	label = (prop.get("room_levy_label") or "Room levy").lower()
+	if discount <= 0:
+		return 0.0, gst, label  # no voucher now: one posted before is taken back
 	off, _room = _voucher_on_room(reservation)
 	amount = round(off * pct / 100 * _levied_part(reservation),
 	               levy_digits(reservation.property))
-	taxed = prop.get("room_levy_taxable")
-	gst = _room_gst(reservation) if (1 if taxed is None else int(taxed)) else 0.0
-	return amount, gst, (prop.get("room_levy_label") or "Room levy").lower()
+	return amount, gst, label
 
 
-def sync_voucher_levy_discount(reservation):
-	"""The voucher's discount on the levy goes on the bill when the folio
-	opens. When the stay is made exempt after that, or no longer is, post the
-	difference, so it covers the nights that carry a levy and no others."""
+def sync_voucher_discount(reservation):
+	"""The voucher's discount goes on the bill once, when the folio opens: one
+	line for the room and meals, one for its share of the levy. When the stay
+	is priced again after that (a Percent voucher follows the new price, #842)
+	or its levy exemption changes, post the difference, so the bill still
+	comes to the booked total."""
 	from kamra.business_date import get_business_date
-	from kamra.pricing import levy_digits
+	from kamra.pricing import levy_digits, room_rate_digits
 	folio = frappe.db.get_value(
 		"Folio", {"reservation": reservation.name, "folio_type": "Guest"})
-	amount, gst, label = _voucher_levy_discount(reservation)
-	if not folio or not label:
+	if not folio:
 		return
-	posted = frappe.db.sql(
+	posted = {int(on_levy): total for on_levy, total in frappe.db.sql(
 		"""
-		SELECT SUM(fc.amount) FROM `tabFolio Charge` fc
+		SELECT fc.description LIKE %(levy)s, SUM(fc.amount) FROM `tabFolio Charge` fc
 		JOIN `tabFolio` f ON fc.parent = f.name
 		WHERE f.reservation = %(res)s AND fc.charge_type = 'Discount'
-		  AND fc.description LIKE %(desc)s AND """ + NOT_VOIDED,
-		{"res": reservation.name, "desc": VOUCHER_ON_LEVY + "%"})[0][0]
-	more = round(amount + float(posted or 0), levy_digits(reservation.property))
-	if not more:
+		  AND (fc.description = %(room)s OR fc.description LIKE %(levy)s)
+		  AND """ + NOT_VOIDED + " GROUP BY 1",
+		{"res": reservation.name, "room": VOUCHER_LINE, "levy": VOUCHER_ON_LEVY + "%"})}
+	levy, levy_gst, label = _voucher_levy_discount(reservation)
+	lines = []
+	# (is the levy's line, what the booking holds, tax %, description, decimals)
+	for on_levy, amount, gst, description, digits in (
+		(0, float(reservation.discount_amount or 0), None, VOUCHER_LINE,
+		 room_rate_digits(reservation.property)),
+		(1, levy, levy_gst, VOUCHER_ON_LEVY + label, levy_digits(reservation.property)),
+	):
+		if on_levy and not label:
+			continue  # no % levy here, so never a line for it
+		more = round(amount + float(posted.get(on_levy) or 0), digits)
+		if not more:
+			continue
+		lines.append({
+			"posting_date": get_business_date(reservation.property),
+			"charge_type": "Discount",
+			"description": description,
+			"qty": 1,
+			"rate": -more,
+			"amount": -more,
+			"gst_rate": _room_gst(reservation) if gst is None else gst,
+			"auto_posted": 1,
+		})
+	if not lines:
 		return
 	if frappe.db.get_value("Folio", folio, "status") == "Closed":
 		folio = target_folio(reservation, "Room")
 	doc = frappe.get_doc("Folio", folio)
-	doc.append("charges", {
-		"posting_date": get_business_date(reservation.property),
-		"charge_type": "Discount",
-		"description": VOUCHER_ON_LEVY + label,
-		"qty": 1,
-		"rate": -more,
-		"amount": -more,
-		"gst_rate": gst,
-		"auto_posted": 1,
-	})
+	for line in lines:
+		doc.append("charges", line)
 	save_folios({folio: doc})
 
 
