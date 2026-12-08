@@ -1816,6 +1816,7 @@ export const banquet = {
       ok: boolean
       folio: string
       posted: { item_name: string; amount: number }[]
+      payments: { mode: string; amount: number; reference: string }[]
       settle_separately: { item_name: string; amount: number }[]
       note: string | null
     }>("kamra.banquet.post_to_folio", { function: fn, folio: folio ?? null }),

@@ -184,7 +184,8 @@ tasks too (see [Engineering and HR](#engineering-and-hr)).
 
 A percentage milestone follows the quote when it changes; a fixed amount
 stays put. A security deposit is held money, not payment: it never comes
-off the bill.
+off the bill. The exception is what a close-out keeps for damages: that
+counts as paid toward the damage charge.
 
 **Payment links**: with a payment gateway set up ([Settings → Payments](/settings)), click
 **Send pay link** on a saved milestone. The guest gets a one-off link
@@ -208,6 +209,16 @@ their group booking:
 2. Click **Tie to group**.
 3. Once the function is confirmed, click **Post to the bill**. It posts
    to the group's master folio (see [Billing](/billing)).
+
+The bill gets the function's chargeable lines, its service charge, and the
+money already received on the function (advances and payments, less
+refunds). Each payment is dated the day you post, and its reference says
+when the money came in. A security deposit stays off the bill.
+
+After posting, money you record on the function and any damages from the
+close-out are added to the bill too. A closed bill takes only money
+against what it already shows as owed; you are told what was left off.
+Money taken on the bill itself does not show on the function.
 
 ![The Settlement card on the Money step: the Group booking list with the Sharma-Verma wedding guests picked, Tie to group, and Post to the bill](/img/banquets/group-link.png)
 

@@ -8514,6 +8514,39 @@ def t332():
 		pass
 
 
+@check("banquet: the bill carries the function's service charge and advance, and later money")
+def t_banquet_bill():
+	from kamra import banquet as bq
+
+	b = _banquet_setup()
+	fn = _function(day_offset=97)
+	bq.update_function(fn, {"pax_guaranteed": 100, "service_charge_percent": 10})
+	bq.add_menu(fn, b["menu"])
+	bq.set_status(fn, "Confirmed")
+	bq.record_receipt(fn, 30000, mode="Bank Transfer")
+	bq.record_receipt(fn, 10000, kind="Security Deposit", mode="Cash")
+	folio = frappe.get_doc({
+		"doctype": "Folio", "property": P, "status": "Open",
+		"guest": _guest("Eval Host", "+91 70000 03370"),
+	}).insert(ignore_permissions=True).name
+	bq.post_to_folio(fn, folio)
+
+	def agrees():
+		doc = frappe.get_doc("Venue Booking", fn)
+		bill = frappe.get_doc("Folio", folio)
+		adj = bill.rounding_adjustment or 0  # the bill's own Rounding line
+		for ours, theirs in ((doc.grand_total, bill.grand_total - adj),
+		                     (doc.advance_received, bill.payments_total),
+		                     (doc.balance_due, bill.balance - adj)):
+			assert abs(ours - theirs) <= 0.01, (ours, theirs)
+
+	agrees()
+	bq.record_receipt(fn, 5000, mode="UPI", kind="Payment")
+	agrees()
+	bq.close_out(fn, damage_amount=2000, damage_note="a chair")
+	agrees()
+
+
 @check("banquet: Completed only through close-out; a guarded, logged reopen; re-close never refunds twice")
 def t333():
 	from kamra import banquet as bq
@@ -13495,10 +13528,11 @@ def execute():
 		           t205, t206, t207, t208, t209, t210, t211, t212, t213, t214,
 		           t215, t216, t300, t301, t302, t390, t303, t304, t305, t220, t221, t223, t222, t224,
 		           t320, t321, t322, t323, t324, t325, t326, t327, t328, t310, t311, t312, t313,
-		           t314, t315, t316, t317, t318, t330, t331, t332, t333, t334, t335, t336,
-		           t_month_end_bill_terms, t_booking_links_open_the_booking, t225, t226, t227, t228,
-		           t229, t230, t340, t341, t342, t343,
-		           t344, t_checkout_three_decimals,
+		           t314, t315, t316, t317, t318, t330,
+		           t331, t332, t_banquet_bill, t333, t334, t335,
+		           t336, t_month_end_bill_terms, t_booking_links_open_the_booking, t225, t226, t227,
+		           t228, t229, t230, t340, t341, t342,
+		           t343, t344, t_checkout_three_decimals,
 		           t350, t351, t352, t353, t354, t355, t389, t356,
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
