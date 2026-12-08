@@ -1,3 +1,3 @@
 # x-release-please-start-version
-__version__ = "2.8.7"
+__version__ = "2.8.8"
 # x-release-please-end

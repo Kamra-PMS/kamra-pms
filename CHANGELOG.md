@@ -26,6 +26,24 @@ upgrade-breaking changes (removed doctypes / API contracts).
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
 
+## [2.8.8](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.7...v2.8.8) (2026-12-08)
+
+
+### Features
+
+* **front-desk:** all-properties Today and Reservations with an owner filter ([#824](https://github.com/Kamra-PMS/kamra-pms/issues/824)) ([a6a5975](https://github.com/Kamra-PMS/kamra-pms/commit/a6a59759ce0a8fd92fef489e997e87596057affb))
+* **localization:** Alipay and WeChat Pay for China ([#823](https://github.com/Kamra-PMS/kamra-pms/issues/823)) ([7c29da9](https://github.com/Kamra-PMS/kamra-pms/commit/7c29da9de3fbf992a9db89adb4c667c9b7b87c50))
+
+
+### Bug Fixes
+
+* **billing:** whoever pays the room pays the room's levy ([#837](https://github.com/Kamra-PMS/kamra-pms/issues/837)) ([e751ecb](https://github.com/Kamra-PMS/kamra-pms/commit/e751ecb295026f660860b71c074ae02ed6b8be74))
+* **booking:** give the guest and night counters room in New booking ([#832](https://github.com/Kamra-PMS/kamra-pms/issues/832)) ([8aeb5b9](https://github.com/Kamra-PMS/kamra-pms/commit/8aeb5b9e3a5e21b11789e561e61823699312558d))
+* **booking:** let cancel_reservation release an unpaid hold ([#834](https://github.com/Kamra-PMS/kamra-pms/issues/834)) ([53d5252](https://github.com/Kamra-PMS/kamra-pms/commit/53d5252ddd931e379417ab8aef10495ff797fc1b))
+* **booking:** price the day-use slot in the live quote ([#848](https://github.com/Kamra-PMS/kamra-pms/issues/848)) ([4d2465e](https://github.com/Kamra-PMS/kamra-pms/commit/4d2465e1c5a5d4b181693d1a6d2004808dd5a1d3))
+* **channex:** fetch, save and acknowledge incoming bookings ([#825](https://github.com/Kamra-PMS/kamra-pms/issues/825)) ([24d304f](https://github.com/Kamra-PMS/kamra-pms/commit/24d304f701e09bd7a35ccc3db1d396f4177e54d4)), closes [#813](https://github.com/Kamra-PMS/kamra-pms/issues/813)
+* **guests:** show adults and children in words, not 'ad' and 'ch' ([#822](https://github.com/Kamra-PMS/kamra-pms/issues/822)) ([a11eec2](https://github.com/Kamra-PMS/kamra-pms/commit/a11eec23818d89b17cf35599bf64bc638887e527))
+
 ## [2.8.7](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.6...v2.8.7) (2026-12-05)
 
 
