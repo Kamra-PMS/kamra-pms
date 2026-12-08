@@ -3097,6 +3097,29 @@ def t47c():
 	assert f.payments[-1].payment_kind == "Advance"
 
 
+@check("deposit before arrival: a paid link confirms a booking held for its advance")
+def t_payment_link_confirms_hold():
+	from frappe.utils import add_days, nowdate
+
+	from kamra import api
+	from kamra.folio import open_folio
+	from kamra.payments import settle_payment_link
+
+	b = api.create_booking(P, RT, add_days(nowdate(), 50), add_days(nowdate(), 52),
+	                       "EVAL Held Link Guest", phone="+968 9000 0834")
+	# the booking engine holds a stay this way while its advance is due
+	frappe.db.set_value("Reservation", b["reservation"], {
+		"status": "Pending Payment", "hold_expires_on": add_days(nowdate(), 1)})
+	folio = open_folio(frappe.get_doc("Reservation", b["reservation"]))
+	assert settle_payment_link(folio, "plink_EVAL_HOLD", 50) is True
+	row = frappe.db.get_value("Reservation", b["reservation"],
+	                          ["status", "advance_paid", "hold_expires_on"], as_dict=True)
+	assert (row.status, row.advance_paid, row.hold_expires_on) == ("Confirmed", 50, None), row
+	f = frappe.get_doc("Folio", folio)
+	assert [(p.payment_kind, p.amount, p.reference) for p in f.payments] == \
+		[("Advance", 50, "plink_EVAL_HOLD")], f.payments
+
+
 @check("India pack: Razorpay/Cashfree links, GSTR-1 and Kamra Verify; other packs refuse")
 def t47d():
 	import hashlib
@@ -13288,7 +13311,7 @@ def execute():
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t_crs_search_currency, t_crs_trip_total, t_trip_advance_rounding, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t33, t34, t35, t36, t37, t38, t_kitchen_paid_tickets, t39, t39b, t39c, t39d,
-		           t40, t41, t42, t43, t44, t45, t46, t47, t47b, t47c, t47d, t48,
+		           t40, t41, t42, t43, t44, t45, t46, t47, t47b, t47c, t_payment_link_confirms_hold, t47d, t48,
 		           t49, t50, t51, t53, t54, t55, t56, t57, t58, t59, t60, t61,
 		           t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73,
 		           t74, t75, t76, t81, t82, t82b, t82c, t83, t84, t85, t86, t87,
