@@ -80,8 +80,9 @@ class ChargedNightLevyTestCase(AuditTestCase):
 		correction, credited by any re-price."""
 		self.price(value)
 		if settings.get_setting(PROP, "charged_night_rate_change") == CORRECT:
-			return api.correct_charged_nights(name, reason="Wrong tariff",
-			                                  supervisor=FIN, pin="1234")
+			api.correct_charged_nights(name, reason="Wrong tariff",
+			                           supervisor=FIN, pin="1234")
+			return
 		doc = frappe.get_doc("Reservation", name)
 		doc.rate_lock_key = None
 		doc.save()
