@@ -294,7 +294,7 @@ class GroupCheckoutBillTestCase(AuditTestCase):
 	def collected_in(self, currency):
 		"""The amount the refusal asks for, as written in its text."""
 		make_property(PROP_A, currency=currency, business_date=TODAY)
-		_gb, (only,) = self.group(count=1)
+		(only,) = self.group(count=1)[1]
 		self.post(only, amount=1000)
 		message = next(b["message"] for b in checkout_context(only.name)["blockers"]
 		               if b["code"] == CODE)
