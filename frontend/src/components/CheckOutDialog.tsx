@@ -17,6 +17,7 @@ import ChangeCompany from "./ChangeCompany"
 import FolioDiscount from "./FolioDiscount"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
+import { RoomItemsCheck } from "./RoomItemsCheck"
 
 
 /* Guided check-out, one stay at a time:
@@ -822,6 +823,7 @@ export default function CheckOutDialog(props: {
           {current === "review" && (
             <div className="space-y-4">
               <Problems items={reviewProblems} folioLink={folioLink} />
+              {inHouse && <RoomItemsCheck reservation={props.reservation} onCharged={() => void load()} />}
               {ctx.notices.length > 0 && (
                 <ul className="space-y-1 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
                   {ctx.notices.map((n) => <li key={n.code}>{translate(n.message)}</li>)}

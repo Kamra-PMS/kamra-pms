@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **581 endpoints**, generated from the source
+the UI and the AI use. **593 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -4302,6 +4302,164 @@ cleans completed between the dates (default: the last 30 days).
 | `property` | yes |  |
 | `from_date` | no | `None` |
 | `to_date` | no | `None` |
+
+
+## Room assets (rooms x items sheet, housekeeping counts, missing items at checkout)
+
+> Items carry no price: the desk types the amount when it charges a missing item, and the charge posts through post_stay_charge.
+
+### `kamra.room_assets.asset_sheet`
+
+**GET/POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+
+The rooms x items sheet: every item in its group, every room with how
+many of each it holds, and each room's last count (what was short).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.room_assets.save_asset_item`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Add an item to the hotel's list, or rename it / move it to another
+group, and put `quantity` of it in every room of `room_type` and/or the
+`rooms` listed. Those rooms join the sheet.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `item_name` | yes |  |
+| `group_name` | no | `''` |
+| `item` | no | `None` |
+| `quantity` | no | `None` |
+| `rooms` | no | `None` |
+| `room_type` | no | `None` |
+
+### `kamra.room_assets.add_asset_items`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Add several items at once into the same rooms: items = [{item_name,
+group_name, quantity}]. All or nothing - one bad row (a name already on
+the list, a missing count) saves none of them.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `items` | yes |  |
+| `rooms` | no | `None` |
+| `room_type` | no | `None` |
+
+### `kamra.room_assets.remove_asset_item`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Take an item off the sheet. Past counts keep it.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `item` | yes |  |
+
+### `kamra.room_assets.set_room_assets`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Save edited cells of the sheet: [{room, item, quantity}].
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `changes` | yes |  |
+
+### `kamra.room_assets.remove_asset_room`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Take a room off the sheet with its counts. Past counts are kept.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `room` | yes |  |
+
+### `kamra.room_assets.import_asset_sheet`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Fill the sheet from the hotel's own Excel/CSV checklist (the first
+sheet in the file). Items are matched by name; a new name becomes a new
+item. Rooms are matched by room number.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.room_assets.rooms_to_count`
+
+**GET/POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+
+Today's departures on the sheet, for housekeeping to count.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.room_assets.room_asset_list`
+
+**GET/POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+
+One room's items in their groups, how many it should hold and what
+the last count found - the list housekeeping counts against.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `room` | yes |  |
+
+### `kamra.room_assets.record_room_count`
+
+**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+
+Housekeeping records what is still in the room after the guest leaves.
+
+counts = {item: how many}. Every item the room holds on the sheet must be
+checked. Fewer than the sheet is a missing item (the desk sees it at
+checkout). The sheet itself is the admin's: a count never changes it, so
+a count above it, or of an item the room does not hold, is refused.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `room` | yes |  |
+| `counts` | yes |  |
+| `task` | no | `None` |
+
+### `kamra.room_assets.stay_asset_check`
+
+**GET/POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+What housekeeping's count of the room found, for the checkout screen:
+missing items (fewer than before) with what the desk decided on each.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+
+### `kamra.room_assets.settle_missing_item`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Decide one missing item at checkout. Charging needs the confirmed
+tick (the desk called the guest and it really is missing) and an amount
+the desk types; it posts as "Stolen / Damaged Items" on the stay's bill.
+Not charging just records the decision.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `count` | yes |  |
+| `line` | yes |  |
+| `charge` | no | `0` |
+| `confirmed` | no | `0` |
+| `amount` | no | `None` |
 
 
 ## Banquets (functions, quotations, event orders)
