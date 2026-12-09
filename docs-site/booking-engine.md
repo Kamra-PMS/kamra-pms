@@ -195,6 +195,7 @@ and booked value per tag over the last 90 days. Link parameters:
 | Guests pay | **Settings → Booking Engine** | Pay at hotel | What is collected online. |
 | Advance | **Settings → Booking Engine** | 0% | Used with Advance percent. |
 | Registration fee | **Settings → Booking Engine** | 0 | Used with Registration fee. |
+| No hourly booking limit for API key partners | **Settings → Booking Engine** | off | Lets a partner calling `book` with an API key for this property skip the per-IP limit. |
 | Hold unconfirmed bookings for | **Settings → Front Desk** | 120 min | How long a Pending Payment booking holds its room. |
 
 ## Good to know
@@ -235,3 +236,11 @@ The public pages call guest endpoints in `kamra/public_api.py`
 [API reference](/api-reference#public-no-auth-booking-page-qr-menu) and,
 for accepting requests, the `booking_requests` and
 `accept_booking_request` [MCP tools](/mcp-tools).
+
+`book` takes at most 10 calls and 10 rooms an hour from one IP address.
+A partner such as a booking site posts every guest's booking from one
+server, so it would hit that limit. Turn on **Settings → Booking Engine →
+No hourly booking limit for API key partners** and have the partner send
+its API key (`Authorization: token <key>:<secret>`). The key's user must
+be a System User with access to the property. Guests on the page, and
+staff signed in through the browser, are still limited.

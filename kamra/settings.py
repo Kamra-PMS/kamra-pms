@@ -610,6 +610,10 @@ MODULES: tuple[Module, ...] = (
 				S("booking_links", "Booking links with a source tag", "check", 1,
 				  hint="Share links that open a room type, dates or plan. The link's src (or "
 				       "utm_source) tag is kept on the booking."),
+				S("api_key_skips_booking_limit", "No hourly booking limit for API key partners", "check", 0,
+				  hint="The booking page takes at most 10 bookings and 10 rooms an hour from one IP address. "
+				       "On: a partner calling with an API key that has access to this property (a booking "
+				       "site or channel posting from one server) is not counted. Guests on the page still are."),
 			)),
 			Section("payment", "Guest payment", "", (
 				S("booking_payment_mode", "Guests pay", "select", "Pay at hotel", P,
