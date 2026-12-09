@@ -6,8 +6,7 @@ from frappe import _
 from frappe.model.document import Document
 
 
-# what only Kamra's posting code writes (kamra.ledger.save_folio and the money
-# endpoints save with ignore_permissions)
+# what only Kamra's posting code writes
 _MONEY_FIELDS = ("status", "invoice_number", "charges_total", "tax_total",
                  "rounding_adjustment", "grand_total", "payments_total", "balance")
 
@@ -47,7 +46,8 @@ class Folio(Document):
 		entry live there. An edit of the record itself (Desk, /api/resource,
 		frappe.client) would skip all of it and mark a bill paid with no money
 		taken, so it may not touch the money on the bill."""
-		if self.flags.ignore_permissions:
+		from kamra.authz import generic_edit
+		if not generic_edit():
 			return
 		old = None if self.is_new() else self.get_doc_before_save()
 		changed = any(_rows(self, t) != _rows(old, t) for t in ("charges", "payments"))

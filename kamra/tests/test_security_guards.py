@@ -3,9 +3,9 @@
 - A scoped service-account key and an MCP token are good for what they name
   and nothing else: Frappe still runs a `cmd` parameter in place of the path's
   method, so neither gate may let a request carrying one through.
-- The money on a bill and the till's own records are written by Kamra's code
-  (it saves with ignore_permissions after its checks). An edit of the record
-  itself, as Desk, /api/resource and frappe.client make, is refused.
+- The money on a bill and the till's own records are written by Kamra's
+  endpoints after their checks. An edit of the record itself, as Desk,
+  /api/resource and frappe.client make, is refused.
 - The assistant's provider address may not be a way into the server's network,
   and an empty guest link is no link.
 """
@@ -85,6 +85,12 @@ class SecurityGuardsTestCase(IntegrationTestCase):
 
 	def test_a_bill_cannot_be_marked_paid_by_editing_the_record(self):
 		_prop, folio = self._folio()
+		# Kamra's own endpoints (no generic request) post as they always did
+		folio.append("charges", {"posting_date": nowdate(), "charge_type": "Minibar",
+		                         "description": "Water", "qty": 1, "rate": 50, "amount": 50})
+		folio.save()
+		frappe.local.request = _request("/api/resource/Folio/" + folio.name)
+		folio.reload()
 		folio.append("payments", {"mode": "Cash", "amount": 500})
 		with self.assertRaises(frappe.PermissionError):
 			folio.save()
@@ -101,10 +107,15 @@ class SecurityGuardsTestCase(IntegrationTestCase):
 		# a save that leaves the money alone is not refused
 		folio.reload()
 		folio.save()
+		# the same through frappe.client.save / the Desk form
+		frappe.local.request = _request("/api/method/frappe.client.save")
+		frappe.local.form_dict.cmd = "frappe.client.save"
+		folio.append("payments", {"mode": "Cash", "amount": 500})
+		with self.assertRaises(frappe.PermissionError):
+			folio.save()
 
 	def test_the_tills_records_are_not_edited_by_hand(self):
-		"""kamra.cashier saves with ignore_permissions; a plain insert or save,
-		which is all Desk and /api/resource can do, is refused."""
+		frappe.local.request = _request("/api/resource/Cashier Session")
 		with self.assertRaises(frappe.PermissionError):
 			frappe.get_doc({"doctype": "Cashier Session", "property": HOME,
 			                "user": "Administrator", "status": "Closed",
@@ -118,8 +129,8 @@ class SecurityGuardsTestCase(IntegrationTestCase):
 		self.assertIsInstance(session, CashierSession)
 		with self.assertRaises(frappe.PermissionError):
 			session.guard_client_edit()
-		session.flags.ignore_permissions = True
-		session.guard_client_edit()
+		frappe.local.request = _request("/api/method/kamra.cashier.close_session")
+		session.guard_client_edit()  # the till's own endpoint
 
 	def test_a_hotel_admin_cannot_point_the_assistant_at_the_servers_network(self):
 		from kamra.assistant import check_base_url

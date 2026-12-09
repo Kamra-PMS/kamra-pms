@@ -55,6 +55,21 @@ def act_as(user: str):
 		frappe.local.form_dict = form_dict
 
 
+def generic_edit() -> bool:
+	"""True while the request being served is Frappe's own document API - a
+	Desk save, /api/resource, /api/v2/document, frappe.client.* - and not a
+	Kamra endpoint. A controller asks this to keep what only Kamra's code may
+	write (the money on a bill, the till's records) out of reach of a plain
+	edit, whatever DocPerm the role holds. Jobs, the console and tests have
+	no request and are never one."""
+	request = getattr(frappe.local, "request", None)
+	if not request:
+		return False
+	path = str(getattr(request, "path", "") or "")
+	return (str(frappe.form_dict.get("cmd") or "").startswith("frappe.")
+	        or path.startswith(("/api/resource/", "/api/v1/resource/", "/api/v2/document/")))
+
+
 def require_it_admin(fn):
 	"""Stricter than require_roles: System / site administrators only, not the
 	Hotel Admin (GM) business role. Place below @frappe.whitelist()."""
