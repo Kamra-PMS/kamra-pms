@@ -217,7 +217,10 @@ Kamra reverses each night and posts it again at the current rate. Both
 lines are **Rate Adjustment** lines dated today, with the night in the
 description, each taxed at its own rate. A room levy (service charge or
 city tax) that is a percentage of the rate is reversed and posted again
-the same way, on **Room Levy** lines, so the night comes to the new price.
+the same way, on **Room Levy** lines, at today's percentage, so the night
+comes to the new price. A levy split between folios is reversed on each,
+and the new one goes to the folio that held the most. A levy you voided
+(waived) is not charged again.
 The original night line stays on the folio; nothing posted is edited. The correction goes to the activity
 log with the reason, who approved it and every night changed.
 

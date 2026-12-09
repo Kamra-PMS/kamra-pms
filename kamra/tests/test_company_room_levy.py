@@ -134,3 +134,31 @@ class TestCompanyPaysRoom(CompanyCase):
 			with self.subTest(charge_type=charge_type):
 				self.assertEqual(frappe.db.get_value(
 					"Folio", target_folio(res, charge_type), "folio_type"), "Guest")
+
+
+class TestCreditCompanyWithoutRules(CompanyCase):
+	"""No billing rules of its own: the property's default (room and F&B)
+	decides, and the room's levy is part of the room."""
+
+	def test_the_company_pays_the_room_the_food_and_their_levies(self):
+		for country, currency, room, food in HOTELS:
+			with self.subTest(currency=currency):
+				res = self.stay(company(), country, currency, room)
+				self.night_and_food(res, food)
+				self.assertEqual(
+					{(r.charge_type, frappe.db.get_value("Folio", r.parent, "folio_type"))
+					 for r in self.lines(res)},
+					{("Room", "Company"), ("Room Levy", "Company"),
+					 ("Food & Beverage", "Company")})
+				self.assert_split(res, company=self.billed(res), guest=0)
+
+	def test_the_rest_of_the_default_is_unchanged(self):
+		res = self.stay(company())
+		for charge_type, bill in (
+				("Room", "Company"), ("Room Levy", "Company"), ("Rate Adjustment", "Company"),
+				("Meal Plan", "Company"), ("Early Departure", "Company"),
+				("Cleaning Fee", "Company"), ("Extra Guests", "Company"),
+				("Laundry", "Guest"), ("Minibar", "Guest"), ("Misc", "Guest")):
+			with self.subTest(charge_type=charge_type):
+				self.assertEqual(frappe.db.get_value(
+					"Folio", target_folio(res, charge_type), "folio_type"), bill)

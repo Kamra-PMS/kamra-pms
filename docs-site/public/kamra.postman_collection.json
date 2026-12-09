@@ -253,7 +253,7 @@
         "kamra.api.set_room_rate"
        ]
       },
-      "description": "Set the nightly rate for a room type over a date range - bounded by\nthe owner's Rate Guardrails (PRD FR-30). This is the Revenue Agent's\nwrite tool: it can never price outside the rails.\n\nGuardrails still clamp the rate; the change is recorded in the action log.",
+      "description": "Set the nightly rate for a room type over a date range - bounded by\nthe owner's Rate Guardrails (PRD FR-30). This is the Revenue Agent's\nwrite tool: it can never price outside the rails.\n\nUpserts the active Absolute Season this tool wrote earlier for the exact\nsame (property, room_type, start_date, end_date, canonical days_of_week) so\nrepeated adjustments do not accumulate duplicate rules. A season made by\nhand on the same dates is left as it is.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-08-31\",\n  \"rate\": \"<rate>\",\n  \"reason\": \"\"\n}",
@@ -4530,7 +4530,7 @@
       "description": "",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"name\": \"<name>\"\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\"\n}",
        "options": {
         "raw": {
          "language": "json"

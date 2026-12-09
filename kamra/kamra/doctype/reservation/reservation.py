@@ -1182,7 +1182,9 @@ class Reservation(Document):
 		- Keep charged nights (default): the night keeps what the folio
 		  holds; only nights still to come take the new rate.
 		A night credited or corrected takes its % levy with it, on its own
-		Room Levy lines, so the night's bill comes to the new price.
+		Room Levy lines, on each bill that holds a share of it. A credit is at
+		the percentage the night was posted at, a correction at today's, and a
+		voided levy is not charged again.
 		- Credit the difference: a lower new rate is credited per night
 		  (one Rate Adjustment line, taxed like the night); a higher one is
 		  kept, as with Keep.
@@ -1197,7 +1199,7 @@ class Reservation(Document):
 		       "policy": None}
 		if self.is_new() or not rows:
 			return out
-		from kamra.folio import charged_nights
+		from kamra.folio import charged_nights, voided_levy_nights
 		from kamra.pricing import room_rate_digits
 		digits = room_rate_digits(self.property)
 		charged = charged_nights(self.name, digits)
@@ -1265,30 +1267,51 @@ class Reservation(Document):
 		places = levy_digits(self.property) if follows else 2
 		label = prop.get("room_levy_label") or "Room levy"
 
+		voided = voided_levy_nights(self.name) if follows else set()
+
+		def tax_of(amount, tax):
+			return round(tax / amount * 100, 2) if amount else 0.0
+
 		def move_levy(night, c, new, tax_rate, whole):
-			"""Lines that take a night's posted levy to the new rate's: one
-			credit, or (`whole`) the old out and the new in like the room."""
+			"""Lines that take a night's posted levy to the new rate's: a credit
+			on each bill holding a share of it, or (`whole`) each share out and
+			the new levy in on the bill that held the most."""
 			if not follows:
 				return
 			was = round(c["levy_base"], places)
-			was_gst = round(c["levy_tax"] / c["levy_base"] * 100, 2) if was else 0.0
-			now = round(new * levy_pct, places)
+			if whole and night not in voided:
+				now = round(new * levy_pct, places)  # posted again as quoted today
+			else:
+				# a credit keeps the percentage the night was posted at, as an
+				# extra's levy does; a voided levy keeps only what still stands
+				now = round(was * new / c["base"], places) if c["base"] else was
 			now_gst = tax_rate if levy_taxed else 0.0
+			bills = c["levy_bills"]
+			largest = bills[0][0] if bills else None
 			if whole:
-				if now == was and (not now or now_gst == was_gst):
+				if now == was and (not now or now_gst == tax_of(c["levy_base"], c["levy_tax"])):
 					return
-				parts = [(-was, was_gst, f"correction: night of {night} reversed at {was:,.{places}f}"),
-				         (now, now_gst, f"correction: night of {night} at {now:,.{places}f}")]
+				parts = [(folio, -round(held, 6), tax_of(held, tax),
+				          f"correction: night of {night} reversed at {held:,.{places}f}")
+				         for folio, held, tax in bills]
+				parts.append((largest, now, now_gst,
+				              f"correction: night of {night} at {now:,.{places}f}"))
 			else:
 				if now >= was:
 					return  # a credit never raises what a charged night holds
-				parts = [(round(now - was, places), was_gst,
-				          f"change: night of {night} {was:,.{places}f} to {now:,.{places}f}")]
-			for amount, rate, what in parts:
+				# each bill's share of the difference; the largest takes the rest
+				left, parts = round(now - was, places), []
+				for folio, held, tax in reversed(bills):
+					amount = left if folio == largest else round((now - was) * held / was, places)
+					left = round(left - amount, places)
+					parts.append((folio, amount, tax_of(held, tax),
+					              f"change: night of {night} {held:,.{places}f}"
+					              f" to {held + amount:,.{places}f}"))
+			for folio, amount, rate, what in parts:
 				if not amount:
 					continue
 				out["lines"].append({
-					"night": night, "folio": c.get("levy_folio"),
+					"night": night, "folio": folio,
 					"charge_type": "Room Levy", "amount": amount, "gst_rate": rate,
 					"description": f"{label} {what}"[:140]})
 				c["levy_base"] += amount
@@ -1544,10 +1567,13 @@ class Reservation(Document):
 			post_rate_lines(self, lines)
 		previous = self.get_doc_before_save()
 		# a price held whole already is what the guest pays, voucher and all
-		if (previous and self.get("auto_price")
-				and cint(previous.levy_exempt) != cint(self.levy_exempt)):
-			from kamra.folio import sync_voucher_levy_discount
-			sync_voucher_levy_discount(self)
+		if previous and self.get("auto_price") and (
+				cint(previous.levy_exempt) != cint(self.levy_exempt)
+				# priced again: a Percent voucher is worth more or less now, and a
+				# flat one sits differently on the room and the meals (#842)
+				or previous.get("rate_lock_key") != self.get("rate_lock_key")):
+			from kamra.folio import sync_voucher_discount
+			sync_voucher_discount(self)
 		old_status = previous.status if previous else None
 		if self.status == old_status:
 			return

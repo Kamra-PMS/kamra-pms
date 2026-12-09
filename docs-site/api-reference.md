@@ -104,7 +104,10 @@ Set the nightly rate for a room type over a date range - bounded by
 the owner's Rate Guardrails (PRD FR-30). This is the Revenue Agent's
 write tool: it can never price outside the rails.
 
-Guardrails still clamp the rate; the change is recorded in the action log.
+Upserts the active Absolute Season this tool wrote earlier for the exact
+same (property, room_type, start_date, end_date, canonical days_of_week) so
+repeated adjustments do not accumulate duplicate rules. A season made by
+hand on the same dates is left as it is.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1901,7 +1904,10 @@ that type only and beats the property-wide row at the same threshold.
 
 | Param | Required | Default |
 | --- | --- | --- |
-| `name` | yes |  |
+| `name` | no | `None` |
+| `property` | no | `None` |
+| `occupancy_from` | no | `None` |
+| `room_type` | no | `None` |
 
 ### `kamra.api.tape_chart_hourly`
 
