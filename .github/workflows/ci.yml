@@ -239,6 +239,9 @@ jobs:
               2>&1 | tee "$m.out"
             # known bugs are pinned as expected failures and a few tests skip
             # by design, so OK may carry those counts
+            # a module with both unit and integration tests prints two results:
+            # one OK must not hide the other's FAILED
+            if grep -qE "^FAILED" "$m.out"; then exit 1; fi
             grep -qE "^OK( \(((expected failures|skipped)=[0-9]+(, )?)+\))?$" "$m.out" || exit 1
           done
 
