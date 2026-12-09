@@ -31,6 +31,30 @@ upgrade-breaking changes (removed doctypes / API contracts).
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
 
+## [2.8.9](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.8...v2.8.9) (2026-12-09)
+
+
+### Features
+
+* banquet tax-inclusive pricing and All properties views ([#831](https://github.com/Kamra-PMS/kamra-pms/issues/831), [#713](https://github.com/Kamra-PMS/kamra-pms/issues/713)) ([#835](https://github.com/Kamra-PMS/kamra-pms/issues/835)) ([13aeda2](https://github.com/Kamra-PMS/kamra-pms/commit/13aeda2b7401d7f5b854ca8a1b97e784fa3094c8))
+* **booking:** let API key partners skip the per-IP booking limit ([544251b](https://github.com/Kamra-PMS/kamra-pms/commit/544251b04b6345f7846370a421dc01457c0caaf7))
+* **booking:** let API key partners skip the per-IP booking limit ([7efc2f4](https://github.com/Kamra-PMS/kamra-pms/commit/7efc2f4382bf23073d8f4e9668eff505a367ebff))
+* **housekeeping:** room assets sheet, guest-stay item checks and mis… ([9c7875e](https://github.com/Kamra-PMS/kamra-pms/commit/9c7875e5529557db7f2d0bc71c66af2f652571b0))
+* **housekeeping:** room assets sheet, guest-stay item checks and missing-item charges at checkout ([5e762dc](https://github.com/Kamra-PMS/kamra-pms/commit/5e762dc726984898b1506f12922e625c15fe2441))
+* **mcp,rates:** make set_room_rate idempotent via upsert and expose hurdle rate tools ([#844](https://github.com/Kamra-PMS/kamra-pms/issues/844)) ([1deb65a](https://github.com/Kamra-PMS/kamra-pms/commit/1deb65ae07d35ef435e7a39848daf6e4ed83f3ff))
+
+
+### Bug Fixes
+
+* billing, checkout, banquet and rate calendar fixes, Indonesian translation (batch 2026-12-08) ([9ba34a1](https://github.com/Kamra-PMS/kamra-pms/commit/9ba34a1d34406677a6fee35adfcbd8278a90f16e))
+* **billing:** a voucher's discount follows a stay priced again after check-in ([#842](https://github.com/Kamra-PMS/kamra-pms/issues/842)) ([#858](https://github.com/Kamra-PMS/kamra-pms/issues/858)) ([93a0385](https://github.com/Kamra-PMS/kamra-pms/commit/93a03858f25476b7efbe6711dc82e0adea88a50c))
+* **billing:** make the guest's own bill out to the guest, not the company ([#843](https://github.com/Kamra-PMS/kamra-pms/issues/843)) ([b878e38](https://github.com/Kamra-PMS/kamra-pms/commit/b878e380d289d3c09bbbb234bb97b4935640086c))
+* **billing:** split and voided levies on a re-priced charged night ([#857](https://github.com/Kamra-PMS/kamra-pms/issues/857)) ([fbcfb64](https://github.com/Kamra-PMS/kamra-pms/commit/fbcfb648e39d073df185a1bfbe706b97514e4c29))
+* follow-ups to the OTA company account at check-in ([#829](https://github.com/Kamra-PMS/kamra-pms/issues/829)) ([#856](https://github.com/Kamra-PMS/kamra-pms/issues/856)) ([f653fd8](https://github.com/Kamra-PMS/kamra-pms/commit/f653fd83907dacc9dfca7d26fc73e8862707cd43))
+* **print:** keep a document's letterhead when printing or saving as PDF ([#853](https://github.com/Kamra-PMS/kamra-pms/issues/853)) ([1b9278f](https://github.com/Kamra-PMS/kamra-pms/commit/1b9278f67c15740cff1ed274df493c690d983ace)), closes [#827](https://github.com/Kamra-PMS/kamra-pms/issues/827)
+* **security:** close the scope bypass and direct edits of money records ([#859](https://github.com/Kamra-PMS/kamra-pms/issues/859)) ([5c9deb5](https://github.com/Kamra-PMS/kamra-pms/commit/5c9deb5b4ab888cf6124cbbc37440e18fb47cf13))
+* **security:** keep an MCP connection to its property for trips, transfers and vendors ([#864](https://github.com/Kamra-PMS/kamra-pms/issues/864)) ([1c50ce7](https://github.com/Kamra-PMS/kamra-pms/commit/1c50ce75ddda8fa795fca6b8620c7af193611dfc))
+
 ## [2.8.8](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.7...v2.8.8) (2026-12-08)
 
 
