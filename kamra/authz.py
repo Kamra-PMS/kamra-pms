@@ -91,8 +91,11 @@ def require_it_admin(fn):
 # Several candidates are tried in order (their naming series don't collide).
 SCOPED_ARGS = {
 	"reservation": ("Reservation", "POS Table Reservation"),
+	"to_reservation": ("Reservation",),
 	"folio": ("Folio",), "from_folio": ("Folio",), "to_folio": ("Folio",),
-	"folios": ("Folio",), "allowance_request": ("Allowance Request",),
+	"folios": ("Folio",), "to_folios": ("Folio",),
+	"allowance_request": ("Allowance Request",),
+	"vendor": ("Vendor",),
 	"group_booking": ("Group Booking",), "group": ("Group Booking",),
 	"order": ("POS Order", "Laundry Order"),
 	"outlet": ("POS Outlet",),
@@ -397,11 +400,29 @@ def assert_args_in_property(kwargs: dict, property: str) -> None:
 	SCOPED_ARGS) owned by another property, is refused even when the user
 	may see that property elsewhere. Its admin's AI switches were never
 	checked for it. Guests belong to the whole chain and are left alone."""
+	def refuse(other):
+		frappe.throw(f"This connection works for {property} only, not {other}.",
+		             frappe.PermissionError)
+
 	for arg, value in kwargs.items():
 		if arg == "property":
 			if value and value != property:
-				frappe.throw(f"This connection works for {property} only, not {value}.",
-				             frappe.PermissionError)
+				refuse(value)
+			continue
+		if arg == "legs":  # a new trip: every leg at this property
+			legs = frappe.parse_json(value) if isinstance(value, str) else value
+			for leg in legs or []:
+				if isinstance(leg, dict) and leg.get("property") not in (None, "", property):
+					refuse(leg["property"])
+			continue
+		if arg == "itinerary":
+			# a trip has no property of its own: in reach only when every leg
+			# is here (as crs._itinerary for a user limited to some properties)
+			for other in frappe.get_all("Reservation", filters={"itinerary": value},
+			                            pluck="property", distinct=True):
+				if other != property:
+					frappe.throw(f"{value} has stays at another property, not only {property}.",
+					             frappe.PermissionError)
 			continue
 		doctypes = SCOPED_ARGS.get(arg)
 		if not doctypes or doctypes == ("Guest",):

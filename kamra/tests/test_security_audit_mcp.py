@@ -70,6 +70,35 @@ class TestSecurityAuditMCP(IntegrationTestCase):
 				                    {"bookings": [], "property": other}, PROPERTY)
 		endpoint.assert_not_called()
 
+	def test_mcp_call_refuses_a_trip_or_transfer_reaching_another_property(self):
+		other = frappe.get_doc({"doctype": "Property",
+			"property_name": "TEST SecAudit Trip " + frappe.generate_hash(length=6)}).insert(
+			ignore_permissions=True).name
+		trip = "ITN-TEST-" + frappe.generate_hash(length=6)
+		stay = "RES-TEST-" + frappe.generate_hash(length=6)
+		# bare rows: the check reads only which property each leg is at
+		frappe.get_doc({"doctype": "Itinerary", "name": trip}).db_insert()
+		frappe.get_doc({"doctype": "Reservation", "name": stay, "property": PROPERTY,
+		                "itinerary": trip}).db_insert()
+		endpoint = Mock(return_value={})
+		call = mcp_tools.call_tool
+		with patch.object(mcp_tools, "tool_allowed", return_value=True), \
+				patch.object(mcp_tools, "module_allowed", return_value=True), \
+				patch.object(mcp_tools, "resolve_endpoint", return_value=endpoint):
+			# every leg here: let through
+			call(mcp_tools.BY_NAME["get_itinerary"], {"itinerary": trip}, PROPERTY)
+			call(mcp_tools.BY_NAME["quote_itinerary"], {"legs": [{"property": PROPERTY}]}, PROPERTY)
+			with self.assertRaisesRegex(frappe.PermissionError, "works for"):
+				call(mcp_tools.BY_NAME["quote_itinerary"],
+				     {"legs": [{"property": PROPERTY}, {"property": other}]}, PROPERTY)
+			frappe.db.set_value("Reservation", stay, "property", other)
+			with self.assertRaisesRegex(frappe.PermissionError, "another property"):
+				call(mcp_tools.BY_NAME["get_itinerary"], {"itinerary": trip}, PROPERTY)
+			with self.assertRaisesRegex(frappe.PermissionError, "another property"):
+				call(mcp_tools.BY_NAME["transfer_folio_charge"],
+				     {"to_reservation": stay}, PROPERTY)
+		self.assertEqual(endpoint.call_count, 2)
+
 	def test_precheckin_token_never_reaches_the_provider(self):
 		out = scrub_for_llm({"arrivals": [{"name": "R1", "precheckin_token": "x" * 32}]},
 		                    strict=False)
