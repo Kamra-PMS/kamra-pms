@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **178 governed tools** on the hosted MCP
+Kamra exposes **181 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -1019,13 +1019,45 @@ Mutating - logged to the activity ledger.
 
 ## Revenue
 
-### `set_room_rate(room_type, start_date, end_date, rate, reason)`
+### `set_room_rate(room_type, start_date, end_date, rate, days_of_week, reason)`
 
-Set the nightly rate for a room type over a date range. Bounded by
-the owner's rate guardrails - the PMS rejects rates outside the
-floor/ceiling. Always give a reason (it goes in the audit trail).
+Set the nightly rate for a room type over a date range (optionally
+restricted to specific days_of_week). Bounded by the owner's rate
+guardrails - the PMS rejects rates outside the floor/ceiling. Updates
+the rule this tool set earlier for the exact same room type, date
+range, and weekday set instead of creating duplicates; a season the
+owner made by hand is never changed. Always give a
+reason (it goes in the audit trail).
 
 Endpoint: `kamra.api.set_room_rate`.
+Mutating - logged to the activity ledger.
+
+### `list_hurdle_rates()`
+
+List active demand-based pricing / hurdle rate tiers for this
+property: occupancy_from (%), room_type (null means all room types),
+premium_pct (% surcharge), and min_rate (hurdle floor).
+
+Endpoint: `kamra.api.hurdle_rates`.
+
+### `save_hurdle_rate(occupancy_from, premium_pct, min_rate, room_type, name)`
+
+Create or update a demand-based pricing / hurdle rate tier. When
+forecast occupancy reaches occupancy_from (0-100%), quotes
+automatically add premium_pct (%) and enforce min_rate as a floor.
+Omit room_type (or pass null) to apply to all room types. Upserts any
+existing active tier with the same room_type and occupancy_from
+threshold instead of creating duplicates.
+
+Endpoint: `kamra.api.save_hurdle_rate`.
+Mutating - logged to the activity ledger.
+
+### `delete_hurdle_rate(name, occupancy_from, room_type)`
+
+Delete an active demand-based pricing / hurdle rate tier either by
+its document name or by (occupancy_from, optional room_type).
+
+Endpoint: `kamra.api.delete_hurdle_rate`.
 Mutating - logged to the activity ledger.
 
 ### `occupancy_on_books(start_date, end_date)`

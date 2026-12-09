@@ -279,10 +279,25 @@ EXTRA_TOOLS = {
 		{"folio": {"type": "string"}}, False, True),
 	"set_room_rate": (
 		"set_room_rate",
-		"Set a nightly rate for a room type over dates. Owner guardrails apply - give a reason.",
+		"Set a nightly rate for a room type over dates (optional days_of_week). Upserts matching date+days rule. Owner guardrails apply - give a reason.",
 		{"room_type": ROOM_TYPE_PARAM, "start_date": {"type": "string"},
 		 "end_date": {"type": "string"}, "rate": {"type": "number"},
-		 "reason": {"type": "string"}}, True, True),
+		 "days_of_week": {"type": "string"}, "reason": {"type": "string"}}, True, True),
+	"list_hurdle_rates": (
+		"hurdle_rates",
+		"List active demand-based pricing / hurdle rate tiers (occupancy_from %, room_type, premium_pct %, min_rate).",
+		{}, True, False),
+	"save_hurdle_rate": (
+		"save_hurdle_rate",
+		"Create or update a demand-based pricing / hurdle rate tier (when occupancy >= occupancy_from %, apply +premium_pct % and optional min_rate floor). Upserts matching (room_type, occupancy_from).",
+		{"occupancy_from": {"type": "number"}, "premium_pct": {"type": "number"},
+		 "min_rate": {"type": "number"}, "room_type": {"type": "string"},
+		 "name": {"type": "string"}}, True, True),
+	"delete_hurdle_rate": (
+		"delete_hurdle_rate",
+		"Delete an active demand-based pricing / hurdle rate tier by name or by (occupancy_from, optional room_type).",
+		{"name": {"type": "string"}, "occupancy_from": {"type": "number"},
+		 "room_type": {"type": "string"}}, True, True),
 	"owner_briefing": (
 		"owner_briefing",
 		"The manager's numbers: occupancy, revenue/ADR/RevPAR, arrivals, tickets.",

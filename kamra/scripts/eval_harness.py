@@ -13644,6 +13644,96 @@ def t_walk_in_party():
 	assert float(res.amount_after_tax) > 4000 * 1.05 + 800 - 0.01, res.amount_after_tax
 
 
+@check("MCP set_room_rate: upserts matching date+days rule without duplicating and exposes days_of_week")
+def t_mcp_set_room_rate_upsert():
+	from kamra.mcp_tools import BY_NAME, IDEMPOTENT, call_tool
+
+	spec = BY_NAME["set_room_rate"]
+	assert spec.mutating and spec.inject_property and spec.group == "Revenue", spec
+	assert "days_of_week" in spec.parameters, spec.parameters
+	assert "set_room_rate" in IDEMPOTENT
+	created_seasons: list[str] = []
+	try:
+		r1 = call_tool(spec, {
+			"room_type": RT, "start_date": "2036-09-01", "end_date": "2036-09-15",
+			"rate": 4200, "days_of_week": "Mon,Tue,Wed", "reason": "eval midweek 1",
+		}, P)
+		created_seasons.append(r1["season"])
+		assert not r1["updated"] and r1["days_of_week"] == "Mon,Tue,Wed", r1
+
+		# Re-setting same dates + same weekdays in shuffled order updates in-place (no duplicate)
+		r2 = call_tool(spec, {
+			"room_type": RT, "start_date": "2036-09-01", "end_date": "2036-09-15",
+			"rate": 4600, "days_of_week": "Wed, Mon, Tue", "reason": "eval midweek 2",
+		}, P)
+		assert r2["updated"] and r2["season"] == r1["season"] and r2["previous_rate"] == 4200.0, r2
+
+		# Different weekday set on the same dates creates a second independent rule
+		r3 = call_tool(spec, {
+			"room_type": RT, "start_date": "2036-09-01", "end_date": "2036-09-15",
+			"rate": 5500, "days_of_week": "weekend", "reason": "eval weekend",
+		}, P)
+		created_seasons.append(r3["season"])
+		assert not r3["updated"] and r3["season"] != r1["season"] and r3["days_of_week"] == "Sat,Sun", r3
+
+		_refused(call_tool, spec, {
+			"room_type": RT, "start_date": "2036-09-15", "end_date": "2036-09-01", "rate": 4000,
+		}, P)
+		_refused(call_tool, spec, {
+			"room_type": RT, "start_date": "2036-09-01", "end_date": "2036-09-02",
+			"rate": 4000, "days_of_week": "Funday",
+		}, P)
+	finally:
+		for sname in set(created_seasons):
+			if frappe.db.exists("Season", sname):
+				frappe.delete_doc("Season", sname, force=True, ignore_permissions=True)
+
+
+@check("MCP hurdle rates: list, upsert by (room_type, occupancy_from), and delete by threshold or name")
+def t_mcp_hurdle_rates():
+	from kamra.mcp_tools import BY_NAME, DESTRUCTIVE, IDEMPOTENT, call_tool
+
+	list_spec = BY_NAME["list_hurdle_rates"]
+	save_spec = BY_NAME["save_hurdle_rate"]
+	del_spec = BY_NAME["delete_hurdle_rate"]
+	assert not list_spec.mutating and save_spec.mutating and del_spec.mutating
+	assert "save_hurdle_rate" in IDEMPOTENT and "delete_hurdle_rate" in DESTRUCTIVE
+
+	created_names: list[str] = []
+	try:
+		h1 = call_tool(save_spec, {"occupancy_from": 91, "premium_pct": 15}, P)
+		created_names.append(h1["name"])
+		assert h1["ok"] and not h1["updated"] and h1["room_type"] is None, h1
+
+		# Upsert same threshold updates in-place instead of creating a duplicate
+		h2 = call_tool(save_spec, {"occupancy_from": 91, "premium_pct": 20, "min_rate": 4800}, P)
+		assert h2["ok"] and h2["updated"] and h2["name"] == h1["name"], h2
+
+		# Room-type specific tier at the same threshold coexists with the all-types tier
+		h_rt = call_tool(save_spec, {"occupancy_from": 91, "premium_pct": 25, "room_type": RT}, P)
+		created_names.append(h_rt["name"])
+		assert h_rt["ok"] and not h_rt["updated"] and h_rt["name"] != h1["name"], h_rt
+
+		rows = call_tool(list_spec, {}, P)
+		names = {r["name"] for r in rows}
+		assert h1["name"] in names and h_rt["name"] in names, rows
+
+		# Delete room-type tier by (occupancy_from, room_type); global tier stays
+		d1 = call_tool(del_spec, {"occupancy_from": 91, "room_type": RT}, P)
+		assert d1["ok"] and h_rt["name"] in d1["deleted"], d1
+		assert not frappe.db.exists("Hurdle Rate", h_rt["name"])
+		assert frappe.db.exists("Hurdle Rate", h1["name"])
+
+		# Delete remaining all-types tier by name
+		d2 = call_tool(del_spec, {"name": h1["name"]}, P)
+		assert d2["ok"] and d2["deleted"] == [h1["name"]], d2
+		assert not frappe.db.exists("Hurdle Rate", h1["name"])
+	finally:
+		for hname in set(created_names):
+			if frappe.db.exists("Hurdle Rate", hname):
+				frappe.delete_doc("Hurdle Rate", hname, force=True, ignore_permissions=True)
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -13717,7 +13807,8 @@ def execute():
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
-		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer):
+		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
+		           t_mcp_hurdle_rates):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
