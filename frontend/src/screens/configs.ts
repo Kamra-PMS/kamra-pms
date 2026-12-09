@@ -997,7 +997,7 @@ export const icalFeedsConfig: ScreenConfig = {
     { field: "import_url", label: "The site's calendar link", type: "data", hint: "Airbnb: Calendar, Availability, Connect calendars, Export calendar. Leave empty to only send your closed dates." },
     { field: "export_url", label: "Kamra's calendar link", type: "readonly", hint: "Shown after you save. Paste it into the site's import calendar box. Keep it private." },
     { field: "last_status", label: "Last result", type: "readonly" },
-    { field: "active", label: "Active", type: "check" },
+    { field: "active", label: "Active", type: "check", defaultValue: 1 },
   ],
   extra: ICalFeedActions,
 }

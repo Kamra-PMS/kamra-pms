@@ -188,7 +188,7 @@ def fetch(url: str) -> str:
 
 
 def _ref(feed_name: str, uid: str) -> str:
-	return f"{feed_name}-{hashlib.sha1(uid.encode()).hexdigest()[:12]}"
+	return f"{feed_name}-{hashlib.sha256(uid.encode()).hexdigest()[:12]}"
 
 
 def _has_room_every_night(property: str, room_type: str, start, end) -> bool:
