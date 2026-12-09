@@ -129,6 +129,11 @@ class VenueBooking(Document):
 		whoever posted it - the same discipline folio charges follow."""
 		if row.tax_exempt:
 			return 0.0
+		return self._standard_gst(row)
+
+	def _standard_gst(self, row) -> float:
+		"""The rate the line carries when it is taxed. A tax-inclusive price
+		holds this rate even when the customer is exempt from paying it."""
 		if row.gst_rate:
 			return float(row.gst_rate)
 		if row.banquet_menu:
@@ -288,15 +293,30 @@ class VenueBooking(Document):
 		factor = ((subtotal - discount) / subtotal) if subtotal else Decimal(1)
 
 		tax = Decimal(0)
+		net_lines = Decimal(0)
 		for row in self.items:
 			if not row.chargeable:
 				row.net_amount = row.gst_amount = row.total = 0.0
 				continue
-			net = Decimal(str(row.amount or 0)) * factor
-			gst = net * Decimal(str(row.gst_rate or 0)) / 100
+			discounted = Decimal(str(row.amount or 0)) * factor
+			rate = Decimal(str(row.gst_rate or 0))
+			inclusive = int(row.get("rates_include_tax") or 0)
+			if inclusive and row.tax_exempt:
+				# the price still contains the tax this customer does not
+				# pay: take it out, charge none (11,800 at 18% -> 10,000)
+				held = Decimal(str(self._standard_gst(row)))
+				net = discounted / (Decimal(1) + held / Decimal(100))
+				gst = Decimal(0)
+			elif inclusive and rate > 0:
+				net = discounted / (Decimal(1) + rate / Decimal(100))
+				gst = discounted - net
+			else:
+				net = discounted
+				gst = net * rate / 100
 			row.net_amount = float(net)
 			row.gst_amount = float(gst)
 			row.total = float(net + gst)
+			net_lines += net
 			tax += gst
 
 		# service charge: a percentage of the food and the people who serve
@@ -305,7 +325,7 @@ class VenueBooking(Document):
 		service = Decimal(0)
 		pct = Decimal(str(self.service_charge_percent or 0))
 		if pct:
-			base = sum((Decimal(str(r.amount or 0)) * factor
+			base = sum((Decimal(str(r.net_amount or 0))
 			            for r in chargeable
 			            if r.item_type in SERVICE_CHARGE_TYPES), Decimal(0))
 			service = (base * pct / 100).quantize(Decimal("0.01"))
@@ -316,10 +336,14 @@ class VenueBooking(Document):
 			tax += service * service_gst / 100
 		self.service_charge = float(service)
 
+		any_inclusive = any(int(r.get("rates_include_tax") or 0)
+		                    and (float(r.gst_rate or 0) > 0 or r.tax_exempt)
+		                    for r in chargeable)
+		taxable_base = net_lines if any_inclusive else (subtotal - discount)
 		self.subtotal = float(subtotal)
-		self.taxable_amount = float(subtotal - discount + service)
+		self.taxable_amount = float(taxable_base + service)
 		self.tax_amount = float(tax)
-		self.grand_total = float(subtotal - discount + service + tax)
+		self.grand_total = float(taxable_base + service + tax)
 		self.non_chargeable_value = float(sum(
 			(Decimal(str(r.qty or 0)) * Decimal(str(r.rate or 0))
 			 for r in self.items if not r.chargeable), Decimal(0)))
@@ -341,6 +365,11 @@ class VenueBooking(Document):
 					Decimal(-1) if r.kind == "Refund" else Decimal(1))
 				 for r in self.receipts if r.kind != "Security Deposit"),
 				Decimal(0))
+			# the close-out returns the deposit as a Refund receipt: that is
+			# held money going back, not part of the advance
+			paid += Decimal(str(self.deposit_refunded or 0))
+			# damages kept out of the deposit pay toward the damage line
+			paid += Decimal(str(self.kept_from_deposit()))
 			self.advance_received = float(paid)
 			# what's still the customer's: taken in, less what went back,
 			# less what we kept for damage (that became a charge on the
@@ -353,6 +382,13 @@ class VenueBooking(Document):
 		self.balance_due = float(
 			Decimal(str(self.grand_total))
 			- Decimal(str(self.advance_received or 0)))
+
+	def kept_from_deposit(self) -> float:
+		"""How much of the security deposit the close-out kept for damage."""
+		held = sum((Decimal(str(r.amount or 0)) for r in self.receipts
+		            if r.kind == "Security Deposit"), Decimal(0))
+		left = max(Decimal(0), held - Decimal(str(self.deposit_refunded or 0)))
+		return float(min(Decimal(str(self.damage_amount or 0)), left))
 
 	def _payment_terms(self):
 		"""A term stated as a percentage follows the quote as it moves; one

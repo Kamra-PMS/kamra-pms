@@ -831,7 +831,7 @@ export default function TapeChart() {
           onClose={() => setSel(null)}
           footer={
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <Link to={`/reservations?q=${encodeURIComponent(sel.name)}`}
+              <Link to={`/reservations?open=${encodeURIComponent(sel.name)}`}
                 className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline">
                 <ExternalLink className="size-4" aria-hidden />
                 {t("Open reservation")}

@@ -124,7 +124,7 @@ registration card to print.
 | Step | What you do | Required by default |
 | --- | --- | --- |
 | **Guest and IDs** | Check the name and phone, then the ID for the guest and everyone staying. You get one card per person on the booking (adults plus children): take each person's **Photo**, an **ID picture**, and the ID details, or press **Scan ID** to fill them from a scanner. Every adult needs an ID; a child only where your country's register asks for it. If the guest checked in online you see **Done online**: check what they sent against the person. | Yes |
-| **Who pays** | Pick who pays: the OTA (already paid, or guest pays here), the guest, the company, or the group. You see the stay total, what is paid and what is left. | Yes |
+| **Who pays** | Pick who pays: the OTA (already paid, or guest pays here), the guest, the company, or the group. You see the stay total, what is paid and what is left. When the OTA already collected the room and the booking has no company, Kamra offers the OTA's company account: pick it, or open it in one click. See [OTA collected the room](#ota-collected-the-room). | Yes |
 | **Room** | Keep the assigned room, or pick a free room of the booked type. Clean rooms come first. **Upgrade or another type** shows the new price before you confirm. | Always |
 | **Deposit and advance** | Take the security deposit, or waive it with a reason, and any advance still owed. Shown only when your property asks for a deposit or the booking owes an advance. | Yes |
 | **Registration card** | Open the card to show or print. The guest signs on the screen, or on the printed card. | Yes in India, optional elsewhere |
@@ -136,6 +136,34 @@ registration card to print.
 Kamra records who did each step and when. The booking shows who assigned
 the room, who gave the keys and who checked the guest in, and every step
 is in the **Activity Log**.
+
+### OTA collected the room
+
+When the booking says the OTA prepaid it and has no company, the **Who pays**
+step offers the OTA's company account, so the room is settled with the OTA
+and the guest pays only the extras.
+
+- **The account exists:** it is already picked, matched on the OTA's name
+  whatever the letter case. Press **Bill the room to this account**, or pick
+  another account from the list, then confirm with **Yes, bill the room**.
+  The list holds the accounts you are allowed to see.
+- **There is no account yet:** press **Open an account for the OTA and bill
+  the room to it**. Kamra opens a company account on credit with no billing
+  rules, and your next booking from that OTA finds it. Only Finance and a
+  Hotel Admin can open accounts; Front Desk can pick one that exists.
+- **Skip it** and nothing changes: the room stays on the guest's bill, as
+  before. **Change company** on the bill still works later.
+- **Credit control blocks the account** (the property is set to **Block** and
+  the account is overdue, over its limit or restricted): nothing is billed,
+  and the screen says why. Carry on with the check-in and take no money for
+  the room. Finance or a Hotel Admin can bill it to the account later with
+  **Change company** on the bill, giving a reason.
+
+Once the room is billed, **Who pays** reads **Company pays**, the guest
+sees only the extras, and check-out gives two invoices: the extras to the
+guest and the room to the OTA's account. The OTA's payout is then recorded
+on that account under **Finance → Receivables**. For a guest who pays the
+OTA's price at the desk, keep **OTA booking, guest pays here**.
 
 ### Choose which steps are required
 
@@ -506,7 +534,10 @@ happens to those nights:
   reason.
 - **Credit the difference**: when the new rate is lower, Kamra posts a
   **Rate Adjustment** credit for each charged night, dated today, on the
-  folio the night went to. The credit is taxed at the night's original
+  folio the night went to, and credits a room levy that is a percentage of
+  the rate on a **Room Levy** line, at the percentage it was charged at (a
+  levy split between folios is credited on each in proportion).
+  The credit is taxed at the night's original
   rate, even when the lower rate would fall in a lower tax slab: it
   corrects the original supply. A higher rate is never added to a charged
   night. Rate adjustments count as room revenue (ADR, RevPAR, flash) but

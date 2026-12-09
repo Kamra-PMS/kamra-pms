@@ -215,8 +215,13 @@ there only when **Settings → Stay policies → Rate changes in house** is
 
 Kamra reverses each night and posts it again at the current rate. Both
 lines are **Rate Adjustment** lines dated today, with the night in the
-description, each taxed at its own rate. The original night line stays on
-the folio; nothing posted is edited. The correction goes to the activity
+description, each taxed at its own rate. A room levy (service charge or
+city tax) that is a percentage of the rate is reversed and posted again
+the same way, on **Room Levy** lines, at today's percentage, so the night
+comes to the new price. A levy split between folios is reversed on each,
+and the new one goes to the folio that held the most. A levy you voided
+(waived) is not charged again.
+The original night line stays on the folio; nothing posted is edited. The correction goes to the activity
 log with the reason, who approved it and every night changed.
 
 When the rate of a stay in house changes for any other reason (new dates,
@@ -469,6 +474,27 @@ already posted with **Move charges** on the folio.
 You can settle while rooms are still in house. Kamra warns you; their later
 charges open a new group bill.
 
+**The last room can't leave with the group bill unpaid.** Rooms check out
+one at a time, the main room too, and the group bill stays open for the
+rest. The last room of the group in house is stopped while the group bill has a
+balance: its check-out screen shows what to **Collect** on the group bill,
+and the guest checks out once it is paid. When the group's company has
+credit, the check-out moves the group bill to the company's city ledger, as
+it does for a company stay. A Hotel Admin can let the group leave without
+paying by writing a reason on the Payment step; the reason is logged with
+their name and the amount. Who may is the **Override group bill** right on
+Group Booking (Settings → Roles and access); an AI agent never can.
+
+**In house** means checked in. A room that has not arrived yet does not
+count, so the last room checked in is asked for the group bill even while
+another is still expected. If two rooms of a group are checked out at the
+very same moment, one may be told to check out again.
+
+**A bill left open after an override** is for Finance to follow up. It stays
+on the open group bill: night audit lists it under **Balances on departed
+stays** once the room it is kept on has checked out, and the group's **Bill**
+tab offers **Settle group bill** once everyone has left.
+
 ## Take and return a security deposit
 
 A refundable damage deposit (villas, long stays) is held for the guest,
@@ -546,6 +572,24 @@ Other buttons in the action bar:
   number; the new folio's tab is **Guest**.
 - **Group folio** (group stays) opens one consolidated company bill for
   every room of the group.
+
+### Whose name is on a company stay's invoices
+
+- The company's bill (and a group's bill) is made out to the company, with
+  its tax ID.
+- The guest's own bill is made out to the guest once the company pays part
+  of the stay on a bill of its own.
+- When the guest pays everything (the company is only recorded on the
+  stay), the guest's bill carries the company's name and tax ID, so they
+  can claim it back.
+- A guest bill moved to the company's account is made out to the company.
+  In a shared room, a named guest's separate bill always keeps that name.
+
+An invoice keeps the name it was issued with, even if the stay's company is
+changed or removed afterwards. To change it, cancel the invoice and issue it
+again. (Invoices issued before this version still follow the stay's company.)
+A credit note on a guest's own invoice takes nothing off the company's
+account.
 
 ## Cancel an invoice or issue a credit note
 

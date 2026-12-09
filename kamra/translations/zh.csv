@@ -363,7 +363,7 @@ Code Hash,代码哈希
 Collect {0} (or note company billing) before handing keys.,交付房卡前收取 {0}（或注明由公司付款）。
 Collect {0} at the desk or send a payment link.,在前台收取 {0}，或发送付款链接。
 Collect {0} before departure.,离店前收取 {0}。
-"Collect {0}{1:,.2f} before departure.","离店前收取 {0}{1:,.2f}。"
+"Collect {0}{1:,.{digits}f} before departure.","离店前收取 {0}{1:,.{digits}f}。"
 Collected,已收取
 Collected Amount,已收金额
 Collected At,收款时间
@@ -652,7 +652,7 @@ Flyer / Promo Image,宣传单 / 推广图
 Folio,客账
 Folio Type,客账类型
 Folio balance after,变动后客账余额
-"Folio {0} shows {1}{2:,.2f} in the guest's favour but only {1}{3:,.2f} was collected on it, so it can't all be refunded. Open the folio and correct it (move a charge or a payment).","客账 {0} 显示 {1}{2:,.2f} 应退宾客，但该客账实际只收过 {1}{3:,.2f}，因此不能全额退还。请打开客账并更正（转移一笔费用或收款）。"
+"Folio {0} shows {1}{2:,.{digits}f} in the guest's favour but only {1}{3:,.{digits}f} was collected on it, so it can't all be refunded. Open the folio and correct it (move a charge or a payment).","客账 {0} 显示 {1}{2:,.{digits}f} 应退宾客，但该客账实际只收过 {1}{3:,.{digits}f}，因此不能全额退还。请打开客账并更正（转移一笔费用或收款）。"
 Folios Opened,已开客账
 Follow Up Date,跟进日期
 Follow-up was due {0}.,跟进已于 {0} 到期。
@@ -1344,7 +1344,7 @@ Refresh Token Hash,刷新令牌哈希
 Refund Of,退款对应
 Refund Reference,退款编号
 Refund {0} before departure.,离店前退还 {0}。
-"Refund {0}{1:,.2f} before departure.","离店前退还 {0}{1:,.2f}。"
+"Refund {0}{1:,.{digits}f} before departure.","离店前退还 {0}{1:,.{digits}f}。"
 Refundable Balance,可退余额
 Refundable Deposit,可退押金
 Refunded Amount,已退金额
@@ -1735,7 +1735,7 @@ The received date can't be after the business date ({0}).,收货日期不能晚�
 The remaining nights could not be posted.,剩余间夜无法入账。
 "The room has been given to {0} since the checkout, so it can't be undone. Move that stay first, or make a new booking.",退房后该客房已分配给 {0}，因此无法撤销。请先移动该住宿，或新建预订。
 The rooms kept for this group are not free on those dates. {0},为该团队预留的客房在这些日期不可售。{0}
-"The security deposit of {0}{1:,.2f} still held counts toward the bill; check-out records it as applied.","尚未退还的押金 {0}{1:,.2f} 可计入账单；退房时会记录为已抵扣。"
+"The security deposit of {0}{1:,.{digits}f} still held counts toward the bill; check-out records it as applied.","尚未退还的押金 {0}{1:,.{digits}f} 可计入账单；退房时会记录为已抵扣。"
 The security deposit was applied to the bill at checkout and stays applied. Take a new deposit if the guest needs one.,押金已在退房时抵扣账单，并仍保持抵扣状态。如宾客需要，请重新收取押金。
 The service needs a name.,服务必须有名称。
 The start date is after the end date.,开始日期晚于结束日期。
@@ -2111,7 +2111,7 @@ this bill,本账单
 "{0}: {1} blocked, {2} free",{0}：预留 {1}，空房 {2}
 {0}: {1} due {2}.,{0}：{1} 到期 {2}。
 "{0}: {1} kept, {2} free",{0}：保留 {1}，空房 {2}
-"{0}{1:,.2f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","客账 {2} 尚需退还 {0}{1:,.2f}，但该客账已开票（{3}）。退款需先作废发票：请打开客账。"
+"{0}{1:,.{digits}f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","客账 {2} 尚需退还 {0}{1:,.{digits}f}，但该客账已开票（{3}）。退款需先作废发票：请打开客账。"
 "{0}{1:,.2f} overdue (oldest due {2}).","{0}{1:,.2f} 已逾期（最早到期 {2}）。"
 "{0}{1:,.2f} overdue by more than {2} days (oldest due {3}).","{0}{1:,.2f} 逾期超过 {2} 天（最早到期 {3}）。"
 A price cannot be below zero.,价格不能小于零。
@@ -2176,3 +2176,4 @@ Room {0} is not in this hotel.,房间 {0} 不属于本酒店。
 A ticket can only be linked to one in the same hotel.,工单只能关联到同一酒店的工单。
 This hotel does not sell day-use stays. Book at least one night.,本酒店不提供日间房。请至少预订一晚。
 Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,本物业启用电子发票时，菜单价格不能包含税或附加费：电子发票会在每一行之上加税。
+Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,信用管控已拦截 {0}。{1} 请不使用该账户继续办理入住，且不要收取房费。财务或酒店管理员之后可在账单上用「更换公司」将房费记入该账户。

@@ -6,8 +6,20 @@ from frappe import _
 from frappe.model.document import Document
 
 
+# what only Kamra's posting code writes
+_MONEY_FIELDS = ("status", "invoice_number", "charges_total", "tax_total",
+                 "rounding_adjustment", "grand_total", "payments_total", "balance")
+
+
+def _rows(doc, table):
+	return [(r.name, r.get("charge_type") or r.get("mode"), round(float(r.amount or 0), 6),
+	         float(r.get("gst_rate") or 0), r.get("reversal_of"))
+	        for r in (doc.get(table) or [])] if doc else []
+
+
 class Folio(Document):
 	def validate(self):
+		self.guard_client_edit()
 		self.guard_closed()
 		self.stamp_payment_currency()
 		from kamra.ledger import stamp_gl_codes
@@ -27,6 +39,25 @@ class Folio(Document):
 			       or default_currency(pack_for(self.property)))
 			for p in missing:
 				p.currency = cur
+
+	def guard_client_edit(self):
+		"""A charge, a payment, a void and a close each go through their own
+		endpoint: the cashier PIN, the open till, the reason and the ledger
+		entry live there. An edit of the record itself (Desk, /api/resource,
+		frappe.client) would skip all of it and mark a bill paid with no money
+		taken, so it may not touch the money on the bill."""
+		from kamra.authz import generic_edit
+		if not generic_edit():
+			return
+		old = None if self.is_new() else self.get_doc_before_save()
+		changed = any(_rows(self, t) != _rows(old, t) for t in ("charges", "payments"))
+		if old:
+			# `or 0`: 100 from a client and 100.0 from the database are the same
+			changed = changed or any(
+				(self.get(f) or 0) != (old.get(f) or 0) for f in _MONEY_FIELDS)
+		if changed:
+			frappe.throw(_("Charges and payments are posted from the bill's own screen, "
+			               "not by editing the record."), frappe.PermissionError)
 
 	def guard_closed(self):
 		"""Once the GST invoice number is assigned the bill is frozen:

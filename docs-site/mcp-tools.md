@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **178 governed tools** on the hosted MCP
+Kamra exposes **181 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -243,8 +243,12 @@ to the city ledger automatically, after the property's credit
 control: over the credit limit or with overdue bills it either warns
 (credit_warnings in the result) or is refused with CREDIT_BLOCKED and
 the reason. An agent can never override a credit block - tell the
-user; Finance or a Hotel Admin can override it at the desk. Confirm
-with the user first.
+user; Finance or a Hotel Admin can override it at the desk. The last
+room of a group in house is also refused while the group bill has a
+balance (checkout_context shows `group_bill`): collect it on the
+group bill first. An agent can never let a group leave unpaid either
+- tell the user; a Hotel Admin can at the desk. Confirm with the user
+first.
 
 Leaving before the booked date (checkout_context shows
 `early_departure`): call early_departure first so the stay is
@@ -575,7 +579,7 @@ balances - plus the group master when the stay is on a block.
 
 Endpoint: `kamra.api.reservation_folios`.
 
-### `record_payment(folio, mode, amount, reference, kind, currency, idempotency_key)`
+### `record_payment(folio, mode, amount, reference, kind, currency, idempotency_key, card_network, card_last4)`
 
 Record money received on a folio. mode: one of the
 property's payment modes, or Payment Link. kind: Payment
@@ -1015,13 +1019,45 @@ Mutating - logged to the activity ledger.
 
 ## Revenue
 
-### `set_room_rate(room_type, start_date, end_date, rate, reason)`
+### `set_room_rate(room_type, start_date, end_date, rate, days_of_week, reason)`
 
-Set the nightly rate for a room type over a date range. Bounded by
-the owner's rate guardrails - the PMS rejects rates outside the
-floor/ceiling. Always give a reason (it goes in the audit trail).
+Set the nightly rate for a room type over a date range (optionally
+restricted to specific days_of_week). Bounded by the owner's rate
+guardrails - the PMS rejects rates outside the floor/ceiling. Updates
+the rule this tool set earlier for the exact same room type, date
+range, and weekday set instead of creating duplicates; a season the
+owner made by hand is never changed. Always give a
+reason (it goes in the audit trail).
 
 Endpoint: `kamra.api.set_room_rate`.
+Mutating - logged to the activity ledger.
+
+### `list_hurdle_rates()`
+
+List active demand-based pricing / hurdle rate tiers for this
+property: occupancy_from (%), room_type (null means all room types),
+premium_pct (% surcharge), and min_rate (hurdle floor).
+
+Endpoint: `kamra.api.hurdle_rates`.
+
+### `save_hurdle_rate(occupancy_from, premium_pct, min_rate, room_type, name)`
+
+Create or update a demand-based pricing / hurdle rate tier. When
+forecast occupancy reaches occupancy_from (0-100%), quotes
+automatically add premium_pct (%) and enforce min_rate as a floor.
+Omit room_type (or pass null) to apply to all room types. Upserts any
+existing active tier with the same room_type and occupancy_from
+threshold instead of creating duplicates.
+
+Endpoint: `kamra.api.save_hurdle_rate`.
+Mutating - logged to the activity ledger.
+
+### `delete_hurdle_rate(name, occupancy_from, room_type)`
+
+Delete an active demand-based pricing / hurdle rate tier either by
+its document name or by (occupancy_from, optional room_type).
+
+Endpoint: `kamra.api.delete_hurdle_rate`.
 Mutating - logged to the activity ledger.
 
 ### `occupancy_on_books(start_date, end_date)`
@@ -1190,7 +1226,7 @@ and reported. Prices come from the rate card.
 Endpoint: `kamra.api.create_group_booking`.
 Mutating - logged to the activity ledger.
 
-### `settle_group_bill(group_booking, mode, amount, to_city_ledger, reference)`
+### `settle_group_bill(group_booking, mode, amount, to_city_ledger, reference, card_network, card_last4)`
 
 Settle a group's bill (the main room's master folio): take a payment
 by mode (amount defaults to the whole balance) or, for a company group
@@ -1483,7 +1519,7 @@ KDS view of the property's kitchen tickets (optional outlet): open bills, paid, 
 
 Endpoint: `kamra.pos.kitchen_queue`.
 
-### `pos_pay_order(order, mode)`
+### `pos_pay_order(order, mode, card_network, card_last4)`
 
 Settle a POS check. mode: a payment mode the property offers (Cash, Card, ...) or Room Charge.
 Confirm the total with staff before calling.

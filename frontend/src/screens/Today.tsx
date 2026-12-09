@@ -824,7 +824,7 @@ export default function Today() {
                     {t("Check out")}
                   </button>
                   <button role="menuitem" className={cn(item, "text-zinc-700")}
-                    onClick={() => { setRoomMenu(null); navigate(`/reservations/${stay.name}`) }}>
+                    onClick={() => { setRoomMenu(null); navigate(`/reservations?open=${encodeURIComponent(stay.name)}`) }}>
                     {t("Extend stay")}
                   </button>
                   <button role="menuitem" className={cn(item, "text-zinc-700")} onClick={() => openRoom("billing")}>

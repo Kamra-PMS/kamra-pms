@@ -760,6 +760,7 @@ export interface BanquetMenu {
   rate_per_pax: number
   min_pax: number
   gst_rate: number
+  rates_include_tax?: 0 | 1
   inclusions: string | null
   exclusions: string | null
   courses: BanquetMenuCourse[]
@@ -771,6 +772,7 @@ export interface BanquetService {
   uom: string
   rate: number
   gst_rate: number
+  rates_include_tax?: 0 | 1
   chargeable: 0 | 1
   is_alcohol: 0 | 1
   on_pack_list: 0 | 1
@@ -790,6 +792,7 @@ export interface BanquetVenue {
   hourly_rate: number
   min_hours: number
   gst_rate: number
+  rates_include_tax?: 0 | 1
   setup_styles: string | null
   amenities: string | null
 }
@@ -830,6 +833,7 @@ export interface FunctionItem {
   chargeable: 0 | 1
   is_alcohol: 0 | 1
   on_pack_list: 0 | 1
+  rates_include_tax?: 0 | 1
   tax_exempt: 0 | 1
   amount: number
   net_amount: number
@@ -1816,6 +1820,7 @@ export const banquet = {
       ok: boolean
       folio: string
       posted: { item_name: string; amount: number }[]
+      payments: { mode: string; amount: number; reference: string }[]
       settle_separately: { item_name: string; amount: number }[]
       note: string | null
     }>("kamra.banquet.post_to_folio", { function: fn, folio: folio ?? null }),

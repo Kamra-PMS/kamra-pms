@@ -279,10 +279,25 @@ EXTRA_TOOLS = {
 		{"folio": {"type": "string"}}, False, True),
 	"set_room_rate": (
 		"set_room_rate",
-		"Set a nightly rate for a room type over dates. Owner guardrails apply - give a reason.",
+		"Set a nightly rate for a room type over dates (optional days_of_week). Upserts matching date+days rule. Owner guardrails apply - give a reason.",
 		{"room_type": ROOM_TYPE_PARAM, "start_date": {"type": "string"},
 		 "end_date": {"type": "string"}, "rate": {"type": "number"},
-		 "reason": {"type": "string"}}, True, True),
+		 "days_of_week": {"type": "string"}, "reason": {"type": "string"}}, True, True),
+	"list_hurdle_rates": (
+		"hurdle_rates",
+		"List active demand-based pricing / hurdle rate tiers (occupancy_from %, room_type, premium_pct %, min_rate).",
+		{}, True, False),
+	"save_hurdle_rate": (
+		"save_hurdle_rate",
+		"Create or update a demand-based pricing / hurdle rate tier (when occupancy >= occupancy_from %, apply +premium_pct % and optional min_rate floor). Upserts matching (room_type, occupancy_from).",
+		{"occupancy_from": {"type": "number"}, "premium_pct": {"type": "number"},
+		 "min_rate": {"type": "number"}, "room_type": {"type": "string"},
+		 "name": {"type": "string"}}, True, True),
+	"delete_hurdle_rate": (
+		"delete_hurdle_rate",
+		"Delete an active demand-based pricing / hurdle rate tier by name or by (occupancy_from, optional room_type).",
+		{"name": {"type": "string"}, "occupancy_from": {"type": "number"},
+		 "room_type": {"type": "string"}}, True, True),
 	"owner_briefing": (
 		"owner_briefing",
 		"The manager's numbers: occupancy, revenue/ADR/RevPAR, arrivals, tickets.",
@@ -878,6 +893,24 @@ def provider_presets():
 	return {"presets": out}
 
 
+def check_base_url(url: str | None) -> None:
+	"""The server calls this address and shows the answer, so it must not be
+	a way to reach the server's own network (SSRF). A hotel's admin may point
+	the assistant at a public https provider. A local model (Ollama on this
+	machine or network) is for whoever runs the server: an IT administrator,
+	or site config `kamra_llm_allow_local`."""
+	if not (url or "").strip():
+		return
+	from frappe.utils import cint
+	from kamra.authz import IT_ADMIN
+	if set(IT_ADMIN) & set(frappe.get_roles()) or cint(frappe.conf.get("kamra_llm_allow_local")):
+		return
+	from kamra.webhooks import validate_target_url
+	validate_target_url(url)
+	# ponytail: checked when set, not on every chat call; use webhooks.safe_post
+	# for the chat calls too if DNS rebinding of a saved provider ever matters
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Copilot Conversation", "configure")
 def test_connection(property: str, base_url: str | None = None,
@@ -887,8 +920,12 @@ def test_connection(property: str, base_url: str | None = None,
 	import time
 
 	s = _settings(property)
-	key = (api_key or "").strip() or (
-		s.get_password("api_key", raise_exception=False) if s else None)
+	check_base_url(base_url)
+	saved_base = ((s.base_url if s else None) or "").rstrip("/")
+	key = (api_key or "").strip()
+	# the saved key goes to the saved provider only, never to an address typed here
+	if not key and s and (not base_url or base_url.rstrip("/") == saved_base):
+		key = s.get_password("api_key", raise_exception=False)
 	if not key:
 		frappe.throw("No API key — paste one, or save Settings first.")
 	if key.lower().startswith("sk-ant-"):
@@ -911,7 +948,7 @@ def test_connection(property: str, base_url: str | None = None,
 	t0 = time.monotonic()
 	try:
 		resp = requests.post(f"{base}/chat/completions", headers=headers,
-		                     json=body, timeout=30)
+		                     json=body, timeout=30, allow_redirects=False)
 	except requests.RequestException as e:
 		return {"ok": False, "error": f"Could not reach {base}: {e}",
 		        "base_url": base, "model": mdl}

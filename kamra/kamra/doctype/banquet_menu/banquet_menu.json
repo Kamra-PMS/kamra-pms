@@ -17,6 +17,7 @@
   "rate_per_pax",
   "min_pax",
   "gst_rate",
+  "rates_include_tax",
   "sb_courses",
   "courses",
   "dish_options",
@@ -98,6 +99,13 @@
    "fieldtype": "Percent",
    "label": "GST %",
    "default": "5"
+  },
+  {
+   "default": "0",
+   "description": "Package price per plate already includes tax.",
+   "fieldname": "rates_include_tax",
+   "fieldtype": "Check",
+   "label": "Rates Include Tax"
   },
   {
    "fieldname": "sb_courses",

@@ -7381,5 +7381,17 @@
   "Every property you have access to, in one list.": "Todas las propiedades a las que tiene acceso, en una sola lista.",
   "All owners": "Todos los propietarios",
   "Guest, room or reference": "Huésped, habitación o referencia",
-  "Showing the first 200. Search to narrow the list.": "Se muestran las primeras 200. Busque para acotar la lista."
+  "Showing the first 200. Search to narrow the list.": "Se muestran las primeras 200. Busque para acotar la lista.",
+  "Bill the room to {ota}'s account": "Cargar la habitación a la cuenta de {ota}",
+  "the OTA": "la OTA",
+  "{ota} has already collected the room. On its account the room is settled with {ota}, and the guest pays only the extras.": "{ota} ya cobró la habitación. En su cuenta, la habitación se liquida con {ota} y el huésped paga solo los extras.",
+  "Billing the room to an account is for the Front Desk or a Hotel Admin.": "Cargar la habitación a una cuenta corresponde a Recepción o a un Administrador del hotel.",
+  "Bill the room to this account": "Cargar la habitación a esta cuenta",
+  "Open an account for {ota} and bill the room to it": "Abrir una cuenta para {ota} y cargarle la habitación",
+  "A company account on credit, with no billing rules. Your next {ota} booking finds it here.": "Una cuenta de empresa a crédito, sin reglas de facturación. Tu próxima reserva de {ota} la encontrará aquí.",
+  "There is no account for {ota} yet. Ask Finance or a Hotel Admin to open it, or pick another account.": "Todavía no hay una cuenta para {ota}. Pide a Finanzas o a un Administrador del hotel que la abra, o elige otra cuenta.",
+  "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Si lo omites, la habitación se queda en la cuenta del huésped. Más adelante puedes usar Cambiar empresa en la cuenta.",
+  "The room is billed to {account}. The guest pays only the extras.": "La habitación se carga a {account}. El huésped paga solo los extras.",
+  "Bill the room to {account}?": "¿Cargar la habitación a {account}?",
+  "Yes, bill the room": "Sí, cargar la habitación"
 }

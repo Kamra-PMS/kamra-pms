@@ -20,6 +20,7 @@
   "hourly_rate",
   "min_hours",
   "gst_rate",
+  "rates_include_tax",
   "setup_styles",
   "sb_plan",
   "sections",
@@ -105,6 +106,13 @@
    "fieldtype": "Percent",
    "label": "Rental GST %",
    "default": "18"
+  },
+  {
+   "default": "0",
+   "description": "Hall rental rates already include tax.",
+   "fieldname": "rates_include_tax",
+   "fieldtype": "Check",
+   "label": "Rates Include Tax"
   },
   {
    "fieldname": "setup_styles",

@@ -7345,5 +7345,17 @@
   "Every property you have access to, in one list.": "您有权访问的所有物业，汇总在一个列表中。",
   "All owners": "所有业主",
   "Guest, room or reference": "客人、房间或参考号",
-  "Showing the first 200. Search to narrow the list.": "仅显示前 200 条。请搜索以缩小范围。"
+  "Showing the first 200. Search to narrow the list.": "仅显示前 200 条。请搜索以缩小范围。",
+  "Bill the room to {ota}'s account": "将房费记入 {ota} 的账户",
+  "the OTA": "该 OTA",
+  "{ota} has already collected the room. On its account the room is settled with {ota}, and the guest pays only the extras.": "{ota} 已代收房费。房费记入其账户后与 {ota} 结算，宾客只需支付额外消费。",
+  "Billing the room to an account is for the Front Desk or a Hotel Admin.": "将房费记入账户需由前台或酒店管理员操作。",
+  "Bill the room to this account": "将房费记入此账户",
+  "Open an account for {ota} and bill the room to it": "为 {ota} 开户并将房费记入",
+  "A company account on credit, with no billing rules. Your next {ota} booking finds it here.": "一个赊账的公司账户，没有计费规则。下次 {ota} 的订单会在这里找到它。",
+  "There is no account for {ota} yet. Ask Finance or a Hotel Admin to open it, or pick another account.": "{ota} 还没有账户。请财务或酒店管理员开户，或选择其他账户。",
+  "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "跳过的话，房费仍留在宾客的账单上。之后仍可在账单上使用「更换公司」。",
+  "The room is billed to {account}. The guest pays only the extras.": "房费已记入 {account}。宾客只需支付额外消费。",
+  "Bill the room to {account}?": "将房费记入 {account}？",
+  "Yes, bill the room": "是，记入房费"
 }

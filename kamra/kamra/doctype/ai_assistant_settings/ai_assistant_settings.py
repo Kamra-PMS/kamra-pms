@@ -5,4 +5,7 @@ from frappe.model.document import Document
 
 
 class AIAssistantSettings(Document):
-	pass
+	def validate(self):
+		if self.has_value_changed("base_url"):
+			from kamra.assistant import check_base_url
+			check_base_url(self.base_url)

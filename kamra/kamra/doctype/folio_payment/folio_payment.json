@@ -43,7 +43,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Mode",
-   "options": "Cash\nForeign Cash\nCard\nUPI\nQRIS\nAlipay\nWeChat Pay\nBank Transfer\nOTA Prepaid\nCompany Credit\nPayment Link",
+   "options": "Cash\nForeign Cash\nCard\nUPI\nQRIS\nAlipay\nWeChat Pay\nBank Transfer\nOTA Prepaid\nCompany Credit\nPayment Link\nCheque\nOther",
    "reqd": 1
   },
   {
@@ -134,7 +134,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-12-06 12:00:00.000000",
+ "modified": "2026-12-07 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Folio Payment",

@@ -11,6 +11,11 @@ upgrade-breaking changes (removed doctypes / API contracts).
 
 ### Features
 
+* **banquet:** tax-inclusive pricing on halls, menus and services, per line
+  on a quote ([#831](https://github.com/Kamra-PMS/kamra-pms/issues/831))
+* **portfolio:** All properties in the header switcher, plus Rooms,
+  Calendar and Reports across properties, and an owner-portal preview
+  ([#713](https://github.com/Kamra-PMS/kamra-pms/issues/713))
 * **admin:** System Health screen — GitHub version check, site diagnostics,
   and upgrade guidance for self-host / bench / Docker (no auto-upgrade)
 * **settings:** Time zone on Admin → Settings → Property (syncs site System
