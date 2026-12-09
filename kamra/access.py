@@ -65,7 +65,9 @@ def release_access(reservation: str, *, force: int = 0) -> dict:
 
 def guest_access_info(token: str) -> dict:
 	"""Public precheckin-token path for access instructions."""
-	name = frappe.db.get_value("Reservation", {"precheckin_token": token})
+	# an empty token would match a booking that has none (as public_api._res_by_token)
+	name = (token and len(token) >= 20
+	        and frappe.db.get_value("Reservation", {"precheckin_token": token}))
 	if not name:
 		frappe.throw(_("Invalid link."))
 	gates = access_gates(name)

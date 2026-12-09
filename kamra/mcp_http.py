@@ -79,6 +79,10 @@ def authenticate():
 	request = getattr(frappe.local, "request", None)
 	if not request or request.path != "/mcp" or mcp_disabled():
 		return
+	if frappe.form_dict.get("cmd"):
+		# Frappe would run `cmd` as an endpoint and never reach the MCP
+		# dispatcher: the token is good for MCP calls and nothing else
+		return
 	grant = _bearer(request)
 	if grant and frappe.db.get_value("User", grant.user, "enabled"):
 		frappe.set_user(grant.user)  # nosemgrep: frappe-setuser -- validated Kamra OAuth bearer, scoped to /mcp; Frappe still enforces the user's IP restrictions

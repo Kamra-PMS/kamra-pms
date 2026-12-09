@@ -878,6 +878,24 @@ def provider_presets():
 	return {"presets": out}
 
 
+def check_base_url(url: str | None) -> None:
+	"""The server calls this address and shows the answer, so it must not be
+	a way to reach the server's own network (SSRF). A hotel's admin may point
+	the assistant at a public https provider. A local model (Ollama on this
+	machine or network) is for whoever runs the server: an IT administrator,
+	or site config `kamra_llm_allow_local`."""
+	if not (url or "").strip():
+		return
+	from frappe.utils import cint
+	from kamra.authz import IT_ADMIN
+	if set(IT_ADMIN) & set(frappe.get_roles()) or cint(frappe.conf.get("kamra_llm_allow_local")):
+		return
+	from kamra.webhooks import validate_target_url
+	validate_target_url(url)
+	# ponytail: checked when set, not on every chat call; use webhooks.safe_post
+	# for the chat calls too if DNS rebinding of a saved provider ever matters
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Copilot Conversation", "configure")
 def test_connection(property: str, base_url: str | None = None,
@@ -887,8 +905,12 @@ def test_connection(property: str, base_url: str | None = None,
 	import time
 
 	s = _settings(property)
-	key = (api_key or "").strip() or (
-		s.get_password("api_key", raise_exception=False) if s else None)
+	check_base_url(base_url)
+	saved_base = ((s.base_url if s else None) or "").rstrip("/")
+	key = (api_key or "").strip()
+	# the saved key goes to the saved provider only, never to an address typed here
+	if not key and s and (not base_url or base_url.rstrip("/") == saved_base):
+		key = s.get_password("api_key", raise_exception=False)
 	if not key:
 		frappe.throw("No API key — paste one, or save Settings first.")
 	if key.lower().startswith("sk-ant-"):
@@ -911,7 +933,7 @@ def test_connection(property: str, base_url: str | None = None,
 	t0 = time.monotonic()
 	try:
 		resp = requests.post(f"{base}/chat/completions", headers=headers,
-		                     json=body, timeout=30)
+		                     json=body, timeout=30, allow_redirects=False)
 	except requests.RequestException as e:
 		return {"ok": False, "error": f"Could not reach {base}: {e}",
 		        "base_url": base, "model": mdl}
