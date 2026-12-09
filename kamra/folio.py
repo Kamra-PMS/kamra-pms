@@ -1175,8 +1175,9 @@ def charged_nights(reservation_name: str, digits: int = 2) -> dict:
 	"""What the folios hold for each night of the stay already charged: the
 	room line(s) posted for the night plus every rate adjustment made to it
 	since, and the night's levy with the changes made to that. {night: {base,
-	tax, gst_rate, levy_base, levy_tax, folio, levy_folio}} - folio is where
-	the night's room line went, levy_folio where its levy went (None: none)."""
+	tax, gst_rate, levy_base, levy_tax, folio, levy_bills}} - folio is where
+	the night's room line went, levy_bills what each bill holds of its levy as
+	(folio, levy, tax), the bill holding the most first."""
 	rows = frappe.db.sql(
 		"""
 		SELECT IF(fc.charge_type IN (%(adj)s, 'Room Levy') AND fc.stay_date IS NOT NULL,
@@ -1193,7 +1194,7 @@ def charged_nights(reservation_name: str, digits: int = 2) -> dict:
 		ORDER BY fc.charge_type = 'Room' DESC, fc.amount DESC
 		""", {"res": reservation_name, "adj": RATE_ADJUSTMENT}, as_dict=True)
 	out: dict = {}
-	levy_on: dict = {}  # {night: {folio: levy it holds}}
+	levy_on: dict = {}  # {night: {folio: [levy it holds, the tax on it]}}
 	for r in rows:
 		key = str(r.night)
 		amount = float(r.amount or 0)
@@ -1202,20 +1203,36 @@ def charged_nights(reservation_name: str, digits: int = 2) -> dict:
 			if key in out:
 				out[key]["levy_base"] += amount
 				out[key]["levy_tax"] += tax
-				held = levy_on.setdefault(key, {})
-				held[r.parent] = held.get(r.parent, 0.0) + amount
+				held = levy_on.setdefault(key, {}).setdefault(r.parent, [0.0, 0.0])
+				held[0] += amount
+				held[1] += tax
 			continue  # a levy with no room line is not a charged night
 		n = out.setdefault(key, {"base": 0.0, "tax": 0.0, "levy_base": 0.0,
 		                         "levy_tax": 0.0, "folio": r.parent,
-		                         "levy_folio": None})
+		                         "levy_bills": []})
 		n["base"] += amount
 		n["tax"] += tax
-	for key, held in levy_on.items():
-		out[key]["levy_folio"] = max(held, key=held.get)
+	for key, bills in levy_on.items():
+		out[key]["levy_bills"] = sorted(
+			((folio, *held) for folio, held in bills.items()), key=lambda b: -b[1])
 	for n in out.values():
 		n["base"] = round(n["base"], digits)
 		n["gst_rate"] = round(n["tax"] / n["base"] * 100, 2) if n["base"] else 0.0
 	return out
+
+
+def voided_levy_nights(reservation_name: str) -> set:
+	"""The nights of the stay with a voided room levy line (a waiver)."""
+	return {str(r[0]) for r in frappe.db.sql(
+		"""
+		SELECT IFNULL(fc.stay_date, fc.posting_date) FROM `tabFolio Charge` fc
+		JOIN `tabFolio` f ON fc.parent = f.name
+		WHERE fc.charge_type = 'Room Levy' AND IFNULL(fc.levy_link, '') = ''
+		  AND EXISTS (SELECT 1 FROM `tabFolio Charge` v
+		              WHERE v.parent = fc.parent AND v.reversal_of = fc.name)
+		  AND (fc.reservation = %(res)s
+		       OR (IFNULL(fc.reservation, '') = '' AND f.reservation = %(res)s))
+		""", {"res": reservation_name})}
 
 
 def post_rate_lines(reservation, lines: list) -> None:

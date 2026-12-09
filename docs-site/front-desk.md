@@ -535,7 +535,8 @@ happens to those nights:
 - **Credit the difference**: when the new rate is lower, Kamra posts a
   **Rate Adjustment** credit for each charged night, dated today, on the
   folio the night went to, and credits a room levy that is a percentage of
-  the rate on a **Room Levy** line, so the night comes to the new price.
+  the rate on a **Room Levy** line, at the percentage it was charged at (a
+  levy split between folios is credited on each in proportion).
   The credit is taxed at the night's original
   rate, even when the lower rate would fall in a lower tax slab: it
   corrects the original supply. A higher rate is never added to a charged
