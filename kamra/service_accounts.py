@@ -210,7 +210,10 @@ def enforce_scope():
 	account = account_for()
 	if not account:
 		return
-	why = refusal(account, request.path)
+	# Frappe still runs `cmd` in place of the path's method (app.py), so a
+	# request carrying one would be checked as one method and run another
+	why = (_("A service account calls /api/method/<name>; the cmd parameter is not accepted.")
+	       if frappe.form_dict.get("cmd") else refusal(account, request.path))
 	if why:
 		frappe.local.flags.kamra_service_refusal = why
 		raise frappe.PermissionError(why)
