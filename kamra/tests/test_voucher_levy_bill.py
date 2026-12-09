@@ -227,3 +227,63 @@ class TestVoucherLevyBill(IntegrationTestCase):
 		prop, rt, _mp = self.hotel("Indonesia", "IDR", 330000, 1, 0, 0, 1)
 		_res, _billed, lines = self.stay(prop, rt, None, self.voucher(prop, "Percent", 15, 330000))
 		self.assertFalse([r for r in lines if "levy" in (r.description or "").lower()])
+
+	def test_a_percent_voucher_follows_a_stay_priced_again_after_check_in(self):
+		"""#842. The discount lines were posted once, when the folio opened. One
+		night is billed, then the guest moves to a dearer room type: 15% of the
+		new price is more than the 15% on the bill, and the bill has to follow."""
+		for country, currency, room, meal in HOTELS:
+			for kind, value in VOUCHERS:
+				with self.subTest(currency=currency, voucher=f"{kind} {value}"):
+					prop, rt, mp = self.hotel(country, currency, room, 1, 1, 10, 1, meal)
+					suite = frappe.get_doc({"doctype": "Room Type", "property": prop,
+						"room_type_code": "STE", "room_type_name": "Suite",
+						"base_price": room * 2, "tax_percent": 10,
+						"adults_capacity": 2}).insert(ignore_permissions=True).name
+					frappe.get_doc({"doctype": "Room", "property": prop, "room_type": suite,
+						"room_number": "301"}).insert(ignore_permissions=True)
+					name = create_booking(prop, rt, self.dates[0], self.dates[-1], "Member Guest",
+					                      adults=2, meal_plan=mp,
+					                      voucher_code=self.voucher(prop, kind, value, room))["reservation"]
+					folio = open_folio(frappe.get_doc("Reservation", name))
+					post_room_night(frappe.get_doc("Reservation", name), self.dates[0])
+					before = flt(frappe.db.get_value("Reservation", name, "discount_amount"))
+					doc = frappe.get_doc("Reservation", name)
+					doc.room_type, doc.room = suite, None
+					doc.save(ignore_permissions=True)
+					for night in self.dates[1:-1]:
+						post_room_night(frappe.get_doc("Reservation", name), night)
+					doc.reload()
+					if kind == "Percent":
+						self.assertGreater(flt(doc.discount_amount), before)
+					lines = frappe.get_all("Folio Charge", filters={"parent": folio},
+					                       fields=["charge_type", "description", "amount", "total"])
+					billed = sum(flt(r.total) for r in lines) + bill_rounding(name=folio)
+					# the room and meal line(s) carry all of the booking's discount
+					self.assertAlmostEqual(
+						-sum(flt(r.amount) for r in lines if r.description == "Booking discount (voucher)"),
+						flt(doc.discount_amount), delta=0.009)
+					# built from figures rounded to 2 decimals once a night is billed.
+					# Where the bill is a whole number of the currency that 0.02 can
+					# fall either side of a half (JPY: 66,325.49 against 66,325.51)
+					delta = 1 if currency in ("IDR", "JPY") else 0.022
+					self.assertAlmostEqual(billed, flt(doc.amount_after_tax), delta=delta,
+					                       msg=str([(r.charge_type, r.description, r.amount) for r in lines]))
+
+	def test_a_voucher_taken_off_after_check_in_leaves_the_bill(self):
+		prop, rt, _mp = self.hotel("Indonesia", "IDR", 330000, 1, 1, 10, 1)
+		name = create_booking(prop, rt, self.dates[0], self.dates[-1], "Member Guest", adults=2,
+		                      voucher_code=self.voucher(prop, "Percent", 15, 330000))["reservation"]
+		folio = open_folio(frappe.get_doc("Reservation", name))
+		doc = frappe.get_doc("Reservation", name)
+		doc.voucher = None
+		doc.save(ignore_permissions=True)
+		self.assertEqual(flt(doc.discount_amount), 0)
+		for night in self.dates[:-1]:
+			post_room_night(frappe.get_doc("Reservation", name), night)
+		lines = frappe.get_all("Folio Charge", filters={"parent": folio},
+		                       fields=["charge_type", "amount", "total"])
+		self.assertAlmostEqual(sum(flt(r.amount) for r in lines if r.charge_type == "Discount"), 0,
+		                       delta=0.009)
+		self.assertAlmostEqual(sum(flt(r.total) for r in lines) + bill_rounding(name=folio),
+		                       330000 * NIGHTS, delta=0.009)
