@@ -382,6 +382,8 @@ export const APPS: AppDef[] = [
       { to: "/booking-settings/faq", label: "FAQ", icon: HelpCircle },
       { to: "/booking-settings/seo", label: "SEO", icon: Search },
       { to: "/booking-settings/links", label: "Booking links", icon: Link2 },
+      { to: "/ical-sync", label: "Calendar sync (iCal)", icon: CalendarDays,
+        keywords: ["iCal", "Airbnb", "Vrbo", "Booking.com", "ics", "calendar link", "sync calendar", "vacation rental"] },
       { to: "/settings/booking-engine", label: "Settings", icon: SettingsIcon,
         roles: ["Revenue Manager", "Hotel Admin", "System Manager", "Administrator"] },
     ],

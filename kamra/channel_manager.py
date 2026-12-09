@@ -105,8 +105,8 @@ def _sellable_by_night(property: str, room_type: str, check_in,
 	return [0 if night in locked else n for night, n in zip(nights, left)]
 
 
-def ari_snapshot(property: str, connection: str, days: int = 90, start=None,
-                 with_rates: bool = True) -> list[dict]:
+def ari_snapshot(property: str, connection: str | None, days: int = 90, start=None,
+                 with_rates: bool = True, mappings: list | None = None) -> list[dict]:
 	"""Availability + rate per mapped room type per day, in the seam's
 	normalized shape. Availability comes from the same engine the
 	double-booking guard uses; the rate is the pricing engine's one-night
@@ -120,7 +120,8 @@ def ari_snapshot(property: str, connection: str, days: int = 90, start=None,
 	from kamra.kamra.doctype.reservation.reservation import villa_locked_nights
 	from kamra.siu.availability import capacity_by_night, has_active_sius
 
-	mappings = _mappings(connection)
+	if mappings is None:
+		mappings = _mappings(connection)
 	if not with_rates:
 		seen = set()
 		mappings = [m for m in mappings

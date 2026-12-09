@@ -54,6 +54,8 @@ scheduler_events = {
 			# group blocks past their cutoff give unpicked rooms back to sale
 			"kamra.group_blocks.release_expired_blocks",
 			"kamra.no_show.release_non_guaranteed_arrivals",
+			# iCal calendars from Airbnb, Vrbo, Booking.com (kamra.ical)
+			"kamra.ical.sync_all",
 			# properties that check arrivals in / departures out by themselves
 			# (off unless a property turns it on)
 			"kamra.auto_stay.run_auto_stays",
