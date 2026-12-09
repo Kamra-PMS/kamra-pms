@@ -1253,8 +1253,45 @@ def _book_single_stay(property: str, room_type: str, check_in_date: str,
 	}
 
 
-def _check_booking_room_rate_limit(num_rooms: int = 1):
-	"""Abuse limit: count total rooms held per IP per hour, rejecting > 10."""
+BOOK_CALLS_PER_HOUR = 10
+
+
+def _api_key_partner(property: str | None) -> bool:
+	"""The caller is a partner's server using an API key (Authorization
+	header, a System User with access to `property`) and the property has
+	"No hourly booking limit for API key partners" on. Such a partner posts
+	every guest's booking from one IP, so the per-IP limits would stop a busy
+	hotel. Browser sessions and guests never qualify."""
+	from kamra.authz import restricted_properties
+	from kamra.settings import get_setting
+
+	user = frappe.session.user
+	if not property or user in ("", "Guest"):
+		return False
+	# no request bound (scheduler, console, tests): not an HTTP partner call
+	if not getattr(frappe.local, "request", None) or not frappe.get_request_header("Authorization"):
+		return False
+	if frappe.get_cached_value("User", user, "user_type") != "System User":
+		return False
+	allowed = restricted_properties(user)
+	if allowed is not None and property not in allowed:
+		return False
+	return bool(cint(get_setting(property, "api_key_skips_booking_limit")))
+
+
+def _book_call_limit() -> int:
+	"""Calls per hour per IP for book(): unlimited in practice for an API key
+	partner the property allows, else BOOK_CALLS_PER_HOUR."""
+	if _api_key_partner(frappe.form_dict.get("property")):
+		return 1_000_000
+	return BOOK_CALLS_PER_HOUR
+
+
+def _check_booking_room_rate_limit(num_rooms: int = 1, property: str | None = None):
+	"""Abuse limit: count total rooms held per IP per hour, rejecting > 10.
+	An API key partner the property allows is not counted."""
+	if _api_key_partner(property):
+		return
 	ip = getattr(frappe.local, "request_ip", None) or "127.0.0.1"
 	key = f"kamra:rate_limit:book_rooms:{ip}"
 	cache = frappe.cache()
@@ -1330,7 +1367,7 @@ def _public_replay(property, key, check_in_date, check_out_date, guest_name,
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
-@rate_limit(limit=10, seconds=3600)
+@rate_limit(limit=_book_call_limit, seconds=3600)
 def book(property: str, room_type: str = "", check_in_date: str = "",
          check_out_date: str = "", guest_name: str = "", phone: str = "",
          email: str = "", adults: int = 2, children: int = 0,
@@ -1433,7 +1470,7 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 			return replay
 
 	if parsed_rooms and len(parsed_rooms) > 1:
-		_check_booking_room_rate_limit(len(parsed_rooms))
+		_check_booking_room_rate_limit(len(parsed_rooms), property)
 
 		from kamra.api import _available_rooms_raw, _block_hold
 		from kamra.siu.availability import has_active_sius, sellable_count
@@ -1585,7 +1622,7 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 		finally:
 			frappe.flags.kamra_skip_voucher_consume = False
 
-	_check_booking_room_rate_limit(1)
+	_check_booking_room_rate_limit(1, property)
 
 	return _book_single_stay(
 		property=property, room_type=room_type, check_in_date=check_in_date,
