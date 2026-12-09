@@ -9,6 +9,7 @@ const GroupControl = lazy(() => import("../components/GroupControl"))
 const RoomTypeMedia = lazy(() => import("../components/RoomTypeMedia"))
 const OutletExtras = lazy(() => import("../components/OutletExtras"))
 const ChannelConnectionActions = lazy(() => import("../components/ChannelConnectionActions"))
+const ICalFeedActions = lazy(() => import("../components/ICalFeedActions"))
 const HkTaskMediaPanel = lazy(() =>
   import("../components/HkMedia").then((m) => ({ default: m.HkTaskMediaPanel })),
 )
@@ -972,6 +973,33 @@ export const channelManagerConfig: ScreenConfig = {
     { field: "active", label: "Active", type: "check" },
   ],
   extra: ChannelConnectionActions,
+}
+
+export const icalFeedsConfig: ScreenConfig = {
+  doctype: "iCal Feed",
+  title: "Calendar sync (iCal)",
+  description:
+    "Keep Airbnb, Vrbo, Booking.com and other sites in step with Kamra through calendar links, one listing at a time. Paste the site's calendar link here and Kamra brings its bookings in every 15 minutes; paste Kamra's link into the site and it closes the nights you have sold. Calendar links carry no prices or guest names, and sites read them every few hours, so a channel manager is still the safer choice for busy listings.",
+  searchFields: ["channel", "room_type"],
+  pageSize: 20,
+  propertyScoped: true,
+  orderBy: "modified desc",
+  columns: [
+    { field: "channel", label: "Site", badge: true },
+    { field: "room_type", label: "Room type" },
+    { field: "last_sync", label: "Last read" },
+    { field: "last_status", label: "Result" },
+    { field: "active", label: "Active", statusCheck: true },
+  ],
+  form: [
+    { field: "channel", label: "Site", type: "select", options: ["Airbnb", "Vrbo", "Booking.com", "Agoda", "Expedia", "Google", "Other"], required: true },
+    { field: "room_type", label: "Room type (the listing)", type: "link", linkDoctype: "Room Type", linkPropertyScoped: true, required: true },
+    { field: "import_url", label: "The site's calendar link", type: "data", hint: "Airbnb: Calendar, Availability, Connect calendars, Export calendar. Leave empty to only send your closed dates." },
+    { field: "export_url", label: "Kamra's calendar link", type: "readonly", hint: "Shown after you save. Paste it into the site's import calendar box. Keep it private." },
+    { field: "last_status", label: "Last result", type: "readonly" },
+    { field: "active", label: "Active", type: "check" },
+  ],
+  extra: ICalFeedActions,
 }
 
 export const channelRoomMappingsConfig: ScreenConfig = {

@@ -54,7 +54,8 @@ def setup(property_name: str, city: str = "", country: str = "India",
           phone: str = "", email: str = "", timezone: str = "",
           owner_email: str = "", owner_name: str = "",
           owner_password: str | None = None,
-          modules: str = "", smtp: dict | None = None) -> dict:
+          modules: str = "", smtp: dict | None = None,
+          property_kind: str = "") -> dict:
 	"""Create a live property and its first user. Idempotent: running it
 	twice updates rather than duplicating, so a half-finished provision
 	can simply be run again."""
@@ -74,6 +75,12 @@ def setup(property_name: str, city: str = "", country: str = "India",
 		"timezone": timezone or doc.get("timezone"),
 		"enabled_modules": modules or doc.get("enabled_modules"),
 	})
+	if property_kind or doc.is_new():
+		# Hotel or Short Term Rental: the kind's preset fills what is still
+		# empty (modules, overbooking, booking mode); explicit values win.
+		from kamra.property_presets import apply_kind_change
+		doc.property_kind = property_kind or doc.get("property_kind") or "Hotel"
+		apply_kind_change(doc)
 	if currency:
 		doc.currency = currency
 	doc.save(ignore_permissions=True)

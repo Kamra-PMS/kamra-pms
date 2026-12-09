@@ -367,6 +367,10 @@ export default function App() {
             element={<ConfiguredScreen config="channelManagerConfig" />}
           />
           <Route
+            path="ical-sync"
+            element={<ConfiguredScreen config="icalFeedsConfig" />}
+          />
+          <Route
             path="ota-mappings"
             element={<ConfiguredScreen config="channelRoomMappingsConfig" />}
           />

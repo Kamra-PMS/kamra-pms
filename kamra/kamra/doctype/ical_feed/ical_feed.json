@@ -1,0 +1,191 @@
+{
+ "doctype": "DocType",
+ "name": "iCal Feed",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "custom": 0,
+ "naming_rule": "Expression",
+ "autoname": "format:ICAL-{#####}",
+ "track_changes": 1,
+ "description": "Calendar sync with Airbnb, Vrbo, Booking.com and other sites, one listing at a time.",
+ "field_order": [
+  "property",
+  "room_type",
+  "channel",
+  "column_break_a",
+  "active",
+  "sb_import",
+  "import_url",
+  "sb_export",
+  "export_url",
+  "export_token",
+  "sb_sync",
+  "last_sync",
+  "column_break_b",
+  "last_status"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "room_type",
+   "fieldtype": "Link",
+   "label": "Room Type",
+   "options": "Room Type",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "The listing on the site. Its bookings land on this room type, and only this room type's closed nights are sent."
+  },
+  {
+   "fieldname": "channel",
+   "fieldtype": "Data",
+   "label": "Site",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Airbnb, Vrbo, Booking.com, or any other name."
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "active",
+   "fieldtype": "Check",
+   "label": "Active",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sb_import",
+   "fieldtype": "Section Break",
+   "label": "Bring bookings in"
+  },
+  {
+   "fieldname": "import_url",
+   "fieldtype": "Data",
+   "label": "The site's calendar link",
+   "length": 1000,
+   "description": "Copy the export link from the site (Airbnb: Calendar > Availability > Connect calendars > Export calendar). Kamra reads it every 15 minutes. Leave empty to send dates only."
+  },
+  {
+   "fieldname": "sb_export",
+   "fieldtype": "Section Break",
+   "label": "Send closed dates out"
+  },
+  {
+   "fieldname": "export_url",
+   "fieldtype": "Data",
+   "label": "Kamra's calendar link",
+   "length": 500,
+   "read_only": 1,
+   "description": "Paste this into the site's import calendar box (Airbnb: Connect calendars > Import calendar). It shows only which nights are closed, never guest details. Keep it private."
+  },
+  {
+   "fieldname": "export_token",
+   "fieldtype": "Data",
+   "label": "Export Token",
+   "read_only": 1,
+   "hidden": 1,
+   "unique": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb_sync",
+   "fieldtype": "Section Break",
+   "label": "Last sync"
+  },
+  {
+   "fieldname": "last_sync",
+   "fieldtype": "Datetime",
+   "label": "Last Read",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "column_break_b",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_status",
+   "fieldtype": "Small Text",
+   "label": "Result",
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "export": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "export": 1
+  },
+  {
+   "role": "Revenue Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "export": 1
+  },
+  {
+   "role": "Kamra Agent",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "export": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "write": 0,
+   "create": 0,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 0,
+   "export": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "links": [],
+ "actions": [],
+ "states": [],
+ "allow_rename": 0,
+ "modified": "2026-12-09 17:00:00.000000"
+}
