@@ -188,6 +188,11 @@ export const APPS: AppDef[] = [
                 "System Manager", "Administrator"],
         keywords: ["Rooms", "Room history", "Who cleaned", "Room insights"] },
       { to: "/housekeeping", label: "Tasks", icon: ListChecks },
+      // the admin's list per room: housekeeping views it and ticks a room once
+      // a guest has checked in; only Admin > Room Assets changes it
+      { to: "/hk-room-assets", label: "Room Assets", icon: Boxes,
+        perm: ["Housekeeping Task", "do_housekeeping"],
+        keywords: ["Room items", "Check room items", "Missing items", "Asset check"] },
       { to: "/laundry", label: "Laundry", icon: Shirt },
       { to: "/lost-found", label: "Lost & Found", icon: PackageSearch },
       { to: "/reports", label: "Reports", icon: ChartLine },
@@ -400,6 +405,9 @@ export const APPS: AppDef[] = [
       { to: "/room-types", label: "Room Types", icon: LayoutGrid },
       { to: "/rooms", label: "Rooms", icon: BedDouble,
         keywords: ["Add rooms", "Room setup", "Floors", "Room numbers"] },
+      { to: "/room-assets", label: "Room Assets", icon: Boxes,
+        perm: ["Property", "configure"],
+        keywords: ["Room inventory", "Room items", "Asset count", "Missing items", "Checklist"] },
       { to: "/unit-owners", label: "Unit owners", icon: Building2,
         keywords: ["Owner", "Landlord", "Owner login", "Owner portal"] },
       { to: "/activity", label: "Activity Log", icon: ScrollText },

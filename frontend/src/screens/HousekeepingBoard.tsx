@@ -4,7 +4,8 @@
     set_housekeeping_status, which checks role, property and DocPerm. */
 
 import { useCallback, useEffect, useState } from "react"
-import { BedDouble, Lock, LogOut, RefreshCw, User, UserPlus } from "lucide-react"
+import { BedDouble, Boxes, Lock, LogOut, RefreshCw, User, UserPlus } from "lucide-react"
+import { Link } from "react-router-dom"
 import { call, getCurrentProperty, setHousekeepingStatus } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
@@ -197,10 +198,19 @@ export default function HousekeepingBoard() {
               : t("Every room at a glance. You can mark rooms Clean or Dirty.")}
           </p>
         </div>
-        <Button variant="outline" onClick={load}>
-          <RefreshCw className="size-4" aria-hidden />
-          {t("Refresh")}
-        </Button>
+        <div className="flex gap-2">
+          <Link
+            to="/hk-room-assets"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-100"
+          >
+            <Boxes className="size-4" aria-hidden />
+            {t("Room Assets")}
+          </Link>
+          <Button variant="outline" onClick={load}>
+            <RefreshCw className="size-4" aria-hidden />
+            {t("Refresh")}
+          </Button>
+        </div>
       </div>
 
       {error && (
