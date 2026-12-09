@@ -108,8 +108,7 @@ class SecurityGuardsTestCase(IntegrationTestCase):
 		folio.reload()
 		folio.save()
 		# the same through frappe.client.save / the Desk form
-		frappe.local.request = _request("/api/method/frappe.client.save")
-		frappe.local.form_dict.cmd = "frappe.client.save"
+		frappe.local.request = _request("/api/v2/method/frappe.client.save")
 		folio.append("payments", {"mode": "Cash", "amount": 500})
 		with self.assertRaises(frappe.PermissionError):
 			folio.save()

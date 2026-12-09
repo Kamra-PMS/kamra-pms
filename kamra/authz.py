@@ -66,7 +66,9 @@ def generic_edit() -> bool:
 	if not request:
 		return False
 	path = str(getattr(request, "path", "") or "")
+	# /api/v2/method/<name> does not set cmd, so the path is read as well
 	return (str(frappe.form_dict.get("cmd") or "").startswith("frappe.")
+	        or "/method/frappe." in path
 	        or path.startswith(("/api/resource/", "/api/v1/resource/", "/api/v2/document/")))
 
 
