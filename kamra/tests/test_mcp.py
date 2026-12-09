@@ -29,6 +29,7 @@ class TestMCPFrameworkAuth(unittest.TestCase):
 		self.framework = Mock()
 		self.framework.local = self.context
 		self.framework.conf = frappe._dict()
+		self.framework.form_dict = frappe._dict()  # no legacy `cmd` on the request
 		self.framework.session = SimpleNamespace(user="Guest")
 		self.framework.AuthenticationError = frappe.AuthenticationError
 		self.framework.get_request_header.return_value = "Bearer test-token"
