@@ -49,3 +49,19 @@ jobs:
     secrets: inherit
     with:
       tag: ${{ needs.release-please.outputs.tag_name }}
+
+  # The release commit (version bump, CHANGELOG) lands on main only; without
+  # this develop and nightly keep reporting an old version.
+  sync-develop:
+    needs: release-please
+    if: ${{ needs.release-please.outputs.release_created }}
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.release-please.outputs.tag_name }}
+    steps:
+      - run: |
+          gh pr create -R "$GITHUB_REPOSITORY" --base develop --head main \
+            --title "chore: bring $TAG back to develop" \
+            --body "Merge with a merge commit, not squash, so develop carries the released version and CHANGELOG." \
+          || echo "a main to develop PR is already open"
