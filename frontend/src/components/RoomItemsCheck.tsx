@@ -1,0 +1,152 @@
+import { useCallback, useEffect, useState } from "react"
+import { Boxes, Check } from "lucide-react"
+
+import { serverError } from "../lib/api"
+import { useT, uiDateLocale } from "../lib/i18n"
+import { cur, fmtMoney, moneyDigits, moneyLocale } from "../lib/money"
+import { typedAmount } from "../lib/typedAmount"
+import { cn } from "../lib/utils"
+import { settleMissingItem, stayAssetCheck, type MissingItem, type StayAssetCheck } from "../lib/roomAssets"
+import { Button } from "./ui/button"
+
+/** Check-out: what housekeeping's count of the room found. An item counted
+ * fewer than before shows red; the desk calls the guest, ticks that it is
+ * really missing and types an amount to charge it, or decides not to charge.
+ * Charges post as "Stolen / Damaged Items" (kamra.room_assets). Nothing shows
+ * when the hotel lists no room items. */
+export function RoomItemsCheck({ reservation, onCharged }: { reservation: string; onCharged: () => void }) {
+  const { t } = useT()
+  const [data, setData] = useState<StayAssetCheck | null>(null)
+  const [confirmed, setConfirmed] = useState<Record<string, boolean>>({})
+  const [amounts, setAmounts] = useState<Record<string, string>>({})
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(() => {
+    stayAssetCheck(reservation)
+      .then(setData)
+      .catch(() => setData(null))
+  }, [reservation])
+  useEffect(load, [load])
+
+  if (!data?.enabled) return null
+  const count = data.count
+  if (!count)
+    return (
+      <section className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-sm text-amber-900">
+        <Boxes className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <span>
+          {data.room_number
+            ? t("Room items: housekeeping has not counted room {num} for this stay yet.", { num: data.room_number })
+            : t("Room items: housekeeping has not counted the room for this stay yet.")}
+        </span>
+        <button className="ml-auto shrink-0 font-medium underline" onClick={load}>
+          {t("Refresh")}
+        </button>
+      </section>
+    )
+
+  const when = new Date(count.counted_on.replace(" ", "T")).toLocaleTimeString(uiDateLocale(), {
+    hour: "numeric",
+    minute: "2-digit",
+  })
+
+  async function decide(m: MissingItem, charge: boolean) {
+    if (!count) return
+    const amount = charge ? typedAmount(amounts[m.line] ?? "", moneyLocale(), Math.min(moneyDigits(), 3)) : null
+    setBusy(m.line)
+    setError(null)
+    try {
+      await settleMissingItem(count.name, m.line, charge, !!confirmed[m.line], amount)
+      load()
+      if (charge) onCharged()
+    } catch (e) {
+      setError(serverError(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  if (!count.missing.length)
+    return (
+      <section className="flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50/60 p-3 text-sm text-emerald-900">
+        <Check className="size-4 shrink-0" aria-hidden />
+        {t("Room items: all {n} items there (counted by {who}, {when}).", {
+          n: count.items,
+          who: count.counted_by,
+          when,
+        })}
+      </section>
+    )
+
+  return (
+    <section className="rounded-xl border border-rose-200 bg-rose-50/50 p-3 sm:p-4">
+      <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-rose-800">
+        <Boxes className="size-4" aria-hidden />
+        {t("Room items missing")}
+      </h3>
+      <p className="mb-3 text-xs text-zinc-500">
+        {t("Counted by {who}, {when}. Call the guest before you charge.", { who: count.counted_by, when })}
+      </p>
+      <ul className="space-y-2">
+        {count.missing.map((m) => {
+          const typed = amounts[m.line] ?? ""
+          const amount = typedAmount(typed, moneyLocale(), Math.min(moneyDigits(), 3))
+          return (
+            <li key={m.line} className="rounded-lg border border-rose-200 bg-white p-3 text-sm">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <span className="font-semibold text-rose-700">{m.item_name}</span>
+                <span className="tabular-nums text-zinc-600">
+                  {t("before {before}, now {now}", { before: m.expected, now: m.counted })}{" "}
+                  <span className="font-semibold text-rose-700">{t("{n} missing", { n: m.short })}</span>
+                </span>
+              </div>
+              {m.decision ? (
+                <p className={cn("mt-1 text-sm", m.decision === "Charged" ? "text-rose-800" : "text-zinc-500")}>
+                  {m.decision === "Charged"
+                    ? t("Charged {amount} on the bill.", { amount: fmtMoney(m.amount) })
+                    : t("Not charged.")}
+                </p>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  <label className="flex items-start gap-2">
+                    <input
+                      type="checkbox"
+                      className="mt-0.5 size-4"
+                      checked={!!confirmed[m.line]}
+                      onChange={(e) => setConfirmed((c) => ({ ...c, [m.line]: e.target.checked }))}
+                    />
+                    <span>{t("I called the guest and it is really missing")}</span>
+                  </label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      className="w-32 rounded-lg border border-zinc-300 px-2 py-1.5 tabular-nums"
+                      placeholder={t("Amount {cur}", { cur: cur() })}
+                      inputMode={moneyDigits() > 0 ? "decimal" : "numeric"}
+                      value={typed}
+                      onChange={(e) => setAmounts((a) => ({ ...a, [m.line]: e.target.value }))}
+                    />
+                    <Button
+                      disabled={busy === m.line || !confirmed[m.line] || amount === null}
+                      title={!confirmed[m.line] ? t("Tick that you called the guest first.") : undefined}
+                      onClick={() => decide(m, true)}
+                    >
+                      {amount === null ? t("Charge guest") : t("Charge {amount}", { amount: fmtMoney(amount) })}
+                    </Button>
+                    <Button variant="outline" disabled={busy === m.line} onClick={() => decide(m, false)}>
+                      {t("Don't charge")}
+                    </Button>
+                  </div>
+                  {typed.trim() !== "" && amount === null && (
+                    <p className="text-xs text-rose-700">{t("Check the amount.")}</p>
+                  )}
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {error && <p role="alert" className="mt-2 text-sm text-rose-800">{error}</p>}
+    </section>
+  )
+}

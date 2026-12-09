@@ -35,6 +35,8 @@ const TripConfirmation = lazy(() => import("./screens/TripConfirmation"))
 const Setup = lazy(() => import("./screens/Setup"))
 const GoLiveImport = lazy(() => import("./screens/GoLiveImport"))
 const HousekeepingBoard = lazy(() => import("./screens/HousekeepingBoard"))
+const RoomAssets = lazy(() => import("./screens/RoomAssets"))
+const HkRoomAssets = lazy(() => import("./screens/HkRoomAssets"))
 const Rooms = lazy(() => import("./screens/Rooms"))
 const Settings = lazy(() => import("./screens/settings/SettingsHub"))
 const FinishSetup = lazy(() => import("./screens/FinishSetup"))
@@ -399,6 +401,8 @@ export default function App() {
           <Route path="recreation" element={<Recreation />} />
           <Route path="unit-owners" element={<UnitOwners />} />
           <Route path="housekeeping-board" element={<HousekeepingBoard />} />
+          <Route path="room-assets" element={<RoomAssets />} />
+          <Route path="hk-room-assets" element={<HkRoomAssets />} />
           <Route path="room-board" element={<Rooms />} />
           <Route
             path="housekeeping"

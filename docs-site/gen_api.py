@@ -52,6 +52,8 @@ MODULES = [
     ("printing", "Kitchen printers (routing, print stations, print queue)", ""),
     ("laundry", "Laundry (housekeeping)", ""),
     ("housekeeping", "Housekeeping (room status cases, inspection pass rate)", "Each part is behind its Housekeeping setting; switched off, the endpoints refuse or report enabled: false."),
+    ("room_assets", "Room assets (rooms x items sheet, housekeeping counts, missing items at checkout)",
+     "Items carry no price: the desk types the amount when it charges a missing item, and the charge posts through post_stay_charge."),
     ("banquet", "Banquets (functions, quotations, event orders)", ""),
     ("recreation", "Recreation (gym, pool, spa: visits, memberships, bookings, passes)",
      "Walk-in and membership money goes in the till with a receipt; a guest's paid access is on the folio."),
