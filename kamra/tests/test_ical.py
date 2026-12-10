@@ -135,3 +135,49 @@ class ICalSyncTestCase(IntegrationTestCase):
 			out = ical.sync_feed(self.feed.name)
 		self.assertIn("error", out)
 		self.assertIn("boom", frappe.db.get_value("iCal Feed", self.feed.name, "last_status"))
+
+	def test_date_change_that_does_not_fit_is_kept_for_the_desk(self):
+		self.sync(_cal(("u1", self.d(3), self.d(6), "Reserved"),
+		               ("u2", self.d(10), self.d(12), "Reserved")))
+		# the u1 guest moves onto u2's nights: no room, so it waits as Requested
+		out = self.sync(_cal(("u1", self.d(10), self.d(12), "Reserved"),
+		                     ("u2", self.d(10), self.d(12), "Reserved")))
+		self.assertEqual((out["overbooked"], out["failed"]), (1, 0))
+		moved = [r for r in self.mine() if r.status == "Requested"]
+		self.assertEqual([str(r.check_in_date) for r in moved], [self.d(10)])
+		# the next run has nothing left to do
+		out = self.sync(_cal(("u1", self.d(10), self.d(12), "Reserved"),
+		                     ("u2", self.d(10), self.d(12), "Reserved")))
+		self.assertEqual((out.get("overbooked"), out.get("failed"), out.get("moved")), (0, 0, 0))
+
+
+class ICalRealFormatsTestCase(IntegrationTestCase):
+	"""Calendars as the sites really write them."""
+
+	def test_vrbo(self):
+		text = ("BEGIN:VCALENDAR\r\nPRODID:-//HomeAway.com, Inc.//EN\r\nVERSION:2.0\r\n"
+		        "CALSCALE:GREGORIAN\r\nBEGIN:VEVENT\r\nUID:6f1b0b3e-1c2d@vrbo.com\r\n"
+		        "DTSTAMP:20261201T101500Z\r\nDTSTART;VALUE=DATE:20270110\r\n"
+		        "DTEND;VALUE=DATE:20270114\r\nSUMMARY:Reserved - Priya\r\nEND:VEVENT\r\n"
+		        "BEGIN:VEVENT\r\nUID:9a0c@vrbo.com\r\nDTSTART;VALUE=DATE:20270201\r\n"
+		        "DTEND;VALUE=DATE:20270203\r\nSUMMARY:Blocked\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+		ev = ical.parse(text)
+		self.assertEqual([ical.kind(e["summary"]) for e in ev], ["booking", "block"])
+		self.assertEqual((str(ev[0]["start"]), str(ev[0]["end"])), ("2027-01-10", "2027-01-14"))
+
+	def test_booking_com(self):
+		text = ("BEGIN:VCALENDAR\nVERSION:2.0\nPRODID:-//admin.booking.com//EN\n"
+		        "BEGIN:VEVENT\nUID:1734567890abcdef@booking.com\nDTSTAMP:20261201T000000Z\n"
+		        "DTSTART;VALUE=DATE:20270305\nDTEND;VALUE=DATE:20270307\n"
+		        "SUMMARY:CLOSED - Not available\nEND:VEVENT\nEND:VCALENDAR\n")
+		[e] = ical.parse(text)
+		self.assertEqual(ical.kind(e["summary"]), "ambiguous")
+		self.assertEqual(e["uid"], "1734567890abcdef@booking.com")
+
+	def test_airbnb_with_timezone_times(self):
+		text = ("BEGIN:VCALENDAR\r\nPRODID;X-RICAL-TZSOURCE=TZINFO:-//Airbnb Inc//Hosting Calendar 1.0//EN\r\n"
+		        "BEGIN:VEVENT\r\nDTEND;TZID=Asia/Kolkata:20270412T110000\r\n"
+		        "DTSTART;TZID=Asia/Kolkata:20270409T140000\r\nUID:1418fb94e984-0b8c@airbnb.com\r\n"
+		        "SUMMARY:Reserved\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n")
+		[e] = ical.parse(text)
+		self.assertEqual((str(e["start"]), str(e["end"])), ("2027-04-09", "2027-04-12"))

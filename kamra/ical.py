@@ -241,10 +241,47 @@ def _book(feed, e: dict, ref: str, channel: str) -> str:
 	return result
 
 
+def _move(name: str, e: dict, channel: str) -> str:
+	"""The guest changed dates on the site. New dates that do not fit are
+	kept as Requested for the desk, like a new overbooking; otherwise the
+	same failed move would be retried every 15 minutes with no one told."""
+	from kamra.kamra.doctype.reservation.reservation import InventoryRefused
+
+	def apply(requested: bool):
+		doc = frappe.get_doc("Reservation", name)
+		doc.check_in_date, doc.check_out_date = str(e["start"]), str(e["end"])
+		doc.set("night_rates", _zero_nights(e["start"], e["end"]))
+		doc.flags.allow_past_check_in = True
+		old = frappe.flags.kamra_status_transition
+		try:
+			if requested:
+				doc.status = "Requested"
+				doc.special_requests = "\n".join(s for s in (
+					f"{channel} date change to {e['start']} – {e['end']} does not fit — resolve",
+					doc.special_requests) if s)
+				frappe.flags.kamra_status_transition = True
+			doc.save(ignore_permissions=True)
+		finally:
+			frappe.flags.kamra_status_transition = old
+
+	frappe.db.savepoint("ical_move")
+	try:
+		apply(False)
+		return "moved"
+	except InventoryRefused:
+		frappe.db.rollback(save_point="ical_move")
+		apply(True)
+		return "overbooked"
+
+
 def sync_feed(name: str) -> dict:
 	"""Read one feed's import link and bring Kamra in line with it."""
 	from kamra.channel_manager import _release, canonical_channel
 
+	# One sync per feed at a time: "Sync now" during the 15-minute run would
+	# otherwise read the same calendar twice and book each new stay twice.
+	# The row lock holds until _status commits.
+	frappe.db.sql("select name from `tabiCal Feed` where name=%s for update", name)
 	feed = frappe.get_doc("iCal Feed", name)
 	if not feed.active or not feed.import_url:
 		return {"skipped": True}
@@ -273,12 +310,7 @@ def sync_feed(name: str) -> dict:
 		try:
 			if have:
 				if have.status in ACTIVE and (getdate(have.check_in_date), getdate(have.check_out_date)) != (e["start"], e["end"]):
-					doc = frappe.get_doc("Reservation", have.name)
-					doc.check_in_date, doc.check_out_date = str(e["start"]), str(e["end"])
-					doc.set("night_rates", _zero_nights(e["start"], e["end"]))
-					doc.flags.allow_past_check_in = True
-					doc.save(ignore_permissions=True)
-					counts["moved"] += 1
+					counts[_move(have.name, e, channel)] += 1
 				continue
 			k = kind(e.get("summary"))
 			if k == "block" or (k == "ambiguous" and not _has_room_every_night(

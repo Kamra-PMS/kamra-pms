@@ -36,7 +36,9 @@ Every 15 minutes Kamra reads each link.
   "Airbnb guest" (or the site's name) and a room charge of 0, because the
   guest paid the site. Add the guest's name at check-in, and the payout if
   you want it in your reports.
-- If the guest changes dates on the site, the reservation moves.
+- If the guest changes dates on the site, the reservation moves. If the
+  new dates are already taken in Kamra, it is kept as **Requested** with a
+  note to resolve, the same as a new overbooking.
 - If the booking disappears from the site's calendar, Kamra cancels the
   reservation with no fee.
 - If the dates are already taken in Kamra, the booking is kept as
@@ -62,3 +64,9 @@ again.
   closes that gap: see [Channel manager](./channel-manager).
 - Rates, minimum stays and photos do not travel through a calendar link.
   Set those on each site.
+- Booking.com writes a booking and a closed date the same way ("CLOSED -
+  Not available"). Kamra imports one only when it still has a room on those
+  nights; when it has none, the entry is most likely Kamra's own closed
+  nights coming back and is skipped. A real Booking.com booking on nights
+  Kamra has already sold is therefore not imported: Booking.com's own
+  booking email is your signal. A channel manager has no such gap.
