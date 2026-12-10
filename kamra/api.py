@@ -5000,6 +5000,10 @@ def reservation_detail(reservation: str):
 		"check_in_date": res.check_in_date,
 		"check_out_date": res.check_out_date,
 		"nights": res.nights,
+		# a day-use stay is sold by its hours, so the screen shows them
+		"is_day_use": cint(res.get("is_day_use")),
+		"planned_check_in_time": hhmm(res.get("planned_check_in_time")),
+		"planned_check_out_time": hhmm(res.get("planned_check_out_time")),
 		"adults": res.adults,
 		"children": res.children,
 		"room": res.room,
@@ -5276,6 +5280,8 @@ def check_in(reservation: str, room: str | None = None,
 				               "can't be priced here. Book them as a separate stay, or "
 				               "have the price changed first."))
 			_require_price_confirmation(preview, confirm_price)
+		if cint(doc.get("is_day_use")):
+			_day_use_slot_open(doc)
 		assert_ready(doc, room=room)
 	if room:
 		doc.room = room
@@ -6497,7 +6503,7 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 		filters={
 			"property": property, "room": ("is", "set"),
 			"status": ("in", ["Confirmed", "Checked In"]),
-			"check_in_date": ("<", end), "check_out_date": (">", start),
+			"check_in_date": ("<", end), "check_out_date": (">=", start),
 		},
 		fields=["name", "room", "guest", "guest_name", "status",
 		        "check_in_date", "check_out_date", "is_day_use", "adults",
@@ -6505,6 +6511,10 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 		        "precheckin_status", "source", "booking_type", "company",
 		        "travel_agent", "group_booking"],
 	)
+	# a stay that left on the first day is gone from the chart; a day-use stay
+	# on that day checks out the same day and is still on it
+	bookings = [b for b in bookings
+	            if b.is_day_use or getdate(b.check_out_date) > start]
 	# VIP flag rides in from the guest profile (one lookup per distinct guest)
 	guests = {b.guest for b in bookings if b.guest}
 	vip = set(frappe.get_all(
@@ -6559,6 +6569,7 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 	for b in bookings:
 		b["planned_check_in_time"] = hhmm(b.planned_check_in_time)
 		b["planned_check_out_time"] = hhmm(b.planned_check_out_time)
+	_add_tape_balances(bookings)
 
 	# the day-by-day house position: sold vs capacity vs the overbooking
 	# ceiling, plus the demand tier the pricing engine is applying
@@ -6650,6 +6661,9 @@ def set_stay_times(reservation: str, eta: str | None = None,
 	eta, etd = _stay_slot(str(doc.check_in_date), str(doc.check_out_date),
 	                      eta, etd)
 	if cint(doc.is_day_use):
+		# an in-house guest's hours already started; a booking's must not be gone
+		if doc.status != "Checked In":
+			_slot_not_past(doc.property, doc.check_in_date, eta, etd)
 		doc.planned_check_in_time = eta or None
 		doc.planned_check_out_time = etd or None
 		doc.save(ignore_permissions=True)
@@ -6934,6 +6948,20 @@ def delete_hurdle_rate(name: str | None = None, property: str | None = None,
 	return {"ok": True, "deleted": matches}
 
 
+def _add_tape_balances(bookings: list) -> None:
+	"""Paid and still owed on each tape bar, for the stay panel - the same
+	figures as the Today board. Left out for a user who doesn't handle
+	money (housekeeping can open the tape too)."""
+	from kamra.rooms import _MONEY_ROLES, _can
+	if not _can(_MONEY_ROLES):
+		return
+	money = _stay_balances([b.name for b in bookings])
+	for b in bookings:
+		m = money.get(b.name) or {}
+		b["paid_total"] = m.get("paid", 0.0)
+		b["balance_due"] = m.get("due", 0.0)
+
+
 @frappe.whitelist()
 @require_perm("Room", "view_tape")
 def tape_chart_hourly(property: str, date: str | None = None):
@@ -6957,7 +6985,8 @@ def tape_chart_hourly(property: str, date: str | None = None):
 
 	rooms = frappe.get_all(
 		"Room", filters={"property": property},
-		fields=["name", "room_number", "room_type", "housekeeping_status"],
+		fields=["name", "room_number", "room_type", "housekeeping_status",
+		        "occupancy_status"],
 		order_by="room_type asc, room_number asc")
 	rt_names = {rt.name: rt.room_type_name for rt in frappe.get_all(
 		"Room Type", filters={"property": property},
@@ -6992,6 +7021,7 @@ def tape_chart_hourly(property: str, date: str | None = None):
 			b["from_hour"] = _hhmm(b.planned_check_in_time, "10:00")
 			b["to_hour"] = _hhmm(b.planned_check_out_time, "18:00")
 		by_room.setdefault(b.room, []).append(b)
+	_add_tape_balances(rows)
 	for r in rooms:
 		r["bookings"] = by_room.get(r.name, [])
 	return {"date": str(d), "start_hour": start_h, "end_hour": end_h,
@@ -7080,6 +7110,13 @@ def move_reservation(reservation: str, new_room: str,
 		                    {"occupancy_status": "Vacant",
 		                     "housekeeping_status": "Dirty"})
 		frappe.db.set_value("Room", new_room, "occupancy_status", "Occupied")
+	if old_room and old_room != new_room:
+		# an open restaurant bill already belongs to this stay (it posts to
+		# the stay's folio); its room follows so the outlet shows the new one
+		for order in frappe.get_all("POS Order", pluck="name", filters={
+				"reservation": doc.name, "room": old_room,
+				"status": ("not in", ["Delivered", "Cancelled"])}):
+			frappe.db.set_value("POS Order", order, "room", new_room)
 	from kamra.savings import log_action
 	note = f"{old_room} → {new_room}"
 	if new_type and new_type != old_type:
@@ -7689,6 +7726,10 @@ def _amend_dates(doc, check_in_date: str, check_out_date: str,
 	early check-out shortens a stay through it)."""
 	if doc.status not in ("Confirmed", "Checked In"):
 		frappe.throw("Only active reservations can be amended.")
+	if cint(doc.get("is_day_use")) and doc.status == "Confirmed":
+		# a day-use slot moved to today must not land in hours already gone
+		_slot_not_past(doc.property, check_in_date, doc.planned_check_in_time,
+		               doc.planned_check_out_time)
 	old = f"{doc.check_in_date}→{doc.check_out_date}"
 	old_amount = float(doc.amount_after_tax or 0)
 	_require_price_confirmation(
@@ -8357,6 +8398,39 @@ def _stay_slot(check_in_date, check_out_date, t_in=None, t_out=None):
 	return t_in, t_out
 
 
+def _slot_not_past(property: str, check_in_date, t_in=None, t_out=None):
+	"""A day-use slot booked for today can't start in a half hour that has
+	already gone (a walk-in at 15:10 may still take 15:00), nor end before
+	now. Times are the property's own clock. Other dates are left to the
+	past-date check."""
+	from kamra.no_show import property_now
+	now = property_now(property)
+	if str(getdate(check_in_date)) != str(now.date()):
+		return
+	floor = f"{now.hour:02d}:{30 if now.minute >= 30 else 0:02d}"
+	start = hhmm(t_in)
+	if start and start < floor:
+		frappe.throw(_("{0} has already passed today. Pick {1} or later.")
+		             .format(start, floor), title=_("Time already passed"))
+	end = hhmm(t_out)
+	if end and end <= now.strftime("%H:%M"):
+		frappe.throw(_("The slot ends at {0}, which has already passed today.")
+		             .format(end), title=_("Time already passed"))
+
+
+def _day_use_slot_open(doc):
+	"""Checking in to a day-use slot that ended today is refused: the hours
+	are changed first, so the price follows the time the guest really has."""
+	from kamra.no_show import property_now
+	now = property_now(doc.property)
+	end = hhmm(doc.get("planned_check_out_time"))
+	if str(getdate(doc.check_in_date)) == str(now.date()) and end \
+			and end <= now.strftime("%H:%M"):
+		frappe.throw(_("This day-use slot ended at {0}. Change its hours before "
+		               "checking the guest in.").format(end),
+		             title=_("Time already passed"))
+
+
 @frappe.whitelist()
 @require_perm("Reservation", "handle_stays")
 def create_booking(property: str, room_type: str, check_in_date: str,
@@ -8438,6 +8512,8 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	lock_property_for_inventory(property)
 	check_in_time, check_out_time = _stay_slot(
 		check_in_date, check_out_date, check_in_time, check_out_time)
+	if str(check_in_date) == str(check_out_date):
+		_slot_not_past(property, check_in_date, check_in_time, check_out_time)
 
 	# names ("Deluxe", "Breakfast") or codes resolve to this property's IDs;
 	# unknown / ambiguous values are refused with the valid options
