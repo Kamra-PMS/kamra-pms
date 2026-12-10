@@ -6252,9 +6252,12 @@ def t178():
 	from kamra import api
 	room = _dep_room("E178")
 	g = _guest("Eval Day Use HK", "+91 70000 00178")
-	out = api.create_booking(P, RT, nowdate(), nowdate(), "Eval Day Use HK",
-	                         guest=g, room=room, assign_room=0,
-	                         check_in_time="09:00", check_out_time="13:00")
+	# booked at 08:00: a slot today can't start in an hour already gone
+	early = datetime.strptime(f"{nowdate()} 08:00:00", "%Y-%m-%d %H:%M:%S")
+	with patch("kamra.no_show.property_now", return_value=early):
+		out = api.create_booking(P, RT, nowdate(), nowdate(), "Eval Day Use HK",
+		                         guest=g, room=room, assign_room=0,
+		                         check_in_time="09:00", check_out_time="13:00")
 	tape = api.tape_chart_hourly(P, nowdate())
 	row = next(x for x in tape["rooms"] if x.name == room)
 	b = next(x for x in row["bookings"] if x.name == out["reservation"])

@@ -106,6 +106,12 @@ function todayLocal() {
   return `${d.getFullYear()}-${m}-${day}`
 }
 
+/** The half hour we are in now, as "HH:MM" (15:10 → "15:00"). */
+function nowHalfHour() {
+  const d = new Date()
+  return `${String(d.getHours()).padStart(2, "0")}:${d.getMinutes() >= 30 ? "30" : "00"}`
+}
+
 const inr = (n: number) =>
   fmtAmount(n)
 
@@ -287,6 +293,10 @@ export function BookingDialog(props: {
   const loc = useLocale()
   const { ensureUnlocked, status: pinStatus } = useCashierAuth()
   const [walkIn, setWalkIn] = useState(!!props.initial.walkIn)
+  // a day-use slot today can't start in a half hour that has already gone
+  // (the server refuses it too); a walk-in at 15:10 may still take 15:00
+  const slotPassed = dayUse && !badSlot &&
+    (walkIn || form.check_in_date === todayLocal()) && slot.from < nowHalfHour()
   // Overnight stay: the arrival and departure time. They default to the
   // property's standard check-in / check-out time until the desk changes them,
   // and are kept on the reservation as planned times (display only, never price).
@@ -979,6 +989,7 @@ export function BookingDialog(props: {
     badDate ||
     badPhone ||
     badSlot ||
+    slotPassed ||
     !walk.room ||
     extraNeedsReason || // as on a new booking
     payAmount < 0 ||
@@ -1607,6 +1618,11 @@ export function BookingDialog(props: {
                         {badSlot && (
                           <p className="mt-1.5 text-xs text-rose-600">
                             {t("The slot must end after it starts.")}
+                          </p>
+                        )}
+                        {slotPassed && (
+                          <p className="mt-1.5 text-xs text-rose-600">
+                            {t("{time} has already passed today. Pick {now} or later.", { time: slot.from, now: nowHalfHour() })}
                           </p>
                         )}
                       </Field>
@@ -2734,7 +2750,7 @@ export function BookingDialog(props: {
                 <>
                 <Button
                   className="w-full justify-center py-2.5 text-base"
-                  disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason}
+                  disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason}
                   onClick={() => submit()}
                 >
                   {busy ? t("Booking…") : t("Confirm booking")}
@@ -2750,7 +2766,7 @@ export function BookingDialog(props: {
                   <Button
                     variant="outline"
                     className="justify-center"
-                    disabled={busy || !form.guest_name || badDate || pastCheckIn || badPhone || badSlot || outDraft !== null || blacklistBlocked || extraNeedsReason}
+                    disabled={busy || !form.guest_name || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || extraNeedsReason}
                     onClick={() => submit(true)}
                     title={t("Park this stay with no room; promote when inventory frees")}
                   >

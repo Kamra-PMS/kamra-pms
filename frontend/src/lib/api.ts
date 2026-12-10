@@ -1889,6 +1889,10 @@ export interface ReservationDetail {
   check_in_date: string
   check_out_date: string
   nights: number
+  is_day_use?: number
+  /** "HH:MM", or null when none was set */
+  planned_check_in_time?: string | null
+  planned_check_out_time?: string | null
   adults: number
   children: number
   room: string | null

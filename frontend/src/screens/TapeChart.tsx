@@ -21,7 +21,8 @@ import RoomChangeDialog from "../components/RoomChangeDialog"
 
 /** The tape chart: rooms × dates, bookings as bars. Click a bar to open the
  *  stay panel (move room, change dates, check in / out); with a mouse, drag a
- *  bar to another room or drag its ends to change dates. Every change goes
+ *  bar to another room or drag its ends to change dates (in the hourly view,
+ *  a day-use bar's hours). Every change goes
  *  through a confirm step and the server's own preview / guard. */
 
 interface TapeBooking {
@@ -40,6 +41,9 @@ interface TapeBooking {
   group_booking?: string | null
   planned_check_in_time?: string | null
   planned_check_out_time?: string | null
+  /** left out for a user who doesn't handle money */
+  balance_due?: number
+  paid_total?: number
 }
 
 /** "14:30:00" → "14:30" for display. */
@@ -60,8 +64,25 @@ interface TapeRoom {
   room_type_name?: string
   floor?: string | null
   housekeeping_status: string
+  occupancy_status?: string
   bookings: TapeBooking[]
   blocks?: TapeBlock[]
+}
+
+/** The room's label on the tape: Occupied once a guest is checked in,
+ *  otherwise its housekeeping state (Clean, Dirty, Out of Order). */
+function RoomStatus({ room }: { room: { housekeeping_status: string; occupancy_status?: string } }) {
+  const { t } = useT()
+  const occupied = room.occupancy_status === "Occupied"
+  let tone = "text-zinc-400"
+  if (occupied) tone = "text-brand-700"
+  else if (room.housekeeping_status === "Dirty") tone = "text-amber-600"
+  else if (room.housekeeping_status === "Out of Order") tone = "text-rose-600"
+  return (
+    <span className={cn("ms-1.5 align-middle text-[9px] font-medium uppercase", tone)}>
+      {occupied ? t("Occupied") : t(room.housekeeping_status)}
+    </span>
+  )
 }
 
 /** Who is coming - a visible marker on the bar + a label for the tooltip. */
@@ -120,6 +141,7 @@ interface HourlyRoom {
   room_type: string
   room_type_name?: string
   housekeeping_status: string
+  occupancy_status?: string
   bookings: HourlyBooking[]
 }
 interface HourlyData {
@@ -194,6 +216,8 @@ export default function TapeChart() {
     check_in: "", check_out: "", from_time: "", to_time: "",
   })
   const [datesOpen, setDatesOpen] = useState(false)
+  // the day-use hours in the panel came from dragging the bar
+  const [hoursMoved, setHoursMoved] = useState(false)
   const [datePreview, setDatePreview] = useState<RepricePreview | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
@@ -263,18 +287,21 @@ export default function TapeChart() {
 
   useEffect(load, [load])
 
-  /** Open the stay panel. `dates` pre-fills Change dates (a dragged bar). */
-  function openBooking(b: TapeBooking, dates?: { check_in: string; check_out: string }) {
+  /** Open the stay panel. `dates` pre-fills Change dates and `hours` the
+   *  day-use hours (a dragged bar); nothing is saved until the desk confirms. */
+  function openBooking(b: TapeBooking, dates?: { check_in: string; check_out: string },
+    hours?: { from: string; to: string }) {
     setSel(b)
     setError(null)
     setDatePreview(null)
     setDatesOpen(!!dates)
+    setHoursMoved(!!hours)
     const hb = b as HourlyBooking
     setDraft({
       check_in: dates?.check_in ?? b.check_in_date,
       check_out: dates?.check_out ?? b.check_out_date,
-      from_time: hhmm(b.planned_check_in_time) || hb.from_hour || "",
-      to_time: hhmm(b.planned_check_out_time) || hb.to_hour || "",
+      from_time: hours?.from ?? (hhmm(b.planned_check_in_time) || hb.from_hour || ""),
+      to_time: hours?.to ?? (hhmm(b.planned_check_out_time) || hb.to_hour || ""),
     })
   }
 
@@ -284,7 +311,9 @@ export default function TapeChart() {
 
   const datesChanged = !!sel &&
     (draft.check_in !== sel.check_in_date || draft.check_out !== sel.check_out_date)
-  const datesValid = !!draft.check_in && !!draft.check_out && draft.check_in < draft.check_out
+  // a day-use stay checks out the day it arrives; any other stay a day later
+  const datesValid = !!draft.check_in && !!draft.check_out &&
+    (sel?.is_day_use === 1 ? draft.check_in === draft.check_out : draft.check_in < draft.check_out)
 
   // new dates re-price the stay: show the server's preview before the desk
   // confirms; amend_stay refuses a changed total without confirm_price
@@ -379,9 +408,10 @@ export default function TapeChart() {
         const row = document.elementFromPoint(e.clientX, e.clientY)
           ?.closest<HTMLElement>("[data-room]")
         if (row?.dataset.room) room = row.dataset.room
-        // a room move keeps the dates; an in-house guest's arrival is fixed,
-        // and a day-use booking's hours are set in the panel
-        if (room !== d.b.room || d.b.status === "Checked In" || d.b.is_day_use) days = 0
+        // a room move keeps the dates and an in-house guest's arrival is
+        // fixed; a day-use booking moves to another day (its hours are
+        // dragged in the hourly view)
+        if (room !== d.b.room || d.b.status === "Checked In") days = 0
       } else if (d.mode === "start") {
         days = Math.min(days, nights - 1)
       } else {
@@ -434,6 +464,9 @@ export default function TapeChart() {
   }
 
   const checkInDue = !!sel && sel.status === "Confirmed" && sel.check_in_date <= todayIso()
+  // the stay's planned times (a day-use slot, or an overnight ETA / ETD)
+  const selIn = sel ? (sel as HourlyBooking).from_hour || hhmm(sel.planned_check_in_time) : ""
+  const selOut = sel ? (sel as HourlyBooking).to_hour || hhmm(sel.planned_check_out_time) : ""
 
   return (
     <div>
@@ -487,7 +520,11 @@ export default function TapeChart() {
       </div>
 
       {mode === "hour" && hourly && (
-        <TapeHourly data={hourly} onOpen={openBooking} />
+        <TapeHourly data={hourly} onOpen={(b) => openBooking(b)}
+          onHours={(b, h) => openBooking(b, undefined, h)}
+          onMoveRoom={(b, room) => setMoving({
+            reservation: b.name, roomNumber: roomNumber(b.room), initialRoom: room,
+          })} />
       )}
 
       {/* back-to-back conflicts: the incoming guest lands before the room frees */}
@@ -582,12 +619,7 @@ export default function TapeChart() {
                             "bg-brand-50 outline-2 -outline-offset-2 outline-brand-600/40")}>
                         <div className="w-[130px] shrink-0 px-3 py-2.5">
                           <span className="text-sm font-semibold">{room.room_number}</span>
-                          <span className={cn("ms-1.5 align-middle text-[9px] font-medium uppercase",
-                            room.housekeeping_status === "Dirty" ? "text-amber-600"
-                              : room.housekeeping_status === "Out of Order" ? "text-rose-600"
-                                : "text-zinc-400")}>
-                            {t(room.housekeeping_status)}
-                          </span>
+                          <RoomStatus room={room} />
                         </div>
                         {/* vacant cell: bars and blocks sit on top, so a click here is a free night */}
                         {data.dates.map((d) => canBook && d >= todayIso() ? (
@@ -850,11 +882,36 @@ export default function TapeChart() {
               <div>
                 <dt className="text-xs text-zinc-500">{t("Check-in")}</dt>
                 <dd className="font-semibold tabular-nums">{sel.check_in_date}</dd>
+                {selIn && <dd className="text-xs tabular-nums text-zinc-600">{selIn}</dd>}
               </div>
               <div>
                 <dt className="text-xs text-zinc-500">{t("Check-out")}</dt>
                 <dd className="font-semibold tabular-nums">{sel.check_out_date}</dd>
+                {selOut && <dd className="text-xs tabular-nums text-zinc-600">{selOut}</dd>}
               </div>
+              {sel.is_day_use === 1 && selIn && selOut && (
+                <div className="col-span-3">
+                  <dt className="text-xs text-zinc-500">{t("Day-use hours")}</dt>
+                  <dd className="font-semibold tabular-nums">
+                    {selIn}-{selOut} · {t("{n} h", { n: String(hhmmToNum(selOut) - hhmmToNum(selIn)) })}
+                  </dd>
+                </div>
+              )}
+              {sel.balance_due !== undefined && (
+                <>
+                  <div>
+                    <dt className="text-xs text-zinc-500">{t("Paid")}</dt>
+                    <dd className="font-semibold tabular-nums">{money(sel.paid_total ?? 0)}</dd>
+                  </div>
+                  <div className="col-span-2">
+                    <dt className="text-xs text-zinc-500">{t("Balance due")}</dt>
+                    <dd className={cn("font-semibold tabular-nums",
+                      sel.balance_due > 0 ? "text-rose-600" : "text-emerald-700")}>
+                      {money(sel.balance_due)}
+                    </dd>
+                  </div>
+                </>
+              )}
             </dl>
 
             {/* what the desk can do with it - always visible */}
@@ -906,12 +963,16 @@ export default function TapeChart() {
                     <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Check-in")}</span>
                     <input type="date" className={inputCls} value={draft.check_in}
                       disabled={sel.status === "Checked In"}
-                      onChange={(e) => setDraft({ ...draft, check_in: e.target.value })} />
+                      onChange={(e) => setDraft({
+                        ...draft, check_in: e.target.value,
+                        // a day-use stay leaves the day it arrives
+                        ...(sel.is_day_use === 1 ? { check_out: e.target.value } : {}),
+                      })} />
                   </label>
                   <label className="block">
                     <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Check-out")}</span>
                     <input type="date" className={inputCls} value={draft.check_out}
-                      min={draft.check_in}
+                      min={draft.check_in} disabled={sel.is_day_use === 1}
                       onChange={(e) => setDraft({ ...draft, check_out: e.target.value })} />
                   </label>
                 </div>
@@ -971,10 +1032,18 @@ export default function TapeChart() {
               </div>
             )}
 
-            <div className="rounded-lg border border-zinc-200 p-3">
+            <div className={cn("rounded-lg border p-3",
+              hoursMoved ? "border-brand-600/40 bg-brand-50" : "border-zinc-200")}>
               <span className="mb-2 block text-sm font-medium text-zinc-600">
                 {sel.is_day_use === 1 ? t("Day-use hours") : t("Arrival / departure times (ETA · ETD)")}
               </span>
+              {hoursMoved && (
+                <p className="mb-2 text-sm text-brand-700">
+                  {t("New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.", {
+                    from: draft.from_time, to: draft.to_time,
+                  })}
+                </p>
+              )}
               <div className="flex items-end gap-2">
                 <input type="time" className={inputCls} value={draft.from_time}
                   onChange={(e) => setDraft({ ...draft, from_time: e.target.value })} />
@@ -1010,25 +1079,124 @@ export default function TapeChart() {
 }
 
 /** Single-day, rooms x hours. Day-use bookings sit at their planned times;
- *  overnight stays crossing the day show as a full-width occupied band. */
+ *  overnight stays crossing the day show as a full-width occupied band.
+ *
+ *  With a mouse, drag a day-use bar sideways to move its hours, drag its
+ *  ends to make it shorter or longer (in half hours), or drop it on another
+ *  room's row to move room. Nothing is saved on the drop: new hours open the
+ *  stay panel with them filled in, another room opens the room move dialog. */
+type HourDragMode = "move" | "start" | "end"
+interface HourDrag {
+  b: HourlyBooking
+  mode: HourDragMode
+  x0: number
+  y0: number
+  dy: number
+  steps: number // half hours moved
+  room: string
+  active: boolean
+}
+
+/** 10.5 → "10:30" */
+const numToHhmm = (n: number) =>
+  `${String(Math.floor(n)).padStart(2, "0")}:${n % 1 >= 0.5 ? "30" : "00"}`
+
+/** The hours a drag gives a bar: moved whole, or one end moved, in half
+ *  hours, kept inside the day and at least half an hour long. */
+function draggedHours(b: HourlyBooking, mode: HourDragMode, steps: number) {
+  const from = hhmmToNum(b.from_hour)
+  const to = hhmmToNum(b.to_hour)
+  const shift = steps / 2
+  if (mode === "move") {
+    const s = Math.min(Math.max(shift, -from), 24 - to)
+    return { from: from + s, to: to + s }
+  }
+  if (mode === "start") return { from: Math.min(Math.max(0, from + shift), to - 0.5), to }
+  return { from, to: Math.max(Math.min(24, to + shift), from + 0.5) }
+}
+
 function TapeHourly({
   data,
   onOpen,
+  onHours,
+  onMoveRoom,
 }: {
   data: HourlyData
   onOpen: (b: TapeBooking) => void
+  /** a bar was dragged to new hours: confirm them in the stay panel */
+  onHours: (b: TapeBooking, hours: { from: string; to: string }) => void
+  /** a bar was dropped on another room's row */
+  onMoveRoom: (b: TapeBooking, room: string) => void
 }) {
   const { t } = useT()
   const hours: number[] = []
   for (let h = data.start_hour; h <= data.end_hour; h++) hours.push(h)
-  const span = data.end_hour - data.start_hour || 1
   const hourW = 56
   const gridW = hours.length * hourW
+  const [drag, setDrag] = useState<HourDrag | null>(null)
+  const dragRef = useRef<HourDrag | null>(null)
+  const suppressClick = useRef(false)
 
-  const left = (t?: string) =>
-    ((hhmmToNum(t) - data.start_hour) / span) * gridW
-  const width = (from?: string, to?: string) =>
-    Math.max(hourW * 0.6, ((hhmmToNum(to) - hhmmToNum(from)) / span) * gridW)
+  // each column is one hour, from its label to the next one
+  const left = (n: number) => (n - data.start_hour) * hourW
+  const width = (from: number, to: number) => Math.max(hourW * 0.4, (to - from) * hourW)
+
+  function beginDrag(e: React.PointerEvent, b: HourlyBooking, mode: HourDragMode) {
+    if (e.pointerType === "touch" || e.button !== 0) return
+    e.stopPropagation()
+    dragRef.current = { b, mode, x0: e.clientX, y0: e.clientY, dy: 0, steps: 0, room: b.room, active: false }
+  }
+
+  useEffect(() => {
+    function onMove(e: PointerEvent) {
+      const d = dragRef.current
+      if (!d) return
+      const dx = e.clientX - d.x0
+      const dy = e.clientY - d.y0
+      if (!d.active && Math.hypot(dx, dy) < 6) return
+      const rtl = document.documentElement.dir === "rtl"
+      let steps = Math.round((rtl ? -dx : dx) / (hourW / 2))
+      let room = d.b.room
+      if (d.mode === "move") {
+        const row = document.elementFromPoint(e.clientX, e.clientY)
+          ?.closest<HTMLElement>("[data-hour-room]")
+        if (row?.dataset.hourRoom) room = row.dataset.hourRoom
+        // a room move keeps the hours; an in-house guest's start is fixed
+        if (room !== d.b.room || d.b.status === "Checked In") steps = 0
+      }
+      const next = { ...d, dy, steps, room, active: true }
+      dragRef.current = next
+      setDrag(next)
+    }
+    function onUp() {
+      const d = dragRef.current
+      dragRef.current = null
+      setDrag(null)
+      if (!d?.active) return
+      // the click that follows this pointerup must not also open the panel
+      suppressClick.current = true
+      window.setTimeout(() => (suppressClick.current = false), 0)
+      if (d.mode === "move" && d.room !== d.b.room) {
+        onMoveRoom(d.b, d.room)
+        return
+      }
+      if (!d.steps) return
+      const h = draggedHours(d.b, d.mode, d.steps)
+      onHours(d.b, { from: numToHhmm(h.from), to: numToHhmm(h.to) })
+    }
+    function onCancel() {
+      dragRef.current = null
+      setDrag(null)
+    }
+    window.addEventListener("pointermove", onMove)
+    window.addEventListener("pointerup", onUp)
+    window.addEventListener("pointercancel", onCancel)
+    return () => {
+      window.removeEventListener("pointermove", onMove)
+      window.removeEventListener("pointerup", onUp)
+      window.removeEventListener("pointercancel", onCancel)
+    }
+  }, [onHours, onMoveRoom])
 
   return (
     <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
@@ -1046,10 +1214,14 @@ function TapeHourly({
           ))}
         </div>
         {data.rooms.map((room) => (
-          <div key={room.name} className="relative flex border-b border-zinc-100">
+          <div key={room.name} data-hour-room={room.name}
+            className={cn("relative flex border-b border-zinc-100",
+              drag?.active && drag.room === room.name && drag.room !== drag.b.room &&
+                "bg-brand-50 outline-2 -outline-offset-2 outline-brand-600/40")}>
             <div className="w-[130px] shrink-0 px-3 py-3">
               <span className="text-sm font-semibold">{room.room_number}</span>
-              <span className="ms-1.5 text-[9px] uppercase text-zinc-400">
+              <RoomStatus room={room} />
+              <span className="block text-[9px] uppercase text-zinc-400">
                 {room.room_type_name}
               </span>
             </div>
@@ -1072,24 +1244,49 @@ function TapeHourly({
                   </button>
                 )
               }
+              const dd = drag?.active && drag.b.name === b.name ? drag : null
+              const h = dd ? draggedHours(b, dd.mode, dd.steps)
+                : { from: hhmmToNum(b.from_hour), to: hhmmToNum(b.to_hour) }
+              const from = numToHhmm(h.from)
+              const to = numToHhmm(h.to)
+              const roomDrop = dd?.mode === "move" && dd.room !== b.room
               return (
                 <button
                   key={b.name}
-                  onClick={() => onOpen(b)}
-                  style={{ insetInlineStart: 130 + left(b.from_hour) + 2, width: width(b.from_hour, b.to_hour) - 4 }}
+                  type="button"
+                  onPointerDown={(ev) => beginDrag(ev, b, "move")}
+                  onClick={() => {
+                    if (suppressClick.current) return
+                    onOpen(b)
+                  }}
+                  style={{
+                    insetInlineStart: 130 + left(h.from) + 2,
+                    width: width(h.from, h.to) - 4,
+                    transform: roomDrop ? `translateY(${dd!.dy}px)` : undefined,
+                  }}
                   className={cn(
-                    "absolute top-2 flex h-9 items-center gap-1 truncate rounded-md px-1.5 text-start text-xs font-medium text-white",
+                    "group absolute top-2 flex h-9 cursor-pointer select-none items-center gap-1 truncate rounded-md px-1.5 text-start text-xs font-medium text-white",
                     b.status === "Checked In" ? "bg-brand-600 hover:bg-brand-700" : "bg-sky-500 hover:bg-sky-600",
+                    dd && "pointer-events-none z-20 cursor-grabbing opacity-90 shadow-lg ring-2 ring-white",
                   )}
-                  title={translate("{v0} · {v1}-{v2} · day use", { v0: String(b.guest_name), v1: String(b.from_hour), v2: String(b.to_hour) })}
+                  title={translate("{v0} · {v1}-{v2} · day use", { v0: String(b.guest_name), v1: from, v2: to })}
                 >
+                  {/* drag handles: the start (not once checked in) and the end */}
+                  {b.status === "Confirmed" && (
+                    <span aria-hidden data-handle="start"
+                      onPointerDown={(ev) => beginDrag(ev, b, "start")}
+                      className="absolute inset-y-0 start-0 w-2 cursor-ew-resize rounded-s-md group-hover:bg-white/30" />
+                  )}
+                  <span aria-hidden data-handle="end"
+                    onPointerDown={(ev) => beginDrag(ev, b, "end")}
+                    className="absolute inset-y-0 end-0 w-2 cursor-ew-resize rounded-e-md group-hover:bg-white/30" />
                   {seg.vip ? (
                     <Star className="size-3 shrink-0 fill-amber-300 text-amber-300" />
                   ) : (
                     <span className={cn("size-2 shrink-0 rounded-full", seg.dot)} />
                   )}
                   <span className="truncate">
-                    {b.guest_name} · {b.from_hour}
+                    {b.guest_name} · {from}-{to}
                   </span>
                 </button>
               )

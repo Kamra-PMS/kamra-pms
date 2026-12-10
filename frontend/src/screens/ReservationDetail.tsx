@@ -483,7 +483,14 @@ export default function ReservationDetail({
             </label>
           )}
           <dl className="mt-3 grid grid-cols-2 gap-3">
-            <Field label={translate("Nights")} value={d.nights} />
+            {d.is_day_use ? (
+              <Field label={translate("Day-use hours")}
+                value={d.planned_check_in_time && d.planned_check_out_time
+                  ? `${d.planned_check_in_time}-${d.planned_check_out_time}`
+                  : translate("Day use")} />
+            ) : (
+              <Field label={translate("Nights")} value={d.nights} />
+            )}
             <Field
               label={translate("Guests")}
               value={`${tn(d.adults, "{n} adult", "{n} adults")}${
