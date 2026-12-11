@@ -1,0 +1,49 @@
+{
+ "actions": [],
+ "autoname": "hash",
+ "creation": "2026-12-11 00:00:00",
+ "description": "An approved Travigo Stay pairing. Create, approve and revoke with kamra.stay_pairing, not by editing here.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "pair_code",
+  "status",
+  "mode",
+  "stay_property_label",
+  "pms_property",
+  "currency",
+  "capabilities",
+  "properties",
+  "service_account",
+  "connected_on"
+ ],
+ "fields": [
+  {"fieldname": "pair_code", "fieldtype": "Data", "label": "Pair Code", "reqd": 1, "in_list_view": 1, "read_only": 1},
+  {"fieldname": "status", "fieldtype": "Select", "label": "Status", "options": "Active\nRevoked", "default": "Active", "in_list_view": 1, "read_only": 1},
+  {"fieldname": "mode", "fieldtype": "Data", "label": "Mode", "read_only": 1},
+  {"fieldname": "stay_property_label", "fieldtype": "Data", "label": "Stay Property", "read_only": 1},
+  {"fieldname": "pms_property", "fieldtype": "Link", "label": "PMS Property", "options": "Property", "reqd": 1, "in_list_view": 1, "read_only": 1},
+  {"fieldname": "currency", "fieldtype": "Data", "label": "Currency", "read_only": 1},
+  {"fieldname": "capabilities", "fieldtype": "Small Text", "label": "Capabilities", "read_only": 1},
+  {"fieldname": "properties", "fieldtype": "Small Text", "label": "Properties", "read_only": 1},
+  {"fieldname": "service_account", "fieldtype": "Link", "label": "Service Account", "options": "Kamra Service Account", "read_only": 1},
+  {"fieldname": "connected_on", "fieldtype": "Datetime", "label": "Connected On", "read_only": 1}
+ ],
+ "index_web_pages_for_search": 0,
+ "issingle": 0,
+ "istable": 0,
+ "links": [],
+ "modified": "2026-12-11 00:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Stay Connection",
+ "naming_rule": "Random",
+ "owner": "Administrator",
+ "permissions": [
+  {"role": "System Manager", "read": 1},
+  {"role": "Administrator", "read": 1}
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1
+}
