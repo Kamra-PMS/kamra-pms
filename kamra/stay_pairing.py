@@ -1,6 +1,6 @@
 """Travigo Stay guided Full Sync pairing (System Manager).
 
-Stay starts a pending request and opens PMS at /marketplace/stay-requests with
+Stay starts a pending request and opens PMS at /kamra/marketplace/stay-requests with
 a short code and one-time completion secret. Approving creates a scoped
 service account and posts credentials to Stay's public complete callback.
 Secrets are never shown in PMS UI responses after the Stay callback succeeds.
@@ -17,8 +17,9 @@ from frappe import _
 from frappe.utils import get_url, now_datetime
 
 from kamra import service_accounts as sa
-from kamra.authz import require_it_admin
+from kamra.authz import require_it_admin, require_perm
 from kamra.savings import log_action
+from kamra.service_accounts import account_for
 
 CAP_TO_SCOPE = {
 	"catalog": "stay.catalog",
@@ -55,6 +56,13 @@ def _complete_url() -> str:
 	if parsed.scheme != "https" or not parsed.hostname or parsed.username or parsed.password:
 		frappe.throw(_("Stay pairing complete URL must be public HTTPS."), frappe.ValidationError)
 	return url
+
+
+def _revoke_url() -> str:
+	complete = _complete_url()
+	if complete.endswith("/complete"):
+		return complete[: -len("/complete")] + "/revoke"
+	frappe.throw(_("Stay pairing revoke URL could not be derived from complete URL."), frappe.ValidationError)
 
 
 def _pms_origin() -> str:
@@ -113,6 +121,11 @@ def _properties_with_currency() -> list[dict]:
 	)
 
 
+def _confirm_matches(doc, confirm_name: str | None) -> bool:
+	confirm = (confirm_name or "").strip()
+	return bool(confirm) and confirm in (doc.pms_property, doc.stay_property_label, doc.name)
+
+
 @frappe.whitelist()
 @require_it_admin
 def request_context(code: str | None = None, caps: str | list | None = None,
@@ -144,8 +157,7 @@ def request_context(code: str | None = None, caps: str | list | None = None,
 	}
 
 
-def _post_stay_complete(payload: dict) -> dict:
-	url = _complete_url()
+def _post_stay(url: str, payload: dict) -> dict:
 	try:
 		resp = requests.post(url, json=payload, timeout=20, allow_redirects=False)
 	except requests.RequestException:
@@ -166,6 +178,16 @@ def _post_stay_complete(payload: dict) -> dict:
 	except ValueError:
 		return {}
 	return body.get("data") or body.get("message") or body
+
+
+def _post_stay_complete(payload: dict) -> dict:
+	return _post_stay(_complete_url(), payload)
+
+
+def _mark_revoked(doc) -> None:
+	if doc.service_account and frappe.db.exists("Kamra Service Account", doc.service_account):
+		sa.revoke_service_account(doc.service_account)
+	doc.db_set({"status": "Revoked", "disconnect_token": ""})
 
 
 @frappe.whitelist(methods=["POST"])
@@ -204,11 +226,12 @@ def approve(pair_code: str, completion_secret: str, properties: str | list,
 	if existing:
 		frappe.throw(_("This pairing code is already connected."))
 
+	# Validate origin before creating an account so a bad host_name cannot orphan keys.
+	origin = _pms_origin()
 	account_name = f"Travigo Stay · {mapped}"
 	acct = sa.create_service_account(account_name, scopes, properties)
-	origin = _pms_origin()
 	try:
-		_post_stay_complete({
+		stay_out = _post_stay_complete({
 			"pair_code": pair_code,
 			"completion_secret": completion_secret,
 			"base_url": origin,
@@ -222,19 +245,29 @@ def approve(pair_code: str, completion_secret: str, properties: str | list,
 		sa.revoke_service_account(acct["name"])
 		raise
 
-	doc = frappe.get_doc({
-		"doctype": DOCTYPE,
-		"pair_code": pair_code,
-		"status": "Active",
-		"mode": (mode or "").strip() or "full_sync",
-		"stay_property_label": (stay_property or "").strip(),
-		"pms_property": mapped,
-		"currency": currency or rows[mapped].get("currency") or "",
-		"capabilities": json.dumps(caps),
-		"properties": json.dumps(properties),
-		"service_account": acct["name"],
-		"connected_on": now_datetime(),
-	}).insert(ignore_permissions=True)
+	disconnect_token = ""
+	if isinstance(stay_out, dict):
+		disconnect_token = (stay_out.get("disconnect_token") or "").strip()
+
+	try:
+		doc = frappe.get_doc({
+			"doctype": DOCTYPE,
+			"pair_code": pair_code,
+			"status": "Active",
+			"mode": (mode or "").strip() or "full_sync",
+			"stay_property_label": (stay_property or "").strip(),
+			"pms_property": mapped,
+			"currency": currency or rows[mapped].get("currency") or "",
+			"capabilities": json.dumps(caps),
+			"properties": json.dumps(properties),
+			"service_account": acct["name"],
+			"disconnect_token": disconnect_token,
+			"connected_on": now_datetime(),
+		}).insert(ignore_permissions=True)
+	except Exception:
+		sa.revoke_service_account(acct["name"])
+		raise
+
 	log_action(
 		"stay_pairing.approved", DOCTYPE, doc.name, property=mapped,
 		rationale=f"Stay paired: {', '.join(caps)} at {', '.join(properties)}",
@@ -292,17 +325,55 @@ def list_connections() -> list[dict]:
 @frappe.whitelist(methods=["POST"])
 @require_it_admin
 def revoke(name: str, confirm_name: str | None = None) -> dict:
-	"""Revoke the Stay service account and mark the local connection inactive."""
+	"""Revoke the Stay service account, notify Stay, and mark the local connection inactive."""
 	doc = frappe.get_doc(DOCTYPE, name)
-	confirm = (confirm_name or "").strip()
-	if confirm and confirm not in (doc.pms_property, doc.stay_property_label, doc.name):
+	if not _confirm_matches(doc, confirm_name):
 		frappe.throw(_("Type the property name to revoke the connection."))
-	if doc.service_account and frappe.db.exists("Kamra Service Account", doc.service_account):
-		sa.revoke_service_account(doc.service_account)
-	doc.db_set({"status": "Revoked"})
+	token = ""
+	if hasattr(doc, "get_password"):
+		try:
+			token = (doc.get_password("disconnect_token") or "").strip()
+		except Exception:
+			token = ""
+	if not token:
+		token = (getattr(doc, "disconnect_token", None) or "").strip()
+	if token:
+		try:
+			_post_stay(_revoke_url(), {
+				"pair_code": doc.pair_code,
+				"disconnect_token": token,
+			})
+		except Exception:
+			# Stay may already be disconnected; still revoke the local SA.
+			pass
+	_mark_revoked(doc)
 	log_action(
 		"stay_pairing.revoked", DOCTYPE, doc.name, property=doc.pms_property,
 		rationale=f"Revoked Stay connection {doc.pair_code}",
+		channel="API",
+	)
+	return {"ok": True, "name": doc.name, "status": "Revoked"}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Kamra Service Account", "read")
+def revoke_self(pair_code: str | None = None) -> dict:
+	"""Stay-authenticated disconnect: revoke the Stay Connection for this service account."""
+	account = account_for()
+	if not account or not account.enabled:
+		frappe.throw(_("A Stay service account is required."), frappe.PermissionError)
+	pair_code = (pair_code or "").strip()
+	filters = {"service_account": account.name, "status": "Active"}
+	if pair_code:
+		filters["pair_code"] = pair_code
+	name = frappe.db.get_value(DOCTYPE, filters, "name")
+	if not name:
+		frappe.throw(_("No active Stay connection for this account."), frappe.ValidationError)
+	doc = frappe.get_doc(DOCTYPE, name)
+	_mark_revoked(doc)
+	log_action(
+		"stay_pairing.revoked_by_stay", DOCTYPE, doc.name, property=doc.pms_property,
+		rationale=f"Stay revoked connection {doc.pair_code}",
 		channel="API",
 	)
 	return {"ok": True, "name": doc.name, "status": "Revoked"}

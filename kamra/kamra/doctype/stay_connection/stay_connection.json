@@ -15,6 +15,7 @@
   "capabilities",
   "properties",
   "service_account",
+  "disconnect_token",
   "connected_on"
  ],
  "fields": [
@@ -27,6 +28,7 @@
   {"fieldname": "capabilities", "fieldtype": "Small Text", "label": "Capabilities", "read_only": 1},
   {"fieldname": "properties", "fieldtype": "Small Text", "label": "Properties", "read_only": 1},
   {"fieldname": "service_account", "fieldtype": "Link", "label": "Service Account", "options": "Kamra Service Account", "read_only": 1},
+  {"fieldname": "disconnect_token", "fieldtype": "Password", "label": "Disconnect Token", "read_only": 1},
   {"fieldname": "connected_on", "fieldtype": "Datetime", "label": "Connected On", "read_only": 1}
  ],
  "index_web_pages_for_search": 0,
