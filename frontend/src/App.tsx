@@ -61,6 +61,7 @@ const AllProperties = lazy(() => import("./screens/AllProperties"))
 const RateCalendar = lazy(() => import("./screens/RateCalendar"))
 const RevenueReports = lazy(() => import("./screens/RevenueReports"))
 const OpsSLA = lazy(() => import("./screens/OpsSLA"))
+const StatusWall = lazy(() => import("./screens/StatusWall"))
 const Dashboard = lazy(() => import("./screens/Dashboard"))
 const Owner = lazy(() => import("./screens/Owner"))
 const CRS = lazy(() => import("./screens/CRS"))
@@ -211,6 +212,8 @@ export default function App() {
             into /kamra); signed-in change-password uses the same screen */}
         <Route path="update-password" element={<UpdatePassword />} />
         <Route element={<RequireAuth />}>
+          {/* hotel status wall - full screen for a TV, no app shell */}
+          <Route path="status-wall" element={<StatusWall />} />
           <Route element={<AppShell />}>
           <Route index element={<Home />} />
           <Route path="apps" element={<AppLauncher />} />

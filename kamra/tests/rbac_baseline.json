@@ -2477,6 +2477,14 @@
 "Revenue Manager",
 "System Manager"
 ],
+"dashboards.status_wall": [
+"Administrator",
+"Front Desk",
+"Hotel Admin",
+"Housekeeping Supervisor",
+"Kamra Agent",
+"System Manager"
+],
 "golive.csv_template": [
 "Administrator",
 "Finance",

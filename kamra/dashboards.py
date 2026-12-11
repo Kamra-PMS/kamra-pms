@@ -10,7 +10,7 @@ a per-property table - the chain's central view.
 from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
-from frappe.utils import add_days, add_years, getdate, nowdate
+from frappe.utils import add_days, add_years, get_datetime, getdate, now_datetime, nowdate
 
 from kamra.authz import ADMIN, require_perm
 
@@ -363,4 +363,200 @@ def owner_snapshot(property: str, date: str | None = None, from_date: str | None
 		"city_ledger": round(sum(ar[k] for k in DUE_BUCKETS), 2),
 		"city_ledger_overdue": ar["overdue"],
 		"audits": unwrap(night_audit_history)(property, 5) if sees_audits else None,
+	}
+
+
+# --- status wall -----------------------------------------------------------------
+
+# Items shown under each tile; the count above them covers the rest.
+WALL_TOP = 3
+_PRIORITY_RANK = {"Urgent": 0, "High": 1, "Medium": 2, "Low": 3}
+
+
+def _can(doctype: str, ptype: str) -> bool:
+	return bool(frappe.has_permission(doctype, ptype, ignore_share_permissions=True))
+
+
+def _age_mins(since, now) -> int | None:
+	if not since:
+		return None
+	return max(0, int((now - get_datetime(since)).total_seconds() // 60))
+
+
+def _late(due_by, now) -> bool:
+	return bool(due_by and get_datetime(due_by) < now)
+
+
+def _wall_queue(rows: list[dict]) -> dict:
+	"""Count, how many are late, and the few to show: late first, then the
+	most urgent, then the oldest."""
+	rows.sort(key=lambda r: (not r["late"], _PRIORITY_RANK.get(r.get("priority"), 9),
+	                         -(r.get("age_mins") or 0)))
+	return {"count": len(rows), "late": sum(1 for r in rows if r["late"]),
+	        "top": rows[:WALL_TOP], "_rows": rows}
+
+
+def _wall_tickets(property: str, room_no: dict, now) -> tuple[dict, dict]:
+	"""Open Service Tickets, split into guest requests and work orders
+	(the Maintenance category)."""
+	requests, work_orders = [], []
+	tickets = frappe.get_all(
+		"Service Ticket",
+		filters={"property": property, "status": ("in", ["Open", "In Progress"])},
+		fields=["name", "subject", "category", "priority", "status", "room",
+		        "assigned_to_user", "due_by", "creation"],
+		order_by="creation asc", limit=500)
+	from kamra.rooms import _user_names
+	names = _user_names(t.assigned_to_user for t in tickets)
+	for t in tickets:
+		row = {"name": t.name, "subject": t.subject, "category": t.category,
+		       "priority": t.priority, "status": t.status,
+		       "room_no": room_no.get(t.room),
+		       "assigned_to": names.get(t.assigned_to_user),
+		       "age_mins": _age_mins(t.creation, now),
+		       "late": _late(t.due_by, now)}
+		(work_orders if t.category == "Maintenance" else requests).append(row)
+	return _wall_queue(requests), _wall_queue(work_orders)
+
+
+def _wall_staff(*rows_lists) -> list[dict]:
+	"""Who is on the open work right now, busiest first: the people the
+	open tickets and housekeeping tasks are assigned to."""
+	load = {}
+	for rows in rows_lists:
+		for r in rows:
+			if r.get("assigned_to"):
+				who = load.setdefault(r["assigned_to"], {"name": r["assigned_to"],
+				                                         "open": 0, "late": 0})
+				who["open"] += 1
+				who["late"] += int(r["late"])
+	return sorted(load.values(), key=lambda w: (-w["open"], w["name"]))
+
+
+def _wall_hk_tasks(property: str, room_no: dict, now) -> dict:
+	tasks = frappe.get_all(
+		"Housekeeping Task",
+		filters={"property": property, "status": ("in", ["Pending", "In Progress"])},
+		fields=["name", "room", "task_type", "status", "priority",
+		        "assigned_to_user", "due_by", "creation"],
+		order_by="creation asc", limit=500)
+	from kamra.rooms import _user_names
+	names = _user_names(t.assigned_to_user for t in tasks)
+	return _wall_queue([
+		{"name": t.name, "subject": t.task_type, "priority": t.priority,
+		 "status": t.status, "room_no": room_no.get(t.room),
+		 "assigned_to": names.get(t.assigned_to_user),
+		 "age_mins": _age_mins(t.creation, now), "late": _late(t.due_by, now)}
+		for t in tasks])
+
+
+def _wall_food(property: str, room_no: dict, now) -> dict:
+	"""Orders the kitchen is still cooking: a fired, unvoided line not yet
+	prepared. Aged from the oldest such line, as the kitchen display does."""
+	orders = {o.name: o for o in frappe.get_all(
+		"POS Order",
+		filters={"property": property, "status": "Preparing", "kot_fired": 1},
+		fields=["name", "outlet", "room", "table_no", "kot_no", "order_type"])}
+	if not orders:
+		return {"count": 0, "late": 0, "top": [], "_rows": []}
+	oldest = {}
+	for line in frappe.get_all(
+			"POS Order Item",
+			filters={"parent": ("in", list(orders)), "voided": 0,
+			         "fired_at": ("is", "set"), "prepared_at": ("is", "not set")},
+			fields=["parent", "fired_at"]):
+		at = get_datetime(line.fired_at)
+		if line.parent not in oldest or at < oldest[line.parent]:
+			oldest[line.parent] = at
+	outlet_names = {o.name: o.outlet_name for o in frappe.get_all(
+		"POS Outlet", filters={"name": ("in", list({o.outlet for o in orders.values()}))},
+		fields=["name", "outlet_name"])}
+	rows = []
+	for name, fired in oldest.items():
+		o = orders[name]
+		rows.append({"name": name, "kot_no": o.kot_no, "order_type": o.order_type,
+		             "room_no": room_no.get(o.room) if o.room else None,
+		             "table_no": o.table_no or None,
+		             "outlet": outlet_names.get(o.outlet, o.outlet),
+		             "age_mins": _age_mins(fired, now), "late": False})
+	return _wall_queue(rows)
+
+
+def _wall_done_today(property: str, since, tickets: bool, food: bool) -> dict:
+	"""What the hotel finished since midnight, by kind."""
+	done = {"hk_tasks": frappe.db.count(
+		"Housekeeping Task",
+		{"property": property, "status": ("in", ["Done", "Verified"]),
+		 "completed_on": (">=", since)})}
+	if tickets:
+		closed = frappe.get_all(
+			"Service Ticket",
+			filters={"property": property, "status": ("in", ["Resolved", "Closed"]),
+			         "resolved_on": (">=", since)},
+			fields=["category"])
+		done["work_orders"] = sum(1 for t in closed if t.category == "Maintenance")
+		done["requests"] = len(closed) - done["work_orders"]
+	if food:
+		done["food"] = frappe.db.sql(
+			"""SELECT COUNT(DISTINCT i.parent) FROM `tabPOS Order Item` i
+			   JOIN `tabPOS Order` o ON o.name = i.parent
+			   WHERE o.property = %(p)s AND i.voided = 0 AND i.prepared_at >= %(since)s""",
+			{"p": property, "since": since})[0][0] or 0
+	done["total"] = sum(done.values())
+	return done
+
+
+@frappe.whitelist()
+@require_perm("Room", "view_board")
+def status_wall(property: str):
+	"""The hotel status wall: one read-only screen for a TV in the back
+	office, the whole hotel at a glance the way the kitchen display is for
+	food. Room states, today's movement, open housekeeping tasks, guest
+	requests, work orders, food still cooking, what is late and what was
+	done today.
+
+	Open to whoever may see the housekeeping board. Requests and work orders
+	are only filled in for roles that handle Service Tickets, and food only
+	for roles that take POS orders; for anyone else those keys are None, so
+	the wall shows only what the person could already open. Reads only."""
+	from kamra.crs import assert_property_access
+	assert_property_access(property)
+	now = now_datetime()
+	today = getdate(nowdate())
+	since = get_datetime(today)
+	room_no = {r.name: r.room_number for r in frappe.get_all(
+		"Room", filters={"property": property}, fields=["name", "room_number"])}
+	hk = _housekeeping_slice(property)
+	sees_tickets = _can("Service Ticket", "handle_requests")
+	sees_food = _can("POS Order", "take_orders")
+	requests, work_orders = (_wall_tickets(property, room_no, now)
+	                         if sees_tickets else (None, None))
+	hk_tasks = _wall_hk_tasks(property, room_no, now)
+	food = _wall_food(property, room_no, now) if sees_food else None
+	queues = (hk_tasks, requests, work_orders, food)
+	staff = _wall_staff(*(q.pop("_rows") for q in queues if q))
+	return {
+		"property": property,
+		"property_name": frappe.db.get_value("Property", property, "property_name"),
+		"as_of": str(now),
+		"rooms": {**hk["room_status"], "occupied": hk["occupied"],
+		          "vacant": hk["vacant"], "total": hk["occupied"] + hk["vacant"]},
+		"movement": {
+			# still to come in / still to leave today, not the day's totals
+			"arriving": frappe.db.count(
+				"Reservation", {"property": property, "status": "Confirmed",
+				                "check_in_date": today}),
+			"departing": frappe.db.count(
+				"Reservation", {"property": property, "status": "Checked In",
+				                "check_out_date": ("<=", today)}),
+			"in_house": frappe.db.count(
+				"Reservation", {"property": property, "status": "Checked In"}),
+		},
+		"hk_tasks": hk_tasks,
+		"requests": requests,
+		"work_orders": work_orders,
+		"food": food,
+		"late": sum(q["late"] for q in (hk_tasks, requests, work_orders) if q),
+		"staff": staff,
+		"done_today": _wall_done_today(property, since, sees_tickets, sees_food),
 	}
