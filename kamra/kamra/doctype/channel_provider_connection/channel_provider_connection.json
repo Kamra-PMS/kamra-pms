@@ -32,7 +32,10 @@
   "tpl_booking_confirmation",
   "tpl_precheckin",
   "tpl_payment_request",
-  "tpl_room_charge"
+  "tpl_room_charge",
+  "tpl_invoice",
+  "tpl_post_stay",
+  "tpl_winback"
  ],
  "fields": [
   {
@@ -189,12 +192,30 @@
    "fieldtype": "Data",
    "label": "Template: room charge alert",
    "description": "Args: guest, amount, what and where, balance. Sent only when the property turns on room charge alerts."
+  },
+  {
+   "fieldname": "tpl_invoice",
+   "fieldtype": "Data",
+   "label": "Template: invoice",
+   "description": "Args: guest, invoice number, total, property. Sent by express check-out when the desk picks WhatsApp."
+  },
+  {
+   "fieldname": "tpl_post_stay",
+   "fieldtype": "Data",
+   "label": "Template: post-stay thank-you",
+   "description": "Marketing template. Args: guest, property, message (different for first-time and repeat guests). Sent only to guests who agreed to marketing."
+  },
+  {
+   "fieldname": "tpl_winback",
+   "fieldtype": "Data",
+   "label": "Template: come-back message",
+   "description": "Marketing template. Args: guest, property, message (different for first-time and repeat guests). Sent only to guests who agreed to marketing."
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-29 14:00:00.000000",
+ "modified": "2026-12-12 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Channel Provider Connection",

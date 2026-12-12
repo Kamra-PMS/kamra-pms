@@ -1183,6 +1183,40 @@ TOOLS: tuple[ToolSpec, ...] = (
 		group="Revenue",
 	),
 	_t(
+		"bulk_update_rates",
+		"rates.bulk_update",
+		"""Set prices and stay restrictions for many room types and date
+		ranges in one call, as the Rate calendar and the Stay restrictions
+		screen do. Each row: room_type, start_date, end_date, optional
+		days_of_week, then price (the night's price), percent (of the base
+		price) or clear_price (back to the rate card), and/or min_nights,
+		max_nights, closed_to_arrival, closed_to_departure, stop_sell (closes
+		the nights for sale) with an optional rate_plan. Rates must fit the
+		owner's rate guardrails and the busy-house minimum; at most 400 priced
+		nights a call. All rows are saved or none: ok=false lists every bad
+		row in errors. Pass dry_run=true to check without saving.""",
+		{
+			"rows": _p("array", items=_p("object")),
+			"dry_run": _p("boolean"),
+		},
+		required=("rows",),
+		property=True,
+		mutating=True,
+		bools=("dry_run",),
+		group="Revenue",
+	),
+	_t(
+		"channel_sync_issues",
+		"channel_manager.sync_issues",
+		"""Channel manager sync errors and warnings per connection over the
+		last days (default 7, at most 30): failed pushes, changes the
+		provider rejected, retries, rate-limit pauses and missing room
+		mappings. Read-only.""",
+		{"days": _p("integer")},
+		property=True,
+		group="Revenue",
+	),
+	_t(
 		"list_hurdle_rates",
 		"api.hurdle_rates",
 		"""List active demand-based pricing / hurdle rate tiers for this
@@ -2634,6 +2668,104 @@ TOOLS: tuple[ToolSpec, ...] = (
 		group="Billing",
 		module="",
 	),
+	# Guest reviews and channel messages (#537), through the channel manager
+	_t(
+		"list_guest_reviews",
+		"guest_inbox.reviews",
+		"""Guest reviews from the booking channels, newest first: source, score out
+		of 10, text, the linked stay (reservation), reply_status (Not replied, Draft,
+		Replied, Failed), the draft and the reply sent.""",
+		{
+			"reply_status": _p("string", enum=["Not replied", "Draft", "Replied", "Failed"]),
+			"reservation": _p("string"),
+			"limit": _p("integer"),
+		},
+		property=True,
+	),
+	_t(
+		"draft_review_reply",
+		"guest_inbox.draft_review_reply",
+		"""Write a reply draft for a review in a style (formal, friendly or casual):
+		topics from the review text, tone from the score, stay details from the
+		linked reservation. Nothing is sent - show the draft to the user.""",
+		{"review": _p("string"), "style": _p("string", enum=["formal", "friendly", "casual"])},
+		required=("review",),
+		mutating=True,
+	),
+	_t(
+		"send_review_reply",
+		"guest_inbox.send_review_reply",
+		"""Send the reply to a review through the channel manager. Only after the
+		user has read and approved the exact text; pass that text. Refused for the
+		Kamra Agent: a person approves every reply.""",
+		{"review": _p("string"), "text": _p("string")},
+		required=("review", "text"),
+		mutating=True,
+	),
+	_t(
+		"list_channel_message_threads",
+		"guest_inbox.message_threads",
+		"""Guest conversations from the booking channels, one per stay: guest,
+		channel, the last message and when.""",
+		{},
+		property=True,
+	),
+	_t(
+		"read_channel_messages",
+		"guest_inbox.reservation_messages",
+		"""A stay's messages with the guest on its booking channel, oldest first.""",
+		{"reservation": _p("string")},
+		required=("reservation",),
+	),
+	_t(
+		"send_channel_message",
+		"guest_inbox.send_reservation_message",
+		"""Send a message to the guest of a stay through the booking channel it
+		came from. Confirm the text with the user first.""",
+		{"reservation": _p("string"), "text": _p("string")},
+		required=("reservation", "text"),
+		mutating=True,
+	),
+	# Rate parity and content push (#559)
+	_t(
+		"list_channel_connections",
+		"channel_manager.connection_status",
+		"""This property's channel-manager connections (Channex, STAAH, AioSell):
+		id, provider, active, mapped room types and the last availability push.
+		Use the id with channel_rate_parity and push_channel_content.""",
+		{},
+		property=True,
+		group="Channels",
+	),
+	_t(
+		"channel_rate_parity",
+		"channel_manager.rate_parity",
+		"""Rate parity breaks on one channel-manager connection: per mapped room
+		type, rate plan and day, the rate Kamra last sent against the rate the
+		channel manager holds and sends on to the OTAs. A break has channel_rate
+		null when the channel manager has no rate for that day. supported is
+		false when the provider cannot report its rates (only Channex can).""",
+		{
+			"connection": _p("string", description="Connection id, e.g. CMC-00001 (see list_channel_connections)."),
+			"date_from": _p("string", format="date", description="First day; default today."),
+			"days": _p("integer", description="Days to check, 1-90; default 30."),
+		},
+		required=("connection",),
+		group="Channels",
+	),
+	_t(
+		"push_channel_content",
+		"channel_manager.push_content",
+		"""Send the property's and each mapped room type's description, photos
+		and amenities to the channel manager. Kamra's photos replace the photos
+		held there. Returns a report row per item with status accepted or
+		rejected and the reason. supported is false when the provider has no
+		content API (only Channex has one).""",
+		{"connection": _p("string", description="Connection id, e.g. CMC-00001 (see list_channel_connections).")},
+		required=("connection",),
+		mutating=True,
+		group="Channels",
+	),
 	# AI guest booking (#228): only a `guest.booking` service account sees
 	# these (kamra.guest_booking); the booking engine prices and holds
 	_t(
@@ -2747,6 +2879,13 @@ IDEMPOTENT = frozenset({
 })
 # Tools that reach someone outside Kamra (a message to the guest)
 OPEN_WORLD = frozenset({"send_payment_link", "send_deposit_link", "guest_payment_link"})
+# Writes that record or move money: payments, refunds, deposits, waivers
+MONEY = frozenset({
+	"record_payment", "refund_payment", "record_trip_advance", "record_ar_payment",
+	"settle_group_bill", "banquet_record_receipt", "pos_pay_order",
+	"collect_security_deposit", "waive_security_deposit", "apply_allowance",
+})
+READ, WRITE, SENSITIVE_WRITE = "read", "write", "sensitive_write"
 _TITLE_WORDS = {"hk": "HK", "pos": "POS", "kot": "KOT", "id": "ID", "ar": "AR"}
 
 
@@ -2754,6 +2893,17 @@ def tool_title(name: str) -> str:
 	words = [_TITLE_WORDS.get(w, w) for w in name.split("_")]
 	first = words[0] if words[0].isupper() else words[0].capitalize()
 	return " ".join([first, *words[1:]])
+
+
+def classification(spec: ToolSpec) -> str:
+	"""read, write or sensitive_write. A tool that reads and writes is a
+	write; a sensitive write can't simply be undone, reaches someone outside
+	Kamra, or records or moves money, so a client should ask on every use."""
+	if not spec.mutating:
+		return READ
+	if spec.name in DESTRUCTIVE or spec.name in OPEN_WORLD or spec.name in MONEY:
+		return SENSITIVE_WRITE
+	return WRITE
 
 
 def annotations(spec: ToolSpec) -> dict[str, Any]:
@@ -2778,6 +2928,7 @@ def mcp_tool_list(allowed: list[ToolSpec] | None = None) -> list[dict[str, Any]]
 				"description": spec.description,
 				"inputSchema": input_schema(spec),
 				"annotations": annotations(spec),
+				"_meta": {"kamra/classification": classification(spec)},
 			}
 		)
 	return out

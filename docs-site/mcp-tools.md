@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **181 governed tools** on the hosted MCP
+Kamra exposes **192 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -10,6 +10,28 @@ activity ledger.
 This page is generated from `kamra/mcp_tools.py`. Re-run
 `python3 gen_mcp_tools.py` in `docs-site/` when the registry changes.
 
+## Classification
+
+Every tool is one of three kinds. MCP clients get it in each tool's
+`_meta` as `kamra/classification` (`read`, `write` or `sensitive_write`)
+next to the standard annotations (`readOnlyHint`, `destructiveHint`,
+`openWorldHint`).
+
+- **Read**: looks only, changes nothing. A read-only connection
+  (OAuth scope `kamra.mcp.read`) lists and runs these tools only.
+- **Write**: makes a change in Kamra. A tool that reads and writes is
+  a write.
+- **Sensitive write**: a write that can't simply be undone, reaches
+  someone outside Kamra (a message or payment link to the guest), or
+  records or moves money (payments, refunds, deposits, waivers). A
+  client should ask before every use.
+
+| Kind | Tools |
+| --- | --- |
+| Read | 96 |
+| Write | 70 |
+| Sensitive write | 26 |
+
 ## Front desk
 
 ### `front_desk_today()`
@@ -18,6 +40,7 @@ Today's snapshot: arrivals, departures, in-house guests, room board
 and the hours-saved counter.
 
 Endpoint: `kamra.api.front_desk_snapshot`.
+Classification: **Read**.
 
 ### `availability(start_date, days)`
 
@@ -25,6 +48,7 @@ Room availability and nightly rates per room type for the next N
 days. start_date YYYY-MM-DD (default today).
 
 Endpoint: `kamra.api.availability_calendar`.
+Classification: **Read**.
 
 ### `quote(room_type, check_in_date, check_out_date, adults, children, meal_plan, rate_plan, voucher_code, company, check_in_time, check_out_time)`
 
@@ -35,6 +59,7 @@ is refused with the valid options. For a same-day stay on an hourly or
 block rate plan, pass check_in_time / check_out_time (HH:MM).
 
 Endpoint: `kamra.api.get_quote`.
+Classification: **Read**.
 
 ### `booking_options()`
 
@@ -42,6 +67,7 @@ Room types, meal plans, rate plans and corporate accounts available
 for booking at this property.
 
 Endpoint: `kamra.api.booking_options`.
+Classification: **Read**.
 
 ### `create_booking(guest_name, room_type, check_in_date, check_out_date, phone, adults, children, meal_plan, rate_plan, voucher_code, company, market_segment, check_in_time, check_out_time, idempotency_key)`
 
@@ -54,6 +80,7 @@ dates are day-use; optional check_in_time / check_out_time (HH:MM)
 set the slot and price an hourly or block rate plan.
 
 Endpoint: `kamra.api.create_booking`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `add_to_waitlist(guest_name, room_type, check_in_date, check_out_date, phone, adults, children, idempotency_key)`
@@ -62,6 +89,7 @@ Park a stay on the waitlist (no room) - for dates that are sold out or
 restricted. Promote it later with promote_waitlist when a room frees.
 
 Endpoint: `kamra.api.create_booking`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `waitlist_ready()`
@@ -72,6 +100,7 @@ reach out. Poll this to catch openings the moment they appear - the wedge
 for turning a sold-out 'no' into a booking.
 
 Endpoint: `kamra.api.waitlist_ready`.
+Classification: **Read**.
 
 ### `promote_waitlist(reservation)`
 
@@ -79,6 +108,7 @@ Promote a waitlisted stay into a free room (Confirmed). Fails if no room
 is free for its dates.
 
 Endpoint: `kamra.api.promote_waitlist`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `cancellation_preview(reservation)`
@@ -87,6 +117,7 @@ What cancelling would cost right now (policy window, fee basis,
 estimated fee). ALWAYS read this to the guest before cancelling.
 
 Endpoint: `kamra.api.cancellation_preview`.
+Classification: **Read**.
 
 ### `cancel_booking(reservation, reason, note, waive_fee)`
 
@@ -100,6 +131,7 @@ elsewhere, Other. Only waive the fee when a manager authorizes it;
 the waiver is logged.
 
 Endpoint: `kamra.api.cancel_reservation`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `quote_itinerary(legs, adults, children, company)`
@@ -111,6 +143,7 @@ the same engine as quote, rooms free per leg, and the combined total
 leg may start the day the previous one ends.
 
 Endpoint: `kamra.crs.quote_itinerary`.
+Classification: **Read**.
 
 ### `create_itinerary(legs, guest_name, phone, adults, children, company, booked_by_name, booked_by_phone, notes, idempotency_key)`
 
@@ -121,6 +154,7 @@ All legs book or none do. Always quote_itinerary first. Take the
 advance per leg, or once for the trip with record_trip_advance.
 
 Endpoint: `kamra.crs.create_itinerary`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `get_itinerary(itinerary)`
@@ -130,6 +164,7 @@ status, price, advance %, advance required, paid and still due per
 leg, and the trip totals.
 
 Endpoint: `kamra.crs.get_itinerary`.
+Classification: **Read**.
 
 ### `trip_advance_preview(itinerary, amount)`
 
@@ -140,6 +175,7 @@ trip's advance still due. ALWAYS show this split to the staff
 member before record_trip_advance.
 
 Endpoint: `kamra.crs.trip_advance_preview`.
+Classification: **Read**.
 
 ### `record_trip_advance(itinerary, amount, mode, reference, idempotency_key)`
 
@@ -150,6 +186,7 @@ payment modes every leg's property accepts.
 Confirm the amount and the split with staff before calling.
 
 Endpoint: `kamra.crs.record_trip_advance`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `add_itinerary_leg(itinerary, property, room_type, check_in_date, check_out_date, adults, children)`
@@ -157,6 +194,7 @@ Mutating - logged to the activity ledger.
 Add one more stay to an existing trip. It can't overlap a live leg.
 
 Endpoint: `kamra.crs.add_itinerary_leg`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `cancel_itinerary_preview(itinerary)`
@@ -167,6 +205,7 @@ before cancel_itinerary. To cancel one leg, use cancellation_preview
 and cancel_booking on that leg's reservation.
 
 Endpoint: `kamra.crs.cancel_itinerary_preview`.
+Classification: **Read**.
 
 ### `cancel_itinerary(itinerary, reason, note, waive_fee)`
 
@@ -175,6 +214,7 @@ policy (fees post to that leg's folio). Returns a cancellation number
 per leg. Only waive fees when a manager authorizes it (logged).
 
 Endpoint: `kamra.crs.cancel_itinerary`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `booking_requests()`
@@ -184,6 +224,7 @@ host, with whether each can be accepted right now (rooms_free,
 blocker). A request holds NO room until it is accepted.
 
 Endpoint: `kamra.booking_requests.booking_requests`.
+Classification: **Read**.
 
 ### `accept_booking_request(reservation, room)`
 
@@ -193,6 +234,7 @@ the villa/room lockout applies or a group block holds the rooms -
 then decline it or offer other dates.
 
 Endpoint: `kamra.booking_requests.accept_booking_request`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `decline_booking_request(reservation, reason)`
@@ -202,6 +244,7 @@ to the guest (WhatsApp / email when the property has them set up).
 No cancellation fee - the stay was never confirmed.
 
 Endpoint: `kamra.booking_requests.decline_booking_request`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `check_in_readiness(reservation)`
@@ -213,6 +256,7 @@ refused until those are done by the front desk in the guided
 check-in; an agent cannot do or skip them.
 
 Endpoint: `kamra.checkin.check_in_readiness`.
+Classification: **Read**.
 
 ### `check_in(reservation, room)`
 
@@ -221,6 +265,7 @@ Refused while a required check-in step is open; call
 check_in_readiness first and tell the desk what is missing.
 
 Endpoint: `kamra.api.check_in`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `group_check_in(group_booking, reservations)`
@@ -232,6 +277,7 @@ and how many rooms still have IDs, deposit or the registration card
 to finish. Confirm with the user first.
 
 Endpoint: `kamra.api.group_check_in`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `check_out(reservation, early_reason, early_fee)`
@@ -257,6 +303,7 @@ out. Passing early_reason here does both in one call, but is refused
 as a whole if the new bill is not settled.
 
 Endpoint: `kamra.api.check_out`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `early_departure(reservation, reason)`
@@ -270,6 +317,7 @@ can change the charge for one stay. checkout_context shows the plan
 and amounts first. Confirm with the user first.
 
 Endpoint: `kamra.api.early_departure`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `checkout_context(reservation)`
@@ -284,6 +332,7 @@ the user what to settle; collecting or refunding money is done at the
 desk.
 
 Endpoint: `kamra.api.checkout_context`.
+Classification: **Read**.
 
 ### `find_reservations(query, status, limit)`
 
@@ -293,6 +342,7 @@ Cancelled, No Show, Waitlisted). Resolve a room or name to a
 reservation before acting.
 
 Endpoint: `kamra.api.find_reservations`.
+Classification: **Read**.
 
 ### `stay_detail(reservation)`
 
@@ -300,6 +350,7 @@ Full detail for one reservation: dates, room, guest + stay history,
 folio balance (paid/due), booker, and which actions are available.
 
 Endpoint: `kamra.api.reservation_detail`.
+Classification: **Read**.
 
 ### `amend_stay_preview(reservation, check_in_date, check_out_date)`
 
@@ -312,6 +363,7 @@ charged rate (kept_difference can be given back as an allowance) or
 credited (credit_total).
 
 Endpoint: `kamra.api.amend_stay_preview`.
+Classification: **Read**.
 
 ### `amend_stay(reservation, check_in_date, check_out_date, confirm_price)`
 
@@ -321,6 +373,7 @@ call is refused unless confirm_price=1, so run amend_stay_preview
 first and confirm the new price with staff. Re-checks room overlaps.
 
 Endpoint: `kamra.api.amend_stay`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `move_room(reservation, new_room, confirm_price)`
@@ -332,6 +385,7 @@ room_move_preview and pass confirm_price=1 once the new price is
 agreed. A same-type move keeps the confirmed rates.
 
 Endpoint: `kamra.api.move_reservation`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `room_move_preview(reservation, new_room)`
@@ -340,6 +394,7 @@ What moving a stay to a room would do to the bill: same type keeps
 the price; another type is re-quoted. Read-only.
 
 Endpoint: `kamra.api.room_move_preview`.
+Classification: **Read**.
 
 ### `assign_rooms_preview(date)`
 
@@ -351,6 +406,7 @@ Read-only: show the plan to the user, then call assign_rooms_apply
 with the pairs they agree to.
 
 Endpoint: `kamra.allocation.suggest_allocation`.
+Classification: **Read**.
 
 ### `assign_rooms_apply(assignments)`
 
@@ -363,6 +419,7 @@ with the reason, and nothing else is changed. Running it again with
 the same pairs changes nothing.
 
 Endpoint: `kamra.allocation.apply_allocation`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `set_late_arrival(reservation, late_arrival, eta)`
@@ -373,6 +430,7 @@ property's late-arrival protection on, the night audit holds it as
 Due In instead of marking a no-show.
 
 Endpoint: `kamra.api.set_late_arrival`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `guest_lookup(search)`
@@ -380,6 +438,7 @@ Mutating - logged to the activity ledger.
 Find guests by name or phone, with stay stats and lifetime value.
 
 Endpoint: `kamra.api.guests_with_stats`.
+Classification: **Read**.
 
 ### `guest_journey(guest)`
 
@@ -387,6 +446,7 @@ A guest's full history: profile, stats, chronological timeline.
 Load this before talking to a returning guest.
 
 Endpoint: `kamra.api.guest_journey`.
+Classification: **Read**.
 
 ### `update_occupants(reservation, occupants)`
 
@@ -399,6 +459,7 @@ one added while the stay is checked in arrived now. Set left_at
 when a guest leaves before the room checks out.
 
 Endpoint: `kamra.api.update_occupants`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `rooms_board()`
@@ -408,6 +469,7 @@ guest, who arrives or leaves today, whether the room is held out of
 service, and its open housekeeping task. Read-only.
 
 Endpoint: `kamra.rooms.rooms_board`.
+Classification: **Read**.
 
 ### `room_detail(room)`
 
@@ -417,6 +479,7 @@ holds and open housekeeping tasks. room is the room id (see
 rooms_board). Read-only.
 
 Endpoint: `kamra.rooms.room_detail`.
+Classification: **Read**.
 
 ### `room_availability(room, start_date, days)`
 
@@ -424,6 +487,7 @@ One room night by night (up to 31 days): booked (by whom), held out
 of service, or free. Read-only.
 
 Endpoint: `kamra.rooms.room_availability`.
+Classification: **Read**.
 
 ### `room_history(room, limit)`
 
@@ -432,6 +496,7 @@ inspected it and when, its service tickets, and guests moved in or out
 of it. Read-only.
 
 Endpoint: `kamra.rooms.room_history`.
+Classification: **Read**.
 
 ### `room_insights(days, from_date, to_date)`
 
@@ -441,6 +506,7 @@ average cleaning time, with the most and least used rooms. Or pass
 from_date / to_date (up to 365 days) instead of days. Read-only.
 
 Endpoint: `kamra.rooms.room_insights`.
+Classification: **Read**.
 
 ### `list_report_packs()`
 
@@ -448,6 +514,7 @@ Department report packs (Front Office, Housekeeping, F&B, Hotel
 Manager) with the sections this user's roles may see. Read-only.
 
 Endpoint: `kamra.custom_reports.list_report_packs`.
+Classification: **Read**.
 
 ### `run_report_pack(pack, from_date, to_date, format, lang)`
 
@@ -456,6 +523,60 @@ defaults to the last 7 days. format=json (default) or html.
 Read-only.
 
 Endpoint: `kamra.custom_reports.run_report_pack`.
+Classification: **Read**.
+
+### `list_guest_reviews(reply_status, reservation, limit)`
+
+Guest reviews from the booking channels, newest first: source, score out
+of 10, text, the linked stay (reservation), reply_status (Not replied, Draft,
+Replied, Failed), the draft and the reply sent.
+
+Endpoint: `kamra.guest_inbox.reviews`.
+Classification: **Read**.
+
+### `draft_review_reply(review, style)`
+
+Write a reply draft for a review in a style (formal, friendly or casual):
+topics from the review text, tone from the score, stay details from the
+linked reservation. Nothing is sent - show the draft to the user.
+
+Endpoint: `kamra.guest_inbox.draft_review_reply`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
+
+### `send_review_reply(review, text)`
+
+Send the reply to a review through the channel manager. Only after the
+user has read and approved the exact text; pass that text. Refused for the
+Kamra Agent: a person approves every reply.
+
+Endpoint: `kamra.guest_inbox.send_review_reply`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
+
+### `list_channel_message_threads()`
+
+Guest conversations from the booking channels, one per stay: guest,
+channel, the last message and when.
+
+Endpoint: `kamra.guest_inbox.message_threads`.
+Classification: **Read**.
+
+### `read_channel_messages(reservation)`
+
+A stay's messages with the guest on its booking channel, oldest first.
+
+Endpoint: `kamra.guest_inbox.reservation_messages`.
+Classification: **Read**.
+
+### `send_channel_message(reservation, text)`
+
+Send a message to the guest of a stay through the booking channel it
+came from. Confirm the text with the user first.
+
+Endpoint: `kamra.guest_inbox.send_reservation_message`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
 
 ## Ops
 
@@ -466,6 +587,7 @@ Housekeeping, Room Service, Maintenance, Front Desk, Concierge,
 Complaint, Other. Priority sets the SLA.
 
 Endpoint: `kamra.api.create_ticket`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `list_tickets(show_closed)`
@@ -473,6 +595,7 @@ Mutating - logged to the activity ledger.
 Open service tickets with SLA/overdue status.
 
 Endpoint: `kamra.api.tickets_list`.
+Classification: **Read**.
 
 ### `advance_ticket(ticket, status, resolution_note)`
 
@@ -480,6 +603,7 @@ Move a service ticket along: In Progress, Resolved, Closed, or
 Cancelled. Pass a resolution_note when resolving.
 
 Endpoint: `kamra.api.advance_ticket`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `sla_report(from_date, to_date)`
@@ -488,6 +612,7 @@ Guest request (ticket) SLA over a date range: resolution and breach
 rates by category and priority, and the overdue queue. Read-only.
 
 Endpoint: `kamra.reports.sla_report`.
+Classification: **Read**.
 
 ## Housekeeping
 
@@ -497,6 +622,7 @@ Housekeeping phone view: prioritized task queue and room board.
 Checkout cleans for rooms with an arrival today jump the queue.
 
 Endpoint: `kamra.api.hk_queue`.
+Classification: **Read**.
 
 ### `hk_update_task(task, status)`
 
@@ -504,6 +630,7 @@ Start or complete a housekeeping task. Status: In Progress, Done,
 or Verified.
 
 Endpoint: `kamra.api.hk_update_task`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `hk_assign_task(task, user)`
@@ -511,6 +638,7 @@ Mutating - logged to the activity ledger.
 Supervisor hands a task to a specific housekeeper (awaits accept).
 
 Endpoint: `kamra.api.hk_assign_task`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `hk_claim_task(task)`
@@ -518,6 +646,7 @@ Mutating - logged to the activity ledger.
 Housekeeper takes an unassigned task from the pool for themselves.
 
 Endpoint: `kamra.api.hk_claim_task`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `set_room_hk_status(room, status)`
@@ -526,6 +655,7 @@ Set a room's housekeeping status: Clean, Dirty, Inspected, Ready,
 or Out of Order.
 
 Endpoint: `kamra.api.set_housekeeping_status`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `hk_post_consumable(room, charge_type, description, amount)`
@@ -534,6 +664,7 @@ Housekeeping posts Minibar or Laundry found in a room onto the
 in-house guest's folio. Other charge types are refused.
 
 Endpoint: `kamra.api.hk_post_consumable`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ## Billing
@@ -543,6 +674,7 @@ Mutating - logged to the activity ledger.
 The guest's bill: charge lines, payments, GST, balance.
 
 Endpoint: `kamra.api.get_folio`.
+Classification: **Read**.
 
 ### `add_folio_charge(folio, charge_type, description, amount, gst_rate)`
 
@@ -550,6 +682,7 @@ Post a charge to an open folio (F&B, minibar, laundry, late
 checkout…). Amount is pre-tax.
 
 Endpoint: `kamra.api.add_folio_charge`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `post_stay_charge(reservation, charge_type, description, amount, gst_rate, is_alcohol)`
@@ -560,6 +693,7 @@ unruled charges to the guest. Prefer this over add_folio_charge when
 you don't know which folio should carry the line.
 
 Endpoint: `kamra.api.post_stay_charge`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `split_folio_charge(from_folio, charge_row, to_folio, percent, amount)`
@@ -570,6 +704,7 @@ part that moves to to_folio). Use get_folio first to find folio and
 charge row names.
 
 Endpoint: `kamra.api.split_folio_charge`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `stay_folios(reservation)`
@@ -578,6 +713,7 @@ All folios of a stay (guest / extra / company / group) with
 balances - plus the group master when the stay is on a block.
 
 Endpoint: `kamra.api.reservation_folios`.
+Classification: **Read**.
 
 ### `record_payment(folio, mode, amount, reference, kind, currency, idempotency_key, card_network, card_last4)`
 
@@ -590,6 +726,7 @@ hotel's rate for today (see exchange_rates) and refuses if none
 is set. Confirm the amount and currency with staff before calling.
 
 Endpoint: `kamra.api.add_folio_payment`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `exchange_rates()`
@@ -602,6 +739,7 @@ convert at the buy rate set for today's business date. Finance
 fetches or types missing rates; agents cannot. Read-only.
 
 Endpoint: `kamra.ledger.list_exchange_rates`.
+Classification: **Read**.
 
 ### `folio_in_currency(folio, currency)`
 
@@ -610,6 +748,7 @@ today's rate, rounded up to the cent. Display only: the bill and
 tax invoice stay in the hotel's currency. Read-only.
 
 Endpoint: `kamra.ledger.folio_in_currency`.
+Classification: **Read**.
 
 ### `void_charge(folio, charge_row, reason)`
 
@@ -620,6 +759,7 @@ charge line's id (`name` from get_folio). For settled/invoiced bills
 use apply_allowance.
 
 Endpoint: `kamra.api.void_folio_charge`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `apply_allowance(folio, amount, reason, gst_rate, reason_code)`
@@ -632,6 +772,7 @@ with a request id, and nothing is on the bill until a manager
 approves it. You can ask, never approve.
 
 Endpoint: `kamra.api.post_allowance`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `allowance_requests(status, folio)`
@@ -640,6 +781,7 @@ Allowances waiting for a manager's approval (status Pending), or
 decided ones (Approved / Rejected) with who decided and why.
 
 Endpoint: `kamra.api.allowance_requests`.
+Classification: **Read**.
 
 ### `open_guest_bills(reservation, names)`
 
@@ -649,6 +791,7 @@ The main guest keeps the stay's Guest folio. Then use
 share_folio_charges to share the room nights.
 
 Endpoint: `kamra.api.open_guest_bills`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `share_folio_charges(from_folio, charge_rows, to_folios, shares)`
@@ -658,6 +801,7 @@ guests' bills: evenly, or by shares (a percent per other bill, in
 the order of to_folios). The source bill keeps the rest.
 
 Endpoint: `kamra.api.share_folio_charges`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `change_stay_company(reservation, company, reason, move)`
@@ -670,6 +814,7 @@ control; an agent can't override a credit block. Confirm with
 staff first and give the reason.
 
 Endpoint: `kamra.api.change_stay_company`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `move_charges(from_folio, charge_rows, to_folio)`
@@ -678,6 +823,7 @@ Move charge lines to another folio of the same stay or group.
 charge_rows is a list of charge line names from get_folio.
 
 Endpoint: `kamra.api.transfer_folio_charges`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `refund_payment(folio, payment_row, amount, mode, reason, reason_code, idempotency_key)`
@@ -691,6 +837,7 @@ credit. A security deposit is refunded with refund_deposit. Confirm
 the amount with staff first.
 
 Endpoint: `kamra.api.refund_folio_payment`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `correct_folio_charge(folio, charge_row, reason, amount, gst_rate, charge_type, description, reason_code, idempotency_key)`
@@ -703,6 +850,7 @@ reason_code). Room nights change through the stay's rate, not here;
 settled bills need a credit note.
 
 Endpoint: `kamra.api.correct_folio_charge`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `folio_statement(folio)`
@@ -714,6 +862,7 @@ credits and running balance; tax summary; company payments that
 cleared it (allocations). Read-only.
 
 Endpoint: `kamra.api.folio_invoice`.
+Classification: **Read**.
 
 ### `transfer_folio_charge(from_folio, charge_rows, to_folio, to_company, to_reservation, reason, idempotency_key)`
 
@@ -725,6 +874,7 @@ to_reservation (another checked-in stay here: Finance or Hotel Admin
 only, reason required). Lines keep their GL code.
 
 Endpoint: `kamra.api.transfer_folio_charges`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `list_cashier_sessions(business_date, to_date, status, limit)`
@@ -735,6 +885,7 @@ terminal, system totals per method, expected, counted, variance and
 its review. Read-only.
 
 Endpoint: `kamra.cashier.list_sessions`.
+Classification: **Read**.
 
 ### `cashier_session_detail(session)`
 
@@ -744,6 +895,7 @@ time order, the cashier and the supervisor who approved a variance.
 Read-only.
 
 Endpoint: `kamra.cashier.session_report`.
+Classification: **Read**.
 
 ### `close_folio(folio)`
 
@@ -753,6 +905,7 @@ part_settle_folio (Settle & continue stay) so tonight's charges still
 have an open bill. Confirm with staff. Irreversible.
 
 Endpoint: `kamra.api.close_folio`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `send_payment_link(folio)`
@@ -761,6 +914,7 @@ Create an online payment link (the property's payment gateway) for a folio's out
 (SMS/email to the guest when contact details exist).
 
 Endpoint: `kamra.api.folio_payment_link`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `send_deposit_link(reservation, amount)`
@@ -771,6 +925,7 @@ given. When the guest pays, it posts to the folio as an Advance and
 confirms a held booking. Returns the link and a ready-to-send message.
 
 Endpoint: `kamra.api.deposit_payment_link`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `company_credit_status(company, amount)`
@@ -783,6 +938,7 @@ control. Read-only. Bookings on company billing and check-outs run
 the same check; an agent can't override a block.
 
 Endpoint: `kamra.credit.company_credit_status`.
+Classification: **Read**.
 
 ### `city_ledger_aging()`
 
@@ -792,6 +948,7 @@ due date. Buckets per account and in totals: not due, 1 to 30 days,
 Read-only  -  use it to answer who owes money and how late.
 
 Endpoint: `kamra.ledger.city_ledger_aging`.
+Classification: **Read**.
 
 ### `ar_accounts()`
 
@@ -801,6 +958,7 @@ whether it is restricted. Use the `name` it returns as `account` for
 ar_account_detail and create_ar_invoice. Read-only.
 
 Endpoint: `kamra.receivables.ar_accounts`.
+Classification: **Read**.
 
 ### `ar_account_detail(account)`
 
@@ -810,6 +968,7 @@ each open bill with its due date and days late, and recent payments.
 Read-only.
 
 Endpoint: `kamra.ledger.city_ledger_account`.
+Classification: **Read**.
 
 ### `company_monthly_bill(account, month)`
 
@@ -820,6 +979,7 @@ Each stay keeps its own tax invoice; this is the monthly summary.
 Read-only.
 
 Endpoint: `kamra.statements.company_monthly_bill`.
+Classification: **Read**.
 
 ### `create_ar_invoice(account, lines, reference)`
 
@@ -833,6 +993,7 @@ an agent can't override a block. Refused on a restricted account.
 Confirm the lines and total with the user first.
 
 Endpoint: `kamra.receivables.create_ar_invoice`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `create_ar_account(company, account_number, credit_limit, use_default_credit_days, credit_days, billing_address, restricted, restricted_reason, idempotency_key)`
@@ -846,6 +1007,7 @@ takes no new bills. One account per company per property. Needs a
 Finance or Hotel Admin user.
 
 Endpoint: `kamra.receivables.save_ar_account`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `update_ar_account(account, account_number, credit_limit, use_default_credit_days, credit_days, billing_address, restricted, restricted_reason, idempotency_key)`
@@ -856,6 +1018,7 @@ restricted_reason) and lift the restriction. Only the fields you pass
 change. Needs a Finance or Hotel Admin user.
 
 Endpoint: `kamra.receivables.save_ar_account`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `record_ar_payment(account, amount, mode, reference, allocations, received_on, idempotency_key)`
@@ -870,6 +1033,7 @@ left out. Confirm the amount and reference with the user first.
 An agent can't reverse a payment; Finance does that on the account.
 
 Endpoint: `kamra.ledger.city_ledger_settle`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `payables_aging()`
@@ -879,6 +1043,7 @@ date: not due, 1 to 30, 31 to 60, 61 to 90 and 90+ days overdue, with
 totals. Read-only.
 
 Endpoint: `kamra.payables.payables_aging`.
+Classification: **Read**.
 
 ### `vendor_bills(status, vendor)`
 
@@ -888,6 +1053,7 @@ default: not paid or cancelled), "all", or one of Awaiting Approval,
 Approved, Part Paid, Paid, Cancelled. Read-only.
 
 Endpoint: `kamra.payables.vendor_bills`.
+Classification: **Read**.
 
 ### `create_vendor_bill(vendor, bill_date, amount, tax_rate, expense_category, bill_number, due_date, description)`
 
@@ -900,6 +1066,7 @@ approved, Finance or a Hotel Admin pays it in Payables. Agents cannot
 approve or pay.
 
 Endpoint: `kamra.payables.create_vendor_bill`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `cash_forecast(days, opening)`
@@ -913,6 +1080,7 @@ bills out, including draft bills still awaiting approval (flagged
 Read-only.
 
 Endpoint: `kamra.books.cash_forecast`.
+Classification: **Read**.
 
 ### `profit_and_loss(from_date, to_date)`
 
@@ -921,6 +1089,7 @@ year at most): revenue by department before tax, less supplier bills
 by category and petty cash. Not statutory accounts. Read-only.
 
 Endpoint: `kamra.books.profit_and_loss`.
+Classification: **Read**.
 
 ### `balance_sheet(as_of)`
 
@@ -930,6 +1099,7 @@ a date (default today). Not a full balance sheet: no bank, assets,
 loans or equity. Read-only.
 
 Endpoint: `kamra.books.balance_sheet`.
+Classification: **Read**.
 
 ### `security_deposit_status(reservation)`
 
@@ -939,6 +1109,7 @@ still holding up check-out. Withholding and refunding are done by
 staff at the desk (cashier PIN) - not by an agent.
 
 Endpoint: `kamra.api.security_deposit`.
+Classification: **Read**.
 
 ### `collect_security_deposit(reservation, amount, mode, reference, idempotency_key)`
 
@@ -950,6 +1121,7 @@ Pass idempotency_key (new UUID per collect) so a retry does not post
 twice.
 
 Endpoint: `kamra.api.collect_security_deposit`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `waive_security_deposit(reservation, reason)`
@@ -958,6 +1130,7 @@ Waive the property's security deposit for one stay. A reason is
 required and goes on the record; refused once money was taken.
 
 Endpoint: `kamra.api.waive_security_deposit`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `cashier_shift_report(business_date, to_date)`
@@ -966,6 +1139,7 @@ What each cashier took on a business date (or business_date to
 to_date), by payment mode. Read-only.
 
 Endpoint: `kamra.cashier.shift_report`.
+Classification: **Read**.
 
 ### `voids_allowances_report(from_date, to_date)`
 
@@ -973,6 +1147,7 @@ Every void and allowance in a date range, with who did it and why.
 Read-only.
 
 Endpoint: `kamra.reports.void_allowance_report`.
+Classification: **Read**.
 
 ### `list_report_datasets()`
 
@@ -981,6 +1156,7 @@ etc.) with allowed columns and filter ops. Use before save_custom_report
 or run_custom_report. Read-only.
 
 Endpoint: `kamra.custom_reports.list_report_datasets`.
+Classification: **Read**.
 
 ### `list_custom_reports()`
 
@@ -988,6 +1164,7 @@ Saved custom reports for this property that the user can open.
 Read-only.
 
 Endpoint: `kamra.custom_reports.list_custom_reports`.
+Classification: **Read**.
 
 ### `save_custom_report(title, dataset, columns, filters, is_shared, schedule_frequency, schedule_time, schedule_weekday, recipients, name)`
 
@@ -997,6 +1174,7 @@ Create or update a saved custom report: title, dataset id, columns
 update. Only catalog field ids - never invent SQL.
 
 Endpoint: `kamra.custom_reports.save_custom_report`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `run_custom_report(name, dataset, from_date, to_date, columns, filters, format, lang)`
@@ -1006,6 +1184,7 @@ columns/filters). from_date / to_date YYYY-MM-DD. format=json (default),
 csv, or html. Prefer json for agents. Read-only.
 
 Endpoint: `kamra.custom_reports.run_custom_report`.
+Classification: **Read**.
 
 ### `email_custom_report(recipients, name, dataset, from_date, to_date, columns, filters, attach_format, lang)`
 
@@ -1015,6 +1194,7 @@ comma-separated recipients. Pass name for a saved report, or dataset
 to yesterday).
 
 Endpoint: `kamra.custom_reports.email_custom_report`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ## Revenue
@@ -1030,7 +1210,35 @@ owner made by hand is never changed. Always give a
 reason (it goes in the audit trail).
 
 Endpoint: `kamra.api.set_room_rate`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
+
+### `bulk_update_rates(rows, dry_run)`
+
+Set prices and stay restrictions for many room types and date
+ranges in one call, as the Rate calendar and the Stay restrictions
+screen do. Each row: room_type, start_date, end_date, optional
+days_of_week, then price (the night's price), percent (of the base
+price) or clear_price (back to the rate card), and/or min_nights,
+max_nights, closed_to_arrival, closed_to_departure, stop_sell (closes
+the nights for sale) with an optional rate_plan. Rates must fit the
+owner's rate guardrails and the busy-house minimum; at most 400 priced
+nights a call. All rows are saved or none: ok=false lists every bad
+row in errors. Pass dry_run=true to check without saving.
+
+Endpoint: `kamra.rates.bulk_update`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
+
+### `channel_sync_issues(days)`
+
+Channel manager sync errors and warnings per connection over the
+last days (default 7, at most 30): failed pushes, changes the
+provider rejected, retries, rate-limit pauses and missing room
+mappings. Read-only.
+
+Endpoint: `kamra.channel_manager.sync_issues`.
+Classification: **Read**.
 
 ### `list_hurdle_rates()`
 
@@ -1039,6 +1247,7 @@ property: occupancy_from (%), room_type (null means all room types),
 premium_pct (% surcharge), and min_rate (hurdle floor).
 
 Endpoint: `kamra.api.hurdle_rates`.
+Classification: **Read**.
 
 ### `save_hurdle_rate(occupancy_from, premium_pct, min_rate, room_type, name)`
 
@@ -1050,6 +1259,7 @@ existing active tier with the same room_type and occupancy_from
 threshold instead of creating duplicates.
 
 Endpoint: `kamra.api.save_hurdle_rate`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `delete_hurdle_rate(name, occupancy_from, room_type)`
@@ -1058,6 +1268,7 @@ Delete an active demand-based pricing / hurdle rate tier either by
 its document name or by (occupancy_from, optional room_type).
 
 Endpoint: `kamra.api.delete_hurdle_rate`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `occupancy_on_books(start_date, end_date)`
@@ -1068,6 +1279,7 @@ over all rooms. Rooms already sold, not a forecast. Quote the
 figures as returned - never estimate or round them yourself.
 
 Endpoint: `kamra.api.occupancy_on_books`.
+Classification: **Read**.
 
 ## Briefings
 
@@ -1079,6 +1291,7 @@ agent hours saved. Turn this into a short, warm briefing - never
 change the figures.
 
 Endpoint: `kamra.api.owner_briefing`.
+Classification: **Read**.
 
 ### `position_briefing(date)`
 
@@ -1090,6 +1303,7 @@ tier pricing is applying, and a 7-day occupancy outlook. Read it out
 as a crisp shift briefing - never change the figures.
 
 Endpoint: `kamra.api.position_briefing`.
+Classification: **Read**.
 
 ### `manager_flash(date, from_date)`
 
@@ -1099,6 +1313,7 @@ outlook. date YYYY-MM-DD; pass from_date for a range ending on date.
 Read-only.
 
 Endpoint: `kamra.reports.manager_flash`.
+Classification: **Read**.
 
 ### `business_date()`
 
@@ -1106,6 +1321,7 @@ The property's open business date (the day the next night audit
 closes) and today's calendar date. Read-only.
 
 Endpoint: `kamra.reports.business_date`.
+Classification: **Read**.
 
 ### `kpi_snapshots(from_date, to_date)`
 
@@ -1116,6 +1332,7 @@ from_date..to_date YYYY-MM-DD, both included, at most 366 days. A date
 not yet closed has no snapshot. Read-only.
 
 Endpoint: `kamra.reports.kpi_snapshots`.
+Classification: **Read**.
 
 ### `night_audit_report(date)`
 
@@ -1127,6 +1344,7 @@ financial year, and the guest, advance and city ledger balances
 brought and carried forward. Read-only.
 
 Endpoint: `kamra.audit_report.night_audit_report`.
+Classification: **Read**.
 
 ## Night audit
 
@@ -1147,6 +1365,7 @@ business_date is optional; if given it must equal the current
 business date. A day that already closed returns already_ran.
 
 Endpoint: `kamra.api.run_night_audit`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `night_audit_precheck()`
@@ -1161,6 +1380,7 @@ suggested action. blockers lists the checks stopping a manual run;
 can_run is true when there are none.
 
 Endpoint: `kamra.night_audit.night_audit_precheck`.
+Classification: **Read**.
 
 ### `rebuild_audit_pack(audit)`
 
@@ -1169,6 +1389,7 @@ Run (when has_pack is false, or to refresh). Does not re-post charges
 or roll the business date. Pass the audit run name.
 
 Endpoint: `kamra.night_audit.rebuild_audit_pack`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `recover_stuck_business_date()`
@@ -1179,6 +1400,7 @@ Never re-posts room nights. Call only when stuck_date is set on the
 End of Day overview.
 
 Endpoint: `kamra.night_audit.recover_stuck_business_date`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ## Groups
@@ -1191,6 +1413,7 @@ split_folio_charge to move value between a member's bill and the
 master - company pays the stay, guests pay their extras.
 
 Endpoint: `kamra.api.group_folios`.
+Classification: **Read**.
 
 ### `create_group_block(group_name, check_in_date, check_out_date, blocks, company, cutoff_date, venue, event_type, event_date, attendees, customer_phone)`
 
@@ -1201,6 +1424,7 @@ Dec 12" into a live proposal. Starts Open; confirming it holds the rooms
 out of general sale until the cutoff date.
 
 Endpoint: `kamra.api.create_group_block`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `group_pickup_status(group_booking)`
@@ -1211,6 +1435,7 @@ charges), tied event, the main room and the group bill with its
 balance.
 
 Endpoint: `kamra.api.group_detail`.
+Classification: **Read**.
 
 ### `create_group_booking(group_name, check_in_date, check_out_date, rooms, guest_name, phone, company, group_type, master_index, master_pays, meal_plan)`
 
@@ -1224,6 +1449,7 @@ master_pays covers for every room on one group bill: "Room only"
 and reported. Prices come from the rate card.
 
 Endpoint: `kamra.api.create_group_booking`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `settle_group_bill(group_booking, mode, amount, to_city_ledger, reference, card_network, card_last4)`
@@ -1234,6 +1460,7 @@ with credit, set to_city_ledger. The bill closes and is invoiced once
 its balance is 0. Check group_pickup_status for the balance first.
 
 Endpoint: `kamra.api.settle_group_bill`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `pickup_group_room(group_booking, room_type, guest_name, phone, adults, children, idempotency_key)`
@@ -1242,6 +1469,7 @@ Name a guest into a group's room block - creates their reservation on
 the group's dates against the held inventory.
 
 Endpoint: `kamra.api.pickup_group_room`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ## Banquets
@@ -1254,6 +1482,7 @@ sell over. Two functions can share a hall morning and evening - only a
 real overlap in hours counts as taken. Run this before every enquiry.
 
 Endpoint: `kamra.banquet.venue_availability`.
+Classification: **Read**.
 
 ### `banquet_catalogue()`
 
@@ -1263,6 +1492,7 @@ podium, stage, decor, laptop, bar. Read this before quoting anything;
 never invent a price.
 
 Endpoint: `kamra.banquet.banquet_catalogue`.
+Classification: **Read**.
 
 ### `banquet_enquiry(venue, event_date, customer_name, event_type, attendees, customer_phone, customer_email, company, end_date, session, start_time, end_time, source, requirements)`
 
@@ -1273,6 +1503,7 @@ Evening / Full Day) and the hours follow it, or session "Custom Hours"
 with start_time and end_time. Check banquet_availability first.
 
 Endpoint: `kamra.banquet.create_enquiry`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_sheet(function)`
@@ -1282,6 +1513,7 @@ every line item with its chargeable flag, the negotiation history,
 payment terms, receipts, and what it still needs from somebody.
 
 Endpoint: `kamra.banquet.function_sheet`.
+Classification: **Read**.
 
 ### `banquet_add_menu(function, menu, qty, rate, chargeable)`
 
@@ -1291,6 +1523,7 @@ package's own plate price. chargeable=0 gives it away - it still prints
 on the event order, it just leaves the quote.
 
 Endpoint: `kamra.banquet.add_menu`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_add_service(function, service_item, qty, rate, chargeable)`
@@ -1300,6 +1533,7 @@ decor, laptop, bar. The catalogue decides chargeable by default; pass
 chargeable=0 to throw it in for this function.
 
 Endpoint: `kamra.banquet.add_service`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_negotiate(function, discount_amount, venue_rental, note)`
@@ -1310,6 +1544,7 @@ before and after, so the fourth revision stays explainable. Confirm the
 new total with the user before calling.
 
 Endpoint: `kamra.banquet.negotiate`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_payment_terms(function, terms, note)`
@@ -1319,6 +1554,7 @@ A term stated as a percentage follows the quote as it moves; one stated
 as an amount is a number both sides agreed and stays put.
 
 Endpoint: `kamra.banquet.set_payment_terms`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_record_receipt(function, amount, mode, kind, reference)`
@@ -1327,6 +1563,7 @@ Record money in against a function (Advance / Payment / Security
 Deposit / Refund).
 
 Endpoint: `kamra.banquet.record_receipt`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_status(function, status, reason)`
@@ -1337,6 +1574,7 @@ the hall and will refuse a clash with another confirmed function. A
 confirmed function is completed with banquet_close_out, not here.
 
 Endpoint: `kamra.banquet.set_status`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_link_group(function, group_booking)`
@@ -1346,6 +1584,7 @@ rides the group's master folio when it is posted to the bill, or untie
 it by leaving group_booking empty. Refused once the function is billed.
 
 Endpoint: `kamra.banquet.link_group`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_quote(function, valid_days)`
@@ -1354,6 +1593,7 @@ Stamp a quotation - bumps the version, dates it, and returns the whole
 document so it can be read back or emailed.
 
 Endpoint: `kamra.banquet.generate_quote`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_event_order(function)`
@@ -1363,6 +1603,7 @@ and AV teams work the day from, with the menus expanded into courses.
 Only a confirmed function gets one.
 
 Endpoint: `kamra.banquet.generate_beo`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_document(function, kind)`
@@ -1372,6 +1613,7 @@ beo, pack_list, invoice. The pack list is what physically has to reach
 the hall, complimentary items included.
 
 Endpoint: `kamra.banquet.banquet_document`.
+Classification: **Read**.
 
 ### `banquet_pipeline(from_date, to_date, months)`
 
@@ -1380,6 +1622,7 @@ confirmed, what's still in play, what's outstanding, the conversion
 rate, and why business went away. Dated on the event, not the enquiry.
 
 Endpoint: `kamra.banquet.banquet_pipeline`.
+Classification: **Read**.
 
 ### `banquet_reminders(days)`
 
@@ -1388,6 +1631,7 @@ about to lapse, payments due, event orders missing before the date,
 functions confirmed with nothing received.
 
 Endpoint: `kamra.banquet.banquet_reminders`.
+Classification: **Read**.
 
 ### `banquet_month(month)`
 
@@ -1398,6 +1642,7 @@ can take a morning conference and an evening wedding on the same day.
 month is YYYY-MM; omit for the current one.
 
 Endpoint: `kamra.banquet.month_availability`.
+Classification: **Read**.
 
 ### `banquet_close_out(function, damage_amount, damage_note, pax_actual, refund_deposit)`
 
@@ -1407,6 +1652,7 @@ required, and you can't deduct more than is held - and returns the rest
 as a real refund line. Closes the function.
 
 Endpoint: `kamra.banquet.close_out`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `banquet_register(register, from_date, to_date)`
@@ -1418,6 +1664,7 @@ mode), sales (revenue rolled up by hall, event type, session and
 source).
 
 Endpoint: `kamra.banquet.banquet_register`.
+Classification: **Read**.
 
 ### `banquet_menu_card(function)`
 
@@ -1425,6 +1672,7 @@ What will actually be served, course by course, with no prices on it
 -  the sheet the customer signs off and the kitchen cooks from.
 
 Endpoint: `kamra.banquet.menu_card`.
+Classification: **Read**.
 
 ### `banquet_receipt_document(function, receipt)`
 
@@ -1432,6 +1680,7 @@ One receipt as a document the customer can keep, with the amount in
 words and the running balance on the function.
 
 Endpoint: `kamra.banquet.receipt_document`.
+Classification: **Read**.
 
 ## F&B
 
@@ -1440,24 +1689,28 @@ Endpoint: `kamra.banquet.receipt_document`.
 List F&B outlets (restaurant, bar, room service) for this property.
 
 Endpoint: `kamra.pos.outlets`.
+Classification: **Read**.
 
 ### `pos_menu(outlet)`
 
 Menu items for an outlet (with courses, prices, allergens).
 
 Endpoint: `kamra.pos.pos_menu`.
+Classification: **Read**.
 
 ### `pos_table_map(outlet)`
 
 Floor plan: tables with occupancy, open checks, and reservations.
 
 Endpoint: `kamra.pos.table_map`.
+Classification: **Read**.
 
 ### `pos_open_orders(outlet)`
 
 Open POS checks at an outlet.
 
 Endpoint: `kamra.pos.open_orders`.
+Classification: **Read**.
 
 ### `pos_order_detail(order)`
 
@@ -1466,6 +1719,7 @@ One POS order: items, KOTs, totals, payment state, who served it
 times (fired_at, started_at, prepared_at, picked_up_at).
 
 Endpoint: `kamra.pos.order_detail`.
+Classification: **Read**.
 
 ### `pos_create_order(outlet, items, table_no, room, reservation, guests, customer_name, customer_phone, order_type, notes)`
 
@@ -1473,6 +1727,7 @@ Open a POS check. items = [{item, qty, notes?}]. Optionally bind
 table_no and/or a room/reservation for room charge.
 
 Endpoint: `kamra.pos.create_order`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `pos_add_items(order, items)`
@@ -1480,6 +1735,7 @@ Mutating - logged to the activity ledger.
 Add items to an open POS order. items = [{item, qty, notes?}].
 
 Endpoint: `kamra.pos.add_items`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `pos_confirm_order(order)`
@@ -1487,6 +1743,7 @@ Mutating - logged to the activity ledger.
 Confirm a draft order so it can be fired to the kitchen.
 
 Endpoint: `kamra.pos.confirm_order`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `pos_fire_kot(order, course)`
@@ -1494,6 +1751,7 @@ Mutating - logged to the activity ledger.
 Fire a kitchen order ticket (whole check or one course).
 
 Endpoint: `kamra.pos.fire_kot`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `pos_send_order(outlet, items, table_no, room, reservation, guests, order_type, customer_name, customer_phone, delivery_address, allergy_note, notes, waiter)`
@@ -1504,6 +1762,7 @@ pos_create_order is for a check you will fire later. items = [{item,
 qty, notes?}]. Optionally bind table_no and/or a room/reservation.
 
 Endpoint: `kamra.pos.send_order`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `pos_send_round(order, items)`
@@ -1511,6 +1770,7 @@ Mutating - logged to the activity ledger.
 Add another round to an open POS check and fire it to the kitchen in one step. items = [{item, qty, notes?}].
 
 Endpoint: `kamra.pos.send_round`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `pos_kitchen_queue(outlet)`
@@ -1518,6 +1778,7 @@ Mutating - logged to the activity ledger.
 KDS view of the property's kitchen tickets (optional outlet): open bills, paid, room-charged and complimentary ones with dishes still to make, and tickets made ready in the last 15 minutes. Each item's state is cooking, held, cancelled or done; a ticket with every item done is finished.
 
 Endpoint: `kamra.pos.kitchen_queue`.
+Classification: **Read**.
 
 ### `pos_pay_order(order, mode, card_network, card_last4)`
 
@@ -1525,6 +1786,7 @@ Settle a POS check. mode: a payment mode the property offers (Cash, Card, ...) o
 Confirm the total with staff before calling.
 
 Endpoint: `kamra.pos.pay_order`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `pos_orders(outlet, date, to_date, q, state)`
@@ -1536,6 +1798,7 @@ cancelled. Viewing today also lists bills still open from earlier
 days. q searches bill/KOT number, table, room and customer.
 
 Endpoint: `kamra.pos.orders_list`.
+Classification: **Read**.
 
 ### `pos_cancel_order(order, reason)`
 
@@ -1546,6 +1809,7 @@ voided by a supervisor at the till, never by an agent. Check with
 pos_order_detail first (kitchen_lines must be 0).
 
 Endpoint: `kamra.pos.cancel_order`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `pos_move_room_bill(order, room, reason)`
@@ -1557,6 +1821,7 @@ right guest's (liquor never on a company bill). Confirm the room with
 the user first.
 
 Endpoint: `kamra.pos.move_room_bill`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `pos_remove_item(order, item_row)`
@@ -1566,6 +1831,7 @@ POS bill (row id from pos_order_detail). Lines the kitchen already has
 are refused, and so is the last line (cancel the bill instead).
 
 Endpoint: `kamra.pos.remove_item`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `pos_room_lookup(room, last_name)`
@@ -1575,6 +1841,7 @@ Find an in-house guest to charge: by room number and/or last name
 guest name, reservation and departure date.
 
 Endpoint: `kamra.pos_interface.pos_room_lookup`.
+Classification: **Read**.
 
 ### `pos_post_room_charge(ticket_id, amount, description, room, reservation, charge_type, is_alcohol, outlet_name)`
 
@@ -1585,6 +1852,7 @@ rules pick the folio; alcohol (is_alcohol=true) always goes to the
 guest's own folio. Confirm the amount with staff before calling.
 
 Endpoint: `kamra.pos_interface.pos_post_room_charge`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `outlets()`
@@ -1593,6 +1861,7 @@ The property's restaurants, bars and other outlets. Call before
 outlet_dashboard or wastage_report to get an outlet id. Read-only.
 
 Endpoint: `kamra.pos.outlets`.
+Classification: **Read**.
 
 ### `outlet_dashboard(outlet, date, to_date)`
 
@@ -1601,6 +1870,7 @@ and tender, open bills, NC / voids / cancellations, kitchen times.
 Pass to_date for a range starting on date. Read-only.
 
 Endpoint: `kamra.pos.outlet_dashboard`.
+Classification: **Read**.
 
 ### `wastage_report(outlet, days)`
 
@@ -1608,6 +1878,7 @@ Food cooked and then voided over the last N days (default 30), with
 its cost; optionally for one outlet. Read-only.
 
 Endpoint: `kamra.inventory.wastage_report`.
+Classification: **Read**.
 
 ## Laundry
 
@@ -1616,12 +1887,14 @@ Endpoint: `kamra.inventory.wastage_report`.
 Laundry ops board: pickups, in-plant, ready, deliveries outstanding.
 
 Endpoint: `kamra.laundry.laundry_board`.
+Classification: **Read**.
 
 ### `laundry_rates()`
 
 Rate card for laundry items and service types at this property.
 
 Endpoint: `kamra.laundry.laundry_rates`.
+Classification: **Read**.
 
 ### `laundry_collect(room, items, express, order, notes)`
 
@@ -1630,6 +1903,7 @@ Bills from the rate card; express=true for rush. Pass order to fill
 a prior pickup request.
 
 Endpoint: `kamra.laundry.collect_laundry`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `laundry_status(order, status)`
@@ -1638,6 +1912,7 @@ Advance a laundry bag: Collected → In Process → Ready (one step
 at a time). Use laundry_deliver to finish.
 
 Endpoint: `kamra.laundry.laundry_status`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `laundry_deliver(order, shortage_note)`
@@ -1645,6 +1920,7 @@ Mutating - logged to the activity ledger.
 Mark laundry delivered to the guest/room; posts any final charges.
 
 Endpoint: `kamra.laundry.deliver_laundry`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ## Onboarding
@@ -1659,6 +1935,7 @@ numbers:[..]}], meal_plans:[{code,price_per_adult}]}. Confirm the
 mapping with the user before calling.
 
 Endpoint: `kamra.api.setup_property`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `import_bookings(bookings, property)`
@@ -1670,9 +1947,42 @@ otherwise the pricing engine quotes. Returns per-row errors - report
 them to the user rather than silently dropping rows.
 
 Endpoint: `kamra.api.import_bookings`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ## Channels
+
+### `list_channel_connections()`
+
+This property's channel-manager connections (Channex, STAAH, AioSell):
+id, provider, active, mapped room types and the last availability push.
+Use the id with channel_rate_parity and push_channel_content.
+
+Endpoint: `kamra.channel_manager.connection_status`.
+Classification: **Read**.
+
+### `channel_rate_parity(connection, date_from, days)`
+
+Rate parity breaks on one channel-manager connection: per mapped room
+type, rate plan and day, the rate Kamra last sent against the rate the
+channel manager holds and sends on to the OTAs. A break has channel_rate
+null when the channel manager has no rate for that day. supported is
+false when the provider cannot report its rates (only Channex can).
+
+Endpoint: `kamra.channel_manager.rate_parity`.
+Classification: **Read**.
+
+### `push_channel_content(connection)`
+
+Send the property's and each mapped room type's description, photos
+and amenities to the channel manager. Kamra's photos replace the photos
+held there. Returns a report row per item with status accepted or
+rejected and the reason. supported is false when the provider has no
+content API (only Channex has one).
+
+Endpoint: `kamra.channel_manager.push_content`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
 
 ### `guest_search_stay(check_in_date, check_out_date, adults, children, child_ages, voucher_code)`
 
@@ -1680,6 +1990,7 @@ Rooms free for a guest's stay with the real total per meal plan and what is
 due now under the hotel's payment policy. Always search before holding.
 
 Endpoint: `kamra.guest_booking.search`.
+Classification: **Read**.
 
 ### `guest_hold_booking(room_type, check_in_date, check_out_date, guest_name, phone, email, adults, children, child_ages, meal_plan, special_requests, voucher_code, idempotency_key)`
 
@@ -1688,6 +1999,7 @@ hotel confirms it at once; otherwise it is held until hold_expires_on - send
 guest_payment_link before then. Pass an idempotency_key so a retry can't book twice.
 
 Endpoint: `kamra.guest_booking.hold`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `guest_payment_link(reservation)`
@@ -1696,6 +2008,7 @@ A payment link (the hotel's gateway) for the advance still due on a booking this
 connection made. Paying it confirms the booking.
 
 Endpoint: `kamra.guest_booking.payment_link`.
+Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
 ### `guest_confirm_booking(reservation)`
@@ -1703,6 +2016,7 @@ Mutating - logged to the activity ledger.
 Confirm a held booking - refused until the advance is paid (or nothing was due).
 
 Endpoint: `kamra.guest_booking.confirm`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `guest_booking_status(reservation)`
@@ -1711,3 +2025,4 @@ Status, dates, total, advance paid and still due, and hold expiry of a booking
 this connection made.
 
 Endpoint: `kamra.guest_booking.status`.
+Classification: **Read**.

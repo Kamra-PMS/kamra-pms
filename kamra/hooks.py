@@ -39,8 +39,10 @@ scheduler_events = {
 		# 09:00 - send self check-in links to upcoming arrivals, for properties
 		# that turned the setting on (a plain automation, not an agent)
 		# (and company payment reminders, off unless a property turns them on)
+		# (and post-stay / win-back messages, off unless a property turns them on)
 		"0 9 * * *": ["kamra.prearrival.run_prearrival_outreach",
-		              "kamra.statements.run_payment_reminders"],
+		              "kamra.statements.run_payment_reminders",
+		              "kamra.guest_outreach.run_guest_outreach"],
 		# every 15 min - escalate overdue housekeeping tasks up the ladder;
 		# also release expired Held / Pending Payment reservations (ADR-006)
 		# and, past the property's release time, today's non-guaranteed
@@ -56,6 +58,8 @@ scheduler_events = {
 			"kamra.no_show.release_non_guaranteed_arrivals",
 			# iCal calendars from Airbnb, Vrbo, Booking.com (kamra.ical)
 			"kamra.ical.sync_all",
+			# guest reviews and channel messages (#537), in case a webhook was lost
+			"kamra.guest_inbox.pull_all_inbox",
 			# properties that check arrivals in / departures out by themselves
 			# (off unless a property turns it on)
 			"kamra.auto_stay.run_auto_stays",
@@ -120,9 +124,13 @@ required_apps = ["payments"]
 # kamra_uae APP declares its own to claim "United Arab Emirates".
 kamra_localization = {
 	"India": "kamra.localization.india",
+	"United States": "kamra.localization.united_states",
 	"Indonesia": "kamra.localization.indonesia",
 	"Thailand": "kamra.localization.thailand",
+	"Vietnam": "kamra.localization.vietnam",
+	"Viet Nam": "kamra.localization.vietnam",
 	"Malaysia": "kamra.localization.malaysia",
+	"Singapore": "kamra.localization.singapore",
 	"United Arab Emirates": "kamra.localization.uae",
 	"Saudi Arabia": "kamra.localization.saudi",
 	"Brazil": "kamra.localization.brazil",
@@ -292,7 +300,7 @@ _PROPERTY_SCOPED = (
 	"Exchange Transaction", "Experience", "External POS Charge", "Floor", "Folio", "Folio Ledger Entry",
 	"Folio Reprint", "Group Booking", "Holiday Package", "Housekeeping Task", "Hurdle Rate",
 	"Ingredient", "Ingredient Ledger Entry", "Ingredient Stock", "Kamra Custom Report", "Kamra Notification", "Kitchen Printer",
-	"Laundry Order", "Laundry Rate", "Lost And Found Item", "MCP OAuth Grant",
+	"Laundry Order", "Laundry Rate", "Lost And Found Item", "Loyalty Point Entry", "MCP OAuth Grant",
 	"Meal Plan", "Menu Item", "Menu Modifier Group", "Menu Modifier Option", "Night Audit Log", "Night Audit Run", "Outbound Webhook",
 	"Outbound Webhook Delivery", "Payment Gateway Settings",
 	"Petty Cash Voucher", "POS Order", "POS Outlet", "POS Refund", "POS Table Reservation",
@@ -304,7 +312,7 @@ _PROPERTY_SCOPED = (
 	"Reservation",
 	"Long Stay Discount", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season",
 	"Security Deposit", "Sellable Unit", "Service Ticket", "Shift Handover", "SOP Template", "Ticket Event",
-	"Tax Withheld", "Transaction Code", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
+	"Tax Withheld", "Transaction Code", "Turnaway", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
 	"WhatsApp Message", "ZATCA Invoice", "ZATCA Settings",
 )
 

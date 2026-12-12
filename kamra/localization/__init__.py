@@ -17,6 +17,11 @@ existing pack keeps working untouched:
   service_code_for(prop_doc, charge_type) -> dict | None   (per-LINE SAC/HSN)
   tax_split(prop_doc, buyer_tax_id) -> list[(label, share)]
   amount_in_words(prop_doc, amount) -> str
+  tax_parts(prop_doc, rate) -> list[(label, share)]   (the split for ONE
+      rate on the bill, where a country prints each tax of a rate apart)
+
+Optional, for a stay long enough to be exempt from room tax (the US
+permanent-resident rule): long_stay_exempt(property, nights) -> bool
 
 Optional country integrations - absent means "not offered in this country",
 and the accessors refuse rather than fall back to another country's:
@@ -160,6 +165,23 @@ def tax_split(pack, prop_doc, buyer_tax_id: str | None = None):
 	return pack.invoice_context(prop_doc)["split"]
 
 
+def tax_parts(pack, prop_doc, buyer_tax_id, rate):
+	"""How the tax at one rate on this bill is named and divided. A pack
+	whose rates are sums of several taxes (US: state, county and city
+	lodging tax on a room) names each; otherwise the bill's tax_split."""
+	fn = getattr(pack, "tax_parts", None)
+	if fn:
+		return fn(prop_doc, rate)
+	return tax_split(pack, prop_doc, buyer_tax_id)
+
+
+def long_stay_exempt(pack, property: str | None, nights) -> bool:
+	"""Is a stay of this many nights exempt from room tax? No pack says so
+	unless it implements long_stay_exempt."""
+	fn = getattr(pack, "long_stay_exempt", None)
+	return bool(fn and nights and fn(property, int(nights)))
+
+
 def invoice_tax_note(pack) -> str:
 	"""A line under the invoice on how tax is shown (India: GST inclusive),
 	or "" where the pack has none."""
@@ -252,6 +274,31 @@ def outlet_payment_modes(pack) -> list[str]:
 	instant = instant_payment_modes(pack)
 	return [m for m in payment_modes(pack)
 	        if m in ("Cash", "Card", "Bank Transfer") or m in instant]
+
+
+def other_payment_methods(property: str) -> list[str]:
+	"""The property's own ways to pay (#814), one per line in Finance settings,
+	e.g. "Alipay via Lakala". They post as Other, non-cash in the till, with
+	the name kept on the payment. A name that is already a mode is dropped."""
+	from kamra.settings import get_setting
+	taken = {*CORE_PAYMENT_MODES, *payment_modes(pack_for(property)), "UPI",
+	         "QRIS", "Alipay", "WeChat Pay"}
+	out: list[str] = []
+	for line in str(get_setting(property, "other_payment_methods") or "").splitlines():
+		name = " ".join(line.split())[:40]
+		if name and name not in taken and name not in out:
+			out.append(name)
+	return out[:20]
+
+
+def resolve_payment_mode(property: str, mode: str | None,
+                         note: str | None = None) -> tuple[str | None, str | None]:
+	"""A property's own method becomes (Other, "<method> · <note>"); any other
+	mode comes back as given."""
+	if mode and mode not in CORE_PAYMENT_MODES and mode in other_payment_methods(property):
+		note = (note or "").strip()
+		return "Other", (f"{mode} · {note}" if note else mode)[:140]
+	return mode, note
 
 
 def assert_payment_mode(property: str, mode: str | None) -> None:

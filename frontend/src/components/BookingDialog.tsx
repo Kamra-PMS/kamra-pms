@@ -32,6 +32,7 @@ import { petChargeBasis } from "../lib/pets"
 import { useCashierAuth } from "../lib/cashierAuth"
 import DepositPanel, { type DepositState } from "./DepositPanel"
 import CheckInDialog from "./CheckInDialog"
+import { TurnawayLogger, useDeskFeatures } from "./DeskExtras"
 import TillCard, { useTill } from "./TillCard"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardProblem, isCard } from "../lib/cardNetwork"
@@ -133,6 +134,7 @@ export function BookingDialog(props: {
   onBooked: () => void
 }) {
   const { t, tn } = useT()
+  const deskFeatures = useDeskFeatures()
   const [options, setOptions] = useState<BookingOptions | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoting, setQuoting] = useState(false)
@@ -2773,6 +2775,20 @@ export function BookingDialog(props: {
                     {t("Waitlist")}
                   </Button>
                 </div>
+                {deskFeatures?.turnaways && (
+                  <TurnawayLogger
+                    soldOut={saleState(sales?.[form.room_type]) === "sold_out"}
+                    source={walkIn ? "Walk-in" : viaName ? "OTA" : "Phone"}
+                    stay={{
+                      arrival_date: form.check_in_date,
+                      nights: Math.max(1, Number(form.nights) || 1),
+                      room_type: form.room_type,
+                      rooms: 1 + moreRooms.length,
+                      adults: Number(form.adults) || 0,
+                      children: Number(form.children) || 0,
+                    }}
+                  />
+                )}
                 </>
                 )}
               </div>

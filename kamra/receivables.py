@@ -523,7 +523,8 @@ def write_off_ar_bill(account: str, folio: str, amount: float,
 	text = _allowance_reason(reason_code, reason)
 	agent = _is_agent()
 	if agent or _allowance_needs_approval(acc.property, amount, reason_code):
-		if agent or not _may_approve_allowance(acc.property):
+		from kamra.approval_hook import handler
+		if agent or not _may_approve_allowance(acc.property) or handler(acc.property, "allowance"):
 			from kamra.api import agent_channel
 			req = frappe.get_doc({
 				"doctype": "Allowance Request", "kind": "Write Off",

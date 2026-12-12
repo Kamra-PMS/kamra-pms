@@ -595,9 +595,12 @@ def _apply_country_defaults(p: dict):
 	# defaults to India's 18 (packs that read gst_rate_low then see their own)
 	if p.get("gst_rate_low") in (None, "") and getattr(pack, "DEFAULT_VAT", None):
 		p["gst_rate_low"] = float(pack.DEFAULT_VAT)
-	# the levy's name follows the country; its % is the operator's to set
+	# the levy's name follows the country; its % is the operator's to set,
+	# unless the pack names a customary one (Singapore's 10% service charge)
 	if not p.get("room_levy_label") and getattr(pack, "ROOM_LEVY_LABEL", None):
 		p["room_levy_label"] = pack.ROOM_LEVY_LABEL
+	if p.get("room_levy_percent") in (None, "") and getattr(pack, "ROOM_LEVY_PERCENT", None):
+		p["room_levy_percent"] = float(pack.ROOM_LEVY_PERCENT)
 
 
 def default_floor(room_number: str) -> str:
@@ -1777,7 +1780,9 @@ def add_folio_charge(folio: str, charge_type: str, description: str,
                      amount: float, gst_rate: float = 0,
                      posting_date: str | None = None, is_alcohol: int = 0,
                      reservation: str | None = None,
-                     levy: int | None = None):
+                     levy: int | None = None, tax_inclusive: int = 0):
+	"""Post a charge typed at the desk. tax_inclusive=1 reads `amount` as the
+	price with the tax in it and takes the tax out; 0 adds the tax on top."""
 	_refuse_opening_balance(charge_type)
 	_refuse_discount_charge(charge_type)
 	# check what the caller sent, before the hotel's own rules pick a rate
@@ -1785,7 +1790,8 @@ def add_folio_charge(folio: str, charge_type: str, description: str,
 		frappe.db.get_value("Folio", folio, "property"), amount, gst_rate)
 	return _post_folio_charge(folio, charge_type, description, amount,
 	                          gst_rate, posting_date, is_alcohol, reservation,
-	                          levy=None if levy is None else cint(levy))
+	                          levy=None if levy is None else cint(levy),
+	                          tax_inclusive=bool(cint(tax_inclusive)))
 
 
 def _refuse_discount_charge(charge_type: str):
@@ -1812,7 +1818,8 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
                        amount: float, gst_rate: float = 0,
                        posting_date: str | None = None, is_alcohol: int = 0,
                        reservation: str | None = None, levy: int | None = None,
-                       rate_is_final: bool = False, key: str | None = None):
+                       rate_is_final: bool = False, key: str | None = None,
+                       tax_inclusive: bool = False):
 	"""Put one charge on a bill. Not whitelisted and does no amount or rate
 	check: a caller that takes an amount or rate from outside calls
 	_check_charge_amount_and_tax on it first. Code that posts rates the
@@ -1825,7 +1832,8 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
 	own service charge, deposits, penalties). Tax goes on top either way.
 
 	`rate_is_final` keeps `gst_rate` as given, 0 included: for a line already
-	taxed on the document it comes from. `key` is stored on the line."""
+	taxed on the document it comes from. `key` is stored on the line.
+	`tax_inclusive` reads `amount` as the price with the tax in it."""
 	_refuse_opening_balance(charge_type)
 	doc = frappe.get_doc("Folio", folio)
 	if doc.status == "Closed":
@@ -1856,7 +1864,7 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
 		"idempotency_key": key,
 	}
 	from kamra.folio import _recalculate, add_extra_lines
-	new_lines = add_extra_lines(doc, line, levy)
+	new_lines = add_extra_lines(doc, line, levy, tax_included=tax_inclusive)
 	_recalculate(doc)
 	doc.save()
 	charge = doc.charges[-new_lines]
@@ -1930,6 +1938,8 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 			return out
 	doc = frappe.get_doc("Folio", folio)
 	from kamra.localization import assert_payment_mode
+	from kamra.localization import resolve_payment_mode
+	mode, reference = resolve_payment_mode(doc.property, mode, reference)
 	assert_payment_mode(doc.property, mode)
 	from kamra.card_network import clean as clean_card
 	card_network, card_last4 = clean_card(mode, card_network, card_last4)
@@ -2169,6 +2179,8 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 		frappe.throw("A refund reason is required.")
 	_pin_guard(folio, pin)
 	doc = frappe.get_doc("Folio", folio)
+	from kamra.localization import resolve_payment_mode
+	mode, reason = resolve_payment_mode(doc.property, mode, reason)
 	if doc.status == "Closed":
 		frappe.throw("This folio is closed - refunds need a credit note "
 		             "via allowance on a new folio.")
@@ -3280,8 +3292,12 @@ def post_allowance(folio: str, amount: float, reason: str = "",
 	text = _allowance_reason(reason_code, reason)
 	_check_allowance_tax(doc.name, gst_rate)
 	if _allowance_needs_approval(doc.property, amount, reason_code):
+		from kamra.approval_hook import handler
 		from kamra.credit import _is_agent
-		if _is_agent() or not _may_approve_allowance(doc.property):
+		# a connected app deciding allowances (approval_hook): even a
+		# manager's own allowance waits for it
+		if _is_agent() or not _may_approve_allowance(doc.property) \
+				or handler(doc.property, "allowance"):
 			req = frappe.get_doc({
 				"doctype": "Allowance Request", "property": doc.property,
 				"folio": doc.name, "reservation": doc.reservation,
@@ -3594,22 +3610,30 @@ def decide_allowance(allowance_request: str, approve: int = 1,
 	if req.status != "Pending":
 		frappe.throw(_("This allowance was already {0}.").format(
 			_(req.status).lower()))
-	approver = (supervisor or "").strip() or frappe.session.user
-	if cint(approve) and approver == req.requested_by:
-		frappe.throw(_("You asked for this allowance; another manager approves it."),
-		             frappe.PermissionError)
-	if not _may_approve_allowance(req.property, approver):
-		frappe.throw(_("{0} can't approve allowances here. It needs: {1}.").format(
-			approver, ", ".join(_(r) for r in _allowance_approver_roles(req.property))),
-			frappe.PermissionError)
-	if supervisor or cint(approve):
-		# an approval is signed with the manager's own PIN every time, even
-		# when they are the one signed in and the property's cashier PIN is off
-		from kamra.authz import verify_supervisor
-		verify_supervisor(req.property, approver,
-		                  supervisor_pin if supervisor else (pin or supervisor_pin))
+	from kamra.approval_hook import handler, is_app, refuse
+	app = handler(req.property, "allowance")
+	if app:
+		# a connected app decides allowances here (approval_hook.decide)
+		if not is_app(app):
+			refuse(app)
+		approver = app.user
 	else:
-		_pin_guard(req.folio, pin)
+		approver = (supervisor or "").strip() or frappe.session.user
+		if cint(approve) and approver == req.requested_by:
+			frappe.throw(_("You asked for this allowance; another manager approves it."),
+			             frappe.PermissionError)
+		if not _may_approve_allowance(req.property, approver):
+			frappe.throw(_("{0} can't approve allowances here. It needs: {1}.").format(
+				approver, ", ".join(_(r) for r in _allowance_approver_roles(req.property))),
+				frappe.PermissionError)
+		if supervisor or cint(approve):
+			# an approval is signed with the manager's own PIN every time, even
+			# when they are the one signed in and the property's cashier PIN is off
+			from kamra.authz import verify_supervisor
+			verify_supervisor(req.property, approver,
+			                  supervisor_pin if supervisor else (pin or supervisor_pin))
+		else:
+			_pin_guard(req.folio, pin)
 	note = (note or "").strip()
 	if cint(approve) and req.get("kind") == "Write Off":
 		# a bad-debt write-off on a company's account (#522): the bill is
@@ -3819,7 +3843,7 @@ def folio_invoice(folio: str):
 	"""
 	from kamra import localization as loc
 
-	from kamra.pricing import levy_for_screen
+	from kamra.pricing import levy_for_screen, rates_include_tax
 	doc = frappe.get_doc("Folio", folio)
 	prop = frappe.get_doc("Property", doc.property)
 	# an Account folio (raised on a company's AR account) has no stay
@@ -3949,13 +3973,15 @@ def folio_invoice(folio: str):
 		},
 		# where staff choose the levy on a charge they post
 		"levy": levy_for_screen(doc.property),
+		# a charge typed at the desk starts as the property quotes its rates
+		"rates_include_tax": rates_include_tax(doc.property),
 		"summary_by_head": sorted(by_head.values(), key=lambda h: -h["total"]),
 		"tax_summary": [
 			{"rate": rate, "taxable": v["taxable"], "total_tax": v["tax"],
 			 "parts": [{"label": label.upper(),
 			            "rate": round(rate * float(share), 4),
 			            "amount": v["tax"] * float(share)}
-			           for label, share in split]}
+			           for label, share in loc.tax_parts(pack, prop, buyer_tax_id, rate)]}
 			for rate, v in sorted(by_rate.items())
 		],
 		# kept for callers written against the pre-v2 shape
@@ -4204,7 +4230,7 @@ def set_guest_blacklist(guest: str, blacklisted: int, reason: str):
 _GUEST_LINKS = [  # every doctype that points at a Guest
 	("Reservation", "guest"), ("Folio", "guest"),
 	("Service Ticket", "guest"), ("Lost And Found Item", "guest"),
-	("Security Deposit", "guest"),
+	("Security Deposit", "guest"), ("Loyalty Point Entry", "guest"),
 	("Venue Booking", "customer"),  # banquet uses customer, not guest
 	("WhatsApp Message", "guest"),
 ]
@@ -10431,7 +10457,8 @@ def property_locale(property: str):
 	localization pack. Drives the frontend's money formatting and tax dropdowns
 	so no screen hardcodes ₹ or GST %. `integrations` says which country
 	integrations (gateways, tax return, ID checks) this property has."""
-	from kamra.localization import front_desk_vocabulary, integrations, pack_for
+	from kamra.localization import (front_desk_vocabulary, integrations,
+	                                other_payment_methods, pack_for)
 	from kamra.pricing import levy_for_screen
 	from kamra.settings import get_setting
 	prop = frappe.get_cached_doc("Property", property)
@@ -10447,7 +10474,9 @@ def property_locale(property: str):
 	        # a dry property hides every alcohol field and label
 	        "sells_alcohol": bool(int(get_setting(property, "sells_alcohol") or 0)),
 	        # the levy's name where staff choose it on an extra (else null)
-	        "levy_choice": levy_for_screen(property)}
+	        "levy_choice": levy_for_screen(property),
+	        # the property's own ways to pay, posted as Other (#814)
+	        "other_payment_methods": other_payment_methods(property)}
 
 
 @frappe.whitelist(methods=["POST"])

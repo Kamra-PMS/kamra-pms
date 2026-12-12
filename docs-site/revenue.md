@@ -240,6 +240,21 @@ refuse a booking that comes in from a channel.
 Season **Minimum nights** still works as before, and is not sent to the
 channel manager.
 
+## Change many dates in one go (API and AI)
+
+An AI agent or a connected app can set prices and stay restrictions for
+many room types and date ranges in one call: the `bulk_update_rates` MCP
+tool, or `kamra.rates.bulk_update` in the [API reference](/api-reference).
+Each row is a room type, a start and end date and, if you like, some days
+of the week. A row can set a price, a percentage or clear a price, as the
+Rate calendar does. It can also add a stay restriction, as **Revenue →
+Stay restrictions** does. Stop-sell closes the nights for sale.
+
+Kamra checks every row the same way as the Rate calendar: the
+guardrails, the busy-house minimum and the dates. If one row is wrong,
+nothing is saved, and the answer lists each wrong row and why. It needs
+the same right as typing a price in the Rate calendar.
+
 ## Add meal plans
 
 1. Open **Revenue → Meal Plans → New**.

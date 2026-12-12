@@ -211,7 +211,9 @@ def catalog_index(property_slug: str | None = None):
 					ORDER BY rt.base_price, m.idx LIMIT 1""", p.name)
 				p["hero_image"] = cover[0][0] if cover else None
 		return {"mode": "properties", "properties": properties,
-		        "ui_locale": _public_locale(properties[0].name)}
+		        "ui_locale": _public_locale(properties[0].name),
+		        # the search across properties (#868): radii only when switched on
+		        "radius_km": list(RADII_KM) if _radius_on(properties) else []}
 
 	property_name = properties[0].name if properties else default_property()
 	prop = frappe.get_doc("Property", property_name)
@@ -556,6 +558,213 @@ def search_stay(property: str, check_in_date: str, check_out_date: str,
 		}
 
 	return _eval_party(adults, children, ages)
+
+
+# --- search across properties (#868) ----------------------------------------
+
+RADII_KM = (5, 10, 25, 50)
+# ponytail: each property is one search_stay; cap the properties quoted per
+# search, and page the results if a site ever has more live properties nearby
+MAX_SEARCH_PROPERTIES = 20
+LOOKUP_TIMEOUT = (3, 5)  # seconds: connect, read
+
+
+def _radius_on(properties) -> bool:
+	"""The distance choice shows when any live property switched it on."""
+	from kamra.settings import get_setting
+	return any(get_setting(p.name, "location_search_radius") for p in properties)
+
+
+def _place_lookup(properties) -> tuple[str, str]:
+	"""(provider, url) from the first live property that set one; else ("None", "")."""
+	from kamra.settings import get_setting
+	for p in sorted(p.name for p in properties):
+		kind, url = get_setting(p, "place_lookup"), (get_setting(p, "place_lookup_url") or "").strip()
+		if kind in ("Photon", "Nominatim") and url:
+			return kind, url
+	return "None", ""
+
+
+def _lookup_private_ok() -> bool:
+	# a geocoder on this server's own network; set by whoever runs the server
+	return bool(cint(frappe.conf.get("kamra_place_lookup_allow_private")))
+
+
+def check_place_lookup_url(url: str | None) -> str:
+	"""The address the server calls for every guest search, so it must not
+	reach the server's own network (SSRF) unless site config allows it."""
+	url = (url or "").strip()
+	if not url or _lookup_private_ok():
+		return url
+	from kamra.webhooks import validate_target_url
+	try:
+		return validate_target_url(url)
+	except frappe.ValidationError:
+		frappe.clear_messages()
+		frappe.throw(_("The place lookup address must be a public https:// address."))
+		raise
+
+
+def _lookup_get(url: str, params: dict):
+	"""GET the place lookup with a timeout, no redirects, and (unless site
+	config allows a private geocoder) a connect that refuses internal
+	addresses, as webhooks do."""
+	import requests
+	url = check_place_lookup_url(url)
+	with requests.Session() as s:
+		if not _lookup_private_ok():
+			from kamra.webhooks import _guarded_adapter
+			s.mount("http://", _guarded_adapter())
+			s.mount("https://", _guarded_adapter())
+		resp = s.get(url, params=params, timeout=LOOKUP_TIMEOUT, allow_redirects=False,
+		             headers={"User-Agent": "Kamra PMS booking engine"})
+		resp.raise_for_status()
+		return resp.json()
+
+
+def _geocode(place: str, properties) -> tuple[float, float] | None:
+	"""(lat, lon) of a place from the configured provider; None without one
+	or when it fails. Answers are cached, so a guest typing cannot flood it."""
+	kind, url = _place_lookup(properties)
+	if kind == "None" or not place:
+		return None
+	key = f"kamra:place_lookup:{kind}:{url}:{place.lower()}"
+	cached = frappe.cache.get_value(key, expires=True)
+	if cached is not None:
+		return tuple(cached) if cached else None
+	point = None
+	try:
+		if kind == "Photon":
+			lon, lat = _lookup_get(url, {"q": place, "limit": 1})["features"][0]["geometry"]["coordinates"]
+		else:
+			hit = _lookup_get(url, {"q": place, "limit": 1, "format": "jsonv2"})[0]
+			lat, lon = hit["lat"], hit["lon"]
+		point = (float(lat), float(lon))
+	except Exception as e:
+		frappe.logger("kamra").warning(f"place lookup failed for {kind}: {e}")
+	frappe.cache.set_value(key, list(point) if point else [],
+	                       expires_in_sec=86400 if point else 300)
+	return point
+
+
+def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
+	"""Great-circle distance (haversine)."""
+	from math import asin, cos, radians, sin, sqrt
+	lat1, lon1, lat2, lon2 = map(radians, (*a, *b))
+	h = sin((lat2 - lat1) / 2) ** 2 + cos(lat1) * cos(lat2) * sin((lon2 - lon1) / 2) ** 2
+	return 2 * 6371.0088 * asin(sqrt(h))
+
+
+@frappe.whitelist(allow_guest=True)
+@rate_limit(limit=60, seconds=3600)
+def search_properties(check_in_date: str, check_out_date: str, place: str | None = None,
+                      adults: int = 2, children: int = 0, radius_km: int | None = None,
+                      child_ages=None):
+	"""/book on a site with more than one live property: every room type that
+	can take the stay, with the same all-in price as search_stay.
+
+	`place` matches a property's name, city, state or address or a room
+	type's location (every word must appear). With a place lookup set up,
+	the place is also found on the map; without one, the first match is the
+	centre. `radius_km` (5/10/25/50, only when the operator switched it on)
+	adds everything that close to the centre. Coordinates come from the room
+	type, else its property. Properties with the booking page off never show."""
+	props = frappe.get_all(
+		"Property", filters={"booking_engine_enabled": 1, "disabled": 0},
+		fields=["name", "property_name", "page_slug", "city", "state", "address_line",
+		        "hero_image", "latitude", "longitude"])
+	if len(props) < 2:
+		frappe.throw(_("Search across properties is not available on this site."))
+	nights = date_diff(check_out_date, check_in_date)
+	if nights < 1:
+		frappe.throw("Check-out must be after check-in.")
+	if nights > 30:
+		frappe.throw("Stays longer than 30 nights: please contact the hotel.")
+	_party(None, adults, children, None)
+	place = " ".join((place or "").split())[:100]
+	words = [w for w in re.split(r"[\s,]+", place.lower()) if w]
+	radius = cint(radius_km) if cint(radius_km) in RADII_KM and _radius_on(props) else 0
+
+	by_name = {p.name: p for p in props}
+	pins = []
+	for rt in frappe.get_all(
+		"Room Type", filters={"property": ["in", list(by_name)], "disabled": 0},
+		fields=["name", "property", "room_type_name", "location_name", "location_address",
+		        "latitude", "longitude"]):
+		p = by_name[rt.property]
+		# Float fields store 0 when blank: 0, 0 is "no pin"
+		src = rt if (rt.latitude or rt.longitude) else p
+		point = (flt(src.latitude), flt(src.longitude)) if (src.latitude or src.longitude) else None
+		text = " ".join(str(v) for v in (p.property_name, p.city, p.state, p.address_line,
+		                                 rt.location_name, rt.location_address) if v).lower()
+		pins.append({"rt": rt, "p": p, "point": point,
+		             "matched": all(w in text for w in words)})
+
+	center = _geocode(place, props) if place else None
+	if center is None and place:
+		center = next((x["point"] for x in pins if x["matched"] and x["point"]), None)
+	for x in pins:
+		x["km"] = round(_km(center, x["point"]), 1) if center and x["point"] else None
+	pins = [x for x in pins if x["matched"] or (radius and x["km"] is not None and x["km"] <= radius)]
+	pins.sort(key=lambda x: (x["km"] is None, x["km"] or 0))
+
+	wanted: dict[str, dict] = {}  # property -> {room type: pin}, nearest first
+	for x in pins:
+		wanted.setdefault(x["p"].name, {})[x["rt"].name] = x
+	more = len(wanted) > MAX_SEARCH_PROPERTIES
+	results = []
+	for prop_name in list(wanted)[:MAX_SEARCH_PROPERTIES]:
+		try:
+			# the unwrapped function: one guest search is one hit on this
+			# endpoint's own rate limit, not one per property
+			rows = search_stay.__wrapped__(prop_name, check_in_date, check_out_date,
+			                               adults, children, child_ages=child_ages)
+		except frappe.ValidationError:
+			continue
+		p = by_name[prop_name]
+		symbol = _public_locale(prop_name).get("currency_symbol") or ""
+		covers = _cover_images(list(wanted[prop_name]))
+		for row in rows:
+			x = wanted[prop_name].get(row["room_type"])
+			if not x or not row.get("available") or not row.get("quote"):
+				continue
+			rt = x["rt"]
+			results.append({
+				"property": prop_name,
+				"property_name": p.property_name,
+				"property_slug": p.page_slug or slugify(p.property_name),
+				"city": p.city,
+				"room_type": rt.name,
+				"room_type_name": rt.room_type_name,
+				"location_name": rt.location_name,
+				"image": covers.get(rt.name) or p.hero_image,
+				"latitude": x["point"][0] if x["point"] else None,
+				"longitude": x["point"][1] if x["point"] else None,
+				"distance_km": x["km"],
+				"amount_after_tax": row["quote"]["amount_after_tax"],
+				"nights": nights,
+				"rooms_left": row["rooms_left"],
+				"needs_confirmation": bool(row.get("needs_confirmation")),
+				"currency_symbol": symbol,
+			})
+	results.sort(key=lambda r: (r["distance_km"] is None, r["distance_km"] or 0, r["amount_after_tax"]))
+	return {
+		"center": {"latitude": center[0], "longitude": center[1]} if center else None,
+		"radius_km": radius,
+		"results": results,
+		"more": more,
+	}
+
+
+def _cover_images(room_types: list[str]) -> dict:
+	"""The first photo of each room type."""
+	out: dict = {}
+	for m in frappe.get_all("Room Type Media", filters={
+			"parenttype": "Room Type", "parent": ["in", room_types], "url": ["is", "set"]},
+			fields=["parent", "url", "media_type"], order_by="idx asc"):
+		if m.media_type in (None, "", "Image"):
+			out.setdefault(m.parent, m.url)
+	return out
 
 
 def _usable_voucher(property: str, code: str | None, nights: int) -> str | None:

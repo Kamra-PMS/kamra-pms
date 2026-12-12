@@ -1621,7 +1621,7 @@ def _void_lines(doc, lines, reason: str, approver: str | None):
 		was_sent = (it.kot_status or "New") != "New"
 		it.voided = 1
 		it.void_reason = reason
-		it.voided_by = user
+		it.voided_by = it.voided_by or user  # set already: who asked an approval app
 		if was_sent:
 			it.void_approved_by = approver
 
@@ -1630,28 +1630,80 @@ def _value(lines) -> float:
 	return round(sum(float(it.qty or 0) * float(it.rate or 0) for it in lines), 2)
 
 
+def _void_app(doc, lines, reason: str, reason_code: str | None, approve, cancel: bool):
+	"""A connected app deciding voids of food the kitchen has
+	(kamra.approval_hook): (app, reason, reply). A person's void waits for the
+	app (reply: the pending answer); the app's own call is its decision on
+	what waits, its reply set only when it refuses. (None, None, None) with
+	no app: the supervisor approves as before."""
+	from kamra.approval_hook import handler, is_app, tell
+	app = handler(doc.property, "pos_void")
+	if not app:
+		return None, None, None
+	user = frappe.session.user
+	if not is_app(app):
+		text = _reason_text(reason, reason_code)
+		# kept on the lines, not voided: the kitchen goes on, the bill stands
+		for it in lines:
+			it.void_reason, it.voided_by = text[:140], user
+		if cancel:
+			doc.cancel_reason, doc.cancelled_by = text, user
+		doc.save(ignore_permissions=True)
+		tell("approval.requested", app, doc.property, "pos_void", doc.name, {
+			"cancel": cancel, "reason": text, "requested_by": user, "value": _value(lines),
+			"lines": [{"row": it.name, "item_name": it.item_name, "qty": float(it.qty or 0)}
+			          for it in lines]})
+		from kamra.savings import log_action
+		log_action("pos_void_requested", "POS Order", doc.name, doc.property,
+		           rationale=f"{_label(doc.as_dict())}: asked {app.name} to "
+		                     f"{'cancel the bill' if cancel else 'void a line'}. Reason: {text}",
+		           channel=_channel(), approval_status="Pending")
+		return app, text, {"ok": True, "pending": True, "approval": "pos_void", "app": app.name}
+	pending = doc.cancel_reason if cancel else (lines[0].void_reason if lines else None)
+	if not pending:
+		frappe.throw(_("Nothing on {0} is waiting for approval.").format(doc.name))
+	if cint(approve):
+		return app, pending, None
+	for it in lines:
+		it.void_reason = it.voided_by = None
+	if cancel:
+		doc.cancel_reason = doc.cancelled_by = None
+	doc.save(ignore_permissions=True)
+	tell("approval.decided", app, doc.property, "pos_void", doc.name,
+	     {"status": "Rejected", "decided_by": user, "decision_note": reason or None})
+	return app, pending, {"ok": True, "status": "Rejected"}
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("POS Order", "take_orders")
 def cancel_order(order: str, reason: str = "", reason_code: str | None = None,
-                 supervisor: str | None = None, supervisor_pin: str | None = None):
+                 supervisor: str | None = None, supervisor_pin: str | None = None,
+                 approve: int = 1):
 	"""Cancel an open bill with a reason. Nothing sent to the kitchen yet: the
 	captain (or an agent) cancels alone. Items already sent: every live line
 	is voided rather than deleted, the kitchen gets a VOID slip and sees the
 	ticket as cancelled, and a supervisor approves (`supervisor` +
 	`supervisor_pin`, or a supervisor's own session). Paid, posted or
 	already cancelled bills are refused. Who, why and who approved are kept
-	on the bill and in the activity log; the table is freed."""
+	on the bill and in the activity log; the table is freed. With a
+	connected app deciding voids (kamra.approval_hook) a bill the kitchen
+	has waits for it ({"pending": true}); `approve` is the app's answer."""
 	doc = frappe.get_doc("POS Order", order)
 	_assert_open(doc)
-	text = _reason_text(reason, reason_code)
 	sent = _kitchen_lines(doc)
-	approver = _approve_kitchen_void(doc, supervisor, supervisor_pin) if sent else None
+	app, text, reply = _void_app(doc, [it for it in doc.items if not it.voided], reason,
+	                             reason_code, approve, cancel=True) if sent else (None, None, None)
+	if reply:
+		return reply
+	text = text or _reason_text(reason, reason_code)
+	approver = (app.user if app else _approve_kitchen_void(doc, supervisor, supervisor_pin)) \
+		if sent else None
 	live = [it for it in doc.items if not it.voided]
 	value = _value(live)
 	_void_lines(doc, live, text, approver)
 	doc.status = "Cancelled"
 	doc.cancel_reason = text
-	doc.cancelled_by = frappe.session.user
+	doc.cancelled_by = doc.cancelled_by or frappe.session.user
 	doc.cancelled_at = frappe.utils.now()
 	doc.cancel_approved_by = approver
 	# kept for reports written before the cancel fields existed
@@ -1680,7 +1732,7 @@ def cancel_order(order: str, reason: str = "", reason_code: str | None = None,
 @require_perm("POS Order", "take_orders")
 def void_item(order: str, item_row: str, reason: str = "",
               reason_code: str | None = None, supervisor: str | None = None,
-              supervisor_pin: str | None = None):
+              supervisor_pin: str | None = None, approve: int = 1):
 	"""Void one line with a reason. The line stays on the order (struck
 	through, amount zero) so the KOT-vs-bill audit holds up. A line the
 	kitchen already has needs a supervisor's approval (see cancel_order) and
@@ -1692,9 +1744,14 @@ def void_item(order: str, item_row: str, reason: str = "",
 		frappe.throw(_("Order line not found."))
 	if target.voided:
 		frappe.throw(_("That line is already voided."))
-	text = _reason_text(reason, reason_code)
 	was_sent = (target.kot_status or "New") != "New"
-	approver = _approve_kitchen_void(doc, supervisor, supervisor_pin) if was_sent else None
+	app, text, reply = _void_app(doc, [target], reason, reason_code, approve, cancel=False) \
+		if was_sent else (None, None, None)
+	if reply:
+		return reply
+	text = text or _reason_text(reason, reason_code)
+	approver = (app.user if app else _approve_kitchen_void(doc, supervisor, supervisor_pin)) \
+		if was_sent else None
 	_void_lines(doc, [target], text, approver)
 	doc.save(ignore_permissions=True)
 	if was_sent:

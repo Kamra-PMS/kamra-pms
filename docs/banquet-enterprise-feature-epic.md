@@ -209,8 +209,8 @@ Fields on Venue Booking or checklist:
 - [x] Equipment resource calendar
 - [x] Property-level deposit rule engine
 - [x] Weighted pipeline forecasting
-- [ ] Catering packages + event templates (multi-event blocks)
-- [ ] Optional e-sign (DocuSign) — signed PDF stored on function, not a portal
+- [x] Catering packages (`Banquet Package`, applied to a function sheet in one step) + event templates (`Banquet Event Template`, a new enquiry starts from one). One template makes one function; a multi-function block (mehendi + sangeet + wedding) is not built.
+- [x] Signed contract without e-sign: mark signed (date, who signed, who recorded) and attach the scan on the function (`record_contract`); shown on All functions. No DocuSign.
 
 ---
 

@@ -17,12 +17,13 @@ import { Download,
   XCircle,
 } from "lucide-react"
 import { Link, useNavigate, useOutletContext, useParams } from "react-router-dom"
-import { call, guestSearch, setGuestBlacklist, type GuestHit } from "../lib/api"
+import { call, getCurrentProperty, guestSearch, setGuestBlacklist, type GuestHit } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { serverError, updateResource } from "../lib/resource"
 import type { ShellContext } from "../AppShell"
 import EditableNationality from "../components/EditableNationality"
 import GuestDocuments, { GuestAvatar, type GuestDocs } from "../components/GuestDocuments"
+import { LoyaltyPoints } from "../components/DeskExtras"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import {
@@ -666,6 +667,7 @@ export default function GuestJourney() {
                       : translate("Opted out on {v0} ({v1})", consentWhen)}
                 </p>
               </div>
+              <LoyaltyPoints property={getCurrentProperty()} guest={guest.name} />
               {canBlacklist && (
                 <BlacklistControl
                   guest={guest.name}

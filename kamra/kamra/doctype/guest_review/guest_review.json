@@ -1,0 +1,239 @@
+{
+ "doctype": "DocType",
+ "name": "Guest Review",
+ "module": "Kamra",
+ "engine": "InnoDB",
+ "naming_rule": "Expression",
+ "autoname": "format:REV-{YYYY}-{#####}",
+ "description": "A guest's review from a booking channel, read through the channel manager, with the hotel's reply. A draft never goes out until staff send it.",
+ "field_order": [
+  "property",
+  "connection",
+  "source",
+  "score",
+  "cb_a",
+  "reservation",
+  "guest",
+  "guest_name",
+  "received_at",
+  "sb_text",
+  "content",
+  "ota_reservation_id",
+  "external_id",
+  "sb_reply",
+  "reply_status",
+  "draft_style",
+  "draft",
+  "reply",
+  "replied_by",
+  "replied_at",
+  "reply_error"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "connection",
+   "fieldtype": "Link",
+   "label": "Connection",
+   "options": "Channel Manager Connection",
+   "read_only": 1
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Data",
+   "label": "Source",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "score",
+   "fieldtype": "Float",
+   "label": "Score (out of 10)",
+   "in_list_view": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "reservation",
+   "fieldtype": "Link",
+   "label": "Reservation",
+   "options": "Reservation",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "guest",
+   "fieldtype": "Link",
+   "label": "Guest",
+   "options": "Guest"
+  },
+  {
+   "fieldname": "guest_name",
+   "fieldtype": "Data",
+   "label": "Reviewer",
+   "read_only": 1
+  },
+  {
+   "fieldname": "received_at",
+   "fieldtype": "Datetime",
+   "label": "Received",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_text",
+   "fieldtype": "Section Break",
+   "label": "Review"
+  },
+  {
+   "fieldname": "content",
+   "fieldtype": "Text",
+   "label": "Review text",
+   "read_only": 1
+  },
+  {
+   "fieldname": "ota_reservation_id",
+   "fieldtype": "Data",
+   "label": "Channel booking reference",
+   "read_only": 1
+  },
+  {
+   "fieldname": "external_id",
+   "fieldtype": "Data",
+   "label": "Channel manager review ID",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sb_reply",
+   "fieldtype": "Section Break",
+   "label": "Reply"
+  },
+  {
+   "fieldname": "reply_status",
+   "fieldtype": "Select",
+   "label": "Reply status",
+   "options": "Not replied\nDraft\nReplied\nFailed",
+   "default": "Not replied",
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "draft_style",
+   "fieldtype": "Select",
+   "label": "Draft style",
+   "options": "formal\nfriendly\ncasual"
+  },
+  {
+   "fieldname": "draft",
+   "fieldtype": "Text",
+   "label": "Draft reply"
+  },
+  {
+   "fieldname": "reply",
+   "fieldtype": "Text",
+   "label": "Reply sent",
+   "read_only": 1
+  },
+  {
+   "fieldname": "replied_by",
+   "fieldtype": "Link",
+   "label": "Replied by",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "replied_at",
+   "fieldtype": "Datetime",
+   "label": "Replied at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reply_error",
+   "fieldtype": "Small Text",
+   "label": "Reply error",
+   "read_only": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "export": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "export": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "export": 1
+  },
+  {
+   "role": "Revenue Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "export": 1
+  },
+  {
+   "role": "Kamra Agent",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 0,
+   "email": 1,
+   "print": 1,
+   "report": 1,
+   "share": 1,
+   "export": 1
+  }
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "links": [],
+ "actions": [],
+ "states": [],
+ "allow_rename": 0,
+ "modified": "2026-12-12 10:00:00.000000",
+ "owner": "Administrator",
+ "creation": "2026-12-12 10:00:00.000000"
+}

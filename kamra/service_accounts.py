@@ -82,7 +82,9 @@ SCOPES: dict[str, dict] = {
 		"label": "Approve: allowances, till variances, booking requests",
 		"tools": ("allowance_requests", "booking_requests", "accept_booking_request",
 		          "decline_booking_request"),
-		"rest": ("api.decide_allowance", "cashier.approve_variance"),
+		# approval_hook.decide: the app's answer to the approval kinds its
+		# manifest lists (kamra.approval_hook)
+		"rest": ("api.decide_allowance", "cashier.approve_variance", "approval_hook.decide"),
 	},
 	# an outside AI assistant booking for a guest (kamra.guest_booking): the
 	# booking engine's search, hold, payment link and confirm, and only the

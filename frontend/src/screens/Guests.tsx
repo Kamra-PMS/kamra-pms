@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react"
 import { Columns3, Download, Search, Star } from "lucide-react"
 import { useNavigate } from "react-router-dom"
-import { call } from "../lib/api"
+import { call, getCurrentProperty, serverError } from "../lib/api"
 import { Badge } from "../components/ui/badge"
+import { Button } from "../components/ui/button"
 import { cur, fmtAmount } from "../lib/money"
 import { useT } from "../lib/i18n"
 import {
@@ -102,6 +103,8 @@ export default function Guests() {
   }
 
   return (
+    <>
+    <OutreachReview />
     <Card>
       <CardHeader>
         <div>
@@ -229,6 +232,98 @@ export default function Guests() {
             </tbody>
           </table>
         </div>
+      </CardContent>
+    </Card>
+    </>
+  )
+}
+
+interface OutreachDraft {
+  name: string
+  guest: string
+  guest_name: string
+  kind: "Post-stay" | "Win-back"
+  repeat_guest: 0 | 1
+  channel: string
+  recipient: string
+  message: string
+}
+
+/** Thank-you and come-back messages waiting for staff (Settings → Front Desk
+ *  → After the stay → Draft for review). Hidden when there are none. */
+function OutreachReview() {
+  const { t } = useT()
+  const navigate = useNavigate()
+  const [drafts, setDrafts] = useState<OutreachDraft[]>([])
+  const [busy, setBusy] = useState<string | null>(null)
+  const [error, setError] = useState("")
+
+  useEffect(() => {
+    call<OutreachDraft[]>("kamra.guest_outreach.outreach_drafts", {
+      property: getCurrentProperty(),
+    }).then(setDrafts, () => setDrafts([]))
+  }, [])
+
+  async function act(d: OutreachDraft, send: boolean) {
+    setBusy(d.name)
+    setError("")
+    try {
+      const r = await call<{ status: string; error?: string }>(
+        send ? "kamra.guest_outreach.approve_outreach" : "kamra.guest_outreach.discard_outreach",
+        { outreach: d.name },
+      )
+      if (r.status === "Failed") setError(t("Not sent: {reason}", { reason: r.error || "" }))
+      setDrafts((all) => all.filter((x) => x.name !== d.name))
+    } catch (e) {
+      setError(serverError(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  if (drafts.length === 0) return null
+  return (
+    <Card className="mb-4">
+      <CardHeader>
+        <div>
+          <CardTitle>{t("Messages to review")}</CardTitle>
+          <p className="mt-0.5 text-xs text-zinc-400">
+            {t("Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.")}
+          </p>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {error && <p className="mb-2 text-sm text-red-600">{error}</p>}
+        <ul className="divide-y divide-zinc-100">
+          {drafts.map((d) => (
+            <li key={d.name} className="flex flex-wrap items-start gap-3 py-3">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2 text-sm">
+                  <button
+                    className="font-medium hover:underline"
+                    onClick={() => navigate(`/guests/${encodeURIComponent(d.guest)}`)}
+                  >
+                    {d.guest_name}
+                  </button>
+                  <Badge tone="zinc">{d.kind === "Post-stay" ? t("Thank-you") : t("Come-back")}</Badge>
+                  {Boolean(d.repeat_guest) && <Badge tone="zinc">{t("Repeat guest")}</Badge>}
+                  <span className="text-xs text-zinc-400">
+                    {t(d.channel)} · {d.recipient}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm text-zinc-600">{d.message}</p>
+              </div>
+              <div className="flex gap-2">
+                <Button disabled={busy === d.name} onClick={() => act(d, true)}>
+                  {t("Send")}
+                </Button>
+                <Button variant="outline" disabled={busy === d.name} onClick={() => act(d, false)}>
+                  {t("Discard")}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
       </CardContent>
     </Card>
   )

@@ -62,6 +62,12 @@ overlap.
 6. Write **What they asked for** in the guest's words.
 7. Click **Open the enquiry**.
 
+To start from a saved event template, pick it in **Start from a
+template** at the top first. It fills the event type, session, pax and
+hall. When you open the enquiry, it also copies the template's lines,
+setup, notes and checklist tasks. Anything you type on the form wins over
+the template. See [Packages and templates](#packages-and-templates).
+
 ![A new function enquiry: customer, event type, date, pax, session and the hall picker with Grand Ballroom selected](/img/banquets/new-enquiry.png)
 
 The hall's rental goes on the quote as the first line, and a follow-up
@@ -109,6 +115,32 @@ would do to the price.
 The **Margin** step shows revenue, cost and margin. Choose the menu's
 dishes (or put a cost on the services in the catalogue) for the margin to
 count them. Quotes below the floor margin are flagged.
+
+## Packages and templates
+
+A **catering package** is a priced bundle: menus, services and hall
+extras, each at its own rate. A line priced per pax bills per guest; the
+others are flat. A tax-inclusive rate stays tax-inclusive.
+
+- To make one, build the lines on a function's **Quote** step. Click
+  **Save for reuse**, type a name and click **Save as package**.
+- To use one, open the **Quote** step and click **Package**. Click
+  **Apply** on the package. Its lines go on the sheet as ordinary lines,
+  so edit or remove them and click **Save & reprice**. They price exactly
+  like lines you add by hand.
+
+An **event template** keeps a function's whole setup, for example
+"Wedding 300 pax". It holds the lines, the session and hours, pax, setup
+style, hall deal, service charge, notes and the checklist tasks.
+
+- To make one, click **Save for reuse** on the **Quote** step, type a
+  name and click **Save as template**.
+- To use one, pick it in **Start from a template** on **New enquiry**.
+
+Neither keeps the hall rental: the new function takes the rental of the
+hall you book it in. Save again under the same name to change a package
+or template. Find both under **Banquet catalogue** > **Packages &
+templates**, where you can also delete them.
 
 ## Send the quotation
 
@@ -164,6 +196,21 @@ tentative, cancelled or lost function back to an enquiry. Cancelled and
 Lost ask why; the reason is kept for the pipeline report. On a confirmed
 function, **Close out** opens **The night** step (see
 [Close out the night](#close-out-the-night)).
+
+### Record the signed contract
+
+There is no e-signature service. Print the contract from **Documents**.
+When the signed copy comes back, open the **Enquiry** step:
+
+1. On the **Signed contract** card, set **Signed on** and **Signed by**
+   (who signed for the customer).
+2. Optional: choose the scan or photo under **Scan or photo**.
+3. Click **Mark signed**. Kamra also records who marked it.
+
+The scan is kept privately on the function. Click **Open the signed
+copy** to view it. On **All functions**, the **Contract** column shows
+**Signed** with the date, or **Not signed** for a confirmed function.
+Click **Not signed** on the card to take the mark off.
 
 When a function is confirmed, Kamra creates the **Department checklist**
  -  Sales, Finance, Housekeeping and F&B tasks with due dates counted back
@@ -393,5 +440,8 @@ Functions live in `kamra/banquet.py` and `kamra/banquet_ops.py` (the
 `banquet_availability`, `banquet_enquiry`, `banquet_add_menu`,
 `banquet_quote`, `banquet_status`, `banquet_record_receipt`,
 `banquet_link_group`, `banquet_close_out` and more. Reopening a closed
-function is `kamra.banquet.reopen_function` (no MCP tool). See [MCP tools](/mcp-tools) and the
+function is `kamra.banquet.reopen_function` (no MCP tool). Packages and
+templates are `apply_package`, `save_package`, `save_event_template` and
+`create_enquiry(template=...)`; the signed contract is `record_contract`
+(no MCP tools). See [MCP tools](/mcp-tools) and the
 [API reference](/api-reference#banquets-functions-quotations-event-orders).

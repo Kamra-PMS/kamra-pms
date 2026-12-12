@@ -313,6 +313,221 @@ def f13():
 			pass  # expected refusal
 
 
+# ------------------------------------------------- desk scenarios (docs-site/desk-scenarios.md)
+
+@check("company GST invoice: the company folio bills the company's GSTIN, the guest's own bill stays the guest's")
+def f14():
+	from kamra import api
+	from kamra.cashier import open_session
+	from kamra.folio import post_room_night
+	gstin = "29AAACE1234F1Z5"
+	comp = frappe.get_doc({
+		"doctype": "Corporate Account", "company_name": "EVAL FD GST Corp",
+		"gstin": gstin,
+		"billing_rules": [{"charge_type": "Room", "pay_by": "Company"}],
+	}).insert(ignore_permissions=True).name
+	with at_the_desk():
+		out = _book("FD GST Guest", "+91 71000 00018", "2032-08-01", "2032-08-02",
+		            booking_type="Corporate", company=comp)
+		api.check_in(out["reservation"])
+	post_room_night(frappe.get_doc("Reservation", out["reservation"]), "2032-08-01")
+	with at_the_desk():
+		company = frappe.db.get_value(
+			"Folio", {"reservation": out["reservation"], "folio_type": "Company"})
+		assert company, "the room never reached a Company folio"
+		bill_to = api.folio_invoice(company)["bill_to"]
+		assert bill_to and bill_to["gstin"] == gstin, bill_to
+		guest = api.get_folio(out["reservation"])["name"]
+		assert api.folio_invoice(guest)["bill_to"] is None, "guest bill billed to the company"
+		open_session(P)
+		api.add_folio_payment(company, "Bank Transfer",
+		                      frappe.db.get_value("Folio", company, "balance"))
+		inv = api.part_settle_folio(company)
+		assert inv["invoice_number"], inv
+
+
+@check("cash variance at shift close: the till closes short, the variance is recorded and flagged, never blocked")
+def f15():
+	from unittest.mock import patch
+
+	from kamra import api, cashier
+	with at_the_desk():
+		sess = cashier.open_session(P)["name"]
+		out = _book("FD Cash", "+91 71000 00019", "2032-08-05", "2032-08-06")
+		api.check_in(out["reservation"])
+		folio = api.get_folio(out["reservation"])["name"]
+		api.add_folio_payment(folio, "Cash", 500)
+		expected = cashier.session_as_dict(sess)["expected_cash"]
+		with patch("kamra.cashier.get_setting", return_value=50):
+			closed = cashier.close_session(sess, counted_cash=expected - 100)
+	assert closed["status"] == "Closed", closed["status"]
+	assert round(closed["variance"], 2) == -100, closed["variance"]
+	assert closed["variance_status"] == "Needs Review", closed.get("variance_status")
+
+
+@check("banquet advance: the desk takes it, the balance drops; a security deposit is held, not paid")
+def f16():
+	from kamra import banquet as bq
+	venue = frappe.get_doc({
+		"doctype": "Venue", "property": P, "venue_name": "FD Eval Hall",
+		"venue_type": "Banquet Hall", "capacity": 200, "base_price": 40000,
+		"gst_rate": 18,
+	}).insert(ignore_permissions=True).name
+	with at_the_desk():
+		fn = bq.create_enquiry(property=P, venue=venue, event_date="2032-09-01",
+		                       customer_name="FD Banquet", attendees=100,
+		                       start_time="19:00", end_time="23:00")["function"]
+		bq.set_status(fn, "Confirmed")
+		total = frappe.db.get_value("Venue Booking", fn, "grand_total")
+		assert total > 0, total
+		bq.record_receipt(fn, 10000, kind="Security Deposit", mode="UPI")
+		r = bq.record_receipt(fn, 15000, kind="Advance", mode="UPI")
+	assert r["received"] == 15000, r
+	assert abs(r["balance_due"] - (total - 15000)) < 0.01, (r, total)
+	assert frappe.db.get_value("Venue Booking", fn, "deposit_held") == 10000
+
+
+@check("POS bill to a room: a dine-in bill charged to an in-house room lands on that guest's folio once")
+def f17():
+	from kamra import api, pos
+	outlet = frappe.get_doc({
+		"doctype": "POS Outlet", "property": P, "outlet_name": "FD Eval Cafe",
+		"outlet_type": "Restaurant", "gst_rate": 5,
+	}).insert(ignore_permissions=True).name
+	item = frappe.get_doc({
+		"doctype": "Menu Item", "property": P, "outlet": outlet,
+		"item_name": "FD Eval Biryani", "category": "Food", "price": 300,
+		"is_veg": 0, "available": 1, "prep_station": "Kitchen",
+	}).insert(ignore_permissions=True).name
+	with at_the_desk():
+		out = _book("FD Diner", "+91 71000 00020", "2032-08-10", "2032-08-11")
+		api.check_in(out["reservation"])
+		folio = api.get_folio(out["reservation"])["name"]
+		base = frappe.db.get_value("Folio", folio, "grand_total")
+		room = frappe.db.get_value("Reservation", out["reservation"], "room")
+		o = pos.create_order(outlet, [{"menu_item": item, "qty": 2}],
+		                     table_no="T1", order_type="Dine In")
+		pos.charge_to_room(o["order"], room)
+		assert pos.deliver_order(o["order"])["posted_to_folio"]
+	# 600 + 5% F&B GST
+	added = frappe.db.get_value("Folio", folio, "grand_total") - base
+	assert round(added, 2) == 630, added
+	rows = frappe.get_all("Folio Charge", filters={"description": ["like", f"%{o['order']}%"]})
+	assert len(rows) == 1, rows
+
+
+@check("Arabic desk: an Arabic name books and is found, and the desk's refusals come back in Arabic")
+def f18():
+	from kamra import api
+	from kamra.folio import post_room_night
+	name = "محمد العتيبي"
+	with at_the_desk():
+		out = _book(name, "+971 50 000 0021", "2032-08-15", "2032-08-16")
+		api.check_in(out["reservation"])
+		folio = api.get_folio(out["reservation"])["name"]
+	post_room_night(frappe.get_doc("Reservation", out["reservation"]), "2032-08-15")
+	lang = frappe.local.lang
+	try:
+		with at_the_desk():
+			found = api.guest_search("العتيبي")
+			assert any(g["full_name"] == name for g in found), found
+			frappe.local.lang = "ar"
+			try:
+				api.post_discount(folio, 10, "Percent", reason="")
+				raise AssertionError("discount without a reason accepted")
+			except frappe.ValidationError as e:
+				assert "الخصم يحتاج سببًا" in str(e), str(e)
+	finally:
+		frappe.local.lang = lang
+
+
+@check("agent-run check-in: over MCP the agent sees what's missing, is refused without a room, then checks in and is logged")
+def f19():
+	from kamra.checkin import CheckInStepsMissing
+	from kamra.mcp_tools import BY_NAME, call_tool
+	room = frappe.get_doc({
+		"doctype": "Room", "property": P, "room_number": "E103",
+		"room_type": RT, "housekeeping_status": "Clean",
+	}).insert(ignore_permissions=True).name
+	# the agent can't skip a check-in step: no such tool exists
+	assert "skip_checkin_step" not in BY_NAME
+	frappe.flags.kamra_checkin_steps_off = False
+	try:
+		with at_the_desk():
+			out = _book("FD Agent", "+91 71000 00022", nowdate(),
+			            add_days(nowdate(), 1), assign_room=0)
+			res = out["reservation"]
+			ready = call_tool(BY_NAME["check_in_readiness"], {"reservation": res}, P)
+			assert ready["ready"] is False, ready
+			assert "assign_room" in {m["step"] for m in ready["missing_required"]}, ready
+			try:
+				call_tool(BY_NAME["check_in"], {"reservation": res}, P)
+				raise AssertionError("agent checked in a guest with no room")
+			except CheckInStepsMissing:
+				pass
+			call_tool(BY_NAME["check_in"], {"reservation": res, "room": room}, P)
+	finally:
+		frappe.flags.kamra_checkin_steps_off = True
+	doc = frappe.get_doc("Reservation", res)
+	assert doc.status == "Checked In" and doc.room == room, (doc.status, doc.room)
+	assert doc.checked_in_by == FD_USER, doc.checked_in_by
+	assert frappe.db.exists("Agent Action Log", {
+		"action_type": "mcp_check_in", "action_channel": "MCP"}), "agent check-in not logged"
+
+
+@check("morning no-show release: the fee matches the preview and the room is free to sell again")
+def f20():
+	from kamra import night_audit
+	day = "2032-08-20"
+	saved = frappe.db.get_value("Property", P, ["business_date", "no_show_charge"], as_dict=True)
+	with at_the_desk():
+		out = _book("FD NoShow", "+91 71000 00023", day, add_days(day, 1))
+	res = out["reservation"]
+	room = frappe.db.get_value("Reservation", res, "room")
+	# the audit closed yesterday; the desk opens on the arrival date
+	frappe.db.set_value("Property", P, {"business_date": day, "no_show_charge": "First Night"})
+	try:
+		with at_the_desk():
+			try:
+				_book("FD Too Early", "+91 71000 00026", day, add_days(day, 1), room=room)
+				raise AssertionError("the room sold twice before the no-show")
+			except frappe.ValidationError:
+				pass
+			pre = night_audit.no_show_preview(res)
+			ns = night_audit.eod_mark_no_show(res, reason="did not arrive")
+			assert abs(ns["fee_amount"] - pre["fee_amount"]) < 0.01, (pre, ns)
+			assert frappe.db.get_value("Reservation", res, "status") == "No Show"
+			again = _book("FD Late Walkin", "+91 71000 00024", day, add_days(day, 1),
+			              room=room)
+			assert frappe.db.get_value("Reservation", again["reservation"], "room") == room
+	finally:
+		frappe.db.set_value("Property", P, {"business_date": saved.business_date,
+		                                    "no_show_charge": saved.no_show_charge})
+
+
+@check("due-out with a balance: check-out shows what is owed and refuses until it is paid")
+def f21():
+	from kamra import api
+	from kamra.cashier import open_session
+	with at_the_desk():
+		out = _book("FD DueOut", "+91 71000 00025", "2032-08-25", "2032-08-26")
+		res = out["reservation"]
+		api.check_in(res)
+		ctx = api.checkout_context(res)
+		owed = ctx["totals"]["owed"]
+		assert owed > 0 and not ctx["actions"]["can_checkout"], ctx["totals"]
+		assert any(b["code"] == "owed" for b in ctx["blockers"]), ctx["blockers"]
+		try:
+			api.check_out(res)
+			raise AssertionError("checked out with an unpaid bill")
+		except frappe.ValidationError as e:
+			assert "still owed" in str(e), e
+		open_session(P)
+		api.add_folio_payment(api.get_folio(res)["name"], "UPI", owed)
+		api.check_out(res)
+	assert frappe.db.get_value("Reservation", res, "status") == "Checked Out"
+
+
 def execute():
 	global RT, ROOM, ROOM2
 	frappe.local.lang = frappe.local.lang or "en"
@@ -323,7 +538,8 @@ def execute():
 	frappe.db.savepoint("fd_eval_start")
 	try:
 		RT, ROOM, ROOM2 = setup()
-		for fn in (f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13):
+		for fn in (f1, f2, f3, f4, f5, f6, f7, f8, f9, f10, f11, f12, f13,
+		           f14, f15, f16, f17, f18, f19, f20, f21):
 			fn()
 	finally:
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow

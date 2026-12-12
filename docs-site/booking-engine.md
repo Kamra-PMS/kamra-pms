@@ -155,6 +155,41 @@ already in the address kept.
 
 ![Places to stay: cards for Kamra Beach Homestay, Kamra Demo Palace and Kamra Lakeside Villa, each with its photo, type, city and price from per night](/img/booking-engine/properties.png)
 
+### Search across your properties
+
+Above the cards, guests can search every live property at once. They type
+a place in **Where** (a town, an area or a property name), pick
+**Check-in**, **Check-out**, **Adults** and **Children**, and click
+**Search**. Each result shows the room type, the property, how far it is
+from the place, and the all-in price for the stay (the same price the
+property's own page quotes). A map shows a numbered pin for each property.
+Clicking a result opens that property's page with the dates, guests and
+room type already picked. Properties with the booking page off never show.
+A site with one live property has no search; nothing changes there.
+
+A place matches when every word is in a property's name, city, state or
+address, or in a room type's location. The pin is the room type's
+latitude and longitude, or the property's when the room type has none.
+
+To let guests add places nearby, switch on **Settings → Booking Engine →
+Guests can search by distance**. The search then has a **Distance** list:
+**Within 5, 10, 25 or 50 km**. Off: guests search by place name only.
+
+**Place lookup** finds a typed place on the map, so distances also work
+from a town where you have no property. It is off (**None**) by default.
+To use it, run your own [Photon](https://github.com/komoot/photon) or
+[Nominatim](https://nominatim.org) server, then set **Place lookup** to
+Photon or Nominatim and **Place lookup address** to its search address
+(for example `https://photon.example.com/api` or
+`https://nominatim.example.com/search`). The address must be public
+https://. If your geocoder runs on the same server or private network,
+whoever runs the server sets `bench --site <site> set-config
+kamra_place_lookup_allow_private 1`. Kamra waits at most a few seconds for
+an answer and remembers each place for a day. Without an answer the
+search still works by place name.
+
+Not included yet: suggesting several nearby units together for a group.
+
 To link straight to one property, use `/book?property=<slug>` or
 `/stay/<slug>`. The slug is the **Page Slug Prefix** under **Booking
 Engine → SEO**, or, when that is empty, the property's name in lower case
@@ -196,6 +231,9 @@ and booked value per tag over the last 90 days. Link parameters:
 | Advance | **Settings → Booking Engine** | 0% | Used with Advance percent. |
 | Registration fee | **Settings → Booking Engine** | 0 | Used with Registration fee. |
 | No hourly booking limit for API key partners | **Settings → Booking Engine** | off | Lets a partner calling `book` with an API key for this property skip the per-IP limit. |
+| Guests can search by distance | **Settings → Booking Engine** | off | Adds 5/10/25/50 km to the search across properties. |
+| Place lookup | **Settings → Booking Engine** | None | Photon or Nominatim finds the typed place on the map. |
+| Place lookup address | **Settings → Booking Engine** | empty | Your own Photon or Nominatim search address (public https://). |
 | Hold unconfirmed bookings for | **Settings → Front Desk** | 120 min | How long a Pending Payment booking holds its room. |
 
 ## Good to know

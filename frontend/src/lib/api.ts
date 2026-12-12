@@ -813,10 +813,33 @@ export interface EquipmentCalendar {
     }[]
   }[]
 }
+export interface BanquetPackage {
+  name: string
+  package_name: string
+  description: string | null
+  lines: Pick<FunctionItem, "item_name" | "item_type" | "uom" | "qty" | "rate" | "chargeable" | "rates_include_tax">[]
+  /** chargeable per-guest lines added up, and the flat part */
+  per_pax: number
+  flat: number
+  rates_include_tax: boolean
+}
+
+export interface BanquetTemplate {
+  name: string
+  template_name: string
+  event_type: string | null
+  venue: string | null
+  setup: Record<string, string | number | null>
+  tasks: number
+  lines: number
+}
+
 export interface BanquetCatalogue {
   menus: BanquetMenu[]
   services: BanquetService[]
   venues: BanquetVenue[]
+  packages: BanquetPackage[]
+  templates: BanquetTemplate[]
 }
 
 export interface FunctionItem {
@@ -966,6 +989,9 @@ export interface FunctionSheet {
   beo_number: string | null
   beo_generated_on: string | null
   contract_signed_on: string | null
+  contract_signed_by?: string | null
+  contract_file?: string | null
+  contract_recorded_by?: string | null
   tasting_status?: "" | "Requested" | "Scheduled" | "Done" | "Waived" | null
   tasting_on?: string | null
   tasting_pax?: number | null
@@ -1592,6 +1618,34 @@ export const banquet = {
     call("kamra.banquet.save_items", { function: fn, items }),
   removeItem: (fn: string, row: string) =>
     call("kamra.banquet.remove_item", { function: fn, row }),
+  applyPackage: (fn: string, pkg: string) =>
+    call("kamra.banquet.apply_package", { function: fn, package: pkg }),
+  savePackage: (fn: string, packageName: string) =>
+    call<{ ok: boolean; name: string; replaced: boolean }>(
+      "kamra.banquet.save_package", { function: fn, package_name: packageName }),
+  deletePackage: (name: string) =>
+    call<{ ok: boolean }>("kamra.banquet.delete_package", { name }),
+  saveTemplate: (fn: string, templateName: string) =>
+    call<{ ok: boolean; name: string; replaced: boolean }>(
+      "kamra.banquet.save_event_template", { function: fn, template_name: templateName }),
+  deleteTemplate: (name: string) =>
+    call<{ ok: boolean }>("kamra.banquet.delete_event_template", { name }),
+  /** Mark the contract signed (or `signed: 0` to take it off); a file goes
+   *  up with it as the scan of the signed copy. */
+  recordContract: (
+    fn: string,
+    params: { signed?: number; signed_on?: string | null; signed_by?: string | null },
+    file?: File | null,
+  ) => {
+    const fields: Record<string, string> = Object.fromEntries(
+      Object.entries({ function: fn, ...params })
+        .filter(([, v]) => v != null && v !== "")
+        .map(([k, v]) => [k, String(v)]),
+    )
+    return file
+      ? uploadTo("kamra.banquet.record_contract", file, fields)
+      : call("kamra.banquet.record_contract", fields)
+  },
 
   negotiate: (fn: string, params: Record<string, unknown>) =>
     call<{

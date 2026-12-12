@@ -7,6 +7,7 @@ import EditableNationality from "../components/EditableNationality"
 import LinkedRecords from "../components/LinkedRecords"
 import AllowanceRequests from "../components/AllowanceRequests"
 import FolioDiscount from "../components/FolioDiscount"
+import { LoyaltyPoints } from "../components/DeskExtras"
 import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
 import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
@@ -33,6 +34,8 @@ const inr = (n: unknown) =>
 interface InvoiceData {
   /** the levy's name where it can be chosen per charge, else null */
   levy?: string | null
+  /** the property quotes its rates with tax in them */
+  rates_include_tax?: boolean
   folio: {
     name: string
     property?: string
@@ -40,6 +43,7 @@ interface InvoiceData {
     folio_type?: string
     invoice_number: string | null
     guest_name: string
+    guest?: string | null
     charges: {
       name: string
       posting_date: string
@@ -289,6 +293,8 @@ export default function FolioView() {
   const [charge, setCharge] = useState({
     charge_type: "Food & Beverage", description: "", amount: "", gst_rate: "5",
     is_alcohol: false, levy: true,
+    // null: as the property quotes its rates (data.rates_include_tax)
+    tax_inclusive: null as boolean | null,
   })
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [voidFor, setVoidFor] = useState<string | null>(null)
@@ -296,7 +302,7 @@ export default function FolioView() {
   const [partVal, setPartVal] = useState("")
   // ways to pay follow the country pack; Payment Link is the gateway, anywhere
   const loc = useLocale()
-  const PAY_MODES = [...loc.payment_modes, "Payment Link"]
+  const PAY_MODES = [...loc.payment_modes, ...(loc.other_payment_methods ?? []), "Payment Link"]
   const [payment, setPayment] = useState({
     mode: locale().payment_modes[0] ?? "Cash",
     amount: "",
@@ -1568,6 +1574,18 @@ export default function FolioView() {
                 />
                 {t("Alcohol")}
               </label>)}
+              {!noTax && (
+              <label className="flex items-center gap-1.5 text-sm text-zinc-600">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-brand-600"
+                  checked={charge.tax_inclusive ?? !!data.rates_include_tax}
+                  onChange={(e) =>
+                    setCharge({ ...charge, tax_inclusive: e.target.checked })
+                  }
+                />
+                {t("{tax} inclusive", { tax: taxLabel() })}
+              </label>)}
               {data.levy && charge.charge_type !== "Stolen / Damaged Items" && (
               <label className="flex items-center gap-1.5 text-sm text-zinc-600">
                 <input
@@ -1594,6 +1612,7 @@ export default function FolioView() {
                         : Number(shownRate || (rates[0] ?? 0)),
                       is_alcohol: charge.is_alcohol ? 1 : 0,
                       levy: charge.levy ? 1 : 0,
+                      tax_inclusive: !noTax && (charge.tax_inclusive ?? !!data.rates_include_tax) ? 1 : 0,
                     }),
                   )
                 }
@@ -1712,6 +1731,8 @@ export default function FolioView() {
                     refreshKey={allowanceKey} onChanged={load} />
                 </div>
               </div>
+              <LoyaltyPoints property={folio.property ?? getCurrentProperty()} guest={folio.guest}
+                folio={folio.name} folioOpen={folio.status === "Open"} onChanged={load} />
               {toCorrect.length > 0 && folio.status !== "Closed" && (
                 <div className="mt-1 w-full border-t border-zinc-100 pt-3">
                   <div className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">

@@ -46,6 +46,7 @@ class Section:
 	title: str
 	description: str
 	settings: tuple
+	countries: tuple = ()  # shown only for a property in one of these; empty = everywhere
 
 
 @dataclass(frozen=True)
@@ -208,6 +209,16 @@ MODULES: tuple[Module, ...] = (
 				       "room charge template on the WhatsApp connection. At most one message per bill "
 				       "every 10 minutes; room nights and company bills never send one."),
 			)),
+			Section("after_stay", "After the stay",
+			        "A thank-you the day after departure and a come-back message later, by WhatsApp or email.", (
+				S("guest_outreach", "Thank-you and come-back messages", "select", "Off",
+				  options=("Off", "Draft for review", "Send"),
+				  hint="Only guests who agreed to marketing get them, one per stay. Draft for review: "
+				       "they wait on Guests for staff to send or discard. WhatsApp needs the templates "
+				       "on the WhatsApp connection; otherwise they go by email."),
+				S("winback_months", "Send the come-back message after", "number", 6, min=1, max=36,
+				  unit="months", hint="Counted from the guest's last stay. Not sent to a guest who is booked again."),
+			)),
 			Section("room_at_booking", "Room at booking",
 			        "Whether a new reservation takes a specific room straight away.", (
 				S("assign_room_on_booking", "Allow assigning room while making the reservation", "check", 1,
@@ -294,6 +305,20 @@ MODULES: tuple[Module, ...] = (
 			Section("dayview", "Hourly view", "The time window on the day-use / hourly tape.", (
 				S("hourly_view_start", "Day starts", "time", "06:00", P),
 				S("hourly_view_end", "Day ends", "time", "23:00", P),
+			)),
+			Section("desk_extras", "Desk extras", "Optional desk features. Each is off until you turn it on.", (
+				S("turnaways_enabled", "Log turnaways", "check", 0,
+				  hint="Record guests you could not take, with a reason. See them in Reports, Turnaways."),
+				S("house_accounts_enabled", "House accounts", "check", 0,
+				  hint="Bills with no stay, for walk-in sales and internal charges. Open them under Billing."),
+				S("express_checkout_enabled", "Express check-out", "check", 0,
+				  hint="Check out a paid-up guest in one step and send the invoice by email or WhatsApp."),
+				S("loyalty_enabled", "Loyalty points", "check", 0,
+				  hint="Guests earn points at check-out and can spend them as a credit on their bill."),
+				S("loyalty_points_per_unit", "Points earned per 1 of currency spent", "number", 1.0,
+				  min=0, max=1000, hint="Counted on the guest's bills before tax."),
+				S("loyalty_point_value", "Value of 1 point", "number", 0.01,
+				  min=0, max=100000, hint="The credit one point gives on the bill, in your currency."),
 			)),
 		),
 	),
@@ -449,6 +474,30 @@ MODULES: tuple[Module, ...] = (
 				S("gst_rate_high", "Rate above threshold", "number", 18, P, min=0, max=100, unit="%"),
 				S("rates_include_tax", "Displayed rates include tax", "check", 0, P),
 			)),
+			Section("payment_methods", "Payment methods",
+			        "Ways to pay that your country pack does not list.", (
+				S("other_payment_methods", "Other payment methods", "textarea", "",
+				  hint="One per line, for example Alipay via Lakala. The desk can pick them when it "
+				       "records or refunds a payment. They count as Other (not cash) in the till, "
+				       "and the name stays on the payment."),
+			)),
+			Section("us_tax", "United States taxes",
+			        "Rates vary by state, county and city: type the ones that apply at this address. "
+			        "Each prints as its own line on the invoice. Room tax is the sales tax on rooms "
+			        "plus the three lodging taxes; food and drink take the food and drink sales tax.", (
+				S("us_room_sales_tax", "Sales tax on rooms", "number", 0, min=0, max=100, unit="%",
+				  hint="State plus local sales tax, where your state taxes room rentals. 0 where it does not."),
+				S("us_state_lodging_tax", "State lodging tax", "number", 0, min=0, max=100, unit="%",
+				  hint="State hotel or occupancy tax."),
+				S("us_county_lodging_tax", "County lodging tax", "number", 0, min=0, max=100, unit="%"),
+				S("us_city_lodging_tax", "City lodging tax", "number", 0, min=0, max=100, unit="%",
+				  hint="City hotel, occupancy or tourism tax."),
+				S("us_fnb_sales_tax", "Sales tax on food and drink", "number", 0, min=0, max=100, unit="%",
+				  hint="State plus local sales tax for restaurant meals."),
+				S("us_long_stay_nights", "No room tax on a stay of at least", "number", 30, min=0, unit="nights",
+				  hint="The permanent-resident exemption: 30 in many states, 90 for New York State. "
+				       "0 = off. Applies to stays booked for at least this long."),
+			), countries=("United States",)),
 			Section("rounding", "Bill rounding",
 			        "Every bill is a whole number of the currency's smallest unit (1 for yen and rupiah, "
 			        "0.01 for dollars, 0.001 for dinar), so the guest can pay it in real money.", (
@@ -614,6 +663,17 @@ MODULES: tuple[Module, ...] = (
 				  hint="The booking page takes at most 10 bookings and 10 rooms an hour from one IP address. "
 				       "On: a partner calling with an API key that has access to this property (a booking "
 				       "site or channel posting from one server) is not counted. Guests on the page still are."),
+			)),
+			Section("location_search", "Search across properties",
+			        "Only when more than one property has a live booking page: guests search all of them by place, dates and guests.", (
+				S("location_search_radius", "Guests can search by distance", "check", 0,
+				  hint="Adds a 5, 10, 25 or 50 km choice to the search on /book. Off: guests search by place name only."),
+				S("place_lookup", "Place lookup", "select", "None", options=("None", "Photon", "Nominatim"),
+				  hint="None: a place matches a property's name, city, state or address. Photon or Nominatim: "
+				       "your own server finds the place on the map, so distances work from any town."),
+				S("place_lookup_url", "Place lookup address",
+				  hint="The search address of your own server, for example https://photon.example.com/api "
+				       "or https://nominatim.example.com/search. It must be a public https:// address."),
 			)),
 			Section("payment", "Guest payment", "", (
 				S("booking_payment_mode", "Guests pay", "select", "Pay at hotel", P,
@@ -844,6 +904,7 @@ def settings_schema(property: str) -> dict:
 	assert_property_access(property)
 	roles = _roles()
 	enabled = _enabled_modules(property)
+	country = frappe.db.get_value("Property", property, "country")
 	modules = []
 	for m in MODULES:
 		editable = can_edit(m, roles)
@@ -856,7 +917,8 @@ def settings_schema(property: str) -> dict:
 			"editors": list(m.editors), "can_edit": editable,
 			"related": [{"label": a, "to": b} for a, b in m.related],
 			"sections": [{"id": sec.id, "title": sec.title, "description": sec.description,
-			              "settings": [_spec_json(s, property) for s in sec.settings]} for sec in m.sections],
+			              "settings": [_spec_json(s, property) for s in sec.settings]}
+			             for sec in m.sections if not sec.countries or country in sec.countries],
 			"values": _values(property, m),
 		})
 	return {
@@ -919,6 +981,9 @@ def save_settings(property: str, module: str, changes) -> dict:
 		if not owner or owner[0].id != module:
 			frappe.throw(_("{0} isn't a setting on this page.").format(key))
 		clean[key] = _validate(owner[1], val)
+	if clean.get("place_lookup_url"):
+		from kamra.public_api import check_place_lookup_url
+		clean["place_lookup_url"] = check_place_lookup_url(clean["place_lookup_url"])
 	# The name is the property's ID (the doctype is named from this field), so
 	# Frappe puts a plain edit back on every save. Rename it instead, last.
 	new_name = clean.pop("property_name", None)
