@@ -64,6 +64,56 @@ reads Channex's rooms and rate plans, shows a preview, and writes the
 rows you apply. Anything it cannot place stays unmatched so you can
 map it by hand.
 
+### Rate parity
+
+Open the connection under **Revenue → Channel Manager**. In the panel
+**Rate parity and content**, press **Check rate parity**.
+
+- Kamra reads the rates Channex holds for the next 30 days. Channex
+  sends these rates on to the OTAs.
+- Kamra compares them with the rates it last sent, per room type, rate
+  plan and day.
+- Each break is listed with the date, the room type, the rate plan,
+  **Kamra sent** and **Channel manager has**. **Missing** means Channex
+  has no rate for that day.
+- Days that Kamra sent as closed (stop sell), or never sent, are not
+  compared.
+
+A break usually means someone changed the rate in Channex itself, or a
+change was refused. Press **Full sync** to send Kamra's rates again.
+
+The check compares Kamra with Channex. It does not read the price an
+OTA shows on its own website: Channex has no API for that.
+
+AI agents and other tools can run the same check: the MCP tool
+`channel_rate_parity`, or `kamra.channel_manager.rate_parity` over the
+API.
+
+### Content: photos, descriptions, amenities
+
+In the same panel, press **Push content**. Kamra sends to Channex:
+
+- **The property:** the description from the booking page, the hero
+  image and the photo gallery, and the amenities list.
+- **Each mapped room type:** its description, its image and media
+  images, and its amenities.
+
+Kamra then lists each item as **Accepted** or **Rejected**, with the
+reason. Good to know:
+
+- Kamra's photos **replace** the photos in Channex. Photos added in
+  Channex itself are removed. Where Kamra has no photos, no
+  description or no amenities, Channex keeps its own.
+- Channex keeps at most 30 property photos and 10 photos per room
+  type. Extra photos are rejected.
+- Amenities are matched to Channex's facility list by name, for
+  example "Free WiFi" or "Parking". A name Channex does not know is
+  rejected. Rename it in Kamra to match.
+- A photo saved as a private file is rejected. Channex cannot fetch
+  it. Upload it again as a public file.
+
+The MCP tool `push_channel_content` does the same.
+
 ### Bookings that arrive
 
 - **Channex bookings are fetched, not pushed.** Its webhook only says
@@ -96,6 +146,11 @@ STAAH and AioSell keep the hourly push of the whole window in **Days
 to push**. They do not use the Channex outbox, **Full sync** or
 **Import mapping**. The **ARI calls per minute** and **Rate batch
 window** fields are for Channex.
+
+STAAH and AioSell publish no API to read rates back or to receive
+photos and descriptions. **Check rate parity** and **Push content**
+say so for these connections. Keep their content up to date in the
+STAAH or AioSell dashboard.
 
 ## No channel manager? Key it in from the email
 

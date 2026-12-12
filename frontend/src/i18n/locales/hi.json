@@ -7336,5 +7336,13 @@
   "Every property you have access to, in one list.": "वे सभी प्रॉपर्टी जिन तक आपकी पहुँच है, एक ही सूची में।",
   "All owners": "सभी मालिक",
   "Guest, room or reference": "अतिथि, कमरा या रेफ़रेंस",
-  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।"
+  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।",
+  "Rate parity and content": "रेट पैरिटी और सामग्री",
+  "Check rate parity": "रेट पैरिटी जाँचें",
+  "Push content": "सामग्री भेजें",
+  "{breaks} parity breaks in {checked} days checked.": "जाँचे गए {checked} दिनों में {breaks} पैरिटी अंतर।",
+  "No parity breaks in {checked} days checked.": "जाँचे गए {checked} दिनों में कोई पैरिटी अंतर नहीं।",
+  "Kamra sent": "Kamra ने भेजा",
+  "Channel manager has": "चैनल मैनेजर में",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "सामग्री भेजी गई: {accepted} स्वीकार, {rejected} अस्वीकार।"
 }

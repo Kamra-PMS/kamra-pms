@@ -15136,6 +15136,220 @@
    ]
   },
   {
+   "name": "Channel manager (mapping, ARI push, rate parity, content push)",
+   "item": [
+    {
+     "name": "push_ari",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.channel_manager.push_ari",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.channel_manager.push_ari"
+       ]
+      },
+      "description": "Push availability + rates for one connection, now. A connection whose\nadapter takes changes (Channex) queues a full sync on its outbox instead:\none call per kind, through the same cap and retries (kamra.channel_ari).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"connection\": \"<connection>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "webhook",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.channel_manager.webhook",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.channel_manager.webhook"
+       ]
+      },
+      "description": "One URL per connection:\n/api/method/kamra.channel_manager.webhook?connection=CMC-00001\nAuthenticated by the connection's webhook secret (X-Webhook-Secret\nheader or `secret` in the payload)."
+     }
+    },
+    {
+     "name": "import_room_mappings",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.channel_manager.import_room_mappings",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.channel_manager.import_room_mappings"
+       ]
+      },
+      "description": "Property mapping, done once: pull the provider's room + rate-plan codes\n(via the adapter's fetch_property_details) and map them onto this\nproperty's room types.\n\nAuto-matches a provider room to a Kamra Room Type by code or name, then\ncreates/updates a Channel Room Mapping (external_room_id = provider room id,\nexternal_rate_id = the room's first rate plan). Anything it can't place is\nreturned under `unmatched` so you can map it by hand. Pass dry_run=1 to\npreview without writing.\n\nA provider that prices each rate plan (details[\"per_rate_plan\"], Channex)\ngets one mapping per provider rate plan instead, matched to a Kamra Rate\nPlan by code or name; the one plan of a room left unmatched sells the\nroom type's base price. `warnings` lists what to check by hand: currency,\ntime zone, room counts, per-person plans and fixed-amount plans.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"connection\": \"<connection>\",\n  \"dry_run\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "connection_status",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.channel_manager.connection_status",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.channel_manager.connection_status"
+       ]
+      },
+      "description": "The sync-health card: connections, mappings, last push.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "rate_parity",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.channel_manager.rate_parity",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.channel_manager.rate_parity"
+       ]
+      },
+      "description": "Rate parity: the rate the channel manager holds for each mapped rate\nplan and day (what it sends on to the OTAs) against the rate Kamra last\nsent it (Channel ARI State). A break is a day whose two rates differ, or\nthat Kamra sent and the channel manager does not have. Days Kamra sent no\nrate for (stop-sell, never sent) are not compared. `days` defaults to 30,\nat most 90, from `date_from` (default today).\n\n{\"supported\": False, \"detail\"} when the provider gives no way to read\nthe rates back.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"connection\": \"<connection>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "push_content",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.channel_manager.push_content",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.channel_manager.push_content"
+       ]
+      },
+      "description": "Send the property's and each mapped room type's description, photos\nand amenities to the channel manager, and report per item what it\naccepted: {\"supported\", \"report\": [{target, item, status: accepted |\nrejected, detail}], \"accepted\", \"rejected\"}. Photos stored as private\nfiles are left out (the channel manager cannot fetch them) and reported.\nA provider without a content API answers supported False.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"connection\": \"<connection>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "AI guest booking (guest.booking scope)",
    "item": [
     {

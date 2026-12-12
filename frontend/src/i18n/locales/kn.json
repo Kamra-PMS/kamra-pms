@@ -7425,5 +7425,13 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "ಎಲ್ಲವೂ ಇದ್ದಾಗ ಪ್ರತಿ ವಸ್ತುವನ್ನು ಟಿಕ್ ಮಾಡಿ. ಕೆಲವು ಕಾಣೆಯಾಗಿದ್ದರೆ, ಎಷ್ಟು ಇವೆ ಎಂದು ಹೊಂದಿಸಿ.",
   "{time} has already passed today. Pick {now} or later.": "{time} ಇಂದು ಈಗಾಗಲೇ ಕಳೆದಿದೆ. {now} ಅಥವಾ ನಂತರದ ಸಮಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
   "{n} h": "{n} ಗಂಟೆ",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ.",
+  "Rate parity and content": "ದರ ಸಮಾನತೆ ಮತ್ತು ವಿಷಯ",
+  "Check rate parity": "ದರ ಸಮಾನತೆ ಪರಿಶೀಲಿಸಿ",
+  "Push content": "ವಿಷಯ ಕಳುಹಿಸಿ",
+  "{breaks} parity breaks in {checked} days checked.": "ಪರಿಶೀಲಿಸಿದ {checked} ದಿನಗಳಲ್ಲಿ {breaks} ಸಮಾನತೆ ವ್ಯತ್ಯಾಸಗಳು.",
+  "No parity breaks in {checked} days checked.": "ಪರಿಶೀಲಿಸಿದ {checked} ದಿನಗಳಲ್ಲಿ ಯಾವುದೇ ಸಮಾನತೆ ವ್ಯತ್ಯಾಸವಿಲ್ಲ.",
+  "Kamra sent": "Kamra ಕಳುಹಿಸಿದ್ದು",
+  "Channel manager has": "ಚಾನೆಲ್ ಮ್ಯಾನೇಜರ್‌ನಲ್ಲಿ",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "ವಿಷಯ ಕಳುಹಿಸಲಾಗಿದೆ: {accepted} ಸ್ವೀಕೃತ, {rejected} ತಿರಸ್ಕೃತ."
 }

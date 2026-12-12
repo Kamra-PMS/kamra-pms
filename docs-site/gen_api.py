@@ -63,6 +63,8 @@ MODULES = [
     ("menu_import", "Menu bulk import", ""),
     ("id_documents", "Guest ID documents", ""),
     ("crs", "Central reservations (chain)", ""),
+    ("channel_manager", "Channel manager (mapping, ARI push, rate parity, content push)",
+     "Rate parity and content push work where the provider has an API for them (Channex); the others answer supported: false."),
     ("guest_booking", "AI guest booking (guest.booking scope)",
      "Only a service account with the guest.booking scope may call these; it sees only the bookings it made."),
     ("dashboards", "Dashboards", ""),

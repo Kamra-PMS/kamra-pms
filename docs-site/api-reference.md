@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **599 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -6238,6 +6238,107 @@ idempotency_key returns the trip without posting again.
 | `reference` | no | `None` |
 | `pin` | no | `None` |
 | `idempotency_key` | no | `None` |
+
+
+## Channel manager (mapping, ARI push, rate parity, content push)
+
+> Rate parity and content push work where the provider has an API for them (Channex); the others answer supported: false.
+
+### `kamra.channel_manager.push_ari`
+
+**GET/POST** · permission: `Channel Manager Connection: sync_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Push availability + rates for one connection, now. A connection whose
+adapter takes changes (Channex) queues a full sync on its outbox instead:
+one call per kind, through the same cap and retries (kamra.channel_ari).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `days` | no | `None` |
+
+### `kamra.channel_manager.webhook` <Badge type='tip' text='public' />
+
+**POST**
+
+One URL per connection:
+/api/method/kamra.channel_manager.webhook?connection=CMC-00001
+Authenticated by the connection's webhook secret (X-Webhook-Secret
+header or `secret` in the payload).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | no | `None` |
+
+### `kamra.channel_manager.import_room_mappings`
+
+**GET/POST** · permission: `Channel Manager Connection: sync_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Property mapping, done once: pull the provider's room + rate-plan codes
+(via the adapter's fetch_property_details) and map them onto this
+property's room types.
+
+Auto-matches a provider room to a Kamra Room Type by code or name, then
+creates/updates a Channel Room Mapping (external_room_id = provider room id,
+external_rate_id = the room's first rate plan). Anything it can't place is
+returned under `unmatched` so you can map it by hand. Pass dry_run=1 to
+preview without writing.
+
+A provider that prices each rate plan (details["per_rate_plan"], Channex)
+gets one mapping per provider rate plan instead, matched to a Kamra Rate
+Plan by code or name; the one plan of a room left unmatched sells the
+room type's base price. `warnings` lists what to check by hand: currency,
+time zone, room counts, per-person plans and fixed-amount plans.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `dry_run` | no | `0` |
+
+### `kamra.channel_manager.connection_status`
+
+**GET/POST** · permission: `Channel Manager Connection: view_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Kamra Agent`
+
+The sync-health card: connections, mappings, last push.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.channel_manager.rate_parity`
+
+**GET/POST** · permission: `Channel Manager Connection: view_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Kamra Agent`
+
+Rate parity: the rate the channel manager holds for each mapped rate
+plan and day (what it sends on to the OTAs) against the rate Kamra last
+sent it (Channel ARI State). A break is a day whose two rates differ, or
+that Kamra sent and the channel manager does not have. Days Kamra sent no
+rate for (stop-sell, never sent) are not compared. `days` defaults to 30,
+at most 90, from `date_from` (default today).
+
+{"supported": False, "detail"} when the provider gives no way to read
+the rates back.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `date_from` | no | `None` |
+| `days` | no | `None` |
+
+### `kamra.channel_manager.push_content`
+
+**GET/POST** · permission: `Channel Manager Connection: sync_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Send the property's and each mapped room type's description, photos
+and amenities to the channel manager, and report per item what it
+accepted: {"supported", "report": [{target, item, status: accepted |
+rejected, detail}], "accepted", "rejected"}. Photos stored as private
+files are left out (the channel manager cannot fetch them) and reported.
+A provider without a content API answers supported False.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
 
 
 ## AI guest booking (guest.booking scope)

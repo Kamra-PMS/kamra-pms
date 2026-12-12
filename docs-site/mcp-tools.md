@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **181 governed tools** on the hosted MCP
+Kamra exposes **184 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -1673,6 +1673,35 @@ Endpoint: `kamra.api.import_bookings`.
 Mutating - logged to the activity ledger.
 
 ## Channels
+
+### `list_channel_connections()`
+
+This property's channel-manager connections (Channex, STAAH, AioSell):
+id, provider, active, mapped room types and the last availability push.
+Use the id with channel_rate_parity and push_channel_content.
+
+Endpoint: `kamra.channel_manager.connection_status`.
+
+### `channel_rate_parity(connection, date_from, days)`
+
+Rate parity breaks on one channel-manager connection: per mapped room
+type, rate plan and day, the rate Kamra last sent against the rate the
+channel manager holds and sends on to the OTAs. A break has channel_rate
+null when the channel manager has no rate for that day. supported is
+false when the provider cannot report its rates (only Channex can).
+
+Endpoint: `kamra.channel_manager.rate_parity`.
+
+### `push_channel_content(connection)`
+
+Send the property's and each mapped room type's description, photos
+and amenities to the channel manager. Kamra's photos replace the photos
+held there. Returns a report row per item with status accepted or
+rejected and the reason. supported is false when the provider has no
+content API (only Channex has one).
+
+Endpoint: `kamra.channel_manager.push_content`.
+Mutating - logged to the activity ledger.
 
 ### `guest_search_stay(check_in_date, check_out_date, adults, children, child_ages, voucher_code)`
 

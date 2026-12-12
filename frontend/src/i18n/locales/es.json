@@ -7393,5 +7393,13 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Si lo omites, la habitación se queda en la cuenta del huésped. Más adelante puedes usar Cambiar empresa en la cuenta.",
   "The room is billed to {account}. The guest pays only the extras.": "La habitación se carga a {account}. El huésped paga solo los extras.",
   "Bill the room to {account}?": "¿Cargar la habitación a {account}?",
-  "Yes, bill the room": "Sí, cargar la habitación"
+  "Yes, bill the room": "Sí, cargar la habitación",
+  "Rate parity and content": "Paridad de tarifas y contenido",
+  "Check rate parity": "Comprobar paridad de tarifas",
+  "Push content": "Enviar contenido",
+  "{breaks} parity breaks in {checked} days checked.": "{breaks} rupturas de paridad en {checked} días revisados.",
+  "No parity breaks in {checked} days checked.": "Sin rupturas de paridad en {checked} días revisados.",
+  "Kamra sent": "Enviado por Kamra",
+  "Channel manager has": "En el gestor de canales",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "Contenido enviado: {accepted} aceptados, {rejected} rechazados."
 }

@@ -1006,3 +1006,141 @@ def connection_status(property: str):
 			               f"?connection={c.name}",
 		})
 	return out
+
+
+# ---------------------------------------------------------------------------
+# Rate parity and content push (#559)
+# ---------------------------------------------------------------------------
+
+PARITY_MAX_DAYS = 90
+
+
+@frappe.whitelist()
+@require_perm("Channel Manager Connection", "view_channels")
+def rate_parity(connection: str, date_from: str | None = None, days: int | None = None) -> dict:
+	"""Rate parity: the rate the channel manager holds for each mapped rate
+	plan and day (what it sends on to the OTAs) against the rate Kamra last
+	sent it (Channel ARI State). A break is a day whose two rates differ, or
+	that Kamra sent and the channel manager does not have. Days Kamra sent no
+	rate for (stop-sell, never sent) are not compared. `days` defaults to 30,
+	at most 90, from `date_from` (default today).
+
+	{"supported": False, "detail"} when the provider gives no way to read
+	the rates back."""
+	from frappe.utils import getdate
+
+	from kamra.channel_ari import _canon, _load_sent
+	conn = frappe.get_doc("Channel Manager Connection", connection)
+	provider = provider_for(conn.provider)
+	out = {"connection": conn.name, "provider": conn.provider, "breaks": [], "checked": 0}
+	if not hasattr(provider, "fetch_rates"):
+		return dict(out, supported=False, detail=_(
+			"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.").format(conn.provider))
+	days = min(max(int(days or 30), 1), PARITY_MAX_DAYS)
+	start = getdate(date_from or nowdate())
+	end = add_days(start, days - 1)
+	try:
+		held = provider.fetch_rates(conn, str(start), str(end))
+	except Exception as exc:
+		frappe.throw(_("{0} did not answer the rate check: {1}").format(
+			conn.provider, getattr(exc, "detail", None) or str(exc)[:200]))
+	sent = _load_sent(conn.name, "restrictions")
+	for m in _mappings(conn.name):
+		rate_id = str(m.external_rate_id or "")
+		if not rate_id:
+			continue
+		for i in range(days):
+			d = str(add_days(start, i))
+			ours = ((sent.get(rate_id) or {}).get(d) or {}).get("rate")
+			if ours is None:
+				continue
+			out["checked"] += 1
+			theirs = (held.get(rate_id) or {}).get(d)
+			if theirs is not None and _canon(Decimal(str(theirs))) == _canon(Decimal(str(ours))):
+				continue
+			out["breaks"].append({
+				"room_type": m.room_type, "rate_plan": m.rate_plan, "external_rate_id": rate_id,
+				"date": d, "kamra_rate": float(ours),
+				"channel_rate": None if theirs is None else float(theirs)})
+	out["breaks"].sort(key=lambda b: (b["date"], b["room_type"], b["external_rate_id"]))
+	return dict(out, supported=True, date_from=str(start), date_to=str(end))
+
+
+def _photo(url: str | None, caption: str | None = None) -> dict | None:
+	if not url:
+		return None
+	return {"url": frappe.utils.get_url(url) if url.startswith("/") else url, "caption": caption,
+	        "private": url.startswith("/private/")}
+
+
+def _split_list(text: str | None) -> list[str]:
+	return [a.strip() for a in re.split(r"[,\n]", text or "") if a.strip()]
+
+
+def channel_content(conn) -> dict:
+	"""What Kamra sends a channel manager as content: the property's
+	description (booking page text), photos (hero image, then the gallery)
+	and amenities, and the same for each room type mapped on this connection
+	(description, main image then media images, amenities)."""
+	from frappe.utils import strip_html
+	prop = frappe.get_doc("Property", conn.property)
+	content = {"property": {
+		"description": strip_html(prop.get("showcase_description") or "").strip(),
+		"photos": [p for p in [_photo(prop.get("hero_image"))]
+		           + [_photo(g.url, g.caption) for g in prop.get("gallery") or []] if p],
+		"amenities": _split_list(prop.get("property_amenities")),
+	}, "room_types": []}
+	seen = set()
+	for m in _mappings(conn.name):
+		if not m.external_room_id or m.external_room_id in seen:
+			continue
+		seen.add(m.external_room_id)
+		rt = frappe.get_doc("Room Type", m.room_type)
+		content["room_types"].append({
+			"room_type": rt.name, "external_room_id": m.external_room_id,
+			"description": strip_html(rt.description or "").strip(),
+			"photos": [p for p in [_photo(rt.image)]
+			           + [_photo(x.url, x.caption) for x in rt.get("media") or [] if x.media_type == "Image"] if p],
+			"amenities": _split_list(rt.amenities),
+		})
+	return content
+
+
+@frappe.whitelist()
+@require_perm("Channel Manager Connection", "sync_channels")
+def push_content(connection: str) -> dict:
+	"""Send the property's and each mapped room type's description, photos
+	and amenities to the channel manager, and report per item what it
+	accepted: {"supported", "report": [{target, item, status: accepted |
+	rejected, detail}], "accepted", "rejected"}. Photos stored as private
+	files are left out (the channel manager cannot fetch them) and reported.
+	A provider without a content API answers supported False."""
+	conn = frappe.get_doc("Channel Manager Connection", connection)
+	if not conn.active:
+		frappe.throw(_("This connection is not active."))
+	provider = provider_for(conn.provider)
+	out = {"connection": conn.name, "provider": conn.provider, "report": [], "accepted": 0, "rejected": 0}
+	if not hasattr(provider, "push_content"):
+		return dict(out, supported=False, detail=_(
+			"{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.").format(
+			conn.provider))
+	content = channel_content(conn)
+	report = []
+	for target, block in [("property", content["property"])] + [
+			(r["room_type"], r) for r in content["room_types"]]:
+		private = [p for p in block["photos"] if p["private"]]
+		block["photos"] = [p for p in block["photos"] if not p["private"]]
+		report += [{"target": target, "item": "photos", "status": "rejected", "url": p["url"],
+		            "detail": _("Private file: make it public so the channel manager can fetch it.")}
+		           for p in private]
+	try:
+		report = provider.push_content(conn, content) + report
+	except Exception as exc:
+		frappe.throw(_("{0} did not answer the content push: {1}").format(
+			conn.provider, getattr(exc, "detail", None) or str(exc)[:200]))
+	accepted = sum(1 for r in report if r["status"] == "accepted")
+	from kamra.savings import log_action
+	log_action("channel.content_push", "Channel Manager Connection", conn.name, conn.property,
+	           rationale=f"{conn.provider}: {accepted} accepted, {len(report) - accepted} rejected",
+	           channel="API")
+	return dict(out, supported=True, report=report, accepted=accepted, rejected=len(report) - accepted)

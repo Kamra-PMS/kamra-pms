@@ -7336,5 +7336,13 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "Rate parity and content": "Usawa wa bei na maudhui",
+  "Check rate parity": "Kagua usawa wa bei",
+  "Push content": "Tuma maudhui",
+  "{breaks} parity breaks in {checked} days checked.": "Tofauti {breaks} za usawa katika siku {checked} zilizokaguliwa.",
+  "No parity breaks in {checked} days checked.": "Hakuna tofauti za usawa katika siku {checked} zilizokaguliwa.",
+  "Kamra sent": "Kamra ilituma",
+  "Channel manager has": "Kwenye msimamizi wa chaneli",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "Maudhui yametumwa: {accepted} yamekubaliwa, {rejected} yamekataliwa."
 }

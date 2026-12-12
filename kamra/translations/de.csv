@@ -2387,3 +2387,8 @@ Room {0} is not in this hotel.,Zimmer {0} gehört nicht zu diesem Hotel.
 A ticket can only be linked to one in the same hotel.,Ein Ticket kann nur mit einem Ticket desselben Hotels verknüpft werden.
 This hotel does not sell day-use stays. Book at least one night.,Dieses Hotel bietet keine Tagesnutzung an. Buchen Sie mindestens eine Nacht.
 Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,Die Kreditkontrolle sperrt {0}. {1} Führen Sie den Check-in ohne das Konto fort und kassieren Sie nichts für die Einheit. Die Finanzabteilung oder Hotel-Admin kann die Einheit später auf der Rechnung mit „Firma ändern“ auf das Konto buchen.
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.","{0} lässt Kamra die dort gespeicherten Preise nicht auslesen, daher kann die Parität nicht geprüft werden."
+{0} did not answer the rate check: {1},{0} hat auf die Preisprüfung nicht geantwortet: {1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,{0} übernimmt keine Objektinhalte von Kamra. Aktualisieren Sie Fotos und Beschreibungen direkt in {0}.
+Private file: make it public so the channel manager can fetch it.,"Private Datei: machen Sie sie öffentlich, damit der Channel-Manager sie abrufen kann."
+{0} did not answer the content push: {1},{0} hat auf das Senden der Inhalte nicht geantwortet: {1}

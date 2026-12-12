@@ -20,6 +20,14 @@ A provider whose webhook only announces a booking (Channex) also offers
 booking_feed(conn) and ack_booking(conn, revision_id);
 channel_manager.pull_bookings reads, saves and acknowledges.
 
+Optional, only where the provider documents an API for it (Channex):
+    fetch_rates(conn, date_from, date_to) -> {external_rate_id: {date: rate}}
+        The rates the provider holds, for channel_manager.rate_parity.
+    push_content(conn, content) -> [{target, item, status, detail}]
+        Descriptions, photos and amenities (channel_manager.channel_content),
+        with what the provider accepted or rejected.
+A provider without them is reported as not supported; never guess an API.
+
 Adapters hold ONLY protocol translation. Booking creation, validation,
 availability math and pricing stay in kamra.channel_manager - an OTA
 booking obeys exactly the rules a front-desk booking does.
