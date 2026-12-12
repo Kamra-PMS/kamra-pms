@@ -13,6 +13,8 @@ class Guest(Document):
 		self.full_name = " ".join(p.strip() for p in parts if p.strip())
 
 	def validate(self):
+		from kamra import tax_exempt
+		tax_exempt.guard(self)
 		# consent changes only through kamra.privacy.set_marketing_consent,
 		# which records the source and logs the change
 		if self.has_value_changed("marketing_consent") \

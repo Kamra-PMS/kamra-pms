@@ -7704,5 +7704,12 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Jika dilewati, kamar tetap ada di tagihan tamu. Nanti Anda masih bisa memakai Ganti perusahaan di tagihan.",
   "The room is billed to {account}. The guest pays only the extras.": "Kamar ditagihkan ke {account}. Tamu hanya membayar biaya tambahan.",
   "Bill the room to {account}?": "Tagihkan kamar ke {account}?",
-  "Yes, bill the room": "Ya, tagihkan kamar"
+  "Yes, bill the room": "Ya, tagihkan kamar",
+  "Tax exempt: {reason}": "Bebas pajak: {reason}",
+  "Mark tax exempt": "Tandai bebas pajak",
+  "Charge tax again": "Kenakan pajak lagi",
+  "Reason or certificate number (prints on the invoice)": "Alasan atau nomor sertifikat (tercetak di faktur)",
+  "Why is tax charged again?": "Mengapa pajak dikenakan lagi?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Tagihan terbuka menginap ini langsung mengikuti. Tagihan yang sudah difakturkan tetap dengan pajaknya.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Menginap baru dimulai dengan ini. Menginap yang sudah dipesan diubah di tagihannya sendiri."
 }

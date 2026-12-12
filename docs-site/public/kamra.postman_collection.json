@@ -4947,6 +4947,43 @@
      }
     },
     {
+     "name": "set_tax_exempt",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.set_tax_exempt",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.set_tax_exempt"
+       ]
+      },
+      "description": "Mark a guest, a company (Corporate Account) or a stay (Reservation)\nexempt from tax, or lift it: a diplomat, an SEZ unit or a government body,\nan exempt organisation. The reason (or certificate number) is required\nboth ways; an exemption's reason prints on the invoice.\n\nA guest or company's exemption is what their new stays start with; a stay\nalready booked is changed on its own. On a stay, every open bill follows\nat once: each line bills 0% (or its rate again) and the Guest ledger takes\nthe difference. An invoiced bill keeps its tax: cancel the invoice first.\nLevies stay; only tax goes. Needs Folio: exempt_tax (Hotel Admin and\nFinance by default).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"doctype\": \"<doctype>\",\n  \"name\": \"<name>\",\n  \"exempt\": \"<exempt>\",\n  \"reason\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "correct_charged_nights",
      "request": {
       "method": "POST",

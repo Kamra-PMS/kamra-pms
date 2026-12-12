@@ -7336,5 +7336,12 @@
   "Every property you have access to, in one list.": "वे सभी प्रॉपर्टी जिन तक आपकी पहुँच है, एक ही सूची में।",
   "All owners": "सभी मालिक",
   "Guest, room or reference": "अतिथि, कमरा या रेफ़रेंस",
-  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।"
+  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।",
+  "Tax exempt: {reason}": "कर से छूट: {reason}",
+  "Mark tax exempt": "कर-मुक्त चिह्नित करें",
+  "Charge tax again": "फिर से कर लगाएँ",
+  "Reason or certificate number (prints on the invoice)": "कारण या प्रमाणपत्र संख्या (इनवॉइस पर छपती है)",
+  "Why is tax charged again?": "फिर से कर क्यों लगाया जा रहा है?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "इस ठहराव के खुले बिल तुरंत बदल जाते हैं। जारी इनवॉइस का कर वैसा ही रहता है।",
+  "New stays start with this. Stays already booked are changed on their own bill.": "नए ठहराव इसी से शुरू होते हैं। पहले से बुक ठहराव उनके अपने बिल पर बदले जाते हैं।"
 }

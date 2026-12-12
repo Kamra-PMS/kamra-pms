@@ -4527,6 +4527,8 @@ def guest_journey(guest: str):
 			"id_expiry_date": str(doc.get("id_expiry_date") or "") or None,
 			"blacklisted": doc.get("blacklisted"),
 			"blacklist_reason": doc.get("blacklist_reason"),
+			"tax_exempt": doc.get("tax_exempt") or 0,
+			"tax_exempt_reason": doc.get("tax_exempt_reason"),
 			"marketing_consent": doc.get("marketing_consent") or 0,
 			"marketing_consent_date": doc.get("marketing_consent_date"),
 			"marketing_consent_source": doc.get("marketing_consent_source"),
@@ -7791,6 +7793,60 @@ def set_levy_exempt(reservation: str, exempt: int, reason: str = "", dry_run: in
 	                     f"{reason.strip()}; {len(lines)} line(s) voided, {posted} posted")
 	return {"ok": True, "changed": True, "voided": len(lines), "posted": posted,
 	        "amount_after_tax": doc.amount_after_tax}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Folio", "exempt_tax")
+def set_tax_exempt(doctype: str, name: str, exempt: int, reason: str = ""):
+	"""Mark a guest, a company (Corporate Account) or a stay (Reservation)
+	exempt from tax, or lift it: a diplomat, an SEZ unit or a government body,
+	an exempt organisation. The reason (or certificate number) is required
+	both ways; an exemption's reason prints on the invoice.
+
+	A guest or company's exemption is what their new stays start with; a stay
+	already booked is changed on its own. On a stay, every open bill follows
+	at once: each line bills 0% (or its rate again) and the Guest ledger takes
+	the difference. An invoiced bill keeps its tax: cancel the invoice first.
+	Levies stay; only tax goes. Needs Folio: exempt_tax (Hotel Admin and
+	Finance by default)."""
+	from kamra import tax_exempt
+	from kamra.authz import assert_guest_access
+	if doctype not in ("Guest", "Corporate Account", "Reservation"):
+		frappe.throw(_("Only a guest, a company or a stay can be tax exempt."))
+	reason = (reason or "").strip()[:140]
+	if not reason:
+		frappe.throw(_("A change of tax exemption needs a reason or the certificate "
+		               "number. It goes on the record."))
+	want = 1 if cint(exempt) else 0
+	if not frappe.db.exists(doctype, name):
+		frappe.throw(_("{0} {1} not found.").format(_(doctype), name))
+	doc = frappe.get_doc(doctype, name)
+	prop = doc.get("property")
+	if doctype == "Reservation":
+		assert_property_access(prop)
+	elif doctype == "Guest":
+		assert_guest_access(name)
+	if cint(doc.get("tax_exempt")) == want and (not want or doc.tax_exempt_reason == reason):
+		return {"ok": True, "changed": False}
+	lines = 0
+	if doctype == "Reservation":
+		if doc.status not in ("Confirmed", "Checked In"):
+			frappe.throw(_("Only an active stay can be made tax exempt or taxed again."))
+		for folio in frappe.get_all("Folio", pluck="name", filters={
+				"reservation": doc.name, "status": "Open", "folio_type": ["!=", "Group"]}):
+			lines += tax_exempt.set_folio(folio, bool(want), reason)
+		doc.tax_exempt, doc.tax_exempt_reason = want, reason if want else None
+		doc.flags.tax_exempt_change = True
+		doc.save(ignore_permissions=True)
+	else:
+		frappe.db.set_value(doctype, name, {"tax_exempt": want,
+		                                    "tax_exempt_reason": reason if want else None})
+	from kamra.savings import log_action
+	log_action("set_tax_exempt", doctype, name, prop,
+	           rationale=f"{'Tax exempt' if want else 'Taxed again'}: {reason}"
+	                     + (f"; {lines} bill line(s) re-rated" if lines else ""))
+	return {"ok": True, "changed": True, "lines": lines,
+	        "amount_after_tax": doc.get("amount_after_tax")}
 
 
 @frappe.whitelist(methods=["POST"])

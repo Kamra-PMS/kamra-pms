@@ -434,6 +434,9 @@ class Reservation(Document):
 		self.split_held_nights_again()
 		self.follow_new_dates()  # see whole_price_change
 		self.apply_pricing()
+		from kamra import tax_exempt
+		tax_exempt.guard(self)
+		tax_exempt.stay_totals(self)
 		self.stamp_room_assignment()
 
 	def stamp_room_assignment(self):

@@ -7357,5 +7357,12 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "跳过的话，房费仍留在宾客的账单上。之后仍可在账单上使用「更换公司」。",
   "The room is billed to {account}. The guest pays only the extras.": "房费已记入 {account}。宾客只需支付额外消费。",
   "Bill the room to {account}?": "将房费记入 {account}？",
-  "Yes, bill the room": "是，记入房费"
+  "Yes, bill the room": "是，记入房费",
+  "Tax exempt: {reason}": "免税：{reason}",
+  "Mark tax exempt": "标记为免税",
+  "Charge tax again": "重新计税",
+  "Reason or certificate number (prints on the invoice)": "原因或证书编号（打印在发票上）",
+  "Why is tax charged again?": "为什么重新计税？",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "此次入住的未结账单会立即随之变更。已开具的发票保留原税额。",
+  "New stays start with this. Stays already booked are changed on their own bill.": "新入住会按此开始。已预订的入住在各自账单上更改。"
 }

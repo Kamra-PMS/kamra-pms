@@ -12922,6 +12922,66 @@ def t_levy_exempt_billed():
 		frappe.clear_document_cache("Property", "EVAL Exempt Hotel")
 
 
+@check("a tax-exempt company's stay bills no tax with its reason, and lifting it taxes the same lines again")
+def t_tax_exempt_stay():
+	from kamra.api import _apply_country_defaults, set_tax_exempt
+	from kamra.folio import open_folio, post_room_night
+
+	sp = "tax_exempt_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Tax Exempt Hotel", "country": "India",
+		          "city": "Chennai", "rates_include_tax": 0}
+		_apply_country_defaults(values)
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 4000, "base_occupancy": 2, "adults_capacity": 2,
+		}).insert(ignore_permissions=True)
+		company = frappe.get_doc({"doctype": "Corporate Account",
+		                          "company_name": "EVAL SEZ Unit"}).insert(ignore_permissions=True)
+		set_tax_exempt("Corporate Account", company.name, 1, "SEZ LUT ARN 42")
+		guest = frappe.get_doc({"doctype": "Guest", "first_name": "SEZ Eval"}
+		                       ).insert(ignore_permissions=True)
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "room_type": rt.name,
+			"guest": guest.name, "company": company.name, "status": "Confirmed",
+			"adults": 2, "check_in_date": "2033-11-10", "check_out_date": "2033-11-12",
+			"tax_exempt": 0})
+		res.flags.allow_past_check_in = True
+		res.insert(ignore_permissions=True)
+		assert res.tax_exempt == 1 and res.tax_exempt_reason == "SEZ LUT ARN 42", res.tax_exempt
+		assert float(res.tax_amount) == 0, res.tax_amount
+		folio = open_folio(res)
+		post_room_night(res, "2033-11-10")
+		post_room_night(frappe.get_doc("Reservation", res.name), "2033-11-11")
+
+		def ledger_gap():
+			doc = frappe.get_doc("Folio", folio)
+			net = frappe.db.sql("""SELECT COALESCE(SUM(debit - credit), 0)
+				FROM `tabFolio Ledger Entry` WHERE folio = %s
+				AND source_doctype = 'Folio Charge'""", folio)[0][0]
+			return doc, abs(float(net) - sum(float(c.total) for c in doc.charges))
+
+		doc, gap = ledger_gap()
+		assert doc.tax_exempt == 1 and float(doc.tax_total) == 0, doc.tax_total
+		assert gap < 0.01, gap
+		total = float(frappe.db.get_value("Reservation", res.name, "amount_after_tax"))
+		assert abs(float(doc.grand_total) - total) < 0.01, (doc.grand_total, total)
+		# the certificate lifts: the same two nights are taxed again
+		set_tax_exempt("Reservation", res.name, 0, "LUT expired")
+		doc, gap = ledger_gap()
+		assert doc.tax_exempt == 0 and float(doc.tax_total) > 0, doc.tax_total
+		assert gap < 0.01, gap
+		res = frappe.get_doc("Reservation", res.name)
+		assert abs(float(doc.grand_total) - float(res.amount_after_tax)) < 0.01, (
+			doc.grand_total, res.amount_after_tax)
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Tax Exempt Hotel")
+
+
 @check("night audit: seeded anomalies are flagged with a reason and rows, and wait for history (#558)")
 def t_audit_anomalies():
 	from unittest.mock import patch
@@ -13800,7 +13860,7 @@ def execute():
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,
 		           t_night_prices_refused, t_folio_no_close_in_house,
-		           t_extra_guest_tax_inside, t_rates_include_levy, t_charged_night_levy, t_levy_exempt_billed, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
+		           t_extra_guest_tax_inside, t_rates_include_levy, t_charged_night_levy, t_levy_exempt_billed, t_tax_exempt_stay, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
 		           t_audit_anomalies, t_early_arrival_check_in,
 		           t_ota_contact_never_drops_booking, t_card_network, t_card_network_agent_paths,
 		           t_menu_modifiers, t_kitchen_stock_pick_and_level, t_banquet_issue_indent,

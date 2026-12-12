@@ -1028,6 +1028,12 @@
 "Kamra Agent",
 "System Manager"
 ],
+"api.set_tax_exempt": [
+"Administrator",
+"Finance",
+"Hotel Admin",
+"System Manager"
+],
 "api.set_pays_own_charges": [
 "Administrator",
 "Front Desk",

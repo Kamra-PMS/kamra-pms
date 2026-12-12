@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **594 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -2114,6 +2114,29 @@ there). dry_run=1 only lists the posted lines.
 | `exempt` | yes |  |
 | `reason` | no | `''` |
 | `dry_run` | no | `0` |
+
+### `kamra.api.set_tax_exempt`
+
+**POST** · permission: `Folio: exempt_tax` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+Mark a guest, a company (Corporate Account) or a stay (Reservation)
+exempt from tax, or lift it: a diplomat, an SEZ unit or a government body,
+an exempt organisation. The reason (or certificate number) is required
+both ways; an exemption's reason prints on the invoice.
+
+A guest or company's exemption is what their new stays start with; a stay
+already booked is changed on its own. On a stay, every open bill follows
+at once: each line bills 0% (or its rate again) and the Guest ledger takes
+the difference. An invoiced bill keeps its tax: cancel the invoice first.
+Levies stay; only tax goes. Needs Folio: exempt_tax (Hotel Admin and
+Finance by default).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `doctype` | yes |  |
+| `name` | yes |  |
+| `exempt` | yes |  |
+| `reason` | no | `''` |
 
 ### `kamra.api.correct_charged_nights`
 

@@ -7393,5 +7393,12 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",
   "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
   "Bill the room to {account}?": "Cobrar o quarto em {account}?",
-  "Yes, bill the room": "Sim, cobrar o quarto"
+  "Yes, bill the room": "Sim, cobrar o quarto",
+  "Tax exempt: {reason}": "Isento de impostos: {reason}",
+  "Mark tax exempt": "Marcar como isento de impostos",
+  "Charge tax again": "Cobrar impostos novamente",
+  "Reason or certificate number (prints on the invoice)": "Motivo ou número do certificado (sai impresso na fatura)",
+  "Why is tax charged again?": "Por que os impostos voltam a ser cobrados?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "As contas abertas desta estadia mudam na hora. Uma fatura emitida mantém seus impostos.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Novas estadias começam assim. As já reservadas são alteradas na própria conta."
 }
