@@ -341,3 +341,8 @@ Room {0} is not in this hotel.,الغرفة {0} ليست في هذا الفند�
 A ticket can only be linked to one in the same hotel.,لا يمكن ربط التذكرة إلا بتذكرة في نفس الفندق.
 This hotel does not sell day-use stays. Book at least one night.,هذا الفندق لا يبيع إقامات الاستخدام النهاري. احجز ليلة واحدة على الأقل.
 Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,لا يمكن أن تشمل أسعار القائمة الضريبة أو الرسم ما دامت الفوترة الإلكترونية مفعّلة في هذه المنشأة: فالفاتورة الإلكترونية تضيف الضريبة فوق كل بند.
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.",لا يسمح {0} لـ Kamra بقراءة الأسعار المخزنة لديه، لذا لا يمكن التحقق من التكافؤ.
+{0} did not answer the rate check: {1},لم يرد {0} على فحص الأسعار: {1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,لا يقبل {0} محتوى المنشأة من Kamra. حدّث الصور والأوصاف في {0} نفسه.
+Private file: make it public so the channel manager can fetch it.,ملف خاص: اجعله عاماً ليتمكن مدير القنوات من جلبه.
+{0} did not answer the content push: {1},لم يرد {0} على إرسال المحتوى: {1}

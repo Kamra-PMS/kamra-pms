@@ -7519,5 +7519,13 @@
   "Event templates": "ಕಾರ್ಯಕ್ರಮ ಟೆಂಪ್ಲೇಟ್‌ಗಳು",
   "No templates yet.": "ಇನ್ನೂ ಟೆಂಪ್ಲೇಟ್‌ಗಳಿಲ್ಲ.",
   "{n} task": "{n} ಕೆಲಸ",
-  "{n} tasks": "{n} ಕೆಲಸಗಳು"
+  "{n} tasks": "{n} ಕೆಲಸಗಳು",
+  "Rate parity and content": "ದರ ಸಮಾನತೆ ಮತ್ತು ವಿಷಯ",
+  "Check rate parity": "ದರ ಸಮಾನತೆ ಪರಿಶೀಲಿಸಿ",
+  "Push content": "ವಿಷಯ ಕಳುಹಿಸಿ",
+  "{breaks} parity breaks in {checked} days checked.": "ಪರಿಶೀಲಿಸಿದ {checked} ದಿನಗಳಲ್ಲಿ {breaks} ಸಮಾನತೆ ವ್ಯತ್ಯಾಸಗಳು.",
+  "No parity breaks in {checked} days checked.": "ಪರಿಶೀಲಿಸಿದ {checked} ದಿನಗಳಲ್ಲಿ ಯಾವುದೇ ಸಮಾನತೆ ವ್ಯತ್ಯಾಸವಿಲ್ಲ.",
+  "Kamra sent": "Kamra ಕಳುಹಿಸಿದ್ದು",
+  "Channel manager has": "ಚಾನೆಲ್ ಮ್ಯಾನೇಜರ್‌ನಲ್ಲಿ",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "ವಿಷಯ ಕಳುಹಿಸಲಾಗಿದೆ: {accepted} ಸ್ವೀಕೃತ, {rejected} ತಿರಸ್ಕೃತ."
 }

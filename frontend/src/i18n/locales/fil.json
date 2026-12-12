@@ -1210,5 +1210,20 @@
   "Delete": "Burahin",
   "{pax} pax": "{pax} pax",
   "{n} line": "{n} linya",
-  "{n} lines": "{n} linya"
+  "{n} lines": "{n} linya",
+  "Rate parity and content": "Rate parity at nilalaman",
+  "Check rate parity": "Suriin ang rate parity",
+  "Push content": "Ipadala ang nilalaman",
+  "{breaks} parity breaks in {checked} days checked.": "{breaks} hindi tugmang rate sa {checked} araw na sinuri.",
+  "No parity breaks in {checked} days checked.": "Walang hindi tugmang rate sa {checked} araw na sinuri.",
+  "Kamra sent": "Ipinadala ng Kamra",
+  "Channel manager has": "Nasa channel manager",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "Naipadala ang nilalaman: {accepted} tinanggap, {rejected} tinanggihan.",
+  "Room type": "Uri ng kuwarto",
+  "Rate plan": "Rate plan",
+  "Base price": "Batayang presyo",
+  "Property": "Property",
+  "Amenities": "Mga amenity",
+  "Accepted": "Tinanggap",
+  "Rejected": "Tinanggihan"
 }

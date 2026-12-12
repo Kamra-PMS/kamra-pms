@@ -2726,6 +2726,46 @@ TOOLS: tuple[ToolSpec, ...] = (
 		required=("reservation", "text"),
 		mutating=True,
 	),
+	# Rate parity and content push (#559)
+	_t(
+		"list_channel_connections",
+		"channel_manager.connection_status",
+		"""This property's channel-manager connections (Channex, STAAH, AioSell):
+		id, provider, active, mapped room types and the last availability push.
+		Use the id with channel_rate_parity and push_channel_content.""",
+		{},
+		property=True,
+		group="Channels",
+	),
+	_t(
+		"channel_rate_parity",
+		"channel_manager.rate_parity",
+		"""Rate parity breaks on one channel-manager connection: per mapped room
+		type, rate plan and day, the rate Kamra last sent against the rate the
+		channel manager holds and sends on to the OTAs. A break has channel_rate
+		null when the channel manager has no rate for that day. supported is
+		false when the provider cannot report its rates (only Channex can).""",
+		{
+			"connection": _p("string", description="Connection id, e.g. CMC-00001 (see list_channel_connections)."),
+			"date_from": _p("string", format="date", description="First day; default today."),
+			"days": _p("integer", description="Days to check, 1-90; default 30."),
+		},
+		required=("connection",),
+		group="Channels",
+	),
+	_t(
+		"push_channel_content",
+		"channel_manager.push_content",
+		"""Send the property's and each mapped room type's description, photos
+		and amenities to the channel manager. Kamra's photos replace the photos
+		held there. Returns a report row per item with status accepted or
+		rejected and the reason. supported is false when the provider has no
+		content API (only Channex has one).""",
+		{"connection": _p("string", description="Connection id, e.g. CMC-00001 (see list_channel_connections).")},
+		required=("connection",),
+		mutating=True,
+		group="Channels",
+	),
 	# AI guest booking (#228): only a `guest.booking` service account sees
 	# these (kamra.guest_booking); the booking engine prices and holds
 	_t(

@@ -7519,5 +7519,13 @@
   "Event templates": "நிகழ்வு டெம்ப்ளேட்கள்",
   "No templates yet.": "இன்னும் டெம்ப்ளேட்கள் இல்லை.",
   "{n} task": "{n} பணி",
-  "{n} tasks": "{n} பணிகள்"
+  "{n} tasks": "{n} பணிகள்",
+  "Rate parity and content": "கட்டண சமநிலை மற்றும் உள்ளடக்கம்",
+  "Check rate parity": "கட்டண சமநிலையைச் சரிபார்",
+  "Push content": "உள்ளடக்கத்தை அனுப்பு",
+  "{breaks} parity breaks in {checked} days checked.": "சரிபார்த்த {checked} நாட்களில் {breaks} சமநிலை முறிவுகள்.",
+  "No parity breaks in {checked} days checked.": "சரிபார்த்த {checked} நாட்களில் சமநிலை முறிவு இல்லை.",
+  "Kamra sent": "Kamra அனுப்பியது",
+  "Channel manager has": "சேனல் மேலாளரிடம்",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "உள்ளடக்கம் அனுப்பப்பட்டது: {accepted} ஏற்கப்பட்டது, {rejected} நிராகரிக்கப்பட்டது."
 }

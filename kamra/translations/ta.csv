@@ -123,3 +123,8 @@ Room {0} is not in this hotel.,அறை {0} இந்த ஹோட்டலி�
 A ticket can only be linked to one in the same hotel.,ஒரு டிக்கெட்டை அதே ஹோட்டலின் டிக்கெட்டுடன் மட்டுமே இணைக்க முடியும்.
 This hotel does not sell day-use stays. Book at least one night.,இந்த ஹோட்டல் பகல்நேர தங்குதலை விற்பதில்லை. குறைந்தது ஒரு இரவு பதிவு செய்யவும்.
 Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,இந்த நிறுவனத்தில் மின்-விலைப்பட்டியல் இயக்கத்தில் இருக்கும்போது மெனு விலைகளில் வரியோ கூடுதல் கட்டணமோ அடங்க முடியாது: மின்-விலைப்பட்டியல் ஒவ்வொரு வரிக்கும் மேல் வரியைச் சேர்க்கிறது.
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.","{0} தன்னிடமுள்ள கட்டணங்களை Kamra படிக்க அனுமதிக்காது, எனவே சமநிலையைச் சரிபார்க்க முடியாது."
+{0} did not answer the rate check: {1},{0} கட்டண சரிபார்ப்புக்கு பதிலளிக்கவில்லை: {1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,{0} Kamra-விடமிருந்து சொத்தின் உள்ளடக்கத்தை ஏற்காது. புகைப்படங்களையும் விளக்கங்களையும் {0}-இலேயே புதுப்பிக்கவும்.
+Private file: make it public so the channel manager can fetch it.,தனிப்பட்ட கோப்பு: சேனல் மேலாளர் எடுக்க இதைப் பொதுவாக்கவும்.
+{0} did not answer the content push: {1},{0} உள்ளடக்க அனுப்புதலுக்கு பதிலளிக்கவில்லை: {1}

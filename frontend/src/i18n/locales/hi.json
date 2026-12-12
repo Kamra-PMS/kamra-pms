@@ -7430,5 +7430,13 @@
   "Event templates": "इवेंट टेम्पलेट",
   "No templates yet.": "अभी कोई टेम्पलेट नहीं।",
   "{n} task": "{n} काम",
-  "{n} tasks": "{n} काम"
+  "{n} tasks": "{n} काम",
+  "Rate parity and content": "रेट पैरिटी और सामग्री",
+  "Check rate parity": "रेट पैरिटी जाँचें",
+  "Push content": "सामग्री भेजें",
+  "{breaks} parity breaks in {checked} days checked.": "जाँचे गए {checked} दिनों में {breaks} पैरिटी अंतर।",
+  "No parity breaks in {checked} days checked.": "जाँचे गए {checked} दिनों में कोई पैरिटी अंतर नहीं।",
+  "Kamra sent": "Kamra ने भेजा",
+  "Channel manager has": "चैनल मैनेजर में",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "सामग्री भेजी गई: {accepted} स्वीकार, {rejected} अस्वीकार।"
 }

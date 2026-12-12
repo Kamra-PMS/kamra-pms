@@ -7449,5 +7449,13 @@
   "Event templates": "قوالب المناسبات",
   "No templates yet.": "لا توجد قوالب بعد.",
   "{n} task": "{n} مهمة",
-  "{n} tasks": "{n} مهام"
+  "{n} tasks": "{n} مهام",
+  "Rate parity and content": "تكافؤ الأسعار والمحتوى",
+  "Check rate parity": "تحقق من تكافؤ الأسعار",
+  "Push content": "إرسال المحتوى",
+  "{breaks} parity breaks in {checked} days checked.": "{breaks} حالة عدم تكافؤ في {checked} يوماً تم فحصها.",
+  "No parity breaks in {checked} days checked.": "لا توجد حالات عدم تكافؤ في {checked} يوماً تم فحصها.",
+  "Kamra sent": "ما أرسله Kamra",
+  "Channel manager has": "لدى مدير القنوات",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "تم إرسال المحتوى: {accepted} مقبول، {rejected} مرفوض."
 }

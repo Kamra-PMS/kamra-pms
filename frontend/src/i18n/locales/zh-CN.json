@@ -7451,5 +7451,13 @@
   "Event templates": "活动模板",
   "No templates yet.": "还没有模板。",
   "{n} task": "{n} 项任务",
-  "{n} tasks": "{n} 项任务"
+  "{n} tasks": "{n} 项任务",
+  "Rate parity and content": "房价一致性与内容",
+  "Check rate parity": "检查房价一致性",
+  "Push content": "推送内容",
+  "{breaks} parity breaks in {checked} days checked.": "已检查 {checked} 天，发现 {breaks} 处价格不一致。",
+  "No parity breaks in {checked} days checked.": "已检查 {checked} 天，价格全部一致。",
+  "Kamra sent": "Kamra 已发送",
+  "Channel manager has": "渠道管理器中",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "内容已推送：{accepted} 项已接受，{rejected} 项被拒绝。"
 }

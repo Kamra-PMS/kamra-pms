@@ -7430,5 +7430,13 @@
   "Event templates": "Violezo vya shughuli",
   "No templates yet.": "Bado hakuna violezo.",
   "{n} task": "Kazi {n}",
-  "{n} tasks": "Kazi {n}"
+  "{n} tasks": "Kazi {n}",
+  "Rate parity and content": "Usawa wa bei na maudhui",
+  "Check rate parity": "Kagua usawa wa bei",
+  "Push content": "Tuma maudhui",
+  "{breaks} parity breaks in {checked} days checked.": "Tofauti {breaks} za usawa katika siku {checked} zilizokaguliwa.",
+  "No parity breaks in {checked} days checked.": "Hakuna tofauti za usawa katika siku {checked} zilizokaguliwa.",
+  "Kamra sent": "Kamra ilituma",
+  "Channel manager has": "Kwenye msimamizi wa chaneli",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "Maudhui yametumwa: {accepted} yamekubaliwa, {rejected} yamekataliwa."
 }

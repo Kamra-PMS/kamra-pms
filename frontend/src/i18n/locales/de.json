@@ -7435,5 +7435,13 @@
   "Event templates": "Veranstaltungsvorlagen",
   "No templates yet.": "Noch keine Vorlagen.",
   "{n} task": "{n} Aufgabe",
-  "{n} tasks": "{n} Aufgaben"
+  "{n} tasks": "{n} Aufgaben",
+  "Rate parity and content": "Preisparität und Inhalte",
+  "Check rate parity": "Preisparität prüfen",
+  "Push content": "Inhalte senden",
+  "{breaks} parity breaks in {checked} days checked.": "{breaks} Paritätsabweichungen in {checked} geprüften Tagen.",
+  "No parity breaks in {checked} days checked.": "Keine Paritätsabweichungen in {checked} geprüften Tagen.",
+  "Kamra sent": "Von Kamra gesendet",
+  "Channel manager has": "Im Channel-Manager",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "Inhalte gesendet: {accepted} angenommen, {rejected} abgelehnt."
 }

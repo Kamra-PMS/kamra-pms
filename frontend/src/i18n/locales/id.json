@@ -7798,5 +7798,13 @@
   "Event templates": "Template acara",
   "No templates yet.": "Belum ada template.",
   "{n} task": "{n} tugas",
-  "{n} tasks": "{n} tugas"
+  "{n} tasks": "{n} tugas",
+  "Rate parity and content": "Paritas tarif dan konten",
+  "Check rate parity": "Periksa paritas tarif",
+  "Push content": "Kirim konten",
+  "{breaks} parity breaks in {checked} days checked.": "{breaks} selisih paritas dalam {checked} hari yang diperiksa.",
+  "No parity breaks in {checked} days checked.": "Tidak ada selisih paritas dalam {checked} hari yang diperiksa.",
+  "Kamra sent": "Dikirim Kamra",
+  "Channel manager has": "Di channel manager",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "Konten terkirim: {accepted} diterima, {rejected} ditolak."
 }

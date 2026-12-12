@@ -1220,3 +1220,8 @@ Each room must specify a room_type.,Cada habitación debe indicar un tipo de hab
 "Not enough rooms available for {0} (requested {1}, only {2} left).","No hay suficientes habitaciones de {0} (solicitó {1}, quedan {2})."
 This booking was already made with a different number of rooms.,Esta reserva ya se hizo con otro número de habitaciones.
 Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,El control de crédito bloquea a {0}. {1} Siga con el check-in sin la cuenta y no cobre nada por la habitación. Finanzas o un administrador del hotel pueden cargarle la habitación más adelante con «Cambiar empresa» en la cuenta del huésped.
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.","{0} no permite a Kamra leer las tarifas que tiene, así que no se puede comprobar la paridad."
+{0} did not answer the rate check: {1},{0} no respondió a la comprobación de tarifas: {1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,{0} no acepta contenido del alojamiento desde Kamra. Actualice fotos y descripciones en el propio {0}.
+Private file: make it public so the channel manager can fetch it.,Archivo privado: hágalo público para que el gestor de canales pueda obtenerlo.
+{0} did not answer the content push: {1},{0} no respondió al envío de contenido: {1}

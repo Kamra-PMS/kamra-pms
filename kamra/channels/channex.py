@@ -390,3 +390,99 @@ def parse_inbox_webhook(conn, payload) -> tuple[str, dict] | None:
 	if event in ("review", "updated_review"):
 		return "review", _review(body)
 	return None
+
+
+# ---------------------------------------------------------------------------
+# Rate parity and content (#559)
+# ---------------------------------------------------------------------------
+
+def fetch_rates(conn, date_from: str, date_to: str) -> dict[str, dict[str, str]]:
+	"""The rate Channex holds for each rate plan of the property on each day
+	(GET /restrictions, filter[restrictions]=rate): {rate_plan_id: {date:
+	"200.00"}}. Channex sends these on to the OTAs."""
+	body = _request(conn, "GET", "restrictions", params={
+		"filter[property_id]": conn.external_property_id,
+		"filter[date][gte]": date_from, "filter[date][lte]": date_to,
+		"filter[restrictions]": "rate"})
+	return {str(plan): {d: str(v.get("rate")) for d, v in (days or {}).items()
+	                    if isinstance(v, dict) and v.get("rate") is not None}
+	        for plan, days in (body.get("data") or {}).items()}
+
+
+def _facility_ids(conn, kind: str) -> dict[str, str]:
+	"""{normalised title: id} of Channex's facility list (kind
+	"property_facilities" or "room_facilities")."""
+	body = _request(conn, "GET", f"{kind}/options")
+	return {_title_key((item.get("attributes") or {}).get("title")): str(item.get("id"))
+	        for item in body.get("data") or [] if item.get("id")}
+
+
+def _title_key(title) -> str:
+	return "".join(ch for ch in str(title or "").lower() if ch.isalnum())
+
+
+_PHOTO_LIMIT = {"properties": 30, "room_types": 10}
+_BODY_KEY = {"properties": "property", "room_types": "room_type"}
+
+
+def _put_content(conn, path: str, target: str, item: str, body: dict) -> dict:
+	"""One PUT of one kind of content; its row of the report."""
+	kind = path.split("/")[0]
+	try:
+		_request(conn, "PUT", path, payload={_BODY_KEY[kind]: body})
+	except ChannexError as exc:
+		return {"target": target, "item": item, "status": "rejected", "detail": exc.detail}
+	return {"target": target, "item": item, "status": "accepted", "detail": ""}
+
+
+def _push_photos(conn, path: str, target: str, photos: list[dict]) -> list[dict]:
+	"""Kamra's photos replace the ones Channex holds: the old ones are
+	removed in the same call, so a refused call changes nothing."""
+	limit = _PHOTO_LIMIT[path.split("/")[0]]
+	try:
+		current = ((_attributes(_request(conn, "GET", path).get("data") or {})
+		            .get("content") or {}).get("photos") or [])
+	except ChannexError as exc:
+		return [{"target": target, "item": "photos", "status": "rejected", "detail": exc.detail}]
+	sent = [{"url": p["url"], "kind": "photo", "position": i, "description": p.get("caption") or None}
+	        for i, p in enumerate(photos[:limit])]
+	gone = [{"id": p["id"], "url": p.get("url"), "is_removed": True} for p in current if p.get("id")]
+	row = _put_content(conn, path, target, "photos", {"content": {"photos": gone + sent}})
+	return [dict(row, count=len(sent))] + [
+		{"target": target, "item": "photos", "status": "rejected", "url": p["url"],
+		 "detail": f"Channex keeps at most {limit} photos here."} for p in photos[limit:]]
+
+
+def _push_one(conn, path: str, target: str, content: dict, facilities: dict) -> list[dict]:
+	rows = []
+	if content.get("description"):
+		rows.append(_put_content(conn, path, target, "description",
+		                         {"content": {"description": content["description"]}}))
+	if content.get("photos"):
+		rows += _push_photos(conn, path, target, content["photos"])
+	amenities = content.get("amenities") or []
+	ids = [facilities[_title_key(a)] for a in amenities if _title_key(a) in facilities]
+	unknown = [a for a in amenities if _title_key(a) not in facilities]
+	if ids:
+		rows.append(dict(_put_content(conn, path, target, "amenities", {"facilities": ids}), count=len(ids)))
+	if unknown:
+		rows.append({"target": target, "item": "amenities", "status": "rejected",
+		             "detail": "No Channex facility with this name: " + ", ".join(unknown)})
+	return rows
+
+
+def push_content(conn, content: dict) -> list[dict]:
+	"""Send the property's and each mapped room type's description, photos
+	and amenities (PUT /properties/:id, PUT /room_types/:id). Each kind goes
+	in its own call, so one refusal leaves the rest standing. Amenities go as
+	Channex facility ids, matched by name. Returns one report row per target
+	and kind: {target, item, status: accepted | rejected, detail}."""
+	prop = content.get("property") or {}
+	rows = _push_one(conn, f"properties/{conn.external_property_id}", "property", prop,
+	                 _facility_ids(conn, "property_facilities") if prop.get("amenities") else {})
+	rooms = content.get("room_types") or []
+	room_facilities = _facility_ids(conn, "room_facilities") if any(r.get("amenities") for r in rooms) else {}
+	for room in rooms:
+		rows += _push_one(conn, f"room_types/{room['external_room_id']}", room["room_type"], room,
+		                  room_facilities)
+	return rows

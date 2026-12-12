@@ -7430,5 +7430,13 @@
   "Event templates": "Mẫu sự kiện",
   "No templates yet.": "Chưa có mẫu nào.",
   "{n} task": "{n} việc",
-  "{n} tasks": "{n} việc"
+  "{n} tasks": "{n} việc",
+  "Rate parity and content": "Đồng nhất giá và nội dung",
+  "Check rate parity": "Kiểm tra đồng nhất giá",
+  "Push content": "Gửi nội dung",
+  "{breaks} parity breaks in {checked} days checked.": "{breaks} chênh lệch giá trong {checked} ngày đã kiểm tra.",
+  "No parity breaks in {checked} days checked.": "Không có chênh lệch giá trong {checked} ngày đã kiểm tra.",
+  "Kamra sent": "Kamra đã gửi",
+  "Channel manager has": "Trên trình quản lý kênh",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "Đã gửi nội dung: {accepted} được chấp nhận, {rejected} bị từ chối."
 }

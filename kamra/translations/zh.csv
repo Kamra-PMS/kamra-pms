@@ -2177,3 +2177,8 @@ A ticket can only be linked to one in the same hotel.,工单只能关联到同�
 This hotel does not sell day-use stays. Book at least one night.,本酒店不提供日间房。请至少预订一晚。
 Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,本物业启用电子发票时，菜单价格不能包含税或附加费：电子发票会在每一行之上加税。
 Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,信用管控已拦截 {0}。{1} 请不使用该账户继续办理入住，且不要收取房费。财务或酒店管理员之后可在账单上用「更换公司」将房费记入该账户。
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.",{0} 不允许 Kamra 读取其保存的房价，因此无法检查价格一致性。
+{0} did not answer the rate check: {1},{0} 未响应房价检查：{1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,{0} 不接收来自 Kamra 的物业内容。请直接在 {0} 中更新照片和描述。
+Private file: make it public so the channel manager can fetch it.,私有文件：请设为公开，以便渠道管理器获取。
+{0} did not answer the content push: {1},{0} 未响应内容推送：{1}

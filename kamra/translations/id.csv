@@ -2823,3 +2823,8 @@ vs previous period,vs periode sebelumnya
 "{0}{1:,.2f} overdue (oldest due {2}).","{0}{1:,.2f} lewat jatuh tempo (jatuh tempo tertua {2})."
 "{0}{1:,.2f} overdue by more than {2} days (oldest due {3}).","{0}{1:,.2f} lewat jatuh tempo lebih dari {2} hari (jatuh tempo tertua {3})."
 Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,Kontrol kredit memblokir {0}. {1} Lanjutkan check-in tanpa akun ini dan jangan terima uang untuk kamar. Keuangan atau Hotel Admin bisa menagihkan kamar ke akun ini nanti lewat Ganti perusahaan di tagihan.
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.","{0} tidak mengizinkan Kamra membaca tarif yang disimpannya, jadi paritas tidak bisa diperiksa."
+{0} did not answer the rate check: {1},{0} tidak menjawab pemeriksaan tarif: {1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,{0} tidak menerima konten properti dari Kamra. Perbarui foto dan deskripsi langsung di {0}.
+Private file: make it public so the channel manager can fetch it.,File privat: jadikan publik agar channel manager dapat mengambilnya.
+{0} did not answer the content push: {1},{0} tidak menjawab pengiriman konten: {1}

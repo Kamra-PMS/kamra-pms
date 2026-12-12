@@ -7487,5 +7487,13 @@
   "Event templates": "Modelos de evento",
   "No templates yet.": "Ainda sem modelos.",
   "{n} task": "{n} tarefa",
-  "{n} tasks": "{n} tarefas"
+  "{n} tasks": "{n} tarefas",
+  "Rate parity and content": "Paridade tarifária e conteúdo",
+  "Check rate parity": "Verificar paridade tarifária",
+  "Push content": "Enviar conteúdo",
+  "{breaks} parity breaks in {checked} days checked.": "{breaks} quebras de paridade em {checked} dias verificados.",
+  "No parity breaks in {checked} days checked.": "Nenhuma quebra de paridade em {checked} dias verificados.",
+  "Kamra sent": "Enviado pelo Kamra",
+  "Channel manager has": "No gerenciador de canais",
+  "Content pushed: {accepted} accepted, {rejected} rejected.": "Conteúdo enviado: {accepted} aceitos, {rejected} rejeitados."
 }
