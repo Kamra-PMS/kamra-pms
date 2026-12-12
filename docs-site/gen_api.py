@@ -86,6 +86,8 @@ MODULES = [
     ("night_audit", "Night audit (End of Day checklist, audit pack)", ""),
     ("agents_api", "Activity ledger", ""),
     ("settings", "Settings hub (module settings)", ""),
+    ("desk_extras", "Desk extras (turnaways, house accounts, loyalty points, express check-out)",
+     "Each is refused while its setting is off (Settings > Front Desk > Desk extras)."),
     ("languages", "UI languages (which languages sign-in, staff and guests are offered)",
      "The list is the whole site. English stays on. Nothing saved means every shipped language is on."),
     ("rooms", "Rooms (room board, room detail and history, insights)",

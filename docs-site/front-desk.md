@@ -480,6 +480,26 @@ a high-priority checkout clean. Every step (payment, refund, check-out,
 invoice) is written to the activity log with the name of the person who
 did it.
 
+### Express check-out
+
+For a guest whose bill is already paid, turn on **Express check-out**
+(**Settings → Front Desk → Desk extras**). When the bill is settled and
+nothing else stops the check-out, the **Bill** step of the check-out sheet
+shows an **Express check-out** box:
+
+1. Choose how to send the invoice: **Email**, **WhatsApp** or **Do not
+   send**. For email, type an address or leave it blank to use the one on
+   the guest's profile.
+2. Press **Express check-out**. Kamra checks the guest out, closes each
+   paid bill with its invoice number and sends the invoice.
+
+Express check-out is refused while anything is owed or owed back, a
+company's share goes to its account, or the guest is leaving early. Use
+the steps of the sheet then. Your till must be open, as for any invoice.
+The email carries the invoice as an attachment. WhatsApp sends the
+**Template: invoice** message (guest, invoice number, total, property);
+set it on the WhatsApp connection first ([WhatsApp](/whatsapp)).
+
 ### Undo a checkout
 
 Checked out the wrong room, or the guest is staying after all? Open the
@@ -495,6 +515,43 @@ again in the same room:
 It works until the night audit runs. It is refused if someone else is in
 the room, or if the company has already paid part of the bill; Finance
 corrects those on the account.
+
+## Log a turnaway
+
+A guest asks for a room you cannot sell them: you are full, the rate is
+too high for them, or a minimum stay stops it. Turn on **Log turnaways**
+(**Settings → Front Desk → Desk extras**) and record it, so you can see
+the demand you lost.
+
+1. Open the booking screen and fill in the dates, room type and guests.
+2. Press **Could not book? Log a turnaway**.
+3. Pick the **Reason** and the **Source** (phone, walk-in, email and so
+   on), then press **Log turnaway**.
+
+The reason starts as **Sold out** when the room type has nothing left to
+sell. No guest name or phone is kept. See them in **Reports → Custom
+reports**, dataset **Turnaways** ([Reports](/reports)).
+
+## Give and spend loyalty points
+
+Turn on **Loyalty points** (**Settings → Front Desk → Desk extras**) and
+set **Points earned per 1 of currency spent** and **Value of 1 point**.
+
+- **Earn.** At check-out the guest earns points on what their own bills
+  charged before tax. Company and group bills do not count. If the
+  check-out is undone, the points come off again.
+- **Spend.** On the guest's open bill, the **Loyalty points** line shows
+  the balance and what it is worth. Type the points and press **Redeem**.
+  The credit goes on the bill as an allowance with a voucher number. It
+  cannot be more than the bill owes, and it does not change the tax on the
+  charges.
+- **Adjust.** Finance or a Hotel Admin can add or take away points, with a
+  reason, on the bill or on the guest's profile (**Guests**, open the
+  guest). The balance cannot go below zero.
+- **History.** Press **Points history** to see every earn, spend and
+  adjustment.
+
+Points belong to one property.
 
 ## Look up a guest
 
@@ -562,6 +619,8 @@ happens to those nights:
 | Early departure charge | Settings → Stay policies → Cancellation & no-show | All Nights | What a guest leaving before the booked date pays for the unused nights: None, One Night or All Nights (room rate). Finance or a Hotel Admin can change it for one stay, with a reason. |
 | WhatsApp the guest when a charge is posted to the room | Settings → Front Desk → Guest alerts | Off | Sends the room charge template (see [WhatsApp](/whatsapp)) when a restaurant, laundry, minibar or desk charge reaches an in-house guest's bill. |
 | Wi-Fi name, Wi-Fi password, Breakfast times, Emergency number, Anything else for guests | Settings → Front Desk → Guest info at check-in | Empty | Shown in the **Wi-Fi and stay info** step, to tell, print or send on WhatsApp. The password is never written to the activity log. |
+| Log turnaways, House accounts, Express check-out, Loyalty points | Settings → Front Desk → Desk extras | Off | Turn each desk extra on. See [Log a turnaway](#log-a-turnaway), [Express check-out](#express-check-out), [Give and spend loyalty points](#give-and-spend-loyalty-points) and [House accounts](/billing#open-a-house-account). |
+| Points earned per 1 of currency spent / Value of 1 point | Settings → Front Desk → Desk extras | 1 / 0.01 | How many points a guest earns, and what one point takes off the bill. |
 
 ## Good to know
 
@@ -657,5 +716,7 @@ moves use `kamra.api.movable_rooms`, `kamra.api.room_move_preview` and
 `kamra.today_layout.get_today_layout`, `save_today_layout`,
 `reset_today_layout` and `save_today_layout_default` (Hotel Admin). AI agents use the `front_desk_today`,
 `check_in_readiness`, `check_in`, `check_out`, `early_departure`, `move_room`, `guest_lookup`, `guest_journey` and
-`update_occupants` tools. See [MCP tools](/mcp-tools) and the
+`update_occupants` tools. The desk extras are `kamra.desk_extras`:
+`log_turnaway`, `express_check_out`, `loyalty_account`, `redeem_points`
+and `adjust_points` (each refused while its setting is off). See [MCP tools](/mcp-tools) and the
 [API reference](/api-reference).

@@ -82,7 +82,7 @@ menu to open it like an app.
 Open **Reports → Custom reports**. You build a report from a **dataset**:
 arrivals, departures, in-house, no-shows and cancellations, occupancy by
 day, folio charges, payments, revenue by department, voids, contribution, housekeeping tasks,
-room status, lost and found, POS orders and kitchen times. You only see the datasets
+room status, lost and found, POS orders, kitchen times and turnaways. You only see the datasets
 your role can open (see [Who sees which report](#who-sees-which-report)).
 
 1. Open **New report**, pick a dataset, choose columns and optional
@@ -145,7 +145,9 @@ someone a report their role can't open.
 | F&B Manager | F&B dashboard, wastage | POS orders, POS items, kitchen times | F&B |
 
 Hotel Admin sees everything. A dataset also needs its module switched on
-for the property (**Settings → Modules**).
+for the property (**Settings → Modules**). **Turnaways** shows only when
+**Log turnaways** is on (**Settings → Front Desk → Desk extras**). Group it
+by **Reason**, **Source** or **Room type** to see the business you lost.
 
 ## Read the manager flash
 

@@ -534,6 +534,20 @@ A bill is always a whole number of the currency's smallest unit: 1 for yen and r
 
 To keep every decimal, go to Settings, Finance, Bill rounding and turn off **Round the bill total**. It is on by default. A rounding unit per payment method (cash to 0.05, for example) is not part of this yet.
 
+## Open a house account
+
+A house account is a bill with no stay: a walk-in guest buying something,
+or internal charges such as staff meals. Turn on **House accounts**
+(**Settings → Front Desk → Desk extras**).
+
+1. Open **Billing**. Under **House accounts**, type a name, for example
+   *Staff meals* or *Walk-in: Asha*, and press **Open house account**.
+2. The bill opens. Post charges and take payments on it like any folio.
+   To write off internal charges, pass an allowance with a reason.
+3. When the balance is zero, press **Close & generate invoice**.
+
+Open house accounts are listed under **House accounts** on **Billing**.
+
 ## Close the folio and print the invoice
 
 1. Make sure the balance is zero: collect what is owed, refund an

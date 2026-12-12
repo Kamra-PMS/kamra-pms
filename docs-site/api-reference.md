@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **601 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -7887,6 +7887,127 @@ Switch one module on or off for the property.
 | `property` | yes |  |
 | `module` | yes |  |
 | `enabled` | yes |  |
+
+
+## Desk extras (turnaways, house accounts, loyalty points, express check-out)
+
+> Each is refused while its setting is off (Settings > Front Desk > Desk extras).
+
+### `kamra.desk_extras.desk_features`
+
+**GET/POST** · permission: `Property: view_modules` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
+
+Which desk extras the property has on, for the screens that offer them.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.desk_extras.log_turnaway`
+
+**POST** · permission: `Turnaway: create` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Record demand the hotel could not take: the stay that was asked for
+and why it was not sold. No guest details are kept. The Turnaways report
+(Reports) counts them by date, reason, source and room type.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `arrival_date` | yes |  |
+| `reason` | yes |  |
+| `nights` | no | `1` |
+| `room_type` | no | `None` |
+| `rooms` | no | `1` |
+| `adults` | no | `2` |
+| `children` | no | `0` |
+| `source` | no | `'Phone'` |
+| `notes` | no | `None` |
+
+### `kamra.desk_extras.house_accounts`
+
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+
+The property's house accounts: bills with no stay, newest first.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `status` | no | `'Open'` |
+
+### `kamra.desk_extras.open_house_account`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Open a bill with no stay - a walk-in sale, or internal charges such as
+staff meals. Charges, payments, allowances and closing it are the usual
+folio actions on the bill screen; closing needs a zero balance and issues
+the invoice.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `account_name` | yes |  |
+
+### `kamra.desk_extras.loyalty_account`
+
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+
+A guest's points at the property: balance, what a point is worth and
+the history, newest first.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `guest` | yes |  |
+
+### `kamra.desk_extras.redeem_points`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Spend a guest's points as a credit on their open bill. The credit is
+an allowance (points x the property's point value) with a voucher serial,
+posted through the one allowance writer, so the ledger and the activity
+log record it like any other. It takes nothing off the tax already on the
+charges. It can't be more than the bill owes.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+| `points` | yes |  |
+| `pin` | no | `None` |
+
+### `kamra.desk_extras.adjust_points`
+
+**POST** · permission: `Folio: approve` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+A manager gives or takes points by hand, with a reason (logged). The
+balance can't go below zero.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `guest` | yes |  |
+| `points` | yes |  |
+| `reason` | yes |  |
+
+### `kamra.desk_extras.express_check_out`
+
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+Check out a guest whose bill is already paid, in one step: the usual
+check-out, then each settled bill closed with its invoice, sent to the
+guest by email (HTML attachment) or WhatsApp (the connection's invoice
+template), or not sent ("none"). Refused when anything is still owed or
+owed back, a company bill goes to the city ledger, the guest is leaving
+early, or anything else stops a check-out: use the full Check out then.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `send_via` | no | `'email'` |
+| `email` | no | `None` |
+| `pin` | no | `None` |
 
 
 ## UI languages (which languages sign-in, staff and guests are offered)
