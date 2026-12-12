@@ -44,6 +44,8 @@ MODULES = [
      "Refunds need the approve right, or an approver's user and cashier PIN; AI agents are refused. A repeated idempotency_key pays once."),
     ("onboarding", "Setup checklist (finish setting up a property)", ""),
     ("rates", "Rates (rate calendar, what moves a rate)", "These explain a price; they never set one. The quote is the only source of a charge."),
+    ("rate_sheet", "Rate sheet (the Rate calendar as Excel)",
+     "Export prices and stay restrictions to .xlsx; import shows every change first, and writes all or none."),
     ("tickets", "Service tickets (assign, resolve, timeline)", ""),
     ("notifications", "Notification bell (what each department should know)",
      "Each person sees only the modules their roles open; their own actions are left out."),

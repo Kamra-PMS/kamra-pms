@@ -313,7 +313,7 @@ _PROPERTY_SCOPED = (
 	"Recreation Membership", "Recreation Plan", "Recreation Therapist",
 	"Recreation Treatment", "Recreation Visit",
 	"Reservation",
-	"Long Stay Discount", "Night Occupancy Price", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season", "Stay Message",
+	"Booking Window Discount", "Long Stay Discount", "Night Occupancy Price", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season", "Stay Message",
 	"Security Deposit", "Sellable Unit", "Service Ticket", "Shift Handover", "SOP Template", "Ticket Event",
 	"Tax Withheld", "Transaction Code", "Turnaway", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
 	"WhatsApp Message", "ZATCA Invoice", "ZATCA Settings",

@@ -21,6 +21,7 @@ import {
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import type { NightRate, Restriction } from "../components/RateOptions"
+import RateSheet from "../components/RateSheet"
 
 /** "Min 2 · No arrival" - what one Rate Restriction asks, in short. */
 function restrictionText(r: Restriction, t: typeof translate) {
@@ -56,6 +57,8 @@ interface Calendar {
     single_occupancy_price?: number
     extra_adult_price?: number
     nights: NightRate[]
+    /** priced from another room type: its code and the difference ("+10%") */
+    follows?: { room_type: string; change: string } | null
   }[]
 }
 
@@ -558,7 +561,14 @@ export default function RateCalendar() {
               <tbody>
                 {data.room_types.map((r, row) => (
                   <tr key={r.room_type} className="border-b border-zinc-100">
-                    <td className="sticky start-0 bg-white px-3 py-2 font-medium">{r.name}</td>
+                    <td className="sticky start-0 bg-white px-3 py-2 font-medium">
+                      {r.name}
+                      {r.follows && (
+                        <span className="block text-xs font-normal text-zinc-500">
+                          {t("Follows {code} {change}", { code: r.follows.room_type, change: r.follows.change })}
+                        </span>
+                      )}
+                    </td>
                     <td className="px-2 py-2 text-end tabular-nums text-zinc-500">
                       {cur()}{n0(r.base_price)}
                     </td>
@@ -610,6 +620,8 @@ export default function RateCalendar() {
           </CardContent>
         </Card>
       )}
+
+      <RateSheet from={data?.from} canEdit={data?.can_edit} onApplied={load} />
 
       {chosen.length > 0 && (
         <Card>
@@ -668,6 +680,7 @@ export default function RateCalendar() {
             ["/rate-plans", "Rate plans", "Corporate, package or member deals applied to a whole stay."],
             ["/vouchers", "Vouchers", "Discount codes with dates, minimum nights and use limits."],
             ["/long-stay", "Long-stay Discounts", "Take a percentage off stays of N nights or more."],
+            ["/booking-window", "Early-bird and last-minute", "Take a discount off stays booked well ahead, or at the last minute."],
             ["/guardrails", "Guardrails", "Floors and ceilings no rate can cross."],
           ].map(([to, label, blurb]) => (
             <Link key={to} to={to} className="rounded-lg border border-zinc-200 px-3 py-2 hover:border-brand-600">
