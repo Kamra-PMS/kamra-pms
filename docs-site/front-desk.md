@@ -302,6 +302,29 @@ booking (**Reservations** → click it) and click **Verify identity** in the
 **Identity** card. After that, the guest can no longer change what they
 sent.
 
+### What else the guest can do on the link
+
+The same link stays useful until the stay ends. Below the stay summary the
+guest sees three things:
+
+- **Your bill.** What they have paid and what is left to pay. If a
+  payment gateway is connected (**Settings → Payments**), they type an
+  amount, up to what is due, and click **Pay online**. The payment posts to
+  the bill when the gateway confirms it, as with a payment link. When a
+  company or group pays the stay, the guest sees and pays only their own
+  bill.
+- **Add to your stay.** The experiences you show on the booking page
+  (**Revenue → Experiences**, **Show on the public booking page**). When
+  the guest clicks **Add**, it goes on their bill at your price, with tax.
+- **Ask the hotel.** Extra pillow, fresh towels, room cleaning, late
+  check-out, or something else. Each request becomes a ticket in
+  **Operations** with the **QR** badge, linked to the booking and room. A
+  late check-out is only a request: you decide.
+
+The link stops working when the guest checks out or the booking is
+cancelled. If you change the booking's guest, the old link stops working
+too.
+
 ## Complete the registration card
 
 Every stay has a printable guest registration card (GRC). Open it from

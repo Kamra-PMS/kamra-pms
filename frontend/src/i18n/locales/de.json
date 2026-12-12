@@ -7586,5 +7586,22 @@
   "Room {room}: {error}": "Zimmer {room}: {error}",
   "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Nur eine heute irrtümlich gebuchte Zahlung kann storniert werden. Nach dem Tagesabschluss stattdessen erstatten.",
   "Why it was posted in error (required)": "Warum wurde sie irrtümlich gebucht? (Pflichtfeld)",
-  "Void payment": "Zahlung stornieren"
+  "Void payment": "Zahlung stornieren",
+  "Your bill": "Ihre Rechnung",
+  "Amount to pay": "Zu zahlender Betrag",
+  "Pay online": "Online bezahlen",
+  "Nothing is due right now.": "Derzeit ist nichts offen.",
+  "Add to your stay": "Zu Ihrem Aufenthalt hinzufügen",
+  "plus {rate}% tax": "zzgl. {rate}% Steuer",
+  "Ask the hotel": "Hotel anfragen",
+  "Extra pillow": "Extra Kissen",
+  "Fresh towels": "Frische Handtücher",
+  "Something else": "Etwas anderes",
+  "Tell us what you need": "Sagen Sie uns, was Sie brauchen",
+  "Anything to add? (optional)": "Noch etwas hinzufügen? (optional)",
+  "Your message": "Ihre Nachricht",
+  "Couldn't send - please try again.": "Senden fehlgeschlagen - bitte erneut versuchen.",
+  "Couldn't start the payment - check the amount and try again.": "Zahlung konnte nicht gestartet werden - bitte Betrag prüfen und erneut versuchen.",
+  "Added to your bill.": "Zu Ihrer Rechnung hinzugefügt.",
+  "Request sent - the team will take care of it.": "Anfrage gesendet - das Team kümmert sich darum."
 }

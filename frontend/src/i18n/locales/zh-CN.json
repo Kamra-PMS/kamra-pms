@@ -7602,5 +7602,22 @@
   "Room {room}: {error}": "房间 {room}：{error}",
   "Only a payment posted in error today can be voided. After night audit, refund it instead.": "只能作废今天误记的付款。夜审之后，请改为退款。",
   "Why it was posted in error (required)": "为什么误记（必填）",
-  "Void payment": "作废付款"
+  "Void payment": "作废付款",
+  "Your bill": "您的账单",
+  "Amount to pay": "支付金额",
+  "Pay online": "在线支付",
+  "Nothing is due right now.": "目前没有应付款项。",
+  "Add to your stay": "添加到您的住宿",
+  "plus {rate}% tax": "另加 {rate}% 税",
+  "Ask the hotel": "向酒店提出需求",
+  "Extra pillow": "加一个枕头",
+  "Fresh towels": "干净毛巾",
+  "Something else": "其他需求",
+  "Tell us what you need": "告诉我们您需要什么",
+  "Anything to add? (optional)": "还有要补充的吗？（可选）",
+  "Your message": "您的留言",
+  "Couldn't send - please try again.": "发送失败，请重试。",
+  "Couldn't start the payment - check the amount and try again.": "无法发起支付，请检查金额后重试。",
+  "Added to your bill.": "已添加到您的账单。",
+  "Request sent - the team will take care of it.": "需求已发送，团队会尽快处理。"
 }

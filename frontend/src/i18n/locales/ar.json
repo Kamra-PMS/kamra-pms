@@ -7600,5 +7600,22 @@
   "Room {room}: {error}": "الغرفة {room}: {error}",
   "Only a payment posted in error today can be voided. After night audit, refund it instead.": "لا يمكن إلغاء إلا دفعة سُجّلت اليوم عن طريق الخطأ. بعد تدقيق نهاية اليوم، استردّها بدلًا من ذلك.",
   "Why it was posted in error (required)": "لماذا سُجّلت عن طريق الخطأ (مطلوب)",
-  "Void payment": "إلغاء الدفعة"
+  "Void payment": "إلغاء الدفعة",
+  "Your bill": "فاتورتك",
+  "Amount to pay": "المبلغ المراد دفعه",
+  "Pay online": "ادفع عبر الإنترنت",
+  "Nothing is due right now.": "لا يوجد مبلغ مستحق الآن.",
+  "Add to your stay": "أضف إلى إقامتك",
+  "plus {rate}% tax": "بالإضافة إلى ضريبة {rate}%",
+  "Ask the hotel": "اطلب من الفندق",
+  "Extra pillow": "وسادة إضافية",
+  "Fresh towels": "مناشف نظيفة",
+  "Something else": "شيء آخر",
+  "Tell us what you need": "أخبرنا بما تحتاجه",
+  "Anything to add? (optional)": "هل تريد إضافة شيء؟ (اختياري)",
+  "Your message": "رسالتك",
+  "Couldn't send - please try again.": "تعذر الإرسال - يرجى المحاولة مرة أخرى.",
+  "Couldn't start the payment - check the amount and try again.": "تعذر بدء الدفع - تحقق من المبلغ وحاول مرة أخرى.",
+  "Added to your bill.": "تمت الإضافة إلى فاتورتك.",
+  "Request sent - the team will take care of it.": "تم إرسال الطلب - سيهتم به الفريق."
 }

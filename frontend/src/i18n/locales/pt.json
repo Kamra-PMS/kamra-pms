@@ -7638,5 +7638,22 @@
   "Room {room}: {error}": "Quarto {room}: {error}",
   "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Só é possível anular um pagamento lançado hoje por engano. Depois da auditoria noturna, faça um reembolso.",
   "Why it was posted in error (required)": "Por que foi lançado por engano (obrigatório)",
-  "Void payment": "Anular pagamento"
+  "Void payment": "Anular pagamento",
+  "Your bill": "A sua conta",
+  "Amount to pay": "Valor a pagar",
+  "Pay online": "Pagar online",
+  "Nothing is due right now.": "Não há nada em dívida agora.",
+  "Add to your stay": "Adicionar à sua estadia",
+  "plus {rate}% tax": "mais {rate}% de imposto",
+  "Ask the hotel": "Pedir ao hotel",
+  "Extra pillow": "Almofada extra",
+  "Fresh towels": "Toalhas limpas",
+  "Something else": "Outra coisa",
+  "Tell us what you need": "Diga-nos o que precisa",
+  "Anything to add? (optional)": "Algo a acrescentar? (opcional)",
+  "Your message": "A sua mensagem",
+  "Couldn't send - please try again.": "Não foi possível enviar - tente novamente.",
+  "Couldn't start the payment - check the amount and try again.": "Não foi possível iniciar o pagamento - verifique o valor e tente novamente.",
+  "Added to your bill.": "Adicionado à sua conta.",
+  "Request sent - the team will take care of it.": "Pedido enviado - a equipa vai tratar disso."
 }

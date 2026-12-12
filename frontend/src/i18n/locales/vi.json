@@ -7581,5 +7581,22 @@
   "Room {room}: {error}": "Phòng {room}: {error}",
   "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Chỉ có thể hủy khoản thanh toán ghi nhầm trong hôm nay. Sau kiểm toán đêm, hãy hoàn tiền thay vào đó.",
   "Why it was posted in error (required)": "Vì sao ghi nhầm (bắt buộc)",
-  "Void payment": "Hủy thanh toán"
+  "Void payment": "Hủy thanh toán",
+  "Your bill": "Hóa đơn của bạn",
+  "Amount to pay": "Số tiền cần trả",
+  "Pay online": "Thanh toán trực tuyến",
+  "Nothing is due right now.": "Hiện không có khoản nào phải trả.",
+  "Add to your stay": "Thêm vào kỳ lưu trú",
+  "plus {rate}% tax": "cộng thuế {rate}%",
+  "Ask the hotel": "Yêu cầu khách sạn",
+  "Extra pillow": "Thêm gối",
+  "Fresh towels": "Khăn tắm sạch",
+  "Something else": "Việc khác",
+  "Tell us what you need": "Cho chúng tôi biết bạn cần gì",
+  "Anything to add? (optional)": "Bạn muốn thêm gì không? (không bắt buộc)",
+  "Your message": "Tin nhắn của bạn",
+  "Couldn't send - please try again.": "Không gửi được - vui lòng thử lại.",
+  "Couldn't start the payment - check the amount and try again.": "Không thể bắt đầu thanh toán - hãy kiểm tra số tiền và thử lại.",
+  "Added to your bill.": "Đã thêm vào hóa đơn của bạn.",
+  "Request sent - the team will take care of it.": "Đã gửi yêu cầu - đội ngũ sẽ xử lý."
 }

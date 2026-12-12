@@ -7942,5 +7942,22 @@
   "Room {room}: {error}": "Kamar {room}: {error}",
   "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Hanya pembayaran yang salah dicatat hari ini yang bisa dibatalkan. Setelah audit malam, lakukan refund.",
   "Why it was posted in error (required)": "Mengapa salah dicatat (wajib)",
-  "Void payment": "Batalkan pembayaran"
+  "Void payment": "Batalkan pembayaran",
+  "Your bill": "Tagihan Anda",
+  "Amount to pay": "Jumlah yang dibayar",
+  "Pay online": "Bayar online",
+  "Nothing is due right now.": "Tidak ada tagihan saat ini.",
+  "Add to your stay": "Tambahkan ke masa inap Anda",
+  "plus {rate}% tax": "ditambah pajak {rate}%",
+  "Ask the hotel": "Minta ke hotel",
+  "Extra pillow": "Bantal tambahan",
+  "Fresh towels": "Handuk bersih",
+  "Something else": "Hal lain",
+  "Tell us what you need": "Beri tahu kami apa yang Anda perlukan",
+  "Anything to add? (optional)": "Ada tambahan? (opsional)",
+  "Your message": "Pesan Anda",
+  "Couldn't send - please try again.": "Gagal mengirim - silakan coba lagi.",
+  "Couldn't start the payment - check the amount and try again.": "Pembayaran tidak dapat dimulai - periksa jumlahnya dan coba lagi.",
+  "Added to your bill.": "Ditambahkan ke tagihan Anda.",
+  "Request sent - the team will take care of it.": "Permintaan terkirim - tim akan menanganinya."
 }

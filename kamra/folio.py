@@ -336,6 +336,30 @@ def _post_stay_fee(reservation, folio_name: str, component: str,
 	save_folio(doc)
 
 
+def addon_row(property: str, experience: str, qty: float) -> dict | None:
+	"""A Stay Addon row priced from the Experience. Where extras carry the
+	levy, the levy is kept on the row, as it was sold; tax goes on top."""
+	from kamra.pricing import extra_net, listed_reading
+	exp = experience and frappe.db.get_value(
+		"Experience", experience, ["experience_name", "price", "gst_rate"], as_dict=True)
+	if not exp:
+		return None
+	reading = listed_reading(property)
+	rate, levy_percent = float(exp.price or 0), 0
+	if reading["levy_on_extras"]:
+		rate = round(float(extra_net(property, rate, exp.gst_rate or 0, reading)), 6)
+		levy_percent = frappe.get_cached_value("Property", property, "room_levy_percent")
+	return {
+		"experience": experience,
+		"description": exp.experience_name,
+		"qty": qty,
+		"rate": rate,
+		"amount": qty * rate,
+		"gst_rate": float(exp.gst_rate or 0),
+		"levy_percent": levy_percent,
+	}
+
+
 def _post_addons(reservation, folio_name: str):
 	"""Post booking-time add-ons (experiences) that haven't hit the folio
 	yet. Idempotent via the row's posted flag."""

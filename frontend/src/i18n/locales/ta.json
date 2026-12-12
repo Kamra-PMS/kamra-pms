@@ -7670,5 +7670,22 @@
   "Room {room}: {error}": "அறை {room}: {error}",
   "Only a payment posted in error today can be voided. After night audit, refund it instead.": "இன்று தவறாகப் பதிவான கட்டணத்தை மட்டுமே ரத்து (void) செய்ய முடியும். இரவு தணிக்கைக்குப் பிறகு, அதற்குப் பதிலாகத் திருப்பிச் செலுத்துங்கள்.",
   "Why it was posted in error (required)": "இது ஏன் தவறாகப் பதிவானது (கட்டாயம்)",
-  "Void payment": "கட்டணத்தை ரத்து செய்"
+  "Void payment": "கட்டணத்தை ரத்து செய்",
+  "Your bill": "உங்கள் பில்",
+  "Amount to pay": "செலுத்த வேண்டிய தொகை",
+  "Pay online": "ஆன்லைனில் செலுத்துங்கள்",
+  "Nothing is due right now.": "இப்போது நிலுவை எதுவும் இல்லை.",
+  "Add to your stay": "உங்கள் தங்குதலில் சேர்க்கவும்",
+  "plus {rate}% tax": "கூடுதலாக {rate}% வரி",
+  "Ask the hotel": "ஹோட்டலிடம் கேளுங்கள்",
+  "Extra pillow": "கூடுதல் தலையணை",
+  "Fresh towels": "சுத்தமான துண்டுகள்",
+  "Something else": "வேறு ஏதாவது",
+  "Tell us what you need": "உங்களுக்கு என்ன வேண்டும் என்று சொல்லுங்கள்",
+  "Anything to add? (optional)": "ஏதாவது சேர்க்க வேண்டுமா? (விருப்பம்)",
+  "Your message": "உங்கள் செய்தி",
+  "Couldn't send - please try again.": "அனுப்ப முடியவில்லை - மீண்டும் முயற்சிக்கவும்.",
+  "Couldn't start the payment - check the amount and try again.": "கட்டணத்தைத் தொடங்க முடியவில்லை - தொகையைச் சரிபார்த்து மீண்டும் முயற்சிக்கவும்.",
+  "Added to your bill.": "உங்கள் பில்லில் சேர்க்கப்பட்டது.",
+  "Request sent - the team will take care of it.": "கோரிக்கை அனுப்பப்பட்டது - குழு இதைக் கவனித்துக்கொள்ளும்."
 }
