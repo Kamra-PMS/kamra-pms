@@ -7574,5 +7574,8 @@
   "Thank-you": "Dankeschön",
   "Come-back": "Rückkehr",
   "Repeat guest": "Stammgast",
-  "Not sent: {reason}": "Nicht gesendet: {reason}"
+  "Not sent: {reason}": "Nicht gesendet: {reason}",
+  "Sent for approval. The line stays on the bill until it is approved.": "Zur Freigabe gesendet. Die Position bleibt auf der Rechnung, bis sie freigegeben ist.",
+  "Sent for approval. The bill stays open until it is approved.": "Zur Freigabe gesendet. Die Rechnung bleibt offen, bis sie freigegeben ist.",
+  "Void waiting for approval": "Storno wartet auf Freigabe"
 }

@@ -7930,5 +7930,8 @@
   "Thank-you": "Terima kasih",
   "Come-back": "Ajakan kembali",
   "Repeat guest": "Tamu langganan",
-  "Not sent: {reason}": "Tidak terkirim: {reason}"
+  "Not sent: {reason}": "Tidak terkirim: {reason}",
+  "Sent for approval. The line stays on the bill until it is approved.": "Dikirim untuk persetujuan. Baris ini tetap di tagihan sampai disetujui.",
+  "Sent for approval. The bill stays open until it is approved.": "Dikirim untuk persetujuan. Tagihan tetap terbuka sampai disetujui.",
+  "Void waiting for approval": "Pembatalan menunggu persetujuan"
 }

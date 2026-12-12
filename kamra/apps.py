@@ -182,6 +182,10 @@ def read_manifest(app_url: str) -> frappe._dict:
 	roles = m.get("roles") or []
 	if not isinstance(roles, list):
 		frappe.throw(_("The manifest's roles must be a list."))
+	from kamra.approval_hook import KINDS
+	approvals = m.get("approvals") or []
+	if not isinstance(approvals, list) or any(a not in KINDS for a in approvals):
+		frappe.throw(_("The manifest's approvals must be a list of: {0}").format(", ".join(KINDS)))
 	signed = signed_by_trusted_key(m)
 	if not signed and not unsigned_allowed():
 		frappe.throw(_("This app's manifest is not signed by a trusted publisher. "

@@ -7658,5 +7658,8 @@
   "Thank-you": "நன்றி",
   "Come-back": "மீண்டும் வாருங்கள்",
   "Repeat guest": "மீண்டும் வரும் விருந்தினர்",
-  "Not sent: {reason}": "அனுப்பப்படவில்லை: {reason}"
+  "Not sent: {reason}": "அனுப்பப்படவில்லை: {reason}",
+  "Sent for approval. The line stays on the bill until it is approved.": "ஒப்புதலுக்கு அனுப்பப்பட்டது. ஒப்புதல் கிடைக்கும் வரை இந்த வரி பில்லில் இருக்கும்.",
+  "Sent for approval. The bill stays open until it is approved.": "ஒப்புதலுக்கு அனுப்பப்பட்டது. ஒப்புதல் கிடைக்கும் வரை பில் திறந்தே இருக்கும்.",
+  "Void waiting for approval": "ரத்து ஒப்புதலுக்காக காத்திருக்கிறது"
 }

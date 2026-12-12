@@ -7569,5 +7569,8 @@
   "Thank-you": "धन्यवाद",
   "Come-back": "वापसी",
   "Repeat guest": "दोबारा आने वाले मेहमान",
-  "Not sent: {reason}": "नहीं भेजा गया: {reason}"
+  "Not sent: {reason}": "नहीं भेजा गया: {reason}",
+  "Sent for approval. The line stays on the bill until it is approved.": "मंज़ूरी के लिए भेजा गया। मंज़ूरी मिलने तक यह लाइन बिल पर रहेगी।",
+  "Sent for approval. The bill stays open until it is approved.": "मंज़ूरी के लिए भेजा गया। मंज़ूरी मिलने तक बिल खुला रहेगा।",
+  "Void waiting for approval": "रद्द करना मंज़ूरी की प्रतीक्षा में"
 }

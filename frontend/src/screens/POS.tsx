@@ -1062,9 +1062,11 @@ export default function POS() {
     const sent = voiding.kot_status !== "New" ? 1 : 0
     await act(async () => {
       await selfApproval(sent)
-      await call("kamra.pos.void_item", { order: selected, item_row: voiding.row, ...a })
+      const r = await call<{ pending?: boolean }>("kamra.pos.void_item", { order: selected, item_row: voiding.row, ...a })
       setVoiding(null)
       await reloadDetail()
+      // a connected app approves voids here: the line stays until it answers
+      if (r?.pending) setError("Sent for approval. The line stays on the bill until it is approved.")
     })
   }
   /** A line nobody sent to the kitchen comes off: no reason, nothing cooked. */
@@ -1079,7 +1081,12 @@ export default function POS() {
     if (!selected) return
     await act(async () => {
       await selfApproval(detail?.kitchen_lines ?? 0)
-      await call("kamra.pos.cancel_order", { order: selected, ...a })
+      const r = await call<{ pending?: boolean }>("kamra.pos.cancel_order", { order: selected, ...a })
+      if (r?.pending) {
+        await reloadDetail()
+        setError("Sent for approval. The bill stays open until it is approved.")
+        return
+      }
       forgetBill(selected)
       newOrder()
     })

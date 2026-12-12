@@ -1371,5 +1371,8 @@
   "Thank-you": "Pasasalamat",
   "Come-back": "Pagbabalik",
   "Repeat guest": "Bumabalik na bisita",
-  "Not sent: {reason}": "Hindi naipadala: {reason}"
+  "Not sent: {reason}": "Hindi naipadala: {reason}",
+  "Sent for approval. The line stays on the bill until it is approved.": "Ipinadala para sa pag-apruba. Mananatili ang linya sa bill hanggang maaprubahan ito.",
+  "Sent for approval. The bill stays open until it is approved.": "Ipinadala para sa pag-apruba. Mananatiling bukas ang bill hanggang maaprubahan ito.",
+  "Void waiting for approval": "Naghihintay ng pag-apruba ang void"
 }

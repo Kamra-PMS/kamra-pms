@@ -7590,5 +7590,8 @@
   "Thank-you": "感谢",
   "Come-back": "欢迎回来",
   "Repeat guest": "回头客",
-  "Not sent: {reason}": "未发送：{reason}"
+  "Not sent: {reason}": "未发送：{reason}",
+  "Sent for approval. The line stays on the bill until it is approved.": "已提交审批。审批通过前，此项仍保留在账单上。",
+  "Sent for approval. The bill stays open until it is approved.": "已提交审批。审批通过前，账单保持未结。",
+  "Void waiting for approval": "作废待审批"
 }

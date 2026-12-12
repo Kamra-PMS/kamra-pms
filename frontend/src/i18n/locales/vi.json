@@ -7569,5 +7569,8 @@
   "Thank-you": "Cảm ơn",
   "Come-back": "Mời quay lại",
   "Repeat guest": "Khách quay lại",
-  "Not sent: {reason}": "Chưa gửi: {reason}"
+  "Not sent: {reason}": "Chưa gửi: {reason}",
+  "Sent for approval. The line stays on the bill until it is approved.": "Đã gửi để phê duyệt. Dòng này vẫn ở trên hóa đơn cho đến khi được duyệt.",
+  "Sent for approval. The bill stays open until it is approved.": "Đã gửi để phê duyệt. Hóa đơn vẫn mở cho đến khi được duyệt.",
+  "Void waiting for approval": "Hủy món đang chờ phê duyệt"
 }

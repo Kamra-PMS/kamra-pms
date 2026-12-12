@@ -7658,5 +7658,8 @@
   "Thank-you": "ಧನ್ಯವಾದ",
   "Come-back": "ಮರಳಿ ಬನ್ನಿ",
   "Repeat guest": "ಮರಳಿ ಬಂದ ಅತಿಥಿ",
-  "Not sent: {reason}": "ಕಳುಹಿಸಲಾಗಿಲ್ಲ: {reason}"
+  "Not sent: {reason}": "ಕಳುಹಿಸಲಾಗಿಲ್ಲ: {reason}",
+  "Sent for approval. The line stays on the bill until it is approved.": "ಅನುಮೋದನೆಗೆ ಕಳುಹಿಸಲಾಗಿದೆ. ಅನುಮೋದನೆ ಸಿಗುವವರೆಗೆ ಈ ಸಾಲು ಬಿಲ್‌ನಲ್ಲಿ ಇರುತ್ತದೆ.",
+  "Sent for approval. The bill stays open until it is approved.": "ಅನುಮೋದನೆಗೆ ಕಳುಹಿಸಲಾಗಿದೆ. ಅನುಮೋದನೆ ಸಿಗುವವರೆಗೆ ಬಿಲ್ ತೆರೆದಿರುತ್ತದೆ.",
+  "Void waiting for approval": "ರದ್ದತಿ ಅನುಮೋದನೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ"
 }

@@ -7569,5 +7569,8 @@
   "Thank-you": "Shukrani",
   "Come-back": "Kurudi",
   "Repeat guest": "Mgeni anayerudi",
-  "Not sent: {reason}": "Haukutumwa: {reason}"
+  "Not sent: {reason}": "Haukutumwa: {reason}",
+  "Sent for approval. The line stays on the bill until it is approved.": "Imetumwa kwa idhini. Mstari unabaki kwenye bili hadi uidhinishwe.",
+  "Sent for approval. The bill stays open until it is approved.": "Imetumwa kwa idhini. Bili inabaki wazi hadi iidhinishwe.",
+  "Void waiting for approval": "Ubatilishaji unasubiri idhini"
 }

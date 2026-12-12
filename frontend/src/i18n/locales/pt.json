@@ -7626,5 +7626,8 @@
   "Thank-you": "Agradecimento",
   "Come-back": "Retorno",
   "Repeat guest": "Hóspede recorrente",
-  "Not sent: {reason}": "Não enviada: {reason}"
+  "Not sent: {reason}": "Não enviada: {reason}",
+  "Sent for approval. The line stays on the bill until it is approved.": "Enviado para aprovação. A linha fica na conta até ser aprovada.",
+  "Sent for approval. The bill stays open until it is approved.": "Enviado para aprovação. A conta fica aberta até ser aprovada.",
+  "Void waiting for approval": "Anulação aguardando aprovação"
 }

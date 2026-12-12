@@ -652,6 +652,11 @@ export function OrderView({ name, onBack, onOpenBill }: {
                       .filter(Boolean).join(" · ")}
                   </p>
                 )}
+                {!it.voided && it.void_reason && (
+                  <p className="text-[11px] text-amber-700">
+                    {t("Void waiting for approval")}: {it.void_reason}
+                  </p>
+                )}
                 {!!it.voided && (
                   <p className="text-[11px] text-rose-700">
                     {it.kot_status !== "New" ? t("Voided after the kitchen had it") : t("Voided")}
