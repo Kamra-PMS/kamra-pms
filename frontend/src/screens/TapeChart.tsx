@@ -2,9 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Link, useOutletContext } from "react-router-dom"
 import type { ShellContext } from "../AppShell"
 import {
-  ArrowLeftRight, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, ExternalLink,
-  Lock, LogIn, LogOut, Sparkles, Star,
+  ArrowLeftRight, CalendarPlus, CalendarRange, ChevronDown, ChevronLeft, ChevronRight, ExternalLink,
+  Inbox, Lock, LogIn, LogOut, Sparkles, Star,
 } from "lucide-react"
+import { useAuth } from "../lib/auth"
+import { OUT_KINDS } from "../components/RoomDrawer"
 import { amendStay, amendStayPreview, call, getCurrentProperty, type RepricePreview } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
@@ -172,7 +174,33 @@ interface AllocData {
   unfittable: { reservation: string; guest_name: string; reason: string }[]
 }
 
-const DAYS = 14
+/** The views of the tape: how many days it shows, or one day by the hour.
+ *  The choice is kept per user on this device. */
+const VIEWS = [
+  { id: "1", label: "Day" },
+  { id: "7", label: "Week" },
+  { id: "10", label: "10 days" },
+  { id: "14", label: "14 days" },
+  { id: "30", label: "Month" },
+  { id: "hour", label: "Hourly" },
+] as const
+type View = (typeof VIEWS)[number]["id"]
+
+/** A stay still waiting for the desk: no room yet, or an enquiry / payment hold. */
+interface WaitingStay {
+  name: string
+  guest_name: string
+  status: string
+  room: string | null
+  room_number: string | null
+  room_type: string
+  room_type_name: string
+  check_in_date: string
+  check_out_date: string
+  is_day_use: 0 | 1
+  hold_expires_on: string | null
+}
+
 const inputCls =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-2 text-sm " +
   "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
@@ -197,6 +225,8 @@ interface Drag {
   days: number
   room: string
   active: boolean
+  /** dragged from the waiting list: only a drop on a room counts */
+  fromList?: boolean
 }
 
 export default function TapeChart() {
@@ -225,7 +255,24 @@ export default function TapeChart() {
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [rtFilter, setRtFilter] = useState("")
-  const [mode, setMode] = useState<"day" | "hour">("day")
+  const { user, allowed } = useAuth()
+  const viewKey = `kamra:tape-view:${user ?? ""}`
+  const [view, setViewState] = useState<View>(() => {
+    const v = localStorage.getItem(viewKey)
+    return VIEWS.some((x) => x.id === v) ? (v as View) : "14"
+  })
+  const setView = (v: View) => {
+    setViewState(v)
+    localStorage.setItem(viewKey, v)
+  }
+  const mode = view === "hour" ? "hour" : "day"
+  const DAYS = view === "hour" ? 1 : Number(view)
+  const canBlock = allowed("Room Block", "manage_blocks", ["Front Desk", "Kamra Agent", "Hotel Admin", "System Manager", "Administrator"])
+  // a click on a free night: choose New booking or Block room
+  const [cellMenu, setCellMenu] = useState<{ x: number; y: number; room: TapeRoom; date: string } | null>(null)
+  const [blocking, setBlocking] = useState<{ room: TapeRoom; from: string; to: string; kind: string; note: string } | null>(null)
+  const [waiting, setWaiting] = useState<WaitingStay[]>([])
+  const [listOpen, setListOpen] = useState(() => localStorage.getItem("kamra:tape-waiting") === "1")
   const [hourly, setHourly] = useState<HourlyData | null>(null)
   const [alloc, setAlloc] = useState<AllocData | null>(null)
   const [allocBusy, setAllocBusy] = useState(false)
@@ -277,13 +324,16 @@ export default function TapeChart() {
       call<TapeData>("kamra.api.tape_chart", {
         property: getCurrentProperty(), start_date: start, days: DAYS,
       }).then(setData)
+      call<WaitingStay[]>("kamra.api.tape_chart_waiting", {
+        property: getCurrentProperty(), start_date: start, days: DAYS,
+      }).then(setWaiting).catch(() => setWaiting([]))
     } else {
       call<HourlyData>("kamra.api.tape_chart_hourly", {
         property: getCurrentProperty(), date: start,
       }).then(setHourly)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [start, refreshKey, mode])
+  }, [start, refreshKey, mode, DAYS])
 
   useEffect(load, [load])
 
@@ -379,7 +429,8 @@ export default function TapeChart() {
     }
   }
 
-  const cellW = 64 // px per day
+  // px per day: a short view gets wider days
+  const cellW = DAYS === 1 ? 320 : DAYS <= 7 ? 120 : DAYS <= 10 ? 88 : 64
 
   /* Drag (mouse / pen only; a tap or click opens the panel). Dropping on
      another room's row opens the room move dialog with that room picked;
@@ -411,7 +462,7 @@ export default function TapeChart() {
         // a room move keeps the dates and an in-house guest's arrival is
         // fixed; a day-use booking moves to another day (its hours are
         // dragged in the hourly view)
-        if (room !== d.b.room || d.b.status === "Checked In") days = 0
+        if (room !== d.b.room || d.b.status === "Checked In" || d.fromList) days = 0
       } else if (d.mode === "start") {
         days = Math.min(days, nights - 1)
       } else {
@@ -455,7 +506,53 @@ export default function TapeChart() {
       window.removeEventListener("pointercancel", onCancel)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [data])
+  }, [data, cellW])
+
+  /** Drag a waiting stay onto a room's row: the room move dialog opens with
+   *  that room picked (price and free rooms shown there). */
+  function beginListDrag(e: React.PointerEvent, w: WaitingStay) {
+    beginDrag(e, {
+      name: w.name, room: w.room ?? "", guest_name: w.guest_name,
+      // ponytail: only read for "Checked In", which a waiting stay never is
+      status: w.status as TapeBooking["status"],
+      check_in_date: w.check_in_date, check_out_date: w.check_out_date, is_day_use: w.is_day_use,
+    }, "move")
+    if (dragRef.current) dragRef.current.fromList = true
+  }
+
+  useEffect(() => {
+    if (!cellMenu) return
+    const close = (e: Event) => {
+      if (e instanceof KeyboardEvent && e.key !== "Escape") return
+      setCellMenu(null)
+    }
+    window.addEventListener("keydown", close)
+    window.addEventListener("scroll", close, true)
+    return () => {
+      window.removeEventListener("keydown", close)
+      window.removeEventListener("scroll", close, true)
+    }
+  }, [cellMenu])
+
+  async function saveBlock() {
+    if (!blocking) return
+    const k = OUT_KINDS.find((x) => x.id === blocking.kind) ?? OUT_KINDS[0]
+    setBusy(true)
+    setError(null)
+    try {
+      await call("kamra.api.create_room_block", {
+        property: getCurrentProperty(), room: blocking.room.name,
+        from_date: blocking.from, to_date: blocking.to,
+        reason: k.reason, note: blocking.note.trim() || undefined,
+      })
+      setBlocking(null)
+      load()
+    } catch (e) {
+      setError(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
 
   async function confirmDates() {
     if (!sel || !datePreview) return
@@ -485,19 +582,22 @@ export default function TapeChart() {
             </option>
           ))}
         </select>
-        <div className="inline-flex rounded-lg border border-zinc-200 p-0.5 text-sm">
-          {(["day", "hour"] as const).map((m) => (
+        <div className="inline-flex flex-wrap rounded-lg border border-zinc-200 p-0.5 text-sm"
+          role="radiogroup" aria-label={t("Calendar view")}>
+          {VIEWS.map((v) => (
             <button
-              key={m}
-              onClick={() => setMode(m)}
+              key={v.id}
+              role="radio"
+              aria-checked={view === v.id}
+              onClick={() => setView(v.id)}
               className={cn(
                 "rounded-md px-2.5 py-1 font-medium transition",
-                mode === m
+                view === v.id
                   ? "bg-brand-50 text-brand-700"
                   : "text-zinc-500 hover:text-zinc-700",
               )}
             >
-              {m === "day" ? t("Days") : t("Hourly")}
+              {t(v.label)}
             </button>
           ))}
         </div>
@@ -505,15 +605,26 @@ export default function TapeChart() {
           <Sparkles className="size-4 text-brand-600" />
           {allocBusy ? t("Thinking...") : t("Auto-assign arrivals")}
         </Button>
+        {mode === "day" && (
+          <Button variant="outline" aria-expanded={listOpen}
+            className={cn(listOpen && "border-brand-600 bg-brand-50 text-brand-700")}
+            onClick={() => {
+              localStorage.setItem("kamra:tape-waiting", listOpen ? "0" : "1")
+              setListOpen(!listOpen)
+            }}>
+            <Inbox className="size-4" aria-hidden />
+            {t("Waiting for a room ({n})", { n: waiting.length })}
+          </Button>
+        )}
         <div className="ms-auto flex items-center gap-1">
           <Button variant="outline" aria-label={t("Previous")}
-            onClick={() => setStart(shiftDate(start, mode === "day" ? -7 : -1) || todayIso())}>
+            onClick={() => setStart(shiftDate(start, -Math.min(DAYS, 7)) || todayIso())}>
             <ChevronLeft className="size-4 rtl:rotate-180" />
           </Button>
           <input type="date" className={cn(inputCls, "w-40")} value={start}
             onChange={(e) => setStart(e.target.value)} />
           <Button variant="outline" aria-label={t("Next")}
-            onClick={() => setStart(shiftDate(start, mode === "day" ? 7 : 1) || todayIso())}>
+            onClick={() => setStart(shiftDate(start, Math.min(DAYS, 7)) || todayIso())}>
             <ChevronRight className="size-4 rtl:rotate-180" />
           </Button>
         </div>
@@ -546,7 +657,8 @@ export default function TapeChart() {
       )}
 
       {mode === "day" && (
-      <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-start">
+      <div className="min-w-0 flex-1 overflow-x-auto rounded-xl border border-zinc-200 bg-white shadow-sm">
         <div style={{ minWidth: 130 + DAYS * cellW }}>
           {/* header row */}
           <div className="flex border-b border-zinc-200 bg-zinc-50 text-xs font-medium text-zinc-500">
@@ -622,11 +734,17 @@ export default function TapeChart() {
                           <RoomStatus room={room} />
                         </div>
                         {/* vacant cell: bars and blocks sit on top, so a click here is a free night */}
-                        {data.dates.map((d) => canBook && d >= todayIso() ? (
+                        {data.dates.map((d) => (canBook || canBlock) && d >= todayIso() ? (
                           <button key={d} type="button" style={{ width: cellW }}
-                            aria-label={t("New booking")}
-                            onClick={() => newBooking({ room_type: room.room_type, room: room.name,
-                              room_number: room.room_number, date: d })}
+                            aria-label={canBlock ? t("New booking or block room") : t("New booking")}
+                            onClick={(ev) => {
+                              if (!canBlock) {
+                                newBooking({ room_type: room.room_type, room: room.name,
+                                  room_number: room.room_number, date: d })
+                                return
+                              }
+                              setCellMenu({ x: ev.clientX, y: ev.clientY, room, date: d })
+                            }}
                             className="shrink-0 border-l border-zinc-100 hover:bg-brand-50" />
                         ) : (
                           <div key={d} style={{ width: cellW }}
@@ -729,6 +847,52 @@ export default function TapeChart() {
             })}
         </div>
       </div>
+      {listOpen && (
+        <aside className="w-full shrink-0 rounded-xl border border-zinc-200 bg-white p-3 shadow-sm lg:w-72"
+          aria-label={t("Waiting for a room")}>
+          <h2 className="text-sm font-semibold text-zinc-800">{t("Waiting for a room")}</h2>
+          <p className="mb-2 text-xs text-zinc-500">
+            {t("Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.")}
+          </p>
+          {waiting.length === 0 && (
+            <p className="text-sm text-zinc-400">{t("Nothing is waiting in these dates.")}</p>
+          )}
+          <ul className="space-y-2">
+            {waiting.map((w) => (
+              <li key={w.name}
+                onPointerDown={(ev) => canBook && beginListDrag(ev, w)}
+                className={cn("rounded-lg border px-2.5 py-2 text-sm select-none",
+                  canBook && "cursor-grab",
+                  w.status === "Confirmed" ? "border-zinc-200"
+                    : "border-dashed border-amber-400 bg-amber-50/60")}>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate font-medium">{w.guest_name}</span>
+                  <Badge tone={w.status === "Confirmed" ? "sky" : "amber"}>{t(w.status)}</Badge>
+                </div>
+                <div className="text-xs text-zinc-500">
+                  {w.room_type_name} · {w.check_in_date} → {w.check_out_date}
+                  {w.room_number ? ` · ${t("Room {n}", { n: w.room_number })}` : ""}
+                </div>
+                <div className="mt-1.5 flex items-center gap-3 text-xs">
+                  {canBook && (
+                    <button type="button" className="font-medium text-brand-700 hover:underline"
+                      onPointerDown={(ev) => ev.stopPropagation()}
+                      onClick={() => setMoving({ reservation: w.name, roomNumber: w.room_number })}>
+                      {w.room ? t("Move room") : t("Assign room")}
+                    </button>
+                  )}
+                  <Link to={`/reservations?open=${encodeURIComponent(w.name)}`}
+                    onPointerDown={(ev) => ev.stopPropagation()}
+                    className="text-zinc-500 hover:underline">
+                    {t("Open reservation")}
+                  </Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
+      </div>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-zinc-400">
         <span className="flex items-center gap-1.5">
@@ -823,6 +987,96 @@ export default function TapeChart() {
         </Sheet>
       )}
 
+      {cellMenu && (
+        <>
+          <div className="fixed inset-0 z-40" aria-hidden onClick={() => setCellMenu(null)} />
+          <div role="menu" style={{ left: cellMenu.x, top: cellMenu.y }}
+            className="fixed z-50 min-w-44 rounded-lg border border-zinc-200 bg-white p-1 text-sm shadow-lg">
+            <p className="px-2.5 py-1 text-xs text-zinc-500">
+              {t("Room {n}", { n: cellMenu.room.room_number })} · {cellMenu.date}
+            </p>
+            {canBook && (
+              <button role="menuitem" autoFocus
+                className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start hover:bg-zinc-100"
+                onClick={() => {
+                  const c = cellMenu
+                  setCellMenu(null)
+                  newBooking({ room_type: c.room.room_type, room: c.room.name,
+                    room_number: c.room.room_number, date: c.date })
+                }}>
+                <CalendarPlus className="size-4" aria-hidden /> {t("New booking")}
+              </button>
+            )}
+            <button role="menuitem" autoFocus={!canBook}
+              className="flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-start hover:bg-zinc-100"
+              onClick={() => {
+                const c = cellMenu
+                setCellMenu(null)
+                setError(null)
+                setBlocking({ room: c.room, from: c.date, to: shiftDate(c.date, 1) || c.date,
+                  kind: "ooo", note: "" })
+              }}>
+              <Lock className="size-4" aria-hidden /> {t("Block room")}
+            </button>
+          </div>
+        </>
+      )}
+      {blocking && (
+        <Sheet
+          title={t("Block room {n}", { n: blocking.room.room_number })}
+          description={t("Hold the room out of sale. It shows on the tape and in Room Blocks.")}
+          onClose={() => setBlocking(null)}
+          footer={
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setBlocking(null)}>{t("Cancel")}</Button>
+              <Button disabled={busy || !blocking.from || !blocking.to || blocking.to <= blocking.from}
+                onClick={saveBlock}>
+                {t("Block room")}
+              </Button>
+            </div>
+          }
+        >
+          <div className="space-y-3">
+            <div>
+              <p className="mb-1.5 text-sm font-medium text-zinc-600">{t("Why?")}</p>
+              <div className="flex flex-wrap gap-2">
+                {OUT_KINDS.map((k) => (
+                  <button key={k.id} type="button" aria-pressed={blocking.kind === k.id}
+                    onClick={() => setBlocking({ ...blocking, kind: k.id })}
+                    className={cn("rounded-lg border px-3 py-1.5 text-sm font-medium",
+                      blocking.kind === k.id
+                        ? "border-brand-600 bg-brand-50 text-brand-800"
+                        : "border-zinc-200 text-zinc-700 hover:border-zinc-400")}>
+                    {t(k.label)}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <label className="block text-sm text-zinc-600">
+                {t("From")}
+                <input type="date" className={cn(inputCls, "mt-1")} value={blocking.from} min={todayIso()}
+                  onChange={(e) => setBlocking({ ...blocking, from: e.target.value })} />
+              </label>
+              <label className="block text-sm text-zinc-600">
+                {t("Back on (first night it can be sold)")}
+                <input type="date" className={cn(inputCls, "mt-1")} value={blocking.to} min={blocking.from}
+                  onChange={(e) => setBlocking({ ...blocking, to: e.target.value })} />
+              </label>
+            </div>
+            <label className="block text-sm text-zinc-600">
+              {t("Note (what is wrong, who is fixing it)")}
+              <textarea rows={2} className={cn(inputCls, "mt-1")} value={blocking.note}
+                onChange={(e) => setBlocking({ ...blocking, note: e.target.value })} />
+            </label>
+            {error && (
+              <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">
+                {translate(error)}
+              </div>
+            )}
+          </div>
+        </Sheet>
+      )}
       {checkingIn && (
         <CheckInDialog
           reservation={checkingIn}

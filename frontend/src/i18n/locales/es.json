@@ -7393,5 +7393,17 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Si lo omites, la habitación se queda en la cuenta del huésped. Más adelante puedes usar Cambiar empresa en la cuenta.",
   "The room is billed to {account}. The guest pays only the extras.": "La habitación se carga a {account}. El huésped paga solo los extras.",
   "Bill the room to {account}?": "¿Cargar la habitación a {account}?",
-  "Yes, bill the room": "Sí, cargar la habitación"
+  "Yes, bill the room": "Sí, cargar la habitación",
+  "10 days": "10 días",
+  "14 days": "14 días",
+  "Calendar view": "Vista del calendario",
+  "Waiting for a room ({n})": "Esperando habitación ({n})",
+  "Waiting for a room": "Esperando habitación",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "Estancias sin habitación, consultas retenidas y estancias pendientes de pago en estas fechas. Arrastre una a una habitación o pulse Asignar habitación.",
+  "Nothing is waiting in these dates.": "No hay nada esperando en estas fechas.",
+  "New booking or block room": "Nueva reserva o bloquear habitación",
+  "Block room": "Bloquear habitación",
+  "Block room {n}": "Bloquear habitación {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "Retira la habitación de la venta. Aparece en el cuadro y en Bloqueos de habitaciones.",
+  "Free instead:": "Libres en su lugar:"
 }

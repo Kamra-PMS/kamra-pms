@@ -7336,5 +7336,17 @@
   "Every property you have access to, in one list.": "Mọi cơ sở bạn có quyền truy cập, trong một danh sách.",
   "All owners": "Tất cả chủ sở hữu",
   "Guest, room or reference": "Khách, phòng hoặc mã tham chiếu",
-  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách."
+  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách.",
+  "10 days": "10 ngày",
+  "14 days": "14 ngày",
+  "Calendar view": "Chế độ xem lịch",
+  "Waiting for a room ({n})": "Đang chờ phòng ({n})",
+  "Waiting for a room": "Đang chờ phòng",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "Lượt lưu trú chưa có phòng, yêu cầu đang giữ và lượt lưu trú chờ thanh toán trong các ngày này. Kéo một lượt vào phòng, hoặc bấm Gán phòng.",
+  "Nothing is waiting in these dates.": "Không có gì đang chờ trong các ngày này.",
+  "New booking or block room": "Đặt phòng mới hoặc khóa phòng",
+  "Block room": "Khóa phòng",
+  "Block room {n}": "Khóa phòng {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "Ngừng bán phòng. Phòng hiện trên sơ đồ và trong Khóa phòng.",
+  "Free instead:": "Phòng trống thay thế:"
 }

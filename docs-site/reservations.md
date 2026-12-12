@@ -159,10 +159,21 @@ Only confirmed and checked-in bookings can be changed.
 top, with each stay as a bar. Use it to see who is in which room and to
 move stays around.
 
-To book a free room, click an empty cell on today or a later date.
-**New booking** opens with that room type, room and date filled in, and
-the booking is kept on that room (it shows **Room** and the number). If
-you change the room type, Kamra picks the room for you instead.
+Pick how many days you see with the buttons at the top: **Day**,
+**Week**, **10 days**, **14 days** or **Month** (30 days), or **Hourly**
+for one day hour by hour. Kamra remembers your choice on this device.
+
+To book a free room, click an empty cell on today or a later date and
+pick **New booking**. It opens with that room type, room and date filled
+in, and the booking is kept on that room (it shows **Room** and the
+number). If you change the room type, Kamra picks the room for you
+instead.
+
+To take the room out of sale from the same cell, pick **Block room**.
+Choose why (repairs, house use, owner stay, VIP hold or other), check the
+**From** date and the **Back on** date, add a note and click **Block
+room**. The block shows on the tape with a lock and in **Room Blocks**.
+You only see **Block room** if your role can manage room blocks.
 
 ![The tape chart for two weeks: rooms grouped by type, guest bars, and the position row with rooms sold per day](/img/reservations/tape-chart.png)
 
@@ -194,6 +205,26 @@ With a mouse you can also drag:
 Drag does not work with touch. On a tablet, tap the bar and use the
 buttons. Kamra checks every change on the server: a room that is taken,
 or a date change that overlaps another booking, is refused.
+
+When the room you pick or drop on is taken, the room picker says so and
+shows **Free instead:** with the rooms that are free for those dates:
+rooms of the same type first, then other types. Click one to pick it,
+check the price and click **Move to** the room.
+
+### Stays waiting for a room
+
+Click **Waiting for a room** at the top of the tape chart. A list opens
+beside the chart with every stay in the dates you see that still needs
+the desk:
+
+- confirmed stays with no room yet,
+- enquiry holds (**Held**),
+- stays waiting for payment (**Pending Payment**).
+
+Drag a stay from the list onto a room's row, or click **Assign room**.
+The room picker opens; pick the room, check the price and click **Move
+to** the room. **Open reservation** opens the booking. Kamra remembers
+whether the list is open.
 
 ![The panel that opens from a tape chart bar: the stay's room and dates, the Move room, Change dates and Check out buttons, and arrival and departure times](/img/reservations/tape-bar.png)
 

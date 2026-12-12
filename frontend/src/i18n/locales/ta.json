@@ -7425,5 +7425,17 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "எல்லாம் இருக்கும்போது ஒவ்வொரு பொருளையும் டிக் செய்யவும். சில காணவில்லை என்றால், எத்தனை உள்ளன என்று அமைக்கவும்.",
   "{time} has already passed today. Pick {now} or later.": "{time} இன்று ஏற்கனவே கடந்துவிட்டது. {now} அல்லது அதற்குப் பிறகான நேரத்தைத் தேர்ந்தெடுக்கவும்.",
   "{n} h": "{n} மணி",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்.",
+  "10 days": "10 நாட்கள்",
+  "14 days": "14 நாட்கள்",
+  "Calendar view": "நாட்காட்டி காட்சி",
+  "Waiting for a room ({n})": "அறைக்காகக் காத்திருப்பவை ({n})",
+  "Waiting for a room": "அறைக்காகக் காத்திருப்பவை",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "இந்தத் தேதிகளில் அறை இல்லாத தங்கல்கள், நிறுத்திவைத்த விசாரணைகள் மற்றும் கட்டணத்திற்காகக் காத்திருக்கும் தங்கல்கள். ஒன்றை அறையின் மேல் இழுக்கவும், அல்லது அறை ஒதுக்கு அழுத்தவும்.",
+  "Nothing is waiting in these dates.": "இந்தத் தேதிகளில் எதுவும் காத்திருக்கவில்லை.",
+  "New booking or block room": "புதிய முன்பதிவு அல்லது அறையைத் தடு",
+  "Block room": "அறையைத் தடு",
+  "Block room {n}": "அறை {n} ஐத் தடு",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "அறையை விற்பனையிலிருந்து எடுக்கவும். இது டேப் சார்ட்டிலும் அறைத் தடைகளிலும் தெரியும்.",
+  "Free instead:": "பதிலாக காலியாக உள்ளவை:"
 }

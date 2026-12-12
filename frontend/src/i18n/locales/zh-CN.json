@@ -7357,5 +7357,17 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "跳过的话，房费仍留在宾客的账单上。之后仍可在账单上使用「更换公司」。",
   "The room is billed to {account}. The guest pays only the extras.": "房费已记入 {account}。宾客只需支付额外消费。",
   "Bill the room to {account}?": "将房费记入 {account}？",
-  "Yes, bill the room": "是，记入房费"
+  "Yes, bill the room": "是，记入房费",
+  "10 days": "10 天",
+  "14 days": "14 天",
+  "Calendar view": "日历视图",
+  "Waiting for a room ({n})": "等待分房 ({n})",
+  "Waiting for a room": "等待分房",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "这些日期内未分房的入住、保留中的询价和待付款的入住。把一条拖到房间上，或点“分配房间”。",
+  "Nothing is waiting in these dates.": "这些日期内没有等待中的项目。",
+  "New booking or block room": "新预订或封锁房间",
+  "Block room": "封锁房间",
+  "Block room {n}": "封锁房间 {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "暂停出售该房间。它会显示在房态图和房间封锁中。",
+  "Free instead:": "可改用空房："
 }

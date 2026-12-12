@@ -7336,5 +7336,17 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "10 days": "Siku 10",
+  "14 days": "Siku 14",
+  "Calendar view": "Mwonekano wa kalenda",
+  "Waiting for a room ({n})": "Wanasubiri chumba ({n})",
+  "Waiting for a room": "Wanasubiri chumba",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "Makazi bila chumba, maulizo yaliyoshikiliwa na makazi yanayosubiri malipo katika tarehe hizi. Buruta moja kwenye chumba, au bonyeza Mpe chumba.",
+  "Nothing is waiting in these dates.": "Hakuna kinachosubiri katika tarehe hizi.",
+  "New booking or block room": "Uhifadhi mpya au zuia chumba",
+  "Block room": "Zuia chumba",
+  "Block room {n}": "Zuia chumba {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "Ondoa chumba kwenye mauzo. Kinaonekana kwenye chati na kwenye Vizuizi vya Vyumba.",
+  "Free instead:": "Vilivyo wazi badala yake:"
 }

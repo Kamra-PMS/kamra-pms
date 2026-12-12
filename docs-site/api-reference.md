@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **594 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1953,6 +1953,11 @@ what the guest pays now; later changes of dates or meals keep the room
 price of the nights already booked, and added nights take the new type's
 rate) or "custom" (agreed_rate per night; Revenue Manager / admins only).
 
+Also gives a room to a stay without one, or to a Held / Pending Payment
+stay. When the room is taken the move is refused and the error answer
+carries `free_rooms`: rooms free for the stay's dates, same type first
+(free_rooms_instead).
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
@@ -2050,6 +2055,20 @@ booking's current type is listed first.
 | `reservation` | yes |  |
 | `check_in_date` | no | `None` |
 | `check_out_date` | no | `None` |
+
+### `kamra.api.tape_chart_waiting`
+
+**GET/POST** · permission: `Room: view_tape` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Stays in the tape chart's dates that still wait for the desk: confirmed
+stays with no room, and enquiry holds (Held) and Pending Payment stays,
+with or without a room. The desk gives one a room with move_reservation.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `start_date` | no | `None` |
+| `days` | no | `14` |
 
 ### `kamra.api.amend_stay_preview`
 

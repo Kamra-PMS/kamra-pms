@@ -7425,5 +7425,17 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "ಎಲ್ಲವೂ ಇದ್ದಾಗ ಪ್ರತಿ ವಸ್ತುವನ್ನು ಟಿಕ್ ಮಾಡಿ. ಕೆಲವು ಕಾಣೆಯಾಗಿದ್ದರೆ, ಎಷ್ಟು ಇವೆ ಎಂದು ಹೊಂದಿಸಿ.",
   "{time} has already passed today. Pick {now} or later.": "{time} ಇಂದು ಈಗಾಗಲೇ ಕಳೆದಿದೆ. {now} ಅಥವಾ ನಂತರದ ಸಮಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
   "{n} h": "{n} ಗಂಟೆ",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ.",
+  "10 days": "10 ದಿನಗಳು",
+  "14 days": "14 ದಿನಗಳು",
+  "Calendar view": "ಕ್ಯಾಲೆಂಡರ್ ನೋಟ",
+  "Waiting for a room ({n})": "ಕೋಣೆಗಾಗಿ ಕಾಯುತ್ತಿವೆ ({n})",
+  "Waiting for a room": "ಕೋಣೆಗಾಗಿ ಕಾಯುತ್ತಿವೆ",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "ಈ ದಿನಾಂಕಗಳಲ್ಲಿ ಕೋಣೆ ಇಲ್ಲದ ವಾಸಗಳು, ಹಿಡಿದಿಟ್ಟ ವಿಚಾರಣೆಗಳು ಮತ್ತು ಪಾವತಿಗಾಗಿ ಕಾಯುತ್ತಿರುವ ವಾಸಗಳು. ಒಂದನ್ನು ಕೋಣೆಯ ಮೇಲೆ ಎಳೆಯಿರಿ, ಅಥವಾ ಕೋಣೆ ನೀಡಿ ಒತ್ತಿರಿ.",
+  "Nothing is waiting in these dates.": "ಈ ದಿನಾಂಕಗಳಲ್ಲಿ ಏನೂ ಕಾಯುತ್ತಿಲ್ಲ.",
+  "New booking or block room": "ಹೊಸ ಬುಕಿಂಗ್ ಅಥವಾ ಕೋಣೆ ತಡೆಹಿಡಿ",
+  "Block room": "ಕೋಣೆ ತಡೆಹಿಡಿ",
+  "Block room {n}": "ಕೋಣೆ {n} ತಡೆಹಿಡಿ",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "ಕೋಣೆಯನ್ನು ಮಾರಾಟದಿಂದ ಹೊರಗಿಡಿ. ಇದು ಟೇಪ್ ಚಾರ್ಟ್ ಮತ್ತು ರೂಮ್ ಬ್ಲಾಕ್‌ಗಳಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+  "Free instead:": "ಬದಲಿಗೆ ಖಾಲಿ:"
 }
