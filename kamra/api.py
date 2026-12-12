@@ -4391,7 +4391,9 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 			moved[doctype] = len(rows)
 
 	def who(name, number):
-		return f"{name} ({number})" if number else (name or "-")
+		# the note and the log are read by any role, so the number is masked
+		from kamra.guest_contact import mask_value
+		return f"{name} ({mask_value(number)})" if number else (name or "-")
 	text = _("Guest changed from {0} to {1}.").format(who(*was), who(now.full_name, now.phone))
 	if left:
 		text += " " + _("People listed in online check-in and removed: {0}.").format(len(left))

@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **594 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -8345,6 +8345,21 @@ job title and whether they can sign in. Your own record: name only.
 **GET/POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
 
 Per role, the settings pages it may change (admins: all of them).
+
+### `kamra.staff.clone_role`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+A new role that may do on Kamra's doctypes what `source` may, with or
+without seeing guest phone and email (Guest: View Contact). Written as
+Role Permission Manager rules, so IT changes it there like any role.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `source` | yes |  |
+| `role_name` | yes |  |
+| `view_contact` | no | `1` |
 
 
 ## Outbound webhooks (subscriptions, delivery log)

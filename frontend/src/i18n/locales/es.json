@@ -7393,5 +7393,16 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Si lo omites, la habitación se queda en la cuenta del huésped. Más adelante puedes usar Cambiar empresa en la cuenta.",
   "The room is billed to {account}. The guest pays only the extras.": "La habitación se carga a {account}. El huésped paga solo los extras.",
   "Bill the room to {account}?": "¿Cargar la habitación a {account}?",
-  "Yes, bill the room": "Sí, cargar la habitación"
+  "Yes, bill the room": "Sí, cargar la habitación",
+  "Your role hides guest phone and email.": "Su rol oculta el teléfono y el correo de los huéspedes.",
+  "Copy a role": "Copiar un rol",
+  "Role {name} created. Give it to people with Manage.": "Rol {name} creado. Asígnelo a las personas con Administrar.",
+  "Guest phone and email hidden": "Teléfono y correo del huésped ocultos",
+  "The new role may do what the role you copy may do. Change it later in Role Permission Manager.": "El nuevo rol puede hacer lo mismo que el rol que copia. Cámbielo después en Role Permission Manager.",
+  "Create role": "Crear rol",
+  "Copy from": "Copiar de",
+  "New role name": "Nombre del nuevo rol",
+  "e.g. Front Desk (no guest contact)": "p. ej. Recepción (sin contacto del huésped)",
+  "Can see guest phone and email": "Puede ver el teléfono y el correo del huésped",
+  "Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.": "Desactivado: quienes solo tienen este rol ven números como +91 98••••••21 en cada pantalla, informe, exportación y respuesta de IA. Los mensajes y los enlaces de pago siguen llegando al huésped."
 }

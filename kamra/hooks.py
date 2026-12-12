@@ -368,6 +368,8 @@ for _dt, _events in {
 		_have = doc_events.setdefault(_dt, {}).get(_event)
 		doc_events[_dt][_event] = ([_have] if _have else []) + [f"kamra.notifications.{_fn}"]
 doc_events["Kamra Notification"] = {"after_insert": "kamra.realtime.notify"}
+# a masked guest phone or email saved back keeps the stored one
+doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
 
 # A reservation booked/modified/cancelled moves availability, so fan the new
 # numbers out to the channel manager (Pipeline 1). Runs alongside the realtime
@@ -485,9 +487,13 @@ before_request = [
 	"kamra.channels.aiosell.preserve_webhook_auth",
 	# the public demo shows the maintenance page while it rebuilds
 	"kamra.demo_guard.block_while_rebuilding",
+	# a masked guest phone or email sent back means "unchanged"
+	"kamra.guest_contact.drop_masked_input",
 ]
 after_request = [
 	"kamra.mcp_http.after_request",
+	# guest phone and email masked for roles without Guest: View Contact
+	"kamra.guest_contact.mask_response",
 	# every service account call goes in the Agent Action Log
 	"kamra.service_accounts.after_request",
 ]

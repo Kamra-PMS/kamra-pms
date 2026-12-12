@@ -7336,5 +7336,16 @@
   "Every property you have access to, in one list.": "Mọi cơ sở bạn có quyền truy cập, trong một danh sách.",
   "All owners": "Tất cả chủ sở hữu",
   "Guest, room or reference": "Khách, phòng hoặc mã tham chiếu",
-  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách."
+  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách.",
+  "Your role hides guest phone and email.": "Vai trò của bạn ẩn số điện thoại và email của khách.",
+  "Copy a role": "Sao chép vai trò",
+  "Role {name} created. Give it to people with Manage.": "Đã tạo vai trò {name}. Gán cho mọi người bằng Quản lý.",
+  "Guest phone and email hidden": "Đã ẩn điện thoại và email của khách",
+  "The new role may do what the role you copy may do. Change it later in Role Permission Manager.": "Vai trò mới được làm những gì vai trò được sao chép được làm. Thay đổi sau trong Role Permission Manager.",
+  "Create role": "Tạo vai trò",
+  "Copy from": "Sao chép từ",
+  "New role name": "Tên vai trò mới",
+  "e.g. Front Desk (no guest contact)": "vd. Lễ tân (không có liên hệ của khách)",
+  "Can see guest phone and email": "Xem được điện thoại và email của khách",
+  "Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.": "Tắt: người chỉ có vai trò này thấy số như +91 98••••••21 trên mọi màn hình, báo cáo, tệp xuất và câu trả lời AI. Tin nhắn và liên kết thanh toán vẫn đến được khách."
 }

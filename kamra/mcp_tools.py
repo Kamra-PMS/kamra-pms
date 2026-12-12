@@ -2883,8 +2883,9 @@ def call_tool(spec: ToolSpec, arguments: dict[str, Any], property: str) -> Any:
 			f"This property does not have the '{spec.module}' module enabled.",
 			frappe.PermissionError,
 		)
+	from kamra.guest_contact import drop_masked, for_viewer
 	fn = resolve_endpoint(spec.dotted)
-	kwargs = prepare_arguments(spec, arguments or {}, property)
+	kwargs = prepare_arguments(spec, drop_masked(arguments or {}), property)
 	# the property switches were checked for the grant's property only
 	assert_args_in_property(kwargs, property)
 	# the channel doubles as the "agent call" flag the cashier PIN and the
@@ -2904,4 +2905,5 @@ def call_tool(spec: ToolSpec, arguments: dict[str, Any], property: str) -> Any:
 			agent_name="Claude (MCP)",
 			channel="MCP",
 		)
-	return result
+	# the reply travels as a JSON string the response hook can't see into
+	return for_viewer(result)

@@ -1,0 +1,178 @@
+"""Guest: View Contact - a role without it sees guest phone and email masked
+on every way out (REST, Desk lists, Kamra endpoints, MCP, Kamra Agent),
+can't export from Desk, and can't overwrite the real number with the mask.
+Copy a role (Settings > Staff & access) makes such a role in one step."""
+
+import json
+
+import frappe
+from werkzeug.test import EnvironBuilder
+from werkzeug.wrappers import Request
+
+from kamra.authz import act_as, perm_roles
+from kamra.guest_contact import (
+	MASK,
+	PERM,
+	can_view_contact,
+	drop_masked_input,
+	mask_data,
+	mask_value,
+)
+from kamra.tests.audit_fixtures import (
+	PROP_A,
+	TODAY,
+	AuditTestCase,
+	d,
+	ensure_user,
+	make_guest,
+	make_property,
+	make_reservation,
+	make_room_type,
+)
+
+PHONE = "+91 9876543221"
+EMAIL = "asha.contact@example.com"
+MASKED_ROLE = "UT Desk No Contact"
+MASKED = "ut.nocontact@example.com"
+DESK = "ut.withcontact@example.com"
+
+
+def _api(user: str, cmd: str, path: str | None = None, **kwargs):
+	"""`cmd` as a REST call by `user`: Frappe's handler, its JSON response and
+	the site's after_request hooks, as /api/method/<cmd> runs them."""
+	from frappe.app import run_after_request_hooks
+	from frappe.handler import execute_cmd
+	from frappe.utils.response import build_response
+
+	request = Request(EnvironBuilder(path=path or f"/api/method/{cmd}").get_environ())
+	had = getattr(frappe.local, "request", None)
+	frappe.local.request = request
+	try:
+		with act_as(user):
+			frappe.local.response = frappe._dict()
+			frappe.local.form_dict = frappe._dict(kwargs)
+			frappe.response["message"] = execute_cmd(cmd)
+			response = build_response("json")
+			run_after_request_hooks(request, response)
+	finally:
+		frappe.local.request = had
+	return response
+
+
+class TestGuestContact(AuditTestCase):
+	properties = (PROP_A,)
+
+	def setUp(self):
+		super().setUp()
+		make_property(PROP_A, business_date=TODAY)
+		from kamra.staff import clone_role
+		clone_role(PROP_A, "Front Desk", MASKED_ROLE, view_contact=0)
+		ensure_user(MASKED, [MASKED_ROLE])
+		ensure_user(DESK, ["Front Desk"])
+		self.guest = make_guest("Asha", phone=PHONE, email=EMAIL)
+		rt = make_room_type(PROP_A, "GCT")
+		self.res = make_reservation(PROP_A, rt, d(2), d(4), guest=self.guest).name
+
+	def tearDown(self):
+		super().tearDown()
+		frappe.clear_cache()
+
+	def test_mask_format(self):
+		self.assertEqual(mask_value(PHONE), f"+91 98{MASK * 6}21")
+		self.assertEqual(mask_value("9876543221"), f"9876{MASK * 4}21")
+		self.assertEqual(mask_value(EMAIL), f"a{MASK * 4}@example.com")
+		# not contact data: left alone
+		for v in ("booking_confirmation", "12", True, None):
+			self.assertEqual(mask_value(v), v)
+		out = mask_data({"guest_phone": PHONE, "has_phone": True, "room_number": "101234567",
+		                 "keys": ["name", "`tabGuest`.`email`"], "values": [["G-1", EMAIL]]})
+		self.assertEqual(out["has_phone"], True)
+		self.assertEqual(out["room_number"], "101234567")
+		self.assertNotIn(PHONE, json.dumps(out))
+		self.assertNotIn(EMAIL, json.dumps(out))
+
+	def test_every_built_in_role_keeps_contact(self):
+		have = perm_roles(*PERM)
+		for role in ("Hotel Admin", "Front Desk", "Finance", "Revenue Manager", "Night Auditor",
+		             "Housekeeping", "Housekeeping Supervisor", "F&B Manager", "Kamra Agent",
+		             "POS Integrator", "Owner", "System Manager"):
+			self.assertIn(role, have, role)
+		self.assertTrue(can_view_contact(DESK))
+		self.assertFalse(can_view_contact(MASKED))
+		# a public page (no login) shows the hotel's own number
+		self.assertTrue(can_view_contact("Guest"))
+
+	def test_clone_copies_permissions(self):
+		from frappe.permissions import get_role_permissions
+		with act_as(MASKED):
+			perms = get_role_permissions(frappe.get_meta("Reservation"))
+			self.assertTrue(perms.get("check_in_out"))
+			self.assertFalse(get_role_permissions(frappe.get_meta("Guest")).get("view_contact"))
+		from kamra.staff import clone_role, staff_roles
+		clone_role(PROP_A, "Front Desk", "UT Desk Copy")
+		self.assertTrue(frappe.has_permission(*PERM, user=ensure_user("ut.copy@example.com", ["UT Desk Copy"])))
+		rows = {r["role"]: r for r in staff_roles()}
+		self.assertFalse(rows[MASKED_ROLE]["sees_contact"])
+		self.assertTrue(rows["UT Desk Copy"]["sees_contact"])
+		with self.assertRaises(frappe.ValidationError):
+			clone_role(PROP_A, "Front Desk", MASKED_ROLE)
+		hotel_admin = ensure_user("ut.gm.contact@example.com", ["Hotel Admin"])
+		with act_as(hotel_admin), self.assertRaises(frappe.PermissionError):
+			clone_role(PROP_A, "System Manager", "UT IT Copy")
+
+	def test_rest_and_desk_list_are_masked(self):
+		body = _api(MASKED, "frappe.client.get", doctype="Guest", name=self.guest).get_data(as_text=True)
+		self.assertIn("Asha", body)
+		self.assertNotIn(PHONE, body)
+		self.assertNotIn(EMAIL, body)
+		self.assertIn(f"98{MASK * 6}21", body)
+		body = _api(MASKED, "frappe.desk.reportview.get", doctype="Guest",
+		            fields=json.dumps(["name", "phone", "email"]),
+		            filters=json.dumps({"name": self.guest})).get_data(as_text=True)
+		self.assertIn(self.guest, body)
+		self.assertNotIn(PHONE, body)
+		self.assertNotIn(EMAIL, body)
+		# a role that sees contact gets it as before
+		body = _api(DESK, "frappe.client.get", doctype="Guest", name=self.guest).get_data(as_text=True)
+		self.assertIn(PHONE, body)
+
+	def test_kamra_endpoint_and_mcp_are_masked(self):
+		body = _api(MASKED, "kamra.api.reservation_detail", reservation=self.res).get_data(as_text=True)
+		self.assertIn("Asha", body)
+		self.assertNotIn(PHONE, body)
+		self.assertNotIn(EMAIL, body)
+		from kamra.mcp_tools import BY_NAME, call_tool
+		with act_as(MASKED):
+			out = json.dumps(call_tool(BY_NAME["stay_detail"], {"reservation": self.res}, PROP_A),
+			                 default=str)
+		self.assertNotIn(PHONE, out)
+		self.assertNotIn(EMAIL, out)
+		with act_as(DESK):
+			out = json.dumps(call_tool(BY_NAME["stay_detail"], {"reservation": self.res}, PROP_A),
+			                 default=str)
+		self.assertIn(PHONE, out)
+
+	def test_desk_export_refused(self):
+		cmd = "frappe.desk.reportview.export_query"
+		from frappe.app import run_after_request_hooks
+		from werkzeug.wrappers import Response
+		for user, status in ((MASKED, 403), (DESK, 200)):
+			response = Response("name,phone\nG-1,+919876543221\n", content_type="text/csv",
+			                    headers={"Content-Disposition": "attachment; filename=Guest.csv"})
+			with act_as(user):
+				run_after_request_hooks(
+					Request(EnvironBuilder(path=f"/api/method/{cmd}").get_environ()), response)
+			self.assertEqual(response.status_code, status)
+			self.assertEqual(PHONE.replace(" ", "") in response.get_data(as_text=True), status == 200)
+
+	def test_masked_value_never_overwrites(self):
+		masked = mask_value(PHONE)
+		frappe.local.form_dict = frappe._dict(phone=masked, email=mask_value(EMAIL), city="Pune")
+		drop_masked_input()
+		self.assertEqual(dict(frappe.local.form_dict), {"city": "Pune"})
+		g = frappe.get_doc("Guest", self.guest)
+		g.phone, g.last_name = masked, "Rao"
+		g.save(ignore_permissions=True)
+		self.assertEqual(frappe.db.get_value("Guest", self.guest, ["phone", "last_name"]), (PHONE, "Rao"))
+		fresh = make_guest("New", phone=masked)
+		self.assertFalse(frappe.db.get_value("Guest", fresh, "phone"))
