@@ -341,8 +341,8 @@ def addon_row(property: str, experience: str, qty: float) -> dict | None:
 	levy, the levy is kept on the row, as it was sold; tax goes on top."""
 	from kamra.pricing import extra_net, listed_reading
 	exp = experience and frappe.db.get_value(
-		"Experience", experience, ["experience_name", "price", "gst_rate"], as_dict=True)
-	if not exp:
+		"Experience", experience, ["experience_name", "price", "gst_rate", "posts_as"], as_dict=True)
+	if not exp or exp.posts_as == "Credit":  # credits are given on the folio (post_addon), never sold
 		return None
 	reading = listed_reading(property)
 	rate, levy_percent = float(exp.price or 0), 0
