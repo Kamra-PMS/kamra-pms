@@ -62,7 +62,7 @@ def pack_for_country(country: str):
 		try:
 			return importlib.import_module(path)
 		except ModuleNotFoundError:
-			pass
+			pass  # no pack for this country: use generic
 	from kamra.localization import generic
 	return generic
 

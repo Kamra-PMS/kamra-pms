@@ -104,7 +104,7 @@ def f2():
 			      adults=11)
 			raise AssertionError("11 adults accepted in a 3-adult room type")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 
 
 @check("check-in opens a folio; checkout spawns the housekeeping task")
@@ -213,7 +213,7 @@ def f7():
 			fd.save()
 			raise AssertionError("closed folio accepted a charge edit")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 
 
 @check("double booking the same room is refused at the desk")
@@ -231,7 +231,7 @@ def f8():
 			_book("FD Third", "+91 71000 00010", "2032-03-01", "2032-03-03")
 			raise AssertionError("sold-out window accepted a third booking")
 		except frappe.exceptions.ValidationError:
-			pass
+			pass  # expected refusal
 		out = _book("FD Third", "+91 71000 00010", "2032-03-01",
 		            "2032-03-03", waitlist=1)
 		res = frappe.get_doc("Reservation", out["reservation"])
@@ -252,7 +252,7 @@ def f9():
 			_book("FD Banned", "+91 71000 00011", "2032-03-10", "2032-03-11")
 			raise AssertionError("blacklisted guest was accepted")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 
 
 @check("group of two rooms books as ONE group with a master folio")
@@ -305,12 +305,12 @@ def f13():
 			api.set_room_rate(P, RT, "2032-07-01", "2032-07-02", 5000)
 			raise AssertionError("Front Desk changed a room rate")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 		try:
 			api.owner_briefing(P)
 			raise AssertionError("Front Desk read the owner briefing")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 
 
 def execute():
