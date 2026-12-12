@@ -7393,5 +7393,9 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",
   "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
   "Bill the room to {account}?": "Cobrar o quarto em {account}?",
-  "Yes, bill the room": "Sim, cobrar o quarto"
+  "Yes, bill the room": "Sim, cobrar o quarto",
+  "Payment methods": "Formas de pagamento",
+  "Other payment methods": "Outras formas de pagamento",
+  "Ways to pay that your country pack does not list.": "Formas de pagamento que o pacote do seu país não lista.",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "Uma por linha, por exemplo Alipay via Lakala. A recepção pode escolhê-las ao registrar ou estornar um pagamento. No caixa contam como Outro (não dinheiro) e o nome fica no pagamento."
 }

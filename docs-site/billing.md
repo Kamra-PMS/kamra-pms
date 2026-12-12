@@ -79,6 +79,13 @@ charged to a room arrive from the [POS](/fnb).
 
 ![Recording a UPI payment for the balance on a folio, and the balance dropping to zero](/img/billing/take-payment.gif)
 
+**A way to pay that is not in the list.** If guests pay through a service
+your country pack does not list (for example Alipay through a payment
+provider), add it under **Settings → Finance → Payment methods**, one per
+line. The desk can then pick it when it records or refunds a payment. It
+counts as **Other** (not cash) in the till, and its name shows in the
+payment's reference.
+
 Every payment also goes into your till session, so the
 [shift report](#count-the-drawer-and-close-the-till) and the ledgers include it.
 

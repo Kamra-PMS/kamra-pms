@@ -1930,6 +1930,8 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 			return out
 	doc = frappe.get_doc("Folio", folio)
 	from kamra.localization import assert_payment_mode
+	from kamra.localization import resolve_payment_mode
+	mode, reference = resolve_payment_mode(doc.property, mode, reference)
 	assert_payment_mode(doc.property, mode)
 	from kamra.card_network import clean as clean_card
 	card_network, card_last4 = clean_card(mode, card_network, card_last4)
@@ -2169,6 +2171,8 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 		frappe.throw("A refund reason is required.")
 	_pin_guard(folio, pin)
 	doc = frappe.get_doc("Folio", folio)
+	from kamra.localization import resolve_payment_mode
+	mode, reason = resolve_payment_mode(doc.property, mode, reason)
 	if doc.status == "Closed":
 		frappe.throw("This folio is closed - refunds need a credit note "
 		             "via allowance on a new folio.")
@@ -10431,7 +10435,8 @@ def property_locale(property: str):
 	localization pack. Drives the frontend's money formatting and tax dropdowns
 	so no screen hardcodes ₹ or GST %. `integrations` says which country
 	integrations (gateways, tax return, ID checks) this property has."""
-	from kamra.localization import front_desk_vocabulary, integrations, pack_for
+	from kamra.localization import (front_desk_vocabulary, integrations,
+	                                other_payment_methods, pack_for)
 	from kamra.pricing import levy_for_screen
 	from kamra.settings import get_setting
 	prop = frappe.get_cached_doc("Property", property)
@@ -10447,7 +10452,9 @@ def property_locale(property: str):
 	        # a dry property hides every alcohol field and label
 	        "sells_alcohol": bool(int(get_setting(property, "sells_alcohol") or 0)),
 	        # the levy's name where staff choose it on an extra (else null)
-	        "levy_choice": levy_for_screen(property)}
+	        "levy_choice": levy_for_screen(property),
+	        # the property's own ways to pay, posted as Other (#814)
+	        "other_payment_methods": other_payment_methods(property)}
 
 
 @frappe.whitelist(methods=["POST"])

@@ -7336,5 +7336,9 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "Payment methods": "Njia za malipo",
+  "Other payment methods": "Njia nyingine za malipo",
+  "Ways to pay that your country pack does not list.": "Njia za malipo ambazo kifurushi cha nchi yako hakina.",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "Moja kwa kila mstari, kwa mfano Alipay via Lakala. Mapokezi wanaweza kuzichagua wanaporekodi au kurejesha malipo. Kwenye droo zinahesabiwa kama Nyingine (si taslimu), na jina linabaki kwenye malipo."
 }

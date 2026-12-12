@@ -7425,5 +7425,9 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "எல்லாம் இருக்கும்போது ஒவ்வொரு பொருளையும் டிக் செய்யவும். சில காணவில்லை என்றால், எத்தனை உள்ளன என்று அமைக்கவும்.",
   "{time} has already passed today. Pick {now} or later.": "{time} இன்று ஏற்கனவே கடந்துவிட்டது. {now} அல்லது அதற்குப் பிறகான நேரத்தைத் தேர்ந்தெடுக்கவும்.",
   "{n} h": "{n} மணி",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்.",
+  "Payment methods": "பணம் செலுத்தும் முறைகள்",
+  "Other payment methods": "பிற பணம் செலுத்தும் முறைகள்",
+  "Ways to pay that your country pack does not list.": "உங்கள் நாட்டுத் தொகுப்பில் இல்லாத பணம் செலுத்தும் முறைகள்.",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "ஒரு வரிக்கு ஒன்று, எ.கா. Alipay via Lakala. கட்டணத்தைப் பதிவுசெய்யும்போது அல்லது திருப்பித் தரும்போது டெஸ்க் இவற்றைத் தேர்வுசெய்யலாம். டில்லில் இவை Other (ரொக்கம் அல்ல) எனக் கணக்கிடப்படும், பெயர் கட்டணத்திலேயே இருக்கும்."
 }

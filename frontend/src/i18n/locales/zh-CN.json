@@ -7357,5 +7357,9 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "跳过的话，房费仍留在宾客的账单上。之后仍可在账单上使用「更换公司」。",
   "The room is billed to {account}. The guest pays only the extras.": "房费已记入 {account}。宾客只需支付额外消费。",
   "Bill the room to {account}?": "将房费记入 {account}？",
-  "Yes, bill the room": "是，记入房费"
+  "Yes, bill the room": "是，记入房费",
+  "Payment methods": "支付方式",
+  "Other payment methods": "其他支付方式",
+  "Ways to pay that your country pack does not list.": "您所在国家的配置包未列出的支付方式。",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "每行一个，例如 Alipay via Lakala。前台在记录或退还付款时可以选择。在收银中计为“其他”（非现金），名称保留在付款记录上。"
 }

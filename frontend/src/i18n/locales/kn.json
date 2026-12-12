@@ -7425,5 +7425,9 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "ಎಲ್ಲವೂ ಇದ್ದಾಗ ಪ್ರತಿ ವಸ್ತುವನ್ನು ಟಿಕ್ ಮಾಡಿ. ಕೆಲವು ಕಾಣೆಯಾಗಿದ್ದರೆ, ಎಷ್ಟು ಇವೆ ಎಂದು ಹೊಂದಿಸಿ.",
   "{time} has already passed today. Pick {now} or later.": "{time} ಇಂದು ಈಗಾಗಲೇ ಕಳೆದಿದೆ. {now} ಅಥವಾ ನಂತರದ ಸಮಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
   "{n} h": "{n} ಗಂಟೆ",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ.",
+  "Payment methods": "ಪಾವತಿ ವಿಧಾನಗಳು",
+  "Other payment methods": "ಇತರ ಪಾವತಿ ವಿಧಾನಗಳು",
+  "Ways to pay that your country pack does not list.": "ನಿಮ್ಮ ದೇಶದ ಪ್ಯಾಕ್‌ನಲ್ಲಿ ಇಲ್ಲದ ಪಾವತಿ ವಿಧಾನಗಳು.",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "ಪ್ರತಿ ಸಾಲಿಗೆ ಒಂದು, ಉದಾ. Alipay via Lakala. ಪಾವತಿ ದಾಖಲಿಸುವಾಗ ಅಥವಾ ಹಿಂತಿರುಗಿಸುವಾಗ ಡೆಸ್ಕ್ ಇವುಗಳನ್ನು ಆರಿಸಬಹುದು. ಟಿಲ್‌ನಲ್ಲಿ ಇವು Other (ನಗದು ಅಲ್ಲ) ಎಂದು ಎಣಿಕೆಯಾಗುತ್ತವೆ, ಹೆಸರು ಪಾವತಿಯಲ್ಲೇ ಉಳಿಯುತ್ತದೆ."
 }

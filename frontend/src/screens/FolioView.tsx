@@ -296,7 +296,7 @@ export default function FolioView() {
   const [partVal, setPartVal] = useState("")
   // ways to pay follow the country pack; Payment Link is the gateway, anywhere
   const loc = useLocale()
-  const PAY_MODES = [...loc.payment_modes, "Payment Link"]
+  const PAY_MODES = [...loc.payment_modes, ...(loc.other_payment_methods ?? []), "Payment Link"]
   const [payment, setPayment] = useState({
     mode: locale().payment_modes[0] ?? "Cash",
     amount: "",

@@ -254,6 +254,31 @@ def outlet_payment_modes(pack) -> list[str]:
 	        if m in ("Cash", "Card", "Bank Transfer") or m in instant]
 
 
+def other_payment_methods(property: str) -> list[str]:
+	"""The property's own ways to pay (#814), one per line in Finance settings,
+	e.g. "Alipay via Lakala". They post as Other, non-cash in the till, with
+	the name kept on the payment. A name that is already a mode is dropped."""
+	from kamra.settings import get_setting
+	taken = {*CORE_PAYMENT_MODES, *payment_modes(pack_for(property)), "UPI",
+	         "QRIS", "Alipay", "WeChat Pay"}
+	out: list[str] = []
+	for line in str(get_setting(property, "other_payment_methods") or "").splitlines():
+		name = " ".join(line.split())[:40]
+		if name and name not in taken and name not in out:
+			out.append(name)
+	return out[:20]
+
+
+def resolve_payment_mode(property: str, mode: str | None,
+                         note: str | None = None) -> tuple[str | None, str | None]:
+	"""A property's own method becomes (Other, "<method> · <note>"); any other
+	mode comes back as given."""
+	if mode and mode not in CORE_PAYMENT_MODES and mode in other_payment_methods(property):
+		note = (note or "").strip()
+		return "Other", (f"{mode} · {note}" if note else mode)[:140]
+	return mode, note
+
+
 def assert_payment_mode(property: str, mode: str | None) -> None:
 	"""Refuse a country's own mode (UPI and alike) where the property's
 	pack does not offer it. The shared money writers call this."""

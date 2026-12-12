@@ -1101,5 +1101,9 @@
   "Every property you have access to, in one list.": "Lahat ng property na may access ka, sa iisang listahan.",
   "All owners": "Lahat ng may-ari",
   "Guest, room or reference": "Bisita, kuwarto o reference",
-  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan."
+  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan.",
+  "Payment methods": "Mga paraan ng pagbabayad",
+  "Other payment methods": "Iba pang paraan ng pagbabayad",
+  "Ways to pay that your country pack does not list.": "Mga paraan ng pagbabayad na wala sa country pack mo.",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "Isa bawat linya, halimbawa Alipay via Lakala. Mapipili ito ng desk kapag nagtatala o nagre-refund ng bayad. Binibilang ito bilang Other (hindi cash) sa till, at nananatili ang pangalan sa bayad."
 }
