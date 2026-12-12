@@ -7336,5 +7336,12 @@
   "Every property you have access to, in one list.": "Mọi cơ sở bạn có quyền truy cập, trong một danh sách.",
   "All owners": "Tất cả chủ sở hữu",
   "Guest, room or reference": "Khách, phòng hoặc mã tham chiếu",
-  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách."
+  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách.",
+  "Tax exempt: {reason}": "Miễn thuế: {reason}",
+  "Mark tax exempt": "Đánh dấu miễn thuế",
+  "Charge tax again": "Tính thuế trở lại",
+  "Reason or certificate number (prints on the invoice)": "Lý do hoặc số giấy chứng nhận (in trên hóa đơn)",
+  "Why is tax charged again?": "Vì sao tính thuế trở lại?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Các hóa đơn đang mở của lượt lưu trú này đổi ngay. Hóa đơn đã xuất giữ nguyên thuế.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Lượt lưu trú mới sẽ bắt đầu như vậy. Lượt đã đặt được đổi trên hóa đơn riêng của nó."
 }

@@ -7425,5 +7425,12 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "ಎಲ್ಲವೂ ಇದ್ದಾಗ ಪ್ರತಿ ವಸ್ತುವನ್ನು ಟಿಕ್ ಮಾಡಿ. ಕೆಲವು ಕಾಣೆಯಾಗಿದ್ದರೆ, ಎಷ್ಟು ಇವೆ ಎಂದು ಹೊಂದಿಸಿ.",
   "{time} has already passed today. Pick {now} or later.": "{time} ಇಂದು ಈಗಾಗಲೇ ಕಳೆದಿದೆ. {now} ಅಥವಾ ನಂತರದ ಸಮಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
   "{n} h": "{n} ಗಂಟೆ",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ.",
+  "Tax exempt: {reason}": "ತೆರಿಗೆ ವಿನಾಯಿತಿ: {reason}",
+  "Mark tax exempt": "ತೆರಿಗೆ ವಿನಾಯಿತಿ ಎಂದು ಗುರುತಿಸಿ",
+  "Charge tax again": "ಮತ್ತೆ ತೆರಿಗೆ ವಿಧಿಸಿ",
+  "Reason or certificate number (prints on the invoice)": "ಕಾರಣ ಅಥವಾ ಪ್ರಮಾಣಪತ್ರ ಸಂಖ್ಯೆ (ಇನ್‌ವಾಯ್ಸ್‌ನಲ್ಲಿ ಮುದ್ರಿತವಾಗುತ್ತದೆ)",
+  "Why is tax charged again?": "ಮತ್ತೆ ತೆರಿಗೆ ಏಕೆ ವಿಧಿಸಲಾಗುತ್ತಿದೆ?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "ಈ ವಾಸ್ತವ್ಯದ ತೆರೆದ ಬಿಲ್‌ಗಳು ತಕ್ಷಣ ಬದಲಾಗುತ್ತವೆ. ನೀಡಲಾದ ಇನ್‌ವಾಯ್ಸ್ ತನ್ನ ತೆರಿಗೆಯನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "ಹೊಸ ವಾಸ್ತವ್ಯಗಳು ಇದರಿಂದ ಆರಂಭವಾಗುತ್ತವೆ. ಈಗಾಗಲೇ ಬುಕ್ ಮಾಡಿದವುಗಳನ್ನು ಅವುಗಳ ಬಿಲ್‌ನಲ್ಲೇ ಬದಲಿಸಲಾಗುತ್ತದೆ."
 }

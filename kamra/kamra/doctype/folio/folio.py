@@ -21,6 +21,9 @@ class Folio(Document):
 	def validate(self):
 		self.guard_client_edit()
 		self.guard_closed()
+		from kamra import tax_exempt
+		tax_exempt.guard(self)
+		tax_exempt.bill_new_lines(self)
 		self.stamp_payment_currency()
 		from kamra.ledger import stamp_gl_codes
 		stamp_gl_codes(self)

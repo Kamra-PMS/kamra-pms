@@ -21,6 +21,7 @@
   "rate",
   "amount",
   "gst_rate",
+  "tax_exempted_rate",
   "gst_amount",
   "total",
   "auto_posted",
@@ -131,6 +132,14 @@
    "label": "GST %"
   },
   {
+   "fieldname": "tax_exempted_rate",
+   "fieldtype": "Percent",
+   "label": "Tax exempted rate",
+   "hidden": 1,
+   "read_only": 1,
+   "description": "The rate this line would carry; it bills 0% on a tax-exempt bill."
+  },
+  {
    "fieldname": "gst_amount",
    "fieldtype": "Currency",
    "label": "Gst Amount",
@@ -193,7 +202,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-11-28 20:00:00.000000",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Folio Charge",

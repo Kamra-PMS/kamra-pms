@@ -228,6 +228,32 @@ When the rate of a stay in house changes for any other reason (new dates,
 a room move), charged nights keep their rate or get a credit; see
 [Change the rate of a guest in house](/front-desk#change-the-rate-of-a-guest-in-house).
 
+## Bill a guest or company without tax
+
+Some guests pay no tax by law: a diplomat, an SEZ unit or a government body
+in India, an exempt organisation elsewhere. Only Finance and Hotel Admins
+can do this. A hotel can give it to other roles: see
+[Roles and access](/roles-and-access) (Folio: **Exempt tax**).
+
+- **A guest**: open the guest's profile and press **Mark tax exempt**.
+- **A company**: open the company under **Accounts Receivable** and press
+  **Mark tax exempt**.
+- **One stay**: open the stay's folio and press **Mark tax exempt**.
+
+Type the reason or the certificate number, then confirm. New stays of an
+exempt guest or company start exempt. A stay already booked does not
+change: mark it on its own folio.
+
+An exempt folio charges no tax. Every line on it bills 0%, including the
+nights already posted, and the stay's total drops the tax. A levy (city
+tax, service charge) is still charged; only the tax on it goes. The
+invoice shows **Tax exempt** with the reason.
+
+To charge tax again, press **Charge tax again** and type why. The same
+lines get their tax back. A folio that is already invoiced keeps its tax:
+cancel the invoice first. Every change goes to the activity log with the
+reason. A group's master folio does not follow one room's exemption.
+
 ## Split or move charges to another folio
 
 A stay can have more than one folio: the **Guest** folio, a **Company**

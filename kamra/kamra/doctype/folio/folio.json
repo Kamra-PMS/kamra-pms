@@ -14,6 +14,8 @@
   "guest_name",
   "bill_to_name",
   "billed_to_guest",
+  "tax_exempt",
+  "tax_exempt_reason",
   "billed_company",
   "column_break_a",
   "status",
@@ -81,6 +83,22 @@
    "label": "Billed To Guest",
    "read_only": 1,
    "description": "Set when the invoice is issued: it is made out to the guest, not a company."
+  },
+  {
+   "fieldname": "tax_exempt",
+   "fieldtype": "Check",
+   "label": "Tax exempt",
+   "default": "0",
+   "read_only": 1,
+   "description": "This bill charges no tax: each line keeps its rate in Tax exempted rate and bills 0%."
+  },
+  {
+   "fieldname": "tax_exempt_reason",
+   "fieldtype": "Data",
+   "label": "Tax exemption reason",
+   "read_only": 1,
+   "depends_on": "eval:doc.tax_exempt",
+   "description": "The reason or certificate number. It prints on the invoice."
   },
   {
    "fieldname": "billed_company",
@@ -232,7 +250,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-08 12:00:00.000000",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Folio",
@@ -258,7 +276,8 @@
    "view_folio": 1,
    "approve": 1,
    "handle_allowances": 1,
-   "correct_charges": 1
+   "correct_charges": 1,
+   "exempt_tax": 1
   },
   {
    "create": 1,
@@ -277,7 +296,8 @@
    "view_folio": 1,
    "approve": 1,
    "handle_allowances": 1,
-   "correct_charges": 1
+   "correct_charges": 1,
+   "exempt_tax": 1
   },
   {
    "create": 1,
@@ -307,7 +327,8 @@
    "view_folio": 1,
    "approve": 1,
    "handle_allowances": 1,
-   "correct_charges": 1
+   "correct_charges": 1,
+   "exempt_tax": 1
   },
   {
    "create": 1,

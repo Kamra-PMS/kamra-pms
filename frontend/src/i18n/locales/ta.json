@@ -7425,5 +7425,12 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "எல்லாம் இருக்கும்போது ஒவ்வொரு பொருளையும் டிக் செய்யவும். சில காணவில்லை என்றால், எத்தனை உள்ளன என்று அமைக்கவும்.",
   "{time} has already passed today. Pick {now} or later.": "{time} இன்று ஏற்கனவே கடந்துவிட்டது. {now} அல்லது அதற்குப் பிறகான நேரத்தைத் தேர்ந்தெடுக்கவும்.",
   "{n} h": "{n} மணி",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்.",
+  "Tax exempt: {reason}": "வரி விலக்கு: {reason}",
+  "Mark tax exempt": "வரி விலக்கு எனக் குறிக்கவும்",
+  "Charge tax again": "மீண்டும் வரி விதிக்கவும்",
+  "Reason or certificate number (prints on the invoice)": "காரணம் அல்லது சான்றிதழ் எண் (விலைப்பட்டியலில் அச்சிடப்படும்)",
+  "Why is tax charged again?": "மீண்டும் ஏன் வரி விதிக்கப்படுகிறது?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "இந்தத் தங்குதலின் திறந்த பில்கள் உடனே மாறும். வழங்கப்பட்ட விலைப்பட்டியல் தன் வரியை வைத்திருக்கும்.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "புதிய தங்குதல்கள் இதனுடன் தொடங்கும். ஏற்கனவே பதிவான தங்குதல்கள் அவற்றின் பில்லில் மாற்றப்படும்."
 }

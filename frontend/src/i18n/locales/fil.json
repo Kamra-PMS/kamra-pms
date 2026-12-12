@@ -1101,5 +1101,12 @@
   "Every property you have access to, in one list.": "Lahat ng property na may access ka, sa iisang listahan.",
   "All owners": "Lahat ng may-ari",
   "Guest, room or reference": "Bisita, kuwarto o reference",
-  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan."
+  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan.",
+  "Tax exempt: {reason}": "Exempt sa buwis: {reason}",
+  "Mark tax exempt": "Markahan bilang exempt sa buwis",
+  "Charge tax again": "Singilin muli ang buwis",
+  "Reason or certificate number (prints on the invoice)": "Dahilan o numero ng sertipiko (naka-print sa invoice)",
+  "Why is tax charged again?": "Bakit sisingilin muli ang buwis?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Agad na susunod ang mga bukas na bill ng stay na ito. Ang na-invoice na bill ay mananatili ang buwis.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Ganito magsisimula ang mga bagong stay. Ang mga naka-book na ay binabago sa sarili nilang bill."
 }

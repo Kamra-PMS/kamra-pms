@@ -9,6 +9,7 @@ import AllowanceRequests from "../components/AllowanceRequests"
 import FolioDiscount from "../components/FolioDiscount"
 import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
+import TaxExemptControl from "../components/TaxExemptControl"
 import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
@@ -74,6 +75,9 @@ interface InvoiceData {
     grand_total: number
     payments_total: number
     balance: number
+    /** an exempt bill charges no tax; the reason prints on the invoice */
+    tax_exempt?: 0 | 1
+    tax_exempt_reason?: string | null
   }
   property: {
     name: string
@@ -719,6 +723,12 @@ export default function FolioView() {
           <LinkedRecords doctype="Reservation" name={stay.reservation} />
         </div>
       )}
+      {open && stay.reservation && folio.folio_type !== "Group" && (
+        <div className="mb-4">
+          <TaxExemptControl doctype="Reservation" name={stay.reservation}
+            exempt={Boolean(folio.tax_exempt)} reason={folio.tax_exempt_reason} onDone={load} />
+        </div>
+      )}
 
       {pinStatus?.required ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2 text-sm print:hidden">
@@ -1344,6 +1354,11 @@ export default function FolioView() {
               {taxed && (
                 <p className="text-zinc-500">
                   {taxLabel()}: <span className="text-zinc-900">{cur()}{inr(folio.tax_total)}</span>
+                </p>
+              )}
+              {Boolean(folio.tax_exempt) && (
+                <p className="font-medium text-zinc-700">
+                  {t("Tax exempt: {reason}", { reason: folio.tax_exempt_reason ?? "" })}
                 </p>
               )}
               <p className="text-lg font-semibold">

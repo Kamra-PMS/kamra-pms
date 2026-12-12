@@ -7336,5 +7336,12 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "Tax exempt: {reason}": "Hailipi kodi: {reason}",
+  "Mark tax exempt": "Weka msamaha wa kodi",
+  "Charge tax again": "Toza kodi tena",
+  "Reason or certificate number (prints on the invoice)": "Sababu au namba ya cheti (huchapishwa kwenye ankara)",
+  "Why is tax charged again?": "Kwa nini kodi inatozwa tena?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Bili zilizo wazi za ukaaji huu zinabadilika mara moja. Ankara iliyotolewa inabaki na kodi yake.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Ukaaji mpya unaanza hivi. Ukaaji ulioshawekwa hubadilishwa kwenye bili yake."
 }

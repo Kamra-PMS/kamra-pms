@@ -7341,5 +7341,12 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Überspringen Sie das, bleibt die Einheit auf der Rechnung des Gastes. Später können Sie auf der Rechnung noch „Firma ändern“ nutzen.",
   "The room is billed to {account}. The guest pays only the extras.": "Die Einheit wird auf {account} gebucht. Der Gast zahlt nur die Extras.",
   "Bill the room to {account}?": "Die Einheit auf {account} buchen?",
-  "Yes, bill the room": "Ja, die Einheit buchen"
+  "Yes, bill the room": "Ja, die Einheit buchen",
+  "Tax exempt: {reason}": "Steuerbefreit: {reason}",
+  "Mark tax exempt": "Als steuerbefreit markieren",
+  "Charge tax again": "Wieder Steuer berechnen",
+  "Reason or certificate number (prints on the invoice)": "Grund oder Bescheinigungsnummer (steht auf der Rechnung)",
+  "Why is tax charged again?": "Warum wird wieder Steuer berechnet?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Die offenen Rechnungen dieses Aufenthalts folgen sofort. Eine ausgestellte Rechnung behält ihre Steuer.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Neue Aufenthalte übernehmen dies. Bereits gebuchte Aufenthalte werden auf ihrer eigenen Rechnung geändert."
 }
