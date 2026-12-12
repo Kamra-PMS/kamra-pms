@@ -101,6 +101,20 @@ export default function Marketplace() {
         </div>
       )}
 
+      {isIT && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-teal-200 bg-teal-50/70 px-4 py-3">
+          <div>
+            <div className="text-sm font-semibold text-teal-900">{t("คำขอจาก Travigo Stay")}</div>
+            <p className="text-xs text-teal-800">
+              {t("Approve Full Sync pairing and manage active Stay connections.")}
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => navigate("/marketplace/stay-requests")}>
+            {t("Open Stay requests")}
+          </Button>
+        </div>
+      )}
+
       {isIT && <ConnectApp />}
 
       {cats.map((cat) => (
