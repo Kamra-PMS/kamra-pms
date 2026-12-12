@@ -645,6 +645,8 @@ def bulk_update(property: str, rows, dry_run: int = 0) -> dict:
 	return {"ok": True, "dry_run": False, "rows": saved}
 
 
+@frappe.whitelist(methods=["POST"])
+@require_perm("Rate Plan", "set_rates")
 def set_night_occupancy(property: str, nights, single_occupancy_price=None,
                         extra_adult_price=None) -> dict:
 	"""Set the one-guest price and the price per adult beyond the base

@@ -10338,9 +10338,11 @@ def t_booking_links_open_the_booking():
 	src = pathlib.Path(frappe.get_app_path("kamra")).parent / "frontend" / "src"
 	if not src.exists():
 		return
-	# the bookings screen has no /reservations/<name> page and reads only ?open=
+	# the bookings screen has no /reservations/<name> page; it reads ?open= (one
+	# booking) and the list filters ?status=, ?on=, ?from=, ?to= (Today's tiles)
 	bad = [f"{p.name}: {m}" for p in src.rglob("*.ts*")
-	       for m in re.findall(r"/reservations(?:/\$\{|\?(?!open=)\w+=)", p.read_text(encoding="utf-8"))]
+	       for m in re.findall(r"/reservations(?:/\$\{|\?(?!(?:open|status|on|from|to)=)\w+=)",
+	                           p.read_text(encoding="utf-8"))]
 	assert not bad, bad
 
 
