@@ -1298,9 +1298,11 @@ TOOLS: tuple[ToolSpec, ...] = (
 	_t(
 		"send_payment_link",
 		"api.folio_payment_link",
-		"""Create an online payment link (the property's payment gateway) for a folio's outstanding balance
+		"""Create an online payment link (the property's payment gateway) for a folio's outstanding balance,
+		or for part of it with amount (more than zero, no more than the balance)
 		(SMS/email to the guest when contact details exist).""",
-		{"folio": _p("string")},
+		{"folio": _p("string"),
+		 "amount": _p("number", description="Optional: less than the balance, e.g. a deposit")},
 		required=("folio",),
 		mutating=True,
 		group="Billing",

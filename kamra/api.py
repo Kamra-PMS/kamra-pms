@@ -1273,9 +1273,25 @@ def confirm_pending_reservation(reservation: str):
 
 @frappe.whitelist()
 @require_perm("Folio", "bill")
-def folio_payment_link(folio: str):
+def folio_payment_link(folio: str, amount: float | None = None):
+	"""A link for the folio's balance, or for part of it (a deposit, one
+	night): amount must be more than zero and no more than the balance."""
 	from kamra.payments import create_payment_link
-	return create_payment_link(folio)
+	if amount in (None, ""):
+		return create_payment_link(folio)
+	try:
+		amount = float(amount)
+	except (TypeError, ValueError):
+		frappe.throw(_("Enter the amount for the link."))
+	balance = float(frappe.db.get_value("Folio", folio, "balance") or 0)
+	if not (math.isfinite(amount) and amount > 0):
+		frappe.throw(_("The link amount must be more than zero."))
+	if amount > balance + 0.005:
+		from kamra.localization import money_text
+		prop = frappe.db.get_value("Folio", folio, "property")
+		frappe.throw(_("The link can't ask for more than the balance of {0}.").format(
+			money_text(prop, max(balance, 0))))
+	return create_payment_link(folio, amount=amount)
 
 
 @frappe.whitelist()
@@ -2298,6 +2314,132 @@ def _prearrival_advance_refund_ledger(doc) -> str | None:
 		   WHERE folio = %s AND ledger = 'Deposit'""",
 		(doc.name,))[0][0] or 0)
 	return "Deposit" if held > 0 else None
+
+
+# money a gateway captured goes back through the gateway (a refund); money
+# moved from a company account is reversed on that account
+_UNVOIDABLE_MODES = {"Payment Link": "It was captured online by the payment gateway",
+                     "Company Credit": "It moved the bill to a company account"}
+
+
+def _approve_payment_void(property: str, supervisor: str | None, pin) -> str:
+	"""Who approves a void: a supervisor signed in (their own PIN where the
+	property asks for PINs), or one who approves on the spot with their user
+	and PIN - the POS refund rule (pos_refunds._approve) with the folio's
+	approve right. Never an AI agent."""
+	from kamra.authz import APPROVE, is_supervisor, verify_supervisor
+	from kamra.credit import _is_agent
+	from kamra.pos_refunds import _asks_pins
+	if _is_agent():
+		frappe.throw(_("An AI agent can never void a payment."), frappe.PermissionError)
+	user = frappe.session.user
+	if (supervisor or "").strip() in ("", user) and is_supervisor(user):
+		if not _asks_pins(property):
+			return user
+		supervisor = user
+	return verify_supervisor(property, supervisor, pin, APPROVE)
+
+
+@frappe.whitelist()
+@require_perm("Folio", "bill")
+def payment_void_approvers(folio: str):
+	"""What the Void payment box asks for: whether the signed-in user approves
+	for themselves, and the supervisors who can approve on the spot."""
+	from kamra.authz import APPROVE, is_supervisor, supervisors_for
+	from kamra.credit import _is_agent
+	from kamra.pos_refunds import _asks_pins
+	prop = frappe.db.get_value("Folio", folio, "property")
+	assert_property_access(prop)
+	return {"can_approve": not _is_agent() and is_supervisor(),
+	        "pin_required": _asks_pins(prop),
+	        "has_pin": bool(frappe.db.exists(
+	            "Cashier PIN", {"name": frappe.session.user, "must_reset": 0})),
+	        "approvers": supervisors_for(prop, APPROVE)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Folio", "bill")
+def void_folio_payment(folio: str, payment_row: str, reason: str = "",
+                       pin: str | None = None, supervisor: str | None = None,
+                       supervisor_pin: str | None = None):
+	"""Take back a payment posted in error (wrong folio, wrong amount, typed
+	twice) on the business day it was posted. The payment line stays and a
+	line of the opposite sign follows it (same kind and mode, linked through
+	refund_of, reference "VOID: reason"), so the folio, the till and the
+	ledger net to zero. A supervisor approves; the reason is required and
+	logged. After night audit, or for money a gateway captured, refund it."""
+	from kamra.business_date import get_business_date
+	from kamra.localization import money_text
+	why = (reason or "").strip()
+	if not why:
+		frappe.throw(_("A void needs a reason - it goes on the record."))
+	_pin_guard(folio, pin)
+	frappe.db.get_value("Folio", folio, "name", for_update=True)
+	doc = frappe.get_doc("Folio", folio)
+	if doc.status == "Closed":
+		frappe.throw(_("This folio is settled - refund the payment instead."))
+	pay = next((p for p in doc.payments if p.name == payment_row), None)
+	if not pay or float(pay.amount or 0) <= 0 or pay.payment_kind == "Refund":
+		frappe.throw(_("That payment is not on this folio."))
+	if pay.payment_kind == "Security Deposit":
+		frappe.throw(_("A security deposit is given back from the stay's deposit, not voided."))
+	if pay.mode in _UNVOIDABLE_MODES:
+		frappe.throw(_("{0} - it can't be voided. Refund it instead.").format(
+			_(_UNVOIDABLE_MODES[pay.mode])))
+	if any(p.get("refund_of") == pay.name for p in doc.payments):
+		frappe.throw(_("This payment was already voided or partly refunded. Refund what is left."))
+	bd = get_business_date(doc.property)
+	if str(pay.posting_date) != str(bd):
+		frappe.throw(_("Night audit has closed the day this payment was posted "
+		               "({0}). Refund it instead.").format(pay.posting_date))
+	approver = _approve_payment_void(doc.property, supervisor, supervisor_pin)
+	amount = float(pay.amount)
+	from kamra.ledger import _advance_held
+	# an advance still held as a deposit comes out of Deposit; one already
+	# applied to the stay (checked in) comes out of the guest's ledger
+	ledger = "Deposit" if pay.payment_kind == "Advance" and \
+		_advance_held(doc.name, pay.name) >= amount - 0.005 else "Guest"
+	from kamra.cashier import record_cashier_txn, require_open_session
+	sess = None
+	try:
+		sess = require_open_session(doc.property)
+	except Exception:
+		if frappe.session.user != "Administrator":
+			raise
+	ref = f"VOID: {why}"[:140]
+	doc.append("payments", {
+		"posting_date": bd,
+		"payment_kind": pay.payment_kind,
+		"mode": pay.mode,
+		"amount": -amount,
+		"reference": ref,
+		"card_network": pay.get("card_network"),
+		"card_last4": pay.get("card_last4"),
+		"currency": pay.get("currency"),
+		"fx_amount": -float(pay.get("fx_amount") or 0) or None,
+		"exchange_rate": pay.get("exchange_rate"),
+		"refund_of": pay.name,
+	})
+	from kamra.folio import _recalculate
+	_recalculate(doc)
+	doc.save()
+	row = doc.payments[-1]
+	record_cashier_txn(
+		doc.property, "Payment", pay.mode, -amount, folio=doc.name,
+		reference=ref, session=sess,
+		card_network=pay.get("card_network"), card_last4=pay.get("card_last4"))
+	from kamra.ledger import record_payment_ledger
+	record_payment_ledger(doc, row.as_dict(), session=sess, ledger=ledger)
+	if pay.payment_kind == "Advance" and doc.reservation and ledger == "Deposit":
+		paid = float(frappe.db.get_value("Reservation", doc.reservation, "advance_paid") or 0)
+		frappe.db.set_value("Reservation", doc.reservation, "advance_paid",
+		                    max(0.0, round(paid - amount, 2)))
+	from kamra.savings import log_action
+	log_action("void_payment", "Folio", doc.name, doc.property,
+	           rationale=f"Voided {pay.payment_kind} {money_text(doc.property, amount)} "
+	                     f"by {pay.mode} ({pay.name}): {why}"[:500],
+	           approver=approver)
+	return {"ok": True, "balance": doc.balance, "void": row.name, "approved_by": approver}
 
 
 @frappe.whitelist(methods=["POST"])

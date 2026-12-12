@@ -1101,5 +1101,12 @@
   "Every property you have access to, in one list.": "Lahat ng property na may access ka, sa iisang listahan.",
   "All owners": "Lahat ng may-ari",
   "Guest, room or reference": "Bisita, kuwarto o reference",
-  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan."
+  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan.",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Ang bayad lang na naitala nang mali ngayong araw ang puwedeng i-void. Pagkatapos ng night audit, i-refund ito sa halip.",
+  "Why it was posted in error (required)": "Bakit ito naitala nang mali (kailangan)",
+  "Void payment": "I-void ang bayad",
+  "Supervisor…": "Supervisor…",
+  "Supervisor's PIN": "PIN ng supervisor",
+  "You approve this as a supervisor.": "Ikaw ang mag-aapruba nito bilang supervisor.",
+  "Copy link": "Kopyahin ang link"
 }

@@ -7425,5 +7425,8 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "எல்லாம் இருக்கும்போது ஒவ்வொரு பொருளையும் டிக் செய்யவும். சில காணவில்லை என்றால், எத்தனை உள்ளன என்று அமைக்கவும்.",
   "{time} has already passed today. Pick {now} or later.": "{time} இன்று ஏற்கனவே கடந்துவிட்டது. {now} அல்லது அதற்குப் பிறகான நேரத்தைத் தேர்ந்தெடுக்கவும்.",
   "{n} h": "{n} மணி",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்.",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "இன்று தவறாகப் பதிவான கட்டணத்தை மட்டுமே ரத்து (void) செய்ய முடியும். இரவு தணிக்கைக்குப் பிறகு, அதற்குப் பதிலாகத் திருப்பிச் செலுத்துங்கள்.",
+  "Why it was posted in error (required)": "இது ஏன் தவறாகப் பதிவானது (கட்டாயம்)",
+  "Void payment": "கட்டணத்தை ரத்து செய்"
 }

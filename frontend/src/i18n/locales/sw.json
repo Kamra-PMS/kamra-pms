@@ -7336,5 +7336,8 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Malipo yaliyorekodiwa kimakosa leo pekee ndiyo yanaweza kubatilishwa. Baada ya ukaguzi wa usiku, yarejeshe badala yake.",
+  "Why it was posted in error (required)": "Kwa nini yalirekodiwa kimakosa (lazima)",
+  "Void payment": "Batilisha malipo"
 }
