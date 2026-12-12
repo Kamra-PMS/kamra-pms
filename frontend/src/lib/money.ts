@@ -25,6 +25,8 @@ interface Locale {
   instant_payment_modes: string[]
   /** What an outlet bill settles with: Cash, Card and the instant modes. */
   outlet_payment_modes: string[]
+  /** The property's own ways to pay; the server posts them as Other (#814). */
+  other_payment_methods?: string[]
   default_nationality: string
   /** Under this age an occupant is a minor: name and age only. */
   adult_age: number

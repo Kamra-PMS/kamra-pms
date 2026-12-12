@@ -1129,5 +1129,9 @@
   "Place lookup address": "Address ng paghahanap ng lugar",
   "The search address of your own server, for example https://photon.example.com/api or https://nominatim.example.com/search. It must be a public https:// address.": "Ang search address ng sarili mong server, halimbawa https://photon.example.com/api o https://nominatim.example.com/search. Dapat itong pampublikong https:// address.",
   "Photon": "Photon",
-  "Nominatim": "Nominatim"
+  "Nominatim": "Nominatim",
+  "Payment methods": "Mga paraan ng pagbabayad",
+  "Other payment methods": "Iba pang paraan ng pagbabayad",
+  "Ways to pay that your country pack does not list.": "Mga paraan ng pagbabayad na wala sa country pack mo.",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "Isa bawat linya, halimbawa Alipay via Lakala. Mapipili ito ng desk kapag nagtatala o nagre-refund ng bayad. Binibilang ito bilang Other (hindi cash) sa till, at nananatili ang pangalan sa bayad."
 }

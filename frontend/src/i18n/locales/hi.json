@@ -7363,5 +7363,9 @@
   "Place lookup address": "जगह खोज का पता",
   "The search address of your own server, for example https://photon.example.com/api or https://nominatim.example.com/search. It must be a public https:// address.": "आपके अपने सर्वर का खोज पता, जैसे https://photon.example.com/api या https://nominatim.example.com/search। यह सार्वजनिक https:// पता होना चाहिए।",
   "Photon": "Photon",
-  "Nominatim": "Nominatim"
+  "Nominatim": "Nominatim",
+  "Payment methods": "भुगतान के तरीके",
+  "Other payment methods": "अन्य भुगतान तरीके",
+  "Ways to pay that your country pack does not list.": "भुगतान के तरीके जो आपके देश के पैक में नहीं हैं।",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "हर पंक्ति में एक, जैसे Alipay via Lakala. डेस्क भुगतान दर्ज करते या लौटाते समय इन्हें चुन सकता है। टिल में ये Other (नकद नहीं) में गिने जाते हैं और नाम भुगतान पर रहता है।"
 }

@@ -7384,5 +7384,9 @@
   "Place lookup address": "地点查询地址",
   "The search address of your own server, for example https://photon.example.com/api or https://nominatim.example.com/search. It must be a public https:// address.": "您自己服务器的搜索地址，例如 https://photon.example.com/api 或 https://nominatim.example.com/search。必须是公开的 https:// 地址。",
   "Photon": "Photon",
-  "Nominatim": "Nominatim"
+  "Nominatim": "Nominatim",
+  "Payment methods": "支付方式",
+  "Other payment methods": "其他支付方式",
+  "Ways to pay that your country pack does not list.": "您所在国家的配置包未列出的支付方式。",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "每行一个，例如 Alipay via Lakala。前台在记录或退还付款时可以选择。在收银中计为“其他”（非现金），名称保留在付款记录上。"
 }

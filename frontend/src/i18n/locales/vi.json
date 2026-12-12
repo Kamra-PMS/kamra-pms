@@ -7363,5 +7363,9 @@
   "Place lookup address": "Địa chỉ tra cứu địa điểm",
   "The search address of your own server, for example https://photon.example.com/api or https://nominatim.example.com/search. It must be a public https:// address.": "Địa chỉ tìm kiếm của máy chủ của bạn, ví dụ https://photon.example.com/api hoặc https://nominatim.example.com/search. Phải là địa chỉ https:// công khai.",
   "Photon": "Photon",
-  "Nominatim": "Nominatim"
+  "Nominatim": "Nominatim",
+  "Payment methods": "Phương thức thanh toán",
+  "Other payment methods": "Phương thức thanh toán khác",
+  "Ways to pay that your country pack does not list.": "Các cách thanh toán mà gói quốc gia của bạn không có.",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "Mỗi dòng một phương thức, ví dụ Alipay via Lakala. Lễ tân có thể chọn khi ghi nhận hoặc hoàn tiền. Trong két chúng được tính là Khác (không phải tiền mặt) và tên được giữ trên khoản thanh toán."
 }

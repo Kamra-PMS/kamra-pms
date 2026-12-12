@@ -7420,5 +7420,9 @@
   "Place lookup address": "Endereço da pesquisa de lugares",
   "The search address of your own server, for example https://photon.example.com/api or https://nominatim.example.com/search. It must be a public https:// address.": "O endereço de pesquisa do seu próprio servidor, por exemplo https://photon.example.com/api ou https://nominatim.example.com/search. Tem de ser um endereço https:// público.",
   "Photon": "Photon",
-  "Nominatim": "Nominatim"
+  "Nominatim": "Nominatim",
+  "Payment methods": "Formas de pagamento",
+  "Other payment methods": "Outras formas de pagamento",
+  "Ways to pay that your country pack does not list.": "Formas de pagamento que o pacote do seu país não lista.",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "Uma por linha, por exemplo Alipay via Lakala. A recepção pode escolhê-las ao registrar ou estornar um pagamento. No caixa contam como Outro (não dinheiro) e o nome fica no pagamento."
 }

@@ -7452,5 +7452,9 @@
   "Place lookup address": "ಸ್ಥಳ ಹುಡುಕಾಟದ ವಿಳಾಸ",
   "The search address of your own server, for example https://photon.example.com/api or https://nominatim.example.com/search. It must be a public https:// address.": "ನಿಮ್ಮದೇ ಸರ್ವರ್‌ನ ಹುಡುಕಾಟ ವಿಳಾಸ, ಉದಾಹರಣೆಗೆ https://photon.example.com/api ಅಥವಾ https://nominatim.example.com/search. ಇದು ಸಾರ್ವಜನಿಕ https:// ವಿಳಾಸ ಆಗಿರಬೇಕು.",
   "Photon": "Photon",
-  "Nominatim": "Nominatim"
+  "Nominatim": "Nominatim",
+  "Payment methods": "ಪಾವತಿ ವಿಧಾನಗಳು",
+  "Other payment methods": "ಇತರ ಪಾವತಿ ವಿಧಾನಗಳು",
+  "Ways to pay that your country pack does not list.": "ನಿಮ್ಮ ದೇಶದ ಪ್ಯಾಕ್‌ನಲ್ಲಿ ಇಲ್ಲದ ಪಾವತಿ ವಿಧಾನಗಳು.",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "ಪ್ರತಿ ಸಾಲಿಗೆ ಒಂದು, ಉದಾ. Alipay via Lakala. ಪಾವತಿ ದಾಖಲಿಸುವಾಗ ಅಥವಾ ಹಿಂತಿರುಗಿಸುವಾಗ ಡೆಸ್ಕ್ ಇವುಗಳನ್ನು ಆರಿಸಬಹುದು. ಟಿಲ್‌ನಲ್ಲಿ ಇವು Other (ನಗದು ಅಲ್ಲ) ಎಂದು ಎಣಿಕೆಯಾಗುತ್ತವೆ, ಹೆಸರು ಪಾವತಿಯಲ್ಲೇ ಉಳಿಯುತ್ತದೆ."
 }

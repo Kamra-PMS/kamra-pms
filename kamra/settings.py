@@ -449,6 +449,13 @@ MODULES: tuple[Module, ...] = (
 				S("gst_rate_high", "Rate above threshold", "number", 18, P, min=0, max=100, unit="%"),
 				S("rates_include_tax", "Displayed rates include tax", "check", 0, P),
 			)),
+			Section("payment_methods", "Payment methods",
+			        "Ways to pay that your country pack does not list.", (
+				S("other_payment_methods", "Other payment methods", "textarea", "",
+				  hint="One per line, for example Alipay via Lakala. The desk can pick them when it "
+				       "records or refunds a payment. They count as Other (not cash) in the till, "
+				       "and the name stays on the payment."),
+			)),
 			Section("rounding", "Bill rounding",
 			        "Every bill is a whole number of the currency's smallest unit (1 for yen and rupiah, "
 			        "0.01 for dollars, 0.001 for dinar), so the guest can pay it in real money.", (

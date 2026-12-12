@@ -7731,5 +7731,9 @@
   "Place lookup address": "Alamat pencarian tempat",
   "The search address of your own server, for example https://photon.example.com/api or https://nominatim.example.com/search. It must be a public https:// address.": "Alamat pencarian server Anda sendiri, misalnya https://photon.example.com/api atau https://nominatim.example.com/search. Harus alamat https:// publik.",
   "Photon": "Photon",
-  "Nominatim": "Nominatim"
+  "Nominatim": "Nominatim",
+  "Payment methods": "Metode pembayaran",
+  "Other payment methods": "Metode pembayaran lain",
+  "Ways to pay that your country pack does not list.": "Cara bayar yang tidak ada di paket negara Anda.",
+  "One per line, for example Alipay via Lakala. The desk can pick them when it records or refunds a payment. They count as Other (not cash) in the till, and the name stays on the payment.": "Satu per baris, misalnya Alipay via Lakala. Resepsionis dapat memilihnya saat mencatat atau mengembalikan pembayaran. Di kas dihitung sebagai Lainnya (bukan tunai), dan namanya tetap pada pembayaran."
 }
