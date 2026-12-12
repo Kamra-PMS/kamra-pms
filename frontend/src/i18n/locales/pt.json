@@ -7393,5 +7393,8 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",
   "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
   "Bill the room to {account}?": "Cobrar o quarto em {account}?",
-  "Yes, bill the room": "Sim, cobrar o quarto"
+  "Yes, bill the room": "Sim, cobrar o quarto",
+  "Sent for approval. The line stays on the bill until it is approved.": "Enviado para aprovação. A linha fica na conta até ser aprovada.",
+  "Sent for approval. The bill stays open until it is approved.": "Enviado para aprovação. A conta fica aberta até ser aprovada.",
+  "Void waiting for approval": "Anulação aguardando aprovação"
 }

@@ -231,6 +231,12 @@ the bill says **not sent**, **In kitchen** or **Prepared**.
 | Lines the kitchen has | **Void** the line, or **Cancel** the bill, with a void reason and a supervisor's approval. | A supervisor |
 | Paid, posted to a room or NC | Closed. A bill paid at the outlet can be [refunded](#refunds); a room bill is corrected on the room's bill. A bill on the wrong room moves with **Move to room** the same day. | Supervisor / Finance |
 
+**When an app approves voids.** If your hotel has a
+[connected app that approves voids](/connected-apps#take-over-approvals),
+a void of food the kitchen has goes to that app. The till says **Sent for
+approval**, and the line shows **Void waiting for approval** until the app
+answers. A cancelled bill stays open until then.
+
 **Nothing sent yet.** Open the bill, press **Cancel**, type why ("guests
 left before ordering") and press **Cancel bill**. The bill closes as
 cancelled, the reason and your name stay on it, and the table goes back to

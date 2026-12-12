@@ -7336,5 +7336,8 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "Sent for approval. The line stays on the bill until it is approved.": "Imetumwa kwa idhini. Mstari unabaki kwenye bili hadi uidhinishwe.",
+  "Sent for approval. The bill stays open until it is approved.": "Imetumwa kwa idhini. Bili inabaki wazi hadi iidhinishwe.",
+  "Void waiting for approval": "Ubatilishaji unasubiri idhini"
 }

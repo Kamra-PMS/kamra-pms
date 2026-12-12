@@ -3419,7 +3419,9 @@ is voided rather than deleted, the kitchen gets a VOID slip and sees the
 ticket as cancelled, and a supervisor approves (`supervisor` +
 `supervisor_pin`, or a supervisor's own session). Paid, posted or
 already cancelled bills are refused. Who, why and who approved are kept
-on the bill and in the activity log; the table is freed.
+on the bill and in the activity log; the table is freed. With a
+connected app deciding voids (kamra.approval_hook) a bill the kitchen
+has waits for it ({"pending": true}); `approve` is the app's answer.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -3428,6 +3430,7 @@ on the bill and in the activity log; the table is freed.
 | `reason_code` | no | `None` |
 | `supervisor` | no | `None` |
 | `supervisor_pin` | no | `None` |
+| `approve` | no | `1` |
 
 ### `kamra.pos.void_item`
 
@@ -3446,6 +3449,7 @@ prints a VOID slip; a line never sent is simpler to remove_item.
 | `reason_code` | no | `None` |
 | `supervisor` | no | `None` |
 | `supervisor_pin` | no | `None` |
+| `approve` | no | `1` |
 
 ### `kamra.pos.remove_item`
 

@@ -28,7 +28,7 @@ Each service account has:
 | `reports.read` | Manager flash, night audit report, voids and allowances, SLA, report packs, custom reports, P&L, balance sheet, cash forecast |
 | `cashier.read` | Cashier shifts and sessions, folios, city ledger and accounts receivable |
 | `finance.read` | Folios and tax invoices (`folio_invoice`), cashier sessions and the session report, city ledger, accounts receivable and invoices on an account, company monthly bills |
-| `approvals.write` | Pending allowances (approve or reject), till variance sign-off, booking requests (accept or decline) |
+| `approvals.write` | Pending allowances (approve or reject), till variance sign-off, booking requests (accept or decline), and the answer to the approvals the app takes over (`kamra.approval_hook.decide`, see [Take over approvals](#take-over-approvals)) |
 | `guest.booking` | Book for a guest from an outside AI assistant: search a stay, hold it, a payment link for the advance, confirm, status. Only the bookings this key made; no staff data |
 
 Every read scope also opens `kamra.apps.property_profile` (see below) and `kamra.api.property_locale` (currency, symbol and number format).
@@ -151,6 +151,43 @@ redirect:
 | `redirect_uri` | no | Your OAuth callback for staff sign-in. Exact match, https, same host. |
 | `pair_url` | no | Kamra links here with `?code=&app_id=&site=` so IT does not have to copy the code. Same host. |
 | `signature` | see below | Ed25519 over the canonical manifest. |
+| `approvals` | no | Approvals the app decides in place of Kamra's managers: `allowance`, `pos_void`, `cash_variance`, `vendor_bill`. Needs the `approvals.write` scope. See [Take over approvals](#take-over-approvals). |
+
+### Take over approvals
+
+An app can decide some approvals in place of the hotel's managers. List
+them under `approvals` in the manifest, and IT grants `approvals.write`
+for the property. The kinds are:
+
+| Kind | What waits | Without an app |
+| --- | --- | --- |
+| `allowance` | An allowance or AR write-off above the approval line, even a manager's own | A manager approves with their PIN |
+| `pos_void` | Voiding food the kitchen already has, or cancelling such a bill | A supervisor approves at the till with their PIN |
+| `cash_variance` | A till closed over or short past the tolerance | A manager signs it off |
+| `vendor_bill` | A supplier bill before it can be paid | A Hotel Admin approves it |
+
+While the app is paired with that kind and scope, each of these waits for
+it. A manager who tries to approve gets "*App* decides this approval
+here". The app hears of it on the `approval.requested` webhook, so
+subscribe the app's endpoint to `approval.requested` and
+`approval.decided` under **Settings → Webhooks**. `type` is the kind and
+`approval` the record (Allowance Request, POS Order, Cashier Session or
+Vendor Bill).
+
+The app answers with its service-account key:
+
+```bash
+curl -X POST https://hotel.example.com/api/method/kamra.approval_hook.decide \
+  -H "Authorization: token <api_key>:<api_secret>" \
+  -d kind=pos_void -d name=POS-ORD-0042 -d approve=1 -d note="ok"
+```
+
+`approve=0` refuses an allowance (a `note` is required) or a void (the
+line stays on the bill). A till variance and a vendor bill can only be
+approved; a manager cancels a bill that should not be paid. The answer
+goes through the same function as a manager's, and `approval.decided`
+is sent. Disconnect the app, or remove the scope, and what still waits
+goes back to the hotel's own approvers.
 
 ### Signing
 

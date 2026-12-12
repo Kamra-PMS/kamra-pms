@@ -7704,5 +7704,8 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Jika dilewati, kamar tetap ada di tagihan tamu. Nanti Anda masih bisa memakai Ganti perusahaan di tagihan.",
   "The room is billed to {account}. The guest pays only the extras.": "Kamar ditagihkan ke {account}. Tamu hanya membayar biaya tambahan.",
   "Bill the room to {account}?": "Tagihkan kamar ke {account}?",
-  "Yes, bill the room": "Ya, tagihkan kamar"
+  "Yes, bill the room": "Ya, tagihkan kamar",
+  "Sent for approval. The line stays on the bill until it is approved.": "Dikirim untuk persetujuan. Baris ini tetap di tagihan sampai disetujui.",
+  "Sent for approval. The bill stays open until it is approved.": "Dikirim untuk persetujuan. Tagihan tetap terbuka sampai disetujui.",
+  "Void waiting for approval": "Pembatalan menunggu persetujuan"
 }

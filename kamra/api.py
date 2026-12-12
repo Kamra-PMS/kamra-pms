@@ -3280,8 +3280,12 @@ def post_allowance(folio: str, amount: float, reason: str = "",
 	text = _allowance_reason(reason_code, reason)
 	_check_allowance_tax(doc.name, gst_rate)
 	if _allowance_needs_approval(doc.property, amount, reason_code):
+		from kamra.approval_hook import handler
 		from kamra.credit import _is_agent
-		if _is_agent() or not _may_approve_allowance(doc.property):
+		# a connected app deciding allowances (approval_hook): even a
+		# manager's own allowance waits for it
+		if _is_agent() or not _may_approve_allowance(doc.property) \
+				or handler(doc.property, "allowance"):
 			req = frappe.get_doc({
 				"doctype": "Allowance Request", "property": doc.property,
 				"folio": doc.name, "reservation": doc.reservation,
@@ -3594,22 +3598,30 @@ def decide_allowance(allowance_request: str, approve: int = 1,
 	if req.status != "Pending":
 		frappe.throw(_("This allowance was already {0}.").format(
 			_(req.status).lower()))
-	approver = (supervisor or "").strip() or frappe.session.user
-	if cint(approve) and approver == req.requested_by:
-		frappe.throw(_("You asked for this allowance; another manager approves it."),
-		             frappe.PermissionError)
-	if not _may_approve_allowance(req.property, approver):
-		frappe.throw(_("{0} can't approve allowances here. It needs: {1}.").format(
-			approver, ", ".join(_(r) for r in _allowance_approver_roles(req.property))),
-			frappe.PermissionError)
-	if supervisor or cint(approve):
-		# an approval is signed with the manager's own PIN every time, even
-		# when they are the one signed in and the property's cashier PIN is off
-		from kamra.authz import verify_supervisor
-		verify_supervisor(req.property, approver,
-		                  supervisor_pin if supervisor else (pin or supervisor_pin))
+	from kamra.approval_hook import handler, is_app, refuse
+	app = handler(req.property, "allowance")
+	if app:
+		# a connected app decides allowances here (approval_hook.decide)
+		if not is_app(app):
+			refuse(app)
+		approver = app.user
 	else:
-		_pin_guard(req.folio, pin)
+		approver = (supervisor or "").strip() or frappe.session.user
+		if cint(approve) and approver == req.requested_by:
+			frappe.throw(_("You asked for this allowance; another manager approves it."),
+			             frappe.PermissionError)
+		if not _may_approve_allowance(req.property, approver):
+			frappe.throw(_("{0} can't approve allowances here. It needs: {1}.").format(
+				approver, ", ".join(_(r) for r in _allowance_approver_roles(req.property))),
+				frappe.PermissionError)
+		if supervisor or cint(approve):
+			# an approval is signed with the manager's own PIN every time, even
+			# when they are the one signed in and the property's cashier PIN is off
+			from kamra.authz import verify_supervisor
+			verify_supervisor(req.property, approver,
+			                  supervisor_pin if supervisor else (pin or supervisor_pin))
+		else:
+			_pin_guard(req.folio, pin)
 	note = (note or "").strip()
 	if cint(approve) and req.get("kind") == "Write Off":
 		# a bad-debt write-off on a company's account (#522): the bill is
