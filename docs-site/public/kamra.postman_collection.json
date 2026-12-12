@@ -4638,7 +4638,7 @@
         "kamra.api.move_reservation"
        ]
       },
-      "description": "Room move / upgrade - mid-stay or before arrival. Overlap guard re-runs.\nOne writer for the tape chart, the reservation drawer and the GRC (#113).\n\nThe new room may be a DIFFERENT room type (e.g. Standard -> Suite): the\nreservation's room type follows the room it moves into, so upgrades and\ndowngrades are allowed. If the booking auto-prices, the new type's rate\nis quoted and locked - shown first by room_move_preview, and refused\nunless confirm_price=1 when it changes the bill. A same-type move keeps\nthe locked nightly rates; a manually-priced booking keeps its amount.\n\nrate_mode: \"destination\" (the new type's rate, above), \"source\" (keep\nwhat the guest pays now; later changes of dates or meals keep the room\nprice of the nights already booked, and added nights take the new type's\nrate) or \"custom\" (agreed_rate per night; Revenue Manager / admins only).",
+      "description": "Room move / upgrade - mid-stay or before arrival. Overlap guard re-runs.\nOne writer for the tape chart, the reservation drawer and the GRC (#113).\n\nThe new room may be a DIFFERENT room type (e.g. Standard -> Suite): the\nreservation's room type follows the room it moves into, so upgrades and\ndowngrades are allowed. If the booking auto-prices, the new type's rate\nis quoted and locked - shown first by room_move_preview, and refused\nunless confirm_price=1 when it changes the bill. A same-type move keeps\nthe locked nightly rates; a manually-priced booking keeps its amount.\n\nrate_mode: \"destination\" (the new type's rate, above), \"source\" (keep\nwhat the guest pays now; later changes of dates or meals keep the room\nprice of the nights already booked, and added nights take the new type's\nrate) or \"custom\" (agreed_rate per night; Revenue Manager / admins only).\n\nAlso gives a room to a stay without one, or to a Held / Pending Payment\nstay. When the room is taken the move is refused and the error answer\ncarries `free_rooms`: rooms free for the stay's dates, same type first\n(free_rooms_instead).",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"new_room\": \"<new_room>\",\n  \"confirm_price\": 0,\n  \"rate_mode\": \"destination\"\n}",
@@ -4827,6 +4827,43 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "tape_chart_waiting",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.tape_chart_waiting",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.tape_chart_waiting"
+       ]
+      },
+      "description": "Stays in the tape chart's dates that still wait for the desk: confirmed\nstays with no room, and enquiry holds (Held) and Pending Payment stays,\nwith or without a room. The desk gives one a room with move_reservation.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"start_date\": \"2026-08-01\",\n  \"days\": 14\n}",
        "options": {
         "raw": {
          "language": "json"

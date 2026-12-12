@@ -7084,11 +7084,17 @@ def move_reservation(reservation: str, new_room: str,
 	rate_mode: "destination" (the new type's rate, above), "source" (keep
 	what the guest pays now; later changes of dates or meals keep the room
 	price of the nights already booked, and added nights take the new type's
-	rate) or "custom" (agreed_rate per night; Revenue Manager / admins only)."""
+	rate) or "custom" (agreed_rate per night; Revenue Manager / admins only).
+
+	Also gives a room to a stay without one, or to a Held / Pending Payment
+	stay. When the room is taken the move is refused and the error answer
+	carries `free_rooms`: rooms free for the stay's dates, same type first
+	(free_rooms_instead)."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.crs import assert_property_access
 	assert_property_access(doc.property)
-	if doc.status not in ("Confirmed", "Checked In"):
+	# an enquiry or payment hold keeps its room too, so it can be given one
+	if doc.status not in ("Confirmed", "Checked In", "Held", "Pending Payment"):
 		frappe.throw("Only active reservations can be moved.")
 	if frappe.db.get_value("Room", new_room, "property") != doc.property:
 		frappe.throw(_("Room {0} is not in this property.").format(new_room))
@@ -7104,7 +7110,13 @@ def move_reservation(reservation: str, new_room: str,
 		doc.rate_lock_key = doc.rate_lock_key_for(doc.quote_inputs())
 		if new_type != old_type:
 			doc.price_kept_for = doc.sold_as_key()  # later changes keep them
-	doc.save()
+	from kamra.kamra.doctype.reservation.reservation import InventoryRefused
+	try:
+		doc.save()
+	except InventoryRefused:
+		# the room is taken: answer with the rooms that are free instead
+		frappe.response["free_rooms"] = free_rooms_instead(doc.name)
+		raise
 	if doc.status == "Checked In" and old_room and old_room != new_room:
 		frappe.db.set_value("Room", old_room,
 		                    {"occupancy_status": "Vacant",
@@ -7675,6 +7687,44 @@ def movable_rooms(reservation: str, check_in_date: str | None = None,
 	# upgrades/downgrades follow
 	out.sort(key=lambda r: (not r["same_type"], r["room_type_name"], r["room_number"]))
 	return out
+
+
+def free_rooms_instead(reservation: str) -> list[dict]:
+	"""Rooms free for the stay's dates when the room asked for is taken:
+	its own room type first, then the other types (movable_rooms' order).
+	move_reservation sends them back as `free_rooms` with its refusal."""
+	return [{k: r[k] for k in ("name", "room_number", "room_type",
+	                           "room_type_name", "same_type")}
+	        for r in movable_rooms(reservation) if r["free"] and not r["current"]]
+
+
+@frappe.whitelist()
+@require_perm("Room", "view_tape")
+def tape_chart_waiting(property: str, start_date: str | None = None, days: int = 14):
+	"""Stays in the tape chart's dates that still wait for the desk: confirmed
+	stays with no room, and enquiry holds (Held) and Pending Payment stays,
+	with or without a room. The desk gives one a room with move_reservation."""
+	start = getdate(start_date or nowdate())
+	end = add_days(start, min(cint(days) or 14, 31))
+	rows = frappe.get_all(
+		"Reservation",
+		filters={"property": property,
+		         "status": ("in", ["Confirmed", "Held", "Pending Payment"]),
+		         "check_in_date": ("<", end), "check_out_date": (">=", start)},
+		or_filters={"room": ("is", "not set"),
+		            "status": ("in", ["Held", "Pending Payment"])},
+		fields=["name", "guest_name", "status", "room", "room_type",
+		        "check_in_date", "check_out_date", "is_day_use", "hold_expires_on"],
+		order_by="check_in_date asc, name asc")
+	rt = {r.name: r.room_type_name for r in frappe.get_all(
+		"Room Type", filters={"property": property}, fields=["name", "room_type_name"])}
+	nums = {r.name: r.room_number for r in frappe.get_all(
+		"Room", filters={"property": property}, fields=["name", "room_number"])}
+	for r in rows:
+		r["room_type_name"] = rt.get(r.room_type, r.room_type)
+		r["room_number"] = nums.get(r.room) if r.room else None
+		r["hold_expires_on"] = str(r.hold_expires_on) if r.hold_expires_on else None
+	return rows
 
 
 @frappe.whitelist()
@@ -9425,7 +9475,7 @@ def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
 		  AND NOT EXISTS (
 			SELECT 1 FROM `tabReservation` b
 			WHERE b.room = r.name
-			  AND b.status IN ('Confirmed', 'Checked In')
+			  AND b.status IN ('Confirmed', 'Checked In', 'Held', 'Pending Payment')
 			  AND b.check_in_date < GREATEST(%(check_out)s,
 			                                 DATE_ADD(%(check_in)s, INTERVAL 1 DAY))
 			  AND GREATEST(b.check_out_date,

@@ -1101,5 +1101,17 @@
   "Every property you have access to, in one list.": "Lahat ng property na may access ka, sa iisang listahan.",
   "All owners": "Lahat ng may-ari",
   "Guest, room or reference": "Bisita, kuwarto o reference",
-  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan."
+  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan.",
+  "10 days": "10 araw",
+  "14 days": "14 na araw",
+  "Calendar view": "View ng kalendaryo",
+  "Waiting for a room ({n})": "Naghihintay ng kuwarto ({n})",
+  "Waiting for a room": "Naghihintay ng kuwarto",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "Mga stay na walang kuwarto, naka-hold na inquiry at stay na naghihintay ng bayad sa mga petsang ito. I-drag ang isa sa kuwarto, o pindutin ang Mag-assign ng kuwarto.",
+  "Nothing is waiting in these dates.": "Walang naghihintay sa mga petsang ito.",
+  "New booking or block room": "Bagong booking o i-block ang kuwarto",
+  "Block room": "I-block ang kuwarto",
+  "Block room {n}": "I-block ang kuwarto {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "Alisin ang kuwarto sa pagbebenta. Makikita ito sa tape at sa Room Blocks.",
+  "Free instead:": "Bakante sa halip:"
 }
