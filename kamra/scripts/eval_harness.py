@@ -11364,6 +11364,63 @@ def t_philippines_pack():
 		frappe.clear_document_cache("Property", "EVAL Manila Hotel")
 
 
+@check("Vietnam pack: 8% VAT until the end of 2026 then 10%, MST, dong, posted and invoiced")
+def t_vietnam_pack():
+	from kamra import api
+	from kamra.api import _apply_country_defaults
+	from kamra.folio import post_room_night
+	from kamra.localization import pack_for, supported_countries
+	from kamra.pricing import quote
+
+	sp = "vietnam_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Hanoi Hotel", "country": "Vietnam",
+		          "city": "Hanoi", "rates_include_tax": 0, "room_levy_percent": 0}
+		_apply_country_defaults(values)
+		assert (values["currency"], values["timezone"]) == ("VND", "Asia/Ho_Chi_Minh"), values
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 1000000, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		room = frappe.get_doc({"doctype": "Room", "property": prop.name, "room_type": rt.name,
+		                       "room_number": "101"}).insert(ignore_permissions=True)
+		pack = pack_for(prop.name)
+		assert pack.__name__ == "kamra.localization.vietnam", pack.__name__
+		assert "Vietnam" in {row["country"] for row in supported_countries()}
+		# Decree 174/2025: 8% to 31 December 2026, then the statutory 10%
+		assert pack.standard_rate("2026-12-31") == 8 and pack.standard_rate("2027-01-01") == 10
+		vat = float(pack.standard_rate())
+		q = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == vat, q
+		assert round(q["tax_amount"]) == 10000 * vat, q
+		assert pack.fnb_tax_rate(prop.name) == vat
+
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "guest": _guest("Eval VN", "+84 24 3826 0000"),
+			"room_type": rt.name, "room": room.name, "check_in_date": "2031-06-01",
+			"check_out_date": "2031-06-02", "adults": 2, "auto_price": 1,
+		}).insert(ignore_permissions=True)
+		res.status = "Checked In"
+		res.save(ignore_permissions=True)
+		folio = frappe.db.get_value("Folio", {"reservation": res.name, "folio_type": "Guest"})
+		post_room_night(res, "2031-06-01")
+		inv = api.folio_invoice(folio)
+		row = next(r for r in inv["tax_summary"] if r["rate"] == vat)
+		assert round(row["taxable"]) == 1000000 and round(row["total_tax"]) == 10000 * vat, row
+		assert [p["label"] for p in row["parts"]] == ["VAT"], row
+		assert inv["property"]["tax_id_label"] == "Mã số thuế (MST)", inv["property"]
+		loc = pack.locale(prop)
+		assert (loc["currency"], loc["currency_symbol"], loc["locale"]) == ("VND", "₫", "vi-VN"), loc
+		assert "CCCD" in pack.ID_TYPES
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Hanoi Hotel")
+
+
 @check("concurrency: a second booking, villa, OTA delivery, voucher, credit, till and stock count see what the first one wrote")
 def t_concurrency_guards():
 	from frappe.utils import add_days, nowdate
@@ -13784,7 +13841,7 @@ def execute():
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
 		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_nicaragua_pack,
-		           t_philippines_pack, t_voucher_levy_bill,
+		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill,
 		           t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,
