@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **594 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -8739,6 +8739,30 @@ what it sleeps but within the extra guests it allows by arrangement.
 | `child_ages` | no | `None` |
 | `voucher_code` | no | `None` |
 | `rooms` | no | `None` |
+
+### `kamra.public_api.search_properties` <Badge type='tip' text='public' />
+
+**GET/POST**
+
+/book on a site with more than one live property: every room type that
+can take the stay, with the same all-in price as search_stay.
+
+`place` matches a property's name, city, state or address or a room
+type's location (every word must appear). With a place lookup set up,
+the place is also found on the map; without one, the first match is the
+centre. `radius_km` (5/10/25/50, only when the operator switched it on)
+adds everything that close to the centre. Coordinates come from the room
+type, else its property. Properties with the booking page off never show.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `check_in_date` | yes |  |
+| `check_out_date` | yes |  |
+| `place` | no | `None` |
+| `adults` | no | `2` |
+| `children` | no | `0` |
+| `radius_km` | no | `None` |
+| `child_ages` | no | `None` |
 
 ### `kamra.public_api.precheckin_info` <Badge type='tip' text='public' />
 

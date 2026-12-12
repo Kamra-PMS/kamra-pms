@@ -615,6 +615,17 @@ MODULES: tuple[Module, ...] = (
 				       "On: a partner calling with an API key that has access to this property (a booking "
 				       "site or channel posting from one server) is not counted. Guests on the page still are."),
 			)),
+			Section("location_search", "Search across properties",
+			        "Only when more than one property has a live booking page: guests search all of them by place, dates and guests.", (
+				S("location_search_radius", "Guests can search by distance", "check", 0,
+				  hint="Adds a 5, 10, 25 or 50 km choice to the search on /book. Off: guests search by place name only."),
+				S("place_lookup", "Place lookup", "select", "None", options=("None", "Photon", "Nominatim"),
+				  hint="None: a place matches a property's name, city, state or address. Photon or Nominatim: "
+				       "your own server finds the place on the map, so distances work from any town."),
+				S("place_lookup_url", "Place lookup address",
+				  hint="The search address of your own server, for example https://photon.example.com/api "
+				       "or https://nominatim.example.com/search. It must be a public https:// address."),
+			)),
 			Section("payment", "Guest payment", "", (
 				S("booking_payment_mode", "Guests pay", "select", "Pay at hotel", P,
 				  options=("Pay at hotel", "Advance percent", "Registration fee", "Full online")),
@@ -919,6 +930,9 @@ def save_settings(property: str, module: str, changes) -> dict:
 		if not owner or owner[0].id != module:
 			frappe.throw(_("{0} isn't a setting on this page.").format(key))
 		clean[key] = _validate(owner[1], val)
+	if clean.get("place_lookup_url"):
+		from kamra.public_api import check_place_lookup_url
+		clean["place_lookup_url"] = check_place_lookup_url(clean["place_lookup_url"])
 	# The name is the property's ID (the doctype is named from this field), so
 	# Frappe puts a plain edit back on every save. Rename it instead, last.
 	new_name = clean.pop("property_name", None)

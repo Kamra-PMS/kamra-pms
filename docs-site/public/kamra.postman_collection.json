@@ -21614,6 +21614,39 @@
      }
     },
     {
+     "name": "search_properties",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.search_properties",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.search_properties"
+       ]
+      },
+      "description": "/book on a site with more than one live property: every room type that\ncan take the stay, with the same all-in price as search_stay.\n\n`place` matches a property's name, city, state or address or a room\ntype's location (every word must appear). With a place lookup set up,\nthe place is also found on the map; without one, the first match is the\ncentre. `radius_km` (5/10/25/50, only when the operator switched it on)\nadds everything that close to the centre. Coordinates come from the room\ntype, else its property. Properties with the booking page off never show.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"adults\": 2,\n  \"children\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "precheckin_info",
      "request": {
       "method": "POST",
