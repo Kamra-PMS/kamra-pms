@@ -12,7 +12,7 @@ create the property selects its *localization pack*, and the pack decides:
 | Invoices | the invoice title and, where the law requires it, e-invoicing (Saudi Arabia: ZATCA) |
 
 Packs today: **Brazil, China (payment methods only), Germany, India, Indonesia, Malaysia, Nicaragua,
-Philippines, Saudi Arabia, Thailand and the United Arab Emirates**. Any
+Philippines, Saudi Arabia, Thailand, the United Arab Emirates and the United States**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
 Germany charges 7% MwSt on short-term lodging and 19% on food, drink and
 other guest services. Invoices use MwSt wording and the USt-IdNr. The pack
@@ -48,6 +48,7 @@ issued.
 | Brazil | CPF, RG, Passport, Driving License (CNH) | Cash, Card, Bank Transfer |
 | Germany | Personalausweis, Passport, Residence Permit, Driving License | Cash, Card, Bank Transfer |
 | Nicaragua | National ID, Passport, Residence Card, Driving License | Cash, Card, Bank Transfer |
+| United States | Driver's License, State ID, Passport | Cash, Card, Bank Transfer |
 | Other | Passport, National ID, Driving License | Cash, Card, Bank Transfer |
 
 ## Integrations each pack brings
@@ -60,7 +61,7 @@ buttons are hidden and the API refuses the call.
 | --- | --- | --- | --- |
 | India | Razorpay, Cashfree | GSTR-1 (`gstr1_rows`) | Form C for foreign nationals (named in the privacy notice) |
 | Saudi Arabia | - | - | ZATCA e-invoicing (below); Shomoos guest registration (named in the privacy notice) |
-| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Thailand, UAE, Other | - | - | - |
+| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Thailand, UAE, United States, Other | - | - | - |
 
 ### India: payment links
 
@@ -112,6 +113,31 @@ Set **Levy is charged** to *Per person per night* or *Per night* and type the
   nights again. Not possible once the folio is invoiced: post an allowance.
   With **Levy applies to room only** off, an exempt stay's extras carry no
   levy either, and lifting the exemption posts theirs too.
+
+## United States: sales and lodging taxes
+
+US hotel taxes depend on the address: the state, the county and the city
+each set their own. Kamra does not guess them. A new US property charges no
+tax until you type its rates.
+
+Open *Settings → Finance → United States taxes* and fill in what applies:
+
+- **Sales tax on rooms**: the state plus local sales tax, only where your
+  state taxes room rentals (New York does; Texas and California do not).
+- **State lodging tax**, **County lodging tax**, **City lodging tax**: the
+  hotel, occupancy or tourism taxes. Leave a box at 0 when there is none.
+- **Sales tax on food and drink**: the rate for restaurant meals.
+- **No room tax on a stay of at least**: the long-stay (permanent resident)
+  exemption. 30 nights by default, as in Texas. New York State uses 90.
+  Type 0 to turn it off.
+
+The room rate is taxed at the total of the room taxes. The invoice prints
+each tax as its own line, so the guest sees state, county and city apart.
+A stay booked for the long-stay length or more has no room tax on any
+night. A stay that only gets that long when it is extended keeps the tax
+already posted: correct it with an allowance where your state refunds it.
+A flat fee per night (such as New York City's unit fee) goes in the room
+levy as a fixed amount per night. The invoice prints the property's EIN.
 
 ## Saudi Arabia: ZATCA e-invoicing
 

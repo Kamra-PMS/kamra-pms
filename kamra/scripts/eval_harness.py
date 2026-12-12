@@ -11259,6 +11259,76 @@ def t387():
 	assert ctx["tax_label"] == "ISS", ctx
 
 
+@check("United States pack: state, county and city lodging tax as own lines, F&B sales tax, long stays exempt")
+def t_united_states_pack():
+	from kamra import api
+	from kamra.api import _apply_country_defaults
+	from kamra.folio import post_room_night
+	from kamra.localization import pack_for, supported_countries
+	from kamra.pricing import quote
+	from kamra.settings import CACHE_KEY, save_settings, settings_schema
+
+	sp = "united_states_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Austin Hotel", "country": "United States",
+		          "city": "Austin", "state": "TX", "rates_include_tax": 0, "room_levy_percent": 0}
+		_apply_country_defaults(values)
+		assert (values["currency"], values["timezone"]) == ("USD", "America/New_York"), values
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 200, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		room = frappe.get_doc({"doctype": "Room", "property": prop.name, "room_type": rt.name,
+		                       "room_number": "101"}).insert(ignore_permissions=True)
+		pack = pack_for(prop.name)
+		assert pack.__name__ == "kamra.localization.united_states", pack.__name__
+		assert "United States" in {row["country"] for row in supported_countries()}
+		# nothing is assumed: a new US property charges no tax until its rates are typed
+		assert quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)["tax_amount"] == 0
+		save_settings(prop.name, "finance", {
+			"us_state_lodging_tax": 6, "us_county_lodging_tax": 2, "us_city_lodging_tax": 7,
+			"us_fnb_sales_tax": 8.25})
+		q = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == 15, q
+		assert round(q["tax_amount"], 2) == 30, q
+		assert pack.fnb_tax_rate(prop.name) == 8.25
+		# a permanent resident (30 nights by default) pays no room tax
+		long = quote(prop.name, rt.name, "2031-06-01", "2031-07-01", 2, 0)
+		assert long["tax_amount"] == 0 and long["nightly"][0]["gst_rate"] == 0, long
+
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "guest": _guest("Eval US", "+1 512 555 0100"),
+			"room_type": rt.name, "room": room.name, "check_in_date": "2031-06-01",
+			"check_out_date": "2031-06-02", "adults": 2, "auto_price": 1,
+		}).insert(ignore_permissions=True)
+		res.status = "Checked In"
+		res.save(ignore_permissions=True)
+		folio = frappe.db.get_value("Folio", {"reservation": res.name, "folio_type": "Guest"})
+		post_room_night(res, "2031-06-01")
+		api.add_folio_charge(folio, "Food & Beverage", "Dinner", 100, gst_rate=pack.fnb_tax_rate(prop.name))
+		inv = api.folio_invoice(folio)
+		parts = {r["rate"]: {p["label"]: round(p["amount"], 2) for p in r["parts"]} for r in inv["tax_summary"]}
+		assert parts[15.0] == {"STATE LODGING TAX": 12, "COUNTY LODGING TAX": 4,
+		                       "CITY LODGING TAX": 14}, parts
+		assert parts[8.25] == {"SALES TAX": 8.25}, parts
+		assert (inv["property"]["tax_label"], inv["property"]["tax_id_label"]) == ("Tax", "EIN"), inv["property"]
+		loc = pack.locale(prop)
+		assert (loc["currency"], loc["currency_symbol"], loc["locale"]) == ("USD", "$", "en-US"), loc
+		# the US rates are offered only to a US property
+		def sections(p):
+			fin = next(m for m in settings_schema(p)["modules"] if m["id"] == "finance")
+			return {sec["id"] for sec in fin["sections"]}
+		assert "us_tax" in sections(prop.name) and "us_tax" not in sections(P)
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.cache().hdel(CACHE_KEY, "EVAL Austin Hotel")
+		frappe.clear_document_cache("Property", "EVAL Austin Hotel")
+
+
 @check("Nicaragua pack: IVA, regional defaults and separate manual INTUR levy")
 def t_nicaragua_pack():
 	from kamra.api import _apply_country_defaults
@@ -13783,7 +13853,7 @@ def execute():
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
-		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_nicaragua_pack,
+		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack,
 		           t_philippines_pack, t_voucher_levy_bill,
 		           t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,

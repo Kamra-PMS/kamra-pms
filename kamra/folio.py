@@ -850,7 +850,8 @@ def _nightly_gst(reservation, date) -> float:
 			rt, reservation.check_in_date, reservation.check_out_date))
 	_net, gst = room_net_rate(reservation.property, rt, gross,
 	                          _over_cap_night(reservation),
-	                          bed_holds_levy=booking_reading(reservation)["levy_on_extras"])
+	                          bed_holds_levy=booking_reading(reservation)["levy_on_extras"],
+	                          nights=reservation.get("nights") or 0)
 	return float(gst)
 
 

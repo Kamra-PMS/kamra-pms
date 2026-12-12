@@ -490,13 +490,18 @@ def package_covering_date(property: str, date, room_type: str | None = None):
 	return max(packages, key=lambda x: (1 if x.room_type else 0, float(x.priority or 0)))
 
 
-def room_gst_rate(property: str, room_type_doc, nightly_rate: Decimal) -> Decimal:
+def room_gst_rate(property: str, room_type_doc, nightly_rate: Decimal,
+                  nights: int = 0) -> Decimal:
 	"""Room-night tax rate, resolved by the property's localization pack
 	(India = GST slab/fixed; other countries = their own). Kept named
-	room_gst_rate for its many callers; the logic lives in the pack."""
-	from kamra.localization import pack_for
-	return pack_for(property).calculate_room_tax(
-		property, room_type_doc, nightly_rate)
+	room_gst_rate for its many callers; the logic lives in the pack.
+	`nights` is the stay's length where the caller knows it: a pack may
+	exempt a long stay (US permanent residents)."""
+	from kamra.localization import long_stay_exempt, pack_for
+	pack = pack_for(property)
+	if long_stay_exempt(pack, property, nights):
+		return Decimal(0)
+	return pack.calculate_room_tax(property, room_type_doc, nightly_rate)
 
 
 def rates_include_tax(property: str) -> bool:
@@ -672,7 +677,8 @@ def levy_digits(property: str) -> int:
 
 def room_net_rate(property: str, room_type_doc, displayed, over_cap=0, *,
                   tax_included: bool | None = None,
-                  bed_holds_levy: bool | None = None) -> tuple[Decimal, Decimal]:
+                  bed_holds_levy: bool | None = None,
+                  nights: int = 0) -> tuple[Decimal, Decimal]:
 	"""(pre-tax room rate, tax %) for one displayed room price.
 
 	The one place a displayed price is split. What the desk types is what the
@@ -689,14 +695,15 @@ def room_net_rate(property: str, room_type_doc, displayed, over_cap=0, *,
 	amount: it bills as its own line but counts toward the slab. With neither
 	included the price is the rate and nothing else changes.
 	`tax_included` overrides the property's setting for a price that is
-	always tax-inclusive (an OTA's total)."""
+	always tax-inclusive (an OTA's total). `nights` is the stay's length,
+	for a pack that exempts a long stay."""
 	displayed, over_cap = _dec(displayed), _dec(over_cap)
 	taxed = rates_include_tax(property) if tax_included is None else tax_included
 	prop = frappe.get_cached_doc("Property", property)
 	levy = (_dec(prop.get("room_levy_percent")) / Decimal(100)
 	        if rates_include_levy(property) else Decimal(0))
 	if not levy:
-		gst = room_gst_rate(property, room_type_doc, displayed + over_cap)
+		gst = room_gst_rate(property, room_type_doc, displayed + over_cap, nights)
 		return (displayed / (Decimal(1) + gst / Decimal(100)) if taxed else displayed), gst
 	levy_taxed = cint(prop.get("room_levy_taxable")
 	                  if prop.get("room_levy_taxable") is not None else 1)
@@ -706,18 +713,18 @@ def room_net_rate(property: str, room_type_doc, displayed, over_cap=0, *,
 	if not taxed or levy_taxed:
 		without_levy = displayed / (Decimal(1) + levy)
 		bed = over_cap / (Decimal(1) + levy) if bed_holds_levy else over_cap
-		gst = room_gst_rate(property, room_type_doc, without_levy + bed)
+		gst = room_gst_rate(property, room_type_doc, without_levy + bed, nights)
 		return (without_levy / (Decimal(1) + gst / Decimal(100)) if taxed else without_levy), gst
 	# tax and an untaxed levy are both inside: the slab reads net x (1 + tax),
 	# which depends on the tax it picks, so let the two settle
-	gst = room_gst_rate(property, room_type_doc, displayed + over_cap)
+	gst = room_gst_rate(property, room_type_doc, displayed + over_cap, nights)
 	for _round in range(4):
 		net = displayed / (Decimal(1) + gst / Decimal(100) + levy)
 		bed = over_cap
 		if bed_holds_levy:
 			bed *= (Decimal(1) + gst / Decimal(100)) / (Decimal(1) + gst / Decimal(100) + levy)
 		again = room_gst_rate(property, room_type_doc,
-		                      net * (Decimal(1) + gst / Decimal(100)) + bed)
+		                      net * (Decimal(1) + gst / Decimal(100)) + bed, nights)
 		if again == gst:
 			break
 		gst = again
@@ -1240,7 +1247,7 @@ def quote(
 				accum += rate
 
 				rate, gst = room_net_rate(property, rt, rate, night_over_cap,
-					bed_holds_levy=bed_levy)
+					bed_holds_levy=bed_levy, nights=nights)
 				if night_over_cap:
 					net = extra_net(property, night_over_cap, gst, reading)
 					over_cap += net
@@ -1301,7 +1308,7 @@ def quote(
 					label = f"{pkg.package_name} (Diária Adicional)"
 
 				rate, gst = room_net_rate(property, rt, rate, night_over_cap,
-					bed_holds_levy=bed_levy)
+					bed_holds_levy=bed_levy, nights=nights)
 				if night_over_cap:
 					net = extra_net(property, night_over_cap, gst, reading)
 					over_cap += net
@@ -1356,7 +1363,7 @@ def quote(
 				floor = min(rate, floor)
 				off = max(off, floor)
 				net_off, _gst_off = room_net_rate(property, rt, off, night_over_cap,
-					bed_holds_levy=bed_levy)
+					bed_holds_levy=bed_levy, nights=nights)
 				# what a displayed amount is worth before tax (and levy) on this night
 				share = net_off / off if (inclusive or levy_inside) and off else Decimal(1)
 				saved = rate - off
@@ -1370,7 +1377,7 @@ def quote(
 			# the configured price is what the guest is shown: back the levy
 			# and / or the tax out of it to get the taxable room rate
 			rate, gst = room_net_rate(property, rt, rate, night_over_cap,
-					bed_holds_levy=bed_levy)
+					bed_holds_levy=bed_levy, nights=nights)
 			if night_over_cap:
 				net = extra_net(property, night_over_cap, gst, reading)
 				over_cap += net
@@ -1397,7 +1404,7 @@ def quote(
 		if day_use_meta:
 			gross = _dec(day_use_meta["amount"])
 			rate, gst = room_net_rate(property, rt, gross, night_over_cap,
-					bed_holds_levy=bed_levy)
+					bed_holds_levy=bed_levy, nights=nights)
 			nightly[0] = {
 				"date": str(check_in_date), "rate": float(rate),
 				"gst_rate": float(gst),
