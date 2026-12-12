@@ -1101,5 +1101,11 @@
   "Every property you have access to, in one list.": "Lahat ng property na may access ka, sa iisang listahan.",
   "All owners": "Lahat ng may-ari",
   "Guest, room or reference": "Bisita, kuwarto o reference",
-  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan."
+  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan.",
+  "Select rooms": "Pumili ng mga kuwarto",
+  "Select floor": "Piliin ang palapag",
+  "Assign open tasks to…": "Ibigay ang bukas na mga gawain kay…",
+  "Clear assignment": "Alisin ang pagtatalaga",
+  "{n} rooms updated.": "{n} kuwarto ang na-update.",
+  "Room {room}: {error}": "Kuwarto {room}: {error}"
 }

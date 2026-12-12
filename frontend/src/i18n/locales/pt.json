@@ -7393,5 +7393,11 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",
   "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
   "Bill the room to {account}?": "Cobrar o quarto em {account}?",
-  "Yes, bill the room": "Sim, cobrar o quarto"
+  "Yes, bill the room": "Sim, cobrar o quarto",
+  "Select rooms": "Selecionar quartos",
+  "Select floor": "Selecionar andar",
+  "Assign open tasks to…": "Atribuir tarefas abertas a…",
+  "Clear assignment": "Remover atribuição",
+  "{n} rooms updated.": "{n} quartos atualizados.",
+  "Room {room}: {error}": "Quarto {room}: {error}"
 }

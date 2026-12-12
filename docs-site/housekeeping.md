@@ -61,7 +61,8 @@ from **Task deadlines**.
    **Ready** button only appears while at least one room is **Ready**.
 4. Use **All Floors** / **Floor 1** … to show one floor.
 
-The board reloads every 30 seconds. Press **Refresh** to reload now.
+The board updates by itself when someone changes a room or a task. Press
+**Refresh** to reload now.
 
 For one room's whole story (who stayed, who cleaned it and when, tickets,
 the next weeks) and per-room numbers, open [Rooms](/rooms).
@@ -80,6 +81,22 @@ every checkout clean (see [Settings](#settings)). Attendants only see
 **Ready**) or taking it **Out of Order** is for a supervisor, the front
 desk or a Hotel Admin. Kamra checks this on the server too, and logs every
 change.
+
+## Change many rooms at once
+
+1. On the Housekeeping Board, press **Select rooms**.
+2. Tap each room you want. Press **Select all** to pick every room the
+   board shows now (after your filters), or **Select floor** above a floor.
+3. Pick **Mark Clean**, **Mark Dirty** or another **Mark** button to set
+   every selected room to that status.
+4. Supervisors can also pick a housekeeper in **Assign open tasks to…**, or
+   press **Clear assignment** to put the rooms' open tasks back in the pool.
+5. Press **Done** when you finish.
+
+Each room follows the same rules as one room at a time. If a room is
+refused (for example an attendant marking a room **Inspected**, or a room
+with no open task to assign), the board lists that room and the reason.
+The other rooms still change, and the refused rooms stay selected.
 
 ## Work from the phone app
 
@@ -380,8 +397,9 @@ Report** (see [Billing](/billing)).
   sets a room back to **Clean**: passing it marks the room **Inspected**,
   or **Ready** when inspections are on.
 - Photos and videos on a task can be up to 25 MB each.
-- The phone app and the Housekeeping Board update by themselves every 20 and 30
-  seconds; tap **Refresh** after a change made on another device.
+- The phone app updates by itself every 20 seconds. The Housekeeping Board
+  updates as soon as a room or task changes, or every minute when the live
+  connection is down; tap **Refresh** to reload now.
 - A laundry pickup request needs a checked-in guest in the room. A guest
   can't request a second pickup while one is still waiting.
 
