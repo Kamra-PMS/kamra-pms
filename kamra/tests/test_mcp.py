@@ -7,6 +7,7 @@ import unittest
 from contextlib import ExitStack
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
+from urllib.parse import parse_qs, urlparse
 
 import frappe
 from frappe.tests import IntegrationTestCase
@@ -245,7 +246,7 @@ class TestRemoteMCP(IntegrationTestCase):
 		self.assertEqual(status, 201)
 		return body["client_id"]
 
-	def _grant_tokens(self, user, *, property=None):
+	def _grant_tokens(self, user, *, property=None, scope="kamra.mcp"):
 		from frappe.utils import add_to_date, now_datetime
 
 		client_id = self._register()
@@ -256,7 +257,7 @@ class TestRemoteMCP(IntegrationTestCase):
 			"property": property or self.property,
 			"client": client_id,
 			"redirect_uri": "https://claude.ai/api/mcp/auth_callback",
-			"scope": "kamra.mcp",
+			"scope": scope,
 			"code_hash": mcp_oauth.hash_token("spent"),
 			"code_challenge": mcp_oauth.pkce_s256(verifier),
 			"code_expires": add_to_date(now_datetime(), minutes=5),
@@ -505,6 +506,62 @@ class TestRemoteMCP(IntegrationTestCase):
 		self.assertEqual(self._call(auth).status_code, 403)
 		resp = self._call(auth, **{"X-Kamra-Property": self.property})
 		self.assertEqual(resp.status_code, 200)
+
+	def test_read_only_token_lists_and_runs_only_reads(self):
+		auth = "Bearer " + self._grant_tokens(
+			"Administrator", scope=mcp_oauth.READ_SCOPE)["access_token"]
+		tools = self._tools(auth)
+		self.assertIn("quote", tools)
+		self.assertNotIn("create_booking", tools)
+		self.assertTrue(all(t["annotations"]["readOnlyHint"] for t in tools.values()))
+		self.assertTrue(all(t["_meta"]["kamra/classification"] == "read" for t in tools.values()))
+		resp = self._call(auth, "tools/call", {"name": "create_booking", "arguments": {}})
+		result = json.loads(resp.get_data(as_text=True))["result"]
+		self.assertTrue(result["isError"])
+		self.assertIn("read-only", result["content"][0]["text"])
+
+	def test_full_token_unchanged(self):
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- the grant is issued as admin
+		tokens = self._grant_tokens("Administrator")
+		self.assertEqual(tokens["scope"], "kamra.mcp")
+		tools = self._tools("Bearer " + tokens["access_token"])
+		self.assertIn("create_booking", tools)
+		self.assertIn("cancel_booking", tools)
+
+	def _authorize(self, **extra):
+		client_id = self._register()
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- the consent form is posted by the signed-in user
+		status, _ctype, location = mcp_oauth.handle_authorize_post({
+			"decision": "allow", "client_id": client_id,
+			"redirect_uri": "https://claude.ai/api/mcp/auth_callback",
+			"code_challenge": mcp_oauth.pkce_s256("f" * 43), "state": "s",
+			"property": self.property, **extra,
+		})
+		self.assertEqual(status, 302, location)
+		code = parse_qs(urlparse(location).query)["code"][0]
+		return frappe.db.get_value(
+			"MCP OAuth Grant", {"code_hash": mcp_oauth.hash_token(code)}, "scope")
+
+	def test_consent_read_only_choice_sets_the_scope(self):
+		self.assertEqual(self._authorize(), "kamra.mcp")
+		self.assertEqual(self._authorize(access="full", scope="kamra.mcp"), "kamra.mcp")
+		self.assertEqual(self._authorize(access="read"), mcp_oauth.READ_SCOPE)
+		# a client that asked for read only never gets more
+		self.assertEqual(self._authorize(access="full", scope=mcp_oauth.READ_SCOPE),
+		                 mcp_oauth.READ_SCOPE)
+		self.assertIn(mcp_oauth.READ_SCOPE, mcp_oauth.authorization_server_doc()["scopes_supported"])
+
+	def test_consent_page_offers_read_only(self):
+		client_id = self._register()
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- the consent page is rendered for the signed-in user
+		status, _ctype, body = mcp_oauth.handle_authorize_get({
+			"response_type": "code", "client_id": client_id,
+			"redirect_uri": "https://claude.ai/api/mcp/auth_callback",
+			"code_challenge": mcp_oauth.pkce_s256("e" * 43),
+			"code_challenge_method": "S256", "state": "s",
+		})
+		self.assertEqual(status, 200, body)
+		self.assertIn('name="access" value="read"', body)
 
 	def test_revoke_kills_access(self):
 		tokens = self._grant_tokens("Administrator")

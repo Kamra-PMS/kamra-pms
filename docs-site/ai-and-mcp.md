@@ -68,6 +68,19 @@ The page also lists **connected AI clients** (who, which client, when it
 connected and was last used) with **Disconnect**, and links to every AI
 action in **Activity**.
 
+### Read only connection
+
+When you click **Allow**, the sign-in page asks for **Access**:
+
+- **Full access** - the AI can look and make the changes your role allows.
+- **Read only** - the AI can look but not change anything. Tools that
+  change data are hidden and refused for this connection, even if you
+  have MCP Manage.
+
+People with MCP Read are always read only, so they don't see the choice.
+An AI client that asks only for the `kamra.mcp.read` scope gets a read
+only connection. To change your choice, disconnect and connect again.
+
 ### Needs approval in Claude
 
 Every tool tells the client what it does (MCP tool annotations):
@@ -77,6 +90,12 @@ audit), `idempotentHint` where the same call twice does no more than
 once, and `openWorldHint` for tools that message a guest. In Claude's
 connector settings, leave reads on and set the write tools to **Needs
 approval** while your team gets used to it.
+
+Each tool is also marked **Read**, **Write** or **Sensitive write**
+(`_meta` `kamra/classification`). A sensitive write can't simply be
+undone, messages a guest, or records or moves money (payments, refunds,
+deposits, waivers): ask for approval on every use. The full list is in
+the [MCP tool reference](mcp-tools.md).
 
 ## 1. Connect Claude (the usual path)
 
