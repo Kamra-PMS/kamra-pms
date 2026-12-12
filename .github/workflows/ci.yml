@@ -250,7 +250,7 @@ jobs:
           cd frappe-bench
           printf 'from kamra.scripts.frontdesk_eval import execute\nexecute()\nexit\n' \
             | bench --site test.localhost console | tee journey.out
-          grep -q "13/13 passed" journey.out
+          awk '/Front-desk journey:/ { split($4, n, "/"); if (n[1] > 0 && n[1] == n[2]) ok = 1 } END { exit !ok }' journey.out
 
       - name: Fresh-install correctness (roles bind, SPA serves)
         run: |

@@ -127,6 +127,7 @@ const SIDEBAR: { text: ReturnType<typeof L>; collapsed?: boolean; items: [Return
     collapsed: true,
     items: [
       [L("FAQ", "Preguntas frecuentes", "الأسئلة الشائعة"), "faq"],
+      [L("Desk scenarios", "Escenarios de recepción", "سيناريوهات مكتب الاستقبال"), "desk-scenarios"],
       [L("Contributors", "Colaboradores", "المساهمون"), "contributors"],
     ],
   },
