@@ -766,6 +766,24 @@ TOOLS: tuple[ToolSpec, ...] = (
 		group="Housekeeping",
 	),
 	_t(
+		"hk_bulk_update",
+		"api.hk_bulk_update",
+		"""Change many rooms at once. action: status (set every room to
+		status: Clean, Dirty, Inspected, Ready or Out of Order), assign (hand
+		each room's open housekeeping task to user) or unassign (clear who
+		has it). Each room is checked like the single-room tool; the result
+		lists the rooms done and, per room, why any were refused.""",
+		{
+			"rooms": _p("array", items=_p("string")),
+			"action": _p("string", enum=["status", "assign", "unassign"]),
+			"status": _p("string"),
+			"user": _p("string"),
+		},
+		required=("rooms", "action"),
+		mutating=True,
+		group="Housekeeping",
+	),
+	_t(
 		"hk_post_consumable",
 		"api.hk_post_consumable",
 		"""Housekeeping posts Minibar or Laundry found in a room onto the
@@ -2740,7 +2758,7 @@ DESTRUCTIVE = frozenset({
 # set-to-value, once per business date)
 IDEMPOTENT = frozenset({
 	"create_booking", "create_itinerary", "add_to_waitlist", "pickup_group_room", "set_late_arrival",
-	"set_room_hk_status", "set_room_rate", "save_hurdle_rate", "run_night_audit", "rebuild_audit_pack",
+	"set_room_hk_status", "hk_bulk_update", "set_room_rate", "save_hurdle_rate", "run_night_audit", "rebuild_audit_pack",
 	"assign_rooms_apply", "open_guest_bills",
 	"create_ar_account", "update_ar_account", "record_ar_payment",
 	"guest_hold_booking", "guest_confirm_booking",

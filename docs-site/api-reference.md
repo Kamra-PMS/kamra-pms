@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **594 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1760,6 +1760,24 @@ queued offline, #228): refused if the room's status moved on since.
 | `room` | yes |  |
 | `status` | yes |  |
 | `expected` | no | `None` |
+
+### `kamra.api.hk_bulk_update`
+
+**POST** · permission: `Room: update_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+
+Many rooms at once from the Housekeeping Board. action: `status` (set
+every room to `status`), `assign` (hand each room's open task to `user`)
+or `unassign` (clear who has each room's open task). Every room goes
+through the single-room rules (set_housekeeping_status, hk_assign_task)
+in its own savepoint, so a refused room does not stop the others: the
+result lists the rooms done and, per room, why the rest were not.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `rooms` | yes |  |
+| `action` | yes |  |
+| `status` | no | `None` |
+| `user` | no | `None` |
 
 ### `kamra.api.room_board`
 

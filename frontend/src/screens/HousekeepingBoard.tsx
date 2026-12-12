@@ -1,10 +1,12 @@
 /*  Housekeeping Board for the housekeeping supervisor (#99): every room at a
     glance - status, who is in it, who is on it - inside the Housekeeping
     module, not just on the front desk's Today. Status changes go through
-    set_housekeeping_status, which checks role, property and DocPerm. */
+    set_housekeeping_status, which checks role, property and DocPerm; a
+    selection of rooms goes in one hk_bulk_update call, room by room under
+    the same rules. */
 
 import { useCallback, useEffect, useState } from "react"
-import { BedDouble, Boxes, Lock, LogOut, RefreshCw, User, UserPlus } from "lucide-react"
+import { BedDouble, Boxes, CheckSquare, Lock, LogOut, RefreshCw, Square, User, UserPlus } from "lucide-react"
 import { Link } from "react-router-dom"
 import { call, getCurrentProperty, setHousekeepingStatus } from "../lib/api"
 import { serverError } from "../lib/resource"
@@ -14,6 +16,7 @@ import { cn } from "../lib/utils"
 import { sortFloors, type FloorOrder } from "../lib/floors"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { InspectionQuality, RoomStatusCases } from "../components/HkQuality"
+import { subscribeRealtime } from "../lib/realtime"
 
 
 // Ready: passed its inspection when the turnover profile requires one
@@ -88,6 +91,11 @@ export default function HousekeepingBoard() {
   const [type, setType] = useState("All")
   // housekeepers a supervisor can hand a task to (hk_assign_task)
   const [staff, setStaff] = useState<{ user: string; full_name: string }[]>([])
+  // bulk actions: tap rooms to pick them, then act on all of them at once
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<Set<string>>(new Set())
+  const [notice, setNotice] = useState<string | null>(null)
+  const [failed, setFailed] = useState<{ room: string; error: string }[]>([])
 
   const load = useCallback(() => {
     call<{
@@ -110,12 +118,14 @@ export default function HousekeepingBoard() {
 
   useEffect(() => {
     load()
-    // Match Rooms/Today: 60s poll, skip while the tab is hidden.
-    const id = setInterval(() => {
-      if (document.visibilityState === "hidden") return
-      load()
-    }, 60_000)
-    return () => clearInterval(id)
+    // live: another board or phone changed a room or a task; 60s poll when
+    // the socket is down
+    return subscribeRealtime(load, {
+      filter: (e) =>
+        (e.doctype === "Room" || e.doctype === "Housekeeping Task") &&
+        (!e.property || e.property === getCurrentProperty()),
+      fallbackMs: 60_000,
+    })
   }, [load])
 
   useEffect(() => {
@@ -152,6 +162,34 @@ export default function HousekeepingBoard() {
       setBusy(null)
     }
   }
+
+  async function bulk(action: "status" | "assign" | "unassign", extra: { status?: string; user?: string } = {}) {
+    setBusy("bulk")
+    setNotice(null)
+    setFailed([])
+    try {
+      const out = await call<{ done: string[]; failed: { room: string; error: string }[] }>(
+        "kamra.api.hk_bulk_update",
+        { rooms: JSON.stringify([...selected]), action, ...extra },
+      )
+      setNotice(t("{n} rooms updated.", { n: out.done.length }))
+      setFailed(out.failed)
+      // the refused rooms stay picked, to retry or deal with one by one
+      setSelected(new Set(out.failed.map((f) => f.room)))
+      load()
+    } catch (e) {
+      setError(serverError(e))
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const pick = (names: string[], on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev)
+      names.forEach((n) => (on ? next.add(n) : next.delete(n)))
+      return next
+    })
 
   if (error && !rooms)
     return (
@@ -199,6 +237,18 @@ export default function HousekeepingBoard() {
           </p>
         </div>
         <div className="flex gap-2">
+          <Button
+            variant="outline"
+            aria-pressed={selecting}
+            onClick={() => {
+              setSelecting(!selecting)
+              setSelected(new Set())
+              setOpen(null)
+            }}
+          >
+            <CheckSquare className="size-4" aria-hidden />
+            {selecting ? t("Done") : t("Select rooms")}
+          </Button>
           <Link
             to="/hk-room-assets"
             className="inline-flex items-center gap-1.5 rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm font-medium text-zinc-800 hover:bg-zinc-100"
@@ -216,6 +266,82 @@ export default function HousekeepingBoard() {
       {error && (
         <div className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-700">
           {translate(error)}
+        </div>
+      )}
+
+      {notice && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800"
+        >
+          {notice}
+          {failed.length > 0 && (
+            <ul className="mt-1 list-disc pl-5 text-rose-700">
+              {failed.map((f) => (
+                <li key={f.room}>
+                  {t("Room {room}: {error}", {
+                    room: rooms.find((r) => r.name === f.room)?.room_number ?? f.room,
+                    error: f.error,
+                  })}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {selecting && (
+        <div
+          role="toolbar"
+          aria-label={t("Select rooms")}
+          className="sticky top-0 z-20 flex flex-wrap items-center gap-2 rounded-lg border border-brand-200 bg-brand-50 px-3 py-2 text-sm"
+        >
+          <span className="font-medium text-brand-900">{t("{n} selected", { n: selected.size })}</span>
+          <Button variant="outline" onClick={() => pick(shown.map((r) => r.name), true)}>
+            {t("Select all")}
+          </Button>
+          <Button variant="outline" disabled={!selected.size} onClick={() => setSelected(new Set())}>
+            {t("Clear selection")}
+          </Button>
+          <span className="mx-1 h-5 w-px bg-brand-100" aria-hidden />
+          {choices.map((s) => (
+            <Button
+              key={s}
+              variant="outline"
+             
+              disabled={!selected.size || busy === "bulk"}
+              onClick={() => bulk("status", { status: s })}
+            >
+              <span className={cn("size-2 rounded-full", dot[s])} aria-hidden />
+              {t("Mark {status}", { status: t(s) })}
+            </Button>
+          ))}
+          {canSupervise && (
+            <>
+              <select
+                aria-label={t("Assign open tasks to…")}
+                className="rounded-md border border-zinc-300 bg-white px-2 py-1 text-sm"
+                value=""
+                disabled={!selected.size || busy === "bulk"}
+                onChange={(e) => e.target.value && bulk("assign", { user: e.target.value })}
+              >
+                <option value="">{t("Assign open tasks to…")}</option>
+                {staff.map((u) => (
+                  <option key={u.user} value={u.user}>
+                    {u.full_name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                variant="outline"
+               
+                disabled={!selected.size || busy === "bulk"}
+                onClick={() => bulk("unassign")}
+              >
+                {t("Clear assignment")}
+              </Button>
+            </>
+          )}
         </div>
       )}
 
@@ -303,28 +429,55 @@ export default function HousekeepingBoard() {
             if (!list.length) return null
             return (
               <div key={g || "all"}>
-                {g && (
-                  <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">
-                    {t("Floor {f}", { f: g })}
-                  </p>
+                {(g || selecting) && (
+                  <div className="mb-2 flex items-center gap-2">
+                    {g && (
+                      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                        {t("Floor {f}", { f: g })}
+                      </p>
+                    )}
+                    {selecting && (
+                      <button
+                        type="button"
+                        onClick={() => pick(list.map((r) => r.name), true)}
+                        className="rounded px-1.5 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-50"
+                      >
+                        {g ? t("Select floor") : t("Select all")}
+                      </button>
+                    )}
+                  </div>
                 )}
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
                   {list.map((r) => (
                     <div key={r.name} className="relative">
                       <button
                         type="button"
-                        disabled={busy === r.name}
-                        aria-expanded={open === r.name}
-                        onClick={() => setOpen(open === r.name ? null : r.name)}
+                        disabled={busy === r.name || (selecting && busy === "bulk")}
+                        aria-expanded={selecting ? undefined : open === r.name}
+                        aria-pressed={selecting ? selected.has(r.name) : undefined}
+                        onClick={() =>
+                          selecting
+                            ? pick([r.name], !selected.has(r.name))
+                            : setOpen(open === r.name ? null : r.name)
+                        }
                         className={cn(
                           "w-full rounded-lg border px-3 py-2.5 text-left transition-colors",
                           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
                           isBlocked(r) ? tone["Out of Order"] : tone[r.housekeeping_status],
                           busy === r.name && "opacity-60",
+                          selecting && selected.has(r.name) && "ring-2 ring-brand-600 ring-offset-1",
                         )}
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-base font-semibold">{r.room_number}</span>
+                          <span className="flex items-center gap-1.5 text-base font-semibold">
+                            {selecting &&
+                              (selected.has(r.name) ? (
+                                <CheckSquare className="size-4 text-brand-700" aria-hidden />
+                              ) : (
+                                <Square className="size-4 opacity-50" aria-hidden />
+                              ))}
+                            {r.room_number}
+                          </span>
                           <span className="flex items-center gap-1">
                             {isBlocked(r) && <Lock className="size-3.5" aria-label={t("Out of service")} />}
                             {r.due_out && (
@@ -365,7 +518,7 @@ export default function HousekeepingBoard() {
                           </div>
                         )}
                       </button>
-                      {open === r.name && (
+                      {open === r.name && !selecting && (
                         <div
                           role="menu"
                           className="absolute inset-x-0 top-full z-10 mt-1 overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg"

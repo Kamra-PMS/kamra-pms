@@ -6309,7 +6309,83 @@ def set_housekeeping_status(room: str, status: str, expected: str | None = None)
 		# set_value skips the Room hooks, so the bell is told here
 		from kamra.notifications import room_out_of_order
 		room_out_of_order(r.property, room)
+	# set_value skips the Room hooks, so open boards are told here too
+	from kamra.realtime import notify
+	notify(frappe._dict(doctype="Room", name=room, property=r.property))
 	return {"ok": True, "room": room, "status": status}
+
+
+@require_perm("Housekeeping Task", "do_housekeeping")
+def _hk_unassign_task(task: str) -> None:
+	"""A supervisor takes a task back into the pool (bulk 'clear assignment')."""
+	if not _is_room_supervisor():
+		frappe.throw(_("Only a housekeeping supervisor can assign tasks."),
+		             frappe.PermissionError)
+	doc = frappe.get_doc("Housekeeping Task", task)
+	if not doc.assigned_to_user:
+		return
+	who = doc.assigned_to_user
+	doc.assigned_to_user = None
+	doc.assignment_status = "Unassigned"
+	doc.save()
+	from kamra.savings import log_action
+	log_action("hk_unassign", "Housekeeping Task", doc.name, doc.property,
+	           rationale=f"{doc.task_type} {doc.room} ✕ {who}")
+
+
+HK_BULK_MAX = 500
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Room", "update_rooms")
+def hk_bulk_update(rooms, action: str, status: str | None = None, user: str | None = None):
+	"""Many rooms at once from the Housekeeping Board. action: `status` (set
+	every room to `status`), `assign` (hand each room's open task to `user`)
+	or `unassign` (clear who has each room's open task). Every room goes
+	through the single-room rules (set_housekeeping_status, hk_assign_task)
+	in its own savepoint, so a refused room does not stop the others: the
+	result lists the rooms done and, per room, why the rest were not."""
+	if isinstance(rooms, str):
+		rooms = frappe.parse_json(rooms)
+	rooms = list(dict.fromkeys(r for r in (rooms or []) if isinstance(r, str)))
+	if not rooms:
+		frappe.throw(_("Choose at least one room."))
+	if len(rooms) > HK_BULK_MAX:
+		frappe.throw(_("Up to {0} rooms at a time.").format(HK_BULK_MAX))
+	if action not in ("status", "assign", "unassign"):
+		frappe.throw(_("Unknown action {0}. Use status, assign or unassign.").format(action))
+	if action == "status" and not status:
+		frappe.throw(_("Choose a status."))
+	if action == "assign" and not user:
+		frappe.throw(_("Choose a housekeeper."))
+
+	done, failed = [], []
+	for room in rooms:
+		frappe.db.savepoint("hk_bulk")
+		try:
+			if action == "status":
+				set_housekeeping_status(room, status)
+			else:
+				prop = frappe.db.get_value("Room", room, "property")
+				if not prop:
+					frappe.throw(_("Room {0} not found.").format(room), frappe.DoesNotExistError)
+				assert_property_access(prop)
+				task = frappe.db.get_value(
+					"Housekeeping Task",
+					{"room": room, "status": ("in", ["Pending", "In Progress"])},
+					"name", order_by="creation asc")  # the task the board shows
+				if not task:
+					frappe.throw(_("Room {0} has no open housekeeping task.").format(room))
+				if action == "assign":
+					hk_assign_task(task, user)
+				else:
+					_hk_unassign_task(task)
+			done.append(room)
+		except (frappe.ValidationError, frappe.PermissionError) as e:
+			frappe.db.rollback(save_point="hk_bulk")
+			frappe.clear_messages()
+			failed.append({"room": room, "error": str(e) or e.__class__.__name__})
+	return {"ok": not failed, "done": done, "failed": failed}
 
 
 @frappe.whitelist()
