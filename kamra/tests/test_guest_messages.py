@@ -66,6 +66,14 @@ class TestGuestMessages(AuditTestCase):
 		              [c.args for c in enq.call_args_list])
 		self.assertIn(res.name, [c.kwargs.get("reservation") for c in enq.call_args_list])
 
+	def test_express_check_out_invoice_is_not_sent_again(self):
+		setting("msg_checkout_email", 1)
+		gm.mark_sent(self.res, "Check-out", "Email")  # express check-out sent the invoice
+		gm.mark_sent(self.res, "Check-out", "Email")  # twice is harmless
+		self.assertEqual(gm.send_event(self.res.name, "Check-out"), {"Email": None})
+		self.mail.assert_not_called()
+		self.assertEqual(len(self._rows(event="Check-out", status="Sent")), 1)
+
 	def test_confirmation_email_uses_the_property_text_and_goes_once(self):
 		setting("msg_confirmation_email", 1)
 		setting("msg_confirmation_subject", "Booked: {booking_ref} {unknown}")
@@ -85,6 +93,9 @@ class TestGuestMessages(AuditTestCase):
 	def test_booker_only_stay_gets_whatsapp_on_the_booker_phone_not_email(self):
 		setting("msg_confirmation_email", 1)
 		self._gateway()
+		# a gateway line may send its own confirmation: off until turned on
+		self.assertEqual(gm.channels(PROP_A, "Confirmation"), ["Email"])
+		setting("msg_confirmation_whatsapp", 1)
 		frappe.db.set_value("Reservation", self.res.name,
 		                    {"contact_preference": "Booker", "booked_by_phone": "+919800000072"})
 		with patch("kamra.agents_channels.send_outbound",
@@ -100,6 +111,10 @@ class TestGuestMessages(AuditTestCase):
 		                "channel": "WhatsApp", "provider": "Meta Business",
 		                "active": 1}).insert(ignore_permissions=True)
 		self.assertEqual(gm.channels(PROP_A, "Check-in"), [])
+		# a Meta line keeps the WhatsApp confirmation it sent before
+		clear_cache(PROP_A)
+		from kamra.settings import get_setting
+		self.assertEqual(get_setting(PROP_A, "msg_confirmation_whatsapp"), 1)
 
 	def test_checkin_welcome_once_and_a_failure_is_not_retried(self):
 		setting("msg_checkin_whatsapp", 1)

@@ -346,7 +346,8 @@ To set them up:
 
 1. Go to **Settings → Front Desk → Guest messages**.
 2. Tick each message on **email**, **WhatsApp** or both. Email is off at
-   first. The booking confirmation on WhatsApp is on at first.
+   first. The booking confirmation on WhatsApp is on at first when your
+   WhatsApp line is Meta's, and off on another WhatsApp gateway.
 3. Change the subject and text if you want. Click **Save**.
 
 In the text you can use these placeholders. Kamra fills them in for each

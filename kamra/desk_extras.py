@@ -349,6 +349,11 @@ def express_check_out(reservation: str, send_via: str = "email",
 			api.close_folio(name, pin)
 			folios.append(frappe.get_doc("Folio", name))
 	sent = _send_invoices(res, folios, send_via, email) if folios else {"sent": False}
+	if sent.get("sent"):
+		# the invoice just went: the check-out thank-you (which carries it)
+		# must not send it again on the same channel
+		from kamra.guest_messages import mark_sent
+		mark_sent(res, "Check-out", "Email" if send_via == "email" else "WhatsApp")
 	from kamra.savings import log_action
 	log_action("express_check_out", "Reservation", res.name, res.property,
 	           rationale=f"{res.guest_name}: express check-out, invoice "

@@ -799,7 +799,15 @@ def fx_currencies_default(property: str) -> str:
 
 # ponytail: one setting whose default depends on the property; a callable
 # field on S when a second one appears
-PROPERTY_DEFAULTS = {"fx_currencies": fx_currencies_default}
+def whatsapp_confirmation_default(property: str) -> int:
+	"""On where the property's WhatsApp line is Meta's, as before guest
+	messages existed; off on a gateway line, which may already send its own."""
+	return int(bool(frappe.db.exists("Channel Provider Connection", {
+		"property": property, "channel": "WhatsApp", "provider": "Meta Business", "active": 1})))
+
+
+PROPERTY_DEFAULTS = {"fx_currencies": fx_currencies_default,
+                     "msg_confirmation_whatsapp": whatsapp_confirmation_default}
 
 
 def _default(property: str | None, spec: S):

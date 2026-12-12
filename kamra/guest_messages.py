@@ -154,6 +154,20 @@ def send(res, event: str, channel: str) -> str | None:
 	return status
 
 
+def mark_sent(res, event: str, channel: str) -> None:
+	"""Record a message as sent by another path (express check-out already
+	sent the invoice), so the automatic one does not go twice."""
+	key = f"{res.name}:{event}:{channel}"
+	if frappe.db.exists("Stay Message", {"dedupe_key": key}):
+		return
+	try:
+		frappe.get_doc({"doctype": "Stay Message", "property": res.property,
+		                "reservation": res.name, "event": event, "channel": channel,
+		                "dedupe_key": key, "status": "Sent"}).insert(ignore_permissions=True)
+	except frappe.DuplicateEntryError:
+		pass  # a parallel run has it
+
+
 def recipients(res, channel: str) -> list[str]:
 	pref = res.get("contact_preference") or "Guest"
 	g = frappe.db.get_value("Guest", res.guest, ["phone", "email"], as_dict=True) \

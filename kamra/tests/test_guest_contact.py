@@ -102,6 +102,25 @@ class TestGuestContact(AuditTestCase):
 		# a public page (no login) shows the hotel's own number
 		self.assertTrue(can_view_contact("Guest"))
 
+	def test_hotel_made_roles_keep_contact_on_upgrade(self):
+		from kamra.install import SYNCED_PTYPES, sync_permission_types
+		if not frappe.db.exists("Role", "UT Old Hotel Role"):
+			frappe.get_doc({"doctype": "Role", "role_name": "UT Old Hotel Role",
+			                "desk_access": 1}).insert(ignore_permissions=True)
+		# a role the hotel made before the right existed: it reads guests through
+		# a Custom DocPerm without view_contact
+		row = frappe.get_doc({"doctype": "Custom DocPerm", "parent": "Guest", "parenttype": "DocType",
+		                      "parentfield": "permissions", "role": "UT Old Hotel Role",
+		                      "permlevel": 0, "read": 1}).insert(ignore_permissions=True)
+		pt = frappe.db.get_value("Permission Type", {"doc_type": "Guest", "perm_type": "view_contact"})
+		done = [n for n in json.loads(frappe.db.get_default(SYNCED_PTYPES) or "[]") if n != pt]
+		frappe.db.set_default(SYNCED_PTYPES, json.dumps(done))
+		sync_permission_types()
+		self.assertEqual(frappe.db.get_value("Custom DocPerm", row.name, "view_contact"), 1)
+		frappe.clear_cache()
+		user = ensure_user("ut.oldrole@example.com", ["UT Old Hotel Role"])
+		self.assertTrue(can_view_contact(user))
+
 	def test_clone_copies_permissions(self):
 		from frappe.permissions import get_role_permissions
 		with act_as(MASKED):
