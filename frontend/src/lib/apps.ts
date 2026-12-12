@@ -529,7 +529,9 @@ export function useConnectedApps(): ConnectedApp[] {
   useEffect(() => {
     let live = true
     call<ConnectedApp[]>("kamra.apps.my_apps")
-      .then((rows) => live && setApps(rows ?? []))
+      // the server only stores https addresses; never render another scheme
+      // (javascript:, data:) as a link even if one slipped into the row
+      .then((rows) => live && setApps((rows ?? []).filter((a) => /^https?:\/\//i.test(a.url))))
       .catch(() => undefined)
     return () => {
       live = false
