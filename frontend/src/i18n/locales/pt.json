@@ -7674,5 +7674,12 @@
   "Enquiry hold, not confirmed": "Reserva provisória de consulta, não confirmada",
   "Open the reservation to confirm or release it.": "Abra a reserva para confirmar ou liberar.",
   "Hold desk enquiries for": "Manter consultas da recepção por",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Por quanto tempo uma reserva provisória de consulta feita no diálogo de reserva guarda o quarto. A recepção pode mudar isso em cada reserva. Quando termina, a reserva provisória é liberada e o quarto volta à venda."
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Por quanto tempo uma reserva provisória de consulta feita no diálogo de reserva guarda o quarto. A recepção pode mudar isso em cada reserva. Quando termina, a reserva provisória é liberada e o quarto volta à venda.",
+  "Tax exempt: {reason}": "Isento de impostos: {reason}",
+  "Mark tax exempt": "Marcar como isento de impostos",
+  "Charge tax again": "Cobrar impostos novamente",
+  "Reason or certificate number (prints on the invoice)": "Motivo ou número do certificado (sai impresso na fatura)",
+  "Why is tax charged again?": "Por que os impostos voltam a ser cobrados?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "As contas abertas desta estadia mudam na hora. Uma fatura emitida mantém seus impostos.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Novas estadias começam assim. As já reservadas são alteradas na própria conta."
 }

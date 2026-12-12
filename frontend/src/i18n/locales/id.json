@@ -7978,5 +7978,12 @@
   "Enquiry hold, not confirmed": "Penahanan pertanyaan, belum dikonfirmasi",
   "Open the reservation to confirm or release it.": "Buka reservasi untuk mengonfirmasi atau melepasnya.",
   "Hold desk enquiries for": "Tahan pertanyaan resepsionis selama",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Berapa lama penahanan pertanyaan yang dibuat di dialog pemesanan menyimpan kamarnya. Resepsionis bisa mengubahnya untuk setiap penahanan. Setelah habis, penahanan dilepas dan kamar dijual kembali."
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Berapa lama penahanan pertanyaan yang dibuat di dialog pemesanan menyimpan kamarnya. Resepsionis bisa mengubahnya untuk setiap penahanan. Setelah habis, penahanan dilepas dan kamar dijual kembali.",
+  "Tax exempt: {reason}": "Bebas pajak: {reason}",
+  "Mark tax exempt": "Tandai bebas pajak",
+  "Charge tax again": "Kenakan pajak lagi",
+  "Reason or certificate number (prints on the invoice)": "Alasan atau nomor sertifikat (tercetak di faktur)",
+  "Why is tax charged again?": "Mengapa pajak dikenakan lagi?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Tagihan terbuka menginap ini langsung mengikuti. Tagihan yang sudah difakturkan tetap dengan pajaknya.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Menginap baru dimulai dengan ini. Menginap yang sudah dipesan diubah di tagihannya sendiri."
 }

@@ -7622,5 +7622,12 @@
   "Enquiry hold, not confirmed": "Anfrage-Reservierung, nicht bestätigt",
   "Open the reservation to confirm or release it.": "Öffnen Sie die Buchung, um sie zu bestätigen oder freizugeben.",
   "Hold desk enquiries for": "Anfragen an der Rezeption reservieren für",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Wie lange eine im Buchungsdialog angelegte Anfrage-Reservierung ihr Zimmer hält. Die Rezeption kann das für jede Reservierung ändern. Danach wird die Reservierung freigegeben und das Zimmer wieder verkauft."
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Wie lange eine im Buchungsdialog angelegte Anfrage-Reservierung ihr Zimmer hält. Die Rezeption kann das für jede Reservierung ändern. Danach wird die Reservierung freigegeben und das Zimmer wieder verkauft.",
+  "Tax exempt: {reason}": "Steuerbefreit: {reason}",
+  "Mark tax exempt": "Als steuerbefreit markieren",
+  "Charge tax again": "Wieder Steuer berechnen",
+  "Reason or certificate number (prints on the invoice)": "Grund oder Bescheinigungsnummer (steht auf der Rechnung)",
+  "Why is tax charged again?": "Warum wird wieder Steuer berechnet?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Die offenen Rechnungen dieses Aufenthalts folgen sofort. Eine ausgestellte Rechnung behält ihre Steuer.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Neue Aufenthalte übernehmen dies. Bereits gebuchte Aufenthalte werden auf ihrer eigenen Rechnung geändert."
 }

@@ -1430,5 +1430,12 @@
   "Enquiry hold, not confirmed": "Hold ng inquiry, hindi pa kumpirmado",
   "Open the reservation to confirm or release it.": "Buksan ang reservation para kumpirmahin o ilabas ito.",
   "Hold desk enquiries for": "I-hold ang mga inquiry sa desk nang",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Gaano katagal nakalaan ang kuwarto ng isang hold ng inquiry na ginawa sa booking dialog. Mababago ito ng desk sa bawat hold. Kapag naubos ang oras, ilalabas ang hold at ibebenta muli ang kuwarto."
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Gaano katagal nakalaan ang kuwarto ng isang hold ng inquiry na ginawa sa booking dialog. Mababago ito ng desk sa bawat hold. Kapag naubos ang oras, ilalabas ang hold at ibebenta muli ang kuwarto.",
+  "Tax exempt: {reason}": "Exempt sa buwis: {reason}",
+  "Mark tax exempt": "Markahan bilang exempt sa buwis",
+  "Charge tax again": "Singilin muli ang buwis",
+  "Reason or certificate number (prints on the invoice)": "Dahilan o numero ng sertipiko (naka-print sa invoice)",
+  "Why is tax charged again?": "Bakit sisingilin muli ang buwis?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Agad na susunod ang mga bukas na bill ng stay na ito. Ang na-invoice na bill ay mananatili ang buwis.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Ganito magsisimula ang mga bagong stay. Ang mga naka-book na ay binabago sa sarili nilang bill."
 }

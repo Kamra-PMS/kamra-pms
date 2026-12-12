@@ -7638,5 +7638,12 @@
   "Enquiry hold, not confirmed": "询价保留，未确认",
   "Open the reservation to confirm or release it.": "打开预订以确认或释放。",
   "Hold desk enquiries for": "前台询价保留时长",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "在预订对话框中创建的询价保留可保留房间的时长。前台可为每个保留单独修改。到期后保留会被释放，房间重新开放销售。"
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "在预订对话框中创建的询价保留可保留房间的时长。前台可为每个保留单独修改。到期后保留会被释放，房间重新开放销售。",
+  "Tax exempt: {reason}": "免税：{reason}",
+  "Mark tax exempt": "标记为免税",
+  "Charge tax again": "重新计税",
+  "Reason or certificate number (prints on the invoice)": "原因或证书编号（打印在发票上）",
+  "Why is tax charged again?": "为什么重新计税？",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "此次入住的未结账单会立即随之变更。已开具的发票保留原税额。",
+  "New stays start with this. Stays already booked are changed on their own bill.": "新入住会按此开始。已预订的入住在各自账单上更改。"
 }

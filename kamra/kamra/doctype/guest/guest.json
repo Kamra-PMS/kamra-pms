@@ -20,6 +20,8 @@
   "gender",
   "blacklisted",
   "blacklist_reason",
+  "tax_exempt",
+  "tax_exempt_reason",
   "sb_id",
   "id_type",
   "id_number",
@@ -151,6 +153,22 @@
    "label": "Blacklist Reason"
   },
   {
+   "fieldname": "tax_exempt",
+   "fieldtype": "Check",
+   "label": "Tax exempt",
+   "default": "0",
+   "read_only": 1,
+   "description": "A diplomat or other guest the law exempts from tax. New stays of this guest start exempt. Changed with kamra.api.set_tax_exempt."
+  },
+  {
+   "fieldname": "tax_exempt_reason",
+   "fieldtype": "Data",
+   "label": "Tax exemption reason",
+   "read_only": 1,
+   "depends_on": "eval:doc.tax_exempt",
+   "description": "The reason or certificate number. It prints on the invoice."
+  },
+  {
    "fieldname": "address_line",
    "fieldtype": "Data",
    "label": "Address"
@@ -259,7 +277,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-27 08:00:00.000000",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Guest",

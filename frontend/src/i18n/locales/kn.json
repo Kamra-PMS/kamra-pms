@@ -7706,5 +7706,12 @@
   "Enquiry hold, not confirmed": "ವಿಚಾರಣೆ ಹೋಲ್ಡ್, ದೃಢೀಕರಿಸಿಲ್ಲ",
   "Open the reservation to confirm or release it.": "ದೃಢೀಕರಿಸಲು ಅಥವಾ ಬಿಡುಗಡೆ ಮಾಡಲು ಬುಕಿಂಗ್ ತೆರೆಯಿರಿ.",
   "Hold desk enquiries for": "ಡೆಸ್ಕ್ ವಿಚಾರಣೆಗಳನ್ನು ಹೋಲ್ಡ್ ಮಾಡುವ ಅವಧಿ",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "ಬುಕಿಂಗ್ ಡೈಲಾಗ್‌ನಲ್ಲಿ ಮಾಡಿದ ವಿಚಾರಣೆ ಹೋಲ್ಡ್ ತನ್ನ ಕೊಠಡಿಯನ್ನು ಎಷ್ಟು ಸಮಯ ಇಡುತ್ತದೆ. ಡೆಸ್ಕ್ ಪ್ರತಿ ಹೋಲ್ಡ್‌ಗೆ ಇದನ್ನು ಬದಲಾಯಿಸಬಹುದು. ಅವಧಿ ಮುಗಿದಾಗ ಹೋಲ್ಡ್ ಬಿಡುಗಡೆಯಾಗಿ ಕೊಠಡಿ ಮತ್ತೆ ಮಾರಾಟಕ್ಕೆ ಬರುತ್ತದೆ."
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "ಬುಕಿಂಗ್ ಡೈಲಾಗ್‌ನಲ್ಲಿ ಮಾಡಿದ ವಿಚಾರಣೆ ಹೋಲ್ಡ್ ತನ್ನ ಕೊಠಡಿಯನ್ನು ಎಷ್ಟು ಸಮಯ ಇಡುತ್ತದೆ. ಡೆಸ್ಕ್ ಪ್ರತಿ ಹೋಲ್ಡ್‌ಗೆ ಇದನ್ನು ಬದಲಾಯಿಸಬಹುದು. ಅವಧಿ ಮುಗಿದಾಗ ಹೋಲ್ಡ್ ಬಿಡುಗಡೆಯಾಗಿ ಕೊಠಡಿ ಮತ್ತೆ ಮಾರಾಟಕ್ಕೆ ಬರುತ್ತದೆ.",
+  "Tax exempt: {reason}": "ತೆರಿಗೆ ವಿನಾಯಿತಿ: {reason}",
+  "Mark tax exempt": "ತೆರಿಗೆ ವಿನಾಯಿತಿ ಎಂದು ಗುರುತಿಸಿ",
+  "Charge tax again": "ಮತ್ತೆ ತೆರಿಗೆ ವಿಧಿಸಿ",
+  "Reason or certificate number (prints on the invoice)": "ಕಾರಣ ಅಥವಾ ಪ್ರಮಾಣಪತ್ರ ಸಂಖ್ಯೆ (ಇನ್‌ವಾಯ್ಸ್‌ನಲ್ಲಿ ಮುದ್ರಿತವಾಗುತ್ತದೆ)",
+  "Why is tax charged again?": "ಮತ್ತೆ ತೆರಿಗೆ ಏಕೆ ವಿಧಿಸಲಾಗುತ್ತಿದೆ?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "ಈ ವಾಸ್ತವ್ಯದ ತೆರೆದ ಬಿಲ್‌ಗಳು ತಕ್ಷಣ ಬದಲಾಗುತ್ತವೆ. ನೀಡಲಾದ ಇನ್‌ವಾಯ್ಸ್ ತನ್ನ ತೆರಿಗೆಯನ್ನು ಉಳಿಸಿಕೊಳ್ಳುತ್ತದೆ.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "ಹೊಸ ವಾಸ್ತವ್ಯಗಳು ಇದರಿಂದ ಆರಂಭವಾಗುತ್ತವೆ. ಈಗಾಗಲೇ ಬುಕ್ ಮಾಡಿದವುಗಳನ್ನು ಅವುಗಳ ಬಿಲ್‌ನಲ್ಲೇ ಬದಲಿಸಲಾಗುತ್ತದೆ."
 }

@@ -7636,5 +7636,12 @@
   "Enquiry hold, not confirmed": "حجز مؤقت لاستفسار، غير مؤكد",
   "Open the reservation to confirm or release it.": "افتح الحجز لتأكيده أو إلغائه.",
   "Hold desk enquiries for": "مدة الحجز المؤقت لاستفسارات الاستقبال",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "المدة التي يحتفظ فيها الحجز المؤقت المُنشأ من نافذة الحجز بغرفته. يمكن للاستقبال تغييرها لكل حجز. عند انتهائها يُفرج عن الحجز وتعود الغرفة للبيع."
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "المدة التي يحتفظ فيها الحجز المؤقت المُنشأ من نافذة الحجز بغرفته. يمكن للاستقبال تغييرها لكل حجز. عند انتهائها يُفرج عن الحجز وتعود الغرفة للبيع.",
+  "Tax exempt: {reason}": "معفى من الضريبة: {reason}",
+  "Mark tax exempt": "تحديد كمعفى من الضريبة",
+  "Charge tax again": "فرض الضريبة مجددًا",
+  "Reason or certificate number (prints on the invoice)": "السبب أو رقم الشهادة (يُطبع على الفاتورة)",
+  "Why is tax charged again?": "لماذا تُفرض الضريبة مجددًا؟",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "تتبع الفواتير المفتوحة لهذه الإقامة فورًا. الفاتورة الصادرة تحتفظ بضريبتها.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "تبدأ الإقامات الجديدة بهذا. الإقامات المحجوزة مسبقًا تُغيَّر من فاتورتها."
 }

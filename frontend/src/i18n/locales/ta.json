@@ -7706,5 +7706,12 @@
   "Enquiry hold, not confirmed": "விசாரணை ஹோல்ட், உறுதிசெய்யப்படவில்லை",
   "Open the reservation to confirm or release it.": "உறுதிசெய்ய அல்லது விடுவிக்க முன்பதிவைத் திறக்கவும்.",
   "Hold desk enquiries for": "டெஸ்க் விசாரணைகளை ஹோல்ட் செய்யும் காலம்",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "முன்பதிவு உரையாடலில் உருவாக்கிய விசாரணை ஹோல்ட் அதன் அறையை எவ்வளவு நேரம் வைத்திருக்கும். ஒவ்வொரு ஹோல்டுக்கும் டெஸ்க் இதை மாற்றலாம். நேரம் முடிந்ததும் ஹோல்ட் விடுவிக்கப்பட்டு அறை மீண்டும் விற்பனைக்கு வரும்."
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "முன்பதிவு உரையாடலில் உருவாக்கிய விசாரணை ஹோல்ட் அதன் அறையை எவ்வளவு நேரம் வைத்திருக்கும். ஒவ்வொரு ஹோல்டுக்கும் டெஸ்க் இதை மாற்றலாம். நேரம் முடிந்ததும் ஹோல்ட் விடுவிக்கப்பட்டு அறை மீண்டும் விற்பனைக்கு வரும்.",
+  "Tax exempt: {reason}": "வரி விலக்கு: {reason}",
+  "Mark tax exempt": "வரி விலக்கு எனக் குறிக்கவும்",
+  "Charge tax again": "மீண்டும் வரி விதிக்கவும்",
+  "Reason or certificate number (prints on the invoice)": "காரணம் அல்லது சான்றிதழ் எண் (விலைப்பட்டியலில் அச்சிடப்படும்)",
+  "Why is tax charged again?": "மீண்டும் ஏன் வரி விதிக்கப்படுகிறது?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "இந்தத் தங்குதலின் திறந்த பில்கள் உடனே மாறும். வழங்கப்பட்ட விலைப்பட்டியல் தன் வரியை வைத்திருக்கும்.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "புதிய தங்குதல்கள் இதனுடன் தொடங்கும். ஏற்கனவே பதிவான தங்குதல்கள் அவற்றின் பில்லில் மாற்றப்படும்."
 }

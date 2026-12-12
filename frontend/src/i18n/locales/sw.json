@@ -7617,5 +7617,12 @@
   "Enquiry hold, not confirmed": "Kushikilia kwa ulizo, hakujathibitishwa",
   "Open the reservation to confirm or release it.": "Fungua uhifadhi ili kuthibitisha au kuachilia.",
   "Hold desk enquiries for": "Shikilia maulizo ya mapokezi kwa",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Muda ambao kushikilia kwa ulizo kulikofanywa kwenye dirisha la kuhifadhi kunashikilia chumba chake. Mapokezi yanaweza kuubadilisha kwa kila kushikilia. Ukiisha, kushikilia kunaachiliwa na chumba kinarudi sokoni."
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Muda ambao kushikilia kwa ulizo kulikofanywa kwenye dirisha la kuhifadhi kunashikilia chumba chake. Mapokezi yanaweza kuubadilisha kwa kila kushikilia. Ukiisha, kushikilia kunaachiliwa na chumba kinarudi sokoni.",
+  "Tax exempt: {reason}": "Hailipi kodi: {reason}",
+  "Mark tax exempt": "Weka msamaha wa kodi",
+  "Charge tax again": "Toza kodi tena",
+  "Reason or certificate number (prints on the invoice)": "Sababu au namba ya cheti (huchapishwa kwenye ankara)",
+  "Why is tax charged again?": "Kwa nini kodi inatozwa tena?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Bili zilizo wazi za ukaaji huu zinabadilika mara moja. Ankara iliyotolewa inabaki na kodi yake.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Ukaaji mpya unaanza hivi. Ukaaji ulioshawekwa hubadilishwa kwenye bili yake."
 }

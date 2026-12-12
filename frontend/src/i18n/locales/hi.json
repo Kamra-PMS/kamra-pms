@@ -7617,5 +7617,12 @@
   "Enquiry hold, not confirmed": "पूछताछ होल्ड, पुष्टि नहीं",
   "Open the reservation to confirm or release it.": "पुष्टि करने या छोड़ने के लिए बुकिंग खोलें।",
   "Hold desk enquiries for": "डेस्क पूछताछ को होल्ड करें",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "बुकिंग डायलॉग में बना पूछताछ होल्ड कितनी देर तक कमरा रखता है। डेस्क हर होल्ड के लिए इसे बदल सकता है। समय पूरा होने पर होल्ड छोड़ दिया जाता है और कमरा फिर से बिक्री पर आ जाता है।"
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "बुकिंग डायलॉग में बना पूछताछ होल्ड कितनी देर तक कमरा रखता है। डेस्क हर होल्ड के लिए इसे बदल सकता है। समय पूरा होने पर होल्ड छोड़ दिया जाता है और कमरा फिर से बिक्री पर आ जाता है।",
+  "Tax exempt: {reason}": "कर से छूट: {reason}",
+  "Mark tax exempt": "कर-मुक्त चिह्नित करें",
+  "Charge tax again": "फिर से कर लगाएँ",
+  "Reason or certificate number (prints on the invoice)": "कारण या प्रमाणपत्र संख्या (इनवॉइस पर छपती है)",
+  "Why is tax charged again?": "फिर से कर क्यों लगाया जा रहा है?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "इस ठहराव के खुले बिल तुरंत बदल जाते हैं। जारी इनवॉइस का कर वैसा ही रहता है।",
+  "New stays start with this. Stays already booked are changed on their own bill.": "नए ठहराव इसी से शुरू होते हैं। पहले से बुक ठहराव उनके अपने बिल पर बदले जाते हैं।"
 }

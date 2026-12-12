@@ -7617,5 +7617,12 @@
   "Enquiry hold, not confirmed": "Giữ chỗ yêu cầu, chưa xác nhận",
   "Open the reservation to confirm or release it.": "Mở đặt phòng để xác nhận hoặc hủy giữ chỗ.",
   "Hold desk enquiries for": "Giữ chỗ yêu cầu tại quầy trong",
-  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Thời gian một giữ chỗ yêu cầu tạo trong hộp thoại đặt phòng giữ phòng. Lễ tân có thể đổi cho từng giữ chỗ. Khi hết hạn, giữ chỗ được hủy và phòng mở bán lại."
+  "How long an enquiry hold made in the booking dialog keeps its room. The desk can change it for each hold. When it runs out the hold is released and the room goes back on sale.": "Thời gian một giữ chỗ yêu cầu tạo trong hộp thoại đặt phòng giữ phòng. Lễ tân có thể đổi cho từng giữ chỗ. Khi hết hạn, giữ chỗ được hủy và phòng mở bán lại.",
+  "Tax exempt: {reason}": "Miễn thuế: {reason}",
+  "Mark tax exempt": "Đánh dấu miễn thuế",
+  "Charge tax again": "Tính thuế trở lại",
+  "Reason or certificate number (prints on the invoice)": "Lý do hoặc số giấy chứng nhận (in trên hóa đơn)",
+  "Why is tax charged again?": "Vì sao tính thuế trở lại?",
+  "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Các hóa đơn đang mở của lượt lưu trú này đổi ngay. Hóa đơn đã xuất giữ nguyên thuế.",
+  "New stays start with this. Stays already booked are changed on their own bill.": "Lượt lưu trú mới sẽ bắt đầu như vậy. Lượt đã đặt được đổi trên hóa đơn riêng của nó."
 }
