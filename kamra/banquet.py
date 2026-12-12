@@ -152,7 +152,39 @@ def banquet_catalogue(property: str):
 		        "min_hours", "gst_rate", "rates_include_tax", "setup_styles",
 		        "amenities"],
 		order_by="venue_name")
-	return {"menus": menus, "services": services, "venues": venues}
+	packages = []
+	for name in frappe.get_all("Banquet Package", filters={"property": property},
+	                           pluck="name", order_by="package_name"):
+		p = frappe.get_doc("Banquet Package", name)
+		lines = [{"item_name": r.item_name, "item_type": r.item_type,
+		          "uom": r.uom, "qty": r.qty, "rate": r.rate,
+		          "chargeable": r.chargeable,
+		          "rates_include_tax": r.rates_include_tax} for r in p.items]
+		billed = [r for r in p.items if r.chargeable]
+		packages.append({
+			"name": p.name, "package_name": p.package_name,
+			"description": p.description, "lines": lines,
+			# the headline a salesperson quotes: per guest, plus the flat part
+			"per_pax": sum(float(r.rate or 0) for r in billed if r.uom == "Pax"),
+			"flat": sum(float(r.rate or 0) * float(r.qty or 1) for r in billed
+			            if r.uom not in ("Pax", "Hour")),
+			"rates_include_tax": bool(billed) and all(r.rates_include_tax for r in billed),
+		})
+	templates = []
+	for t in frappe.get_all("Banquet Event Template", filters={"property": property},
+	                        fields=["name", "template_name", "event_type", "venue", "setup"],
+	                        order_by="template_name"):
+		setup = frappe.parse_json(t.setup or "{}") or {}
+		templates.append({
+			"name": t.name, "template_name": t.template_name,
+			"event_type": t.event_type, "venue": t.venue,
+			"setup": {k: setup.get(k) for k in TEMPLATE_FIELDS if k in setup},
+			"tasks": len(setup.get("tasks") or []),
+			"lines": frappe.db.count("Banquet Function Item", {
+				"parent": t.name, "parenttype": "Banquet Event Template"}),
+		})
+	return {"menus": menus, "services": services, "venues": venues,
+	        "packages": packages, "templates": templates}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -238,26 +270,40 @@ def delete_service_item(name: str):
 @frappe.whitelist(methods=["POST"])
 @require_perm("Venue Booking", "manage_functions")
 def create_enquiry(property: str, venue: str, event_date: str,
-                   customer_name: str, event_type: str = "Wedding",
+                   customer_name: str, event_type: str | None = None,
                    attendees: int = 0, customer_phone: str | None = None,
                    customer_email: str | None = None,
                    company: str | None = None, end_date: str | None = None,
                    start_time: str | None = None, end_time: str | None = None,
                    source: str = "Phone", requirements: str | None = None,
                    follow_up_days: int | None = None, with_venue_line: int = 1,
-                   sales_owner: str | None = None, session: str | None = None):
+                   sales_owner: str | None = None, session: str | None = None,
+                   template: str | None = None):
 	"""Open a function sheet from an enquiry. The hall's rack rental goes on
 	as the first line (that's the number the conversation starts from), and
 	a follow-up lands in the diary so the enquiry doesn't go quiet.
 
 	session is how the hall is sold (Morning / Afternoon / Evening / Full
 	Day): a named session sets the clock itself, so times sent alongside it
-	are ignored. Custom Hours, or no session with times, keeps the times."""
+	are ignored. Custom Hours, or no session with times, keeps the times.
+
+	template starts the function from a saved event template: its lines,
+	setup, notes and checklist tasks, with anything sent here winning."""
 	from kamra.kamra.doctype.venue_booking.venue_booking import (
 		SESSION_HOURS, SESSIONS)
 
 	if not (customer_name or "").strip():
 		frappe.throw(_("Whose function is this? A customer name is required."))
+	tpl = frappe.get_doc("Banquet Event Template", template) if template else None
+	if tpl:
+		if tpl.property != property:
+			frappe.throw(_("That template belongs to another property."))
+		setup = _template_setup(tpl)
+		event_type = event_type or tpl.event_type
+		session = session or setup.get("session")
+		if session == "Custom Hours" and not (start_time and end_time):
+			start_time, end_time = setup.get("start_time"), setup.get("end_time")
+	event_type = event_type or "Wedding"
 	session = (session or "").strip() or None
 	if session and session not in SESSIONS:
 		frappe.throw(_("Unknown session {0}. Pick one of: {1}.").format(
@@ -302,7 +348,9 @@ def create_enquiry(property: str, venue: str, event_date: str,
 				"gst_rate": float(v.gst_rate or 18),
 				"rates_include_tax": 1 if v.get("rates_include_tax") else 0,
 			})
+	tasks = _apply_template(doc, tpl) if tpl else []
 	doc.insert(ignore_permissions=True)
+	_template_tasks(doc, tasks)
 	from kamra.savings import log_action
 	log_action("banquet_enquiry", "Venue Booking", doc.name, property,
 	           minutes_saved=6,
@@ -599,29 +647,36 @@ def save_items(function: str, items):
 	for r in _rows(items):
 		if not (r.get("item_name") or "").strip():
 			continue
-		doc.append("items", {
-			"item_type": r.get("item_type") or "Other",
-			"item_name": r["item_name"].strip()[:140],
-			"banquet_menu": r.get("banquet_menu") or None,
-			"service_item": r.get("service_item") or None,
-			"description": r.get("description"),
-			"qty": float(r.get("qty") or 0),
-			"uom": r.get("uom") or "Lot",
-			"list_rate": float(r.get("list_rate") or 0),
-			"rate": float(r.get("rate") or 0),
-			"cost_rate": float(r.get("cost_rate") or 0),
-			"actual_qty": float(r.get("actual_qty") or 0),
-			"is_supplementary": 1 if r.get("is_supplementary") else 0,
-			"chargeable": 1 if r.get("chargeable", 1) else 0,
-			"is_alcohol": 1 if r.get("is_alcohol") else 0,
-			"on_pack_list": 1 if r.get("on_pack_list") else 0,
-			"rates_include_tax": 1 if r.get("rates_include_tax") else 0,
-			"tax_exempt": 1 if r.get("tax_exempt") else 0,
-			"gst_rate": float(r.get("gst_rate") or 0),
-			"notes": r.get("notes"),
-		})
+		doc.append("items", _line_values(r))
 	doc.save(ignore_permissions=True)
 	return _line_result(doc)
+
+
+def _line_values(r) -> dict:
+	"""One line as the sheet stores it, from whatever the caller sent. The
+	controller prices it - so a line typed, pasted from a package or copied
+	from a template is worth exactly the same."""
+	return {
+		"item_type": r.get("item_type") or "Other",
+		"item_name": r["item_name"].strip()[:140],
+		"banquet_menu": r.get("banquet_menu") or None,
+		"service_item": r.get("service_item") or None,
+		"description": r.get("description"),
+		"qty": float(r.get("qty") or 0),
+		"uom": r.get("uom") or "Lot",
+		"list_rate": float(r.get("list_rate") or 0),
+		"rate": float(r.get("rate") or 0),
+		"cost_rate": float(r.get("cost_rate") or 0),
+		"actual_qty": float(r.get("actual_qty") or 0),
+		"is_supplementary": 1 if r.get("is_supplementary") else 0,
+		"chargeable": 1 if r.get("chargeable", 1) else 0,
+		"is_alcohol": 1 if r.get("is_alcohol") else 0,
+		"on_pack_list": 1 if r.get("on_pack_list") else 0,
+		"rates_include_tax": 1 if r.get("rates_include_tax") else 0,
+		"tax_exempt": 1 if r.get("tax_exempt") else 0,
+		"gst_rate": float(r.get("gst_rate") or 0),
+		"notes": r.get("notes"),
+	}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -641,6 +696,222 @@ def _line_result(doc):
 		"grand_total": doc.grand_total, "balance_due": doc.balance_due,
 		"non_chargeable_value": doc.non_chargeable_value,
 	}
+
+
+# ══ packages and templates (#67) ═════════════════════════════════════════
+#
+# Both are lines copied off a function sheet and pasted back onto another
+# through _line_values, so the controller prices them exactly like lines
+# typed by hand - per pax or flat, tax-inclusive or not, each at its own
+# rate. Neither carries the hall: that comes from the venue the function
+# is booked in.
+
+# what a template keeps of a function besides its lines
+TEMPLATE_FIELDS = (
+	"session", "start_time", "end_time", "attendees", "setup_style",
+	"setup_notes", "rate_basis", "hall_deal", "minimum_fnb_spend",
+	"service_charge_percent", "requirements", "beo_notes",
+	"payment_terms_note", "av_notes", "staff_male", "staff_female",
+	"bar_setup",
+)
+
+
+def _reusable_lines(doc) -> list[dict]:
+	"""The function's lines as something another function can take: no hall
+	rental, no on-the-night extras, nothing this customer alone is owed.
+	Quantities that follow the function (pax, hours) are left to follow
+	the next one."""
+	out = []
+	for r in doc.items:
+		if r.item_type == "Venue Rental" or r.is_supplementary:
+			continue
+		line = _line_values(r.as_dict())
+		line.update({"actual_qty": 0, "tax_exempt": 0,
+		             "notes": None if r.notes == "hall-waived" else r.notes})
+		if line["uom"] in ("Pax", "Hour"):
+			# ponytail: a deliberate partial count (50 kids' plates of 300)
+			# resets to the full pax too; sales edits the line after applying
+			line["qty"] = 0
+		out.append(line)
+	return out
+
+
+def _copy_lines(target, lines) -> None:
+	for r in lines:
+		target.append("items", _line_values(r.as_dict() if hasattr(r, "as_dict") else r))
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Banquet Menu", "edit_catalogue")
+def save_package(function: str, package_name: str, description: str | None = None):
+	"""Save this function's lines as a catering package in the catalogue.
+	Saving again under the same name replaces the package's lines."""
+	package_name = (package_name or "").strip()[:140]
+	if not package_name:
+		frappe.throw(_("The package needs a name."))
+	doc = _fn(function)
+	lines = _reusable_lines(doc)
+	if not lines:
+		frappe.throw(_("Add a menu or a service first - the hall rental "
+		              "alone isn't a package."))
+	name = frappe.db.get_value("Banquet Package", {
+		"property": doc.property, "package_name": package_name})
+	pkg = (frappe.get_doc("Banquet Package", name) if name
+	       else frappe.new_doc("Banquet Package"))
+	pkg.update({"property": doc.property, "package_name": package_name})
+	if description is not None:
+		pkg.description = description
+	pkg.set("items", [])
+	_copy_lines(pkg, lines)
+	pkg.save(ignore_permissions=True)
+	return {"ok": True, "name": pkg.name, "replaced": bool(name)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Banquet Menu", "delete_catalogue", scope={"name": "Banquet Package"})
+def delete_package(name: str):
+	frappe.delete_doc("Banquet Package", name, ignore_permissions=True)
+	return {"ok": True}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Venue Booking", "manage_functions", scope={"package": "Banquet Package"})
+def apply_package(function: str, package: str):
+	"""Put a whole package on the function in one step. Its lines land as
+	ordinary lines - edit, drop or re-rate them like any other."""
+	doc = _fn(function)
+	_guard_closed(doc)
+	pkg = frappe.get_doc("Banquet Package", package)
+	if pkg.property != doc.property:
+		frappe.throw(_("That package belongs to another property."))
+	_copy_lines(doc, pkg.items)
+	doc.save(ignore_permissions=True)
+	from kamra.savings import log_action
+	log_action("banquet_package", "Venue Booking", doc.name, doc.property,
+	           minutes_saved=4,
+	           rationale=f"{doc.customer_name}: package {pkg.package_name} "
+	                     f"({len(pkg.items)} lines)")
+	return _line_result(doc)
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Venue Booking", "manage_functions")
+def save_event_template(function: str, template_name: str):
+	"""Save this function's setup - lines, timings, setup and notes, and its
+	checklist tasks - as a template a new enquiry can start from. Saving
+	again under the same name replaces it."""
+	template_name = (template_name or "").strip()[:140]
+	if not template_name:
+		frappe.throw(_("The template needs a name."))
+	doc = _fn(function)
+	setup = {}
+	for k in TEMPLATE_FIELDS:
+		v = doc.get(k)
+		if v not in (None, ""):
+			setup[k] = v if isinstance(v, int | float) else str(v)
+	event = getdate(doc.event_date)
+	setup["tasks"] = [
+		{"department": t.department, "title": t.title,
+		 "due_offset_days": (event - getdate(t.due_date)).days if t.due_date else 0}
+		for t in frappe.get_all(
+			"Banquet Function Task", filters={"venue_booking": doc.name},
+			fields=["department", "title", "due_date"], order_by="creation")]
+	name = frappe.db.get_value("Banquet Event Template", {
+		"property": doc.property, "template_name": template_name})
+	tpl = (frappe.get_doc("Banquet Event Template", name) if name
+	       else frappe.new_doc("Banquet Event Template"))
+	tpl.update({"property": doc.property, "template_name": template_name,
+	            "event_type": doc.event_type, "venue": doc.venue,
+	            "setup": frappe.as_json(setup)})
+	tpl.set("items", [])
+	_copy_lines(tpl, _reusable_lines(doc))
+	tpl.save(ignore_permissions=True)
+	return {"ok": True, "name": tpl.name, "replaced": bool(name)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Venue Booking", "manage_functions", scope={"name": "Banquet Event Template"})
+def delete_event_template(name: str):
+	frappe.delete_doc("Banquet Event Template", name, ignore_permissions=True)
+	return {"ok": True}
+
+
+def _template_setup(tpl) -> dict:
+	return frappe.parse_json(tpl.setup or "{}") or {}
+
+
+def _apply_template(doc, tpl) -> list[dict]:
+	"""Fill a new function from a template: whatever the enquiry didn't say,
+	plus the template's lines. Returns the checklist tasks to create once
+	the function exists."""
+	setup = _template_setup(tpl)
+	for k in TEMPLATE_FIELDS:
+		if k in setup and doc.get(k) in (None, "", 0):
+			doc.set(k, setup[k])
+	_copy_lines(doc, tpl.items)
+	return setup.get("tasks") or []
+
+
+def _template_tasks(doc, tasks: list[dict]) -> None:
+	event = getdate(doc.event_date)
+	for t in tasks:
+		if not (t.get("title") or "").strip():
+			continue
+		frappe.get_doc({
+			"doctype": "Banquet Function Task", "venue_booking": doc.name,
+			"property": doc.property, "department": t.get("department") or "Sales",
+			"title": t["title"].strip()[:140], "status": "Open",
+			"due_date": add_days(event, -int(t.get("due_offset_days") or 0)),
+		}).insert(ignore_permissions=True)
+
+
+# ══ the signed contract ══════════════════════════════════════════════════
+
+_CONTRACT_EXTS = frozenset(("pdf", "jpg", "jpeg", "png", "webp", "heic", "heif"))
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Venue Booking", "manage_functions")
+def record_contract(function: str, signed: int = 1, signed_on: str | None = None,
+                    signed_by: str | None = None):
+	"""The signed copy came back: mark it signed (when, who signed) and,
+	when a file is posted with the call, keep the scan on the function.
+	No e-signature service - the desk records what it received.
+	`signed=0` takes the mark off again."""
+	doc = _fn(function)
+	if not int(signed or 0):
+		doc.update({"contract_signed_on": None, "contract_signed_by": None,
+		            "contract_file": None, "contract_recorded_by": None})
+		doc.save(ignore_permissions=True)
+		return {"ok": True, "signed": False}
+	req = getattr(frappe.local, "request", None)
+	upload = (getattr(req, "files", None) or {}).get("file") if req else None
+	if upload:
+		from kamra.api import _check_upload_ext
+		_check_upload_ext(upload.filename, _CONTRACT_EXTS)
+		content = upload.stream.read()
+		if len(content) > 15 * 1024 * 1024:
+			frappe.throw(_("The file is too large - keep the scan under 15 MB."))
+		# a contract is the customer's paper: private, attached to the function
+		saved = frappe.get_doc({
+			"doctype": "File", "file_name": upload.filename, "content": content,
+			"attached_to_doctype": "Venue Booking", "attached_to_name": doc.name,
+			"attached_to_field": "contract_file", "is_private": 1,
+		}).insert(ignore_permissions=True)
+		doc.contract_file = saved.file_url
+	if signed_on and getdate(signed_on) > getdate(nowdate()):
+		frappe.throw(_("A contract can't be signed in the future."))
+	doc.contract_signed_on = signed_on or doc.contract_signed_on or nowdate()
+	doc.contract_signed_by = (signed_by or "").strip()[:140] or doc.contract_signed_by
+	doc.contract_recorded_by = frappe.session.user
+	doc.save(ignore_permissions=True)
+	from kamra.savings import log_action
+	log_action("banquet_contract", "Venue Booking", doc.name, doc.property,
+	           rationale=f"{doc.customer_name}: contract signed "
+	                     f"{doc.contract_signed_on}"
+	                     + (f" by {doc.contract_signed_by}" if doc.contract_signed_by else ""))
+	return {"ok": True, "signed": True, "contract_signed_on": str(doc.contract_signed_on),
+	        "file_url": doc.contract_file}
 
 
 # ══ negotiation ══════════════════════════════════════════════════════════
