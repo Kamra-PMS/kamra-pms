@@ -7357,5 +7357,15 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "跳过的话，房费仍留在宾客的账单上。之后仍可在账单上使用「更换公司」。",
   "The room is billed to {account}. The guest pays only the extras.": "房费已记入 {account}。宾客只需支付额外消费。",
   "Bill the room to {account}?": "将房费记入 {account}？",
-  "Yes, bill the room": "是，记入房费"
+  "Yes, bill the room": "是，记入房费",
+  "Bill to a company": "记到公司账上",
+  "No company account is open for billing. Finance opens one in Receivables.": "还没有可记账的公司账户。财务在应收账款中开设。",
+  "Pick the company…": "选择公司…",
+  "Bill to company": "记到公司账上",
+  "A supervisor approves. The company is invoiced and pays later.": "需主管批准。公司收到发票后付款。",
+  "Billed to company": "已记公司账",
+  "Billed to {company}": "已记到 {company}",
+  "Invoice {n}": "发票 {n}",
+  "Credited back to the company": "已冲回公司账户",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "贷项通知单会把这张账单从公司账户中冲销。需主管批准。"
 }

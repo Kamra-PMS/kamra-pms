@@ -7336,5 +7336,15 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "Bill to a company": "Tozea kampuni",
+  "No company account is open for billing. Finance opens one in Receivables.": "Hakuna akaunti ya kampuni iliyo wazi kwa kutoza. Fedha hufungua moja katika Madeni ya kupokea.",
+  "Pick the company…": "Chagua kampuni…",
+  "Bill to company": "Tozea kampuni",
+  "A supervisor approves. The company is invoiced and pays later.": "Msimamizi anaidhinisha. Kampuni inapewa ankara na inalipa baadaye.",
+  "Billed to company": "Imetozwa kampuni",
+  "Billed to {company}": "Imetozwa {company}",
+  "Invoice {n}": "Ankara {n}",
+  "Credited back to the company": "Imerudishwa kwa kampuni kama mkopo",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "Hati ya mkopo inaondoa bili hii kwenye akaunti ya kampuni. Msimamizi anaidhinisha."
 }

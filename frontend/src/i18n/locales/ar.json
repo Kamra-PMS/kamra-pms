@@ -7355,5 +7355,15 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "إذا تخطيت هذا تبقى الغرفة على فاتورة الضيف. يمكنك لاحقًا استخدام تغيير الشركة في الفاتورة.",
   "The room is billed to {account}. The guest pays only the extras.": "الغرفة محمّلة على {account}. يدفع الضيف الإضافات فقط.",
   "Bill the room to {account}?": "تحميل الغرفة على {account}؟",
-  "Yes, bill the room": "نعم، حمّل الغرفة"
+  "Yes, bill the room": "نعم، حمّل الغرفة",
+  "Bill to a company": "تحميل على حساب شركة",
+  "No company account is open for billing. Finance opens one in Receivables.": "لا يوجد حساب شركة مفتوح للفوترة. يفتح قسم المالية حسابًا من الذمم المدينة.",
+  "Pick the company…": "اختر الشركة…",
+  "Bill to company": "تحميل على الشركة",
+  "A supervisor approves. The company is invoiced and pays later.": "يوافق المشرف. تُرسل الفاتورة إلى الشركة وتدفع لاحقًا.",
+  "Billed to company": "مُحمّل على شركة",
+  "Billed to {company}": "مُحمّل على {company}",
+  "Invoice {n}": "فاتورة {n}",
+  "Credited back to the company": "أُعيد إلى الشركة كرصيد دائن",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "إشعار دائن يزيل هذه الفاتورة من حساب الشركة. يوافق المشرف."
 }

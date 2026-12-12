@@ -326,6 +326,9 @@ history** hold everything on the account.
   price, quantity and tax rate, and press **Raise invoice**. It gets an
   invoice number, is due by the account's terms and ages like any bill.
   Food and beverage lines take the hotel's F&B tax rate.
+- **Restaurant bills on the account:** an outlet can settle a bill with
+  **Bill to company** at the till ([F&B](./fnb.md#settle-a-bill)). It
+  lands here as its own invoice, with the bill number as its reference.
 - **Transfer a bill** to another company (the parent company or the
   agency pays): press **Transfer** on the bill. What is still owed moves;
   what was paid stays. The bill keeps its number and date.

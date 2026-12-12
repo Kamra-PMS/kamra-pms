@@ -7871,6 +7871,80 @@
      }
     },
     {
+     "name": "company_accounts",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.pos.company_accounts",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.pos.company_accounts"
+       ]
+      },
+      "description": "Companies a bill can go to at this property: an open city ledger\naccount, on credit, not restricted.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "bill_to_company",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.pos.bill_to_company",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.pos.bill_to_company"
+       ]
+      },
+      "description": "Settle a bill to a company's city ledger account. A supervisor\napproves (their own session, or `supervisor` + `supervisor_pin`). The\nproperty's credit control runs on the bill's total with tax: over the\nlimit or overdue it warns, or blocks (CREDIT_BLOCKED) unless Finance or\na Hotel Admin gives `credit_override_reason`. Returns the invoice.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"order\": \"ORD-2026-00001\",\n  \"account\": \"<account>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "cancel_order",
      "request": {
       "method": "POST",

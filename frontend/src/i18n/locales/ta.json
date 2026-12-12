@@ -7425,5 +7425,15 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "எல்லாம் இருக்கும்போது ஒவ்வொரு பொருளையும் டிக் செய்யவும். சில காணவில்லை என்றால், எத்தனை உள்ளன என்று அமைக்கவும்.",
   "{time} has already passed today. Pick {now} or later.": "{time} இன்று ஏற்கனவே கடந்துவிட்டது. {now} அல்லது அதற்குப் பிறகான நேரத்தைத் தேர்ந்தெடுக்கவும்.",
   "{n} h": "{n} மணி",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்.",
+  "Bill to a company": "நிறுவனத்தின் கணக்கில் சேர்",
+  "No company account is open for billing. Finance opens one in Receivables.": "பில் செய்ய எந்த நிறுவனக் கணக்கும் திறக்கப்படவில்லை. நிதிப் பிரிவு வரவுகள் பகுதியில் ஒன்றைத் திறக்கும்.",
+  "Pick the company…": "நிறுவனத்தைத் தேர்ந்தெடுக்கவும்…",
+  "Bill to company": "நிறுவனத்தின் கணக்கில் சேர்",
+  "A supervisor approves. The company is invoiced and pays later.": "மேற்பார்வையாளர் ஒப்புதல் அளிப்பார். நிறுவனத்துக்கு இன்வாய்ஸ் அனுப்பப்படும், அது பின்னர் செலுத்தும்.",
+  "Billed to company": "நிறுவனக் கணக்கில் சேர்க்கப்பட்டது",
+  "Billed to {company}": "{company} கணக்கில் சேர்க்கப்பட்டது",
+  "Invoice {n}": "இன்வாய்ஸ் {n}",
+  "Credited back to the company": "நிறுவனத்துக்குத் திரும்ப வரவு வைக்கப்பட்டது",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "கிரெடிட் நோட் இந்த பில்லை நிறுவனக் கணக்கிலிருந்து நீக்கும். மேற்பார்வையாளர் ஒப்புதல் அளிப்பார்."
 }

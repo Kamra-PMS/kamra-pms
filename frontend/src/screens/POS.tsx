@@ -20,6 +20,7 @@ import OrderHistory from "./pos/OrderHistory"
 import MoveRoomBill from "./pos/MoveRoomBill"
 import ModifierSheet, { type ModGroup, extrasOf } from "./pos/ModifierSheet"
 import VoidApproval, { type VoidArgs } from "./pos/VoidApproval"
+import CompanyBill, { type CompanyBillArgs } from "./pos/CompanyBill"
 import { useNavigate } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
 import { subscribeRealtime } from "../lib/realtime"
@@ -989,6 +990,18 @@ export default function POS() {
       await call("kamra.pos.charge_to_room", { order, room: postRoom })
       await call("kamra.pos.deliver_order", { order })
       setPostRoom("")
+      newOrder()
+    })
+  }
+  /** Bill to a company: on the company's account, then print the bill.
+   *  Errors go back to the CompanyBill box (credit control, approval). */
+  async function billCompany(a: CompanyBillArgs) {
+    if (!selected) return
+    const order = selected
+    await ensureUnlocked()
+    await call("kamra.pos.bill_to_company", { order, ...a })
+    await act(async () => {
+      await sendBill(order)
       newOrder()
     })
   }
@@ -2244,6 +2257,10 @@ export default function POS() {
           onChargeToRoom={chargeToRoom}
           onSettleNc={settleNc}
           onClose={() => { setSettling(false); setSheetNc(false) }}
+          companyBill={
+            <CompanyBill property={getCurrentProperty()} outlet={outlet} busy={busy}
+              canApprove={!!detail.can_approve} onBill={billCompany} />
+          }
         />
       )}
 

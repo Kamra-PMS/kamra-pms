@@ -186,6 +186,21 @@ Hall, Patio…) or search a table.
   on the right guest's, with liquor kept off a company bill. This works the
   same business day the bill was posted; after the night audit, Finance
   corrects both bills instead.
+- **Bill to a company.** A company that pays later (its staff eat, the
+  company is invoiced) can take the bill on its account. In the **Settle**
+  window, under **Bill to a company**, pick the company and press **Bill to
+  company**. A supervisor approves: a Hotel Admin, Finance or F&B Manager
+  signed in on the till, or one who picks their name and types their PIN.
+  The bill goes on the company's account in **Receivables**, with its own
+  invoice number, and shows on the company's statement and aging like any
+  other bill. The printed bill names the company, its tax ID and the
+  invoice, with a line to sign.
+  - Only companies with an open account on credit, not restricted, are
+    listed. Finance opens the account in **Receivables**.
+  - Credit control runs as at check-out: over the credit limit or with
+    overdue bills, the till warns or refuses. Finance or a Hotel Admin can
+    override a refusal with a reason.
+  - A bill on a room can't go to a company. Post it to the room instead.
 - **Split** moves chosen items onto a new bill, with their kitchen status
   kept. The totals always add up to the original.
 - **Discounts**: **Add discount** takes an amount off the bill.
@@ -229,6 +244,7 @@ the bill says **not sent**, **In kitchen** or **Prepared**.
 | Nothing sent to the kitchen | **Cancel** with a reason. The table is free at once. | The captain |
 | A line not sent yet | The bin icon on the line takes it off. No reason needed: nothing was cooked. | The captain |
 | Lines the kitchen has | **Void** the line, or **Cancel** the bill, with a void reason and a supervisor's approval. | A supervisor |
+| Billed to a company | Open the bill in **Orders** and press **Cancel bill**, with a reason and a supervisor's approval. A credit note takes it off the company's account. Once the company has paid any of it, Finance corrects it in **Receivables**. | A supervisor |
 | Paid, posted to a room or NC | Closed. A bill paid at the outlet can be [refunded](#refunds); a room bill is corrected on the room's bill. A bill on the wrong room moves with **Move to room** the same day. | Supervisor / Finance |
 
 **Nothing sent yet.** Open the bill, press **Cancel**, type why ("guests
@@ -311,7 +327,8 @@ you never leave the POS.
 
 - **Today by default**, newest first, with each bill's table or room, who
   it was for, amount, time, KOT number and state: **Not sent**, **In
-  kitchen**, **Paid**, **Posted to room**, **Complimentary**, **Closed** or
+  kitchen**, **Paid**, **Posted to room**, **Billed to company**,
+  **Complimentary**, **Closed** or
   **Cancelled** (with its reason).
 - **Bills still open from earlier days** show at the top of today's list,
   marked with the day they were opened.

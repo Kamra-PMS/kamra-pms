@@ -21,10 +21,12 @@ import { Button } from "../../components/ui/button"
 import { billHtml, printThermal, type BillData } from "../../lib/thermal"
 import { refundBadge, refundSlipHtml } from "../../lib/refunds"
 import RefundDialog from "./RefundDialog"
+import VoidApproval, { type VoidArgs } from "./VoidApproval"
+import { useCashierAuth } from "../../lib/cashierAuth"
 import WaitingBadge from "./WaitingBadge"
 
 
-export type ListState = "open" | "sent" | "paid" | "room" | "nc" | "closed" | "cancelled"
+export type ListState = "open" | "sent" | "paid" | "room" | "company" | "nc" | "closed" | "cancelled"
 
 interface ListRow {
   name: string
@@ -73,6 +75,9 @@ interface ViewItem {
 }
 interface ViewDetail {
   name: string
+  outlet: string
+  can_approve: number
+  company_bill?: { company_name: string; invoice_number: string | null; tax_id: string | null } | null
   state: ListState
   status: string
   creation: string
@@ -159,11 +164,12 @@ const BADGE: Record<ListState, string> = {
   sent: "bg-sky-100 text-sky-900",
   paid: "bg-emerald-100 text-emerald-800",
   room: "bg-violet-100 text-violet-800",
+  company: "bg-indigo-100 text-indigo-800",
   nc: "bg-amber-50 text-amber-700 ring-1 ring-amber-200",
   closed: "bg-zinc-100 text-zinc-600",
   cancelled: "bg-rose-100 text-rose-700",
 }
-export const STATES: ListState[] = ["open", "sent", "paid", "room", "nc", "cancelled", "closed"]
+export const STATES: ListState[] = ["open", "sent", "paid", "room", "company", "nc", "cancelled", "closed"]
 
 /** yyyy-mm-dd for the device's own day */
 export function localDay(d = new Date()) {
@@ -185,6 +191,7 @@ export function useStateLabel() {
     sent: t("In kitchen"),
     paid: t("Paid"),
     room: t("Posted to room"),
+    company: t("Billed to company"),
     nc: t("Complimentary"),
     closed: t("Closed"),
     cancelled: t("Cancelled"),
@@ -572,7 +579,19 @@ export function OrderView({ name, onBack, onOpenBill }: {
   }, [name])
   const [changing, setChanging] = useState(false)
   const [refunding, setRefunding] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const [busy, setBusy] = useState(false)
+  const { ensureUnlocked } = useCashierAuth()
+  /** a company bill comes off the company's account with a credit note */
+  async function cancelCompanyBill(a: VoidArgs) {
+    setBusy(true)
+    try {
+      await ensureUnlocked()
+      await call("kamra.pos.cancel_order", { order: name, ...a })
+      setD(await call<ViewDetail>("kamra.pos.order_detail", { order: name }))
+      setCancelling(false); setErr(null)
+    } catch (e) { setErr(serverError(e)) } finally { setBusy(false) }
+  }
   async function changeMode(mode: string) {
     setBusy(true)
     try {
@@ -688,6 +707,13 @@ export function OrderView({ name, onBack, onOpenBill }: {
                 )}
               </div>
             )}
+            {d.company_bill && (
+              <p className="text-xs text-indigo-700">
+                {t("Billed to {company}", { company: d.company_bill.company_name })}
+                {d.company_bill.invoice_number ? ` · ${t("Invoice {n}", { n: d.company_bill.invoice_number })}` : ""}
+                {d.state === "cancelled" ? ` · ${t("Credited back to the company")}` : ""}
+              </p>
+            )}
             {d.state === "room" && <p className="text-xs text-violet-700">{t("Posted to the room folio")} · {t("Correct this on the room's bill at the desk.")}</p>}
             {d.state === "nc" && <p className="text-xs text-amber-700">{t("Complimentary, authorized by {who}", { who: d.nc_authorized_by || "" })}</p>}
           </div>
@@ -721,6 +747,9 @@ export function OrderView({ name, onBack, onOpenBill }: {
             {d.state === "paid" && d.refunded_amount < d.paid_amount && (
               <Button variant="outline" className="h-10" onClick={() => setRefunding(true)}>{t("Refund")}</Button>
             )}
+            {d.state === "company" && !cancelling && (
+              <Button variant="outline" className="h-10 text-rose-700" onClick={() => setCancelling(true)}>{t("Cancel bill")}</Button>
+            )}
             {(d.state === "open" || d.state === "sent") && (
               <Button className="h-10" onClick={() => onOpenBill(d.name)}>{t("Open on the till")}</Button>
             )}
@@ -731,6 +760,15 @@ export function OrderView({ name, onBack, onOpenBill }: {
             )}
           </div>
         </div>
+      )}
+      {cancelling && d && (
+        <VoidApproval outlet={d.outlet} busy={busy}
+          title={t("Cancel this bill")}
+          kitchenCount={0}
+          canApprove={!!d.can_approve}
+          approvalNote={t("A credit note takes this bill off the company's account. A supervisor approves.")}
+          confirmLabel={t("Cancel bill")}
+          onConfirm={(a) => void cancelCompanyBill(a)} onClose={() => setCancelling(false)} />
       )}
       {refunding && (
         <RefundDialog order={name} onClose={() => setRefunding(false)}
