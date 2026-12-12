@@ -80,6 +80,12 @@ map it by hand.
 - The connection row shows the **last push and its result**. Failures
   land in the activity log. Rates still come from the pricing engine,
   with demand premiums and hurdle floors applied.
+- **AI agents can read sync problems.** The `channel_sync_issues` MCP
+  tool (`kamra.channel_manager.sync_issues` in the API) lists, per
+  connection, the errors (a failed push, failed changes, Error Log
+  entries) and warnings (rejected changes, retries, pauses, no mapped
+  rooms) of the last days. It only reads. Anyone who may see the
+  Channel Manager screen may use it.
 
 ## STAAH and AioSell
 

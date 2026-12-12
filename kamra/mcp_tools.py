@@ -1183,6 +1183,40 @@ TOOLS: tuple[ToolSpec, ...] = (
 		group="Revenue",
 	),
 	_t(
+		"bulk_update_rates",
+		"rates.bulk_update",
+		"""Set prices and stay restrictions for many room types and date
+		ranges in one call, as the Rate calendar and the Stay restrictions
+		screen do. Each row: room_type, start_date, end_date, optional
+		days_of_week, then price (the night's price), percent (of the base
+		price) or clear_price (back to the rate card), and/or min_nights,
+		max_nights, closed_to_arrival, closed_to_departure, stop_sell (closes
+		the nights for sale) with an optional rate_plan. Rates must fit the
+		owner's rate guardrails and the busy-house minimum; at most 400 priced
+		nights a call. All rows are saved or none: ok=false lists every bad
+		row in errors. Pass dry_run=true to check without saving.""",
+		{
+			"rows": _p("array", items=_p("object")),
+			"dry_run": _p("boolean"),
+		},
+		required=("rows",),
+		property=True,
+		mutating=True,
+		bools=("dry_run",),
+		group="Revenue",
+	),
+	_t(
+		"channel_sync_issues",
+		"channel_manager.sync_issues",
+		"""Channel manager sync errors and warnings per connection over the
+		last days (default 7, at most 30): failed pushes, changes the
+		provider rejected, retries, rate-limit pauses and missing room
+		mappings. Read-only.""",
+		{"days": _p("integer")},
+		property=True,
+		group="Revenue",
+	),
+	_t(
 		"list_hurdle_rates",
 		"api.hurdle_rates",
 		"""List active demand-based pricing / hurdle rate tiers for this

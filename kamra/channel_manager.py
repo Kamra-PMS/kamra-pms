@@ -20,7 +20,7 @@ from decimal import Decimal
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, date_diff, nowdate
+from frappe.utils import add_days, cint, date_diff, nowdate
 
 from kamra.authz import require_perm
 from kamra.channels import provider_for
@@ -247,6 +247,62 @@ def _apply_villa_lockout(rows: list[dict], meta: dict) -> None:
 			for rt in member_rts:
 				if rt in by_rt:
 					by_rt[rt]["days"][i]["available"] = 0
+
+
+@frappe.whitelist()
+@require_perm("Channel Manager Connection", "view_channels")
+def sync_issues(property: str, days: int = 7) -> dict:
+	"""Read-only: per connection, what did not reach the channel manager
+	(errors) and what went out only in part, is still retrying or is paused
+	(warnings), over the last `days` days (1-30). Errors: a failed last push,
+	outbox rows that gave up, the connection's Error Log titles. Warnings: no
+	room mappings, changes the provider rejected in part, rows waiting to
+	retry, kinds paused by the provider's rate limit."""
+	from kamra.channel_ari import _ARI_PAUSE, KINDS, _now
+
+	days = max(1, min(cint(days) or 7, 30))
+	since = frappe.utils.add_to_date(frappe.utils.now_datetime(), days=-days)
+	row_fields = ["date_from", "date_to", "kinds", "attempts", "detail", "modified"]
+
+	def outbox(**filters):
+		return frappe.get_all("Channel ARI Outbox", filters={**filters, "modified": (">=", since)},
+		                      fields=row_fields, order_by="modified desc", limit=50)
+
+	def row(kind, r):
+		return {"kind": kind, "at": str(r.modified), "detail": r.detail or "",
+		        "date_from": str(r.date_from or ""), "date_to": str(r.date_to or ""),
+		        "kinds": r.kinds, "attempts": cint(r.attempts)}
+
+	out = []
+	for name in _connections(property, only_active=False):
+		c = frappe.get_doc("Channel Manager Connection", name)
+		errors, warnings = [], []
+		if (c.last_push_status or "").startswith("FAILED"):
+			errors.append({"kind": "last_push", "at": str(c.last_push or ""), "detail": c.last_push_status})
+		errors += [row("outbox_failed", r) for r in outbox(connection=name, status="Failed")]
+		# titles only: some messages are tracebacks
+		errors += [{"kind": "error_log", "at": str(e.creation), "detail": e.method}
+		           for e in frappe.get_all(
+		               "Error Log", filters={"creation": (">=", since)},
+		               or_filters=[["method", "like", f"% {name}"], ["method", "like", f"% {name} / %"]],
+		               fields=["method", "creation"], order_by="creation desc", limit=20)]
+		if c.active and not _mappings(name):
+			warnings.append({"kind": "no_mappings", "detail": "No room types are mapped yet."})
+		warnings += [row("rejected", r) for r in outbox(connection=name, status="Sent",
+		                                                detail=("like", "Rejected:%"))]
+		warnings += [row("retrying", r) for r in outbox(connection=name, status="Pending",
+		                                                attempts=(">", 0))]
+		for kind in KINDS:
+			until = frappe.cache.get_value(_ARI_PAUSE.format(connection=name, kind=kind))
+			if until and float(until) > _now():
+				warnings.append({"kind": "paused", "detail": f"{kind} paused by the provider's rate limit",
+				                 "seconds": int(float(until) - _now()) + 1})
+		out.append({"connection": name, "provider": c.provider, "active": bool(c.active),
+		            "last_push": str(c.last_push or ""), "last_push_status": c.last_push_status or "",
+		            "errors": errors, "warnings": warnings})
+	return {"days": days, "connections": out,
+	        "errors": sum(len(c["errors"]) for c in out),
+	        "warnings": sum(len(c["warnings"]) for c in out)}
 
 
 @frappe.whitelist()

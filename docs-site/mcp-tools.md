@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **181 governed tools** on the hosted MCP
+Kamra exposes **183 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -1031,6 +1031,31 @@ reason (it goes in the audit trail).
 
 Endpoint: `kamra.api.set_room_rate`.
 Mutating - logged to the activity ledger.
+
+### `bulk_update_rates(rows, dry_run)`
+
+Set prices and stay restrictions for many room types and date
+ranges in one call, as the Rate calendar and the Stay restrictions
+screen do. Each row: room_type, start_date, end_date, optional
+days_of_week, then price (the night's price), percent (of the base
+price) or clear_price (back to the rate card), and/or min_nights,
+max_nights, closed_to_arrival, closed_to_departure, stop_sell (closes
+the nights for sale) with an optional rate_plan. Rates must fit the
+owner's rate guardrails and the busy-house minimum; at most 400 priced
+nights a call. All rows are saved or none: ok=false lists every bad
+row in errors. Pass dry_run=true to check without saving.
+
+Endpoint: `kamra.rates.bulk_update`.
+Mutating - logged to the activity ledger.
+
+### `channel_sync_issues(days)`
+
+Channel manager sync errors and warnings per connection over the
+last days (default 7, at most 30): failed pushes, changes the
+provider rejected, retries, rate-limit pauses and missing room
+mappings. Read-only.
+
+Endpoint: `kamra.channel_manager.sync_issues`.
 
 ### `list_hurdle_rates()`
 

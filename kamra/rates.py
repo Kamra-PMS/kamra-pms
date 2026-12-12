@@ -20,7 +20,7 @@ import hashlib
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, date_diff, flt, getdate
+from frappe.utils import add_days, cint, date_diff, flt, getdate
 
 from kamra.authz import assert_property_access, require_perm
 
@@ -476,6 +476,140 @@ def clear_night_prices(property: str, nights) -> dict:
 	`cleared` counts the nights."""
 	return {"cleared": sum(_clear_night(property, room_type, day)
 	                       for room_type, day in _picked_nights(property, nights))}
+
+
+# -- many rows in one call (API and MCP, #538) ----------------------------------
+#
+# Each row is a room type, a date range and an optional day list, with a price,
+# a percentage or clear_price (as the Rate calendar sets nights), and/or the
+# stay restrictions of a Rate Restriction (stop-sell closes the nights for sale).
+# Every row is checked with the calendar's own checks before anything is
+# written: one bad row and none is saved, and each bad row is reported.
+
+MAX_ROWS_PER_BULK = 200
+_RESTRICTION_FIELDS = ("min_nights", "max_nights", "closed_to_arrival", "closed_to_departure", "stop_sell")
+_BULK_FIELDS = {"room_type", "start_date", "end_date", "days_of_week", "price", "percent",
+                "clear_price", "rate_plan", *_RESTRICTION_FIELDS}
+
+
+def _given(value) -> bool:
+	return value not in (None, "")
+
+
+def _bulk_row(property: str, row) -> dict:
+	"""One row checked, nothing written: its (room type, night) pairs, the
+	rate change on them (or "clear") and the Rate Restriction to insert."""
+	from kamra.booking_refs import resolve_rate_plan, resolve_room_type
+	from kamra.pricing import days_cover
+
+	if not isinstance(row, dict):
+		frappe.throw(_("A row must be an object."), frappe.ValidationError)
+	unknown = sorted(set(row) - _BULK_FIELDS)
+	if unknown:
+		frappe.throw(_("Unknown field(s): {0}").format(", ".join(unknown)), frappe.ValidationError)
+	start, end = _night(row.get("start_date")), _night(row.get("end_date"))
+	if getdate(end) < getdate(start):
+		frappe.throw(_("The end date is before the start date."), frappe.ValidationError)
+	if date_diff(end, start) >= MAX_NIGHTS_PER_SAVE:
+		frappe.throw(_("Price at most {0} nights at once.").format(MAX_NIGHTS_PER_SAVE),
+		             frappe.ValidationError)
+	room_type = resolve_room_type(property, row.get("room_type"))
+	days = [str(add_days(start, i)) for i in range(date_diff(end, start) + 1)]
+	days = [day for day in days if days_cover(row.get("days_of_week"), getdate(day).strftime("%a").lower())]
+	if not days:
+		frappe.throw(_("No night in that range falls on those days."), frappe.ValidationError)
+	picked = [(room_type, day) for day in days]
+
+	price, percent, clear = row.get("price"), row.get("percent"), bool(cint(row.get("clear_price")))
+	if _given(price) + _given(percent) + clear > 1:
+		frappe.throw(_("Give a price, a percentage or clear_price, one of them."), frappe.ValidationError)
+	change = None
+	if _given(price):
+		change = [("Absolute", _checked_price(day, price)) for day in days]
+	elif _given(percent):
+		change = [("Percent", float(_percent(percent)))] * len(days)
+	if change:
+		_assert_priceable_dates(property, picked)
+		_assert_allowed_rates(property, picked, change)
+	elif clear:
+		change = "clear"
+
+	restriction = None
+	if _given(row.get("rate_plan")) or any(row.get(f) for f in _RESTRICTION_FIELDS):
+		if not frappe.has_permission("Rate Restriction", "create", ignore_share_permissions=True):
+			frappe.throw(_("Not permitted to add stay restrictions."), frappe.PermissionError)
+		restriction = frappe.get_doc({
+			"doctype": "Rate Restriction", "property": property, "room_type": room_type,
+			"rate_plan": resolve_rate_plan(property, row.get("rate_plan")),
+			"restriction_name": f"Bulk · {_room_code(room_type)} · {start} to {end}",
+			"start_date": start, "end_date": end, "days_of_week": row.get("days_of_week") or None,
+			**{f: cint(row.get(f)) for f in _RESTRICTION_FIELDS}})
+		restriction.run_method("validate")
+	if not change and not restriction:
+		frappe.throw(_("Give a price, a percentage, clear_price or a restriction."), frappe.ValidationError)
+	return {"picked": picked, "change": change, "restriction": restriction}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Rate Plan", "set_rates")
+def bulk_update(property: str, rows, dry_run: int = 0) -> dict:
+	"""Set prices and stay restrictions for many room types and date ranges in
+	one call. `rows`: [{room_type, start_date, end_date, days_of_week?, and
+	price | percent | clear_price, and/or min_nights, max_nights,
+	closed_to_arrival, closed_to_departure, stop_sell, rate_plan?}]. A price or
+	percentage is checked exactly as set_night_prices checks it (Rate
+	Guardrails, hurdle minimum, business date to the channel horizon, at most
+	400 nights in the call); a restriction as the Stay restrictions screen
+	saves it. All rows are saved, or none: {"ok": false, "errors": [{row,
+	error}]} names every bad row (row counts from 0). dry_run=1 checks only."""
+	if isinstance(rows, str):
+		try:
+			rows = frappe.parse_json(rows)
+		except Exception:
+			rows = None
+	if not isinstance(rows, list) or not rows:
+		frappe.throw(_("rows must be a non-empty list."), frappe.ValidationError)
+	if len(rows) > MAX_ROWS_PER_BULK:
+		frappe.throw(_("Send at most {0} rows at once.").format(MAX_ROWS_PER_BULK), frappe.ValidationError)
+
+	checked, errors, priced, seen = [], [], 0, {}
+	for i, row in enumerate(rows):
+		try:
+			out = _bulk_row(property, row)
+			if out["change"]:
+				twice = next((n for n in out["picked"] if n in seen), None)
+				if twice:
+					frappe.throw(_("Row {0} already changes the price of {1} on {2}.").format(
+						seen[twice], _room_code(twice[0]), twice[1]), frappe.ValidationError)
+				seen.update(dict.fromkeys(out["picked"], i))
+				priced += len(out["picked"])
+			checked.append(out)
+		except frappe.ValidationError as e:
+			errors.append({"row": i, "error": str(e)})
+	frappe.clear_messages()
+	if priced > MAX_NIGHTS_PER_SAVE:
+		errors.append({"row": None, "error": _("Price at most {0} nights at once.").format(MAX_NIGHTS_PER_SAVE)})
+	if errors:
+		return {"ok": False, "dry_run": bool(cint(dry_run)), "errors": errors}
+	if cint(dry_run):
+		return {"ok": True, "dry_run": True, "rows": [
+			{"row": i, "nights": len(c["picked"]), "restriction": bool(c["restriction"])}
+			for i, c in enumerate(checked)]}
+
+	saved = []
+	for i, c in enumerate(checked):
+		done = {"row": i, "nights": len(c["picked"])}
+		if c["change"] == "clear":
+			done["cleared"] = sum(_clear_night(property, rt, day) for rt, day in c["picked"])
+		elif c["change"]:
+			done["rates"] = [{"room_type": rt, "date": day, **{k: v for k, v in _save_season(
+				property, rt, day, kind, value).items() if k in ("rate", "applies")}}
+				for (rt, day), (kind, value) in zip(c["picked"], c["change"])]
+		if c["restriction"]:
+			# the caller's right to add one was checked with the row
+			done["restriction"] = c["restriction"].insert(ignore_permissions=True).name
+		saved.append(done)
+	return {"ok": True, "dry_run": False, "rows": saved}
 
 
 def expire_past_night_prices() -> int:

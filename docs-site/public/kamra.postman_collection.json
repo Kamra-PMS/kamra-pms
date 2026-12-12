@@ -8624,6 +8624,43 @@
        }
       }
      }
+    },
+    {
+     "name": "bulk_update",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rates.bulk_update",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rates.bulk_update"
+       ]
+      },
+      "description": "Set prices and stay restrictions for many room types and date ranges in\none call. `rows`: [{room_type, start_date, end_date, days_of_week?, and\nprice | percent | clear_price, and/or min_nights, max_nights,\nclosed_to_arrival, closed_to_departure, stop_sell, rate_plan?}]. A price or\npercentage is checked exactly as set_night_prices checks it (Rate\nGuardrails, hurdle minimum, business date to the channel horizon, at most\n400 nights in the call); a restriction as the Stay restrictions screen\nsaves it. All rows are saved, or none: {\"ok\": false, \"errors\": [{row,\nerror}]} names every bad row (row counts from 0). dry_run=1 checks only.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"rows\": \"<rows>\",\n  \"dry_run\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },
