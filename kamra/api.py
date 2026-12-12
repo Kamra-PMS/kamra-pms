@@ -1251,11 +1251,26 @@ def release_access_instructions(reservation: str, force: int = 0):
 
 @frappe.whitelist()
 @require_perm("Reservation", "handle_stays")
-def confirm_pending_reservation(reservation: str):
-	"""Mark Held / Pending Payment / Requested as Confirmed (host or payment)."""
+def confirm_pending_reservation(reservation: str, reprice: int | None = None):
+	"""Mark Held / Pending Payment / Requested as Confirmed (host or payment).
+
+	A Held enquiry is priced again first. If today's price differs from the
+	held one and `reprice` is not given, nothing changes: the answer has
+	price_changed=1 with held_total and current_total, and the desk calls
+	again with reprice=1 (book at today's price) or reprice=0 (keep the
+	held price). A hand-priced or OTA-priced hold is never re-priced."""
 	res = frappe.get_doc("Reservation", reservation)
 	if res.status not in ("Held", "Pending Payment", "Requested", "Waitlist"):
 		frappe.throw(f"Cannot confirm from status {res.status}.")
+	if res.status == "Held" and res.get("auto_price") and res.room_type:
+		q = res.requote()
+		held, now = flt(res.amount_after_tax), flt(q["amount_after_tax"])
+		if abs(now - held) >= 0.01:
+			if reprice in (None, ""):
+				return {"reservation": res.name, "status": res.status,
+				        "price_changed": 1, "held_total": held, "current_total": now}
+			if cint(reprice):
+				res.apply_quote(q, res.rate_lock_key_for(res.quote_inputs()))
 	frappe.flags.kamra_status_transition = True
 	try:
 		res.status = "Confirmed"
@@ -4993,6 +5008,8 @@ def reservation_detail(reservation: str):
 		"name": res.name,
 		"group": group,
 		"status": res.status,
+		# Held / Pending Payment: seconds until expire_holds releases it
+		"hold_seconds_left": _hold_seconds_left(res),
 		"source": res.source,
 		"channel": res.channel,
 		"booking_type": res.booking_type,
@@ -6475,6 +6492,14 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 	        "room_types": rows}
 
 
+def _hold_seconds_left(res) -> int | None:
+	"""Seconds until an unconfirmed hold lapses (the client counts down from
+	it, so server and browser clocks never have to agree)."""
+	if res.status not in ("Held", "Pending Payment") or not res.get("hold_expires_on"):
+		return None
+	return max(0, int((get_datetime(res.hold_expires_on) - now_datetime()).total_seconds()))
+
+
 @frappe.whitelist()
 @require_perm("Room", "view_tape")
 def tape_chart(property: str, start_date: str | None = None, days: int = 14):
@@ -6502,14 +6527,14 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 		"Reservation",
 		filters={
 			"property": property, "room": ("is", "set"),
-			"status": ("in", ["Confirmed", "Checked In"]),
+			"status": ("in", ["Confirmed", "Checked In", "Held", "Pending Payment"]),
 			"check_in_date": ("<", end), "check_out_date": (">=", start),
 		},
 		fields=["name", "room", "guest", "guest_name", "status",
 		        "check_in_date", "check_out_date", "is_day_use", "adults",
 		        "planned_check_in_time", "planned_check_out_time",
 		        "precheckin_status", "source", "booking_type", "company",
-		        "travel_agent", "group_booking"],
+		        "travel_agent", "group_booking", "hold_expires_on"],
 	)
 	# a stay that left on the first day is gone from the chart; a day-use stay
 	# on that day checks out the same day and is still on it
@@ -6523,6 +6548,8 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 	by_room = {}
 	for b in bookings:
 		b["vip"] = 1 if b.guest in vip else 0
+		b["hold_seconds_left"] = _hold_seconds_left(b)
+		b.pop("hold_expires_on", None)
 		by_room.setdefault(b.room, []).append(b)
 	# rooms held out of sale (house use, VIP, maintenance) draw as bands too
 	blocks = frappe.get_all(
@@ -7983,6 +8010,7 @@ def _booking_property_policy(property: str) -> dict:
 	# a hotel that sells no hourly stays hides the Day use choice
 	from kamra.settings import get_setting
 	prop["offer_day_use"] = 1 if get_setting(property, "offer_day_use") else 0
+	prop["desk_hold_hours"] = flt(get_setting(property, "desk_hold_hours"))
 	# drives the dial-code prefix on guest phone inputs
 	prop["country"] = prop.get("country") or "India"
 	return prop
@@ -8458,6 +8486,7 @@ def create_booking(property: str, room_type: str, check_in_date: str,
                    status: str | None = None,
                    idempotency_key: str | None = None,
                    hold_expires_on: str | None = None,
+                   hold_hours: float | None = None,
                    over_capacity_reason: str | None = None,
                    over_capacity_guests: int = 0,
                    over_capacity_charge: float = 0,
@@ -8485,6 +8514,12 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 
 	status / idempotency_key / hold_expires_on support Instant public booking
 	(ADR-006 / ADR-007). Desk callers leave them unset → Confirmed.
+
+	status="Held" is a desk enquiry hold: it keeps the room until
+	hold_expires_on, then kamra.reservation_state.expire_holds releases it
+	like a cancel. hold_hours sets that time (default: the property's
+	desk_hold_hours setting). Confirm it with confirm_pending_reservation,
+	release it with cancel_reservation (no fee).
 
 	Day use: check_out_date == check_in_date books a same-day stay, priced
 	by the quote engine (one billable date). check_in_time / check_out_time
@@ -8620,6 +8655,13 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 		assign_room = 0
 	if check_in_date == check_out_date and not get_setting(property, "offer_day_use"):
 		frappe.throw(_("This hotel does not sell day-use stays. Book at least one night."))
+	if status == "Held" and not hold_expires_on and not int(waitlist or 0):
+		hours = flt(hold_hours) if hold_hours not in (None, "") \
+			else flt(get_setting(property, "desk_hold_hours"))
+		if not 0 < hours <= 720:
+			frappe.throw(_("Hold an enquiry for more than 0 and at most 720 hours."))
+		from kamra.reservation_state import hold_expiry
+		hold_expires_on = hold_expiry(int(hours * 60))
 
 	if not room and int(assign_room) and not int(waitlist or 0):
 		# Serialize hybrid / SIU capacity before reading free rooms (ADR-007).

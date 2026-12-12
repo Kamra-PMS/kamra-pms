@@ -324,9 +324,16 @@ refund path - till, folio and a Deposit-ledger debit. Cashier PIN.
 
 Mark Held / Pending Payment / Requested as Confirmed (host or payment).
 
+A Held enquiry is priced again first. If today's price differs from the
+held one and `reprice` is not given, nothing changes: the answer has
+price_changed=1 with held_total and current_total, and the desk calls
+again with reprice=1 (book at today's price) or reprice=0 (keep the
+held price). A hand-priced or OTA-priced hold is never re-priced.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+| `reprice` | no | `None` |
 
 ### `kamra.api.folio_payment_link`
 
@@ -2211,6 +2218,12 @@ that are sold out or restricted; promote it later when a room frees.
 status / idempotency_key / hold_expires_on support Instant public booking
 (ADR-006 / ADR-007). Desk callers leave them unset → Confirmed.
 
+status="Held" is a desk enquiry hold: it keeps the room until
+hold_expires_on, then kamra.reservation_state.expire_holds releases it
+like a cancel. hold_hours sets that time (default: the property's
+desk_hold_hours setting). Confirm it with confirm_pending_reservation,
+release it with cancel_reservation (no fee).
+
 Day use: check_out_date == check_in_date books a same-day stay, priced
 by the quote engine (one billable date). check_in_time / check_out_time
 (HH:MM) are its slot - they place it on the hourly tape and tell
@@ -2262,6 +2275,7 @@ total or group block rate with typed nights is refused.
 | `status` | no | `None` |
 | `idempotency_key` | no | `None` |
 | `hold_expires_on` | no | `None` |
+| `hold_hours` | no | `None` |
 | `over_capacity_reason` | no | `None` |
 | `over_capacity_guests` | no | `0` |
 | `over_capacity_charge` | no | `0` |

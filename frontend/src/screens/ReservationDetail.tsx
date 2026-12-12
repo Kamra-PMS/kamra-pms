@@ -20,6 +20,7 @@ import {
   acceptBookingRequest,
   amendStayConfirmed,
   call,
+  confirmHold,
   declineBookingRequest,
   idDocumentImage,
   promoteWaitlist,
@@ -45,6 +46,7 @@ import CheckInDialog from "../components/CheckInDialog"
 import StayInstructions from "../components/StayInstructions"
 import StayRates from "../components/StayRates"
 import ChangeGuestDialog from "../components/ChangeGuestDialog"
+import HoldCountdown from "../components/HoldCountdown"
 import { useAuth } from "../lib/auth"
 import { cur, fmtAmount } from "../lib/money"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
@@ -54,6 +56,8 @@ const inr = (n: number) =>
 
 const STATUS_TONE: Record<string, string> = {
   Waitlist: "bg-amber-100 text-amber-800",
+  Held: "bg-amber-100 text-amber-800",
+  "Pending Payment": "bg-amber-100 text-amber-800",
   Confirmed: "bg-sky-100 text-sky-800",
   "Checked In": "bg-emerald-100 text-emerald-800",
   "Checked Out": "bg-zinc-200 text-zinc-700",
@@ -264,6 +268,13 @@ export default function ReservationDetail({
   const [checkingIn, setCheckingIn] = useState(false)
   const [markingNoShow, setMarkingNoShow] = useState(false)
   const [groupNotice, setGroupNotice] = useState<string | null>(null)
+  // a Held enquiry whose price moved since it was held: the desk picks one
+  const [priceCheck, setPriceCheck] = useState<{ held: number; now: number } | null>(null)
+  const confirmEnquiry = (reprice?: 0 | 1) =>
+    act(async () => {
+      const out = await confirmHold(name, reprice)
+      setPriceCheck(out.price_changed ? { held: out.held_total ?? 0, now: out.current_total ?? 0 } : null)
+    })
 
   function checkInGroup(group: NonNullable<Detail["group"]>) {
     if (!confirm(translate("Check in all {v0} waiting rooms of {v1}? Rooms with no room number get a free room of their type.", {
@@ -695,6 +706,52 @@ export default function ReservationDetail({
             onClick={onClose}
             className="mt-1 inline-block font-medium text-rose-900 underline"
           >{translate("Cancellation letter")}</Link>
+        </div>
+      )}
+
+      {(d.status === "Held" || d.status === "Pending Payment") && (
+        <div className="rounded-xl border border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          <p className="font-semibold">
+            {d.status === "Held" ? translate("Enquiry hold") : translate("Waiting for payment")}
+            {d.hold_seconds_left != null && (
+              <>
+                {" · "}
+                <HoldCountdown key={d.hold_seconds_left} seconds={d.hold_seconds_left} />
+              </>
+            )}
+          </p>
+          <p className="mt-0.5 text-xs">{translate("The room is kept for this guest until the hold ends. Then it is released and goes back on sale.")}</p>
+          {priceCheck ? (
+            <div className="mt-2 space-y-2">
+              <p className="text-xs">
+                {translate("The price changed since the hold: held {held}, today {now}.", {
+                  held: inr(priceCheck.held), now: inr(priceCheck.now),
+                })}
+              </p>
+              <div className="flex flex-wrap gap-2">
+                <Button disabled={busy} onClick={() => confirmEnquiry(1)}>
+                  {translate("Confirm at today's price")}
+                </Button>
+                <Button variant="outline" disabled={busy} onClick={() => confirmEnquiry(0)}>
+                  {translate("Confirm at the held price")}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-2 flex flex-wrap gap-2">
+              <Button disabled={busy} onClick={() => confirmEnquiry()}>{translate("Confirm booking")}</Button>
+              <Button
+                variant="outline"
+                className="text-rose-700"
+                disabled={busy}
+                onClick={() =>
+                  act(() => call("kamra.api.cancel_reservation", {
+                    reservation: name, reason: "Other", note: "Hold released by the desk",
+                  }))
+                }
+              >{translate("Release hold")}</Button>
+            </div>
+          )}
         </div>
       )}
 
