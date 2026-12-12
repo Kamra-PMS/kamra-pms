@@ -146,6 +146,24 @@ clean finishes after its deadline, the task is marked as a missed
 deadline. If a guest is arriving today in that room, the front desk gets
 a WhatsApp message that the room is ready.
 
+### Tick the cleaning checklist
+
+When the property has a checklist for the clean, the card shows it under
+**Checklist**. Tick each step as you do it. **Done ✓** stays greyed out
+until every step is ticked. An **Inspection** card shows the same list,
+with the steps the housekeeper ticked, so the supervisor checks against it.
+
+To set up the lists, open **Housekeeping → Cleaning Checklists** and press
+**New**. Pick the **Clean** (Checkout Clean, Stayover Clean or Deep Clean)
+and a **Room type**, and type the **Steps**, one per line. Leave **Room
+type** blank for a list that every room type without its own list uses.
+Only a Housekeeping Supervisor or Hotel Admin can change the lists.
+
+To have every checkout clean checked by a supervisor, turn on **Inspect
+after every checkout clean** in **Settings → Housekeeping**. A finished
+clean then waits for an **Inspection**: the room shows **Clean** with an
+open inspection task, and turns **Ready** only when a supervisor passes it.
+
 ### Pass an inspection
 
 An **Inspection** card has **Pass inspection ✓** instead of **Done ✓**.

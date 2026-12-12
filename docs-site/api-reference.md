@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **594 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -4302,6 +4302,18 @@ cleans completed between the dates (default: the last 30 days).
 | `property` | yes |  |
 | `from_date` | no | `None` |
 | `to_date` | no | `None` |
+
+### `kamra.housekeeping.hk_tick_checklist`
+
+**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+
+Tick (or untick) one checklist step on an open clean.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `task` | yes |  |
+| `step` | yes |  |
+| `done` | no | `1` |
 
 
 ## Room assets (rooms x items sheet, housekeeping counts, missing items at checkout)

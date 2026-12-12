@@ -81,6 +81,8 @@ interface OpenOrder {
   age_min?: number
   /** nothing sent to the kitchen for longer than the F&B setting allows */
   stale?: 0 | 1
+  /** "QR": a guest sent it from the QR menu and staff have not accepted it */
+  source?: string | null
 }
 interface TableBill {
   order: string
@@ -208,6 +210,9 @@ interface Detail {
   guest?: string | null
   reservation?: string | null
   allergy_note?: string | null
+  source?: string | null
+  notes?: string | null
+  kot_fired?: number
   /** live lines the kitchen already has: 0 = the captain cancels alone */
   kitchen_lines?: number
   /** the signed-in user may approve voids of food the kitchen has */
@@ -894,6 +899,17 @@ export default function POS() {
       await act(async () => { await createBill(true); newOrder() })
     }
   }
+  /** A guest's QR order: staff take it over and it goes to the kitchen like any KOT. */
+  async function acceptGuestOrder() {
+    if (!selected || busy || !detail) return
+    const order = selected
+    await act(async () => {
+      const kot = await call<Parameters<typeof maybePrintKot>[0]>("kamra.guest_ordering.accept_guest_order", { order })
+      maybePrintKot(kot, orderLabel(detail), detail.order_type,
+        detail.customer_name, detail.delivery_address, detail.nc_authorized_by)
+      await reloadDetail()
+    })
+  }
   async function hold() { // F5 - park the bill without firing
     if (busy || selected || cart.length === 0) return
     await act(async () => { await createBill(false); newOrder() })
@@ -1387,7 +1403,10 @@ export default function POS() {
                             className={cn("flex w-full items-center justify-between gap-2 rounded-lg border px-2 py-1.5 text-xs",
                               o.stale ? "border-rose-300 bg-rose-50" : "border-amber-200 bg-amber-50",
                               selected === o.name && "ring-2 ring-brand-600")}>
-                            <span className={cn("min-w-0 truncate font-semibold", o.stale ? "text-rose-900" : "text-amber-900")}>{translate(o.label)}</span>
+                            <span className={cn("min-w-0 truncate font-semibold", o.stale ? "text-rose-900" : "text-amber-900")}>
+                              {o.source === "QR" && <span className="me-1 rounded bg-brand-600 px-1 text-[10px] font-bold text-white">{t("QR")}</span>}
+                              {translate(o.label)}
+                            </span>
                             <span className="flex shrink-0 items-center gap-1.5">
                               <WaitingBadge n={waitingOn(o.name)} />
                               <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-semibold",
@@ -1975,6 +1994,22 @@ export default function POS() {
                         <li className="list-none rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
                           <span className="font-bold">{t("COMPLIMENTARY")}</span>
                           <span className="ms-1">{t("auth")}: {detail.nc_authorized_by}{detail.nc_note ? ` · ${detail.nc_note}` : ""}</span>
+                        </li>
+                      )}
+                      {detail.source === "QR" && detail.status === "Placed" && !detail.kot_fired && (
+                        <li className="list-none space-y-2 rounded-lg border border-brand-200 bg-brand-50 px-2.5 py-2 text-xs text-brand-800">
+                          <p className="font-semibold">{t("A guest sent this order from the QR menu. Check it, then accept it to send it to the kitchen.")}</p>
+                          {detail.notes && <p>{t("Guest note")}: {detail.notes}</p>}
+                          {detail.allergy_note && <p className="font-semibold text-rose-700">{t("Allergies")}: {detail.allergy_note}</p>}
+                          <div className="flex gap-2">
+                            <Button className="h-9 text-xs" disabled={busy} onClick={() => acceptGuestOrder()}>
+                              <Send className="size-3.5" />{t("Accept and send")}
+                            </Button>
+                            <Button variant="outline" className="h-9 text-xs" disabled={busy}
+                              onClick={() => { setCancelling(true); setVoiding(null); setSettling(false) }}>
+                              <Ban className="size-3.5" />{t("Decline")}
+                            </Button>
+                          </div>
                         </li>
                       )}
                       {splitMode && (
