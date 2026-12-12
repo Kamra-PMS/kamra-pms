@@ -76,5 +76,11 @@
     "nativeLabel": "简体中文",
     "englishLabel": "Chinese (Simplified)",
     "dir": "ltr"
+  },
+  {
+    "code": "th",
+    "nativeLabel": "ไทย",
+    "englishLabel": "Thai",
+    "dir": "ltr"
   }
 ]
