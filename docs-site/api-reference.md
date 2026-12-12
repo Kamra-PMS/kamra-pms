@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **594 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -6360,6 +6360,25 @@ property's business date, never the phone's clock.
 | `date` | no | `None` |
 | `from_date` | no | `None` |
 | `period` | no | `None` |
+
+### `kamra.dashboards.status_wall`
+
+**GET/POST** · permission: `Room: view_board` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Housekeeping Supervisor`
+
+The hotel status wall: one read-only screen for a TV in the back
+office, the whole hotel at a glance the way the kitchen display is for
+food. Room states, today's movement, open housekeeping tasks, guest
+requests, work orders, food still cooking, what is late and what was
+done today.
+
+Open to whoever may see the housekeeping board. Requests and work orders
+are only filled in for roles that handle Service Tickets, and food only
+for roles that take POS orders; for anyone else those keys are None, so
+the wall shows only what the person could already open. Reads only.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
 
 
 ## Reports

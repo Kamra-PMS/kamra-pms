@@ -15438,6 +15438,43 @@
        }
       }
      }
+    },
+    {
+     "name": "status_wall",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.dashboards.status_wall",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.dashboards.status_wall"
+       ]
+      },
+      "description": "The hotel status wall: one read-only screen for a TV in the back\noffice, the whole hotel at a glance the way the kitchen display is for\nfood. Room states, today's movement, open housekeeping tasks, guest\nrequests, work orders, food still cooking, what is late and what was\ndone today.\n\nOpen to whoever may see the housekeeping board. Requests and work orders\nare only filled in for roles that handle Service Tickets, and food only\nfor roles that take POS orders; for anyone else those keys are None, so\nthe wall shows only what the person could already open. Reads only.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },
