@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **595 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -3762,6 +3762,38 @@ seasons say: removes the Seasons set_night_prices made, and only those.
 | --- | --- | --- |
 | `property` | yes |  |
 | `nights` | yes |  |
+
+
+## Rate sheet (the Rate calendar as Excel)
+
+> Export prices and stay restrictions to .xlsx; import shows every change first, and writes all or none.
+
+### `kamra.rate_sheet.export_rate_sheet`
+
+**GET/POST** · permission: `Rate Plan: view_rates` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+The Rate calendar from `from_date` (today) for `days` nights (at most
+92), every room type, as an .xlsx to change and import again.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `from_date` | no | `None` |
+| `days` | no | `31` |
+
+### `kamra.rate_sheet.import_rate_sheet`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Read an exported rate sheet (.xlsx or .csv, the first sheet) and return
+what it changes: {"rows", "changes": [{row, room_type, date, field, from,
+to}], "errors": [{row, error}]}. Rows count as in Excel (the header is 1).
+dry_run=0 writes the changes when there is no error, all or none.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `dry_run` | no | `1` |
 
 
 ## Service tickets (assign, resolve, timeline)

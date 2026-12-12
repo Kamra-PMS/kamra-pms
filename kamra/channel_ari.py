@@ -90,7 +90,8 @@ def _plan_night_rate(property: str, room_type: str, rate_plan: str | None, d) ->
 	adults = frappe.db.get_value("Room Type", room_type, "base_occupancy") or 2
 	try:
 		q = quote(property, room_type, str(d), str(add_days(d, 1)), adults=int(adults),
-		          children=0, rate_plan=rate_plan or None, check_restrictions=False)
+		          children=0, rate_plan=rate_plan or None, check_restrictions=False,
+		          booking_window=False)
 		total = Decimal(str(q["room_total"])).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 	except Exception:
 		return None

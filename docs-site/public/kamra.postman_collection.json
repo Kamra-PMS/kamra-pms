@@ -8628,6 +8628,85 @@
    ]
   },
   {
+   "name": "Rate sheet (the Rate calendar as Excel)",
+   "item": [
+    {
+     "name": "export_rate_sheet",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rate_sheet.export_rate_sheet",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rate_sheet.export_rate_sheet"
+       ]
+      },
+      "description": "The Rate calendar from `from_date` (today) for `days` nights (at most\n92), every room type, as an .xlsx to change and import again.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"from_date\": \"2026-08-01\",\n  \"days\": 31\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "import_rate_sheet",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rate_sheet.import_rate_sheet",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rate_sheet.import_rate_sheet"
+       ]
+      },
+      "description": "Read an exported rate sheet (.xlsx or .csv, the first sheet) and return\nwhat it changes: {\"rows\", \"changes\": [{row, room_type, date, field, from,\nto}], \"errors\": [{row, error}]}. Rows count as in Excel (the header is 1).\ndry_run=0 writes the changes when there is no error, all or none.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"dry_run\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "Service tickets (assign, resolve, timeline)",
    "item": [
     {

@@ -24,6 +24,9 @@
   "latitude",
   "longitude",
   "sb_pricing",
+  "parent_room_type",
+  "derived_adjustment_type",
+  "derived_adjustment_value",
   "base_price",
   "base_occupancy",
   "single_occupancy_price",
@@ -155,6 +158,28 @@
    "fieldname": "sb_pricing",
    "fieldtype": "Section Break",
    "label": "Occupancy-based Pricing"
+  },
+  {
+   "description": "Leave blank to price this room type on its own. Set it and this room type sells at that room type's price for every night, plus or minus the difference below. A season or a Rate calendar price set on this room type itself still wins for its dates.",
+   "fieldname": "parent_room_type",
+   "fieldtype": "Link",
+   "label": "Price follows room type",
+   "options": "Room Type"
+  },
+  {
+   "default": "Percent",
+   "depends_on": "parent_room_type",
+   "fieldname": "derived_adjustment_type",
+   "fieldtype": "Select",
+   "label": "Difference in",
+   "options": "Percent\nAmount"
+  },
+  {
+   "depends_on": "parent_room_type",
+   "description": "10 = 10% (or 10) more than the room type it follows; -10 = less.",
+   "fieldname": "derived_adjustment_value",
+   "fieldtype": "Float",
+   "label": "Difference"
   },
   {
    "description": "Nightly rate including base_occupancy adults",
@@ -382,7 +407,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 10:00:00.000000",
+ "modified": "2026-12-12 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Room Type",

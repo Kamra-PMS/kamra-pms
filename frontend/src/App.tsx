@@ -268,6 +268,10 @@ export default function App() {
             element={<ConfiguredScreen config="longStayConfig" />}
           />
           <Route
+            path="booking-window"
+            element={<ConfiguredScreen config="bookingWindowConfig" />}
+          />
+          <Route
             path="vouchers"
             element={<ConfiguredScreen config="vouchersConfig" />}
           />

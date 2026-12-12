@@ -133,6 +133,11 @@ def rate_calendar(property: str, from_date: str | None = None, days: int = 14,
 			nights.append(night)
 		rows.append({"room_type": doc.name, "code": doc.room_type_code,
 		             "name": doc.room_type_name, "base_price": float(doc.base_price or 0),
+		             # a room type priced from another: which one, and the difference
+		             "follows": {"room_type": _room_code(doc.parent_room_type),
+		                         "change": f"{flt(doc.derived_adjustment_value):+g}"
+		                                   + ("" if doc.derived_adjustment_type == "Amount" else "%")}
+		             if doc.parent_room_type else None,
 		             "nights": nights})
 	return {"from": str(start), "days": days, "tax_inclusive": bool(rates_include_tax(property)),
 	        "levy_inclusive": bool(rates_include_levy(property)),
