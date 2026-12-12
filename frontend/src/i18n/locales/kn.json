@@ -7667,5 +7667,8 @@
   "Assign open tasks to…": "ತೆರೆದ ಕೆಲಸಗಳನ್ನು ಇವರಿಗೆ ನಿಯೋಜಿಸಿ…",
   "Clear assignment": "ನಿಯೋಜನೆ ತೆರವುಗೊಳಿಸಿ",
   "{n} rooms updated.": "{n} ಕೊಠಡಿಗಳು ನವೀಕರಿಸಲಾಗಿದೆ.",
-  "Room {room}: {error}": "ಕೊಠಡಿ {room}: {error}"
+  "Room {room}: {error}": "ಕೊಠಡಿ {room}: {error}",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "ಇಂದು ತಪ್ಪಾಗಿ ದಾಖಲಾದ ಪಾವತಿಯನ್ನು ಮಾತ್ರ ರದ್ದು (void) ಮಾಡಬಹುದು. ನೈಟ್ ಆಡಿಟ್ ನಂತರ ಅದರ ಬದಲು ರೀಫಂಡ್ ಮಾಡಿ.",
+  "Why it was posted in error (required)": "ಇದು ಏಕೆ ತಪ್ಪಾಗಿ ದಾಖಲಾಯಿತು (ಅಗತ್ಯ)",
+  "Void payment": "ಪಾವತಿ ರದ್ದುಗೊಳಿಸಿ"
 }

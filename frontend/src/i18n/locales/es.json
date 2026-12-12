@@ -7635,5 +7635,8 @@
   "Assign open tasks to…": "Asignar tareas abiertas a…",
   "Clear assignment": "Quitar asignación",
   "{n} rooms updated.": "{n} habitaciones actualizadas.",
-  "Room {room}: {error}": "Habitación {room}: {error}"
+  "Room {room}: {error}": "Habitación {room}: {error}",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Solo se puede anular un pago registrado hoy por error. Después de la auditoría nocturna, reembólselo.",
+  "Why it was posted in error (required)": "Por qué se registró por error (obligatorio)",
+  "Void payment": "Anular pago"
 }

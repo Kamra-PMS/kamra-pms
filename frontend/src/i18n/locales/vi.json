@@ -7578,5 +7578,8 @@
   "Assign open tasks to…": "Giao việc đang mở cho…",
   "Clear assignment": "Bỏ giao việc",
   "{n} rooms updated.": "Đã cập nhật {n} phòng.",
-  "Room {room}: {error}": "Phòng {room}: {error}"
+  "Room {room}: {error}": "Phòng {room}: {error}",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Chỉ có thể hủy khoản thanh toán ghi nhầm trong hôm nay. Sau kiểm toán đêm, hãy hoàn tiền thay vào đó.",
+  "Why it was posted in error (required)": "Vì sao ghi nhầm (bắt buộc)",
+  "Void payment": "Hủy thanh toán"
 }

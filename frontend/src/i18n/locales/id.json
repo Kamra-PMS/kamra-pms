@@ -7939,5 +7939,8 @@
   "Assign open tasks to…": "Tugaskan tugas terbuka ke…",
   "Clear assignment": "Hapus penugasan",
   "{n} rooms updated.": "{n} kamar diperbarui.",
-  "Room {room}: {error}": "Kamar {room}: {error}"
+  "Room {room}: {error}": "Kamar {room}: {error}",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Hanya pembayaran yang salah dicatat hari ini yang bisa dibatalkan. Setelah audit malam, lakukan refund.",
+  "Why it was posted in error (required)": "Mengapa salah dicatat (wajib)",
+  "Void payment": "Batalkan pembayaran"
 }

@@ -7578,5 +7578,8 @@
   "Assign open tasks to…": "खुले काम सौंपें…",
   "Clear assignment": "सौंपना हटाएँ",
   "{n} rooms updated.": "{n} कमरे अपडेट हुए।",
-  "Room {room}: {error}": "कमरा {room}: {error}"
+  "Room {room}: {error}": "कमरा {room}: {error}",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "केवल आज गलती से दर्ज भुगतान ही रद्द (void) किया जा सकता है। नाइट ऑडिट के बाद इसकी जगह रिफंड करें।",
+  "Why it was posted in error (required)": "यह गलती से क्यों दर्ज हुआ (ज़रूरी)",
+  "Void payment": "भुगतान रद्द करें"
 }

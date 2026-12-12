@@ -908,9 +908,10 @@ Endpoint: `kamra.api.close_folio`.
 Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
-### `send_payment_link(folio)`
+### `send_payment_link(folio, amount)`
 
-Create an online payment link (the property's payment gateway) for a folio's outstanding balance
+Create an online payment link (the property's payment gateway) for a folio's outstanding balance,
+or for part of it with amount (more than zero, no more than the balance)
 (SMS/email to the guest when contact details exist).
 
 Endpoint: `kamra.api.folio_payment_link`.

@@ -7583,5 +7583,8 @@
   "Assign open tasks to…": "Offene Aufgaben zuweisen an…",
   "Clear assignment": "Zuweisung aufheben",
   "{n} rooms updated.": "{n} Zimmer aktualisiert.",
-  "Room {room}: {error}": "Zimmer {room}: {error}"
+  "Room {room}: {error}": "Zimmer {room}: {error}",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Nur eine heute irrtümlich gebuchte Zahlung kann storniert werden. Nach dem Tagesabschluss stattdessen erstatten.",
+  "Why it was posted in error (required)": "Warum wurde sie irrtümlich gebucht? (Pflichtfeld)",
+  "Void payment": "Zahlung stornieren"
 }

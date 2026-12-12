@@ -7578,5 +7578,8 @@
   "Assign open tasks to…": "Kabidhi kazi zilizo wazi kwa…",
   "Clear assignment": "Ondoa ukabidhi",
   "{n} rooms updated.": "Vyumba {n} vimesasishwa.",
-  "Room {room}: {error}": "Chumba {room}: {error}"
+  "Room {room}: {error}": "Chumba {room}: {error}",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Malipo yaliyorekodiwa kimakosa leo pekee ndiyo yanaweza kubatilishwa. Baada ya ukaguzi wa usiku, yarejeshe badala yake.",
+  "Why it was posted in error (required)": "Kwa nini yalirekodiwa kimakosa (lazima)",
+  "Void payment": "Batilisha malipo"
 }

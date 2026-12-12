@@ -1380,5 +1380,12 @@
   "Assign open tasks to…": "Ibigay ang bukas na mga gawain kay…",
   "Clear assignment": "Alisin ang pagtatalaga",
   "{n} rooms updated.": "{n} kuwarto ang na-update.",
-  "Room {room}: {error}": "Kuwarto {room}: {error}"
+  "Room {room}: {error}": "Kuwarto {room}: {error}",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Ang bayad lang na naitala nang mali ngayong araw ang puwedeng i-void. Pagkatapos ng night audit, i-refund ito sa halip.",
+  "Why it was posted in error (required)": "Bakit ito naitala nang mali (kailangan)",
+  "Void payment": "I-void ang bayad",
+  "Supervisor…": "Supervisor…",
+  "Supervisor's PIN": "PIN ng supervisor",
+  "You approve this as a supervisor.": "Ikaw ang mag-aapruba nito bilang supervisor.",
+  "Copy link": "Kopyahin ang link"
 }

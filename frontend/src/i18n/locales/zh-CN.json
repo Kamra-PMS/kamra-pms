@@ -7599,5 +7599,8 @@
   "Assign open tasks to…": "将未完成任务分配给…",
   "Clear assignment": "取消分配",
   "{n} rooms updated.": "已更新 {n} 个房间。",
-  "Room {room}: {error}": "房间 {room}：{error}"
+  "Room {room}: {error}": "房间 {room}：{error}",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "只能作废今天误记的付款。夜审之后，请改为退款。",
+  "Why it was posted in error (required)": "为什么误记（必填）",
+  "Void payment": "作废付款"
 }
