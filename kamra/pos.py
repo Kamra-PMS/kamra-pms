@@ -2079,7 +2079,8 @@ def _shown_phone(phone: str | None) -> str | None:
 	from kamra.authz import is_supervisor
 	if not phone:
 		return None
-	if is_supervisor():
+	from kamra.guest_contact import can_view_contact
+	if is_supervisor() and can_view_contact():
 		return phone
 	d = _digits(phone)
 	return f"•••• {d[-4:]}" if len(d) >= 4 else "••••"

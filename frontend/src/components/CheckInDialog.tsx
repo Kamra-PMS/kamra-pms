@@ -30,6 +30,7 @@ import DepositPanel, { type DepositState } from "./DepositPanel"
 import SecurityDepositPanel, { type SecurityDepositState } from "./SecurityDepositPanel"
 import RoomChangeDialog from "./RoomChangeDialog"
 import TillCard, { type TillState } from "./TillCard"
+import { isMaskedContact } from "../lib/phone"
 import {
   StepFlowFooter,
   StepFlowHeader,
@@ -1438,7 +1439,7 @@ function StayInfoCard({ flow }: { flow: Flow }) {
     ] as [string, string][]
   ).filter(([, v]) => v)
   const text = lines.map(([k, v]) => `${k}: ${v}`).join("\n")
-  const phone = (flow.guest.phone ?? "").replace(/[^\d]/g, "")
+  const phone = isMaskedContact(flow.guest.phone) ? "" : (flow.guest.phone ?? "").replace(/[^\d]/g, "")
 
   function print() {
     const w = window.open("", "_blank", "width=420,height=600")

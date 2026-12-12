@@ -69,11 +69,52 @@ requests, but not touch money.
 The new role now shows on **Settings > Staff & access** and can be given
 to people there.
 
-::: tip Copy a role
-To start from what an existing role can do, open each document type in
-Role Permission Manager and tick the same boxes for the new role. Kamra's
-defaults for every box are in the table below.
-:::
+## Copy a role
+
+A Hotel Admin can start a new role from one that already exists, without
+Desk:
+
+1. Open **Settings > Staff & access** and press **Copy a role**.
+2. In **Copy from**, pick the role to start from, for example
+   `Front Desk`.
+3. Type the **New role name**, for example `Front Desk (no guest contact)`.
+4. Leave **Can see guest phone and email** ticked, or untick it to hide
+   guest contact from this role.
+5. Press **Create role**.
+
+The new role may do everything the role you copied may do in Kamra. Give
+it to people with **Manage**, as any other role. To change it later, IT
+opens Role Permission Manager. A few safety rules are tied to the
+built-in role names (for example what only a Hotel Admin may approve), so
+a copy of Hotel Admin is not a second Hotel Admin there.
+
+## Hide guest phone and email
+
+The permission **Guest: View Contact** decides who sees a guest's phone
+number and email address. Every built-in role has it out of the box, so
+nothing changes until you take it away.
+
+A person whose roles all lack it sees contact details masked, like
+`+91 98••••••21` and `a••••@gmail.com`. This applies to every Kamra
+screen, list, search, report and CSV export, to Desk, to the REST API,
+to Claude (MCP) and to the in-app Kamra Agent. Desk exports are refused
+for them, because a file can't be masked.
+
+The hotel still uses the real details. Booking confirmations, guest
+messages and payment links sent by Kamra still reach the guest. The
+**WhatsApp** buttons that open a chat on the staff member's own phone are
+hidden for them, because they would show the number. A masked number
+saved back unchanged keeps the real one.
+
+To hide contact from a role:
+
+- For a new role, untick **Can see guest phone and email** when you copy
+  it (see above).
+- For an existing role, IT opens Role Permission Manager, picks
+  **Guest** and unticks **View Contact** for that role.
+
+On **Settings > Staff & access > Manage**, a role without it shows
+"Guest phone and email hidden".
 
 ## Change what a built-in role may do
 
@@ -217,6 +258,7 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | Guest | Configure (`configure`) | Hotel Admin, System Manager | `api.set_guest_blacklist`, `api.merge_guests`, `api.anonymize_guest` and 1 more |
 | Guest | Handle guests (`handle_guests`) | Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.guests_with_stats`, `api.guest_search`, `api.guest_alert` and 8 more |
 | Guest | Verify id (`verify_id`) | Front Desk, Hotel Admin, System Manager | `api.verify_guest_id` |
+| Guest | View contact (`view_contact`) | F&B Manager, Finance, Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Kamra Agent, Kamra Service Account, Night Auditor, Owner, POS Integrator, Revenue Manager, System Manager | checked inside Kamra |
 | Housekeeping Task | Do housekeeping (`do_housekeeping`) | Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Kamra Agent, System Manager | `api.hk_queue`, `api.hk_update_task`, `api.hk_upload_media` and 6 more |
 | Housekeeping Task | Supervise (`supervise`) | Front Desk, Hotel Admin, Housekeeping Supervisor, Kamra Agent, System Manager | `api.hk_staff` |
 | Hurdle Rate | Manage hurdles (`manage_hurdles`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `api.hurdle_rates`, `api.save_hurdle_rate`, `api.delete_hurdle_rate` |

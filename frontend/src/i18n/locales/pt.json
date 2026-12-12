@@ -7393,5 +7393,16 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",
   "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
   "Bill the room to {account}?": "Cobrar o quarto em {account}?",
-  "Yes, bill the room": "Sim, cobrar o quarto"
+  "Yes, bill the room": "Sim, cobrar o quarto",
+  "Your role hides guest phone and email.": "Sua função oculta o telefone e o e-mail dos hóspedes.",
+  "Copy a role": "Copiar uma função",
+  "Role {name} created. Give it to people with Manage.": "Função {name} criada. Atribua-a às pessoas em Gerenciar.",
+  "Guest phone and email hidden": "Telefone e e-mail do hóspede ocultos",
+  "The new role may do what the role you copy may do. Change it later in Role Permission Manager.": "A nova função pode fazer o que a função copiada pode. Altere depois no Role Permission Manager.",
+  "Create role": "Criar função",
+  "Copy from": "Copiar de",
+  "New role name": "Nome da nova função",
+  "e.g. Front Desk (no guest contact)": "ex.: Recepção (sem contato do hóspede)",
+  "Can see guest phone and email": "Pode ver o telefone e o e-mail do hóspede",
+  "Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.": "Desligado: quem tem só esta função vê números como +91 98••••••21 em cada tela, relatório, exportação e resposta da IA. Mensagens e links de pagamento continuam chegando ao hóspede."
 }

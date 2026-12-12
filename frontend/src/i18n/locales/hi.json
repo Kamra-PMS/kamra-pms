@@ -7336,5 +7336,16 @@
   "Every property you have access to, in one list.": "वे सभी प्रॉपर्टी जिन तक आपकी पहुँच है, एक ही सूची में।",
   "All owners": "सभी मालिक",
   "Guest, room or reference": "अतिथि, कमरा या रेफ़रेंस",
-  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।"
+  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।",
+  "Your role hides guest phone and email.": "आपकी भूमिका मेहमान का फ़ोन और ईमेल छिपाती है।",
+  "Copy a role": "भूमिका कॉपी करें",
+  "Role {name} created. Give it to people with Manage.": "भूमिका {name} बन गई। इसे प्रबंधित करें से लोगों को दें।",
+  "Guest phone and email hidden": "मेहमान का फ़ोन और ईमेल छिपा है",
+  "The new role may do what the role you copy may do. Change it later in Role Permission Manager.": "नई भूमिका वह सब कर सकती है जो कॉपी की गई भूमिका कर सकती है। बाद में Role Permission Manager में बदलें।",
+  "Create role": "भूमिका बनाएँ",
+  "Copy from": "इससे कॉपी करें",
+  "New role name": "नई भूमिका का नाम",
+  "e.g. Front Desk (no guest contact)": "जैसे फ़्रंट डेस्क (मेहमान संपर्क के बिना)",
+  "Can see guest phone and email": "मेहमान का फ़ोन और ईमेल देख सकते हैं",
+  "Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.": "बंद होने पर: केवल इस भूमिका वाले लोग हर स्क्रीन, रिपोर्ट, एक्सपोर्ट और AI जवाब में +91 98••••••21 जैसे नंबर देखते हैं। संदेश और भुगतान लिंक फिर भी मेहमान तक पहुँचते हैं।"
 }

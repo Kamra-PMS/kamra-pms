@@ -1101,5 +1101,16 @@
   "Every property you have access to, in one list.": "Lahat ng property na may access ka, sa iisang listahan.",
   "All owners": "Lahat ng may-ari",
   "Guest, room or reference": "Bisita, kuwarto o reference",
-  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan."
+  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan.",
+  "Your role hides guest phone and email.": "Itinatago ng iyong role ang phone at email ng bisita.",
+  "Copy a role": "Kopyahin ang isang role",
+  "Role {name} created. Give it to people with Manage.": "Nagawa ang role na {name}. Ibigay ito sa mga tao gamit ang Manage.",
+  "Guest phone and email hidden": "Nakatago ang phone at email ng bisita",
+  "The new role may do what the role you copy may do. Change it later in Role Permission Manager.": "Magagawa ng bagong role ang kaya ng role na kinopya mo. Baguhin ito mamaya sa Role Permission Manager.",
+  "Create role": "Gumawa ng role",
+  "Copy from": "Kopyahin mula sa",
+  "New role name": "Pangalan ng bagong role",
+  "e.g. Front Desk (no guest contact)": "hal. Front Desk (walang contact ng bisita)",
+  "Can see guest phone and email": "Nakikita ang phone at email ng bisita",
+  "Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.": "Naka-off: ang may role na ito lang ay makakakita ng numerong tulad ng +91 98••••••21 sa bawat screen, report, export at sagot ng AI. Naaabot pa rin ng mga mensahe at payment link ang bisita."
 }

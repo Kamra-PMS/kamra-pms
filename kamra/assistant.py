@@ -1227,8 +1227,9 @@ def _run_tool(name: str, args: dict, property: str):
 		             frappe.PermissionError)
 	fn_name, _desc, params, inject, mutating = TOOLS[name]
 	fn = _resolve(fn_name)
-	clean = {k: v for k, v in args.items()
-	         if k in params and v not in (None, "")}
+	from kamra.guest_contact import drop_masked, for_viewer
+	clean = drop_masked({k: v for k, v in args.items()
+	                     if k in params and v not in (None, "")})
 	if inject:
 		clean["property"] = property
 	_assert_this_property(clean, property)
@@ -1273,7 +1274,8 @@ def _run_tool(name: str, args: dict, property: str):
 	_note_refs(clean, result)
 	if name == "quote":
 		_note_quote(clean, result)
-	result = json.loads(frappe.as_json(result))
+	# masked before the model sees it, so it can't repeat a hidden number
+	result = for_viewer(json.loads(frappe.as_json(result)))
 	result = _AGENT_VIEW[name](result) if name in _AGENT_VIEW else result
 	return _with_money_text(result, property, frappe.get_cached_value("Property", property, "currency"))
 

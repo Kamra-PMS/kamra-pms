@@ -20549,6 +20549,43 @@
       },
       "description": "Per role, the settings pages it may change (admins: all of them)."
      }
+    },
+    {
+     "name": "clone_role",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.staff.clone_role",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.staff.clone_role"
+       ]
+      },
+      "description": "A new role that may do on Kamra's doctypes what `source` may, with or\nwithout seeing guest phone and email (Guest: View Contact). Written as\nRole Permission Manager rules, so IT changes it there like any role.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"source\": \"<source>\",\n  \"role_name\": \"<role_name>\",\n  \"view_contact\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },
