@@ -270,6 +270,11 @@ def _notify_guest(res, *, accepted: bool, reason: str | None = None) -> list[str
 				enqueue_after_commit=True, property=res.property,
 				channel="WhatsApp", to=g["phone"], body=body)
 			used.append("whatsapp")
+	# an accept is already emailed as the booking confirmation when the
+	# property turned that on (kamra.guest_messages)
+	from kamra.guest_messages import channels
+	if accepted and "Email" in channels(res.property, "Confirmation"):
+		return used
 	if g.get("email") and _email_ready():
 		try:
 			frappe.sendmail(

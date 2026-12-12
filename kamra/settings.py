@@ -179,12 +179,47 @@ MODULES: tuple[Module, ...] = (
 		related=(("Rooms", "/rooms"), ("Room types", "/room-types")),
 		sections=(
 			Section("arrivals", "Arrivals", "Getting guests checked in before they reach the desk.", (
-				S("auto_send_checkin_links", "Send pre-check-in links automatically", "check", 0, P,
-				  hint="Guests arriving soon get their online check-in link each morning."),
-				S("prearrival_horizon_days", "Send links this far ahead", "number", 2, min=1, max=14, unit="days"),
 				S("require_precheckin_for_access", "Require pre-check-in before access details", "check", 0, P),
 				S("access_instructions", "Access instructions", "textarea", store=P,
 				  hint="Door codes, parking, Wi-Fi. Released only after payment, deposit and (if set) pre-check-in."),
+			)),
+			Section("guest_messages", "Guest messages",
+			        "Sent by themselves at each step of the stay, once per stay on each channel. "
+			        "In the text you can use {guest_name}, {property_name}, {booking_ref}, {check_in}, "
+			        "{check_out}, {room}, {checkin_link} and {invoice_number}. On a Meta WhatsApp line, "
+			        "WhatsApp sends the templates named on the WhatsApp connection instead of this text.", (
+				S("msg_confirmation_email", "Booking confirmation by email", "check", 0),
+				S("msg_confirmation_whatsapp", "Booking confirmation on WhatsApp", "check", 1),
+				S("msg_confirmation_subject", "Booking confirmation: subject",
+				  default="Your booking at {property_name} is confirmed"),
+				S("msg_confirmation_text", "Booking confirmation: text", "textarea",
+				  "Hello {guest_name},\n\nYour booking {booking_ref} at {property_name} is confirmed. "
+				  "Arrival {check_in}, departure {check_out}.\n\nSave time at the desk: check in "
+				  "online before you arrive: {checkin_link}\n\nWe look forward to welcoming you."),
+				S("msg_prearrival_email", "Pre-arrival message by email", "check", 0),
+				S("auto_send_checkin_links", "Pre-arrival message on WhatsApp", "check", 0, P),
+				S("prearrival_horizon_days", "Send links this far ahead", "number", 2, min=1, max=14, unit="days",
+				  hint="Guests arriving within this many days who have not checked in online yet get the "
+				       "pre-arrival message each morning."),
+				S("msg_prearrival_subject", "Pre-arrival: subject",
+				  default="Check in online before you arrive at {property_name}"),
+				S("msg_prearrival_text", "Pre-arrival: text", "textarea",
+				  "Hello {guest_name},\n\nWe look forward to seeing you on {check_in}. Check in online "
+				  "now and skip the queue at the desk: {checkin_link}"),
+				S("msg_checkin_email", "Welcome at check-in by email", "check", 0),
+				S("msg_checkin_whatsapp", "Welcome at check-in on WhatsApp", "check", 0),
+				S("msg_checkin_subject", "Check-in welcome: subject", default="Welcome to {property_name}"),
+				S("msg_checkin_text", "Check-in welcome: text", "textarea",
+				  "Hello {guest_name},\n\nWelcome to {property_name}. You are in room {room}. "
+				  "If you need anything during your stay, call the front desk or reply to this message."),
+				S("msg_checkout_email", "Thank-you at check-out by email", "check", 0,
+				  hint="The invoice is attached to the email."),
+				S("msg_checkout_whatsapp", "Thank-you at check-out on WhatsApp", "check", 0),
+				S("msg_checkout_subject", "Check-out thank-you: subject",
+				  default="Thank you for staying at {property_name}"),
+				S("msg_checkout_text", "Check-out thank-you: text", "textarea",
+				  "Hello {guest_name},\n\nThank you for staying with us at {property_name}. We hope to "
+				  "welcome you again soon."),
 			)),
 			Section("door_locks", "Door locks", "How room keys are issued at check-in and cancelled at check-out.", (
 				S("door_lock_adapter", "Door lock system", "select", "manual",

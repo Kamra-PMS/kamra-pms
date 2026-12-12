@@ -935,6 +935,8 @@ export const channelConnectionsConfig: ScreenConfig = {
     { field: "meta_language", label: "Template language code", type: "data" },
     { field: "tpl_booking_confirmation", label: "Template: booking confirmation", type: "data", hint: "Args: guest, property, check-in, check-out" },
     { field: "tpl_precheckin", label: "Template: self check-in link", type: "data", hint: "Args: guest, link" },
+    { field: "tpl_checkin_welcome", label: "Template: welcome at check-in", type: "data", hint: "Args: guest, property, room. Sent when Front Desk settings turn on the check-in welcome on WhatsApp" },
+    { field: "tpl_checkout_thanks", label: "Template: thank-you at check-out", type: "data", hint: "Args: guest, property, invoice number. Sent when Front Desk settings turn on the check-out thank-you on WhatsApp" },
     { field: "tpl_payment_request", label: "Template: payment request", type: "data", hint: "Args: guest, amount, note" },
     { field: "tpl_room_charge", label: "Template: room charge alert", type: "data", hint: "Args: guest, amount, what and where, balance. Sent only when Front Desk settings turn on room charge alerts" },
     { field: "active", label: "Active", type: "check", defaultValue: 1 },
