@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **597 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -3763,6 +3763,24 @@ seasons say: removes the Seasons set_night_prices made, and only those.
 | `property` | yes |  |
 | `nights` | yes |  |
 
+### `kamra.rates.simulate_demand`
+
+**GET/POST** · permission: `Hurdle Rate: manage_hurdles` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
+
+Try the busy-house rules (Hurdle Rate tiers) without saving anything:
+for each date, the room type's rate for two adults before the rules,
+the price at 0% occupancy and at each tier's threshold, and the price at
+the occupancy on the books today. The prices come from the same
+demand_adjust the quote uses. A price typed in the Rate calendar is
+final, so the rules leave it alone (`typed_price`).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `room_type` | yes |  |
+| `from_date` | yes |  |
+| `to_date` | no | `None` |
+
 
 ## Service tickets (assign, resolve, timeline)
 
@@ -6361,6 +6379,20 @@ property's business date, never the phone's clock.
 | `from_date` | no | `None` |
 | `period` | no | `None` |
 
+### `kamra.dashboards.portfolio_performance`
+
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+
+Occupancy, ADR, RevPAR and room revenue for each property the user
+may access and for the group, from_date..to_date (default month to
+date), each against the same dates a year earlier. Posted room nights
+and room revenue, as range_stats counts them for one hotel.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
+
 
 ## Reports
 
@@ -6494,6 +6526,34 @@ breached if it was resolved after due_by, or is still open past due_by.
 Bookings made from booking links, per source tag (#560): how many,
 room nights and booked value, by the date the booking was made
 (default: the last 90 days). Cancelled bookings are left out.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
+
+### `kamra.reports.pickup`
+
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+
+Pickup: room nights and revenue (before tax) booked in the last 1, 7
+and 30 days for stay dates from as_of on, next to the same point a year
+earlier. `last_year` is None when the property has no booking that old.
+Bookings since cancelled are left out.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `as_of` | no | `None` |
+
+### `kamra.reports.booking_window`
+
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+
+How far ahead guests book: stays arriving from_date..to_date (default
+the last 90 days), grouped by the days between booking and arrival.
+Cancelled bookings and no-shows are left out.
 
 | Param | Required | Default |
 | --- | --- | --- |

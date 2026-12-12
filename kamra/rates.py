@@ -500,3 +500,50 @@ def expire_past_night_prices() -> int:
 			frappe.delete_doc("Season", season.name, ignore_permissions=True)
 			removed += 1
 	return removed
+
+
+SIMULATE_MAX_DAYS = 31
+
+
+@frappe.whitelist()
+@require_perm("Hurdle Rate", "manage_hurdles")
+def simulate_demand(property: str, room_type: str, from_date: str,
+                    to_date: str | None = None) -> dict:
+	"""Try the busy-house rules (Hurdle Rate tiers) without saving anything:
+	for each date, the room type's rate for two adults before the rules,
+	the price at 0% occupancy and at each tier's threshold, and the price at
+	the occupancy on the books today. The prices come from the same
+	demand_adjust the quote uses. A price typed in the Rate calendar is
+	final, so the rules leave it alone (`typed_price`)."""
+	from kamra.pricing import (_dec, active_season, demand_adjust, forecast_occupancy,
+	                           is_final_price, seasoned_rate)
+	rt = frappe.get_doc("Room Type", room_type)
+	if rt.property != property:
+		frappe.throw(_("This room type belongs to another property."), frappe.PermissionError)
+	start, end = getdate(from_date), getdate(to_date or from_date)
+	days = date_diff(end, start) + 1
+	if days < 1:
+		frappe.throw(_("The end date is before the start date."))
+	if days > SIMULATE_MAX_DAYS:
+		frappe.throw(_("Pick {0} days or fewer.").format(SIMULATE_MAX_DAYS))
+	thresholds = frappe.get_all(
+		"Hurdle Rate", filters={"property": property, "disabled": 0,
+		                        "room_type": ("in", [room_type, "", None])},
+		pluck="occupancy_from")
+	levels = sorted({0.0, *(float(x) for x in thresholds)})
+
+	def price(day, base, final, occ):
+		return round(float(base if final else demand_adjust(
+			property, room_type, day, base, occupancy=occ)[0]), 2)
+
+	rows = []
+	for i in range(days):
+		day = add_days(start, i)
+		season = active_season(property, day, room_type)
+		base = _dec(seasoned_rate(season, rt, 2, 0, day))
+		final = is_final_price(season)
+		occ = forecast_occupancy(property, day)
+		rows.append({"date": str(day), "base": round(float(base), 2), "typed_price": final,
+		             "occupancy": occ, "price": price(day, base, final, occ),
+		             "prices": [price(day, base, final, lvl) for lvl in levels]})
+	return {"property": property, "room_type": room_type, "levels": levels, "days": rows}

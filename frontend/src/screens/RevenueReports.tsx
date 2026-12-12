@@ -351,6 +351,149 @@ function Contribution() {
   )
 }
 
+// ---------------------------------------------------------------------------
+
+interface PickupWindow { days: number; bookings: number; room_nights: number; revenue: number }
+interface Pickup { as_of: string; windows: PickupWindow[]; last_year: PickupWindow[] | null }
+
+const WINDOW_LABEL: Record<number, string> = { 1: "Today", 7: "Last 7 days", 30: "Last 30 days" }
+
+function PickupCard() {
+  useUILanguage()
+  const property = getCurrentProperty()
+  const [data, setData] = useState<Pickup | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    call<Pickup>("kamra.reports.pickup", { property }).then(setData).catch((e) => setError(serverError(e)))
+  }, [property])
+
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>{translate("Pickup")}</CardTitle>
+          <p className="mt-0.5 text-xs text-zinc-400">{translate("Room nights and revenue booked recently for stays from today on, next to the same point last year.")}</p>
+        </div>
+      </CardHeader>
+      <CardContent>
+        {error && <p className="text-sm text-rose-700">{translate(error)}</p>}
+        {data && (
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                <th className="py-2 pr-3">{translate("Booked")}</th>
+                <th className="py-2 pr-3 text-right">{translate("Bookings")}</th>
+                <th className="py-2 pr-3 text-right">{translate("Room nights")}</th>
+                <th className="py-2 pr-3 text-right">{translate("Revenue (before tax)")}</th>
+                <th className="py-2 text-right">{translate("Last year")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-100">
+              {data.windows.map((w, i) => {
+                const ly = data.last_year?.[i]
+                return (
+                  <tr key={w.days}>
+                    <td className="py-2.5 pr-3 font-medium">{translate(WINDOW_LABEL[w.days])}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">{w.bookings}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">{w.room_nights}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">{cur()}{inr(w.revenue)}</td>
+                    <td className="py-2.5 text-right tabular-nums text-zinc-500">
+                      {ly ? `${ly.room_nights} / ${cur()}${inr(ly.revenue)}` : "-"}
+                    </td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        )}
+        {data && !data.last_year && (
+          <p className="mt-3 text-xs text-zinc-400">{translate("No bookings from a year ago yet, so there is nothing to compare with.")}</p>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
+interface LeadBucket { from_days: number; to_days: number | null; bookings: number; room_nights: number; share: number }
+interface Window { bookings: number; average_lead_days: number; buckets: LeadBucket[] }
+
+function bucketLabel(b: LeadBucket) {
+  if (b.to_days === 0) return translate("Same day")
+  if (b.to_days === null) return translate("{n}+ days", { n: String(b.from_days) })
+  return translate("{from}-{to} days", { from: String(b.from_days), to: String(b.to_days) })
+}
+
+function BookingWindowCard() {
+  useUILanguage()
+  const property = getCurrentProperty()
+  const today = new Date().toISOString().slice(0, 10)
+  const [from, setFrom] = useState(new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10))
+  const [to, setTo] = useState(today)
+  const [data, setData] = useState<Window | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    setError(null)
+    call<Window>("kamra.reports.booking_window", { property, from_date: from, to_date: to })
+      .then(setData).catch((e) => setError(serverError(e)))
+  }, [property, from, to])
+
+  return (
+    <Card>
+      <CardHeader>
+        <div>
+          <CardTitle>{translate("Booking window")}</CardTitle>
+          <p className="mt-0.5 text-xs text-zinc-400">{translate("How far ahead guests book, for stays arriving between these dates.")}</p>
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <input type="date" className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm" value={from}
+            onChange={(e) => setFrom(e.target.value)} aria-label={translate("From")} />
+          <span className="text-xs text-zinc-400">{translate("to")}</span>
+          <input type="date" className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm" value={to}
+            onChange={(e) => setTo(e.target.value)} aria-label={translate("To")} />
+        </div>
+      </CardHeader>
+      <CardContent>
+        {error && <p className="text-sm text-rose-700">{translate(error)}</p>}
+        {data && data.bookings === 0 && (
+          <p className="py-6 text-center text-sm text-zinc-400">{translate("No bookings in this window.")}</p>
+        )}
+        {data && data.bookings > 0 && (
+          <>
+            <p className="mb-2 text-sm text-zinc-600">{translate("On average, guests book {n} days ahead.", { n: String(data.average_lead_days) })}</p>
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                  <th className="py-2 pr-3">{translate("Booked ahead")}</th>
+                  <th className="py-2 pr-3 text-right">{translate("Bookings")}</th>
+                  <th className="py-2 pr-3 text-right">{translate("Room nights")}</th>
+                  <th className="py-2 text-right">{translate("Share")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {data.buckets.map((b) => (
+                  <tr key={b.from_days}>
+                    <td className="py-2.5 pr-3 font-medium">{bucketLabel(b)}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">{b.bookings}</td>
+                    <td className="py-2.5 pr-3 text-right tabular-nums">{b.room_nights}</td>
+                    <td className="py-2.5 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-zinc-100">
+                          <div className="h-full rounded-full bg-brand-600" style={{ width: `${b.share}%` }} />
+                        </div>
+                        <span className="w-10 text-right tabular-nums">{b.share}%</span>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 export default function RevenueReports() {
   useUILanguage()
   return (
@@ -360,6 +503,8 @@ export default function RevenueReports() {
         <p className="mt-0.5 text-sm text-zinc-500">{translate("Targets vs performance, and where the business comes from.")}</p>
       </header>
       <BudgetVsActual />
+      <PickupCard />
+      <BookingWindowCard />
       <Contribution />
     </div>
   )
