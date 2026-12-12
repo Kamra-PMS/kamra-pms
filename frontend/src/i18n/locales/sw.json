@@ -7648,5 +7648,15 @@
   "Reason or certificate number (prints on the invoice)": "Sababu au namba ya cheti (huchapishwa kwenye ankara)",
   "Why is tax charged again?": "Kwa nini kodi inatozwa tena?",
   "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Bili zilizo wazi za ukaaji huu zinabadilika mara moja. Ankara iliyotolewa inabaki na kodi yake.",
-  "New stays start with this. Stays already booked are changed on their own bill.": "Ukaaji mpya unaanza hivi. Ukaaji ulioshawekwa hubadilishwa kwenye bili yake."
+  "New stays start with this. Stays already booked are changed on their own bill.": "Ukaaji mpya unaanza hivi. Ukaaji ulioshawekwa hubadilishwa kwenye bili yake.",
+  "Bill to a company": "Tozea kampuni",
+  "No company account is open for billing. Finance opens one in Receivables.": "Hakuna akaunti ya kampuni iliyo wazi kwa kutoza. Fedha hufungua moja katika Madeni ya kupokea.",
+  "Pick the company…": "Chagua kampuni…",
+  "Bill to company": "Tozea kampuni",
+  "A supervisor approves. The company is invoiced and pays later.": "Msimamizi anaidhinisha. Kampuni inapewa ankara na inalipa baadaye.",
+  "Billed to company": "Imetozwa kampuni",
+  "Billed to {company}": "Imetozwa {company}",
+  "Invoice {n}": "Ankara {n}",
+  "Credited back to the company": "Imerudishwa kwa kampuni kama mkopo",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "Hati ya mkopo inaondoa bili hii kwenye akaunti ya kampuni. Msimamizi anaidhinisha."
 }

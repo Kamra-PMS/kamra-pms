@@ -8009,5 +8009,15 @@
   "Reason or certificate number (prints on the invoice)": "Alasan atau nomor sertifikat (tercetak di faktur)",
   "Why is tax charged again?": "Mengapa pajak dikenakan lagi?",
   "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Tagihan terbuka menginap ini langsung mengikuti. Tagihan yang sudah difakturkan tetap dengan pajaknya.",
-  "New stays start with this. Stays already booked are changed on their own bill.": "Menginap baru dimulai dengan ini. Menginap yang sudah dipesan diubah di tagihannya sendiri."
+  "New stays start with this. Stays already booked are changed on their own bill.": "Menginap baru dimulai dengan ini. Menginap yang sudah dipesan diubah di tagihannya sendiri.",
+  "Bill to a company": "Tagihkan ke perusahaan",
+  "No company account is open for billing. Finance opens one in Receivables.": "Belum ada akun perusahaan yang dibuka untuk penagihan. Bagian Keuangan membukanya di Piutang.",
+  "Pick the company…": "Pilih perusahaan…",
+  "Bill to company": "Tagihkan ke perusahaan",
+  "A supervisor approves. The company is invoiced and pays later.": "Supervisor menyetujui. Perusahaan ditagih dan membayar nanti.",
+  "Billed to company": "Ditagihkan ke perusahaan",
+  "Billed to {company}": "Ditagihkan ke {company}",
+  "Invoice {n}": "Faktur {n}",
+  "Credited back to the company": "Dikreditkan kembali ke perusahaan",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "Nota kredit menghapus tagihan ini dari akun perusahaan. Supervisor menyetujui."
 }

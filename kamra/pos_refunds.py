@@ -75,6 +75,10 @@ def line_amounts(paid: float, remaining: float, items: dict, picks: list,
 
 def why_not(doc) -> str | None:
 	"""Why this bill can't be refunded at the till, or None."""
+	from kamra.pos import company_bill
+	if doc.posted_to_folio and not doc.reservation and company_bill(doc):
+		return _("This bill is on a company's account. Cancel it at the till, or "
+		         "Finance corrects it in Receivables.")
 	if doc.posted_to_folio:
 		return _("Correct this on the room's bill at the desk.")
 	if not doc.paid or doc.nc or doc.status != "Delivered":

@@ -7669,5 +7669,15 @@
   "Reason or certificate number (prints on the invoice)": "原因或证书编号（打印在发票上）",
   "Why is tax charged again?": "为什么重新计税？",
   "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "此次入住的未结账单会立即随之变更。已开具的发票保留原税额。",
-  "New stays start with this. Stays already booked are changed on their own bill.": "新入住会按此开始。已预订的入住在各自账单上更改。"
+  "New stays start with this. Stays already booked are changed on their own bill.": "新入住会按此开始。已预订的入住在各自账单上更改。",
+  "Bill to a company": "记到公司账上",
+  "No company account is open for billing. Finance opens one in Receivables.": "还没有可记账的公司账户。财务在应收账款中开设。",
+  "Pick the company…": "选择公司…",
+  "Bill to company": "记到公司账上",
+  "A supervisor approves. The company is invoiced and pays later.": "需主管批准。公司收到发票后付款。",
+  "Billed to company": "已记公司账",
+  "Billed to {company}": "已记到 {company}",
+  "Invoice {n}": "发票 {n}",
+  "Credited back to the company": "已冲回公司账户",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "贷项通知单会把这张账单从公司账户中冲销。需主管批准。"
 }

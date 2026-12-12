@@ -1461,5 +1461,15 @@
   "Template: welcome at check-in": "Template: pagbati sa check-in",
   "Args: guest, property, room. Sent when Front Desk settings turn on the check-in welcome on WhatsApp": "Args: bisita, property, kuwarto. Ipinapadala kapag binuksan ng mga setting ng Front Desk ang pagbati sa check-in sa WhatsApp",
   "Template: thank-you at check-out": "Template: pasasalamat sa check-out",
-  "Args: guest, property, invoice number. Sent when Front Desk settings turn on the check-out thank-you on WhatsApp": "Args: bisita, property, numero ng invoice. Ipinapadala kapag binuksan ng mga setting ng Front Desk ang pasasalamat sa check-out sa WhatsApp"
+  "Args: guest, property, invoice number. Sent when Front Desk settings turn on the check-out thank-you on WhatsApp": "Args: bisita, property, numero ng invoice. Ipinapadala kapag binuksan ng mga setting ng Front Desk ang pasasalamat sa check-out sa WhatsApp",
+  "Bill to a company": "Singilin sa isang kumpanya",
+  "No company account is open for billing. Finance opens one in Receivables.": "Walang bukas na account ng kumpanya para singilin. Ang Finance ang magbubukas nito sa Receivables.",
+  "Pick the company…": "Piliin ang kumpanya…",
+  "Bill to company": "Singilin sa kumpanya",
+  "A supervisor approves. The company is invoiced and pays later.": "Isang supervisor ang mag-aapruba. Sisingilin ang kumpanya at magbabayad ito mamaya.",
+  "Billed to company": "Siningil sa kumpanya",
+  "Billed to {company}": "Siningil sa {company}",
+  "Invoice {n}": "Invoice {n}",
+  "Credited back to the company": "Ibinalik bilang credit sa kumpanya",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "Inaalis ng credit note ang bill na ito sa account ng kumpanya. Isang supervisor ang mag-aapruba."
 }

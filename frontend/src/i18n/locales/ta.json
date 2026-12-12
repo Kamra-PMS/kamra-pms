@@ -7737,5 +7737,15 @@
   "Reason or certificate number (prints on the invoice)": "காரணம் அல்லது சான்றிதழ் எண் (விலைப்பட்டியலில் அச்சிடப்படும்)",
   "Why is tax charged again?": "மீண்டும் ஏன் வரி விதிக்கப்படுகிறது?",
   "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "இந்தத் தங்குதலின் திறந்த பில்கள் உடனே மாறும். வழங்கப்பட்ட விலைப்பட்டியல் தன் வரியை வைத்திருக்கும்.",
-  "New stays start with this. Stays already booked are changed on their own bill.": "புதிய தங்குதல்கள் இதனுடன் தொடங்கும். ஏற்கனவே பதிவான தங்குதல்கள் அவற்றின் பில்லில் மாற்றப்படும்."
+  "New stays start with this. Stays already booked are changed on their own bill.": "புதிய தங்குதல்கள் இதனுடன் தொடங்கும். ஏற்கனவே பதிவான தங்குதல்கள் அவற்றின் பில்லில் மாற்றப்படும்.",
+  "Bill to a company": "நிறுவனத்தின் கணக்கில் சேர்",
+  "No company account is open for billing. Finance opens one in Receivables.": "பில் செய்ய எந்த நிறுவனக் கணக்கும் திறக்கப்படவில்லை. நிதிப் பிரிவு வரவுகள் பகுதியில் ஒன்றைத் திறக்கும்.",
+  "Pick the company…": "நிறுவனத்தைத் தேர்ந்தெடுக்கவும்…",
+  "Bill to company": "நிறுவனத்தின் கணக்கில் சேர்",
+  "A supervisor approves. The company is invoiced and pays later.": "மேற்பார்வையாளர் ஒப்புதல் அளிப்பார். நிறுவனத்துக்கு இன்வாய்ஸ் அனுப்பப்படும், அது பின்னர் செலுத்தும்.",
+  "Billed to company": "நிறுவனக் கணக்கில் சேர்க்கப்பட்டது",
+  "Billed to {company}": "{company} கணக்கில் சேர்க்கப்பட்டது",
+  "Invoice {n}": "இன்வாய்ஸ் {n}",
+  "Credited back to the company": "நிறுவனத்துக்குத் திரும்ப வரவு வைக்கப்பட்டது",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "கிரெடிட் நோட் இந்த பில்லை நிறுவனக் கணக்கிலிருந்து நீக்கும். மேற்பார்வையாளர் ஒப்புதல் அளிப்பார்."
 }

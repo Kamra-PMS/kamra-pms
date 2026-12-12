@@ -7705,5 +7705,15 @@
   "Reason or certificate number (prints on the invoice)": "Motivo ou número do certificado (sai impresso na fatura)",
   "Why is tax charged again?": "Por que os impostos voltam a ser cobrados?",
   "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "As contas abertas desta estadia mudam na hora. Uma fatura emitida mantém seus impostos.",
-  "New stays start with this. Stays already booked are changed on their own bill.": "Novas estadias começam assim. As já reservadas são alteradas na própria conta."
+  "New stays start with this. Stays already booked are changed on their own bill.": "Novas estadias começam assim. As já reservadas são alteradas na própria conta.",
+  "Bill to a company": "Faturar a uma empresa",
+  "No company account is open for billing. Finance opens one in Receivables.": "Nenhuma conta de empresa está aberta para faturação. O Financeiro abre uma em Contas a receber.",
+  "Pick the company…": "Escolha a empresa…",
+  "Bill to company": "Faturar à empresa",
+  "A supervisor approves. The company is invoiced and pays later.": "Um supervisor aprova. A empresa recebe a fatura e paga depois.",
+  "Billed to company": "Faturado à empresa",
+  "Billed to {company}": "Faturado a {company}",
+  "Invoice {n}": "Fatura {n}",
+  "Credited back to the company": "Creditado à empresa",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "Uma nota de crédito retira esta conta da conta da empresa. Um supervisor aprova."
 }

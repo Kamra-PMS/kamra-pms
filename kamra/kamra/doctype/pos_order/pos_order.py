@@ -260,71 +260,68 @@ class POSOrder(Document):
 		from kamra.folio import _recalculate, target_folio
 
 		res = frappe.get_doc("Reservation", self.reservation)
-		has_alcohol = any(
-			frappe.db.get_value("Menu Item", it.menu_item, "is_alcohol")
-			for it in self.items if it.menu_item and not it.voided
-		)
+		lines = self.folio_lines(self.reservation)
+		has_alcohol = bool(lines[0]["is_alcohol"])
 		folio = frappe.get_doc(
 			"Folio",
 			target_folio(res, "Food & Beverage", is_alcohol=has_alcohol))
 		if folio.status == "Closed":
 			frappe.throw("Folio is closed — settle the order directly.")
-		# the outlet's own rate, 0 included (the field defaults new outlets to 5;
-		# `or 5` here charged tax at a 0% outlet)
-		gst = frappe.db.get_value("POS Outlet", self.outlet, "gst_rate")
-		gst = 5 if gst is None else gst
-		from kamra.business_date import get_business_date
-		detail = ", ".join(
-			f"{it.item_name} ×{int(it.qty)}" for it in self.items if not it.voided)
-		posting_date = get_business_date(self.property)
-		where = self.outlet.split('-')[-1]
-		# the items, and - when the outlet has a levy - the levy as its own line,
-		# so the guest's folio shows it and the tax can differ between them
-		levy = float(self.levy_amount or 0)
-		items_total = float(self.order_total or 0) - levy
-		folio.append("charges", {
-			"posting_date": posting_date,
-			"charge_type": "Food & Beverage",
-			"reservation": self.reservation,
-			"description": f"{where}: {detail} ({self.name})",
-			"qty": 1,
-			"rate": items_total,
-			"amount": items_total,
-			"gst_rate": float(gst),
-			"auto_posted": 1,
-			"is_alcohol": 1 if has_alcohol else 0,
-		})
-		if levy > 0:
-			label = self.levy_label or "Service charge"
-			folio.append("charges", {
-				"posting_date": posting_date,
-				"charge_type": "Food & Beverage",
-				"reservation": self.reservation,
-				# the bill's name stays in the text: move_room_bill finds its lines by it
-				"description": f"{where}: {label} {float(self.levy_percent or 0):g}% ({self.name})",
-				"qty": 1,
-				"rate": levy,
-				"amount": levy,
-				"gst_rate": float(gst) if int(self.levy_taxable or 0) else 0.0,
-				"auto_posted": 1,
-				"is_alcohol": 1 if has_alcohol else 0,
-			})
+		for line in lines:
+			folio.append("charges", line)
 		_recalculate(folio)
 		from kamra.ledger import save_folio
 		save_folio(folio)
 		self.db_set("posted_to_folio", 1, update_modified=False)
 		from kamra.webhooks import emit_folio_posted
-		lines = folio.charges[-2:] if levy > 0 else folio.charges[-1:]
-		for line in lines:
+		posted = folio.charges[-len(lines):]
+		for line in posted:
 			emit_folio_posted(folio, line)
 		from kamra.whatsapp import queue_room_charge_alert
 		# the guest is told the whole bill, levy included
-		alert = lines[0].as_dict()
+		alert = posted[0].as_dict()
 		alert["amount"] = float(self.order_total or 0)
 		queue_room_charge_alert(folio, alert)
 
+		detail = ", ".join(
+			f"{it.item_name} ×{int(it.qty)}" for it in self.items if not it.voided)
 		from kamra.savings import log_action
 		log_action("post_pos_order", "POS Order", self.name, self.property,
 		           minutes_saved=5 if self.source in ("AI Agent", "QR") else 0,
 		           rationale=f"{money_text(self.property, round(self.order_total or 0))} {detail} → {folio.name}",
 		           channel="API")
+
+	def folio_lines(self, reservation=None) -> list[dict]:
+		"""The bill as folio charges: the items, and - when the outlet has a
+		levy - the levy as its own line, so the folio shows it and the tax can
+		differ between them. Used for a room posting and a company bill."""
+		# the outlet's own rate, 0 included (the field defaults new outlets to 5;
+		# `or 5` here charged tax at a 0% outlet)
+		gst = frappe.db.get_value("POS Outlet", self.outlet, "gst_rate")
+		gst = 5 if gst is None else gst
+		from kamra.business_date import get_business_date
+		has_alcohol = any(
+			frappe.db.get_value("Menu Item", it.menu_item, "is_alcohol")
+			for it in self.items if it.menu_item and not it.voided
+		)
+		detail = ", ".join(
+			f"{it.item_name} ×{int(it.qty)}" for it in self.items if not it.voided)
+		posting_date = get_business_date(self.property)
+		where = self.outlet.split('-')[-1]
+		levy = float(self.levy_amount or 0)
+		items_total = float(self.order_total or 0) - levy
+		common = {"posting_date": posting_date, "charge_type": "Food & Beverage",
+		          "reservation": reservation, "qty": 1, "auto_posted": 1,
+		          "is_alcohol": 1 if has_alcohol else 0}
+		lines = [{**common,
+		          "description": f"{where}: {detail} ({self.name})",
+		          "rate": items_total, "amount": items_total,
+		          "gst_rate": float(gst)}]
+		if levy > 0:
+			label = self.levy_label or "Service charge"
+			lines.append({**common,
+			              # the bill's name stays in the text: move_room_bill finds its lines by it
+			              "description": f"{where}: {label} {float(self.levy_percent or 0):g}% ({self.name})",
+			              "rate": levy, "amount": levy,
+			              "gst_rate": float(gst) if int(self.levy_taxable or 0) else 0.0})
+		return lines

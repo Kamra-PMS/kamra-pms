@@ -7648,5 +7648,15 @@
   "Reason or certificate number (prints on the invoice)": "Lý do hoặc số giấy chứng nhận (in trên hóa đơn)",
   "Why is tax charged again?": "Vì sao tính thuế trở lại?",
   "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "Các hóa đơn đang mở của lượt lưu trú này đổi ngay. Hóa đơn đã xuất giữ nguyên thuế.",
-  "New stays start with this. Stays already booked are changed on their own bill.": "Lượt lưu trú mới sẽ bắt đầu như vậy. Lượt đã đặt được đổi trên hóa đơn riêng của nó."
+  "New stays start with this. Stays already booked are changed on their own bill.": "Lượt lưu trú mới sẽ bắt đầu như vậy. Lượt đã đặt được đổi trên hóa đơn riêng của nó.",
+  "Bill to a company": "Tính cho công ty",
+  "No company account is open for billing. Finance opens one in Receivables.": "Chưa có tài khoản công ty nào mở để tính tiền. Bộ phận Tài chính mở tài khoản trong Công nợ phải thu.",
+  "Pick the company…": "Chọn công ty…",
+  "Bill to company": "Tính cho công ty",
+  "A supervisor approves. The company is invoiced and pays later.": "Quản lý phê duyệt. Công ty nhận hóa đơn và thanh toán sau.",
+  "Billed to company": "Đã tính cho công ty",
+  "Billed to {company}": "Đã tính cho {company}",
+  "Invoice {n}": "Hóa đơn {n}",
+  "Credited back to the company": "Đã hoàn lại cho công ty",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "Phiếu ghi có xóa hóa đơn này khỏi tài khoản công ty. Quản lý phê duyệt."
 }

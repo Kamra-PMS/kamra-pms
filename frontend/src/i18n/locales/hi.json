@@ -7648,5 +7648,15 @@
   "Reason or certificate number (prints on the invoice)": "कारण या प्रमाणपत्र संख्या (इनवॉइस पर छपती है)",
   "Why is tax charged again?": "फिर से कर क्यों लगाया जा रहा है?",
   "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "इस ठहराव के खुले बिल तुरंत बदल जाते हैं। जारी इनवॉइस का कर वैसा ही रहता है।",
-  "New stays start with this. Stays already booked are changed on their own bill.": "नए ठहराव इसी से शुरू होते हैं। पहले से बुक ठहराव उनके अपने बिल पर बदले जाते हैं।"
+  "New stays start with this. Stays already booked are changed on their own bill.": "नए ठहराव इसी से शुरू होते हैं। पहले से बुक ठहराव उनके अपने बिल पर बदले जाते हैं।",
+  "Bill to a company": "कंपनी के खाते में डालें",
+  "No company account is open for billing. Finance opens one in Receivables.": "बिलिंग के लिए किसी कंपनी का खाता खुला नहीं है। फ़ाइनेंस इसे रिसीवेबल्स में खोलता है।",
+  "Pick the company…": "कंपनी चुनें…",
+  "Bill to company": "कंपनी के खाते में डालें",
+  "A supervisor approves. The company is invoiced and pays later.": "सुपरवाइज़र मंज़ूरी देता है। कंपनी को इनवॉइस जाता है और वह बाद में भुगतान करती है।",
+  "Billed to company": "कंपनी के खाते में",
+  "Billed to {company}": "{company} के खाते में",
+  "Invoice {n}": "इनवॉइस {n}",
+  "Credited back to the company": "कंपनी को वापस क्रेडिट किया गया",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "क्रेडिट नोट इस बिल को कंपनी के खाते से हटा देता है। सुपरवाइज़र मंज़ूरी देता है।"
 }

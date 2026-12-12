@@ -7667,5 +7667,15 @@
   "Reason or certificate number (prints on the invoice)": "السبب أو رقم الشهادة (يُطبع على الفاتورة)",
   "Why is tax charged again?": "لماذا تُفرض الضريبة مجددًا؟",
   "The open bills of this stay follow at once. An invoiced bill keeps its tax.": "تتبع الفواتير المفتوحة لهذه الإقامة فورًا. الفاتورة الصادرة تحتفظ بضريبتها.",
-  "New stays start with this. Stays already booked are changed on their own bill.": "تبدأ الإقامات الجديدة بهذا. الإقامات المحجوزة مسبقًا تُغيَّر من فاتورتها."
+  "New stays start with this. Stays already booked are changed on their own bill.": "تبدأ الإقامات الجديدة بهذا. الإقامات المحجوزة مسبقًا تُغيَّر من فاتورتها.",
+  "Bill to a company": "تحميل على حساب شركة",
+  "No company account is open for billing. Finance opens one in Receivables.": "لا يوجد حساب شركة مفتوح للفوترة. يفتح قسم المالية حسابًا من الذمم المدينة.",
+  "Pick the company…": "اختر الشركة…",
+  "Bill to company": "تحميل على الشركة",
+  "A supervisor approves. The company is invoiced and pays later.": "يوافق المشرف. تُرسل الفاتورة إلى الشركة وتدفع لاحقًا.",
+  "Billed to company": "مُحمّل على شركة",
+  "Billed to {company}": "مُحمّل على {company}",
+  "Invoice {n}": "فاتورة {n}",
+  "Credited back to the company": "أُعيد إلى الشركة كرصيد دائن",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "إشعار دائن يزيل هذه الفاتورة من حساب الشركة. يوافق المشرف."
 }
