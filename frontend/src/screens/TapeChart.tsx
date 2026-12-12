@@ -810,10 +810,10 @@ export default function TapeChart() {
                                 transform: roomDrop ? `translateY(${dd!.dy}px)` : undefined,
                               }}
                               className={cn(
-                                "group absolute top-1.5 flex h-8 cursor-pointer select-none items-center gap-1 truncate rounded-md px-1.5 text-start text-xs font-medium text-white",
-                                b.status === "Checked In" ? "bg-brand-600 hover:bg-brand-700"
+                                "group absolute top-1.5 flex h-8 cursor-pointer select-none items-center gap-1 truncate rounded-md px-1.5 text-start text-xs font-medium",
+                                b.status === "Checked In" ? "bg-brand-600 text-white hover:bg-brand-700"
                                   : held ? "border-2 border-dashed border-amber-500 bg-amber-100 text-amber-900 hover:bg-amber-200"
-                                  : "bg-sky-500 hover:bg-sky-600",
+                                  : "bg-sky-500 text-white hover:bg-sky-600",
                                 inConflict && "ring-2 ring-rose-500 ring-offset-1",
                                 dd && "pointer-events-none z-20 cursor-grabbing opacity-90 shadow-lg ring-2 ring-white",
                               )}
