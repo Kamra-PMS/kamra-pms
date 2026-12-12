@@ -7766,5 +7766,18 @@
   "The desk can still book it; the booking page, API and agents cannot.": "ಫ್ರಂಟ್ ಡೆಸ್ಕ್ ಇನ್ನೂ ಇದನ್ನು ಬುಕ್ ಮಾಡಬಹುದು; ಬುಕಿಂಗ್ ಪುಟ, API ಮತ್ತು ಏಜೆಂಟ್‌ಗಳು ಮಾಡಲಾಗದು.",
   "No new booking this many hours before check-in time on the arrival date. 0 = none. The desk can still book, with a warning": "ಆಗಮನದ ದಿನದ ಚೆಕ್-ಇನ್ ಸಮಯಕ್ಕೆ ಇಷ್ಟು ಗಂಟೆಗಳ ಮುಂಚೆ ಹೊಸ ಬುಕಿಂಗ್ ಇಲ್ಲ. 0 = ಯಾವುದೂ ಇಲ್ಲ. ಫ್ರಂಟ್ ಡೆಸ್ಕ್ ಇನ್ನೂ ಎಚ್ಚರಿಕೆಯೊಂದಿಗೆ ಬುಕ್ ಮಾಡಬಹುದು",
   "No new booking more than this many days before arrival. 0 = none. The desk can still book, with a warning": "ಆಗಮನಕ್ಕೆ ಇಷ್ಟು ದಿನಗಳಿಗಿಂತ ಹೆಚ್ಚು ಮುಂಚೆ ಹೊಸ ಬುಕಿಂಗ್ ಇಲ್ಲ. 0 = ಯಾವುದೂ ಇಲ್ಲ. ಫ್ರಂಟ್ ಡೆಸ್ಕ್ ಇನ್ನೂ ಎಚ್ಚರಿಕೆಯೊಂದಿಗೆ ಬುಕ್ ಮಾಡಬಹುದು",
-  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "ಕನಿಷ್ಠ ಮತ್ತು ಗರಿಷ್ಠ ರಾತ್ರಿಗಳು, ಆಗಮನಕ್ಕೆ ಮುಚ್ಚಲಾಗಿದೆ, ನಿರ್ಗಮನಕ್ಕೆ ಮುಚ್ಚಲಾಗಿದೆ, ಸ್ಟಾಪ್-ಸೆಲ್, ಕಟ್-ಆಫ್ ಮತ್ತು ಗರಿಷ್ಠ ಮುಂಗಡ, ಪ್ರತಿ ರೇಟ್ ಪ್ಲಾನ್, ರೂಮ್ ಟೈಪ್ ಮತ್ತು ದಿನಾಂಕಗಳಿಗೆ. ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಮುರಿಯುವ ವಾಸ್ತವ್ಯವನ್ನು ಕೋಟ್‌ಗಳು ನಿರಾಕರಿಸುತ್ತವೆ, ಮತ್ತು ಇವು ನಿಮ್ಮ ರೇಟ್‌ಗಳೊಂದಿಗೆ ಚಾನೆಲ್ ಮ್ಯಾನೇಜರ್‌ಗೆ ಹೋಗುತ್ತವೆ. ನಿಯಮಗಳು ಅತಿಕ್ರಮಿಸಿದರೆ ಅತ್ಯಂತ ಕಠಿಣವಾದುದು ಅನ್ವಯಿಸುತ್ತದೆ."
+  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "ಕನಿಷ್ಠ ಮತ್ತು ಗರಿಷ್ಠ ರಾತ್ರಿಗಳು, ಆಗಮನಕ್ಕೆ ಮುಚ್ಚಲಾಗಿದೆ, ನಿರ್ಗಮನಕ್ಕೆ ಮುಚ್ಚಲಾಗಿದೆ, ಸ್ಟಾಪ್-ಸೆಲ್, ಕಟ್-ಆಫ್ ಮತ್ತು ಗರಿಷ್ಠ ಮುಂಗಡ, ಪ್ರತಿ ರೇಟ್ ಪ್ಲಾನ್, ರೂಮ್ ಟೈಪ್ ಮತ್ತು ದಿನಾಂಕಗಳಿಗೆ. ಇವುಗಳಲ್ಲಿ ಒಂದನ್ನು ಮುರಿಯುವ ವಾಸ್ತವ್ಯವನ್ನು ಕೋಟ್‌ಗಳು ನಿರಾಕರಿಸುತ್ತವೆ, ಮತ್ತು ಇವು ನಿಮ್ಮ ರೇಟ್‌ಗಳೊಂದಿಗೆ ಚಾನೆಲ್ ಮ್ಯಾನೇಜರ್‌ಗೆ ಹೋಗುತ್ತವೆ. ನಿಯಮಗಳು ಅತಿಕ್ರಮಿಸಿದರೆ ಅತ್ಯಂತ ಕಠಿಣವಾದುದು ಅನ್ವಯಿಸುತ್ತದೆ.",
+  "R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).": "R ಎಂದರೆ ವಾಸ್ತವ್ಯ ನಿರ್ಬಂಧ ಅನ್ವಯಿಸುತ್ತದೆ (ಕನಿಷ್ಠ ಅಥವಾ ಗರಿಷ್ಠ ರಾತ್ರಿಗಳು, ಆಗಮನ ಅಥವಾ ನಿರ್ಗಮನಕ್ಕೆ ಮುಚ್ಚಲಾಗಿದೆ, ಸ್ಟಾಪ್-ಸೆಲ್).",
+  "10 days": "10 ದಿನಗಳು",
+  "14 days": "14 ದಿನಗಳು",
+  "Calendar view": "ಕ್ಯಾಲೆಂಡರ್ ನೋಟ",
+  "Waiting for a room ({n})": "ಕೋಣೆಗಾಗಿ ಕಾಯುತ್ತಿವೆ ({n})",
+  "Waiting for a room": "ಕೋಣೆಗಾಗಿ ಕಾಯುತ್ತಿವೆ",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "ಈ ದಿನಾಂಕಗಳಲ್ಲಿ ಕೋಣೆ ಇಲ್ಲದ ವಾಸಗಳು, ಹಿಡಿದಿಟ್ಟ ವಿಚಾರಣೆಗಳು ಮತ್ತು ಪಾವತಿಗಾಗಿ ಕಾಯುತ್ತಿರುವ ವಾಸಗಳು. ಒಂದನ್ನು ಕೋಣೆಯ ಮೇಲೆ ಎಳೆಯಿರಿ, ಅಥವಾ ಕೋಣೆ ನೀಡಿ ಒತ್ತಿರಿ.",
+  "Nothing is waiting in these dates.": "ಈ ದಿನಾಂಕಗಳಲ್ಲಿ ಏನೂ ಕಾಯುತ್ತಿಲ್ಲ.",
+  "New booking or block room": "ಹೊಸ ಬುಕಿಂಗ್ ಅಥವಾ ಕೋಣೆ ತಡೆಹಿಡಿ",
+  "Block room": "ಕೋಣೆ ತಡೆಹಿಡಿ",
+  "Block room {n}": "ಕೋಣೆ {n} ತಡೆಹಿಡಿ",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "ಕೋಣೆಯನ್ನು ಮಾರಾಟದಿಂದ ಹೊರಗಿಡಿ. ಇದು ಟೇಪ್ ಚಾರ್ಟ್ ಮತ್ತು ರೂಮ್ ಬ್ಲಾಕ್‌ಗಳಲ್ಲಿ ಕಾಣುತ್ತದೆ.",
+  "Free instead:": "ಬದಲಿಗೆ ಖಾಲಿ:"
 }

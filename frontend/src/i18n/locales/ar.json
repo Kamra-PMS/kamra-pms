@@ -7696,5 +7696,18 @@
   "The desk can still book it; the booking page, API and agents cannot.": "يظل بإمكان الاستقبال حجزه؛ أما صفحة الحجز وواجهة API والوكلاء فلا.",
   "No new booking this many hours before check-in time on the arrival date. 0 = none. The desk can still book, with a warning": "لا حجز جديد خلال هذا العدد من الساعات قبل وقت تسجيل الوصول في يوم الوصول. 0 = بلا قيد. يظل بإمكان الاستقبال الحجز، مع تحذير",
   "No new booking more than this many days before arrival. 0 = none. The desk can still book, with a warning": "لا حجز جديد قبل الوصول بأكثر من هذا العدد من الأيام. 0 = بلا قيد. يظل بإمكان الاستقبال الحجز، مع تحذير",
-  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "الحد الأدنى والأقصى لليالي، مغلق للوصول، مغلق للمغادرة، إيقاف البيع، الإغلاق قبل الوصول والحد الأقصى للحجز المسبق، لكل خطة سعر ونوع غرفة وتواريخ. ترفض عروض الأسعار أي إقامة تخالف أحدها، وتُرسل إلى مدير القنوات مع أسعارك. عند تداخل القواعد تُطبَّق الأشد."
+  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "الحد الأدنى والأقصى لليالي، مغلق للوصول، مغلق للمغادرة، إيقاف البيع، الإغلاق قبل الوصول والحد الأقصى للحجز المسبق، لكل خطة سعر ونوع غرفة وتواريخ. ترفض عروض الأسعار أي إقامة تخالف أحدها، وتُرسل إلى مدير القنوات مع أسعارك. عند تداخل القواعد تُطبَّق الأشد.",
+  "R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).": "R تعني وجود قيد على الإقامة (حد أدنى أو أقصى لليالي، مغلق للوصول أو المغادرة، إيقاف البيع).",
+  "10 days": "10 أيام",
+  "14 days": "14 يومًا",
+  "Calendar view": "عرض التقويم",
+  "Waiting for a room ({n})": "بانتظار غرفة ({n})",
+  "Waiting for a room": "بانتظار غرفة",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "إقامات بلا غرفة، وحجوزات استفسار معلّقة، وإقامات بانتظار الدفع في هذه التواريخ. اسحب واحدة إلى غرفة، أو اضغط تعيين غرفة.",
+  "Nothing is waiting in these dates.": "لا شيء بالانتظار في هذه التواريخ.",
+  "New booking or block room": "حجز جديد أو حجب الغرفة",
+  "Block room": "حجب الغرفة",
+  "Block room {n}": "حجب الغرفة {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "إخراج الغرفة من البيع. تظهر على المخطط وفي حجوزات الغرف.",
+  "Free instead:": "متاحة بدلًا منها:"
 }

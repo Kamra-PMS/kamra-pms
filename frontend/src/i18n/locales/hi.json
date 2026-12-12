@@ -7677,5 +7677,18 @@
   "The desk can still book it; the booking page, API and agents cannot.": "फ्रंट डेस्क फिर भी इसे बुक कर सकता है; बुकिंग पेज, API और एजेंट नहीं कर सकते।",
   "No new booking this many hours before check-in time on the arrival date. 0 = none. The desk can still book, with a warning": "अराइवल की तारीख पर चेक-इन समय से इतने घंटे पहले कोई नई बुकिंग नहीं। 0 = कोई नहीं। फ्रंट डेस्क फिर भी चेतावनी के साथ बुक कर सकता है",
   "No new booking more than this many days before arrival. 0 = none. The desk can still book, with a warning": "अराइवल से इतने दिन से ज़्यादा पहले कोई नई बुकिंग नहीं। 0 = कोई नहीं। फ्रंट डेस्क फिर भी चेतावनी के साथ बुक कर सकता है",
-  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "न्यूनतम और अधिकतम रातें, अराइवल के लिए बंद, डिपार्चर के लिए बंद, स्टॉप-सेल, कट-ऑफ और अधिकतम एडवांस, हर रेट प्लान, कमरे के प्रकार और तारीखों के लिए। कोटेशन ऐसे ठहराव को मना कर देते हैं जो इनमें से किसी को तोड़ता है, और ये आपके रेट के साथ चैनल मैनेजर को जाते हैं। ओवरलैप होने पर सबसे सख़्त नियम लागू होता है।"
+  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "न्यूनतम और अधिकतम रातें, अराइवल के लिए बंद, डिपार्चर के लिए बंद, स्टॉप-सेल, कट-ऑफ और अधिकतम एडवांस, हर रेट प्लान, कमरे के प्रकार और तारीखों के लिए। कोटेशन ऐसे ठहराव को मना कर देते हैं जो इनमें से किसी को तोड़ता है, और ये आपके रेट के साथ चैनल मैनेजर को जाते हैं। ओवरलैप होने पर सबसे सख़्त नियम लागू होता है।",
+  "R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).": "R का मतलब है ठहराव प्रतिबंध लागू है (न्यूनतम या अधिकतम रातें, अराइवल या डिपार्चर के लिए बंद, स्टॉप-सेल)।",
+  "10 days": "10 दिन",
+  "14 days": "14 दिन",
+  "Calendar view": "कैलेंडर व्यू",
+  "Waiting for a room ({n})": "कमरे की प्रतीक्षा में ({n})",
+  "Waiting for a room": "कमरे की प्रतीक्षा में",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "इन तारीखों में बिना कमरे वाले स्टे, होल्ड की गई पूछताछ और भुगतान की प्रतीक्षा वाले स्टे। किसी एक को कमरे पर खींचें, या कमरा दें दबाएँ।",
+  "Nothing is waiting in these dates.": "इन तारीखों में कुछ भी प्रतीक्षा में नहीं है।",
+  "New booking or block room": "नई बुकिंग या कमरा ब्लॉक करें",
+  "Block room": "कमरा ब्लॉक करें",
+  "Block room {n}": "कमरा {n} ब्लॉक करें",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "कमरे को बिक्री से बाहर रखें। यह टेप चार्ट और रूम ब्लॉक्स में दिखता है।",
+  "Free instead:": "इसके बजाय खाली:"
 }

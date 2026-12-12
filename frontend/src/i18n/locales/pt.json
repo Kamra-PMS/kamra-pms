@@ -7734,5 +7734,18 @@
   "The desk can still book it; the booking page, API and agents cannot.": "A recepção ainda pode reservá-lo; a página de reservas, a API e os agentes não.",
   "No new booking this many hours before check-in time on the arrival date. 0 = none. The desk can still book, with a warning": "Nenhuma nova reserva essa quantidade de horas antes do horário de check-in na data de chegada. 0 = nenhum. A recepção ainda pode reservar, com um aviso",
   "No new booking more than this many days before arrival. 0 = none. The desk can still book, with a warning": "Nenhuma nova reserva com mais dessa quantidade de dias antes da chegada. 0 = nenhum. A recepção ainda pode reservar, com um aviso",
-  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Mínimo e máximo de noites, fechado para chegada, fechado para saída, stop-sell, corte e antecedência máxima, por plano tarifário, tipo de quarto e datas. Os orçamentos recusam uma estadia que viole alguma delas, e elas vão para o gerente de canal com suas tarifas. Regras sobrepostas seguem a mais rígida."
+  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Mínimo e máximo de noites, fechado para chegada, fechado para saída, stop-sell, corte e antecedência máxima, por plano tarifário, tipo de quarto e datas. Os orçamentos recusam uma estadia que viole alguma delas, e elas vão para o gerente de canal com suas tarifas. Regras sobrepostas seguem a mais rígida.",
+  "R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).": "R indica que há uma restrição de estadia (mínimo ou máximo de noites, fechado para chegada ou saída, stop-sell).",
+  "10 days": "10 dias",
+  "14 days": "14 dias",
+  "Calendar view": "Vista do calendário",
+  "Waiting for a room ({n})": "À espera de quarto ({n})",
+  "Waiting for a room": "À espera de quarto",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "Estadias sem quarto, consultas retidas e estadias à espera de pagamento nestas datas. Arraste uma para um quarto ou carregue em Atribuir quarto.",
+  "Nothing is waiting in these dates.": "Nada à espera nestas datas.",
+  "New booking or block room": "Nova reserva ou bloquear quarto",
+  "Block room": "Bloquear quarto",
+  "Block room {n}": "Bloquear quarto {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "Retira o quarto da venda. Aparece no mapa e em Bloqueios de quartos.",
+  "Free instead:": "Livres em alternativa:"
 }

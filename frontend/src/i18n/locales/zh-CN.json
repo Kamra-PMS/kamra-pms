@@ -7698,5 +7698,18 @@
   "The desk can still book it; the booking page, API and agents cannot.": "前台仍可预订；预订页面、API 和代理不能。",
   "No new booking this many hours before check-in time on the arrival date. 0 = none. The desk can still book, with a warning": "到店当天入住时间前这么多小时内不接受新预订。0 = 不限制。前台仍可预订，但会有警告",
   "No new booking more than this many days before arrival. 0 = none. The desk can still book, with a warning": "不接受提前超过这么多天的新预订。0 = 不限制。前台仍可预订，但会有警告",
-  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "最少和最多晚数、禁止到店、禁止离店、停售、预订截止和最长提前预订，按房价计划、房型和日期设置。报价会拒绝违反任一规则的住宿，这些规则也会随您的房价发送到渠道管理器。规则重叠时以最严格者为准。"
+  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "最少和最多晚数、禁止到店、禁止离店、停售、预订截止和最长提前预订，按房价计划、房型和日期设置。报价会拒绝违反任一规则的住宿，这些规则也会随您的房价发送到渠道管理器。规则重叠时以最严格者为准。",
+  "R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).": "R 表示有住店限制（最少或最多晚数、禁止到店或离店、停售）。",
+  "10 days": "10 天",
+  "14 days": "14 天",
+  "Calendar view": "日历视图",
+  "Waiting for a room ({n})": "等待分房 ({n})",
+  "Waiting for a room": "等待分房",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "这些日期内未分房的入住、保留中的询价和待付款的入住。把一条拖到房间上，或点“分配房间”。",
+  "Nothing is waiting in these dates.": "这些日期内没有等待中的项目。",
+  "New booking or block room": "新预订或封锁房间",
+  "Block room": "封锁房间",
+  "Block room {n}": "封锁房间 {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "暂停出售该房间。它会显示在房态图和房间封锁中。",
+  "Free instead:": "可改用空房："
 }

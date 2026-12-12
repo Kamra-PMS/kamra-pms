@@ -7677,5 +7677,18 @@
   "The desk can still book it; the booking page, API and agents cannot.": "Lễ tân vẫn có thể đặt; trang đặt phòng, API và các agent thì không.",
   "No new booking this many hours before check-in time on the arrival date. 0 = none. The desk can still book, with a warning": "Không nhận đặt phòng mới trong số giờ này trước giờ nhận phòng vào ngày đến. 0 = không áp dụng. Lễ tân vẫn có thể đặt, kèm cảnh báo",
   "No new booking more than this many days before arrival. 0 = none. The desk can still book, with a warning": "Không nhận đặt phòng mới sớm hơn số ngày này trước ngày đến. 0 = không áp dụng. Lễ tân vẫn có thể đặt, kèm cảnh báo",
-  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Số đêm tối thiểu và tối đa, không nhận khách đến, không nhận khách đi, ngừng bán, đóng trước và đặt trước tối đa, theo gói giá, loại phòng và ngày. Báo giá sẽ từ chối kỳ lưu trú vi phạm một trong số đó, và chúng được gửi đến kênh quản lý phân phối cùng giá của bạn. Khi các quy tắc chồng nhau, quy tắc chặt nhất được áp dụng."
+  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Số đêm tối thiểu và tối đa, không nhận khách đến, không nhận khách đi, ngừng bán, đóng trước và đặt trước tối đa, theo gói giá, loại phòng và ngày. Báo giá sẽ từ chối kỳ lưu trú vi phạm một trong số đó, và chúng được gửi đến kênh quản lý phân phối cùng giá của bạn. Khi các quy tắc chồng nhau, quy tắc chặt nhất được áp dụng.",
+  "R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).": "R nghĩa là có hạn chế lưu trú (số đêm tối thiểu hoặc tối đa, không nhận khách đến hoặc đi, ngừng bán).",
+  "10 days": "10 ngày",
+  "14 days": "14 ngày",
+  "Calendar view": "Chế độ xem lịch",
+  "Waiting for a room ({n})": "Đang chờ phòng ({n})",
+  "Waiting for a room": "Đang chờ phòng",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "Lượt lưu trú chưa có phòng, yêu cầu đang giữ và lượt lưu trú chờ thanh toán trong các ngày này. Kéo một lượt vào phòng, hoặc bấm Gán phòng.",
+  "Nothing is waiting in these dates.": "Không có gì đang chờ trong các ngày này.",
+  "New booking or block room": "Đặt phòng mới hoặc khóa phòng",
+  "Block room": "Khóa phòng",
+  "Block room {n}": "Khóa phòng {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "Ngừng bán phòng. Phòng hiện trên sơ đồ và trong Khóa phòng.",
+  "Free instead:": "Phòng trống thay thế:"
 }

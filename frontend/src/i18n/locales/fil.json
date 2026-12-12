@@ -1494,5 +1494,17 @@
   "The desk can still book it; the booking page, API and agents cannot.": "Makakapag-book pa rin ang desk; hindi ang booking page, ang API at ang mga agent.",
   "No new booking this many hours before check-in time on the arrival date. 0 = none. The desk can still book, with a warning": "Walang bagong booking ilang oras bago ang check-in time sa araw ng arrival. 0 = wala. Makakapag-book pa rin ang desk, may babala",
   "No new booking more than this many days before arrival. 0 = none. The desk can still book, with a warning": "Walang bagong booking na higit sa ganitong bilang ng araw bago ang arrival. 0 = wala. Makakapag-book pa rin ang desk, may babala",
-  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Minimum at maximum na nights, sarado sa arrival, sarado sa departure, stop-sell, cut-off at max advance, bawat rate plan, room type at petsa. Tinatanggihan ng quotes ang stay na lumalabag sa isa, at ipinapadala ang mga ito sa channel manager kasama ng rates ninyo. Kapag nagsasapawan ang mga rule, ang pinakamahigpit ang masusunod."
+  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Minimum at maximum na nights, sarado sa arrival, sarado sa departure, stop-sell, cut-off at max advance, bawat rate plan, room type at petsa. Tinatanggihan ng quotes ang stay na lumalabag sa isa, at ipinapadala ang mga ito sa channel manager kasama ng rates ninyo. Kapag nagsasapawan ang mga rule, ang pinakamahigpit ang masusunod.",
+  "10 days": "10 araw",
+  "14 days": "14 na araw",
+  "Calendar view": "View ng kalendaryo",
+  "Waiting for a room ({n})": "Naghihintay ng kuwarto ({n})",
+  "Waiting for a room": "Naghihintay ng kuwarto",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "Mga stay na walang kuwarto, naka-hold na inquiry at stay na naghihintay ng bayad sa mga petsang ito. I-drag ang isa sa kuwarto, o pindutin ang Mag-assign ng kuwarto.",
+  "Nothing is waiting in these dates.": "Walang naghihintay sa mga petsang ito.",
+  "New booking or block room": "Bagong booking o i-block ang kuwarto",
+  "Block room": "I-block ang kuwarto",
+  "Block room {n}": "I-block ang kuwarto {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "Alisin ang kuwarto sa pagbebenta. Makikita ito sa tape at sa Room Blocks.",
+  "Free instead:": "Bakante sa halip:"
 }

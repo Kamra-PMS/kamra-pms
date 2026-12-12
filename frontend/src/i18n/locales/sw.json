@@ -7677,5 +7677,18 @@
   "The desk can still book it; the booking page, API and agents cannot.": "Mapokezi bado yanaweza kukihifadhi; ukurasa wa uhifadhi, API na mawakala hawawezi.",
   "No new booking this many hours before check-in time on the arrival date. 0 = none. The desk can still book, with a warning": "Hakuna uhifadhi mpya saa hizi kabla ya muda wa kuingia siku ya kuwasili. 0 = hakuna. Mapokezi bado yanaweza kuhifadhi, kwa onyo",
   "No new booking more than this many days before arrival. 0 = none. The desk can still book, with a warning": "Hakuna uhifadhi mpya zaidi ya siku hizi kabla ya kuwasili. 0 = hakuna. Mapokezi bado yanaweza kuhifadhi, kwa onyo",
-  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Usiku wa chini na wa juu, imefungwa kwa kuwasili, imefungwa kwa kuondoka, kusimamisha mauzo, mwisho wa kuhifadhi na uhifadhi wa mapema zaidi, kwa kila mpango wa bei, aina ya chumba na tarehe. Nukuu hukataa malazi yanayovunja mojawapo, na huenda kwa msimamizi wa chaneli pamoja na bei zako. Sheria zikiingiliana, iliyo kali zaidi hutumika."
+  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Usiku wa chini na wa juu, imefungwa kwa kuwasili, imefungwa kwa kuondoka, kusimamisha mauzo, mwisho wa kuhifadhi na uhifadhi wa mapema zaidi, kwa kila mpango wa bei, aina ya chumba na tarehe. Nukuu hukataa malazi yanayovunja mojawapo, na huenda kwa msimamizi wa chaneli pamoja na bei zako. Sheria zikiingiliana, iliyo kali zaidi hutumika.",
+  "R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).": "R inamaanisha kuna kikwazo cha malazi (usiku wa chini au wa juu, imefungwa kwa kuwasili au kuondoka, kusimamisha mauzo).",
+  "10 days": "Siku 10",
+  "14 days": "Siku 14",
+  "Calendar view": "Mwonekano wa kalenda",
+  "Waiting for a room ({n})": "Wanasubiri chumba ({n})",
+  "Waiting for a room": "Wanasubiri chumba",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "Makazi bila chumba, maulizo yaliyoshikiliwa na makazi yanayosubiri malipo katika tarehe hizi. Buruta moja kwenye chumba, au bonyeza Mpe chumba.",
+  "Nothing is waiting in these dates.": "Hakuna kinachosubiri katika tarehe hizi.",
+  "New booking or block room": "Uhifadhi mpya au zuia chumba",
+  "Block room": "Zuia chumba",
+  "Block room {n}": "Zuia chumba {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "Ondoa chumba kwenye mauzo. Kinaonekana kwenye chati na kwenye Vizuizi vya Vyumba.",
+  "Free instead:": "Vilivyo wazi badala yake:"
 }

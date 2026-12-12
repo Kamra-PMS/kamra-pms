@@ -8034,5 +8034,19 @@
   "The desk can still book it; the booking page, API and agents cannot.": "Front desk tetap bisa melakukan booking; halaman booking, API, dan agen tidak bisa.",
   "No new booking this many hours before check-in time on the arrival date. 0 = none. The desk can still book, with a warning": "Tidak ada booking baru sekian jam sebelum jam check-in pada tanggal kedatangan. 0 = tidak ada. Front desk tetap bisa melakukan booking, dengan peringatan",
   "No new booking more than this many days before arrival. 0 = none. The desk can still book, with a warning": "Tidak ada booking baru lebih dari sekian hari sebelum kedatangan. 0 = tidak ada. Front desk tetap bisa melakukan booking, dengan peringatan",
-  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Jumlah malam minimum dan maksimum, aturan tidak menerima kedatangan, tidak menerima keberangkatan, stop-sell, cut-off, dan pemesanan maksimum di muka diatur berdasarkan rate plan, tipe kamar, dan tanggal. Sistem akan menolak penawaran untuk masa menginap yang melanggar aturan tersebut, dan aturan ini juga dikirim ke channel manager bersama rate Anda. Jika ada aturan yang tumpang tindih, aturan yang paling ketat akan berlaku."
+  "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Jumlah malam minimum dan maksimum, aturan tidak menerima kedatangan, tidak menerima keberangkatan, stop-sell, cut-off, dan pemesanan maksimum di muka diatur berdasarkan rate plan, tipe kamar, dan tanggal. Sistem akan menolak penawaran untuk masa menginap yang melanggar aturan tersebut, dan aturan ini juga dikirim ke channel manager bersama rate Anda. Jika ada aturan yang tumpang tindih, aturan yang paling ketat akan berlaku.",
+  "R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).": "R berarti ada pembatasan menginap (minimum atau maksimum malam, tidak menerima kedatangan atau keberangkatan, stop-sell).",
+  "Minimum and maximum nights, closed to arrival, closed to departure and stop-sell, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.": "Jumlah malam minimum dan maksimum, aturan tidak menerima kedatangan, tidak menerima keberangkatan, dan stop-sell diatur berdasarkan rate plan, tipe kamar, dan tanggal. Sistem akan menolak penawaran untuk masa menginap yang melanggar aturan tersebut, dan aturan ini juga dikirim ke channel manager bersama rate Anda. Jika ada aturan yang tumpang tindih, aturan yang paling ketat akan berlaku.",
+  "10 days": "10 hari",
+  "14 days": "14 hari",
+  "Calendar view": "Tampilan kalender",
+  "Waiting for a room ({n})": "Menunggu kamar ({n})",
+  "Waiting for a room": "Menunggu kamar",
+  "Stays with no room, enquiry holds and stays waiting for payment in these dates. Drag one onto a room, or press Assign room.": "Inap tanpa kamar, pertanyaan yang ditahan, dan inap yang menunggu pembayaran pada tanggal ini. Seret salah satunya ke kamar, atau tekan Tetapkan kamar.",
+  "Nothing is waiting in these dates.": "Tidak ada yang menunggu pada tanggal ini.",
+  "New booking or block room": "Pemesanan baru atau blokir kamar",
+  "Block room": "Blokir kamar",
+  "Block room {n}": "Blokir kamar {n}",
+  "Hold the room out of sale. It shows on the tape and in Room Blocks.": "Tarik kamar dari penjualan. Tampil di tape chart dan di Blokir Kamar.",
+  "Free instead:": "Kosong sebagai gantinya:"
 }
