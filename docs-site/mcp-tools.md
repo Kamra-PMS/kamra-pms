@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **192 governed tools** on the hosted MCP
+Kamra exposes **193 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -29,7 +29,7 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 | Kind | Tools |
 | --- | --- |
 | Read | 96 |
-| Write | 70 |
+| Write | 71 |
 | Sensitive write | 26 |
 
 ## Front desk
@@ -659,6 +659,18 @@ Set a room's housekeeping status: Clean, Dirty, Inspected, Ready,
 or Out of Order.
 
 Endpoint: `kamra.api.set_housekeeping_status`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
+
+### `hk_bulk_update(rooms, action, status, user)`
+
+Change many rooms at once. action: status (set every room to
+status: Clean, Dirty, Inspected, Ready or Out of Order), assign (hand
+each room's open housekeeping task to user) or unassign (clear who
+has it). Each room is checked like the single-room tool; the result
+lists the rooms done and, per room, why any were refused.
+
+Endpoint: `kamra.api.hk_bulk_update`.
 Classification: **Write**.
 Mutating - logged to the activity ledger.
 
