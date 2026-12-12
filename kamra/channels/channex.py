@@ -122,6 +122,8 @@ def _ari_value(field: str, value):
 		return str(Decimal(str(value)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
 	if field == "availability":
 		return int(value)
+	if field == "rates":  # [{occupancy, rate}]: one price per occupancy
+		return [{"occupancy": int(r["occupancy"]), "rate": _ari_value("rate", r["rate"])} for r in value]
 	return value
 
 
@@ -196,7 +198,9 @@ def fetch_property_details(conn) -> dict:
 		if room is None:
 			continue
 		room["rateplans"].append({"rateplan_id": str(item.get("id")), "rateplan_name": attrs.get("title"),
-		                          "sell_mode": attrs.get("sell_mode"), "currency": attrs.get("currency")})
+		                          "sell_mode": attrs.get("sell_mode"), "currency": attrs.get("currency"),
+		                          "occupancies": sorted({int(o["occupancy"]) for o in attrs.get("options") or []
+		                                                 if str(o.get("occupancy") or "").isdigit()})})
 	return {"hotel_id": prop.get("id") or pid, "hotel_name": prop.get("title"),
 	        "currency": prop.get("currency"), "timezone": prop.get("timezone"),
 	        "per_rate_plan": True, "rooms": rooms}

@@ -30,6 +30,8 @@ function restrictionText(r: Restriction, t: typeof translate) {
     r.closed_to_departure && t("No departure"),
     r.min_nights > 0 && t("Min {n} nights", { n: r.min_nights }),
     r.max_nights > 0 && t("Max {n} nights", { n: r.max_nights }),
+    (r.cut_off_hours ?? 0) > 0 && t("Cut-off {n} h", { n: r.cut_off_hours ?? 0 }),
+    (r.max_advance_days ?? 0) > 0 && t("Max {n} days ahead", { n: r.max_advance_days ?? 0 }),
   ].filter(Boolean).join(" · ")
 }
 
@@ -45,8 +47,22 @@ interface Calendar {
   levy_inclusive?: boolean
   /** the hotel charges a room levy that its prices do not hold */
   levy_on_top?: boolean
-  room_types: { room_type: string; code: string; name: string; base_price: number; nights: NightRate[] }[]
+  room_types: {
+    room_type: string
+    code: string
+    name: string
+    base_price: number
+    /** the room type's own occupancy prices, used where a night sets none */
+    single_occupancy_price?: number
+    extra_adult_price?: number
+    nights: NightRate[]
+  }[]
 }
+
+type Mode = "price" | "percent" | "occupancy" | "restrictions"
+const noRules = { min: "", max: "", cut: "", adv: "", cta: false, ctd: false, stop: false }
+/** a whole number of 0 or more, or null; blank is 0 */
+const count = (v: string) => (v.trim() === "" ? 0 : /^\d{1,4}$/.test(v.trim()) ? Number(v) : null)
 
 const shift = (iso: string, days: number) => {
   const d = new Date(`${iso}T00:00:00`)
@@ -72,7 +88,11 @@ export default function RateCalendar() {
   // a touch screen has no Ctrl key: with this on, each tap adds or takes a night
   const [several, setSeveral] = useState(false)
   // one price for all of them, or a percentage on each night's BAR
-  const [mode, setMode] = useState<"price" | "percent">("price")
+  const [mode, setMode] = useState<Mode>("price")
+  // this night's own occupancy prices (blank: the room type's)
+  const [occ, setOcc] = useState({ single: "", extra: "" })
+  // this night's own stay restrictions, set in the calendar
+  const [rules, setRules] = useState(noRules)
   const [draft, setDraft] = useState("")
   const [pct, setPct] = useState("")
   const [busy, setBusy] = useState(false)
@@ -178,12 +198,74 @@ export default function RateCalendar() {
     setDraft("")
     setPct(sharedPercent)
   }, [selKey, ratesKey, sharedPercent])
+  // one night picked: what the calendar set on it, to change
+  const ownOcc = picked?.occupancy_prices ?? {}
+  const ownRule = picked?.restrictions?.find((z) => z.calendar)
+  const ownKey = JSON.stringify([selKey, ownOcc, ownRule ?? null])
+  useEffect(() => {
+    setOcc({
+      single: ownOcc.single_occupancy_price ? String(ownOcc.single_occupancy_price) : "",
+      extra: ownOcc.extra_adult_price ? String(ownOcc.extra_adult_price) : "",
+    })
+    const n = (v?: number) => (v ? String(v) : "")
+    setRules(
+      ownRule
+        ? {
+            min: n(ownRule.min_nights), max: n(ownRule.max_nights), cut: n(ownRule.cut_off_hours),
+            adv: n(ownRule.max_advance_days), cta: ownRule.closed_to_arrival,
+            ctd: ownRule.closed_to_departure, stop: ownRule.stop_sell,
+          }
+        : noRules,
+    )
+    // ownKey holds what the effect reads
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ownKey])
   useEffect(() => setNote(null), [selKey, from])
 
   const rates = chosen.map((c) => c.night.rate)
   const money = (n: number) => `${cur()}${n0(n)}`
   const nights = (n: number) => t("{n} nights", { n })
   const setHere = chosen.filter((c) => c.night.calendar_price)
+  const occHere = chosen.filter((c) => Object.keys(c.night.occupancy_prices ?? {}).length > 0)
+  const rulesHere = chosen.filter((c) => c.night.restrictions?.some((z) => z.calendar))
+  const single = occ.single ? parsePrice(occ.single, digits) : 0
+  const extra = occ.extra ? parsePrice(occ.extra, digits) : 0
+  const ruleNums = { min: count(rules.min), max: count(rules.max), cut: count(rules.cut), adv: count(rules.adv) }
+  const nightsOf = (list: typeof chosen) => list.map((c) => ({ room_type: c.type.room_type, date: c.night.date }))
+
+  /** occupancy prices or stay restrictions for the picked nights; reset takes
+   *  back what the calendar set on them */
+  const saveMore = (reset = false) => {
+    if (!chosen.length || busy) return
+    const occupancy = mode === "occupancy"
+    if (!reset && occupancy && (single === null || extra === null)) {
+      setNote(t("Type a price above zero, with at most {n} decimals.", { n: digits }))
+      return
+    }
+    if (!reset && !occupancy && Object.values(ruleNums).some((v) => v === null)) {
+      setNote(t("Type whole numbers, 0 or more."))
+      return
+    }
+    setBusy(true)
+    const args = occupancy
+      ? reset ? {} : { single_occupancy_price: single || undefined, extra_adult_price: extra || undefined }
+      : reset ? {} : {
+          min_nights: ruleNums.min, max_nights: ruleNums.max, cut_off_hours: ruleNums.cut,
+          max_advance_days: ruleNums.adv, closed_to_arrival: rules.cta ? 1 : 0,
+          closed_to_departure: rules.ctd ? 1 : 0, stop_sell: rules.stop ? 1 : 0,
+        }
+    call(occupancy ? "kamra.rates.set_night_occupancy" : "kamra.rates.set_night_restrictions", {
+      property: getCurrentProperty(),
+      nights: nightsOf(reset ? (occupancy ? occHere : rulesHere) : chosen),
+      ...args,
+    })
+      .then(() => {
+        setNote(reset ? t("Removed.") : t("Saved."))
+        load()
+      })
+      .catch((e) => setNote(serverError(e)))
+      .finally(() => setBusy(false))
+  }
 
   const save = (clear = false) => {
     if (!chosen.length || busy) return
@@ -257,11 +339,70 @@ export default function RateCalendar() {
     : ""
 
   const box = "rounded-md border px-2 py-1.5 text-end font-medium tabular-nums"
+  // the room type's own prices, shown where a night sets none (one type picked)
+  const types = [...new Set(chosen.map((c) => c.type))]
+  const fallback = (field: "single_occupancy_price" | "extra_adult_price") =>
+    types.length === 1 && types[0][field] ? n0(types[0][field] ?? 0) : t("Room type's")
+  const numBox = (key: "min" | "max" | "cut" | "adv", label: string) => (
+    <label className="flex flex-col gap-0.5 text-xs text-zinc-600">
+      {label}
+      <input
+        inputMode="numeric"
+        className={cn(box, "w-24", ruleNums[key] === null ? "border-rose-400" : "border-zinc-300")}
+        value={rules[key]}
+        placeholder="0"
+        aria-invalid={ruleNums[key] === null}
+        onChange={(e) => setRules({ ...rules, [key]: e.target.value })}
+      />
+    </label>
+  )
+  const tick = (key: "cta" | "ctd" | "stop", label: string) => (
+    <label className="inline-flex items-center gap-1.5 text-xs text-zinc-700">
+      <input type="checkbox" checked={rules[key]} onChange={(e) => setRules({ ...rules, [key]: e.target.checked })} />
+      {label}
+    </label>
+  )
+  const more = mode === "occupancy" || mode === "restrictions"
+  const moreForm = mode === "occupancy" ? (
+    <div className="flex flex-wrap items-end gap-3">
+      {([["single", t("One guest"), "single_occupancy_price"], ["extra", t("Each extra adult"), "extra_adult_price"]] as const).map(
+        ([key, label, field]) => (
+          <label key={key} className="flex flex-col gap-0.5 text-xs text-zinc-600">
+            {label}
+            <span className="inline-flex items-center gap-1">
+              <span className="text-zinc-500">{cur()}</span>
+              <input
+                inputMode="decimal"
+                className={cn(box, "w-32", (key === "single" ? single : extra) === null ? "border-rose-400" : "border-zinc-300")}
+                value={occ[key]}
+                placeholder={fallback(field)}
+                onChange={(e) => setOcc({ ...occ, [key]: e.target.value.trim() })}
+              />
+            </span>
+          </label>
+        ),
+      )}
+    </div>
+  ) : (
+    <div className="space-y-2">
+      <div className="flex flex-wrap items-end gap-3">
+        {numBox("min", t("Minimum nights"))}
+        {numBox("max", t("Maximum nights"))}
+        {numBox("cut", t("Cut-off (hours)"))}
+        {numBox("adv", t("Max advance (days)"))}
+      </div>
+      <div className="flex flex-wrap gap-4">
+        {tick("cta", t("Closed to arrival"))}
+        {tick("ctd", t("Closed to departure"))}
+        {tick("stop", t("Stop-sell"))}
+      </div>
+    </div>
+  )
   const editor = data?.can_edit && (
     <div className="space-y-2 border-t border-zinc-100 pt-3">
       <div className="flex items-center gap-2">
-        <div className="inline-flex rounded-lg border border-zinc-300 p-0.5 text-xs" role="group">
-          {([["price", t("Price")], ["percent", t("Percent")]] as const).map(([m, label]) => (
+        <div className="inline-flex flex-wrap rounded-lg border border-zinc-300 p-0.5 text-xs" role="group">
+          {([["price", t("Price")], ["percent", t("Percent")], ["occupancy", t("Occupancy")], ["restrictions", t("Restrictions")]] as const).map(([m, label]) => (
             <button
               key={m}
               type="button"
@@ -279,9 +420,26 @@ export default function RateCalendar() {
         <InfoTip key={mode}>
           {mode === "price"
             ? t("A typed price is final: a busy house or a long stay does not change it. Extra adults and children pay on top. One-guest and small-group prices do not apply.")
-            : t("A percentage works like a season on the BAR: it replaces any other season on the night, and busy-house and long-stay rules still apply. A minus lowers the price.")}
+            : mode === "percent"
+              ? t("A percentage works like a season on the BAR: it replaces any other season on the night, and busy-house and long-stay rules still apply. A minus lowers the price.")
+              : mode === "occupancy"
+                ? t("The price for one guest, and for each adult beyond the room's base occupancy, on these nights only. Leave one blank to keep the room type's price. Quotes, the booking page and the channel manager use them.")
+                : t("Stay restrictions for these nights, for every rate plan. Cut-off stops new bookings that many hours before check-in time; max advance stops bookings more than that many days ahead. The desk can still book past both, with a warning. A restriction on the Stay restrictions screen also applies; the strictest wins.")}
         </InfoTip>
       </div>
+      {more ? (
+        <>
+          {moreForm}
+          <div className="flex flex-wrap items-center gap-2">
+            <Button onClick={() => saveMore()} disabled={busy}>{t("Save")}</Button>
+            {(mode === "occupancy" ? occHere : rulesHere).length > 0 && (
+              <Button variant="outline" onClick={() => saveMore(true)} disabled={busy}>{t("Reset")}</Button>
+            )}
+            {note && <span role="status" className="text-xs text-zinc-500">{translate(note)}</span>}
+          </div>
+        </>
+      ) : (
+      <>
       <div className="flex flex-wrap items-center gap-2">
         {mode === "price" ? (
           <span className="inline-flex items-center gap-1">
@@ -326,6 +484,8 @@ export default function RateCalendar() {
         </div>
       ) : percent !== null && chosen.length > 0 && (
         <p className={big}>{span(chosen.map(({ night }) => raisedPrice(night.bar, percent, night.busy_house)))}</p>
+      )}
+      </>
       )}
     </div>
   )
@@ -488,7 +648,7 @@ export default function RateCalendar() {
         <span className="inline-flex items-center gap-1.5"><span className="size-3 rounded bg-sky-50 ring-1 ring-sky-200" aria-hidden />{t("Below BAR")}</span>
         <span>{t("A dot means a season or busy-house rule moved it. Select a night to see which.")}</span>
         {data?.can_edit && <span className="pointer-coarse:hidden">{t("Drag or Ctrl/Cmd-click to pick several nights.")}</span>}
-        <span>{t("R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell).")}</span>
+        <span>{t("R means a stay restriction applies (minimum or maximum nights, closed to arrival or departure, stop-sell, cut-off or max advance).")}</span>
         <span>
           <span className="font-semibold tabular-nums underline decoration-dotted decoration-brand-600 underline-offset-4">123</span>
           {" = "}{t("set in the calendar")}
@@ -503,7 +663,7 @@ export default function RateCalendar() {
           {[
             ["/room-types", "BAR (base price)", "Set each room type's base rate, extra adult and child prices."],
             ["/seasons", "Seasons", "Raise or lower rates for dates, weekends or festivals."],
-            ["/rate-restrictions", "Stay restrictions", "Minimum and maximum nights, closed to arrival or departure, and stop-sell, per rate plan."],
+            ["/rate-restrictions", "Stay restrictions", "Minimum and maximum nights, closed to arrival or departure, stop-sell, cut-off and max advance, per rate plan."],
             ["/settings/revenue", "Busy-house rules", "Raise rates automatically as the house fills (hurdle tiers)."],
             ["/rate-plans", "Rate plans", "Corporate, package or member deals applied to a whole stay."],
             ["/vouchers", "Vouchers", "Discount codes with dates, minimum nights and use limits."],
