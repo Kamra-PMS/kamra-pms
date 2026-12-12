@@ -1718,3 +1718,140 @@ class TestPostToTheBill(BanquetTestCase):
 		frappe.clear_messages()
 		bq.record_receipt(fn, 100, mode="UPI", kind="Refund", reference="<b>x</b>")
 		self.assertNotIn("<b>x", str(frappe.get_message_log()))
+
+
+# ══ packages, templates and the signed contract (#67) ═══════════════════
+
+class TestPackagesAndTemplates(BanquetTestCase):
+	def _sold(self, pax=100):
+		fn = enquiry(self.f)
+		bq.update_function(fn, {"pax_guaranteed": pax})
+		bq.add_menu(fn, self.f["menu"])
+		bq.add_service(fn, self.f["led"])
+		bq.add_service(fn, self.f["podium"])     # complimentary by default
+		return fn
+
+	def _totals(self, fn):
+		d = self.sheet(fn)
+		return (round(d.subtotal, 2), round(d.tax_amount, 2), round(d.grand_total, 2))
+
+	def test_copied_lines_price_exactly_like_typed_ones(self):
+		# the engine under packages and templates: no new doctype needed
+		src = self.sheet(self._sold())
+		typed = self._sold(pax=140)
+		copied = enquiry(self.f)
+		bq.update_function(copied, {"pax_guaranteed": 140})
+		doc = self.sheet(copied)
+		bq._copy_lines(doc, bq._reusable_lines(src))
+		doc.save(ignore_permissions=True)
+		self.assertEqual(self._totals(copied), self._totals(typed))
+		menu = next(r for r in self.sheet(copied).items if r.item_type == "Menu")
+		self.assertEqual(menu.qty, 140)          # follows this function's pax
+		self.assertEqual(len([r for r in self.sheet(copied).items
+		                      if r.item_type == "Venue Rental"]), 1)
+
+	def test_a_package_applies_in_one_step_and_prices_like_typed_lines(self):
+		saved = bq.save_package(self._sold(), "Gold Wedding")
+		typed = self._sold(pax=150)
+		fn = enquiry(self.f)
+		bq.update_function(fn, {"pax_guaranteed": 150})
+		bq.apply_package(fn, saved["name"])
+		self.assertEqual(self._totals(fn), self._totals(typed))
+		# the lines are ordinary lines: drop one and the quote follows
+		doc = self.sheet(fn)
+		led = next(r for r in doc.items if r.service_item == self.f["led"])
+		bq.remove_item(fn, led.name)
+		self.assertLess(self.sheet(fn).grand_total, doc.grand_total)
+
+	def test_a_tax_inclusive_package_line_keeps_its_gross(self):
+		led = self.f["led"]
+		frappe.db.set_value("Banquet Service Item", led,
+		                    {"rate": 11800, "rates_include_tax": 1})
+		self.addCleanup(frappe.db.set_value, "Banquet Service Item", led,
+		                {"rate": 40000, "rates_include_tax": 0})
+		src = enquiry(self.f)
+		bq.add_service(src, led)
+		pkg = bq.save_package(src, "AV inclusive")["name"]
+		fn = enquiry(self.f)
+		bq.apply_package(fn, pkg)
+		line = next(r for r in self.sheet(fn).items if r.service_item == led)
+		self.assertAlmostEqual(line.net_amount, 10000, places=2)
+		self.assertAlmostEqual(line.gst_amount, 1800, places=2)
+		self.assertAlmostEqual(self.sheet(fn).grand_total, 50000 * 1.18 + 11800,
+		                       places=2)
+		cat = next(p for p in bq.banquet_catalogue(self.f["property"])["packages"]
+		           if p["name"] == pkg)
+		self.assertTrue(cat["rates_include_tax"])
+		self.assertEqual(cat["flat"], 11800)
+
+	def test_saving_under_the_same_name_replaces_the_package(self):
+		first = bq.save_package(self._sold(), "Silver")
+		src = enquiry(self.f)
+		bq.add_service(src, self.f["led"])
+		again = bq.save_package(src, "Silver")
+		self.assertEqual(first["name"], again["name"])
+		self.assertTrue(again["replaced"])
+		self.assertEqual(len(frappe.get_doc("Banquet Package", again["name"]).items), 1)
+
+	def test_the_hall_alone_is_not_a_package(self):
+		with self.assertRaises(frappe.ValidationError):
+			bq.save_package(enquiry(self.f), "Empty")
+
+	def test_a_template_round_trips_into_a_new_enquiry(self):
+		src = self._sold(pax=0)
+		bq.update_function(src, {"setup_style": "Round Table", "beo_notes": "Mandap stage left",
+		                         "service_charge_percent": 10, "requirements": "Veg buffet"})
+		doc = self.sheet(src)
+		frappe.get_doc({"doctype": "Banquet Function Task", "venue_booking": src,
+		                "property": doc.property, "department": "F&B",
+		                "title": "Mandap florist", "status": "Open",
+		                "due_date": add_days(doc.event_date, -3)}).insert(ignore_permissions=True)
+		tpl = bq.save_event_template(src, "Wedding 200 pax")["name"]
+
+		fn = enquiry(self.f, attendees=0, customer_name="Next Couple", template=tpl)
+		new = self.sheet(fn)
+		self.assertEqual(new.attendees, 200)
+		self.assertEqual(new.setup_style, "Round Table")
+		self.assertEqual(new.beo_notes, "Mandap stage left")
+		self.assertEqual(new.service_charge_percent, 10)
+		self.assertEqual(self._totals(fn), self._totals(src))
+		task = frappe.get_all("Banquet Function Task", filters={"venue_booking": fn},
+		                      fields=["title", "department", "due_date"])
+		self.assertEqual([(t.title, t.department) for t in task], [("Mandap florist", "F&B")])
+		self.assertEqual(task[0].due_date, frappe.utils.getdate(add_days(new.event_date, -3)))
+
+	def test_what_the_enquiry_says_beats_the_template(self):
+		src = self._sold(pax=0)
+		tpl = bq.save_event_template(src, "Wedding")["name"]
+		fn = enquiry(self.f, attendees=150, requirements="Jain menu", template=tpl)
+		new = self.sheet(fn)
+		self.assertEqual(new.attendees, 150)
+		self.assertEqual(new.requirements, "Jain menu")
+
+
+class TestSignedContract(BanquetTestCase):
+	def test_marking_signed_records_when_and_who(self):
+		fn = enquiry(self.f)
+		bq.record_contract(fn, signed_on=nowdate(), signed_by="Mr Rao")
+		doc = self.sheet(fn)
+		self.assertEqual(str(doc.contract_signed_on), nowdate())
+		self.assertEqual(doc.contract_signed_by, "Mr Rao")
+		self.assertEqual(doc.contract_recorded_by, "Administrator")
+
+	def test_signed_clears_the_unsigned_alert_and_unmarking_brings_it_back(self):
+		fn = enquiry(self.f)
+		doc = self.sheet(fn)
+		doc.status = "Confirmed"
+		doc.event_date = add_days(nowdate(), 5)
+		self.assertIn("contract_unsigned", [a["kind"] for a in bq._function_alerts(doc)])
+		bq.record_contract(fn)
+		doc = self.sheet(fn)
+		doc.status = "Confirmed"
+		doc.event_date = add_days(nowdate(), 5)
+		self.assertNotIn("contract_unsigned", [a["kind"] for a in bq._function_alerts(doc)])
+		bq.record_contract(fn, signed=0)
+		self.assertIsNone(self.sheet(fn).contract_signed_on)
+
+	def test_a_contract_cannot_be_signed_tomorrow(self):
+		with self.assertRaises(frappe.ValidationError):
+			bq.record_contract(enquiry(self.f), signed_on=add_days(nowdate(), 1))

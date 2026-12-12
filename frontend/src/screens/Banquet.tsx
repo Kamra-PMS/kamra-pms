@@ -22,6 +22,7 @@ import {
   type AvailabilityVenue,
   type EquipmentCalendar,
   type BanquetPipeline,
+  type BanquetTemplate,
   type FunctionStatus,
   type ReminderRow,
 } from "../lib/api"
@@ -68,6 +69,7 @@ interface FunctionRow extends Row {
   quote_sent_on: string | null
   quote_emailed_on: string | null
   customer_confirm_outcome: string | null
+  contract_signed_on: string | null
 }
 
 /** A quote has gone out and the guest hasn't answered yet. */
@@ -128,6 +130,7 @@ export default function Banquet() {
         "quote_sent_on",
         "quote_emailed_on",
         "customer_confirm_outcome",
+        "contract_signed_on",
       ],
       orderBy: "event_date asc",
       limit: 300,
@@ -321,7 +324,8 @@ export default function Banquet() {
                       <th className="py-2 pr-3 text-right font-medium">{t("Value")}</th>
                       <th className="py-2 pr-3 text-right font-medium">{t("Due")}</th>
                       <th className="py-2 pr-3 font-medium">{t("Status")}</th>
-                      <th className="py-2 font-medium">{t("Guest response")}</th>
+                      <th className="py-2 pr-3 font-medium">{t("Guest response")}</th>
+                      <th className="py-2 font-medium">{t("Contract")}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -368,11 +372,20 @@ export default function Banquet() {
                         <td className="py-2 pr-3">
                           <StatusPill status={r.status} />
                         </td>
-                        <td className="py-2 text-xs">
+                        <td className="py-2 pr-3 text-xs">
                           {awaiting(r) ? (
                             <span className="rounded bg-amber-50 px-1.5 py-0.5 font-medium text-amber-800">{t("Awaiting response")}</span>
                           ) : r.customer_confirm_outcome ? (
                             <span className="text-zinc-500">{translate(r.customer_confirm_outcome)}</span>
+                          ) : null}
+                        </td>
+                        <td className="py-2 text-xs whitespace-nowrap">
+                          {r.contract_signed_on ? (
+                            <span className="rounded bg-emerald-50 px-1.5 py-0.5 font-medium text-emerald-800">
+                              {t("Signed {date}", { date: r.contract_signed_on })}
+                            </span>
+                          ) : r.status === "Confirmed" ? (
+                            <span className="text-amber-700">{t("Not signed")}</span>
                           ) : null}
                         </td>
                       </tr>
@@ -653,6 +666,8 @@ function EnquirySheet({
   })
   const [avail, setAvail] = useState<AvailabilityVenue[] | null>(null)
   const [companies, setCompanies] = useState<Row[]>([])
+  const [templates, setTemplates] = useState<BanquetTemplate[]>([])
+  const [template, setTemplate] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -670,7 +685,26 @@ function EnquirySheet({
     listResource("Corporate Account", { fields: ["name", "company_name"], limit: 200 })
       .then(setCompanies)
       .catch(() => {})
+    banquet.catalogue().then((c) => setTemplates(c.templates ?? [])).catch(() => {})
   }, [])
+
+  // a template fills the form; anything typed afterwards still wins
+  function pickTemplate(name: string) {
+    setTemplate(name)
+    const tpl = templates.find((x) => x.name === name)
+    if (!tpl) return
+    const s = tpl.setup
+    setForm((f) => ({
+      ...f,
+      event_type: tpl.event_type || f.event_type,
+      session: String(s.session || f.session),
+      start_time: s.start_time ? String(s.start_time).slice(0, 5) : f.start_time,
+      end_time: s.end_time ? String(s.end_time).slice(0, 5) : f.end_time,
+      attendees: s.attendees ? String(s.attendees) : f.attendees,
+      requirements: f.requirements || String(s.requirements ?? ""),
+      venue: tpl.venue || f.venue,
+    }))
+  }
 
   // the halls free for these dates re-check themselves as the date, hours
   // and pax move - picking a booked hall shouldn't be possible by accident
@@ -725,6 +759,7 @@ function EnquirySheet({
         attendees: Number(form.attendees) || 0,
         source: form.source,
         requirements: form.requirements || null,
+        template: template || null,
       })
       onCreated(r.function)
     } catch (e) {
@@ -755,6 +790,25 @@ function EnquirySheet({
     >
       <ErrorNote error={error} />
       <div className="space-y-4">
+        {templates.length > 0 && (
+          <Field
+            label={t("Start from a template")}
+            hint={t("Copies its lines, setup, notes and checklist tasks onto the new function.")}
+          >
+            <select
+              className={inputCls}
+              value={template}
+              onChange={(e) => pickTemplate(e.target.value)}
+            >
+              <option value="">{t("No template")}</option>
+              {templates.map((x) => (
+                <option key={x.name} value={x.name}>
+                  {x.template_name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        )}
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("Customer name")}>
             <input

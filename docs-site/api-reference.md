@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **599 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -4536,13 +4536,16 @@ session is how the hall is sold (Morning / Afternoon / Evening / Full
 Day): a named session sets the clock itself, so times sent alongside it
 are ignored. Custom Hours, or no session with times, keeps the times.
 
+template starts the function from a saved event template: its lines,
+setup, notes and checklist tasks, with anything sent here winning.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
 | `venue` | yes |  |
 | `event_date` | yes |  |
 | `customer_name` | yes |  |
-| `event_type` | no | `'Wedding'` |
+| `event_type` | no | `None` |
 | `attendees` | no | `0` |
 | `customer_phone` | no | `None` |
 | `customer_email` | no | `None` |
@@ -4556,6 +4559,7 @@ are ignored. Custom Hours, or no session with times, keeps the times.
 | `with_venue_line` | no | `1` |
 | `sales_owner` | no | `None` |
 | `session` | no | `None` |
+| `template` | no | `None` |
 
 ### `kamra.banquet.function_sheet`
 
@@ -4672,6 +4676,76 @@ print a menu's courses.
 | --- | --- | --- |
 | `function` | yes |  |
 | `row` | yes |  |
+
+### `kamra.banquet.save_package`
+
+**POST** · permission: `Banquet Menu: edit_catalogue` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`
+
+Save this function's lines as a catering package in the catalogue.
+Saving again under the same name replaces the package's lines.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `function` | yes |  |
+| `package_name` | yes |  |
+| `description` | no | `None` |
+
+### `kamra.banquet.delete_package`
+
+**POST** · permission: `Banquet Menu: delete_catalogue` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `name` | yes |  |
+
+### `kamra.banquet.apply_package`
+
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+
+Put a whole package on the function in one step. Its lines land as
+ordinary lines - edit, drop or re-rate them like any other.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `function` | yes |  |
+| `package` | yes |  |
+
+### `kamra.banquet.save_event_template`
+
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+
+Save this function's setup - lines, timings, setup and notes, and its
+checklist tasks - as a template a new enquiry can start from. Saving
+again under the same name replaces it.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `function` | yes |  |
+| `template_name` | yes |  |
+
+### `kamra.banquet.delete_event_template`
+
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `name` | yes |  |
+
+### `kamra.banquet.record_contract`
+
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+
+The signed copy came back: mark it signed (when, who signed) and,
+when a file is posted with the call, keep the scan on the function.
+No e-signature service - the desk records what it received.
+`signed=0` takes the mark off again.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `function` | yes |  |
+| `signed` | no | `1` |
+| `signed_on` | no | `None` |
+| `signed_by` | no | `None` |
 
 ### `kamra.banquet.negotiate`
 
