@@ -562,6 +562,15 @@
 "Kamra Agent",
 "System Manager"
 ],
+"api.hk_bulk_update": [
+"Administrator",
+"Front Desk",
+"Hotel Admin",
+"Housekeeping",
+"Housekeeping Supervisor",
+"Kamra Agent",
+"System Manager"
+],
 "api.hk_claim_task": [
 "Administrator",
 "Front Desk",

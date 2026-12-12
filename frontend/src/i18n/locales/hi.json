@@ -7572,5 +7572,11 @@
   "Not sent: {reason}": "नहीं भेजा गया: {reason}",
   "Sent for approval. The line stays on the bill until it is approved.": "मंज़ूरी के लिए भेजा गया। मंज़ूरी मिलने तक यह लाइन बिल पर रहेगी।",
   "Sent for approval. The bill stays open until it is approved.": "मंज़ूरी के लिए भेजा गया। मंज़ूरी मिलने तक बिल खुला रहेगा।",
-  "Void waiting for approval": "रद्द करना मंज़ूरी की प्रतीक्षा में"
+  "Void waiting for approval": "रद्द करना मंज़ूरी की प्रतीक्षा में",
+  "Select rooms": "कमरे चुनें",
+  "Select floor": "मंज़िल चुनें",
+  "Assign open tasks to…": "खुले काम सौंपें…",
+  "Clear assignment": "सौंपना हटाएँ",
+  "{n} rooms updated.": "{n} कमरे अपडेट हुए।",
+  "Room {room}: {error}": "कमरा {room}: {error}"
 }

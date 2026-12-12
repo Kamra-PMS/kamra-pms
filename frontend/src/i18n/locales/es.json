@@ -7629,5 +7629,11 @@
   "Not sent: {reason}": "No enviado: {reason}",
   "Sent for approval. The line stays on the bill until it is approved.": "Enviado para aprobación. La línea sigue en la cuenta hasta que se apruebe.",
   "Sent for approval. The bill stays open until it is approved.": "Enviado para aprobación. La cuenta sigue abierta hasta que se apruebe.",
-  "Void waiting for approval": "Anulación pendiente de aprobación"
+  "Void waiting for approval": "Anulación pendiente de aprobación",
+  "Select rooms": "Seleccionar habitaciones",
+  "Select floor": "Seleccionar planta",
+  "Assign open tasks to…": "Asignar tareas abiertas a…",
+  "Clear assignment": "Quitar asignación",
+  "{n} rooms updated.": "{n} habitaciones actualizadas.",
+  "Room {room}: {error}": "Habitación {room}: {error}"
 }

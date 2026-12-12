@@ -4133,6 +4133,43 @@
      }
     },
     {
+     "name": "hk_bulk_update",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.hk_bulk_update",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.hk_bulk_update"
+       ]
+      },
+      "description": "Many rooms at once from the Housekeeping Board. action: `status` (set\nevery room to `status`), `assign` (hand each room's open task to `user`)\nor `unassign` (clear who has each room's open task). Every room goes\nthrough the single-room rules (set_housekeeping_status, hk_assign_task)\nin its own savepoint, so a refused room does not stop the others: the\nresult lists the rooms done and, per room, why the rest were not.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"rooms\": \"<rooms>\",\n  \"action\": \"<action>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "room_board",
      "request": {
       "method": "POST",

@@ -7593,5 +7593,11 @@
   "Not sent: {reason}": "未发送：{reason}",
   "Sent for approval. The line stays on the bill until it is approved.": "已提交审批。审批通过前，此项仍保留在账单上。",
   "Sent for approval. The bill stays open until it is approved.": "已提交审批。审批通过前，账单保持未结。",
-  "Void waiting for approval": "作废待审批"
+  "Void waiting for approval": "作废待审批",
+  "Select rooms": "选择房间",
+  "Select floor": "选择整层",
+  "Assign open tasks to…": "将未完成任务分配给…",
+  "Clear assignment": "取消分配",
+  "{n} rooms updated.": "已更新 {n} 个房间。",
+  "Room {room}: {error}": "房间 {room}：{error}"
 }

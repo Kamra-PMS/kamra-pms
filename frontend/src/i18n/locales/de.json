@@ -7577,5 +7577,11 @@
   "Not sent: {reason}": "Nicht gesendet: {reason}",
   "Sent for approval. The line stays on the bill until it is approved.": "Zur Freigabe gesendet. Die Position bleibt auf der Rechnung, bis sie freigegeben ist.",
   "Sent for approval. The bill stays open until it is approved.": "Zur Freigabe gesendet. Die Rechnung bleibt offen, bis sie freigegeben ist.",
-  "Void waiting for approval": "Storno wartet auf Freigabe"
+  "Void waiting for approval": "Storno wartet auf Freigabe",
+  "Select rooms": "Zimmer auswählen",
+  "Select floor": "Etage auswählen",
+  "Assign open tasks to…": "Offene Aufgaben zuweisen an…",
+  "Clear assignment": "Zuweisung aufheben",
+  "{n} rooms updated.": "{n} Zimmer aktualisiert.",
+  "Room {room}: {error}": "Zimmer {room}: {error}"
 }

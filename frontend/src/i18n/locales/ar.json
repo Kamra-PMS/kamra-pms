@@ -7591,5 +7591,11 @@
   "Not sent: {reason}": "لم تُرسل: {reason}",
   "Sent for approval. The line stays on the bill until it is approved.": "أُرسل للموافقة. يبقى البند في الفاتورة حتى تتم الموافقة عليه.",
   "Sent for approval. The bill stays open until it is approved.": "أُرسل للموافقة. تبقى الفاتورة مفتوحة حتى تتم الموافقة عليها.",
-  "Void waiting for approval": "الإبطال بانتظار الموافقة"
+  "Void waiting for approval": "الإبطال بانتظار الموافقة",
+  "Select rooms": "تحديد الغرف",
+  "Select floor": "تحديد الطابق",
+  "Assign open tasks to…": "إسناد المهام المفتوحة إلى…",
+  "Clear assignment": "إلغاء الإسناد",
+  "{n} rooms updated.": "تم تحديث {n} غرف.",
+  "Room {room}: {error}": "الغرفة {room}: {error}"
 }

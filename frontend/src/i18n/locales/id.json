@@ -7933,5 +7933,11 @@
   "Not sent: {reason}": "Tidak terkirim: {reason}",
   "Sent for approval. The line stays on the bill until it is approved.": "Dikirim untuk persetujuan. Baris ini tetap di tagihan sampai disetujui.",
   "Sent for approval. The bill stays open until it is approved.": "Dikirim untuk persetujuan. Tagihan tetap terbuka sampai disetujui.",
-  "Void waiting for approval": "Pembatalan menunggu persetujuan"
+  "Void waiting for approval": "Pembatalan menunggu persetujuan",
+  "Select rooms": "Pilih kamar",
+  "Select floor": "Pilih lantai",
+  "Assign open tasks to…": "Tugaskan tugas terbuka ke…",
+  "Clear assignment": "Hapus penugasan",
+  "{n} rooms updated.": "{n} kamar diperbarui.",
+  "Room {room}: {error}": "Kamar {room}: {error}"
 }

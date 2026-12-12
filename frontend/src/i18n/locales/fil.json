@@ -1374,5 +1374,11 @@
   "Not sent: {reason}": "Hindi naipadala: {reason}",
   "Sent for approval. The line stays on the bill until it is approved.": "Ipinadala para sa pag-apruba. Mananatili ang linya sa bill hanggang maaprubahan ito.",
   "Sent for approval. The bill stays open until it is approved.": "Ipinadala para sa pag-apruba. Mananatiling bukas ang bill hanggang maaprubahan ito.",
-  "Void waiting for approval": "Naghihintay ng pag-apruba ang void"
+  "Void waiting for approval": "Naghihintay ng pag-apruba ang void",
+  "Select rooms": "Pumili ng mga kuwarto",
+  "Select floor": "Piliin ang palapag",
+  "Assign open tasks to…": "Ibigay ang bukas na mga gawain kay…",
+  "Clear assignment": "Alisin ang pagtatalaga",
+  "{n} rooms updated.": "{n} kuwarto ang na-update.",
+  "Room {room}: {error}": "Kuwarto {room}: {error}"
 }

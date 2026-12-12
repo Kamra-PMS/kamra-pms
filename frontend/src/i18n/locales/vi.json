@@ -7572,5 +7572,11 @@
   "Not sent: {reason}": "Chưa gửi: {reason}",
   "Sent for approval. The line stays on the bill until it is approved.": "Đã gửi để phê duyệt. Dòng này vẫn ở trên hóa đơn cho đến khi được duyệt.",
   "Sent for approval. The bill stays open until it is approved.": "Đã gửi để phê duyệt. Hóa đơn vẫn mở cho đến khi được duyệt.",
-  "Void waiting for approval": "Hủy món đang chờ phê duyệt"
+  "Void waiting for approval": "Hủy món đang chờ phê duyệt",
+  "Select rooms": "Chọn phòng",
+  "Select floor": "Chọn tầng",
+  "Assign open tasks to…": "Giao việc đang mở cho…",
+  "Clear assignment": "Bỏ giao việc",
+  "{n} rooms updated.": "Đã cập nhật {n} phòng.",
+  "Room {room}: {error}": "Phòng {room}: {error}"
 }
