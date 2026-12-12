@@ -71,6 +71,8 @@ charged to a room arrive from the [POS](/fnb).
 
 ## Add an add-on or a credit
 
+![The Add-on picker on a folio with a gift voucher credit picked and the Give credit button](/img/billing/addon-credit.png)
+
 Your add-ons (**Revenue → Experiences**) can go straight on the bill.
 
 1. Open the folio and find **Add-on** under **Post a charge**.
@@ -86,6 +88,8 @@ their PIN, and it gets a voucher serial.
 
 ## Notes, documents and history
 
+![Folio notes and history on the Notes tab, with one note for the team and who wrote it](/img/billing/folio-notes.png)
+
 At the bottom of every folio is **Folio notes and history**, with three tabs.
 
 - **Notes**: type a note for the team, such as "Company pays room only",
@@ -96,6 +100,8 @@ At the bottom of every folio is **Folio notes and history**, with three tabs.
 - **Audit**: everything that happened on this folio, newest first: charges
   posted, voids, transfers, payments, allowances and invoices, with who
   did it, when, and who approved it. It is read-only.
+
+![The Audit tab: payments, an allowance, a void and charges on the folio, newest first, with who and when](/img/billing/folio-audit.png)
 
 ## Take a payment
 
@@ -130,6 +136,8 @@ the balance. **Copy link** creates the link and copies it, ready to paste
 to the guest (or the booker, if the booking says to contact the booker).
 When the guest pays, the payment posts to the folio by itself.
 
+![The folio's action bar with the payment link amount box set to 500 next to Copy link](/img/billing/payment-link-amount.png)
+
 **Void a payment posted in error.** A payment typed twice, put on the
 wrong folio or entered with the wrong amount can be voided on the same
 business day. In the payments list, press **Void** on that payment, type
@@ -147,6 +155,8 @@ You can't void:
 - a payment that was already partly refunded.
 
 Refund those instead.
+
+![The payments list with a cash payment being voided: the reason typed, the supervisor picked and the Void payment button](/img/billing/void-payment.png)
 
 **Refund money.** At check-out you don't need this: the check-out sheet's
 **Payment** step works out the refund, suggests the mode the money came in
@@ -290,6 +300,8 @@ a room move), charged nights keep their rate or get a credit; see
 
 ## Bill a guest or company without tax
 
+![A guest profile's Profile actions with the Mark tax exempt form open and a certificate number typed as the reason](/img/billing/tax-exempt-mark.png)
+
 Some guests pay no tax by law: a diplomat, an SEZ unit or a government body
 in India, an exempt organisation elsewhere. Only Finance and Hotel Admins
 can do this. A hotel can give it to other roles: see
@@ -308,6 +320,8 @@ An exempt folio charges no tax. Every line on it bills 0%, including the
 nights already posted, and the stay's total drops the tax. A levy (city
 tax, service charge) is still charged; only the tax on it goes. The
 invoice shows **Tax exempt** with the reason.
+
+![An exempt folio: the Tax exempt banner with its reason, Charge tax again, lines with no tax, and Tax exempt above the grand total](/img/billing/tax-exempt-folio.png)
 
 To charge tax again, press **Charge tax again** and type why. The same
 lines get their tax back. A folio that is already invoiced keeps its tax:

@@ -84,6 +84,8 @@ change.
 
 ## Change many rooms at once
 
+![The Housekeeping Board in select mode: three rooms ticked, and the bar with Select all, Clear selection, the Mark buttons, Assign open tasks to and Clear assignment](/img/housekeeping/bulk-select.png)
+
 1. On the Housekeeping Board, press **Select rooms**.
 2. Tap each room you want. Press **Select all** to pick every room the
    board shows now (after your filters), or **Select floor** above a floor.
@@ -165,6 +167,8 @@ a WhatsApp message that the room is ready.
 
 ### Tick the cleaning checklist
 
+![A checkout clean of room 205 on the phone app, with a five-step checklist, two steps ticked and Done greyed out](/img/housekeeping/hk-checklist.png)
+
 When the property has a checklist for the clean, the card shows it under
 **Checklist**. Tick each step as you do it. **Done ✓** stays greyed out
 until every step is ticked. An **Inspection** card shows the same list,
@@ -175,6 +179,8 @@ To set up the lists, open **Housekeeping → Cleaning Checklists** and press
 and a **Room type**, and type the **Steps**, one per line. Leave **Room
 type** blank for a list that every room type without its own list uses.
 Only a Housekeeping Supervisor or Hotel Admin can change the lists.
+
+![The Cleaning Checklists screen: a checkout clean list for every room type, one for the Suite and a stayover clean list](/img/housekeeping/cleaning-checklists.png)
 
 To have every checkout clean checked by a supervisor, turn on **Inspect
 after every checkout clean** in **Settings → Housekeeping**. A finished

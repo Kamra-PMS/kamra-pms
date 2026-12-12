@@ -240,9 +240,14 @@ and the booking page keep the plain price and every free room.
   type the channel may sell each night. Kamra sends the lower of this
   and the rooms really free. Empty or 0 means no limit. If several rows
   share one provider room, the smallest limit counts.
+
+  ![An OTA room mapping row with Channel markup set to Percent, a markup value of 15 and at most 3 rooms for sale](/img/channel-manager/room-mapping-markup.png)
+
 - **Rooms kept for direct sales.** Open the room type in **Revenue →
   Room Types**. Kamra takes this many rooms off what it sends to every
   channel. The desk and the booking page can still sell them.
+
+  ![The Rooms kept for direct sales box on a room type, set to 2](/img/channel-manager/room-type-direct-sales.png)
 
 A saved change goes to the channel manager by itself. The rate parity
 check compares the channel manager's price with the marked-up price,

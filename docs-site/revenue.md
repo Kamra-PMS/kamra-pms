@@ -86,6 +86,8 @@ Two more tabs in the same panel work on the picked nights:
   to arrival, closed to departure and stop-sell, for every rate plan. See
   [Set stay restrictions](#set-stay-restrictions).
 
+![The Rate calendar panel for one Deluxe night on the Occupancy tab, with a one-guest price and an extra adult price](/img/revenue/rate-calendar-occupancy.png)
+
 Each night is kept as a one-night season named like
 `Calendar · DLX · 2026-12-07` (priority 1000), so it shows under **Revenue →
 Seasons**, and the booking page and the channel manager read it like any
@@ -160,6 +162,8 @@ Below the Rate calendar table is the **Excel** bar.
    every row it cannot take with the reason. Nothing is saved yet.
 5. Click **Apply**. Kamra saves all the changes, or none if a row is wrong.
 
+![The Excel bar under the Rate calendar after an import: three changes read from the sheet, with Apply and Cancel](/img/revenue/rate-sheet-preview.png)
+
 Good to know:
 
 - Leave **Price** and **Percent** both blank to take a calendar price away.
@@ -198,6 +202,8 @@ Two optional prices:
   on the booking engine, for example `/stay/deluxe`.
 
 ### Price one room type from another
+
+![A room type set to follow the Standard room type's price plus 20 percent](/img/revenue/room-type-follows.png)
 
 A room type can follow another one's price. For example, Deluxe always sells
 for 20% more than Standard.
@@ -309,6 +315,8 @@ pick the nights, open **Restrictions**, fill in the boxes and click
 named like `Calendar · DLX · 2026-12-07` and show in the Stay restrictions
 list.
 
+![The Rate calendar panel on the Restrictions tab: minimum and maximum nights, a 24-hour cut-off, 180 days max advance and the closed and stop-sell boxes](/img/revenue/rate-calendar-restrictions.png)
+
 When restrictions overlap, the strictest one applies. A quote that breaks
 a restriction is refused and says why. That applies on the desk, the
 booking page, the AI assistant and the [MCP tools](/mcp-tools). On the
@@ -404,6 +412,8 @@ rate plan and a voucher, and is skipped when the desk agrees a rate by
 hand. Existing bookings keep their price.
 
 ## Give an early-bird or last-minute discount
+
+![The Early-bird and last-minute screen with a 10 percent early-bird rule at 30 days and a 500 last-minute rule for the Suite](/img/revenue/early-bird.png)
 
 Guests who book well ahead, or at the last minute, can pay less without a
 code.
@@ -503,6 +513,8 @@ is set through `set_room_rate` (Kamra Agent, MCP or the API) or the Rate
 calendar, not premiums that rise later, staff seasons or quotes.
 
 ### Try the tiers before you rely on them
+
+![Try the tiers for the Standard room over a week: the price before the tiers, at 0, 70 and 85 percent, and at the occupancy on the books now](/img/revenue/tier-simulator.png)
 
 Under the tiers, **Try the tiers** shows what they do to a price. Nothing
 is saved.

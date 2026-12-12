@@ -67,6 +67,8 @@ seconds.
 - **In-house guests** lists everyone staying, their balance and when they
   leave. Click a row for the registration card.
 
+![The New bookings, Cancellations and No-shows tiles on the Today screen](/img/front-desk/today-booking-tiles.png)
+
 ![The arrivals list: each guest with source and payment chips, the room, nights and party size, the GRC and copy check-in link shortcuts, and a Check in button](/img/front-desk/arrivals.png)
 
 ## See everyone in house
@@ -309,6 +311,8 @@ sent.
 
 ### What else the guest can do on the link
 
+![The guest's check-in link on a phone: Your bill with the amount left and Pay online, Add to your stay with add-ons, and Ask the hotel requests](/img/front-desk/guest-link-self-service.png)
+
 The same link stays useful until the stay ends. Below the stay summary the
 guest sees three things:
 
@@ -332,6 +336,8 @@ too.
 
 
 ## Send guest messages automatically
+
+![Settings, Front Desk, Guest messages: the switches for each message by email and WhatsApp, and the booking confirmation subject and text](/img/front-desk/guest-messages-settings.png)
 
 Kamra can message guests by itself at four points of the stay:
 
@@ -715,7 +721,7 @@ happens to those nights:
 | --- | --- | --- | --- |
 | Check-in time / Check-out time | Settings → Stay policies | 14:00 / 11:00 | Printed on the GRC and the online check-in page. |
 | Check in arrivals automatically / Check out departures automatically | Settings → Stay policies → Check-in & check-out | Off | See [Check in and out automatically](#check-in-and-out-automatically). With check-in on, the night audit marks no No Shows. |
-| Guest messages (confirmation, pre-arrival, check-in welcome, check-out thank-you) | Settings → Front Desk → Guest messages | Email off; WhatsApp confirmation on, the rest off | See [Send guest messages automatically](#send-guest-messages-automatically). |
+| Guest messages (confirmation, pre-arrival, check-in welcome, check-out thank-you) | Settings → Front Desk → Guest messages | Email off; WhatsApp confirmation on for a Meta WhatsApp line, the rest off | See [Send guest messages automatically](#send-guest-messages-automatically). |
 | Send links this far ahead | Settings → Front Desk → Guest messages | 2 days | How far ahead of arrival the pre-arrival message goes out. |
 | Require pre-check-in before access details | Settings → Front Desk → Arrivals | Off | Holds back the **Access instructions** (door codes, Wi-Fi) until the guest has checked in online. |
 | Guest ID retention | Settings → Privacy & data | Verify & Discard | Verify & Discard masks ID numbers to the last 4 digits and deletes ID photos at check-out. Store keeps them. |

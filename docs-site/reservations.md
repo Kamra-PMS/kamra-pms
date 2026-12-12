@@ -109,6 +109,8 @@ promotes is removed by the night audit two days after its departure date.
 
 ## Hold a room for an enquiry
 
+![The New booking window for room 204 with Hold as enquiry and the hold length of 24 hours next to it](/img/reservations/hold-as-enquiry.png)
+
 A guest asks about dates but is not ready to book. You can keep the room
 for them for a while without confirming.
 
@@ -121,6 +123,10 @@ for them for a while without confirming.
 The stay is saved with the status Held and takes its room, so nobody else
 can sell it. It shows on the tape chart as a dashed amber bar with the time
 left. The reservation shows the same countdown.
+
+![A held stay on the tape chart: a dashed amber bar on room 204 with the time left](/img/reservations/tape-hold-bar.png)
+
+![The reservation of a held stay: Enquiry hold with the time left, and the Confirm booking and Release hold buttons](/img/reservations/held-stay.png)
 
 Open the reservation to finish it:
 
@@ -201,6 +207,8 @@ Choose why (repairs, house use, owner stay, VIP hold or other), check the
 room**. The block shows on the tape with a lock and in **Room Blocks**.
 You only see **Block room** if your role can manage room blocks.
 
+![The menu on an empty tape chart cell for room 204: New booking and Block room](/img/reservations/tape-cell-menu.png)
+
 ![The tape chart for two weeks: rooms grouped by type, guest bars, and the position row with rooms sold per day](/img/reservations/tape-chart.png)
 
 1. Click (or tap) a guest's bar. A panel opens with the room, the dates
@@ -237,7 +245,11 @@ shows **Free instead:** with the rooms that are free for those dates:
 rooms of the same type first, then other types. Click one to pick it,
 check the price and click **Move to** the room.
 
+![The Change room window after a drop on a booked room: Room 201 is booked for these dates, and Free instead lists 204, 205 and rooms of other types](/img/reservations/free-rooms.png)
+
 ### Stays waiting for a room
+
+![The tape chart with the view buttons Day to Hourly and the Waiting for a room list open: two stays with no room and an enquiry hold](/img/reservations/tape-waiting.png)
 
 Click **Waiting for a room** at the top of the tape chart. A list opens
 beside the chart with every stay in the dates you see that still needs
@@ -330,7 +342,7 @@ the folio; see [Billing](/billing).
      on the record.
 6. Click **Confirm cancellation**.
 
-![Cancelling a booking on its arrival day: inside the 2-day window, so the first night will be charged, with the reason, note and waive option](/img/reservations/cancel-preview.png)
+![Cancelling a booking three days before arrival: the free-cancellation line, the reason and note, and the choices Charge per policy, Charge one night and Charge nothing](/img/reservations/cancel-fee-choice.png)
 
 Kamra gives a cancellation number (CXL-…) and posts any fee to the folio.
 Click **Print / share the confirmation letter** for a letter to send the

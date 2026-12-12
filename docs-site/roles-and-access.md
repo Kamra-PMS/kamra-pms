@@ -71,6 +71,8 @@ to people there.
 
 ## Copy a role
 
+![The Copy a role window: Copy from Front Desk, the new role name, and Can see guest phone and email unticked](/img/settings/copy-role.png)
+
 A Hotel Admin can start a new role from one that already exists, without
 Desk:
 
@@ -99,6 +101,8 @@ A person whose roles all lack it sees contact details masked, like
 screen, list, search, report and CSV export, to Desk, to the REST API,
 to Claude (MCP) and to the in-app Kamra Agent. Desk exports are refused
 for them, because a file can't be masked.
+
+![A guest profile as a person without guest contact sees it: the phone number masked](/img/settings/masked-contact.png)
 
 The hotel still uses the real details. Booking confirmations, guest
 messages and payment links sent by Kamra still reach the guest. The

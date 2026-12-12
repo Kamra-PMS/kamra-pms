@@ -106,6 +106,8 @@ The desk can choose instead of the policy:
   posts as a room night at the booked rate, not as a fee, and nothing else
   is charged.
 
+![The Mark no-show window: Void all remaining nights or Keep the first night, then Charge per policy, Charge one night or Charge nothing](/img/night-audit/no-show-choices.png)
+
 Anything other than **Void all remaining nights** with **Charge per
 policy** needs a reason, which goes on the record. The same people who
 mark the no-show make the choice. After you confirm,
@@ -349,6 +351,8 @@ see [MCP tools](/mcp-tools#night-audit). The page's endpoints
 [API reference](/api-reference#night-audit-end-of-day-checklist-audit-pack).
 
 ## Check-in while the audit is overdue
+
+![The last check-in step saying the night audit for an earlier date has not run, and that you approve this check-in as a supervisor](/img/night-audit/check-in-blocked.png)
 
 Once the audit time (**Run at** plus **Wait after that time**) has passed
 and the last business day is still open, Kamra stops check-in. The same

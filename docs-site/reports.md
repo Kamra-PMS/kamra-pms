@@ -58,6 +58,8 @@ figures count room nights and room revenue the night audit has posted. If
 the properties use different currencies, the group total shows **Mixed
 currencies** for money.
 
+![Group performance: occupancy, ADR, RevPAR and room revenue for each property and the group, with last year under each figure](/img/reports/group-performance.png)
+
 ## Check the hotel on your phone
 
 **Reports → Owner view** (also under **Revenue** and **Finance**, or
@@ -231,9 +233,13 @@ started before today counts only its nights from today. **Last year**
 shows the same figures at the same point a year ago, once you have
 bookings that old. Cancelled bookings are left out.
 
+![The Pickup card: bookings, room nights and revenue booked today, in the last 7 days and in the last 30 days](/img/reports/pickup.png)
+
 **Booking window** shows how many days before arrival guests booked, for
 stays arriving between the two dates (the last 90 days to start with). It
 groups them from **Same day** to **91+ days** and gives the average.
+
+![The Booking window card: bookings and room nights by how far ahead guests booked, from Same day to 91+ days, with the average](/img/reports/booking-window.png)
 
 ## Check guest-request response times
 

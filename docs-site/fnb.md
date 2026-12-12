@@ -141,6 +141,8 @@ so it never blocks a dish.
 
 ## Guest QR ordering
 
+![Guest QR ordering switched on for an outlet: the outlet's QR code, its link, the number of table codes and Print QR codes](/img/fnb/outlet-qr-ordering.png)
+
 Guests can order from their phone. They scan a QR code, see the outlet's
 menu and send an order. They do not pay on the page.
 
@@ -155,10 +157,14 @@ in their room gives their room number and last name, and Kamra checks that
 they are checked in. A checked-in guest also sees **Order food and drinks**
 on their online check-in page, which orders to their room without typing.
 
+![The guest's order page on a phone for table T4: the menu by section and Your order with two dishes and Send order](/img/fnb/guest-order-page.png)
+
 The order shows in the POS under **Open, not sent to kitchen**, marked
 **QR**. Open it, check the dishes and press **Accept and send**: it goes to
 the kitchen like any KOT. Press **Decline** to cancel it with a reason. A
 guest can send at most 10 orders an hour from one phone.
+
+![A QR order in the POS: the note that a guest sent it, the Accept and send and Decline buttons, and the dishes not sent yet](/img/fnb/pos-qr-accept.png)
 
 ## The table map
 
@@ -222,6 +228,9 @@ Hall, Patio…) or search a table.
     overdue bills, the till warns or refuses. Finance or a Hotel Admin can
     override a refusal with a reason.
   - A bill on a room can't go to a company. Post it to the room instead.
+
+  ![The Settle window for table T7: cash, card, UPI and bank transfer, Charge to the guest's room, and Bill to a company with Northwind Analytics picked](/img/fnb/settle-bill-to-company.png)
+
 - **Split** moves chosen items onto a new bill, with their kitchen status
   kept. The totals always add up to the original.
 - **Discounts**: **Add discount** takes an amount off the bill.
