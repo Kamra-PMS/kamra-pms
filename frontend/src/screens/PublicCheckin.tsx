@@ -14,6 +14,7 @@ import { adoptUiLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { adoptGuestLanguage } from "../lib/dir"
 import { LanguageSwitcher } from "../components/LanguageSwitcher"
+import { GuestOrderCard } from "./GuestOrderCard"
 
 
 /** Downscale a picked/captured photo so the upload stays small (max edge
@@ -272,6 +273,7 @@ export default function PublicCheckin() {
             stay.status here is the pre-check-in status, not the stay status */}
         {token && <GuestSelfServiceCard token={token} />}
         {token && <GuestLaundryCard token={token} />}
+        {token && <GuestOrderCard token={token} />}
 
         {done ? (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-800">

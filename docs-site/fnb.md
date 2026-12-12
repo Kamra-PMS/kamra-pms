@@ -139,6 +139,27 @@ cannot change its choices; void it and add it again.
 Bulk upload does not set choices. A group with no choices is not asked for,
 so it never blocks a dish.
 
+## Guest QR ordering
+
+Guests can order from their phone. They scan a QR code, see the outlet's
+menu and send an order. They do not pay on the page.
+
+To turn it on, open **F&B → Outlets**, open the outlet and switch on
+**Guest QR ordering**. Press **Print QR codes** to print one code for the
+outlet and one for each table in the outlet's table list. Put each table
+code on its table. Switching it off makes every printed code stop working;
+switching it on again makes new codes.
+
+A guest at a table sends the order to that table. A guest who wants food
+in their room gives their room number and last name, and Kamra checks that
+they are checked in. A checked-in guest also sees **Order food and drinks**
+on their online check-in page, which orders to their room without typing.
+
+The order shows in the POS under **Open, not sent to kitchen**, marked
+**QR**. Open it, check the dishes and press **Accept and send**: it goes to
+the kitchen like any KOT. Press **Decline** to cancel it with a reason. A
+guest can send at most 10 orders an hour from one phone.
+
 ## The table map
 
 Each table tile shows its state: **Vacant**, **Running** (bill open, not

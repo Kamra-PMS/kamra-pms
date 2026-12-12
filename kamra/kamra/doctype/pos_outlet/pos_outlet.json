@@ -24,7 +24,8 @@
   "receipt_design",
   "print_barcode",
   "tables",
-  "waiters"
+  "waiters",
+  "guest_order_code"
  ],
  "fields": [
   {
@@ -141,12 +142,21 @@
    "label": "Waiters",
    "options": "POS Outlet Waiter",
    "description": "Staff the till offers in its Waiter box. No login needed. Untick Active when someone leaves; past bills keep the name."
+  },
+  {
+   "description": "Set when guest QR ordering is on: the secret part of this outlet's QR links. Turning it off clears it, and old QR codes stop working.",
+   "fieldname": "guest_order_code",
+   "fieldtype": "Data",
+   "label": "Guest QR ordering code",
+   "no_copy": 1,
+   "read_only": 1,
+   "unique": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-29 12:00:00.000000",
+ "modified": "2026-12-12 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "POS Outlet",
