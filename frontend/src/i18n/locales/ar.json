@@ -7355,5 +7355,13 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "إذا تخطيت هذا تبقى الغرفة على فاتورة الضيف. يمكنك لاحقًا استخدام تغيير الشركة في الفاتورة.",
   "The room is billed to {account}. The guest pays only the extras.": "الغرفة محمّلة على {account}. يدفع الضيف الإضافات فقط.",
   "Bill the room to {account}?": "تحميل الغرفة على {account}؟",
-  "Yes, bill the room": "نعم، حمّل الغرفة"
+  "Yes, bill the room": "نعم، حمّل الغرفة",
+  "Channel markup": "زيادة سعر القناة",
+  "Markup value": "قيمة الزيادة",
+  "Most rooms for sale": "أقصى عدد غرف للبيع",
+  "Rooms kept for direct sales": "غرف محجوزة للبيع المباشر",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "تضاف فقط إلى الأسعار المرسلة إلى خطة الأسعار هذه. يحتفظ مكتب الاستقبال وصفحة الحجز بالسعر العادي",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "نسبة مئوية: 15 ترسل 115 لليلة سعرها 100. مبلغ: يضاف إلى كل ليلة",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "أقصى عدد من غرف هذا النوع يمكن للقناة بيعه كل ليلة. فارغ أو 0: بلا حد",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "لا تُعرض أبدًا على مدير القنوات. يمكن لمكتب الاستقبال وصفحة الحجز بيعها. 0 = كل غرفة شاغرة تذهب إلى القنوات"
 }

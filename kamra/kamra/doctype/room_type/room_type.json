@@ -59,7 +59,8 @@
   "sb_media",
   "media",
   "disabled",
-  "overbooking_pct"
+  "overbooking_pct",
+  "channel_hold_back"
  ],
  "fields": [
   {
@@ -377,12 +378,19 @@
    "fieldtype": "Percent",
    "label": "Overbooking Allowance %",
    "description": "Overrides the property-wide allowance when set."
+  },
+  {
+   "fieldname": "channel_hold_back",
+   "fieldtype": "Int",
+   "label": "Rooms kept for direct sales",
+   "non_negative": 1,
+   "description": "Never offered to the channel manager: the desk and the booking page can still sell them. 0: every free room goes to the channels."
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-04 10:00:00.000000",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Room Type",

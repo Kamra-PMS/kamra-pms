@@ -7393,5 +7393,13 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Si lo omites, la habitación se queda en la cuenta del huésped. Más adelante puedes usar Cambiar empresa en la cuenta.",
   "The room is billed to {account}. The guest pays only the extras.": "La habitación se carga a {account}. El huésped paga solo los extras.",
   "Bill the room to {account}?": "¿Cargar la habitación a {account}?",
-  "Yes, bill the room": "Sí, cargar la habitación"
+  "Yes, bill the room": "Sí, cargar la habitación",
+  "Channel markup": "Recargo del canal",
+  "Markup value": "Valor del recargo",
+  "Most rooms for sale": "Máximo de habitaciones a la venta",
+  "Rooms kept for direct sales": "Habitaciones reservadas para venta directa",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "Solo se suma a los precios enviados a este plan de tarifa. La recepción y la página de reservas mantienen el precio normal",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "Porcentaje: 15 envía 115 para una noche de 100. Importe: se suma a cada noche",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "Máximo de habitaciones de este tipo que el canal puede vender cada noche. Vacío o 0: sin límite",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Nunca se ofrecen al gestor de canales. La recepción y la página de reservas aún pueden venderlas. 0 = toda habitación libre va a los canales"
 }

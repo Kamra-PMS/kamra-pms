@@ -7336,5 +7336,13 @@
   "Every property you have access to, in one list.": "वे सभी प्रॉपर्टी जिन तक आपकी पहुँच है, एक ही सूची में।",
   "All owners": "सभी मालिक",
   "Guest, room or reference": "अतिथि, कमरा या रेफ़रेंस",
-  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।"
+  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।",
+  "Channel markup": "चैनल मार्कअप",
+  "Markup value": "मार्कअप मान",
+  "Most rooms for sale": "बिक्री के लिए अधिकतम कमरे",
+  "Rooms kept for direct sales": "सीधी बिक्री के लिए रखे कमरे",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "केवल इस रेट प्लान को भेजे गए दामों में जुड़ता है। डेस्क और बुकिंग पेज सामान्य दाम रखते हैं",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "प्रतिशत: 100 की रात के लिए 15 पर 115 भेजा जाता है। राशि: हर रात में जुड़ती है",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "इस प्रकार के अधिकतम कमरे जो चैनल हर रात बेच सकता है। खाली या 0: कोई सीमा नहीं",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "चैनल मैनेजर को कभी नहीं दिए जाते। डेस्क और बुकिंग पेज इन्हें फिर भी बेच सकते हैं। 0 = हर खाली कमरा चैनलों को जाता है"
 }

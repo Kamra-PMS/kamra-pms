@@ -7336,5 +7336,13 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "Channel markup": "Nyongeza ya bei ya chaneli",
+  "Markup value": "Kiasi cha nyongeza",
+  "Most rooms for sale": "Vyumba vingi zaidi vya kuuzwa",
+  "Rooms kept for direct sales": "Vyumba vilivyowekwa kwa mauzo ya moja kwa moja",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "Huongezwa tu kwenye bei zinazotumwa kwa mpango huu wa bei. Mapokezi na ukurasa wa kuhifadhi hubaki na bei ya kawaida",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "Asilimia: 15 hutuma 115 kwa usiku wa 100. Kiasi: huongezwa kwa kila usiku",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "Idadi kubwa zaidi ya vyumba vya aina hii ambavyo chaneli inaweza kuuza kila usiku. Tupu au 0: hakuna kikomo",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Havitolewi kamwe kwa channel manager. Mapokezi na ukurasa wa kuhifadhi bado vinaweza kuviuza. 0 = kila chumba kilicho wazi kinaenda kwa chaneli"
 }

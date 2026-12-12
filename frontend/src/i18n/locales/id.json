@@ -7704,5 +7704,13 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Jika dilewati, kamar tetap ada di tagihan tamu. Nanti Anda masih bisa memakai Ganti perusahaan di tagihan.",
   "The room is billed to {account}. The guest pays only the extras.": "Kamar ditagihkan ke {account}. Tamu hanya membayar biaya tambahan.",
   "Bill the room to {account}?": "Tagihkan kamar ke {account}?",
-  "Yes, bill the room": "Ya, tagihkan kamar"
+  "Yes, bill the room": "Ya, tagihkan kamar",
+  "Channel markup": "Markup kanal",
+  "Markup value": "Nilai markup",
+  "Most rooms for sale": "Kamar terbanyak yang dijual",
+  "Rooms kept for direct sales": "Kamar disimpan untuk penjualan langsung",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "Hanya ditambahkan ke harga yang dikirim ke paket tarif ini. Resepsionis dan halaman pemesanan tetap memakai harga biasa",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "Persen: 15 mengirim 115 untuk malam seharga 100. Jumlah: ditambahkan ke setiap malam",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "Jumlah kamar tipe ini terbanyak yang boleh dijual kanal setiap malam. Kosong atau 0: tanpa batas",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Tidak pernah ditawarkan ke channel manager. Resepsionis dan halaman pemesanan tetap bisa menjualnya. 0 = setiap kamar kosong masuk ke kanal"
 }

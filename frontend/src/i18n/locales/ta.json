@@ -7425,5 +7425,13 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "எல்லாம் இருக்கும்போது ஒவ்வொரு பொருளையும் டிக் செய்யவும். சில காணவில்லை என்றால், எத்தனை உள்ளன என்று அமைக்கவும்.",
   "{time} has already passed today. Pick {now} or later.": "{time} இன்று ஏற்கனவே கடந்துவிட்டது. {now} அல்லது அதற்குப் பிறகான நேரத்தைத் தேர்ந்தெடுக்கவும்.",
   "{n} h": "{n} மணி",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்.",
+  "Channel markup": "சேனல் கூடுதல் விலை",
+  "Markup value": "கூடுதல் விலை மதிப்பு",
+  "Most rooms for sale": "விற்பனைக்கு அதிகபட்ச அறைகள்",
+  "Rooms kept for direct sales": "நேரடி விற்பனைக்கு வைத்த அறைகள்",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "இந்த ரேட் பிளானுக்கு அனுப்பும் விலைகளில் மட்டும் சேர்க்கப்படும். டெஸ்க் மற்றும் முன்பதிவு பக்கம் வழக்கமான விலையை வைத்திருக்கும்",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "சதவீதம்: 100 இரவுக்கு 15 என்றால் 115 அனுப்பும். தொகை: ஒவ்வொரு இரவுக்கும் சேர்க்கப்படும்",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "இந்த வகையில் சேனல் ஒவ்வொரு இரவும் விற்கக்கூடிய அதிகபட்ச அறைகள். காலி அல்லது 0: வரம்பு இல்லை",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "சேனல் மேனேஜருக்கு ஒருபோதும் வழங்கப்படாது. டெஸ்க் மற்றும் முன்பதிவு பக்கம் இன்னும் விற்கலாம். 0 = ஒவ்வொரு காலி அறையும் சேனல்களுக்குச் செல்லும்"
 }

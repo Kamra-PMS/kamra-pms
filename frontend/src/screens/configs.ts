@@ -112,6 +112,7 @@ export const roomTypesConfig: ScreenConfig = {
     { field: "google_maps_url", label: "Google Maps link", type: "data" },
     { field: "latitude", label: "Latitude", type: "float" },
     { field: "longitude", label: "Longitude", type: "float" },
+    { field: "channel_hold_back", label: "Rooms kept for direct sales", type: "int", hint: "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels" },
     { field: "disabled", label: "Disabled", type: "check" },
   ],
   extra: RoomTypeMedia,
@@ -1023,6 +1024,9 @@ export const channelRoomMappingsConfig: ScreenConfig = {
     { field: "external_room_id", label: "Provider room ID", type: "data", required: true },
     { field: "external_rate_id", label: "Provider rate plan ID", type: "data" },
     { field: "rate_plan", label: "Rate plan", type: "link", linkDoctype: "Rate Plan", linkPropertyScoped: true, hint: "Empty: the room type's base price" },
+    { field: "markup_type", label: "Channel markup", type: "select", options: ["Percent", "Amount"], hint: "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price" },
+    { field: "markup_value", label: "Markup value", type: "float", dependsOn: (d) => !!d.markup_type, hint: "Percent: 15 sends 115 for a 100 night. Amount: added to each night" },
+    { field: "max_rooms", label: "Most rooms for sale", type: "int", hint: "The most rooms of this type the channel may sell each night. Empty or 0: no limit" },
   ],
 }
 

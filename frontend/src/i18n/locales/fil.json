@@ -1101,5 +1101,13 @@
   "Every property you have access to, in one list.": "Lahat ng property na may access ka, sa iisang listahan.",
   "All owners": "Lahat ng may-ari",
   "Guest, room or reference": "Bisita, kuwarto o reference",
-  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan."
+  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan.",
+  "Channel markup": "Dagdag-presyo ng channel",
+  "Markup value": "Halaga ng dagdag",
+  "Most rooms for sale": "Pinakamaraming kuwartong ibebenta",
+  "Rooms kept for direct sales": "Mga kuwartong itinabi para sa direktang benta",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "Idinadagdag lang sa mga presyong ipinapadala sa rate plan na ito. Ang desk at ang booking page ay nananatili sa karaniwang presyo",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "Percent: 15 ay nagpapadala ng 115 para sa gabing 100. Halaga: idinadagdag sa bawat gabi",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "Pinakamaraming kuwarto ng ganitong uri na maibebenta ng channel bawat gabi. Walang laman o 0: walang limitasyon",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Hindi kailanman iniaalok sa channel manager. Maaari pa ring ibenta ng desk at ng booking page. 0 = lahat ng bakanteng kuwarto ay napupunta sa mga channel"
 }

@@ -426,7 +426,28 @@ def _cells(conn, kind: str, windows: list[tuple[str, str]]) -> dict:
 	for start, end in windows:
 		for ext_id, days in fn(conn, start, end).items():
 			out.setdefault(ext_id, {}).update(days)
+	if kind != "availability":
+		_mark_up(conn.name, out)
 	return out
+
+
+def _mark_up(connection: str, cells: dict) -> None:
+	"""Each provider rate plan's prices with its mapping's channel markup
+	(channel_manager.channel_price), before they are compared with what was
+	sent: Channel ARI State and the rate parity check hold the marked-up
+	price. Rates per occupancy are marked up one by one."""
+	from kamra.channel_manager import channel_price, channel_terms
+	terms = {str(t.external_rate_id): t for t in channel_terms(connection)
+	         if t.external_rate_id and t.markup_type and t.markup_value}
+	for rate_id, days in cells.items():
+		m = terms.get(str(rate_id))
+		if not m:
+			continue
+		for cell in days.values():
+			if cell.get("rate") is not None:
+				cell["rate"] = channel_price(cell["rate"], m)
+			for r in cell.get("rates") or []:
+				r["rate"] = channel_price(r["rate"], m)
 
 
 def _key(change: dict) -> tuple:
@@ -682,7 +703,8 @@ def _source(doc, method) -> tuple[str, str | None, str | None, str] | None:
 		            _dates(doc.end_date, before and before.end_date))
 		return (doc.property, *w, "restrictions") if w else None
 	if dt in _HORIZON_SOURCES:
-		return doc.property, None, None, "restrictions"
+		held = dt == "Room Type" and before and before.get("channel_hold_back") != doc.get("channel_hold_back")
+		return doc.property, None, None, "both" if held else "restrictions"
 	if dt == "Room":
 		if method == "on_update":
 			if not before:
