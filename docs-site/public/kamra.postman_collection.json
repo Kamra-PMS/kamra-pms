@@ -21779,6 +21779,138 @@
      }
     },
     {
+     "name": "guest_stay_info",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.guest_stay_info",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.guest_stay_info"
+       ]
+      },
+      "description": "The guest's bill, the add-ons they can buy and the requests they sent,\nfor the self-service part of the check-in page.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"<token>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "guest_pay",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.guest_pay",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.guest_pay"
+       ]
+      },
+      "description": "A gateway payment link for the balance, or a part of it. The money\nposts to the folio when the gateway reports it paid (the payment-link\nwebhook), never on the page's word.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"<token>\",\n  \"amount\": 1000\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "guest_add_addon",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.guest_add_addon",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.guest_add_addon"
+       ]
+      },
+      "description": "The guest buys an add-on from the catalogue. Priced from the catalogue\nlike an add-on chosen at booking, kept on the booking and posted to the\nbill with its tax.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"<token>\",\n  \"experience\": \"<experience>\",\n  \"qty\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "guest_request",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.guest_request",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.guest_request"
+       ]
+      },
+      "description": "The guest asks for something. It becomes a service ticket on the\nRequests board, like one the desk logs.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"<token>\",\n  \"kind\": \"<kind>\",\n  \"note\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "book",
      "request": {
       "method": "POST",

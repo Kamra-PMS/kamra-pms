@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **597 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -8824,6 +8824,57 @@ or the folio; staff count and price the bag at the door (status
 | `token` | yes |  |
 | `notes` | no | `''` |
 | `express` | no | `0` |
+
+### `kamra.public_api.guest_stay_info` <Badge type='tip' text='public' />
+
+**GET/POST**
+
+The guest's bill, the add-ons they can buy and the requests they sent,
+for the self-service part of the check-in page.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `token` | yes |  |
+
+### `kamra.public_api.guest_pay` <Badge type='tip' text='public' />
+
+**POST**
+
+A gateway payment link for the balance, or a part of it. The money
+posts to the folio when the gateway reports it paid (the payment-link
+webhook), never on the page's word.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `token` | yes |  |
+| `amount` | no | `0` |
+
+### `kamra.public_api.guest_add_addon` <Badge type='tip' text='public' />
+
+**POST**
+
+The guest buys an add-on from the catalogue. Priced from the catalogue
+like an add-on chosen at booking, kept on the booking and posted to the
+bill with its tax.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `token` | yes |  |
+| `experience` | yes |  |
+| `qty` | no | `1` |
+
+### `kamra.public_api.guest_request` <Badge type='tip' text='public' />
+
+**POST**
+
+The guest asks for something. It becomes a service ticket on the
+Requests board, like one the desk logs.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `token` | yes |  |
+| `kind` | yes |  |
+| `note` | no | `''` |
 
 ### `kamra.public_api.book` <Badge type='tip' text='public' />
 

@@ -7341,5 +7341,22 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Überspringen Sie das, bleibt die Einheit auf der Rechnung des Gastes. Später können Sie auf der Rechnung noch „Firma ändern“ nutzen.",
   "The room is billed to {account}. The guest pays only the extras.": "Die Einheit wird auf {account} gebucht. Der Gast zahlt nur die Extras.",
   "Bill the room to {account}?": "Die Einheit auf {account} buchen?",
-  "Yes, bill the room": "Ja, die Einheit buchen"
+  "Yes, bill the room": "Ja, die Einheit buchen",
+  "Your bill": "Ihre Rechnung",
+  "Amount to pay": "Zu zahlender Betrag",
+  "Pay online": "Online bezahlen",
+  "Nothing is due right now.": "Derzeit ist nichts offen.",
+  "Add to your stay": "Zu Ihrem Aufenthalt hinzufügen",
+  "plus {rate}% tax": "zzgl. {rate}% Steuer",
+  "Ask the hotel": "Hotel anfragen",
+  "Extra pillow": "Extra Kissen",
+  "Fresh towels": "Frische Handtücher",
+  "Something else": "Etwas anderes",
+  "Tell us what you need": "Sagen Sie uns, was Sie brauchen",
+  "Anything to add? (optional)": "Noch etwas hinzufügen? (optional)",
+  "Your message": "Ihre Nachricht",
+  "Couldn't send - please try again.": "Senden fehlgeschlagen - bitte erneut versuchen.",
+  "Couldn't start the payment - check the amount and try again.": "Zahlung konnte nicht gestartet werden - bitte Betrag prüfen und erneut versuchen.",
+  "Added to your bill.": "Zu Ihrer Rechnung hinzugefügt.",
+  "Request sent - the team will take care of it.": "Anfrage gesendet - das Team kümmert sich darum."
 }

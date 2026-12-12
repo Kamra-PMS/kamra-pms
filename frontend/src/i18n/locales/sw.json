@@ -7336,5 +7336,22 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "Your bill": "Bili yako",
+  "Amount to pay": "Kiasi cha kulipa",
+  "Pay online": "Lipa mtandaoni",
+  "Nothing is due right now.": "Hakuna deni kwa sasa.",
+  "Add to your stay": "Ongeza kwenye malazi yako",
+  "plus {rate}% tax": "pamoja na kodi ya {rate}%",
+  "Ask the hotel": "Omba hoteli",
+  "Extra pillow": "Mto wa ziada",
+  "Fresh towels": "Taulo safi",
+  "Something else": "Kitu kingine",
+  "Tell us what you need": "Tuambie unachohitaji",
+  "Anything to add? (optional)": "Kuna la kuongeza? (si lazima)",
+  "Your message": "Ujumbe wako",
+  "Couldn't send - please try again.": "Imeshindwa kutuma - tafadhali jaribu tena.",
+  "Couldn't start the payment - check the amount and try again.": "Imeshindwa kuanza malipo - angalia kiasi na ujaribu tena.",
+  "Added to your bill.": "Imeongezwa kwenye bili yako.",
+  "Request sent - the team will take care of it.": "Ombi limetumwa - timu italishughulikia."
 }

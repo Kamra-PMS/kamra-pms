@@ -7336,5 +7336,22 @@
   "Every property you have access to, in one list.": "वे सभी प्रॉपर्टी जिन तक आपकी पहुँच है, एक ही सूची में।",
   "All owners": "सभी मालिक",
   "Guest, room or reference": "अतिथि, कमरा या रेफ़रेंस",
-  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।"
+  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।",
+  "Your bill": "आपका बिल",
+  "Amount to pay": "भुगतान की राशि",
+  "Pay online": "ऑनलाइन भुगतान करें",
+  "Nothing is due right now.": "अभी कुछ भी बकाया नहीं है।",
+  "Add to your stay": "अपने ठहराव में जोड़ें",
+  "plus {rate}% tax": "साथ में {rate}% टैक्स",
+  "Ask the hotel": "होटल से कहें",
+  "Extra pillow": "अतिरिक्त तकिया",
+  "Fresh towels": "साफ़ तौलिये",
+  "Something else": "कुछ और",
+  "Tell us what you need": "बताइए आपको क्या चाहिए",
+  "Anything to add? (optional)": "कुछ और जोड़ना है? (वैकल्पिक)",
+  "Your message": "आपका संदेश",
+  "Couldn't send - please try again.": "भेजा नहीं जा सका - कृपया फिर से कोशिश करें।",
+  "Couldn't start the payment - check the amount and try again.": "भुगतान शुरू नहीं हो सका - राशि जाँचें और फिर से कोशिश करें।",
+  "Added to your bill.": "आपके बिल में जोड़ दिया गया।",
+  "Request sent - the team will take care of it.": "रिक्वेस्ट भेज दी गई - टीम इसका ध्यान रखेगी।"
 }

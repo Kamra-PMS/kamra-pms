@@ -7393,5 +7393,22 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",
   "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
   "Bill the room to {account}?": "Cobrar o quarto em {account}?",
-  "Yes, bill the room": "Sim, cobrar o quarto"
+  "Yes, bill the room": "Sim, cobrar o quarto",
+  "Your bill": "A sua conta",
+  "Amount to pay": "Valor a pagar",
+  "Pay online": "Pagar online",
+  "Nothing is due right now.": "Não há nada em dívida agora.",
+  "Add to your stay": "Adicionar à sua estadia",
+  "plus {rate}% tax": "mais {rate}% de imposto",
+  "Ask the hotel": "Pedir ao hotel",
+  "Extra pillow": "Almofada extra",
+  "Fresh towels": "Toalhas limpas",
+  "Something else": "Outra coisa",
+  "Tell us what you need": "Diga-nos o que precisa",
+  "Anything to add? (optional)": "Algo a acrescentar? (opcional)",
+  "Your message": "A sua mensagem",
+  "Couldn't send - please try again.": "Não foi possível enviar - tente novamente.",
+  "Couldn't start the payment - check the amount and try again.": "Não foi possível iniciar o pagamento - verifique o valor e tente novamente.",
+  "Added to your bill.": "Adicionado à sua conta.",
+  "Request sent - the team will take care of it.": "Pedido enviado - a equipa vai tratar disso."
 }

@@ -7357,5 +7357,22 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "跳过的话，房费仍留在宾客的账单上。之后仍可在账单上使用「更换公司」。",
   "The room is billed to {account}. The guest pays only the extras.": "房费已记入 {account}。宾客只需支付额外消费。",
   "Bill the room to {account}?": "将房费记入 {account}？",
-  "Yes, bill the room": "是，记入房费"
+  "Yes, bill the room": "是，记入房费",
+  "Your bill": "您的账单",
+  "Amount to pay": "支付金额",
+  "Pay online": "在线支付",
+  "Nothing is due right now.": "目前没有应付款项。",
+  "Add to your stay": "添加到您的住宿",
+  "plus {rate}% tax": "另加 {rate}% 税",
+  "Ask the hotel": "向酒店提出需求",
+  "Extra pillow": "加一个枕头",
+  "Fresh towels": "干净毛巾",
+  "Something else": "其他需求",
+  "Tell us what you need": "告诉我们您需要什么",
+  "Anything to add? (optional)": "还有要补充的吗？（可选）",
+  "Your message": "您的留言",
+  "Couldn't send - please try again.": "发送失败，请重试。",
+  "Couldn't start the payment - check the amount and try again.": "无法发起支付，请检查金额后重试。",
+  "Added to your bill.": "已添加到您的账单。",
+  "Request sent - the team will take care of it.": "需求已发送，团队会尽快处理。"
 }
