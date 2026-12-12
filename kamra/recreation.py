@@ -8,7 +8,11 @@ recorded on the visit. It is an operational receipt, not a tax invoice
 and not a room folio - registering a recreation customer does not create
 a stay.
 
-Then: per-facility plans, renewals and expiry; QR passes for members
+Then (#877): an overview of today, a check-in desk that verifies before
+it admits, bookings that are Pending, Confirmed, Checked In, Completed,
+Cancelled or No Show, and memberships that can be frozen and extended.
+
+Before that: per-facility plans, renewals and expiry; QR passes for members
 and in-house guests; spa treatments booked with a therapist and a room,
 and pool or court sessions, never double-booked; walk-in and membership
 cash through the till with a printable receipt; the reports and a
@@ -84,6 +88,17 @@ def _inside(facility: str) -> int:
 	return frappe.db.count("Recreation Visit", {"facility": facility, "status": "In"})
 
 
+def _state(row) -> str:
+	"""What a facility card says: Closed (out of hours or maintenance),
+	Full, Near capacity (80% or more inside) or Open."""
+	cap = int(row.capacity or 1)
+	if not row.open_now:
+		return "Closed"
+	if row.inside >= cap:
+		return "Full"
+	return "Near capacity" if cap > 1 and row.inside >= 0.8 * cap else "Open"
+
+
 def _charge_type(category: str) -> str:
 	return "Spa" if category in SPA_CHARGE else "Misc"
 
@@ -139,6 +154,7 @@ def desk(property: str) -> dict:
 		row["open_now"] = _open_now(row)
 		row["opens"] = str(as_time(row.opens) or "") or None
 		row["closes"] = str(as_time(row.closes) or "") or None
+		row["state"] = _state(row)
 	visits = frappe.get_all(
 		"Recreation Visit",
 		filters={"property": property, "status": "In"},
@@ -149,6 +165,8 @@ def desk(property: str) -> dict:
 		"Recreation Plan", filters={"property": property},
 		fields=["name", "plan_name", "facility", "period", "price", "visit_limit"],
 		order_by="plan_name asc")
+	for row in plans:
+		row["facilities"] = plan_facilities(row.name)
 	customers = frappe.get_all(
 		"Recreation Customer", filters={"property": property},
 		fields=["name", "full_name", "phone"],
@@ -162,7 +180,8 @@ def desk(property: str) -> dict:
 def save_facility(property: str, facility_name: str, category: str = "Gym",
                   capacity: int = 1, access: str = "Both", price: float = 0,
                   status: str = "Open", opens: str | None = None,
-                  closes: str | None = None, name: str | None = None) -> dict:
+                  closes: str | None = None, name: str | None = None,
+                  slot_minutes: int | None = None) -> dict:
 	payload = {
 		"property": property,
 		"facility_name": (facility_name or "").strip(),
@@ -174,6 +193,8 @@ def save_facility(property: str, facility_name: str, category: str = "Gym",
 		"opens": opens or None,
 		"closes": closes or None,
 	}
+	if slot_minutes is not None:  # pool or court sessions; 0 for none
+		payload["slot_minutes"] = max(0, cint(slot_minutes))
 	if name and frappe.db.exists("Recreation Facility", name):
 		doc = frappe.get_doc("Recreation Facility", name)
 		if doc.property != property:
@@ -298,6 +319,95 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None) -> dict:
 	        "ends_on": str(doc.ends_on), "amount": doc.amount, "receipt": doc.name}
 
 
+def _note(doc, action: str, days: int = 0, note: str | None = None) -> None:
+	doc.append("history", {"changed_on": nowdate(), "action": action, "days": days,
+	                       "ends_on": doc.ends_on, "note": (note or "").strip()[:140] or None})
+	doc.save()
+
+
+@frappe.whitelist(methods=["POST"])
+@require_roles(*DESK, scope={"membership": "Recreation Membership"})
+def freeze_membership(membership: str, note: str | None = None) -> dict:
+	"""Pause (suspend) a membership: it covers no visits while frozen, and
+	unfreezing adds the frozen days to its end."""
+	doc = frappe.get_doc("Recreation Membership", membership, for_update=True)
+	if doc.status != "Active" or getdate(doc.ends_on) < getdate(nowdate()):
+		frappe.throw(_("Only an active membership can be frozen."))
+	doc.status = "Frozen"
+	doc.frozen_on = nowdate()
+	_note(doc, "Freeze", 0, note)
+	return {"name": doc.name, "status": doc.status, "ends_on": str(doc.ends_on)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_roles(*DESK, scope={"membership": "Recreation Membership"})
+def unfreeze_membership(membership: str, note: str | None = None) -> dict:
+	doc = frappe.get_doc("Recreation Membership", membership, for_update=True)
+	if doc.status != "Frozen":
+		frappe.throw(_("That membership is not frozen."))
+	days = max((getdate(nowdate()) - getdate(doc.frozen_on or nowdate())).days, 0)
+	doc.ends_on = add_days(doc.ends_on, days)
+	doc.status = "Active"
+	doc.frozen_on = None
+	_note(doc, "Unfreeze", days, note)
+	return {"name": doc.name, "status": doc.status, "ends_on": str(doc.ends_on), "days": days}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_roles("Hotel Admin", scope={"membership": "Recreation Membership"})
+def extend_membership(membership: str, days: int, note: str | None = None) -> dict:
+	"""Add days to a membership without charging, e.g. to make up for a
+	closed pool. An expired one that now reaches today is active again."""
+	days = cint(days)
+	if not 1 <= days <= 366:
+		frappe.throw(_("Extend by 1 to 366 days."))
+	doc = frappe.get_doc("Recreation Membership", membership, for_update=True)
+	if doc.status == "Cancelled":
+		frappe.throw(_("A cancelled membership can't be extended."))
+	doc.ends_on = add_days(doc.ends_on, days)
+	if doc.status == "Expired" and getdate(doc.ends_on) >= getdate(nowdate()):
+		doc.status = "Active"
+	_note(doc, "Extend", days, note)
+	return {"name": doc.name, "status": doc.status, "ends_on": str(doc.ends_on)}
+
+
+def _memberships(customer: str, facility: str | None = None) -> list[dict]:
+	"""A customer's memberships, newest first, with the visits left and
+	the facilities each opens (`opens_here` for `facility`)."""
+	names = {}
+	out = []
+	for m in frappe.get_all(
+			"Recreation Membership",
+			filters={"customer": customer, "status": ["!=", "Cancelled"]},
+			fields=["name", "plan", "plan_name", "status", "starts_on", "ends_on",
+			        "visits_used", "frozen_on"],
+			order_by="ends_on desc"):
+		limit = cint(frappe.db.get_value("Recreation Plan", m.plan, "visit_limit"))
+		opens = plan_facilities(m.plan)
+		for f in opens:
+			if f not in names:
+				names[f] = frappe.db.get_value("Recreation Facility", f, "facility_name")
+		out.append({
+			"name": m.name, "plan_name": m.plan_name, "status": m.status,
+			"starts_on": str(m.starts_on), "ends_on": str(m.ends_on),
+			"frozen_on": str(m.frozen_on) if m.frozen_on else None,
+			"visits_left": max(limit - cint(m.visits_used), 0) if limit else None,
+			"facilities": [names[f] for f in opens],
+			"opens_here": (not opens or facility in opens) if facility else None,
+		})
+	return out
+
+
+def _expiring(property: str, days: int = 7) -> list[dict]:
+	today = nowdate()
+	return frappe.get_all(
+		"Recreation Membership",
+		filters={"property": property, "status": "Active",
+		         "ends_on": ["between", [today, add_days(today, days)]]},
+		fields=["name", "customer", "customer_name", "plan_name", "ends_on"],
+		order_by="ends_on asc")
+
+
 def expire_memberships() -> int:
 	"""Daily: memberships past their last day are Expired."""
 	names = frappe.get_all("Recreation Membership", pluck="name",
@@ -320,58 +430,67 @@ def check_in(facility: str, reservation: str | None = None,
 	return _enter(facility, reservation, customer, complimentary, mode)
 
 
-def _enter(facility, reservation=None, customer=None, complimentary=0,
-           mode="Cash", booking=None) -> dict:
-	fac = frappe.get_doc("Recreation Facility", facility)
-	frappe.db.get_value("Recreation Facility", fac.name, "name", for_update=True)
+def _assess(fac, reservation=None, customer=None, complimentary=0, booking=None) -> dict:
+	"""Whether this person may come into this facility now, and how they
+	pay. `problems` lists every reason to turn them away; empty means
+	check_in lets them in."""
 	price = flt(booking.price) if booking else flt(fac.price)
 	treatment = booking.treatment if booking else None
-	pay_by = mode or "Cash"
+	inside = _inside(fac.name)
+	out = {"who": "", "kind": None, "guest": None, "room": None, "membership": None,
+	       "mode": "Complimentary", "amount": 0.0, "inside": inside,
+	       "capacity": int(fac.capacity or 1), "problems": []}
+	problems = out["problems"]
 	if not _open_now(fac):
-		frappe.throw(_("{0} is not open.").format(fac.facility_name))
-	if _inside(fac.name) >= int(fac.capacity or 1):
-		frappe.throw(_("{0} is at capacity ({1}).").format(fac.facility_name, fac.capacity))
+		problems.append(_("{0} is not open.").format(fac.facility_name))
+	if inside >= int(fac.capacity or 1):
+		problems.append(_("{0} is at capacity ({1}).").format(fac.facility_name, fac.capacity))
 	if bool(reservation) == bool(customer):
-		frappe.throw(_("Say who is coming in: a checked-in guest or an external customer."))
-	today = nowdate()
-	who = ""
-	guest = None
-	membership = None
+		problems.append(_("Say who is coming in: a checked-in guest or an external customer."))
+		return out
 	covered = None
-	mode = "Complimentary"
-	amount = 0.0
 	if reservation:
 		res = frappe.db.get_value(
 			"Reservation", reservation,
-			["status", "property", "guest", "guest_name"], as_dict=True)
+			["status", "property", "guest", "guest_name", "room"], as_dict=True)
 		if not res or res.property != fac.property or res.status != "Checked In":
-			frappe.throw(_("That guest is not checked in at this property."))
-		guest = res.guest
-		who = res.guest_name or _("Guest")
-		covered = None
+			problems.append(_("That guest is not checked in at this property."))
+			return out
+		out.update(kind="guest", guest=res.guest, room=res.room,
+		           who=res.guest_name or _("Guest"))
 	else:
 		cust = frappe.db.get_value(
 			"Recreation Customer", customer, ["property", "full_name"], as_dict=True)
 		if not cust or cust.property != fac.property:
-			frappe.throw(_("That customer is not at this property."))
-		who = cust.full_name
+			problems.append(_("That customer is not at this property."))
+			return out
+		out.update(kind="customer", who=cust.full_name)
 		# a membership opens the facility; a treatment is paid for
-		covered = None if treatment else _covering(customer, fac, today)
+		covered = None if treatment else _covering(customer, fac, nowdate())
 	if covered:
-		membership = covered.name
-		mode = "Membership"
+		out.update(membership=covered.name, mode="Membership")
 	elif reservation and fac.access == "Paid" and cint(complimentary):
-		frappe.throw(_("{0} is paid access. Complimentary is not available.").format(fac.facility_name))
+		problems.append(_("{0} is paid access. Complimentary is not available.").format(fac.facility_name))
 	elif (fac.access == "Complimentary" and not treatment) or price == 0 or (
 		reservation and cint(complimentary) and fac.access == "Both"
 	):
-		mode = "Complimentary"
-	elif reservation:
-		mode = "Folio"
-		amount = price
+		pass
 	else:
-		mode = "Cash"
-		amount = price
+		out.update(mode="Folio" if reservation else "Cash", amount=price)
+	return out
+
+
+def _enter(facility, reservation=None, customer=None, complimentary=0,
+           mode="Cash", booking=None) -> dict:
+	fac = frappe.get_doc("Recreation Facility", facility)
+	frappe.db.get_value("Recreation Facility", fac.name, "name", for_update=True)
+	treatment = booking.treatment if booking else None
+	pay_by = mode or "Cash"
+	check = _assess(fac, reservation, customer, complimentary, booking)
+	if check["problems"]:
+		frappe.throw(check["problems"][0])
+	who, guest, membership = check["who"], check["guest"], check["membership"]
+	mode, amount = check["mode"], check["amount"]
 	visit = frappe.get_doc({
 		"doctype": "Recreation Visit",
 		"property": fac.property,
@@ -393,7 +512,7 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		_take(fac.property, amount, pay_by, f"Recreation {visit.name}")
 	if booking:
 		frappe.db.set_value("Recreation Booking", booking.name,
-		                    {"status": "Arrived", "visit": visit.name})
+		                    {"status": "Checked In", "visit": visit.name})
 	if mode == "Folio":
 		from kamra.api import _post_folio_charge
 		from kamra.folio import open_folio
@@ -421,7 +540,81 @@ def check_out(visit: str) -> dict:
 	doc.status = "Out"
 	doc.ended_at = now_datetime()
 	doc.save()
+	if doc.booking:
+		frappe.db.set_value("Recreation Booking", doc.booking, "status", "Completed")
 	return {"name": doc.name, "status": doc.status}
+
+
+@frappe.whitelist()
+@require_roles(*DESK, scope={"facility": "Recreation Facility",
+                             "customer": "Recreation Customer", "reservation": "Reservation"})
+def verify(facility: str, customer: str | None = None, reservation: str | None = None,
+           code: str | None = None, complimentary: int = 0) -> dict:
+	"""What check_in would do, without doing it: who this is (a scanned
+	pass, a guest or a customer), their memberships and visits left,
+	whether one opens this facility, room left inside, how they pay, and
+	every reason to turn them away (`problems`)."""
+	if code:
+		kind, name = read_pass(code)
+		customer, reservation = (name, None) if kind == "C" else (None, name)
+	fac = frappe.get_doc("Recreation Facility", facility)
+	check = _assess(fac, reservation, customer, complimentary)
+	check.pop("guest")
+	return {**check, "customer": customer, "reservation": reservation,
+	        "facility_name": fac.facility_name,
+	        "memberships": _memberships(customer, fac.name)
+	        if check["kind"] == "customer" else []}
+
+
+@frappe.whitelist()
+@require_roles(*DESK)
+def find(property: str, q: str) -> list[dict]:
+	"""Desk search: in-house guests (name, room or booking number) and
+	recreation customers (name, phone or number)."""
+	q = (q or "").strip()
+	if len(q) < 2:
+		return []
+	like = f"%{q}%"
+	stays = frappe.get_all(
+		"Reservation", filters={"property": property, "status": "Checked In"},
+		or_filters={"guest_name": ["like", like], "room": ["like", like], "name": ["like", like]},
+		fields=["name", "guest_name", "room"], limit=10)
+	customers = frappe.get_all(
+		"Recreation Customer", filters={"property": property},
+		or_filters={"full_name": ["like", like], "phone": ["like", like], "name": ["like", like]},
+		fields=["name", "full_name", "phone"], limit=10)
+	return [{"kind": "guest", "reservation": s.name, "label": s.guest_name, "detail": s.room}
+	        for s in stays] + [
+		{"kind": "customer", "customer": c.name, "label": c.full_name, "detail": c.phone}
+		for c in customers]
+
+
+@frappe.whitelist()
+@require_roles(*DESK, "Finance")
+def overview(property: str) -> dict:
+	"""Today at a glance: visitors, who is inside, guests against outside
+	customers, memberships, today's treatments and sessions, revenue."""
+	today = nowdate()
+	day = ["between", [f"{today} 00:00:00", f"{today} 23:59:59"]]
+	visits = frappe.get_all("Recreation Visit", filters={"property": property, "started_at": day},
+	                        fields=["reservation"])
+	booked = frappe.get_all(
+		"Recreation Booking",
+		filters={"property": property, "starts_at": day,
+		         "status": ["not in", ["Cancelled", "No Show"]]},
+		fields=["treatment"])
+	guests = sum(1 for v in visits if v.reservation)
+	treatments = sum(1 for b in booked if b.treatment)
+	return {
+		"visitors": len(visits),
+		"inside": frappe.db.count("Recreation Visit", {"property": property, "status": "In"}),
+		"guests": guests, "external": len(visits) - guests,
+		"active_memberships": frappe.db.count("Recreation Membership", {
+			"property": property, "status": "Active", "ends_on": [">=", today]}),
+		"expiring": _expiring(property),
+		"treatments": treatments, "sessions": len(booked) - treatments,
+		"revenue": revenue(property, today)["total"],
+	}
 
 
 @frappe.whitelist()
@@ -463,12 +656,14 @@ def _dt(value) -> datetime:
 	return get_datetime(value)
 
 
+# a booking holds its place unless it was cancelled or a no-show
+_HOLDS = "status IN ('Pending', 'Confirmed', 'Checked In', 'Completed')"
 _OVERLAP = {
-	"facility": """SELECT name FROM `tabRecreation Booking`
-		WHERE facility = %(value)s AND status IN ('Booked', 'Arrived')
+	"facility": f"""SELECT name FROM `tabRecreation Booking`
+		WHERE facility = %(value)s AND {_HOLDS}
 		  AND starts_at < %(ends)s AND ends_at > %(starts)s""",
-	"therapist": """SELECT name FROM `tabRecreation Booking`
-		WHERE therapist = %(value)s AND status IN ('Booked', 'Arrived')
+	"therapist": f"""SELECT name FROM `tabRecreation Booking`
+		WHERE therapist = %(value)s AND {_HOLDS}
 		  AND starts_at < %(ends)s AND ends_at > %(starts)s""",
 }
 
@@ -514,10 +709,12 @@ def facility_slots(facility: str, day: str | None = None) -> list[dict]:
                              "customer": "Recreation Customer"})
 def book(facility: str, starts_at: str, reservation: str | None = None,
          customer: str | None = None, treatment: str | None = None,
-         therapist: str | None = None, ends_at: str | None = None) -> dict:
+         therapist: str | None = None, ends_at: str | None = None,
+         pending: int = 0) -> dict:
 	"""Book a treatment (with a therapist, in a treatment room) or a pool /
 	court session. The end comes from the treatment's minutes or the
-	facility's session minutes unless given."""
+	facility's session minutes unless given. `pending` books it
+	unconfirmed; it holds the place all the same."""
 	fac = frappe.get_doc("Recreation Facility", facility)
 	# one booking at a time per room and per therapist: the overlap counts
 	# below run under these locks
@@ -568,11 +765,12 @@ def book(facility: str, starts_at: str, reservation: str | None = None,
 		"facility": fac.name, "facility_name": fac.facility_name,
 		"treatment": treatment or None, "therapist": therapist or None,
 		"starts_at": starts, "ends_at": ends, "reservation": reservation,
-		"customer": customer, "who": who, "status": "Booked",
+		"customer": customer, "who": who,
+		"status": "Pending" if cint(pending) else "Confirmed",
 		"price": flt(tr.price) if tr else flt(fac.price),
 	}).insert()
 	return {"name": doc.name, "starts_at": str(doc.starts_at),
-	        "ends_at": str(doc.ends_at), "price": doc.price}
+	        "ends_at": str(doc.ends_at), "price": doc.price, "status": doc.status}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -581,7 +779,7 @@ def arrive(booking: str, complimentary: int = 0, mode: str = "Cash") -> dict:
 	"""The booked guest or customer is here: it becomes a visit, paid like
 	one (the treatment's price, else the facility's)."""
 	doc = frappe.get_doc("Recreation Booking", booking, for_update=True)
-	if doc.status != "Booked":
+	if doc.status not in ("Pending", "Confirmed"):
 		frappe.throw(_("That booking is already {0}.").format(_(doc.status).lower()))
 	return _enter(doc.facility, doc.reservation, doc.customer, complimentary, mode,
 	              booking=doc)
@@ -589,9 +787,20 @@ def arrive(booking: str, complimentary: int = 0, mode: str = "Cash") -> dict:
 
 @frappe.whitelist(methods=["POST"])
 @require_roles(*DESK, scope={"booking": "Recreation Booking"})
+def confirm_booking(booking: str) -> dict:
+	doc = frappe.get_doc("Recreation Booking", booking)
+	if doc.status != "Pending":
+		frappe.throw(_("That booking is already {0}.").format(_(doc.status).lower()))
+	doc.status = "Confirmed"
+	doc.save()
+	return {"name": doc.name, "status": doc.status}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_roles(*DESK, scope={"booking": "Recreation Booking"})
 def cancel_booking(booking: str, no_show: int = 0) -> dict:
 	doc = frappe.get_doc("Recreation Booking", booking)
-	if doc.status != "Booked":
+	if doc.status not in ("Pending", "Confirmed"):
 		frappe.throw(_("That booking is already {0}.").format(_(doc.status).lower()))
 	doc.status = "No Show" if cint(no_show) else "Cancelled"
 	doc.save()
@@ -600,15 +809,32 @@ def cancel_booking(booking: str, no_show: int = 0) -> dict:
 
 @frappe.whitelist()
 @require_roles(*DESK)
-def bookings(property: str, day: str | None = None) -> list[dict]:
-	day = str(getdate(day or nowdate()))
-	return frappe.get_all(
-		"Recreation Booking",
-		filters={"property": property,
-		         "starts_at": ["between", [f"{day} 00:00:00", f"{day} 23:59:59"]]},
+def bookings(property: str, day: str | None = None, days: int = 1,
+             facility: str | None = None, therapist: str | None = None,
+             status: str | None = None) -> list[dict]:
+	"""Bookings from `day` for `days` days (a week view is 7), optionally
+	for one facility, one therapist or one status. `payment` is how the
+	visit was paid once they arrived (Folio, Cash, Membership,
+	Complimentary), empty before."""
+	start = getdate(day or nowdate())
+	end = add_days(start, min(max(cint(days), 1), 31) - 1)
+	filters = {"property": property,
+	           "starts_at": ["between", [f"{start} 00:00:00", f"{end} 23:59:59"]]}
+	for key, value in (("facility", facility), ("therapist", therapist), ("status", status)):
+		if value:
+			filters[key] = value
+	rows = frappe.get_all(
+		"Recreation Booking", filters=filters,
 		fields=["name", "facility", "facility_name", "treatment", "therapist",
-		        "starts_at", "ends_at", "who", "status", "price", "visit"],
+		        "starts_at", "ends_at", "who", "reservation", "customer", "status",
+		        "price", "visit"],
 		order_by="starts_at asc")
+	visits = [r.visit for r in rows if r.visit]
+	paid = dict(frappe.get_all("Recreation Visit", filters={"name": ["in", visits]},
+	                           fields=["name", "payment_mode"], as_list=True)) if visits else {}
+	for r in rows:
+		r["payment"] = paid.get(r.visit)
+	return rows
 
 
 @frappe.whitelist(methods=["POST"])
@@ -797,12 +1023,7 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		"property": property, "status": "Active", "ends_on": [">=", today]})
 	expired = frappe.db.count("Recreation Membership", {
 		"property": property, "status": ["in", ["Active", "Expired"]], "ends_on": ["<", today]})
-	expiring = frappe.get_all(
-		"Recreation Membership",
-		filters={"property": property, "status": "Active",
-		         "ends_on": ["between", [today, add_days(today, 7)]]},
-		fields=["name", "customer", "customer_name", "plan_name", "ends_on"],
-		order_by="ends_on asc")
+	expiring = _expiring(property)
 	for f in by_facility.values():
 		f["revenue"] = round(f["revenue"], 2)
 	return {
@@ -834,6 +1055,15 @@ def membership_ledger(customer: str) -> dict:
 		             "ref": m.name, "detail": f"{m.plan_name} {m.starts_on} - {m.ends_on}",
 		             "status": m.status, "charged": flt(m.amount),
 		             "paid": flt(m.amount) if m.paid else 0.0})
+		for h in frappe.get_all(
+				"Recreation Membership Change",
+				filters={"parent": m.name, "parenttype": "Recreation Membership"},
+				fields=["name", "changed_on", "action", "days", "ends_on", "note"], order_by="idx asc"):
+			rows.append({"at": str(h.changed_on), "kind": h.action, "ref": h.name,
+			             "detail": " · ".join(filter(None, [
+			             	m.plan_name, _("{0} days").format(h.days) if h.days else None,
+			             	_("ends {0}").format(h.ends_on), h.note])),
+			             "charged": 0.0, "paid": 0.0})
 	used: dict[str, int] = {}
 	for v in frappe.get_all(
 			"Recreation Visit", filters={"customer": customer},
@@ -852,4 +1082,5 @@ def membership_ledger(customer: str) -> dict:
 	charged = round(sum(r["charged"] for r in rows), 2)
 	paid = round(sum(r["paid"] for r in rows), 2)
 	return {"customer": cust.name, "full_name": cust.full_name, "entries": rows,
+	        "memberships": _memberships(customer),
 	        "charged": charged, "paid": paid, "owed": round(charged - paid, 2)}

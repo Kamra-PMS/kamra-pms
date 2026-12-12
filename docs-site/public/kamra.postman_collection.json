@@ -12857,6 +12857,117 @@
      }
     },
     {
+     "name": "freeze_membership",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.freeze_membership",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.freeze_membership"
+       ]
+      },
+      "description": "Pause (suspend) a membership: it covers no visits while frozen, and\nunfreezing adds the frozen days to its end.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"membership\": \"<membership>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "unfreeze_membership",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.unfreeze_membership",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.unfreeze_membership"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"membership\": \"<membership>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "extend_membership",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.extend_membership",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.extend_membership"
+       ]
+      },
+      "description": "Add days to a membership without charging, e.g. to make up for a\nclosed pool. An expired one that now reaches today is active again.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"membership\": \"<membership>\",\n  \"days\": \"<days>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "check_in",
      "request": {
       "method": "POST",
@@ -12922,6 +13033,117 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"visit\": \"<visit>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "verify",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.verify",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.verify"
+       ]
+      },
+      "description": "What check_in would do, without doing it: who this is (a scanned\npass, a guest or a customer), their memberships and visits left,\nwhether one opens this facility, room left inside, how they pay, and\nevery reason to turn them away (`problems`).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"facility\": \"<facility>\",\n  \"reservation\": \"RES-2026-00001\",\n  \"complimentary\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "find",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.find",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.find"
+       ]
+      },
+      "description": "Desk search: in-house guests (name, room or booking number) and\nrecreation customers (name, phone or number).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"q\": \"<q>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "overview",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.overview",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.overview"
+       ]
+      },
+      "description": "Today at a glance: visitors, who is inside, guests against outside\ncustomers, memberships, today's treatments and sessions, revenue.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -13029,10 +13251,10 @@
         "kamra.recreation.book"
        ]
       },
-      "description": "Book a treatment (with a therapist, in a treatment room) or a pool /\ncourt session. The end comes from the treatment's minutes or the\nfacility's session minutes unless given.",
+      "description": "Book a treatment (with a therapist, in a treatment room) or a pool /\ncourt session. The end comes from the treatment's minutes or the\nfacility's session minutes unless given. `pending` books it\nunconfirmed; it holds the place all the same.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"facility\": \"<facility>\",\n  \"starts_at\": \"<starts_at>\",\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "raw": "{\n  \"facility\": \"<facility>\",\n  \"starts_at\": \"<starts_at>\",\n  \"reservation\": \"RES-2026-00001\",\n  \"pending\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -13070,6 +13292,43 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"booking\": \"<booking>\",\n  \"complimentary\": 0,\n  \"mode\": \"Cash\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "confirm_booking",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.confirm_booking",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.confirm_booking"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"booking\": \"<booking>\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -13140,10 +13399,10 @@
         "kamra.recreation.bookings"
        ]
       },
-      "description": "",
+      "description": "Bookings from `day` for `days` days (a week view is 7), optionally\nfor one facility, one therapist or one status. `payment` is how the\nvisit was paid once they arrived (Folio, Cash, Membership,\nComplimentary), empty before.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"days\": 1\n}",
        "options": {
         "raw": {
          "language": "json"

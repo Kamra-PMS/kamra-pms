@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **600 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -5290,6 +5290,7 @@ Facilities, who is inside, plans and customers for the desk.
 | `opens` | no | `None` |
 | `closes` | no | `None` |
 | `name` | no | `None` |
+| `slot_minutes` | no | `None` |
 
 ### `kamra.recreation.save_plan`
 
@@ -5346,6 +5347,40 @@ when it has already lapsed).
 | `paid` | no | `1` |
 | `mode` | no | `'Cash'` |
 
+### `kamra.recreation.freeze_membership`
+
+**POST**
+
+Pause (suspend) a membership: it covers no visits while frozen, and
+unfreezing adds the frozen days to its end.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `note` | no | `None` |
+
+### `kamra.recreation.unfreeze_membership`
+
+**POST**
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `note` | no | `None` |
+
+### `kamra.recreation.extend_membership`
+
+**POST** · roles: `Hotel Admin`
+
+Add days to a membership without charging, e.g. to make up for a
+closed pool. An expired one that now reaches today is active again.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `days` | yes |  |
+| `note` | no | `None` |
+
 ### `kamra.recreation.check_in`
 
 **POST**
@@ -5370,6 +5405,46 @@ on a membership. Capacity and hours are enforced. A walk-in pays by
 | Param | Required | Default |
 | --- | --- | --- |
 | `visit` | yes |  |
+
+### `kamra.recreation.verify`
+
+**GET/POST**
+
+What check_in would do, without doing it: who this is (a scanned
+pass, a guest or a customer), their memberships and visits left,
+whether one opens this facility, room left inside, how they pay, and
+every reason to turn them away (`problems`).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `facility` | yes |  |
+| `customer` | no | `None` |
+| `reservation` | no | `None` |
+| `code` | no | `None` |
+| `complimentary` | no | `0` |
+
+### `kamra.recreation.find`
+
+**GET/POST**
+
+Desk search: in-house guests (name, room or booking number) and
+recreation customers (name, phone or number).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `q` | yes |  |
+
+### `kamra.recreation.overview`
+
+**GET/POST** · roles: `Finance`
+
+Today at a glance: visitors, who is inside, guests against outside
+customers, memberships, today's treatments and sessions, revenue.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
 
 ### `kamra.recreation.revenue`
 
@@ -5399,7 +5474,8 @@ also on the guest bill.
 
 Book a treatment (with a therapist, in a treatment room) or a pool /
 court session. The end comes from the treatment's minutes or the
-facility's session minutes unless given.
+facility's session minutes unless given. `pending` books it
+unconfirmed; it holds the place all the same.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5410,6 +5486,7 @@ facility's session minutes unless given.
 | `treatment` | no | `None` |
 | `therapist` | no | `None` |
 | `ends_at` | no | `None` |
+| `pending` | no | `0` |
 
 ### `kamra.recreation.arrive`
 
@@ -5424,6 +5501,14 @@ one (the treatment's price, else the facility's).
 | `complimentary` | no | `0` |
 | `mode` | no | `'Cash'` |
 
+### `kamra.recreation.confirm_booking`
+
+**POST**
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `booking` | yes |  |
+
 ### `kamra.recreation.cancel_booking`
 
 **POST**
@@ -5437,10 +5522,19 @@ one (the treatment's price, else the facility's).
 
 **GET/POST**
 
+Bookings from `day` for `days` days (a week view is 7), optionally
+for one facility, one therapist or one status. `payment` is how the
+visit was paid once they arrived (Folio, Cash, Membership,
+Complimentary), empty before.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
 | `day` | no | `None` |
+| `days` | no | `1` |
+| `facility` | no | `None` |
+| `therapist` | no | `None` |
+| `status` | no | `None` |
 
 ### `kamra.recreation.save_treatment`
 

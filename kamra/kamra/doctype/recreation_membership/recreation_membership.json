@@ -16,7 +16,9 @@
   "amount",
   "paid",
   "payment_mode",
-  "renewed_from"
+  "renewed_from",
+  "frozen_on",
+  "history"
  ],
  "fields": [
   {
@@ -69,7 +71,7 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Active\nExpired\nCancelled",
+   "options": "Active\nFrozen\nExpired\nCancelled",
    "default": "Active",
    "reqd": 1
   },
@@ -103,10 +105,23 @@
    "label": "Renewal Of",
    "options": "Recreation Membership",
    "read_only": 1
+  },
+  {
+   "fieldname": "frozen_on",
+   "fieldtype": "Date",
+   "label": "Frozen On",
+   "read_only": 1
+  },
+  {
+   "fieldname": "history",
+   "fieldtype": "Table",
+   "label": "History",
+   "options": "Recreation Membership Change",
+   "read_only": 1
   }
  ],
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Recreation Membership",
