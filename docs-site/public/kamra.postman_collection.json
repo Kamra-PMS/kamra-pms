@@ -1511,10 +1511,10 @@
         "kamra.api.add_folio_charge"
        ]
       },
-      "description": "",
+      "description": "Post a charge typed at the desk. tax_inclusive=1 reads `amount` as the\nprice with the tax in it and takes the tax out; 0 adds the tax on top.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"charge_type\": \"<charge_type>\",\n  \"description\": \"<description>\",\n  \"amount\": 1000,\n  \"gst_rate\": 0,\n  \"is_alcohol\": 0,\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"charge_type\": \"<charge_type>\",\n  \"description\": \"<description>\",\n  \"amount\": 1000,\n  \"gst_rate\": 0,\n  \"is_alcohol\": 0,\n  \"reservation\": \"RES-2026-00001\",\n  \"tax_inclusive\": 0\n}",
        "options": {
         "raw": {
          "language": "json"

@@ -50,13 +50,18 @@ A folio opens by itself at check-in. Until it is settled it is a
 2. Pick the charge type (**Food & Beverage**, **Minibar**, **Laundry**,
    **Spa**, **Early Check-in**, **Late Checkout**, **Pet Charge**,
    **Discount** or **Misc**).
-3. Type a description and the amount before tax.
+3. Type a description and the amount.
 4. Pick the tax rate. For food, drink and minibar charges there is no
    choice: the form shows the F&B rate from your country pack, for
    example **GST 5% (F&B rate)**. Tick **Alcohol** for drinks with
    alcohol; they take a rate you pick. The tax name (GST, VAT…) follows
    your country pack.
-5. Press **Post**.
+5. Tick **GST inclusive** (or **VAT inclusive**) when the amount already
+   has the tax in it, the price on your laundry or spa list for example.
+   Kamra takes the tax out, so the bill shows the amount you typed. It
+   starts ticked when your property quotes room rates with tax in them.
+   Leave it clear to add the tax on top.
+6. Press **Post**.
 
 ![The Post a charge and Record a payment cards under the bill: a minibar charge shows the fixed GST 5% F&B rate, with the allowance row below](/img/billing/post-charge.png)
 

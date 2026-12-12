@@ -33,6 +33,8 @@ const inr = (n: unknown) =>
 interface InvoiceData {
   /** the levy's name where it can be chosen per charge, else null */
   levy?: string | null
+  /** the property quotes its rates with tax in them */
+  rates_include_tax?: boolean
   folio: {
     name: string
     property?: string
@@ -289,6 +291,8 @@ export default function FolioView() {
   const [charge, setCharge] = useState({
     charge_type: "Food & Beverage", description: "", amount: "", gst_rate: "5",
     is_alcohol: false, levy: true,
+    // null: as the property quotes its rates (data.rates_include_tax)
+    tax_inclusive: null as boolean | null,
   })
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [voidFor, setVoidFor] = useState<string | null>(null)
@@ -1568,6 +1572,18 @@ export default function FolioView() {
                 />
                 {t("Alcohol")}
               </label>)}
+              {!noTax && (
+              <label className="flex items-center gap-1.5 text-sm text-zinc-600">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-brand-600"
+                  checked={charge.tax_inclusive ?? !!data.rates_include_tax}
+                  onChange={(e) =>
+                    setCharge({ ...charge, tax_inclusive: e.target.checked })
+                  }
+                />
+                {t("{tax} inclusive", { tax: taxLabel() })}
+              </label>)}
               {data.levy && charge.charge_type !== "Stolen / Damaged Items" && (
               <label className="flex items-center gap-1.5 text-sm text-zinc-600">
                 <input
@@ -1594,6 +1610,7 @@ export default function FolioView() {
                         : Number(shownRate || (rates[0] ?? 0)),
                       is_alcohol: charge.is_alcohol ? 1 : 0,
                       levy: charge.levy ? 1 : 0,
+                      tax_inclusive: !noTax && (charge.tax_inclusive ?? !!data.rates_include_tax) ? 1 : 0,
                     }),
                   )
                 }

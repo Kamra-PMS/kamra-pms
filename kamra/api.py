@@ -1777,7 +1777,9 @@ def add_folio_charge(folio: str, charge_type: str, description: str,
                      amount: float, gst_rate: float = 0,
                      posting_date: str | None = None, is_alcohol: int = 0,
                      reservation: str | None = None,
-                     levy: int | None = None):
+                     levy: int | None = None, tax_inclusive: int = 0):
+	"""Post a charge typed at the desk. tax_inclusive=1 reads `amount` as the
+	price with the tax in it and takes the tax out; 0 adds the tax on top."""
 	_refuse_opening_balance(charge_type)
 	_refuse_discount_charge(charge_type)
 	# check what the caller sent, before the hotel's own rules pick a rate
@@ -1785,7 +1787,8 @@ def add_folio_charge(folio: str, charge_type: str, description: str,
 		frappe.db.get_value("Folio", folio, "property"), amount, gst_rate)
 	return _post_folio_charge(folio, charge_type, description, amount,
 	                          gst_rate, posting_date, is_alcohol, reservation,
-	                          levy=None if levy is None else cint(levy))
+	                          levy=None if levy is None else cint(levy),
+	                          tax_inclusive=bool(cint(tax_inclusive)))
 
 
 def _refuse_discount_charge(charge_type: str):
@@ -1812,7 +1815,8 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
                        amount: float, gst_rate: float = 0,
                        posting_date: str | None = None, is_alcohol: int = 0,
                        reservation: str | None = None, levy: int | None = None,
-                       rate_is_final: bool = False, key: str | None = None):
+                       rate_is_final: bool = False, key: str | None = None,
+                       tax_inclusive: bool = False):
 	"""Put one charge on a bill. Not whitelisted and does no amount or rate
 	check: a caller that takes an amount or rate from outside calls
 	_check_charge_amount_and_tax on it first. Code that posts rates the
@@ -1825,7 +1829,8 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
 	own service charge, deposits, penalties). Tax goes on top either way.
 
 	`rate_is_final` keeps `gst_rate` as given, 0 included: for a line already
-	taxed on the document it comes from. `key` is stored on the line."""
+	taxed on the document it comes from. `key` is stored on the line.
+	`tax_inclusive` reads `amount` as the price with the tax in it."""
 	_refuse_opening_balance(charge_type)
 	doc = frappe.get_doc("Folio", folio)
 	if doc.status == "Closed":
@@ -1856,7 +1861,7 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
 		"idempotency_key": key,
 	}
 	from kamra.folio import _recalculate, add_extra_lines
-	new_lines = add_extra_lines(doc, line, levy)
+	new_lines = add_extra_lines(doc, line, levy, tax_included=tax_inclusive)
 	_recalculate(doc)
 	doc.save()
 	charge = doc.charges[-new_lines]
@@ -3819,7 +3824,7 @@ def folio_invoice(folio: str):
 	"""
 	from kamra import localization as loc
 
-	from kamra.pricing import levy_for_screen
+	from kamra.pricing import levy_for_screen, rates_include_tax
 	doc = frappe.get_doc("Folio", folio)
 	prop = frappe.get_doc("Property", doc.property)
 	# an Account folio (raised on a company's AR account) has no stay
@@ -3949,6 +3954,8 @@ def folio_invoice(folio: str):
 		},
 		# where staff choose the levy on a charge they post
 		"levy": levy_for_screen(doc.property),
+		# a charge typed at the desk starts as the property quotes its rates
+		"rates_include_tax": rates_include_tax(doc.property),
 		"summary_by_head": sorted(by_head.values(), key=lambda h: -h["total"]),
 		"tax_summary": [
 			{"rate": rate, "taxable": v["taxable"], "total_tax": v["tax"],
