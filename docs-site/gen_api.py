@@ -75,6 +75,8 @@ MODULES = [
     ("credit", "Company credit (payment terms, credit limit, overdue check)",
      "Credit control is enforced inside check_out, create_booking and city_ledger_transfer; these endpoints explain and configure it."),
     ("statements", "Company statements (print, email; daily payment reminders)", ""),
+    ("guest_outreach", "Post-stay and come-back messages (review list)",
+     "Only guests who agreed to marketing; one message per guest, kind and stay. Approving a draft sends it."),
     ("receivables", "Accounts receivable (account setup, invoices on an account, transfers)",
      "Bills land on the city ledger above; credit control runs on every new invoice."),
     ("payables", "Accounts payable (vendors, supplier bills, approval, payments)",

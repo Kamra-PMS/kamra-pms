@@ -2177,3 +2177,13 @@ A ticket can only be linked to one in the same hotel.,工单只能关联到同�
 This hotel does not sell day-use stays. Book at least one night.,本酒店不提供日间房。请至少预订一晚。
 Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,本物业启用电子发票时，菜单价格不能包含税或附加费：电子发票会在每一行之上加税。
 Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,信用管控已拦截 {0}。{1} 请不使用该账户继续办理入住，且不要收取房费。财务或酒店管理员之后可在账单上用「更换公司」将房费记入该账户。
+Thank you for staying at {0},感谢您入住{0}
+Thank you for staying with us at {0}. We hope you enjoyed your stay and would love to welcome you again.,感谢您入住{0}。希望您住得愉快，期待再次欢迎您。
+Thank you for coming back to {0},感谢您再次光临{0}
+"Thank you for coming back to {0}. It is always a pleasure to have you with us, and we look forward to your next visit.",感谢您再次光临{0}。每次接待您都是我们的荣幸，期待您的下次到访。
+We would love to see you again at {0},期待在{0}再次见到您
+It has been a while since your stay at {0}. We would love to welcome you back.,距离您上次入住{0}已有一段时间。期待再次欢迎您。
+We miss you at {0},{0}想念您
+"It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.",距离您上次到访{0}已有一段时间。您是我们的老顾客，期待很快再次欢迎您。
+"Hello {0},",{0}，您好：
+You get this because you agreed to hear from {0}. Reply to this email to stop.,您收到此消息是因为您同意接收{0}的信息。回复此邮件即可退订。

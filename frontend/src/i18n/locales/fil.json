@@ -1101,5 +1101,21 @@
   "Every property you have access to, in one list.": "Lahat ng property na may access ka, sa iisang listahan.",
   "All owners": "Lahat ng may-ari",
   "Guest, room or reference": "Bisita, kuwarto o reference",
-  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan."
+  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan.",
+  "After the stay": "Pagkatapos ng pananatili",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "Pasasalamat sa araw pagkatapos ng pag-alis at mensaheng pag-anyaya na bumalik sa ibang pagkakataon, sa WhatsApp o email.",
+  "Thank-you and come-back messages": "Mga mensahe ng pasasalamat at pagbabalik",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "Natatanggap lang ito ng mga bisitang pumayag sa marketing, isa bawat pananatili. Draft para suriin: naghihintay sila sa Guests para ipadala o itapon ng staff. Kailangan ng WhatsApp ang mga template sa WhatsApp connection; kung wala, sa email ito ipinapadala.",
+  "Draft for review": "Draft para suriin",
+  "Send the come-back message after": "Ipadala ang mensahe ng pagbabalik pagkalipas ng",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "Binibilang mula sa huling pananatili ng bisita. Hindi ipinapadala sa bisitang may booking na ulit.",
+  "Template: post-stay thank-you": "Template: pasasalamat pagkatapos ng pananatili",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "Marketing template. Args: bisita, property, mensahe. Ipinapadala lang sa mga bisitang pumayag sa marketing",
+  "Template: come-back message": "Template: mensahe ng pagbabalik",
+  "Messages to review": "Mga mensaheng susuriin",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "Mga mensahe ng pasasalamat at pagbabalik sa mga bisitang pumayag sa marketing. Walang ipapadala hangga't hindi mo pinipindot ang Ipadala.",
+  "Thank-you": "Pasasalamat",
+  "Come-back": "Pagbabalik",
+  "Repeat guest": "Bumabalik na bisita",
+  "Not sent: {reason}": "Hindi naipadala: {reason}"
 }

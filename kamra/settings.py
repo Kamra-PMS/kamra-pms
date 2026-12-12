@@ -208,6 +208,16 @@ MODULES: tuple[Module, ...] = (
 				       "room charge template on the WhatsApp connection. At most one message per bill "
 				       "every 10 minutes; room nights and company bills never send one."),
 			)),
+			Section("after_stay", "After the stay",
+			        "A thank-you the day after departure and a come-back message later, by WhatsApp or email.", (
+				S("guest_outreach", "Thank-you and come-back messages", "select", "Off",
+				  options=("Off", "Draft for review", "Send"),
+				  hint="Only guests who agreed to marketing get them, one per stay. Draft for review: "
+				       "they wait on Guests for staff to send or discard. WhatsApp needs the templates "
+				       "on the WhatsApp connection; otherwise they go by email."),
+				S("winback_months", "Send the come-back message after", "number", 6, min=1, max=36,
+				  unit="months", hint="Counted from the guest's last stay. Not sent to a guest who is booked again."),
+			)),
 			Section("room_at_booking", "Room at booking",
 			        "Whether a new reservation takes a specific room straight away.", (
 				S("assign_room_on_booking", "Allow assigning room while making the reservation", "check", 1,

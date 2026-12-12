@@ -937,6 +937,8 @@ export const channelConnectionsConfig: ScreenConfig = {
     { field: "tpl_precheckin", label: "Template: self check-in link", type: "data", hint: "Args: guest, link" },
     { field: "tpl_payment_request", label: "Template: payment request", type: "data", hint: "Args: guest, amount, note" },
     { field: "tpl_room_charge", label: "Template: room charge alert", type: "data", hint: "Args: guest, amount, what and where, balance. Sent only when Front Desk settings turn on room charge alerts" },
+    { field: "tpl_post_stay", label: "Template: post-stay thank-you", type: "data", hint: "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing" },
+    { field: "tpl_winback", label: "Template: come-back message", type: "data", hint: "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing" },
     { field: "active", label: "Active", type: "check", defaultValue: 1 },
   ],
 }

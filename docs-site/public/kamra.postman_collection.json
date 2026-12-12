@@ -17572,6 +17572,122 @@
    ]
   },
   {
+   "name": "Post-stay and come-back messages (review list)",
+   "item": [
+    {
+     "name": "outreach_drafts",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_outreach.outreach_drafts",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_outreach.outreach_drafts"
+       ]
+      },
+      "description": "Messages waiting for staff to send or discard (Draft for review).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "approve_outreach",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_outreach.approve_outreach",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_outreach.approve_outreach"
+       ]
+      },
+      "description": "Staff approve a draft: it is sent now, and who approved is kept.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"outreach\": \"<outreach>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "discard_outreach",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_outreach.discard_outreach",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_outreach.discard_outreach"
+       ]
+      },
+      "description": "Drop a draft. It stays on record, so the guest is not asked again for\nthis stay.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"outreach\": \"<outreach>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "Accounts receivable (account setup, invoices on an account, transfers)",
    "item": [
     {

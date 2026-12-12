@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **596 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -7197,6 +7197,42 @@ recipients it goes to the company's billing contact email.
 | `month` | yes |  |
 | `recipients` | no | `None` |
 | `lang` | no | `'en'` |
+
+
+## Post-stay and come-back messages (review list)
+
+> Only guests who agreed to marketing; one message per guest, kind and stay. Approving a draft sends it.
+
+### `kamra.guest_outreach.outreach_drafts`
+
+**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Messages waiting for staff to send or discard (Draft for review).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_outreach.approve_outreach`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Staff approve a draft: it is sent now, and who approved is kept.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `outreach` | yes |  |
+
+### `kamra.guest_outreach.discard_outreach`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Drop a draft. It stays on record, so the guest is not asked again for
+this stay.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `outreach` | yes |  |
 
 
 ## Accounts receivable (account setup, invoices on an account, transfers)

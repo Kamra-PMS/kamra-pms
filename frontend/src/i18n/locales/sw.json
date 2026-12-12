@@ -7336,5 +7336,21 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "After the stay": "Baada ya kukaa",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "Shukrani siku moja baada ya kuondoka na ujumbe wa kukaribisha kurudi baadaye, kwa WhatsApp au barua pepe.",
+  "Thank-you and come-back messages": "Ujumbe wa shukrani na wa kurudi",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "Huwafikia tu wageni waliokubali matangazo, mmoja kwa kila ukaaji. Rasimu ya kukaguliwa: husubiri kwenye Wageni hadi wafanyakazi watume au waache. WhatsApp inahitaji violezo kwenye muunganisho wa WhatsApp; vinginevyo hutumwa kwa barua pepe.",
+  "Draft for review": "Rasimu ya kukaguliwa",
+  "Send the come-back message after": "Tuma ujumbe wa kurudi baada ya",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "Huhesabiwa kutoka ukaaji wa mwisho wa mgeni. Haitumwi kwa mgeni aliyehifadhi tena.",
+  "Template: post-stay thank-you": "Kiolezo: shukrani baada ya kukaa",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "Kiolezo cha matangazo. Vigezo: mgeni, mali, ujumbe. Hutumwa tu kwa wageni waliokubali matangazo",
+  "Template: come-back message": "Kiolezo: ujumbe wa kurudi",
+  "Messages to review": "Ujumbe wa kukagua",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "Ujumbe wa shukrani na wa kurudi kwa wageni waliokubali matangazo. Hakuna kinachotumwa hadi ubonyeze Tuma.",
+  "Thank-you": "Shukrani",
+  "Come-back": "Kurudi",
+  "Repeat guest": "Mgeni anayerudi",
+  "Not sent: {reason}": "Haukutumwa: {reason}"
 }

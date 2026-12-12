@@ -107,6 +107,15 @@ balance:
 > Hello {{1}}, {{2}} was added to your room bill: {{3}}. Your balance is
 > now {{4}}. Questions? Reply here or call the front desk.
 
+**`kamra_post_stay`** and **`kamra_winback`** (optional, category
+**Marketing**) - guest, property, message. Kamra fills the message with
+wording for a first-time or a repeat guest, so one template covers both:
+
+> Hello {{1}}, {{3}} - {{2}}
+
+They are sent only to guests who agreed to marketing. See [Thank guests
+after the stay](/front-desk#thank-guests-after-the-stay).
+
 Approval usually takes minutes for Utility templates. Once approved,
 type each template's exact name into the matching field on the
 Channels connection.
