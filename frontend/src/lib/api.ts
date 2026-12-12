@@ -502,6 +502,8 @@ export interface BookingOptions {
     sell_message: string | null
     /** 0 when the hotel sells no day-use (hourly) stays */
     offer_day_use?: 0 | 1
+    /** default length of a desk enquiry hold (Settings > Front Desk) */
+    desk_hold_hours?: number
     free_cancel_days: number
     cancellation_fee: "None" | "First Night" | "Full Stay"
     no_show_charge: "None" | "First Night" | "Full Stay"
@@ -701,6 +703,9 @@ export const createBooking = (
     ota_commission_pct?: number
     marketing_consent?: number
     market_segment?: string
+    /** "Held": an enquiry hold, released after hold_hours unless confirmed */
+    status?: "Held"
+    hold_hours?: number
   },
 ) =>
   call<{
@@ -725,6 +730,17 @@ export const declineBookingRequest = (reservation: string, reason: string) =>
     "kamra.booking_requests.decline_booking_request",
     { reservation, reason },
   )
+
+/** Confirm a Held enquiry. Without `reprice`, a price that moved since the
+ *  hold comes back as price_changed and nothing is confirmed yet. */
+export const confirmHold = (reservation: string, reprice?: 0 | 1) =>
+  call<{
+    reservation: string
+    status: string
+    price_changed?: 1
+    held_total?: number
+    current_total?: number
+  }>("kamra.api.confirm_pending_reservation", { reservation, reprice })
 
 export const promoteWaitlist = (reservation: string) =>
   call<{ ok: boolean; reservation: string; room: string }>(
@@ -1882,6 +1898,8 @@ export interface ReservationDetail {
   /** set when the stay is one room of a group booking */
   group: { name: string; group_name: string; rooms: number; to_check_in: number } | null
   status: string
+  /** Held / Pending Payment: seconds until the hold is released */
+  hold_seconds_left: number | null
   source: string | null
   channel: string | null
   booking_type: string | null

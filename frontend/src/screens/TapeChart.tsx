@@ -17,6 +17,7 @@ import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import CheckOutDialog from "../components/CheckOutDialog"
 import CheckInDialog from "../components/CheckInDialog"
 import RoomChangeDialog from "../components/RoomChangeDialog"
+import HoldCountdown, { holdLeftText } from "../components/HoldCountdown"
 
 
 /** The tape chart: rooms × dates, bookings as bars. Click a bar to open the
@@ -29,7 +30,9 @@ interface TapeBooking {
   name: string
   room: string
   guest_name: string
-  status: "Confirmed" | "Checked In"
+  /** Held / Pending Payment: an unconfirmed hold, drawn dashed */
+  status: "Confirmed" | "Checked In" | "Held" | "Pending Payment"
+  hold_seconds_left?: number | null
   check_in_date: string
   check_out_date: string
   is_day_use: 0 | 1
@@ -673,6 +676,7 @@ export default function TapeChart() {
                             (c) => c.in_res === b.name || c.out_res === b.name)
                           const roomDrop = dd?.mode === "move" && dd.room !== b.room
                           const resizable = !b.is_day_use
+                          const held = b.status === "Held" || b.status === "Pending Payment"
                           return (
                             <button key={b.name}
                               type="button"
@@ -690,11 +694,13 @@ export default function TapeChart() {
                               className={cn(
                                 "group absolute top-1.5 flex h-8 cursor-pointer select-none items-center gap-1 truncate rounded-md px-1.5 text-start text-xs font-medium text-white",
                                 b.status === "Checked In" ? "bg-brand-600 hover:bg-brand-700"
+                                  : held ? "border-2 border-dashed border-amber-500 bg-amber-100 text-amber-900 hover:bg-amber-200"
                                   : "bg-sky-500 hover:bg-sky-600",
                                 inConflict && "ring-2 ring-rose-500 ring-offset-1",
                                 dd && "pointer-events-none z-20 cursor-grabbing opacity-90 shadow-lg ring-2 ring-white",
                               )}
                               title={(`${b.guest_name} · ${t(seg.label)} · ${b.check_in_date}${eta ? ` ${eta}` : ""} → ${b.check_out_date}${etd ? ` ${etd}` : ""}` +
+                                (held && b.hold_seconds_left != null ? ` · ${holdLeftText(b.hold_seconds_left)}` : "") +
                                 (inConflict ? ` · ${t("CHANGEOVER CONFLICT")}` : ""))}>
                               {/* drag handles: arrival (not once checked in) and departure */}
                               {resizable && b.status === "Confirmed" && s0 >= 0 && (
@@ -716,7 +722,10 @@ export default function TapeChart() {
                                 {eta && <span className="me-1 font-normal opacity-75">{eta}</span>}
                                 {b.guest_name}
                               </span>
-                              {etd && (e - s) >= 2 && (
+                              {held && b.hold_seconds_left != null && (e - s) >= 2 ? (
+                                <HoldCountdown key={b.hold_seconds_left} seconds={b.hold_seconds_left}
+                                  className="ms-auto shrink-0 truncate font-normal" />
+                              ) : etd && (e - s) >= 2 && (
                                 <span className="ms-auto shrink-0 font-normal opacity-75">{etd}</span>
                               )}
                             </button>
@@ -749,6 +758,9 @@ export default function TapeChart() {
         </span>
         <span className="flex items-center gap-1">
           <Lock className="size-3 text-zinc-500" /> {t("Held (house use / VIP / maintenance)")}
+        </span>
+        <span className="flex items-center gap-1">
+          <span className="h-2.5 w-4 rounded-sm border border-dashed border-amber-500 bg-amber-100" /> {t("Enquiry hold, not confirmed")}
         </span>
         <span>
           {mode === "day"
@@ -873,6 +885,13 @@ export default function TapeChart() {
           }
         >
           <div className="space-y-4">
+            {sel.hold_seconds_left != null && (
+              <p className="rounded-lg border border-dashed border-amber-400 bg-amber-50 px-3 py-2 text-sm font-medium text-amber-900">
+                <HoldCountdown key={sel.hold_seconds_left} seconds={sel.hold_seconds_left} />
+                {" · "}
+                {t("Open the reservation to confirm or release it.")}
+              </p>
+            )}
             {/* the stay at a glance */}
             <dl className="grid grid-cols-3 gap-3 rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-sm">
               <div>

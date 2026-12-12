@@ -217,6 +217,9 @@ MODULES: tuple[Module, ...] = (
 			)),
 			Section("holds", "Holds & selling", "", (
 				S("hold_minutes", "Hold unconfirmed bookings for", "number", 120, P, min=5, max=10080, unit="min"),
+				S("desk_hold_hours", "Hold desk enquiries for", "number", 24, min=1, max=720, unit="hours",
+				  hint="How long an enquiry hold made in the booking dialog keeps its room. The desk can change "
+				       "it for each hold. When it runs out the hold is released and the room goes back on sale."),
 				S("sell_message", "Sell message", "textarea", store=P,
 				  hint="Shown in the booking dialog and used by the AI agent as its upsell prompt."),
 			)),
