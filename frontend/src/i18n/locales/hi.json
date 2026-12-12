@@ -7553,5 +7553,21 @@
   "Template: invoice": "टेम्पलेट: इनवॉइस",
   "Args: guest, invoice number, total, property. Sent by express check-out": "आर्ग्युमेंट: मेहमान, इनवॉइस नंबर, कुल, प्रॉपर्टी। एक्सप्रेस चेक-आउट से भेजा जाता है",
   "Turnaways": "टर्नअवे",
-  "Guests the hotel could not take, by arrival date, with the reason and source.": "जिन मेहमानों को होटल नहीं ले सका, आगमन की तारीख के अनुसार, कारण और स्रोत के साथ।"
+  "Guests the hotel could not take, by arrival date, with the reason and source.": "जिन मेहमानों को होटल नहीं ले सका, आगमन की तारीख के अनुसार, कारण और स्रोत के साथ।",
+  "After the stay": "ठहरने के बाद",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "प्रस्थान के अगले दिन धन्यवाद संदेश और बाद में वापस आने का संदेश, WhatsApp या ईमेल से।",
+  "Thank-you and come-back messages": "धन्यवाद और वापसी संदेश",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "ये केवल उन मेहमानों को मिलते हैं जिन्होंने मार्केटिंग के लिए सहमति दी है, हर प्रवास पर एक। समीक्षा के लिए ड्राफ्ट: ये मेहमान स्क्रीन पर स्टाफ़ के भेजने या हटाने का इंतज़ार करते हैं। WhatsApp के लिए WhatsApp कनेक्शन पर टेम्पलेट चाहिए; नहीं तो ईमेल से जाते हैं।",
+  "Draft for review": "समीक्षा के लिए ड्राफ्ट",
+  "Send the come-back message after": "वापसी संदेश इतने समय बाद भेजें",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "मेहमान के पिछले प्रवास से गिना जाता है। जिस मेहमान की फिर से बुकिंग है, उसे नहीं भेजा जाता।",
+  "Template: post-stay thank-you": "टेम्पलेट: प्रवास के बाद धन्यवाद",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "मार्केटिंग टेम्पलेट। आर्ग्युमेंट: मेहमान, प्रॉपर्टी, संदेश। केवल मार्केटिंग के लिए सहमत मेहमानों को भेजा जाता है",
+  "Template: come-back message": "टेम्पलेट: वापसी संदेश",
+  "Messages to review": "समीक्षा के लिए संदेश",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "मार्केटिंग के लिए सहमत मेहमानों को धन्यवाद और वापसी संदेश। जब तक आप भेजें नहीं दबाते, कुछ नहीं भेजा जाता।",
+  "Thank-you": "धन्यवाद",
+  "Come-back": "वापसी",
+  "Repeat guest": "दोबारा आने वाले मेहमान",
+  "Not sent: {reason}": "नहीं भेजा गया: {reason}"
 }

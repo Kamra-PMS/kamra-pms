@@ -163,3 +163,13 @@ This booking was already made with a different number of rooms.,Esta reserva já
 {0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,{0} não aceita conteúdo da propriedade vindo do Kamra. Atualize fotos e descrições no próprio {0}.
 Private file: make it public so the channel manager can fetch it.,Arquivo privado: torne-o público para que o gerenciador de canais possa buscá-lo.
 {0} did not answer the content push: {1},{0} não respondeu ao envio de conteúdo: {1}
+Thank you for staying at {0},Obrigado por se hospedar no {0}
+Thank you for staying with us at {0}. We hope you enjoyed your stay and would love to welcome you again.,Obrigado por se hospedar conosco no {0}. Esperamos que tenha gostado da estadia e adoraríamos recebê-lo novamente.
+Thank you for coming back to {0},Obrigado por voltar ao {0}
+"Thank you for coming back to {0}. It is always a pleasure to have you with us, and we look forward to your next visit.","Obrigado por voltar ao {0}. É sempre um prazer tê-lo conosco, e aguardamos sua próxima visita."
+We would love to see you again at {0},Adoraríamos vê-lo novamente no {0}
+It has been a while since your stay at {0}. We would love to welcome you back.,Já faz algum tempo desde sua estadia no {0}. Adoraríamos recebê-lo de volta.
+We miss you at {0},Sentimos sua falta no {0}
+"It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.","Já faz algum tempo desde sua última visita ao {0}. Você é um dos nossos hóspedes que sempre voltam, e adoraríamos recebê-lo em breve."
+"Hello {0},","Olá, {0},"
+You get this because you agreed to hear from {0}. Reply to this email to stop.,Você recebe esta mensagem porque aceitou receber notícias do {0}. Responda a este e-mail para parar.

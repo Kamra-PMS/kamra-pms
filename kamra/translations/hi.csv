@@ -128,3 +128,13 @@ Menu prices cannot include tax or the levy while this property's e-invoicing is 
 {0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,{0} Kamra से प्रॉपर्टी की सामग्री नहीं लेता। फ़ोटो और विवरण {0} में ही अपडेट करें।
 Private file: make it public so the channel manager can fetch it.,निजी फ़ाइल: इसे सार्वजनिक करें ताकि चैनल मैनेजर इसे ले सके।
 {0} did not answer the content push: {1},{0} ने सामग्री भेजने का जवाब नहीं दिया: {1}
+Thank you for staying at {0},{0} में ठहरने के लिए धन्यवाद
+Thank you for staying with us at {0}. We hope you enjoyed your stay and would love to welcome you again.,"{0} में हमारे साथ ठहरने के लिए धन्यवाद। हमें आशा है कि आपका प्रवास अच्छा रहा, और हम फिर से आपका स्वागत करना चाहेंगे।"
+Thank you for coming back to {0},{0} में फिर से आने के लिए धन्यवाद
+"Thank you for coming back to {0}. It is always a pleasure to have you with us, and we look forward to your next visit.","{0} में फिर से आने के लिए धन्यवाद। आपका हमारे साथ होना हमेशा खुशी की बात है, और हम आपकी अगली यात्रा की प्रतीक्षा करेंगे।"
+We would love to see you again at {0},हम आपको {0} में फिर से देखना चाहेंगे
+It has been a while since your stay at {0}. We would love to welcome you back.,{0} में आपके ठहरने को कुछ समय हो गया है। हम फिर से आपका स्वागत करना चाहेंगे।
+We miss you at {0},{0} में हमें आपकी याद आती है
+"It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.","{0} में आपकी पिछली यात्रा को कुछ समय हो गया है। आप हमारे नियमित मेहमानों में से हैं, और हम जल्द ही फिर से आपका स्वागत करना चाहेंगे।"
+"Hello {0},","नमस्ते {0},"
+You get this because you agreed to hear from {0}. Reply to this email to stop.,आपको यह संदेश इसलिए मिला क्योंकि आपने {0} से संदेश पाने की सहमति दी थी। बंद करने के लिए इस ईमेल का जवाब दें।

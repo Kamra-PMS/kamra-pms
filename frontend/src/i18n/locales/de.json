@@ -7558,5 +7558,21 @@
   "Template: invoice": "Vorlage: Rechnung",
   "Args: guest, invoice number, total, property. Sent by express check-out": "Argumente: Gast, Rechnungsnummer, Gesamtbetrag, Unterkunft. Gesendet vom Express-Check-out",
   "Turnaways": "Abweisungen",
-  "Guests the hotel could not take, by arrival date, with the reason and source.": "Gäste, die das Hotel nicht aufnehmen konnte, nach Anreisedatum, mit Grund und Quelle."
+  "Guests the hotel could not take, by arrival date, with the reason and source.": "Gäste, die das Hotel nicht aufnehmen konnte, nach Anreisedatum, mit Grund und Quelle.",
+  "After the stay": "Nach dem Aufenthalt",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "Ein Dankeschön am Tag nach der Abreise und später eine Einladung zur Rückkehr, per WhatsApp oder E-Mail.",
+  "Thank-you and come-back messages": "Dankes- und Rückkehrnachrichten",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "Nur Gäste, die Marketing zugestimmt haben, erhalten sie, eine pro Aufenthalt. Entwurf zur Prüfung: Sie warten unter Gäste, bis das Personal sie sendet oder verwirft. WhatsApp braucht die Vorlagen in der WhatsApp-Verbindung; sonst gehen sie per E-Mail.",
+  "Draft for review": "Entwurf zur Prüfung",
+  "Send the come-back message after": "Rückkehrnachricht senden nach",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "Ab dem letzten Aufenthalt des Gastes gezählt. Nicht an Gäste, die wieder gebucht haben.",
+  "Template: post-stay thank-you": "Vorlage: Dankeschön nach dem Aufenthalt",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "Marketing-Vorlage. Argumente: Gast, Unterkunft, Nachricht. Nur an Gäste, die Marketing zugestimmt haben",
+  "Template: come-back message": "Vorlage: Rückkehrnachricht",
+  "Messages to review": "Nachrichten zur Prüfung",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "Dankes- und Rückkehrnachrichten an Gäste, die Marketing zugestimmt haben. Nichts wird gesendet, bevor Sie Senden drücken.",
+  "Thank-you": "Dankeschön",
+  "Come-back": "Rückkehr",
+  "Repeat guest": "Stammgast",
+  "Not sent: {reason}": "Nicht gesendet: {reason}"
 }

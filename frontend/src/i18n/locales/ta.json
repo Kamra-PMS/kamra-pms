@@ -7642,5 +7642,21 @@
   "Template: invoice": "டெம்ப்ளேட்: இன்வாய்ஸ்",
   "Args: guest, invoice number, total, property. Sent by express check-out": "மதிப்புகள்: விருந்தினர், இன்வாய்ஸ் எண், மொத்தம், சொத்து. விரைவு செக்-அவுட் அனுப்பும்",
   "Turnaways": "திருப்பி அனுப்பியவை",
-  "Guests the hotel could not take, by arrival date, with the reason and source.": "ஹோட்டலால் ஏற்க முடியாத விருந்தினர்கள், வருகை தேதிப்படி, காரணம் மற்றும் மூலத்துடன்."
+  "Guests the hotel could not take, by arrival date, with the reason and source.": "ஹோட்டலால் ஏற்க முடியாத விருந்தினர்கள், வருகை தேதிப்படி, காரணம் மற்றும் மூலத்துடன்.",
+  "After the stay": "தங்கிய பிறகு",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "புறப்பட்ட மறுநாள் நன்றி செய்தியும், பின்னர் மீண்டும் வாருங்கள் செய்தியும், WhatsApp அல்லது மின்னஞ்சல் மூலம்.",
+  "Thank-you and come-back messages": "நன்றி மற்றும் மீண்டும் வாருங்கள் செய்திகள்",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "சந்தைப்படுத்தலுக்கு ஒப்புக்கொண்ட விருந்தினர்களுக்கு மட்டும், ஒவ்வொரு தங்குதலுக்கும் ஒன்று. மதிப்பாய்வுக்கான வரைவு: ஊழியர்கள் அனுப்பும் வரை அல்லது நிராகரிக்கும் வரை விருந்தினர்கள் திரையில் காத்திருக்கும். WhatsApp க்கு WhatsApp இணைப்பில் வார்ப்புருக்கள் தேவை; இல்லையெனில் மின்னஞ்சலில் செல்லும்.",
+  "Draft for review": "மதிப்பாய்வுக்கான வரைவு",
+  "Send the come-back message after": "மீண்டும் வாருங்கள் செய்தியை இதன் பிறகு அனுப்பவும்",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "விருந்தினரின் கடைசி தங்குதலிலிருந்து கணக்கிடப்படும். மீண்டும் முன்பதிவு செய்த விருந்தினருக்கு அனுப்பப்படாது.",
+  "Template: post-stay thank-you": "வார்ப்புரு: தங்கிய பின் நன்றி",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "சந்தைப்படுத்தல் வார்ப்புரு. அளவுருக்கள்: விருந்தினர், சொத்து, செய்தி. சந்தைப்படுத்தலுக்கு ஒப்புக்கொண்ட விருந்தினர்களுக்கு மட்டும்",
+  "Template: come-back message": "வார்ப்புரு: மீண்டும் வாருங்கள் செய்தி",
+  "Messages to review": "மதிப்பாய்வுக்கான செய்திகள்",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "சந்தைப்படுத்தலுக்கு ஒப்புக்கொண்ட விருந்தினர்களுக்கான நன்றி மற்றும் மீண்டும் வாருங்கள் செய்திகள். நீங்கள் அனுப்பு அழுத்தும் வரை எதுவும் அனுப்பப்படாது.",
+  "Thank-you": "நன்றி",
+  "Come-back": "மீண்டும் வாருங்கள்",
+  "Repeat guest": "மீண்டும் வரும் விருந்தினர்",
+  "Not sent: {reason}": "அனுப்பப்படவில்லை: {reason}"
 }

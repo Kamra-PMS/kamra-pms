@@ -576,6 +576,32 @@ The journey shows every stay and event, with:
 
 ![A guest's journey: stay history, totals, notes and preferences, VIP, and profile actions](/img/front-desk/guest-journey.png)
 
+## Thank guests after the stay
+
+Kamra can send two messages to past guests: a **thank-you** the day after
+they leave, and a **come-back** message some months after their last stay.
+Turn them on in **Settings → Front Desk → After the stay**:
+
+- **Thank-you and come-back messages**: **Off** (default), **Draft for
+  review** or **Send**.
+- **Send the come-back message after**: how many months after the last
+  stay (default 6). A guest who is booked again does not get one.
+
+Only guests who agreed to marketing get these messages (the **Offers on
+WhatsApp** toggle on the guest, or the box on the booking page). Each guest
+gets at most one thank-you and one come-back message per stay. A guest who
+has stayed with you before gets different wording from a first-time guest.
+The messages are in your booking page language.
+
+They go by WhatsApp when the WhatsApp connection has the two templates (see
+[WhatsApp](/whatsapp#step-4-register-your-message-templates)), otherwise by
+email.
+
+With **Draft for review**, nothing is sent on its own. The messages wait in
+**Messages to review** at the top of **Front Desk → Guest History**. Read
+each one, then press **Send** or **Discard**. If the guest withdrew consent
+since, **Send** does not send it.
+
 ## Change the rate of a guest in house
 
 Extending a stay can change its rate: five nights may reach a long-stay
@@ -617,6 +643,7 @@ happens to those nights:
 | Security deposit | Settings → Stay policies → Deposits | 0 | A refundable amount to hold during the stay. When set, check-in has a **Deposit and advance** step. While it is held, the booking warns you before check-out. |
 | Check-in steps | Settings → Front Desk → Check-in steps | See [The steps](#the-steps) | Which check-in steps are required. Required steps cannot be skipped and block the check-in until done. |
 | Early departure charge | Settings → Stay policies → Cancellation & no-show | All Nights | What a guest leaving before the booked date pays for the unused nights: None, One Night or All Nights (room rate). Finance or a Hotel Admin can change it for one stay, with a reason. |
+| Thank-you and come-back messages / Send the come-back message after | Settings → Front Desk → After the stay | Off / 6 months | See [Thank guests after the stay](#thank-guests-after-the-stay). |
 | WhatsApp the guest when a charge is posted to the room | Settings → Front Desk → Guest alerts | Off | Sends the room charge template (see [WhatsApp](/whatsapp)) when a restaurant, laundry, minibar or desk charge reaches an in-house guest's bill. |
 | Wi-Fi name, Wi-Fi password, Breakfast times, Emergency number, Anything else for guests | Settings → Front Desk → Guest info at check-in | Empty | Shown in the **Wi-Fi and stay info** step, to tell, print or send on WhatsApp. The password is never written to the activity log. |
 | Log turnaways, House accounts, Express check-out, Loyalty points | Settings → Front Desk → Desk extras | Off | Turn each desk extra on. See [Log a turnaway](#log-a-turnaway), [Express check-out](#express-check-out), [Give and spend loyalty points](#give-and-spend-loyalty-points) and [House accounts](/billing#open-a-house-account). |

@@ -7610,5 +7610,21 @@
   "Template: invoice": "Modelo: fatura",
   "Args: guest, invoice number, total, property. Sent by express check-out": "Argumentos: hóspede, número da fatura, total, propriedade. Enviado pelo check-out expresso",
   "Turnaways": "Recusas",
-  "Guests the hotel could not take, by arrival date, with the reason and source.": "Hóspedes que o hotel não pôde aceitar, por data de chegada, com o motivo e a origem."
+  "Guests the hotel could not take, by arrival date, with the reason and source.": "Hóspedes que o hotel não pôde aceitar, por data de chegada, com o motivo e a origem.",
+  "After the stay": "Depois da estadia",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "Um agradecimento no dia seguinte à saída e, mais tarde, um convite para voltar, por WhatsApp ou e-mail.",
+  "Thank-you and come-back messages": "Mensagens de agradecimento e de retorno",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "Só as recebem hóspedes que aceitaram marketing, uma por estadia. Rascunho para revisão: elas aguardam em Hóspedes até a equipe enviar ou descartar. O WhatsApp precisa dos modelos na conexão do WhatsApp; caso contrário, vão por e-mail.",
+  "Draft for review": "Rascunho para revisão",
+  "Send the come-back message after": "Enviar a mensagem de retorno após",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "Contado a partir da última estadia do hóspede. Não é enviada a quem já reservou de novo.",
+  "Template: post-stay thank-you": "Modelo: agradecimento pós-estadia",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "Modelo de marketing. Argumentos: hóspede, propriedade, mensagem. Enviado só a hóspedes que aceitaram marketing",
+  "Template: come-back message": "Modelo: mensagem de retorno",
+  "Messages to review": "Mensagens para revisar",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "Mensagens de agradecimento e de retorno para hóspedes que aceitaram marketing. Nada é enviado até você tocar em Enviar.",
+  "Thank-you": "Agradecimento",
+  "Come-back": "Retorno",
+  "Repeat guest": "Hóspede recorrente",
+  "Not sent: {reason}": "Não enviada: {reason}"
 }

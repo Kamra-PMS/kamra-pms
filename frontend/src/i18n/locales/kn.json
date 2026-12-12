@@ -7642,5 +7642,21 @@
   "Template: invoice": "ಟೆಂಪ್ಲೇಟ್: ಇನ್‌ವಾಯ್ಸ್",
   "Args: guest, invoice number, total, property. Sent by express check-out": "ಮೌಲ್ಯಗಳು: ಅತಿಥಿ, ಇನ್‌ವಾಯ್ಸ್ ಸಂಖ್ಯೆ, ಒಟ್ಟು, ಆಸ್ತಿ. ತ್ವರಿತ ಚೆಕ್-ಔಟ್ ಕಳುಹಿಸುತ್ತದೆ",
   "Turnaways": "ಹಿಂತಿರುಗಿಸಿದವು",
-  "Guests the hotel could not take, by arrival date, with the reason and source.": "ಹೋಟೆಲ್ ಸ್ವೀಕರಿಸಲಾಗದ ಅತಿಥಿಗಳು, ಆಗಮನ ದಿನಾಂಕದ ಪ್ರಕಾರ, ಕಾರಣ ಮತ್ತು ಮೂಲದೊಂದಿಗೆ."
+  "Guests the hotel could not take, by arrival date, with the reason and source.": "ಹೋಟೆಲ್ ಸ್ವೀಕರಿಸಲಾಗದ ಅತಿಥಿಗಳು, ಆಗಮನ ದಿನಾಂಕದ ಪ್ರಕಾರ, ಕಾರಣ ಮತ್ತು ಮೂಲದೊಂದಿಗೆ.",
+  "After the stay": "ವಾಸ್ತವ್ಯದ ನಂತರ",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "ನಿರ್ಗಮನದ ಮರುದಿನ ಧನ್ಯವಾದ ಸಂದೇಶ ಮತ್ತು ನಂತರ ಮರಳಿ ಬನ್ನಿ ಸಂದೇಶ, WhatsApp ಅಥವಾ ಇಮೇಲ್ ಮೂಲಕ.",
+  "Thank-you and come-back messages": "ಧನ್ಯವಾದ ಮತ್ತು ಮರಳಿ ಬನ್ನಿ ಸಂದೇಶಗಳು",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "ಮಾರ್ಕೆಟಿಂಗ್‌ಗೆ ಒಪ್ಪಿದ ಅತಿಥಿಗಳಿಗೆ ಮಾತ್ರ, ಪ್ರತಿ ವಾಸ್ತವ್ಯಕ್ಕೆ ಒಂದು. ಪರಿಶೀಲನೆಗೆ ಡ್ರಾಫ್ಟ್: ಸಿಬ್ಬಂದಿ ಕಳುಹಿಸುವವರೆಗೆ ಅಥವಾ ತಿರಸ್ಕರಿಸುವವರೆಗೆ ಅತಿಥಿಗಳು ಪರದೆಯಲ್ಲಿ ಕಾಯುತ್ತವೆ. WhatsApp ಗೆ WhatsApp ಸಂಪರ್ಕದಲ್ಲಿ ಟೆಂಪ್ಲೇಟ್‌ಗಳು ಬೇಕು; ಇಲ್ಲದಿದ್ದರೆ ಇಮೇಲ್ ಮೂಲಕ ಹೋಗುತ್ತವೆ.",
+  "Draft for review": "ಪರಿಶೀಲನೆಗೆ ಡ್ರಾಫ್ಟ್",
+  "Send the come-back message after": "ಮರಳಿ ಬನ್ನಿ ಸಂದೇಶವನ್ನು ಇಷ್ಟು ಸಮಯದ ನಂತರ ಕಳುಹಿಸಿ",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "ಅತಿಥಿಯ ಕೊನೆಯ ವಾಸ್ತವ್ಯದಿಂದ ಎಣಿಸಲಾಗುತ್ತದೆ. ಮತ್ತೆ ಬುಕ್ ಮಾಡಿರುವ ಅತಿಥಿಗೆ ಕಳುಹಿಸುವುದಿಲ್ಲ.",
+  "Template: post-stay thank-you": "ಟೆಂಪ್ಲೇಟ್: ವಾಸ್ತವ್ಯದ ನಂತರ ಧನ್ಯವಾದ",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "ಮಾರ್ಕೆಟಿಂಗ್ ಟೆಂಪ್ಲೇಟ್. ಆರ್ಗ್ಯುಮೆಂಟ್‌ಗಳು: ಅತಿಥಿ, ಪ್ರಾಪರ್ಟಿ, ಸಂದೇಶ. ಮಾರ್ಕೆಟಿಂಗ್‌ಗೆ ಒಪ್ಪಿದ ಅತಿಥಿಗಳಿಗೆ ಮಾತ್ರ",
+  "Template: come-back message": "ಟೆಂಪ್ಲೇಟ್: ಮರಳಿ ಬನ್ನಿ ಸಂದೇಶ",
+  "Messages to review": "ಪರಿಶೀಲಿಸಬೇಕಾದ ಸಂದೇಶಗಳು",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "ಮಾರ್ಕೆಟಿಂಗ್‌ಗೆ ಒಪ್ಪಿದ ಅತಿಥಿಗಳಿಗೆ ಧನ್ಯವಾದ ಮತ್ತು ಮರಳಿ ಬನ್ನಿ ಸಂದೇಶಗಳು. ನೀವು ಕಳುಹಿಸಿ ಒತ್ತುವವರೆಗೆ ಏನೂ ಹೋಗುವುದಿಲ್ಲ.",
+  "Thank-you": "ಧನ್ಯವಾದ",
+  "Come-back": "ಮರಳಿ ಬನ್ನಿ",
+  "Repeat guest": "ಮರಳಿ ಬಂದ ಅತಿಥಿ",
+  "Not sent: {reason}": "ಕಳುಹಿಸಲಾಗಿಲ್ಲ: {reason}"
 }

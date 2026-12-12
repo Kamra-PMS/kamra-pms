@@ -7574,5 +7574,21 @@
   "Template: invoice": "模板：发票",
   "Args: guest, invoice number, total, property. Sent by express check-out": "参数：客人、发票号、总额、物业。由快速退房发送",
   "Turnaways": "拒单",
-  "Guests the hotel could not take, by arrival date, with the reason and source.": "酒店无法接待的客人，按到店日期，附原因和来源。"
+  "Guests the hotel could not take, by arrival date, with the reason and source.": "酒店无法接待的客人，按到店日期，附原因和来源。",
+  "After the stay": "离店之后",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "离店次日发送感谢信息，之后再发送欢迎回来的信息，通过 WhatsApp 或电子邮件。",
+  "Thank-you and come-back messages": "感谢与欢迎回来信息",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "仅发送给同意接收营销信息的客人，每次入住一条。草稿待审核：信息在“客人”页面等待员工发送或放弃。WhatsApp 需要在 WhatsApp 连接中设置模板；否则通过电子邮件发送。",
+  "Draft for review": "草稿待审核",
+  "Send the come-back message after": "在此时间后发送欢迎回来信息",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "从客人最近一次入住起计算。已再次预订的客人不会收到。",
+  "Template: post-stay thank-you": "模板：离店感谢",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "营销模板。参数：客人、物业、信息内容。仅发送给同意接收营销信息的客人",
+  "Template: come-back message": "模板：欢迎回来信息",
+  "Messages to review": "待审核的信息",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "发给同意接收营销信息的客人的感谢与欢迎回来信息。在您点击发送之前不会发出任何内容。",
+  "Thank-you": "感谢",
+  "Come-back": "欢迎回来",
+  "Repeat guest": "回头客",
+  "Not sent: {reason}": "未发送：{reason}"
 }

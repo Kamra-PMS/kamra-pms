@@ -33,7 +33,9 @@
   "tpl_precheckin",
   "tpl_payment_request",
   "tpl_room_charge",
-  "tpl_invoice"
+  "tpl_invoice",
+  "tpl_post_stay",
+  "tpl_winback"
  ],
  "fields": [
   {
@@ -196,6 +198,18 @@
    "fieldtype": "Data",
    "label": "Template: invoice",
    "description": "Args: guest, invoice number, total, property. Sent by express check-out when the desk picks WhatsApp."
+  },
+  {
+   "fieldname": "tpl_post_stay",
+   "fieldtype": "Data",
+   "label": "Template: post-stay thank-you",
+   "description": "Marketing template. Args: guest, property, message (different for first-time and repeat guests). Sent only to guests who agreed to marketing."
+  },
+  {
+   "fieldname": "tpl_winback",
+   "fieldtype": "Data",
+   "label": "Template: come-back message",
+   "description": "Marketing template. Args: guest, property, message (different for first-time and repeat guests). Sent only to guests who agreed to marketing."
   }
  ],
  "grid_page_length": 50,

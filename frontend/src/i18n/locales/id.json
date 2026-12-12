@@ -7914,5 +7914,21 @@
   "Template: invoice": "Templat: faktur",
   "Args: guest, invoice number, total, property. Sent by express check-out": "Argumen: tamu, nomor faktur, total, properti. Dikirim oleh check-out kilat",
   "Turnaways": "Penolakan",
-  "Guests the hotel could not take, by arrival date, with the reason and source.": "Tamu yang tidak bisa diterima hotel, per tanggal kedatangan, dengan alasan dan sumbernya."
+  "Guests the hotel could not take, by arrival date, with the reason and source.": "Tamu yang tidak bisa diterima hotel, per tanggal kedatangan, dengan alasan dan sumbernya.",
+  "After the stay": "Setelah menginap",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "Ucapan terima kasih sehari setelah keberangkatan dan pesan ajakan kembali nanti, lewat WhatsApp atau email.",
+  "Thank-you and come-back messages": "Pesan terima kasih dan ajakan kembali",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "Hanya dikirim ke tamu yang setuju menerima pemasaran, satu per masa inap. Draf untuk ditinjau: pesan menunggu di Tamu sampai staf mengirim atau membuangnya. WhatsApp memerlukan template di koneksi WhatsApp; jika tidak, dikirim lewat email.",
+  "Draft for review": "Draf untuk ditinjau",
+  "Send the come-back message after": "Kirim pesan ajakan kembali setelah",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "Dihitung dari masa inap terakhir tamu. Tidak dikirim ke tamu yang sudah memesan lagi.",
+  "Template: post-stay thank-you": "Template: terima kasih setelah menginap",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "Template pemasaran. Argumen: tamu, properti, pesan. Hanya dikirim ke tamu yang setuju menerima pemasaran",
+  "Template: come-back message": "Template: pesan ajakan kembali",
+  "Messages to review": "Pesan untuk ditinjau",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "Pesan terima kasih dan ajakan kembali untuk tamu yang setuju menerima pemasaran. Tidak ada yang terkirim sampai Anda menekan Kirim.",
+  "Thank-you": "Terima kasih",
+  "Come-back": "Ajakan kembali",
+  "Repeat guest": "Tamu langganan",
+  "Not sent: {reason}": "Tidak terkirim: {reason}"
 }

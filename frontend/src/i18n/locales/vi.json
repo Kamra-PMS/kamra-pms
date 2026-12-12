@@ -7553,5 +7553,21 @@
   "Template: invoice": "Mẫu: hóa đơn",
   "Args: guest, invoice number, total, property. Sent by express check-out": "Tham số: khách, số hóa đơn, tổng tiền, cơ sở. Gửi khi trả phòng nhanh",
   "Turnaways": "Khách bị từ chối",
-  "Guests the hotel could not take, by arrival date, with the reason and source.": "Những khách khách sạn không thể nhận, theo ngày đến, kèm lý do và nguồn."
+  "Guests the hotel could not take, by arrival date, with the reason and source.": "Những khách khách sạn không thể nhận, theo ngày đến, kèm lý do và nguồn.",
+  "After the stay": "Sau kỳ lưu trú",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "Lời cảm ơn vào ngày sau khi trả phòng và tin nhắn mời quay lại sau đó, qua WhatsApp hoặc email.",
+  "Thank-you and come-back messages": "Tin nhắn cảm ơn và mời quay lại",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "Chỉ gửi cho khách đã đồng ý nhận tiếp thị, mỗi kỳ lưu trú một tin. Bản nháp chờ duyệt: tin chờ ở màn hình Khách để nhân viên gửi hoặc bỏ. WhatsApp cần mẫu trên kết nối WhatsApp; nếu không, tin được gửi qua email.",
+  "Draft for review": "Bản nháp chờ duyệt",
+  "Send the come-back message after": "Gửi tin mời quay lại sau",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "Tính từ kỳ lưu trú gần nhất của khách. Không gửi cho khách đã đặt phòng lại.",
+  "Template: post-stay thank-you": "Mẫu: cảm ơn sau kỳ lưu trú",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "Mẫu tiếp thị. Tham số: khách, cơ sở, nội dung. Chỉ gửi cho khách đã đồng ý nhận tiếp thị",
+  "Template: come-back message": "Mẫu: tin mời quay lại",
+  "Messages to review": "Tin nhắn cần duyệt",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "Tin cảm ơn và mời quay lại cho khách đã đồng ý nhận tiếp thị. Không gì được gửi cho đến khi bạn bấm Gửi.",
+  "Thank-you": "Cảm ơn",
+  "Come-back": "Mời quay lại",
+  "Repeat guest": "Khách quay lại",
+  "Not sent: {reason}": "Chưa gửi: {reason}"
 }

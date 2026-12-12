@@ -7572,5 +7572,21 @@
   "Template: invoice": "القالب: الفاتورة",
   "Args: guest, invoice number, total, property. Sent by express check-out": "المعطيات: النزيل، رقم الفاتورة، الإجمالي، المنشأة. تُرسل عند المغادرة السريعة",
   "Turnaways": "الطلبات المرفوضة",
-  "Guests the hotel could not take, by arrival date, with the reason and source.": "نزلاء لم يستطع الفندق استقبالهم، حسب تاريخ الوصول، مع السبب والمصدر."
+  "Guests the hotel could not take, by arrival date, with the reason and source.": "نزلاء لم يستطع الفندق استقبالهم، حسب تاريخ الوصول، مع السبب والمصدر.",
+  "After the stay": "بعد الإقامة",
+  "A thank-you the day after departure and a come-back message later, by WhatsApp or email.": "رسالة شكر في اليوم التالي للمغادرة ورسالة دعوة للعودة لاحقًا، عبر WhatsApp أو البريد الإلكتروني.",
+  "Thank-you and come-back messages": "رسائل الشكر والدعوة للعودة",
+  "Only guests who agreed to marketing get them, one per stay. Draft for review: they wait on Guests for staff to send or discard. WhatsApp needs the templates on the WhatsApp connection; otherwise they go by email.": "تصل فقط إلى الضيوف الذين وافقوا على الرسائل التسويقية، رسالة واحدة لكل إقامة. مسودة للمراجعة: تنتظر في شاشة الضيوف ليرسلها الموظفون أو يتجاهلوها. يحتاج WhatsApp إلى القوالب في اتصال WhatsApp؛ وإلا تُرسل بالبريد الإلكتروني.",
+  "Draft for review": "مسودة للمراجعة",
+  "Send the come-back message after": "أرسل رسالة الدعوة للعودة بعد",
+  "Counted from the guest's last stay. Not sent to a guest who is booked again.": "تُحسب من آخر إقامة للضيف. لا تُرسل لضيف لديه حجز جديد.",
+  "Template: post-stay thank-you": "القالب: شكر بعد الإقامة",
+  "Marketing template. Args: guest, property, message. Sent only to guests who agreed to marketing": "قالب تسويقي. المعاملات: الضيف، المنشأة، الرسالة. يُرسل فقط للضيوف الذين وافقوا على الرسائل التسويقية",
+  "Template: come-back message": "القالب: رسالة الدعوة للعودة",
+  "Messages to review": "رسائل للمراجعة",
+  "Thank-you and come-back messages to guests who agreed to marketing. Nothing is sent until you press Send.": "رسائل الشكر والدعوة للعودة للضيوف الذين وافقوا على الرسائل التسويقية. لا يُرسل شيء حتى تضغط إرسال.",
+  "Thank-you": "شكر",
+  "Come-back": "دعوة للعودة",
+  "Repeat guest": "ضيف عائد",
+  "Not sent: {reason}": "لم تُرسل: {reason}"
 }
