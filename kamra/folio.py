@@ -1670,7 +1670,8 @@ def policy_fee(reservation, basis: str, pct: float | None = None) -> float:
 
 def post_policy_fee(reservation, basis: str, label: str,
                     pct: float | None = None,
-                    posting_date: str | None = None) -> float:
+                    posting_date: str | None = None,
+                    charge_type: str = "Misc") -> float:
 	"""Open the guest folio and post a policy fee (no-show / late
 	cancellation). Returns the pre-tax amount posted.
 
@@ -1693,7 +1694,7 @@ def post_policy_fee(reservation, basis: str, label: str,
 		posting_date = get_business_date(reservation.property)
 	folio.append("charges", {
 		"posting_date": str(posting_date),
-		"charge_type": "Misc",
+		"charge_type": charge_type,
 		"reservation": reservation.name,
 		"description": label,
 		"qty": 1,
@@ -2002,14 +2003,22 @@ def apply_no_show(res, pol, decision, business_date) -> dict:
 	      "source": res.get("channel") or res.get("source"),
 	      "fee": decision.fee, "fee_amount": 0.0,
 	      "outcome": "No show - no fee"}
+	basis = decision.get("basis") or pol.charge
 	if decision.fee == "waived":
 		ns["outcome"] = f"No show - fee waived ({decision.reason})"
 	elif decision.fee == "charge":
-		fee = post_policy_fee(res, pol.charge,
-		                      f"No-show charge ({pol.charge})",
+		fee = post_policy_fee(res, basis, f"No-show charge ({basis})",
 		                      posting_date=business_date)
 		ns["fee_amount"] = float(fee or 0)
-		ns["outcome"] = f"No show - {pol.charge.lower()} fee posted"
+		ns["outcome"] = f"No show - {basis.lower()} fee posted"
+	elif decision.fee == "keep_first":
+		# the first night stays sold: a room night at the booked rate, not a
+		# fee; the nights after it are released with the room
+		# ponytail: no meal plan or room levy on it, the guest never stayed
+		fee = post_policy_fee(res, "First Night", "No show - first night kept",
+		                      posting_date=business_date, charge_type="Room")
+		ns["fee_amount"] = float(fee or 0)
+		ns["outcome"] = "No show - first night kept, other nights voided"
 	ns["credit"] = no_show_credit(res.name)
 	return ns
 

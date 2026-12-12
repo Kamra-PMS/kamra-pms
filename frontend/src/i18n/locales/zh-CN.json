@@ -7357,5 +7357,22 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "跳过的话，房费仍留在宾客的账单上。之后仍可在账单上使用「更换公司」。",
   "The room is billed to {account}. The guest pays only the extras.": "房费已记入 {account}。宾客只需支付额外消费。",
   "Bill the room to {account}?": "将房费记入 {account}？",
-  "Yes, bill the room": "是，记入房费"
+  "Yes, bill the room": "是，记入房费",
+  "Charge per policy ({amount})": "按政策收费（{amount}）",
+  "Charge one night ({amount})": "收取一晚（{amount}）",
+  "Charge nothing (logged - manager's call)": "不收费（会记录 - 经理决定）",
+  "Void all remaining nights": "作废剩余所有晚数",
+  "Keep the first night ({amount} with tax), void the rest": "保留第一晚（含税 {amount}），作废其余",
+  "No-show fee": "未到店费用",
+  "A supervisor approves this check-in first.": "需先由主管批准此次入住。",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "{date} 的夜审尚未运行。在日结关闭该日之前，入住被阻止。",
+  "You approve this check-in as a supervisor. It is logged.": "您以主管身份批准此次入住，并会记录。",
+  "Booked on {date}": "预订于 {date}",
+  "Cancelled on {date}": "取消于 {date}",
+  "Clear filter": "清除筛选",
+  "New bookings": "新预订",
+  "booked today": "今日预订",
+  "cancelled today": "今日取消",
+  "Block check-in while the night audit is overdue": "夜审逾期时阻止入住",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "开启：夜审时间已过而上一个营业日仍未关闭时，入住会被拒绝，直到日结将其关闭。主管可用自己的 PIN 批准单次入住。散客入住从不被阻止。"
 }

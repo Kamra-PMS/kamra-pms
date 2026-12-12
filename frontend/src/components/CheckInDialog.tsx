@@ -123,6 +123,12 @@ interface Flow {
   rooms: Room[]
   /** booked to arrive after today: check-in moves the arrival to this date */
   early_arrival_to: string | null
+  /** the night audit is overdue: a supervisor approves the check-in */
+  audit_block: {
+    business_date: string
+    can_approve: boolean
+    approvers: { user: string; full_name: string }[]
+  } | null
   request_presets: { key: string; label: string; priced?: boolean }[]
   ids: {
     ok: boolean
@@ -374,6 +380,8 @@ export default function CheckInDialog(props: {
   const [keyMessage, setKeyMessage] = useState<string | null>(null)
   // an early arrival's new price, from the server's own preview
   const [early, setEarly] = useState<RepricePreview | null>(null)
+  const [sup, setSup] = useState("")
+  const [supPin, setSupPin] = useState("")
 
   const adopt = useCallback((f: Flow) => {
     setFlow(f)
@@ -610,6 +618,7 @@ export default function CheckInDialog(props: {
         {
           reservation: props.reservation,
           ...(early ? { early_arrival: 1, confirm_price: early.needs_confirmation ? 1 : 0 } : {}),
+          ...(auditBlock && !auditBlock.can_approve ? { supervisor: sup, supervisor_pin: supPin } : {}),
         },
       )
       setFinished({ room: flow?.room.room_number ?? out.room, keys: out.keys ?? null })
@@ -679,6 +688,8 @@ export default function CheckInDialog(props: {
   }
 
   const isConfirm = nav.current === "confirm"
+  const auditBlock = flow?.audit_block ?? null
+  const needsSupervisor = !!auditBlock && !auditBlock.can_approve && !(sup && supPin.trim())
   const hardStep = step?.step_key === HARD_STEP
   const optional = !isConfirm && step && !hardStep && step.state !== "done"
   const softPending = flow?.pending_backfill?.length ?? 0
@@ -714,10 +725,12 @@ export default function CheckInDialog(props: {
           onBack={nav.isFirst ? undefined : nav.back}
           onSkip={optional ? onSkip : undefined}
           onContinue={onContinue}
-          continueDisabled={isConfirm && (!!flow?.missing_required.length || (!!earlyTo && !early))}
+          continueDisabled={isConfirm && (!!flow?.missing_required.length || (!!earlyTo && !early) || needsSupervisor)}
           disabledReason={flow?.missing_required.length
             ? t("Assign a room before check-in.")
-            : t("Check-in needs the new price first.")}
+            : needsSupervisor
+              ? t("A supervisor approves this check-in first.")
+              : t("Check-in needs the new price first.")}
           continueLabel={
             busy
               ? t("Saving…")
@@ -1334,6 +1347,33 @@ export default function CheckInDialog(props: {
           {isConfirm && (
             <div className="space-y-3">
               <h3 className="text-lg font-semibold text-zinc-900">{t("Check-in summary")}</h3>
+              {auditBlock && (
+                <div className="space-y-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900">
+                  <p>
+                    {t("The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.", { date: auditBlock.business_date })}
+                  </p>
+                  {auditBlock.can_approve ? (
+                    <p className="font-medium">{t("You approve this check-in as a supervisor. It is logged.")}</p>
+                  ) : (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_7rem]">
+                      <select className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+                        value={sup} onChange={(e) => setSup(e.target.value)} aria-label={t("Supervisor")}>
+                        <option value="">{t("Supervisor…")}</option>
+                        {auditBlock.approvers.map((a) => <option key={a.user} value={a.user}>{a.full_name}</option>)}
+                      </select>
+                      <input className="w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm"
+                        type="password" inputMode="numeric" autoComplete="off" value={supPin}
+                        onChange={(e) => setSupPin(e.target.value.replace(/\D/g, "").slice(0, 8))}
+                        placeholder={t("Their PIN")} aria-label={t("Supervisor PIN")} />
+                      {auditBlock.approvers.length === 0 && (
+                        <p className="text-xs sm:col-span-2">
+                          {t("No supervisor with a cashier PIN can approve here yet. A Hotel Admin or Finance user sets a PIN first.")}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
               {earlyTo && early && (
                 <p className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                   {t("Booked to arrive {date}. Checking in now moves the arrival to {target}: {n} extra night(s), total {old} → {new}.", {

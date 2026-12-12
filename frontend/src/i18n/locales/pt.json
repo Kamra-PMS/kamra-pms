@@ -7393,5 +7393,22 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",
   "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
   "Bill the room to {account}?": "Cobrar o quarto em {account}?",
-  "Yes, bill the room": "Sim, cobrar o quarto"
+  "Yes, bill the room": "Sim, cobrar o quarto",
+  "Charge per policy ({amount})": "Cobrar conforme a política ({amount})",
+  "Charge one night ({amount})": "Cobrar uma noite ({amount})",
+  "Charge nothing (logged - manager's call)": "Não cobrar nada (fica registrado - decisão do gerente)",
+  "Void all remaining nights": "Anular todas as noites restantes",
+  "Keep the first night ({amount} with tax), void the rest": "Manter a primeira noite ({amount} com imposto), anular o resto",
+  "No-show fee": "Taxa de não comparecimento",
+  "A supervisor approves this check-in first.": "Um supervisor aprova este check-in primeiro.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "A auditoria noturna de {date} não foi executada. O check-in está bloqueado até que o Fecho do dia feche esse dia.",
+  "You approve this check-in as a supervisor. It is logged.": "Você aprova este check-in como supervisor. Fica registrado.",
+  "Booked on {date}": "Reservado em {date}",
+  "Cancelled on {date}": "Cancelado em {date}",
+  "Clear filter": "Limpar filtro",
+  "New bookings": "Novas reservas",
+  "booked today": "reservadas hoje",
+  "cancelled today": "canceladas hoje",
+  "Block check-in while the night audit is overdue": "Bloquear o check-in enquanto a auditoria noturna estiver atrasada",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "Ativado: passada a hora da auditoria, se o último dia útil ainda estiver aberto, o check-in é recusado até que o Fecho do dia o feche. Um supervisor pode aprovar um check-in com o seu PIN. Walk-ins nunca são bloqueados."
 }

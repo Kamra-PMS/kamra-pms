@@ -28,7 +28,10 @@ interface Preview {
   inside_window: boolean
   fee_basis: string
   estimated_fee: number
+  one_night_fee: number
 }
+
+type FeeOption = "policy" | "one_night" | "none"
 
 const inr = (n: number) =>
   fmtAmount(n)
@@ -39,7 +42,7 @@ export default function CancelPanel({ row, reload }: { row: Row; reload: () => v
   const [preview, setPreview] = useState<Preview | null>(null)
   const [reason, setReason] = useState(REASONS[0])
   const [note, setNote] = useState("")
-  const [waive, setWaive] = useState(false)
+  const [feeOption, setFeeOption] = useState<FeeOption>("policy")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState<{ cancellation_number: string; fee: number } | null>(null)
@@ -122,16 +125,23 @@ export default function CancelPanel({ row, reload }: { row: Row; reload: () => v
             value={note}
             onChange={(e) => setNote(e.target.value)}
           />
-          {preview?.inside_window && preview.fee_basis !== "None" && (
-            <label className="flex items-center gap-2 text-sm text-zinc-600">
-              <input
-                type="checkbox"
-                className="size-4 accent-brand-600"
-                checked={waive}
-                onChange={(e) => setWaive(e.target.checked)}
-              />
-              {t("Waive the fee (logged - manager's call)")}
-            </label>
+          {preview && (
+            <div role="radiogroup" aria-label={t("Cancellation fee")} className="space-y-1.5 text-sm text-zinc-600">
+              {([
+                ["policy", t("Charge per policy ({amount})", {
+                  amount: preview.inside_window && preview.fee_basis !== "None"
+                    ? `${cur()}${inr(preview.estimated_fee)}` : t("free"),
+                })],
+                ["one_night", t("Charge one night ({amount})", { amount: `${cur()}${inr(preview.one_night_fee)}` })],
+                ["none", t("Charge nothing (logged - manager's call)")],
+              ] as [FeeOption, string][]).map(([k, label]) => (
+                <label key={k} className="flex items-center gap-2">
+                  <input type="radio" name="cancel-fee" className="size-4 accent-brand-600"
+                    checked={feeOption === k} onChange={() => setFeeOption(k)} />
+                  {label}
+                </label>
+              ))}
+            </div>
           )}
           <div className="flex items-center gap-2">
             <Button
@@ -147,7 +157,7 @@ export default function CancelPanel({ row, reload }: { row: Row; reload: () => v
                     reservation: row.name,
                     reason,
                     note: note || undefined,
-                    waive_fee: waive ? 1 : 0,
+                    fee_option: feeOption,
                   })
                   setDone(out)
                   reload()

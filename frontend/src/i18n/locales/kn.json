@@ -7425,5 +7425,22 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "ಎಲ್ಲವೂ ಇದ್ದಾಗ ಪ್ರತಿ ವಸ್ತುವನ್ನು ಟಿಕ್ ಮಾಡಿ. ಕೆಲವು ಕಾಣೆಯಾಗಿದ್ದರೆ, ಎಷ್ಟು ಇವೆ ಎಂದು ಹೊಂದಿಸಿ.",
   "{time} has already passed today. Pick {now} or later.": "{time} ಇಂದು ಈಗಾಗಲೇ ಕಳೆದಿದೆ. {now} ಅಥವಾ ನಂತರದ ಸಮಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
   "{n} h": "{n} ಗಂಟೆ",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ.",
+  "Charge per policy ({amount})": "ನೀತಿಯಂತೆ ಶುಲ್ಕ ({amount})",
+  "Charge one night ({amount})": "ಒಂದು ರಾತ್ರಿಯ ಶುಲ್ಕ ({amount})",
+  "Charge nothing (logged - manager's call)": "ಯಾವುದೇ ಶುಲ್ಕವಿಲ್ಲ (ದಾಖಲಾಗುತ್ತದೆ - ಮ್ಯಾನೇಜರ್ ನಿರ್ಧಾರ)",
+  "Void all remaining nights": "ಉಳಿದ ಎಲ್ಲಾ ರಾತ್ರಿಗಳನ್ನು ರದ್ದುಗೊಳಿಸಿ",
+  "Keep the first night ({amount} with tax), void the rest": "ಮೊದಲ ರಾತ್ರಿಯನ್ನು ಉಳಿಸಿ ({amount} ತೆರಿಗೆ ಸಹಿತ), ಉಳಿದವು ರದ್ದು",
+  "No-show fee": "ಗೈರುಹಾಜರಿ ಶುಲ್ಕ",
+  "A supervisor approves this check-in first.": "ಮೊದಲು ಮೇಲ್ವಿಚಾರಕರು ಈ ಚೆಕ್-ಇನ್ ಅನುಮೋದಿಸಬೇಕು.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "{date} ರ ರಾತ್ರಿ ಲೆಕ್ಕಪರಿಶೋಧನೆ ನಡೆದಿಲ್ಲ. ದಿನದ ಅಂತ್ಯ ಆ ದಿನವನ್ನು ಮುಚ್ಚುವವರೆಗೆ ಚೆಕ್-ಇನ್ ತಡೆಹಿಡಿಯಲಾಗಿದೆ.",
+  "You approve this check-in as a supervisor. It is logged.": "ನೀವು ಮೇಲ್ವಿಚಾರಕರಾಗಿ ಈ ಚೆಕ್-ಇನ್ ಅನುಮೋದಿಸುತ್ತೀರಿ. ಇದು ದಾಖಲಾಗುತ್ತದೆ.",
+  "Booked on {date}": "{date} ರಂದು ಬುಕ್ ಮಾಡಲಾಗಿದೆ",
+  "Cancelled on {date}": "{date} ರಂದು ರದ್ದು",
+  "Clear filter": "ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ",
+  "New bookings": "ಹೊಸ ಬುಕಿಂಗ್‌ಗಳು",
+  "booked today": "ಇಂದು ಬುಕ್ ಆದವು",
+  "cancelled today": "ಇಂದು ರದ್ದಾದವು",
+  "Block check-in while the night audit is overdue": "ರಾತ್ರಿ ಲೆಕ್ಕಪರಿಶೋಧನೆ ಬಾಕಿ ಇರುವಾಗ ಚೆಕ್-ಇನ್ ತಡೆಹಿಡಿಯಿರಿ",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "ಆನ್: ಲೆಕ್ಕಪರಿಶೋಧನೆಯ ಸಮಯ ಕಳೆದರೂ ಕೊನೆಯ ವ್ಯವಹಾರ ದಿನ ತೆರೆದಿದ್ದರೆ, ದಿನದ ಅಂತ್ಯ ಅದನ್ನು ಮುಚ್ಚುವವರೆಗೆ ಚೆಕ್-ಇನ್ ನಿರಾಕರಿಸಲಾಗುತ್ತದೆ. ಮೇಲ್ವಿಚಾರಕರು ತಮ್ಮ PIN ಮೂಲಕ ಒಂದು ಚೆಕ್-ಇನ್ ಅನುಮೋದಿಸಬಹುದು. ವಾಕ್-ಇನ್‌ಗಳನ್ನು ಎಂದಿಗೂ ತಡೆಯುವುದಿಲ್ಲ."
 }

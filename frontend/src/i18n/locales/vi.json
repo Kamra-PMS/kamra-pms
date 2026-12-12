@@ -7336,5 +7336,22 @@
   "Every property you have access to, in one list.": "Mọi cơ sở bạn có quyền truy cập, trong một danh sách.",
   "All owners": "Tất cả chủ sở hữu",
   "Guest, room or reference": "Khách, phòng hoặc mã tham chiếu",
-  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách."
+  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách.",
+  "Charge per policy ({amount})": "Tính theo chính sách ({amount})",
+  "Charge one night ({amount})": "Tính một đêm ({amount})",
+  "Charge nothing (logged - manager's call)": "Không tính phí (được ghi lại - quyết định của quản lý)",
+  "Void all remaining nights": "Hủy tất cả các đêm còn lại",
+  "Keep the first night ({amount} with tax), void the rest": "Giữ đêm đầu tiên ({amount} gồm thuế), hủy phần còn lại",
+  "No-show fee": "Phí không đến",
+  "A supervisor approves this check-in first.": "Người giám sát phải duyệt lượt nhận phòng này trước.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "Kiểm toán đêm cho ngày {date} chưa chạy. Nhận phòng bị chặn cho đến khi Chốt ngày đóng ngày đó.",
+  "You approve this check-in as a supervisor. It is logged.": "Bạn duyệt lượt nhận phòng này với tư cách giám sát. Việc này được ghi lại.",
+  "Booked on {date}": "Đặt vào {date}",
+  "Cancelled on {date}": "Hủy vào {date}",
+  "Clear filter": "Xóa bộ lọc",
+  "New bookings": "Đặt phòng mới",
+  "booked today": "đặt hôm nay",
+  "cancelled today": "hủy hôm nay",
+  "Block check-in while the night audit is overdue": "Chặn nhận phòng khi kiểm toán đêm bị trễ",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "Bật: khi đã qua giờ kiểm toán mà ngày kinh doanh trước vẫn mở, nhận phòng bị từ chối cho đến khi Chốt ngày đóng ngày đó. Người giám sát có thể duyệt một lượt nhận phòng bằng mã PIN của họ. Khách vãng lai không bao giờ bị chặn."
 }

@@ -5242,7 +5242,8 @@ def checkin_context(reservation: str):
 @frappe.whitelist()
 @require_perm("Reservation", "check_in_out")
 def check_in(reservation: str, room: str | None = None,
-             early_arrival: int = 0, confirm_price: int = 0):
+             early_arrival: int = 0, confirm_price: int = 0,
+             supervisor: str | None = None, supervisor_pin: str | None = None):
 	"""Check the guest in: the last step of the guided check-in.
 
 	Hard gate: a room must be assigned (or passed here). Soft-required
@@ -5260,11 +5261,25 @@ def check_in(reservation: str, room: str | None = None,
 	with early_arrival=1 first and pass confirm_price=1 when the total
 	changes. A fixed price stay (an OTA total, a hand-set amount) keeps that
 	price and adds the extra nights at today's price. One with no nightly
-	rates of its own, or a day-use stay, cannot arrive early here."""
+	rates of its own, or a day-use stay, cannot arrive early here.
+
+	While the night audit is overdue (the last business day still open
+	after the audit time) check-in is refused unless a
+	supervisor approves: the caller, or supervisor + supervisor_pin. The
+	property setting block_check_in_audit_pending turns this off."""
 	doc = frappe.get_doc("Reservation", reservation)
-	from kamra.checkin import after_check_in, assert_ready, early_arrival_to, evaluate, soft_pending
+	from kamra.checkin import (
+		after_check_in,
+		assert_audit_closed,
+		assert_ready,
+		early_arrival_to,
+		evaluate,
+		soft_pending,
+	)
 	moved_from = None
+	audit_approver = None
 	if doc.status == "Confirmed":
+		audit_approver = assert_audit_closed(doc, supervisor, supervisor_pin)
 		target = early_arrival_to(doc)
 		if target:
 			if not cint(early_arrival):
@@ -5297,6 +5312,12 @@ def check_in(reservation: str, room: str | None = None,
 	if moved_from:
 		log_action("early_arrival", "Reservation", doc.name, doc.property,
 		           rationale=f"arrival {moved_from} -> {doc.check_in_date}")
+	if audit_approver:
+		from kamra.business_date import get_business_date
+		log_action("check_in_audit_override", "Reservation", doc.name, doc.property,
+		           rationale=f"checked in with the night audit for "
+		                     f"{get_business_date(doc.property)} still open; "
+		                     f"approved by {audit_approver}")
 	out = {"ok": True, "reservation": doc.name, "room": doc.room,
 	       "checked_in_by": frappe.session.user}
 	steps, _ctx = evaluate(doc)
@@ -5700,8 +5721,24 @@ def _cancellation_terms(res):
 @require_perm("Reservation", "handle_stays")
 def cancellation_preview(reservation: str):
 	"""What cancelling right now would cost - shown before confirming."""
+	from kamra.folio import policy_fee
 	res = frappe.get_doc("Reservation", reservation)
-	return _cancellation_terms(res)
+	# what "Charge one night" would post (pre-tax), for the fee choice
+	return {**_cancellation_terms(res),
+	        "one_night_fee": round(policy_fee(res, "First Night"), 2)}
+
+
+# what the desk charges on a cancellation or a no-show: the property's
+# policy, one night (the booked first-night rate), or nothing
+FEE_OPTIONS = ("policy", "one_night", "none")
+
+
+def fee_option_of(fee_option: str | None, waive_fee=0) -> str:
+	"""The fee choice from the new `fee_option` or the old waive_fee flag."""
+	opt = (fee_option or "").strip() or ("none" if cint(waive_fee) else "policy")
+	if opt not in FEE_OPTIONS:
+		frappe.throw(_("Pick a fee option: {0}.").format(", ".join(FEE_OPTIONS)))
+	return opt
 
 
 CANCEL_REASONS = ["Guest request", "Change of plans", "Duplicate booking",
@@ -5711,25 +5748,32 @@ CANCEL_REASONS = ["Guest request", "Change of plans", "Duplicate booking",
 
 def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
                waive_fee: int = 0, issue_credit_note: int = 0,
-               unpaid_hold: bool = False) -> dict:
+               unpaid_hold: bool = False, fee_option: str | None = None) -> dict:
 	"""Shared cancel path for desk API and OTA channel manager.
 
 	`unpaid_hold`: a Held / Pending Payment booking the guest never secured.
-	It is released with no fee - the policy is for confirmed stays."""
+	It is released with no fee - the policy is for confirmed stays.
+	`fee_option`: "policy" (default), "one_night" (the booked first night,
+	whatever the policy says) or "none" (the same as waive_fee=1)."""
 	from frappe.model.naming import make_autoname
+
+	from kamra.folio import post_policy_fee
 
 	if reason not in CANCEL_REASONS:
 		reason = "Other"
+	opt = fee_option_of(fee_option, waive_fee)
 	terms = _cancellation_terms(res)
 
 	summary = (f"Cancel {res.name} · {reason}"
-	           + (" · unpaid hold released" if unpaid_hold
-	              else " · fee waived" if int(waive_fee or 0) else ""))
+	           + (" · unpaid hold released" if unpaid_hold and opt == "policy"
+	              else " · fee waived" if opt == "none"
+	              else " · one night charged" if opt == "one_night" else ""))
 
 	fee = 0.0
-	if not unpaid_hold and terms["inside_window"] and not int(waive_fee or 0) \
+	if opt == "one_night":
+		fee = post_policy_fee(res, "First Night", "Cancellation fee (one night)")
+	elif opt == "policy" and not unpaid_hold and terms["inside_window"] \
 			and terms["fee_basis"] != "None":
-		from kamra.folio import post_policy_fee
 		tier = terms.get("tier")
 		fee = post_policy_fee(
 			res, terms["fee_basis"],
@@ -5780,7 +5824,7 @@ def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
 
 	return {"reservation": res.name,
 	        "cancellation_number": res.cancellation_number,
-	        "fee": fee, "waived": bool(int(waive_fee or 0)),
+	        "fee": fee, "waived": opt == "none", "fee_option": opt,
 	        "credit_note_voucher": voucher_code}
 
 
@@ -5788,11 +5832,14 @@ def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
 @require_perm("Reservation", "handle_stays")
 def cancel_reservation(reservation: str, reason: str = "Guest request",
                        note: str | None = None, waive_fee: int = 0,
-                       agent: str | None = None, issue_credit_note: int = 0):
+                       agent: str | None = None, issue_credit_note: int = 0,
+                       fee_option: str | None = None):
 	"""Cancel a booking, applying the property's cancellation policy:
 	free outside the window, else the configured fee lands on the folio.
 	Issues a cancellation number the guest can hold on to. Pass
-	waive_fee=1 to cancel graciously (logged).
+	waive_fee=1 to cancel graciously (logged). fee_option picks the
+	charge explicitly: "policy" (default), "one_night" (the booked first
+	night, inside or outside the window) or "none" (waived, logged).
 
 	A Held or Pending Payment booking (the advance was never paid) is
 	released at no fee, so the room goes back on sale at once instead of
@@ -5807,7 +5854,7 @@ def cancel_reservation(reservation: str, reason: str = "Guest request",
 		             "cancelled - checked-in stays check out.")
 	return _do_cancel(res, reason=reason, note=note, waive_fee=waive_fee,
 	                  issue_credit_note=issue_credit_note,
-	                  unpaid_hold=unpaid_hold)
+	                  unpaid_hold=unpaid_hold, fee_option=fee_option)
 
 
 @frappe.whitelist()

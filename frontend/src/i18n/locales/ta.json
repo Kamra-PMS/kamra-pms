@@ -7425,5 +7425,22 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "எல்லாம் இருக்கும்போது ஒவ்வொரு பொருளையும் டிக் செய்யவும். சில காணவில்லை என்றால், எத்தனை உள்ளன என்று அமைக்கவும்.",
   "{time} has already passed today. Pick {now} or later.": "{time} இன்று ஏற்கனவே கடந்துவிட்டது. {now} அல்லது அதற்குப் பிறகான நேரத்தைத் தேர்ந்தெடுக்கவும்.",
   "{n} h": "{n} மணி",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "புதிய நேரம் {from}-{to}. சேமிக்க அமை என்பதை அழுத்தவும்; புதிய நேரத்திற்கு விலை மீண்டும் கணக்கிடப்படும்.",
+  "Charge per policy ({amount})": "கொள்கைப்படி வசூலி ({amount})",
+  "Charge one night ({amount})": "ஒரு இரவுக்கு வசூலி ({amount})",
+  "Charge nothing (logged - manager's call)": "கட்டணம் இல்லை (பதிவாகும் - மேலாளர் முடிவு)",
+  "Void all remaining nights": "மீதமுள்ள அனைத்து இரவுகளையும் ரத்து செய்",
+  "Keep the first night ({amount} with tax), void the rest": "முதல் இரவை வைத்திரு ({amount} வரியுடன்), மீதியை ரத்து செய்",
+  "No-show fee": "வராமைக் கட்டணம்",
+  "A supervisor approves this check-in first.": "முதலில் ஒரு மேற்பார்வையாளர் இந்த செக்-இன்னை அனுமதிக்க வேண்டும்.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "{date} க்கான இரவு தணிக்கை இயங்கவில்லை. நாள் முடிவு அந்த நாளை மூடும் வரை செக்-இன் தடுக்கப்பட்டுள்ளது.",
+  "You approve this check-in as a supervisor. It is logged.": "நீங்கள் மேற்பார்வையாளராக இந்த செக்-இன்னை அனுமதிக்கிறீர்கள். இது பதிவாகும்.",
+  "Booked on {date}": "{date} அன்று முன்பதிவு",
+  "Cancelled on {date}": "{date} அன்று ரத்து",
+  "Clear filter": "வடிப்பானை அழி",
+  "New bookings": "புதிய முன்பதிவுகள்",
+  "booked today": "இன்று முன்பதிவு",
+  "cancelled today": "இன்று ரத்து",
+  "Block check-in while the night audit is overdue": "இரவு தணிக்கை தாமதமாக இருக்கும்போது செக்-இன்னைத் தடு",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "இயக்கம்: தணிக்கை நேரம் கடந்தும் கடைசி வணிக நாள் திறந்திருந்தால், நாள் முடிவு அதை மூடும் வரை செக்-இன் மறுக்கப்படும். மேற்பார்வையாளர் தங்கள் PIN மூலம் ஒரு செக்-இன்னை அனுமதிக்கலாம். நேரடி வருகையாளர்கள் ஒருபோதும் தடுக்கப்படுவதில்லை."
 }
