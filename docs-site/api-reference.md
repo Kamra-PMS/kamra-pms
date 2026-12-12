@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **595 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -3408,6 +3408,36 @@ never touches a folio. `undo=1` lifts it.
 | `authorized_by` | yes |  |
 | `note` | no | `''` |
 | `undo` | no | `0` |
+
+### `kamra.pos.company_accounts`
+
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+
+Companies a bill can go to at this property: an open city ledger
+account, on credit, not restricted.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.pos.bill_to_company`
+
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+
+Settle a bill to a company's city ledger account. A supervisor
+approves (their own session, or `supervisor` + `supervisor_pin`). The
+property's credit control runs on the bill's total with tax: over the
+limit or overdue it warns, or blocks (CREDIT_BLOCKED) unless Finance or
+a Hotel Admin gives `credit_override_reason`. Returns the invoice.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `order` | yes |  |
+| `account` | yes |  |
+| `pin` | no | `None` |
+| `supervisor` | no | `None` |
+| `supervisor_pin` | no | `None` |
+| `credit_override_reason` | no | `None` |
 
 ### `kamra.pos.cancel_order`
 

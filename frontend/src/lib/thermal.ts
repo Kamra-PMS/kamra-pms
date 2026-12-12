@@ -336,6 +336,8 @@ export interface BillData {
   nc: number
   nc_authorized_by: string | null
   nc_note: string | null
+  /** billed to a company's account: printed under the total */
+  bill_to?: { company_name: string; tax_id: string | null; invoice_number: string | null } | null
 }
 
 /** Only the settings-page preview passes these: example numbers, no currency symbol. */
@@ -415,6 +417,10 @@ export function billHtml(b: BillData, opts: BillOptions = {}) {
       ${sum(esc(translate("TOTAL")), fig.total)}
     </div>
     ${b.paid && b.payment_mode && !b.nc ? `<div class="hr"></div><div class="sum">${sum(esc(translate(b.payment_mode)), fig.total)}</div>` : ""}
+    ${b.bill_to ? `<div class="hr"></div><div class="c">${esc(translate("Billed to {company}", { company: b.bill_to.company_name }))}</div>` +
+      (b.bill_to.tax_id ? `<div class="c sm">${esc(translate("Tax ID"))} ${esc(b.bill_to.tax_id)}</div>` : "") +
+      (b.bill_to.invoice_number ? `<div class="c sm">${esc(translate("Invoice {n}", { n: b.bill_to.invoice_number }))}</div>` : "") +
+      `<div class="c sm">${esc(translate("Signature"))}: ____________________</div>` : ""}
     <div class="hr thick"></div>
     ${b.nc ? `<div class="nc">${esc(translate("COMPLIMENTARY - NO CHARGE"))}</div>` +
       `<div class="c sm">${esc(translate("auth:"))} ${esc(b.nc_authorized_by || "-")}${b.nc_note ? ` · ${esc(b.nc_note)}` : ""}</div>` : ""}

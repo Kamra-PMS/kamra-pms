@@ -7336,5 +7336,15 @@
   "Every property you have access to, in one list.": "Mọi cơ sở bạn có quyền truy cập, trong một danh sách.",
   "All owners": "Tất cả chủ sở hữu",
   "Guest, room or reference": "Khách, phòng hoặc mã tham chiếu",
-  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách."
+  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách.",
+  "Bill to a company": "Tính cho công ty",
+  "No company account is open for billing. Finance opens one in Receivables.": "Chưa có tài khoản công ty nào mở để tính tiền. Bộ phận Tài chính mở tài khoản trong Công nợ phải thu.",
+  "Pick the company…": "Chọn công ty…",
+  "Bill to company": "Tính cho công ty",
+  "A supervisor approves. The company is invoiced and pays later.": "Quản lý phê duyệt. Công ty nhận hóa đơn và thanh toán sau.",
+  "Billed to company": "Đã tính cho công ty",
+  "Billed to {company}": "Đã tính cho {company}",
+  "Invoice {n}": "Hóa đơn {n}",
+  "Credited back to the company": "Đã hoàn lại cho công ty",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "Phiếu ghi có xóa hóa đơn này khỏi tài khoản công ty. Quản lý phê duyệt."
 }

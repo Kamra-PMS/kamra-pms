@@ -7393,5 +7393,15 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",
   "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
   "Bill the room to {account}?": "Cobrar o quarto em {account}?",
-  "Yes, bill the room": "Sim, cobrar o quarto"
+  "Yes, bill the room": "Sim, cobrar o quarto",
+  "Bill to a company": "Faturar a uma empresa",
+  "No company account is open for billing. Finance opens one in Receivables.": "Nenhuma conta de empresa está aberta para faturação. O Financeiro abre uma em Contas a receber.",
+  "Pick the company…": "Escolha a empresa…",
+  "Bill to company": "Faturar à empresa",
+  "A supervisor approves. The company is invoiced and pays later.": "Um supervisor aprova. A empresa recebe a fatura e paga depois.",
+  "Billed to company": "Faturado à empresa",
+  "Billed to {company}": "Faturado a {company}",
+  "Invoice {n}": "Fatura {n}",
+  "Credited back to the company": "Creditado à empresa",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "Uma nota de crédito retira esta conta da conta da empresa. Um supervisor aprova."
 }

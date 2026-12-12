@@ -7341,5 +7341,15 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Überspringen Sie das, bleibt die Einheit auf der Rechnung des Gastes. Später können Sie auf der Rechnung noch „Firma ändern“ nutzen.",
   "The room is billed to {account}. The guest pays only the extras.": "Die Einheit wird auf {account} gebucht. Der Gast zahlt nur die Extras.",
   "Bill the room to {account}?": "Die Einheit auf {account} buchen?",
-  "Yes, bill the room": "Ja, die Einheit buchen"
+  "Yes, bill the room": "Ja, die Einheit buchen",
+  "Bill to a company": "Auf eine Firma buchen",
+  "No company account is open for billing. Finance opens one in Receivables.": "Für keine Firma ist ein Konto zur Abrechnung offen. Die Buchhaltung eröffnet eines unter Forderungen.",
+  "Pick the company…": "Firma wählen…",
+  "Bill to company": "Auf Firma buchen",
+  "A supervisor approves. The company is invoiced and pays later.": "Ein Vorgesetzter genehmigt. Die Firma erhält eine Rechnung und zahlt später.",
+  "Billed to company": "Auf Firma gebucht",
+  "Billed to {company}": "Gebucht auf {company}",
+  "Invoice {n}": "Rechnung {n}",
+  "Credited back to the company": "Der Firma gutgeschrieben",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "Eine Gutschrift nimmt diese Rechnung vom Firmenkonto. Ein Vorgesetzter genehmigt."
 }

@@ -7425,5 +7425,15 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "ಎಲ್ಲವೂ ಇದ್ದಾಗ ಪ್ರತಿ ವಸ್ತುವನ್ನು ಟಿಕ್ ಮಾಡಿ. ಕೆಲವು ಕಾಣೆಯಾಗಿದ್ದರೆ, ಎಷ್ಟು ಇವೆ ಎಂದು ಹೊಂದಿಸಿ.",
   "{time} has already passed today. Pick {now} or later.": "{time} ಇಂದು ಈಗಾಗಲೇ ಕಳೆದಿದೆ. {now} ಅಥವಾ ನಂತರದ ಸಮಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
   "{n} h": "{n} ಗಂಟೆ",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ.",
+  "Bill to a company": "ಕಂಪನಿಯ ಖಾತೆಗೆ ಹಾಕಿ",
+  "No company account is open for billing. Finance opens one in Receivables.": "ಬಿಲ್ ಮಾಡಲು ಯಾವುದೇ ಕಂಪನಿ ಖಾತೆ ತೆರೆದಿಲ್ಲ. ಹಣಕಾಸು ವಿಭಾಗ ಸ್ವೀಕಾರಾರ್ಹಗಳಲ್ಲಿ ಒಂದನ್ನು ತೆರೆಯುತ್ತದೆ.",
+  "Pick the company…": "ಕಂಪನಿಯನ್ನು ಆಯ್ಕೆಮಾಡಿ…",
+  "Bill to company": "ಕಂಪನಿಯ ಖಾತೆಗೆ ಹಾಕಿ",
+  "A supervisor approves. The company is invoiced and pays later.": "ಮೇಲ್ವಿಚಾರಕರು ಅನುಮೋದಿಸುತ್ತಾರೆ. ಕಂಪನಿಗೆ ಇನ್‌ವಾಯ್ಸ್ ಹೋಗುತ್ತದೆ ಮತ್ತು ಅದು ನಂತರ ಪಾವತಿಸುತ್ತದೆ.",
+  "Billed to company": "ಕಂಪನಿಯ ಖಾತೆಗೆ ಹಾಕಲಾಗಿದೆ",
+  "Billed to {company}": "{company} ಖಾತೆಗೆ ಹಾಕಲಾಗಿದೆ",
+  "Invoice {n}": "ಇನ್‌ವಾಯ್ಸ್ {n}",
+  "Credited back to the company": "ಕಂಪನಿಗೆ ಮರಳಿ ಜಮಾ ಮಾಡಲಾಗಿದೆ",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "ಕ್ರೆಡಿಟ್ ನೋಟ್ ಈ ಬಿಲ್ ಅನ್ನು ಕಂಪನಿಯ ಖಾತೆಯಿಂದ ತೆಗೆಯುತ್ತದೆ. ಮೇಲ್ವಿಚಾರಕರು ಅನುಮೋದಿಸುತ್ತಾರೆ."
 }

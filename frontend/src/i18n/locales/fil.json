@@ -1101,5 +1101,15 @@
   "Every property you have access to, in one list.": "Lahat ng property na may access ka, sa iisang listahan.",
   "All owners": "Lahat ng may-ari",
   "Guest, room or reference": "Bisita, kuwarto o reference",
-  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan."
+  "Showing the first 200. Search to narrow the list.": "Ipinapakita ang unang 200. Maghanap para paliitin ang listahan.",
+  "Bill to a company": "Singilin sa isang kumpanya",
+  "No company account is open for billing. Finance opens one in Receivables.": "Walang bukas na account ng kumpanya para singilin. Ang Finance ang magbubukas nito sa Receivables.",
+  "Pick the company…": "Piliin ang kumpanya…",
+  "Bill to company": "Singilin sa kumpanya",
+  "A supervisor approves. The company is invoiced and pays later.": "Isang supervisor ang mag-aapruba. Sisingilin ang kumpanya at magbabayad ito mamaya.",
+  "Billed to company": "Siningil sa kumpanya",
+  "Billed to {company}": "Siningil sa {company}",
+  "Invoice {n}": "Invoice {n}",
+  "Credited back to the company": "Ibinalik bilang credit sa kumpanya",
+  "A credit note takes this bill off the company's account. A supervisor approves.": "Inaalis ng credit note ang bill na ito sa account ng kumpanya. Isang supervisor ang mag-aapruba."
 }
