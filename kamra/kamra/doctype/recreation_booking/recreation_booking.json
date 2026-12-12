@@ -93,8 +93,8 @@
    "fieldname": "status",
    "fieldtype": "Select",
    "label": "Status",
-   "options": "Booked\nArrived\nCancelled\nNo Show",
-   "default": "Booked",
+   "options": "Pending\nConfirmed\nChecked In\nCompleted\nCancelled\nNo Show",
+   "default": "Confirmed",
    "in_list_view": 1,
    "in_standard_filter": 1
   },
@@ -112,7 +112,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Recreation Booking",

@@ -8,6 +8,8 @@ limit. Capacity and a property the desk isn't allowed into are refused.
 from __future__ import annotations
 
 import frappe
+from unittest.mock import patch
+
 from frappe.utils import get_datetime
 
 from kamra import recreation
@@ -225,7 +227,10 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual([(p.description, float(p.amount)) for p in posted],
 		                 [("UT Massage", 1500.0)])
 		self.assertEqual(frappe.db.get_value("Recreation Booking", first["name"], "status"),
-		                 "Arrived")
+		                 "Checked In")
+		recreation.check_out(arrived["name"])
+		self.assertEqual(frappe.db.get_value("Recreation Booking", first["name"], "status"),
+		                 "Completed")
 
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
@@ -262,6 +267,149 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual(out["by_facility"]["UT Gym"]["visits"], 2)
 		self.assertEqual(out["by_facility"]["UT Gym"]["revenue"], 200 + 200 + 800)
 		self.assertEqual(out["memberships"]["active"], 1)
+
+class RecreationDeskTest(RecreationPhaseTwoTest):
+	"""#877: overlap and capacity with the new statuses, freeze and extend,
+	and the check-in desk's verification."""
+
+	def test_overlap_refused_for_room_and_therapist_until_cancelled(self):
+		room, massage, ana = self.spa()
+		at = f"{d(1)} 10:00:00"
+		first = recreation.book(room.name, at, customer=self.customer(), treatment=massage,
+		                        therapist=ana, pending=1)
+		self.assertEqual(first["status"], "Pending")
+		# a pending booking holds the room and the therapist too
+		with self.assertRaisesRegex(frappe.ValidationError, "fully booked"):
+			recreation.book(room.name, f"{d(1)} 10:59:00", customer=self.customer("UT B"),
+			                treatment=massage)
+		other = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Spa Room 3", "category": "Spa", "capacity": 1,
+			"access": "Paid", "price": 0, "status": "Open",
+		}).insert(ignore_permissions=True)
+		with self.assertRaisesRegex(frappe.ValidationError, "therapist"):
+			recreation.book(other.name, f"{d(1)} 09:30:00", customer=self.customer("UT C"),
+			                treatment=massage, therapist=ana)
+		# back to back is fine
+		recreation.book(room.name, f"{d(1)} 11:00:00", customer=self.customer("UT D"),
+		                treatment=massage, therapist=ana)
+		self.assertEqual(recreation.confirm_booking(first["name"])["status"], "Confirmed")
+		recreation.cancel_booking(first["name"])
+		again = recreation.book(room.name, at, customer=self.customer("UT E"),
+		                        treatment=massage, therapist=ana)
+		self.assertEqual(again["status"], "Confirmed")
+		listed = recreation.bookings(PROP_A, d(0), days=7, therapist=ana)
+		self.assertEqual([b["status"] for b in listed], ["Cancelled", "Confirmed", "Confirmed"])
+		self.assertEqual(recreation.bookings(PROP_A, d(0), days=7, status="Cancelled")[0]["name"],
+		                 first["name"])
+
+	def test_a_session_facility_takes_bookings_up_to_its_capacity(self):
+		court = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": "UT Pool 3", "category": "Pool", "capacity": 3,
+			"access": "Both", "price": 0, "status": "Open", "slot_minutes": 60,
+		}).insert(ignore_permissions=True)
+		at = f"{d(1)} 08:00:00"
+		made = [recreation.book(court.name, at, customer=self.customer(f"UT S{i}"))
+		        for i in range(3)]
+		with self.assertRaisesRegex(frappe.ValidationError, "fully booked"):
+			recreation.book(court.name, f"{d(1)} 08:30:00", customer=self.customer("UT S4"))
+		recreation.cancel_booking(made[0]["name"], no_show=1)  # a no-show frees its place
+		recreation.book(court.name, at, customer=self.customer("UT S5"))
+
+	def test_freeze_pauses_cover_and_unfreeze_and_extend_move_the_end(self):
+		who = self.customer()
+		plan = recreation.save_plan(PROP_A, "UT Ten Visits", "Month", 1000, visit_limit=10,
+		                            facilities=[self.gym.name])["name"]
+		sold = recreation.sell_membership(who, plan, starts_on=TODAY)
+		recreation.freeze_membership(sold["name"], note="Travelling")
+		# frozen: no cover, the desk says so
+		seen = recreation.verify(self.gym.name, customer=who)
+		self.assertEqual(seen["mode"], "Cash")
+		self.assertEqual(seen["memberships"][0]["status"], "Frozen")
+		with self.assertRaisesRegex(frappe.ValidationError, "active"):
+			recreation.freeze_membership(sold["name"])
+		with patch("kamra.recreation.nowdate", return_value=d(5)):
+			out = recreation.unfreeze_membership(sold["name"])
+		self.assertEqual(out["days"], 5)
+		self.assertEqual(out["ends_on"], str(frappe.utils.add_days(sold["ends_on"], 5)))
+		out = recreation.extend_membership(sold["name"], 3, note="Pool closed")
+		self.assertEqual(out["ends_on"], str(frappe.utils.add_days(sold["ends_on"], 8)))
+		with self.assertRaisesRegex(frappe.ValidationError, "1 to 366"):
+			recreation.extend_membership(sold["name"], 0)
+		ledger = recreation.membership_ledger(who)
+		kinds = sorted(e["kind"] for e in ledger["entries"] if e["kind"] != "Membership")
+		self.assertEqual(kinds, ["Extend", "Freeze", "Unfreeze"])
+		self.assertEqual(ledger["memberships"][0]["visits_left"], 10)
+		self.assertEqual(recreation.check_in(self.gym.name, customer=who)["payment_mode"],
+		                 "Membership")
+		self.assertEqual(recreation.membership_ledger(who)["memberships"][0]["visits_left"], 9)
+
+	def test_only_a_hotel_admin_extends_but_the_desk_can_freeze(self):
+		who = self.customer()
+		plan = recreation.save_plan(PROP_A, "UT Week", "Week", 300)["name"]
+		sold = recreation.sell_membership(who, plan, starts_on=TODAY)
+		desk = ensure_user("ut.rec.freeze@example.com", ["Front Desk"])
+		frappe.set_user(desk)  # nosemgrep: frappe-setuser -- test fixture
+		try:
+			with self.assertRaises(frappe.PermissionError):
+				recreation.extend_membership(sold["name"], 7)
+			self.assertEqual(recreation.freeze_membership(sold["name"])["status"], "Frozen")
+		finally:
+			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
+
+	def test_an_expired_membership_extended_back_into_today_is_active(self):
+		who = self.customer()
+		plan = recreation.save_plan(PROP_A, "UT Day", "Day", 100)["name"]
+		sold = recreation.sell_membership(who, plan, starts_on=d(-2))
+		recreation.expire_memberships()
+		out = recreation.extend_membership(sold["name"], 2)
+		self.assertEqual((out["status"], out["ends_on"]), ("Active", d(0)))
+
+	def test_verify_names_every_reason_and_admits_like_check_in(self):
+		who = self.customer()
+		ok = recreation.verify(self.gym.name, customer=who)
+		self.assertEqual((ok["problems"], ok["mode"], ok["amount"]), ([], "Cash", 200))
+		code = recreation.entry_pass(reservation=self.stay.name)["code"]
+		guest = recreation.verify(self.gym.name, code=code, complimentary=1)
+		self.assertEqual((guest["kind"], guest["mode"], guest["problems"]),
+		                 ("guest", "Complimentary", []))
+		self.assertEqual(guest["reservation"], self.stay.name)
+		recreation.check_in(self.gym.name, customer=who)  # capacity 1 is now full
+		full = recreation.verify(self.gym.name, code=code)
+		self.assertEqual(len(full["problems"]), 1)
+		self.assertIn("capacity", full["problems"][0])
+		self.assertEqual((full["inside"], full["capacity"]), (1, 1))
+		# paid-only access refuses a complimentary guest, and closed hours too
+		self.gym.access, self.gym.capacity = "Paid", 5
+		self.gym.opens, self.gym.closes = "01:00:00", "02:00:00"
+		self.gym.save(ignore_permissions=True)
+		both = recreation.verify(self.gym.name, reservation=self.stay.name, complimentary=1)
+		self.assertEqual(len(both["problems"]), 2)
+		self.assertEqual(recreation.verify(self.gym.name)["problems"][-1][:3], "Say")
+		with self.assertRaisesRegex(frappe.ValidationError, "not a recreation pass"):
+			recreation.verify(self.gym.name, code="KRP-C-RC-00001-bad")
+		found = recreation.find(PROP_A, "UT Mem")
+		self.assertEqual([(f["kind"], f["customer"]) for f in found], [("customer", who)])
+		self.assertEqual(recreation.find(PROP_A, "Gym Gu")[0]["reservation"], self.stay.name)
+
+	def test_overview_counts_today_and_facility_cards_say_full(self):
+		room, massage, ana = self.spa()
+		recreation.book(room.name, f"{TODAY} 12:00:00", reservation=self.stay.name,
+		                treatment=massage, therapist=ana)
+		recreation.check_in(self.gym.name, reservation=self.stay.name)
+		recreation.check_in(self.other.name, customer=frappe.get_doc({
+			"doctype": "Recreation Customer", "property": PROP_B, "full_name": "UT B Walk",
+		}).insert(ignore_permissions=True).name)
+		out = recreation.overview(PROP_A)
+		self.assertEqual((out["visitors"], out["inside"], out["guests"], out["external"]),
+		                 (1, 1, 1, 0))
+		self.assertEqual((out["treatments"], out["sessions"]), (1, 0))
+		self.assertEqual(out["revenue"], 200)
+		cards = {f["facility_name"]: f["state"] for f in recreation.desk(PROP_A)["facilities"]}
+		self.assertEqual(cards["UT Gym"], "Full")
+		self.assertEqual(cards["UT Spa Room"], "Open")
+
 
 def patch_now():
 	from unittest.mock import patch
