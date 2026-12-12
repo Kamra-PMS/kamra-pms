@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **595 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -3762,6 +3762,46 @@ seasons say: removes the Seasons set_night_prices made, and only those.
 | --- | --- | --- |
 | `property` | yes |  |
 | `nights` | yes |  |
+
+### `kamra.rates.set_night_occupancy`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Set the one-guest price and the price per adult beyond the base
+occupancy for each of `nights` ([{room_type, date}]). A blank (or 0) one
+keeps the room type's; both blank removes the night's own prices. Checked
+as a typed night price is, for every night before any is written.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `nights` | yes |  |
+| `single_occupancy_price` | no | `None` |
+| `extra_adult_price` | no | `None` |
+
+### `kamra.rates.set_night_restrictions`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Set the stay restrictions of each of `nights` ([{room_type, date}]),
+for every rate plan: min and max nights, closed to arrival or departure,
+stop-sell, cut-off (hours before check-in) and max advance (days). They
+replace what the calendar set on the night before; all empty takes the
+night's back. A restriction made on the Stay restrictions screen still
+applies, and the strictest wins. Every night is checked before any is
+written.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `nights` | yes |  |
+| `min_nights` | no | `0` |
+| `max_nights` | no | `0` |
+| `closed_to_arrival` | no | `0` |
+| `closed_to_departure` | no | `0` |
+| `stop_sell` | no | `0` |
+| `cut_off_hours` | no | `0` |
+| `max_advance_days` | no | `0` |
 
 
 ## Service tickets (assign, resolve, timeline)

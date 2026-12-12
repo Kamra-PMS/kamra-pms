@@ -302,7 +302,7 @@ _PROPERTY_SCOPED = (
 	"Recreation Membership", "Recreation Plan", "Recreation Therapist",
 	"Recreation Treatment", "Recreation Visit",
 	"Reservation",
-	"Long Stay Discount", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season",
+	"Long Stay Discount", "Night Occupancy Price", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season",
 	"Security Deposit", "Sellable Unit", "Service Ticket", "Shift Handover", "SOP Template", "Ticket Event",
 	"Tax Withheld", "Transaction Code", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
 	"WhatsApp Message", "ZATCA Invoice", "ZATCA Settings",
@@ -390,7 +390,7 @@ doc_events["Reservation"] = {
 # What moves availability or price queues an ARI change for the connections
 # with an outbox (kamra.channel_ari: only changes, in ranges, under the
 # provider's rate limit). Reservations go through on_reservation_change.
-for _doctype in ("Season", "Rate Restriction", "Rate Plan", "Room Type", "Hurdle Rate", "Rate Guardrail",
+for _doctype in ("Season", "Rate Restriction", "Night Occupancy Price", "Rate Plan", "Room Type", "Hurdle Rate", "Rate Guardrail",
                  "Room", "Room Block", "Channel Room Mapping"):
 	_events = doc_events.setdefault(_doctype, {})
 	for _event in ("on_update", "after_insert", "on_trash"):

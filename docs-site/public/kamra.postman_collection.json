@@ -8624,6 +8624,80 @@
        }
       }
      }
+    },
+    {
+     "name": "set_night_occupancy",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rates.set_night_occupancy",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rates.set_night_occupancy"
+       ]
+      },
+      "description": "Set the one-guest price and the price per adult beyond the base\noccupancy for each of `nights` ([{room_type, date}]). A blank (or 0) one\nkeeps the room type's; both blank removes the night's own prices. Checked\nas a typed night price is, for every night before any is written.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"nights\": \"<nights>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "set_night_restrictions",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rates.set_night_restrictions",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rates.set_night_restrictions"
+       ]
+      },
+      "description": "Set the stay restrictions of each of `nights` ([{room_type, date}]),\nfor every rate plan: min and max nights, closed to arrival or departure,\nstop-sell, cut-off (hours before check-in) and max advance (days). They\nreplace what the calendar set on the night before; all empty takes the\nnight's back. A restriction made on the Stay restrictions screen still\napplies, and the strictest wins. Every night is checked before any is\nwritten.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"nights\": \"<nights>\",\n  \"min_nights\": 0,\n  \"max_nights\": 0,\n  \"closed_to_arrival\": 0,\n  \"closed_to_departure\": 0,\n  \"stop_sell\": 0,\n  \"cut_off_hours\": 0,\n  \"max_advance_days\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },

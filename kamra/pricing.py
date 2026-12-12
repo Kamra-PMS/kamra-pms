@@ -394,12 +394,43 @@ def seasoned_rate(season, rt, adults: int, children: int, date=None,
 	A price typed in the Rate calendar is the price of the room as sold, so
 	adults beyond its base occupancy and children pay their own price on top of
 	it. Every other season moves, or replaces, the party's occupancy rate."""
+	set_here = night_occupancy(rt, date) if date is not None else {}
+	rt = with_night_occupancy(rt, set_here)
 	if is_final_price(season):
 		adults = max(1, int(adults or 1))
-		return (_dec(season.adjustment_value) + _extra_adult_charge(rt, adults)
+		# a one-guest price set for this very night beats the typed room price
+		room = (_dec(set_here["single_occupancy_price"])
+		        if adults == 1 and "single_occupancy_price" in set_here
+		        else _dec(season.adjustment_value))
+		return (room + _extra_adult_charge(rt, adults)
 		        + _child_charge(rt, adults, int(children or 0)))
 	return apply_season(season, occupancy_rate(rt, adults, children, date,
 	                                           allow_small_group=allow_small_group))
+
+
+# Occupancy prices set for one night in the Rate calendar (Night Occupancy
+# Price): the one-guest price and the price per extra adult replace the room
+# type's own for that night. Blank (0) keeps the room type's.
+OCCUPANCY_FIELDS = ("single_occupancy_price", "extra_adult_price")
+
+
+def night_occupancy(rt, date) -> dict:
+	"""The occupancy prices set for this room type on this night only:
+	{field: price} for the ones set, {} when none is."""
+	name = rt.get("name")
+	row = name and frappe.db.get_value(
+		"Night Occupancy Price", {"room_type": name, "date": getdate(date)},
+		OCCUPANCY_FIELDS, as_dict=True)
+	return {f: row[f] for f in OCCUPANCY_FIELDS if flt(row[f])} if row else {}
+
+
+def with_night_occupancy(rt, set_here: dict):
+	"""`rt` with the night's occupancy prices (night_occupancy) on it."""
+	if not set_here:
+		return rt
+	out = frappe._dict(rt.as_dict() if hasattr(rt, "as_dict") else rt)
+	out.update(set_here)
+	return out
 
 
 def season_adjust(property: str, date, base: Decimal,
@@ -833,7 +864,8 @@ def restriction_rules(property: str, room_type: str | None, rate_plan: str | Non
 		"Rate Restriction", filters=filters,
 		fields=["name", "restriction_name", "rate_plan", "room_type", "start_date",
 		        "end_date", "days_of_week", "min_nights", "max_nights",
-		        "closed_to_arrival", "closed_to_departure", "stop_sell"])
+		        "closed_to_arrival", "closed_to_departure", "stop_sell",
+		        "cut_off_hours", "max_advance_days"])
 
 
 def rules_on(rules: list, date) -> list:
@@ -844,25 +876,78 @@ def rules_on(rules: list, date) -> list:
 
 
 def day_restrictions(rules: list, date) -> dict:
-	"""The strictest of the rules on one date. max_nights 0 = no maximum."""
+	"""The strictest of the rules on one date. max_nights and
+	max_advance_days 0 = no maximum."""
 	on = rules_on(rules, date)
 	maxes = [cint(r.max_nights) for r in on if cint(r.max_nights)]
+	advance = [cint(r.max_advance_days) for r in on if cint(r.max_advance_days)]
 	return {"min_nights": max([cint(r.min_nights) for r in on], default=0),
 	        "max_nights": min(maxes, default=0),
+	        "cut_off_hours": max([cint(r.cut_off_hours) for r in on], default=0),
+	        "max_advance_days": min(advance, default=0),
 	        "closed_to_arrival": any(r.closed_to_arrival for r in on),
 	        "closed_to_departure": any(r.closed_to_departure for r in on),
 	        "stop_sell": any(r.stop_sell for r in on)}
 
 
+def desk_caller() -> bool:
+	"""A member of staff booking in the browser (the desk): a signed-in
+	session with no API key or token, not an agent tool call and not the
+	booking page. The desk may book inside a cut-off or past the max advance,
+	with a warning; the booking page, API keys and agents may not."""
+	if frappe.session.user in ("", "Guest") or frappe.flags.kamra_public_booking:
+		return False
+	if getattr(frappe.flags, "kamra_agent_call", None):
+		return False
+	if not getattr(frappe.local, "request", None):
+		return False  # scheduler, console, tests: no person at the desk
+	return not frappe.get_request_header("Authorization")
+
+
+def lead_time_error(property: str, rules: list, check_in) -> str | None:
+	"""Why a booking made now for an arrival on `check_in` breaks the
+	cut-off or the max advance of `rules`, or None. The cut-off counts hours
+	to the property's check-in time on the arrival date, the max advance days
+	from the property's today."""
+	from datetime import datetime, time, timedelta
+
+	from kamra.no_show import property_now
+
+	day = day_restrictions(rules, check_in)
+	cut, ahead = day["cut_off_hours"], day["max_advance_days"]
+	if not (cut or ahead):
+		return None
+	now = property_now(property)
+	arrival = getdate(check_in)
+	if ahead and (arrival - now.date()).days > ahead:
+		return _("Bookings for {0} open {1} days before arrival.").format(arrival, ahead)
+	if cut:
+		at = frappe.db.get_value("Property", property, "checkin_time") or "00:00:00"
+		if isinstance(at, timedelta):
+			at = (datetime.min + at).time()
+		elif not isinstance(at, time):
+			at = datetime.strptime(str(at).split(".")[0], "%H:%M:%S").time()
+		if datetime.combine(arrival, at) - now < timedelta(hours=cut):
+			return _("Bookings for {0} close {1} hours before arrival.").format(arrival, cut)
+	return None
+
+
 def stay_restriction_error(property: str, room_type: str, rate_plan: str | None,
-                           check_in, check_out) -> str | None:
-	"""Why this stay breaks a restriction, or None when it doesn't."""
+                           check_in, check_out, lead_time: bool = True) -> str | None:
+	"""Why this stay breaks a restriction, or None when it doesn't.
+	lead_time=False leaves out the cut-off and max advance (a stay already
+	booked that only changes); the desk is never refused by them
+	(desk_caller, lead_time_warning)."""
 	nights = date_diff(check_out, check_in)
 	if nights <= 0:
 		return None  # ponytail: day use is not restricted; add when a property asks
 	rules = restriction_rules(property, room_type, rate_plan, check_in, check_out)
 	if not rules:
 		return None
+	if lead_time and not desk_caller():
+		why = lead_time_error(property, rules, check_in)
+		if why:
+			return why
 	for i in range(nights):
 		d = add_days(check_in, i)
 		if day_restrictions(rules, d)["stop_sell"]:
@@ -883,10 +968,21 @@ def stay_restriction_error(property: str, room_type: str, rate_plan: str | None,
 
 
 def assert_stay_restrictions(property: str, room_type: str, rate_plan: str | None,
-                             check_in, check_out) -> None:
-	why = stay_restriction_error(property, room_type, rate_plan, check_in, check_out)
+                             check_in, check_out, lead_time: bool = True) -> None:
+	why = stay_restriction_error(property, room_type, rate_plan, check_in, check_out,
+	                             lead_time=lead_time)
 	if why:
 		frappe.throw(why, title=_("Stay restriction"))
+
+
+def lead_time_warning(property: str, room_type: str, rate_plan: str | None,
+                      check_in, check_out) -> str | None:
+	"""For the desk: the cut-off or max advance this stay breaks. The desk
+	may still book it (desk_caller); everyone else is refused."""
+	if not desk_caller() or date_diff(check_out, check_in) <= 0:
+		return None
+	rules = restriction_rules(property, room_type, rate_plan, check_in, check_in)
+	return lead_time_error(property, rules, check_in) if rules else None
 
 
 def advance_percent(property: str, stay_rules: dict) -> tuple[float, str | None]:
@@ -1684,6 +1780,10 @@ def quote(
 			"is_holiday", "holiday", "advance_percent", "advance_season")},
 		"is_holiday": stay_rules["is_holiday"],
 		"quoted_at": str(now_datetime()),
+		# the desk books inside a cut-off or past the max advance with this warning
+		"restriction_warning": lead_time_warning(
+			property, room_type, rate_plan, check_in_date, check_out_date)
+			if check_restrictions else None,
 	}
 	if day_use_meta:
 		out["day_use_billing"] = {

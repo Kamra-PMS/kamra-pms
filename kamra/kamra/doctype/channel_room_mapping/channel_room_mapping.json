@@ -12,7 +12,8 @@
   "column_break_a",
   "external_room_id",
   "external_rate_id",
-  "rate_plan"
+  "rate_plan",
+  "occupancies"
  ],
  "fields": [
   {
@@ -56,6 +57,13 @@
    "options": "Rate Plan",
    "in_list_view": 1,
    "description": "The Kamra rate plan this provider rate plan sells. Blank: the room type's base price."
+  },
+  {
+   "fieldname": "occupancies",
+   "fieldtype": "Data",
+   "label": "Occupancies",
+   "read_only": 1,
+   "description": "The guest counts the provider's rate plan sells, read when mappings are imported (e.g. 1,2,3). Several: each is sent its own price, from the occupancy prices."
   }
  ],
  "permissions": [
@@ -113,5 +121,6 @@
  "links": [],
  "actions": [],
  "states": [],
- "allow_rename": 0
+ "allow_rename": 0,
+ "modified": "2026-12-12 10:00:00.000000"
 }

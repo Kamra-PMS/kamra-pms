@@ -545,6 +545,8 @@ export interface Quote {
   tax_percent: number
   tax_amount: number
   amount_after_tax: number
+  /** the desk books inside a cut-off or past the max advance with this warning */
+  restriction_warning?: string | null
   /** what cancelling would cost, judged from today by the same rules as
    * cancellation_preview - free_until is never in the past */
   cancellation?: CancellationOutlook

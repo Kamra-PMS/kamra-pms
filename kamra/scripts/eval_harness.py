@@ -460,6 +460,45 @@ def t530():
 		frappe.delete_doc("Rate Plan", plan, force=True, ignore_permissions=True)
 
 
+@check("a night's own occupancy prices, and the cut-off and max advance, price and refuse as set")
+def t_occupancy_lead_time():
+	"""A night's one-guest and extra-adult prices replace the room type's on
+	that night only; a cut-off refuses an arrival inside it and a max advance
+	one too far ahead (no desk here: the booking page, API and agents)."""
+	from decimal import Decimal
+
+	from kamra.pricing import quote, seasoned_rate
+
+	rt = frappe.get_doc("Room Type", RT)
+	night, other = "2032-04-10", "2032-04-11"
+	today = getdate(nowdate())
+	made = [frappe.get_doc({
+		"doctype": "Night Occupancy Price", "property": P, "room_type": RT, "date": night,
+		"single_occupancy_price": 111, "extra_adult_price": 77}).insert(ignore_permissions=True)]
+	try:
+		assert seasoned_rate(None, rt, 1, 0, night) == Decimal("111"), "one guest on the night"
+		base = int(rt.base_occupancy or 2)
+		assert seasoned_rate(None, rt, base + 1, 0, night) == Decimal(str(rt.base_price)) + 77, \
+			"extra adult"
+		assert seasoned_rate(None, rt, 1, 0, other) == seasoned_rate(None, rt, 1, 0, "2032-04-12"), \
+			"the next night keeps the room type's"
+
+		made.append(frappe.get_doc({
+			"doctype": "Rate Restriction", "property": P, "room_type": RT,
+			"restriction_name": "EVAL lead", "start_date": today, "end_date": add_days(today, 50),
+			"cut_off_hours": 24, "max_advance_days": 30}).insert(ignore_permissions=True))
+		for arrive, why in ((today, "close 24 hours"), (add_days(today, 40), "open 30 days")):
+			try:
+				quote(P, RT, str(arrive), str(add_days(arrive, 1)), 2, 0)
+				raise AssertionError(f"an arrival on {arrive} was quoted")
+			except frappe.ValidationError as e:
+				assert why in str(e), str(e)
+		quote(P, RT, str(add_days(today, 20)), str(add_days(today, 21)), 2, 0)
+	finally:
+		for doc in made:
+			frappe.delete_doc(doc.doctype, doc.name, force=True, ignore_permissions=True)
+
+
 @check("a stay touching a weekend loses the small-group rate throughout")
 def t3i():
 	"""Villas that price small midweek parties per head treat a stay that
@@ -13752,7 +13791,7 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t_occupancy_lead_time, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t_crs_search_currency, t_crs_trip_total, t_trip_advance_rounding, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t_calendar_night_price, t33,

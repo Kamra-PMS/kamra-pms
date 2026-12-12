@@ -498,8 +498,11 @@ class Reservation(Document):
 				self.has_value_changed(f) for f in (
 					"check_in_date", "check_out_date", "room_type", "rate_plan"))):
 			from kamra.pricing import assert_stay_restrictions
+			# the cut-off and max advance judge when a stay is booked: a stay
+			# already on the books keeps its place when only its type or end moves
 			assert_stay_restrictions(self.property, self.room_type, self.rate_plan,
-			                         self.check_in_date, self.check_out_date)
+			                         self.check_in_date, self.check_out_date,
+			                         lead_time=self.is_new() or self.has_value_changed("check_in_date"))
 
 	def validate_status_transition(self):
 		if self.is_new():

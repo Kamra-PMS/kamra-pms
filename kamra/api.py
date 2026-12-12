@@ -8842,6 +8842,15 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 		from kamra.privacy import set_marketing_consent
 		set_marketing_consent(doc.guest, 1, "Desk", property)
 	out = _booking_result(doc)
+	# the desk booked inside a cut-off or past the max advance: allowed, said
+	# and logged (pricing.desk_caller); anyone else was refused on insert
+	from kamra.pricing import lead_time_warning
+	lead = None if via else lead_time_warning(
+		property, room_type, doc.rate_plan, check_in_date, check_out_date)
+	if lead:
+		out["restriction_warning"] = lead
+		log_action("lead_time_override", "Reservation", doc.name, property,
+		           rationale=f"Booked at the desk despite: {lead}", channel="Desk")
 	if credit and not credit["ok"]:
 		out["credit_warning"] = {
 			"company": company, "reasons": credit["reasons"],

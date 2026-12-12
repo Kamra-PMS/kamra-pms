@@ -74,6 +74,16 @@ Manager) can price one night or many from **Revenue → Rate Calendar**:
    and type a percentage. A minus lowers the price.
 3. Click **Save**. **Reset** takes the picked nights back.
 
+Two more tabs in the same panel work on the picked nights:
+
+- **Occupancy**: the price for **One guest** and for **Each extra adult**
+  (each adult beyond the room's base occupancy), on these nights only. Leave
+  one blank to keep the room type's price. See
+  [Occupancy prices for one night](#occupancy-prices-for-one-night).
+- **Restrictions**: minimum and maximum nights, cut-off, max advance, closed
+  to arrival, closed to departure and stop-sell, for every rate plan. See
+  [Set stay restrictions](#set-stay-restrictions).
+
 Each night is kept as a one-night season named like
 `Calendar · DLX · 2026-12-07` (priority 1000), so it shows under **Revenue →
 Seasons**, and the booking page and the channel manager read it like any
@@ -116,6 +126,20 @@ by hand, it becomes one of your own seasons, and **Reset** leaves it alone.
   night a +20% weekend season covers, +10% here sells at BAR +10%.
 - Saving it again does not add up: it is always taken from the BAR.
 - Busy-house and long-stay rules still apply on top.
+
+### Occupancy prices for one night
+
+- They replace the room type's **Single occupancy price** and **Extra adult
+  / night** on that night only. Two adults (the base occupancy) still pay
+  the night's room price.
+- They also apply under a typed price: one guest pays the night's one-guest
+  price, if you set one, and each extra adult the night's extra adult price.
+- The desk, the booking page, the API, the AI assistant and the channel
+  manager all use them. A Channex rate plan that sells several occupancies
+  gets a price for each one. Click **Import mapping** on the channel manager connection again so Kamra
+  learns which occupancies each plan sells.
+- To take them back, pick the nights, open **Occupancy**, and click
+  **Reset**.
 
 ## Set room type prices
 
@@ -219,7 +243,18 @@ plan for a few days.
    - **Closed to arrival**: no stay may start on these dates.
    - **Closed to departure**: no stay may end on these dates.
    - **Stop-sell**: no stay may include a night on these dates.
+   - **Cut-off (hours)**: no new booking for an arrival on these dates in
+     the last hours before check-in time. `24` with check-in at 14:00 closes
+     sales for Friday at 14:00 on Thursday. `0` means none.
+   - **Max advance (days)**: no new booking for an arrival on these dates
+     more than this many days ahead. `0` means none.
 6. Click **Save**.
+
+You can also set restrictions for single nights in the **Rate calendar**:
+pick the nights, open **Restrictions**, fill in the boxes and click
+**Save**. **Reset** takes them back. These one-night restrictions are
+named like `Calendar · DLX · 2026-12-07` and show in the Stay restrictions
+list.
 
 When restrictions overlap, the strictest one applies. A quote that breaks
 a restriction is refused and says why. That applies on the desk, the
@@ -227,12 +262,20 @@ booking page, the AI assistant and the [MCP tools](/mcp-tools). On the
 desk **New booking** form, a rate plan the stay breaks is greyed out,
 with the reason. Bookings that are already saved keep their dates.
 
+Cut-off and max advance are different for the desk. The booking page, API
+keys and the AI assistant are refused. The desk sees a yellow warning in
+the quote and can still book. The booking is logged as a
+`lead_time_override`. A saved booking is checked again only when its
+arrival date changes.
+
 The [rate calendar](#see-the-rate-for-any-date) marks a restricted night
 with **R**. Select the night to see the restrictions.
 
 A [channel manager](/channel-manager) that takes changes (Channex) gets
 the restrictions with the rates: minimum stay on arrival, maximum stay,
-closed to arrival, closed to departure and stop-sell. They are sent only
+closed to arrival, closed to departure and stop-sell. Cut-off goes as the
+minimum days in advance, rounded up to whole days (6 hours becomes 1 day),
+and max advance as the maximum days in advance. They are sent only
 once the property has a stay restriction, so restrictions you keep in the
 channel manager itself are not overwritten until then. Kamra does not
 refuse a booking that comes in from a channel.
