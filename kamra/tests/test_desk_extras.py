@@ -25,6 +25,7 @@ from kamra.tests.audit_fixtures import (
 	make_room_type,
 )
 from kamra.tests.test_assign_room_setting import set_setting
+from kamra.tests.test_billing_approvals_split import set_pin
 
 
 def _balance(folio: str) -> float:
@@ -116,7 +117,8 @@ class TestHouseAccounts(DeskExtrasTestCase):
 		self.on("house_accounts")
 		folio = desk_extras.open_house_account(PROP_A, "Staff meals")["folio"]
 		api.add_folio_charge(folio, "Misc", "Lunch, kitchen team", 800, 0)
-		api.post_allowance(folio, _balance(folio), "Staff meals, December")
+		set_pin("Administrator", "1357")  # a manager signs their own allowance
+		api.post_allowance(folio, _balance(folio), "Staff meals, December", pin="1357")
 		self.assertAlmostEqual(_balance(folio), 0, 2)
 		self.assertTrue(api.close_folio(folio)["invoice_number"])
 
