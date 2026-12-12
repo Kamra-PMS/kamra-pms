@@ -20,6 +20,11 @@ A provider whose webhook only announces a booking (Channex) also offers
 booking_feed(conn) and ack_booking(conn, revision_id);
 channel_manager.pull_bookings reads, saves and acknowledges.
 
+A provider that reads guest reviews and messages (#537, Channex) also offers
+fetch_reviews, reply_review, fetch_messages, send_message,
+booking_reference and parse_inbox_webhook; kamra.guest_inbox stores and
+answers them. Without these the inbox says the provider does not offer it.
+
 Adapters hold ONLY protocol translation. Booking creation, validation,
 availability math and pricing stay in kamra.channel_manager - an OTA
 booking obeys exactly the rules a front-desk booking does.

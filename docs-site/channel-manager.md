@@ -103,6 +103,39 @@ to push**. They do not use the Channex outbox, **Full sync** or
 **Import mapping**. The **ARI calls per minute** and **Rate batch
 window** fields are for Channex.
 
+## Answer guest messages and reviews
+
+Open **Operations → Channel inbox**. Guest messages and reviews from the
+booking sites land here, read through your channel manager. Kamra checks
+for new ones every 15 minutes, and at once when the channel manager's
+webhook tells it.
+
+Today this works with **Channex**. Turn on the **Messages & Reviews** app
+for the property in Channex, and add the `message` and `review` events to
+the webhook that already sends your bookings. Without the app, the inbox
+says it is not enabled. STAAH and AioSell do not offer messages or
+reviews to Kamra, and the inbox says so.
+
+**Messages.** Each conversation sits under its stay: pick it on the left,
+type your answer and press **Send**. It goes back to the guest on the site
+they booked on. **Open stay** opens the stay.
+
+**Reviews.** Each review shows the site, the score out of 10, the text and
+the stay it is about.
+
+1. Choose a **Draft style**: Formal, Friendly or Casual.
+2. Press **Draft a reply**. Kamra writes a draft from the review: what the
+   guest wrote about (room, staff, food, cleanliness and so on), a tone
+   that fits the score, and the stay (room type, nights, month).
+3. Read and edit the draft. **Save draft** keeps it for later.
+4. Press **Approve and send**. The reply goes to the site.
+
+A draft never sends on its own, and the AI agent cannot send a review
+reply: a person approves every one. Drafts are in English.
+
+Messages and reviews are guest data: a guest's data export includes them,
+and erasing a guest erases their words.
+
 ## No channel manager? Key it in from the email
 
 When an OTA booking reaches you only as an email, open **New booking**

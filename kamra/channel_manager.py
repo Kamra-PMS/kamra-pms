@@ -430,6 +430,9 @@ def webhook(connection: str | None = None, **kwargs):
 		payload = dict(kwargs)
 
 	provider = provider_for(conn.provider)
+	from kamra.guest_inbox import route_webhook
+	if route_webhook(conn, provider, payload):  # a guest message or review (#537)
+		return {"ok": True, "results": [], "queued": True}
 	events = provider.parse_webhook(conn, payload)
 	if not events and hasattr(provider, "booking_feed"):
 		# the notice only names a revision: nothing in it is trusted, the

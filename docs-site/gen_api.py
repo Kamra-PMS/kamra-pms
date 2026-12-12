@@ -65,6 +65,8 @@ MODULES = [
     ("crs", "Central reservations (chain)", ""),
     ("guest_booking", "AI guest booking (guest.booking scope)",
      "Only a service account with the guest.booking scope may call these; it sees only the bookings it made."),
+    ("guest_inbox", "Guest reviews and channel messages (through the channel manager)",
+     "Channex only today. A review reply is drafted by draft_review_reply and sent only by send_review_reply, which the Kamra Agent may not call."),
     ("dashboards", "Dashboards", ""),
     ("reports", "Reports", ""),
     ("audit_report", "Night audit report (day, MTD, YTD)", "Read only. Food and beverage come from the restaurant bills; the year starts where the country pack says."),

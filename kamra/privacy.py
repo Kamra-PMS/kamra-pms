@@ -12,8 +12,8 @@ right thing the default and the lawful thing one click:
                      scheduler. Guests on the blacklist are kept (security is
                      the stated purpose) until                      the flag is lifted.
   apply_message_retention
-                     storage limitation for conversations: WhatsApp message
-                     text and AI assistant chats older than
+                     storage limitation for conversations: WhatsApp and
+                     channel (OTA) message text and AI assistant chats older than
                      Property.message_retention_days are cleared nightly;
                      who, when and delivery status stay for audit.
 
@@ -128,6 +128,17 @@ def erase_guest(guest: str, reason: str = "request") -> dict:
 		                                            "from_number": "", "guest": None},
 		                    update_modified=False)
 		counts["messages"] += 1
+	# channel messages and reviews (#537): the guest's own words go; a
+	# review keeps its score and source, the hotel's reply loses the name
+	for m in frappe.get_all("OTA Message", filters={"guest": guest}, pluck="name"):
+		frappe.db.set_value("OTA Message", m, {"content": "[erased]", "guest": None}, update_modified=False)
+		counts["messages"] += 1
+	for r in frappe.get_all("Guest Review", filters={"guest": guest}, pluck="name"):
+		frappe.db.set_value("Guest Review", r, {"content": "[erased]", "guest_name": alias, "guest": None},
+		                    update_modified=False)
+		counts["messages"] += 1
+	_scrub_text("OTA Message", ("content",), secrets, alias)
+	_scrub_text("Guest Review", ("content", "guest_name", "reply", "draft"), secrets, alias)
 	_scrub_text("Copilot Conversation", ("messages", "title"), secrets, alias)
 	_scrub_text("Communication", ("content", "subject", "recipients", "sender", "phone_no"), secrets, alias)
 
@@ -163,10 +174,17 @@ def export_guest_data(guest: str) -> dict:
 	messages = frappe.get_all("WhatsApp Message", filters=scope,
 	                          fields=["creation", "direction", "status", "template_name"],
 	                          order_by="creation desc", limit=200)
+	ota_messages = frappe.get_all("OTA Message", filters=scope,
+	                              fields=["sent_at", "direction", "reservation", "content"],
+	                              order_by="sent_at desc", limit=200)
+	reviews = frappe.get_all("Guest Review", filters=scope,
+	                         fields=["received_at", "source", "score", "reservation", "content", "reply"],
+	                         order_by="received_at desc", limit=200)
 	from kamra.savings import log_action
 	log_action("export_guest_data", "Guest", guest, rationale="Data access request answered")
 	return {"generated_on": str(frappe.utils.now_datetime()), "guest": guest, "profile": profile,
 	        "stays": stays, "bills": folios, "messages": messages,
+	        "channel_messages": ota_messages, "reviews": reviews,
 	        "note": "Bills and stay dates are kept as tax records even after erasure."}
 
 
@@ -222,11 +240,12 @@ def apply_message_retention() -> dict:
 		if d <= 0:
 			continue
 		cutoff = add_days(now, -d)
-		names = frappe.get_all("WhatsApp Message", pluck="name", filters={
-			"property": prop, "creation": ("<", cutoff), "content": ("not in", ("", "[erased]"))})
-		for name in names:
-			frappe.db.set_value("WhatsApp Message", name, "content", "", update_modified=False)
-		messages += len(names)
+		for doctype in ("WhatsApp Message", "OTA Message"):
+			names = frappe.get_all(doctype, pluck="name", filters={
+				"property": prop, "creation": ("<", cutoff), "content": ("not in", ("", "[erased]"))})
+			for name in names:
+				frappe.db.set_value(doctype, name, "content", "", update_modified=False)
+			messages += len(names)
 		chats += _clear_chats({"property": prop, "modified": ("<", cutoff)})
 	chats += _clear_chats({"property": ("is", "not set"),
 	                       "modified": ("<", add_days(now, -min(set_days)))})
