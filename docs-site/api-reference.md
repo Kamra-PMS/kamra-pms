@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **594 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -3766,6 +3766,26 @@ seasons say: removes the Seasons set_night_prices made, and only those.
 | --- | --- | --- |
 | `property` | yes |  |
 | `nights` | yes |  |
+
+### `kamra.rates.bulk_update`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Set prices and stay restrictions for many room types and date ranges in
+one call. `rows`: [{room_type, start_date, end_date, days_of_week?, and
+price | percent | clear_price, and/or min_nights, max_nights,
+closed_to_arrival, closed_to_departure, stop_sell, rate_plan?}]. A price or
+percentage is checked exactly as set_night_prices checks it (Rate
+Guardrails, hurdle minimum, business date to the channel horizon, at most
+400 nights in the call); a restriction as the Stay restrictions screen
+saves it. All rows are saved, or none: {"ok": false, "errors": [{row,
+error}]} names every bad row (row counts from 0). dry_run=1 checks only.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `rows` | yes |  |
+| `dry_run` | no | `0` |
 
 
 ## Service tickets (assign, resolve, timeline)
