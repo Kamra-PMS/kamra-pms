@@ -12,7 +12,12 @@
   "column_break_a",
   "external_room_id",
   "external_rate_id",
-  "rate_plan"
+  "rate_plan",
+  "sb_channel_terms",
+  "markup_type",
+  "markup_value",
+  "column_break_t",
+  "max_rooms"
  ],
  "fields": [
   {
@@ -56,6 +61,37 @@
    "options": "Rate Plan",
    "in_list_view": 1,
    "description": "The Kamra rate plan this provider rate plan sells. Blank: the room type's base price."
+  },
+  {
+   "fieldname": "sb_channel_terms",
+   "fieldtype": "Section Break",
+   "label": "Channel price and limits"
+  },
+  {
+   "fieldname": "markup_type",
+   "fieldtype": "Select",
+   "label": "Markup",
+   "options": "\nPercent\nAmount",
+   "description": "Added only to prices sent to this provider rate plan. The desk and the booking page keep the plain price."
+  },
+  {
+   "fieldname": "markup_value",
+   "fieldtype": "Float",
+   "label": "Markup value",
+   "non_negative": 1,
+   "depends_on": "markup_type",
+   "description": "Percent: 15 sends 115 for a 100 night. Amount: added to each night, in the property currency."
+  },
+  {
+   "fieldname": "column_break_t",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "max_rooms",
+   "fieldtype": "Int",
+   "label": "Most rooms for sale",
+   "non_negative": 1,
+   "description": "The most rooms of this type the channel may sell each night. Blank or 0: no limit."
   }
  ],
  "permissions": [

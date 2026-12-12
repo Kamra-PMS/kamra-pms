@@ -132,6 +132,28 @@ chart, and reports group it with the same site's API bookings (site
 names from the channel managers are matched up, so "BookingCom" and
 "Booking.com" count as one).
 
+## Channel prices, room limits and rooms kept for direct sales
+
+These settings change only what goes to the channel manager. The desk
+and the booking page keep the plain price and every free room.
+
+- **Channel markup.** Open the row in **Revenue → OTA Room Mappings**.
+  Set **Channel markup** to **Percent** or **Amount**, then the **Markup
+  value**. Percent 15 sends 115 for a 100 night. Amount adds the value
+  to each night. To price one OTA differently, give it its own rate
+  plan in the channel manager and map that rate plan on its own row.
+- **Most rooms for sale.** On the same row, the most rooms of that
+  type the channel may sell each night. Kamra sends the lower of this
+  and the rooms really free. Empty or 0 means no limit. If several rows
+  share one provider room, the smallest limit counts.
+- **Rooms kept for direct sales.** Open the room type in **Revenue →
+  Room Types**. Kamra takes this many rooms off what it sends to every
+  channel. The desk and the booking page can still sell them.
+
+A saved change goes to the channel manager by itself. The rate parity
+check compares the channel manager's price with the marked-up price,
+because that is the price Kamra sent.
+
 ## Is any of this gated?
 
 No. The integrations are open source like everything else. You pay the

@@ -181,7 +181,60 @@ def ari_snapshot(property: str, connection: str | None, days: int = 90, start=No
 			                    "rate": rate(m.room_type, d, d2)})
 		out.append(row)
 	_apply_villa_lockout(out, meta)
+	if connection:  # a channel push, not an iCal feed
+		_apply_channel_terms(out, connection)
 	return out
+
+
+def channel_price(rate, mapping):
+	"""`rate` with the mapping's channel markup on top: a percent of the rate
+	or an amount per night, to 2 decimals. Only what goes to a channel is
+	marked up; the desk and the booking page sell the plain price. No price
+	(None or 0) stays as it is."""
+	from decimal import ROUND_HALF_UP
+	value = Decimal(str(mapping.get("markup_value") or 0))
+	if not rate or not value or not mapping.get("markup_type"):
+		return rate
+	r = Decimal(str(rate))
+	r += r * value / 100 if mapping.get("markup_type") == "Percent" else value
+	return r.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def channel_terms(connection: str) -> list:
+	"""Each mapping of a connection with its channel terms (markup, cap)."""
+	return frappe.get_all(
+		"Channel Room Mapping", filters={"connection": connection},
+		fields=["room_type", "external_room_id", "external_rate_id",
+		        "markup_type", "markup_value", "max_rooms"])
+
+
+def _apply_channel_terms(rows: list[dict], connection: str) -> None:
+	"""Push-side channel terms (mutates `rows`), after the villa lockout:
+	  - the room type's rooms kept for direct sales (Room Type
+	    channel_hold_back) come off what the channel may sell
+	  - then the smallest "most rooms for sale" (max_rooms) of the mappings
+	    on that provider room caps it: availability = min(left, cap)
+	  - the row's rate gets its mapping's markup (channel_price)."""
+	terms = channel_terms(connection)
+	caps: dict[str, int] = {}
+	for t in terms:
+		if int(t.max_rooms or 0) > 0:
+			key = str(t.external_room_id)
+			caps[key] = min(caps.get(key, t.max_rooms), t.max_rooms)
+	by_key = {(t.room_type, str(t.external_room_id), str(t.external_rate_id or "")): t
+	          for t in terms}
+	held: dict[str, int] = {}
+	for row in rows:
+		rt = row["room_type"]
+		if rt not in held:
+			held[rt] = int(frappe.db.get_value("Room Type", rt, "channel_hold_back") or 0)
+		cap = caps.get(str(row["external_room_id"]))
+		m = by_key.get((rt, str(row["external_room_id"]), str(row.get("external_rate_id") or "")))
+		for day in row["days"]:
+			left = max(0, int(day["available"]) - held[rt])
+			day["available"] = left if cap is None else min(left, cap)
+			if m and day.get("rate"):
+				day["rate"] = float(channel_price(day["rate"], m))
 
 
 def _one_night_rate(property: str, room_type: str, d, d2) -> float:
