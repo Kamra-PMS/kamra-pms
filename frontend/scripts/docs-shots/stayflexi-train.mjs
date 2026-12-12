@@ -277,7 +277,7 @@ async function rcCell(rt, day) {
 const rcPanel = () => page.getByRole("button", { name: "Restrictions", exact: true })
   .locator("xpath=ancestor::div[contains(@class,'rounded-xl')][1]")
 /** The number box under a label in the Rate calendar panel. */
-const rcBox = (label) => rcPanel().locator("label, div").filter({ hasText: new RegExp(`^${label.replace(/[()]/g, "\\$&")}`) }).locator("input").first()
+const rcBox = (label) => rcPanel().locator("label, div").filter({ hasText: new RegExp(`^${label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).locator("input").first()
 if (want("rate-occupancy")) {
   await open(page, "/rate-calendar", 3000)
   await rcCell("Deluxe", 2)
