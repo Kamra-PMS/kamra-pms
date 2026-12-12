@@ -8603,13 +8603,15 @@ the staff tokens issued through it go, and the tile disappears.
 
 **POST** · roles: `System Manager`, `Administrator`
 
-IT: allow unsigned (self-hosted) apps, and/or replace the list of
-trusted publisher keys (base64 Ed25519 public keys).
+IT: allow unsigned (self-hosted) apps, replace the list of trusted
+publisher keys (base64 Ed25519 public keys), and/or point Marketplace at
+another signed catalog ("" for the default).
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `unsigned` | no | `None` |
 | `keys` | no | `None` |
+| `catalog_url` | no | `None` |
 
 ### `kamra.apps.pair` <Badge type='tip' text='public' />
 

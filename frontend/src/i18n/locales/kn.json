@@ -7426,5 +7426,6 @@
   "{time} has already passed today. Pick {now} or later.": "{time} ಇಂದು ಈಗಾಗಲೇ ಕಳೆದಿದೆ. {now} ಅಥವಾ ನಂತರದ ಸಮಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
   "{n} h": "{n} ಗಂಟೆ",
   "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ.",
-  "{tax} inclusive": "{tax} ಸಹಿತ"
+  "{tax} inclusive": "{tax} ಸಹಿತ",
+  "From the signed app catalog": "ಸಹಿ ಮಾಡಿದ ಆ್ಯಪ್ ಕ್ಯಾಟಲಾಗ್‌ನಿಂದ"
 }

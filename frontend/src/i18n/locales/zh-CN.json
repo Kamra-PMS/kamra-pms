@@ -7358,5 +7358,6 @@
   "The room is billed to {account}. The guest pays only the extras.": "房费已记入 {account}。宾客只需支付额外消费。",
   "Bill the room to {account}?": "将房费记入 {account}？",
   "Yes, bill the room": "是，记入房费",
-  "{tax} inclusive": "含{tax}"
+  "{tax} inclusive": "含{tax}",
+  "From the signed app catalog": "来自已签名的应用目录"
 }

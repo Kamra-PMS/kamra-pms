@@ -7394,5 +7394,6 @@
   "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
   "Bill the room to {account}?": "Cobrar o quarto em {account}?",
   "Yes, bill the room": "Sim, cobrar o quarto",
-  "{tax} inclusive": "{tax} incluído"
+  "{tax} inclusive": "{tax} incluído",
+  "From the signed app catalog": "Do catálogo de aplicativos assinado"
 }

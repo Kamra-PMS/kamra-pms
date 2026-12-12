@@ -7705,5 +7705,6 @@
   "The room is billed to {account}. The guest pays only the extras.": "Kamar ditagihkan ke {account}. Tamu hanya membayar biaya tambahan.",
   "Bill the room to {account}?": "Tagihkan kamar ke {account}?",
   "Yes, bill the room": "Ya, tagihkan kamar",
-  "{tax} inclusive": "Termasuk {tax}"
+  "{tax} inclusive": "Termasuk {tax}",
+  "From the signed app catalog": "Dari katalog aplikasi yang ditandatangani"
 }

@@ -7356,5 +7356,6 @@
   "The room is billed to {account}. The guest pays only the extras.": "الغرفة محمّلة على {account}. يدفع الضيف الإضافات فقط.",
   "Bill the room to {account}?": "تحميل الغرفة على {account}؟",
   "Yes, bill the room": "نعم، حمّل الغرفة",
-  "{tax} inclusive": "شامل {tax}"
+  "{tax} inclusive": "شامل {tax}",
+  "From the signed app catalog": "من كتالوج التطبيقات الموقّع"
 }

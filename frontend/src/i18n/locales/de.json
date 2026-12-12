@@ -7342,5 +7342,6 @@
   "The room is billed to {account}. The guest pays only the extras.": "Die Einheit wird auf {account} gebucht. Der Gast zahlt nur die Extras.",
   "Bill the room to {account}?": "Die Einheit auf {account} buchen?",
   "Yes, bill the room": "Ja, die Einheit buchen",
-  "{tax} inclusive": "inkl. {tax}"
+  "{tax} inclusive": "inkl. {tax}",
+  "From the signed app catalog": "Aus dem signierten App-Katalog"
 }

@@ -183,6 +183,41 @@ signed. Leave it off unless you connect your own apps.
 The manifest is fetched again when IT approves, so the browser's copy is
 never trusted.
 
+### The app catalog
+
+**Marketplace, Connected apps** also lists apps from a signed catalog,
+under *From the signed app catalog*. IT clicks **Connect** on one to see
+what it asks for, the same consent step as typing its address. An app you
+have connected shows *Connected* or *Waiting to pair* instead.
+
+The catalog is one JSON file, by default
+`https://kamrapms.com/kamra-apps.json`:
+
+```json
+{
+  "apps": [
+    {"id": "night-reports", "name": "Night Reports",
+     "url": "https://reports.example.com",
+     "icon": "https://reports.example.com/icon.png",
+     "blurb": "Night audit reports by email."}
+  ],
+  "signature": "<base64 Ed25519 signature>"
+}
+```
+
+It is signed the same way as a manifest and checked against the same
+trusted publisher keys. *Allow unsigned apps* does not apply to it: an
+unsigned or changed catalog shows nothing. Entries whose `url` is not
+https are left out. Kamra reads it at most every 6 hours, and not at all
+while the trusted key list is empty. Each app's own manifest is still
+fetched and checked when IT connects it.
+
+To use another catalog:
+
+```python
+set_trust(catalog_url="https://apps.example.com/catalog.json")  # "" for the default
+```
+
 ### The pairing exchange
 
 The only endpoint here that needs no login. Call it from your server, over
