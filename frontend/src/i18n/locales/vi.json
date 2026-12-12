@@ -7711,5 +7711,13 @@
   "* A price typed in the Rate calendar: the tiers leave it alone.": "* Giá đã nhập trong Lịch giá: các bậc không thay đổi nó.",
   "LY {v}": "NN {v}",
   "LY is the same dates a year earlier ({from} to {to}). Room nights and room revenue posted by the night audit.": "NN là cùng các ngày một năm trước ({from} đến {to}). Đêm phòng và doanh thu phòng do kiểm toán đêm ghi nhận.",
-  "Group performance": "Hiệu quả cả nhóm"
+  "Group performance": "Hiệu quả cả nhóm",
+  "Channel markup": "Phụ thu theo kênh",
+  "Markup value": "Mức phụ thu",
+  "Most rooms for sale": "Số phòng bán tối đa",
+  "Rooms kept for direct sales": "Phòng giữ cho bán trực tiếp",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "Chỉ cộng vào giá gửi cho gói giá này. Quầy lễ tân và trang đặt phòng vẫn giữ giá gốc",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "Phần trăm: 15 gửi 115 cho đêm giá 100. Số tiền: cộng vào mỗi đêm",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "Số phòng loại này tối đa mà kênh được bán mỗi đêm. Để trống hoặc 0: không giới hạn",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Không bao giờ đưa lên channel manager. Lễ tân và trang đặt phòng vẫn bán được. 0 = mọi phòng trống đều đưa lên các kênh"
 }

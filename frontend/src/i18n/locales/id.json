@@ -8069,5 +8069,13 @@
   "* A price typed in the Rate calendar: the tiers leave it alone.": "* Harga yang diketik di Kalender rate: tingkat tidak mengubahnya.",
   "LY {v}": "TL {v}",
   "LY is the same dates a year earlier ({from} to {to}). Room nights and room revenue posted by the night audit.": "TL adalah tanggal yang sama setahun sebelumnya ({from} sampai {to}). Room night dan pendapatan kamar yang diposting oleh night audit.",
-  "Group performance": "Kinerja grup"
+  "Group performance": "Kinerja grup",
+  "Channel markup": "Markup kanal",
+  "Markup value": "Nilai markup",
+  "Most rooms for sale": "Kamar terbanyak yang dijual",
+  "Rooms kept for direct sales": "Kamar disimpan untuk penjualan langsung",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "Hanya ditambahkan ke harga yang dikirim ke paket tarif ini. Resepsionis dan halaman pemesanan tetap memakai harga biasa",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "Persen: 15 mengirim 115 untuk malam seharga 100. Jumlah: ditambahkan ke setiap malam",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "Jumlah kamar tipe ini terbanyak yang boleh dijual kanal setiap malam. Kosong atau 0: tanpa batas",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Tidak pernah ditawarkan ke channel manager. Resepsionis dan halaman pemesanan tetap bisa menjualnya. 0 = setiap kamar kosong masuk ke kanal"
 }

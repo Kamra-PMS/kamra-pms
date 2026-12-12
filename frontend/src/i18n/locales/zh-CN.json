@@ -7732,5 +7732,13 @@
   "* A price typed in the Rate calendar: the tiers leave it alone.": "* 在房价日历中输入的价格：档位不会改变它。",
   "LY {v}": "LY {v}",
   "LY is the same dates a year earlier ({from} to {to}). Room nights and room revenue posted by the night audit.": "LY 为一年前的相同日期（{from} 至 {to}）。按夜审过账的间夜和客房收入计算。",
-  "Group performance": "集团业绩"
+  "Group performance": "集团业绩",
+  "Channel markup": "渠道加价",
+  "Markup value": "加价数值",
+  "Most rooms for sale": "最多可售房间数",
+  "Rooms kept for direct sales": "保留给直销的房间数",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "只加在发送到此价格计划的价格上。前台和预订页面仍使用原价",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "百分比：15 表示每晚 100 发送 115。金额：每晚加上该金额",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "该渠道每晚最多可售的此类房间数。留空或 0：不限",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "从不提供给渠道管理器。前台和预订页面仍可出售。0 = 所有空房都给渠道"
 }

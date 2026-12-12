@@ -7716,5 +7716,13 @@
   "* A price typed in the Rate calendar: the tiers leave it alone.": "* Ein im Preiskalender eingegebener Preis: die Stufen ändern ihn nicht.",
   "LY {v}": "VJ {v}",
   "LY is the same dates a year earlier ({from} to {to}). Room nights and room revenue posted by the night audit.": "VJ sind dieselben Daten ein Jahr früher ({from} bis {to}). Zimmernächte und Zimmerumsatz, wie der Tagesabschluss sie gebucht hat.",
-  "Group performance": "Gruppenleistung"
+  "Group performance": "Gruppenleistung",
+  "Channel markup": "Kanal-Aufschlag",
+  "Markup value": "Aufschlagswert",
+  "Most rooms for sale": "Höchstens verkaufbare Einheiten",
+  "Rooms kept for direct sales": "Einheiten für Direktverkauf zurückgehalten",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "Nur auf Preise, die an diesen Tarif gesendet werden. Rezeption und Buchungsseite behalten den normalen Preis",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "Prozent: 15 sendet 115 für eine Nacht zu 100. Betrag: wird zu jeder Nacht addiert",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "Höchstens so viele Einheiten dieses Typs darf der Kanal pro Nacht verkaufen. Leer oder 0: keine Grenze",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Werden dem Channel Manager nie angeboten. Rezeption und Buchungsseite können sie weiter verkaufen. 0 = jede freie Einheit geht an die Kanäle"
 }

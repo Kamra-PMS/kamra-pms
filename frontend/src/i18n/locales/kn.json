@@ -7800,5 +7800,13 @@
   "* A price typed in the Rate calendar: the tiers leave it alone.": "* ರೇಟ್ ಕ್ಯಾಲೆಂಡರ್‌ನಲ್ಲಿ ಟೈಪ್ ಮಾಡಿದ ಬೆಲೆ: ಹಂತಗಳು ಅದನ್ನು ಬದಲಾಯಿಸುವುದಿಲ್ಲ.",
   "LY {v}": "LY {v}",
   "LY is the same dates a year earlier ({from} to {to}). Room nights and room revenue posted by the night audit.": "LY ಎಂದರೆ ಒಂದು ವರ್ಷ ಹಿಂದಿನ ಅದೇ ದಿನಾಂಕಗಳು ({from} ರಿಂದ {to}). ನೈಟ್ ಆಡಿಟ್ ಪೋಸ್ಟ್ ಮಾಡಿದ ರೂಮ್ ರಾತ್ರಿಗಳು ಮತ್ತು ರೂಮ್ ಆದಾಯ.",
-  "Group performance": "ಗುಂಪಿನ ಕಾರ್ಯಕ್ಷಮತೆ"
+  "Group performance": "ಗುಂಪಿನ ಕಾರ್ಯಕ್ಷಮತೆ",
+  "Channel markup": "ಚಾನೆಲ್ ಮಾರ್ಕಪ್",
+  "Markup value": "ಮಾರ್ಕಪ್ ಮೌಲ್ಯ",
+  "Most rooms for sale": "ಮಾರಾಟಕ್ಕೆ ಗರಿಷ್ಠ ಕೊಠಡಿಗಳು",
+  "Rooms kept for direct sales": "ನೇರ ಮಾರಾಟಕ್ಕೆ ಇಟ್ಟ ಕೊಠಡಿಗಳು",
+  "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "ಈ ರೇಟ್ ಪ್ಲಾನ್‌ಗೆ ಕಳುಹಿಸುವ ಬೆಲೆಗಳಿಗೆ ಮಾತ್ರ ಸೇರಿಸಲಾಗುತ್ತದೆ. ಡೆಸ್ಕ್ ಮತ್ತು ಬುಕಿಂಗ್ ಪುಟ ಸಾಮಾನ್ಯ ಬೆಲೆ ಉಳಿಸುತ್ತವೆ",
+  "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "ಶೇಕಡಾ: 100ರ ರಾತ್ರಿಗೆ 15 ಎಂದರೆ 115 ಕಳುಹಿಸುತ್ತದೆ. ಮೊತ್ತ: ಪ್ರತಿ ರಾತ್ರಿಗೆ ಸೇರುತ್ತದೆ",
+  "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "ಚಾನೆಲ್ ಪ್ರತಿ ರಾತ್ರಿ ಮಾರಬಹುದಾದ ಈ ಪ್ರಕಾರದ ಗರಿಷ್ಠ ಕೊಠಡಿಗಳು. ಖಾಲಿ ಅಥವಾ 0: ಮಿತಿ ಇಲ್ಲ",
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "ಚಾನೆಲ್ ಮ್ಯಾನೇಜರ್‌ಗೆ ಎಂದೂ ನೀಡುವುದಿಲ್ಲ. ಡೆಸ್ಕ್ ಮತ್ತು ಬುಕಿಂಗ್ ಪುಟ ಇನ್ನೂ ಮಾರಬಹುದು. 0 = ಪ್ರತಿಯೊಂದು ಖಾಲಿ ಕೊಠಡಿ ಚಾನೆಲ್‌ಗಳಿಗೆ ಹೋಗುತ್ತದೆ"
 }
