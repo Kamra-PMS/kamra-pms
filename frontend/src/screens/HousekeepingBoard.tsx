@@ -303,7 +303,7 @@ export default function HousekeepingBoard() {
           <Button variant="outline" disabled={!selected.size} onClick={() => setSelected(new Set())}>
             {t("Clear selection")}
           </Button>
-          <span className="mx-1 h-5 w-px bg-brand-200" aria-hidden />
+          <span className="mx-1 h-5 w-px bg-brand-100" aria-hidden />
           {choices.map((s) => (
             <Button
               key={s}
