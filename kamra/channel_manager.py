@@ -78,7 +78,7 @@ def _connections(property: str | None = None, only_active=True):
 def _mappings(connection: str) -> list[dict]:
 	return frappe.get_all(
 		"Channel Room Mapping", filters={"connection": connection},
-		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan"])
+		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan", "occupancies"])
 
 
 def _sellable_by_night(property: str, room_type: str, check_in,
@@ -970,7 +970,9 @@ def _import_rate_plan_mappings(conn, details: dict, index: dict, dry_run: int) -
 				warn("fixed_amount", plan.name, _("Rate plan {0} adds a fixed amount: on the channels it applies every "
 				                                  "night, on direct bookings once per stay.").format(plan.rate_plan_name))
 			row = {"room_type": match, "external_room_id": room_id, "external_rate_id": rate_id,
-			       "rate_plan": plan.name if plan else None}
+			       "rate_plan": plan.name if plan else None,
+			       # several: each gets its own price (channel_ari._night_rates)
+			       "occupancies": ",".join(str(o) for o in rp.get("occupancies") or []) or None}
 			existing = frappe.db.get_value("Channel Room Mapping",
 			                               {"connection": conn.name, "external_rate_id": rate_id}, "name")
 			if dry_run:

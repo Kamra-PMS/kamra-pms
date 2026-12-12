@@ -2551,6 +2551,12 @@ export function BookingDialog(props: {
 
                 {quote ? (
                   <div className="space-y-2.5 text-[15px]">
+                    {quote.restriction_warning && (
+                      <p role="status" className="rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
+                        {translate(quote.restriction_warning)}{" "}
+                        {t("The desk can still book it; the booking page, API and agents cannot.")}
+                      </p>
+                    )}
                     <div className="flex justify-between gap-3 text-zinc-600">
                       <span className="min-w-0 truncate">
                         {roomTypeName} ·{" "}

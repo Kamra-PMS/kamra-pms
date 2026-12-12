@@ -17,6 +17,12 @@ export interface Restriction {
   closed_to_arrival: boolean
   closed_to_departure: boolean
   stop_sell: boolean
+  /** no booking this many hours before check-in on the arrival date */
+  cut_off_hours?: number
+  /** no booking more than this many days before arrival */
+  max_advance_days?: number
+  /** set for this one night in the Rate calendar */
+  calendar?: boolean
 }
 
 export interface NightRate {
@@ -35,6 +41,8 @@ export interface NightRate {
   calendar_price?: boolean
   /** a Holiday Package covers this date: a stay it prices keeps the package price */
   package?: { label: string } | null
+  /** occupancy prices set for this night only (rate calendar only) */
+  occupancy_prices?: { single_occupancy_price?: number; extra_adult_price?: number }
 }
 
 interface PlanRow {
@@ -45,11 +53,13 @@ interface PlanRow {
   vs_plain: number
   /** why this stay can't be booked on the plan (a Rate Restriction) */
   restriction?: string | null
+  /** a cut-off or max advance the desk may book past */
+  warning?: string | null
 }
 
 interface Options {
   nights: NightRate[]
-  plain: { room_total: number; amount_after_tax: number; restriction?: string | null }
+  plain: { room_total: number; amount_after_tax: number; restriction?: string | null; warning?: string | null }
   plans: PlanRow[]
   voucher: { code: string; valid: boolean; discount?: number; kind?: string; value?: number; reason?: string } | null
   /** the figures above (and a typed night price) include tax */
@@ -365,6 +375,7 @@ export function RateOptions({
               </span>
             </button>
             {data.plain.restriction && <p className="px-1 text-xs text-rose-700">{translate(data.plain.restriction)}</p>}
+            {data.plain.warning && <p className="px-1 text-xs text-amber-700">{translate(data.plain.warning)}</p>}
             {data.plans.map((p) => (
               <button
                 key={p.name}
@@ -381,6 +392,7 @@ export function RateOptions({
                   {p.label}
                   {p.code ? <span className="ms-1 text-xs text-zinc-400">{p.code}</span> : null}
                   {p.restriction ? <span className="block text-start text-xs text-rose-700">{translate(p.restriction)}</span> : null}
+                  {p.warning ? <span className="block text-start text-xs text-amber-700">{translate(p.warning)}</span> : null}
                 </span>
                 <span className="tabular-nums">
                   {cur()}

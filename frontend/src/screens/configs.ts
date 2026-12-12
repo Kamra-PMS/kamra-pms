@@ -190,7 +190,7 @@ export const rateRestrictionsConfig: ScreenConfig = {
   doctype: "Rate Restriction",
   title: "Stay restrictions",
   description:
-    "Minimum and maximum nights, closed to arrival, closed to departure and stop-sell, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.",
+    "Minimum and maximum nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance, per rate plan, room type and dates. Quotes refuse a stay that breaks one, and they go to the channel manager with your rates. Overlapping rules take the strictest.",
   propertyScoped: true,
   orderBy: "start_date asc",
   columns: [
@@ -216,6 +216,8 @@ export const rateRestrictionsConfig: ScreenConfig = {
     { field: "closed_to_arrival", label: "Closed to arrival", type: "check", hint: "No stay may start on these dates" },
     { field: "closed_to_departure", label: "Closed to departure", type: "check", hint: "No stay may end on these dates" },
     { field: "stop_sell", label: "Stop-sell", type: "check", hint: "No stay may include a night on these dates" },
+    { field: "cut_off_hours", label: "Cut-off (hours)", type: "int", hint: "No new booking this many hours before check-in time on the arrival date. 0 = none. The desk can still book, with a warning" },
+    { field: "max_advance_days", label: "Max advance (days)", type: "int", hint: "No new booking more than this many days before arrival. 0 = none. The desk can still book, with a warning" },
     { field: "disabled", label: "Disabled", type: "check", hint: "Tick to deactivate; clear to activate" },
   ],
 }
