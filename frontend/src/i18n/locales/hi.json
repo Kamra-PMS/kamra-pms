@@ -7336,5 +7336,22 @@
   "Every property you have access to, in one list.": "वे सभी प्रॉपर्टी जिन तक आपकी पहुँच है, एक ही सूची में।",
   "All owners": "सभी मालिक",
   "Guest, room or reference": "अतिथि, कमरा या रेफ़रेंस",
-  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।"
+  "Showing the first 200. Search to narrow the list.": "पहले 200 दिखाए जा रहे हैं। सूची छोटी करने के लिए खोजें।",
+  "Charge per policy ({amount})": "नीति के अनुसार शुल्क ({amount})",
+  "Charge one night ({amount})": "एक रात का शुल्क ({amount})",
+  "Charge nothing (logged - manager's call)": "कोई शुल्क नहीं (दर्ज होता है - मैनेजर का निर्णय)",
+  "Void all remaining nights": "शेष सभी रातें रद्द करें",
+  "Keep the first night ({amount} with tax), void the rest": "पहली रात रखें ({amount} कर सहित), बाकी रद्द करें",
+  "No-show fee": "नो-शो शुल्क",
+  "A supervisor approves this check-in first.": "पहले एक पर्यवेक्षक इस चेक-इन को स्वीकृत करे।",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "{date} का नाइट ऑडिट नहीं चला है। जब तक दिन का अंत उस दिन को बंद नहीं करता, चेक-इन रुका रहेगा।",
+  "You approve this check-in as a supervisor. It is logged.": "आप पर्यवेक्षक के रूप में इस चेक-इन को स्वीकृत करते हैं। यह दर्ज होता है।",
+  "Booked on {date}": "{date} को बुक किया",
+  "Cancelled on {date}": "{date} को रद्द किया",
+  "Clear filter": "फ़िल्टर हटाएँ",
+  "New bookings": "नई बुकिंग",
+  "booked today": "आज बुक हुईं",
+  "cancelled today": "आज रद्द हुईं",
+  "Block check-in while the night audit is overdue": "नाइट ऑडिट बाकी रहने तक चेक-इन रोकें",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "चालू: ऑडिट का समय बीतने पर भी पिछला कारोबारी दिन खुला हो तो दिन का अंत उसे बंद करने तक चेक-इन अस्वीकार होता है। पर्यवेक्षक अपने PIN से एक चेक-इन स्वीकृत कर सकता है। वॉक-इन कभी नहीं रुकते।"
 }

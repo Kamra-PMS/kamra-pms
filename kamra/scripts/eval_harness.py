@@ -12243,6 +12243,36 @@ def t_no_show_credit():
 			"business_date": saved.business_date,
 			"no_show_charge": saved.no_show_charge})
 
+@check("desk fee choice: cancel and no-show charge one night, nothing, or keep the first night")
+def t_desk_fee_options():
+	from kamra import api, night_audit
+	from kamra.folio import policy_fee
+	ci = "2034-09-01"
+	saved = frappe.db.get_value("Property", P, ["business_date", "no_show_charge"],
+	                            as_dict=True)
+	frappe.db.set_value("Property", P, {"business_date": ci,
+	                                    "no_show_charge": "Full Stay"})
+	try:
+		res = _res(_guest("Eval Fee Opt C", "+91 70000 00541"), ci, "2034-09-04")
+		night = policy_fee(res, "First Night")
+		assert 0 < night < float(res.amount_before_tax), (night, res.amount_before_tax)
+		out = api.cancel_reservation(res.name, fee_option="one_night")
+		assert abs(out["fee"] - night) < 0.01, (out, night)
+		res = _res(_guest("Eval Fee Opt N", "+91 70000 00542"), ci, "2034-09-04")
+		_refused(night_audit.eod_mark_no_show, res.name, fee_option="none")
+		out = night_audit.eod_mark_no_show(res.name, reason="eval", fee_option="none")
+		assert out["fee_amount"] == 0, out
+		res = _res(_guest("Eval Fee Opt K", "+91 70000 00543"), ci, "2034-09-04")
+		out = night_audit.eod_mark_no_show(res.name, reason="eval", nights="keep_first")
+		rows = frappe.get_all("Folio Charge", {"reservation": res.name},
+		                      ["charge_type", "amount"])
+		assert [(r.charge_type, round(r.amount, 2)) for r in rows] == \
+			[("Room", round(night, 2))], (rows, night)
+	finally:
+		frappe.db.set_value("Property", P, {
+			"business_date": saved.business_date,
+			"no_show_charge": saved.no_show_charge})
+
 @check("POS: the till takes the bill as printed, tax included")
 def t_pos_till_with_tax():
 	from kamra import cashier, pos
@@ -13793,7 +13823,7 @@ def execute():
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld,
 		           t_capacity_roomless_stays,
-		           t_mcp_transfer, t_no_show_credit, t_pos_till_with_tax,
+		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
 		           t_night_prices_saved_stay, t_change_booking_guest,

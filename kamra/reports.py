@@ -190,6 +190,13 @@ def movement_counts(property: str, start: str, date: str) -> dict:
 		"in_house": frappe.db.count("Reservation", {
 			"property": property, "status": "Checked In"}),
 		"no_shows": count("check_in_date", ["No Show"]),
+		# booked and cancelled on these days (any status / arrival date)
+		"new_bookings": frappe.db.count("Reservation", {
+			"property": property,
+			"creation": ("between", [f"{start} 00:00:00", f"{date} 23:59:59.999999"])}),
+		"cancellations": frappe.db.count("Reservation", {
+			"property": property, "status": "Cancelled",
+			"cancelled_on": ("between", [f"{start} 00:00:00", f"{date} 23:59:59.999999"])}),
 	}
 
 

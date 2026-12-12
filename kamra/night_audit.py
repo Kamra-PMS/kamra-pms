@@ -1944,6 +1944,7 @@ def no_show_preview(reservation: str):
 	d = no_show.fee_decision(res, pol)
 	fee = flt(policy_fee(res, pol.charge), 2) if d.fee == "charge" else 0.0
 	fee_total = flt(fee * (1 + flt(_room_gst(res)) / 100), 2) if fee else 0.0
+	one_night = flt(policy_fee(res, "First Night"), 2)
 	balance = flt(frappe.db.get_value(
 		"Folio", {"reservation": res.name, "folio_type": "Guest",
 		          "status": ("!=", "Closed")}, "balance") or 0)
@@ -1957,6 +1958,10 @@ def no_show_preview(reservation: str):
 		"check_in_date": str(res.check_in_date),
 		"fee": d.fee, "fee_reason": d.reason, "fee_basis": pol.charge,
 		"fee_amount": fee, "fee_total": fee_total,
+		# "Charge one night" / "Keep first night": the booked first night
+		"one_night_amount": one_night,
+		"one_night_total": flt(one_night * (1 + flt(_room_gst(res)) / 100), 2),
+		"balance": balance,
 		"paid": paid,
 		"credit_after": flt(max(0.0, -(balance + fee_total)), 2),
 		"credit_default": _credit_default(res.property),
@@ -1965,19 +1970,42 @@ def no_show_preview(reservation: str):
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Reservation", "check_in_out")
-def eod_mark_no_show(reservation: str, reason: str | None = None):
+def eod_mark_no_show(reservation: str, reason: str | None = None,
+                     fee_option: str | None = None, nights: str | None = None):
 	"""Mark an arrival that did not come a No Show now - from Today, the
 	reservation or End of Day - with the property's no-show fee policy
 	applied exactly as the audit applies it (fee posted on the business
 	date, or waived for an OTA booking). The room is free at once: the
 	channels get a push and open desk screens refresh. `credit` is what the
-	guest paid beyond the fee; settle it with settle_no_show_credit."""
+	guest paid beyond the fee; settle it with settle_no_show_credit.
+
+	The desk may choose instead of the policy, with a reason:
+	fee_option "one_night" (the booked first night as a fee) or "none";
+	nights "keep_first" keeps the first night as a sold room night at the
+	booked rate (no fee on top) and voids the rest. The default, nights
+	"void_all" with fee_option "policy", is what the audit does."""
 	from kamra import no_show
+	from kamra.api import fee_option_of
 	from kamra.folio import apply_no_show
 	from kamra.savings import log_action
 	res, bd = _no_show_target(reservation)
 	pol = no_show.policy(res.property)
-	ns = apply_no_show(res, pol, no_show.fee_decision(res, pol), bd)
+	opt = fee_option_of(fee_option)
+	nights = (nights or "void_all").strip()
+	if nights not in ("void_all", "keep_first"):
+		frappe.throw(_("Pick void_all or keep_first for the nights."))
+	why = (reason or "").strip()
+	if (opt != "policy" or nights != "void_all") and not why:
+		frappe.throw(_("Give a reason when you do not follow the no-show policy."))
+	if nights == "keep_first":
+		decision = frappe._dict(fee="keep_first", reason=why)
+	elif opt == "one_night":
+		decision = frappe._dict(fee="charge", basis="First Night", reason=why)
+	elif opt == "none":
+		decision = frappe._dict(fee="waived", reason=why)
+	else:
+		decision = no_show.fee_decision(res, pol)
+	ns = apply_no_show(res, pol, decision, bd)
 	ns["credit_default"] = _credit_default(res.property)
 	log_action("no_show", "Reservation", res.name, res.property,
 	           rationale=f"{res.name} ({res.guest_name}) marked no-show at the "

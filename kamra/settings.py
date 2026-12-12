@@ -256,6 +256,10 @@ MODULES: tuple[Module, ...] = (
 				S("night_audit_grace_minutes", "Wait after that time", "number", 0,
 				  min=0, max=120, unit="min",
 				  hint="Extra delay, for a bar or restaurant still posting after the set time."),
+				S("block_check_in_audit_pending", "Block check-in while the night audit is overdue", "check", 1,
+				  hint="On: once the audit time has passed and the last business day is still open, "
+				       "check-in is refused until End of Day closes it. A supervisor can approve one "
+				       "check-in with their PIN. Walk-ins are never blocked."),
 			)),
 			Section("auditchecks", "Night audit checklist",
 			        "Checks run before the night audit closes the day (Finance → End of Day). "

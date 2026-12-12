@@ -7355,5 +7355,22 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "إذا تخطيت هذا تبقى الغرفة على فاتورة الضيف. يمكنك لاحقًا استخدام تغيير الشركة في الفاتورة.",
   "The room is billed to {account}. The guest pays only the extras.": "الغرفة محمّلة على {account}. يدفع الضيف الإضافات فقط.",
   "Bill the room to {account}?": "تحميل الغرفة على {account}؟",
-  "Yes, bill the room": "نعم، حمّل الغرفة"
+  "Yes, bill the room": "نعم، حمّل الغرفة",
+  "Charge per policy ({amount})": "التحصيل حسب السياسة ({amount})",
+  "Charge one night ({amount})": "تحصيل ليلة واحدة ({amount})",
+  "Charge nothing (logged - manager's call)": "عدم تحصيل أي رسوم (يُسجَّل - قرار المدير)",
+  "Void all remaining nights": "إلغاء كل الليالي المتبقية",
+  "Keep the first night ({amount} with tax), void the rest": "الإبقاء على الليلة الأولى ({amount} مع الضريبة) وإلغاء الباقي",
+  "No-show fee": "رسوم عدم الحضور",
+  "A supervisor approves this check-in first.": "يوافق المشرف على تسجيل الوصول هذا أولاً.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "لم يتم تشغيل التدقيق الليلي ليوم {date}. تسجيل الوصول محظور حتى يُغلق ذلك اليوم من نهاية اليوم.",
+  "You approve this check-in as a supervisor. It is logged.": "أنت توافق على تسجيل الوصول هذا بصفتك مشرفاً. يتم تسجيل ذلك.",
+  "Booked on {date}": "تم الحجز في {date}",
+  "Cancelled on {date}": "تم الإلغاء في {date}",
+  "Clear filter": "مسح عامل التصفية",
+  "New bookings": "حجوزات جديدة",
+  "booked today": "حُجزت اليوم",
+  "cancelled today": "أُلغيت اليوم",
+  "Block check-in while the night audit is overdue": "حظر تسجيل الوصول أثناء تأخر التدقيق الليلي",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "مفعّل: بعد مرور وقت التدقيق وبقاء آخر يوم عمل مفتوحاً، يُرفض تسجيل الوصول حتى تُغلقه نهاية اليوم. يمكن للمشرف الموافقة على تسجيل وصول واحد برمز PIN الخاص به. لا يُحظر الضيوف بدون حجز أبداً."
 }

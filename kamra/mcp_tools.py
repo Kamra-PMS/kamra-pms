@@ -286,12 +286,15 @@ TOOLS: tuple[ToolSpec, ...] = (
 		it to the guest. Reasons: Guest request, Change of plans, Duplicate
 		booking, Payment failed, Weather / travel disruption, Booked
 		elsewhere, Other. Only waive the fee when a manager authorizes it;
-		the waiver is logged.""",
+		the waiver is logged. fee_option picks the charge explicitly:
+		policy (default), one_night (the booked first night) or none (the
+		same as waive_fee) - only leave the policy when the user says so.""",
 		{
 			"reservation": _p("string"),
 			"reason": _p("string"),
 			"note": _p("string"),
 			"waive_fee": _p("boolean"),
+			"fee_option": _p("string", enum=["policy", "one_night", "none"]),
 		},
 		required=("reservation",),
 		mutating=True,
@@ -466,7 +469,9 @@ TOOLS: tuple[ToolSpec, ...] = (
 		"api.check_in",
 		"""Check a guest in (opens their folio, marks the room occupied).
 		Refused while a required check-in step is open; call
-		check_in_readiness first and tell the desk what is missing.""",
+		check_in_readiness first and tell the desk what is missing.
+		Also refused while the night audit is overdue: tell the desk to
+		close the day in End of Day or have a supervisor approve it there.""",
 		{"reservation": _p("string"), "room": _p("string")},
 		required=("reservation",),
 		mutating=True,

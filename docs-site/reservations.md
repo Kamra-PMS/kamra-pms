@@ -265,8 +265,12 @@ the folio; see [Billing](/billing).
 3. Read the line at the top. It tells you how many days are left before
    arrival and whether the cancellation is free or what fee applies.
 4. Pick a **Reason** and add a note if you like.
-5. To let the guest off the fee, tick **Waive the fee (logged - manager's
-   call)**.
+5. Pick what to charge:
+   - **Charge per policy**: the fee the line at the top names (or free).
+   - **Charge one night**: the booked rate of the first night, inside or
+     outside the free window. Use it when the guest agreed to it.
+   - **Charge nothing (logged - manager's call)**: no fee. The waiver is
+     on the record.
 6. Click **Confirm cancellation**.
 
 ![Cancelling a booking on its arrival day: inside the 2-day window, so the first night will be charged, with the reason, note and waive option](/img/reservations/cancel-preview.png)

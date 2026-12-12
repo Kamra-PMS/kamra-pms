@@ -63,6 +63,9 @@ def auto_check_in_for_property(property: str, now: datetime | None = None) -> li
 	now, at = _due(property, "checkin_time", "14:00", now)
 	if now.time() < at:
 		return []
+	from kamra.checkin import audit_overdue
+	if audit_overdue(property):
+		return []  # check_in would refuse every one; wait for the audit
 	from kamra.api import check_in
 	from kamra.savings import log_action
 	done = []

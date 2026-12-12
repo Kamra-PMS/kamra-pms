@@ -1492,12 +1492,19 @@ changes. A fixed price stay (an OTA total, a hand-set amount) keeps that
 price and adds the extra nights at today's price. One with no nightly
 rates of its own, or a day-use stay, cannot arrive early here.
 
+While the night audit is overdue (the last business day still open
+after the audit time) check-in is refused unless a
+supervisor approves: the caller, or supervisor + supervisor_pin. The
+property setting block_check_in_audit_pending turns this off.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `room` | no | `None` |
 | `early_arrival` | no | `0` |
 | `confirm_price` | no | `0` |
+| `supervisor` | no | `None` |
+| `supervisor_pin` | no | `None` |
 
 ### `kamra.api.walk_in`
 
@@ -1615,7 +1622,9 @@ What cancelling right now would cost - shown before confirming.
 Cancel a booking, applying the property's cancellation policy:
 free outside the window, else the configured fee lands on the folio.
 Issues a cancellation number the guest can hold on to. Pass
-waive_fee=1 to cancel graciously (logged).
+waive_fee=1 to cancel graciously (logged). fee_option picks the
+charge explicitly: "policy" (default), "one_night" (the booked first
+night, inside or outside the window) or "none" (waived, logged).
 
 A Held or Pending Payment booking (the advance was never paid) is
 released at no fee, so the room goes back on sale at once instead of
@@ -1631,6 +1640,7 @@ The cancellation is recorded in the action log.
 | `waive_fee` | no | `0` |
 | `agent` | no | `None` |
 | `issue_credit_note` | no | `0` |
+| `fee_option` | no | `None` |
 
 ### `kamra.api.cancellation_letter`
 
@@ -7762,10 +7772,18 @@ date, or waived for an OTA booking). The room is free at once: the
 channels get a push and open desk screens refresh. `credit` is what the
 guest paid beyond the fee; settle it with settle_no_show_credit.
 
+The desk may choose instead of the policy, with a reason:
+fee_option "one_night" (the booked first night as a fee) or "none";
+nights "keep_first" keeps the first night as a sold room night at the
+booked rate (no fee on top) and voids the rest. The default, nights
+"void_all" with fee_option "policy", is what the audit does.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `reason` | no | `None` |
+| `fee_option` | no | `None` |
+| `nights` | no | `None` |
 
 ### `kamra.night_audit.settle_no_show_credit`
 

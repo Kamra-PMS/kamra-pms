@@ -7704,5 +7704,22 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Jika dilewati, kamar tetap ada di tagihan tamu. Nanti Anda masih bisa memakai Ganti perusahaan di tagihan.",
   "The room is billed to {account}. The guest pays only the extras.": "Kamar ditagihkan ke {account}. Tamu hanya membayar biaya tambahan.",
   "Bill the room to {account}?": "Tagihkan kamar ke {account}?",
-  "Yes, bill the room": "Ya, tagihkan kamar"
+  "Yes, bill the room": "Ya, tagihkan kamar",
+  "Charge per policy ({amount})": "Tagih sesuai kebijakan ({amount})",
+  "Charge one night ({amount})": "Tagih satu malam ({amount})",
+  "Charge nothing (logged - manager's call)": "Tidak menagih apa pun (dicatat - keputusan manajer)",
+  "Void all remaining nights": "Batalkan semua malam tersisa",
+  "Keep the first night ({amount} with tax), void the rest": "Pertahankan malam pertama ({amount} termasuk pajak), batalkan sisanya",
+  "No-show fee": "Biaya tidak hadir",
+  "A supervisor approves this check-in first.": "Supervisor menyetujui check-in ini terlebih dahulu.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "Audit malam untuk {date} belum dijalankan. Check-in diblokir sampai Akhir Hari menutup hari itu.",
+  "You approve this check-in as a supervisor. It is logged.": "Anda menyetujui check-in ini sebagai supervisor. Ini dicatat.",
+  "Booked on {date}": "Dipesan pada {date}",
+  "Cancelled on {date}": "Dibatalkan pada {date}",
+  "Clear filter": "Hapus filter",
+  "New bookings": "Pemesanan baru",
+  "booked today": "dipesan hari ini",
+  "cancelled today": "dibatalkan hari ini",
+  "Block check-in while the night audit is overdue": "Blokir check-in saat audit malam terlambat",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "Aktif: setelah waktu audit lewat dan hari bisnis terakhir masih terbuka, check-in ditolak sampai Akhir Hari menutupnya. Supervisor dapat menyetujui satu check-in dengan PIN mereka. Walk-in tidak pernah diblokir."
 }

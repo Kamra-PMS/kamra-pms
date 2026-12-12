@@ -7341,5 +7341,22 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Überspringen Sie das, bleibt die Einheit auf der Rechnung des Gastes. Später können Sie auf der Rechnung noch „Firma ändern“ nutzen.",
   "The room is billed to {account}. The guest pays only the extras.": "Die Einheit wird auf {account} gebucht. Der Gast zahlt nur die Extras.",
   "Bill the room to {account}?": "Die Einheit auf {account} buchen?",
-  "Yes, bill the room": "Ja, die Einheit buchen"
+  "Yes, bill the room": "Ja, die Einheit buchen",
+  "Charge per policy ({amount})": "Laut Richtlinie berechnen ({amount})",
+  "Charge one night ({amount})": "Eine Nacht berechnen ({amount})",
+  "Charge nothing (logged - manager's call)": "Nichts berechnen (wird protokolliert – Entscheidung der Leitung)",
+  "Void all remaining nights": "Alle restlichen Nächte stornieren",
+  "Keep the first night ({amount} with tax), void the rest": "Erste Nacht behalten ({amount} inkl. Steuer), Rest stornieren",
+  "No-show fee": "No-Show-Gebühr",
+  "A supervisor approves this check-in first.": "Eine Aufsichtsperson gibt diesen Check-in zuerst frei.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "Die Nachtprüfung für {date} ist nicht gelaufen. Check-in ist gesperrt, bis der Tagesabschluss diesen Tag schließt.",
+  "You approve this check-in as a supervisor. It is logged.": "Sie geben diesen Check-in als Aufsichtsperson frei. Das wird protokolliert.",
+  "Booked on {date}": "Gebucht am {date}",
+  "Cancelled on {date}": "Storniert am {date}",
+  "Clear filter": "Filter entfernen",
+  "New bookings": "Neue Buchungen",
+  "booked today": "heute gebucht",
+  "cancelled today": "heute storniert",
+  "Block check-in while the night audit is overdue": "Check-in sperren, solange die Nachtprüfung überfällig ist",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "Ein: Ist die Prüfzeit vorbei und der letzte Geschäftstag noch offen, wird der Check-in abgelehnt, bis der Tagesabschluss ihn schließt. Eine Aufsichtsperson kann einen Check-in mit ihrer PIN freigeben. Walk-ins werden nie gesperrt."
 }

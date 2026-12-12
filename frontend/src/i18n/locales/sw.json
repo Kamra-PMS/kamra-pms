@@ -7336,5 +7336,22 @@
   "Every property you have access to, in one list.": "Kila mali unayoweza kufikia, katika orodha moja.",
   "All owners": "Wamiliki wote",
   "Guest, room or reference": "Mgeni, chumba au kumbukumbu",
-  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha."
+  "Showing the first 200. Search to narrow the list.": "Inaonyesha 200 za kwanza. Tafuta ili kupunguza orodha.",
+  "Charge per policy ({amount})": "Toza kwa sera ({amount})",
+  "Charge one night ({amount})": "Toza usiku mmoja ({amount})",
+  "Charge nothing (logged - manager's call)": "Usitoze chochote (imerekodiwa - uamuzi wa meneja)",
+  "Void all remaining nights": "Futa usiku wote uliobaki",
+  "Keep the first night ({amount} with tax), void the rest": "Baki na usiku wa kwanza ({amount} pamoja na kodi), futa iliyobaki",
+  "No-show fee": "Ada ya kutofika",
+  "A supervisor approves this check-in first.": "Msimamizi aidhinishe kuingia huku kwanza.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "Ukaguzi wa usiku wa {date} haujafanyika. Kuingia kumezuiwa hadi Mwisho wa Siku ifunge siku hiyo.",
+  "You approve this check-in as a supervisor. It is logged.": "Unaidhinisha kuingia huku kama msimamizi. Kumerekodiwa.",
+  "Booked on {date}": "Imehifadhiwa tarehe {date}",
+  "Cancelled on {date}": "Imeghairiwa tarehe {date}",
+  "Clear filter": "Futa kichujio",
+  "New bookings": "Uhifadhi mpya",
+  "booked today": "zimehifadhiwa leo",
+  "cancelled today": "zimeghairiwa leo",
+  "Block check-in while the night audit is overdue": "Zuia kuingia wakati ukaguzi wa usiku umechelewa",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "Imewashwa: muda wa ukaguzi ukipita na siku ya mwisho ya biashara bado iko wazi, kuingia kunakataliwa hadi Mwisho wa Siku iifunge. Msimamizi anaweza kuidhinisha kuingia mara moja kwa PIN yake. Wageni wa papo hapo hawazuiwi kamwe."
 }
