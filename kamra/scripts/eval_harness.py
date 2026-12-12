@@ -11388,6 +11388,66 @@ def t_nicaragua_pack():
 		frappe.clear_document_cache("Property", "EVAL Nicaragua Hotel")
 
 
+@check("Singapore pack: 10% service charge then 9% GST on both, Tax Invoice, posted and invoiced")
+def t_singapore_pack():
+	from kamra import api
+	from kamra.api import _apply_country_defaults
+	from kamra.folio import post_room_night
+	from kamra.localization import invoice_title, pack_for, supported_countries
+	from kamra.pricing import quote
+
+	sp = "singapore_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Singapore Hotel", "country": "Singapore",
+		          "city": "Singapore", "rates_include_tax": 0}
+		_apply_country_defaults(values)
+		assert (values["currency"], values["timezone"]) == ("SGD", "Asia/Singapore"), values
+		assert (values["room_levy_label"], values["room_levy_percent"]) == ("Service charge", 10), values
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		assert prop.room_levy_taxable, "GST applies to the service charge"
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 100, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		room = frappe.get_doc({"doctype": "Room", "property": prop.name, "room_type": rt.name,
+		                       "room_number": "101"}).insert(ignore_permissions=True)
+		pack = pack_for(prop.name)
+		assert pack.__name__ == "kamra.localization.singapore", pack.__name__
+		assert "Singapore" in {row["country"] for row in supported_countries()}
+		q = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == 9 and q["room_levy"] == 10, q
+		# 100 + 10 service charge + 9% GST on 110
+		assert round(q["tax_amount"], 2) == 9.9 and round(q["amount_after_tax"], 2) == 119.9, q
+		assert pack.fnb_tax_rate(prop.name) == 9.0
+
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "guest": _guest("Eval SG", "+65 6123 4567"),
+			"room_type": rt.name, "room": room.name, "check_in_date": "2031-06-01",
+			"check_out_date": "2031-06-02", "adults": 2, "auto_price": 1,
+		}).insert(ignore_permissions=True)
+		res.status = "Checked In"
+		res.save(ignore_permissions=True)
+		folio = frappe.db.get_value("Folio", {"reservation": res.name, "folio_type": "Guest"})
+		post_room_night(res, "2031-06-01")
+		lines = {ln["charge_type"]: ln for ln in api.folio_invoice(folio)["lines"]}
+		assert lines["Room Levy"]["description"].startswith("Service charge"), lines
+		assert (lines["Room Levy"]["amount"], lines["Room Levy"]["gst_rate"]) == (10, 9), lines
+		inv = api.folio_invoice(folio)
+		row = next(r for r in inv["tax_summary"] if r["rate"] == 9)
+		assert round(row["taxable"], 2) == 110 and round(row["total_tax"], 2) == 9.9, row
+		assert [p["label"] for p in row["parts"]] == ["GST"], row
+		assert (inv["property"]["tax_label"], inv["property"]["tax_id_label"]) == ("GST", "GST Reg. No."), inv
+		assert invoice_title(pack) == "Tax Invoice"
+		loc = pack.locale(prop)
+		assert (loc["currency"], loc["currency_symbol"], loc["locale"]) == ("SGD", "S$", "en-SG"), loc
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Singapore Hotel")
+
+
 @check("Philippines pack: 12% VAT, TIN, peso, senior and PWD discount")
 def t_philippines_pack():
 	from decimal import Decimal
@@ -13912,7 +13972,7 @@ def execute():
 		           t217, t260, t261, t262, t263, t264,
 		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack,
 		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill,
-		           t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
+		           t_singapore_pack, t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,
 		           t_ar_reverse_payment, t_ar_agent_payment_confirm, t_ar_received_dispute_aging,
