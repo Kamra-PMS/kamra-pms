@@ -727,3 +727,111 @@ def booking_link_sources(property: str, from_date: str | None = None,
 	from kamra.settings import get_setting
 	return {"from_date": from_date, "to_date": to_date, "rows": rows,
 	        "enabled": bool(cint(get_setting(property, "booking_links")))}
+
+
+# ── Pickup and booking window ────────────────────────────────────────────────
+
+PICKUP_WINDOWS = (1, 7, 30)
+# (first day, last day) of lead time before arrival; None = no upper end
+LEAD_BUCKETS = ((0, 0), (1, 7), (8, 14), (15, 30), (31, 60), (61, 90), (91, None))
+LIVE = ("Confirmed", "Checked In", "Checked Out")
+
+
+def future_part(check_in, check_out, amount, as_of) -> tuple[int, float]:
+	"""(room nights, revenue) of one stay that fall on or after as_of.
+	Revenue is the stay's amount spread evenly over its nights. A day-use
+	stay (out on the day it came) is one night."""
+	check_in, as_of = getdate(check_in), getdate(as_of)
+	check_out = max(getdate(check_out), getdate(add_days(check_in, 1)))
+	nights = (check_out - check_in).days
+	future = max((check_out - max(check_in, as_of)).days, 0)
+	return future, float(amount or 0) * future / nights
+
+
+def _pickup_at(property: str, as_of) -> list[dict]:
+	"""Bookings made in the last 1, 7 and 30 days up to as_of (included),
+	still on the books, counted for their nights from as_of on."""
+	as_of = getdate(as_of)
+	longest = max(PICKUP_WINDOWS)
+	rows = frappe.db.sql(
+		"""SELECT DATE(creation) AS made, check_in_date, check_out_date,
+		          amount_before_tax
+		   FROM `tabReservation`
+		   WHERE property = %(p)s AND status IN %(live)s
+		     AND creation >= %(s)s AND creation < %(e)s
+		     AND GREATEST(check_out_date, DATE_ADD(check_in_date, INTERVAL 1 DAY)) > %(d)s""",
+		{"p": property, "live": LIVE, "d": str(as_of),
+		 "s": str(add_days(as_of, 1 - longest)), "e": str(add_days(as_of, 1))},
+		as_dict=True)
+	out = []
+	for days in PICKUP_WINDOWS:
+		since = getdate(add_days(as_of, 1 - days))
+		bookings, nights, revenue = 0, 0, 0.0
+		for r in rows:
+			if getdate(r.made) >= since:
+				n, rev = future_part(r.check_in_date, r.check_out_date,
+				                     r.amount_before_tax, as_of)
+				bookings, nights, revenue = bookings + 1, nights + n, revenue + rev
+		out.append({"days": days, "bookings": bookings, "room_nights": nights,
+		            "revenue": round(revenue, 2)})
+	return out
+
+
+@frappe.whitelist()
+@require_perm("Property", "view_performance")
+def pickup(property: str, as_of: str | None = None):
+	"""Pickup: room nights and revenue (before tax) booked in the last 1, 7
+	and 30 days for stay dates from as_of on, next to the same point a year
+	earlier. `last_year` is None when the property has no booking that old.
+	Bookings since cancelled are left out."""
+	from frappe.utils import add_years
+	as_of = getdate(as_of or nowdate())
+	ly = getdate(add_years(as_of, -1))
+	has_ly = frappe.db.exists("Reservation", {
+		"property": property, "creation": ("<", str(add_days(ly, 1 - max(PICKUP_WINDOWS))))})
+	return {"as_of": str(as_of), "last_year_as_of": str(ly),
+	        "windows": _pickup_at(property, as_of),
+	        "last_year": _pickup_at(property, ly) if has_ly else None}
+
+
+def lead_bucket(lead_days: int) -> int:
+	"""Index into LEAD_BUCKETS for a lead time in days (negative = 0)."""
+	lead_days = max(int(lead_days), 0)
+	return next(i for i, (lo, hi) in enumerate(LEAD_BUCKETS)
+	            if lead_days >= lo and (hi is None or lead_days <= hi))
+
+
+@frappe.whitelist()
+@require_perm("Property", "view_performance")
+def booking_window(property: str, from_date: str | None = None,
+                   to_date: str | None = None):
+	"""How far ahead guests book: stays arriving from_date..to_date (default
+	the last 90 days), grouped by the days between booking and arrival.
+	Cancelled bookings and no-shows are left out."""
+	from frappe.utils import date_diff
+	to_date = str(getdate(to_date or nowdate()))
+	from_date = str(getdate(from_date or add_days(to_date, -90)))
+	if date_diff(to_date, from_date) < 0:
+		frappe.throw("to_date is before from_date.")
+	if date_diff(to_date, from_date) > 366:
+		frappe.throw("Pick at most a year.")
+	rows = frappe.db.sql(
+		"""SELECT DATEDIFF(check_in_date, DATE(creation)) AS lead_days,
+		          GREATEST(DATEDIFF(check_out_date, check_in_date), 1) AS nights
+		   FROM `tabReservation`
+		   WHERE property = %(p)s AND status IN %(live)s
+		     AND check_in_date BETWEEN %(f)s AND %(t)s""",
+		{"p": property, "live": LIVE, "f": from_date, "t": to_date}, as_dict=True)
+	buckets = [{"from_days": lo, "to_days": hi, "bookings": 0, "room_nights": 0}
+	           for lo, hi in LEAD_BUCKETS]
+	for r in rows:
+		b = buckets[lead_bucket(r.lead_days or 0)]
+		b["bookings"] += 1
+		b["room_nights"] += int(r.nights)
+	total = len(rows)
+	for b in buckets:
+		b["share"] = round(100 * b["bookings"] / total, 1) if total else 0
+	leads = [max(int(r.lead_days or 0), 0) for r in rows]
+	return {"from_date": from_date, "to_date": to_date, "bookings": total,
+	        "average_lead_days": round(sum(leads) / total, 1) if total else 0,
+	        "buckets": buckets}
