@@ -3314,6 +3314,49 @@ def post_allowance(folio: str, amount: float, reason: str = "",
 	return {"ok": True, "folio": folio, "serial": serial}
 
 
+@frappe.whitelist()
+@require_perm("Folio", "view_folio")
+def addon_catalogue(folio: str):
+	"""The property's add-ons (Experience) the desk can put on this folio:
+	a Charge adds to the bill, a Credit comes off it (post_addon)."""
+	prop = frappe.db.get_value("Folio", folio, "property")
+	return frappe.get_all(
+		"Experience", filters={"property": prop, "disabled": 0},
+		fields=["name", "experience_name", "price", "gst_rate", "posts_as"],
+		order_by="experience_name asc")
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Folio", "bill")
+def post_addon(folio: str, experience: str, qty: float = 1,
+               pin: str | None = None, reason_code: str | None = None):
+	"""Put an add-on from the catalogue on an open folio, `qty` of them.
+	A Charge add-on posts like a hand-posted extra (tax on top, the levy
+	where extras carry it). A Credit add-on (a voucher or package credit)
+	is an allowance of the same price: a minus line that reverses tax at
+	the add-on's rate, under the property's allowance approval, PIN and
+	voucher serial, exactly as Pass an allowance."""
+	exp = frappe.db.get_value(
+		"Experience", experience,
+		["property", "experience_name", "price", "gst_rate", "posts_as", "disabled"],
+		as_dict=True)
+	doc = frappe.get_doc("Folio", folio)
+	if not exp or exp.disabled or exp.property != doc.property:
+		frappe.throw(_("That add-on is not offered at this property."))
+	qty = flt(qty)
+	if qty <= 0 or qty != int(qty):
+		frappe.throw(_("Quantity must be a whole number above zero."))
+	amount = round(flt(exp.price) * qty, 2)
+	name = exp.experience_name if qty == 1 else f"{exp.experience_name} x {int(qty)}"
+	if exp.posts_as == "Credit":
+		return post_allowance(folio, amount, reason=name, gst_rate=flt(exp.gst_rate),
+		                      pin=pin, reason_code=reason_code)
+	_check_charge_amount_and_tax(doc.property, amount, exp.gst_rate)
+	_post_folio_charge(folio, "Misc", name, amount, flt(exp.gst_rate),
+	                   levy=1, rate_is_final=True)
+	return {"ok": True, "folio": folio}
+
+
 def _discount_lines(doc, kind: str, value: float, basis: str) -> list[dict]:
 	"""What a discount takes off the room nights on the bill, one line per
 	tax rate (the allowance reverses tax at the rate of the nights it
@@ -7910,12 +7953,13 @@ def booking_options(property: str):
 			fields=["name", "agent_name", "commission_pct"],
 			order_by="agent_name asc",
 		),
-		"experiences": offered_extras(property, frappe.get_all(
+		# a credit add-on is given on the folio, as an allowance (post_addon)
+		"experiences": offered_extras(property, [e for e in frappe.get_all(
 			"Experience", filters={"property": property, "disabled": 0},
 			fields=["name", "experience_name", "category", "price",
-			        "gst_rate"],
+			        "gst_rate", "posts_as"],
 			order_by="price asc",
-		)),
+		) if e.pop("posts_as") != "Credit"]),
 		"property": _booking_property_policy(property),
 		"ota_channels": _ota_channels(property),
 		"ota_commission": channel_commission_pcts(),
@@ -8716,8 +8760,8 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	for a in addons or []:
 		exp = frappe.db.get_value(
 			"Experience", a.get("experience"),
-			["experience_name", "price", "gst_rate"], as_dict=True)
-		if not exp:
+			["experience_name", "price", "gst_rate", "posts_as"], as_dict=True)
+		if not exp or exp.posts_as == "Credit":  # credits: post_addon on the folio
 			continue
 		qty = float(a.get("qty") or 1)
 		rate, levy_percent = float(exp.price or 0), 0

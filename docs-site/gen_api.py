@@ -72,6 +72,8 @@ MODULES = [
      "Whitelisted datasets only - no Desk Query Reports or free SQL. "
      "Saved definitions live on Kamra Custom Report; staff use Finance → Reports."),
     ("ledger", "Ledgers (trial balance, city ledger / AR, FX desk)", ""),
+    ("folio_tabs", "Folio notes, documents and audit",
+     "Documents are Frappe Files attached to the Folio: upload them with Frappe's upload_file (doctype Folio, is_private 1)."),
     ("credit", "Company credit (payment terms, credit limit, overdue check)",
      "Credit control is enforced inside check_out, create_booking and city_ledger_transfer; these endpoints explain and configure it."),
     ("statements", "Company statements (print, email; daily payment reminders)", ""),
