@@ -1710,6 +1710,44 @@ def t_calendar_night_price():
 		frappe.set_user(me)  # nosemgrep: frappe-setuser -- restore the caller
 
 
+@check("revenue: a derived room type follows its parent; early bird comes off each night")
+def t_derived_room_early_bird():
+	from kamra.pricing import quote
+
+	hotel = "EVAL Derived Hotel"
+	if not frappe.db.exists("Property", hotel):
+		frappe.get_doc({
+			"doctype": "Property", "property_name": hotel, "city": "Testville",
+			"gst_mode": "Fixed", "gst_rate_low": 5, "gst_rate_high": 5,
+		}).insert(ignore_permissions=True)
+
+	def room_type(code, **kw):
+		return frappe.get_doc({
+			"doctype": "Room Type", "property": hotel, "room_type_code": code,
+			"room_type_name": f"Derived {code}", "base_price": 4000, "base_occupancy": 2,
+			"adults_capacity": 3, "tax_percent": 5, **kw}).insert(ignore_permissions=True).name
+
+	std = room_type("DST")
+	dlx = room_type("DDX", parent_room_type=std, derived_adjustment_type="Percent",
+	                derived_adjustment_value=25)
+	assert frappe.db.get_value("Room Type", dlx, "base_price") == 5000
+	night = str(add_days(nowdate(), 60))
+	frappe.get_doc({"doctype": "Season", "property": hotel, "room_type": std,
+	                "season_name": "EVAL derived peak", "start_date": night, "end_date": night,
+	                "adjustment_type": "Absolute", "adjustment_value": 6000,
+	                "priority": 10}).insert(ignore_permissions=True)
+
+	def priced(rt, **kw):
+		return quote(hotel, rt, night, str(add_days(night, 1)), 2, 0, **kw)["room_total"]
+
+	assert priced(dlx) == 7500, priced(dlx)  # the parent's 6,000 + 25%
+	frappe.get_doc({"doctype": "Booking Window Discount", "property": hotel, "rule": "Early bird",
+	                "days": 30, "discount_type": "Percent", "value": 10}).insert(ignore_permissions=True)
+	assert priced(dlx) == 6750, priced(dlx)  # booked 60 days ahead: 10% off
+	assert priced(dlx, booked_on=add_days(night, -10)) == 7500  # 10 days ahead: none
+	assert priced(dlx, booking_window=False) == 7500  # the channel push
+
+
 @check("revenue: overbooking allowance, hurdle premium & floor, position briefing")
 def t32():
 	from kamra import api
@@ -13755,7 +13793,7 @@ def execute():
 		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t_crs_search_currency, t_crs_trip_total, t_trip_advance_rounding, t25, t26, t27, t28,
-		           t29, t30, t31, t32, t_calendar_night_price, t33,
+		           t29, t30, t31, t32, t_calendar_night_price, t_derived_room_early_bird, t33,
 		           t34, t35, t36, t37, t38, t_kitchen_paid_tickets,
 		           t39, t39b, t39c, t39d, t40, t41,
 		           t42, t43, t44, t45, t46, t47,

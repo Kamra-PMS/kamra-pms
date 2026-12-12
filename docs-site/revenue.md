@@ -32,6 +32,8 @@ Then, for the whole stay:
    [long-stay discount](#give-a-long-stay-discount) takes its percentage
    off each night, never below that night's guardrail floor. Nights typed in
    the Rate calendar are left as typed.
+   Then an [early-bird or last-minute discount](#give-an-early-bird-or-last-minute-discount)
+   comes off each night the same way.
 5. **Rate plan.** Its modifier works on the stay's room total.
 6. **Meal plan.** Price per adult and per child, per night.
 7. **Voucher.** Comes off the room and meal total.
@@ -117,6 +119,36 @@ by hand, it becomes one of your own seasons, and **Reset** leaves it alone.
 - Saving it again does not add up: it is always taken from the BAR.
 - Busy-house and long-stay rules still apply on top.
 
+## Export and import the Rate calendar in Excel
+
+Below the Rate calendar table is the **Excel** bar.
+
+1. Choose how many days the sheet holds: 31, 62 or 92. The sheet starts on
+   the first date the calendar shows.
+2. Click **Export to Excel**. The sheet has one row per room type and night.
+3. In Excel, change **Price** (a night's own price, as typed in the calendar),
+   **Percent** (a change on the BAR), or the restriction columns: **Min
+   nights**, **Max nights**, **Closed to arrival**, **Closed to departure**
+   and **Stop-sell** (write Yes or leave it blank). **Selling rate** is only
+   there to read.
+4. Save the file and click **Import Excel**. Kamra shows every change, and
+   every row it cannot take with the reason. Nothing is saved yet.
+5. Click **Apply**. Kamra saves all the changes, or none if a row is wrong.
+
+Good to know:
+
+- Leave **Price** and **Percent** both blank to take a calendar price away.
+- Delete a column and Kamra leaves that value as it is.
+- A price or a percentage from the sheet is checked exactly as one typed in
+  the calendar: guardrails, the busy-house minimum and the dates you may
+  price.
+- A restriction from **Stay restrictions** can only be made stricter in the
+  sheet. To loosen it, change it on the **Stay restrictions** screen. A
+  restriction set in the sheet is kept as a one-night stay restriction named
+  like `Sheet · DLX · 2026-12-07`, for every rate plan.
+- Only someone who may set room rates can import. Anyone who can see the
+  calendar can export.
+
 ## Set room type prices
 
 1. Open **Revenue → Room Types** (or **Admin → Room Types**) and pick a
@@ -139,6 +171,26 @@ Two optional prices:
   Limit it to some days with **Small-group days**.
 - **Public listing URL slug (/stay/…)** gives the room type its own page
   on the booking engine, for example `/stay/deluxe`.
+
+### Price one room type from another
+
+A room type can follow another one's price. For example, Deluxe always sells
+for 20% more than Standard.
+
+1. Open the room type that should follow, for example Deluxe.
+2. In **Price follows room type**, pick Standard.
+3. In **Difference in**, choose **Percent** or **Amount**, and type the
+   **Difference**: `20` for 20% more, `-500` for 500 less.
+4. Click **Save**. Kamra sets the base price for you.
+
+Every night, Deluxe now sells at Standard's price for that night, with
+Standard's seasons and Rate calendar prices, plus the difference. This holds
+for the desk, the booking page, the API and the channel manager. A season or
+a Rate calendar price set on Deluxe itself still wins for its dates. The
+Rate calendar shows **Follows STD +20%** under the room type.
+
+- The room type you follow must be priced on its own: one level only.
+- Busy-house rules for Deluxe still apply to its price.
 
 ## Add a season
 
@@ -291,6 +343,30 @@ goes below its [guardrail](#set-the-floor-and-ceiling-guardrails) floor.
 It applies on the desk, the booking page and the API alike, stacks with a
 rate plan and a voucher, and is skipped when the desk agrees a rate by
 hand. Existing bookings keep their price.
+
+## Give an early-bird or last-minute discount
+
+Guests who book well ahead, or at the last minute, can pay less without a
+code.
+
+1. Open **Revenue → Early-bird and last-minute → New**.
+2. Choose the **Rule**: **Early bird** (booked at least so many days before
+   arrival) or **Last minute** (booked at most so many days before).
+3. Type the **Days before arrival**, for example `30` for early bird or `3`
+   for last minute.
+4. Choose **Percent** or **Amount** and type what comes off each night, for
+   example `10`.
+5. Optional: a **Room type**. Blank applies to every room type.
+6. Click **Save**.
+
+When several rules fit, the guest gets the biggest discount. A rule for the
+room type wins over a house-wide one. The discount comes off each room
+night after a long-stay discount and never below the night's guardrail
+floor. The desk quote shows it as **Early booking discount** or
+**Last-minute discount**. It applies on the desk, the booking page and the
+API. It is not sent to the channel manager. It skips prices typed in the
+Rate calendar or on a booking, and rates the desk agrees by hand. A booking keeps it when it is
+changed later: the days count from the day it was booked.
 
 ## Add experiences
 

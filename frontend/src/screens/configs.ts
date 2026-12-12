@@ -87,7 +87,10 @@ export const roomTypesConfig: ScreenConfig = {
     { field: "room_type_code", label: "Code (e.g. DLX)", type: "data", required: true },
     { field: "listing_slug", label: "Public listing URL slug (/stay/…)", type: "data" },
     { field: "room_category", label: "Unit kind", type: "select", options: ["Villa", "Private", "Shared"] },
-    { field: "base_price", label: "Base price / night", type: "currency", required: true },
+    { field: "parent_room_type", label: "Price follows room type", type: "link", linkDoctype: "Room Type", linkPropertyScoped: true, hint: "Blank = priced on its own. Set: sells at that room type's price every night, plus or minus the difference. A season or Rate calendar price on this room type still wins for its dates." },
+    { field: "derived_adjustment_type", label: "Difference in", type: "select", options: ["Percent", "Amount"], defaultValue: "Percent", dependsOn: (d) => !!d.parent_room_type },
+    { field: "derived_adjustment_value", label: "Difference (10 = more, -10 = less)", type: "float", dependsOn: (d) => !!d.parent_room_type },
+    { field: "base_price", label: "Base price / night", type: "currency", required: true, dependsOn: (d) => !d.parent_room_type },
     { field: "base_occupancy", label: "Adults included in base price", type: "int" },
     { field: "single_occupancy_price", label: "Single occupancy price", type: "currency", dependsOn: (d) => d.room_category !== "Villa" },
     { field: "extra_adult_price", label: "Extra adult / night", type: "currency" },
@@ -315,6 +318,31 @@ export const longStayConfig: ScreenConfig = {
   form: [
     { field: "min_nights", label: "Stays of at least (nights)", type: "int", required: true },
     { field: "discount_percent", label: "Discount % off the room rate", type: "float", required: true },
+    { field: "room_type", label: "Room type (blank = all)", type: "link", linkDoctype: "Room Type" },
+    { field: "disabled", label: "Disabled", type: "check", hint: "Tick to deactivate; clear to activate" },
+  ],
+}
+
+export const bookingWindowConfig: ScreenConfig = {
+  doctype: "Booking Window Discount",
+  title: "Early-bird and last-minute",
+  description:
+    "Automatic discounts by how far ahead a guest books. Off each room night after any long-stay discount, never below its guardrail floor. Not sent to channels.",
+  propertyScoped: true,
+  orderBy: "rule asc, days asc",
+  columns: [
+    { field: "rule", label: "Rule" },
+    { field: "days", label: "Days before arrival" },
+    { field: "discount_type", label: "Type" },
+    { field: "value", label: "Value" },
+    { field: "room_type", label: "Room type (blank = all)" },
+    { field: "disabled", label: "Status", statusCheck: true },
+  ],
+  form: [
+    { field: "rule", label: "Rule", type: "select", options: ["Early bird", "Last minute"], required: true, hint: "Early bird: booked at least this many days before arrival. Last minute: at most this many days before." },
+    { field: "days", label: "Days before arrival", type: "int", required: true },
+    { field: "discount_type", label: "Type", type: "select", options: ["Percent", "Amount"] },
+    { field: "value", label: "Off each night (10 = 10%, or an amount)", type: "float", required: true },
     { field: "room_type", label: "Room type (blank = all)", type: "link", linkDoctype: "Room Type" },
     { field: "disabled", label: "Disabled", type: "check", hint: "Tick to deactivate; clear to activate" },
   ],

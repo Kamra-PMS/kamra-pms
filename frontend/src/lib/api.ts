@@ -539,6 +539,11 @@ export interface Quote {
   discount: number
   /** long-stay discount already taken off room_total */
   long_stay?: { rule: string; min_nights: number; percent: number; amount: number } | null
+  /** early-bird or last-minute discount already taken off room_total */
+  booking_window?: {
+    rule: string; kind: "Early bird" | "Last minute"; days: number
+    discount_type: "Percent" | "Amount"; value: number; amount: number
+  } | null
   /** advance the stay's dates ask for: a season's %, else the property's */
   advance?: { percent: number; season: string | null; amount: number }
   amount_before_tax: number

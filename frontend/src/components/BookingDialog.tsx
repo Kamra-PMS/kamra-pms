@@ -2601,6 +2601,19 @@ export function BookingDialog(props: {
                         </span>
                       </div>
                     )}
+                    {quote.booking_window && (
+                      <div className="flex justify-between font-medium text-emerald-700">
+                        <span>
+                          {quote.booking_window.kind === "Early bird"
+                            ? t("Early booking discount (in the room price)")
+                            : t("Last-minute discount (in the room price)")}
+                        </span>
+                        <span className="tabular-nums">
+                          −{cur()}
+                          {inr(quote.booking_window.amount)}
+                        </span>
+                      </div>
+                    )}
                     {quote.levy_on_extras && (
                       <div className="flex justify-between text-zinc-600">
                         <span>{quote.levy_label}</span>

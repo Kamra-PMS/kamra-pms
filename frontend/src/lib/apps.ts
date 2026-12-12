@@ -291,6 +291,8 @@ export const APPS: AppDef[] = [
       { to: "/vouchers", label: "Vouchers", icon: BadgePercent },
       { to: "/long-stay", label: "Long-stay Discounts", icon: BadgePercent,
         keywords: ["length of stay", "LOS", "weekly", "monthly", "extended stay"] },
+      { to: "/booking-window", label: "Early-bird and last-minute", icon: BadgePercent,
+        keywords: ["early bird", "last minute", "advance purchase", "promotion", "lead time"] },
       { to: "/meal-plans", label: "Meal Plans", icon: UtensilsCrossed },
       { to: "/experiences", label: "Experiences", icon: Compass },
       // also in Admin: Room Types hold the base rates revenue works from
