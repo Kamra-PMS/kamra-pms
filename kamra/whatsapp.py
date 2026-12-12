@@ -160,8 +160,9 @@ def has_connection(property: str) -> bool:
 		 "provider": "Meta Business", "active": 1}))
 
 
-def notify_booking_confirmed(reservation: str) -> dict:
-	"""Booking confirmation template + the self check-in link.
+def notify_booking_confirmed(reservation: str, phone: str | None = None) -> dict:
+	"""Booking confirmation template + the self check-in link, to `phone`
+	(default: the guest's). Sent by kamra.guest_messages.
 
 	Template args (design your Meta template around them):
 	    {{1}} guest name  {{2}} property  {{3}} check-in  {{4}} check-out
@@ -170,7 +171,7 @@ def notify_booking_confirmed(reservation: str) -> dict:
 	conn = _conn(res.property)
 	if not conn:
 		return {"sent": False, "reason": "no_meta_connection"}
-	phone = frappe.db.get_value("Guest", res.guest, "phone")
+	phone = phone or frappe.db.get_value("Guest", res.guest, "phone")
 	if not phone:
 		return {"sent": False, "reason": "guest_has_no_phone"}
 	template = conn.get("tpl_booking_confirmation")
