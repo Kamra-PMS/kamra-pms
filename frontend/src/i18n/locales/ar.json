@@ -7355,5 +7355,8 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "إذا تخطيت هذا تبقى الغرفة على فاتورة الضيف. يمكنك لاحقًا استخدام تغيير الشركة في الفاتورة.",
   "The room is billed to {account}. The guest pays only the extras.": "الغرفة محمّلة على {account}. يدفع الضيف الإضافات فقط.",
   "Bill the room to {account}?": "تحميل الغرفة على {account}؟",
-  "Yes, bill the room": "نعم، حمّل الغرفة"
+  "Yes, bill the room": "نعم، حمّل الغرفة",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "لا يمكن إلغاء إلا دفعة سُجّلت اليوم عن طريق الخطأ. بعد تدقيق نهاية اليوم، استردّها بدلًا من ذلك.",
+  "Why it was posted in error (required)": "لماذا سُجّلت عن طريق الخطأ (مطلوب)",
+  "Void payment": "إلغاء الدفعة"
 }

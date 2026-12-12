@@ -845,10 +845,10 @@
         "kamra.api.folio_payment_link"
        ]
       },
-      "description": "",
+      "description": "A link for the folio's balance, or for part of it (a deposit, one\nnight): amount must be more than zero and no more than the balance.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\"\n}",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"amount\": 1000\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -1626,6 +1626,80 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"amount\": 1000,\n  \"reason\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "payment_void_approvers",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.payment_void_approvers",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.payment_void_approvers"
+       ]
+      },
+      "description": "What the Void payment box asks for: whether the signed-in user approves\nfor themselves, and the supervisors who can approve on the spot.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "void_folio_payment",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.void_folio_payment",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.void_folio_payment"
+       ]
+      },
+      "description": "Take back a payment posted in error (wrong folio, wrong amount, typed\ntwice) on the business day it was posted. The payment line stays and a\nline of the opposite sign follows it (same kind and mode, linked through\nrefund_of, reference \"VOID: reason\"), so the folio, the till and the\nledger net to zero. A supervisor approves; the reason is required and\nlogged. After night audit, or for money a gateway captured, refund it.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"payment_row\": \"<payment_row>\",\n  \"reason\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"

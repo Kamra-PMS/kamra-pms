@@ -7393,5 +7393,8 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",
   "The room is billed to {account}. The guest pays only the extras.": "O quarto será cobrado em {account}. O hóspede paga só os extras.",
   "Bill the room to {account}?": "Cobrar o quarto em {account}?",
-  "Yes, bill the room": "Sim, cobrar o quarto"
+  "Yes, bill the room": "Sim, cobrar o quarto",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Só é possível anular um pagamento lançado hoje por engano. Depois da auditoria noturna, faça um reembolso.",
+  "Why it was posted in error (required)": "Por que foi lançado por engano (obrigatório)",
+  "Void payment": "Anular pagamento"
 }

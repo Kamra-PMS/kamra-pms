@@ -83,10 +83,30 @@ Every payment also goes into your till session, so the
 [shift report](#count-the-drawer-and-close-the-till) and the ledgers include it.
 
 **Send a payment link instead.** When the folio has a balance and a
-gateway is connected, **Payment link** in the action bar creates a link
-for the balance and copies it, ready to paste to the guest (or the booker,
-if the booking says to contact the booker). When the guest pays, the
-payment posts to the folio by itself.
+gateway is connected, **Payment link** in the action bar opens an amount
+box. It starts at the balance. Type a smaller amount to ask for part of
+it, such as a deposit. The amount must be more than zero and no more than
+the balance. **Copy link** creates the link and copies it, ready to paste
+to the guest (or the booker, if the booking says to contact the booker).
+When the guest pays, the payment posts to the folio by itself.
+
+**Void a payment posted in error.** A payment typed twice, put on the
+wrong folio or entered with the wrong amount can be voided on the same
+business day. In the payments list, press **Void** on that payment, type
+why it was wrong, and press **Void payment**. A supervisor approves: if
+you are one, you approve it yourself (with your PIN when the property
+asks for PINs). If not, pick the supervisor and they type their PIN. The
+payment stays on the folio, marked **Voided**, with a line for the same
+amount taken back. The till and the ledger are taken back too, and the
+void goes in the activity log with the reason and who approved it.
+You can't void:
+
+- a payment from an earlier business day (after night audit closed it),
+- money paid through a payment link (the gateway took it),
+- a payment moved to a company account, or a security deposit,
+- a payment that was already partly refunded.
+
+Refund those instead.
 
 **Refund money.** At check-out you don't need this: the check-out sheet's
 **Payment** step works out the refund, suggests the mode the money came in

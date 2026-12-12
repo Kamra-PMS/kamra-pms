@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **595 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -332,9 +332,13 @@ Mark Held / Pending Payment / Requested as Confirmed (host or payment).
 
 **GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
 
+A link for the folio's balance, or for part of it (a deposit, one
+night): amount must be more than zero and no more than the balance.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `folio` | yes |  |
+| `amount` | no | `None` |
 
 ### `kamra.api.hk_queue`
 
@@ -648,6 +652,37 @@ who approves on the spot (supervisor + supervisor_pin).
 | `payment_row` | no | `None` |
 | `idempotency_key` | no | `None` |
 | `supervisor` | no | `None` |
+
+### `kamra.api.payment_void_approvers`
+
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+What the Void payment box asks for: whether the signed-in user approves
+for themselves, and the supervisors who can approve on the spot.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+
+### `kamra.api.void_folio_payment`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Take back a payment posted in error (wrong folio, wrong amount, typed
+twice) on the business day it was posted. The payment line stays and a
+line of the opposite sign follows it (same kind and mode, linked through
+refund_of, reference "VOID: reason"), so the folio, the till and the
+ledger net to zero. A supervisor approves; the reason is required and
+logged. After night audit, or for money a gateway captured, refund it.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+| `payment_row` | yes |  |
+| `reason` | no | `''` |
+| `pin` | no | `None` |
+| `supervisor` | no | `None` |
+| `supervisor_pin` | no | `None` |
 
 ### `kamra.api.set_actual_times`
 

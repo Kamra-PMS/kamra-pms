@@ -13737,6 +13737,69 @@ def t_mcp_hurdle_rates():
 				frappe.delete_doc("Hurdle Rate", hname, force=True, ignore_permissions=True)
 
 
+@check("payment link for part of the balance: more than zero, no more than the balance")
+def t_payment_link_amount():
+	from kamra import api
+	name = frappe.db.get_value("Payment Gateway Settings", {"property": P})
+	gw = frappe.get_doc("Payment Gateway Settings", name) if name \
+		else frappe.new_doc("Payment Gateway Settings")
+	gw.update({"property": P, "gateway": "Razorpay", "enabled": 1, "test_mode": 1})
+	gw.save(ignore_permissions=True)
+	_r, folio = _in_house("Eval Link Amount", "+91 70000 05640", "2036-08-01",
+	                      "2036-08-02", _ledger_room("F5640"))
+	api.add_folio_charge(folio, "Laundry", "eval link line", 1000, 0)
+	balance = float(frappe.db.get_value("Folio", folio, "balance"))
+	assert balance >= 1000, balance
+	for bad in (0, -5, balance + 1, "abc"):
+		_refused(api.folio_payment_link, folio, amount=bad)
+	part = api.folio_payment_link(folio, amount=400)
+	assert part["amount"] == 400 and float(frappe.db.get_value(
+		"Folio", folio, "payment_link_amount")) == 400, part
+	assert api.folio_payment_link(folio)["amount"] == balance  # default: the balance
+
+
+@check("void payment: same business day, supervisor, reason, logged, folio/till/ledger reversed; not a link payment")
+def t_void_payment():
+	from kamra import api
+	from kamra.payments import settle_payment_link
+	_r, folio = _in_house("Eval Void Pay", "+91 70000 05641", "2036-08-03",
+	                      "2036-08-04", _ledger_room("F5641"))
+	api.add_folio_charge(folio, "Laundry", "eval void pay line", 1000, 0)
+	before = float(frappe.db.get_value("Folio", folio, "balance"))
+	api.add_folio_payment(folio, "Cash", 500, kind="Payment")
+	pay = frappe.get_doc("Folio", folio).payments[-1].name
+	# a desk user is no supervisor: refused without one approving
+	with _as_user(FD):
+		_refused(api.void_folio_payment, folio, pay, "typed twice",
+		         exc=frappe.PermissionError, contains="SUPERVISOR_REQUIRED")
+	_refused(api.void_folio_payment, folio, pay, "  ", contains="reason")
+	out = api.void_folio_payment(folio, pay, "typed twice")
+	doc = frappe.get_doc("Folio", folio)
+	rev = next(p for p in doc.payments if p.name == out["void"])
+	assert rev.refund_of == pay and float(rev.amount) == -500 and rev.mode == "Cash" \
+		and rev.payment_kind == "Payment" and rev.reference.startswith("VOID:"), rev.as_dict()
+	assert abs(float(doc.balance) - before) < 0.01, (doc.balance, before)
+	_assert_folio_on_ledger(folio)
+	assert frappe.db.exists("Agent Action Log", {
+		"action_type": "void_payment", "reference_name": folio})
+	_refused(api.void_folio_payment, folio, pay, "again", contains="already")
+	# an advance already applied to the stay comes back off the guest's ledger
+	api.add_folio_payment(folio, "UPI", 300, kind="Advance")
+	adv = frappe.get_doc("Folio", folio).payments[-1].name
+	api.void_folio_payment(folio, adv, "wrong guest")
+	assert abs(float(frappe.db.get_value("Folio", folio, "balance")) - before) < 0.01
+	_assert_folio_on_ledger(folio)
+	# money a gateway captured is refunded, never voided
+	settle_payment_link(folio, "plink_EVALVOID", 200)
+	link_row = frappe.get_doc("Folio", folio).payments[-1].name
+	_refused(api.void_folio_payment, folio, link_row, "wrong", contains="Refund it")
+	# after night audit closed the day: refund instead
+	api.add_folio_payment(folio, "Card", 100, kind="Payment")
+	old = frappe.get_doc("Folio", folio).payments[-1].name
+	frappe.db.set_value("Folio Payment", old, "posting_date", "2000-01-01")
+	_refused(api.void_folio_payment, folio, old, "late", contains="Night audit")
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -13811,7 +13874,7 @@ def execute():
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
-		           t_mcp_hurdle_rates):
+		           t_mcp_hurdle_rates, t_payment_link_amount, t_void_payment):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

@@ -7336,5 +7336,8 @@
   "Every property you have access to, in one list.": "Mọi cơ sở bạn có quyền truy cập, trong một danh sách.",
   "All owners": "Tất cả chủ sở hữu",
   "Guest, room or reference": "Khách, phòng hoặc mã tham chiếu",
-  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách."
+  "Showing the first 200. Search to narrow the list.": "Đang hiển thị 200 mục đầu tiên. Tìm kiếm để thu hẹp danh sách.",
+  "Only a payment posted in error today can be voided. After night audit, refund it instead.": "Chỉ có thể hủy khoản thanh toán ghi nhầm trong hôm nay. Sau kiểm toán đêm, hãy hoàn tiền thay vào đó.",
+  "Why it was posted in error (required)": "Vì sao ghi nhầm (bắt buộc)",
+  "Void payment": "Hủy thanh toán"
 }

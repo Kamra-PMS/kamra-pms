@@ -24,6 +24,7 @@ import {
   CardTitle,
 } from "../components/ui/card"
 import { CardNetworkPicker } from "../components/CardNetworkPicker"
+import { refundApproval } from "../lib/refunds"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 
 
@@ -58,6 +59,8 @@ interface InvoiceData {
       total: number
     }[]
     payments: {
+      name: string
+      refund_of?: string | null
       payment_kind?: string | null
       posting_date: string
       mode: string
@@ -325,6 +328,14 @@ export default function FolioView() {
   const fxRate = fxRates.find((r) => r.currency === payment.currency)?.buy_rate
   const payModes = fxRate ? PAY_MODES.filter((m) => m === "Cash" || m === "Bank Transfer") : PAY_MODES
   const [refund, setRefund] = useState<{ amount: string; mode: string; reason: string } | null>(null)
+  // the payment link's amount while it is being typed (null = box closed)
+  const [linkAmount, setLinkAmount] = useState<string | null>(null)
+  // voiding one payment posted in error: the row, why, and who approves
+  const [voiding, setVoiding] = useState<{ row: string; reason: string; supervisor: string; pin: string } | null>(null)
+  const [voidWho, setVoidWho] = useState<{
+    can_approve: boolean; pin_required: boolean; has_pin: boolean
+    approvers: { user: string; full_name: string }[]
+  } | null>(null)
   const [showCancel, setShowCancel] = useState(false)
   const [cancelReason, setCancelReason] = useState("")
   const [allowance, setAllowance] = useState({ amount: "", reason: "", gst_rate: "0", reason_code: "" })
@@ -516,19 +527,32 @@ export default function FolioView() {
               })}
             </div>
           )}
-          {open && folio.balance > 0 && loc.integrations.payment_gateways.length > 0 && (
+          {open && folio.balance > 0 && loc.integrations.payment_gateways.length > 0 && (linkAmount !== null ? (
+            <div className="flex items-center gap-1">
+              {/* any part of the balance, e.g. a deposit; the server checks it too */}
+              <input className={`${inputCls} w-28`} type="number" min={0} max={folio.balance} step="any"
+                aria-label={t("Amount")} value={linkAmount} onChange={(e) => setLinkAmount(e.target.value)} />
+              <Button variant="outline"
+                disabled={busy || !(Number(linkAmount) > 0) || Number(linkAmount) > folio.balance + 0.005}
+                onClick={() =>
+                  act(async () => {
+                    const r = await call<{ url: string }>(
+                      "kamra.api.folio_payment_link",
+                      { folio: folio.name, amount: Number(linkAmount) },
+                    )
+                    navigator.clipboard.writeText(r.url)
+                    setLinkAmount(null)
+                  })
+                }>
+                {t("Copy link")}
+              </Button>
+              <Button variant="ghost" aria-label={t("Cancel")} onClick={() => setLinkAmount(null)}>✕</Button>
+            </div>
+          ) : (
             <Button
               variant="outline"
               disabled={busy}
-              onClick={() =>
-                act(async () => {
-                  const r = await call<{ url: string }>(
-                    "kamra.api.folio_payment_link",
-                    { folio: folio.name },
-                  )
-                  navigator.clipboard.writeText(r.url)
-                })
-              }
+              onClick={() => setLinkAmount(String(folio.balance))}
               title={translate("Creates a payment link for the balance and copies it - send to the {v0}", { v0: String(data.stay.contact_preference === "Booker" &&
                 data.stay.booked_by_name
                   ? `booker, ${data.stay.booked_by_name}${data.stay.booked_by_phone ? ` (${data.stay.booked_by_phone})` : ""}`
@@ -539,7 +563,7 @@ export default function FolioView() {
             >
               {t("Payment link")}
             </Button>
-          )}
+          ))}
           {open && (
             <Button
               variant="outline"
@@ -1427,10 +1451,74 @@ export default function FolioView() {
                         <span className="text-zinc-400"> · {p.currency} {inr(p.fx_amount)} @ {p.exchange_rate}</span>
                       )}
                     </span>
-                    <span className={Number(p.amount) < 0 ? "font-medium text-rose-600" : ""}>{cur()}{inr(p.amount)}</span>
+                    <span className="flex items-center gap-2">
+                      {folio.payments.some((x) => x.refund_of === p.name && x.reference?.startsWith("VOID:")) ? (
+                        <span className="text-xs text-zinc-400">{t("Voided")}</span>
+                      ) : open && Number(p.amount) > 0 && (p.payment_kind ?? "Payment") !== "Refund"
+                        && p.payment_kind !== "Security Deposit" && p.mode !== "Payment Link" && p.mode !== "Company Credit"
+                        && !folio.payments.some((x) => x.refund_of === p.name) && (
+                        /* posted in error today: the server also checks the day and the approval */
+                        <button className="text-xs text-rose-600 hover:underline print:hidden" disabled={busy}
+                          onClick={() => {
+                            setVoiding({ row: p.name, reason: "", supervisor: "", pin: "" })
+                            call<NonNullable<typeof voidWho>>("kamra.api.payment_void_approvers", { folio: folio.name })
+                              .then((w) => {
+                                setVoidWho(w)
+                                if (w.approvers.length === 1) setVoiding((v) => v && { ...v, supervisor: w.approvers[0].user })
+                              })
+                              .catch((e) => setError(serverError(e)))
+                          }}>
+                          {t("Void")}
+                        </button>
+                      )}
+                      <span className={Number(p.amount) < 0 ? "font-medium text-rose-600" : ""}>{cur()}{inr(p.amount)}</span>
+                    </span>
                   </li>
                 ))}
               </ul>
+              {voiding && voidWho && (() => {
+                const approval = refundApproval(voidWho, voiding.supervisor, voiding.pin)
+                return (
+                  <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-2 print:hidden">
+                    <p className="mb-2 text-xs text-zinc-600">
+                      {t("Only a payment posted in error today can be voided. After night audit, refund it instead.")}
+                    </p>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <input className={`${inputCls} min-w-40 flex-1`} placeholder={t("Why it was posted in error (required)")}
+                        value={voiding.reason} onChange={(e) => setVoiding({ ...voiding, reason: e.target.value })} />
+                      {approval.ask === "supervisor" && (
+                        <select className={inputCls} aria-label={t("Supervisor…")} value={voiding.supervisor}
+                          onChange={(e) => setVoiding({ ...voiding, supervisor: e.target.value })}>
+                          <option value="">{t("Supervisor…")}</option>
+                          {voidWho.approvers.map((a) => <option key={a.user} value={a.user}>{a.full_name}</option>)}
+                        </select>
+                      )}
+                      {(approval.ask === "supervisor" || approval.ask === "own-pin") && (
+                        <input className={`${inputCls} w-24`} type="password" inputMode="numeric" autoComplete="off"
+                          placeholder={approval.ask === "supervisor" ? t("Supervisor's PIN") : t("Your PIN")}
+                          aria-label={approval.ask === "supervisor" ? t("Supervisor's PIN") : t("Your PIN")}
+                          value={voiding.pin}
+                          onChange={(e) => setVoiding({ ...voiding, pin: e.target.value.replace(/\D/g, "").slice(0, 8) })} />
+                      )}
+                      <Button variant="outline" className="text-rose-600"
+                        disabled={busy || !voiding.reason.trim() || (approval.ask === "supervisor" && !approval.ready)}
+                        onClick={() => act(async () => {
+                          await call("kamra.api.void_folio_payment", {
+                            folio: folio.name, payment_row: voiding.row, reason: voiding.reason.trim(),
+                            ...approval.args,
+                          })
+                          setVoiding(null)
+                        })}>
+                        {t("Void payment")}
+                      </Button>
+                      <Button variant="ghost" aria-label={t("Cancel")} onClick={() => setVoiding(null)}>✕</Button>
+                    </div>
+                    {approval.ask !== "supervisor" && (
+                      <p className="mt-2 text-xs text-zinc-600">{t("You approve this as a supervisor.")}</p>
+                    )}
+                  </div>
+                )
+              })()}
               {refund ? (
                 <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2">
                   <input className={`${inputCls} w-24`} type="number" placeholder={translate(cur())}
