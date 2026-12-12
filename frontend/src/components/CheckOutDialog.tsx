@@ -18,6 +18,7 @@ import FolioDiscount from "./FolioDiscount"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { RoomItemsCheck } from "./RoomItemsCheck"
+import { ExpressCheckout, useDeskFeatures } from "./DeskExtras"
 
 
 /* Guided check-out, one stay at a time:
@@ -309,6 +310,7 @@ export default function CheckOutDialog(props: {
   const { t } = useT()
   const loc = useLocale()
   const { ensureUnlocked } = useCashierAuth()
+  const deskFeatures = useDeskFeatures()
   const [ctx, setCtx] = useState<CheckoutContext | null>(null)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -823,6 +825,12 @@ export default function CheckOutDialog(props: {
           {current === "review" && (
             <div className="space-y-4">
               <Problems items={reviewProblems} folioLink={folioLink} />
+              {/* paid up and nothing else to do: the one-step way out (the server re-checks) */}
+              {deskFeatures?.express_checkout && inHouse && ctx.settled && ctx.actions.can_checkout &&
+                !ctx.blockers.length && !ctx.city_ledger.length && !ctx.refunds.length &&
+                Math.abs(ctx.totals.balance) <= EPS && !(early && !early.applied) && (
+                <ExpressCheckout reservation={props.reservation} onDone={() => props.onDone()} />
+              )}
               {inHouse && <RoomItemsCheck reservation={props.reservation} onCharged={() => void load()} />}
               {ctx.notices.length > 0 && (
                 <ul className="space-y-1 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
