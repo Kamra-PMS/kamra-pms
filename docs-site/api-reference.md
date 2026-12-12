@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **597 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1017,6 +1017,36 @@ voucher serial (allowance_voucher).
 | `amount` | yes |  |
 | `reason` | no | `''` |
 | `gst_rate` | no | `0` |
+| `pin` | no | `None` |
+| `reason_code` | no | `None` |
+
+### `kamra.api.addon_catalogue`
+
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+
+The property's add-ons (Experience) the desk can put on this folio:
+a Charge adds to the bill, a Credit comes off it (post_addon).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+
+### `kamra.api.post_addon`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Put an add-on from the catalogue on an open folio, `qty` of them.
+A Charge add-on posts like a hand-posted extra (tax on top, the levy
+where extras carry it). A Credit add-on (a voucher or package credit)
+is an allowance of the same price: a minus line that reverses tax at
+the add-on's rate, under the property's allowance approval, PIN and
+voucher serial, exactly as Pass an allowance.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+| `experience` | yes |  |
+| `qty` | no | `1` |
 | `pin` | no | `None` |
 | `reason_code` | no | `None` |
 
@@ -7054,6 +7084,32 @@ rate. Display only: the bill and tax invoice stay in home currency.
 | Param | Required | Default |
 | --- | --- | --- |
 | `category` | no | `None` |
+
+
+## Folio notes, documents and audit
+
+> Documents are Frappe Files attached to the Folio: upload them with Frappe's upload_file (doctype Folio, is_private 1).
+
+### `kamra.folio_tabs.folio_tabs`
+
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+
+Notes, documents and audit trail of one folio, newest first.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+
+### `kamra.folio_tabs.add_folio_note`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+A staff note on the folio, kept with who wrote it and when.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+| `note` | yes |  |
 
 
 ## Company credit (payment terms, credit limit, overdue check)

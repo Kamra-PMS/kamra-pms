@@ -310,6 +310,15 @@ candlelit dinner, an airport transfer.
 Tick **Disabled** to stop selling one without deleting it. See
 [Booking engine](/booking-engine#offer-experiences) for what guests see.
 
+### Credits: vouchers and package credits
+
+Set **Posts as** to **Credit** for an add-on that takes money off the
+bill, such as a gift voucher or a credit that comes with a package. The
+price is the amount before tax. A credit is never shown on the booking
+page or the booking screen: the desk gives it on the folio (see
+[Billing](/billing#add-an-add-on-or-a-credit)). Leave **Posts as** on
+**Charge** for everything you sell.
+
 ## Set the floor and ceiling (guardrails)
 
 Guardrails are the owner's limits on rate changes.

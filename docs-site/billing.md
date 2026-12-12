@@ -64,6 +64,34 @@ Room nights, meal plans and room levies are not posted by hand: the
 [night audit](/night-audit) posts them every night. Restaurant bills
 charged to a room arrive from the [POS](/fnb).
 
+## Add an add-on or a credit
+
+Your add-ons (**Revenue → Experiences**) can go straight on the bill.
+
+1. Open the folio and find **Add-on** under **Post a charge**.
+2. Pick the add-on and type how many.
+3. Press **Post** for a charge, or **Give credit** for a credit (a
+   voucher or package credit, marked "credit" in the list).
+
+A charge adds to the bill with tax on top. A credit is an allowance: it
+posts a minus line and takes the tax off at the add-on's tax rate. It
+follows the same rules as **Pass an allowance**: the same users may
+give it, above your approval line a manager approves it or signs it with
+their PIN, and it gets a voucher serial.
+
+## Notes, documents and history
+
+At the bottom of every folio is **Folio notes and history**, with three tabs.
+
+- **Notes**: type a note for the team, such as "Company pays room only",
+  and press **Add note**. Each note shows who wrote it and when.
+- **Documents**: press **Attach a file** to add a company PO, an ID or a
+  voucher. Files are private. Anyone who can open the folio can open them;
+  anyone who can bill it can add or remove them.
+- **Audit**: everything that happened on this folio, newest first: charges
+  posted, voids, transfers, payments, allowances and invoices, with who
+  did it, when, and who approved it. It is read-only.
+
 ## Take a payment
 
 1. Open the folio and scroll to **Record a payment**.

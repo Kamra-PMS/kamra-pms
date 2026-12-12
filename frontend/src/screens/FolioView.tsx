@@ -7,6 +7,8 @@ import EditableNationality from "../components/EditableNationality"
 import LinkedRecords from "../components/LinkedRecords"
 import AllowanceRequests from "../components/AllowanceRequests"
 import FolioDiscount from "../components/FolioDiscount"
+import FolioAddon from "../components/FolioAddon"
+import FolioTabs from "../components/FolioTabs"
 import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
 import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
@@ -1607,6 +1609,13 @@ export default function FolioView() {
                     : null)
                   setAllowanceKey((k) => k + 1)
                 }} />
+              <FolioAddon folio={folio.name} act={act}
+                onPosted={(pending) => {
+                  setAllowanceNote(pending
+                    ? t("Sent to a manager. It goes on the bill once approved.")
+                    : null)
+                  setAllowanceKey((k) => k + 1)
+                }} />
               <div className="mt-1 w-full border-t border-zinc-100 pt-3">
                 <div className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
                   {t("Pass an allowance")}
@@ -1863,6 +1872,11 @@ export default function FolioView() {
           </Card>
         </div>
       )}
+      <div className="mt-4">
+        {/* the roles that may write a folio; the server checks them again */}
+        <FolioTabs folio={folio.name} canEdit={roles.some((r) =>
+          ["Front Desk", "Finance", "Hotel Admin", "System Manager", "Administrator"].includes(r))} />
+      </div>
     </div>
   )
 }

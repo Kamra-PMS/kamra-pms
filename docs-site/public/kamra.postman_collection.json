@@ -2560,6 +2560,80 @@
      }
     },
     {
+     "name": "addon_catalogue",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.addon_catalogue",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.addon_catalogue"
+       ]
+      },
+      "description": "The property's add-ons (Experience) the desk can put on this folio:\na Charge adds to the bill, a Credit comes off it (post_addon).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "post_addon",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.post_addon",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.post_addon"
+       ]
+      },
+      "description": "Put an add-on from the catalogue on an open folio, `qty` of them.\nA Charge add-on posts like a hand-posted extra (tax on top, the levy\nwhere extras carry it). A Credit add-on (a voucher or package credit)\nis an allowance of the same price: a minus line that reverses tax at\nthe add-on's rate, under the property's allowance approval, PIN and\nvoucher serial, exactly as Pass an allowance.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"experience\": \"<experience>\",\n  \"qty\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "post_discount",
      "request": {
       "method": "POST",
@@ -17224,6 +17298,85 @@
        ]
       },
       "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "Folio notes, documents and audit",
+   "item": [
+    {
+     "name": "folio_tabs",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.folio_tabs.folio_tabs",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.folio_tabs.folio_tabs"
+       ]
+      },
+      "description": "Notes, documents and audit trail of one folio, newest first.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "add_folio_note",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.folio_tabs.add_folio_note",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.folio_tabs.add_folio_note"
+       ]
+      },
+      "description": "A staff note on the folio, kept with who wrote it and when.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"note\": \"<note>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
      }
     }
    ]
