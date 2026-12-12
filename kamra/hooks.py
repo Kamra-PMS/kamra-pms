@@ -120,6 +120,7 @@ required_apps = ["payments"]
 # kamra_uae APP declares its own to claim "United Arab Emirates".
 kamra_localization = {
 	"India": "kamra.localization.india",
+	"United States": "kamra.localization.united_states",
 	"Indonesia": "kamra.localization.indonesia",
 	"Thailand": "kamra.localization.thailand",
 	"Malaysia": "kamra.localization.malaysia",

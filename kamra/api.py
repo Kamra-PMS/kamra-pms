@@ -3955,7 +3955,7 @@ def folio_invoice(folio: str):
 			 "parts": [{"label": label.upper(),
 			            "rate": round(rate * float(share), 4),
 			            "amount": v["tax"] * float(share)}
-			           for label, share in split]}
+			           for label, share in loc.tax_parts(pack, prop, buyer_tax_id, rate)]}
 			for rate, v in sorted(by_rate.items())
 		],
 		# kept for callers written against the pre-v2 shape

@@ -46,6 +46,7 @@ class Section:
 	title: str
 	description: str
 	settings: tuple
+	countries: tuple = ()  # shown only for a property in one of these; empty = everywhere
 
 
 @dataclass(frozen=True)
@@ -449,6 +450,23 @@ MODULES: tuple[Module, ...] = (
 				S("gst_rate_high", "Rate above threshold", "number", 18, P, min=0, max=100, unit="%"),
 				S("rates_include_tax", "Displayed rates include tax", "check", 0, P),
 			)),
+			Section("us_tax", "United States taxes",
+			        "Rates vary by state, county and city: type the ones that apply at this address. "
+			        "Each prints as its own line on the invoice. Room tax is the sales tax on rooms "
+			        "plus the three lodging taxes; food and drink take the food and drink sales tax.", (
+				S("us_room_sales_tax", "Sales tax on rooms", "number", 0, min=0, max=100, unit="%",
+				  hint="State plus local sales tax, where your state taxes room rentals. 0 where it does not."),
+				S("us_state_lodging_tax", "State lodging tax", "number", 0, min=0, max=100, unit="%",
+				  hint="State hotel or occupancy tax."),
+				S("us_county_lodging_tax", "County lodging tax", "number", 0, min=0, max=100, unit="%"),
+				S("us_city_lodging_tax", "City lodging tax", "number", 0, min=0, max=100, unit="%",
+				  hint="City hotel, occupancy or tourism tax."),
+				S("us_fnb_sales_tax", "Sales tax on food and drink", "number", 0, min=0, max=100, unit="%",
+				  hint="State plus local sales tax for restaurant meals."),
+				S("us_long_stay_nights", "No room tax on a stay of at least", "number", 30, min=0, unit="nights",
+				  hint="The permanent-resident exemption: 30 in many states, 90 for New York State. "
+				       "0 = off. Applies to stays booked for at least this long."),
+			), countries=("United States",)),
 			Section("rounding", "Bill rounding",
 			        "Every bill is a whole number of the currency's smallest unit (1 for yen and rupiah, "
 			        "0.01 for dollars, 0.001 for dinar), so the guest can pay it in real money.", (
@@ -844,6 +862,7 @@ def settings_schema(property: str) -> dict:
 	assert_property_access(property)
 	roles = _roles()
 	enabled = _enabled_modules(property)
+	country = frappe.db.get_value("Property", property, "country")
 	modules = []
 	for m in MODULES:
 		editable = can_edit(m, roles)
@@ -856,7 +875,8 @@ def settings_schema(property: str) -> dict:
 			"editors": list(m.editors), "can_edit": editable,
 			"related": [{"label": a, "to": b} for a, b in m.related],
 			"sections": [{"id": sec.id, "title": sec.title, "description": sec.description,
-			              "settings": [_spec_json(s, property) for s in sec.settings]} for sec in m.sections],
+			              "settings": [_spec_json(s, property) for s in sec.settings]}
+			             for sec in m.sections if not sec.countries or country in sec.countries],
 			"values": _values(property, m),
 		})
 	return {

@@ -17,6 +17,11 @@ existing pack keeps working untouched:
   service_code_for(prop_doc, charge_type) -> dict | None   (per-LINE SAC/HSN)
   tax_split(prop_doc, buyer_tax_id) -> list[(label, share)]
   amount_in_words(prop_doc, amount) -> str
+  tax_parts(prop_doc, rate) -> list[(label, share)]   (the split for ONE
+      rate on the bill, where a country prints each tax of a rate apart)
+
+Optional, for a stay long enough to be exempt from room tax (the US
+permanent-resident rule): long_stay_exempt(property, nights) -> bool
 
 Optional country integrations - absent means "not offered in this country",
 and the accessors refuse rather than fall back to another country's:
@@ -158,6 +163,23 @@ def tax_split(pack, prop_doc, buyer_tax_id: str | None = None):
 	if fn:
 		return fn(prop_doc, buyer_tax_id)
 	return pack.invoice_context(prop_doc)["split"]
+
+
+def tax_parts(pack, prop_doc, buyer_tax_id, rate):
+	"""How the tax at one rate on this bill is named and divided. A pack
+	whose rates are sums of several taxes (US: state, county and city
+	lodging tax on a room) names each; otherwise the bill's tax_split."""
+	fn = getattr(pack, "tax_parts", None)
+	if fn:
+		return fn(prop_doc, rate)
+	return tax_split(pack, prop_doc, buyer_tax_id)
+
+
+def long_stay_exempt(pack, property: str | None, nights) -> bool:
+	"""Is a stay of this many nights exempt from room tax? No pack says so
+	unless it implements long_stay_exempt."""
+	fn = getattr(pack, "long_stay_exempt", None)
+	return bool(fn and nights and fn(property, int(nights)))
 
 
 def invoice_tax_note(pack) -> str:
