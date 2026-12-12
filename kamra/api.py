@@ -299,7 +299,7 @@ def _normalize_days_of_week(days_of_week: list | tuple | set | str | None, *, st
 				if isinstance(parsed, list):
 					days_of_week = parsed
 			except ValueError:
-				pass
+				pass  # not JSON: read it as a comma list below
 	if isinstance(days_of_week, (list, tuple, set)):
 		tokens = [str(item) for item in days_of_week if item is not None and str(item).strip()]
 	else:
@@ -967,7 +967,7 @@ def cash_summary(property: str, date: str | None = None,
 	except frappe.ValidationError:
 		raise
 	except Exception:
-		pass
+		pass  # fall back to the SQL summary below
 	rows = frappe.db.sql(
 		"""
 		SELECT fp.mode, COUNT(*) AS txns, COALESCE(SUM(fp.amount), 0) AS total
