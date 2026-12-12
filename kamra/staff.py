@@ -94,10 +94,14 @@ def _user_properties(user: str) -> list | None:
 @require_perm("Property", "configure")
 def staff_roles() -> list:
 	"""The roles a person can hold, and whether the caller may hand each out."""
+	from kamra.authz import perm_roles
+	from kamra.guest_contact import PERM
 	it = _caller_is_it()
+	contact = perm_roles(*PERM)
 	return [{"role": r, "label": label, "description": desc,
-	         "assignable": it or r not in IT_ONLY} for r, label, desc in ROLES] + [
-		{"role": r, "label": r, "assignable": True, "custom": True,
+	         "assignable": it or r not in IT_ONLY, "sees_contact": r in contact}
+	        for r, label, desc in ROLES] + [
+		{"role": r, "label": r, "assignable": True, "custom": True, "sees_contact": r in contact,
 		 "description": _("Your own role. What it may do is set in Role Permission Manager.")}
 		for r in custom_roles()]
 
@@ -306,3 +310,52 @@ def role_matrix() -> dict:
 	for r in ROLE_NAMES:
 		out[r] = [m.id for m in MODULES if r in ADMIN or r in m.editors]
 	return out
+
+
+# what a copied row must not carry over from the source role's row
+_ROW_META = {"name", "owner", "creation", "modified", "modified_by", "parent", "parenttype",
+             "parentfield", "idx", "docstatus", "doctype", "role"}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "configure")
+@rate_limit(limit=30, seconds=3600)
+def clone_role(property: str, source: str, role_name: str, view_contact=1) -> dict:
+	"""A new role that may do on Kamra's doctypes what `source` may, with or
+	without seeing guest phone and email (Guest: View Contact). Written as
+	Role Permission Manager rules, so IT changes it there like any role."""
+	from frappe.permissions import get_all_perms, setup_custom_perms
+	from frappe.utils import cint
+
+	from kamra.guest_contact import PERM
+	if source not in role_names() or (source in IT_ONLY and not _caller_is_it()):
+		frappe.throw(_("{0} can't be copied.").format(source), frappe.PermissionError)
+	name = (role_name or "").strip()
+	if not name:
+		frappe.throw(_("Give the new role a name."))
+	if frappe.db.exists("Role", name):
+		frappe.throw(_("A role called {0} already exists.").format(name))
+	see = cint(view_contact)
+	kamra_dts = set(frappe.get_all("DocType", filters={"module": "Kamra"}, pluck="name"))
+	rows = [p for p in get_all_perms(source) if p.parent in kamra_dts]
+	frappe.get_doc({"doctype": "Role", "role_name": name,
+	                "desk_access": frappe.db.get_value("Role", source, "desk_access")}
+	               ).insert(ignore_permissions=True)
+	if see and not any(p.parent == PERM[0] and not cint(p.permlevel) for p in rows):
+		rows.append(frappe._dict(parent=PERM[0], permlevel=0, select=1))
+	for p in rows:
+		# the doctype's own rules become custom ones first, as Role
+		# Permission Manager does on its first edit
+		setup_custom_perms(p.parent)
+		row = {k: v for k, v in p.items() if k not in _ROW_META}
+		if p.parent == PERM[0] and not cint(p.permlevel):
+			row[PERM[1]] = see
+		frappe.get_doc({"doctype": "Custom DocPerm", "parent": p.parent, "parenttype": "DocType",
+		                "parentfield": "permissions", "role": name, **row}
+		               ).insert(ignore_permissions=True)
+	frappe.clear_cache()
+	from kamra.savings import log_action
+	log_action("role_cloned", "Role", name, property=property,
+	           rationale=f"{name} copied from {source}"
+	                     + ("" if see else ", guest phone and email hidden"))
+	return {"ok": True, "role": name, "rules": len(rows)}

@@ -13,6 +13,7 @@ import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
+import { isMaskedContact } from "../lib/phone"
 
 
 export interface DepositState {
@@ -128,7 +129,8 @@ export default function DepositPanel(props: {
     }
   }
 
-  const waPhone = (props.guestPhone || "").replace(/[^\d]/g, "")
+  // a masked number can't open a chat; the server still sends the link
+  const waPhone = isMaskedContact(props.guestPhone) ? "" : (props.guestPhone || "").replace(/[^\d]/g, "")
   const secured = deposit.expected > 0 && deposit.due <= 0
 
   return (

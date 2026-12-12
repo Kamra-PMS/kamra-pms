@@ -7821,5 +7821,16 @@
   "Max nights": "Usiku wa juu zaidi",
   "Cut-off hours": "Saa za mwisho wa kuweka",
   "Max advance days": "Siku za juu za mapema",
-  "Import Excel": "Ingiza Excel"
+  "Import Excel": "Ingiza Excel",
+  "Your role hides guest phone and email.": "Jukumu lako linaficha simu na barua pepe ya mgeni.",
+  "Copy a role": "Nakili jukumu",
+  "Role {name} created. Give it to people with Manage.": "Jukumu {name} limeundwa. Wape watu kupitia Simamia.",
+  "Guest phone and email hidden": "Simu na barua pepe ya mgeni zimefichwa",
+  "The new role may do what the role you copy may do. Change it later in Role Permission Manager.": "Jukumu jipya linaweza kufanya kile ambacho jukumu ulilonakili linaweza. Libadilishe baadaye kwenye Role Permission Manager.",
+  "Create role": "Unda jukumu",
+  "Copy from": "Nakili kutoka",
+  "New role name": "Jina la jukumu jipya",
+  "e.g. Front Desk (no guest contact)": "mf. Mapokezi (bila mawasiliano ya mgeni)",
+  "Can see guest phone and email": "Anaona simu na barua pepe ya mgeni",
+  "Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.": "Imezimwa: wenye jukumu hili pekee wanaona namba kama +91 98••••••21 kwenye kila skrini, ripoti, upakuaji na jibu la AI. Ujumbe na viungo vya malipo bado vinamfikia mgeni."
 }

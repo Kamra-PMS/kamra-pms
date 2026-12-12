@@ -7909,5 +7909,16 @@
   "Showing the first {n}.": "முதல் {n} காட்டப்படுகின்றன.",
   "Max nights": "அதிகபட்ச இரவுகள்",
   "Cut-off hours": "கட்-ஆஃப் மணிநேரம்",
-  "Max advance days": "அதிகபட்ச முன்கூட்டிய நாட்கள்"
+  "Max advance days": "அதிகபட்ச முன்கூட்டிய நாட்கள்",
+  "Your role hides guest phone and email.": "உங்கள் பணிப்பங்கு விருந்தினரின் தொலைபேசி மற்றும் மின்னஞ்சலை மறைக்கிறது.",
+  "Copy a role": "பணிப்பங்கை நகலெடு",
+  "Role {name} created. Give it to people with Manage.": "பணிப்பங்கு {name} உருவாக்கப்பட்டது. நிர்வகி மூலம் நபர்களுக்கு வழங்கவும்.",
+  "Guest phone and email hidden": "விருந்தினர் தொலைபேசி, மின்னஞ்சல் மறைக்கப்பட்டது",
+  "The new role may do what the role you copy may do. Change it later in Role Permission Manager.": "நகலெடுத்த பணிப்பங்கு செய்யக்கூடியதை புதிய பணிப்பங்கும் செய்யலாம். பின்னர் Role Permission Manager-இல் மாற்றவும்.",
+  "Create role": "பணிப்பங்கை உருவாக்கு",
+  "Copy from": "இதிலிருந்து நகலெடு",
+  "New role name": "புதிய பணிப்பங்கின் பெயர்",
+  "e.g. Front Desk (no guest contact)": "எ.கா. முன் மேசை (விருந்தினர் தொடர்பு இல்லாமல்)",
+  "Can see guest phone and email": "விருந்தினர் தொலைபேசி, மின்னஞ்சலைப் பார்க்கலாம்",
+  "Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.": "அணைத்தால்: இந்தப் பணிப்பங்கு மட்டும் உள்ளவர்கள் ஒவ்வொரு திரை, அறிக்கை, ஏற்றுமதி, AI பதிலிலும் +91 98••••••21 போன்ற எண்களைப் பார்ப்பார்கள். செய்திகளும் கட்டண இணைப்புகளும் விருந்தினரை அடையும்."
 }

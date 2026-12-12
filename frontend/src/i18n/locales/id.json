@@ -8179,5 +8179,16 @@
   "Max nights": "Maks. malam",
   "Cut-off hours": "Jam batas pemesanan",
   "Max advance days": "Maks. hari di muka",
-  "Import Excel": "Impor Excel"
+  "Import Excel": "Impor Excel",
+  "Your role hides guest phone and email.": "Peran Anda menyembunyikan telepon dan email tamu.",
+  "Copy a role": "Salin peran",
+  "Role {name} created. Give it to people with Manage.": "Peran {name} dibuat. Berikan kepada orang lewat Kelola.",
+  "Guest phone and email hidden": "Telepon dan email tamu disembunyikan",
+  "The new role may do what the role you copy may do. Change it later in Role Permission Manager.": "Peran baru boleh melakukan apa yang boleh dilakukan peran yang Anda salin. Ubah nanti di Role Permission Manager.",
+  "Create role": "Buat peran",
+  "Copy from": "Salin dari",
+  "New role name": "Nama peran baru",
+  "e.g. Front Desk (no guest contact)": "mis. Front Desk (tanpa kontak tamu)",
+  "Can see guest phone and email": "Bisa melihat telepon dan email tamu",
+  "Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.": "Mati: orang yang hanya punya peran ini melihat nomor seperti +91 98••••••21 di setiap layar, laporan, ekspor, dan jawaban AI. Pesan dan tautan pembayaran tetap sampai ke tamu."
 }

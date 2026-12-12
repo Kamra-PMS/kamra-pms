@@ -7842,5 +7842,16 @@
   "Max nights": "最多晚数",
   "Cut-off hours": "截止小时数",
   "Max advance days": "最多提前天数",
-  "Import Excel": "导入 Excel"
+  "Import Excel": "导入 Excel",
+  "Your role hides guest phone and email.": "您的角色会隐藏客人的电话和邮箱。",
+  "Copy a role": "复制角色",
+  "Role {name} created. Give it to people with Manage.": "已创建角色 {name}。在「管理」中分配给员工。",
+  "Guest phone and email hidden": "客人电话和邮箱已隐藏",
+  "The new role may do what the role you copy may do. Change it later in Role Permission Manager.": "新角色可以做被复制角色能做的事。之后可在 Role Permission Manager 中修改。",
+  "Create role": "创建角色",
+  "Copy from": "复制自",
+  "New role name": "新角色名称",
+  "e.g. Front Desk (no guest contact)": "例如：前台（不含客人联系方式）",
+  "Can see guest phone and email": "可以查看客人电话和邮箱",
+  "Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.": "关闭时：只有此角色的人在每个页面、报表、导出和 AI 回答中看到类似 +91 98••••••21 的号码。消息和付款链接仍会发送给客人。"
 }
