@@ -10,6 +10,7 @@ import {
   BadgePercent,
   Share2,
   Network,
+  Inbox,
   MessageCircle,
   PhoneCall,
   BedDouble,
@@ -211,6 +212,7 @@ export const APPS: AppDef[] = [
     items: [
       { to: "/tickets", label: "Guest Requests (Tickets)", icon: Ticket, keywords: ["tickets", "service ticket", "complaint", "sla", "request"] },
       { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
+      { to: "/channel-inbox", label: "Channel inbox", icon: Inbox, keywords: ["reviews", "OTA messages", "Booking.com messages", "Airbnb messages", "guest reviews"] },
       { to: "/channels", label: "Channels", icon: PhoneCall,
         roles: ["Hotel Admin", "System Manager", "Administrator"] },
       { to: "/reports", label: "Reports", icon: ChartLine },

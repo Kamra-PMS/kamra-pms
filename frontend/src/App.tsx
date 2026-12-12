@@ -89,6 +89,7 @@ const CalendarView = lazy(() =>
   import("./components/CalendarView").then((m) => ({ default: m.CalendarView })),
 )
 const WhatsAppChat = lazy(() => import("./screens/WhatsAppChat"))
+const GuestInbox = lazy(() => import("./screens/GuestInbox"))
 const CashierTill = lazy(() => import("./screens/CashierTill"))
 const CashierSessions = lazy(() => import("./screens/CashierSessions"))
 const CashierBoard = lazy(() => import("./screens/CashierBoard"))
@@ -358,6 +359,7 @@ export default function App() {
           <Route path="revenue-reports" element={<RevenueReports />} />
           <Route path="ops-sla" element={<OpsSLA />} />
           <Route path="whatsapp" element={<WhatsAppChat />} />
+          <Route path="channel-inbox" element={<GuestInbox />} />
           <Route
             path="channels"
             element={<ConfiguredScreen config="channelConnectionsConfig" />}

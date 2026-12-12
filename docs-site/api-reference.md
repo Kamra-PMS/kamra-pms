@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **593 endpoints**, generated from the source
+the UI and the AI use. **601 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -6316,6 +6316,110 @@ Where a booking this connection made stands.
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+
+
+## Guest reviews and channel messages (through the channel manager)
+
+> Channex only today. A review reply is drafted by draft_review_reply and sent only by send_review_reply, which the Kamra Agent may not call.
+
+### `kamra.guest_inbox.inbox_support`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Per channel-manager connection: whether its reviews and messages reach
+Kamra, and the last error reading them (a 403 from Channex means the
+Messages & Reviews app is not on the property).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_inbox.reviews`
+
+**GET/POST** · permission: `Guest Review: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+The property's guest reviews, newest first: source, score (out of 10),
+text, the linked stay, the reply status, the draft and the reply sent.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `reply_status` | no | `None` |
+| `reservation` | no | `None` |
+| `limit` | no | `100` |
+
+### `kamra.guest_inbox.draft_review_reply`
+
+**POST** · permission: `Guest Review: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Make (or remake) the reply draft in a style: formal, friendly or
+casual. Saved on the review for staff to edit; nothing is sent.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `review` | yes |  |
+| `style` | no | `'friendly'` |
+
+### `kamra.guest_inbox.save_review_draft`
+
+**POST** · permission: `Guest Review: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Keep staff's edits to the draft without sending it.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `review` | yes |  |
+| `text` | yes |  |
+
+### `kamra.guest_inbox.send_review_reply`
+
+**POST** · permission: `Guest Review: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Staff approve the reply and send it: `text` is the reply as they
+approved it (the edited draft). It goes back through the channel
+manager. The Kamra Agent may draft but never send.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `review` | yes |  |
+| `text` | yes |  |
+
+### `kamra.guest_inbox.message_threads`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+One row per stay with channel messages: guest, channel, the last
+message and when. Messages not yet linked to a stay are grouped by thread.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_inbox.reservation_messages`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+A stay's channel messages, oldest first (or one unlinked thread's).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | no | `None` |
+| `thread_id` | no | `None` |
+| `property` | no | `None` |
+
+### `kamra.guest_inbox.send_reservation_message`
+
+**POST** · permission: `OTA Message: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Send a message to the guest through the channel the booking came
+from (its thread, or the booking when the guest has not written yet).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `text` | yes |  |
+| `reservation` | no | `None` |
+| `thread_id` | no | `None` |
+| `property` | no | `None` |
 
 
 ## Dashboards

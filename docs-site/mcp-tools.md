@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **181 governed tools** on the hosted MCP
+Kamra exposes **187 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -456,6 +456,53 @@ defaults to the last 7 days. format=json (default) or html.
 Read-only.
 
 Endpoint: `kamra.custom_reports.run_report_pack`.
+
+### `list_guest_reviews(reply_status, reservation, limit)`
+
+Guest reviews from the booking channels, newest first: source, score out
+of 10, text, the linked stay (reservation), reply_status (Not replied, Draft,
+Replied, Failed), the draft and the reply sent.
+
+Endpoint: `kamra.guest_inbox.reviews`.
+
+### `draft_review_reply(review, style)`
+
+Write a reply draft for a review in a style (formal, friendly or casual):
+topics from the review text, tone from the score, stay details from the
+linked reservation. Nothing is sent - show the draft to the user.
+
+Endpoint: `kamra.guest_inbox.draft_review_reply`.
+Mutating - logged to the activity ledger.
+
+### `send_review_reply(review, text)`
+
+Send the reply to a review through the channel manager. Only after the
+user has read and approved the exact text; pass that text. Refused for the
+Kamra Agent: a person approves every reply.
+
+Endpoint: `kamra.guest_inbox.send_review_reply`.
+Mutating - logged to the activity ledger.
+
+### `list_channel_message_threads()`
+
+Guest conversations from the booking channels, one per stay: guest,
+channel, the last message and when.
+
+Endpoint: `kamra.guest_inbox.message_threads`.
+
+### `read_channel_messages(reservation)`
+
+A stay's messages with the guest on its booking channel, oldest first.
+
+Endpoint: `kamra.guest_inbox.reservation_messages`.
+
+### `send_channel_message(reservation, text)`
+
+Send a message to the guest of a stay through the booking channel it
+came from. Confirm the text with the user first.
+
+Endpoint: `kamra.guest_inbox.send_reservation_message`.
+Mutating - logged to the activity ledger.
 
 ## Ops
 

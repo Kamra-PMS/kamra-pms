@@ -292,3 +292,101 @@ def parse_webhook(conn, payload) -> list[dict]:
 		})
 	# a cancel reaches every room of the booking through booking_id
 	return out[:1] if event == "cancel" else out
+
+
+# ---------------------------------------------------------------------------
+# Reviews and guest messages (#537): the Messages & Reviews app on the
+# Channex property. Without it Channex answers 403 (ChannexError.status).
+# ---------------------------------------------------------------------------
+
+def _rel_id(item: dict, name: str) -> str | None:
+	data = ((item.get("relationships") or {}).get(name) or {}).get("data") or {}
+	return str(data["id"]) if data.get("id") else None
+
+
+def _ours(conn, item: dict) -> bool:
+	"""Lists are account-wide: keep this property's items (an item that names
+	no property is kept, the account key being the property's own)."""
+	pid = _rel_id(item, "property")
+	return not pid or pid == conn.external_property_id
+
+
+def _review(attrs: dict, booking_id=None) -> dict:
+	return {"external_id": str(attrs.get("id") or ""),
+	        "source": attrs.get("ota") or "",
+	        "score": attrs.get("overall_score"),
+	        "content": attrs.get("content") or "",
+	        "guest_name": attrs.get("guest_name") or attrs.get("reviewer_name") or "",
+	        "received_at": attrs.get("received_at"),
+	        "reply": attrs.get("reply") or "",
+	        "replied": bool(attrs.get("is_replied")),
+	        "ota_reservation_id": attrs.get("ota_reservation_id") or "",
+	        "booking_id": booking_id or attrs.get("booking_id")}
+
+
+def fetch_reviews(conn) -> list[dict]:
+	"""Every review of the property, normalized (see guest_inbox.store_review).
+	# ponytail: reads every page each run; stop at known ids if lists grow large"""
+	return [_review(_attributes(item), _rel_id(item, "booking"))
+	        for item in _all_pages(conn, "reviews", {}) if _ours(conn, item)]
+
+
+def reply_review(conn, external_id: str, text: str) -> None:
+	_request(conn, "POST", f"reviews/{external_id}/reply", payload={"reply": {"reply": text}})
+
+
+def _message(attrs: dict, thread_id=None, booking_id=None) -> dict:
+	sender = (attrs.get("sender") or "guest").lower()
+	return {"external_id": str(attrs.get("id") or ""), "thread_id": thread_id,
+	        "booking_id": booking_id, "sender": sender,
+	        "content": attrs.get("message") or "",
+	        "sent_at": attrs.get("inserted_at")}
+
+
+def fetch_messages(conn, known: dict | None = None) -> list[dict]:
+	"""New guest messages, normalized. `known` is {thread_id: messages already
+	stored}; a thread whose message_count is not above it is not read again."""
+	known = known or {}
+	out = []
+	for thread in _all_pages(conn, "message_threads", {}):
+		if not _ours(conn, thread):
+			continue
+		tid = str(thread.get("id"))
+		count = (thread.get("attributes") or {}).get("message_count")
+		if count is not None and int(count) <= known.get(tid, 0):
+			continue
+		booking = _rel_id(thread, "booking")
+		out += [_message(_attributes(m), tid, booking)
+		        for m in _all_pages(conn, f"message_threads/{tid}/messages", {})]
+	return out
+
+
+def send_message(conn, text: str, thread_id: str | None = None,
+                 booking_id: str | None = None) -> dict:
+	"""Send into the guest's thread (or the booking's, when no thread yet)."""
+	path = f"message_threads/{thread_id}/messages" if thread_id else f"bookings/{booking_id}/messages"
+	data = _request(conn, "POST", path, payload={"message": {"message": text}}).get("data") or {}
+	return _message(_attributes(data), thread_id or _rel_id(data, "message_thread"), booking_id)
+
+
+def booking_reference(conn, booking_id: str) -> str | None:
+	"""The OTA's reservation code of a Channex booking (Reservation.ota_ref)."""
+	attrs = (_request(conn, "GET", f"bookings/{booking_id}").get("data") or {}).get("attributes") or {}
+	return attrs.get("ota_reservation_code")
+
+
+def parse_inbox_webhook(conn, payload) -> tuple[str, dict] | None:
+	"""A `message`, `review` or `updated_review` webhook -> ("message" |
+	"review", normalized item); None for any other event."""
+	if not isinstance(payload, dict):
+		return None
+	event, body = payload.get("event"), payload.get("payload") or {}
+	if not isinstance(body, dict) or (body.get("property_id") or conn.external_property_id) != conn.external_property_id:
+		return None
+	if event == "message":
+		item = _message(body, body.get("message_thread_id"), body.get("booking_id"))
+		item["sent_at"] = item["sent_at"] or payload.get("timestamp")
+		return "message", item
+	if event in ("review", "updated_review"):
+		return "review", _review(body)
+	return None

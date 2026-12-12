@@ -2634,6 +2634,64 @@ TOOLS: tuple[ToolSpec, ...] = (
 		group="Billing",
 		module="",
 	),
+	# Guest reviews and channel messages (#537), through the channel manager
+	_t(
+		"list_guest_reviews",
+		"guest_inbox.reviews",
+		"""Guest reviews from the booking channels, newest first: source, score out
+		of 10, text, the linked stay (reservation), reply_status (Not replied, Draft,
+		Replied, Failed), the draft and the reply sent.""",
+		{
+			"reply_status": _p("string", enum=["Not replied", "Draft", "Replied", "Failed"]),
+			"reservation": _p("string"),
+			"limit": _p("integer"),
+		},
+		property=True,
+	),
+	_t(
+		"draft_review_reply",
+		"guest_inbox.draft_review_reply",
+		"""Write a reply draft for a review in a style (formal, friendly or casual):
+		topics from the review text, tone from the score, stay details from the
+		linked reservation. Nothing is sent - show the draft to the user.""",
+		{"review": _p("string"), "style": _p("string", enum=["formal", "friendly", "casual"])},
+		required=("review",),
+		mutating=True,
+	),
+	_t(
+		"send_review_reply",
+		"guest_inbox.send_review_reply",
+		"""Send the reply to a review through the channel manager. Only after the
+		user has read and approved the exact text; pass that text. Refused for the
+		Kamra Agent: a person approves every reply.""",
+		{"review": _p("string"), "text": _p("string")},
+		required=("review", "text"),
+		mutating=True,
+	),
+	_t(
+		"list_channel_message_threads",
+		"guest_inbox.message_threads",
+		"""Guest conversations from the booking channels, one per stay: guest,
+		channel, the last message and when.""",
+		{},
+		property=True,
+	),
+	_t(
+		"read_channel_messages",
+		"guest_inbox.reservation_messages",
+		"""A stay's messages with the guest on its booking channel, oldest first.""",
+		{"reservation": _p("string")},
+		required=("reservation",),
+	),
+	_t(
+		"send_channel_message",
+		"guest_inbox.send_reservation_message",
+		"""Send a message to the guest of a stay through the booking channel it
+		came from. Confirm the text with the user first.""",
+		{"reservation": _p("string"), "text": _p("string")},
+		required=("reservation", "text"),
+		mutating=True,
+	),
 	# AI guest booking (#228): only a `guest.booking` service account sees
 	# these (kamra.guest_booking); the booking engine prices and holds
 	_t(

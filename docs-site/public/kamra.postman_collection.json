@@ -15326,6 +15326,307 @@
    ]
   },
   {
+   "name": "Guest reviews and channel messages (through the channel manager)",
+   "item": [
+    {
+     "name": "inbox_support",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_inbox.inbox_support",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_inbox.inbox_support"
+       ]
+      },
+      "description": "Per channel-manager connection: whether its reviews and messages reach\nKamra, and the last error reading them (a 403 from Channex means the\nMessages & Reviews app is not on the property).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "reviews",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_inbox.reviews",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_inbox.reviews"
+       ]
+      },
+      "description": "The property's guest reviews, newest first: source, score (out of 10),\ntext, the linked stay, the reply status, the draft and the reply sent.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"reservation\": \"RES-2026-00001\",\n  \"limit\": 100\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "draft_review_reply",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_inbox.draft_review_reply",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_inbox.draft_review_reply"
+       ]
+      },
+      "description": "Make (or remake) the reply draft in a style: formal, friendly or\ncasual. Saved on the review for staff to edit; nothing is sent.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"review\": \"<review>\",\n  \"style\": \"friendly\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "save_review_draft",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_inbox.save_review_draft",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_inbox.save_review_draft"
+       ]
+      },
+      "description": "Keep staff's edits to the draft without sending it.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"review\": \"<review>\",\n  \"text\": \"<text>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "send_review_reply",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_inbox.send_review_reply",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_inbox.send_review_reply"
+       ]
+      },
+      "description": "Staff approve the reply and send it: `text` is the reply as they\napproved it (the edited draft). It goes back through the channel\nmanager. The Kamra Agent may draft but never send.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"review\": \"<review>\",\n  \"text\": \"<text>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "message_threads",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_inbox.message_threads",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_inbox.message_threads"
+       ]
+      },
+      "description": "One row per stay with channel messages: guest, channel, the last\nmessage and when. Messages not yet linked to a stay are grouped by thread.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "reservation_messages",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_inbox.reservation_messages",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_inbox.reservation_messages"
+       ]
+      },
+      "description": "A stay's channel messages, oldest first (or one unlinked thread's).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "send_reservation_message",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_inbox.send_reservation_message",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_inbox.send_reservation_message"
+       ]
+      },
+      "description": "Send a message to the guest through the channel the booking came\nfrom (its thread, or the booking when the guest has not written yet).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"text\": \"<text>\",\n  \"reservation\": \"RES-2026-00001\",\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "Dashboards",
    "item": [
     {
