@@ -107,6 +107,32 @@ up, open the booking and click **Promote to a room**: Kamra gives it the
 first free room of the type and confirms it. A waitlisted stay nobody
 promotes is removed by the night audit two days after its departure date.
 
+## Hold a room for an enquiry
+
+A guest asks about dates but is not ready to book. You can keep the room
+for them for a while without confirming.
+
+1. Fill in **New booking** as usual.
+2. Next to **Hold as enquiry**, type how many hours to keep the room. The
+   box starts at the default from **Settings → Front Desk → Holds & selling**
+   (24 hours).
+3. Click **Hold as enquiry**.
+
+The stay is saved with the status Held and takes its room, so nobody else
+can sell it. It shows on the tape chart as a dashed amber bar with the time
+left. The reservation shows the same countdown.
+
+Open the reservation to finish it:
+
+- **Confirm booking** makes it a normal booking. If the price changed since
+  you held it, Kamra shows both prices. Click **Confirm at today's price**
+  or **Confirm at the held price**.
+- **Release hold** cancels it with no fee and puts the room back on sale.
+
+If nobody confirms or releases it, Kamra releases the hold when the time
+runs out, the same way as a cancel. The room goes back on sale and your
+channels get the new availability.
+
 ## Find a booking
 
 - **Front Desk → Reservations** lists every booking. Search by reference,
@@ -447,6 +473,7 @@ lock on the tape chart. Set **Status** to Released to put it back on sale.
 | No-show charge | Settings → Stay policies | First Night | Posted by the night audit when a guest doesn't come. |
 | Deposit expected at booking | Settings → Stay policies | 0% | Quoted in the booking window and shown in the Deposit box. |
 | Hold unconfirmed bookings for | Settings → Front Desk → Holds & selling | 120 min | How long a Held or Pending Payment booking keeps its room before it is released. |
+| Hold desk enquiries for | Settings → Front Desk → Holds & selling | 24 hours | The starting length of a hold made with **Hold as enquiry**. The desk can change it for each hold. |
 | Sell message | Settings → Front Desk → Holds & selling | - | Shown at the top of the booking window as a reminder of what to offer. |
 | Release non-guaranteed arrivals at | Settings → Front Desk → Night audit & no-shows | Blank (never) | At this time, today's arrivals with no payment or deposit (not OTA or company bookings, not flagged late) are cancelled with no fee. |
 
