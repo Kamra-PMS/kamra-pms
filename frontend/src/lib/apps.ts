@@ -188,6 +188,9 @@ export const APPS: AppDef[] = [
                 "System Manager", "Administrator"],
         keywords: ["Rooms", "Room history", "Who cleaned", "Room insights"] },
       { to: "/housekeeping", label: "Tasks", icon: ListChecks },
+      { to: "/cleaning-checklists", label: "Cleaning Checklists", icon: ClipboardCheck,
+        roles: ["Housekeeping Supervisor", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Checklist", "Cleaning steps", "Room type checklist", "Inspection"] },
       // the admin's list per room: housekeeping views it and ticks a room once
       // a guest has checked in; only Admin > Room Assets changes it
       { to: "/hk-room-assets", label: "Room Assets", icon: Boxes,

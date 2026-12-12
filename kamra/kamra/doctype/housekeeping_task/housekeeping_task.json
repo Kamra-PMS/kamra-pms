@@ -25,7 +25,8 @@
   "completed_on",
   "clean_task",
   "inspection_result",
-  "fail_reason"
+  "fail_reason",
+  "checklist_done"
  ],
  "fields": [
   {
@@ -154,12 +155,20 @@
    "label": "Why It Failed",
    "read_only": 1,
    "depends_on": "eval:doc.inspection_result=='Failed'"
+  },
+  {
+   "description": "The checklist steps the attendant ticked (JSON list).",
+   "fieldname": "checklist_done",
+   "fieldtype": "Long Text",
+   "hidden": 1,
+   "label": "Checklist ticked",
+   "no_copy": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-11-23 10:00:00.000000",
+ "modified": "2026-12-12 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Housekeeping Task",

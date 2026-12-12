@@ -12,7 +12,7 @@ today pings the front desk that the room is ready.
 import frappe
 from frappe.utils import get_datetime, now_datetime, time_diff_in_seconds
 
-from kamra.authz import assert_property_access, require_roles
+from kamra.authz import assert_property_access, require_perm, require_roles
 from kamra.kamra.doctype.housekeeping_task.housekeeping_task import sla_minutes
 
 HK_SUPERVISOR = "Housekeeping Supervisor"
@@ -301,3 +301,73 @@ def hk_quality(property: str, from_date: str | None = None, to_date: str | None 
 			"avg_turn_minutes": round(sum(turns) / len(turns), 1) if turns else None,
 		})
 	return {"enabled": True, "from_date": from_date, "to_date": to_date, **out}
+
+
+# ── cleaning checklists: the steps an attendant ticks on a clean ─────────────
+
+_CHECKLIST_KINDS = ("Checkout Clean", "Stayover Clean", "Deep Clean")
+
+
+def checklist_for(property: str, room: str | None, task_type: str | None) -> list[str]:
+	"""The steps for this kind of clean in this room: the room type's own
+	Cleaning Checklist, else the property's list for every room type, else
+	none. Inspections and maintenance have no checklist."""
+	from kamra.kamra.doctype.cleaning_checklist.cleaning_checklist import steps
+	if task_type not in _CHECKLIST_KINDS:
+		return []
+	room_type = frappe.db.get_value("Room", room, "room_type") if room else None
+	rows = frappe.get_all(
+		"Cleaning Checklist",
+		filters={"property": property, "task_type": task_type, "disabled": 0},
+		fields=["room_type", "items"])
+	own = next((r for r in rows if room_type and r.room_type == room_type), None)
+	every = next((r for r in rows if not r.room_type), None)
+	return steps((own or every or {}).get("items"))
+
+
+def _ticked(task) -> list[str]:
+	raw = task.get("checklist_done")
+	done = frappe.parse_json(raw) if raw else []
+	return done if isinstance(done, list) else []
+
+
+def task_checklist(task) -> list[dict]:
+	"""[{step, done}] for a task. An inspection shows the checklist of the
+	clean it checks, so the supervisor sees what the attendant ticked."""
+	source = task
+	if task.get("task_type") == "Inspection":
+		if not task.get("clean_task"):
+			return []
+		source = frappe.db.get_value(
+			"Housekeeping Task", task.get("clean_task"),
+			["property", "room", "task_type", "checklist_done"], as_dict=True) or {}
+	done = set(_ticked(source))
+	return [{"step": s, "done": s in done}
+	        for s in checklist_for(source.get("property"), source.get("room"),
+	                               source.get("task_type"))]
+
+
+def assert_checklist_done(task) -> None:
+	"""A clean is finished only once every step of its checklist is ticked."""
+	left = [c["step"] for c in task_checklist(task) if not c["done"]]
+	if left:
+		from frappe import _
+		frappe.throw(_("Tick every checklist step first. Still open: {0}").format(
+			", ".join(left)))
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Housekeeping Task", "do_housekeeping")
+def hk_tick_checklist(task: str, step: str, done: int = 1):
+	"""Tick (or untick) one checklist step on an open clean."""
+	from frappe import _
+	doc = frappe.get_doc("Housekeeping Task", task)
+	if doc.status not in ("Pending", "In Progress") or doc.task_type not in _CHECKLIST_KINDS:
+		frappe.throw(_("Only an open clean has a checklist to tick."))
+	if step not in checklist_for(doc.property, doc.room, doc.task_type):
+		frappe.throw(_("That step is not on this room's checklist."))
+	ticked = [s for s in _ticked(doc) if s != step]
+	if frappe.utils.cint(done):
+		ticked.append(step)
+	doc.db_set("checklist_done", frappe.as_json(ticked), update_modified=False)
+	return {"task": doc.name, "checklist": task_checklist(doc.as_dict())}

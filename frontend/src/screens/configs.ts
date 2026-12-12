@@ -696,6 +696,26 @@ export const housekeepingConfig: ScreenConfig = {
   extra: HkTaskMediaPanel,
 }
 
+export const cleaningChecklistsConfig: ScreenConfig = {
+  doctype: "Cleaning Checklist",
+  title: "Cleaning Checklists",
+  description: "The steps an attendant ticks on each kind of clean. The phone app will not finish a clean until every step is ticked.",
+  propertyScoped: true,
+  orderBy: "task_type asc, room_type asc",
+  columns: [
+    { field: "task_type", label: "Clean", badge: true },
+    { field: "room_type", label: "Room type (blank = all)" },
+    { field: "disabled", label: "Status", statusCheck: true },
+  ],
+  form: [
+    { field: "task_type", label: "Clean", type: "select", options: ["Checkout Clean", "Stayover Clean", "Deep Clean"], required: true },
+    { field: "room_type", label: "Room type (blank = all)", type: "link", linkDoctype: "Room Type", linkPropertyScoped: true,
+      hint: "Blank: used for every room type that has no list of its own." },
+    { field: "items", label: "Steps", type: "text", required: true, hint: "One step per line, in the order the attendant does them." },
+    { field: "disabled", label: "Disabled", type: "check" },
+  ],
+}
+
 export const reservationsConfig: ScreenConfig = {
   doctype: "Reservation",
   title: "Reservations",

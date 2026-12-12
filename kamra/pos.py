@@ -84,6 +84,11 @@ def outlet_auto_kot(outlet: str) -> bool:
 @require_perm("POS Order", "take_orders")
 def pos_menu(outlet: str):
 	"""The digital menu for an outlet: available items grouped by category."""
+	return menu_of(outlet)
+
+
+def menu_of(outlet: str) -> dict:
+	"""pos_menu without the staff gate (the guest QR menu reads it too)."""
 	items = frappe.get_all(
 		"Menu Item",
 		filters={"outlet": outlet, "available": 1},

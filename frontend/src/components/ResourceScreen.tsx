@@ -118,6 +118,7 @@ export interface FieldSpec {
     | "password"
     | "image"
     | "tags"
+    | "text" // several lines, e.g. one checklist step per line
     // the dish's choice groups (milk, ice, extras) as ticks; the rows live in the `modifier_groups` child table
     | "choice_groups"
     | "recipe" // an ingredient made here: its batch recipe, a child table
@@ -387,6 +388,15 @@ function FieldInput(props: {
           onChange={(e) =>
             onChange(e.target.value === "" ? null : Number(e.target.value))
           }
+        />
+      )
+    case "text":
+      return (
+        <textarea
+          rows={6}
+          className={inputCls}
+          value={String(value ?? "")}
+          onChange={(e) => onChange(e.target.value)}
         />
       )
     case "readonly":

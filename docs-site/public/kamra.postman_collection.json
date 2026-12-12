@@ -10213,6 +10213,43 @@
        }
       }
      }
+    },
+    {
+     "name": "hk_tick_checklist",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.housekeeping.hk_tick_checklist",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.housekeeping.hk_tick_checklist"
+       ]
+      },
+      "description": "Tick (or untick) one checklist step on an open clean.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"task\": \"<task>\",\n  \"step\": \"<step>\",\n  \"done\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },

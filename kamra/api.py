@@ -1296,9 +1296,15 @@ def hk_queue(property: str):
 		filters={"property": property,
 		         "status": ("in", ["Pending", "In Progress"])},
 		fields=["name", "room", "task_type", "priority", "status", "notes",
-		        "assigned_to_user", "assignment_status", "due_by", "creation"],
+		        "assigned_to_user", "assignment_status", "due_by", "creation",
+		        "property", "clean_task", "checklist_done"],
 		order_by="creation asc",
 	)
+	from kamra.housekeeping import task_checklist
+	for t in tasks:
+		# the steps to tick; on an inspection, what the attendant ticked
+		t["checklist"] = task_checklist(t)
+		del t["checklist_done"]
 	me = frappe.session.user
 	now_dt = now_datetime()
 	prio_rank = {"Urgent": 0, "High": 1, "Medium": 2, "Low": 3}
@@ -1407,6 +1413,9 @@ def hk_update_task(task: str, status: str, expected: str | None = None):
 	if status == "Verified" and not _is_room_supervisor():
 		frappe.throw(_("Only a housekeeping supervisor can pass an inspection "
 		               "or verify a clean."), frappe.PermissionError)
+	if status == "Done" and doc.task_type != "Inspection":
+		from kamra.housekeeping import assert_checklist_done
+		assert_checklist_done(doc)
 	doc.status = status
 	doc.save()
 	if status in ("Done", "Verified"):
