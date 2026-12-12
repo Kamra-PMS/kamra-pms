@@ -31,6 +31,8 @@
   "column_break_meta",
   "tpl_booking_confirmation",
   "tpl_precheckin",
+  "tpl_checkin_welcome",
+  "tpl_checkout_thanks",
   "tpl_payment_request",
   "tpl_room_charge"
  ],
@@ -179,6 +181,18 @@
    "description": "Args: guest, link"
   },
   {
+   "fieldname": "tpl_checkin_welcome",
+   "fieldtype": "Data",
+   "label": "Template: welcome at check-in",
+   "description": "Args: guest, property, room. Sent when the property turns on the check-in welcome on WhatsApp."
+  },
+  {
+   "fieldname": "tpl_checkout_thanks",
+   "fieldtype": "Data",
+   "label": "Template: thank-you at check-out",
+   "description": "Args: guest, property, invoice number. Sent when the property turns on the check-out thank-you on WhatsApp."
+  },
+  {
    "fieldname": "tpl_payment_request",
    "fieldtype": "Data",
    "label": "Template: payment request",
@@ -194,7 +208,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-29 14:00:00.000000",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Channel Provider Connection",

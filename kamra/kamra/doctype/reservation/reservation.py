@@ -277,16 +277,10 @@ class Reservation(Document):
 		if self.voucher and not frappe.flags.get("kamra_skip_voucher_consume"):
 			from kamra.pricing import consume_voucher_use
 			consume_voucher_use(self.voucher)
-		# WhatsApp booking confirmation - enqueued so a booking never
-		# waits on Meta; skipped entirely unless the property connected
-		# its own number (Channel Provider Connection, Meta Business)
+		# booking confirmation by email / WhatsApp, as the property set it
+		# (kamra.guest_messages) - enqueued so a booking never waits on it
 		if self.status == "Confirmed":
-			from kamra import whatsapp
-			if whatsapp.has_connection(self.property):
-				frappe.enqueue(
-					"kamra.whatsapp.notify_booking_confirmed",
-					reservation=self.name, queue="short",
-					enqueue_after_commit=True)
+			self._notify_confirmed()
 		# ADR-009: open deposit liability when property policy requires one.
 		try:
 			from kamra.deposit import ensure_deposit_for_reservation
@@ -1589,13 +1583,9 @@ class Reservation(Document):
 			self._notify_confirmed()
 
 	def _notify_confirmed(self):
-		from kamra import whatsapp
-		if whatsapp.has_connection(self.property):
-			frappe.enqueue(
-				"kamra.whatsapp.notify_booking_confirmed",
-				reservation=self.name, queue="short",
-				enqueue_after_commit=True,
-			)
+		from kamra.guest_messages import queue_confirmation
+		queue_confirmation(self)
+
 	def _occupied_rooms(self, checking_in=True) -> list[str]:
 		"""The rooms this stay holds: its assigned room, or for a whole-villa
 		booking whose villa type has no rooms of its own, the member rooms

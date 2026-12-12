@@ -96,6 +96,19 @@ check-in, check-out:
 > {{1}}, skip the front-desk queue: complete your check-in online
 > before you arrive - {{2}}
 
+**`kamra_checkin_welcome`** (optional) - guest, property, room:
+
+> Welcome to {{2}}, {{1}}! You are in room {{3}}. Need anything? Reply
+> here or call the front desk.
+
+**`kamra_checkout_thanks`** (optional) - guest, property, invoice number:
+
+> Thank you for staying at {{2}}, {{1}}. Your invoice is {{3}}. We hope
+> to see you again.
+
+The last two go out only when you turn them on in **Settings → Front
+Desk → Guest messages** (see [Guest messages](/front-desk#send-guest-messages-automatically)).
+
 **`kamra_payment_request`** - guest, amount, note:
 
 > Hello {{1}}, a payment of {{2}} is due for your stay ({{3}}). You
@@ -123,7 +136,9 @@ useful for prototyping template copy before you register it with Meta.
 Nothing else to configure:
 
 - **Automatic**: every new confirmed booking sends the confirmation
-  and, if the template is set, the self check-in link. An overdue
+  and, if the template is set, the self check-in link. You can turn this
+  off, and turn on the pre-arrival, check-in and check-out messages, in
+  **Settings → Front Desk → Guest messages**. An overdue
   housekeeping task is sent first to every Front Desk user (the message
   ends *escalated to the front desk*), then, if it's still open, to every
   Hotel Admin (*escalated to the hotel admin*).
