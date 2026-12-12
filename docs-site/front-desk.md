@@ -30,7 +30,11 @@ seconds.
   for housekeeping. Each one opens what is behind it: the first three open
   [In House](#see-everyone-in-house) on that tab, Occupancy the room
   board, Revenue the Revenue dashboard, Open tasks housekeeping.
-- Under them, the money row: **Collected today**, **Outstanding**, **Open
+- Under them, **New bookings** (made today), **Cancellations** (cancelled
+  today) and **No-shows** (arrivals due today marked No Show). Click one
+  to open **Reservations** filtered to those bookings; click the chip
+  above the list to clear the filter.
+- Below those, the money row: **Collected today**, **Outstanding**, **Open
   folios** and month-to-date **ADR**, **RevPAR** and **Occupancy**, each a
   link to the till board, ledgers, billing or the report.
 - **Occupancy** is rooms occupied now over the rooms you can sell (out of

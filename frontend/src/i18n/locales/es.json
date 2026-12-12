@@ -7794,5 +7794,22 @@
   "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "Solo se suma a los precios enviados a este plan de tarifa. La recepción y la página de reservas mantienen el precio normal",
   "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "Porcentaje: 15 envía 115 para una noche de 100. Importe: se suma a cada noche",
   "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "Máximo de habitaciones de este tipo que el canal puede vender cada noche. Vacío o 0: sin límite",
-  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Nunca se ofrecen al gestor de canales. La recepción y la página de reservas aún pueden venderlas. 0 = toda habitación libre va a los canales"
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Nunca se ofrecen al gestor de canales. La recepción y la página de reservas aún pueden venderlas. 0 = toda habitación libre va a los canales",
+  "Charge per policy ({amount})": "Cobrar según la política ({amount})",
+  "Charge one night ({amount})": "Cobrar una noche ({amount})",
+  "Charge nothing (logged - manager's call)": "No cobrar nada (queda registrado - decisión del gerente)",
+  "Void all remaining nights": "Anular todas las noches restantes",
+  "Keep the first night ({amount} with tax), void the rest": "Mantener la primera noche ({amount} con impuestos), anular el resto",
+  "No-show fee": "Cargo por no presentación",
+  "A supervisor approves this check-in first.": "Un supervisor aprueba primero este check-in.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "La auditoría nocturna del {date} no se ha ejecutado. El check-in está bloqueado hasta que Cierre del día cierre ese día.",
+  "You approve this check-in as a supervisor. It is logged.": "Usted aprueba este check-in como supervisor. Queda registrado.",
+  "Booked on {date}": "Reservado el {date}",
+  "Cancelled on {date}": "Cancelado el {date}",
+  "Clear filter": "Quitar filtro",
+  "New bookings": "Reservas nuevas",
+  "booked today": "reservadas hoy",
+  "cancelled today": "canceladas hoy",
+  "Block check-in while the night audit is overdue": "Bloquear el check-in mientras la auditoría nocturna esté atrasada",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "Activado: pasada la hora de la auditoría, si el último día hábil sigue abierto, se rechaza el check-in hasta que Cierre del día lo cierre. Un supervisor puede aprobar un check-in con su PIN. Los walk-ins nunca se bloquean."
 }

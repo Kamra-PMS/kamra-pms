@@ -7826,5 +7826,22 @@
   "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "ಈ ರೇಟ್ ಪ್ಲಾನ್‌ಗೆ ಕಳುಹಿಸುವ ಬೆಲೆಗಳಿಗೆ ಮಾತ್ರ ಸೇರಿಸಲಾಗುತ್ತದೆ. ಡೆಸ್ಕ್ ಮತ್ತು ಬುಕಿಂಗ್ ಪುಟ ಸಾಮಾನ್ಯ ಬೆಲೆ ಉಳಿಸುತ್ತವೆ",
   "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "ಶೇಕಡಾ: 100ರ ರಾತ್ರಿಗೆ 15 ಎಂದರೆ 115 ಕಳುಹಿಸುತ್ತದೆ. ಮೊತ್ತ: ಪ್ರತಿ ರಾತ್ರಿಗೆ ಸೇರುತ್ತದೆ",
   "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "ಚಾನೆಲ್ ಪ್ರತಿ ರಾತ್ರಿ ಮಾರಬಹುದಾದ ಈ ಪ್ರಕಾರದ ಗರಿಷ್ಠ ಕೊಠಡಿಗಳು. ಖಾಲಿ ಅಥವಾ 0: ಮಿತಿ ಇಲ್ಲ",
-  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "ಚಾನೆಲ್ ಮ್ಯಾನೇಜರ್‌ಗೆ ಎಂದೂ ನೀಡುವುದಿಲ್ಲ. ಡೆಸ್ಕ್ ಮತ್ತು ಬುಕಿಂಗ್ ಪುಟ ಇನ್ನೂ ಮಾರಬಹುದು. 0 = ಪ್ರತಿಯೊಂದು ಖಾಲಿ ಕೊಠಡಿ ಚಾನೆಲ್‌ಗಳಿಗೆ ಹೋಗುತ್ತದೆ"
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "ಚಾನೆಲ್ ಮ್ಯಾನೇಜರ್‌ಗೆ ಎಂದೂ ನೀಡುವುದಿಲ್ಲ. ಡೆಸ್ಕ್ ಮತ್ತು ಬುಕಿಂಗ್ ಪುಟ ಇನ್ನೂ ಮಾರಬಹುದು. 0 = ಪ್ರತಿಯೊಂದು ಖಾಲಿ ಕೊಠಡಿ ಚಾನೆಲ್‌ಗಳಿಗೆ ಹೋಗುತ್ತದೆ",
+  "Charge per policy ({amount})": "ನೀತಿಯಂತೆ ಶುಲ್ಕ ({amount})",
+  "Charge one night ({amount})": "ಒಂದು ರಾತ್ರಿಯ ಶುಲ್ಕ ({amount})",
+  "Charge nothing (logged - manager's call)": "ಯಾವುದೇ ಶುಲ್ಕವಿಲ್ಲ (ದಾಖಲಾಗುತ್ತದೆ - ಮ್ಯಾನೇಜರ್ ನಿರ್ಧಾರ)",
+  "Void all remaining nights": "ಉಳಿದ ಎಲ್ಲಾ ರಾತ್ರಿಗಳನ್ನು ರದ್ದುಗೊಳಿಸಿ",
+  "Keep the first night ({amount} with tax), void the rest": "ಮೊದಲ ರಾತ್ರಿಯನ್ನು ಉಳಿಸಿ ({amount} ತೆರಿಗೆ ಸಹಿತ), ಉಳಿದವು ರದ್ದು",
+  "No-show fee": "ಗೈರುಹಾಜರಿ ಶುಲ್ಕ",
+  "A supervisor approves this check-in first.": "ಮೊದಲು ಮೇಲ್ವಿಚಾರಕರು ಈ ಚೆಕ್-ಇನ್ ಅನುಮೋದಿಸಬೇಕು.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "{date} ರ ರಾತ್ರಿ ಲೆಕ್ಕಪರಿಶೋಧನೆ ನಡೆದಿಲ್ಲ. ದಿನದ ಅಂತ್ಯ ಆ ದಿನವನ್ನು ಮುಚ್ಚುವವರೆಗೆ ಚೆಕ್-ಇನ್ ತಡೆಹಿಡಿಯಲಾಗಿದೆ.",
+  "You approve this check-in as a supervisor. It is logged.": "ನೀವು ಮೇಲ್ವಿಚಾರಕರಾಗಿ ಈ ಚೆಕ್-ಇನ್ ಅನುಮೋದಿಸುತ್ತೀರಿ. ಇದು ದಾಖಲಾಗುತ್ತದೆ.",
+  "Booked on {date}": "{date} ರಂದು ಬುಕ್ ಮಾಡಲಾಗಿದೆ",
+  "Cancelled on {date}": "{date} ರಂದು ರದ್ದು",
+  "Clear filter": "ಫಿಲ್ಟರ್ ತೆರವುಗೊಳಿಸಿ",
+  "New bookings": "ಹೊಸ ಬುಕಿಂಗ್‌ಗಳು",
+  "booked today": "ಇಂದು ಬುಕ್ ಆದವು",
+  "cancelled today": "ಇಂದು ರದ್ದಾದವು",
+  "Block check-in while the night audit is overdue": "ರಾತ್ರಿ ಲೆಕ್ಕಪರಿಶೋಧನೆ ಬಾಕಿ ಇರುವಾಗ ಚೆಕ್-ಇನ್ ತಡೆಹಿಡಿಯಿರಿ",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "ಆನ್: ಲೆಕ್ಕಪರಿಶೋಧನೆಯ ಸಮಯ ಕಳೆದರೂ ಕೊನೆಯ ವ್ಯವಹಾರ ದಿನ ತೆರೆದಿದ್ದರೆ, ದಿನದ ಅಂತ್ಯ ಅದನ್ನು ಮುಚ್ಚುವವರೆಗೆ ಚೆಕ್-ಇನ್ ನಿರಾಕರಿಸಲಾಗುತ್ತದೆ. ಮೇಲ್ವಿಚಾರಕರು ತಮ್ಮ PIN ಮೂಲಕ ಒಂದು ಚೆಕ್-ಇನ್ ಅನುಮೋದಿಸಬಹುದು. ವಾಕ್-ಇನ್‌ಗಳನ್ನು ಎಂದಿಗೂ ತಡೆಯುವುದಿಲ್ಲ."
 }

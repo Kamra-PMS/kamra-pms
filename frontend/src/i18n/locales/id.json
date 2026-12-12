@@ -8095,5 +8095,22 @@
   "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "Hanya ditambahkan ke harga yang dikirim ke paket tarif ini. Resepsionis dan halaman pemesanan tetap memakai harga biasa",
   "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "Persen: 15 mengirim 115 untuk malam seharga 100. Jumlah: ditambahkan ke setiap malam",
   "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "Jumlah kamar tipe ini terbanyak yang boleh dijual kanal setiap malam. Kosong atau 0: tanpa batas",
-  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Tidak pernah ditawarkan ke channel manager. Resepsionis dan halaman pemesanan tetap bisa menjualnya. 0 = setiap kamar kosong masuk ke kanal"
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "Tidak pernah ditawarkan ke channel manager. Resepsionis dan halaman pemesanan tetap bisa menjualnya. 0 = setiap kamar kosong masuk ke kanal",
+  "Charge per policy ({amount})": "Tagih sesuai kebijakan ({amount})",
+  "Charge one night ({amount})": "Tagih satu malam ({amount})",
+  "Charge nothing (logged - manager's call)": "Tidak menagih apa pun (dicatat - keputusan manajer)",
+  "Void all remaining nights": "Batalkan semua malam tersisa",
+  "Keep the first night ({amount} with tax), void the rest": "Pertahankan malam pertama ({amount} termasuk pajak), batalkan sisanya",
+  "No-show fee": "Biaya tidak hadir",
+  "A supervisor approves this check-in first.": "Supervisor menyetujui check-in ini terlebih dahulu.",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "Audit malam untuk {date} belum dijalankan. Check-in diblokir sampai Akhir Hari menutup hari itu.",
+  "You approve this check-in as a supervisor. It is logged.": "Anda menyetujui check-in ini sebagai supervisor. Ini dicatat.",
+  "Booked on {date}": "Dipesan pada {date}",
+  "Cancelled on {date}": "Dibatalkan pada {date}",
+  "Clear filter": "Hapus filter",
+  "New bookings": "Pemesanan baru",
+  "booked today": "dipesan hari ini",
+  "cancelled today": "dibatalkan hari ini",
+  "Block check-in while the night audit is overdue": "Blokir check-in saat audit malam terlambat",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "Aktif: setelah waktu audit lewat dan hari bisnis terakhir masih terbuka, check-in ditolak sampai Akhir Hari menutupnya. Supervisor dapat menyetujui satu check-in dengan PIN mereka. Walk-in tidak pernah diblokir."
 }

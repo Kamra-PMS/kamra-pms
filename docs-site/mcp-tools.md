@@ -119,7 +119,7 @@ estimated fee). ALWAYS read this to the guest before cancelling.
 Endpoint: `kamra.api.cancellation_preview`.
 Classification: **Read**.
 
-### `cancel_booking(reservation, reason, note, waive_fee)`
+### `cancel_booking(reservation, reason, note, waive_fee, fee_option)`
 
 Cancel a confirmed booking. The property's cancellation policy
 applies automatically - free outside the window, else the configured
@@ -128,7 +128,9 @@ never paid) is released at no fee. Returns a cancellation number - always give
 it to the guest. Reasons: Guest request, Change of plans, Duplicate
 booking, Payment failed, Weather / travel disruption, Booked
 elsewhere, Other. Only waive the fee when a manager authorizes it;
-the waiver is logged.
+the waiver is logged. fee_option picks the charge explicitly:
+policy (default), one_night (the booked first night) or none (the
+same as waive_fee) - only leave the policy when the user says so.
 
 Endpoint: `kamra.api.cancel_reservation`.
 Classification: **Sensitive write**.
@@ -263,6 +265,8 @@ Classification: **Read**.
 Check a guest in (opens their folio, marks the room occupied).
 Refused while a required check-in step is open; call
 check_in_readiness first and tell the desk what is missing.
+Also refused while the night audit is overdue: tell the desk to
+close the day in End of Day or have a supervisor approve it there.
 
 Endpoint: `kamra.api.check_in`.
 Classification: **Write**.

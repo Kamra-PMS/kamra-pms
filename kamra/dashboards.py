@@ -227,6 +227,8 @@ def property_dashboard(property: str, date: str | None = None, with_comparison: 
 		"departures": move.get("departures", 0),
 		"in_house": move.get("in_house", 0),
 		"no_shows": move.get("no_shows", 0),
+		"new_bookings": move.get("new_bookings", 0),
+		"cancellations": move.get("cancellations", 0),
 		# net of allowances (reports._day_stats)
 		"revenue_today": round(today.get("total_revenue", 0), 0),
 		# Room revenue ÷ rooms available today — same day as revenue_today.

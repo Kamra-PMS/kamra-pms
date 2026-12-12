@@ -7758,5 +7758,22 @@
   "Added only to prices sent to this rate plan. The desk and the booking page keep the plain price": "只加在发送到此价格计划的价格上。前台和预订页面仍使用原价",
   "Percent: 15 sends 115 for a 100 night. Amount: added to each night": "百分比：15 表示每晚 100 发送 115。金额：每晚加上该金额",
   "The most rooms of this type the channel may sell each night. Empty or 0: no limit": "该渠道每晚最多可售的此类房间数。留空或 0：不限",
-  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "从不提供给渠道管理器。前台和预订页面仍可出售。0 = 所有空房都给渠道"
+  "Never offered to the channel manager. The desk and the booking page can still sell them. 0 = every free room goes to the channels": "从不提供给渠道管理器。前台和预订页面仍可出售。0 = 所有空房都给渠道",
+  "Charge per policy ({amount})": "按政策收费（{amount}）",
+  "Charge one night ({amount})": "收取一晚（{amount}）",
+  "Charge nothing (logged - manager's call)": "不收费（会记录 - 经理决定）",
+  "Void all remaining nights": "作废剩余所有晚数",
+  "Keep the first night ({amount} with tax), void the rest": "保留第一晚（含税 {amount}），作废其余",
+  "No-show fee": "未到店费用",
+  "A supervisor approves this check-in first.": "需先由主管批准此次入住。",
+  "The night audit for {date} has not run. Check-in is blocked until End of Day closes that day.": "{date} 的夜审尚未运行。在日结关闭该日之前，入住被阻止。",
+  "You approve this check-in as a supervisor. It is logged.": "您以主管身份批准此次入住，并会记录。",
+  "Booked on {date}": "预订于 {date}",
+  "Cancelled on {date}": "取消于 {date}",
+  "Clear filter": "清除筛选",
+  "New bookings": "新预订",
+  "booked today": "今日预订",
+  "cancelled today": "今日取消",
+  "Block check-in while the night audit is overdue": "夜审逾期时阻止入住",
+  "On: once the audit time has passed and the last business day is still open, check-in is refused until End of Day closes it. A supervisor can approve one check-in with their PIN. Walk-ins are never blocked.": "开启：夜审时间已过而上一个营业日仍未关闭时，入住会被拒绝，直到日结将其关闭。主管可用自己的 PIN 批准单次入住。散客入住从不被阻止。"
 }
