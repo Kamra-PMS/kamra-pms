@@ -12,7 +12,7 @@ create the property selects its *localization pack*, and the pack decides:
 | Invoices | the invoice title and, where the law requires it, e-invoicing (Saudi Arabia: ZATCA) |
 
 Packs today: **Brazil, China (payment methods only), Germany, India, Indonesia, Malaysia, Nicaragua,
-Philippines, Saudi Arabia, Thailand, the United Arab Emirates and the United States**. Any
+Philippines, Saudi Arabia, Thailand, the United Arab Emirates, the United States and Vietnam**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
 Germany charges 7% MwSt on short-term lodging and 19% on food, drink and
 other guest services. Invoices use MwSt wording and the USt-IdNr. The pack
@@ -43,6 +43,7 @@ issued.
 | Indonesia | KTP, Passport, KITAS, Driving License | Cash, Card, QRIS, Bank Transfer |
 | Thailand | Thai ID Card, Passport, Driving License | Cash, Card, Bank Transfer |
 | Malaysia | MyKad, Passport, Driving License | Cash, Card, Bank Transfer |
+| Vietnam | CCCD, Passport | Cash, Card, Bank Transfer (incl. VietQR) |
 | Philippines | PhilSys National ID, Passport, Driver's License, UMID, SSS, PRC, PhilHealth, Postal ID, Senior Citizen ID, PWD ID, ACR I-Card | Cash, Card (incl. GCash and Maya), Bank Transfer |
 | China | Passport, National ID, Driving License | Cash, Card, Alipay, WeChat Pay, Bank Transfer |
 | Brazil | CPF, RG, Passport, Driving License (CNH) | Cash, Card, Bank Transfer |
@@ -78,7 +79,7 @@ buttons are hidden and the API refuses the call.
 | --- | --- | --- | --- |
 | India | Razorpay, Cashfree | GSTR-1 (`gstr1_rows`) | Form C for foreign nationals (named in the privacy notice) |
 | Saudi Arabia | - | - | ZATCA e-invoicing (below); Shomoos guest registration (named in the privacy notice) |
-| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Thailand, UAE, United States, Other | - | - | - |
+| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Thailand, UAE, United States, Vietnam, Other | - | - | - |
 
 ### India: payment links
 
@@ -200,6 +201,24 @@ compliance and production CSIDs), XAdES signing, the QR's Phase 2 tags
 (hash, signature, public key), and calling ZATCA's **reporting**
 (simplified) and **clearance** (standard) APIs. Until then records stay
 *Generated*.
+
+## Vietnam: VAT
+
+Rooms, food and drink and guest services carry VAT. The standard rate is
+10%. Decree 174/2025/ND-CP cuts it to 8% until 31 December 2026, and hotels
+and restaurants qualify. A room type with no tax percent of its own uses 8%
+until that date and 10% from 1 January 2027.
+
+- The rate is picked on the day a stay is priced, not the night it covers.
+  A booking made in 2026 for nights in 2027 is priced at 8%. In late
+  December, type **10** in *Room Types → Tax %* so those bookings get 10%.
+- If the government extends the cut, type **8** in *Room Types → Tax %*.
+- The invoice shows VAT (Thuế GTGT) and your tax code (Mã số thuế). Type it
+  in *Settings → Property → Tax registration number*.
+- Kamra's invoice is not the legal VAT e-invoice (hóa đơn giá trị gia
+  tăng). Issue that through your e-invoice provider.
+- Kamra does not register foreign guests' temporary residence with the
+  local police. Do that as you do today.
 
 ## Guest self check-in in Arabic
 
