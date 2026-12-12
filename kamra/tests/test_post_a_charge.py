@@ -45,3 +45,13 @@ class TestPostACharge(IntegrationTestCase):
 		api.add_folio_charge(self.folio, "Laundry", "Pressing", 50000, gst_rate=10)
 		api.post_stay_charge(self.res, "Misc", "Lost key", 100000)
 		self.assertAlmostEqual(self.balance() - before, 155000, delta=0.01)
+
+	def test_a_tax_inclusive_charge_takes_the_tax_out(self):
+		# #879: 55,000 with 10% in it is 50,000 plus 5,000 tax, not 60,500
+		before = self.balance()
+		api.add_folio_charge(self.folio, "Laundry", "Pressing", 55000,
+		                     gst_rate=10, tax_inclusive=1)
+		self.assertAlmostEqual(self.balance() - before, 55000, delta=0.01)
+		row = frappe.get_doc("Folio", self.folio).charges[-1]
+		self.assertAlmostEqual(flt(row.amount), 50000, delta=0.01)
+		self.assertAlmostEqual(flt(row.total), 55000, delta=0.01)

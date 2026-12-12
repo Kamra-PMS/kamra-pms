@@ -557,6 +557,9 @@ Folio for a reservation - opens one if the guest is checked in.
 
 **GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
 
+Post a charge typed at the desk. tax_inclusive=1 reads `amount` as the
+price with the tax in it and takes the tax out; 0 adds the tax on top.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `folio` | yes |  |
@@ -568,6 +571,7 @@ Folio for a reservation - opens one if the guest is checked in.
 | `is_alcohol` | no | `0` |
 | `reservation` | no | `None` |
 | `levy` | no | `None` |
+| `tax_inclusive` | no | `0` |
 
 ### `kamra.api.add_folio_payment`
 

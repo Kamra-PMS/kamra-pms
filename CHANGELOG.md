@@ -11,6 +11,8 @@ upgrade-breaking changes (removed doctypes / API contracts).
 
 ### Features
 
+* **billing:** Post a charge takes a tax-inclusive amount, starting as the
+  property quotes its rates ([#879](https://github.com/Kamra-PMS/kamra-pms/issues/879))
 * **banquet:** tax-inclusive pricing on halls, menus and services, per line
   on a quote ([#831](https://github.com/Kamra-PMS/kamra-pms/issues/831))
 * **portfolio:** All properties in the header switcher, plus Rooms,

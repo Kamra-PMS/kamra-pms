@@ -870,22 +870,28 @@ _NO_LEVY = ("Room Levy", "Discount", "Allowance", "Opening Balance", "Rate Adjus
 _LEVY_FREE = ("Stolen / Damaged Items",)
 
 
-def add_extra_lines(folio, line: dict, levy: int | None) -> int:
+def add_extra_lines(folio, line: dict, levy: int | None,
+                    tax_included: bool = False) -> int:
 	"""Append a charge priced by hand or by a price list to a loaded folio, with
 	its levy line where it carries one (`levy` as in api._post_folio_charge).
+	`tax_included` reads the amount as the price with tax in it (#879): the
+	tax is taken out so the line's total comes back to the typed figure.
 	Returns how many lines were added."""
 	from kamra.pricing import extra_net, listed_reading
 	extra = None
+	positive = float(line["amount"]) > 0
+	reading = {**listed_reading(folio.property), "tax_included": bool(tax_included)}
 	# a negative amount is a correction of money, not an extra: no levy
-	if levy and line["charge_type"] not in _NO_LEVY + _LEVY_FREE \
-			and float(line["amount"]) > 0:
-		reading = listed_reading(folio.property)
-		if reading["levy_on_extras"]:
-			if reading["levy_included"]:
-				net = extra_net(folio.property, line["amount"], line["gst_rate"], reading)
-				line["rate"] = line["amount"] = round(float(net), 6)
-			extra = levy_line(folio.property, line, reading["levy_included"],
-			                  stay=folio.reservation)
+	carries = bool(levy and line["charge_type"] not in _NO_LEVY + _LEVY_FREE
+	               and positive and reading["levy_on_extras"])
+	if not carries:
+		reading["levy_on_extras"] = reading["levy_included"] = False
+	if positive and (reading["tax_included"] or reading["levy_included"]):
+		net = extra_net(folio.property, line["amount"], line["gst_rate"], reading)
+		line["rate"] = line["amount"] = round(float(net), 6)
+	if carries:
+		extra = levy_line(folio.property, line, reading["levy_included"],
+		                  stay=folio.reservation)
 	folio.append("charges", line)
 	if extra:
 		folio.append("charges", extra)
