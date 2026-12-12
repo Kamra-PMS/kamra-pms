@@ -11,6 +11,21 @@ upgrade-breaking changes (removed doctypes / API contracts).
 
 ### Features
 
+* **payments:** a property's own payment methods (Settings → Finance → Payment methods), recorded as Other with the name kept ([#814](https://github.com/Kamra-PMS/kamra-pms/issues/814))
+* **booking engine:** search across properties on /book by place, dates and guests, with optional distance and a map ([#868](https://github.com/Kamra-PMS/kamra-pms/issues/868))
+* **recreation:** overview dashboard, schedule by facility and therapist, booking statuses, membership freeze and extend, and a check-in desk ([#877](https://github.com/Kamra-PMS/kamra-pms/issues/877))
+* **desk:** turnaways, house accounts, loyalty points and express check-out, each behind its own switch ([#535](https://github.com/Kamra-PMS/kamra-pms/issues/535))
+* **api:** bulk rate and restriction update in one call, and channel sync errors over API and MCP ([#538](https://github.com/Kamra-PMS/kamra-pms/issues/538))
+* **platform:** connected apps can take over allowance, POS void, till variance and vendor bill approvals ([#543](https://github.com/Kamra-PMS/kamra-pms/issues/543))
+* **platform:** signed app catalog in Marketplace ([#540](https://github.com/Kamra-PMS/kamra-pms/issues/540))
+* **mcp:** read-only connections and a read / write / sensitive class on every tool ([#366](https://github.com/Kamra-PMS/kamra-pms/issues/366))
+* **channels:** rate parity check and content push for Channex ([#559](https://github.com/Kamra-PMS/kamra-pms/issues/559))
+* **channels:** guest reviews and OTA messages in a Channel inbox, with reply drafts staff approve ([#537](https://github.com/Kamra-PMS/kamra-pms/issues/537))
+* **guests:** post-stay thank-you and win-back messages, with marketing consent, draft or send ([#539](https://github.com/Kamra-PMS/kamra-pms/issues/539))
+* **banquet:** catering packages, event templates and a signed-contract record ([#67](https://github.com/Kamra-PMS/kamra-pms/issues/67))
+* **country packs:** United States, Vietnam and Singapore ([#249](https://github.com/Kamra-PMS/kamra-pms/issues/249), [#250](https://github.com/Kamra-PMS/kamra-pms/issues/250), [#252](https://github.com/Kamra-PMS/kamra-pms/issues/252))
+* **i18n:** Thai ([#254](https://github.com/Kamra-PMS/kamra-pms/issues/254))
+* **docs:** desk scenarios linked to the front-desk eval, and the Philippines setup guide ([#544](https://github.com/Kamra-PMS/kamra-pms/issues/544), [#251](https://github.com/Kamra-PMS/kamra-pms/issues/251))
 * **billing:** Post a charge takes a tax-inclusive amount, starting as the
   property quotes its rates ([#879](https://github.com/Kamra-PMS/kamra-pms/issues/879))
 * **banquet:** tax-inclusive pricing on halls, menus and services, per line

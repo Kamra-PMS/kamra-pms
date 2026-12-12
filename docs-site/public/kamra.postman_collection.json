@@ -15657,6 +15657,43 @@
    "name": "Channel manager (mapping, ARI push, rate parity, content push)",
    "item": [
     {
+     "name": "sync_issues",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.channel_manager.sync_issues",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.channel_manager.sync_issues"
+       ]
+      },
+      "description": "Read-only: per connection, what did not reach the channel manager\n(errors) and what went out only in part, is still retrying or is paused\n(warnings), over the last `days` days (1-30). Errors: a failed last push,\noutbox rows that gave up, the connection's Error Log titles. Warnings: no\nroom mappings, changes the provider rejected in part, rows waiting to\nretry, kinds paused by the provider's rate limit.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"days\": 7\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "push_ari",
      "request": {
       "method": "POST",

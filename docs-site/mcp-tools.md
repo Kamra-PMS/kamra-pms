@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **183 governed tools** on the hosted MCP
+Kamra exposes **192 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -28,8 +28,8 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 
 | Kind | Tools |
 | --- | --- |
-| Read | 90 |
-| Write | 65 |
+| Read | 96 |
+| Write | 70 |
 | Sensitive write | 26 |
 
 ## Front desk
@@ -524,6 +524,59 @@ Read-only.
 
 Endpoint: `kamra.custom_reports.run_report_pack`.
 Classification: **Read**.
+
+### `list_guest_reviews(reply_status, reservation, limit)`
+
+Guest reviews from the booking channels, newest first: source, score out
+of 10, text, the linked stay (reservation), reply_status (Not replied, Draft,
+Replied, Failed), the draft and the reply sent.
+
+Endpoint: `kamra.guest_inbox.reviews`.
+Classification: **Read**.
+
+### `draft_review_reply(review, style)`
+
+Write a reply draft for a review in a style (formal, friendly or casual):
+topics from the review text, tone from the score, stay details from the
+linked reservation. Nothing is sent - show the draft to the user.
+
+Endpoint: `kamra.guest_inbox.draft_review_reply`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
+
+### `send_review_reply(review, text)`
+
+Send the reply to a review through the channel manager. Only after the
+user has read and approved the exact text; pass that text. Refused for the
+Kamra Agent: a person approves every reply.
+
+Endpoint: `kamra.guest_inbox.send_review_reply`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
+
+### `list_channel_message_threads()`
+
+Guest conversations from the booking channels, one per stay: guest,
+channel, the last message and when.
+
+Endpoint: `kamra.guest_inbox.message_threads`.
+Classification: **Read**.
+
+### `read_channel_messages(reservation)`
+
+A stay's messages with the guest on its booking channel, oldest first.
+
+Endpoint: `kamra.guest_inbox.reservation_messages`.
+Classification: **Read**.
+
+### `send_channel_message(reservation, text)`
+
+Send a message to the guest of a stay through the booking channel it
+came from. Confirm the text with the user first.
+
+Endpoint: `kamra.guest_inbox.send_reservation_message`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
 
 ## Ops
 
@@ -1174,6 +1227,7 @@ nights a call. All rows are saved or none: ok=false lists every bad
 row in errors. Pass dry_run=true to check without saving.
 
 Endpoint: `kamra.rates.bulk_update`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `channel_sync_issues(days)`
@@ -1184,6 +1238,7 @@ provider rejected, retries, rate-limit pauses and missing room
 mappings. Read-only.
 
 Endpoint: `kamra.channel_manager.sync_issues`.
+Classification: **Read**.
 
 ### `list_hurdle_rates()`
 
@@ -1896,6 +1951,38 @@ Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ## Channels
+
+### `list_channel_connections()`
+
+This property's channel-manager connections (Channex, STAAH, AioSell):
+id, provider, active, mapped room types and the last availability push.
+Use the id with channel_rate_parity and push_channel_content.
+
+Endpoint: `kamra.channel_manager.connection_status`.
+Classification: **Read**.
+
+### `channel_rate_parity(connection, date_from, days)`
+
+Rate parity breaks on one channel-manager connection: per mapped room
+type, rate plan and day, the rate Kamra last sent against the rate the
+channel manager holds and sends on to the OTAs. A break has channel_rate
+null when the channel manager has no rate for that day. supported is
+false when the provider cannot report its rates (only Channex can).
+
+Endpoint: `kamra.channel_manager.rate_parity`.
+Classification: **Read**.
+
+### `push_channel_content(connection)`
+
+Send the property's and each mapped room type's description, photos
+and amenities to the channel manager. Kamra's photos replace the photos
+held there. Returns a report row per item with status accepted or
+rejected and the reason. supported is false when the provider has no
+content API (only Channex has one).
+
+Endpoint: `kamra.channel_manager.push_content`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
 
 ### `guest_search_stay(check_in_date, check_out_date, adults, children, child_ages, voucher_code)`
 

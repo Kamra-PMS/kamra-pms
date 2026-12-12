@@ -115,6 +115,9 @@ class SyncIssuesTest(AuditTestCase):
 		self.conn = frappe.get_doc({"doctype": "Channel Manager Connection", "property": P,
 		                            "provider": "AioSell", "active": 1,
 		                            "external_property_id": "ut-bulk"}).insert(ignore_permissions=True).name
+		# Error Log rows commit on their own and outlive the test's rollback; a
+		# reused connection name would read an earlier run's errors
+		frappe.db.delete("Error Log", {"method": ("like", f"%{self.conn}%")})
 
 	def outbox(self, status, **kw):
 		return frappe.get_doc({"doctype": "Channel ARI Outbox", "connection": self.conn, "property": P,
