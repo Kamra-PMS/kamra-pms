@@ -364,3 +364,63 @@ def owner_snapshot(property: str, date: str | None = None, from_date: str | None
 		"city_ledger_overdue": ar["overdue"],
 		"audits": unwrap(night_audit_history)(property, 5) if sees_audits else None,
 	}
+
+
+GROUP_METRICS = ("occupancy_pct", "adr", "revpar", "room_revenue")
+
+
+def group_total(rows: list[dict], days: int) -> dict:
+	"""Several properties' range_stats as one: rooms sold and room revenue
+	added up, occupancy, ADR and RevPAR worked out again over all their
+	rooms. Money is None when the properties bill in different currencies."""
+	rooms = sum(r["total_rooms"] for r in rows)
+	sold = sum(r["rooms_sold"] for r in rows)
+	one_currency = len({r["currency"] for r in rows}) <= 1
+	rev = sum(r["room_revenue"] for r in rows) if one_currency else None
+	n = rooms * days
+	return {"total_rooms": rooms, "rooms_sold": sold, "room_revenue": rev,
+	        "occupancy_pct": round(100 * sold / n, 1) if n else 0,
+	        "adr": None if rev is None else (round(rev / sold, 0) if sold else 0),
+	        "revpar": None if rev is None else (round(rev / n, 0) if n else 0)}
+
+
+def _with_change(this: dict, last: dict) -> dict:
+	return {"this_year": this, "last_year": last,
+	        "change_pct": {k: None if this[k] is None or last[k] is None
+	                       else _change(this[k], last[k]) for k in GROUP_METRICS}}
+
+
+@frappe.whitelist()
+@require_perm("Property", "view_performance")
+def portfolio_performance(from_date: str | None = None, to_date: str | None = None):
+	"""Occupancy, ADR, RevPAR and room revenue for each property the user
+	may access and for the group, from_date..to_date (default month to
+	date), each against the same dates a year earlier. Posted room nights
+	and room revenue, as range_stats counts them for one hotel."""
+	from frappe.utils import date_diff
+
+	from kamra.crs import _locale
+	from kamra.portfolio import _properties
+	from kamra.reports import range_stats
+	end = getdate(to_date or nowdate())
+	start = getdate(from_date or end.replace(day=1))
+	if end < start:
+		frappe.throw("to_date is before from_date.")
+	if date_diff(end, start) > 366:
+		frappe.throw("Pick at most a year.")
+	ly_start, ly_end = getdate(add_years(start, -1)), getdate(add_years(end, -1))
+	rows = []
+	for prop, name in sorted(_properties().items(), key=lambda x: x[1]):
+		rooms = frappe.db.count("Room", {"property": prop}) or 0
+		base = {"total_rooms": rooms, **_locale(prop)}
+		this = {**base, **range_stats(prop, start, end, rooms)}
+		last = {**base, **range_stats(prop, ly_start, ly_end, rooms)}
+		rows.append({"property": prop, "property_name": name, **_locale(prop),
+		             **_with_change(this, last)})
+	days, ly_days = date_diff(end, start) + 1, date_diff(ly_end, ly_start) + 1
+	total = _with_change(group_total([r["this_year"] for r in rows], days),
+	                     group_total([r["last_year"] for r in rows], ly_days))
+	return {"from_date": str(start), "to_date": str(end),
+	        "ly_from_date": str(ly_start), "ly_to_date": str(ly_end),
+	        "currency": rows[0]["currency"] if rows and total["this_year"]["room_revenue"] is not None else None,
+	        "properties": rows, "total": total}

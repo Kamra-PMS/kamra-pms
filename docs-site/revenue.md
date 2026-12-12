@@ -358,6 +358,18 @@ Guardrails don't cap the demand premium. They bound a rate at the moment it
 is set through `set_room_rate` (Kamra Agent, MCP or the API) or the Rate
 calendar, not premiums that rise later, staff seasons or quotes.
 
+### Try the tiers before you rely on them
+
+Under the tiers, **Try the tiers** shows what they do to a price. Nothing
+is saved.
+
+1. Pick a room type and the dates (up to 31 days).
+2. Click **Show prices**.
+
+Each date shows the price before the tiers, the price at 0% and at each
+tier's occupancy, and the price at the occupancy on the books now. A date
+marked `*` has a price typed in the Rate calendar: the tiers leave it alone.
+
 The same page holds **Overbooking allowance**: how far above capacity
 unassigned bookings may sell. `0` never oversells.
 
