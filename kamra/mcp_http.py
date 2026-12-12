@@ -28,7 +28,7 @@ from kamra.mcp_oauth import (
 )
 from kamra.mcp_access import (
 	access_refusal,
-	mcp_level,
+	grant_level,
 	permitted_tools,
 	property_policy,
 	tool_refusal,
@@ -339,7 +339,7 @@ def _dispatch_method(method: str, params: dict, grant) -> dict:
 		return {}
 	if method == "tools/list":
 		tools = permitted_tools(allowed_tools(property=grant.property),
-		                        mcp_level(grant.user), property_policy(grant.property))
+		                        grant_level(grant), property_policy(grant.property))
 		return {"tools": mcp_tool_list(tools)}
 	if method == "tools/call":
 		return _tools_call(params, grant)
@@ -355,7 +355,7 @@ def _tools_call(params: dict, grant) -> dict:
 			"content": [{"type": "text", "text": f"Unknown tool: {name}"}],
 			"isError": True,
 		}
-	refused = tool_refusal(spec, mcp_level(grant.user), property_policy(grant.property))
+	refused = tool_refusal(spec, grant_level(grant), property_policy(grant.property))
 	if refused:
 		return {"content": [{"type": "text", "text": refused}], "isError": True}
 	try:

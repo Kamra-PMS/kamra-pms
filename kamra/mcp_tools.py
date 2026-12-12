@@ -2747,6 +2747,13 @@ IDEMPOTENT = frozenset({
 })
 # Tools that reach someone outside Kamra (a message to the guest)
 OPEN_WORLD = frozenset({"send_payment_link", "send_deposit_link", "guest_payment_link"})
+# Writes that record or move money: payments, refunds, deposits, waivers
+MONEY = frozenset({
+	"record_payment", "refund_payment", "record_trip_advance", "record_ar_payment",
+	"settle_group_bill", "banquet_record_receipt", "pos_pay_order",
+	"collect_security_deposit", "waive_security_deposit", "apply_allowance",
+})
+READ, WRITE, SENSITIVE_WRITE = "read", "write", "sensitive_write"
 _TITLE_WORDS = {"hk": "HK", "pos": "POS", "kot": "KOT", "id": "ID", "ar": "AR"}
 
 
@@ -2754,6 +2761,17 @@ def tool_title(name: str) -> str:
 	words = [_TITLE_WORDS.get(w, w) for w in name.split("_")]
 	first = words[0] if words[0].isupper() else words[0].capitalize()
 	return " ".join([first, *words[1:]])
+
+
+def classification(spec: ToolSpec) -> str:
+	"""read, write or sensitive_write. A tool that reads and writes is a
+	write; a sensitive write can't simply be undone, reaches someone outside
+	Kamra, or records or moves money, so a client should ask on every use."""
+	if not spec.mutating:
+		return READ
+	if spec.name in DESTRUCTIVE or spec.name in OPEN_WORLD or spec.name in MONEY:
+		return SENSITIVE_WRITE
+	return WRITE
 
 
 def annotations(spec: ToolSpec) -> dict[str, Any]:
@@ -2778,6 +2796,7 @@ def mcp_tool_list(allowed: list[ToolSpec] | None = None) -> list[dict[str, Any]]
 				"description": spec.description,
 				"inputSchema": input_schema(spec),
 				"annotations": annotations(spec),
+				"_meta": {"kamra/classification": classification(spec)},
 			}
 		)
 	return out
