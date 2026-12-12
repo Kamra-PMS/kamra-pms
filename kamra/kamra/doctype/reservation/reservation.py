@@ -1638,6 +1638,8 @@ class Reservation(Document):
 		reopened them)."""
 		self.db_set({"actual_check_out": None, "check_out_business_date": None},
 		            update_modified=False)
+		from kamra.desk_extras import reverse_stay_points
+		reverse_stay_points(self)
 		# occupied again; it stays Dirty (the guest used it) for the next service
 		for room in self._occupied_rooms(checking_in=False):
 			frappe.db.set_value("Room", room, "occupancy_status", "Occupied")
@@ -1684,6 +1686,8 @@ class Reservation(Document):
 			)
 			task.insert(ignore_permissions=True)
 		self.log_action("check_out", minutes_saved=12)
+		from kamra.desk_extras import earn_for_stay
+		earn_for_stay(self)
 
 	def log_action(self, action_type, minutes_saved=0):
 		from kamra.savings import log_action

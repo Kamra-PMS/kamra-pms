@@ -7,6 +7,7 @@ import EditableNationality from "../components/EditableNationality"
 import LinkedRecords from "../components/LinkedRecords"
 import AllowanceRequests from "../components/AllowanceRequests"
 import FolioDiscount from "../components/FolioDiscount"
+import { LoyaltyPoints } from "../components/DeskExtras"
 import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
 import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
@@ -42,6 +43,7 @@ interface InvoiceData {
     folio_type?: string
     invoice_number: string | null
     guest_name: string
+    guest?: string | null
     charges: {
       name: string
       posting_date: string
@@ -1729,6 +1731,8 @@ export default function FolioView() {
                     refreshKey={allowanceKey} onChanged={load} />
                 </div>
               </div>
+              <LoyaltyPoints property={folio.property ?? getCurrentProperty()} guest={folio.guest}
+                folio={folio.name} folioOpen={folio.status === "Open"} onChanged={load} />
               {toCorrect.length > 0 && folio.status !== "Closed" && (
                 <div className="mt-1 w-full border-t border-zinc-100 pt-3">
                   <div className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">

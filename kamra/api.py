@@ -4218,7 +4218,7 @@ def set_guest_blacklist(guest: str, blacklisted: int, reason: str):
 _GUEST_LINKS = [  # every doctype that points at a Guest
 	("Reservation", "guest"), ("Folio", "guest"),
 	("Service Ticket", "guest"), ("Lost And Found Item", "guest"),
-	("Security Deposit", "guest"),
+	("Security Deposit", "guest"), ("Loyalty Point Entry", "guest"),
 	("Venue Booking", "customer"),  # banquet uses customer, not guest
 	("WhatsApp Message", "guest"),
 ]

@@ -13924,6 +13924,86 @@ def t_mcp_hurdle_rates():
 				frappe.delete_doc("Hurdle Rate", hname, force=True, ignore_permissions=True)
 
 
+# --- desk extras: house accounts and loyalty points (#535) ---
+
+def _guest_ledger(folio):
+	return round(float(frappe.db.sql(
+		"""SELECT COALESCE(SUM(debit - credit), 0) FROM `tabFolio Ledger Entry`
+		   WHERE folio = %s AND ledger = 'Guest'""", folio)[0][0]), 2)
+
+
+def _raises(fn):
+	try:
+		fn()
+	except frappe.ValidationError:
+		frappe.clear_messages()
+		return
+	raise AssertionError("expected a refusal")
+
+
+def _desk_extras_off():
+	from kamra import settings
+	frappe.db.delete("Property Setting", {"property": P, "setting_key": ("in", (
+		"house_accounts_enabled", "loyalty_enabled", "loyalty_points_per_unit",
+		"loyalty_point_value"))})
+	settings.clear_cache(P)
+
+
+@check("House account (#535): a bill with no stay is refused while off, then charges, takes payment, "
+       "keeps the guest ledger equal to its balance and closes with an invoice only when settled")
+def t_house_account_535():
+	from kamra import api, desk_extras
+	_desk_extras_off()
+	try:
+		_raises(lambda: desk_extras.open_house_account(P, "Eval walk-in sale"))
+		_na_setting("house_accounts_enabled", 1)
+		folio = desk_extras.open_house_account(P, "Eval walk-in sale")["folio"]
+		assert frappe.db.get_value("Folio", folio, ["folio_type", "reservation"]) == ("House", None)
+		api.add_folio_charge(folio, "Misc", "Eval souvenir", 250, 0)
+		bal = round(float(frappe.db.get_value("Folio", folio, "balance")), 2)
+		assert bal >= 250, bal
+		assert _guest_ledger(folio) == bal, (_guest_ledger(folio), bal)
+		_raises(lambda: api.close_folio(folio))
+		api.add_folio_payment(folio, "Cash", bal)
+		assert _guest_ledger(folio) == 0, _guest_ledger(folio)
+		assert api.close_folio(folio)["invoice_number"]
+		assert folio not in [f.name for f in desk_extras.house_accounts(P)]
+	finally:
+		_desk_extras_off()
+
+
+@check("Loyalty redeem (#535): points become an allowance with a voucher serial, the guest ledger "
+       "follows the bill, the points leave the balance, and overspending is refused")
+def t_loyalty_redeem_535():
+	from kamra import api, desk_extras
+	_desk_extras_off()
+	try:
+		_na_setting("house_accounts_enabled", 1)
+		_na_setting("loyalty_enabled", 1)
+		_na_setting("loyalty_point_value", 0.5)
+		folio = desk_extras.open_house_account(P, "Eval loyalty guest")["folio"]
+		guest = frappe.get_doc({"doctype": "Guest", "first_name": "Eval Loyalty",
+		                        "phone": "+91 70000 53501"}).insert(ignore_permissions=True).name
+		frappe.db.set_value("Folio", folio, "guest", guest)
+		api.add_folio_charge(folio, "Misc", "Eval spa", 1000, 0)
+		owed = round(float(frappe.db.get_value("Folio", folio, "balance")), 2)
+		_raises(lambda: desk_extras.redeem_points(folio, 10))  # no points yet
+		desk_extras.adjust_points(P, guest, 400, "Eval bonus")
+		out = desk_extras.redeem_points(folio, 300)
+		assert out["amount"] == 150 and out["balance"] == 100, out
+		after = round(float(frappe.db.get_value("Folio", folio, "balance")), 2)
+		assert after == round(owed - 150, 2), (owed, after)
+		assert _guest_ledger(folio) == after, (_guest_ledger(folio), after)
+		assert frappe.db.exists("Folio Charge", {"parent": folio, "charge_type": "Allowance",
+		                                         "allowance_serial": out["serial"]})
+		assert desk_extras.points_balance(P, guest) == 100
+		_raises(lambda: desk_extras.redeem_points(folio, 101))
+		desk_extras.adjust_points(P, guest, 10 ** 6, "Eval top-up")
+		_raises(lambda: desk_extras.redeem_points(folio, int(after * 2) + 2))  # worth more than owed
+	finally:
+		_desk_extras_off()
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -13971,7 +14051,7 @@ def execute():
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
 		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack,
-		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill,
+		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill, t_house_account_535, t_loyalty_redeem_535,
 		           t_singapore_pack, t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,
