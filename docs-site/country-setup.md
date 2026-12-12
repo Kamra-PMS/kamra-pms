@@ -51,6 +51,23 @@ issued.
 | United States | Driver's License, State ID, Passport | Cash, Card, Bank Transfer |
 | Other | Passport, National ID, Driving License | Cash, Card, Bank Transfer |
 
+## Philippines: VAT
+
+Rooms, food and drink and guest services carry 12% VAT on the price before
+VAT. A room type with no tax percent of its own uses 12%. The invoice shows
+VAT and your TIN: type it in *Settings → Property → Tax registration
+number*.
+
+- Not VAT-registered: type **3** in *Room Types → Tax %* for the 3%
+  percentage tax. Do not hand out Kamra's bill as a VAT invoice.
+- A service charge is not VAT. If you charge one, set it as the room levy.
+  It is part of gross sales, so leave **Tax applies to the levy** on.
+- A city fee charged to guests goes in the room levy and prints as its own
+  line (see *Room levy* below). Kamra does not add one by default.
+- Senior citizens and persons with disability: post the 20% discount and a
+  0% VAT line by hand, and write the OSCA or PWD ID number on the bill.
+- Kamra's print is not a BIR-accredited invoice (CAS, POS or EIS).
+
 ## Integrations each pack brings
 
 Some integrations only make sense in one country, so they come with that
