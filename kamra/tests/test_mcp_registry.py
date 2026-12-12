@@ -103,7 +103,15 @@ def test_annotation_lists_name_real_tools():
 
 def test_every_tool_is_read_write_or_sensitive_write():
 	from kamra.mcp_tools import (
-		DESTRUCTIVE, MONEY, OPEN_WORLD, READ, SENSITIVE_WRITE, WRITE, classification, mcp_tool_list)
+		DESTRUCTIVE,
+		MONEY,
+		OPEN_WORLD,
+		READ,
+		SENSITIVE_WRITE,
+		WRITE,
+		classification,
+		mcp_tool_list,
+	)
 
 	for name in MONEY:
 		assert BY_NAME[name].mutating, name
