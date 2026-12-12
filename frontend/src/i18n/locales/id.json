@@ -7704,5 +7704,22 @@
   "Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.": "Jika dilewati, kamar tetap ada di tagihan tamu. Nanti Anda masih bisa memakai Ganti perusahaan di tagihan.",
   "The room is billed to {account}. The guest pays only the extras.": "Kamar ditagihkan ke {account}. Tamu hanya membayar biaya tambahan.",
   "Bill the room to {account}?": "Tagihkan kamar ke {account}?",
-  "Yes, bill the room": "Ya, tagihkan kamar"
+  "Yes, bill the room": "Ya, tagihkan kamar",
+  "Your bill": "Tagihan Anda",
+  "Amount to pay": "Jumlah yang dibayar",
+  "Pay online": "Bayar online",
+  "Nothing is due right now.": "Tidak ada tagihan saat ini.",
+  "Add to your stay": "Tambahkan ke masa inap Anda",
+  "plus {rate}% tax": "ditambah pajak {rate}%",
+  "Ask the hotel": "Minta ke hotel",
+  "Extra pillow": "Bantal tambahan",
+  "Fresh towels": "Handuk bersih",
+  "Something else": "Hal lain",
+  "Tell us what you need": "Beri tahu kami apa yang Anda perlukan",
+  "Anything to add? (optional)": "Ada tambahan? (opsional)",
+  "Your message": "Pesan Anda",
+  "Couldn't send - please try again.": "Gagal mengirim - silakan coba lagi.",
+  "Couldn't start the payment - check the amount and try again.": "Pembayaran tidak dapat dimulai - periksa jumlahnya dan coba lagi.",
+  "Added to your bill.": "Ditambahkan ke tagihan Anda.",
+  "Request sent - the team will take care of it.": "Permintaan terkirim - tim akan menanganinya."
 }

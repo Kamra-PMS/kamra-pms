@@ -964,6 +964,157 @@ def request_guest_laundry(token: str, notes: str = "", express: int = 0):
 	return {"ok": True, "order": doc.name}
 
 
+# --- Guest self-service on the same check-in link: bill, pay, add-ons, requests.
+# The link's token is the only key and opens one booking. It stops working
+# when the stay ends (checked out, cancelled, no-show) and is replaced when
+# the desk changes the booking's guest.
+
+# what a guest may ask for: key -> (ticket subject, ticket category)
+GUEST_REQUESTS = {
+	"pillow": ("Extra pillow", "Housekeeping"),
+	"towels": ("Fresh towels", "Housekeeping"),
+	"cleaning": ("Room cleaning", "Housekeeping"),
+	"late_checkout": ("Late check-out", "Front Desk"),
+	"other": ("Guest request", "Front Desk"),
+}
+
+
+def _live_stay(token: str):
+	res = _res_by_token(token)
+	if res.status not in ("Confirmed", "Checked In"):
+		frappe.throw(_("This booking is no longer active."))
+	return res
+
+
+def _guest_bill(res) -> dict:
+	"""What the guest has paid and has left to pay. When a company or a group
+	pays the stay, only the guest's own bill is theirs to see and pay."""
+	from kamra.checkin import _billing
+	with act_as(GUEST_AGENT):
+		b = _billing(res)
+	due = flt(b["balance_due"])
+	if b["payer"] not in ("Guest", "OTA, guest pays here"):
+		due = flt(frappe.db.get_value(
+			"Folio", {"reservation": res.name, "folio_type": "Guest"}, "balance"))
+	return {"paid": flt(b["advance_paid"]), "balance_due": max(0.0, flt(due, 2))}
+
+
+def _can_pay_online(property: str) -> bool:
+	from kamra import localization as loc
+	return bool(loc.payment_gateways(loc.pack_for(property))
+	            and frappe.db.exists("Payment Gateway Settings",
+	                                 {"property": property, "enabled": 1}))
+
+
+def _public_addons(property: str) -> list[dict]:
+	"""The property's add-on catalogue, as the booking page shows it."""
+	return frappe.get_all(
+		"Experience",
+		filters={"property": property, "disabled": 0, "show_on_booking_page": 1},
+		fields=["name", "experience_name", "category", "price", "gst_rate",
+		        "duration", "description", "image_url"],
+		order_by="category asc, experience_name asc")
+
+
+@frappe.whitelist(allow_guest=True)
+@rate_limit(limit=120, seconds=3600)
+def guest_stay_info(token: str):
+	"""The guest's bill, the add-ons they can buy and the requests they sent,
+	for the self-service part of the check-in page."""
+	res = _live_stay(token)
+	bill = _guest_bill(res)
+	return {
+		"reservation": res.name,
+		"in_house": res.status == "Checked In",
+		**bill,
+		"can_pay": _can_pay_online(res.property) and bill["balance_due"] > 0,
+		"addons": _public_addons(res.property),
+		"booked_addons": [{"description": a.description, "qty": a.qty,
+		                   "amount": flt(a.amount)} for a in res.get("addons") or []],
+		"request_kinds": list(GUEST_REQUESTS),
+		"requests": frappe.get_all(
+			"Service Ticket", filters={"reservation": res.name, "source": "QR"},
+			fields=["subject", "status", "creation"], order_by="creation desc",
+			limit=20),
+	}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=10, seconds=3600)
+def guest_pay(token: str, amount: float = 0):
+	"""A gateway payment link for the balance, or a part of it. The money
+	posts to the folio when the gateway reports it paid (the payment-link
+	webhook), never on the page's word."""
+	from kamra.folio import open_folio
+	from kamra.payments import create_payment_link
+	res = _live_stay(token)
+	due = _guest_bill(res)["balance_due"]
+	amount = flt(amount, 2) or due
+	if due <= 0:
+		frappe.throw(_("Nothing is due on your bill."))
+	if amount <= 0 or amount > due:
+		frappe.throw(_("Enter an amount up to what is due."))
+	if not _can_pay_online(res.property):
+		frappe.throw(_("Online payment is not set up for this hotel."))
+	with act_as(GUEST_AGENT):
+		link = create_payment_link(open_folio(res), amount=amount, purpose="Stay bill")
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
+	return {"url": link["url"], "amount": link["amount"], "currency": link["currency"]}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=20, seconds=3600)
+def guest_add_addon(token: str, experience: str, qty: int = 1):
+	"""The guest buys an add-on from the catalogue. Priced from the catalogue
+	like an add-on chosen at booking, kept on the booking and posted to the
+	bill with its tax."""
+	from kamra.folio import addon_row, open_folio
+	res = _live_stay(token)
+	if experience not in {a.name for a in _public_addons(res.property)}:
+		frappe.throw(_("This add-on is not available."))
+	qty = min(max(cint(qty), 1), 20)
+	with act_as(GUEST_AGENT):
+		row = res.append("addons", addon_row(res.property, experience, qty))
+		row.db_insert()
+		open_folio(res)  # posts the add-on (and any other not yet posted)
+	from kamra.savings import log_action
+	log_action(
+		action_type="guest_addon",
+		reference_doctype="Reservation",
+		reference_name=res.name,
+		property=res.property,
+		minutes_saved=3,
+		rationale=f"Guest added {qty} x {row.description} from their stay link",
+		agent_name="Guest Self-Service",
+		channel="API",
+	)
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
+	return {"ok": True, **_guest_bill(res)}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=10, seconds=3600)
+def guest_request(token: str, kind: str, note: str = ""):
+	"""The guest asks for something. It becomes a service ticket on the
+	Requests board, like one the desk logs."""
+	from kamra.api import create_ticket
+	res = _live_stay(token)
+	if kind not in GUEST_REQUESTS:
+		frappe.throw(_("Choose what you need."))
+	note = (note or "").strip()[:500]
+	if kind == "other" and not note:
+		frappe.throw(_("Tell us what you need."))
+	subject, category = GUEST_REQUESTS[kind]
+	with act_as(GUEST_AGENT):
+		# ponytail: "QR" is the ticket source for guest self-service today;
+		# a separate "Guest link" source needs a schema change
+		out = create_ticket(res.property, f"{subject} ({res.guest_name})", category,
+		                    room=res.room, reservation=res.name, guest=res.guest,
+		                    description=note or None, source="QR")
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
+	return {"ok": True, "ticket": out["ticket"]}
+
+
 TOO_MANY_GUESTS = "The property cannot accommodate the number of people requested."
 
 

@@ -8711,29 +8711,11 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	# folio the moment it opens
 	if isinstance(addons, str):
 		addons = frappe.parse_json(addons)
-	from kamra.pricing import extra_net, listed_reading
-	reading = listed_reading(property)
+	from kamra.folio import addon_row
 	for a in addons or []:
-		exp = frappe.db.get_value(
-			"Experience", a.get("experience"),
-			["experience_name", "price", "gst_rate"], as_dict=True)
-		if not exp:
-			continue
-		qty = float(a.get("qty") or 1)
-		rate, levy_percent = float(exp.price or 0), 0
-		if reading["levy_on_extras"]:
-			# the add-on carries the levy: kept on it, as it was sold
-			rate = round(float(extra_net(property, rate, exp.gst_rate or 0, reading)), 6)
-			levy_percent = frappe.get_cached_value("Property", property, "room_levy_percent")
-		doc.append("addons", {
-			"experience": a["experience"],
-			"description": exp.experience_name,
-			"qty": qty,
-			"rate": rate,
-			"amount": qty * rate,
-			"gst_rate": float(exp.gst_rate or 0),
-			"levy_percent": levy_percent,
-		})
+		row = addon_row(property, a.get("experience"), float(a.get("qty") or 1))
+		if row:
+			doc.append("addons", row)
 
 	# Arrival, transport, purpose and service flags - the details a real
 	# front desk collects. Whitelisted so a caller can't set arbitrary fields.

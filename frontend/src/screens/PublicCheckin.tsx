@@ -9,6 +9,7 @@ import { IdDocumentField } from "../components/IdDocumentField"
 import NationalityList from "../components/NationalityList"
 import { normalizeNationality } from "../lib/nationalities"
 import { GuestLaundryCard } from "./laundry/GuestLaundryCard"
+import { GuestSelfServiceCard } from "./GuestSelfServiceCard"
 import { adoptUiLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { adoptGuestLanguage } from "../lib/dir"
@@ -269,6 +270,7 @@ export default function PublicCheckin() {
 
         {/* self-hides unless the reservation is actually Checked In - 
             stay.status here is the pre-check-in status, not the stay status */}
+        {token && <GuestSelfServiceCard token={token} />}
         {token && <GuestLaundryCard token={token} />}
 
         {done ? (

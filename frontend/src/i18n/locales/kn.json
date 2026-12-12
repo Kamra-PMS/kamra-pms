@@ -7425,5 +7425,22 @@
   "Tick each item when all of it is there. If some are missing, set how many are there.": "ಎಲ್ಲವೂ ಇದ್ದಾಗ ಪ್ರತಿ ವಸ್ತುವನ್ನು ಟಿಕ್ ಮಾಡಿ. ಕೆಲವು ಕಾಣೆಯಾಗಿದ್ದರೆ, ಎಷ್ಟು ಇವೆ ಎಂದು ಹೊಂದಿಸಿ.",
   "{time} has already passed today. Pick {now} or later.": "{time} ಇಂದು ಈಗಾಗಲೇ ಕಳೆದಿದೆ. {now} ಅಥವಾ ನಂತರದ ಸಮಯವನ್ನು ಆಯ್ಕೆಮಾಡಿ.",
   "{n} h": "{n} ಗಂಟೆ",
-  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ."
+  "New hours {from}-{to}. Press Set to save them; the price is worked out again for the new hours.": "ಹೊಸ ಸಮಯ {from}-{to}. ಉಳಿಸಲು ಹೊಂದಿಸಿ ಒತ್ತಿ; ಹೊಸ ಸಮಯಕ್ಕೆ ಬೆಲೆಯನ್ನು ಮತ್ತೆ ಲೆಕ್ಕಹಾಕಲಾಗುತ್ತದೆ.",
+  "Your bill": "ನಿಮ್ಮ ಬಿಲ್",
+  "Amount to pay": "ಪಾವತಿಸಬೇಕಾದ ಮೊತ್ತ",
+  "Pay online": "ಆನ್‌ಲೈನ್‌ನಲ್ಲಿ ಪಾವತಿಸಿ",
+  "Nothing is due right now.": "ಈಗ ಏನೂ ಬಾಕಿ ಇಲ್ಲ.",
+  "Add to your stay": "ನಿಮ್ಮ ವಾಸ್ತವ್ಯಕ್ಕೆ ಸೇರಿಸಿ",
+  "plus {rate}% tax": "ಜೊತೆಗೆ {rate}% ತೆರಿಗೆ",
+  "Ask the hotel": "ಹೋಟೆಲ್‌ಗೆ ಕೇಳಿ",
+  "Extra pillow": "ಹೆಚ್ಚುವರಿ ದಿಂಬು",
+  "Fresh towels": "ಸ್ವಚ್ಛ ಟವೆಲ್‌ಗಳು",
+  "Something else": "ಬೇರೆ ಏನಾದರೂ",
+  "Tell us what you need": "ನಿಮಗೆ ಏನು ಬೇಕು ಎಂದು ತಿಳಿಸಿ",
+  "Anything to add? (optional)": "ಇನ್ನೇನಾದರೂ ಸೇರಿಸಬೇಕೇ? (ಐಚ್ಛಿಕ)",
+  "Your message": "ನಿಮ್ಮ ಸಂದೇಶ",
+  "Couldn't send - please try again.": "ಕಳುಹಿಸಲು ಆಗಲಿಲ್ಲ - ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "Couldn't start the payment - check the amount and try again.": "ಪಾವತಿ ಪ್ರಾರಂಭಿಸಲು ಆಗಲಿಲ್ಲ - ಮೊತ್ತ ಪರಿಶೀಲಿಸಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "Added to your bill.": "ನಿಮ್ಮ ಬಿಲ್‌ಗೆ ಸೇರಿಸಲಾಗಿದೆ.",
+  "Request sent - the team will take care of it.": "ವಿನಂತಿ ಕಳುಹಿಸಲಾಗಿದೆ - ತಂಡ ಇದನ್ನು ನೋಡಿಕೊಳ್ಳುತ್ತದೆ."
 }
