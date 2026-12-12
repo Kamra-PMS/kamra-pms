@@ -123,6 +123,7 @@ kamra_localization = {
 	"Indonesia": "kamra.localization.indonesia",
 	"Thailand": "kamra.localization.thailand",
 	"Malaysia": "kamra.localization.malaysia",
+	"Singapore": "kamra.localization.singapore",
 	"United Arab Emirates": "kamra.localization.uae",
 	"Saudi Arabia": "kamra.localization.saudi",
 	"Brazil": "kamra.localization.brazil",

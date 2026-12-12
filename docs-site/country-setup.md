@@ -12,7 +12,7 @@ create the property selects its *localization pack*, and the pack decides:
 | Invoices | the invoice title and, where the law requires it, e-invoicing (Saudi Arabia: ZATCA) |
 
 Packs today: **Brazil, China (payment methods only), Germany, India, Indonesia, Malaysia, Nicaragua,
-Philippines, Saudi Arabia, Thailand and the United Arab Emirates**. Any
+Philippines, Saudi Arabia, Singapore, Thailand and the United Arab Emirates**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
 Germany charges 7% MwSt on short-term lodging and 19% on food, drink and
 other guest services. Invoices use MwSt wording and the USt-IdNr. The pack
@@ -42,6 +42,7 @@ issued.
 | UAE | Emirates ID, Passport, GCC ID, Driving License | Cash, Card, Bank Transfer |
 | Indonesia | KTP, Passport, KITAS, Driving License | Cash, Card, QRIS, Bank Transfer |
 | Thailand | Thai ID Card, Passport, Driving License | Cash, Card, Bank Transfer |
+| Singapore | NRIC, FIN, Passport | Cash, Card (incl. NETS), Bank Transfer (incl. PayNow) |
 | Malaysia | MyKad, Passport, Driving License | Cash, Card, Bank Transfer |
 | Philippines | PhilSys National ID, Passport, Driver's License, UMID, SSS, PRC, PhilHealth, Postal ID, Senior Citizen ID, PWD ID, ACR I-Card | Cash, Card (incl. GCash and Maya), Bank Transfer |
 | China | Passport, National ID, Driving License | Cash, Card, Alipay, WeChat Pay, Bank Transfer |
@@ -60,7 +61,7 @@ buttons are hidden and the API refuses the call.
 | --- | --- | --- | --- |
 | India | Razorpay, Cashfree | GSTR-1 (`gstr1_rows`) | Form C for foreign nationals (named in the privacy notice) |
 | Saudi Arabia | - | - | ZATCA e-invoicing (below); Shomoos guest registration (named in the privacy notice) |
-| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Thailand, UAE, Other | - | - | - |
+| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Singapore, Thailand, UAE, Other | - | - | - |
 
 ### India: payment links
 
@@ -87,11 +88,30 @@ every quote and posted as its own line with each room night, so the invoice
 shows it and the ledger books it apart from room revenue. Saudi Arabia and
 the UAE pre-fill the name *Municipality fee*. Germany pre-fills *City tax*
 (the municipal overnight levy: Übernachtungssteuer, Beherbergungssteuer or
-Kurtaxe). Set the rate your city charges. The Philippines pack does not
+Kurtaxe). Set the rate your city charges. Singapore pre-fills *Service charge* at
+10%, with GST applied to it (see below). The Philippines pack does not
 name a local levy.
 City business tax is paid by the hotel, not added to the guest's rate. If
 a city ordinance charges guests a fee, type its name and percent here, or
 post a flat fee as a charge.
+
+### Singapore: service charge and GST
+
+A new Singapore property starts with a 10% **Service charge** as its room
+levy, and **Tax applies to the levy** on. Each room night then bills the
+room, the service charge as its own line, and 9% GST on both: a 100 room
+bills 10 service charge and 9.90 GST, 119.90 in all.
+
+- No service charge: set **Levy** to 0 in *Settings → Finance → Fees &
+  levies*. IRAS then expects prices shown with GST: turn on **Displayed
+  rates include tax** in *Settings → Finance → Room tax*.
+- Service charge on meals and extras posted to the room too: turn off
+  **Levy applies to room only**. Restaurant and banquet bills keep their own
+  service charge.
+- The bill is titled *Tax Invoice* and shows your GST registration number.
+  Type it in *Settings → Property → Tax registration number*.
+- Not GST-registered: type 0 in *Room Types → Tax %* and leave the GST
+  registration number blank.
 
 ### City tax as a fixed amount
 

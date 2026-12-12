@@ -595,9 +595,12 @@ def _apply_country_defaults(p: dict):
 	# defaults to India's 18 (packs that read gst_rate_low then see their own)
 	if p.get("gst_rate_low") in (None, "") and getattr(pack, "DEFAULT_VAT", None):
 		p["gst_rate_low"] = float(pack.DEFAULT_VAT)
-	# the levy's name follows the country; its % is the operator's to set
+	# the levy's name follows the country; its % is the operator's to set,
+	# unless the pack names a customary one (Singapore's 10% service charge)
 	if not p.get("room_levy_label") and getattr(pack, "ROOM_LEVY_LABEL", None):
 		p["room_levy_label"] = pack.ROOM_LEVY_LABEL
+	if p.get("room_levy_percent") in (None, "") and getattr(pack, "ROOM_LEVY_PERCENT", None):
+		p["room_levy_percent"] = float(pack.ROOM_LEVY_PERCENT)
 
 
 def default_floor(room_number: str) -> str:
