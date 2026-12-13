@@ -14,6 +14,13 @@ app_logo_url = "/assets/kamra/kamra-mark.svg"
 app_icon = "octicon octicon-home"
 app_color = "#1E7B4F"
 
+# Browser-tab icon and Desk loading splash for every site, so new installs
+# don't show Frappe's defaults (Website Settings can still override).
+website_context = {
+	"favicon": "/assets/kamra/kamra-mark.svg",
+	"splash_image": "/assets/kamra/kamra-mark.svg",
+}
+
 # The product UI is the React SPA at /kamra; surface it in the Apps launcher
 # (and the /apps grid) so users land on it instead of the Desk.
 add_to_apps_screen = [
