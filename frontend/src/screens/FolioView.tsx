@@ -248,7 +248,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   useUILanguage()
   return (
     <div className="flex gap-2">
-      <dt className="w-24 shrink-0 text-zinc-500">{translate(label)}</dt>
+      <dt className="w-32 shrink-0 break-words text-zinc-500">{translate(label)}</dt>
       <dd className="min-w-0">{children}</dd>
     </div>
   )
@@ -472,6 +472,8 @@ export default function FolioView() {
   // the server sends charges enriched with their service code; fall back
   // to the raw folio rows so a cached older payload still renders
   const lines = data.lines ?? folio.charges.map((c) => ({ ...c, row: c.name, qty: 1, rate: c.amount, service_code: null }))
+  // the tax code column prints only where there is a code to print (SAC / HSN)
+  const coded = lines.some((l) => l.service_code)
   const taxRows = data.tax_summary ?? []
   // a bill with no tax on any line prints no tax columns or totals
   const taxed = Number(folio.tax_total) !== 0 ||
@@ -851,9 +853,11 @@ export default function FolioView() {
         )
       })()}
 
-      {/* printable document */}
-      <Card className="print:border-0 print:shadow-none">
-        <CardContent className="py-6">
+      {/* printable document. Paper is much narrower than a desktop screen, so
+          it prints at three quarters size to keep the layout the screen shows,
+          with the screen's shading. The page has its own margins. */}
+      <Card className="print:border-0 print:shadow-none print:[zoom:0.75] print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]">
+        <CardContent className="py-6 print:p-0">
           <div className="mb-4 flex items-center justify-center gap-3">
             <span
               className={
@@ -874,8 +878,8 @@ export default function FolioView() {
               )}
             </span>
           </div>
-          <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-zinc-200 pb-5">
-            <div className="flex items-start gap-3">
+          <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-zinc-200 pb-5 print:flex-nowrap">
+            <div className="flex items-start gap-3 print:min-w-0">
               {property.logo_url && (
                 <img
                   src={property.logo_url}
@@ -907,7 +911,7 @@ export default function FolioView() {
                 </p>
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-right print:shrink-0">
               <p className="font-mono text-lg font-semibold">
                 {doc?.number ?? folio.invoice_number ?? folio.name}
               </p>
@@ -1172,15 +1176,17 @@ export default function FolioView() {
                 })()}
                 <table className="mb-5 w-full text-sm">
                   <thead>
-                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500 print:whitespace-nowrap">
                       {open && (
                         <th className="w-6 py-2 pr-2 print:hidden" aria-label={t("Select")} />
                       )}
                       <th className="py-2 pr-3">{t("Date")}</th>
                       <th className="py-2 pr-3">{t("Item")}</th>
-                      <th className="hidden py-2 pr-3 print:table-cell">
-                        {doc?.service_code_label ?? t("SAC")}
-                      </th>
+                      {coded && (
+                        <th className="hidden py-2 pr-3 print:table-cell">
+                          {doc?.service_code_label ?? t("SAC")}
+                        </th>
+                      )}
                       <th className="py-2 pr-3 text-right">{t("Amount {cur}", { cur: cur() })}</th>
                       {taxed && <th className="py-2 pr-3 text-right">{taxLabel()} %</th>}
                       {taxed && <th className="py-2 pr-3 text-right">{taxLabel()} {cur()}</th>}
@@ -1215,7 +1221,7 @@ export default function FolioView() {
                               />}
                             </td>
                           )}
-                          <td className="py-2 pr-3 text-zinc-500">{c.posting_date}</td>
+                          <td className="py-2 pr-3 text-zinc-500 print:whitespace-nowrap">{c.posting_date}</td>
                           <td className="py-2 pr-3">
                             {/* on the guest's bill an allowance reads as a discount */}
                             <span className="font-medium">{translate(c.charge_type === "Allowance" ? "Discount" : c.charge_type)}</span>
@@ -1233,9 +1239,11 @@ export default function FolioView() {
                               </Link>
                             )}
                           </td>
-                          <td className="hidden py-2 pr-3 font-mono text-xs text-zinc-400 print:table-cell">
-                            {lines.find((l) => l.row === c.name)?.service_code ?? ""}
-                          </td>
+                          {coded && (
+                            <td className="hidden py-2 pr-3 font-mono text-xs text-zinc-400 print:table-cell">
+                              {lines.find((l) => l.row === c.name)?.service_code ?? ""}
+                            </td>
+                          )}
                           <td className="py-2 pr-3 text-right">{inr(c.amount)}</td>
                           {taxed && <td className="py-2 pr-3 text-right">{c.gst_rate}%</td>}
                           {taxed && <td className="py-2 pr-3 text-right">{inr(c.gst_amount)}</td>}
