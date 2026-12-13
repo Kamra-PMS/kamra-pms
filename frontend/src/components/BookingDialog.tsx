@@ -2810,20 +2810,6 @@ export function BookingDialog(props: {
                     {t("Waitlist")}
                   </Button>
                 </div>
-                {deskFeatures?.turnaways && (
-                  <TurnawayLogger
-                    soldOut={saleState(sales?.[form.room_type]) === "sold_out"}
-                    source={walkIn ? "Walk-in" : viaName ? "OTA" : "Phone"}
-                    stay={{
-                      arrival_date: form.check_in_date,
-                      nights: Math.max(1, Number(form.nights) || 1),
-                      room_type: form.room_type,
-                      rooms: 1 + moreRooms.length,
-                      adults: Number(form.adults) || 0,
-                      children: Number(form.children) || 0,
-                    }}
-                  />
-                )}
                 {moreRooms.length === 0 && (
                   <div className="flex items-center gap-2">
                     <Button
@@ -2850,6 +2836,20 @@ export function BookingDialog(props: {
                   </div>
                 )}
                 </>
+                )}
+                {deskFeatures?.turnaways && (
+                  <TurnawayLogger
+                    soldOut={saleState(sales?.[form.room_type]) === "sold_out"}
+                    source={walkIn ? "Walk-in" : viaName ? "OTA" : "Phone"}
+                    stay={{
+                      arrival_date: form.check_in_date,
+                      nights: Math.max(1, Number(form.nights) || 1),
+                      room_type: form.room_type,
+                      rooms: 1 + moreRooms.length,
+                      adults: Number(form.adults) || 0,
+                      children: Number(form.children) || 0,
+                    }}
+                  />
                 )}
               </div>
             </aside>
