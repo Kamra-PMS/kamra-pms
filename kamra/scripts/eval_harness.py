@@ -14093,6 +14093,50 @@ def t_mcp_hurdle_rates():
 				frappe.delete_doc("Hurdle Rate", hname, force=True, ignore_permissions=True)
 
 
+@check("MCP holiday packages: list and update rates/nights by name or ID")
+def t_mcp_holiday_packages():
+	from kamra.mcp_tools import BY_NAME, IDEMPOTENT, call_tool
+
+	list_spec = BY_NAME["list_holiday_packages"]
+	upd_spec = BY_NAME["update_holiday_package"]
+	assert not list_spec.mutating and upd_spec.mutating
+	assert "update_holiday_package" in IDEMPOTENT
+
+	pkg_name = None
+	try:
+		pkg = frappe.get_doc({
+			"doctype": "Holiday Package",
+			"property": P,
+			"package_name": "Eval Revellion 2036",
+			"room_type": RT,
+			"start_date": "2036-12-30",
+			"end_date": "2037-01-01",
+			"package_nights": 3,
+			"price_2_pax": 2000,
+			"price_3_pax": 2600,
+			"disabled": 0,
+		}).insert(ignore_permissions=True)
+		pkg_name = pkg.name
+
+		listed = call_tool(list_spec, {}, P)
+		assert any(p["name"] == pkg_name for p in listed["packages"]), listed
+
+		res = call_tool(upd_spec, {
+			"package": "Eval Reveillon 2036",
+			"price_2_pax": 2400,
+			"price_3_pax": 3100,
+			"reason": "eval package rate update",
+		}, P)
+		assert res["updated"] and res["package"] == pkg_name, res
+		assert res["after"]["price_2_pax"] == 2400.0 and res["after"]["price_3_pax"] == 3100.0, res
+
+		_refused(call_tool, upd_spec, {"package": pkg_name}, P)
+		_refused(call_tool, upd_spec, {"package": pkg_name, "price_2_pax": -5}, P)
+	finally:
+		if pkg_name and frappe.db.exists("Holiday Package", pkg_name):
+			frappe.delete_doc("Holiday Package", pkg_name, force=True, ignore_permissions=True)
+
+
 # --- desk extras: house accounts and loyalty points (#535) ---
 
 def _guest_ledger(folio):
@@ -14310,7 +14354,7 @@ def execute():
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
-		           t_mcp_hurdle_rates, t_payment_link_amount, t_void_payment):
+		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

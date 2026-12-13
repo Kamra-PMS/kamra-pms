@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **658 endpoints**, generated from the source
+the UI and the AI use. **661 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -119,6 +119,45 @@ hand on the same dates is left as it is.
 | `reason` | no | `''` |
 | `agent` | no | `None` |
 | `days_of_week` | no | `None` |
+
+### `kamra.api.list_holiday_packages`
+
+**GET/POST** · permission: `Rate Plan: view_rates` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+List Holiday Packages configured for a property (rates by occupancy, dates, nights, terms).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `include_disabled` | no | `False` |
+
+### `kamra.api.update_holiday_package`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Update rates, duration, dates, or terms of an existing Holiday Package (e.g. PKG-00013 / Revellion).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `package` | yes |  |
+| `price_1_pax` | no | `None` |
+| `price_2_pax` | no | `None` |
+| `price_3_pax` | no | `None` |
+| `price_4_pax` | no | `None` |
+| `price_5_pax` | no | `None` |
+| `extra_adult_price` | no | `None` |
+| `child_price` | no | `None` |
+| `package_nights` | no | `None` |
+| `extra_night_percent` | no | `None` |
+| `extra_night_price` | no | `None` |
+| `ota_daily_rate` | no | `None` |
+| `advance_percent` | no | `None` |
+| `start_date` | no | `None` |
+| `end_date` | no | `None` |
+| `inclusions` | no | `None` |
+| `disabled` | no | `None` |
+| `reason` | no | `''` |
 
 ### `kamra.api.owner_briefing`
 
@@ -3969,6 +4008,22 @@ error}]} names every bad row (row counts from 0). dry_run=1 checks only.
 | `property` | yes |  |
 | `rows` | yes |  |
 | `dry_run` | no | `0` |
+
+### `kamra.rates.set_night_occupancy`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Set the one-guest price and the price per adult beyond the base
+occupancy for each of `nights` ([{room_type, date}]). A blank (or 0) one
+keeps the room type's; both blank removes the night's own prices. Checked
+as a typed night price is, for every night before any is written.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `nights` | yes |  |
+| `single_occupancy_price` | no | `None` |
+| `extra_adult_price` | no | `None` |
 
 ### `kamra.rates.set_night_restrictions`
 
