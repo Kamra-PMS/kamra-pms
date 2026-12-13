@@ -58,6 +58,30 @@ class RoomType(Document):
 			if clash:
 				frappe.throw(frappe._("Room type code {0} is already used at this property.")
 				             .format(self.room_type_code))
+		self.validate_parent_room_type()
+
+	def validate_parent_room_type(self):
+		"""A room type priced from another one: same property, one level only
+		(the one it follows is priced on its own), and its base price kept as
+		the other's base price moved by the difference."""
+		from frappe import _
+
+		from kamra.pricing import derived_price
+
+		if not self.parent_room_type:
+			return
+		parent = frappe.db.get_value("Room Type", self.parent_room_type,
+		                             ["property", "parent_room_type", "base_price"], as_dict=True)
+		if self.parent_room_type == self.name or not parent or parent.property != self.property:
+			frappe.throw(_("Pick another room type of this property for the price to follow."))
+		if parent.parent_room_type:
+			frappe.throw(_("{0} follows another room type itself. Pick a room type that is priced on its own.")
+			             .format(self.parent_room_type))
+		if not self.is_new() and frappe.db.exists("Room Type", {"parent_room_type": self.name}):
+			frappe.throw(_("Other room types follow this one, so it has to be priced on its own."))
+		if self.derived_adjustment_type != "Amount" and frappe.utils.flt(self.derived_adjustment_value) <= -100:
+			frappe.throw(_("The difference must be above -100%."))
+		self.base_price = round(float(derived_price(self, parent.base_price)), 2)
 
 	def _renamed_to(self) -> str | None:
 		"""The ID this room type should have now that its code changed, or None.
@@ -75,6 +99,12 @@ class RoomType(Document):
 			frappe.rename_doc("Room Type", self.name, new_name, force=True,
 			                  show_alert=False)
 			self.name = new_name
+		# room types that follow this one keep their base price in step
+		from kamra.pricing import derived_price
+		for child in frappe.get_all("Room Type", filters={"parent_room_type": self.name},
+		                            fields=["name", "derived_adjustment_type", "derived_adjustment_value"]):
+			frappe.db.set_value("Room Type", child.name, "base_price",
+			                    round(float(derived_price(child, self.base_price)), 2))
 		# Villa room types get a whole_property Sellable Unit (ADR-001).
 		if self.room_category == "Villa":
 			try:

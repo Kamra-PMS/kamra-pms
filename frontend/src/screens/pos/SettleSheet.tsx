@@ -3,7 +3,7 @@
  * charge and complimentary close. Opens over the till (POSNext-style pay
  * dialog) so the bill column stays readable.
  */
-import { useEffect, useState } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { BedDouble, Gift, X } from "lucide-react"
 import { Button } from "../../components/ui/button"
 import { cn } from "../../lib/utils"
@@ -47,6 +47,7 @@ export default function SettleSheet({
   onChargeToRoom,
   onSettleNc,
   onClose,
+  companyBill,
 }: {
   subtitle: string
   grandLabel: string
@@ -70,6 +71,8 @@ export default function SettleSheet({
   onChargeToRoom: () => void
   onSettleNc: () => void
   onClose: () => void
+  /** "Bill to a company" (CompanyBill): offered for a bill that is not on a room */
+  companyBill?: ReactNode
 }) {
   const { t } = useT()
 
@@ -232,6 +235,7 @@ export default function SettleSheet({
                   )}
                 </div>
               )}
+              {!room && companyBill}
 
               <Button
                 variant="outline"

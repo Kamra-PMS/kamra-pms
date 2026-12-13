@@ -26,7 +26,7 @@ const inputCls =
   "focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
 
 export default function VoidApproval({
-  outlet, title, kitchenCount, canApprove, busy, confirmLabel, onConfirm, onClose,
+  outlet, title, kitchenCount, canApprove, busy, confirmLabel, onConfirm, onClose, approvalNote,
 }: {
   outlet: string
   title: string
@@ -38,9 +38,11 @@ export default function VoidApproval({
   confirmLabel: string
   onConfirm: (a: VoidArgs) => void
   onClose: () => void
+  /** a supervisor approves whatever the kitchen has, and this says why */
+  approvalNote?: string
 }) {
   const { t } = useT()
-  const needsApproval = kitchenCount > 0
+  const needsApproval = kitchenCount > 0 || !!approvalNote
   const [reason, setReason] = useState("")
   const [code, setCode] = useState("")
   const [codes, setCodes] = useState<ReasonCode[]>([])
@@ -78,7 +80,7 @@ export default function VoidApproval({
         <p className="flex gap-1.5 text-xs text-rose-800">
           <AlertTriangle className="mt-0.5 size-3.5 shrink-0" aria-hidden />
           <span>
-            {t("The kitchen already has {n} item(s). They are voided, not deleted: the kitchen is told to stop, and a supervisor approves.", { n: kitchenCount })}
+            {approvalNote ?? t("The kitchen already has {n} item(s). They are voided, not deleted: the kitchen is told to stop, and a supervisor approves.", { n: kitchenCount })}
           </span>
         </p>
       ) : (

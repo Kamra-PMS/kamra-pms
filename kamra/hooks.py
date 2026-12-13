@@ -65,6 +65,9 @@ scheduler_events = {
 			"kamra.auto_stay.run_auto_stays",
 			# day-use past planned ETD → front-desk bell once per stay
 			"kamra.day_use.alert_overdue_day_use",
+			# check-in welcome and check-out thank-you to guests (off unless
+			# a property turns them on)
+			"kamra.guest_messages.run_stay_messages",
 		],
 		# 08:30 - the banquet team's morning list: follow-ups gone quiet,
 		# tentative holds about to lapse, payments due, event orders missing
@@ -294,7 +297,7 @@ _PROPERTY_SCOPED = (
 	"Agent Action Log", "AI Assistant Settings", "Allowance Request", "Banquet Checklist Template",
 	"Banquet Dish", "Banquet Function Task", "Banquet Menu",
 	"Banquet Service Item", "Cancelled Invoice", "Cash Transfer", "Cashier", "Cashier Session", "Cashier Terminal",
-	"Cashier Transaction", "Channel ARI Outbox", "Channel Manager Connection",
+	"Cashier Transaction", "Channel ARI Outbox", "Channel Manager Connection", "Cleaning Checklist",
 	"Channel Provider Connection", "City Ledger Account", "City Ledger Entry",
 	"Copilot Conversation", "Credit Note", "Discount Voucher", "ERPNext Sync Log", "Exchange Rate",
 	"Exchange Transaction", "Experience", "External POS Charge", "Floor", "Folio", "Folio Ledger Entry",
@@ -310,7 +313,7 @@ _PROPERTY_SCOPED = (
 	"Recreation Membership", "Recreation Plan", "Recreation Therapist",
 	"Recreation Treatment", "Recreation Visit",
 	"Reservation",
-	"Long Stay Discount", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season",
+	"Booking Window Discount", "Long Stay Discount", "Night Occupancy Price", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season", "Stay Message",
 	"Security Deposit", "Sellable Unit", "Service Ticket", "Shift Handover", "SOP Template", "Ticket Event",
 	"Tax Withheld", "Transaction Code", "Turnaway", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
 	"WhatsApp Message", "ZATCA Invoice", "ZATCA Settings",
@@ -376,6 +379,8 @@ for _dt, _events in {
 		_have = doc_events.setdefault(_dt, {}).get(_event)
 		doc_events[_dt][_event] = ([_have] if _have else []) + [f"kamra.notifications.{_fn}"]
 doc_events["Kamra Notification"] = {"after_insert": "kamra.realtime.notify"}
+# a masked guest phone or email saved back keeps the stored one
+doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
 
 # A reservation booked/modified/cancelled moves availability, so fan the new
 # numbers out to the channel manager (Pipeline 1). Runs alongside the realtime
@@ -398,7 +403,7 @@ doc_events["Reservation"] = {
 # What moves availability or price queues an ARI change for the connections
 # with an outbox (kamra.channel_ari: only changes, in ranges, under the
 # provider's rate limit). Reservations go through on_reservation_change.
-for _doctype in ("Season", "Rate Restriction", "Rate Plan", "Room Type", "Hurdle Rate", "Rate Guardrail",
+for _doctype in ("Season", "Rate Restriction", "Night Occupancy Price", "Rate Plan", "Room Type", "Hurdle Rate", "Rate Guardrail",
                  "Room", "Room Block", "Channel Room Mapping"):
 	_events = doc_events.setdefault(_doctype, {})
 	for _event in ("on_update", "after_insert", "on_trash"):
@@ -493,9 +498,13 @@ before_request = [
 	"kamra.channels.aiosell.preserve_webhook_auth",
 	# the public demo shows the maintenance page while it rebuilds
 	"kamra.demo_guard.block_while_rebuilding",
+	# a masked guest phone or email sent back means "unchanged"
+	"kamra.guest_contact.drop_masked_input",
 ]
 after_request = [
 	"kamra.mcp_http.after_request",
+	# guest phone and email masked for roles without Guest: View Contact
+	"kamra.guest_contact.mask_response",
 	# every service account call goes in the Agent Action Log
 	"kamra.service_accounts.after_request",
 ]

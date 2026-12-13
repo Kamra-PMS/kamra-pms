@@ -232,7 +232,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
               <select value={mode} onChange={(e) => setMode(e.target.value)}
                 aria-label={t("Payment mode")} className={selectCls}>
                 <option value="">{t("All payment modes")}</option>
-                {[...locale().outlet_payment_modes, "Room"].map((m) => <option key={m} value={m}>{m === "Room" ? t("Posted to room") : m}</option>)}
+                {[...locale().outlet_payment_modes, "Room", "Company"].map((m) => <option key={m} value={m}>{m === "Room" ? t("Posted to room") : m === "Company" ? t("Billed to company") : m}</option>)}
               </select>
             </div>
 
@@ -263,7 +263,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
                   </>
                 )}
                 {Object.entries(totals.by_mode).map(([m, v]) => (
-                  <Tile key={m} title={t(m === "Room" ? "Posted to room" : m)} value={`${cur()}${money(v)}`} />
+                  <Tile key={m} title={t(m === "Room" ? "Posted to room" : m === "Company" ? "Billed to company" : m)} value={`${cur()}${money(v)}`} />
                 ))}
                 {totals.cancelled > 0 && (
                   <Tile title={t("Cancelled")} value={`${cur()}${money(totals.cancelled)}`} tone="rose" />
@@ -319,7 +319,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
                           <td className="px-3 py-2 text-zinc-600">{r.room_no ? `${t("Room")} ${r.room_no}` : r.table_no ?? ""}</td>
                           <td className="max-w-[12rem] truncate px-3 py-2 text-zinc-700">{r.who ?? ""}</td>
                           <td className="px-3 py-2 text-end tabular-nums text-zinc-600">{r.items}</td>
-                          <td className="px-3 py-2 text-zinc-600">{r.state === "room" ? t("Posted to room") : r.state === "paid" ? translate(r.payment_mode) ?? "" : ""}</td>
+                          <td className="px-3 py-2 text-zinc-600">{r.state === "room" ? t("Posted to room") : r.state === "company" ? t("Billed to company") : r.state === "paid" ? translate(r.payment_mode) ?? "" : ""}</td>
                           <td className="max-w-[10rem] px-3 py-2 text-xs text-zinc-600">
                             <div className="truncate">{r.served_by ?? ""}</div>
                             {r.cashier && <div className="truncate text-zinc-400">{t("Cashier: {name}", { name: r.cashier })}</div>}
@@ -371,6 +371,7 @@ export default function OrderHistory({ outlet, onClose, onOpenBill }: {
                           {r.order_type ? <span>· {t(r.order_type)}</span> : null}
                           {r.state === "paid" && r.payment_mode ? <span>· {translate(r.payment_mode)}</span> : null}
                           {r.state === "room" ? <span>· {t("Posted to room")}</span> : null}
+                          {r.state === "company" ? <span>· {t("Billed to company")}</span> : null}
                           {r.served_by ? <span>· {r.served_by}</span> : null}
                         </div>
                         <span className="mt-2 inline-block rounded-lg border border-zinc-300 px-3 py-1 text-xs font-semibold text-zinc-700">

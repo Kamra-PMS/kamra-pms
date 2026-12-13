@@ -11,6 +11,22 @@ upgrade-breaking changes (removed doctypes / API contracts).
 
 ### Features
 
+* **housekeeping:** select many rooms on the Housekeeping Board and set status or assign them at once ([#902](https://github.com/Kamra-PMS/kamra-pms/pull/902))
+* **folio:** payment link for part of the balance, and void a payment posted in error with a supervisor ([#903](https://github.com/Kamra-PMS/kamra-pms/pull/903))
+* **guests:** the check-in link also shows the bill, takes payment, sells add-ons and sends requests ([#904](https://github.com/Kamra-PMS/kamra-pms/pull/904))
+* **desk:** hold a booking as an enquiry with an expiry timer ([#906](https://github.com/Kamra-PMS/kamra-pms/pull/906))
+* **billing:** tax-exempt guests, companies and stays, with the reason on the invoice ([#907](https://github.com/Kamra-PMS/kamra-pms/pull/907))
+* **guests:** automatic confirmation, pre-arrival, welcome and thank-you messages by email and WhatsApp ([#908](https://github.com/Kamra-PMS/kamra-pms/pull/908))
+* **pos:** bill a restaurant bill to a company's account ([#909](https://github.com/Kamra-PMS/kamra-pms/pull/909))
+* **rates:** occupancy prices per night, cut-off and max advance restrictions ([#910](https://github.com/Kamra-PMS/kamra-pms/pull/910))
+* **tape chart:** day to month views, block a room from a cell, a waiting list and free rooms when one is taken ([#912](https://github.com/Kamra-PMS/kamra-pms/pull/912))
+* **revenue:** pickup, booking window, a demand-tier simulator and group KPIs against last year ([#913](https://github.com/Kamra-PMS/kamra-pms/pull/913))
+* **channels:** markup per OTA mapping, a room cap per channel and rooms kept for direct sales ([#914](https://github.com/Kamra-PMS/kamra-pms/pull/914))
+* **folio:** notes, documents and audit tabs, and add-ons that post as credits ([#915](https://github.com/Kamra-PMS/kamra-pms/pull/915))
+* **desk:** cancel and no-show fee choices, check-in held while the night audit is overdue, and today's booking tiles ([#916](https://github.com/Kamra-PMS/kamra-pms/pull/916))
+* **housekeeping:** cleaning checklists per room type; **pos:** guest QR ordering that staff accept ([#917](https://github.com/Kamra-PMS/kamra-pms/pull/917))
+* **rates:** room types priced from another, early-bird and last-minute discounts, and Excel export and import ([#919](https://github.com/Kamra-PMS/kamra-pms/pull/919))
+* **access:** hide guest phone and email from chosen roles, and copy a role ([#920](https://github.com/Kamra-PMS/kamra-pms/pull/920))
 * **payments:** a property's own payment methods (Settings → Finance → Payment methods), recorded as Other with the name kept ([#814](https://github.com/Kamra-PMS/kamra-pms/issues/814))
 * **booking engine:** search across properties on /book by place, dates and guests, with optional distance and a map ([#868](https://github.com/Kamra-PMS/kamra-pms/issues/868))
 * **recreation:** overview dashboard, schedule by facility and therapist, booking statuses, membership freeze and extend, and a check-in desk ([#877](https://github.com/Kamra-PMS/kamra-pms/issues/877))

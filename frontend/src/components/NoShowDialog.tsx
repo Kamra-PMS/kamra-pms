@@ -21,12 +21,16 @@ interface Preview {
   fee_basis: string
   fee_amount: number
   fee_total: number
+  one_night_total: number
+  balance: number
   paid: number
   credit_after: number
   credit_default: CreditAction
 }
 
 type CreditAction = "Refund" | "Keep as forfeited deposit"
+type FeeOption = "policy" | "one_night" | "none"
+type Nights = "void_all" | "keep_first"
 
 const inputCls =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:outline-2 focus:outline-offset-1 focus:outline-brand-600"
@@ -41,6 +45,10 @@ export default function NoShowDialog(props: {
   const { payment_modes } = useLocale()
   const [pre, setPre] = useState<Preview | null>(null)
   const [reason, setReason] = useState("")
+  const [feeOption, setFeeOption] = useState<FeeOption>("policy")
+  const [nights, setNights] = useState<Nights>("void_all")
+  // leaving the policy needs a reason on the record
+  const custom = feeOption !== "policy" || nights !== "void_all"
   const [credit, setCredit] = useState(0)
   const [action, setAction] = useState<CreditAction>("Refund")
   const [creditReason, setCreditReason] = useState("")
@@ -74,6 +82,8 @@ export default function NoShowDialog(props: {
       const out = await call<{ credit: number }>("kamra.night_audit.eod_mark_no_show", {
         reservation: props.reservation,
         reason: reason.trim() || undefined,
+        fee_option: feeOption,
+        nights,
       })
       if (out.credit > 0) setCredit(out.credit)
       else props.onDone()
@@ -102,6 +112,12 @@ export default function NoShowDialog(props: {
       : pre.fee === "waived"
         ? t("No fee: waived for this booking ({why}).", { why: pre.fee_reason })
         : t("No fee: the property's no-show policy charges nothing.")
+
+  // what this choice posts, with tax, and the credit it leaves
+  const chosenTotal = !pre ? 0
+    : nights === "keep_first" || feeOption === "one_night" ? pre.one_night_total
+      : feeOption === "none" ? 0 : pre.fee_total
+  const creditAfter = pre ? Math.max(0, -(pre.balance + chosenTotal)) : 0
 
   const close = credit > 0 ? props.onDone : props.onClose
 
@@ -153,17 +169,46 @@ export default function NoShowDialog(props: {
           ) : pre ? (
             <>
               <p className="text-zinc-700">{feeLine}</p>
+              <div role="radiogroup" aria-label={t("Nights")} className="space-y-1.5">
+                {([
+                  ["void_all", t("Void all remaining nights")],
+                  ["keep_first", t("Keep the first night ({amount} with tax), void the rest", { amount: fmtMoney(pre.one_night_total) })],
+                ] as [Nights, string][]).map(([k, label]) => (
+                  <label key={k} className="flex items-center gap-2">
+                    <input type="radio" name="ns-nights" className="size-4 accent-brand-600"
+                      checked={nights === k} onChange={() => setNights(k)} />
+                    {label}
+                  </label>
+                ))}
+              </div>
+              {nights === "void_all" && (
+                <div role="radiogroup" aria-label={t("No-show fee")} className="space-y-1.5 border-t border-zinc-100 pt-2">
+                  {([
+                    ["policy", t("Charge per policy ({amount})", { amount: fmtMoney(pre.fee_total) })],
+                    ["one_night", t("Charge one night ({amount})", { amount: fmtMoney(pre.one_night_total) })],
+                    ["none", t("Charge nothing (logged - manager's call)")],
+                  ] as [FeeOption, string][]).map(([k, label]) => (
+                    <label key={k} className="flex items-center gap-2">
+                      <input type="radio" name="ns-fee" className="size-4 accent-brand-600"
+                        checked={feeOption === k} onChange={() => setFeeOption(k)} />
+                      {label}
+                    </label>
+                  ))}
+                </div>
+              )}
               <p className="text-zinc-700">
                 {pre.paid > 0
-                  ? pre.credit_after > 0
+                  ? creditAfter > 0
                     ? t("Paid {paid}. The fee comes out of it; {left} stays as credit, to refund or keep next.", {
-                        paid: fmtMoney(pre.paid), left: fmtMoney(pre.credit_after),
+                        paid: fmtMoney(pre.paid), left: fmtMoney(creditAfter),
                       })
                     : t("Paid {paid}. It goes against the fee.", { paid: fmtMoney(pre.paid) })
                   : t("Nothing paid in advance.")}
               </p>
               <p className="text-zinc-500">{t("The room goes back on sale now, here and on the channels.")}</p>
-              <input className={inputCls} placeholder={t("Note (optional)")} value={reason}
+              <input className={inputCls} value={reason}
+                placeholder={custom ? t("Reason (required, goes on the record)") : t("Note (optional)")}
+                aria-label={custom ? t("Reason (required, goes on the record)") : t("Note (optional)")}
                 onChange={(e) => setReason(e.target.value)} />
             </>
           ) : (
@@ -184,7 +229,7 @@ export default function NoShowDialog(props: {
           ) : (
             <>
               <Button variant="outline" disabled={busy} onClick={props.onClose}>{t("Back")}</Button>
-              <Button className="bg-rose-600 hover:bg-rose-700" disabled={busy || !pre} onClick={() => void mark()}>
+              <Button className="bg-rose-600 hover:bg-rose-700" disabled={busy || !pre || (custom && !reason.trim())} onClick={() => void mark()}>
                 {t("Mark no-show")}
               </Button>
             </>

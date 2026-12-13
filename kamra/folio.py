@@ -336,6 +336,30 @@ def _post_stay_fee(reservation, folio_name: str, component: str,
 	save_folio(doc)
 
 
+def addon_row(property: str, experience: str, qty: float) -> dict | None:
+	"""A Stay Addon row priced from the Experience. Where extras carry the
+	levy, the levy is kept on the row, as it was sold; tax goes on top."""
+	from kamra.pricing import extra_net, listed_reading
+	exp = experience and frappe.db.get_value(
+		"Experience", experience, ["experience_name", "price", "gst_rate", "posts_as"], as_dict=True)
+	if not exp or exp.posts_as == "Credit":  # credits are given on the folio (post_addon), never sold
+		return None
+	reading = listed_reading(property)
+	rate, levy_percent = float(exp.price or 0), 0
+	if reading["levy_on_extras"]:
+		rate = round(float(extra_net(property, rate, exp.gst_rate or 0, reading)), 6)
+		levy_percent = frappe.get_cached_value("Property", property, "room_levy_percent")
+	return {
+		"experience": experience,
+		"description": exp.experience_name,
+		"qty": qty,
+		"rate": rate,
+		"amount": qty * rate,
+		"gst_rate": float(exp.gst_rate or 0),
+		"levy_percent": levy_percent,
+	}
+
+
 def _post_addons(reservation, folio_name: str):
 	"""Post booking-time add-ons (experiences) that haven't hit the folio
 	yet. Idempotent via the row's posted flag."""
@@ -1434,6 +1458,8 @@ def move_charges(src, dst, charge_rows: list, reservation: str | None = None,
 			"rate": row.rate,
 			"amount": row.amount,
 			"gst_rate": row.gst_rate,
+			# moved onto a taxed bill, a line billed 0% for an exemption is taxed again
+			"tax_exempted_rate": row.get("tax_exempted_rate"),
 			"auto_posted": row.auto_posted,
 			"is_alcohol": row.get("is_alcohol"),
 			# the line keeps the codes it was posted with
@@ -1542,6 +1568,7 @@ def _split_line(from_folio: str, charge_row: str, to_folio: str,
 		"rate": float(part),
 		"amount": float(part),
 		"gst_rate": row.gst_rate,
+		"tax_exempted_rate": row.get("tax_exempted_rate"),
 		"auto_posted": row.auto_posted,
 		"is_alcohol": row.get("is_alcohol"),
 		"transaction_code": row.get("transaction_code"),
@@ -1677,7 +1704,8 @@ def policy_fee(reservation, basis: str, pct: float | None = None) -> float:
 
 def post_policy_fee(reservation, basis: str, label: str,
                     pct: float | None = None,
-                    posting_date: str | None = None) -> float:
+                    posting_date: str | None = None,
+                    charge_type: str = "Misc") -> float:
 	"""Open the guest folio and post a policy fee (no-show / late
 	cancellation). Returns the pre-tax amount posted.
 
@@ -1700,7 +1728,7 @@ def post_policy_fee(reservation, basis: str, label: str,
 		posting_date = get_business_date(reservation.property)
 	folio.append("charges", {
 		"posting_date": str(posting_date),
-		"charge_type": "Misc",
+		"charge_type": charge_type,
 		"reservation": reservation.name,
 		"description": label,
 		"qty": 1,
@@ -2009,14 +2037,22 @@ def apply_no_show(res, pol, decision, business_date) -> dict:
 	      "source": res.get("channel") or res.get("source"),
 	      "fee": decision.fee, "fee_amount": 0.0,
 	      "outcome": "No show - no fee"}
+	basis = decision.get("basis") or pol.charge
 	if decision.fee == "waived":
 		ns["outcome"] = f"No show - fee waived ({decision.reason})"
 	elif decision.fee == "charge":
-		fee = post_policy_fee(res, pol.charge,
-		                      f"No-show charge ({pol.charge})",
+		fee = post_policy_fee(res, basis, f"No-show charge ({basis})",
 		                      posting_date=business_date)
 		ns["fee_amount"] = float(fee or 0)
-		ns["outcome"] = f"No show - {pol.charge.lower()} fee posted"
+		ns["outcome"] = f"No show - {basis.lower()} fee posted"
+	elif decision.fee == "keep_first":
+		# the first night stays sold: a room night at the booked rate, not a
+		# fee; the nights after it are released with the room
+		# ponytail: no meal plan or room levy on it, the guest never stayed
+		fee = post_policy_fee(res, "First Night", "No show - first night kept",
+		                      posting_date=business_date, charge_type="Room")
+		ns["fee_amount"] = float(fee or 0)
+		ns["outcome"] = "No show - first night kept, other nights voided"
 	ns["credit"] = no_show_credit(res.name)
 	return ns
 

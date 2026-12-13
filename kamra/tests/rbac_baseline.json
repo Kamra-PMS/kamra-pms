@@ -562,6 +562,15 @@
 "Kamra Agent",
 "System Manager"
 ],
+"api.hk_bulk_update": [
+"Administrator",
+"Front Desk",
+"Hotel Admin",
+"Housekeeping",
+"Housekeeping Supervisor",
+"Kamra Agent",
+"System Manager"
+],
 "api.hk_claim_task": [
 "Administrator",
 "Front Desk",
@@ -1026,6 +1035,12 @@
 "Front Desk",
 "Hotel Admin",
 "Kamra Agent",
+"System Manager"
+],
+"api.set_tax_exempt": [
+"Administrator",
+"Finance",
+"Hotel Admin",
 "System Manager"
 ],
 "api.set_pays_own_charges": [

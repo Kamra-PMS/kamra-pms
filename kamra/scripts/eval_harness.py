@@ -460,6 +460,45 @@ def t530():
 		frappe.delete_doc("Rate Plan", plan, force=True, ignore_permissions=True)
 
 
+@check("a night's own occupancy prices, and the cut-off and max advance, price and refuse as set")
+def t_occupancy_lead_time():
+	"""A night's one-guest and extra-adult prices replace the room type's on
+	that night only; a cut-off refuses an arrival inside it and a max advance
+	one too far ahead (no desk here: the booking page, API and agents)."""
+	from decimal import Decimal
+
+	from kamra.pricing import quote, seasoned_rate
+
+	rt = frappe.get_doc("Room Type", RT)
+	night, other = "2032-04-10", "2032-04-11"
+	today = getdate(nowdate())
+	made = [frappe.get_doc({
+		"doctype": "Night Occupancy Price", "property": P, "room_type": RT, "date": night,
+		"single_occupancy_price": 111, "extra_adult_price": 77}).insert(ignore_permissions=True)]
+	try:
+		assert seasoned_rate(None, rt, 1, 0, night) == Decimal("111"), "one guest on the night"
+		base = int(rt.base_occupancy or 2)
+		assert seasoned_rate(None, rt, base + 1, 0, night) == Decimal(str(rt.base_price)) + 77, \
+			"extra adult"
+		assert seasoned_rate(None, rt, 1, 0, other) == seasoned_rate(None, rt, 1, 0, "2032-04-12"), \
+			"the next night keeps the room type's"
+
+		made.append(frappe.get_doc({
+			"doctype": "Rate Restriction", "property": P, "room_type": RT,
+			"restriction_name": "EVAL lead", "start_date": today, "end_date": add_days(today, 50),
+			"cut_off_hours": 24, "max_advance_days": 30}).insert(ignore_permissions=True))
+		for arrive, why in ((today, "close 24 hours"), (add_days(today, 40), "open 30 days")):
+			try:
+				quote(P, RT, str(arrive), str(add_days(arrive, 1)), 2, 0)
+				raise AssertionError(f"an arrival on {arrive} was quoted")
+			except frappe.ValidationError as e:
+				assert why in str(e), str(e)
+		quote(P, RT, str(add_days(today, 20)), str(add_days(today, 21)), 2, 0)
+	finally:
+		for doc in made:
+			frappe.delete_doc(doc.doctype, doc.name, force=True, ignore_permissions=True)
+
+
 @check("a stay touching a weekend loses the small-group rate throughout")
 def t3i():
 	"""Villas that price small midweek parties per head treat a stay that
@@ -1708,6 +1747,44 @@ def t_calendar_night_price():
 		pass  # expected refusal
 	finally:
 		frappe.set_user(me)  # nosemgrep: frappe-setuser -- restore the caller
+
+
+@check("revenue: a derived room type follows its parent; early bird comes off each night")
+def t_derived_room_early_bird():
+	from kamra.pricing import quote
+
+	hotel = "EVAL Derived Hotel"
+	if not frappe.db.exists("Property", hotel):
+		frappe.get_doc({
+			"doctype": "Property", "property_name": hotel, "city": "Testville",
+			"gst_mode": "Fixed", "gst_rate_low": 5, "gst_rate_high": 5,
+		}).insert(ignore_permissions=True)
+
+	def room_type(code, **kw):
+		return frappe.get_doc({
+			"doctype": "Room Type", "property": hotel, "room_type_code": code,
+			"room_type_name": f"Derived {code}", "base_price": 4000, "base_occupancy": 2,
+			"adults_capacity": 3, "tax_percent": 5, **kw}).insert(ignore_permissions=True).name
+
+	std = room_type("DST")
+	dlx = room_type("DDX", parent_room_type=std, derived_adjustment_type="Percent",
+	                derived_adjustment_value=25)
+	assert frappe.db.get_value("Room Type", dlx, "base_price") == 5000
+	night = str(add_days(nowdate(), 60))
+	frappe.get_doc({"doctype": "Season", "property": hotel, "room_type": std,
+	                "season_name": "EVAL derived peak", "start_date": night, "end_date": night,
+	                "adjustment_type": "Absolute", "adjustment_value": 6000,
+	                "priority": 10}).insert(ignore_permissions=True)
+
+	def priced(rt, **kw):
+		return quote(hotel, rt, night, str(add_days(night, 1)), 2, 0, **kw)["room_total"]
+
+	assert priced(dlx) == 7500, priced(dlx)  # the parent's 6,000 + 25%
+	frappe.get_doc({"doctype": "Booking Window Discount", "property": hotel, "rule": "Early bird",
+	                "days": 30, "discount_type": "Percent", "value": 10}).insert(ignore_permissions=True)
+	assert priced(dlx) == 6750, priced(dlx)  # booked 60 days ahead: 10% off
+	assert priced(dlx, booked_on=add_days(night, -10)) == 7500  # 10 days ahead: none
+	assert priced(dlx, booking_window=False) == 7500  # the channel push
 
 
 @check("revenue: overbooking allowance, hurdle premium & floor, position briefing")
@@ -10261,9 +10338,11 @@ def t_booking_links_open_the_booking():
 	src = pathlib.Path(frappe.get_app_path("kamra")).parent / "frontend" / "src"
 	if not src.exists():
 		return
-	# the bookings screen has no /reservations/<name> page and reads only ?open=
+	# the bookings screen has no /reservations/<name> page; it reads ?open= (one
+	# booking) and the list filters ?status=, ?on=, ?from=, ?to= (Today's tiles)
 	bad = [f"{p.name}: {m}" for p in src.rglob("*.ts*")
-	       for m in re.findall(r"/reservations(?:/\$\{|\?(?!open=)\w+=)", p.read_text(encoding="utf-8"))]
+	       for m in re.findall(r"/reservations(?:/\$\{|\?(?!(?:open|status|on|from|to)=)\w+=)",
+	                           p.read_text(encoding="utf-8"))]
 	assert not bad, bad
 
 
@@ -12430,6 +12509,36 @@ def t_no_show_credit():
 			"business_date": saved.business_date,
 			"no_show_charge": saved.no_show_charge})
 
+@check("desk fee choice: cancel and no-show charge one night, nothing, or keep the first night")
+def t_desk_fee_options():
+	from kamra import api, night_audit
+	from kamra.folio import policy_fee
+	ci = "2034-09-01"
+	saved = frappe.db.get_value("Property", P, ["business_date", "no_show_charge"],
+	                            as_dict=True)
+	frappe.db.set_value("Property", P, {"business_date": ci,
+	                                    "no_show_charge": "Full Stay"})
+	try:
+		res = _res(_guest("Eval Fee Opt C", "+91 70000 00541"), ci, "2034-09-04")
+		night = policy_fee(res, "First Night")
+		assert 0 < night < float(res.amount_before_tax), (night, res.amount_before_tax)
+		out = api.cancel_reservation(res.name, fee_option="one_night")
+		assert abs(out["fee"] - night) < 0.01, (out, night)
+		res = _res(_guest("Eval Fee Opt N", "+91 70000 00542"), ci, "2034-09-04")
+		_refused(night_audit.eod_mark_no_show, res.name, fee_option="none")
+		out = night_audit.eod_mark_no_show(res.name, reason="eval", fee_option="none")
+		assert out["fee_amount"] == 0, out
+		res = _res(_guest("Eval Fee Opt K", "+91 70000 00543"), ci, "2034-09-04")
+		out = night_audit.eod_mark_no_show(res.name, reason="eval", nights="keep_first")
+		rows = frappe.get_all("Folio Charge", {"reservation": res.name},
+		                      ["charge_type", "amount"])
+		assert [(r.charge_type, round(r.amount, 2)) for r in rows] == \
+			[("Room", round(night, 2))], (rows, night)
+	finally:
+		frappe.db.set_value("Property", P, {
+			"business_date": saved.business_date,
+			"no_show_charge": saved.no_show_charge})
+
 @check("POS: the till takes the bill as printed, tax included")
 def t_pos_till_with_tax():
 	from kamra import cashier, pos
@@ -13107,6 +13216,66 @@ def t_levy_exempt_billed():
 	finally:
 		frappe.db.rollback(save_point=sp)
 		frappe.clear_document_cache("Property", "EVAL Exempt Hotel")
+
+
+@check("a tax-exempt company's stay bills no tax with its reason, and lifting it taxes the same lines again")
+def t_tax_exempt_stay():
+	from kamra.api import _apply_country_defaults, set_tax_exempt
+	from kamra.folio import open_folio, post_room_night
+
+	sp = "tax_exempt_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Tax Exempt Hotel", "country": "India",
+		          "city": "Chennai", "rates_include_tax": 0}
+		_apply_country_defaults(values)
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 4000, "base_occupancy": 2, "adults_capacity": 2,
+		}).insert(ignore_permissions=True)
+		company = frappe.get_doc({"doctype": "Corporate Account",
+		                          "company_name": "EVAL SEZ Unit"}).insert(ignore_permissions=True)
+		set_tax_exempt("Corporate Account", company.name, 1, "SEZ LUT ARN 42")
+		guest = frappe.get_doc({"doctype": "Guest", "first_name": "SEZ Eval"}
+		                       ).insert(ignore_permissions=True)
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "room_type": rt.name,
+			"guest": guest.name, "company": company.name, "status": "Confirmed",
+			"adults": 2, "check_in_date": "2033-11-10", "check_out_date": "2033-11-12",
+			"tax_exempt": 0})
+		res.flags.allow_past_check_in = True
+		res.insert(ignore_permissions=True)
+		assert res.tax_exempt == 1 and res.tax_exempt_reason == "SEZ LUT ARN 42", res.tax_exempt
+		assert float(res.tax_amount) == 0, res.tax_amount
+		folio = open_folio(res)
+		post_room_night(res, "2033-11-10")
+		post_room_night(frappe.get_doc("Reservation", res.name), "2033-11-11")
+
+		def ledger_gap():
+			doc = frappe.get_doc("Folio", folio)
+			net = frappe.db.sql("""SELECT COALESCE(SUM(debit - credit), 0)
+				FROM `tabFolio Ledger Entry` WHERE folio = %s
+				AND source_doctype = 'Folio Charge'""", folio)[0][0]
+			return doc, abs(float(net) - sum(float(c.total) for c in doc.charges))
+
+		doc, gap = ledger_gap()
+		assert doc.tax_exempt == 1 and float(doc.tax_total) == 0, doc.tax_total
+		assert gap < 0.01, gap
+		total = float(frappe.db.get_value("Reservation", res.name, "amount_after_tax"))
+		assert abs(float(doc.grand_total) - total) < 0.01, (doc.grand_total, total)
+		# the certificate lifts: the same two nights are taxed again
+		set_tax_exempt("Reservation", res.name, 0, "LUT expired")
+		doc, gap = ledger_gap()
+		assert doc.tax_exempt == 0 and float(doc.tax_total) > 0, doc.tax_total
+		assert gap < 0.01, gap
+		res = frappe.get_doc("Reservation", res.name)
+		assert abs(float(doc.grand_total) - float(res.amount_after_tax)) < 0.01, (
+			doc.grand_total, res.amount_after_tax)
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Tax Exempt Hotel")
 
 
 @check("night audit: seeded anomalies are flagged with a reason and rows, and wait for history (#558)")
@@ -14004,6 +14173,69 @@ def t_loyalty_redeem_535():
 		_desk_extras_off()
 
 
+@check("payment link for part of the balance: more than zero, no more than the balance")
+def t_payment_link_amount():
+	from kamra import api
+	name = frappe.db.get_value("Payment Gateway Settings", {"property": P})
+	gw = frappe.get_doc("Payment Gateway Settings", name) if name \
+		else frappe.new_doc("Payment Gateway Settings")
+	gw.update({"property": P, "gateway": "Razorpay", "enabled": 1, "test_mode": 1})
+	gw.save(ignore_permissions=True)
+	_r, folio = _in_house("Eval Link Amount", "+91 70000 05640", "2036-08-01",
+	                      "2036-08-02", _ledger_room("F5640"))
+	api.add_folio_charge(folio, "Laundry", "eval link line", 1000, 0)
+	balance = float(frappe.db.get_value("Folio", folio, "balance"))
+	assert balance >= 1000, balance
+	for bad in (0, -5, balance + 1, "abc"):
+		_refused(api.folio_payment_link, folio, amount=bad)
+	part = api.folio_payment_link(folio, amount=400)
+	assert part["amount"] == 400 and float(frappe.db.get_value(
+		"Folio", folio, "payment_link_amount")) == 400, part
+	assert api.folio_payment_link(folio)["amount"] == balance  # default: the balance
+
+
+@check("void payment: same business day, supervisor, reason, logged, folio/till/ledger reversed; not a link payment")
+def t_void_payment():
+	from kamra import api
+	from kamra.payments import settle_payment_link
+	_r, folio = _in_house("Eval Void Pay", "+91 70000 05641", "2036-08-03",
+	                      "2036-08-04", _ledger_room("F5641"))
+	api.add_folio_charge(folio, "Laundry", "eval void pay line", 1000, 0)
+	before = float(frappe.db.get_value("Folio", folio, "balance"))
+	api.add_folio_payment(folio, "Cash", 500, kind="Payment")
+	pay = frappe.get_doc("Folio", folio).payments[-1].name
+	# a desk user is no supervisor: refused without one approving
+	with _as_user(FD):
+		_refused(api.void_folio_payment, folio, pay, "typed twice",
+		         exc=frappe.PermissionError, contains="SUPERVISOR_REQUIRED")
+	_refused(api.void_folio_payment, folio, pay, "  ", contains="reason")
+	out = api.void_folio_payment(folio, pay, "typed twice")
+	doc = frappe.get_doc("Folio", folio)
+	rev = next(p for p in doc.payments if p.name == out["void"])
+	assert rev.refund_of == pay and float(rev.amount) == -500 and rev.mode == "Cash" \
+		and rev.payment_kind == "Payment" and rev.reference.startswith("VOID:"), rev.as_dict()
+	assert abs(float(doc.balance) - before) < 0.01, (doc.balance, before)
+	_assert_folio_on_ledger(folio)
+	assert frappe.db.exists("Agent Action Log", {
+		"action_type": "void_payment", "reference_name": folio})
+	_refused(api.void_folio_payment, folio, pay, "again", contains="already")
+	# an advance already applied to the stay comes back off the guest's ledger
+	api.add_folio_payment(folio, "UPI", 300, kind="Advance")
+	adv = frappe.get_doc("Folio", folio).payments[-1].name
+	api.void_folio_payment(folio, adv, "wrong guest")
+	assert abs(float(frappe.db.get_value("Folio", folio, "balance")) - before) < 0.01
+	_assert_folio_on_ledger(folio)
+	# money a gateway captured is refunded, never voided
+	settle_payment_link(folio, "plink_EVALVOID", 200)
+	link_row = frappe.get_doc("Folio", folio).payments[-1].name
+	_refused(api.void_folio_payment, folio, link_row, "wrong", contains="Refund it")
+	# after night audit closed the day: refund instead
+	api.add_folio_payment(folio, "Card", 100, kind="Payment")
+	old = frappe.get_doc("Folio", folio).payments[-1].name
+	frappe.db.set_value("Folio Payment", old, "posting_date", "2000-01-01")
+	_refused(api.void_folio_payment, folio, old, "late", contains="Night audit")
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -14019,10 +14251,10 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t_occupancy_lead_time, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t_crs_search_currency, t_crs_trip_total, t_trip_advance_rounding, t25, t26, t27, t28,
-		           t29, t30, t31, t32, t_calendar_night_price, t33,
+		           t29, t30, t31, t32, t_calendar_night_price, t_derived_room_early_bird, t33,
 		           t34, t35, t36, t37, t38, t_kitchen_paid_tickets,
 		           t39, t39b, t39c, t39d, t40, t41,
 		           t42, t43, t44, t45, t46, t47,
@@ -14060,14 +14292,14 @@ def execute():
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld,
 		           t_capacity_roomless_stays,
-		           t_mcp_transfer, t_no_show_credit, t_pos_till_with_tax,
+		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
 		           t_night_prices_saved_stay, t_change_booking_guest,
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,
 		           t_night_prices_refused, t_folio_no_close_in_house,
-		           t_extra_guest_tax_inside, t_rates_include_levy, t_charged_night_levy, t_levy_exempt_billed, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
+		           t_extra_guest_tax_inside, t_rates_include_levy, t_charged_night_levy, t_levy_exempt_billed, t_tax_exempt_stay, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
 		           t_audit_anomalies, t_early_arrival_check_in,
 		           t_ota_contact_never_drops_booking, t_card_network, t_card_network_agent_paths,
 		           t_menu_modifiers, t_kitchen_stock_pick_and_level, t_banquet_issue_indent,
@@ -14078,7 +14310,7 @@ def execute():
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
-		           t_mcp_hurdle_rates):
+		           t_mcp_hurdle_rates, t_payment_link_amount, t_void_payment):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

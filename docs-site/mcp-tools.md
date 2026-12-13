@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **192 governed tools** on the hosted MCP
+Kamra exposes **193 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -29,7 +29,7 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 | Kind | Tools |
 | --- | --- |
 | Read | 96 |
-| Write | 70 |
+| Write | 71 |
 | Sensitive write | 26 |
 
 ## Front desk
@@ -119,7 +119,7 @@ estimated fee). ALWAYS read this to the guest before cancelling.
 Endpoint: `kamra.api.cancellation_preview`.
 Classification: **Read**.
 
-### `cancel_booking(reservation, reason, note, waive_fee)`
+### `cancel_booking(reservation, reason, note, waive_fee, fee_option)`
 
 Cancel a confirmed booking. The property's cancellation policy
 applies automatically - free outside the window, else the configured
@@ -128,7 +128,9 @@ never paid) is released at no fee. Returns a cancellation number - always give
 it to the guest. Reasons: Guest request, Change of plans, Duplicate
 booking, Payment failed, Weather / travel disruption, Booked
 elsewhere, Other. Only waive the fee when a manager authorizes it;
-the waiver is logged.
+the waiver is logged. fee_option picks the charge explicitly:
+policy (default), one_night (the booked first night) or none (the
+same as waive_fee) - only leave the policy when the user says so.
 
 Endpoint: `kamra.api.cancel_reservation`.
 Classification: **Sensitive write**.
@@ -263,6 +265,8 @@ Classification: **Read**.
 Check a guest in (opens their folio, marks the room occupied).
 Refused while a required check-in step is open; call
 check_in_readiness first and tell the desk what is missing.
+Also refused while the night audit is overdue: tell the desk to
+close the day in End of Day or have a supervisor approve it there.
 
 Endpoint: `kamra.api.check_in`.
 Classification: **Write**.
@@ -658,6 +662,18 @@ Endpoint: `kamra.api.set_housekeeping_status`.
 Classification: **Write**.
 Mutating - logged to the activity ledger.
 
+### `hk_bulk_update(rooms, action, status, user)`
+
+Change many rooms at once. action: status (set every room to
+status: Clean, Dirty, Inspected, Ready or Out of Order), assign (hand
+each room's open housekeeping task to user) or unassign (clear who
+has it). Each room is checked like the single-room tool; the result
+lists the rooms done and, per room, why any were refused.
+
+Endpoint: `kamra.api.hk_bulk_update`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
+
 ### `hk_post_consumable(room, charge_type, description, amount)`
 
 Housekeeping posts Minibar or Laundry found in a room onto the
@@ -908,9 +924,10 @@ Endpoint: `kamra.api.close_folio`.
 Classification: **Sensitive write**.
 Mutating - logged to the activity ledger.
 
-### `send_payment_link(folio)`
+### `send_payment_link(folio, amount)`
 
-Create an online payment link (the property's payment gateway) for a folio's outstanding balance
+Create an online payment link (the property's payment gateway) for a folio's outstanding balance,
+or for part of it with amount (more than zero, no more than the balance)
 (SMS/email to the guest when contact details exist).
 
 Endpoint: `kamra.api.folio_payment_link`.

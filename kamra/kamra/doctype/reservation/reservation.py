@@ -277,16 +277,10 @@ class Reservation(Document):
 		if self.voucher and not frappe.flags.get("kamra_skip_voucher_consume"):
 			from kamra.pricing import consume_voucher_use
 			consume_voucher_use(self.voucher)
-		# WhatsApp booking confirmation - enqueued so a booking never
-		# waits on Meta; skipped entirely unless the property connected
-		# its own number (Channel Provider Connection, Meta Business)
+		# booking confirmation by email / WhatsApp, as the property set it
+		# (kamra.guest_messages) - enqueued so a booking never waits on it
 		if self.status == "Confirmed":
-			from kamra import whatsapp
-			if whatsapp.has_connection(self.property):
-				frappe.enqueue(
-					"kamra.whatsapp.notify_booking_confirmed",
-					reservation=self.name, queue="short",
-					enqueue_after_commit=True)
+			self._notify_confirmed()
 		# ADR-009: open deposit liability when property policy requires one.
 		try:
 			from kamra.deposit import ensure_deposit_for_reservation
@@ -434,6 +428,9 @@ class Reservation(Document):
 		self.split_held_nights_again()
 		self.follow_new_dates()  # see whole_price_change
 		self.apply_pricing()
+		from kamra import tax_exempt
+		tax_exempt.guard(self)
+		tax_exempt.stay_totals(self)
 		self.stamp_room_assignment()
 
 	def stamp_room_assignment(self):
@@ -498,8 +495,11 @@ class Reservation(Document):
 				self.has_value_changed(f) for f in (
 					"check_in_date", "check_out_date", "room_type", "rate_plan"))):
 			from kamra.pricing import assert_stay_restrictions
+			# the cut-off and max advance judge when a stay is booked: a stay
+			# already on the books keeps its place when only its type or end moves
 			assert_stay_restrictions(self.property, self.room_type, self.rate_plan,
-			                         self.check_in_date, self.check_out_date)
+			                         self.check_in_date, self.check_out_date,
+			                         lead_time=self.is_new() or self.has_value_changed("check_in_date"))
 
 	def validate_status_transition(self):
 		if self.is_new():
@@ -1032,6 +1032,8 @@ class Reservation(Document):
 		return quote(**self.quote_inputs(), extras_carry_levy=carries,
 		             check_voucher_limits=check_voucher_limits,
 		             check_restrictions=False,
+		             # early-bird / last-minute count from the day it was booked
+		             booked_on=None if self.is_new() else getdate(self.creation),
 		             exclude_reservation=None if self.is_new() else self.name)
 
 	def apply_pricing(self):
@@ -1589,13 +1591,9 @@ class Reservation(Document):
 			self._notify_confirmed()
 
 	def _notify_confirmed(self):
-		from kamra import whatsapp
-		if whatsapp.has_connection(self.property):
-			frappe.enqueue(
-				"kamra.whatsapp.notify_booking_confirmed",
-				reservation=self.name, queue="short",
-				enqueue_after_commit=True,
-			)
+		from kamra.guest_messages import queue_confirmation
+		queue_confirmation(self)
+
 	def _occupied_rooms(self, checking_in=True) -> list[str]:
 		"""The rooms this stay holds: its assigned room, or for a whole-villa
 		booking whose villa type has no rooms of its own, the member rooms

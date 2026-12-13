@@ -10,6 +10,8 @@
  "field_order": [
   "company_name",
   "gstin",
+  "tax_exempt",
+  "tax_exempt_reason",
   "column_break_a",
   "contact_name",
   "contact_phone",
@@ -35,6 +37,22 @@
    "fieldname": "gstin",
    "fieldtype": "Data",
    "label": "GSTIN"
+  },
+  {
+   "fieldname": "tax_exempt",
+   "fieldtype": "Check",
+   "label": "Tax exempt",
+   "default": "0",
+   "read_only": 1,
+   "description": "An SEZ unit, government body or other buyer the law exempts from tax. New stays for this company start exempt. Changed with kamra.api.set_tax_exempt."
+  },
+  {
+   "fieldname": "tax_exempt_reason",
+   "fieldtype": "Data",
+   "label": "Tax exemption reason",
+   "read_only": 1,
+   "depends_on": "eval:doc.tax_exempt",
+   "description": "The reason or certificate number. It prints on the invoice."
   },
   {
    "fieldname": "column_break_a",
@@ -104,7 +122,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-30 15:00:00.000000",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Corporate Account",

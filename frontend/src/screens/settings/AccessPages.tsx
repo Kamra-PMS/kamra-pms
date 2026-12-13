@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { KeyRound, Search, UserPlus } from "lucide-react"
+import { Copy, KeyRound, Search, UserPlus } from "lucide-react"
 
 import { Badge } from "../../components/ui/badge"
 import { Button } from "../../components/ui/button"
@@ -11,6 +11,7 @@ import { useT, t as translate, uiDateLocale } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
 import {
+  cloneRole,
   listStaff,
   resetCashierPin,
   saveStaff,
@@ -59,16 +60,20 @@ export function StaffPage() {
   const [roleFilter, setRoleFilter] = useState("")
   const [showInactive, setShowInactive] = useState(false)
   const [editing, setEditing] = useState<StaffRow | "new" | null>(null)
+  const [copying, setCopying] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
 
   const load = useCallback(() => {
     listStaff().then(setRows).catch((e) => setError(serverError(e)))
   }, [])
+  const loadRoles = useCallback(() => {
+    staffRoles().then(setRoles).catch(() => setRoles([]))
+  }, [])
   useEffect(() => {
     load()
-    staffRoles().then(setRoles).catch(() => setRoles([]))
+    loadRoles()
     myProperties().then(setProps).catch(() => setProps([]))
-  }, [load])
+  }, [load, loadRoles])
 
   const roleLabel = useCallback(
     (r: string) => roles.find((x) => x.role === r)?.label ?? r,
@@ -113,6 +118,10 @@ export function StaffPage() {
             <option key={r.role} value={r.role}>{t(r.label)}</option>
           ))}
         </select>
+        <Button variant="outline" onClick={() => setCopying(true)}>
+          <Copy className="size-4" aria-hidden />
+          {t("Copy a role")}
+        </Button>
         <Button onClick={() => setEditing("new")}>
           <UserPlus className="size-4" aria-hidden />
           {t("Add staff")}
@@ -222,6 +231,18 @@ export function StaffPage() {
         >
           {showInactive ? t("Hide deactivated staff") : t("Show {n} deactivated", { n: inactive })}
         </button>
+      )}
+
+      {copying && (
+        <CopyRoleSheet
+          roles={roles.filter((r) => r.assignable)}
+          onClose={() => setCopying(false)}
+          onCopied={(name) => {
+            setCopying(false)
+            setNotice(t("Role {name} created. Give it to people with Manage.", { name }))
+            loadRoles()
+          }}
+        />
       )}
 
       {editing && (
@@ -369,6 +390,9 @@ function StaffSheet({
                       {r.custom ? r.label : t(r.label)}
                     </span>
                     <span className="block text-xs text-zinc-500">{t(r.description)}</span>
+                    {r.sees_contact === false && (
+                      <span className="mt-1 block text-xs text-amber-700">{t("Guest phone and email hidden")}</span>
+                    )}
                   </span>
                 </label>
               )
@@ -449,6 +473,92 @@ function StaffSheet({
           </label>
         )}
         </fieldset>
+      </div>
+    </Sheet>
+  )
+}
+
+function CopyRoleSheet({
+  roles, onClose, onCopied,
+}: {
+  roles: RoleInfo[]
+  onClose: () => void
+  onCopied: (name: string) => void
+}) {
+  const { t } = useT()
+  const [source, setSource] = useState(roles[0]?.role ?? "")
+  const [name, setName] = useState("")
+  const [contact, setContact] = useState(roles[0]?.sees_contact !== false)
+  const [busy, setBusy] = useState(false)
+  const [err, setErr] = useState<string | null>(null)
+
+  async function submit() {
+    setBusy(true)
+    setErr(null)
+    try {
+      const out = await cloneRole(source, name.trim(), contact)
+      onCopied(out.role)
+    } catch (e) {
+      setErr(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Sheet
+      title={t("Copy a role")}
+      description={t("The new role may do what the role you copy may do. Change it later in Role Permission Manager.")}
+      onClose={onClose}
+      footer={
+        <div className="flex w-full items-center gap-2">
+          {err && <p className="flex-1 text-sm text-rose-600">{translate(err)}</p>}
+          <Button variant="ghost" className="ms-auto" onClick={onClose}>{t("Cancel")}</Button>
+          <Button disabled={busy || !source || !name.trim()} onClick={submit}>
+            {busy ? t("Saving…") : t("Create role")}
+          </Button>
+        </div>
+      }
+    >
+      <div className="space-y-4">
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium text-zinc-700">{t("Copy from")}</span>
+          <select
+            className={inputCls}
+            value={source}
+            onChange={(e) => {
+              setSource(e.target.value)
+              setContact(roles.find((r) => r.role === e.target.value)?.sees_contact !== false)
+            }}
+          >
+            {roles.map((r) => (
+              <option key={r.role} value={r.role}>{r.custom ? r.label : t(r.label)}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="mb-1 block text-sm font-medium text-zinc-700">{t("New role name")}</span>
+          <input
+            className={inputCls}
+            value={name}
+            placeholder={t("e.g. Front Desk (no guest contact)")}
+            onChange={(e) => setName(e.target.value)}
+          />
+        </label>
+        <label className="flex items-start gap-3 rounded-lg border border-zinc-200 px-3 py-2.5">
+          <input
+            type="checkbox"
+            className="mt-0.5 size-4 accent-brand-600"
+            checked={contact}
+            onChange={(e) => setContact(e.target.checked)}
+          />
+          <span>
+            <span className="block text-sm font-medium text-zinc-800">{t("Can see guest phone and email")}</span>
+            <span className="block text-xs text-zinc-500">
+              {t("Off: people with only this role see numbers like +91 98••••••21 on every screen, report, export and AI answer. Messages and payment links still reach the guest.")}
+            </span>
+          </span>
+        </label>
       </div>
     </Sheet>
   )

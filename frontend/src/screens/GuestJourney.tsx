@@ -24,6 +24,9 @@ import type { ShellContext } from "../AppShell"
 import EditableNationality from "../components/EditableNationality"
 import GuestDocuments, { GuestAvatar, type GuestDocs } from "../components/GuestDocuments"
 import { LoyaltyPoints } from "../components/DeskExtras"
+
+
+import TaxExemptControl from "../components/TaxExemptControl"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import {
@@ -70,6 +73,8 @@ interface Journey {
     id_expiry_date: string | null
     blacklisted: 0 | 1
     blacklist_reason: string | null
+    tax_exempt: 0 | 1
+    tax_exempt_reason: string | null
     marketing_consent: 0 | 1
     marketing_consent_date: string | null
     marketing_consent_source: string | null
@@ -668,6 +673,15 @@ export default function GuestJourney() {
                 </p>
               </div>
               <LoyaltyPoints property={getCurrentProperty()} guest={guest.name} />
+
+
+              <TaxExemptControl
+                doctype="Guest"
+                name={guest.name}
+                exempt={Boolean(guest.tax_exempt)}
+                reason={guest.tax_exempt_reason}
+                onDone={load}
+              />
               {canBlacklist && (
                 <BlacklistControl
                   guest={guest.name}

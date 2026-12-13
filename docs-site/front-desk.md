@@ -12,10 +12,10 @@ Night Auditor and Hotel Admin users see it. Making bookings is covered in
 1. **Set your check-in and check-out times.** **Settings → Stay policies →
    Check-in & check-out**. They print on the registration card and on the
    guest's online check-in page.
-2. **Decide how self check-in links go out.** **Settings → Front Desk →
-   Arrivals**. Leave **Send pre-check-in links automatically** off to copy
-   each link by hand, or turn it on to send them every morning (see
-   [Send the self check-in link](#send-the-self-check-in-link)).
+2. **Decide which messages guests get by themselves.** **Settings → Front
+   Desk → Guest messages**. Leave the pre-arrival message off to copy each
+   check-in link by hand, or turn it on to send it every morning (see
+   [Send guest messages automatically](#send-guest-messages-automatically)).
 3. **Open your till before you take money.** A walk-in that pays at the
    desk, or a deposit, goes through your cashier session: **Finance →
    Cashier → My Till**. See [Billing](/billing).
@@ -30,7 +30,11 @@ seconds.
   for housekeeping. Each one opens what is behind it: the first three open
   [In House](#see-everyone-in-house) on that tab, Occupancy the room
   board, Revenue the Revenue dashboard, Open tasks housekeeping.
-- Under them, the money row: **Collected today**, **Outstanding**, **Open
+- Under them, **New bookings** (made today), **Cancellations** (cancelled
+  today) and **No-shows** (arrivals due today marked No Show). Click one
+  to open **Reservations** filtered to those bookings; click the chip
+  above the list to clear the filter.
+- Below those, the money row: **Collected today**, **Outstanding**, **Open
   folios** and month-to-date **ADR**, **RevPAR** and **Occupancy**, each a
   link to the till board, ledgers, billing or the report.
 - **Occupancy** is rooms occupied now over the rooms you can sell (out of
@@ -62,6 +66,8 @@ seconds.
   [Rooms](/rooms) screen.
 - **In-house guests** lists everyone staying, their balance and when they
   leave. Click a row for the registration card.
+
+![The New bookings, Cancellations and No-shows tiles on the Today screen](/img/front-desk/today-booking-tiles.png)
 
 ![The arrivals list: each guest with source and payment chips, the room, nights and party size, the GRC and copy check-in link shortcuts, and a Check in button](/img/front-desk/arrivals.png)
 
@@ -290,9 +296,10 @@ registration card.
   row and paste it into your message to the guest. Hover the link first:
   it tells you whether to send it to the guest, the booker, or both. The
   link shows for confirmed arrivals that have not filled the form yet.
-- **Automatically:** turn on **Settings → Front Desk → Arrivals → Send
-  pre-check-in links automatically**. Each morning Kamra sends the link to
-  guests arriving within **Send links this far ahead** (2 days by default).
+- **Automatically:** turn on **Pre-arrival message by email** or **on
+  WhatsApp** in **Settings → Front Desk → Guest messages**. Each morning
+  Kamra sends the link to guests arriving within **Send links this far
+  ahead** (2 days by default).
 
 ![The guest's online check-in page on a phone: stay summary, ID type and number, ID photo, address proof, contact details, house rules and a signature box](/img/front-desk/precheckin.png)
 
@@ -301,6 +308,85 @@ Before you hand over the key, compare the ID with the person: open the
 booking (**Reservations** → click it) and click **Verify identity** in the
 **Identity** card. After that, the guest can no longer change what they
 sent.
+
+### What else the guest can do on the link
+
+![The guest's check-in link on a phone: Your bill with the amount left and Pay online, Add to your stay with add-ons, and Ask the hotel requests](/img/front-desk/guest-link-self-service.png)
+
+The same link stays useful until the stay ends. Below the stay summary the
+guest sees three things:
+
+- **Your bill.** What they have paid and what is left to pay. If a
+  payment gateway is connected (**Settings → Payments**), they type an
+  amount, up to what is due, and click **Pay online**. The payment posts to
+  the bill when the gateway confirms it, as with a payment link. When a
+  company or group pays the stay, the guest sees and pays only their own
+  bill.
+- **Add to your stay.** The experiences you show on the booking page
+  (**Revenue → Experiences**, **Show on the public booking page**). When
+  the guest clicks **Add**, it goes on their bill at your price, with tax.
+- **Ask the hotel.** Extra pillow, fresh towels, room cleaning, late
+  check-out, or something else. Each request becomes a ticket in
+  **Operations** with the **QR** badge, linked to the booking and room. A
+  late check-out is only a request: you decide.
+
+The link stops working when the guest checks out or the booking is
+cancelled. If you change the booking's guest, the old link stops working
+too.
+
+
+## Send guest messages automatically
+
+![Settings, Front Desk, Guest messages: the switches for each message by email and WhatsApp, and the booking confirmation subject and text](/img/front-desk/guest-messages-settings.png)
+
+Kamra can message guests by itself at four points of the stay:
+
+| Message | When it goes |
+| --- | --- |
+| Booking confirmation | When a booking is confirmed. |
+| Pre-arrival message | Each morning at 09:00, to arrivals within **Send links this far ahead** who have not checked in online. It has the self check-in link. |
+| Welcome at check-in | Within 15 minutes of check-in. |
+| Thank-you at check-out | 10 to 25 minutes after check-out. The email has the invoice attached. |
+
+To set them up:
+
+1. Go to **Settings → Front Desk → Guest messages**.
+2. Tick each message on **email**, **WhatsApp** or both. Email is off at
+   first. The booking confirmation on WhatsApp is on at first when your
+   WhatsApp line is Meta's, and off on another WhatsApp gateway.
+3. Change the subject and text if you want. Click **Save**.
+
+In the text you can use these placeholders. Kamra fills them in for each
+guest:
+
+| Placeholder | Becomes |
+| --- | --- |
+| `{guest_name}` | The guest's name |
+| `{property_name}` | Your property's name |
+| `{booking_ref}` | The booking number |
+| `{check_in}`, `{check_out}` | The arrival and departure dates |
+| `{room}` | The room number |
+| `{checkin_link}` | The guest's self check-in link |
+| `{invoice_number}` | The invoice numbers (check-out only) |
+
+Good to know:
+
+- Each guest gets each message **once** on each channel, even if a booking
+  is confirmed twice or the job runs again. Every message is listed in
+  **Stay Message** (Desk), with **Sent** or **Failed**. A failed message is
+  not sent again; send it by hand.
+- Email needs your outgoing email account. WhatsApp needs a WhatsApp
+  connection. Without one, that channel is skipped.
+- On a Meta WhatsApp number, WhatsApp sends your approved templates, not
+  this text (see [WhatsApp](/whatsapp)). A template that is not set means
+  no WhatsApp message.
+- The stay's **Contact for this stay** decides who gets them. **Booker**:
+  WhatsApp goes to the booker's phone and no email is sent, because Kamra
+  has no booker email.
+- These are messages about the stay, not offers. A guest who opted out of
+  offers still gets them.
+- Close the bills at check-out (the **Check out** dialog does this when your
+  till is open), so the invoice is ready when the thank-you goes out.
 
 ## Complete the registration card
 
@@ -635,8 +721,8 @@ happens to those nights:
 | --- | --- | --- | --- |
 | Check-in time / Check-out time | Settings → Stay policies | 14:00 / 11:00 | Printed on the GRC and the online check-in page. |
 | Check in arrivals automatically / Check out departures automatically | Settings → Stay policies → Check-in & check-out | Off | See [Check in and out automatically](#check-in-and-out-automatically). With check-in on, the night audit marks no No Shows. |
-| Send pre-check-in links automatically | Settings → Front Desk → Arrivals | Off | Sends the self check-in link to upcoming arrivals each morning. |
-| Send links this far ahead | Settings → Front Desk → Arrivals | 2 days | How far ahead of arrival the automatic link goes out. |
+| Guest messages (confirmation, pre-arrival, check-in welcome, check-out thank-you) | Settings → Front Desk → Guest messages | Email off; WhatsApp confirmation on for a Meta WhatsApp line, the rest off | See [Send guest messages automatically](#send-guest-messages-automatically). |
+| Send links this far ahead | Settings → Front Desk → Guest messages | 2 days | How far ahead of arrival the pre-arrival message goes out. |
 | Require pre-check-in before access details | Settings → Front Desk → Arrivals | Off | Holds back the **Access instructions** (door codes, Wi-Fi) until the guest has checked in online. |
 | Guest ID retention | Settings → Privacy & data | Verify & Discard | Verify & Discard masks ID numbers to the last 4 digits and deletes ID photos at check-out. Store keeps them. |
 | When a stay's rate changes after nights are charged | Settings → Stay policies → Rate changes in house | Keep charged nights | See [Change the rate of a guest in house](#change-the-rate-of-a-guest-in-house). |

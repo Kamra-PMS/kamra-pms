@@ -1254,11 +1254,26 @@ def release_access_instructions(reservation: str, force: int = 0):
 
 @frappe.whitelist()
 @require_perm("Reservation", "handle_stays")
-def confirm_pending_reservation(reservation: str):
-	"""Mark Held / Pending Payment / Requested as Confirmed (host or payment)."""
+def confirm_pending_reservation(reservation: str, reprice: int | None = None):
+	"""Mark Held / Pending Payment / Requested as Confirmed (host or payment).
+
+	A Held enquiry is priced again first. If today's price differs from the
+	held one and `reprice` is not given, nothing changes: the answer has
+	price_changed=1 with held_total and current_total, and the desk calls
+	again with reprice=1 (book at today's price) or reprice=0 (keep the
+	held price). A hand-priced or OTA-priced hold is never re-priced."""
 	res = frappe.get_doc("Reservation", reservation)
 	if res.status not in ("Held", "Pending Payment", "Requested", "Waitlist"):
 		frappe.throw(f"Cannot confirm from status {res.status}.")
+	if res.status == "Held" and res.get("auto_price") and res.room_type:
+		q = res.requote()
+		held, now = flt(res.amount_after_tax), flt(q["amount_after_tax"])
+		if abs(now - held) >= 0.01:
+			if reprice in (None, ""):
+				return {"reservation": res.name, "status": res.status,
+				        "price_changed": 1, "held_total": held, "current_total": now}
+			if cint(reprice):
+				res.apply_quote(q, res.rate_lock_key_for(res.quote_inputs()))
 	frappe.flags.kamra_status_transition = True
 	try:
 		res.status = "Confirmed"
@@ -1276,9 +1291,25 @@ def confirm_pending_reservation(reservation: str):
 
 @frappe.whitelist()
 @require_perm("Folio", "bill")
-def folio_payment_link(folio: str):
+def folio_payment_link(folio: str, amount: float | None = None):
+	"""A link for the folio's balance, or for part of it (a deposit, one
+	night): amount must be more than zero and no more than the balance."""
 	from kamra.payments import create_payment_link
-	return create_payment_link(folio)
+	if amount in (None, ""):
+		return create_payment_link(folio)
+	try:
+		amount = float(amount)
+	except (TypeError, ValueError):
+		frappe.throw(_("Enter the amount for the link."))
+	balance = float(frappe.db.get_value("Folio", folio, "balance") or 0)
+	if not (math.isfinite(amount) and amount > 0):
+		frappe.throw(_("The link amount must be more than zero."))
+	if amount > balance + 0.005:
+		from kamra.localization import money_text
+		prop = frappe.db.get_value("Folio", folio, "property")
+		frappe.throw(_("The link can't ask for more than the balance of {0}.").format(
+			money_text(prop, max(balance, 0))))
+	return create_payment_link(folio, amount=amount)
 
 
 @frappe.whitelist()
@@ -1299,9 +1330,15 @@ def hk_queue(property: str):
 		filters={"property": property,
 		         "status": ("in", ["Pending", "In Progress"])},
 		fields=["name", "room", "task_type", "priority", "status", "notes",
-		        "assigned_to_user", "assignment_status", "due_by", "creation"],
+		        "assigned_to_user", "assignment_status", "due_by", "creation",
+		        "property", "clean_task", "checklist_done"],
 		order_by="creation asc",
 	)
+	from kamra.housekeeping import task_checklist
+	for t in tasks:
+		# the steps to tick; on an inspection, what the attendant ticked
+		t["checklist"] = task_checklist(t)
+		del t["checklist_done"]
 	me = frappe.session.user
 	now_dt = now_datetime()
 	prio_rank = {"Urgent": 0, "High": 1, "Medium": 2, "Low": 3}
@@ -1410,6 +1447,9 @@ def hk_update_task(task: str, status: str, expected: str | None = None):
 	if status == "Verified" and not _is_room_supervisor():
 		frappe.throw(_("Only a housekeeping supervisor can pass an inspection "
 		               "or verify a clean."), frappe.PermissionError)
+	if status == "Done" and doc.task_type != "Inspection":
+		from kamra.housekeeping import assert_checklist_done
+		assert_checklist_done(doc)
 	doc.status = status
 	doc.save()
 	if status in ("Done", "Verified"):
@@ -2310,6 +2350,132 @@ def _prearrival_advance_refund_ledger(doc) -> str | None:
 		   WHERE folio = %s AND ledger = 'Deposit'""",
 		(doc.name,))[0][0] or 0)
 	return "Deposit" if held > 0 else None
+
+
+# money a gateway captured goes back through the gateway (a refund); money
+# moved from a company account is reversed on that account
+_UNVOIDABLE_MODES = {"Payment Link": "It was captured online by the payment gateway",
+                     "Company Credit": "It moved the bill to a company account"}
+
+
+def _approve_payment_void(property: str, supervisor: str | None, pin) -> str:
+	"""Who approves a void: a supervisor signed in (their own PIN where the
+	property asks for PINs), or one who approves on the spot with their user
+	and PIN - the POS refund rule (pos_refunds._approve) with the folio's
+	approve right. Never an AI agent."""
+	from kamra.authz import APPROVE, is_supervisor, verify_supervisor
+	from kamra.credit import _is_agent
+	from kamra.pos_refunds import _asks_pins
+	if _is_agent():
+		frappe.throw(_("An AI agent can never void a payment."), frappe.PermissionError)
+	user = frappe.session.user
+	if (supervisor or "").strip() in ("", user) and is_supervisor(user):
+		if not _asks_pins(property):
+			return user
+		supervisor = user
+	return verify_supervisor(property, supervisor, pin, APPROVE)
+
+
+@frappe.whitelist()
+@require_perm("Folio", "bill")
+def payment_void_approvers(folio: str):
+	"""What the Void payment box asks for: whether the signed-in user approves
+	for themselves, and the supervisors who can approve on the spot."""
+	from kamra.authz import APPROVE, is_supervisor, supervisors_for
+	from kamra.credit import _is_agent
+	from kamra.pos_refunds import _asks_pins
+	prop = frappe.db.get_value("Folio", folio, "property")
+	assert_property_access(prop)
+	return {"can_approve": not _is_agent() and is_supervisor(),
+	        "pin_required": _asks_pins(prop),
+	        "has_pin": bool(frappe.db.exists(
+	            "Cashier PIN", {"name": frappe.session.user, "must_reset": 0})),
+	        "approvers": supervisors_for(prop, APPROVE)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Folio", "bill")
+def void_folio_payment(folio: str, payment_row: str, reason: str = "",
+                       pin: str | None = None, supervisor: str | None = None,
+                       supervisor_pin: str | None = None):
+	"""Take back a payment posted in error (wrong folio, wrong amount, typed
+	twice) on the business day it was posted. The payment line stays and a
+	line of the opposite sign follows it (same kind and mode, linked through
+	refund_of, reference "VOID: reason"), so the folio, the till and the
+	ledger net to zero. A supervisor approves; the reason is required and
+	logged. After night audit, or for money a gateway captured, refund it."""
+	from kamra.business_date import get_business_date
+	from kamra.localization import money_text
+	why = (reason or "").strip()
+	if not why:
+		frappe.throw(_("A void needs a reason - it goes on the record."))
+	_pin_guard(folio, pin)
+	frappe.db.get_value("Folio", folio, "name", for_update=True)
+	doc = frappe.get_doc("Folio", folio)
+	if doc.status == "Closed":
+		frappe.throw(_("This folio is settled - refund the payment instead."))
+	pay = next((p for p in doc.payments if p.name == payment_row), None)
+	if not pay or float(pay.amount or 0) <= 0 or pay.payment_kind == "Refund":
+		frappe.throw(_("That payment is not on this folio."))
+	if pay.payment_kind == "Security Deposit":
+		frappe.throw(_("A security deposit is given back from the stay's deposit, not voided."))
+	if pay.mode in _UNVOIDABLE_MODES:
+		frappe.throw(_("{0} - it can't be voided. Refund it instead.").format(
+			_(_UNVOIDABLE_MODES[pay.mode])))
+	if any(p.get("refund_of") == pay.name for p in doc.payments):
+		frappe.throw(_("This payment was already voided or partly refunded. Refund what is left."))
+	bd = get_business_date(doc.property)
+	if str(pay.posting_date) != str(bd):
+		frappe.throw(_("Night audit has closed the day this payment was posted "
+		               "({0}). Refund it instead.").format(pay.posting_date))
+	approver = _approve_payment_void(doc.property, supervisor, supervisor_pin)
+	amount = float(pay.amount)
+	from kamra.ledger import _advance_held
+	# an advance still held as a deposit comes out of Deposit; one already
+	# applied to the stay (checked in) comes out of the guest's ledger
+	ledger = "Deposit" if pay.payment_kind == "Advance" and \
+		_advance_held(doc.name, pay.name) >= amount - 0.005 else "Guest"
+	from kamra.cashier import record_cashier_txn, require_open_session
+	sess = None
+	try:
+		sess = require_open_session(doc.property)
+	except Exception:
+		if frappe.session.user != "Administrator":
+			raise
+	ref = f"VOID: {why}"[:140]
+	doc.append("payments", {
+		"posting_date": bd,
+		"payment_kind": pay.payment_kind,
+		"mode": pay.mode,
+		"amount": -amount,
+		"reference": ref,
+		"card_network": pay.get("card_network"),
+		"card_last4": pay.get("card_last4"),
+		"currency": pay.get("currency"),
+		"fx_amount": -float(pay.get("fx_amount") or 0) or None,
+		"exchange_rate": pay.get("exchange_rate"),
+		"refund_of": pay.name,
+	})
+	from kamra.folio import _recalculate
+	_recalculate(doc)
+	doc.save()
+	row = doc.payments[-1]
+	record_cashier_txn(
+		doc.property, "Payment", pay.mode, -amount, folio=doc.name,
+		reference=ref, session=sess,
+		card_network=pay.get("card_network"), card_last4=pay.get("card_last4"))
+	from kamra.ledger import record_payment_ledger
+	record_payment_ledger(doc, row.as_dict(), session=sess, ledger=ledger)
+	if pay.payment_kind == "Advance" and doc.reservation and ledger == "Deposit":
+		paid = float(frappe.db.get_value("Reservation", doc.reservation, "advance_paid") or 0)
+		frappe.db.set_value("Reservation", doc.reservation, "advance_paid",
+		                    max(0.0, round(paid - amount, 2)))
+	from kamra.savings import log_action
+	log_action("void_payment", "Folio", doc.name, doc.property,
+	           rationale=f"Voided {pay.payment_kind} {money_text(doc.property, amount)} "
+	                     f"by {pay.mode} ({pay.name}): {why}"[:500],
+	           approver=approver)
+	return {"ok": True, "balance": doc.balance, "void": row.name, "approved_by": approver}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -3328,6 +3494,49 @@ def post_allowance(folio: str, amount: float, reason: str = "",
 	serial = _post_allowance(doc.name, amount, text, gst_rate,
 	                         reason_code=reason_code)
 	return {"ok": True, "folio": folio, "serial": serial}
+
+
+@frappe.whitelist()
+@require_perm("Folio", "view_folio")
+def addon_catalogue(folio: str):
+	"""The property's add-ons (Experience) the desk can put on this folio:
+	a Charge adds to the bill, a Credit comes off it (post_addon)."""
+	prop = frappe.db.get_value("Folio", folio, "property")
+	return frappe.get_all(
+		"Experience", filters={"property": prop, "disabled": 0},
+		fields=["name", "experience_name", "price", "gst_rate", "posts_as"],
+		order_by="experience_name asc")
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Folio", "bill")
+def post_addon(folio: str, experience: str, qty: float = 1,
+               pin: str | None = None, reason_code: str | None = None):
+	"""Put an add-on from the catalogue on an open folio, `qty` of them.
+	A Charge add-on posts like a hand-posted extra (tax on top, the levy
+	where extras carry it). A Credit add-on (a voucher or package credit)
+	is an allowance of the same price: a minus line that reverses tax at
+	the add-on's rate, under the property's allowance approval, PIN and
+	voucher serial, exactly as Pass an allowance."""
+	exp = frappe.db.get_value(
+		"Experience", experience,
+		["property", "experience_name", "price", "gst_rate", "posts_as", "disabled"],
+		as_dict=True)
+	doc = frappe.get_doc("Folio", folio)
+	if not exp or exp.disabled or exp.property != doc.property:
+		frappe.throw(_("That add-on is not offered at this property."))
+	qty = flt(qty)
+	if qty <= 0 or qty != int(qty):
+		frappe.throw(_("Quantity must be a whole number above zero."))
+	amount = round(flt(exp.price) * qty, 2)
+	name = exp.experience_name if qty == 1 else f"{exp.experience_name} x {int(qty)}"
+	if exp.posts_as == "Credit":
+		return post_allowance(folio, amount, reason=name, gst_rate=flt(exp.gst_rate),
+		                      pin=pin, reason_code=reason_code)
+	_check_charge_amount_and_tax(doc.property, amount, exp.gst_rate)
+	_post_folio_charge(folio, "Misc", name, amount, flt(exp.gst_rate),
+	                   levy=1, rate_is_final=True)
+	return {"ok": True, "folio": folio}
 
 
 def _discount_lines(doc, kind: str, value: float, basis: str) -> list[dict]:
@@ -4417,7 +4626,9 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 			moved[doctype] = len(rows)
 
 	def who(name, number):
-		return f"{name} ({number})" if number else (name or "-")
+		# the note and the log are read by any role, so the number is masked
+		from kamra.guest_contact import mask_value
+		return f"{name} ({mask_value(number)})" if number else (name or "-")
 	text = _("Guest changed from {0} to {1}.").format(who(*was), who(now.full_name, now.phone))
 	if left:
 		text += " " + _("People listed in online check-in and removed: {0}.").format(len(left))
@@ -4553,6 +4764,8 @@ def guest_journey(guest: str):
 			"id_expiry_date": str(doc.get("id_expiry_date") or "") or None,
 			"blacklisted": doc.get("blacklisted"),
 			"blacklist_reason": doc.get("blacklist_reason"),
+			"tax_exempt": doc.get("tax_exempt") or 0,
+			"tax_exempt_reason": doc.get("tax_exempt_reason"),
 			"marketing_consent": doc.get("marketing_consent") or 0,
 			"marketing_consent_date": doc.get("marketing_consent_date"),
 			"marketing_consent_source": doc.get("marketing_consent_source"),
@@ -5019,6 +5232,8 @@ def reservation_detail(reservation: str):
 		"name": res.name,
 		"group": group,
 		"status": res.status,
+		# Held / Pending Payment: seconds until expire_holds releases it
+		"hold_seconds_left": _hold_seconds_left(res),
 		"source": res.source,
 		"channel": res.channel,
 		"booking_type": res.booking_type,
@@ -5268,7 +5483,8 @@ def checkin_context(reservation: str):
 @frappe.whitelist()
 @require_perm("Reservation", "check_in_out")
 def check_in(reservation: str, room: str | None = None,
-             early_arrival: int = 0, confirm_price: int = 0):
+             early_arrival: int = 0, confirm_price: int = 0,
+             supervisor: str | None = None, supervisor_pin: str | None = None):
 	"""Check the guest in: the last step of the guided check-in.
 
 	Hard gate: a room must be assigned (or passed here). Soft-required
@@ -5286,11 +5502,25 @@ def check_in(reservation: str, room: str | None = None,
 	with early_arrival=1 first and pass confirm_price=1 when the total
 	changes. A fixed price stay (an OTA total, a hand-set amount) keeps that
 	price and adds the extra nights at today's price. One with no nightly
-	rates of its own, or a day-use stay, cannot arrive early here."""
+	rates of its own, or a day-use stay, cannot arrive early here.
+
+	While the night audit is overdue (the last business day still open
+	after the audit time) check-in is refused unless a
+	supervisor approves: the caller, or supervisor + supervisor_pin. The
+	property setting block_check_in_audit_pending turns this off."""
 	doc = frappe.get_doc("Reservation", reservation)
-	from kamra.checkin import after_check_in, assert_ready, early_arrival_to, evaluate, soft_pending
+	from kamra.checkin import (
+		after_check_in,
+		assert_audit_closed,
+		assert_ready,
+		early_arrival_to,
+		evaluate,
+		soft_pending,
+	)
 	moved_from = None
+	audit_approver = None
 	if doc.status == "Confirmed":
+		audit_approver = assert_audit_closed(doc, supervisor, supervisor_pin)
 		target = early_arrival_to(doc)
 		if target:
 			if not cint(early_arrival):
@@ -5323,6 +5553,12 @@ def check_in(reservation: str, room: str | None = None,
 	if moved_from:
 		log_action("early_arrival", "Reservation", doc.name, doc.property,
 		           rationale=f"arrival {moved_from} -> {doc.check_in_date}")
+	if audit_approver:
+		from kamra.business_date import get_business_date
+		log_action("check_in_audit_override", "Reservation", doc.name, doc.property,
+		           rationale=f"checked in with the night audit for "
+		                     f"{get_business_date(doc.property)} still open; "
+		                     f"approved by {audit_approver}")
 	out = {"ok": True, "reservation": doc.name, "room": doc.room,
 	       "checked_in_by": frappe.session.user}
 	steps, _ctx = evaluate(doc)
@@ -5726,8 +5962,24 @@ def _cancellation_terms(res):
 @require_perm("Reservation", "handle_stays")
 def cancellation_preview(reservation: str):
 	"""What cancelling right now would cost - shown before confirming."""
+	from kamra.folio import policy_fee
 	res = frappe.get_doc("Reservation", reservation)
-	return _cancellation_terms(res)
+	# what "Charge one night" would post (pre-tax), for the fee choice
+	return {**_cancellation_terms(res),
+	        "one_night_fee": round(policy_fee(res, "First Night"), 2)}
+
+
+# what the desk charges on a cancellation or a no-show: the property's
+# policy, one night (the booked first-night rate), or nothing
+FEE_OPTIONS = ("policy", "one_night", "none")
+
+
+def fee_option_of(fee_option: str | None, waive_fee=0) -> str:
+	"""The fee choice from the new `fee_option` or the old waive_fee flag."""
+	opt = (fee_option or "").strip() or ("none" if cint(waive_fee) else "policy")
+	if opt not in FEE_OPTIONS:
+		frappe.throw(_("Pick a fee option: {0}.").format(", ".join(FEE_OPTIONS)))
+	return opt
 
 
 CANCEL_REASONS = ["Guest request", "Change of plans", "Duplicate booking",
@@ -5737,25 +5989,32 @@ CANCEL_REASONS = ["Guest request", "Change of plans", "Duplicate booking",
 
 def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
                waive_fee: int = 0, issue_credit_note: int = 0,
-               unpaid_hold: bool = False) -> dict:
+               unpaid_hold: bool = False, fee_option: str | None = None) -> dict:
 	"""Shared cancel path for desk API and OTA channel manager.
 
 	`unpaid_hold`: a Held / Pending Payment booking the guest never secured.
-	It is released with no fee - the policy is for confirmed stays."""
+	It is released with no fee - the policy is for confirmed stays.
+	`fee_option`: "policy" (default), "one_night" (the booked first night,
+	whatever the policy says) or "none" (the same as waive_fee=1)."""
 	from frappe.model.naming import make_autoname
+
+	from kamra.folio import post_policy_fee
 
 	if reason not in CANCEL_REASONS:
 		reason = "Other"
+	opt = fee_option_of(fee_option, waive_fee)
 	terms = _cancellation_terms(res)
 
 	summary = (f"Cancel {res.name} · {reason}"
-	           + (" · unpaid hold released" if unpaid_hold
-	              else " · fee waived" if int(waive_fee or 0) else ""))
+	           + (" · unpaid hold released" if unpaid_hold and opt == "policy"
+	              else " · fee waived" if opt == "none"
+	              else " · one night charged" if opt == "one_night" else ""))
 
 	fee = 0.0
-	if not unpaid_hold and terms["inside_window"] and not int(waive_fee or 0) \
+	if opt == "one_night":
+		fee = post_policy_fee(res, "First Night", "Cancellation fee (one night)")
+	elif opt == "policy" and not unpaid_hold and terms["inside_window"] \
 			and terms["fee_basis"] != "None":
-		from kamra.folio import post_policy_fee
 		tier = terms.get("tier")
 		fee = post_policy_fee(
 			res, terms["fee_basis"],
@@ -5806,7 +6065,7 @@ def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
 
 	return {"reservation": res.name,
 	        "cancellation_number": res.cancellation_number,
-	        "fee": fee, "waived": bool(int(waive_fee or 0)),
+	        "fee": fee, "waived": opt == "none", "fee_option": opt,
 	        "credit_note_voucher": voucher_code}
 
 
@@ -5814,11 +6073,14 @@ def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
 @require_perm("Reservation", "handle_stays")
 def cancel_reservation(reservation: str, reason: str = "Guest request",
                        note: str | None = None, waive_fee: int = 0,
-                       agent: str | None = None, issue_credit_note: int = 0):
+                       agent: str | None = None, issue_credit_note: int = 0,
+                       fee_option: str | None = None):
 	"""Cancel a booking, applying the property's cancellation policy:
 	free outside the window, else the configured fee lands on the folio.
 	Issues a cancellation number the guest can hold on to. Pass
-	waive_fee=1 to cancel graciously (logged).
+	waive_fee=1 to cancel graciously (logged). fee_option picks the
+	charge explicitly: "policy" (default), "one_night" (the booked first
+	night, inside or outside the window) or "none" (waived, logged).
 
 	A Held or Pending Payment booking (the advance was never paid) is
 	released at no fee, so the room goes back on sale at once instead of
@@ -5833,7 +6095,7 @@ def cancel_reservation(reservation: str, reason: str = "Guest request",
 		             "cancelled - checked-in stays check out.")
 	return _do_cancel(res, reason=reason, note=note, waive_fee=waive_fee,
 	                  issue_credit_note=issue_credit_note,
-	                  unpaid_hold=unpaid_hold)
+	                  unpaid_hold=unpaid_hold, fee_option=fee_option)
 
 
 @frappe.whitelist()
@@ -6335,7 +6597,83 @@ def set_housekeeping_status(room: str, status: str, expected: str | None = None)
 		# set_value skips the Room hooks, so the bell is told here
 		from kamra.notifications import room_out_of_order
 		room_out_of_order(r.property, room)
+	# set_value skips the Room hooks, so open boards are told here too
+	from kamra.realtime import notify
+	notify(frappe._dict(doctype="Room", name=room, property=r.property))
 	return {"ok": True, "room": room, "status": status}
+
+
+@require_perm("Housekeeping Task", "do_housekeeping")
+def _hk_unassign_task(task: str) -> None:
+	"""A supervisor takes a task back into the pool (bulk 'clear assignment')."""
+	if not _is_room_supervisor():
+		frappe.throw(_("Only a housekeeping supervisor can assign tasks."),
+		             frappe.PermissionError)
+	doc = frappe.get_doc("Housekeeping Task", task)
+	if not doc.assigned_to_user:
+		return
+	who = doc.assigned_to_user
+	doc.assigned_to_user = None
+	doc.assignment_status = "Unassigned"
+	doc.save()
+	from kamra.savings import log_action
+	log_action("hk_unassign", "Housekeeping Task", doc.name, doc.property,
+	           rationale=f"{doc.task_type} {doc.room} ✕ {who}")
+
+
+HK_BULK_MAX = 500
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Room", "update_rooms")
+def hk_bulk_update(rooms, action: str, status: str | None = None, user: str | None = None):
+	"""Many rooms at once from the Housekeeping Board. action: `status` (set
+	every room to `status`), `assign` (hand each room's open task to `user`)
+	or `unassign` (clear who has each room's open task). Every room goes
+	through the single-room rules (set_housekeeping_status, hk_assign_task)
+	in its own savepoint, so a refused room does not stop the others: the
+	result lists the rooms done and, per room, why the rest were not."""
+	if isinstance(rooms, str):
+		rooms = frappe.parse_json(rooms)
+	rooms = list(dict.fromkeys(r for r in (rooms or []) if isinstance(r, str)))
+	if not rooms:
+		frappe.throw(_("Choose at least one room."))
+	if len(rooms) > HK_BULK_MAX:
+		frappe.throw(_("Up to {0} rooms at a time.").format(HK_BULK_MAX))
+	if action not in ("status", "assign", "unassign"):
+		frappe.throw(_("Unknown action {0}. Use status, assign or unassign.").format(action))
+	if action == "status" and not status:
+		frappe.throw(_("Choose a status."))
+	if action == "assign" and not user:
+		frappe.throw(_("Choose a housekeeper."))
+
+	done, failed = [], []
+	for room in rooms:
+		frappe.db.savepoint("hk_bulk")
+		try:
+			if action == "status":
+				set_housekeeping_status(room, status)
+			else:
+				prop = frappe.db.get_value("Room", room, "property")
+				if not prop:
+					frappe.throw(_("Room {0} not found.").format(room), frappe.DoesNotExistError)
+				assert_property_access(prop)
+				task = frappe.db.get_value(
+					"Housekeeping Task",
+					{"room": room, "status": ("in", ["Pending", "In Progress"])},
+					"name", order_by="creation asc")  # the task the board shows
+				if not task:
+					frappe.throw(_("Room {0} has no open housekeeping task.").format(room))
+				if action == "assign":
+					hk_assign_task(task, user)
+				else:
+					_hk_unassign_task(task)
+			done.append(room)
+		except (frappe.ValidationError, frappe.PermissionError) as e:
+			frappe.db.rollback(save_point="hk_bulk")
+			frappe.clear_messages()
+			failed.append({"room": room, "error": str(e) or e.__class__.__name__})
+	return {"ok": not failed, "done": done, "failed": failed}
 
 
 @frappe.whitelist()
@@ -6501,6 +6839,14 @@ def availability_calendar(property: str, start_date: str | None = None, days: in
 	        "room_types": rows}
 
 
+def _hold_seconds_left(res) -> int | None:
+	"""Seconds until an unconfirmed hold lapses (the client counts down from
+	it, so server and browser clocks never have to agree)."""
+	if res.status not in ("Held", "Pending Payment") or not res.get("hold_expires_on"):
+		return None
+	return max(0, int((get_datetime(res.hold_expires_on) - now_datetime()).total_seconds()))
+
+
 @frappe.whitelist()
 @require_perm("Room", "view_tape")
 def tape_chart(property: str, start_date: str | None = None, days: int = 14):
@@ -6528,14 +6874,14 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 		"Reservation",
 		filters={
 			"property": property, "room": ("is", "set"),
-			"status": ("in", ["Confirmed", "Checked In"]),
+			"status": ("in", ["Confirmed", "Checked In", "Held", "Pending Payment"]),
 			"check_in_date": ("<", end), "check_out_date": (">=", start),
 		},
 		fields=["name", "room", "guest", "guest_name", "status",
 		        "check_in_date", "check_out_date", "is_day_use", "adults",
 		        "planned_check_in_time", "planned_check_out_time",
 		        "precheckin_status", "source", "booking_type", "company",
-		        "travel_agent", "group_booking"],
+		        "travel_agent", "group_booking", "hold_expires_on"],
 	)
 	# a stay that left on the first day is gone from the chart; a day-use stay
 	# on that day checks out the same day and is still on it
@@ -6549,6 +6895,8 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 	by_room = {}
 	for b in bookings:
 		b["vip"] = 1 if b.guest in vip else 0
+		b["hold_seconds_left"] = _hold_seconds_left(b)
+		b.pop("hold_expires_on", None)
 		by_room.setdefault(b.room, []).append(b)
 	# rooms held out of sale (house use, VIP, maintenance) draw as bands too
 	blocks = frappe.get_all(
@@ -7110,11 +7458,17 @@ def move_reservation(reservation: str, new_room: str,
 	rate_mode: "destination" (the new type's rate, above), "source" (keep
 	what the guest pays now; later changes of dates or meals keep the room
 	price of the nights already booked, and added nights take the new type's
-	rate) or "custom" (agreed_rate per night; Revenue Manager / admins only)."""
+	rate) or "custom" (agreed_rate per night; Revenue Manager / admins only).
+
+	Also gives a room to a stay without one, or to a Held / Pending Payment
+	stay. When the room is taken the move is refused and the error answer
+	carries `free_rooms`: rooms free for the stay's dates, same type first
+	(free_rooms_instead)."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.crs import assert_property_access
 	assert_property_access(doc.property)
-	if doc.status not in ("Confirmed", "Checked In"):
+	# an enquiry or payment hold keeps its room too, so it can be given one
+	if doc.status not in ("Confirmed", "Checked In", "Held", "Pending Payment"):
 		frappe.throw("Only active reservations can be moved.")
 	if frappe.db.get_value("Room", new_room, "property") != doc.property:
 		frappe.throw(_("Room {0} is not in this property.").format(new_room))
@@ -7130,7 +7484,13 @@ def move_reservation(reservation: str, new_room: str,
 		doc.rate_lock_key = doc.rate_lock_key_for(doc.quote_inputs())
 		if new_type != old_type:
 			doc.price_kept_for = doc.sold_as_key()  # later changes keep them
-	doc.save()
+	from kamra.kamra.doctype.reservation.reservation import InventoryRefused
+	try:
+		doc.save()
+	except InventoryRefused:
+		# the room is taken: answer with the rooms that are free instead
+		frappe.response["free_rooms"] = free_rooms_instead(doc.name)
+		raise
 	if doc.status == "Checked In" and old_room and old_room != new_room:
 		frappe.db.set_value("Room", old_room,
 		                    {"occupancy_status": "Vacant",
@@ -7703,6 +8063,44 @@ def movable_rooms(reservation: str, check_in_date: str | None = None,
 	return out
 
 
+def free_rooms_instead(reservation: str) -> list[dict]:
+	"""Rooms free for the stay's dates when the room asked for is taken:
+	its own room type first, then the other types (movable_rooms' order).
+	move_reservation sends them back as `free_rooms` with its refusal."""
+	return [{k: r[k] for k in ("name", "room_number", "room_type",
+	                           "room_type_name", "same_type")}
+	        for r in movable_rooms(reservation) if r["free"] and not r["current"]]
+
+
+@frappe.whitelist()
+@require_perm("Room", "view_tape")
+def tape_chart_waiting(property: str, start_date: str | None = None, days: int = 14):
+	"""Stays in the tape chart's dates that still wait for the desk: confirmed
+	stays with no room, and enquiry holds (Held) and Pending Payment stays,
+	with or without a room. The desk gives one a room with move_reservation."""
+	start = getdate(start_date or nowdate())
+	end = add_days(start, min(cint(days) or 14, 31))
+	rows = frappe.get_all(
+		"Reservation",
+		filters={"property": property,
+		         "status": ("in", ["Confirmed", "Held", "Pending Payment"]),
+		         "check_in_date": ("<", end), "check_out_date": (">=", start)},
+		or_filters={"room": ("is", "not set"),
+		            "status": ("in", ["Held", "Pending Payment"])},
+		fields=["name", "guest_name", "status", "room", "room_type",
+		        "check_in_date", "check_out_date", "is_day_use", "hold_expires_on"],
+		order_by="check_in_date asc, name asc")
+	rt = {r.name: r.room_type_name for r in frappe.get_all(
+		"Room Type", filters={"property": property}, fields=["name", "room_type_name"])}
+	nums = {r.name: r.room_number for r in frappe.get_all(
+		"Room", filters={"property": property}, fields=["name", "room_number"])}
+	for r in rows:
+		r["room_type_name"] = rt.get(r.room_type, r.room_type)
+		r["room_number"] = nums.get(r.room) if r.room else None
+		r["hold_expires_on"] = str(r.hold_expires_on) if r.hold_expires_on else None
+	return rows
+
+
 @frappe.whitelist()
 @require_perm("Reservation", "handle_stays")
 def amend_stay_preview(reservation: str, check_in_date: str, check_out_date: str,
@@ -7817,6 +8215,60 @@ def set_levy_exempt(reservation: str, exempt: int, reason: str = "", dry_run: in
 	                     f"{reason.strip()}; {len(lines)} line(s) voided, {posted} posted")
 	return {"ok": True, "changed": True, "voided": len(lines), "posted": posted,
 	        "amount_after_tax": doc.amount_after_tax}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Folio", "exempt_tax")
+def set_tax_exempt(doctype: str, name: str, exempt: int, reason: str = ""):
+	"""Mark a guest, a company (Corporate Account) or a stay (Reservation)
+	exempt from tax, or lift it: a diplomat, an SEZ unit or a government body,
+	an exempt organisation. The reason (or certificate number) is required
+	both ways; an exemption's reason prints on the invoice.
+
+	A guest or company's exemption is what their new stays start with; a stay
+	already booked is changed on its own. On a stay, every open bill follows
+	at once: each line bills 0% (or its rate again) and the Guest ledger takes
+	the difference. An invoiced bill keeps its tax: cancel the invoice first.
+	Levies stay; only tax goes. Needs Folio: exempt_tax (Hotel Admin and
+	Finance by default)."""
+	from kamra import tax_exempt
+	from kamra.authz import assert_guest_access
+	if doctype not in ("Guest", "Corporate Account", "Reservation"):
+		frappe.throw(_("Only a guest, a company or a stay can be tax exempt."))
+	reason = (reason or "").strip()[:140]
+	if not reason:
+		frappe.throw(_("A change of tax exemption needs a reason or the certificate "
+		               "number. It goes on the record."))
+	want = 1 if cint(exempt) else 0
+	if not frappe.db.exists(doctype, name):
+		frappe.throw(_("{0} {1} not found.").format(_(doctype), name))
+	doc = frappe.get_doc(doctype, name)
+	prop = doc.get("property")
+	if doctype == "Reservation":
+		assert_property_access(prop)
+	elif doctype == "Guest":
+		assert_guest_access(name)
+	if cint(doc.get("tax_exempt")) == want and (not want or doc.tax_exempt_reason == reason):
+		return {"ok": True, "changed": False}
+	lines = 0
+	if doctype == "Reservation":
+		if doc.status not in ("Confirmed", "Checked In"):
+			frappe.throw(_("Only an active stay can be made tax exempt or taxed again."))
+		for folio in frappe.get_all("Folio", pluck="name", filters={
+				"reservation": doc.name, "status": "Open", "folio_type": ["!=", "Group"]}):
+			lines += tax_exempt.set_folio(folio, bool(want), reason)
+		doc.tax_exempt, doc.tax_exempt_reason = want, reason if want else None
+		doc.flags.tax_exempt_change = True
+		doc.save(ignore_permissions=True)
+	else:
+		frappe.db.set_value(doctype, name, {"tax_exempt": want,
+		                                    "tax_exempt_reason": reason if want else None})
+	from kamra.savings import log_action
+	log_action("set_tax_exempt", doctype, name, prop,
+	           rationale=f"{'Tax exempt' if want else 'Taxed again'}: {reason}"
+	                     + (f"; {lines} bill line(s) re-rated" if lines else ""))
+	return {"ok": True, "changed": True, "lines": lines,
+	        "amount_after_tax": doc.get("amount_after_tax")}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -7936,12 +8388,13 @@ def booking_options(property: str):
 			fields=["name", "agent_name", "commission_pct"],
 			order_by="agent_name asc",
 		),
-		"experiences": offered_extras(property, frappe.get_all(
+		# a credit add-on is given on the folio, as an allowance (post_addon)
+		"experiences": offered_extras(property, [e for e in frappe.get_all(
 			"Experience", filters={"property": property, "disabled": 0},
 			fields=["name", "experience_name", "category", "price",
-			        "gst_rate"],
+			        "gst_rate", "posts_as"],
 			order_by="price asc",
-		)),
+		) if e.pop("posts_as") != "Credit"]),
 		"property": _booking_property_policy(property),
 		"ota_channels": _ota_channels(property),
 		"ota_commission": channel_commission_pcts(),
@@ -8009,6 +8462,7 @@ def _booking_property_policy(property: str) -> dict:
 	# a hotel that sells no hourly stays hides the Day use choice
 	from kamra.settings import get_setting
 	prop["offer_day_use"] = 1 if get_setting(property, "offer_day_use") else 0
+	prop["desk_hold_hours"] = flt(get_setting(property, "desk_hold_hours"))
 	# drives the dial-code prefix on guest phone inputs
 	prop["country"] = prop.get("country") or "India"
 	return prop
@@ -8484,6 +8938,7 @@ def create_booking(property: str, room_type: str, check_in_date: str,
                    status: str | None = None,
                    idempotency_key: str | None = None,
                    hold_expires_on: str | None = None,
+                   hold_hours: float | None = None,
                    over_capacity_reason: str | None = None,
                    over_capacity_guests: int = 0,
                    over_capacity_charge: float = 0,
@@ -8511,6 +8966,12 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 
 	status / idempotency_key / hold_expires_on support Instant public booking
 	(ADR-006 / ADR-007). Desk callers leave them unset → Confirmed.
+
+	status="Held" is a desk enquiry hold: it keeps the room until
+	hold_expires_on, then kamra.reservation_state.expire_holds releases it
+	like a cancel. hold_hours sets that time (default: the property's
+	desk_hold_hours setting). Confirm it with confirm_pending_reservation,
+	release it with cancel_reservation (no fee).
 
 	Day use: check_out_date == check_in_date books a same-day stay, priced
 	by the quote engine (one billable date). check_in_time / check_out_time
@@ -8646,6 +9107,13 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 		assign_room = 0
 	if check_in_date == check_out_date and not get_setting(property, "offer_day_use"):
 		frappe.throw(_("This hotel does not sell day-use stays. Book at least one night."))
+	if status == "Held" and not hold_expires_on and not int(waitlist or 0):
+		hours = flt(hold_hours) if hold_hours not in (None, "") \
+			else flt(get_setting(property, "desk_hold_hours"))
+		if not 0 < hours <= 720:
+			frappe.throw(_("Hold an enquiry for more than 0 and at most 720 hours."))
+		from kamra.reservation_state import hold_expiry
+		hold_expires_on = hold_expiry(int(hours * 60))
 
 	if not room and int(assign_room) and not int(waitlist or 0):
 		# Serialize hybrid / SIU capacity before reading free rooms (ADR-007).
@@ -8737,29 +9205,11 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	# folio the moment it opens
 	if isinstance(addons, str):
 		addons = frappe.parse_json(addons)
-	from kamra.pricing import extra_net, listed_reading
-	reading = listed_reading(property)
+	from kamra.folio import addon_row
 	for a in addons or []:
-		exp = frappe.db.get_value(
-			"Experience", a.get("experience"),
-			["experience_name", "price", "gst_rate"], as_dict=True)
-		if not exp:
-			continue
-		qty = float(a.get("qty") or 1)
-		rate, levy_percent = float(exp.price or 0), 0
-		if reading["levy_on_extras"]:
-			# the add-on carries the levy: kept on it, as it was sold
-			rate = round(float(extra_net(property, rate, exp.gst_rate or 0, reading)), 6)
-			levy_percent = frappe.get_cached_value("Property", property, "room_levy_percent")
-		doc.append("addons", {
-			"experience": a["experience"],
-			"description": exp.experience_name,
-			"qty": qty,
-			"rate": rate,
-			"amount": qty * rate,
-			"gst_rate": float(exp.gst_rate or 0),
-			"levy_percent": levy_percent,
-		})
+		row = addon_row(property, a.get("experience"), float(a.get("qty") or 1))
+		if row:
+			doc.append("addons", row)
 
 	# Arrival, transport, purpose and service flags - the details a real
 	# front desk collects. Whitelisted so a caller can't set arbitrary fields.
@@ -8868,6 +9318,15 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 		from kamra.privacy import set_marketing_consent
 		set_marketing_consent(doc.guest, 1, "Desk", property)
 	out = _booking_result(doc)
+	# the desk booked inside a cut-off or past the max advance: allowed, said
+	# and logged (pricing.desk_caller); anyone else was refused on insert
+	from kamra.pricing import lead_time_warning
+	lead = None if via else lead_time_warning(
+		property, room_type, doc.rate_plan, check_in_date, check_out_date)
+	if lead:
+		out["restriction_warning"] = lead
+		log_action("lead_time_override", "Reservation", doc.name, property,
+		           rationale=f"Booked at the desk despite: {lead}", channel="Desk")
 	if credit and not credit["ok"]:
 		out["credit_warning"] = {
 			"company": company, "reasons": credit["reasons"],
@@ -9451,7 +9910,7 @@ def _available_rooms_raw(property: str, room_type: str, check_in_date: str,
 		  AND NOT EXISTS (
 			SELECT 1 FROM `tabReservation` b
 			WHERE b.room = r.name
-			  AND b.status IN ('Confirmed', 'Checked In')
+			  AND b.status IN ('Confirmed', 'Checked In', 'Held', 'Pending Payment')
 			  AND b.check_in_date < GREATEST(%(check_out)s,
 			                                 DATE_ADD(%(check_in)s, INTERVAL 1 DAY))
 			  AND GREATEST(b.check_out_date,

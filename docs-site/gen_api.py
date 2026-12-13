@@ -44,6 +44,8 @@ MODULES = [
      "Refunds need the approve right, or an approver's user and cashier PIN; AI agents are refused. A repeated idempotency_key pays once."),
     ("onboarding", "Setup checklist (finish setting up a property)", ""),
     ("rates", "Rates (rate calendar, what moves a rate)", "These explain a price; they never set one. The quote is the only source of a charge."),
+    ("rate_sheet", "Rate sheet (the Rate calendar as Excel)",
+     "Export prices and stay restrictions to .xlsx; import shows every change first, and writes all or none."),
     ("tickets", "Service tickets (assign, resolve, timeline)", ""),
     ("notifications", "Notification bell (what each department should know)",
      "Each person sees only the modules their roles open; their own actions are left out."),
@@ -76,6 +78,8 @@ MODULES = [
      "Whitelisted datasets only - no Desk Query Reports or free SQL. "
      "Saved definitions live on Kamra Custom Report; staff use Finance → Reports."),
     ("ledger", "Ledgers (trial balance, city ledger / AR, FX desk)", ""),
+    ("folio_tabs", "Folio notes, documents and audit",
+     "Documents are Frappe Files attached to the Folio: upload them with Frappe's upload_file (doctype Folio, is_private 1)."),
     ("credit", "Company credit (payment terms, credit limit, overdue check)",
      "Credit control is enforced inside check_out, create_booking and city_ledger_transfer; these endpoints explain and configure it."),
     ("statements", "Company statements (print, email; daily payment reminders)", ""),

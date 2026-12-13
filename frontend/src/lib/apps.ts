@@ -189,6 +189,9 @@ export const APPS: AppDef[] = [
                 "System Manager", "Administrator"],
         keywords: ["Rooms", "Room history", "Who cleaned", "Room insights"] },
       { to: "/housekeeping", label: "Tasks", icon: ListChecks },
+      { to: "/cleaning-checklists", label: "Cleaning Checklists", icon: ClipboardCheck,
+        roles: ["Housekeeping Supervisor", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Checklist", "Cleaning steps", "Room type checklist", "Inspection"] },
       // the admin's list per room: housekeeping views it and ticks a room once
       // a guest has checked in; only Admin > Room Assets changes it
       { to: "/hk-room-assets", label: "Room Assets", icon: Boxes,
@@ -293,6 +296,8 @@ export const APPS: AppDef[] = [
       { to: "/vouchers", label: "Vouchers", icon: BadgePercent },
       { to: "/long-stay", label: "Long-stay Discounts", icon: BadgePercent,
         keywords: ["length of stay", "LOS", "weekly", "monthly", "extended stay"] },
+      { to: "/booking-window", label: "Early-bird and last-minute", icon: BadgePercent,
+        keywords: ["early bird", "last minute", "advance purchase", "promotion", "lead time"] },
       { to: "/meal-plans", label: "Meal Plans", icon: UtensilsCrossed },
       { to: "/experiences", label: "Experiences", icon: Compass },
       // also in Admin: Room Types hold the base rates revenue works from

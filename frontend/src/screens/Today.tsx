@@ -12,6 +12,9 @@ import {
   PieChart,
   SlidersHorizontal,
   X,
+  CalendarPlus,
+  CalendarX,
+  UserX,
 } from "lucide-react"
 import { Link, useNavigate, useLocation, useOutletContext } from "react-router-dom"
 import {
@@ -990,6 +993,31 @@ export default function Today() {
           to={"/housekeeping"}
         />
       </div>
+      {kpi?.date && (
+        <div className="grid grid-cols-3 gap-3">
+          <StatCard
+            icon={<CalendarPlus className="size-4" />}
+            label={t("New bookings")}
+            value={Number(kpi.new_bookings ?? 0)}
+            sub={t("booked today")}
+            to={`/reservations?on=creation:${kpi.date}`}
+          />
+          <StatCard
+            icon={<CalendarX className="size-4" />}
+            label={t("Cancellations")}
+            value={Number(kpi.cancellations ?? 0)}
+            sub={t("cancelled today")}
+            to={`/reservations?status=Cancelled&on=cancelled_on:${kpi.date}`}
+          />
+          <StatCard
+            icon={<UserX className="size-4" />}
+            label={t("No-shows")}
+            value={Number(kpi.no_shows ?? 0)}
+            sub={t("due today")}
+            to={`/reservations?status=${encodeURIComponent("No Show")}&from=${kpi.date}&to=${kpi.date}`}
+          />
+        </div>
+      )}
       {kpi && figures && (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-6">
           {moneyTiles.map((m) => (

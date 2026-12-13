@@ -808,7 +808,7 @@
         "kamra.api.confirm_pending_reservation"
        ]
       },
-      "description": "Mark Held / Pending Payment / Requested as Confirmed (host or payment).",
+      "description": "Mark Held / Pending Payment / Requested as Confirmed (host or payment).\n\nA Held enquiry is priced again first. If today's price differs from the\nheld one and `reprice` is not given, nothing changes: the answer has\nprice_changed=1 with held_total and current_total, and the desk calls\nagain with reprice=1 (book at today's price) or reprice=0 (keep the\nheld price). A hand-priced or OTA-priced hold is never re-priced.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
@@ -845,10 +845,10 @@
         "kamra.api.folio_payment_link"
        ]
       },
-      "description": "",
+      "description": "A link for the folio's balance, or for part of it (a deposit, one\nnight): amount must be more than zero and no more than the balance.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\"\n}",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"amount\": 1000\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -1626,6 +1626,80 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"amount\": 1000,\n  \"reason\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "payment_void_approvers",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.payment_void_approvers",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.payment_void_approvers"
+       ]
+      },
+      "description": "What the Void payment box asks for: whether the signed-in user approves\nfor themselves, and the supervisors who can approve on the spot.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "void_folio_payment",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.void_folio_payment",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.void_folio_payment"
+       ]
+      },
+      "description": "Take back a payment posted in error (wrong folio, wrong amount, typed\ntwice) on the business day it was posted. The payment line stays and a\nline of the opposite sign follows it (same kind and mode, linked through\nrefund_of, reference \"VOID: reason\"), so the folio, the till and the\nledger net to zero. A supervisor approves; the reason is required and\nlogged. After night audit, or for money a gateway captured, refund it.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"payment_row\": \"<payment_row>\",\n  \"reason\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -2551,6 +2625,80 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"amount\": 1000,\n  \"reason\": \"\",\n  \"gst_rate\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "addon_catalogue",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.addon_catalogue",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.addon_catalogue"
+       ]
+      },
+      "description": "The property's add-ons (Experience) the desk can put on this folio:\na Charge adds to the bill, a Credit comes off it (post_addon).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "post_addon",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.post_addon",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.post_addon"
+       ]
+      },
+      "description": "Put an add-on from the catalogue on an open folio, `qty` of them.\nA Charge add-on posts like a hand-posted extra (tax on top, the levy\nwhere extras carry it). A Credit add-on (a voucher or package credit)\nis an allowance of the same price: a minus line that reverses tax at\nthe add-on's rate, under the property's allowance approval, PIN and\nvoucher serial, exactly as Pass an allowance.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"experience\": \"<experience>\",\n  \"qty\": 1\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -3676,7 +3824,7 @@
         "kamra.api.check_in"
        ]
       },
-      "description": "Check the guest in: the last step of the guided check-in.\n\nHard gate: a room must be assigned (or passed here). Soft-required\nsteps (ID, deposit, registration card, \u2026) may still be open \u2014 the desk\nis warned and finishes them later. kamra.checkin.check_in_readiness\nlists hard blockers and pending backfill. Records who checked the guest\nin and when; a connected door-lock system then makes the keys recorded\nin the Keys step.\n\nA stay booked to arrive after today is refused (EarlyArrival) unless\nearly_arrival=1: the arrival then moves to today, the nights it was\nbooked for keep their booked rate and the extra nights take today's\nprice. A stay with a voucher, an Amount or Absolute rate plan, or a\nholiday package is re-quoted for all nights. Call amend_stay_preview\nwith early_arrival=1 first and pass confirm_price=1 when the total\nchanges. A fixed price stay (an OTA total, a hand-set amount) keeps that\nprice and adds the extra nights at today's price. One with no nightly\nrates of its own, or a day-use stay, cannot arrive early here.",
+      "description": "Check the guest in: the last step of the guided check-in.\n\nHard gate: a room must be assigned (or passed here). Soft-required\nsteps (ID, deposit, registration card, \u2026) may still be open \u2014 the desk\nis warned and finishes them later. kamra.checkin.check_in_readiness\nlists hard blockers and pending backfill. Records who checked the guest\nin and when; a connected door-lock system then makes the keys recorded\nin the Keys step.\n\nA stay booked to arrive after today is refused (EarlyArrival) unless\nearly_arrival=1: the arrival then moves to today, the nights it was\nbooked for keep their booked rate and the extra nights take today's\nprice. A stay with a voucher, an Amount or Absolute rate plan, or a\nholiday package is re-quoted for all nights. Call amend_stay_preview\nwith early_arrival=1 first and pass confirm_price=1 when the total\nchanges. A fixed price stay (an OTA total, a hand-set amount) keeps that\nprice and adds the extra nights at today's price. One with no nightly\nrates of its own, or a day-use stay, cannot arrive early here.\n\nWhile the night audit is overdue (the last business day still open\nafter the audit time) check-in is refused unless a\nsupervisor approves: the caller, or supervisor + supervisor_pin. The\nproperty setting block_check_in_audit_pending turns this off.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"room\": \"Your Property-101\",\n  \"early_arrival\": 0,\n  \"confirm_price\": 0\n}",
@@ -3861,7 +4009,7 @@
         "kamra.api.cancel_reservation"
        ]
       },
-      "description": "Cancel a booking, applying the property's cancellation policy:\nfree outside the window, else the configured fee lands on the folio.\nIssues a cancellation number the guest can hold on to. Pass\nwaive_fee=1 to cancel graciously (logged).\n\nA Held or Pending Payment booking (the advance was never paid) is\nreleased at no fee, so the room goes back on sale at once instead of\nwaiting for the hold to expire.\n\nThe cancellation is recorded in the action log.",
+      "description": "Cancel a booking, applying the property's cancellation policy:\nfree outside the window, else the configured fee lands on the folio.\nIssues a cancellation number the guest can hold on to. Pass\nwaive_fee=1 to cancel graciously (logged). fee_option picks the\ncharge explicitly: \"policy\" (default), \"one_night\" (the booked first\nnight, inside or outside the window) or \"none\" (waived, logged).\n\nA Held or Pending Payment booking (the advance was never paid) is\nreleased at no fee, so the room goes back on sale at once instead of\nwaiting for the hold to expire.\n\nThe cancellation is recorded in the action log.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"reason\": \"Guest request\",\n  \"waive_fee\": 0,\n  \"issue_credit_note\": 0\n}",
@@ -4124,6 +4272,43 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"room\": \"Your Property-101\",\n  \"status\": \"<status>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "hk_bulk_update",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.hk_bulk_update",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.hk_bulk_update"
+       ]
+      },
+      "description": "Many rooms at once from the Housekeeping Board. action: `status` (set\nevery room to `status`), `assign` (hand each room's open task to `user`)\nor `unassign` (clear who has each room's open task). Every room goes\nthrough the single-room rules (set_housekeeping_status, hk_assign_task)\nin its own savepoint, so a refused room does not stop the others: the\nresult lists the rooms done and, per room, why the rest were not.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"rooms\": \"<rooms>\",\n  \"action\": \"<action>\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -4638,7 +4823,7 @@
         "kamra.api.move_reservation"
        ]
       },
-      "description": "Room move / upgrade - mid-stay or before arrival. Overlap guard re-runs.\nOne writer for the tape chart, the reservation drawer and the GRC (#113).\n\nThe new room may be a DIFFERENT room type (e.g. Standard -> Suite): the\nreservation's room type follows the room it moves into, so upgrades and\ndowngrades are allowed. If the booking auto-prices, the new type's rate\nis quoted and locked - shown first by room_move_preview, and refused\nunless confirm_price=1 when it changes the bill. A same-type move keeps\nthe locked nightly rates; a manually-priced booking keeps its amount.\n\nrate_mode: \"destination\" (the new type's rate, above), \"source\" (keep\nwhat the guest pays now; later changes of dates or meals keep the room\nprice of the nights already booked, and added nights take the new type's\nrate) or \"custom\" (agreed_rate per night; Revenue Manager / admins only).",
+      "description": "Room move / upgrade - mid-stay or before arrival. Overlap guard re-runs.\nOne writer for the tape chart, the reservation drawer and the GRC (#113).\n\nThe new room may be a DIFFERENT room type (e.g. Standard -> Suite): the\nreservation's room type follows the room it moves into, so upgrades and\ndowngrades are allowed. If the booking auto-prices, the new type's rate\nis quoted and locked - shown first by room_move_preview, and refused\nunless confirm_price=1 when it changes the bill. A same-type move keeps\nthe locked nightly rates; a manually-priced booking keeps its amount.\n\nrate_mode: \"destination\" (the new type's rate, above), \"source\" (keep\nwhat the guest pays now; later changes of dates or meals keep the room\nprice of the nights already booked, and added nights take the new type's\nrate) or \"custom\" (agreed_rate per night; Revenue Manager / admins only).\n\nAlso gives a room to a stay without one, or to a Held / Pending Payment\nstay. When the room is taken the move is refused and the error answer\ncarries `free_rooms`: rooms free for the stay's dates, same type first\n(free_rooms_instead).",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"new_room\": \"<new_room>\",\n  \"confirm_price\": 0,\n  \"rate_mode\": \"destination\"\n}",
@@ -4836,6 +5021,43 @@
      }
     },
     {
+     "name": "tape_chart_waiting",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.tape_chart_waiting",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.tape_chart_waiting"
+       ]
+      },
+      "description": "Stays in the tape chart's dates that still wait for the desk: confirmed\nstays with no room, and enquiry holds (Held) and Pending Payment stays,\nwith or without a room. The desk gives one a room with move_reservation.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"start_date\": \"2026-08-01\",\n  \"days\": 14\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "amend_stay_preview",
      "request": {
       "method": "POST",
@@ -4938,6 +5160,43 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"exempt\": \"<exempt>\",\n  \"reason\": \"\",\n  \"dry_run\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "set_tax_exempt",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.set_tax_exempt",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.set_tax_exempt"
+       ]
+      },
+      "description": "Mark a guest, a company (Corporate Account) or a stay (Reservation)\nexempt from tax, or lift it: a diplomat, an SEZ unit or a government body,\nan exempt organisation. The reason (or certificate number) is required\nboth ways; an exemption's reason prints on the invoice.\n\nA guest or company's exemption is what their new stays start with; a stay\nalready booked is changed on its own. On a stay, every open bill follows\nat once: each line bills 0% (or its rate again) and the Guest ledger takes\nthe difference. An invoiced bill keeps its tax: cancel the invoice first.\nLevies stay; only tax goes. Needs Folio: exempt_tax (Hotel Admin and\nFinance by default).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"doctype\": \"<doctype>\",\n  \"name\": \"<name>\",\n  \"exempt\": \"<exempt>\",\n  \"reason\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -5119,7 +5378,7 @@
         "kamra.api.create_booking"
        ]
       },
-      "description": "One-call booking: attach to an existing guest profile when given,\nelse reuse a profile whose phone and full name both match (a\nblacklisted phone always resolves to its profile) / create one.\nOptional auto room assignment,\nvoucher applied, price computed by the engine.\n\nwaitlist=1 parks the stay with no room and status Waitlist - for dates\nthat are sold out or restricted; promote it later when a room frees.\n\nstatus / idempotency_key / hold_expires_on support Instant public booking\n(ADR-006 / ADR-007). Desk callers leave them unset \u2192 Confirmed.\n\nDay use: check_out_date == check_in_date books a same-day stay, priced\nby the quote engine (one billable date). check_in_time / check_out_time\n(HH:MM) are its slot - they place it on the hourly tape and tell\nhousekeeping when the room turns; on an overnight stay they are the\nETA / ETD.\n\nA stay billed to a company on credit runs the property's credit control\n(kamra.credit) for its amount: a warning comes back as `credit_warning`;\na block refuses (CREDIT_BLOCKED) unless Finance or a Hotel Admin passes\n`credit_override_reason`, which is logged. Agents can't override.\n\nnight_prices ([{date, price}]) books those nights at the figure the desk\nagreed (tax included when the property's rates include tax) and the rest\nat the rate card; the booking is then priced by hand (auto_price off),\neach typed night is locked in night_rates and logged. Only a Revenue\nManager or Hotel Admin may; a voucher, rate plan, company plan, OTA\ntotal or group block rate with typed nights is refused.",
+      "description": "One-call booking: attach to an existing guest profile when given,\nelse reuse a profile whose phone and full name both match (a\nblacklisted phone always resolves to its profile) / create one.\nOptional auto room assignment,\nvoucher applied, price computed by the engine.\n\nwaitlist=1 parks the stay with no room and status Waitlist - for dates\nthat are sold out or restricted; promote it later when a room frees.\n\nstatus / idempotency_key / hold_expires_on support Instant public booking\n(ADR-006 / ADR-007). Desk callers leave them unset \u2192 Confirmed.\n\nstatus=\"Held\" is a desk enquiry hold: it keeps the room until\nhold_expires_on, then kamra.reservation_state.expire_holds releases it\nlike a cancel. hold_hours sets that time (default: the property's\ndesk_hold_hours setting). Confirm it with confirm_pending_reservation,\nrelease it with cancel_reservation (no fee).\n\nDay use: check_out_date == check_in_date books a same-day stay, priced\nby the quote engine (one billable date). check_in_time / check_out_time\n(HH:MM) are its slot - they place it on the hourly tape and tell\nhousekeeping when the room turns; on an overnight stay they are the\nETA / ETD.\n\nA stay billed to a company on credit runs the property's credit control\n(kamra.credit) for its amount: a warning comes back as `credit_warning`;\na block refuses (CREDIT_BLOCKED) unless Finance or a Hotel Admin passes\n`credit_override_reason`, which is logged. Agents can't override.\n\nnight_prices ([{date, price}]) books those nights at the figure the desk\nagreed (tax included when the property's rates include tax) and the rest\nat the rate card; the booking is then priced by hand (auto_price off),\neach typed night is locked in night_rates and logged. Only a Revenue\nManager or Hotel Admin may; a voucher, rate plan, company plan, OTA\ntotal or group block rate with typed nights is refused.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"booking_type\": \"Individual\",\n  \"source\": \"Manual\",\n  \"assign_room\": 1,\n  \"guest\": \"G-00001\",\n  \"waitlist\": 0,\n  \"room\": \"Your Property-101\",\n  \"over_capacity_guests\": 0,\n  \"over_capacity_charge\": 0,\n  \"pets\": 0,\n  \"levy_exempt\": 0,\n  \"ota_total\": 0,\n  \"marketing_consent\": 0\n}",
@@ -7871,6 +8130,80 @@
      }
     },
     {
+     "name": "company_accounts",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.pos.company_accounts",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.pos.company_accounts"
+       ]
+      },
+      "description": "Companies a bill can go to at this property: an open city ledger\naccount, on credit, not restricted.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "bill_to_company",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.pos.bill_to_company",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.pos.bill_to_company"
+       ]
+      },
+      "description": "Settle a bill to a company's city ledger account. A supervisor\napproves (their own session, or `supervisor` + `supervisor_pin`). The\nproperty's credit control runs on the bill's total with tax: over the\nlimit or overdue it warns, or blocks (CREDIT_BLOCKED) unless Finance or\na Hotel Admin gives `credit_override_reason`. Returns the invoice.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"order\": \"ORD-2026-00001\",\n  \"account\": \"<account>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "cancel_order",
      "request": {
       "method": "POST",
@@ -8654,6 +8987,159 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"rows\": \"<rows>\",\n  \"dry_run\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "set_night_restrictions",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rates.set_night_restrictions",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rates.set_night_restrictions"
+       ]
+      },
+      "description": "Set the stay restrictions of each of `nights` ([{room_type, date}]),\nfor every rate plan: min and max nights, closed to arrival or departure,\nstop-sell, cut-off (hours before check-in) and max advance (days). They\nreplace what the calendar set on the night before; all empty takes the\nnight's back. A restriction made on the Stay restrictions screen still\napplies, and the strictest wins. Every night is checked before any is\nwritten.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"nights\": \"<nights>\",\n  \"min_nights\": 0,\n  \"max_nights\": 0,\n  \"closed_to_arrival\": 0,\n  \"closed_to_departure\": 0,\n  \"stop_sell\": 0,\n  \"cut_off_hours\": 0,\n  \"max_advance_days\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "simulate_demand",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rates.simulate_demand",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rates.simulate_demand"
+       ]
+      },
+      "description": "Try the busy-house rules (Hurdle Rate tiers) without saving anything:\nfor each date, the room type's rate for two adults before the rules,\nthe price at 0% occupancy and at each tier's threshold, and the price at\nthe occupancy on the books today. The prices come from the same\ndemand_adjust the quote uses. A price typed in the Rate calendar is\nfinal, so the rules leave it alone (`typed_price`).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"from_date\": \"2026-08-01\",\n  \"to_date\": \"2026-08-31\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Rate sheet (the Rate calendar as Excel)",
+   "item": [
+    {
+     "name": "export_rate_sheet",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rate_sheet.export_rate_sheet",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rate_sheet.export_rate_sheet"
+       ]
+      },
+      "description": "The Rate calendar from `from_date` (today) for `days` nights (at most\n92), every room type, as an .xlsx to change and import again.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"from_date\": \"2026-08-01\",\n  \"days\": 31\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "import_rate_sheet",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.rate_sheet.import_rate_sheet",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.rate_sheet.import_rate_sheet"
+       ]
+      },
+      "description": "Read an exported rate sheet (.xlsx or .csv, the first sheet) and return\nwhat it changes: {\"rows\", \"changes\": [{row, room_type, date, field, from,\nto}], \"errors\": [{row, error}]}. Rows count as in Excel (the header is 1).\ndry_run=0 writes the changes when there is no error, all or none.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"dry_run\": 1\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -10243,6 +10729,43 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"from_date\": \"2026-08-01\",\n  \"to_date\": \"2026-08-31\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "hk_tick_checklist",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.housekeeping.hk_tick_checklist",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.housekeeping.hk_tick_checklist"
+       ]
+      },
+      "description": "Tick (or untick) one checklist step on an open clean.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"task\": \"<task>\",\n  \"step\": \"<step>\",\n  \"done\": 1\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -16508,6 +17031,43 @@
        }
       }
      }
+    },
+    {
+     "name": "portfolio_performance",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.dashboards.portfolio_performance",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.dashboards.portfolio_performance"
+       ]
+      },
+      "description": "Occupancy, ADR, RevPAR and room revenue for each property the user\nmay access and for the group, from_date..to_date (default month to\ndate), each against the same dates a year earlier. Posted room nights\nand room revenue, as range_stats counts them for one hotel.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"from_date\": \"2026-08-01\",\n  \"to_date\": \"2026-08-31\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },
@@ -16836,6 +17396,80 @@
        ]
       },
       "description": "Bookings made from booking links, per source tag (#560): how many,\nroom nights and booked value, by the date the booking was made\n(default: the last 90 days). Cancelled bookings are left out.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"from_date\": \"2026-08-01\",\n  \"to_date\": \"2026-08-31\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "pickup",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.reports.pickup",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.reports.pickup"
+       ]
+      },
+      "description": "Pickup: room nights and revenue (before tax) booked in the last 1, 7\nand 30 days for stay dates from as_of on, next to the same point a year\nearlier. `last_year` is None when the property has no booking that old.\nBookings since cancelled are left out.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "booking_window",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.reports.booking_window",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.reports.booking_window"
+       ]
+      },
+      "description": "How far ahead guests book: stays arriving from_date..to_date (default\nthe last 90 days), grouped by the days between booking and arrival.\nCancelled bookings and no-shows are left out.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"from_date\": \"2026-08-01\",\n  \"to_date\": \"2026-08-31\"\n}",
@@ -18294,6 +18928,85 @@
        ]
       },
       "description": ""
+     }
+    }
+   ]
+  },
+  {
+   "name": "Folio notes, documents and audit",
+   "item": [
+    {
+     "name": "folio_tabs",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.folio_tabs.folio_tabs",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.folio_tabs.folio_tabs"
+       ]
+      },
+      "description": "Notes, documents and audit trail of one folio, newest first.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "add_folio_note",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.folio_tabs.add_folio_note",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.folio_tabs.add_folio_note"
+       ]
+      },
+      "description": "A staff note on the folio, kept with who wrote it and when.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"folio\": \"FOLIO-2026-00001\",\n  \"note\": \"<note>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
      }
     }
    ]
@@ -20174,7 +20887,7 @@
         "kamra.night_audit.eod_mark_no_show"
        ]
       },
-      "description": "Mark an arrival that did not come a No Show now - from Today, the\nreservation or End of Day - with the property's no-show fee policy\napplied exactly as the audit applies it (fee posted on the business\ndate, or waived for an OTA booking). The room is free at once: the\nchannels get a push and open desk screens refresh. `credit` is what the\nguest paid beyond the fee; settle it with settle_no_show_credit.",
+      "description": "Mark an arrival that did not come a No Show now - from Today, the\nreservation or End of Day - with the property's no-show fee policy\napplied exactly as the audit applies it (fee posted on the business\ndate, or waived for an OTA booking). The room is free at once: the\nchannels get a push and open desk screens refresh. `credit` is what the\nguest paid beyond the fee; settle it with settle_no_show_credit.\n\nThe desk may choose instead of the policy, with a reason:\nfee_option \"one_night\" (the booked first night as a fee) or \"none\";\nnights \"keep_first\" keeps the first night as a sold room night at the\nbooked rate (no fee on top) and voids the rest. The default, nights\n\"void_all\" with fee_option \"policy\", is what the audit does.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
@@ -22036,6 +22749,43 @@
       },
       "description": "Per role, the settings pages it may change (admins: all of them)."
      }
+    },
+    {
+     "name": "clone_role",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.staff.clone_role",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.staff.clone_role"
+       ]
+      },
+      "description": "A new role that may do on Kamra's doctypes what `source` may, with or\nwithout seeing guest phone and email (Guest: View Contact). Written as\nRole Permission Manager rules, so IT changes it there like any role.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"source\": \"<source>\",\n  \"role_name\": \"<role_name>\",\n  \"view_contact\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },
@@ -23290,6 +24040,138 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"token\": \"<token>\",\n  \"notes\": \"\",\n  \"express\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "guest_stay_info",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.guest_stay_info",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.guest_stay_info"
+       ]
+      },
+      "description": "The guest's bill, the add-ons they can buy and the requests they sent,\nfor the self-service part of the check-in page.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"<token>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "guest_pay",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.guest_pay",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.guest_pay"
+       ]
+      },
+      "description": "A gateway payment link for the balance, or a part of it. The money\nposts to the folio when the gateway reports it paid (the payment-link\nwebhook), never on the page's word.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"<token>\",\n  \"amount\": 1000\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "guest_add_addon",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.guest_add_addon",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.guest_add_addon"
+       ]
+      },
+      "description": "The guest buys an add-on from the catalogue. Priced from the catalogue\nlike an add-on chosen at booking, kept on the booking and posted to the\nbill with its tax.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"<token>\",\n  \"experience\": \"<experience>\",\n  \"qty\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "guest_request",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.guest_request",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.guest_request"
+       ]
+      },
+      "description": "The guest asks for something. It becomes a service ticket on the\nRequests board, like one the desk logs.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"<token>\",\n  \"kind\": \"<kind>\",\n  \"note\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"

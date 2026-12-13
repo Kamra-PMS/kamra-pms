@@ -286,12 +286,15 @@ TOOLS: tuple[ToolSpec, ...] = (
 		it to the guest. Reasons: Guest request, Change of plans, Duplicate
 		booking, Payment failed, Weather / travel disruption, Booked
 		elsewhere, Other. Only waive the fee when a manager authorizes it;
-		the waiver is logged.""",
+		the waiver is logged. fee_option picks the charge explicitly:
+		policy (default), one_night (the booked first night) or none (the
+		same as waive_fee) - only leave the policy when the user says so.""",
 		{
 			"reservation": _p("string"),
 			"reason": _p("string"),
 			"note": _p("string"),
 			"waive_fee": _p("boolean"),
+			"fee_option": _p("string", enum=["policy", "one_night", "none"]),
 		},
 		required=("reservation",),
 		mutating=True,
@@ -466,7 +469,9 @@ TOOLS: tuple[ToolSpec, ...] = (
 		"api.check_in",
 		"""Check a guest in (opens their folio, marks the room occupied).
 		Refused while a required check-in step is open; call
-		check_in_readiness first and tell the desk what is missing.""",
+		check_in_readiness first and tell the desk what is missing.
+		Also refused while the night audit is overdue: tell the desk to
+		close the day in End of Day or have a supervisor approve it there.""",
 		{"reservation": _p("string"), "room": _p("string")},
 		required=("reservation",),
 		mutating=True,
@@ -762,6 +767,24 @@ TOOLS: tuple[ToolSpec, ...] = (
 		or Out of Order.""",
 		{"room": _p("string"), "status": _p("string")},
 		required=("room", "status"),
+		mutating=True,
+		group="Housekeeping",
+	),
+	_t(
+		"hk_bulk_update",
+		"api.hk_bulk_update",
+		"""Change many rooms at once. action: status (set every room to
+		status: Clean, Dirty, Inspected, Ready or Out of Order), assign (hand
+		each room's open housekeeping task to user) or unassign (clear who
+		has it). Each room is checked like the single-room tool; the result
+		lists the rooms done and, per room, why any were refused.""",
+		{
+			"rooms": _p("array", items=_p("string")),
+			"action": _p("string", enum=["status", "assign", "unassign"]),
+			"status": _p("string"),
+			"user": _p("string"),
+		},
+		required=("rooms", "action"),
 		mutating=True,
 		group="Housekeeping",
 	),
@@ -1332,9 +1355,11 @@ TOOLS: tuple[ToolSpec, ...] = (
 	_t(
 		"send_payment_link",
 		"api.folio_payment_link",
-		"""Create an online payment link (the property's payment gateway) for a folio's outstanding balance
+		"""Create an online payment link (the property's payment gateway) for a folio's outstanding balance,
+		or for part of it with amount (more than zero, no more than the balance)
 		(SMS/email to the guest when contact details exist).""",
-		{"folio": _p("string")},
+		{"folio": _p("string"),
+		 "amount": _p("number", description="Optional: less than the balance, e.g. a deposit")},
 		required=("folio",),
 		mutating=True,
 		group="Billing",
@@ -2872,7 +2897,7 @@ DESTRUCTIVE = frozenset({
 # set-to-value, once per business date)
 IDEMPOTENT = frozenset({
 	"create_booking", "create_itinerary", "add_to_waitlist", "pickup_group_room", "set_late_arrival",
-	"set_room_hk_status", "set_room_rate", "save_hurdle_rate", "run_night_audit", "rebuild_audit_pack",
+	"set_room_hk_status", "hk_bulk_update", "set_room_rate", "save_hurdle_rate", "run_night_audit", "rebuild_audit_pack",
 	"assign_rooms_apply", "open_guest_bills",
 	"create_ar_account", "update_ar_account", "record_ar_payment",
 	"guest_hold_booking", "guest_confirm_booking",
@@ -3034,8 +3059,9 @@ def call_tool(spec: ToolSpec, arguments: dict[str, Any], property: str) -> Any:
 			f"This property does not have the '{spec.module}' module enabled.",
 			frappe.PermissionError,
 		)
+	from kamra.guest_contact import drop_masked, for_viewer
 	fn = resolve_endpoint(spec.dotted)
-	kwargs = prepare_arguments(spec, arguments or {}, property)
+	kwargs = prepare_arguments(spec, drop_masked(arguments or {}), property)
 	# the property switches were checked for the grant's property only
 	assert_args_in_property(kwargs, property)
 	# the channel doubles as the "agent call" flag the cashier PIN and the
@@ -3055,4 +3081,5 @@ def call_tool(spec: ToolSpec, arguments: dict[str, Any], property: str) -> Any:
 			agent_name="Claude (MCP)",
 			channel="MCP",
 		)
-	return result
+	# the reply travels as a JSON string the response hook can't see into
+	return for_viewer(result)

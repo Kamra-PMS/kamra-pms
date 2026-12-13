@@ -69,6 +69,40 @@ Room nights, meal plans and room levies are not posted by hand: the
 [night audit](/night-audit) posts them every night. Restaurant bills
 charged to a room arrive from the [POS](/fnb).
 
+## Add an add-on or a credit
+
+![The Add-on picker on a folio with a gift voucher credit picked and the Give credit button](/img/billing/addon-credit.png)
+
+Your add-ons (**Revenue → Experiences**) can go straight on the bill.
+
+1. Open the folio and find **Add-on** under **Post a charge**.
+2. Pick the add-on and type how many.
+3. Press **Post** for a charge, or **Give credit** for a credit (a
+   voucher or package credit, marked "credit" in the list).
+
+A charge adds to the bill with tax on top. A credit is an allowance: it
+posts a minus line and takes the tax off at the add-on's tax rate. It
+follows the same rules as **Pass an allowance**: the same users may
+give it, above your approval line a manager approves it or signs it with
+their PIN, and it gets a voucher serial.
+
+## Notes, documents and history
+
+![Folio notes and history on the Notes tab, with one note for the team and who wrote it](/img/billing/folio-notes.png)
+
+At the bottom of every folio is **Folio notes and history**, with three tabs.
+
+- **Notes**: type a note for the team, such as "Company pays room only",
+  and press **Add note**. Each note shows who wrote it and when.
+- **Documents**: press **Attach a file** to add a company PO, an ID or a
+  voucher. Files are private. Anyone who can open the folio can open them;
+  anyone who can bill it can add or remove them.
+- **Audit**: everything that happened on this folio, newest first: charges
+  posted, voids, transfers, payments, allowances and invoices, with who
+  did it, when, and who approved it. It is read-only.
+
+![The Audit tab: payments, an allowance, a void and charges on the folio, newest first, with who and when](/img/billing/folio-audit.png)
+
 ## Take a payment
 
 1. Open the folio and scroll to **Record a payment**.
@@ -95,10 +129,34 @@ Every payment also goes into your till session, so the
 [shift report](#count-the-drawer-and-close-the-till) and the ledgers include it.
 
 **Send a payment link instead.** When the folio has a balance and a
-gateway is connected, **Payment link** in the action bar creates a link
-for the balance and copies it, ready to paste to the guest (or the booker,
-if the booking says to contact the booker). When the guest pays, the
-payment posts to the folio by itself.
+gateway is connected, **Payment link** in the action bar opens an amount
+box. It starts at the balance. Type a smaller amount to ask for part of
+it, such as a deposit. The amount must be more than zero and no more than
+the balance. **Copy link** creates the link and copies it, ready to paste
+to the guest (or the booker, if the booking says to contact the booker).
+When the guest pays, the payment posts to the folio by itself.
+
+![The folio's action bar with the payment link amount box set to 500 next to Copy link](/img/billing/payment-link-amount.png)
+
+**Void a payment posted in error.** A payment typed twice, put on the
+wrong folio or entered with the wrong amount can be voided on the same
+business day. In the payments list, press **Void** on that payment, type
+why it was wrong, and press **Void payment**. A supervisor approves: if
+you are one, you approve it yourself (with your PIN when the property
+asks for PINs). If not, pick the supervisor and they type their PIN. The
+payment stays on the folio, marked **Voided**, with a line for the same
+amount taken back. The till and the ledger are taken back too, and the
+void goes in the activity log with the reason and who approved it.
+You can't void:
+
+- a payment from an earlier business day (after night audit closed it),
+- money paid through a payment link (the gateway took it),
+- a payment moved to a company account, or a security deposit,
+- a payment that was already partly refunded.
+
+Refund those instead.
+
+![The payments list with a cash payment being voided: the reason typed, the supervisor picked and the Void payment button](/img/billing/void-payment.png)
 
 **Refund money.** At check-out you don't need this: the check-out sheet's
 **Payment** step works out the refund, suggests the mode the money came in
@@ -240,6 +298,36 @@ When the rate of a stay in house changes for any other reason (new dates,
 a room move), charged nights keep their rate or get a credit; see
 [Change the rate of a guest in house](/front-desk#change-the-rate-of-a-guest-in-house).
 
+## Bill a guest or company without tax
+
+![A guest profile's Profile actions with the Mark tax exempt form open and a certificate number typed as the reason](/img/billing/tax-exempt-mark.png)
+
+Some guests pay no tax by law: a diplomat, an SEZ unit or a government body
+in India, an exempt organisation elsewhere. Only Finance and Hotel Admins
+can do this. A hotel can give it to other roles: see
+[Roles and access](/roles-and-access) (Folio: **Exempt tax**).
+
+- **A guest**: open the guest's profile and press **Mark tax exempt**.
+- **A company**: open the company under **Accounts Receivable** and press
+  **Mark tax exempt**.
+- **One stay**: open the stay's folio and press **Mark tax exempt**.
+
+Type the reason or the certificate number, then confirm. New stays of an
+exempt guest or company start exempt. A stay already booked does not
+change: mark it on its own folio.
+
+An exempt folio charges no tax. Every line on it bills 0%, including the
+nights already posted, and the stay's total drops the tax. A levy (city
+tax, service charge) is still charged; only the tax on it goes. The
+invoice shows **Tax exempt** with the reason.
+
+![An exempt folio: the Tax exempt banner with its reason, Charge tax again, lines with no tax, and Tax exempt above the grand total](/img/billing/tax-exempt-folio.png)
+
+To charge tax again, press **Charge tax again** and type why. The same
+lines get their tax back. A folio that is already invoiced keeps its tax:
+cancel the invoice first. Every change goes to the activity log with the
+reason. A group's master folio does not follow one room's exemption.
+
 ## Split or move charges to another folio
 
 A stay can have more than one folio: the **Guest** folio, a **Company**
@@ -338,6 +426,9 @@ history** hold everything on the account.
   price, quantity and tax rate, and press **Raise invoice**. It gets an
   invoice number, is due by the account's terms and ages like any bill.
   Food and beverage lines take the hotel's F&B tax rate.
+- **Restaurant bills on the account:** an outlet can settle a bill with
+  **Bill to company** at the till ([F&B](./fnb.md#settle-a-bill)). It
+  lands here as its own invoice, with the bill number as its reference.
 - **Transfer a bill** to another company (the parent company or the
   agency pays): press **Transfer** on the bill. What is still owed moves;
   what was paid stays. The bill keeps its number and date.
