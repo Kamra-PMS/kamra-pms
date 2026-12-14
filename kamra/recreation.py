@@ -707,6 +707,11 @@ def _dt(value) -> datetime:
 
 # a booking holds its place unless it was cancelled or a no-show
 _HOLDS = "status IN ('Pending', 'Confirmed', 'Checked In', 'Completed')"
+# the day's bookings for one room and a list of therapists (availability)
+_DAY_HELD = f"""SELECT facility, therapist, starts_at, ends_at
+	FROM `tabRecreation Booking`
+	WHERE (facility = %(room)s OR therapist IN %(staff)s) AND {_HOLDS}
+	  AND starts_at < %(last)s AND ends_at > %(first)s"""
 _OVERLAP = {
 	"facility": f"""SELECT name FROM `tabRecreation Booking`
 		WHERE facility = %(value)s AND {_HOLDS}
@@ -1373,10 +1378,7 @@ def treatment_availability(treatment: str, day: str | None = None,
 		"Recreation Therapist", filters={"property": tr.property, "disabled": 0}, pluck="name")
 	# the day read once (four queries), then every half hour worked out
 	# here; book() still checks the chosen time itself, under its locks
-	held = frappe.db.sql(f"""SELECT facility, therapist, starts_at, ends_at
-		FROM `tabRecreation Booking`
-		WHERE (facility = %(room)s OR therapist IN %(staff)s) AND {_HOLDS}
-		  AND starts_at < %(last)s AND ends_at > %(first)s""",
+	held = frappe.db.sql(_DAY_HELD,
 		{"room": fac.name, "staff": staff or [""], "first": start, "last": last}, as_dict=True)
 	room = [(b.starts_at, b.ends_at) for b in held if b.facility == fac.name]
 	busy = {t: [(b.starts_at, b.ends_at) for b in held if b.therapist == t] for t in staff}
