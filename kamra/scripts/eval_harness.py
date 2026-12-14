@@ -12529,7 +12529,7 @@ def t_desk_fee_options():
 		out = night_audit.eod_mark_no_show(res.name, reason="eval", fee_option="none")
 		assert out["fee_amount"] == 0, out
 		res = _res(_guest("Eval Fee Opt K", "+91 70000 00543"), ci, "2034-09-04")
-		out = night_audit.eod_mark_no_show(res.name, reason="eval", nights="keep_first")
+		night_audit.eod_mark_no_show(res.name, reason="eval", nights="keep_first")
 		rows = frappe.get_all("Folio Charge", {"reservation": res.name},
 		                      ["charge_type", "amount"])
 		assert [(r.charge_type, round(r.amount, 2)) for r in rows] == \

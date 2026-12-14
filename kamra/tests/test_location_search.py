@@ -88,7 +88,7 @@ class LocationSearchTestCase(IntegrationTestCase):
 		_, rows = self.search(place=self.town)
 		self.assertNotIn(self.off, rows)
 		_, rows = self.search()  # no place: every live property
-		self.assertTrue({self.a, self.b, self.c} <= set(rows))
+		self.assertLessEqual({self.a, self.b, self.c}, set(rows))
 		self.assertNotIn(self.off, rows)
 
 	def test_geocoded_place_is_the_centre(self):
