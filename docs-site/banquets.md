@@ -304,6 +304,14 @@ what has to reach the hall and by when.
 The function becomes **Completed**. Damages are kept as a charge on the
 function, and the refund is a line on its ledger.
 
+When nothing is owed at close-out, Kamra issues the invoice: it gets its
+own number (BINV-year-00001) and today's date, and the number never
+changes. If money is still owed, the invoice is issued when the last
+payment is recorded. To issue it sooner, for example for a company that
+pays against the invoice, open **Documents** > **Invoice** and click
+**Issue invoice**. A function posted to a folio is invoiced by that
+folio instead.
+
 ### Reopen a closed function
 
 A Revenue Manager, Finance or Hotel Admin user can reopen a

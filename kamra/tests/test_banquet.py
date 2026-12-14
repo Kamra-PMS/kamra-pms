@@ -1364,6 +1364,24 @@ class TestDocumentCompliance(BanquetTestCase):
 		self.assertEqual(bq.banquet_document(fn, "invoice")["header"]["number"],
 		                 first["number"])
 
+	def test_a_paid_function_closed_out_gets_its_invoice_issued(self):
+		# #927: a standalone function, fully paid and closed out, was left
+		# with a draft invoice and no way to number it
+		fn = self._sold()
+		bq.record_receipt(fn, self.sheet(fn).grand_total, mode="UPI")
+		bq.close_out(fn)
+		h = bq.banquet_document(fn, "invoice")["header"]
+		self.assertTrue(h["is_final"])
+		self.assertTrue(h["number"].startswith("BINV-"))
+		self.assertEqual(h["issued_on"], nowdate())
+
+	def test_the_invoice_is_issued_when_the_last_payment_lands(self):
+		fn = self._sold()
+		bq.close_out(fn)
+		self.assertFalse(self.sheet(fn).invoice_number)   # still owed
+		bq.record_receipt(fn, self.sheet(fn).balance_due, mode="UPI")
+		self.assertTrue(self.sheet(fn).invoice_number.startswith("BINV-"))
+
 	def test_an_unissued_document_says_it_is_a_draft(self):
 		fn = self._sold()
 		self.assertFalse(bq.banquet_document(fn, "quote")["header"]["is_final"])

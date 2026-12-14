@@ -1817,11 +1817,7 @@ def generate_invoice(function: str):
 		             .format(doc.status))
 	if not doc.items:
 		frappe.throw(_("There's nothing to invoice."))
-	if not doc.invoice_number:
-		from frappe.model.naming import make_autoname
-		doc.invoice_number = make_autoname(
-			f"BINV-{str(doc.event_date)[:4]}-.#####")
-		doc.invoice_date = nowdate()
+	if doc.issue_invoice():
 		doc.save(ignore_permissions=True)
 		from kamra.savings import log_action
 		log_action("banquet_invoice", "Venue Booking", doc.name, doc.property,
