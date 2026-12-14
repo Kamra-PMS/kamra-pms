@@ -930,6 +930,10 @@ def _fire(doc, course: str | None = None) -> dict:
 	# (all of them when the property has no printers set up).
 	from kamra.printing import route_kot
 	routed = route_kot(doc, fired_rows, ticket) if fired_rows else {"jobs": [], "unrouted": []}
+	if fired:
+		# the kitchen's devices ring, where a property turned that on; never fails the send
+		from kamra import kitchen_alerts
+		kitchen_alerts.start(doc)
 	return {"ok": True, "status": doc.status, "kot_no": doc.kot_no,
 	        "nc": bool(doc.nc), "fired_items": fired, "ticket": ticket,
 	        "print_jobs": routed["jobs"],
