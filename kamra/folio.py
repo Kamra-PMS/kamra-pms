@@ -514,6 +514,17 @@ def target_folio(reservation, charge_type: str, is_alcohol: int = 0) -> str:
 	routes what `master_pays` covers to the same master folio, unless the
 	room opted out (`pays_own_charges`). Alcohol stays with the guest.
 	"""
+	payer = _payer(reservation, charge_type, is_alcohol)
+	if payer == "group":
+		return open_group_folio(reservation.group_booking)
+	if payer == "company":
+		return open_company_folio(reservation)
+	return open_folio(reservation)
+
+
+def _payer(reservation, charge_type: str, is_alcohol: int = 0) -> str | None:
+	"""target_folio's choice without opening anything: "group", "company", or
+	None for the guest's own folio."""
 	if not is_alcohol:
 		group = reservation.get("group_booking")
 		if group:
@@ -522,15 +533,15 @@ def target_folio(reservation, charge_type: str, is_alcohol: int = 0) -> str:
 				["company", "master_reservation", "master_pays"], as_dict=True)
 			if g.company and _company_pays(
 					g.company, charge_type, reservation.get("property")):
-				return open_group_folio(group)
+				return "group"
 			if g.master_reservation and not reservation.get("pays_own_charges"):
 				covered = COMPANY_BILLING_DEFAULTS.get(g.master_pays, frozenset())
 				if covered is None or charge_type in covered:
-					return open_group_folio(group)
+					return "group"
 		if reservation.get("company") and _company_pays(
 				reservation.company, charge_type, reservation.get("property")):
-			return open_company_folio(reservation)
-	return open_folio(reservation)
+			return "company"
+	return None
 
 
 def invoice_company(folio) -> str | None:
@@ -882,7 +893,10 @@ def _nightly_gst(reservation, date) -> float:
 def _append_charge(folios, reservation, charge_type, line, is_alcohol=0):
 	"""Append a line to the routed folio, reusing loaded docs so a multi-
 	night posting run saves each folio once."""
-	name = target_folio(reservation, charge_type, is_alcohol)
+	if isinstance(folios, ProjectedFolios):
+		name = folios.route(reservation, charge_type, is_alcohol)
+	else:
+		name = target_folio(reservation, charge_type, is_alcohol)
 	if name not in folios:
 		folios[name] = frappe.get_doc("Folio", name)
 	folios[name].append("charges", line)
@@ -1347,11 +1361,14 @@ def carried_forward_until(reservation_name: str):
 	return getdate(cutoff) if cutoff else None
 
 
-def post_remaining_nights(reservation) -> int:
+def post_remaining_nights(reservation, folios=None) -> int:
 	"""At checkout: make sure every night of the stay is on its folio(s) -
-	from go-live on, for a stay carried forward from the old system."""
-	open_folio(reservation)  # guest folio always exists after checkout
-	folios: dict = {}
+	from go-live on, for a stay carried forward from the old system. Given a
+	ProjectedFolios the nights are priced onto it and nothing is written."""
+	dry = isinstance(folios, ProjectedFolios)
+	if not dry:
+		open_folio(reservation)  # guest folio always exists after checkout
+		folios = {}
 	posted = 0
 	date = getdate(reservation.check_in_date)
 	cutoff = carried_forward_until(reservation.name)
@@ -1364,8 +1381,58 @@ def post_remaining_nights(reservation) -> int:
 		if post_room_night(reservation, date, folios):
 			posted += 1
 		date = getdate(add_days(date, 1))
-	save_folios(folios)
+	if not dry:
+		save_folios(folios)
 	return posted
+
+
+class ProjectedFolios(dict):
+	"""`folios` for pricing nights without writing: the guest's lines land on
+	a loaded copy of their folio, what a company or group pays on a scratch
+	folio nobody reads, and nothing is saved."""
+
+	def __init__(self, guest: str):
+		super().__init__()
+		self.guest = guest
+
+	def route(self, reservation, charge_type, is_alcohol=0) -> str:
+		if _payer(reservation, charge_type, is_alcohol) is None:
+			return self.guest
+		if "" not in self:
+			self[""] = frappe.new_doc("Folio")
+		return ""
+
+
+def project_remaining_nights(reservation) -> dict | None:
+	"""post_remaining_nights as a read: {guest folio: its loaded doc with the
+	nights check-out would post on it, totalled as its save would leave it}
+	({} when none land there). None when getting there takes a write first -
+	no guest folio yet, a booked add-on or pet charge still to post (open_folio
+	does those) - and the caller posts and rolls back instead."""
+	from kamra.tax_exempt import _rerate
+	guest = frappe.db.get_value(
+		"Folio", {"reservation": reservation.name, "folio_type": "Guest"})
+	if not guest or any(not a.posted for a in reservation.get("addons") or []):
+		return None
+	if int(reservation.get("pets") or 0) > 0 and not frappe.db.exists(
+			"Folio Charge", {"parent": guest, "charge_type": "Pet Charge",
+			                 "auto_posted": 1}):
+		return None
+	folios = ProjectedFolios(guest)
+	post_remaining_nights(reservation, folios)
+	doc = folios.get(guest)
+	if doc is None:
+		return {}
+	new = [c for c in doc.charges if not c.name]
+	if doc.status == "Closed" and new:
+		# the save would refuse it (Folio.guard_closed)
+		frappe.throw(f"Folio {guest} is closed.")
+	# what Folio.validate does to new lines (tax_exempt.bill_new_lines)
+	exempt = bool(int(doc.get("tax_exempt") or 0))
+	for c in new:
+		_rerate(c, exempt)
+	_recalculate(doc)
+	return {guest: doc}
 
 
 def split_folio(reservation: str, folio_type: str = "Extra") -> str:
