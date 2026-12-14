@@ -93,7 +93,10 @@ SCOPES: dict[str, dict] = {
 		"label": "Book for guests: search, hold, payment link, confirm",
 		"tools": ("guest_search_stay", "guest_hold_booking", "guest_payment_link",
 		          "guest_confirm_booking", "guest_booking_status"),
-		"rest": ("apps.property_profile", "api.property_locale"),
+		# the booking page's own searches, for a search service on one
+		# server IP: a key is not held to the per-IP guest limit (#932)
+		"rest": ("apps.property_profile", "api.property_locale",
+		         "public_api.search_stay", "public_api.search_properties"),
 	},
 }
 

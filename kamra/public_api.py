@@ -5,7 +5,9 @@ Write: one endpoint, create a Website booking. Everything else stays
 behind auth. Money still comes only from the pricing engine.
 """
 
+import inspect
 import re
+from functools import wraps
 
 import frappe
 from frappe import _
@@ -381,8 +383,85 @@ def showcase(property: str, listing_slug: str | None = None,
 	}
 
 
+# --- search rate limits (#932) ---------------------------------------------------
+# A guest is held to a per-IP hourly limit. Signed-in staff get a much higher
+# per-user one instead (a front desk searching many properties shares one
+# office IP). A trusted caller (an IP/CIDR in site config, or a service account
+# whose scope opens the search) is not limited. Every number is site config.
+SEARCH_STAY_PER_HOUR = 120
+SEARCH_PROPERTIES_PER_HOUR = 60
+SEARCH_STAFF_PER_HOUR = 3000
+
+
+def _conf_int(key: str, default: int) -> int:
+	return cint(frappe.conf.get(key)) or default
+
+
+def _search_trusted() -> bool:
+	"""A service account (enforce_scope has already refused one that is
+	revoked or calls outside its scope), or a request from an IP or network
+	listed in site config `kamra_search_rate_limit_allow`."""
+	import ipaddress
+
+	from kamra.service_accounts import account_for
+
+	account = account_for()
+	if account:
+		return bool(account.enabled and account.name)
+	nets = frappe.conf.get("kamra_search_rate_limit_allow") or []
+	if isinstance(nets, str):
+		nets = nets.split(",")
+	try:
+		ip = ipaddress.ip_address(str(getattr(frappe.local, "request_ip", "") or "").strip())
+	except ValueError:
+		return False
+	for net in nets:
+		try:
+			if ip in ipaddress.ip_network(str(net).strip(), strict=False):
+				return True
+		except ValueError:
+			continue  # a typo in site config allows nothing
+	return False
+
+
+def _search_staff() -> bool:
+	"""A signed-in user holding a Kamra staff or owner role."""
+	from kamra.authz import ADMIN
+	from kamra.install import AGENT_ROLE, STAFF_ROLES
+	from kamra.staff import ROLE_NAMES
+
+	if frappe.session.user in (None, "", "Guest"):
+		return False
+	# ponytail: built-in roles only; a hotel's custom role is held to the
+	# guest limit (custom_roles() costs queries on every search)
+	return bool({*ROLE_NAMES, *STAFF_ROLES, *ADMIN, AGENT_ROLE} & set(frappe.get_roles()))
+
+
+def _search_rate_limit(conf_key: str, default: int):
+	"""rate_limit for the guest search endpoints, by who is calling."""
+	def deco(fn):
+		by_ip = rate_limit(limit=lambda: _conf_int(conf_key, default), seconds=3600)(fn)
+
+		@wraps(fn)
+		def wrapper(*args, **kwargs):
+			if not getattr(frappe.local, "request", None) or _search_trusted():
+				return fn(*args, **kwargs)
+			if not _search_staff():
+				return by_ip(*args, **kwargs)
+			cache = frappe.cache()
+			counter = cache.make_key(f"kamra:rate_limit:{fn.__name__}:{frappe.session.user}")
+			cache.set(counter, 0, ex=3600, nx=True)
+			if cache.incrby(counter, 1) > _conf_int("kamra_search_staff_rate_limit",
+			                                        SEARCH_STAFF_PER_HOUR):
+				frappe.throw(_("You hit the rate limit because of too many requests. "
+				               "Please try after sometime."), frappe.RateLimitExceededError)
+			return fn(*args, **kwargs)
+		return wrapper
+	return deco
+
+
 @frappe.whitelist(allow_guest=True)
-@rate_limit(limit=120, seconds=3600)
+@_search_rate_limit("kamra_search_rate_limit", SEARCH_STAY_PER_HOUR)
 def search_stay(property: str, check_in_date: str, check_out_date: str,
                 adults: int = 2, children: int = 0,
                 listing_slug: str | None = None,
@@ -656,7 +735,7 @@ def _km(a: tuple[float, float], b: tuple[float, float]) -> float:
 
 
 @frappe.whitelist(allow_guest=True)
-@rate_limit(limit=60, seconds=3600)
+@_search_rate_limit("kamra_search_properties_rate_limit", SEARCH_PROPERTIES_PER_HOUR)
 def search_properties(check_in_date: str, check_out_date: str, place: str | None = None,
                       adults: int = 2, children: int = 0, radius_km: int | None = None,
                       child_ages=None):
@@ -715,10 +794,11 @@ def search_properties(check_in_date: str, check_out_date: str, place: str | None
 	results = []
 	for prop_name in list(wanted)[:MAX_SEARCH_PROPERTIES]:
 		try:
-			# the unwrapped function: one guest search is one hit on this
-			# endpoint's own rate limit, not one per property
-			rows = search_stay.__wrapped__(prop_name, check_in_date, check_out_date,
-			                               adults, children, child_ages=child_ages)
+			# the bare function: one guest search is one hit on this
+			# endpoint's own rate limit, not one per property. __wrapped__ alone
+			# is only whitelist's type check layer, which still counted (#932)
+			rows = inspect.unwrap(search_stay)(prop_name, check_in_date, check_out_date,
+			                                   adults, children, child_ages=child_ages)
 		except frappe.ValidationError:
 			continue
 		p = by_name[prop_name]

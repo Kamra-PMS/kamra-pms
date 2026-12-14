@@ -29,7 +29,7 @@ Each service account has:
 | `cashier.read` | Cashier shifts and sessions, folios, city ledger and accounts receivable |
 | `finance.read` | Folios and tax invoices (`folio_invoice`), cashier sessions and the session report, city ledger, accounts receivable and invoices on an account, company monthly bills |
 | `approvals.write` | Pending allowances (approve or reject), till variance sign-off, booking requests (accept or decline), and the answer to the approvals the app takes over (`kamra.approval_hook.decide`, see [Take over approvals](#take-over-approvals)) |
-| `guest.booking` | Book for a guest from an outside AI assistant: search a stay, hold it, a payment link for the advance, confirm, status. Only the bookings this key made; no staff data |
+| `guest.booking` | Book for a guest from an outside AI assistant: search a stay, hold it, a payment link for the advance, confirm, status. Only the bookings this key made; no staff data. It may also call the booking page's searches (`kamra.public_api.search_stay`, `search_properties`) without the per-IP guest limit, for a search service on your own server ([Search limits](/booking-engine#search-limits)) |
 
 Every read scope also opens `kamra.apps.property_profile` (see below) and `kamra.api.property_locale` (currency, symbol and number format).
 
