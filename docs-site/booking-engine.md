@@ -282,3 +282,35 @@ No hourly booking limit for API key partners** and have the partner send
 its API key (`Authorization: token <key>:<secret>`). The key's user must
 be a System User with access to the property. Guests on the page, and
 staff signed in through the browser, are still limited.
+
+### Search limits
+
+`search_stay` and `search_properties` are limited per hour. A search
+across properties counts once, however many properties it quotes.
+
+| Who | `search_stay` | `search_properties` |
+| --- | --- | --- |
+| A guest (not signed in, or signed in with no Kamra role) | 120 per IP | 60 per IP |
+| Signed-in staff or a unit owner | 3000 per user | 3000 per user |
+| A trusted caller (see below) | no limit | no limit |
+
+Whoever runs the server can change these numbers in site config:
+
+| Site config key | Default | What it does |
+| --- | --- | --- |
+| `kamra_search_rate_limit` | 120 | `search_stay` calls per hour from one guest IP. |
+| `kamra_search_properties_rate_limit` | 60 | `search_properties` calls per hour from one guest IP. |
+| `kamra_search_staff_rate_limit` | 3000 | Calls per hour, per endpoint, for one signed-in staff user. |
+| `kamra_search_rate_limit_allow` | empty | IPs or networks that are not limited, e.g. `["10.0.0.5", "192.168.0.0/24"]`. |
+
+For example: `bench --site <site> set-config kamra_search_rate_limit 500`,
+or `bench --site <site> set-config --parse kamra_search_rate_limit_allow '["10.0.0.5"]'`.
+
+A trusted caller is a request from an IP or network in
+`kamra_search_rate_limit_allow`, or a
+[service account](/connected-apps) with the `guest.booking` scope, which
+may call both searches. Use one of these for a search service that runs on
+your own server, since every visitor then reaches Kamra from that one IP.
+Only use the IP list behind a proxy that sets `X-Forwarded-For` itself
+(nginx `proxy_set_header X-Forwarded-For $remote_addr;`); otherwise a
+caller can claim an allowed IP.
