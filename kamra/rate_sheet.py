@@ -63,7 +63,7 @@ def _rules(property: str, room_type: str, start, end) -> list:
 
 def _is_sheet_rule(r, room_type: str, day: str) -> bool:
 	return (r.room_type == room_type and str(r.start_date) == day == str(r.end_date)
-	        and not r.days_of_week and (r.restriction_name or "").startswith(SHEET_PREFIX))
+	        and not r.days_of_week and (r.restriction_name or "").startswith((SHEET_PREFIX, "Calendar · ")))
 
 
 def _day(rules: list, day: str) -> dict:

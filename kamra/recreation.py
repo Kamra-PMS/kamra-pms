@@ -554,9 +554,9 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 			folio, _charge_type(fac.category), label, amount, reservation=res_doc.name,
 			levy=1)
 	if membership:
-		used = cint(frappe.db.get_value("Recreation Membership", membership, "visits_used"))
-		frappe.db.set_value("Recreation Membership", membership, "visits_used", used + 1,
-		                    update_modified=False)
+		# one statement: family members checking in at once must both count
+		frappe.db.sql("update `tabRecreation Membership` set visits_used = ifnull(visits_used, 0) + 1"
+		              " where name = %s", membership)
 	return {"name": visit.name, "payment_mode": mode, "amount": amount, "who": who,
 	        "receipt": visit.name if mode == "Cash" else None}
 
@@ -613,9 +613,11 @@ def find(property: str, q: str) -> list[dict]:
 		"Recreation Customer", filters={"property": property},
 		or_filters={"full_name": ["like", like], "phone": ["like", like], "name": ["like", like]},
 		fields=["name", "full_name", "phone"], limit=10)
+	from kamra.guest_contact import can_view_contact, mask_value
+	shown = (lambda v: v) if can_view_contact() else mask_value
 	return [{"kind": "guest", "reservation": s.name, "label": s.guest_name, "detail": s.room}
 	        for s in stays] + [
-		{"kind": "customer", "customer": c.name, "label": c.full_name, "detail": c.phone}
+		{"kind": "customer", "customer": c.name, "label": c.full_name, "detail": shown(c.phone)}
 		for c in customers]
 
 

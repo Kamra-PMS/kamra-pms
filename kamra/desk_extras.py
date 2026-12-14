@@ -298,7 +298,7 @@ def _send_invoices(res, folios: list, send_via: str, email: str | None) -> dict:
 		                      [res.guest_name or "Guest", f.invoice_number,
 		                       f"{_symbol(res.property)}{flt(f.grand_total):,.2f}", prop_name],
 		                      guest=res.guest, reservation=res.name) for f in folios]
-		return {"sent": all(s.get("sent") for s in sent), "to": phone}
+		return {"sent": all(s.get("sent") for s in sent), "phone": phone}  # a contact key, so it is masked
 	return {"sent": False}
 
 

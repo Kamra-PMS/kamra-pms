@@ -43,6 +43,61 @@ _DESK_EXPORTS = frozenset({
 })
 
 
+# Frappe's print views render a whole document as HTML or PDF, not JSON;
+# Kamra's own screens print from its masked endpoints and never use them
+_PRINT_CMDS = frozenset({
+	"frappe.www.printview.get_html_and_style",
+	"frappe.www.printview.get_rendered_raw_commands",
+	"frappe.utils.print_format.download_pdf",
+	"frappe.utils.print_format.download_multi_pdf",
+	"frappe.utils.print_format.report_to_pdf",
+})
+_PRINT_PATHS = ("/printview", "/api/method/frappe.utils.print_format.")
+# query arguments that can name a column: an alias (`phone as p`) hides the
+# key the mask reads, and a filter or sort answers questions about the value
+_FIELD_ARGS = ("fields", "fieldname")
+_QUERY_ARGS = ("filters", "or_filters", "order_by", "group_by", "pluck")
+_WORD = re.compile(r"[A-Za-z_][\w.`]*")
+
+
+def _names(value) -> list[str]:
+	if value is None:
+		return []
+	text = value if isinstance(value, str) else json.dumps(value, default=str)
+	return _WORD.findall(text)
+
+
+def _field_exprs(value) -> list[str]:
+	if isinstance(value, str):
+		try:
+			value = json.loads(value)
+		except ValueError:
+			value = value.split(",")
+	if isinstance(value, dict):
+		value = list(value.values())
+	return [str(v) for v in value] if isinstance(value, (list, tuple)) else [str(value)]
+
+
+def reaches_hidden_contact(path: str, form) -> bool:
+	"""True for a request the mask can't cover: a print view, a contact
+	column under another name, or a filter, sort or pluck on one."""
+	cmd = (form or {}).get("cmd") or ""
+	if cmd in _PRINT_CMDS or any(path.startswith(p) for p in _PRINT_PATHS) \
+			or path.rsplit("/", 1)[-1] in _PRINT_CMDS:
+		return True
+	for key in _FIELD_ARGS:
+		for expr in _field_exprs(form.get(key)) if form.get(key) else ():
+			parts = re.split(r"\s+as\s+", expr.strip(), maxsplit=1, flags=re.I)
+			names = _names(parts[0])
+			if not any(is_contact_key(n) for n in names):
+				continue
+			# renamed, or wrapped in a function (concat, substring...): the
+			# key coming back no longer says it is contact
+			if (len(parts) == 2 and not is_contact_key(parts[1])) or "(" in parts[0]:
+				return True
+	return any(is_contact_key(n) for key in _QUERY_ARGS for n in _names(form.get(key)))
+
+
 def is_contact_key(key) -> bool:
 	if not isinstance(key, str):
 		return False
@@ -132,10 +187,18 @@ def mask_response(request, response):
 	path = getattr(request, "path", "") or ""
 	cmd = (getattr(frappe.local, "form_dict", None) or {}).get("cmd")
 	export = path.rsplit("/", 1)[-1] in _DESK_EXPORTS or cmd in _DESK_EXPORTS
-	if not export and not (response.content_type or "").startswith("application/json"):
+	form = getattr(frappe.local, "form_dict", None) or {}
+	try:
+		around = reaches_hidden_contact(path, form)
+	except Exception:
+		around = True  # can't tell: treat as reaching contact
+	if not export and not around and not (response.content_type or "").startswith("application/json"):
 		return
 	try:
 		if can_view_contact(user):
+			return
+		if around:
+			_refuse(response, 403, "Your role hides guest phone and email, so this request is not allowed.")
 			return
 		if export:
 			_refuse(response, 403, "Your role hides guest phone and email, so it can't export from Desk.")
