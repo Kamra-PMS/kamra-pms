@@ -111,6 +111,22 @@ def plan_facilities(plan: str) -> list[str]:
 	return sorted({*rows, *([one] if one else [])})
 
 
+def plans_info(plans) -> dict:
+	"""plan -> (visit limit, plan_facilities) for many plans in two
+	queries. A plan that no longer exists is left out: use (0, [])."""
+	plans = list({p for p in plans if p})
+	if not plans:
+		return {}
+	extra = {}
+	for r in frappe.get_all("Recreation Plan Facility", fields=["parent", "facility"],
+	                        filters={"parent": ["in", plans], "parenttype": "Recreation Plan"}):
+		extra.setdefault(r.parent, set()).add(r.facility)
+	return {p.name: (cint(p.visit_limit),
+	                 sorted({*extra.get(p.name, ()), *([p.facility] if p.facility else [])}))
+	        for p in frappe.get_all("Recreation Plan", filters={"name": ["in", plans]},
+	                                fields=["name", "facility", "visit_limit"])}
+
+
 def _covering(customer: str, facility, today: str):
 	"""The membership this visit uses: a plan for this facility before an
 	every-facility plan, then the one ending soonest (a day pass before a
@@ -404,15 +420,16 @@ def _memberships(customer: str, facility: str | None = None) -> list[dict]:
 	the facilities each opens (`opens_here` for `facility`)."""
 	names = {}
 	out = []
-	for m in frappe.get_all(
-			"Recreation Membership",
-			filters={"name": ["in", held_or_shared(customer) or [""]],
-			         "status": ["!=", "Cancelled"]},
-			fields=["name", "plan", "plan_name", "status", "starts_on", "ends_on",
-			        "visits_used", "frozen_on", "customer", "customer_name", "company"],
-			order_by="ends_on desc"):
-		limit = cint(frappe.db.get_value("Recreation Plan", m.plan, "visit_limit"))
-		opens = plan_facilities(m.plan)
+	rows = frappe.get_all(
+		"Recreation Membership",
+		filters={"name": ["in", held_or_shared(customer) or [""]],
+		         "status": ["!=", "Cancelled"]},
+		fields=["name", "plan", "plan_name", "status", "starts_on", "ends_on",
+		        "visits_used", "frozen_on", "customer", "customer_name", "company"],
+		order_by="ends_on desc")
+	plans = plans_info(m.plan for m in rows)
+	for m in rows:
+		limit, opens = plans.get(m.plan, (0, []))
 		for f in opens:
 			if f not in names:
 				names[f] = frappe.db.get_value("Recreation Facility", f, "facility_name")
@@ -1238,6 +1255,11 @@ def _hours_on(therapist: str, day) -> tuple[bool, list]:
 		"Recreation Therapist Hours",
 		filters={"parent": therapist, "parenttype": "Recreation Therapist"},
 		fields=["kind", "weekday", "on_date", "starts", "ends"], order_by="idx asc")
+	return _rows_on(rows, day)
+
+
+def _rows_on(rows, day) -> tuple[bool, list]:
+	"""_hours_on for hours rows already read."""
 	day = getdate(day)
 	wd = WEEKDAYS[day.weekday()]
 	return any(r.kind == "Work" for r in rows), [
@@ -1247,6 +1269,27 @@ def _hours_on(therapist: str, day) -> tuple[bool, list]:
 
 def _window(row) -> tuple[time, time]:
 	return as_time(row.starts) or time(0, 0), as_time(row.ends) or time(23, 59, 59)
+
+
+def _gives(treatment: str, skills: set, inside: set) -> bool:
+	"""No skills listed: every treatment. A package: every treatment in it."""
+	return not skills or treatment in skills or bool(inside and inside <= skills)
+
+
+def _hours_clash(limited: bool, rows: list, starts: datetime, ends: datetime) -> str | None:
+	"""'off', 'hours' or 'break' when the day's hours rows rule the range
+	out, else None."""
+	if any(r.kind == "Day off" for r in rows):
+		return "off"
+	s = starts.time()
+	e = ends.time() if ends.date() == starts.date() else time(23, 59, 59)
+	if limited and not any(_window(r)[0] <= s and e <= _window(r)[1]
+	                       for r in rows if r.kind == "Work"):
+		return "hours"
+	for r in rows:
+		if r.kind == "Break" and _window(r)[0] < e and _window(r)[1] > s:
+			return "break"
+	return None
 
 
 def therapist_problem(therapist: str, starts, ends, treatment: str | None = None) -> str | None:
@@ -1259,19 +1302,15 @@ def therapist_problem(therapist: str, starts, ends, treatment: str | None = None
 			"parent": therapist, "parenttype": "Recreation Therapist", "parentfield": "skills"}))
 		inside = set(frappe.get_all("Recreation Treatment Item", pluck="treatment", filters={
 			"parent": treatment, "parenttype": "Recreation Treatment", "parentfield": "includes"}))
-		if skills and treatment not in skills and not (inside and inside <= skills):
+		if not _gives(treatment, skills, inside):
 			return _("{0} does not give that treatment.").format(name)
-	limited, rows = _hours_on(therapist, starts.date())
-	if any(r.kind == "Day off" for r in rows):
+	clash = _hours_clash(*_hours_on(therapist, starts.date()), starts, ends)
+	if clash == "off":
 		return _("{0} is off that day.").format(name)
-	s = starts.time()
-	e = ends.time() if ends.date() == starts.date() else time(23, 59, 59)
-	if limited and not any(_window(r)[0] <= s and e <= _window(r)[1]
-	                       for r in rows if r.kind == "Work"):
+	if clash == "hours":
 		return _("{0} is not working then.").format(name)
-	for r in rows:
-		if r.kind == "Break" and _window(r)[0] < e and _window(r)[1] > s:
-			return _("{0} is on a break then.").format(name)
+	if clash == "break":
+		return _("{0} is on a break then.").format(name)
 	return None
 
 
@@ -1330,15 +1369,48 @@ def treatment_availability(treatment: str, day: str | None = None,
 	length = timedelta(minutes=max(cint(tr.duration), 5))
 	staff = [therapist] if therapist else frappe.get_all(
 		"Recreation Therapist", filters={"property": tr.property, "disabled": 0}, pluck="name")
+	# the day read once (four queries), then every half hour worked out
+	# here; book() still checks the chosen time itself, under its locks
+	held = frappe.db.sql(f"""SELECT facility, therapist, starts_at, ends_at
+		FROM `tabRecreation Booking`
+		WHERE (facility = %(room)s OR therapist IN %(staff)s) AND {_HOLDS}
+		  AND starts_at < %(last)s AND ends_at > %(first)s""",
+		{"room": fac.name, "staff": staff or [""], "first": start, "last": last}, as_dict=True)
+	room = [(b.starts_at, b.ends_at) for b in held if b.facility == fac.name]
+	busy = {t: [(b.starts_at, b.ends_at) for b in held if b.therapist == t] for t in staff}
+	skills = {t: set() for t in staff}
+	for r in frappe.get_all("Recreation Treatment Item", fields=["parent", "treatment"], filters={
+			"parent": ["in", staff or [""]], "parenttype": "Recreation Therapist",
+			"parentfield": "skills"}):
+		skills[r.parent].add(r.treatment)
+	inside = set(frappe.get_all("Recreation Treatment Item", pluck="treatment", filters={
+		"parent": treatment, "parenttype": "Recreation Treatment", "parentfield": "includes"}))
+	hours = {t: [] for t in staff}
+	for r in frappe.get_all("Recreation Therapist Hours", order_by="idx asc",
+	                        fields=["parent", "kind", "weekday", "on_date", "starts", "ends"],
+	                        filters={"parent": ["in", staff or [""]],
+	                                 "parenttype": "Recreation Therapist"}):
+		hours[r.parent].append(r)
+	return free_times(start, last, length, int(fac.capacity or 1), room,
+	                  [t for t in staff if _gives(treatment, skills[t], inside)], staff, busy, hours)
+
+
+def free_times(start: datetime, last: datetime, length: timedelta, capacity: int,
+               room: list, skilled: list, staff: list, busy: dict, hours: dict) -> list[dict]:
+	"""Half-hour starts from `start` that end by `last`: the room has a
+	place (`room`: its bookings as (starts, ends)) and a therapist in
+	`skilled` is free (`busy`: their bookings) and working (`hours`: their
+	hours rows). With no `staff` at all only the room counts. No queries."""
+	def overlaps(spans, s, e):
+		return sum(1 for a, b in spans if a < e and b > s)
+
 	out = []
-	# ponytail: half-hour steps and a few queries a step; finer steps or one
-	# query for the day if a big spa finds it slow
 	while start + length <= last:
 		end = start + length
-		if _overlapping("facility", fac.name, start, end, lock=False) < int(fac.capacity or 1):
-			free = [t for t in staff
-			        if not _overlapping("therapist", t, start, end, lock=False)
-			        and not therapist_problem(t, start, end, treatment)]
+		if overlaps(room, start, end) < capacity:
+			free = [t for t in skilled
+			        if not overlaps(busy.get(t, ()), start, end)
+			        and not _hours_clash(*_rows_on(hours.get(t, []), start.date()), start, end)]
 			if free or not staff:
 				out.append({"starts_at": str(start), "ends_at": str(end), "therapists": free})
 		start += timedelta(minutes=30)
