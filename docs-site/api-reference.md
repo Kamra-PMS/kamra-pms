@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **661 endpoints**, generated from the source
+the UI and the AI use. **662 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -6048,6 +6048,28 @@ visits left, and what they paid at the desk.
 | Param | Required | Default |
 | --- | --- | --- |
 | `customer` | yes |  |
+
+
+## Recreation reports (attendance, utilisation, revenue, memberships, visit history)
+
+> Each money line names its receipt or the guest folio it was posted to.
+
+### `kamra.recreation_reports.get_report`
+
+**GET/POST** · permission: `Recreation Visit: report` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`, `Finance`
+
+One recreation report. `rows` is the table; `lines` (revenue
+reports) are the money records behind it; `totals` sums them. Dates
+default to this month so far; a year at most.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `report` | yes |  |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
+| `facility` | no | `None` |
+| `customer` | no | `None` |
 
 
 ## Migration (CSV import)

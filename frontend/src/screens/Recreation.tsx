@@ -12,6 +12,7 @@ import { call, getCurrentProperty, serverError } from "../lib/api"
 import { listResource } from "../lib/resource"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
+import RecreationReports from "./RecreationReports"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
 const CATEGORIES = ["Gym", "Pool", "Spa", "Sauna", "Steam", "Yoga", "Court", "Other"]
@@ -126,6 +127,9 @@ export default function Recreation() {
         <TreatmentsAndTherapists property={property} facilities={desk.facilities} admin={admin} onError={setError} />
       )}
       {section === "report" && <Report property={property} onError={setError} />}
+      {desk && section === "report" && (
+        <RecreationReports property={property} facilities={desk.facilities} onError={setError} onReceipt={setReceipt} />
+      )}
     </div>
   )
 }

@@ -59,6 +59,8 @@ MODULES = [
     ("banquet", "Banquets (functions, quotations, event orders)", ""),
     ("recreation", "Recreation (gym, pool, spa: visits, memberships, bookings, passes)",
      "Walk-in and membership money goes in the till with a receipt; a guest's paid access is on the folio."),
+    ("recreation_reports", "Recreation reports (attendance, utilisation, revenue, memberships, visit history)",
+     "Each money line names its receipt or the guest folio it was posted to."),
     ("migrate", "Migration (CSV import)", ""),
     ("golive", "Go-live data (companies, opening balances, reconciliation)", ""),
     ("inventory", "Inventory & recipes", ""),
