@@ -7465,3 +7465,9 @@ Meta Pixel ID,Meta Pixel ID,معرّف Meta Pixel,ID de Meta Pixel,ID do Meta Pi
 e.g. G-XXXXXXXXXX,e.g. G-XXXXXXXXXX,مثال: G-XXXXXXXXXX,p. ej. G-XXXXXXXXXX,ex.: G-XXXXXXXXXX,例如 G-XXXXXXXXXX,screens/BookingEngine.tsx,,translated
 e.g. 123456789012345,e.g. 123456789012345,مثال: 123456789012345,p. ej. 123456789012345,ex.: 123456789012345,例如 123456789012345,screens/BookingEngine.tsx,,translated
 Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.,Visit and booking tracking. Guests are asked to accept before either tracker loads. Leave blank to turn it off.,تتبّع الزيارات والحجوزات. يُطلب من الضيوف الموافقة قبل تحميل أي أداة تتبّع. اتركه فارغًا لإيقافه.,Seguimiento de visitas y reservas. Se pide a los huéspedes que acepten antes de cargar cualquier rastreador. Déjelo en blanco para desactivarlo.,Acompanhamento de visitas e reservas. Os hóspedes precisam aceitar antes que qualquer rastreador seja carregado. Deixe em branco para desativar.,访问和预订跟踪。客人同意后才会加载跟踪器。留空即关闭。,screens/BookingEngine.tsx,,translated
+{levy} is charged on: {items}.,{levy} is charged on: {items}.,,,,,components/BillLevyTotal.tsx,levy items,needs_translation
+Banquet {name},Banquet {name},,,,,components/BillLevyTotal.tsx,name,needs_translation
+Room ({n} night),Room ({n} night),,,,,components/BillLevyTotal.tsx,n,needs_translation
+Room ({n} nights),Room ({n} nights),,,,,components/BillLevyTotal.tsx,n,needs_translation
+{levy} as one total,{levy} as one total,,,,,components/BillLevyTotal.tsx,levy,needs_translation
+One total per levy,One total per levy,,,,,components/BillLevyTotal.tsx,,needs_translation

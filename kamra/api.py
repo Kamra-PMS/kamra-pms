@@ -4290,12 +4290,16 @@ def folio_invoice(folio: str):
 	  method, transaction_code, gl_code, charges, credits, tax, balance
 	  (running)
 	- `tax_summary`: per rate, taxable, total_tax and the country's parts
+	- `levy_total`: null where the bill carries no levy, else rows (the levy
+	  lines), totals (label, percent, amount, on) and subtotal
+	- `levy_combined`: this person reads bills with each levy as one total
 	- `allocations`: company payments that cleared this bill: payment,
 	  account, posting_date, reference, amount
 	- `folio`, `bill_to`, `guest`, `stay`, `property`, `document`
 	"""
 	from kamra import localization as loc
 
+	from kamra.bill_levy import combined_for_user, levy_totals
 	from kamra.pricing import levy_for_screen, rates_include_tax
 	doc = frappe.get_doc("Folio", folio)
 	prop = frappe.get_doc("Property", doc.property)
@@ -4424,6 +4428,9 @@ def folio_invoice(folio: str):
 			"booked_by_phone": res.get("booked_by_phone"),
 			"contact_preference": res.get("contact_preference"),
 		},
+		# the levy added up, for the switch on the bill
+		"levy_total": levy_totals(doc, prop),
+		"levy_combined": combined_for_user(),
 		# where staff choose the levy on a charge they post
 		"levy": levy_for_screen(doc.property),
 		# a charge typed at the desk starts as the property quotes its rates
