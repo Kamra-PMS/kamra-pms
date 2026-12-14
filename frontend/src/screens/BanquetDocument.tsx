@@ -43,6 +43,7 @@ export default function BanquetDocument() {
   const { name = "", kind = "quote" } = useParams()
   const [doc, setDoc] = useState<Doc | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [issuing, setIssuing] = useState(false)
 
   const [card, setCard] = useState<MenuCard | null>(null)
   const isCard = kind === MENU_CARD
@@ -103,6 +104,20 @@ export default function BanquetDocument() {
               }
             >{translate("Menu card")}</Link>
           ))}
+          {kind === "invoice" && !doc.header.is_final && (
+            <Button
+              variant="outline"
+              disabled={issuing}
+              onClick={() => {
+                setIssuing(true)
+                banquet
+                  .generateInvoice(name)
+                  .then(setDoc)
+                  .catch((e) => setError(serverError(e)))
+                  .finally(() => setIssuing(false))
+              }}
+            >{translate("Issue invoice")}</Button>
+          )}
           <Button onClick={() => window.print()}>
             <Printer className="size-4" />{translate("Print")}</Button>
         </div>

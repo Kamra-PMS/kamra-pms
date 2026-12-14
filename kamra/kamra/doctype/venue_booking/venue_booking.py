@@ -83,6 +83,7 @@ class VenueBooking(Document):
 		self._cost_and_margin()
 		self._payment_terms()
 		self._guards()
+		self._issue_when_settled()
 
 	def _session(self):
 		"""Pick the clock up from the session unless the function states its
@@ -406,6 +407,31 @@ class VenueBooking(Document):
 				term.status = "Pending"
 			if term.status == "Received" and not term.received_on:
 				term.received_on = nowdate()
+
+	# ── the invoice ──────────────────────────────────────────────────────
+
+	def issue_invoice(self) -> bool:
+		"""Give the tax invoice its number and date, once. The number never
+		moves: a re-print must give the same document. True if issued now."""
+		if self.invoice_number:
+			return False
+		from frappe.model.naming import make_autoname
+		self.invoice_number = make_autoname(
+			f"BINV-{str(self.event_date)[:4]}-.#####")
+		self.invoice_date = nowdate()
+		return True
+
+	def _issue_when_settled(self):
+		"""A closed-out function with nothing owed is billed: issue its
+		invoice, the way a folio gets its number when it closes settled.
+		Every path that closes or pays a function saves it, so this is the
+		one place. A function posted to a folio is invoiced by that folio."""
+		if self.invoice_number or self.status != "Completed" \
+				or self.posted_to_folio or not self.items:
+			return
+		from kamra.ledger import settle_tolerance
+		if abs(float(self.balance_due or 0)) <= settle_tolerance(self.property):
+			self.issue_invoice()
 
 	# ── guards ───────────────────────────────────────────────────────────
 
