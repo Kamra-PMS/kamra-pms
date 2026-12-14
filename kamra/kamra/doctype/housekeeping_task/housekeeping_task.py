@@ -42,6 +42,10 @@ class HousekeepingTask(Document):
 
 	def on_update(self):
 		previous = self.get_doc_before_save()
+		if self.task_type == "Room Check" and previous and self.has_value_changed("assigned_to_user"):
+			# given to someone, or handed back: ten fresh alerts for whoever it is now
+			from kamra import room_alerts
+			room_alerts.reset(self.name)
 		old_status = previous.status if previous else None
 		if self.status == old_status:
 			return

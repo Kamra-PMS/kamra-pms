@@ -7484,3 +7484,14 @@ Room ({n} night),Room ({n} night),,,,,components/BillLevyTotal.tsx,n,needs_trans
 Room ({n} nights),Room ({n} nights),,,,,components/BillLevyTotal.tsx,n,needs_translation
 {levy} as one total,{levy} as one total,,,,,components/BillLevyTotal.tsx,levy,needs_translation
 One total per levy,One total per levy,,,,,components/BillLevyTotal.tsx,,needs_translation
+Alert again,Alert again,,,,,components/RoomItemsCheck.tsx,,needs_translation
+Alerts are blocked for this site. Allow notifications in the browser's settings.,Alerts are blocked for this site. Allow notifications in the browser's settings.,,,,,screens/HkApp.tsx,,needs_translation
+Get a ring on this phone when a room needs a check.,Get a ring on this phone when a room needs a check.,,,,,screens/HkApp.tsx,,needs_translation
+No housekeeping phone has alerts on. Please call housekeeping.,No housekeeping phone has alerts on. Please call housekeeping.,,,,,components/RoomItemsCheck.tsx,,needs_translation
+Nobody has answered {of} phone alerts. Please call housekeeping.,Nobody has answered {of} phone alerts. Please call housekeeping.,,,,,components/RoomItemsCheck.tsx,of,needs_translation
+Phone alert {sent} of {of} sent.,Phone alert {sent} of {of} sent.,,,,,components/RoomItemsCheck.tsx,sent of,needs_translation
+Phone alerts need an https address.,Phone alerts need an https address.,,,,,screens/HkApp.tsx,,needs_translation
+Ringing housekeeping phones…,Ringing housekeeping phones…,,,,,components/RoomItemsCheck.tsx,,needs_translation
+"This browser can't ring. On an iPhone, add this app to the Home Screen and open it from there.","This browser can't ring. On an iPhone, add this app to the Home Screen and open it from there.",,,,,screens/HkApp.tsx,,needs_translation
+This phone rings for room checks.,This phone rings for room checks.,,,,,screens/HkApp.tsx,,needs_translation
+Turn on alerts,Turn on alerts,,,,,screens/HkApp.tsx,,needs_translation

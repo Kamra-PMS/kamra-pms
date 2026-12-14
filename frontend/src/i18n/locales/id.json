@@ -8290,5 +8290,22 @@
   "Count room items": "Hitung barang kamar",
   "Ask housekeeping to check {v0} room(s) before check-out?": "Minta housekeeping memeriksa {v0} kamar sebelum check-out?",
   "Request room checks ({v0})": "Minta pemeriksaan kamar ({v0})",
-  "room checks requested": "pemeriksaan kamar diminta"
+  "room checks requested": "pemeriksaan kamar diminta",
+  "Nobody has answered {of} phone alerts. Please call housekeeping.": "Tidak ada yang menjawab {of} notifikasi. Silakan telepon housekeeping.",
+  "No housekeeping phone has alerts on. Please call housekeeping.": "Belum ada HP housekeeping yang mengaktifkan notifikasi. Silakan telepon housekeeping.",
+  "Ringing housekeeping phones…": "Mengirim notifikasi ke HP housekeeping…",
+  "Phone alert {sent} of {of} sent.": "Notifikasi {sent} dari {of} terkirim.",
+  "Alert again": "Kirim notifikasi lagi",
+  "This phone rings for room checks.": "HP ini berbunyi saat ada pemeriksaan kamar.",
+  "Alerts are blocked for this site. Allow notifications in the browser's settings.": "Notifikasi untuk situs ini diblokir. Izinkan notifikasi di pengaturan browser.",
+  "Phone alerts need an https address.": "Notifikasi HP memerlukan alamat https.",
+  "This browser can't ring. On an iPhone, add this app to the Home Screen and open it from there.": "Browser ini tidak bisa berbunyi. Di iPhone, tambahkan aplikasi ini ke Layar Utama lalu buka dari sana.",
+  "Get a ring on this phone when a room needs a check.": "Buat HP ini berbunyi saat ada kamar yang perlu diperiksa.",
+  "Turn on alerts": "Aktifkan notifikasi",
+  "Alert housekeeping phones for room checks": "Kirim notifikasi ke HP housekeeping untuk pemeriksaan kamar",
+  "Phones that turned alerts on in the housekeeping app ring once a minute until someone takes the room, 10 times at most, then the front desk is told. Needs an https address, and scheduler_tick_interval set to 60 on the server: Frappe's default repeats every 4 minutes.": "HP yang sudah mengaktifkan notifikasi di aplikasi housekeeping berbunyi sekali semenit sampai ada yang mengambil kamarnya, paling banyak 10 kali, lalu front desk diberi tahu. Perlu alamat https, dan scheduler_tick_interval diatur ke 60 di server: bawaan Frappe mengulang setiap 4 menit.",
+  "Kamra does not know this phone's alert service.": "Kamra tidak mengenal layanan notifikasi HP ini.",
+  "This phone's alert keys could not be read.": "Kunci notifikasi HP ini tidak bisa dibaca.",
+  "Room {0} needs a check": "Kamar {0} perlu diperiksa",
+  "A guest is checking out. Open Housekeeping and take the room.": "Ada tamu yang akan check-out. Buka Housekeeping dan ambil kamarnya."
 }
