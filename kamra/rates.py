@@ -23,6 +23,7 @@ from frappe import _
 from frappe.utils import add_days, cint, date_diff, flt, getdate
 
 from kamra.authz import assert_property_access, require_perm
+from kamra.pricing import price_cache
 
 RATE_ROLES = ("Front Desk", "Revenue Manager", "Hotel Admin", "Kamra Agent")
 
@@ -95,6 +96,7 @@ def _levy_on_top(property: str) -> bool:
 
 @frappe.whitelist()
 @require_perm("Rate Plan", "view_rates")
+@price_cache
 def rate_calendar(property: str, from_date: str | None = None, days: int = 14,
                   adults: int = 2, children: int = 0):
 	"""Every room type's rate for each of the next `days` dates, with what
@@ -159,6 +161,7 @@ def rate_calendar(property: str, from_date: str | None = None, days: int = 14,
 
 @frappe.whitelist()
 @require_perm("Rate Plan", "view_rates")
+@price_cache
 def rate_options(property: str, room_type: str, check_in_date: str, check_out_date: str,
                  adults: int = 2, children: int = 0, meal_plan: str | None = None,
                  voucher_code: str | None = None):
@@ -776,6 +779,7 @@ SIMULATE_MAX_DAYS = 31
 
 @frappe.whitelist()
 @require_perm("Hurdle Rate", "manage_hurdles")
+@price_cache
 def simulate_demand(property: str, room_type: str, from_date: str,
                     to_date: str | None = None) -> dict:
 	"""Try the busy-house rules (Hurdle Rate tiers) without saving anything:

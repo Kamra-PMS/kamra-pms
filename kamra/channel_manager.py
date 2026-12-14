@@ -24,6 +24,7 @@ from frappe.utils import add_days, cint, date_diff, nowdate
 
 from kamra.authz import require_perm
 from kamra.channels import provider_for
+from kamra.pricing import price_cache
 
 
 # The sites a booking can arrive from. Channel managers spell them their own
@@ -105,6 +106,7 @@ def _sellable_by_night(property: str, room_type: str, check_in,
 	return [0 if night in locked else n for night, n in zip(nights, left)]
 
 
+@price_cache
 def ari_snapshot(property: str, connection: str | None, days: int = 90, start=None,
                  with_rates: bool = True, mappings: list | None = None) -> list[dict]:
 	"""Availability + rate per mapped room type per day, in the seam's
