@@ -25,10 +25,27 @@ the row of sections sideways.
    number of **Visits**. Enter 10, 20 or 30 for a visit package; 0 means
    unlimited. Tick the facilities it opens; tick none and it opens every
    facility. A monthly plan bought on the 15th runs through the 14th;
-   bought on 31 January, through the last day of February.
+   bought on 31 January, through the last day of February. For a
+   family plan, enter the **People covered** (2 or more, the holder
+   included).
 3. **Spa:** on **Treatments & therapists**, add each **treatment**
    (name, minutes, price and its **Treatment room**) and each
-   **therapist**.
+   **therapist**. Give a treatment a **Category** (Massage, Face, ...)
+   to group the list. Its **Kind** is one of:
+   - **Treatment**: one treatment.
+   - **Package of treatments**: several treatments sold together for
+     one price. Tick what it **Includes**. It is booked as one block, as
+     long as its treatments added up.
+   - **Add-on to a treatment**: an extra (hot stones, a longer massage)
+     sold on top of a treatment booking. Its minutes and price are added
+     to the booking. It can take 0 minutes.
+4. **Therapists' treatments and week** (Hotel Admin): pick a therapist,
+   tick the treatments they give (none ticked: every treatment) and set
+   their week. Each row is **Work**, **Break** or **Day off**, on one
+   weekday, **Every day**, or **One date only**, with a from and to
+   time. For example: Work, Every day, 09:00 to 17:00; Break, Every day,
+   13:00 to 14:00; Day off, Sunday. Press **Save**. A therapist with no
+   Work rows can be booked whenever the room is open.
 
 ## Overview
 
@@ -82,7 +99,14 @@ once it is used up, and a frozen membership covers nothing.
 
 - **Treatment:** pick the treatment (its room is picked for you), the
   therapist and the time, and press **Book**. The treatment's minutes
-  set the end.
+  set the end. The list only shows therapists who give the treatment.
+- **Free times:** with a treatment picked, Kamra shows the times it can
+  start that day: its room is free and a therapist who gives it is
+  working, not on a break and not booked. Each time names that
+  therapist; press it to book. Pick a therapist first to see only their
+  times.
+- **Add-ons:** tick any add-ons. They add their minutes and price to the
+  booking. Then enter the time and press **Book**.
 - **Session:** a facility with session minutes shows each session and
   how many places are free; press one to book it.
 - Tick **Pending (not confirmed yet)** to hold the place before the
@@ -91,10 +115,14 @@ once it is used up, and a frozen membership covers nothing.
 Kamra refuses a booking that would overlap: a room never takes two
 treatments at once, a therapist is never booked twice at the same time,
 and a pool or court never takes more bookings at once than its
-capacity. A pending booking holds its place too.
+capacity. A pending booking holds its place too. It also refuses a
+therapist for a treatment they don't give, outside their working
+hours, during their break and on their day off, and says which.
 
 Below the form, pick **Day** or **Week**, and **By facility** or **By
-therapist**. The arrows move a day (or a week) back and forward.
+therapist**. The arrows move a day (or a week) back and forward. **Day**
+and **By therapist** also show each therapist's hours, breaks or day
+off above their bookings.
 
 The **Booking list** shows each booking: the date and time, who (hotel
 guest or customer), the facility, the treatment or session, the
@@ -110,11 +138,35 @@ therapist or status. A booking moves through these statuses:
 | Cancelled | Press **Cancel**. The place is free again. |
 | No Show | Press **No show**. The place is free again. |
 
+## Therapists' day
+
+On **Treatments & therapists**, **Therapists' day** shows each
+therapist for the day you pick: their working hours (or **No set
+hours**), their breaks, **Day off**, and their appointments in time
+order with the customer, the treatment, the room and the status.
+
 ## Sell, freeze, extend and renew memberships
 
-On **Members → Sell a membership**, add the customer (name and phone),
-pick the plan and how they paid, and press **Sell membership**. The fee
-goes in the till with a receipt.
+On **Members → Sell a membership**, add the customer (name, phone and
+email), pick the plan and how they paid, and press **Sell membership**.
+The fee goes in the till with a receipt.
+
+- **Voucher code:** enter a **Discount Voucher** code (the same
+  vouchers as room bookings). A percent or an amount
+  comes off the plan's price, and the voucher counts one use. Its dates,
+  use limit and active flag apply. A voucher that asks for a minimum of
+  more than one night is refused.
+- **Family plan:** when the plan covers 2 or more people, tick the
+  family members (customers you have added). They share one membership:
+  the same dates and **one visit count** for everyone. On a 20 visit
+  family plan, the family has 20 visits between them. Any of them can
+  come in on it.
+- **Bill to a company** (Hotel Admin): pick a company that is allowed
+  credit. The desk takes no money. The membership goes on the company's
+  account like a restaurant bill sent to a company: a bill with the
+  membership on it, moved to the company's receivables with the
+  property's credit control, and closed with its invoice. Finance
+  collects it from **Receivables**.
 
 **Ending in the next 7 days** lists memberships about to end. Press
 **Open** to see the member and renew.
@@ -130,11 +182,34 @@ ledger. On each membership:
   when the pool was closed. Enter the **Days to extend by** first. An
   expired membership extended past today is active again.
 - **Renew** sells the same plan again from the day after it ends (or
-  from today, if it has lapsed).
+  from today, if it has lapsed), with the same family members and
+  company.
+- **Add to family** / **Remove**: change who a family membership covers,
+  up to the plan's people covered.
+- **Transfer to them** (Hotel Admin): give the membership to another
+  customer, as it is: the same dates, visits used and family. The old
+  holder is no longer covered.
 
-Write a **Note** first to say why. Every freeze, unfreeze and extension
-is kept in the member's ledger with the date, the days and the new end.
+Write a **Note** first to say why. Every freeze, unfreeze, extension,
+transfer and family change is kept in the member's ledger with the
+date, the days and the new end; a transfer notes who had it before.
 Memberships past their last day are marked Expired each night.
+
+## Reminders before a membership ends
+
+In **Settings → Front Desk → Recreation members**, switch on
+**Membership ending: email**, **Membership ending: WhatsApp** or both
+(both are off at first), and set how many days ahead to send it (7 by
+default). Each morning at 09:00, members whose membership ends within
+that many days get one reminder, once per membership. Edit the subject
+and text there; you can use `{customer_name}`, `{plan_name}`,
+`{ends_on}` and `{property_name}`.
+
+The email goes to the customer's email and needs outgoing email set up.
+WhatsApp goes to their phone and needs a WhatsApp line. On Meta's
+WhatsApp Cloud API a free text message may not reach someone who has not
+written to you in the last 24 hours; use email there. A member with no
+email or phone gets nothing, and is tried again the next morning.
 
 ## Members and their ledger
 

@@ -10,7 +10,8 @@
   "facilities",
   "period",
   "price",
-  "visit_limit"
+  "visit_limit",
+  "members_allowed"
  ],
  "fields": [
   {
@@ -62,10 +63,16 @@
    "label": "Visit limit",
    "default": "0",
    "description": "0 means no limit during the period."
+  },
+  {
+   "fieldname": "members_allowed",
+   "fieldtype": "Int",
+   "label": "People Covered",
+   "description": "A family plan: how many people one membership covers, the holder included. 0 or 1: one person."
   }
  ],
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-14 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Recreation Plan",

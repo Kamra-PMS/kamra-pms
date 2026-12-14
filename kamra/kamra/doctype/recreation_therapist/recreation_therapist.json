@@ -6,7 +6,9 @@
  "field_order": [
   "property",
   "therapist_name",
-  "disabled"
+  "disabled",
+  "skills",
+  "hours"
  ],
  "fields": [
   {
@@ -27,10 +29,24 @@
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
+  },
+  {
+   "fieldname": "skills",
+   "fieldtype": "Table",
+   "label": "Treatments",
+   "options": "Recreation Treatment Item",
+   "description": "The treatments this therapist gives. None: every treatment."
+  },
+  {
+   "fieldname": "hours",
+   "fieldtype": "Table",
+   "label": "Working Hours",
+   "options": "Recreation Therapist Hours",
+   "description": "Weekly hours, breaks and days off. None: no limits."
   }
  ],
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-14 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Recreation Therapist",

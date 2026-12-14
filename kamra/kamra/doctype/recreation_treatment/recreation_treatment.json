@@ -9,7 +9,10 @@
   "duration",
   "price",
   "facility",
-  "disabled"
+  "disabled",
+  "category",
+  "kind",
+  "includes"
  ],
  "fields": [
   {
@@ -51,10 +54,30 @@
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
+  },
+  {
+   "fieldname": "category",
+   "fieldtype": "Data",
+   "label": "Category",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "Treatment\nPackage\nAdd-on",
+   "default": "Treatment"
+  },
+  {
+   "fieldname": "includes",
+   "fieldtype": "Table",
+   "label": "Includes",
+   "options": "Recreation Treatment Item",
+   "description": "A package: the treatments sold together"
   }
  ],
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-14 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Recreation Treatment",
