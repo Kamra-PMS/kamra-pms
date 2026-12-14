@@ -151,6 +151,38 @@ expired memberships and those ending in the next 7 days, revenue from
 guests (on the folio), walk-in payments and membership fees, and visits
 and revenue per facility.
 
+Below the summary, pick a **report**, the dates and, if you like, one
+facility. Each report is a table you can sort, choose columns for and
+export with **Export CSV**.
+
+| Report | What it shows |
+|---|---|
+| Daily attendance | Visits per day and facility, hotel guests against outside customers, and the average minutes a visit lasted. |
+| Facility utilisation | Per facility: visits, the hours people spent inside, the hours it could hold them (capacity x opening hours x days) and the share used. Blank opening hours count as all day. |
+| Revenue by facility | Money per facility, split into folio, cash and membership fees. |
+| Revenue by treatment | Money from booked treatments, per treatment. |
+| Revenue by therapist | Money from booked treatments, per therapist. |
+| Membership sales and renewals | Each membership starting in the range: new or renewal, plan, amount, paid or not. |
+| Walk-in revenue | What outside customers (not hotel guests) paid: cash at the desk and membership fees. |
+| Complimentary guest access | Hotel guests let in free, with the facility price they did not pay. |
+| Memberships expiring | Active or frozen memberships whose last day is in the range, and whether each was renewed. |
+| Customer visit history | Search for a customer to see every visit: when, how long, where, how it was paid. |
+
+Every money line shows where it came from. Press **Receipt** to open a
+walk-in's or a membership's receipt, or **Folio** to open the guest bill
+a paid visit was posted to. The revenue reports list these lines under
+**Where the money came from**.
+
+How long a visit lasted is the time from **Check in** to **Check out**.
+A visit nobody checked out has no length: utilisation counts it as a
+visit but not as hours, and lists it under **Not checked out**. Press
+**Check out** when people leave so these reports stay right.
+
+A membership's fee counts on the day it starts, as in the summary. With
+one facility picked, the revenue reports count a membership only when
+its plan is for that facility alone, so no fee is counted twice. The
+membership reports list every plan that opens the facility.
+
 ## Good to know
 
 - Recreation money from outside customers is an operational receipt in
