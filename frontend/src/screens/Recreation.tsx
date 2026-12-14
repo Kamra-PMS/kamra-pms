@@ -12,6 +12,8 @@ import { call, getCurrentProperty, serverError } from "../lib/api"
 import { listResource } from "../lib/resource"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
+import RecreationReports from "./RecreationReports"
+import { MemberActions, TherapistDay, TherapistSetup, type MemberInfo, type Therapist, type Treatment } from "./RecreationSpa"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
 const CATEGORIES = ["Gym", "Pool", "Spa", "Sauna", "Steam", "Yoga", "Court", "Other"]
@@ -40,6 +42,7 @@ interface Visit {
 }
 interface Plan {
   name: string; plan_name: string; period: string; price: number; visit_limit: number; facilities: string[]
+  members_allowed?: number
 }
 interface Customer { name: string; full_name: string; phone: string | null }
 interface Desk {
@@ -126,6 +129,9 @@ export default function Recreation() {
         <TreatmentsAndTherapists property={property} facilities={desk.facilities} admin={admin} onError={setError} />
       )}
       {section === "report" && <Report property={property} onError={setError} />}
+      {desk && section === "report" && (
+        <RecreationReports property={property} facilities={desk.facilities} onError={setError} onReceipt={setReceipt} />
+      )}
     </div>
   )
 }
@@ -242,7 +248,7 @@ function ExpiringList({ rows, onPick }: { rows: Expiring[]; onPick?: (customer: 
 // ── Facility desk: search or scan, verify, admit ─────────────────────────────
 
 interface Found { kind: "guest" | "customer"; reservation?: string; customer?: string; label: string; detail: string | null }
-interface MembershipRow {
+interface MembershipRow extends MemberInfo {
   name: string; plan_name: string; status: string; starts_on: string; ends_on: string
   frozen_on: string | null; visits_left: number | null; facilities: string[]; opens_here: boolean | null
 }
@@ -474,10 +480,8 @@ interface Booking {
   starts_at: string; ends_at: string; who: string; reservation: string | null; status: string
   price: number; payment: string | null
 }
-interface Spa {
-  treatments: { name: string; treatment_name: string; duration: number; price: number; facility: string | null }[]
-  therapists: { name: string; therapist_name: string }[]
-}
+interface Spa { treatments: Treatment[]; therapists: Therapist[] }
+interface Free { starts_at: string; ends_at: string; therapists: string[] }
 interface Slot { starts_at: string; ends_at: string; free: number }
 
 function Schedule({ property, facilities, stays, customers, onError, onReceipt }: {
@@ -500,7 +504,10 @@ function Schedule({ property, facilities, stays, customers, onError, onReceipt }
   const [who, setWho] = useState("")
   const [pending, setPending] = useState(false)
   const [slots, setSlots] = useState<Slot[]>([])
+  const [addons, setAddons] = useState<string[]>([])
+  const [free, setFree] = useState<Free[]>([])
   const fac = facilities.find((f) => f.name === facility)
+  const roomOf = spa.treatments.find((x) => x.name === treatment)?.facility
 
   const load = useCallback(() => {
     call<Booking[]>("kamra.recreation.bookings", {
@@ -510,7 +517,11 @@ function Schedule({ property, facilities, stays, customers, onError, onReceipt }
     if (facility && fac?.slot_minutes)
       call<Slot[]>("kamra.recreation.facility_slots", { facility, day }).then(setSlots).catch(() => setSlots([]))
     else setSlots([])
-  }, [property, day, view, fFacility, fTherapist, fStatus, facility, fac?.slot_minutes, onError])
+    if (treatment && roomOf)
+      call<Free[]>("kamra.recreation.treatment_availability", { treatment, day, therapist: therapist || undefined })
+        .then(setFree).catch(() => setFree([]))
+    else setFree([])
+  }, [property, day, view, fFacility, fTherapist, fStatus, facility, fac?.slot_minutes, treatment, roomOf, therapist, onError])
   useEffect(load, [load])
   useEffect(() => {
     call<Spa>("kamra.recreation.spa_setup", { property }).then(setSpa).catch(() => {})
@@ -519,13 +530,14 @@ function Schedule({ property, facilities, stays, customers, onError, onReceipt }
 
   const treatmentName = (n: string | null) => n ? spa.treatments.find((x) => x.name === n)?.treatment_name ?? n : ""
   const therapistName = (n: string | null) => n ? spa.therapists.find((x) => x.name === n)?.therapist_name ?? n : ""
-  const book = (startsAt: string) => run(() => call("kamra.recreation.book", {
+  const book = (startsAt: string, with_?: string) => run(() => call("kamra.recreation.book", {
     facility, starts_at: startsAt,
     reservation: who.startsWith("res:") ? who.slice(4) : undefined,
     customer: who.startsWith("cus:") ? who.slice(4) : undefined,
-    treatment: treatment || undefined, therapist: therapist || undefined,
-    pending: pending ? 1 : 0,
+    treatment: treatment || undefined, therapist: with_ || therapist || undefined,
+    pending: pending ? 1 : 0, addons: addons.length ? JSON.stringify(addons) : undefined,
   }))
+  const gives = (x: Therapist) => !treatment || !x.skills.length || x.skills.includes(treatment)
 
   const live = rows.filter((b) => b.status !== "Cancelled" && b.status !== "No Show")
   const groupOf = (b: Booking) => by === "facility" ? b.facility_name : (therapistName(b.therapist) || t("No therapist"))
@@ -548,19 +560,22 @@ function Schedule({ property, facilities, stays, customers, onError, onReceipt }
           </select>
           <select className={inputCls} value={treatment} onChange={(e) => {
             setTreatment(e.target.value)
+            setAddons([])
             const room = spa.treatments.find((x) => x.name === e.target.value)?.facility
             if (room) setFacility(room)
           }} aria-label={t("Treatment")}>
             <option value="">{t("No treatment (a session)")}</option>
-            {spa.treatments.map((x) => (
-              <option key={x.name} value={x.name}>{x.treatment_name} · {x.duration} min · {fmtMoney(x.price)}</option>
+            {spa.treatments.filter((x) => x.kind !== "Add-on").map((x) => (
+              <option key={x.name} value={x.name}>
+                {x.category ? `${x.category} · ` : ""}{x.treatment_name}{x.kind === "Package" ? ` (${t("package")})` : ""} · {x.duration} min · {fmtMoney(x.price)}
+              </option>
             ))}
           </select>
           <select className={inputCls} value={therapist} onChange={(e) => setTherapist(e.target.value)} aria-label={t("Therapist")}>
             <option value="">{t("No therapist")}</option>
-            {spa.therapists.map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
+            {spa.therapists.filter(gives).map((x) => <option key={x.name} value={x.name}>{x.therapist_name}</option>)}
           </select>
-          {!slots.length && (
+          {!slots.length && (!free.length || addons.length > 0) && (
             <input type="time" className={inputCls} value={time} onChange={(e) => setTime(e.target.value)} aria-label={t("Time")} />
           )}
           <label className="flex items-center gap-2 text-sm text-zinc-700">
@@ -568,7 +583,35 @@ function Schedule({ property, facilities, stays, customers, onError, onReceipt }
             {t("Pending (not confirmed yet)")}
           </label>
         </div>
-        {slots.length ? (
+        {treatment && spa.treatments.some((x) => x.kind === "Add-on") && (
+          <fieldset className="flex flex-wrap gap-3 text-sm">
+            <legend className="mb-1 text-zinc-500">{t("Add-ons")}</legend>
+            {spa.treatments.filter((x) => x.kind === "Add-on").map((x) => (
+              <label key={x.name} className="flex items-center gap-1.5">
+                <input type="checkbox" checked={addons.includes(x.name)}
+                  onChange={(e) => setAddons((cur) => e.target.checked ? [...cur, x.name] : cur.filter((a) => a !== x.name))} />
+                {x.treatment_name} · +{x.duration} min · {fmtMoney(x.price)}
+              </label>
+            ))}
+          </fieldset>
+        )}
+        {treatment && roomOf && !free.length && (
+          <p className="text-sm text-zinc-400">{t("No free time for this treatment on this day.")}</p>
+        )}
+        {free.length > 0 && !addons.length ? (
+          <div className="space-y-1">
+            <p className="text-xs text-zinc-500">{t("Free times for this treatment, with a therapist who gives it")}</p>
+            <div className="flex flex-wrap gap-2">
+              {free.map((f) => (
+                <button key={f.starts_at} type="button" disabled={busy || !who}
+                  className="rounded-lg border border-zinc-300 px-2.5 py-1.5 text-sm disabled:opacity-40"
+                  onClick={() => void book(f.starts_at, therapist || f.therapists[0])}>
+                  {hm(f.starts_at)}{f.therapists.length ? ` · ${therapistName(therapist || f.therapists[0])}` : ""}
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : slots.length ? (
           <div className="flex flex-wrap gap-2">
             {slots.map((sl) => (
               <button key={sl.starts_at} type="button" disabled={busy || !who || sl.free <= 0}
@@ -594,6 +637,9 @@ function Schedule({ property, facilities, stays, customers, onError, onReceipt }
         <Toggle value={by} onChange={setBy} options={[["facility", t("By facility")], ["therapist", t("By therapist")]]} />
       </div>
 
+      {view === "day" && by === "therapist" && (
+        <TherapistDay property={property} day={day} onError={onError} refresh={rows.length} />
+      )}
       {view === "day" ? (
         <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {groups.map((g) => (
@@ -729,6 +775,11 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
   const [expiring, setExpiring] = useState<Expiring[]>([])
   const [newName, setNewName] = useState("")
   const [newPhone, setNewPhone] = useState("")
+  const [newEmail, setNewEmail] = useState("")
+  const [voucher, setVoucher] = useState("")
+  const [family, setFamily] = useState<string[]>([])
+  const [company, setCompany] = useState("")
+  const [companies, setCompanies] = useState<{ name: string; company_name: string }[]>([])
   const [plan, setPlan] = useState(plans[0]?.name ?? "")
   const [mode, setMode] = useState("Cash")
   const [days, setDays] = useState("7")
@@ -745,20 +796,29 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
   const { busy, run } = useRun(onError, onReceipt, load)
   const act = (method: string, args: Record<string, unknown>) =>
     run(() => call(`kamra.recreation.${method}`, args))
+  useEffect(() => {
+    if (admin) call<{ name: string; company_name: string }[]>("kamra.recreation.corporate_accounts", { property })
+      .then(setCompanies).catch(() => {})
+  }, [admin, property])
+  const covers = plans.find((p) => p.name === plan)?.members_allowed ?? 0
 
   return (
     <div className="space-y-4">
       {expiring.length > 0 && <ExpiringList rows={expiring} onPick={setCustomer} />}
       <div className={card}>
         <h2 className="text-sm font-semibold">{t("Sell a membership")}</h2>
-        <div className="grid gap-2 sm:grid-cols-3">
+        <div className="grid gap-2 sm:grid-cols-4">
           <input className={inputCls} placeholder={t("Customer name")} value={newName} onChange={(e) => setNewName(e.target.value)} />
           <input className={inputCls} placeholder={t("Phone")} value={newPhone} onChange={(e) => setNewPhone(e.target.value)} />
+          <input className={inputCls} type="email" placeholder={t("Email")} value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
           <button type="button" disabled={busy || !newName} className={secondary}
             onClick={() => void run(async () => {
-              const out = await call<{ name: string }>("kamra.recreation.register_customer", { property, full_name: newName, phone: newPhone || undefined })
+              const out = await call<{ name: string }>("kamra.recreation.register_customer", {
+                property, full_name: newName, phone: newPhone || undefined, email: newEmail || undefined,
+              })
               setNewName("")
               setNewPhone("")
+              setNewEmail("")
               reload()
               setCustomer(out.name)
             })}>
@@ -774,12 +834,34 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
             <option value="">{t("Plan")}</option>
             {plans.map((p) => <option key={p.name} value={p.name}>{p.plan_name} · {t(p.period)} · {fmtMoney(p.price)}</option>)}
           </select>
-          <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)} aria-label={t("Paid by")}>
+          <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)} aria-label={t("Paid by")} disabled={!!company}>
             {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
           </select>
+          <input className={inputCls} placeholder={t("Voucher code (optional)")} value={voucher} onChange={(e) => setVoucher(e.target.value)} />
+          {admin && companies.length > 0 && (
+            <select className={inputCls} value={company} onChange={(e) => setCompany(e.target.value)} aria-label={t("Bill to a company")}>
+              <option value="">{t("Customer pays")}</option>
+              {companies.map((c) => <option key={c.name} value={c.name}>{t("Bill to {v0}", { v0: c.company_name })}</option>)}
+            </select>
+          )}
         </div>
+        {covers > 1 && (
+          <fieldset className="flex flex-wrap gap-3 text-sm">
+            <legend className="mb-1 text-zinc-500">{t("Family members (up to {n} besides the holder)", { n: covers - 1 })}</legend>
+            {customers.filter((c) => c.name !== customer).map((c) => (
+              <label key={c.name} className="flex items-center gap-1.5">
+                <input type="checkbox" checked={family.includes(c.name)}
+                  onChange={(e) => setFamily((cur) => e.target.checked ? [...cur, c.name] : cur.filter((x) => x !== c.name))} />
+                {c.full_name}
+              </label>
+            ))}
+          </fieldset>
+        )}
         <button type="button" disabled={busy || !customer || !plan} className={primary}
-          onClick={() => void act("sell_membership", { customer, plan, paid: 1, mode })}>
+          onClick={() => void act("sell_membership", {
+            customer, plan, paid: 1, mode, voucher_code: voucher || undefined, company: company || undefined,
+            members: covers > 1 && family.length ? JSON.stringify(family) : undefined,
+          }).then((ok) => { if (ok) { setVoucher(""); setFamily([]) } })}>
           {t("Sell membership")}
         </button>
       </div>
@@ -826,6 +908,7 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
                   )}
                   <button type="button" disabled={busy} className="underline" onClick={() => void act("renew_membership", { membership: m.name, mode })}>{t("Renew")}</button>
                 </div>
+                <MemberActions m={m} customers={customers.filter((c) => c.name !== customer)} admin={admin} busy={busy} act={act} note={note} />
               </li>
             ))}
           </ul>
@@ -873,6 +956,7 @@ function Plans({ property, plans, facilities, admin, reload, onError }: {
   const [period, setPeriod] = useState("Month")
   const [price, setPrice] = useState("0")
   const [visits, setVisits] = useState("0")
+  const [people, setPeople] = useState("1")
   const [opens, setOpens] = useState<string[]>([])
   const { busy, run } = useRun(onError, undefined, reload)
   const facName = (n: string) => facilities.find((f) => f.name === n)?.facility_name ?? n
@@ -886,6 +970,7 @@ function Plans({ property, plans, facilities, admin, reload, onError }: {
               {t(p.period)} · {fmtMoney(p.price)} · {p.visit_limit ? t("{n} visits", { n: p.visit_limit }) : t("Unlimited visits")}
             </div>
             <div className="text-zinc-500">{p.facilities.length ? p.facilities.map(facName).join(", ") : t("Every facility")}</div>
+            {(p.members_allowed ?? 0) > 1 && <div className="text-zinc-500">{t("Family: covers {n} people", { n: p.members_allowed ?? 0 })}</div>}
           </li>
         ))}
         {!plans.length && <li className="text-sm text-zinc-400">{t("No plans yet.")}</li>}
@@ -904,6 +989,9 @@ function Plans({ property, plans, facilities, admin, reload, onError }: {
             <label className="text-xs text-zinc-500">{t("Visits (10, 20, 30 ... or 0 for unlimited)")}
               <input className={inputCls} inputMode="numeric" value={visits} onChange={(e) => setVisits(e.target.value)} />
             </label>
+            <label className="text-xs text-zinc-500">{t("People covered (2 or more: a family plan, visits shared)")}
+              <input className={inputCls} inputMode="numeric" value={people} onChange={(e) => setPeople(e.target.value)} />
+            </label>
           </div>
           <fieldset className="flex flex-wrap gap-3 text-sm">
             <legend className="mb-1 text-zinc-500">{t("Opens (none ticked: every facility)")}</legend>
@@ -920,6 +1008,7 @@ function Plans({ property, plans, facilities, admin, reload, onError }: {
               await call("kamra.recreation.save_plan", {
                 property, plan_name: name, period, price: Number(price) || 0,
                 visit_limit: Number(visits) || 0, facilities: JSON.stringify(opens),
+                members_allowed: Number(people) || 0,
               })
               setName("")
               setOpens([])
@@ -939,7 +1028,11 @@ function TreatmentsAndTherapists({ property, facilities, admin, onError }: {
 }) {
   const { t } = useT()
   const [spa, setSpa] = useState<Spa>({ treatments: [], therapists: [] })
-  const [today, setToday] = useState<Booking[]>([])
+  const [day, setDay] = useState(() => todayPlus(0))
+  const [tick, setTick] = useState(0)
+  const [category, setCategory] = useState("")
+  const [kind, setKind] = useState("Treatment")
+  const [includes, setIncludes] = useState<string[]>([])
   const [name, setName] = useState("")
   const [minutes, setMinutes] = useState("60")
   const [price, setPrice] = useState("0")
@@ -947,63 +1040,84 @@ function TreatmentsAndTherapists({ property, facilities, admin, onError }: {
   const [therapist, setTherapist] = useState("")
   const load = useCallback(() => {
     call<Spa>("kamra.recreation.spa_setup", { property }).then(setSpa).catch((e) => onError(serverError(e)))
-    call<Booking[]>("kamra.recreation.bookings", { property, day: todayPlus(0) })
-      .then((rows) => setToday(rows.filter((b) => b.therapist && b.status !== "Cancelled" && b.status !== "No Show")))
-      .catch(() => {})
+    setTick((n) => n + 1)
   }, [property, onError])
   useEffect(load, [load])
   const { busy, run } = useRun(onError, undefined, load)
   const facName = (n: string | null) => facilities.find((f) => f.name === n)?.facility_name ?? ""
+  const trName = (n: string) => spa.treatments.find((x) => x.name === n)?.treatment_name ?? n
+  const categories = [...new Set(spa.treatments.map((x) => x.category ?? ""))]
   return (
     <div className="space-y-4">
-      <div className="grid gap-4 md:grid-cols-2">
-        <div className={card + " text-sm"}>
-          <h2 className="font-semibold">{t("Treatments")}</h2>
-          <ul className="divide-y divide-zinc-100">
-            {spa.treatments.map((x) => (
-              <li key={x.name} className="py-1.5">{x.treatment_name} · {x.duration} min · {fmtMoney(x.price)}{x.facility ? ` · ${facName(x.facility)}` : ""}</li>
-            ))}
-            {!spa.treatments.length && <li className="py-1.5 text-zinc-400">{t("No treatments yet.")}</li>}
-          </ul>
-        </div>
-        <div className={card + " text-sm"}>
-          <h2 className="font-semibold">{t("Therapists today")}</h2>
-          <ul className="space-y-2">
-            {spa.therapists.map((x) => {
-              const mine = today.filter((b) => b.therapist === x.name)
-              return (
-                <li key={x.name}>
-                  <div className="font-medium">{x.therapist_name}</div>
-                  <div className="text-zinc-500">
-                    {mine.length
-                      ? mine.map((b) => `${b.starts_at.slice(11, 16)}-${b.ends_at.slice(11, 16)} ${b.who}`).join(" · ")
-                      : t("Free all day")}
-                  </div>
+      <div className={card + " text-sm"}>
+        <h2 className="font-semibold">{t("Treatments")}</h2>
+        {categories.map((c) => (
+          <div key={c}>
+            <div className="mt-2 text-xs font-medium uppercase text-zinc-400">{c || t("No category")}</div>
+            <ul className="divide-y divide-zinc-100">
+              {spa.treatments.filter((x) => (x.category ?? "") === c).map((x) => (
+                <li key={x.name} className="py-1.5">
+                  {x.treatment_name}{x.kind && x.kind !== "Treatment" ? ` (${x.kind === "Package" ? t("package") : t("add-on")})` : ""}
+                  {" · "}{x.duration} min · {fmtMoney(x.price)}{x.facility ? ` · ${facName(x.facility)}` : ""}
+                  {x.includes.length > 0 && <span className="text-zinc-500"> · {x.includes.map(trName).join(" + ")}</span>}
                 </li>
-              )
-            })}
-            {!spa.therapists.length && <li className="text-zinc-400">{t("No therapists yet.")}</li>}
-          </ul>
-        </div>
+              ))}
+            </ul>
+          </div>
+        ))}
+        {!spa.treatments.length && <p className="py-1.5 text-zinc-400">{t("No treatments yet.")}</p>}
       </div>
+      <div className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-sm font-semibold">{t("Therapists' day")}</h2>
+          <input type="date" className={inputCls + " max-w-44"} value={day} onChange={(e) => e.target.value && setDay(e.target.value)} aria-label={t("Day")} />
+        </div>
+        <TherapistDay property={property} day={day} onError={onError} refresh={tick} />
+      </div>
+      {admin && spa.therapists.length > 0 && (
+        <TherapistSetup property={property} therapists={spa.therapists} treatments={spa.treatments} run={run} busy={busy} />
+      )}
       {admin && (
         <div className={card}>
           <h2 className="text-sm font-semibold">{t("Treatments and therapists")}</h2>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
             <input className={inputCls} placeholder={t("Treatment name")} value={name} onChange={(e) => setName(e.target.value)} />
-            <input className={inputCls} placeholder={t("Minutes")} inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+            <input className={inputCls} placeholder={t("Category (Massage, Face, ...)")} value={category} onChange={(e) => setCategory(e.target.value)} list="rec-categories" />
+            <datalist id="rec-categories">{categories.filter(Boolean).map((c) => <option key={c} value={c} />)}</datalist>
+            <select className={inputCls} value={kind} onChange={(e) => setKind(e.target.value)} aria-label={t("Kind")}>
+              <option value="Treatment">{t("Treatment")}</option>
+              <option value="Package">{t("Package of treatments")}</option>
+              <option value="Add-on">{t("Add-on to a treatment")}</option>
+            </select>
+            {kind !== "Package" && (
+              <input className={inputCls} placeholder={t("Minutes")} inputMode="numeric" value={minutes} onChange={(e) => setMinutes(e.target.value)} />
+            )}
             <input className={inputCls} placeholder={t("Price")} inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
             <select className={inputCls} value={room} onChange={(e) => setRoom(e.target.value)} aria-label={t("Treatment room")}>
               {facilities.map((f) => <option key={f.name} value={f.name}>{f.facility_name}</option>)}
             </select>
           </div>
+          {kind === "Package" && (
+            <fieldset className="flex flex-wrap gap-3 text-sm">
+              <legend className="mb-1 text-zinc-500">{t("Includes (its minutes are theirs added up)")}</legend>
+              {spa.treatments.filter((x) => !x.kind || x.kind === "Treatment").map((x) => (
+                <label key={x.name} className="flex items-center gap-1.5">
+                  <input type="checkbox" checked={includes.includes(x.name)}
+                    onChange={(e) => setIncludes((cur) => e.target.checked ? [...cur, x.name] : cur.filter((i) => i !== x.name))} />
+                  {x.treatment_name}
+                </label>
+              ))}
+            </fieldset>
+          )}
           <button type="button" disabled={busy || !name} className={secondary}
             onClick={() => void run(async () => {
               await call("kamra.recreation.save_treatment", {
-                property, treatment_name: name, duration: Number(minutes) || 60,
-                price: Number(price) || 0, facility: room || undefined,
+                property, treatment_name: name, duration: Number(minutes) || (kind === "Add-on" ? 0 : 60),
+                price: Number(price) || 0, facility: kind === "Add-on" ? undefined : room || undefined,
+                category: category || undefined, kind, includes: JSON.stringify(includes),
               })
               setName("")
+              setIncludes([])
             })}>
             {t("Add treatment")}
           </button>

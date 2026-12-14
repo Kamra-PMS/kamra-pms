@@ -107,6 +107,24 @@ class LocationSearchTestCase(IntegrationTestCase):
 		slug = public_api._property_payload(frappe.get_doc("Property", self.a))["property_slug"]
 		self.assertNotIn("radius_km", catalog_index(property_slug=slug))
 
+	def test_one_search_is_one_hit_on_the_limit(self):
+		"""#932: quoting each property must not count against any limit, or
+		the guest's second search comes back empty ("nothing available")."""
+		n = int(frappe.generate_hash(length=4), 16)
+		frappe.local.request_ip = f"198.19.{n // 256}.{n % 256}"  # a fresh per-IP counter
+		frappe.local.request = object()
+		self.addCleanup(delattr, frappe.local, "request")
+		frappe.form_dict.cmd = "kamra.public_api.search_properties"
+		frappe.set_user("Guest")  # nosemgrep: frappe-setuser -- test fixture
+		self.addCleanup(frappe.set_user, "Administrator")
+		with patch.dict(frappe.conf, {"kamra_search_properties_rate_limit": 2,
+		                              "kamra_search_rate_limit": 1}):
+			for _ in range(2):
+				_, rows = self.search()
+				self.assertTrue({self.a, self.b, self.c} <= set(rows))
+			with self.assertRaises(frappe.RateLimitExceededError):
+				self.search()
+
 	def test_place_lookup_address_must_be_public(self):
 		for bad in ("http://10.0.0.5/api", "https://localhost/search", "https://169.254.169.254/"):
 			with self.assertRaises(frappe.ValidationError):

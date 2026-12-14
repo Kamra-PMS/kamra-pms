@@ -13629,7 +13629,7 @@
       "description": "`facilities` (a list) is the access the plan gives: those facilities\nonly. Leave it and `facility` blank for every facility.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"plan_name\": \"<plan_name>\",\n  \"period\": \"Month\",\n  \"price\": 0,\n  \"visit_limit\": 0\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"plan_name\": \"<plan_name>\",\n  \"period\": \"Month\",\n  \"price\": 0,\n  \"visit_limit\": 0,\n  \"members_allowed\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -13666,7 +13666,7 @@
       "description": "An external customer. This is not a hotel guest and not a stay.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"full_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\"\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"full_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -13700,7 +13700,7 @@
         "kamra.recreation.sell_membership"
        ]
       },
-      "description": "",
+      "description": "`voucher_code` takes a Discount Voucher off the plan's price.\n`company` (a Corporate Account, Hotel Admin only) bills the membership\nto the company's account instead of the desk taking money. `members`\n(customers) share a family plan's visits with the holder.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"customer\": \"<customer>\",\n  \"plan\": \"<plan>\",\n  \"paid\": 1,\n  \"mode\": \"Cash\"\n}",
@@ -14144,7 +14144,7 @@
         "kamra.recreation.book"
        ]
       },
-      "description": "Book a treatment (with a therapist, in a treatment room) or a pool /\ncourt session. The end comes from the treatment's minutes or the\nfacility's session minutes unless given. `pending` books it\nunconfirmed; it holds the place all the same.",
+      "description": "Book a treatment (with a therapist, in a treatment room) or a pool /\ncourt session. The end comes from the treatment's minutes or the\nfacility's session minutes unless given. `pending` books it\nunconfirmed; it holds the place all the same. `addons` (add-on\ntreatments) add their minutes and price to the treatment. A therapist\nis refused for a treatment they don't give, and outside their working\nhours, on a break or on a day off.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"facility\": \"<facility>\",\n  \"starts_at\": \"<starts_at>\",\n  \"reservation\": \"RES-2026-00001\",\n  \"pending\": 0\n}",
@@ -14329,10 +14329,10 @@
         "kamra.recreation.save_treatment"
        ]
       },
-      "description": "",
+      "description": "`kind` Treatment, Package (`includes`: the treatments sold together,\nits minutes are theirs added up, its price is its own) or Add-on (sold\non top of a treatment booking; may take 0 minutes).",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"treatment_name\": \"<treatment_name>\",\n  \"duration\": 60,\n  \"price\": 0,\n  \"disabled\": 0\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"treatment_name\": \"<treatment_name>\",\n  \"duration\": 60,\n  \"price\": 0,\n  \"disabled\": 0,\n  \"kind\": \"Treatment\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -14366,7 +14366,7 @@
         "kamra.recreation.save_therapist"
        ]
       },
-      "description": "",
+      "description": "`skills`: the treatments they give (none: every treatment). `hours`:\nrows of {kind: Work, Break or Day off, weekday (blank: every day),\non_date (one date only), starts, ends}. No Work rows: no limits. Left\nout (None), both stay as they are.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"therapist_name\": \"<therapist_name>\",\n  \"disabled\": 0\n}",
@@ -14592,6 +14592,270 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"customer\": \"<customer>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "therapist_day",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.therapist_day",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.therapist_day"
+       ]
+      },
+      "description": "Each therapist's day: off or not, working hours, breaks, and their\nappointments in time order.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "treatment_availability",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.treatment_availability",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.treatment_availability"
+       ]
+      },
+      "description": "When a treatment can start on a day: its room is free, and (where\nthe property has therapists) a therapist who gives it is working, not\non a break and not booked. Each time lists those therapists.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"treatment\": \"<treatment>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "corporate_accounts",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.corporate_accounts",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.corporate_accounts"
+       ]
+      },
+      "description": "Companies a membership can be billed to: on credit and not disabled.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "add_family_member",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.add_family_member",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.add_family_member"
+       ]
+      },
+      "description": "Name one more person on a family membership, up to the plan's\npeople covered. They share its visits.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"membership\": \"<membership>\",\n  \"customer\": \"<customer>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "remove_family_member",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.remove_family_member",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.remove_family_member"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"membership\": \"<membership>\",\n  \"customer\": \"<customer>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "transfer_membership",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation.transfer_membership",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation.transfer_membership"
+       ]
+      },
+      "description": "Give the membership to another customer at the property, as it is:\nsame dates, visits used and family members. Manager only; the history\nkeeps who had it before.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"membership\": \"<membership>\",\n  \"customer\": \"<customer>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Recreation reports (attendance, utilisation, revenue, memberships, visit history)",
+   "item": [
+    {
+     "name": "get_report",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.recreation_reports.get_report",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.recreation_reports.get_report"
+       ]
+      },
+      "description": "One recreation report. `rows` is the table; `lines` (revenue\nreports) are the money records behind it; `totals` sums them. Dates\ndefault to this month so far; a year at most.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"report\": \"<report>\",\n  \"from_date\": \"2026-08-01\",\n  \"to_date\": \"2026-08-31\"\n}",
        "options": {
         "raw": {
          "language": "json"
