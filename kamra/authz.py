@@ -112,6 +112,7 @@ SCOPED_ARGS = {
 	"cash_office": ("Cashier Terminal",), "transfer": ("Cash Transfer",),
 	"ticket": ("Service Ticket",),
 	"account": ("City Ledger Account",),
+	"decision": ("Agent Decision",),
 	"connection": ("Channel Manager Connection", "Channel Provider Connection"),
 	# chain-wide: checked by stay history (assert_guest_access), not a link
 	"guest": ("Guest",),
