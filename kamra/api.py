@@ -482,6 +482,249 @@ def set_room_rate(property: str, room_type: str, start_date: str,
 	}
 
 
+def _norm_package_text(text: str) -> str:
+	"""Normalize package names for accent/case/prefix-insensitive matching."""
+	import re
+	import unicodedata
+
+	raw = unicodedata.normalize("NFKD", str(text or "")).encode("ascii", "ignore").decode("ascii").lower()
+	raw = re.sub(r"[^a-z0-9\s]", " ", raw)
+	raw = re.sub(r"\s+", " ", raw).strip()
+	for prefix in ("pacote de ", "pacote ", "paquete de ", "paquete ", "holiday package ", "package "):
+		if raw.startswith(prefix):
+			raw = raw[len(prefix):].strip()
+	return raw
+
+
+def _serialize_holiday_package(row: dict) -> dict:
+	return {
+		"name": row.get("name"),
+		"package_name": row.get("package_name"),
+		"property": row.get("property"),
+		"room_type": row.get("room_type") or None,
+		"start_date": str(row.get("start_date") or ""),
+		"end_date": str(row.get("end_date") or ""),
+		"package_nights": int(row.get("package_nights") or row.get("minimum_nights") or 1),
+		"price_1_pax": float(row.get("price_1_pax") or 0),
+		"price_2_pax": float(row.get("price_2_pax") or 0),
+		"price_3_pax": float(row.get("price_3_pax") or 0),
+		"price_4_pax": float(row.get("price_4_pax") or 0),
+		"price_5_pax": float(row.get("price_5_pax") or 0),
+		"extra_adult_price": float(row.get("extra_adult_price") or 0),
+		"child_price": float(row.get("child_price") or 0),
+		"extra_night_percent": float(row.get("extra_night_percent") or 0),
+		"extra_night_price": float(row.get("extra_night_price") or 0),
+		"ota_strategy": row.get("ota_strategy") or "None",
+		"ota_daily_rate": float(row.get("ota_daily_rate") or 0),
+		"advance_percent": float(row.get("advance_percent") or 0),
+		"non_refundable": bool(row.get("non_refundable")),
+		"inclusions": row.get("inclusions") or "",
+		"priority": int(row.get("priority") or 0),
+		"disabled": bool(row.get("disabled")),
+	}
+
+
+def _resolve_holiday_package_doc(property: str, package: str):
+	"""Resolve a Holiday Package document by ID, exact/substring normalized name, or high fuzzy similarity."""
+	import difflib
+
+	pkg_ref = str(package or "").strip()
+	if not pkg_ref:
+		frappe.throw("Holiday Package name or ID is required.")
+
+	owner_prop = frappe.db.get_value("Holiday Package", pkg_ref, "property")
+	if owner_prop:
+		if owner_prop != property:
+			frappe.throw("Holiday Package does not belong to this property.", frappe.PermissionError)
+		return frappe.get_doc("Holiday Package", pkg_ref)
+
+	rows = frappe.get_all(
+		"Holiday Package",
+		filters={"property": property},
+		fields=["name", "package_name", "disabled"],
+		order_by="disabled asc, priority desc, start_date asc",
+	)
+	if not rows:
+		frappe.throw(f"No Holiday Packages configured for property '{property}'.")
+
+	q_norm = _norm_package_text(pkg_ref)
+	exact = [r for r in rows if _norm_package_text(r.get("package_name") or "") == q_norm]
+	if len(exact) == 1:
+		return frappe.get_doc("Holiday Package", exact[0]["name"])
+	if len(exact) > 1:
+		active = [r for r in exact if not r.get("disabled")]
+		if len(active) == 1:
+			return frappe.get_doc("Holiday Package", active[0]["name"])
+		frappe.throw(f"Multiple Holiday Packages match '{package}': {[r['name'] for r in exact]}. Specify the package ID.")
+
+	sub = [
+		r for r in rows
+		if q_norm and (
+			q_norm in _norm_package_text(r.get("package_name") or "")
+			or _norm_package_text(r.get("package_name") or "") in q_norm
+		)
+	]
+	if len(sub) == 1:
+		return frappe.get_doc("Holiday Package", sub[0]["name"])
+
+	scored = []
+	for r in rows:
+		cand = _norm_package_text(r.get("package_name") or "")
+		if not cand:
+			continue
+		score = difflib.SequenceMatcher(None, q_norm, cand).ratio()
+		if score >= 0.72:
+			scored.append((score, r))
+	scored.sort(key=lambda x: x[0], reverse=True)
+	if len(scored) == 1 or (len(scored) > 1 and (scored[0][0] - scored[1][0]) >= 0.12):
+		return frappe.get_doc("Holiday Package", scored[0][1]["name"])
+
+	available = ", ".join(f"{r['name']} ({r['package_name']})" for r in rows)
+	frappe.throw(f"Holiday Package '{package}' not found for '{property}'. Available packages: {available}")
+
+
+@frappe.whitelist()
+@require_perm("Rate Plan", "view_rates")
+def list_holiday_packages(property: str, include_disabled: int | bool = False):
+	"""List Holiday Packages configured for a property (rates by occupancy, dates, nights, terms)."""
+	filters = {"property": property}
+	if not int(bool(include_disabled)):
+		filters["disabled"] = 0
+	rows = frappe.get_all(
+		"Holiday Package",
+		filters=filters,
+		fields=[
+			"name", "package_name", "property", "room_type", "start_date", "end_date",
+			"package_nights", "minimum_nights", "price_1_pax", "price_2_pax",
+			"price_3_pax", "price_4_pax", "price_5_pax", "extra_adult_price",
+			"child_price", "extra_night_percent", "extra_night_price",
+			"ota_strategy", "ota_daily_rate", "advance_percent",
+			"non_refundable", "inclusions", "priority", "disabled",
+		],
+		order_by="start_date asc, priority desc",
+	)
+	return {
+		"property": property,
+		"count": len(rows),
+		"packages": [_serialize_holiday_package(r) for r in rows],
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Rate Plan", "set_rates")
+def update_holiday_package(
+	property: str,
+	package: str,
+	price_1_pax: float | None = None,
+	price_2_pax: float | None = None,
+	price_3_pax: float | None = None,
+	price_4_pax: float | None = None,
+	price_5_pax: float | None = None,
+	extra_adult_price: float | None = None,
+	child_price: float | None = None,
+	package_nights: int | None = None,
+	extra_night_percent: float | None = None,
+	extra_night_price: float | None = None,
+	ota_daily_rate: float | None = None,
+	advance_percent: float | None = None,
+	start_date: str | None = None,
+	end_date: str | None = None,
+	inclusions: str | None = None,
+	disabled: int | bool | None = None,
+	reason: str = "",
+):
+	"""Update rates, duration, dates, or terms of an existing Holiday Package (e.g. PKG-00013 / Revellion)."""
+	from frappe.utils import getdate
+
+	doc = _resolve_holiday_package_doc(property, package)
+	before = _serialize_holiday_package(doc.as_dict())
+
+	numeric_float_fields = {
+		"price_1_pax": price_1_pax,
+		"price_2_pax": price_2_pax,
+		"price_3_pax": price_3_pax,
+		"price_4_pax": price_4_pax,
+		"price_5_pax": price_5_pax,
+		"extra_adult_price": extra_adult_price,
+		"child_price": child_price,
+		"extra_night_percent": extra_night_percent,
+		"extra_night_price": extra_night_price,
+		"ota_daily_rate": ota_daily_rate,
+		"advance_percent": advance_percent,
+	}
+
+	changed: dict[str, dict] = {}
+	for field, val in numeric_float_fields.items():
+		if val is not None and val != "":
+			new_val = float(val)
+			if new_val < 0:
+				frappe.throw(f"{field} cannot be negative.")
+			if field == "advance_percent" and new_val > 100:
+				frappe.throw("advance_percent must be between 0 and 100.")
+			old_val = float(doc.get(field) or 0)
+			doc.set(field, new_val)
+			changed[field] = {"before": old_val, "after": new_val}
+
+	if package_nights is not None and package_nights != "":
+		new_nights = int(package_nights)
+		if new_nights < 1:
+			frappe.throw("package_nights must be at least 1.")
+		old_nights = int(doc.get("package_nights") or doc.get("minimum_nights") or 1)
+		doc.package_nights = new_nights
+		doc.minimum_nights = new_nights
+		changed["package_nights"] = {"before": old_nights, "after": new_nights}
+
+	if start_date is not None and str(start_date).strip():
+		old_sd = str(doc.start_date or "")
+		doc.start_date = str(getdate(str(start_date).strip()))
+		changed["start_date"] = {"before": old_sd, "after": doc.start_date}
+
+	if end_date is not None and str(end_date).strip():
+		old_ed = str(doc.end_date or "")
+		doc.end_date = str(getdate(str(end_date).strip()))
+		changed["end_date"] = {"before": old_ed, "after": doc.end_date}
+
+	if doc.start_date and doc.end_date and getdate(doc.end_date) < getdate(doc.start_date):
+		frappe.throw(f"Invalid date range: end_date ({doc.end_date}) cannot be before start_date ({doc.start_date}).")
+
+	if inclusions is not None:
+		old_inc = str(doc.get("inclusions") or "")
+		doc.inclusions = str(inclusions)
+		changed["inclusions"] = {"before": old_inc, "after": doc.inclusions}
+
+	if disabled is not None and disabled != "":
+		new_dis = 1 if (str(disabled).lower() in ("1", "true", "yes") if isinstance(disabled, str) else bool(disabled)) else 0
+		old_dis = int(bool(doc.get("disabled")))
+		doc.disabled = new_dis
+		changed["disabled"] = {"before": bool(old_dis), "after": bool(new_dis)}
+
+	if not changed:
+		frappe.throw("No Holiday Package fields were provided to update.")
+
+	doc.save(ignore_permissions=True)
+	after = _serialize_holiday_package(doc.as_dict())
+
+	from kamra.savings import log_action
+	summary = ", ".join(f"{k}: {v['before']}->{v['after']}" for k, v in changed.items())
+	log_action(
+		"update_holiday_package",
+		"Holiday Package",
+		doc.name,
+		property,
+		minutes_saved=5,
+		rationale=(reason or "").strip() or f"Updated package {doc.package_name} ({summary})",
+	)
+	return {
+		"updated": True,
+		"package": doc.name,
+		"package_name": doc.package_name,
+		"property": property,
+		"changed_fields": changed,
+		"before": before,
+		"after": after,
+	}
+
+
 @frappe.whitelist()
 @require_perm("Rate Plan", "configure")
 def owner_briefing(property: str, date: str | None = None):

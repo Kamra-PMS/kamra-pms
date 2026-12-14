@@ -298,6 +298,22 @@ EXTRA_TOOLS = {
 		"Delete an active demand-based pricing / hurdle rate tier by name or by (occupancy_from, optional room_type).",
 		{"name": {"type": "string"}, "occupancy_from": {"type": "number"},
 		 "room_type": {"type": "string"}}, True, True),
+	"list_holiday_packages": (
+		"list_holiday_packages",
+		"List all Holiday Packages (e.g. Reveillon, Carnaval, Pascoa) with IDs, dates, package_nights, and tiered rates (price_1_pax..price_5_pax).",
+		{"include_disabled": {"type": "boolean"}}, True, False),
+	"update_holiday_package": (
+		"update_holiday_package",
+		"Update an existing Holiday Package's rates (price_1_pax..price_5_pax, extra_adult_price, child_price), package_nights, dates, or terms. Always report the exact updated values returned.",
+		{"package": {"type": "string"}, "package_nights": {"type": "integer"},
+		 "price_1_pax": {"type": "number"}, "price_2_pax": {"type": "number"},
+		 "price_3_pax": {"type": "number"}, "price_4_pax": {"type": "number"},
+		 "price_5_pax": {"type": "number"}, "extra_adult_price": {"type": "number"},
+		 "child_price": {"type": "number"}, "extra_night_percent": {"type": "number"},
+		 "extra_night_price": {"type": "number"}, "ota_daily_rate": {"type": "number"},
+		 "advance_percent": {"type": "number"}, "start_date": {"type": "string"},
+		 "end_date": {"type": "string"}, "inclusions": {"type": "string"},
+		 "disabled": {"type": "boolean"}, "reason": {"type": "string"}}, True, True),
 	"owner_briefing": (
 		"owner_briefing",
 		"The manager's numbers: occupancy, revenue/ADR/RevPAR, arrivals, tickets.",

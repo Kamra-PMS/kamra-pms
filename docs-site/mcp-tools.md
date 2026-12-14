@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **193 governed tools** on the hosted MCP
+Kamra exposes **195 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -28,8 +28,8 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 
 | Kind | Tools |
 | --- | --- |
-| Read | 96 |
-| Write | 71 |
+| Read | 97 |
+| Write | 72 |
 | Sensitive write | 26 |
 
 ## Front desk
@@ -1286,6 +1286,27 @@ its document name or by (occupancy_from, optional room_type).
 
 Endpoint: `kamra.api.delete_hurdle_rate`.
 Classification: **Sensitive write**.
+Mutating - logged to the activity ledger.
+
+### `list_holiday_packages(include_disabled)`
+
+List all Holiday Packages (closed holiday packages like Reveillon,
+Carnaval, Pascoa) configured for this property, including package IDs,
+dates, package_nights, and tiered occupancy rates (price_1_pax through
+price_5_pax, extra_adult_price, child_price).
+
+Endpoint: `kamra.api.list_holiday_packages`.
+Classification: **Read**.
+
+### `update_holiday_package(package, package_nights, price_1_pax, price_2_pax, price_3_pax, price_4_pax, price_5_pax, extra_adult_price, child_price, extra_night_percent, extra_night_price, ota_daily_rate, advance_percent, start_date, end_date, inclusions, disabled, reason)`
+
+Update rates, duration (package_nights), dates, or terms of an
+existing Holiday Package (e.g. PKG-00013 / Revellion / Carnaval).
+Accepts either the package ID or package name (accent/spelling tolerant)
+and updates only the provided fields. Returns before and after values.
+
+Endpoint: `kamra.api.update_holiday_package`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `occupancy_on_books(start_date, end_date)`
