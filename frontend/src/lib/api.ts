@@ -599,6 +599,16 @@ export interface PropertyRow {
 export const myProperties = () =>
   call<PropertyRow[]>("kamra.api.my_properties")
 
+/** The desk's shell takes one of the user's hotels as it loads. A screen
+ *  outside it has to do the same, or a device that has only opened that screen
+ *  keeps asking for the demo hotel. Keeps the hotel already held when the user
+ *  may open it, else takes their first. */
+export const pickOwnProperty = () =>
+  myProperties().then((mine) => {
+    if (mine.length && !mine.some((p) => p.name === getCurrentProperty()))
+      setCurrentProperty(mine[0].name)
+  })
+
 export const getSnapshot = (date?: string) =>
   call<Snapshot>("kamra.api.front_desk_snapshot", {
     property: getCurrentProperty(),
