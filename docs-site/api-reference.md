@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **662 endpoints**, generated from the source
+the UI and the AI use. **668 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -5731,6 +5731,7 @@ only. Leave it and `facility` blank for every facility.
 | `facility` | no | `None` |
 | `name` | no | `None` |
 | `facilities` | no | `None` |
+| `members_allowed` | no | `0` |
 
 ### `kamra.recreation.register_customer`
 
@@ -5743,10 +5744,16 @@ An external customer. This is not a hotel guest and not a stay.
 | `property` | yes |  |
 | `full_name` | yes |  |
 | `phone` | no | `None` |
+| `email` | no | `None` |
 
 ### `kamra.recreation.sell_membership`
 
 **POST**
+
+`voucher_code` takes a Discount Voucher off the plan's price.
+`company` (a Corporate Account, Hotel Admin only) bills the membership
+to the company's account instead of the desk taking money. `members`
+(customers) share a family plan's visits with the holder.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5755,6 +5762,9 @@ An external customer. This is not a hotel guest and not a stay.
 | `starts_on` | no | `None` |
 | `paid` | no | `1` |
 | `mode` | no | `'Cash'` |
+| `voucher_code` | no | `None` |
+| `company` | no | `None` |
+| `members` | no | `None` |
 
 ### `kamra.recreation.renew_membership`
 
@@ -5897,7 +5907,10 @@ also on the guest bill.
 Book a treatment (with a therapist, in a treatment room) or a pool /
 court session. The end comes from the treatment's minutes or the
 facility's session minutes unless given. `pending` books it
-unconfirmed; it holds the place all the same.
+unconfirmed; it holds the place all the same. `addons` (add-on
+treatments) add their minutes and price to the treatment. A therapist
+is refused for a treatment they don't give, and outside their working
+hours, on a break or on a day off.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5909,6 +5922,7 @@ unconfirmed; it holds the place all the same.
 | `therapist` | no | `None` |
 | `ends_at` | no | `None` |
 | `pending` | no | `0` |
+| `addons` | no | `None` |
 
 ### `kamra.recreation.arrive`
 
@@ -5962,6 +5976,10 @@ Complimentary), empty before.
 
 **POST** · roles: `Hotel Admin`
 
+`kind` Treatment, Package (`includes`: the treatments sold together,
+its minutes are theirs added up, its price is its own) or Add-on (sold
+on top of a treatment booking; may take 0 minutes).
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
@@ -5971,10 +5989,18 @@ Complimentary), empty before.
 | `facility` | no | `None` |
 | `name` | no | `None` |
 | `disabled` | no | `0` |
+| `category` | no | `None` |
+| `kind` | no | `'Treatment'` |
+| `includes` | no | `None` |
 
 ### `kamra.recreation.save_therapist`
 
 **POST** · roles: `Hotel Admin`
+
+`skills`: the treatments they give (none: every treatment). `hours`:
+rows of {kind: Work, Break or Day off, weekday (blank: every day),
+on_date (one date only), starts, ends}. No Work rows: no limits. Left
+out (None), both stay as they are.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5982,6 +6008,8 @@ Complimentary), empty before.
 | `therapist_name` | yes |  |
 | `name` | no | `None` |
 | `disabled` | no | `0` |
+| `skills` | no | `None` |
+| `hours` | no | `None` |
 
 ### `kamra.recreation.spa_setup`
 
@@ -6048,6 +6076,79 @@ visits left, and what they paid at the desk.
 | Param | Required | Default |
 | --- | --- | --- |
 | `customer` | yes |  |
+
+### `kamra.recreation.therapist_day`
+
+**GET/POST**
+
+Each therapist's day: off or not, working hours, breaks, and their
+appointments in time order.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `day` | no | `None` |
+
+### `kamra.recreation.treatment_availability`
+
+**GET/POST**
+
+When a treatment can start on a day: its room is free, and (where
+the property has therapists) a therapist who gives it is working, not
+on a break and not booked. Each time lists those therapists.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `treatment` | yes |  |
+| `day` | no | `None` |
+| `therapist` | no | `None` |
+
+### `kamra.recreation.corporate_accounts`
+
+**GET/POST** · roles: `Hotel Admin`
+
+Companies a membership can be billed to: on credit and not disabled.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.recreation.add_family_member`
+
+**POST**
+
+Name one more person on a family membership, up to the plan's
+people covered. They share its visits.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `customer` | yes |  |
+| `note` | no | `None` |
+
+### `kamra.recreation.remove_family_member`
+
+**POST**
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `customer` | yes |  |
+| `note` | no | `None` |
+
+### `kamra.recreation.transfer_membership`
+
+**POST** · roles: `Hotel Admin`
+
+Give the membership to another customer at the property, as it is:
+same dates, visits used and family members. Manager only; the history
+keeps who had it before.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `customer` | yes |  |
+| `note` | no | `None` |
 
 
 ## Recreation reports (attendance, utilisation, revenue, memberships, visit history)
