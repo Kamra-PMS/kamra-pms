@@ -34,6 +34,7 @@ from frappe import _
 from frappe.utils import add_days, date_diff, getdate, nowdate
 
 from kamra.authz import require_roles
+from kamra.pricing import price_cache
 
 ARI_HORIZON_DAYS = 500  # the full sync and the nightly sweep
 ARI_MAX_DAYS = 730  # a user's change is sent whole up to here
@@ -144,6 +145,7 @@ def _night_rates(property: str, mapping, d):
 	return None if any(r["rate"] is None for r in rates) else rates
 
 
+@price_cache
 def restriction_cells(conn, date_from, date_to) -> dict[str, dict[str, dict]]:
 	"""{external_rate_id: {"YYYY-MM-DD": {"rate": Decimal, "stop_sell": False}}}
 	for each mapping with a provider rate plan id, priced by _plan_night_rate;

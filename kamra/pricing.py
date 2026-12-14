@@ -7,6 +7,7 @@ no LLM ever computes money. Resolution order per night:
   -> rate-plan modifier -> meal plan -> voucher discount -> tax.
 """
 
+import functools
 from decimal import Decimal
 
 import frappe
@@ -345,6 +346,52 @@ def _season_covers_day(season, day_abbr: str) -> bool:
 	return days_cover(season.days_of_week, day_abbr)
 
 
+# Lookups the engine repeats for every night (the night's occupancy prices,
+# its season, the room type a derived one follows) are read once for a whole
+# quote, Rate calendar or ARI push: a function that loops over nights is
+# wrapped in price_cache. Only for the length of that call, so a price saved
+# after it (or between two calls) is always read fresh.
+PRICE_CACHE_DAYS = 92  # nights read at once, from the first one asked for
+
+
+def price_cache(fn):
+	@functools.wraps(fn)
+	def wrapper(*args, **kwargs):
+		if _price_cache() is not None:
+			return fn(*args, **kwargs)  # inside another priced call: share its reads
+		frappe.local.kamra_price_cache = {}
+		try:
+			return fn(*args, **kwargs)
+		finally:
+			frappe.local.kamra_price_cache = None
+	return wrapper
+
+
+def _price_cache() -> dict | None:
+	return getattr(frappe.local, "kamra_price_cache", None)
+
+
+def forget_prices(*_args) -> None:
+	"""Drop what the current priced call has read (a price was just saved)."""
+	cache = _price_cache()
+	if cache:
+		cache.clear()
+
+
+def _window_rows(key, day, load) -> list:
+	"""`load(first, last)`'s rows for the PRICE_CACHE_DAYS nights from `day`,
+	read once per price_cache call while `day` stays inside them."""
+	cache = _price_cache()
+	hit = cache.get(key)
+	if not hit or not hit[0] <= day <= hit[1]:
+		hit = cache[key] = (day, add_days(day, PRICE_CACHE_DAYS), load(day, add_days(day, PRICE_CACHE_DAYS)))
+	return hit[2]
+
+
+SEASON_FIELDS = ["name", "season_name", "adjustment_type", "adjustment_value",
+                 "days_of_week", "room_type", "priority", "start_date", "end_date"]
+
+
 def active_season(property: str, date, room_type: str | None = None):
 	"""The season that prices `date` for this room type, or None.
 
@@ -355,24 +402,33 @@ def active_season(property: str, date, room_type: str | None = None):
 	rate guardrails use. Called without a room_type only house-wide seasons
 	apply, so one room type's rate can never be charged for another.
 	"""
-	seasons = frappe.get_all(
-		"Season",
-		filters={
-			"property": property,
-			"disabled": 0,
-			"start_date": ("<=", date),
-			"end_date": (">=", date),
-			"room_type": ("in", [room_type, "", None]),
-		},
-		fields=["name", "season_name", "adjustment_type", "adjustment_value",
-		        "days_of_week", "room_type", "priority", "start_date", "end_date"],
-		order_by="priority desc",
-	)
+	day = getdate(date)
+	if _price_cache() is None:
+		seasons = frappe.get_all(
+			"Season",
+			filters={
+				"property": property,
+				"disabled": 0,
+				"start_date": ("<=", date),
+				"end_date": (">=", date),
+				"room_type": ("in", [room_type, "", None]),
+			},
+			fields=SEASON_FIELDS,
+			order_by="priority desc",
+		)
+	else:
+		# every season of the house touching the window, filtered here the way
+		# the query above filters (kept in its priority order)
+		seasons = [s for s in _window_rows(("season", property), day, lambda lo, hi: frappe.get_all(
+			"Season", filters={"property": property, "disabled": 0,
+			                   "start_date": ("<=", hi), "end_date": (">=", lo)},
+			fields=SEASON_FIELDS, order_by="priority desc"))
+			if getdate(s.start_date) <= day <= getdate(s.end_date)
+			and (s.room_type or None) in (room_type or None, None)]
 	if not seasons:
 		return None
 
-	from frappe.utils import getdate
-	day_abbr = getdate(date).strftime("%a").lower()
+	day_abbr = day.strftime("%a").lower()
 	todays = [s for s in seasons if _season_covers_day(s, day_abbr)]
 	if not todays:
 		return None
@@ -436,7 +492,12 @@ def seasoned_rate(season, rt, adults: int, children: int, date=None,
 	set_here = night_occupancy(rt, date) if date is not None else {}
 	parent = rt.get("parent_room_type")
 	if parent and date is not None and not set_here and not (season and season.room_type == rt.name):
-		prt = frappe.get_doc("Room Type", parent)
+		cache = _price_cache()
+		prt = cache.get(("room type", parent)) if cache is not None else None
+		if prt is None:
+			prt = frappe.get_doc("Room Type", parent)
+			if cache is not None:
+				cache[("room type", parent)] = prt
 		return derived_price(rt, seasoned_rate(
 			active_season(prt.property, date, parent), prt, adults, children, date,
 			allow_small_group=allow_small_group))
@@ -463,9 +524,17 @@ def night_occupancy(rt, date) -> dict:
 	"""The occupancy prices set for this room type on this night only:
 	{field: price} for the ones set, {} when none is."""
 	name = rt.get("name")
-	row = name and frappe.db.get_value(
-		"Night Occupancy Price", {"room_type": name, "date": getdate(date)},
-		OCCUPANCY_FIELDS, as_dict=True)
+	if not name:
+		return {}
+	day = getdate(date)
+	if _price_cache() is None:
+		row = frappe.db.get_value("Night Occupancy Price", {"room_type": name, "date": day},
+		                          OCCUPANCY_FIELDS, as_dict=True)
+	else:
+		row = next((r for r in _window_rows(("night occupancy", name), day, lambda lo, hi: frappe.get_all(
+			"Night Occupancy Price", filters={"room_type": name, "date": ("between", [lo, hi])},
+			fields=["date", *OCCUPANCY_FIELDS], order_by="date"))
+			if getdate(r.date) == day), None)
 	return {f: row[f] for f in OCCUPANCY_FIELDS if flt(row[f])} if row else {}
 
 
@@ -1281,6 +1350,7 @@ def normalize_night_prices(night_prices, check_in_date, check_out_date) -> dict:
 	return out
 
 
+@price_cache
 def quote(
 	property: str,
 	room_type: str,

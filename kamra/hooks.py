@@ -421,6 +421,16 @@ for _doctype in ("Season", "Rate Restriction", "Night Occupancy Price", "Rate Pl
 			"kamra.channel_ari.on_ari_source_change"]
 del _doctype, _events, _event, _current
 
+# a Season, night occupancy price or room type written inside a priced call
+# (kamra.pricing.price_cache) is read fresh by the rest of that call
+for _doctype in ("Season", "Night Occupancy Price", "Room Type"):
+	_events = doc_events.setdefault(_doctype, {})
+	for _event in ("on_update", "after_insert", "on_trash"):
+		_current = _events.get(_event) or []
+		_events[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [
+			"kamra.pricing.forget_prices"]
+del _doctype, _events, _event, _current
+
 # a unit added to (or moved between) unit types an owner holds joins
 # that owner's scope at once (#639)
 _room = doc_events.setdefault("Room", {})
