@@ -49,7 +49,9 @@ scheduler_events = {
 		# (and post-stay / win-back messages, off unless a property turns them on)
 		"0 9 * * *": ["kamra.prearrival.run_prearrival_outreach",
 		              "kamra.statements.run_payment_reminders",
-		              "kamra.guest_outreach.run_guest_outreach"],
+		              "kamra.guest_outreach.run_guest_outreach",
+		              # recreation members whose membership ends soon (#877)
+		              "kamra.recreation.send_expiry_notices"],
 		# every 15 min - escalate overdue housekeeping tasks up the ladder;
 		# also release expired Held / Pending Payment reservations (ADR-006)
 		# and, past the property's release time, today's non-guaranteed

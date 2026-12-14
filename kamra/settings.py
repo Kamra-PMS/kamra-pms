@@ -222,6 +222,19 @@ MODULES: tuple[Module, ...] = (
 				  "Hello {guest_name},\n\nThank you for staying with us at {property_name}. We hope to "
 				  "welcome you again soon."),
 			)),
+			Section("recreation_members", "Recreation members",
+			        "A reminder to members before their recreation membership ends, once per "
+			        "membership. In the text you can use {customer_name}, {plan_name}, {ends_on} "
+			        "and {property_name}. The email goes to the customer's email, WhatsApp to their phone.", (
+				S("rec_expiry_email", "Membership ending: email", "check", 0),
+				S("rec_expiry_whatsapp", "Membership ending: WhatsApp", "check", 0),
+				S("rec_expiry_days", "Send it this far ahead", "number", 7, min=1, max=60, unit="days"),
+				S("rec_expiry_subject", "Membership ending: subject",
+				  default="Your membership at {property_name} ends on {ends_on}"),
+				S("rec_expiry_text", "Membership ending: text", "textarea",
+				  "Hello {customer_name},\n\nYour {plan_name} membership at {property_name} ends on "
+				  "{ends_on}. Renew it at the desk to keep coming in."),
+			)),
 			Section("door_locks", "Door locks", "How room keys are issued at check-in and cancelled at check-out.", (
 				S("door_lock_adapter", "Door lock system", "select", "manual",
 				  options=("manual",),

@@ -1,0 +1,62 @@
+{
+ "actions": [],
+ "creation": "2026-12-14 12:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "kind",
+  "weekday",
+  "on_date",
+  "starts",
+  "ends"
+ ],
+ "fields": [
+  {
+   "fieldname": "kind",
+   "fieldtype": "Select",
+   "label": "Kind",
+   "options": "Work\nBreak\nDay off",
+   "reqd": 1,
+   "default": "Work",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "weekday",
+   "fieldtype": "Select",
+   "label": "Weekday",
+   "options": "\nMonday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday",
+   "in_list_view": 1,
+   "description": "Blank: every day"
+  },
+  {
+   "fieldname": "on_date",
+   "fieldtype": "Date",
+   "label": "On Date",
+   "in_list_view": 1,
+   "description": "One date only (a day off, a one-off break)"
+  },
+  {
+   "fieldname": "starts",
+   "fieldtype": "Time",
+   "label": "From",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ends",
+   "fieldtype": "Time",
+   "label": "To",
+   "in_list_view": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-14 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Recreation Therapist Hours",
+ "owner": "Administrator",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "istable": 1,
+ "permissions": []
+}
