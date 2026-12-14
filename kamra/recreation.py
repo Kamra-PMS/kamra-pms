@@ -708,10 +708,13 @@ def _dt(value) -> datetime:
 # a booking holds its place unless it was cancelled or a no-show
 _HOLDS = "status IN ('Pending', 'Confirmed', 'Checked In', 'Completed')"
 # the day's bookings for one room and a list of therapists (availability)
-_DAY_HELD = f"""SELECT facility, therapist, starts_at, ends_at
+# (the status list is _HOLDS, written out so the query is one plain string)
+_DAY_HELD = """SELECT facility, therapist, starts_at, ends_at
 	FROM `tabRecreation Booking`
-	WHERE (facility = %(room)s OR therapist IN %(staff)s) AND {_HOLDS}
+	WHERE (facility = %(room)s OR therapist IN %(staff)s)
+	  AND status IN ('Pending', 'Confirmed', 'Checked In', 'Completed')
 	  AND starts_at < %(last)s AND ends_at > %(first)s"""
+assert _HOLDS in _DAY_HELD
 _OVERLAP = {
 	"facility": f"""SELECT name FROM `tabRecreation Booking`
 		WHERE facility = %(value)s AND {_HOLDS}
