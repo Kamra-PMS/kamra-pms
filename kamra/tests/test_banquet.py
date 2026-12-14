@@ -1382,6 +1382,13 @@ class TestDocumentCompliance(BanquetTestCase):
 		bq.record_receipt(fn, self.sheet(fn).balance_due, mode="UPI")
 		self.assertTrue(self.sheet(fn).invoice_number.startswith("BINV-"))
 
+	def test_a_function_billed_on_a_folio_gets_no_second_invoice(self):
+		fn = self._sold()
+		frappe.db.set_value("Venue Booking", fn, "posted_to_folio", 1)
+		with self.assertRaises(frappe.ValidationError):
+			bq.generate_invoice(fn)
+		self.assertFalse(self.sheet(fn).invoice_number)
+
 	def test_an_unissued_document_says_it_is_a_draft(self):
 		fn = self._sold()
 		self.assertFalse(bq.banquet_document(fn, "quote")["header"]["is_final"])
