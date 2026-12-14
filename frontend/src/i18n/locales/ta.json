@@ -7994,5 +7994,10 @@
   "Membership ending: WhatsApp": "உறுப்பினர் சேர்க்கை முடிகிறது: WhatsApp",
   "Send it this far ahead": "இவ்வளவு முன்னதாக அனுப்பு",
   "Membership ending: subject": "உறுப்பினர் சேர்க்கை முடிகிறது: தலைப்பு",
-  "Membership ending: text": "உறுப்பினர் சேர்க்கை முடிகிறது: உரை"
+  "Membership ending: text": "உறுப்பினர் சேர்க்கை முடிகிறது: உரை",
+  "Room charge not verified": "அறைக் கட்டணம் சரிபார்க்கப்படவில்லை",
+  "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "விருந்தினர் அறை எண்ணையும் குடும்பப் பெயரையும் மட்டுமே கொடுத்தார், தங்கும் இணைப்பை அல்ல. அறைக்குக் கட்டணம் சேர்க்கும் முன் அறையை அழைத்து ஆர்டரை உறுதிசெய்யுங்கள்.",
+  "Room charge needs the guest's stay link": "அறைக் கட்டணத்துக்கு விருந்தினரின் தங்கும் இணைப்பு தேவை",
+  "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "அணைப்பு: விருந்தினர் அறை எண் மற்றும் குடும்பப் பெயருடனும் தங்கள் அறைக்கு ஆர்டர் செய்யலாம். POS அந்த ஆர்டர்களைச் சரிபார்க்கப்படவில்லை எனக் குறிக்கும், அதனால் ஊழியர்கள் கட்டணம் சேர்க்கும் முன் அறையை அழைப்பார்கள். இயக்கு: அறை ஆர்டர்கள் விருந்தினரின் தங்கும் இணைப்பிலிருந்து மட்டுமே வரும்.",
+  "To order to your room, open this menu from your stay page, or ask the staff.": "உங்கள் அறைக்கு ஆர்டர் செய்ய, உங்கள் தங்கும் பக்கத்திலிருந்து இந்த மெனுவைத் திறக்கவும், அல்லது ஊழியர்களிடம் கேளுங்கள்."
 }

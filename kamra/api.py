@@ -15,6 +15,7 @@ from frappe.utils import add_days, cint, flt, formatdate, get_datetime, getdate,
 from kamra.authz import act_as, assert_property_access, require_it_admin, require_perm, require_roles
 from kamra.day_use import hhmm
 from kamra.install import AGENT_EMAIL
+from kamra.pricing import price_cache
 
 # The apps a property actually runs. The launcher and the sidebar read
 # this so a serviced-apartment operator never sees an empty restaurant.
@@ -5076,9 +5077,9 @@ def _stay_balances(names: list) -> dict:
 		        "check_out_date"])}
 	folios = _guest_folio_sums(names)
 	# A guest due out has nights the night audit has not posted yet;
-	# check-out posts them before it counts what is owed, so the board does
-	# the same (and throws the postings away) rather than show a balance
-	# that check-out then refuses.
+	# check-out posts them before it counts what is owed, so the board prices
+	# them the same way (without writing) rather than show a balance that
+	# check-out then refuses.
 	today = getdate(nowdate())
 	due_out = [n for n, r in resv.items() if r.status == "Checked In"
 	           and r.check_out_date and getdate(r.check_out_date) <= today]
@@ -5131,10 +5132,52 @@ def _guest_folio_sums(names: list) -> dict:
 
 def _checkout_projection(names: list, docs: dict | None = None) -> dict:
 	"""Guest-folio sums as they will stand at check-out: every remaining
-	night posted by the same writer check-out uses (post_remaining_nights),
-	inside a savepoint that is rolled back. Nothing is kept - not the
-	charges, the ledger lines, nor the realtime pings their saves queue -
-	so this is a read. Falls back to the posted figures on any error."""
+	night priced by the same code check-out posts with, onto loaded copies
+	of the guest folios, with nothing written (project_remaining_nights) -
+	the tape and the Today board call this on every load. A stay that needs
+	a write to get there, and a booking about to be saved with new prices
+	(`docs`), are posted and rolled back instead (_posted_projection).
+	Falls back to the posted figures on any error."""
+	if docs:
+		return _posted_projection(names, docs)
+	from kamra.folio import project_remaining_nights
+	held, by_posting = {}, []
+	try:
+		for name in names:
+			projected = project_remaining_nights(frappe.get_doc("Reservation", name))
+			if projected is None:
+				by_posting.append(name)
+			else:
+				held.update(projected)
+	except Exception:
+		frappe.log_error(title="Kamra: check-out balance projection")
+		return {}
+	read = [n for n in names if n not in by_posting]
+	out = {}
+	for row in frappe.db.sql(
+		"""
+		SELECT name, reservation, grand_total, payments_total, balance
+		FROM `tabFolio`
+		WHERE reservation IN %(names)s AND folio_type = 'Guest'
+		""", {"names": read or [""]}, as_dict=True,
+	):
+		f = held.get(row.name) or row
+		acc = out.setdefault(row.reservation, frappe._dict(
+			reservation=row.reservation, total=0.0, paid=0.0, due=0.0))
+		# the database keeps 9 places
+		acc.total += round(float(f.grand_total or 0), 9)
+		acc.paid += round(float(f.payments_total or 0), 9)
+		acc.due += round(float(f.balance or 0), 9)
+	if by_posting:
+		out.update(_posted_projection(by_posting))
+	return out
+
+
+def _posted_projection(names: list, docs: dict | None = None) -> dict:
+	"""_checkout_projection by writing: the remaining nights posted by
+	post_remaining_nights inside a savepoint that is rolled back. Nothing is
+	kept - not the charges, the ledger lines, nor the realtime pings their
+	saves queue. Falls back to the posted figures on any error."""
 	from kamra.folio import post_rate_lines, post_remaining_nights
 
 	db = frappe.db
@@ -6991,6 +7034,7 @@ def room_board(property: str):
 
 @frappe.whitelist()
 @require_perm("Room", "view_tape")
+@price_cache
 def availability_calendar(property: str, start_date: str | None = None, days: int = 14):
 	"""Per room-type, per date: rooms available and the 2-adult rate.
 	Powers the calendar view and, later, the agent's availability tool."""
@@ -7611,10 +7655,11 @@ def tape_chart_hourly(property: str, date: str | None = None):
 	for r in rooms:
 		r["room_type_name"] = rt_names.get(r.room_type, r.room_type)
 
+	from kamra.reservation_state import LIVE_STATUSES
 	rows = frappe.get_all(
 		"Reservation",
 		filters={"property": property, "room": ("is", "set"),
-		         "status": ("in", ["Confirmed", "Checked In"]),
+		         "status": ("in", list(LIVE_STATUSES)),
 		         "check_in_date": ("<=", str(d)),
 		         "check_out_date": (">=", str(d))},
 		fields=["name", "room", "guest", "guest_name", "status", "is_day_use",

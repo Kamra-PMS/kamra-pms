@@ -23,6 +23,7 @@ from frappe import _
 from frappe.utils import add_days, cint, date_diff, flt, getdate
 
 from kamra.authz import assert_property_access, require_perm
+from kamra.pricing import price_cache
 
 RATE_ROLES = ("Front Desk", "Revenue Manager", "Hotel Admin", "Kamra Agent")
 
@@ -95,6 +96,7 @@ def _levy_on_top(property: str) -> bool:
 
 @frappe.whitelist()
 @require_perm("Rate Plan", "view_rates")
+@price_cache
 def rate_calendar(property: str, from_date: str | None = None, days: int = 14,
                   adults: int = 2, children: int = 0):
 	"""Every room type's rate for each of the next `days` dates, with what
@@ -159,6 +161,7 @@ def rate_calendar(property: str, from_date: str | None = None, days: int = 14,
 
 @frappe.whitelist()
 @require_perm("Rate Plan", "view_rates")
+@price_cache
 def rate_options(property: str, room_type: str, check_in_date: str, check_out_date: str,
                  adults: int = 2, children: int = 0, meal_plan: str | None = None,
                  voucher_code: str | None = None):
@@ -554,8 +557,12 @@ def _bulk_row(property: str, row) -> dict:
 	elif clear:
 		change = "clear"
 
+	if change and change != "clear" and _given(row.get("rate_plan")):
+		# a price is the room type's, for every plan; rate_plan scopes restrictions
+		frappe.throw(_("A price applies to every rate plan. Send rate_plan only with restrictions."),
+		             frappe.ValidationError)
 	restriction = None
-	if _given(row.get("rate_plan")) or any(row.get(f) for f in _RESTRICTION_FIELDS):
+	if any(row.get(f) for f in _RESTRICTION_FIELDS):
 		if not frappe.has_permission("Rate Restriction", "create", ignore_share_permissions=True):
 			frappe.throw(_("Not permitted to add stay restrictions."), frappe.PermissionError)
 		restriction = frappe.get_doc({
@@ -681,7 +688,7 @@ def set_night_occupancy(property: str, nights, single_occupancy_price=None,
 def _is_calendar_restriction(r) -> bool:
 	from kamra.pricing import CALENDAR_SEASON_PREFIX
 	return bool(r.room_type and not r.rate_plan and str(r.start_date) == str(r.end_date)
-	            and str(r.restriction_name or "").startswith(CALENDAR_SEASON_PREFIX)
+	            and str(r.restriction_name or "").startswith((CALENDAR_SEASON_PREFIX, "Sheet · "))
 	            and str(r.restriction_name).endswith(f" · {r.start_date}"))
 
 
@@ -772,6 +779,7 @@ SIMULATE_MAX_DAYS = 31
 
 @frappe.whitelist()
 @require_perm("Hurdle Rate", "manage_hurdles")
+@price_cache
 def simulate_demand(property: str, room_type: str, from_date: str,
                     to_date: str | None = None) -> dict:
 	"""Try the busy-house rules (Hurdle Rate tiers) without saving anything:

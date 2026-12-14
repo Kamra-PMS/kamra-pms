@@ -7906,5 +7906,10 @@
   "Membership ending: WhatsApp": "सदस्यता खत्म हो रही है: WhatsApp",
   "Send it this far ahead": "इतने दिन पहले भेजें",
   "Membership ending: subject": "सदस्यता खत्म हो रही है: विषय",
-  "Membership ending: text": "सदस्यता खत्म हो रही है: टेक्स्ट"
+  "Membership ending: text": "सदस्यता खत्म हो रही है: टेक्स्ट",
+  "Room charge not verified": "कमरे पर चार्ज सत्यापित नहीं",
+  "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "मेहमान ने सिर्फ़ कमरा नंबर और उपनाम दिया है, अपना स्टे लिंक नहीं। कमरे पर चार्ज करने से पहले कमरे में फ़ोन करके ऑर्डर की पुष्टि करें।",
+  "Room charge needs the guest's stay link": "कमरे पर चार्ज के लिए मेहमान का स्टे लिंक ज़रूरी",
+  "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "बंद: मेहमान कमरा नंबर और उपनाम देकर भी अपने कमरे में ऑर्डर कर सकते हैं। POS ऐसे ऑर्डर को सत्यापित नहीं के रूप में चिह्नित करता है, ताकि स्टाफ़ चार्ज करने से पहले कमरे में फ़ोन करे। चालू: कमरे के ऑर्डर सिर्फ़ मेहमान के स्टे लिंक से आते हैं।",
+  "To order to your room, open this menu from your stay page, or ask the staff.": "अपने कमरे में ऑर्डर करने के लिए, यह मेन्यू अपने स्टे पेज से खोलें, या स्टाफ़ से पूछें।"
 }

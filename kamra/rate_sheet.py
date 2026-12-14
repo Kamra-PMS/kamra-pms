@@ -23,6 +23,7 @@ from frappe import _
 from frappe.utils import add_days, cint, flt, getdate
 
 from kamra.authz import assert_property_access, require_perm
+from kamra.pricing import price_cache
 
 SHEET_PREFIX = "Sheet · "
 MAX_DAYS = 92
@@ -63,7 +64,7 @@ def _rules(property: str, room_type: str, start, end) -> list:
 
 def _is_sheet_rule(r, room_type: str, day: str) -> bool:
 	return (r.room_type == room_type and str(r.start_date) == day == str(r.end_date)
-	        and not r.days_of_week and (r.restriction_name or "").startswith(SHEET_PREFIX))
+	        and not r.days_of_week and (r.restriction_name or "").startswith((SHEET_PREFIX, "Calendar · ")))
 
 
 def _day(rules: list, day: str) -> dict:
@@ -96,6 +97,7 @@ def _calendar(property: str, room_type: str, day: str) -> tuple[str | None, floa
 
 @frappe.whitelist(methods=["GET"])
 @require_perm("Rate Plan", "view_rates")
+@price_cache
 def export_rate_sheet(property: str, from_date: str | None = None, days: int = 31):
 	"""The Rate calendar from `from_date` (today) for `days` nights (at most
 	92), every room type, as an .xlsx to change and import again."""

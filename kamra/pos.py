@@ -766,6 +766,7 @@ def order_detail(order: str):
 		"served_by": _served_by(doc), "cashier": _full_name(doc.settled_by),
 		"name": doc.name, "outlet": doc.outlet, "status": doc.status,
 		"source": doc.source, "room": doc.room, "table_no": doc.table_no,
+		"room_unverified": doc.room_unverified,
 		"order_type": doc.order_type, "kot_no": doc.kot_no,
 		"guests": doc.guests, "customer_name": doc.customer_name,
 		"customer_phone": doc.customer_phone,

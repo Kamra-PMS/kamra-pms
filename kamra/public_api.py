@@ -654,14 +654,13 @@ def _radius_on(properties) -> bool:
 	return any(get_setting(p.name, "location_search_radius") for p in properties)
 
 
-def _place_lookup(properties) -> tuple[str, str]:
-	"""(provider, url) from the first live property that set one; else ("None", "")."""
-	from kamra.settings import get_setting
-	for p in sorted(p.name for p in properties):
-		kind, url = get_setting(p, "place_lookup"), (get_setting(p, "place_lookup_url") or "").strip()
-		if kind in ("Photon", "Nominatim") and url:
-			return kind, url
-	return "None", ""
+def _place_lookup() -> tuple[str, str]:
+	"""(provider, url) of the site's geocoder; else ("None", ""). Every
+	guest's search goes to it, so it is the site's choice (site config, set
+	by whoever runs the server), never one property's setting."""
+	kind = frappe.conf.get("kamra_place_lookup")
+	url = (frappe.conf.get("kamra_place_lookup_url") or "").strip()
+	return (kind, url) if kind in ("Photon", "Nominatim") and url else ("None", "")
 
 
 def _lookup_private_ok() -> bool:
@@ -701,10 +700,10 @@ def _lookup_get(url: str, params: dict):
 		return resp.json()
 
 
-def _geocode(place: str, properties) -> tuple[float, float] | None:
+def _geocode(place: str) -> tuple[float, float] | None:
 	"""(lat, lon) of a place from the configured provider; None without one
 	or when it fails. Answers are cached, so a guest typing cannot flood it."""
-	kind, url = _place_lookup(properties)
+	kind, url = _place_lookup()
 	if kind == "None" or not place:
 		return None
 	key = f"kamra:place_lookup:{kind}:{url}:{place.lower()}"
@@ -779,7 +778,7 @@ def search_properties(check_in_date: str, check_out_date: str, place: str | None
 		pins.append({"rt": rt, "p": p, "point": point,
 		             "matched": all(w in text for w in words)})
 
-	center = _geocode(place, props) if place else None
+	center = _geocode(place) if place else None
 	if center is None and place:
 		center = next((x["point"] for x in pins if x["matched"] and x["point"]), None)
 	for x in pins:

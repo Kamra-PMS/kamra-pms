@@ -7927,5 +7927,10 @@
   "Membership ending: WhatsApp": "会籍即将到期:WhatsApp",
   "Send it this far ahead": "提前这么久发送",
   "Membership ending: subject": "会籍即将到期:主题",
-  "Membership ending: text": "会籍即将到期:文本"
+  "Membership ending: text": "会籍即将到期:文本",
+  "Room charge not verified": "房间挂账未验证",
+  "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "客人只提供了房号和姓氏，没有使用其入住链接。挂到房间前，请致电房间确认订单。",
+  "Room charge needs the guest's stay link": "房间挂账需要客人的入住链接",
+  "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "关闭：客人也可以凭房号和姓氏点餐送到房间。POS 会将这些订单标记为未验证，员工在挂账前先致电房间。开启：送房订单只能来自客人的入住链接。",
+  "To order to your room, open this menu from your stay page, or ask the staff.": "如需送餐到房间，请从您的入住页面打开此菜单，或询问工作人员。"
 }
