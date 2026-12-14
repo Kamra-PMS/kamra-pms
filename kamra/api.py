@@ -1594,6 +1594,7 @@ def hk_queue(property: str):
 		t["claimable"] = not t.assigned_to_user
 		t["overdue"] = bool(t.due_by and get_datetime(t.due_by) < now_dt)
 	tasks.sort(key=lambda t: (
+		t.task_type != "Room Check",  # a guest is waiting at the desk
 		not t["arrival_today"],
 		0 if t.task_type == "Checkout Clean" else 1,
 		prio_rank.get(t.priority, 9),
@@ -6828,7 +6829,8 @@ def _in_turn_with_the_group(group_booking: str | None):
 @require_perm("Reservation", "check_in_out")
 def check_out(reservation: str, credit_override_reason: str | None = None,
               early_reason: str | None = None, early_fee: str | None = None,
-              group_bill_override_reason: str | None = None):
+              group_bill_override_reason: str | None = None,
+              room_check_skip_reason: str | None = None):
 	"""Check a guest out. What the company pays moves to the city ledger,
 	after the property's credit control: a warning comes back in
 	`credit_warnings`; a block refuses (CREDIT_BLOCKED) unless Finance or a
@@ -6847,6 +6849,8 @@ def check_out(reservation: str, credit_override_reason: str | None = None,
 	under "All Nights" every booked night is billed as before."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.checkout import apply_early_departure, early_departure_plan
+	from kamra.room_assets import assert_room_checked, close_room_checks
+	skipped_check = assert_room_checked(doc, room_check_skip_reason)
 	with _in_turn_with_the_group(doc.group_booking):
 		if (early_reason or "").strip():
 			apply_early_departure(doc.name, early_reason, early_fee)
@@ -6872,7 +6876,11 @@ def check_out(reservation: str, credit_override_reason: str | None = None,
 	doc.flags.kamra_check_out = True  # passed the checks above (Reservation.validate)
 	doc.save()
 	_scrub_stay_ids(doc)
+	close_room_checks(doc.name)
 	from kamra.savings import log_action
+	if skipped_check:
+		log_action("room_check_skipped", "Reservation", doc.name, doc.property,
+		           rationale=room_check_skip_reason.strip())
 	log_action("check_out", "Reservation", doc.name, doc.property,
 	           rationale=f"{doc.guest_name} departed")
 	out = {"ok": True, "reservation": doc.name}

@@ -89,6 +89,10 @@ export interface MissingItem {
 export interface StayAssetCheck {
   enabled: boolean
   room_number?: string | null
+  /** the property wants the room counted before this guest leaves */
+  required?: boolean
+  request?: { task: string; status: "Waiting" | "Taken"; by: string | null } | null
+  can_skip?: boolean
   count?: {
     name: string
     status: string
@@ -98,6 +102,9 @@ export interface StayAssetCheck {
     missing: MissingItem[]
   } | null
 }
+
+export const requestRoomCheck = (reservation: string) =>
+  call("kamra.room_assets.request_room_check", { reservation })
 
 /** Items in their groups, each group where its first item sits, so an item
  * added later still lands under its own heading. A blank group is "". */

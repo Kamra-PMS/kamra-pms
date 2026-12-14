@@ -94,7 +94,7 @@ export default function HkApp() {
   const [chargeMsg, setChargeMsg] = useState<string | null>(null)
   // counting a room's items as the guest leaves (kamra.room_assets): today's
   // departures are listed on the Rooms tab, and any room can be tapped
-  const [counting, setCounting] = useState<{ room: string; num: string } | null>(null)
+  const [counting, setCounting] = useState<{ room: string; num: string; task?: string } | null>(null)
   const [toCount, setToCount] = useState<ToCount[]>([])
   const [countMsg, setCountMsg] = useState<{ text: string; missing: boolean } | null>(null)
   const [roomMenu, setRoomMenu] = useState<HkRoom | null>(null)
@@ -314,6 +314,14 @@ export default function HkApp() {
             </button>
           </div>
         )
+      ) : task.task_type === "Room Check" ? (
+        // the desk is waiting: saving the count finishes the task
+        <button
+          onClick={() => { setCounting({ room: task.room, num: task.room_number, task: task.name }); setCountMsg(null) }}
+          className="mt-3 w-full rounded-xl bg-brand-600 py-3 text-base font-semibold text-white active:bg-brand-700"
+        >
+          {t("Count room items")}
+        </button>
       ) : (
         // accepted/mine: work it
         <>
@@ -775,6 +783,7 @@ export default function HkApp() {
             <RoomCount
               big
               room={counting.room}
+              task={counting.task}
               onCancel={() => setCounting(null)}
               onDone={(missing) => {
                 setCountMsg({

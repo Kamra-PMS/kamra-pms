@@ -6,7 +6,7 @@ import { useT, uiDateLocale } from "../lib/i18n"
 import { cur, fmtMoney, moneyDigits, moneyLocale } from "../lib/money"
 import { typedAmount } from "../lib/typedAmount"
 import { cn } from "../lib/utils"
-import { settleMissingItem, stayAssetCheck, type MissingItem, type StayAssetCheck } from "../lib/roomAssets"
+import { requestRoomCheck, settleMissingItem, stayAssetCheck, type MissingItem, type StayAssetCheck } from "../lib/roomAssets"
 import { Button } from "./ui/button"
 
 /** Check-out: what housekeeping's count of the room found. An item counted
@@ -14,7 +14,15 @@ import { Button } from "./ui/button"
  * really missing and types an amount to charge it, or decides not to charge.
  * Charges post as "Stolen / Damaged Items" (kamra.room_assets). Nothing shows
  * when the hotel lists no room items. */
-export function RoomItemsCheck({ reservation, onCharged }: { reservation: string; onCharged: () => void }) {
+export function RoomItemsCheck({ reservation, onCharged, skipReason, onSkipReason, onWaiting }: {
+  reservation: string
+  onCharged: () => void
+  /** null: not skipping the room check */
+  skipReason: string | null
+  onSkipReason: (reason: string | null) => void
+  /** check-out has to wait for housekeeping */
+  onWaiting: (waiting: boolean) => void
+}) {
   const { t } = useT()
   const [data, setData] = useState<StayAssetCheck | null>(null)
   const [confirmed, setConfirmed] = useState<Record<string, boolean>>({})
@@ -29,8 +37,72 @@ export function RoomItemsCheck({ reservation, onCharged }: { reservation: string
   }, [reservation])
   useEffect(load, [load])
 
+  const waiting = !!data?.required && !data.count
+  useEffect(() => {
+    if (data) onWaiting(waiting)
+  }, [data, waiting, onWaiting])
+  // the desk watches the box while the phone counts
+  useEffect(() => {
+    if (!waiting) return
+    const timer = setInterval(load, 5000)
+    return () => clearInterval(timer)
+  }, [waiting, load])
+
+  async function ask() {
+    setError(null)
+    try {
+      await requestRoomCheck(reservation)
+      load()
+    } catch (e) {
+      setError(serverError(e))
+    }
+  }
+
+  const settings = (
+    <a className="text-xs underline opacity-70" href="/kamra/settings/housekeeping" target="_blank" rel="noreferrer">
+      {t("Room check settings")}
+    </a>
+  )
+
   if (!data?.enabled) return null
   const count = data.count
+  if (!count && data.required)
+    return (
+      <section className="space-y-2 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+        <div className="flex flex-wrap items-center gap-2">
+          <Boxes className="size-4 shrink-0" aria-hidden />
+          <span className="font-medium">
+            {!data.request
+              ? t("Room {num} must be checked before check-out.", { num: data.room_number ?? "" })
+              : data.request.status === "Taken"
+                ? t("{who} is checking room {num}…", { who: data.request.by ?? "", num: data.room_number ?? "" })
+                : t("Waiting for housekeeping to take room {num}…", { num: data.room_number ?? "" })}
+          </span>
+          <span className="ml-auto">
+            {data.request
+              ? <button className="font-medium underline" onClick={load}>{t("Refresh")}</button>
+              : <Button onClick={ask}>{t("Request room check")}</Button>}
+          </span>
+        </div>
+        {data.can_skip && (skipReason === null ? (
+          <button className="underline" onClick={() => onSkipReason("")}>
+            {t("Check out without a room check")}
+          </button>
+        ) : (
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              className="min-w-48 flex-1 rounded-lg border border-amber-300 bg-white px-2 py-1.5"
+              placeholder={t("Why is the room not being checked?")}
+              value={skipReason}
+              onChange={(e) => onSkipReason(e.target.value)}
+            />
+            <button className="underline" onClick={() => onSkipReason(null)}>{t("Cancel")}</button>
+          </div>
+        ))}
+        <div>{settings}</div>
+        {error && <p role="alert" className="text-rose-800">{error}</p>}
+      </section>
+    )
   if (!count)
     return (
       <section className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/60 p-3 text-sm text-amber-900">
@@ -43,6 +115,7 @@ export function RoomItemsCheck({ reservation, onCharged }: { reservation: string
         <button className="ml-auto shrink-0 font-medium underline" onClick={load}>
           {t("Refresh")}
         </button>
+        {settings}
       </section>
     )
 

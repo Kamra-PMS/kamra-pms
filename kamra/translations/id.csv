@@ -2838,3 +2838,8 @@ We miss you at {0},Kami merindukan Anda di {0}
 "It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.","Sudah cukup lama sejak kunjungan terakhir Anda ke {0}. Anda adalah salah satu tamu setia kami, dan kami ingin segera menyambut Anda kembali."
 "Hello {0},","Halo {0},"
 You get this because you agreed to hear from {0}. Reply to this email to stop.,Anda menerima pesan ini karena setuju menerima kabar dari {0}. Balas email ini untuk berhenti.
+Count the room's items to finish a room check.,Hitung barang kamar untuk menyelesaikan pemeriksaan kamar.
+"Housekeeping has not checked the room yet. Ask for a room check, and check out once it is saved.","Housekeeping belum memeriksa kamar. Minta pemeriksaan kamar, lalu check-out setelah hasilnya disimpan."
+You are not allowed to check out without a room check.,Anda tidak diizinkan check-out tanpa pemeriksaan kamar.
+Write why the room is not being checked.,Tulis alasan kamar tidak diperiksa.
+No room check is needed for this stay.,Masa menginap ini tidak memerlukan pemeriksaan kamar.

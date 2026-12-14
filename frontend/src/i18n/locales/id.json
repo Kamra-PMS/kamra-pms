@@ -8274,5 +8274,18 @@
   "Banquet {name}": "Banquet {name}",
   "{levy} is charged on: {items}.": "{levy} dikenakan atas: {items}.",
   "{levy} as one total": "{levy} jadi satu total",
-  "One total per levy": "Satu total per biaya tambahan"
+  "One total per levy": "Satu total per biaya tambahan",
+  "{who} is checking room {num}…": "{who} sedang memeriksa kamar {num}…",
+  "Check out without a room check": "Check-out tanpa pemeriksaan kamar",
+  "Check room {num} before departure.": "Periksa kamar {num} sebelum tamu berangkat.",
+  "Request room check": "Minta pemeriksaan kamar",
+  "Require a room check before check-out": "Wajib periksa kamar sebelum check-out",
+  "Room {num} must be checked before check-out.": "Kamar {num} harus diperiksa sebelum check-out.",
+  "Room check settings": "Pengaturan pemeriksaan kamar",
+  "Waiting for housekeeping to take room {num}…": "Menunggu housekeeping mengambil kamar {num}…",
+  "Why is the room not being checked?": "Mengapa kamar tidak diperiksa?",
+  "What the front desk needs from housekeeping before a guest leaves.": "Yang dibutuhkan front desk dari housekeeping sebelum tamu pergi.",
+  "The front desk asks housekeeping to count the room's items from the check-out screen, and the guest cannot be checked out until the count is saved. Only rooms on the Room Assets sheet are asked for. Automatic check-out waits for the count too.": "Front desk meminta housekeeping menghitung barang kamar dari layar check-out, dan tamu belum bisa check-out sampai hitungan disimpan. Hanya kamar yang ada di daftar Room Assets yang diminta. Check-out otomatis juga menunggu hitungan itu.",
+  "Room Check": "Pemeriksaan Kamar",
+  "Count room items": "Hitung barang kamar"
 }

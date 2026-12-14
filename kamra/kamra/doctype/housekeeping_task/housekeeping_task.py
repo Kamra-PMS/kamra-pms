@@ -2,6 +2,7 @@
 # For license information, please see license.txt
 
 import frappe
+from frappe import _
 from frappe.model.document import Document
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
@@ -32,6 +33,13 @@ class HousekeepingTask(Document):
 				minutes=sla_minutes(self.property, self.priority),
 			)
 
+	def validate(self):
+		# a room check is finished by saving the count (kamra.room_assets), so
+		# that "done" on the board always means somebody counted
+		if (self.task_type == "Room Check" and self.status in ("Done", "Verified")
+				and self.has_value_changed("status") and not self.flags.kamra_room_counted):
+			frappe.throw(_("Count the room's items to finish a room check."))
+
 	def on_update(self):
 		previous = self.get_doc_before_save()
 		old_status = previous.status if previous else None
@@ -44,7 +52,10 @@ class HousekeepingTask(Document):
 			self.db_set("inspection_result", "Passed", update_modified=False)
 		# Completed cleans flow back into the room's live status so the
 		# front desk (and any agent checking availability) sees readiness.
-		if self.status == "Done" and self.task_type == "Inspection":
+		if self.task_type == "Room Check":
+			# the guest is still in the room: its housekeeping status stays
+			pass
+		elif self.status == "Done" and self.task_type == "Inspection":
 			# an inspection never sets a room back to plain Clean: it is
 			# passed by Verified (below); a Done here just closes the task
 			if self.due_by and now_datetime() > get_datetime(self.due_by):

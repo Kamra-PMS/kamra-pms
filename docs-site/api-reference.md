@@ -1853,6 +1853,7 @@ under "All Nights" every booked night is billed as before.
 | `early_reason` | no | `None` |
 | `early_fee` | no | `None` |
 | `group_bill_override_reason` | no | `None` |
+| `room_check_skip_reason` | no | `None` |
 
 ### `kamra.api.early_departure`
 
@@ -4783,6 +4784,17 @@ a count above it, or of an item the room does not hold, is refused.
 | `room` | yes |  |
 | `counts` | yes |  |
 | `task` | no | `None` |
+
+### `kamra.room_assets.request_room_check`
+
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+The front desk asks housekeeping to count the room before check-out.
+It shows on the phone as a task; asking twice keeps the one task.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
 
 ### `kamra.room_assets.stay_asset_check`
 

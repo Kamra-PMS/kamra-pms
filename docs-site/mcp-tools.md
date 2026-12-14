@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **195 governed tools** on the hosted MCP
+Kamra exposes **196 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -29,7 +29,7 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 | Kind | Tools |
 | --- | --- |
 | Read | 97 |
-| Write | 72 |
+| Write | 73 |
 | Sensitive write | 26 |
 
 ## Front desk
@@ -322,6 +322,18 @@ and amounts first. Confirm with the user first.
 
 Endpoint: `kamra.api.early_departure`.
 Classification: **Sensitive write**.
+Mutating - logged to the activity ledger.
+
+### `request_room_check(reservation)`
+
+Ask housekeeping to count a room's items before the guest checks out.
+It shows on the housekeeping phone as a task; asking again keeps the one
+task. Use it when checkout_context shows `room_check` or check_out is
+refused for it, then tell the user and check out once the count is saved.
+An agent can never skip the check.
+
+Endpoint: `kamra.room_assets.request_room_check`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `checkout_context(reservation)`
