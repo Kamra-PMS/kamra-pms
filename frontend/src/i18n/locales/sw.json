@@ -7906,5 +7906,10 @@
   "Membership ending: WhatsApp": "Uanachama unaisha: WhatsApp",
   "Send it this far ahead": "Tuma mapema kiasi hiki",
   "Membership ending: subject": "Uanachama unaisha: kichwa",
-  "Membership ending: text": "Uanachama unaisha: maandishi"
+  "Membership ending: text": "Uanachama unaisha: maandishi",
+  "Room charge not verified": "Malipo ya chumba hayajathibitishwa",
+  "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "Mgeni alitoa namba ya chumba na jina la ukoo tu, si kiungo chake cha kukaa. Piga simu chumbani kuthibitisha oda kabla ya kuitoza chumbani.",
+  "Room charge needs the guest's stay link": "Malipo ya chumba yanahitaji kiungo cha kukaa cha mgeni",
+  "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "Imezimwa: mgeni anaweza pia kuagiza chumbani kwa namba ya chumba na jina la ukoo. POS huweka alama kwenye oda hizo kuwa hazijathibitishwa, ili wafanyakazi wapige simu chumbani kabla ya kuzitoza. Imewashwa: oda za chumbani zinatoka tu kwenye kiungo cha kukaa cha mgeni.",
+  "To order to your room, open this menu from your stay page, or ask the staff.": "Ili kuagiza chumbani kwako, fungua menyu hii kutoka ukurasa wako wa kukaa, au uliza wafanyakazi."
 }

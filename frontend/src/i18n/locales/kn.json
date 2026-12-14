@@ -7994,5 +7994,10 @@
   "Membership ending: WhatsApp": "ಸದಸ್ಯತ್ವ ಮುಗಿಯುತ್ತಿದೆ: WhatsApp",
   "Send it this far ahead": "ಇಷ್ಟು ಮುಂಚಿತವಾಗಿ ಕಳುಹಿಸಿ",
   "Membership ending: subject": "ಸದಸ್ಯತ್ವ ಮುಗಿಯುತ್ತಿದೆ: ವಿಷಯ",
-  "Membership ending: text": "ಸದಸ್ಯತ್ವ ಮುಗಿಯುತ್ತಿದೆ: ಪಠ್ಯ"
+  "Membership ending: text": "ಸದಸ್ಯತ್ವ ಮುಗಿಯುತ್ತಿದೆ: ಪಠ್ಯ",
+  "Room charge not verified": "ಕೊಠಡಿ ಶುಲ್ಕ ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ",
+  "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "ಅತಿಥಿ ಕೊಠಡಿ ಸಂಖ್ಯೆ ಮತ್ತು ಉಪನಾಮವನ್ನು ಮಾತ್ರ ನೀಡಿದ್ದಾರೆ, ತಮ್ಮ ವಾಸ್ತವ್ಯದ ಲಿಂಕ್ ಅಲ್ಲ. ಕೊಠಡಿಗೆ ಶುಲ್ಕ ವಿಧಿಸುವ ಮೊದಲು ಕೊಠಡಿಗೆ ಕರೆ ಮಾಡಿ ಆರ್ಡರ್ ಖಚಿತಪಡಿಸಿ.",
+  "Room charge needs the guest's stay link": "ಕೊಠಡಿ ಶುಲ್ಕಕ್ಕೆ ಅತಿಥಿಯ ವಾಸ್ತವ್ಯದ ಲಿಂಕ್ ಬೇಕು",
+  "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "ಆಫ್: ಅತಿಥಿ ಕೊಠಡಿ ಸಂಖ್ಯೆ ಮತ್ತು ಉಪನಾಮದಿಂದಲೂ ತಮ್ಮ ಕೊಠಡಿಗೆ ಆರ್ಡರ್ ಮಾಡಬಹುದು. POS ಆ ಆರ್ಡರ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ ಎಂದು ಗುರುತಿಸುತ್ತದೆ, ಆದ್ದರಿಂದ ಸಿಬ್ಬಂದಿ ಶುಲ್ಕ ವಿಧಿಸುವ ಮೊದಲು ಕೊಠಡಿಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ. ಆನ್: ಕೊಠಡಿ ಆರ್ಡರ್‌ಗಳು ಅತಿಥಿಯ ವಾಸ್ತವ್ಯದ ಲಿಂಕ್‌ನಿಂದ ಮಾತ್ರ ಬರುತ್ತವೆ.",
+  "To order to your room, open this menu from your stay page, or ask the staff.": "ನಿಮ್ಮ ಕೊಠಡಿಗೆ ಆರ್ಡರ್ ಮಾಡಲು, ನಿಮ್ಮ ವಾಸ್ತವ್ಯದ ಪುಟದಿಂದ ಈ ಮೆನು ತೆರೆಯಿರಿ, ಅಥವಾ ಸಿಬ್ಬಂದಿಯನ್ನು ಕೇಳಿ."
 }

@@ -25,7 +25,8 @@
   "print_barcode",
   "tables",
   "waiters",
-  "guest_order_code"
+  "guest_order_code",
+  "qr_room_needs_stay_link"
  ],
  "fields": [
   {
@@ -151,12 +152,19 @@
    "no_copy": 1,
    "read_only": 1,
    "unique": 1
+  },
+  {
+   "default": "0",
+   "description": "On: QR room orders are taken only from the guest's stay link. Off: a room number and last name also work, and staff confirm those with the room.",
+   "fieldname": "qr_room_needs_stay_link",
+   "fieldtype": "Check",
+   "label": "Room charge needs the guest's stay link"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-12 10:00:00.000000",
+ "modified": "2026-12-14 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "POS Outlet",

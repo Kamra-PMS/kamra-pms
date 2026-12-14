@@ -176,17 +176,24 @@ Guests can search by distance**. The search then has a **Distance** list:
 **Within 5, 10, 25 or 50 km**. Off: guests search by place name only.
 
 **Place lookup** finds a typed place on the map, so distances also work
-from a town where you have no property. It is off (**None**) by default.
+from a town where you have no property. It is off by default. Every
+guest's search goes to it, so it is a choice for the whole site, made by
+whoever runs the server in site config, not on a property's settings page.
 To use it, run your own [Photon](https://github.com/komoot/photon) or
-[Nominatim](https://nominatim.org) server, then set **Place lookup** to
-Photon or Nominatim and **Place lookup address** to its search address
-(for example `https://photon.example.com/api` or
-`https://nominatim.example.com/search`). The address must be public
-https://. If your geocoder runs on the same server or private network,
-whoever runs the server sets `bench --site <site> set-config
-kamra_place_lookup_allow_private 1`. Kamra waits at most a few seconds for
-an answer and remembers each place for a day. Without an answer the
-search still works by place name.
+[Nominatim](https://nominatim.org) server, then set:
+
+| Site config key | What it is |
+| --- | --- |
+| `kamra_place_lookup` | `Photon` or `Nominatim`. Anything else, or empty: no place lookup. |
+| `kamra_place_lookup_url` | Its search address, for example `https://photon.example.com/api` or `https://nominatim.example.com/search`. |
+| `kamra_place_lookup_allow_private` | `1` when the geocoder runs on the same server or private network. |
+
+For example: `bench --site <site> set-config kamra_place_lookup Photon`
+and `bench --site <site> set-config kamra_place_lookup_url
+https://photon.example.com/api`. The address must be public https://
+unless `kamra_place_lookup_allow_private` is set. Kamra waits at most a few
+seconds for an answer and remembers each place for a day. Without an
+answer the search still works by place name.
 
 Not included yet: suggesting several nearby units together for a group.
 
@@ -232,8 +239,8 @@ and booked value per tag over the last 90 days. Link parameters:
 | Registration fee | **Settings → Booking Engine** | 0 | Used with Registration fee. |
 | No hourly booking limit for API key partners | **Settings → Booking Engine** | off | Lets a partner calling `book` with an API key for this property skip the per-IP limit. |
 | Guests can search by distance | **Settings → Booking Engine** | off | Adds 5/10/25/50 km to the search across properties. |
-| Place lookup | **Settings → Booking Engine** | None | Photon or Nominatim finds the typed place on the map. |
-| Place lookup address | **Settings → Booking Engine** | empty | Your own Photon or Nominatim search address (public https://). |
+| Place lookup | site config `kamra_place_lookup` | none | Photon or Nominatim finds the typed place on the map. Set by whoever runs the server, for the whole site. |
+| Place lookup address | site config `kamra_place_lookup_url` | empty | Your own Photon or Nominatim search address (public https://). |
 | Hold unconfirmed bookings for | **Settings → Front Desk** | 120 min | How long a Pending Payment booking holds its room. |
 
 ## Good to know
@@ -313,4 +320,9 @@ may call both searches. Use one of these for a search service that runs on
 your own server, since every visitor then reaches Kamra from that one IP.
 Only use the IP list behind a proxy that sets `X-Forwarded-For` itself
 (nginx `proxy_set_header X-Forwarded-For $remote_addr;`); otherwise a
-caller can claim an allowed IP.
+caller can claim an allowed IP. The list is checked against the client IP
+Frappe takes from `X-Forwarded-For`, so the proxy in front of Kamra must
+overwrite that header, not add to what the caller sent. The nginx template
+in frappe_docker does this. If you set `UPSTREAM_REAL_IP_ADDRESS` there,
+give it only your own load balancer's address or network, never
+`0.0.0.0/0`: that would trust a client IP any caller can claim.

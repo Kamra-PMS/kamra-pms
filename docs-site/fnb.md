@@ -157,6 +157,14 @@ in their room gives their room number and last name, and Kamra checks that
 they are checked in. A checked-in guest also sees **Order food and drinks**
 on their online check-in page, which orders to their room without typing.
 
+Anyone who knows a room number and the guest's last name could type them,
+so an order sent that way is marked **Room charge not verified** in the
+POS. Call the room to confirm it before you charge it to the room. An order
+sent from the guest's stay page is verified and has no mark. To take room
+orders only from the stay page, switch on **Room charge needs the guest's
+stay link** under **Guest QR ordering** for the outlet. It is off by
+default; table orders are not affected.
+
 ![The guest's order page on a phone for table T4: the menu by section and Your order with two dishes and Send order](/img/fnb/guest-order-page.png)
 
 The order shows in the POS under **Open, not sent to kitchen**, marked
