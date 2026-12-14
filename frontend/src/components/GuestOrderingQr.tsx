@@ -5,13 +5,14 @@
 import { useEffect, useState } from "react"
 import { Printer } from "lucide-react"
 import { call } from "../lib/api"
-import { serverError, type Row } from "../lib/resource"
+import { serverError, updateResource, type Row } from "../lib/resource"
 import { t, useUILanguage } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { Switch } from "./ui/switch"
 
 interface Sheet {
   enabled: boolean
+  room_needs_stay_link?: number
   outlet_name?: string
   url?: string
   qr?: string
@@ -34,6 +35,17 @@ export default function GuestOrderingQr({ row }: { row: Row }) {
       return
     try {
       setSheet(await call<Sheet>("kamra.guest_ordering.set_guest_ordering", { outlet, enable: sheet?.enabled ? 0 : 1 }))
+    } catch (e) {
+      setError(serverError(e))
+    }
+  }
+
+  async function toggleStayLink() {
+    if (!sheet) return
+    const next = sheet.room_needs_stay_link ? 0 : 1
+    try {
+      await updateResource("POS Outlet", outlet, { qr_room_needs_stay_link: next })
+      setSheet({ ...sheet, room_needs_stay_link: next })
     } catch (e) {
       setError(serverError(e))
     }
@@ -75,6 +87,17 @@ export default function GuestOrderingQr({ row }: { row: Row }) {
               : t("Add tables to the outlet to print a code per table.")}</p>
             <Button variant="outline" onClick={print}><Printer className="size-4" />{t("Print QR codes")}</Button>
           </div>
+        </div>
+      )}
+      {sheet?.enabled && (
+        <div className="flex items-start justify-between gap-4 pt-2">
+          <div className="min-w-0">
+            <label htmlFor="qr-room-stay-link" className="text-sm font-medium text-zinc-800">{t("Room charge needs the guest's stay link")}</label>
+            <p className="mt-0.5 max-w-2xl text-xs leading-relaxed text-zinc-500">
+              {t("Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.")}
+            </p>
+          </div>
+          <Switch id="qr-room-stay-link" on={!!sheet.room_needs_stay_link} onToggle={toggleStayLink} />
         </div>
       )}
       {error && <p className="text-xs text-rose-600">{error}</p>}

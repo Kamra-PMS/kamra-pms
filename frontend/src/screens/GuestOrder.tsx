@@ -28,6 +28,8 @@ interface Menu {
   outlet_name: string
   property_name: string
   tables: string[]
+  /** the outlet takes room orders only from the guest's stay link */
+  room_needs_stay_link?: number
   categories: { category: string; items: Dish[] }[]
   modifier_groups: ModGroup[]
   ui_locale: Parameters<typeof adoptUiLocale>[0]
@@ -75,7 +77,8 @@ export default function GuestOrder() {
   const bump = (key: string, by: number) =>
     setCart((c) => c.map((l) => (l.key === key ? { ...l, qty: l.qty + by } : l)).filter((l) => l.qty > 0))
 
-  const placeReady = cart.length > 0 && (where === "table" ? !!table : !!token || (!!roomNo.trim() && !!lastName.trim()))
+  const linkOnly = !token && !!menu?.room_needs_stay_link
+  const placeReady = cart.length > 0 && (where === "table" ? !!table : !!token || (!linkOnly && !!roomNo.trim() && !!lastName.trim()))
 
   async function send() {
     setBusy(true)
@@ -178,7 +181,10 @@ export default function GuestOrder() {
               {menu.tables.map((x) => <option key={x} value={x}>{x}</option>)}
             </select>
           )}
-          {where === "room" && !token && (
+          {where === "room" && linkOnly && (
+            <p className="text-sm text-zinc-600">{t("To order to your room, open this menu from your stay page, or ask the staff.")}</p>
+          )}
+          {where === "room" && !token && !linkOnly && (
             <div className="grid grid-cols-2 gap-2">
               <input className={inputCls} placeholder={t("Room number")} value={roomNo} onChange={(e) => setRoomNo(e.target.value)} />
               <input className={inputCls} placeholder={t("Last name")} value={lastName} onChange={(e) => setLastName(e.target.value)} autoComplete="family-name" />

@@ -7911,5 +7911,10 @@
   "Membership ending: WhatsApp": "Mitgliedschaft endet: WhatsApp",
   "Send it this far ahead": "So weit im Voraus senden",
   "Membership ending: subject": "Mitgliedschaft endet: Betreff",
-  "Membership ending: text": "Mitgliedschaft endet: Text"
+  "Membership ending: text": "Mitgliedschaft endet: Text",
+  "Room charge not verified": "Zimmerbelastung nicht bestätigt",
+  "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "Der Gast hat nur Zimmernummer und Nachnamen angegeben, nicht seinen Aufenthaltslink. Rufen Sie im Zimmer an und bestätigen Sie die Bestellung, bevor Sie sie aufs Zimmer buchen.",
+  "Room charge needs the guest's stay link": "Zimmerbelastung nur über den Aufenthaltslink des Gastes",
+  "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "Aus: Ein Gast kann auch mit Zimmernummer und Nachnamen aufs Zimmer bestellen. Die Kasse markiert diese Bestellungen als nicht bestätigt, damit das Personal vor dem Buchen im Zimmer anruft. Ein: Zimmerbestellungen kommen nur über den Aufenthaltslink des Gastes.",
+  "To order to your room, open this menu from your stay page, or ask the staff.": "Um aufs Zimmer zu bestellen, öffnen Sie dieses Menü über Ihre Aufenthaltsseite oder fragen Sie das Personal."
 }

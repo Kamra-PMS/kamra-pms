@@ -182,6 +182,30 @@ class GuestQrOrderingTestCase(AuditTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			self.place(token=token)
 
+	def test_room_charge_by_name_is_flagged_not_verified(self):
+		by_name = self.place(room_number="UT-QR1", last_name="Rao")["order"]
+		self.assertEqual(frappe.db.get_value("POS Order", by_name, "room_unverified"), 1)
+		from kamra.pos import order_detail
+		self.assertEqual(order_detail(by_name)["room_unverified"], 1)
+		token = "ut-qr-token-verified-0123456789"
+		frappe.db.set_value("Reservation", self.stay.name, "precheckin_token", token)
+		by_link = self.place(token=token)["order"]
+		self.assertEqual(frappe.db.get_value("POS Order", by_link, "room_unverified"), 0)
+		self.assertEqual(frappe.db.get_value("POS Order", self.place(table="T1")["order"],
+		                                     "room_unverified"), 0)
+
+	def test_outlet_can_refuse_room_charges_without_the_stay_link(self):
+		frappe.db.set_value("POS Outlet", self.outlet, "qr_room_needs_stay_link", 1)
+		self.assertEqual(self.as_guest(guest_ordering.guest_menu, self.code)["room_needs_stay_link"], 1)
+		with self.assertRaises(frappe.ValidationError):
+			self.place(room_number="UT-QR1", last_name="Rao")
+		token = "ut-qr-token-linkonly-0123456789"
+		frappe.db.set_value("Reservation", self.stay.name, "precheckin_token", token)
+		o = self.place(token=token)["order"]
+		self.assertEqual(frappe.db.get_value("POS Order", o, "room_unverified"), 0)
+		# tables are not affected
+		self.assertTrue(self.place(table="T1")["ok"])
+
 	def test_staff_accept_sends_the_kot_once(self):
 		order = self.place(table="T1")["order"]
 		kot = guest_ordering.accept_guest_order(order)

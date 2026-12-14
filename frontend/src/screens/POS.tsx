@@ -212,6 +212,8 @@ interface Detail {
   reservation?: string | null
   allergy_note?: string | null
   source?: string | null
+  /** a QR room order proved only by room number and last name, not the stay link */
+  room_unverified?: number
   notes?: string | null
   kot_fired?: number
   /** live lines the kitchen already has: 0 = the captain cancels alone */
@@ -2014,6 +2016,12 @@ export default function POS() {
                         <li className="list-none rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-800">
                           <span className="font-bold">{t("COMPLIMENTARY")}</span>
                           <span className="ms-1">{t("auth")}: {detail.nc_authorized_by}{detail.nc_note ? ` · ${detail.nc_note}` : ""}</span>
+                        </li>
+                      )}
+                      {!!detail.room_unverified && !detail.posted_to_folio && !detail.paid && detail.status !== "Cancelled" && (
+                        <li role="alert" className="list-none rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs text-amber-900">
+                          <p className="font-bold">{t("Room charge not verified")}</p>
+                          <p>{t("The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.")}</p>
                         </li>
                       )}
                       {detail.source === "QR" && detail.status === "Placed" && !detail.kot_fired && (

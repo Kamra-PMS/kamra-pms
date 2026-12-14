@@ -132,16 +132,37 @@ class LocationSearchTestCase(IntegrationTestCase):
 		with patch.dict(frappe.local.conf, {"kamra_place_lookup_allow_private": 1}):
 			self.assertEqual(check_place_lookup_url("http://photon:2322/api"), "http://photon:2322/api")
 
+	def test_place_lookup_is_the_sites_choice_not_a_propertys(self):
+		# a value one property's admin stored (as the old per-property setting
+		# did) must not pick the geocoder every guest's search goes to
+		write_kv(self.a, "place_lookup", "Photon")
+		write_kv(self.a, "place_lookup_url", "https://evil.example.com/api")
+		clear_cache(self.a)
+		with patch.dict(frappe.local.conf, {"kamra_place_lookup": None, "kamra_place_lookup_url": None}):
+			self.assertEqual(public_api._place_lookup(), ("None", ""))
+			with patch.object(public_api, "_lookup_get") as get:
+				self.assertIsNone(public_api._geocode("Panaji " + frappe.generate_hash(length=6)))
+			get.assert_not_called()
+		with patch.dict(frappe.local.conf, {"kamra_place_lookup": "Nominatim",
+		                                    "kamra_place_lookup_url": " https://geo.example.com/search "}):
+			self.assertEqual(public_api._place_lookup(), ("Nominatim", "https://geo.example.com/search"))
+		with patch.dict(frappe.local.conf, {"kamra_place_lookup": "Other",
+		                                    "kamra_place_lookup_url": "https://geo.example.com/search"}):
+			self.assertEqual(public_api._place_lookup(), ("None", ""))
+		# and a hotel's settings page has no such control any more
+		from kamra.settings import save_settings
+		with self.assertRaises(frappe.ValidationError):
+			save_settings(self.a, "booking-engine", {"place_lookup_url": "https://evil.example.com/api"})
+
 	def test_photon_and_nominatim_answers_are_read(self):
-		props = [frappe._dict(name=self.a)]
 		for kind, answer in (
 				("Photon", {"features": [{"geometry": {"coordinates": [73.8, 15.5]}}]}),
 				("Nominatim", [{"lat": "15.5", "lon": "73.8"}])):
 			place = "Panaji " + frappe.generate_hash(length=6)
 			with patch.object(public_api, "_place_lookup", return_value=(kind, "https://geo.example.com/x")), \
 					patch.object(public_api, "_lookup_get", return_value=answer) as get:
-				self.assertEqual(public_api._geocode(place, props), (15.5, 73.8))
-				self.assertEqual(public_api._geocode(place, props), (15.5, 73.8))
+				self.assertEqual(public_api._geocode(place), (15.5, 73.8))
+				self.assertEqual(public_api._geocode(place), (15.5, 73.8))
 			self.assertEqual(get.call_count, 1, "the second ask comes from the cache")
 		with patch.object(public_api, "_place_lookup", return_value=("None", "")):
-			self.assertIsNone(public_api._geocode("Panaji", props))
+			self.assertIsNone(public_api._geocode("Panaji"))
