@@ -22,7 +22,7 @@ from frappe import _
 from frappe.utils import cint, flt, get_datetime, getdate, nowdate
 
 from kamra.authz import require_perm
-from kamra.recreation import as_time, plan_facilities
+from kamra.recreation import as_time, plans_info
 
 SEVERAL = "Memberships (several facilities)"
 
@@ -127,9 +127,10 @@ def _memberships(ctx, paid_only: bool, facility_rule: str) -> list:
 		        "ends_on", "status", "amount", "paid", "payment_mode", "renewed_from",
 		        "creation"],
 		order_by="starts_on asc, creation asc")
+	plans = plans_info(m.plan for m in rows)
 	out = []
 	for m in rows:
-		m["opens"] = plan_facilities(m.plan)
+		m["opens"] = plans.get(m.plan, (0, []))[1]
 		if ctx.facility:
 			if facility_rule == "only" and m.opens != [ctx.facility]:
 				continue
@@ -372,12 +373,12 @@ def _expiring(ctx) -> dict:
 		        "status", "visits_used"], order_by="ends_on asc")
 	renewed = set(frappe.get_all("Recreation Membership", pluck="renewed_from",
 	                             filters={"renewed_from": ["in", [r.name for r in rows] or [""]]}))
+	plans = plans_info(m.plan for m in rows)
 	out = []
 	for m in rows:
-		opens = plan_facilities(m.plan)
+		limit, opens = plans.get(m.plan, (0, []))
 		if ctx.facility and opens and ctx.facility not in opens:
 			continue
-		limit = cint(frappe.db.get_value("Recreation Plan", m.plan, "visit_limit"))
 		out.append({"ends_on": str(m.ends_on), "customer": m.customer, "who": m.customer_name,
 		            "plan_name": m.plan_name, "status": m.status,
 		            "visits_left": max(limit - cint(m.visits_used), 0) if limit else None,
