@@ -43,10 +43,12 @@ export default function RecreationReports({ property, facilities, onError, onRec
   useEffect(() => {
     setData(null)
     if (report === "history" && !customer) return
+    let live = true  // a slower answer for the previous report must not land here
     call<Result>("kamra.recreation_reports.get_report", {
       property, report, from_date: from, to_date: to,
       facility: facility || undefined, customer: customer?.customer,
-    }).then(setData).catch((e) => onError(serverError(e)))
+    }).then((d) => { if (live) setData(d) }).catch((e) => { if (live) onError(serverError(e)) })
+    return () => { live = false }
   }, [property, report, from, to, facility, customer, onError])
 
   useEffect(() => {

@@ -554,8 +554,12 @@ def _bulk_row(property: str, row) -> dict:
 	elif clear:
 		change = "clear"
 
+	if change and change != "clear" and _given(row.get("rate_plan")):
+		# a price is the room type's, for every plan; rate_plan scopes restrictions
+		frappe.throw(_("A price applies to every rate plan. Send rate_plan only with restrictions."),
+		             frappe.ValidationError)
 	restriction = None
-	if _given(row.get("rate_plan")) or any(row.get(f) for f in _RESTRICTION_FIELDS):
+	if any(row.get(f) for f in _RESTRICTION_FIELDS):
 		if not frappe.has_permission("Rate Restriction", "create", ignore_share_permissions=True):
 			frappe.throw(_("Not permitted to add stay restrictions."), frappe.PermissionError)
 		restriction = frappe.get_doc({
@@ -681,7 +685,7 @@ def set_night_occupancy(property: str, nights, single_occupancy_price=None,
 def _is_calendar_restriction(r) -> bool:
 	from kamra.pricing import CALENDAR_SEASON_PREFIX
 	return bool(r.room_type and not r.rate_plan and str(r.start_date) == str(r.end_date)
-	            and str(r.restriction_name or "").startswith(CALENDAR_SEASON_PREFIX)
+	            and str(r.restriction_name or "").startswith((CALENDAR_SEASON_PREFIX, "Sheet · "))
 	            and str(r.restriction_name).endswith(f" · {r.start_date}"))
 
 

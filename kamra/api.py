@@ -7611,10 +7611,11 @@ def tape_chart_hourly(property: str, date: str | None = None):
 	for r in rooms:
 		r["room_type_name"] = rt_names.get(r.room_type, r.room_type)
 
+	from kamra.reservation_state import LIVE_STATUSES
 	rows = frappe.get_all(
 		"Reservation",
 		filters={"property": property, "room": ("is", "set"),
-		         "status": ("in", ["Confirmed", "Checked In"]),
+		         "status": ("in", list(LIVE_STATUSES)),
 		         "check_in_date": ("<=", str(d)),
 		         "check_out_date": (">=", str(d))},
 		fields=["name", "room", "guest", "guest_name", "status", "is_day_use",
