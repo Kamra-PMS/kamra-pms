@@ -507,6 +507,19 @@ class TestRemoteMCP(IntegrationTestCase):
 		resp = self._call(auth, **{"X-Kamra-Property": self.property})
 		self.assertEqual(resp.status_code, 200)
 
+	def test_api_key_accepts_url_encoded_property_header(self):
+		from urllib.parse import quote
+		auth = self._key_user("mcp.agent5@test.local", restrict=False)
+		utf8_prop = "Pousada O Paraíso do Thiago"
+		if not frappe.db.exists("Property", utf8_prop):
+			frappe.get_doc({
+				"doctype": "Property",
+				"property_name": utf8_prop,
+				"currency": "BRL",
+			}).insert(ignore_permissions=True)
+		resp = self._call(auth, **{"X-Kamra-Property": quote(utf8_prop)})
+		self.assertEqual(resp.status_code, 200)
+
 	def test_read_only_token_lists_and_runs_only_reads(self):
 		auth = "Bearer " + self._grant_tokens(
 			"Administrator", scope=mcp_oauth.READ_SCOPE)["access_token"]

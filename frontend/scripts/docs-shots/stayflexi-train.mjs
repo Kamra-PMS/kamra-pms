@@ -42,7 +42,6 @@ async function around(loc, pad = 10, extra = {}) {
 const card = (loc) => loc.locator("xpath=ancestor::div[contains(@class,'rounded')][1]")
 
 const priya = await folioOf("Priya Nair")
-const rohan = await folioOf("Rohan Mehta")
 
 // --- 1. Housekeeping Board: select rooms, the bulk bar ------------------------
 if (want("hk-bulk")) {
