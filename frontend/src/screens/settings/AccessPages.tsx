@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { Copy, KeyRound, Search, UserPlus } from "lucide-react"
+import { Copy, KeyRound, Search, ShieldCheck, Smartphone, UserPlus } from "lucide-react"
 
 import { Badge } from "../../components/ui/badge"
 import { Button } from "../../components/ui/button"
@@ -14,7 +14,11 @@ import {
   cloneRole,
   listStaff,
   resetCashierPin,
+  resetTwoStep,
   saveStaff,
+  setTwoStep,
+  twoStepStatus,
+  type TwoStepStatus,
   setModuleEnabled,
   staffRoles,
   type RoleInfo,
@@ -48,6 +52,106 @@ function lastSeen(d: string | null): { key: string; n?: number; date?: string } 
   }
 }
 
+// --- Sign-in security --------------------------------------------------------
+
+function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus) => void }) {
+  const { t } = useT()
+  const s = props.status
+  const [open, setOpen] = useState(false)
+  const [picked, setPicked] = useState<string[]>([])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const onRoles = s.roles.filter((r) => r.on)
+
+  async function save(enabled: boolean, roles: string[]) {
+    setBusy(true)
+    setError(null)
+    try {
+      props.onChange(await setTwoStep(enabled, roles))
+      setOpen(false)
+    } catch (e) {
+      setError(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Card className="p-4">
+      <div className="flex flex-wrap items-start gap-3">
+        <ShieldCheck className={cn("mt-0.5 size-5", s.enabled ? "text-emerald-600" : "text-zinc-400")} aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-zinc-800">
+            {t("Two-step sign-in")}{" "}
+            <Badge tone={s.enabled ? "green" : "zinc"}>{s.enabled ? t("On") : t("Off")}</Badge>
+          </p>
+          <p className="mt-0.5 text-xs text-zinc-500">
+            {s.enabled
+              ? t("After the password, these roles enter a code from an authenticator app: {roles}.", {
+                  roles: onRoles.map((r) => t(r.label)).join(", "),
+                })
+              : t("After the password, staff enter a 6-digit code from an authenticator app on their phone. A stolen password alone can no longer open your hotel.")}
+          </p>
+          {!s.can_send_email && !s.enabled && (
+            <p className="mt-1 text-xs text-amber-700">
+              {t("Set up outgoing email first: each person's set-up link arrives by email.")}
+            </p>
+          )}
+          {!s.can_change && <p className="mt-1 text-xs text-zinc-400">{t("Only IT can change this.")}</p>}
+        </div>
+        {s.can_change && !open && (
+          <Button
+            variant="outline"
+            disabled={busy || (!s.enabled && !s.can_send_email)}
+            onClick={() => {
+              setPicked(s.enabled ? onRoles.map((r) => r.role) : s.roles.filter((r) => r.suggested).map((r) => r.role))
+              setOpen(true)
+            }}
+          >
+            {s.enabled ? t("Change") : t("Switch on")}
+          </Button>
+        )}
+      </div>
+      {open && (
+        <div className="mt-3 border-t border-zinc-100 pt-3">
+          <p className="text-xs font-medium text-zinc-600">{t("Which roles need a code?")}</p>
+          <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {s.roles.map((r) => (
+              <label key={r.role} className="flex items-center gap-2 text-sm text-zinc-700">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(r.role)}
+                  onChange={(e) =>
+                    setPicked((p) => (e.target.checked ? [...p, r.role] : p.filter((x) => x !== r.role)))
+                  }
+                />
+                {t(r.label)}
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">
+            {t("Each person gets a set-up link by email at their next sign-in, so check that every staff email is a real mailbox first. API keys and connected apps are not affected.")}
+          </p>
+          {error && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{translate(error)}</p>}
+          <div className="mt-3 flex flex-wrap gap-2">
+            <Button disabled={busy || picked.length === 0} onClick={() => save(true, picked)}>
+              {s.enabled ? t("Save") : t("Switch on")}
+            </Button>
+            {s.enabled && (
+              <Button variant="outline" disabled={busy} onClick={() => {
+                if (confirm(t("Switch two-step sign-in off for everyone?"))) save(false, [])
+              }}>
+                {t("Switch off")}
+              </Button>
+            )}
+            <Button variant="outline" disabled={busy} onClick={() => setOpen(false)}>{t("Cancel")}</Button>
+          </div>
+        </div>
+      )}
+    </Card>
+  )
+}
+
 // --- Staff -------------------------------------------------------------------
 
 export function StaffPage() {
@@ -62,6 +166,10 @@ export function StaffPage() {
   const [editing, setEditing] = useState<StaffRow | "new" | null>(null)
   const [copying, setCopying] = useState(false)
   const [notice, setNotice] = useState<string | null>(null)
+  const [twoStep, setTwoStepState] = useState<TwoStepStatus | null>(null)
+  useEffect(() => {
+    twoStepStatus().then(setTwoStepState).catch(() => setTwoStepState(null))
+  }, [])
 
   const load = useCallback(() => {
     listStaff().then(setRows).catch((e) => setError(serverError(e)))
@@ -96,6 +204,7 @@ export function StaffPage() {
 
   return (
     <div className="space-y-4">
+      {twoStep && <TwoStepCard status={twoStep} onChange={setTwoStepState} />}
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-48 flex-1">
           <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
@@ -206,6 +315,26 @@ export function StaffPage() {
                         className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
                       >
                         <KeyRound className="size-4" aria-hidden />
+                      </button>
+                    )}
+                    {twoStep?.enabled && r.editable && r.roles.some((x) => twoStep.roles.some((y) => y.on && y.role === x)) && (
+                      <button
+                        type="button"
+                        title={t("Reset two-step sign-in")}
+                        aria-label={t("Reset two-step sign-in")}
+                        onClick={async () => {
+                          const name = r.full_name || r.email
+                          if (!confirm(t("Reset two-step sign-in for {name}? Use this for a lost or new phone. Their next sign-in emails them a new set-up link.", { name }))) return
+                          try {
+                            await resetTwoStep(r.user)
+                            setNotice(t("Two-step sign-in reset for {name}.", { name }))
+                          } catch (e) {
+                            setError(serverError(e))
+                          }
+                        }}
+                        className="rounded-lg p-2 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+                      >
+                        <Smartphone className="size-4" aria-hidden />
                       </button>
                     )}
                     <Button

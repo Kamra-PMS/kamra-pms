@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react"
 
-import { login, requestPasswordReset, serverError } from "../lib/api"
+import { login, loginWithCode, requestPasswordReset, serverError, type CodeStep } from "../lib/api"
 import { asset } from "../lib/asset"
 import { Button } from "../components/ui/button"
 import { getSiteInfo, versionLabel } from "../lib/siteInfo"
@@ -29,7 +29,9 @@ export default function Login(props: { onSuccess: () => void }) {
   const [pwd, setPwd] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [mode, setMode] = useState<"sign-in" | "forgot">("sign-in")
+  const [mode, setMode] = useState<"sign-in" | "forgot" | "code">("sign-in")
+  const [step, setStep] = useState<CodeStep | null>(null)
+  const [code, setCode] = useState("")
   const [resetSent, setResetSent] = useState(false)
   // Demo accounts only exist on the seeded demo site; hide them elsewhere.
   const [demoMode, setDemoMode] = useState(false)
@@ -51,13 +53,49 @@ export default function Login(props: { onSuccess: () => void }) {
     setBusy(true)
     setError(null)
     try {
-      await login(u, p)
+      const next = await login(u, p)
+      if (next) {
+        // two-step sign-in: the password was right, now the authenticator code
+        setStep(next)
+        setCode("")
+        setMode("code")
+        return
+      }
       // Navigation + the production CSRF re-boot are handled by the /login
       // route (LoginPage.onSuccess).
       sessionStorage.removeItem("kamra_session_ended")
       props.onSuccess()
     } catch {
       setError(t("Wrong email, username, or password."))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  function startAgain() {
+    setMode("sign-in")
+    setStep(null)
+    setCode("")
+    setPwd("")
+  }
+
+  async function submitCode() {
+    if (!step) return
+    setBusy(true)
+    setError(null)
+    try {
+      await loginWithCode(step.tmpId, code.trim())
+      sessionStorage.removeItem("kamra_session_ended")
+      props.onSuccess()
+    } catch (e) {
+      // Frappe keeps the step for three minutes; after that the password is needed again
+      if (/expired/i.test(String((e as { body?: string })?.body ?? (e as Error)?.message ?? ""))) {
+        startAgain()
+        setError(t("That took too long. Sign in again."))
+      } else {
+        setCode("")
+        setError(t("That code is not right. Check the app and try again."))
+      }
     } finally {
       setBusy(false)
     }
@@ -123,7 +161,66 @@ export default function Login(props: { onSuccess: () => void }) {
           </label>
         </div>
 
-        {mode === "sign-in" ? (
+        {mode === "code" ? (
+        <form
+          className="space-y-3 rounded border border-[#E2E8F0] bg-[#ffffff] p-6"
+          onSubmit={(e) => {
+            e.preventDefault()
+            submitCode()
+          }}
+        >
+          <h1 className="text-base font-semibold text-[#1C3F38]">{t("Enter the 6-digit code")}</h1>
+          <p className="text-sm text-[#6f7a71]">
+            {step?.mailFailed
+              ? t("We could not email your set-up link. Ask your hotel admin to check the site's email settings.")
+              : step?.firstTime
+              ? t("First time here: we emailed you a link to set up your authenticator app. Open it, scan the QR code, then enter the code the app shows. Keep this page open.")
+              : t("Open your authenticator app and enter the code it shows for Kamra.")}
+          </p>
+          <label className="block">
+            <span className="mb-1 block text-xs font-medium text-[#3f4941]">{t("Code")}</span>
+            <input
+              className={inputCls + " text-center text-lg tracking-[0.4em]"}
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]*"
+              maxLength={6}
+              autoFocus
+              dir="ltr"
+              value={code}
+              onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
+            />
+          </label>
+
+          {error && (
+            <div className="rounded border border-[#ffdad6] bg-[#fff8f7] px-3 py-2 text-sm text-[#93000a]" role="alert">
+              {translate(error)}
+            </div>
+          )}
+
+          <Button
+            className="w-full justify-center rounded bg-[#1E7B4F] py-2 text-white hover:bg-[#00613a] focus-visible:outline-[#1E7B4F]"
+            disabled={busy || code.length !== 6}
+            type="submit"
+          >
+            {busy ? t("Signing in...") : t("Sign in")}
+          </Button>
+          <p className="text-center text-xs text-[#6f7a71]">
+            {t("Lost your phone? Ask your hotel admin to reset two-step sign-in for you.")}
+          </p>
+          <button
+            type="button"
+            className="w-full text-center text-sm text-[#6f7a71] hover:text-[#1E7B4F]"
+            onClick={() => {
+              startAgain()
+              setError(null)
+            }}
+          >
+            {t("Start again")}
+          </button>
+        </form>
+        ) : mode === "sign-in" ? (
         <form
           className="space-y-3 rounded border border-[#E2E8F0] bg-[#ffffff] p-6"
           onSubmit={(e) => {

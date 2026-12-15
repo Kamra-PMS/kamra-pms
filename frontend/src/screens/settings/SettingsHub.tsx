@@ -55,6 +55,7 @@ import { LanguagesPage } from "./LanguagesPage"
 import { McpAccessPage } from "./McpAccessPage"
 import { ModulePage, Switch, type OptionSources } from "./ModulePage"
 import { UsageReportingPage } from "./UsageReportingPage"
+import { RolesPage } from "./RolesPage"
 import { WebhooksPage } from "./WebhooksPage"
 
 
@@ -92,6 +93,9 @@ const CUSTOM_PAGES: CustomPage[] = [
   { id: "staff", title: "Staff & access", group: "access", icon: Users,
     description: "Who can sign in, what each person can do and which properties they reach.",
     keywords: "users people invite roles permissions deactivate cashier pin reset team employees matrix rights" },
+  { id: "roles", title: "Roles & permissions", group: "access", icon: ShieldCheck,
+    description: "What each role may do, and your own roles.",
+    keywords: "role permission rbac rights matrix concierge custom role approve void who can agent ai" },
   { id: "modules", title: "Modules", group: "access", icon: ToggleRight,
     description: "Switch off the parts of Kamra this property doesn't run.",
     keywords: "apps enable disable switch off restaurant banquets events housekeeping" },
@@ -523,8 +527,7 @@ function CustomPageBody({
     case "staff":
       return <StaffPage />
     case "roles":
-      // Roles live in Desk (Role Permission Manager); assignment is on Staff & access.
-      return <Navigate to="/settings/staff" replace />
+      return <RolesPage />
     case "modules":
       return <ModulesPage modules={schema.modules} canToggle={schema.is_admin} onChanged={onModulesChanged} />
     case "payments":
