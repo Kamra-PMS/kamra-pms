@@ -470,9 +470,7 @@ del _room, _event, _current
 # ------------------------------
 #
 # Specify custom mixins to extend the standard doctype controller.
-# extend_doctype_class = {
-# 	"Task": "kamra.custom.task.CustomTaskMixin"
-# }
+extend_doctype_class = {"File": "kamra.authz.GuestFile"}
 
 # Overriding Methods
 # ------------------------------
@@ -484,6 +482,9 @@ override_whitelisted_methods = {
 		"kamra.setup_guard.setup_complete",
 	"frappe.desk.page.setup_wizard.setup_wizard.initialize_system_settings_and_user":
 		"kamra.setup_guard.initialize_system_settings_and_user",
+	# Frappe's zip doesn't ask File.is_downloadable (its current and old name)
+	"frappe.core.api.file.zip_files": "kamra.authz.zip_files",
+	"frappe.core.doctype.file.file.zip_files": "kamra.authz.zip_files",
 }
 #
 # each overriding function accepts a `data` argument;

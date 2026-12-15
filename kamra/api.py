@@ -4824,11 +4824,14 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 	now = frappe.db.get_value("Guest", new, ["full_name", "phone"], as_dict=True)
 	res.guest, res.guest_name = new, now.full_name
 	# a link or form the old guest already used must not carry over to the new one
+	# (db_set: few roles write these two on the form, and the history every
+	# reader of the booking gets must not hold them)
 	if res.get("precheckin_token"):
-		res.precheckin_token = frappe.generate_hash(length=32)
+		res.db_set("precheckin_token", frappe.generate_hash(length=32), update_modified=False)
 	if res.get("precheckin_status") in ("Submitted", "Verified"):
+		res.db_set("precheckin_signature", None, update_modified=False)
 		res.update({"precheckin_status": "Not Started", "precheckin_on": None,
-		            "precheckin_signature": None, "precheckin_consent": 0,
+		            "precheckin_consent": 0,
 		            "precheckin_verified_by": None, "precheckin_verified_on": None})
 	res.precheckin_link_sent = None
 	# the people the old guest listed in online check-in leave with them, unless
@@ -5218,6 +5221,12 @@ def _stay_balance(reservation: str) -> dict:
 		"source": "none"}
 
 
+def _sends_precheckin_link() -> bool:
+	"""Whether the user may have a guest's self check-in link, which opens
+	their data without a login: whoever may send it (send_precheckin_link)."""
+	return bool(frappe.has_permission("Reservation", "handle_stays", ignore_share_permissions=True))
+
+
 @frappe.whitelist()
 @require_perm("Property", "view_snapshot")
 def front_desk_snapshot(property: str | None = None, date: str | None = None):
@@ -5258,7 +5267,10 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 	# payment state per stay - the same rules as the reservation drawer
 	all_rows = arrivals + departures + in_house
 	money = _stay_balances([r.name for r in all_rows])
+	link = _sends_precheckin_link()
 	for r in all_rows:
+		if not link:
+			r["precheckin_token"] = None
 		m = money.get(r.name) or {}
 		r["paid_total"] = m.get("paid", 0.0)
 		r["balance_due"] = m.get("due", 0.0)
@@ -5560,7 +5572,7 @@ def reservation_detail(reservation: str):
 			 "demand_premium_pct": float(n.demand_premium_pct or 0)}
 			for n in res.stay_night_rows()],  # see Reservation.whole_price_change
 		"precheckin_status": res.precheckin_status,
-		"precheckin_token": res.get("precheckin_token"),
+		"precheckin_token": res.get("precheckin_token") if _sends_precheckin_link() else None,
 		# the scan itself is never in this payload - id_document is only the
 		# private path, fetched separately through id_document_image so one
 		# role gate governs who ever sees the picture
@@ -11128,7 +11140,7 @@ def my_connector_credentials(property: str):
 
 
 @frappe.whitelist()
-@require_perm("Property", "use_settings")
+@require_perm("Reservation", "view_stays")
 def linked_records(doctype: str, name: str):
 	"""The connective tissue: for any record, everything it's attached to -
 	guest, reservation(s), folio(s), company, group, event - so every screen

@@ -140,7 +140,11 @@ def _strict_scope() -> bool:
 def property_query_conditions(user: str | None = None, doctype: str | None = None) -> str:
 	"""permission_query_conditions hook for property-linked doctypes. Only
 	under strict scope: a user without Property permissions then lists none,
-	not every hotel. Otherwise Frappe's own User Permissions apply as before."""
+	not every hotel. Otherwise Frappe's own User Permissions apply as before.
+	A role that holds only `select` on Reservation (housekeeping: Frappe wants
+	it on the row of a Permission Type) lists no booking."""
+	if doctype == "Reservation" and frappe.only_has_select_perm(doctype, user=user):
+		return "1=0"
 	if not _strict_scope() or not doctype:
 		return ""
 	allowed = restricted_properties(user)
@@ -319,6 +323,38 @@ def guest_has_permission(doc, ptype: str | None = None, user: str | None = None,
 	props = set(frappe.get_all("Reservation", filters={"guest": doc.name},
 	                           pluck="property", distinct=True))
 	return not props or bool(props & allowed)
+
+
+# The permission that opens a guest's ID scans and photos on screen, by the
+# record they hang from (api.id_document_image, guest_documents.guest_file).
+_GUEST_FILES = {"Reservation": "handle_stays", "Guest": "handle_guests"}
+
+
+class GuestFile:
+	"""Mixed into Frappe's File (hooks.extend_doctype_class). Frappe gives a
+	private file to whoever reads the record it hangs from; a guest's ID scan
+	is only for who may open it on screen."""
+
+	def is_downloadable(self):
+		needs = self.is_private and _GUEST_FILES.get(self.attached_to_doctype)
+		return bool(super().is_downloadable() and (not needs or frappe.has_permission(
+			self.attached_to_doctype, needs, ignore_share_permissions=True)))
+
+	def validate_private_file_access(self):
+		"""A File row of one's own, with the address of the scan, is no way in."""
+		super().validate_private_file_access()
+		rows = self.file_url and frappe.get_all("File", pluck="name", filters={
+			"file_url": self.file_url, "is_private": 1, "name": ["!=", self.name or ""]})
+		if rows and not any(frappe.get_doc("File", row).is_downloadable() for row in rows):
+			raise frappe.PermissionError
+
+
+@frappe.whitelist()
+def zip_files(files: str):
+	"""Frappe's zip of several files, with only those the user may download."""
+	from frappe.core.api.file import zip_files as frappe_zip
+	names = [f for f in frappe.parse_json(files) if isinstance(f, str)]
+	return frappe_zip(frappe.as_json([f for f in names if frappe.get_doc("File", f).is_downloadable()]))
 
 
 def itinerary_query_conditions(user: str | None = None, doctype: str | None = None) -> str:

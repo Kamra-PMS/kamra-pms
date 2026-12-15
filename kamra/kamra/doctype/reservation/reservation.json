@@ -403,7 +403,8 @@
    "fieldname": "key_cards",
    "fieldtype": "Small Text",
    "label": "Key Card Numbers",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 1
   },
   {
    "default": "1",
@@ -593,7 +594,8 @@
    "fieldtype": "Data",
    "hidden": 1,
    "label": "Pre-checkin Token",
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "default": "Not Started",
@@ -614,7 +616,8 @@
    "fieldtype": "Long Text",
    "label": "Pre-check-in Signature",
    "read_only": 1,
-   "description": "Guest e-signature (data URL) from self check-in"
+   "description": "Guest e-signature (data URL) from self check-in",
+   "permlevel": 1
   },
   {
    "fieldname": "precheckin_consent",
@@ -628,7 +631,8 @@
    "label": "ID Document",
    "read_only": 1,
    "no_copy": 1,
-   "description": "The guest's ID scan for THIS stay. Always private: it is served only to staff who can read this booking, never over a public /files/ URL. Attached to the reservation, not the guest profile, so a repeat guest's other live stay keeps its own copy."
+   "description": "The guest's ID scan for THIS stay. Always private: it is served only to staff who handle bookings, never over a public /files/ URL. Attached to the reservation, not the guest profile, so a repeat guest's other live stay keeps its own copy.",
+   "permlevel": 1
   },
   {
    "fieldname": "id_document_source",
@@ -1022,7 +1026,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-12 12:00:00.000000",
+ "modified": "2026-12-15 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",
@@ -1105,12 +1109,9 @@
    "view_stays": 1
   },
   {
-   "email": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
    "role": "Housekeeping",
-   "follow_instructions": 1
+   "follow_instructions": 1,
+   "select": 1
   },
   {
    "create": 1,
@@ -1127,12 +1128,9 @@
    "view_stays": 1
   },
   {
-   "email": 1,
-   "print": 1,
-   "read": 1,
-   "report": 1,
    "role": "Housekeeping Supervisor",
-   "follow_instructions": 1
+   "follow_instructions": 1,
+   "select": 1
   },
   {
    "read": 1,
@@ -1142,6 +1140,30 @@
    "check_in_out": 1,
    "guided_check_in": 1,
    "set_room_charges": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Hotel Admin",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Front Desk",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Kamra Agent",
+   "write": 1
   }
  ],
  "row_format": "Dynamic",
