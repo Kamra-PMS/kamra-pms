@@ -5,6 +5,7 @@ import {
   getCurrentProperty,
   isNetworkError,
   logout,
+  pickOwnProperty,
   uploadTo,
   whoami,
 } from "../lib/api"
@@ -103,7 +104,14 @@ export default function HkApp() {
 
   const checkAuth = () =>
     whoami()
-      .then((w) => {
+      .then(async (w) => {
+        // before anything is asked for: a phone that only ever opened this
+        // screen holds no hotel yet. No network: retried below with the sign-in
+        // check. Any other refusal keeps the hotel this phone holds.
+        if (w.user !== "Guest")
+          await pickOwnProperty().catch((e) => {
+            if (isNetworkError(e)) throw e
+          })
         setSupervisor(
           w.user === "Administrator" ||
             hasPerm(w.can ?? null, w.roles ?? [], "Housekeeping Task", "supervise", SUPERVISOR_ROLES),

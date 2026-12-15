@@ -41,18 +41,35 @@ def act_as(user: str):
 	set_user(me) afterwards keeps the user but not the rest, and Frappe's
 	after-request Session.update() then caches that wiped record under the
 	real sid: the staff member's next call resolves to "User None" and the
-	SPA drops to the login screen. Snapshot and restore the session instead."""
+	SPA drops to the login screen. Snapshot and restore the session instead.
+
+	A switched-off (or deleted) user is refused: nothing runs as them."""
+	from kamra.session_guard import user_is_active
+	if not user_is_active(user):
+		frappe.throw(_("User {0} is disabled").format(user), frappe.AuthenticationError)
 	session = frappe.local.session
 	saved = dict(session)
 	form_dict = frappe.local.form_dict
+	# who the block runs for: a payment taken inside goes on that person's
+	# own till (cashier._till_owner). The outermost caller wins when nested.
+	on_behalf = frappe.flags.kamra_on_behalf_of
+	frappe.flags.kamra_on_behalf_of = on_behalf or saved.get("user")
 	frappe.set_user(user)  # nosemgrep: frappe-setuser -- callers authorize first and scope what runs as this user
 	try:
 		yield
 	finally:
+		frappe.flags.kamra_on_behalf_of = on_behalf
 		frappe.set_user(saved.get("user"))  # nosemgrep: frappe-setuser -- restoring the caller's own user
 		session.clear()
 		session.update(saved)
 		frappe.local.form_dict = form_dict
+
+
+# Frappe's background jobs that save records the way a Desk edit does
+GENERIC_EDIT_JOBS = frozenset({
+	"frappe.desk.doctype.bulk_update.bulk_update._bulk_action",
+	"frappe.core.doctype.data_import.data_import.start_import",
+})
 
 
 def generic_edit() -> bool:
@@ -60,14 +77,26 @@ def generic_edit() -> bool:
 	Desk save, /api/resource, /api/v2/document, frappe.client.* - and not a
 	Kamra endpoint. A controller asks this to keep what only Kamra's code may
 	write (the money on a bill, the till's records) out of reach of a plain
-	edit, whatever DocPerm the role holds. Jobs, the console and tests have
-	no request and are never one."""
+	edit, whatever DocPerm the role holds. Frappe's bulk edit (20+ records)
+	and Data Import run as background jobs and are one too; Kamra's own jobs,
+	the console and tests are not."""
+	# execute_job sets frappe.local.job for every RQ job, with the dotted name
+	# of the function it runs; frappe.destroy() clears it after the job.
+	job = getattr(frappe.local, "job", None)
+	if job:
+		return job.get("method") in GENERIC_EDIT_JOBS
 	request = getattr(frappe.local, "request", None)
 	if not request:
 		return False
 	path = str(getattr(request, "path", "") or "")
+	cmd = str(frappe.form_dict.get("cmd") or "")
+	if cmd == "run_doc_method":
+		# a Desk form button; the Bulk Update tool edits under 20 records this way
+		docs = frappe.form_dict.get("docs")
+		docs = frappe.parse_json(docs) if isinstance(docs, str) else docs
+		return (frappe.form_dict.get("dt") or (docs or {}).get("doctype")) == "Bulk Update"
 	# /api/v2/method/<name> does not set cmd, so the path is read as well
-	return (str(frappe.form_dict.get("cmd") or "").startswith("frappe.")
+	return (cmd.startswith("frappe.")
 	        or "/method/frappe." in path
 	        or path.startswith(("/api/resource/", "/api/v1/resource/", "/api/v2/document/")))
 
@@ -138,10 +167,46 @@ def _strict_scope() -> bool:
 	return bool(cint(frappe.conf.get("kamra_strict_property_scope")))
 
 
+# Housekeeping reads bookings to prepare rooms where the property allows it
+# (setting hk_sees_bookings, on by default). The guest's ID scan, signature,
+# key cards and check-in link are permlevel 1 and never theirs.
+HOUSEKEEPING = frozenset({"Housekeeping", "Housekeeping Supervisor"})
+
+
+def _housekeeping_only(user: str | None = None) -> bool:
+	"""The user reads bookings through a housekeeping role and no other."""
+	roles = set(frappe.get_roles(user))
+	return bool(roles & HOUSEKEEPING) and not (roles & perm_roles("Reservation", "read")) - HOUSEKEEPING
+
+
+def housekeeping_sees_bookings(property: str | None) -> bool:
+	from kamra.settings import get_setting
+	return bool(cint(get_setting(property, "hk_sees_bookings")))
+
+
 def property_query_conditions(user: str | None = None, doctype: str | None = None) -> str:
 	"""permission_query_conditions hook for property-linked doctypes. Only
 	under strict scope: a user without Property permissions then lists none,
-	not every hotel. Otherwise Frappe's own User Permissions apply as before."""
+	not every hotel. Otherwise Frappe's own User Permissions apply as before.
+	A role that holds only `select` on Reservation (Frappe wants it on the row
+	of a Permission Type) lists no booking; housekeeping lists none at a
+	property that keeps bookings from it (hk_sees_bookings off)."""
+	scope = _property_scope(user, doctype)
+	if doctype != "Reservation":
+		return scope
+	if frappe.only_has_select_perm(doctype, user=user):
+		return "1=0"
+	if not _housekeeping_only(user):
+		return scope
+	# ponytail: one settings read per property; fine for a chain's handful of hotels
+	shut = [p for p in frappe.get_all("Property", pluck="name") if not housekeeping_sees_bookings(p)]
+	if not shut:
+		return scope
+	hidden = f"`tabReservation`.`property` NOT IN ({', '.join(frappe.db.escape(p) for p in shut)})"
+	return f"{hidden} AND {scope}" if scope else hidden
+
+
+def _property_scope(user: str | None, doctype: str | None) -> str:
 	if not _strict_scope() or not doctype:
 		return ""
 	allowed = restricted_properties(user)
@@ -168,7 +233,12 @@ def copilot_query_conditions(user: str | None = None, doctype: str | None = None
 def property_has_permission(doc, ptype: str | None = None, user: str | None = None,
                             debug: bool = False) -> bool:
 	"""has_permission hook matching property_query_conditions for single
-	records. Frappe treats a falsy return as a deny."""
+	records. Frappe treats a falsy return as a deny. Housekeeping opens no
+	booking of a property that keeps bookings from it (select, the link's
+	title, stays)."""
+	if (doc.doctype == "Reservation" and ptype != "select" and _housekeeping_only(user)
+	        and not housekeeping_sees_bookings(doc.get("property"))):
+		return False
 	if not _strict_scope():
 		return True
 	allowed = restricted_properties(user)
@@ -322,6 +392,38 @@ def guest_has_permission(doc, ptype: str | None = None, user: str | None = None,
 	return not props or bool(props & allowed)
 
 
+# The permission that opens a guest's ID scans and photos on screen, by the
+# record they hang from (api.id_document_image, guest_documents.guest_file).
+_GUEST_FILES = {"Reservation": "handle_stays", "Guest": "handle_guests"}
+
+
+class GuestFile:
+	"""Mixed into Frappe's File (hooks.extend_doctype_class). Frappe gives a
+	private file to whoever reads the record it hangs from; a guest's ID scan
+	is only for who may open it on screen."""
+
+	def is_downloadable(self):
+		needs = self.is_private and _GUEST_FILES.get(self.attached_to_doctype)
+		return bool(super().is_downloadable() and (not needs or frappe.has_permission(
+			self.attached_to_doctype, needs, ignore_share_permissions=True)))
+
+	def validate_private_file_access(self):
+		"""A File row of one's own, with the address of the scan, is no way in."""
+		super().validate_private_file_access()
+		rows = self.file_url and frappe.get_all("File", pluck="name", filters={
+			"file_url": self.file_url, "is_private": 1, "name": ["!=", self.name or ""]})
+		if rows and not any(frappe.get_doc("File", row).is_downloadable() for row in rows):
+			raise frappe.PermissionError
+
+
+@frappe.whitelist()
+def zip_files(files: str):
+	"""Frappe's zip of several files, with only those the user may download."""
+	from frappe.core.api.file import zip_files as frappe_zip
+	names = [f for f in frappe.parse_json(files) if isinstance(f, str)]
+	return frappe_zip(frappe.as_json([f for f in names if frappe.get_doc("File", f).is_downloadable()]))
+
+
 def itinerary_query_conditions(user: str | None = None, doctype: str | None = None) -> str:
 	"""permission_query_conditions hook for Itinerary. A trip has no property
 	of its own; a restricted user sees it only when every leg is at a
@@ -353,14 +455,22 @@ def itinerary_has_permission(doc, ptype: str | None = None, user: str | None = N
 
 
 def _values(value) -> list[str]:
-	if isinstance(value, str) and value.startswith("["):
+	"""The record names in a scoped argument, read the way the endpoints read
+	it (json.loads skips leading whitespace). Anything that is not a name or a
+	list of names is refused: an item this guard skipped, the endpoint could
+	still load (get_doc takes a filter dict too)."""
+	if isinstance(value, str) and value.lstrip()[:1] in ("[", "{"):
 		try:
 			value = json.loads(value)
 		except ValueError:
 			return [value]
-	if isinstance(value, (list, tuple)):
-		return [v for v in value if isinstance(v, str)]
-	return [value] if isinstance(value, str) else []
+	if value is None:
+		return []
+	items = value if isinstance(value, (list, tuple)) else [value]
+	# a number is a name too (a JSON body may send one); a dict, list or bool is not
+	if not all(isinstance(v, (str, int, float)) and not isinstance(v, bool) for v in items):
+		frappe.throw("Pass record names only.", frappe.PermissionError)
+	return [str(v) for v in items]
 
 
 def _enforce_property_scope(fn, args, kwargs, scope: dict):
