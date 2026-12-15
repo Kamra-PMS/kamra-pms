@@ -1030,7 +1030,7 @@
         "kamra.api.hk_upload_media"
        ]
       },
-      "description": "Attach a completion photo/video (proof of clean) to a housekeeping task.\n\nUploaded from the housekeeper's phone while the room is being serviced. Stored\npublic and attached to the task, so it stays with the record after the task\ncloses and drops out of the live queue.",
+      "description": "Attach a completion photo/video (proof of clean) to a housekeeping task.\n\nUploaded from the housekeeper's phone while the room is being serviced. Stored\nprivate and attached to the task, so it stays with the record after the task\ncloses and drops out of the live queue; the viewers read it through the\nsession (File permission follows the task's, per property).",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"task\": \"<task>\"\n}",
@@ -6599,7 +6599,7 @@
         "kamra.api.my_connector_credentials"
        ]
       },
-      "description": "Personal MCP credentials for connecting Claude (or any MCP client)\nAS YOURSELF. The key acts with exactly your roles - Frappe enforces the\nsame gates as the UI, so a front-desk connection can do front-desk\nthings and nothing more. Regenerating invalidates the old secret.\n\nPlatform-wide / service keys stay on the Developers page (IT admin).",
+      "description": "Personal MCP credentials for connecting Claude (or any MCP client)\nAS YOURSELF. The key acts with exactly your roles - Frappe enforces the\nsame gates as the UI, so a front-desk connection can do front-desk\nthings and nothing more. Regenerating invalidates the old key.\n\nThe key works on /mcp only (kamra.mcp_http.connector_key_only_on_mcp):\nit never asks for a two-step code, so on the REST API it would be a way\nround two-step sign-in. It expires after 90 days, and a password change\nor reset clears it (kamra.mcp_oauth.revoke_on_password_change).\n\nPlatform-wide / service keys stay on the Developers page (IT admin).",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\"\n}",
@@ -8196,10 +8196,10 @@
         "kamra.pos.deliver_order"
        ]
       },
-      "description": "Order served - moves to Delivered, which posts it to the room folio\n(controller) when there's a linked stay.",
+      "description": "Order served - moves to Delivered, which posts it to the room folio\n(controller) when there's a linked stay.\n\nA guest QR order flagged room_unverified posts to the room only with\nroom_confirmed=1 from a staff member (not an agent): they called the room.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"order\": \"ORD-2026-00001\"\n}",
+       "raw": "{\n  \"order\": \"ORD-2026-00001\",\n  \"room_confirmed\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -16765,7 +16765,7 @@
         "kamra.channel_manager.webhook"
        ]
       },
-      "description": "One URL per connection:\n/api/method/kamra.channel_manager.webhook?connection=CMC-00001\nAuthenticated by the connection's webhook secret (X-Webhook-Secret\nheader or `secret` in the payload)."
+      "description": "One URL per connection:\n/api/method/kamra.channel_manager.webhook?connection=CMC-00001\nAuthenticated by the connection's webhook secret, in the X-Webhook-Secret\nheader only: a secret in the URL or body ends up in access logs."
      }
     },
     {
@@ -24828,7 +24828,7 @@
         "kamra.public_api.hosting_enquiry"
        ]
       },
-      "description": "Hosting / implementation enquiry from kamrapms.com. Stored first (a lead is\nnever lost even without SMTP), then a best-effort email to the team.\n\nLeads are System Manager\u2013only and purged after\n``hosting_enquiry_retention_months`` (default 24) unless status is Won.",
+      "description": "Hosting / implementation enquiry from kamrapms.com. Stored first (a lead is\nnever lost even without SMTP), then a best-effort email to the team.\n\nLeads are System Manager\u2013only and purged after\n``hosting_enquiry_retention_months`` (default 24) unless status is Won.\n\nOpen only where site config ``kamra_hosting_enquiry`` is set (kamrapms.com):\na hotel's own site takes no leads for Kamra.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"full_name\": \"A. Guest\",\n  \"email\": \"guest@example.com\",\n  \"phone\": \"+91 90000 00000\",\n  \"property_name\": \"\",\n  \"rooms\": 0,\n  \"city\": \"\",\n  \"message\": \"\",\n  \"country\": \"\",\n  \"interest\": \"\"\n}",

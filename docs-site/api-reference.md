@@ -423,8 +423,9 @@ set_housekeeping_status applies to Inspected / Ready.
 Attach a completion photo/video (proof of clean) to a housekeeping task.
 
 Uploaded from the housekeeper's phone while the room is being serviced. Stored
-public and attached to the task, so it stays with the record after the task
-closes and drops out of the live queue.
+private and attached to the task, so it stays with the record after the task
+closes and drops out of the live queue; the viewers read it through the
+session (File permission follows the task's, per property).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -2995,7 +2996,12 @@ agent turns "30 rooms + a 200-pax wedding on Dec 12" into a proposal.
 Personal MCP credentials for connecting Claude (or any MCP client)
 AS YOURSELF. The key acts with exactly your roles - Frappe enforces the
 same gates as the UI, so a front-desk connection can do front-desk
-things and nothing more. Regenerating invalidates the old secret.
+things and nothing more. Regenerating invalidates the old key.
+
+The key works on /mcp only (kamra.mcp_http.connector_key_only_on_mcp):
+it never asks for a two-step code, so on the REST API it would be a way
+round two-step sign-in. It expires after 90 days, and a password change
+or reset clears it (kamra.mcp_oauth.revoke_on_password_change).
 
 Platform-wide / service keys stay on the Developers page (IT admin).
 
@@ -3615,9 +3621,13 @@ it; drop it from the display. The void itself stays on the order.
 Order served - moves to Delivered, which posts it to the room folio
 (controller) when there's a linked stay.
 
+A guest QR order flagged room_unverified posts to the room only with
+room_confirmed=1 from a staff member (not an agent): they called the room.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `order` | yes |  |
+| `room_confirmed` | no | `0` |
 
 ### `kamra.pos.pay_order`
 
@@ -6992,8 +7002,8 @@ one call per kind, through the same cap and retries (kamra.channel_ari).
 
 One URL per connection:
 /api/method/kamra.channel_manager.webhook?connection=CMC-00001
-Authenticated by the connection's webhook secret (X-Webhook-Secret
-header or `secret` in the payload).
+Authenticated by the connection's webhook secret, in the X-Webhook-Secret
+header only: a secret in the URL or body ends up in access logs.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -10177,6 +10187,9 @@ never lost even without SMTP), then a best-effort email to the team.
 
 Leads are System Manager-only and purged after
 ``hosting_enquiry_retention_months`` (default 24) unless status is Won.
+
+Open only where site config ``kamra_hosting_enquiry`` is set (kamrapms.com):
+a hotel's own site takes no leads for Kamra.
 
 | Param | Required | Default |
 | --- | --- | --- |

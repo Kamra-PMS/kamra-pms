@@ -194,6 +194,25 @@ class GuestQrOrderingTestCase(AuditTestCase):
 		self.assertEqual(frappe.db.get_value("POS Order", self.place(table="T1")["order"],
 		                                     "room_unverified"), 0)
 
+	def test_unverified_room_order_posts_only_once_staff_confirm_it(self):
+		from unittest.mock import patch
+
+		from kamra import pos
+		order = self.place(room_number="UT-QR1", last_name="Rao")["order"]
+		guest_ordering.accept_guest_order(order)
+		with self.assertRaises(frappe.ValidationError):
+			pos.deliver_order(order)
+		self.assertFalse(frappe.db.get_value("POS Order", order, "posted_to_folio"))
+		# an agent can't say it called the room
+		with self.assertRaises(frappe.PermissionError):
+			pos.deliver_order(order, room_confirmed=1)
+		with patch("kamra.authz.is_agent_identity", return_value=False):
+			out = pos.deliver_order(order, room_confirmed=1)
+		self.assertTrue(out["posted_to_folio"])
+		self.assertEqual(frappe.db.get_value("POS Order", order, "room_unverified"), 0)
+		self.assertTrue(frappe.db.exists("Agent Action Log", {
+			"action_type": "pos_room_order_confirmed", "reference_name": order}))
+
 	def test_outlet_can_refuse_room_charges_without_the_stay_link(self):
 		frappe.db.set_value("POS Outlet", self.outlet, "qr_room_needs_stay_link", 1)
 		self.assertEqual(self.as_guest(guest_ordering.guest_menu, self.code)["room_needs_stay_link"], 1)

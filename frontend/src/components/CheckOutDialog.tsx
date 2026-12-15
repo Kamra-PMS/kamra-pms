@@ -122,6 +122,8 @@ interface PendingBill {
   status: string
   amount: number
   complimentary: boolean
+  /** a guest QR order on room number + last name: confirm it before posting */
+  room_unverified?: boolean
   /** the operator's role may act on it (POS or laundry endpoints) */
   can_act: boolean
   can_post_to_room: boolean
@@ -615,7 +617,11 @@ export default function CheckOutDialog(props: {
   function postToRoom(b: PendingBill) {
     return run(async () => {
       if (b.kind === "pos") {
-        await call("kamra.pos.deliver_order", { order: b.name })
+        // the guest is at the desk: they confirm the QR room order in person
+        if (b.room_unverified && !b.complimentary &&
+            !window.confirm(t("This room order was sent from the QR menu without the stay link. Did the guest confirm they ordered it?")))
+          return
+        await call("kamra.pos.deliver_order", { order: b.name, room_confirmed: b.room_unverified ? 1 : 0 })
         return
       }
       // handing the bag back: every piece is back, then it bills the stay

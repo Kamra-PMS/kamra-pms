@@ -17,8 +17,10 @@ worker stops there. A failed send is recorded and not retried.
 
 These are service messages about a booking, not marketing: a guest who
 replied STOP still gets them (see whatsapp._consent_keyword). Who gets them
-follows the stay's contact preference: the guest, the booker or both. Kamra
-keeps no booker email, so a booker-only stay gets WhatsApp only.
+follows the stay's contact preference: the guest, the booker or both. The
+only booker email Kamra keeps is the one typed on the booking page when the
+matched profile had none (booked_by_email), so most booker-only stays get
+WhatsApp only.
 
 WhatsApp on Meta's Cloud API may only start a chat with an approved template,
 so there the template named on the WhatsApp connection is sent with fixed
@@ -174,8 +176,11 @@ def recipients(res, channel: str) -> list[str]:
 		if res.guest else None
 	g = g or frappe._dict()
 	if channel == "Email":
-		email = (g.email or "").strip()
-		return [email] if pref != "Booker" and email and validate_email_address(email) else []
+		email = (g.email or "").strip() if pref != "Booker" else ""
+		# the address typed on the booking page when the profile it matched
+		# had none: for this stay only, never stored on the profile
+		email = email or (res.get("booked_by_email") or "").strip()
+		return [email] if email and validate_email_address(email) else []
 	phones = []
 	if pref != "Booker" and g.phone:
 		phones.append(g.phone)

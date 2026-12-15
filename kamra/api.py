@@ -124,9 +124,11 @@ def generate_api_key():
 	user = frappe.session.user
 	if user == "Guest":
 		frappe.throw("Sign in to generate an API key.")
+	from kamra.mcp_http import CONNECTOR_KEY_PREFIX
 	doc = frappe.get_doc("User", user)
 	api_secret = frappe.generate_hash(length=15)
-	if not doc.api_key:
+	# a personal MCP connector key works on /mcp only: replace it
+	if not doc.api_key or doc.api_key.startswith(CONNECTOR_KEY_PREFIX):
 		doc.api_key = frappe.generate_hash(length=15)
 	doc.api_secret = api_secret
 	doc.save(ignore_permissions=True)
@@ -1688,8 +1690,9 @@ def hk_upload_media(task: str):
 	"""Attach a completion photo/video (proof of clean) to a housekeeping task.
 
 	Uploaded from the housekeeper's phone while the room is being serviced. Stored
-	public and attached to the task, so it stays with the record after the task
-	closes and drops out of the live queue."""
+	private and attached to the task, so it stays with the record after the task
+	closes and drops out of the live queue; the viewers read it through the
+	session (File permission follows the task's, per property)."""
 	if not frappe.db.exists("Housekeeping Task", task):
 		frappe.throw("Task not found.")
 	req = getattr(frappe.local, "request", None)
@@ -1703,13 +1706,16 @@ def hk_upload_media(task: str):
 		frappe.throw("File is too large - keep photos/videos under 25 MB.")
 	# endpoint-gated (Kamra authorizes on the route, not the doctype), so the
 	# File is created ignore_permissions and attached to the task.
+	import os
+	ext = os.path.splitext(f.filename)[1].lower()  # checked just above
 	saved = frappe.get_doc({
 		"doctype": "File",
-		"file_name": f.filename,
+		# our own name: the phone's file name is not shown or trusted
+		"file_name": f"hk-{task}-{frappe.generate_hash(length=8)}{ext}",
 		"content": content,
 		"attached_to_doctype": "Housekeeping Task",
 		"attached_to_name": task,
-		"is_private": 0,
+		"is_private": 1,
 	}).insert(ignore_permissions=True)
 	from kamra.savings import log_action
 	log_action("hk_media_upload", "Housekeeping Task", task,
@@ -5649,6 +5655,9 @@ def reservation_detail(reservation: str):
 		"id_document_discarded": res.get("id_document_discarded") or 0,
 		"precheckin_verified_by": res.get("precheckin_verified_by"),
 		"precheckin_verified_on": str(res.get("precheckin_verified_on") or "") or None,
+		# typed at self check-in on a stay booked on a matched profile: kept
+		# off the profile (public_api._link_owns_profile), checked here
+		"precheckin_details": frappe.parse_json(res.get("precheckin_details") or "null"),
 		"amount_after_tax": float(res.amount_after_tax or 0),
 		"advance_paid": float(res.advance_paid or 0),
 		"company": res.company,
@@ -6212,6 +6221,12 @@ def _scrub_stay_ids(res):
 				                  ignore_permissions=True)
 			frappe.db.set_value("Stay Occupant", o.name, "id_file", None,
 			                    update_modified=False)
+	if res.get("precheckin_details"):
+		mine = frappe.parse_json(res.precheckin_details) or {}
+		if mine.get("id_number"):
+			mine["id_number"] = _mask_id(mine["id_number"])
+			frappe.db.set_value("Reservation", res.name, "precheckin_details",
+			                    frappe.as_json(mine, indent=None), update_modified=False)
 	guest_row = frappe.db.get_value("Guest", res.guest,
 	                                ["id_number", "visa_number"], as_dict=True) or {}
 	if guest_row.get("id_number"):
@@ -6405,9 +6420,10 @@ def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
 	if int(issue_credit_note or 0) == 1:
 		credit_amount = max(0.0, float(res.advance_paid or 0) - fee)
 		if credit_amount > 0:
-			import random
+			import secrets
 			import string
-			code_suffix = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+			# a credit note is money: the code must not be guessable
+			code_suffix = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
 			voucher_code = f"CN-{res.name.split('-')[-1]}-{code_suffix}"
 
 			from frappe.utils import add_days, today
@@ -11267,13 +11283,20 @@ def my_connector_credentials(property: str):
 	"""Personal MCP credentials for connecting Claude (or any MCP client)
 	AS YOURSELF. The key acts with exactly your roles - Frappe enforces the
 	same gates as the UI, so a front-desk connection can do front-desk
-	things and nothing more. Regenerating invalidates the old secret.
+	things and nothing more. Regenerating invalidates the old key.
+
+	The key works on /mcp only (kamra.mcp_http.connector_key_only_on_mcp):
+	it never asks for a two-step code, so on the REST API it would be a way
+	round two-step sign-in. It expires after 90 days, and a password change
+	or reset clears it (kamra.mcp_oauth.revoke_on_password_change).
 
 	Platform-wide / service keys stay on the Developers page (IT admin)."""
+	from kamra.mcp_http import new_connector_key
 	user = frappe.session.user
-	api_key = frappe.db.get_value("User", user, "api_key")
-	if not api_key:
-		api_key = frappe.generate_hash(length=15)
+	# always a new key: a key made on the Developers page is not prefixed
+	# and would keep its full REST reach with the new secret. It lasts
+	# CONNECTOR_KEY_DAYS (90) days.
+	api_key = new_connector_key()
 	api_secret = frappe.generate_hash(length=15)
 	u = frappe.get_doc("User", user)
 	u.api_key = api_key
