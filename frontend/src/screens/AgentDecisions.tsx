@@ -186,6 +186,8 @@ export default function AgentDecisions({ property }: { property: string }) {
   const { t } = useT()
   const { allowed } = useAuth()
   const canDecide = allowed("Agent Decision", "decide", ["Hotel Admin", "Revenue Manager", "Front Desk"])
+  // a price is approved or undone only by someone who may set rates
+  const canSetRates = allowed("Rate Plan", "set_rates", ["Hotel Admin", "Revenue Manager"])
   const [status, setStatus] = useState("Pending")
   const [rows, setRows] = useState<Decision[] | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -272,13 +274,15 @@ export default function AgentDecisions({ property }: { property: string }) {
                 <div className="mt-2 flex gap-2">
                   {d.status === "Pending" && (
                     <>
-                      <Button
-                        disabled={busy === d.name}
-                        onClick={() => act(d.name, "kamra.agents_api.decide", { decision: d.name, approve: 1 })}
-                      >
-                        <Check className="me-1.5 inline size-4" aria-hidden />
-                        {d.risk === "guest" ? t("Approve and send") : t("Approve")}
-                      </Button>
+                      {(d.risk !== "money" || canSetRates) && (
+                        <Button
+                          disabled={busy === d.name}
+                          onClick={() => act(d.name, "kamra.agents_api.decide", { decision: d.name, approve: 1 })}
+                        >
+                          <Check className="me-1.5 inline size-4" aria-hidden />
+                          {d.risk === "guest" ? t("Approve and send") : t("Approve")}
+                        </Button>
+                      )}
                       <Button
                         variant="outline"
                         disabled={busy === d.name}
@@ -289,7 +293,7 @@ export default function AgentDecisions({ property }: { property: string }) {
                       </Button>
                     </>
                   )}
-                  {d.reversible && (
+                  {d.reversible && (d.risk !== "money" || canSetRates) && (
                     <Button
                       variant="outline"
                       disabled={busy === d.name}
