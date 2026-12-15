@@ -388,14 +388,22 @@ def itinerary_has_permission(doc, ptype: str | None = None, user: str | None = N
 
 
 def _values(value) -> list[str]:
-	if isinstance(value, str) and value.startswith("["):
+	"""The record names in a scoped argument, read the way the endpoints read
+	it (json.loads skips leading whitespace). Anything that is not a name or a
+	list of names is refused: an item this guard skipped, the endpoint could
+	still load (get_doc takes a filter dict too)."""
+	if isinstance(value, str) and value.lstrip()[:1] in ("[", "{"):
 		try:
 			value = json.loads(value)
 		except ValueError:
 			return [value]
-	if isinstance(value, (list, tuple)):
-		return [v for v in value if isinstance(v, str)]
-	return [value] if isinstance(value, str) else []
+	if value is None:
+		return []
+	items = value if isinstance(value, (list, tuple)) else [value]
+	# a number is a name too (a JSON body may send one); a dict, list or bool is not
+	if not all(isinstance(v, (str, int, float)) and not isinstance(v, bool) for v in items):
+		frappe.throw("Pass record names only.", frappe.PermissionError)
+	return [str(v) for v in items]
 
 
 def _enforce_property_scope(fn, args, kwargs, scope: dict):

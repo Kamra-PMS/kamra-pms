@@ -3000,7 +3000,7 @@ def issue_indent(function: str, outlet: str, rows=None):
 	and a bigger headcount takes the difference. A smaller one puts nothing
 	back; a stock take does that. Rows named by the caller are issued as given.
 	"""
-	from kamra.inventory import _apply_move, check_outlet
+	from kamra.inventory import _apply_move, check_ingredients, check_outlet
 
 	# One issue at a time per function, and everything read after the lock. The
 	# transaction this request has been reading in ends first: its snapshot
@@ -3015,6 +3015,7 @@ def issue_indent(function: str, outlet: str, rows=None):
 	if rows:
 		wanted = [(r["ingredient"], float(r.get("required") or r.get("qty") or 0))
 		          for r in _rows(rows)]
+		check_ingredients(doc.property, [ing for ing, _qty in wanted])
 	else:
 		wanted = [(r["ingredient"], r["to_issue"])
 		          for r in kitchen_indent(function)["ingredients"]]

@@ -2030,9 +2030,14 @@ def batch_post_charge(folios: str | list, charge_type: str, amount: float,
 		folios = _json.loads(folios)
 	if not folios:
 		frappe.throw("Pick at least one folio.")
+	if not isinstance(folios, list) or not all(isinstance(f, str) for f in folios):
+		frappe.throw("Pass folio names only.")
 	from kamra.api import _refuse_opening_balance
 	_refuse_opening_balance(charge_type)
 	from kamra.authz import require_cashier_pin
+	# the PIN and the business date are one property's: so are the folios
+	if len(set(frappe.get_all("Folio", filters={"name": ["in", folios]}, pluck="property"))) > 1:
+		frappe.throw("Post to one property's folios at a time.")
 	prop = frappe.db.get_value("Folio", folios[0], "property")
 	require_cashier_pin(prop, pin)
 	bd = get_business_date(prop)

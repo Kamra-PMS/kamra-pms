@@ -80,6 +80,15 @@ def check_outlet(property: str, outlet: str) -> None:
 		frappe.throw(_("That outlet is not at this property."))
 
 
+def check_ingredients(property: str, names) -> None:
+	"""Refuse an ingredient of another property, for every name in a list
+	(recipe or stock rows). require_perm checks the arguments, not the
+	ingredient ids inside them."""
+	for name in dict.fromkeys(names):
+		if frappe.db.get_value("Ingredient", name, "property") != property:
+			frappe.throw(_("{0} belongs to another property.").format(name))
+
+
 def _stock_row(property: str, outlet: str, ingredient: str,
                for_update: bool = False) -> str:
 	"""The (outlet, ingredient) balance row, created on first touch.
@@ -679,9 +688,7 @@ def save_recipe(menu_item: str, rows):
 			continue
 		if qty <= 0:
 			frappe.throw(_("Every recipe line needs a quantity above zero."))
-		ing_property = frappe.db.get_value("Ingredient", ing, "property")
-		if ing_property != doc.property:
-			frappe.throw(_("{0} belongs to another property.").format(ing))
+		check_ingredients(doc.property, [ing])
 		clean.append({"ingredient": ing, "qty": qty, "note": r.get("note") or None})
 	doc.set("recipe", clean)
 	doc.save()

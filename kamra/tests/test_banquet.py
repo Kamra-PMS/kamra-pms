@@ -449,6 +449,18 @@ class TestIssuingTheIndent(BanquetTestCase):
 			[(m.reason, m.qty_change, m.balance_after, m.reference_doctype) for m in moves],
 			[("Consumed", -40, 10, "Venue Booking")])
 
+	def test_named_rows_take_no_ingredient_of_another_property(self):
+		other = "UT Indent Other Hotel"
+		if not frappe.db.exists("Property", other):
+			frappe.get_doc({"doctype": "Property", "property_name": other}).insert(
+				ignore_permissions=True)
+		theirs = frappe.get_doc({
+			"doctype": "Ingredient", "property": other, "ingredient_name": "UT Their Saffron",
+			"uom": "g", "cost_per_unit": 5000}).insert(ignore_permissions=True).name
+		with self.assertRaisesRegex(frappe.ValidationError, "another property"):
+			bq.issue_indent(self.fn, self.store, [{"ingredient": theirs, "qty": 1}])
+		self.assertEqual(self.taken(), [])
+
 	def test_a_second_issue_takes_nothing(self):
 		bq.issue_indent(self.fn, self.store)
 
