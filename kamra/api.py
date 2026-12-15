@@ -8071,6 +8071,87 @@ def set_stay_prices(reservation: str, night_prices=None, expected_total=None) ->
 	        "amount_after_tax": float(res.amount_after_tax or 0)}
 
 
+# what correct_stay_money may set; the rest of a booking's money has its own endpoint
+_CORRECTABLE_MONEY = ("amount_before_tax", "tax_amount", "amount_after_tax", "auto_price",
+                      "cancellation_fee", "over_capacity_charge")
+
+
+@frappe.whitelist()
+@require_perm("Reservation", "plan_stays")
+def correct_stay_money(reservation: str, fields=None, reason: str | None = None) -> dict:
+	"""Correct a wrong amount on a booking in any status: fields is
+	{fieldname: value} out of amount_before_tax, tax_amount, amount_after_tax,
+	auto_price, cancellation_fee and over_capacity_charge. A booking that is
+	still priced by the engine (auto_price 1) keeps its locked amounts until
+	what is sold changes; send auto_price 0 with the amounts to hold them. The
+	reason is required; the old and new values are commented on the booking
+	and logged. This replaces editing the record in Desk. A Revenue Manager or
+	Hotel Admin only. Not an agent tool."""
+	from kamra.localization import money_text
+	from kamra.savings import log_action
+	if not _can_set_rate():
+		frappe.throw(_("Only a Revenue Manager or Hotel Admin can correct a booking's amounts."),
+		             frappe.PermissionError)
+	reason = (reason or "").strip()
+	if not reason:
+		frappe.throw(_("Give a reason for the correction."))
+	if isinstance(fields, str):
+		fields = frappe.parse_json(fields)
+	if not isinstance(fields, dict) or not fields:
+		frappe.throw(_("Send the amounts to correct."))
+	unknown = set(fields) - set(_CORRECTABLE_MONEY)
+	if unknown:
+		frappe.throw(_("These cannot be corrected here: {0}").format(", ".join(sorted(unknown))))
+	res = frappe.get_doc("Reservation", reservation)
+	assert_property_access(res.property)
+	before = {f: res.get(f) for f in fields}
+	for f, v in fields.items():
+		if f == "auto_price":
+			res.auto_price = 1 if cint(v) else 0
+		elif flt(v) < 0:
+			frappe.throw(_("{0} cannot be below zero.").format(f))
+		else:
+			res.set(f, flt(v))
+	res.flags.money_correction = True
+	res.save(ignore_permissions=True)  # the rate right was checked above
+	after = {f: res.get(f) for f in fields}
+
+	def shown(f, v):
+		return str(cint(v)) if f == "auto_price" else money_text(res.property, flt(v))
+	changes = ", ".join(f"{f} {shown(f, before[f])} → {shown(f, after[f])}" for f in fields)
+	res.add_comment("Comment", _("Amounts corrected: {0}. Reason: {1}").format(changes, reason))
+	log_action("correct_stay_money", "Reservation", res.name, res.property,
+	           rationale=f"{changes} · {reason[:140]}",
+	           before_snapshot=before, after_snapshot=after)
+	return {"ok": True, "before": before, "after": after}
+
+
+@frappe.whitelist()
+@require_perm("Reservation", "handle_stays")
+def remove_stay_addon(reservation: str, row: str, reason: str | None = None) -> dict:
+	"""Take an add-on (an experience chosen at booking) off a booking before it
+	reaches the bill. An add-on already posted to the folio stays: correct it
+	on the bill. The reason is required; the removal is commented and logged."""
+	from kamra.savings import log_action
+	reason = (reason or "").strip()
+	if not reason:
+		frappe.throw(_("Give a reason for removing the add-on."))
+	res = frappe.get_doc("Reservation", reservation)
+	assert_property_access(res.property)
+	addon = next((a for a in res.get("addons") or [] if a.name == row), None)
+	if not addon:
+		frappe.throw(_("This add-on is not on the booking."))
+	if cint(addon.posted):  # folio._post_addons marks a row posted once it is on the bill
+		frappe.throw(_("This add-on is already on the bill; correct it there."))
+	what = f"{addon.description or addon.experience} x {flt(addon.qty) or 1} ({flt(addon.amount)})"
+	res.remove(addon)
+	res.save(ignore_permissions=True)  # handle_stays was checked above
+	res.add_comment("Comment", _("Add-on removed: {0}. Reason: {1}").format(what, reason))
+	log_action("remove_stay_addon", "Reservation", res.name, res.property,
+	           rationale=f"{what} · {reason[:140]}")
+	return {"ok": True}
+
+
 def _unchanged_price(res) -> dict:
 	"""The preview of a request that changes no night's price."""
 	current = float(res.amount_after_tax or 0)

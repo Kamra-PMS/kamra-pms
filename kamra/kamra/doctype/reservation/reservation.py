@@ -459,7 +459,8 @@ class Reservation(Document):
 		it at 1 with no rate right, reason or log. Notes, contacts and the
 		like stay editable; the price goes through Kamra's endpoints."""
 		from kamra.authz import generic_edit
-		if not generic_edit():
+		# money_correction: kamra.api.correct_stay_money, which checked the rate right
+		if self.flags.money_correction or not generic_edit():
 			return
 		old = (None if self.is_new() else self.get_doc_before_save()) \
 			or frappe.new_doc("Reservation")

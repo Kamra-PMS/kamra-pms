@@ -5021,6 +5021,80 @@
      }
     },
     {
+     "name": "correct_stay_money",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.correct_stay_money",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.correct_stay_money"
+       ]
+      },
+      "description": "Correct a wrong amount on a booking in any status: fields is\n{fieldname: value} out of amount_before_tax, tax_amount, amount_after_tax,\nauto_price, cancellation_fee and over_capacity_charge. A booking that is\nstill priced by the engine (auto_price 1) keeps its locked amounts until\nwhat is sold changes; send auto_price 0 with the amounts to hold them. The\nreason is required; the old and new values are commented on the booking\nand logged. This replaces editing the record in Desk. A Revenue Manager or\nHotel Admin only. Not an agent tool.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "remove_stay_addon",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.remove_stay_addon",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.remove_stay_addon"
+       ]
+      },
+      "description": "Take an add-on (an experience chosen at booking) off a booking before it\nreaches the bill. An add-on already posted to the folio stays: correct it\non the bill. The reason is required; the removal is commented and logged.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"row\": \"<row>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "room_move_preview",
      "request": {
       "method": "POST",

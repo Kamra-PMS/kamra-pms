@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **668 endpoints**, generated from the source
+the UI and the AI use. **670 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -2166,6 +2166,39 @@ only. Not an agent tool.
 | `reservation` | yes |  |
 | `night_prices` | no | `None` |
 | `expected_total` | no | `None` |
+
+### `kamra.api.correct_stay_money`
+
+**GET/POST** · permission: `Reservation: plan_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Correct a wrong amount on a booking in any status: fields is
+{fieldname: value} out of amount_before_tax, tax_amount, amount_after_tax,
+auto_price, cancellation_fee and over_capacity_charge. A booking that is
+still priced by the engine (auto_price 1) keeps its locked amounts until
+what is sold changes; send auto_price 0 with the amounts to hold them. The
+reason is required; the old and new values are commented on the booking
+and logged. This replaces editing the record in Desk. A Revenue Manager or
+Hotel Admin only. Not an agent tool.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `fields` | no | `None` |
+| `reason` | no | `None` |
+
+### `kamra.api.remove_stay_addon`
+
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Take an add-on (an experience chosen at booking) off a booking before it
+reaches the bill. An add-on already posted to the folio stays: correct it
+on the bill. The reason is required; the removal is commented and logged.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `row` | yes |  |
+| `reason` | no | `None` |
 
 ### `kamra.api.room_move_preview`
 
