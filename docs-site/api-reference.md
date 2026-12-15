@@ -1268,6 +1268,9 @@ Statement fields (stable for integrations):
   method, transaction_code, gl_code, charges, credits, tax, balance
   (running)
 - `tax_summary`: per rate, taxable, total_tax and the country's parts
+- `levy_total`: null where the bill carries no levy, else rows (the levy
+  lines), totals (label, percent, amount, on) and subtotal
+- `levy_combined`: this person reads bills with each levy as one total
 - `allocations`: company payments that cleared this bill: payment,
   account, posting_date, reference, amount
 - `folio`, `bill_to`, `guest`, `stay`, `property`, `document`

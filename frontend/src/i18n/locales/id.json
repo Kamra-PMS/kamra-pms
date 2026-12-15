@@ -8268,5 +8268,11 @@
   "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "Tamu hanya memberikan nomor kamar dan nama belakang, bukan tautan menginapnya. Telepon kamar untuk memastikan pesanan sebelum menagihkannya ke kamar.",
   "Room charge needs the guest's stay link": "Tagihan kamar memerlukan tautan menginap tamu",
   "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "Mati: tamu juga dapat memesan ke kamar dengan nomor kamar dan nama belakang. POS menandai pesanan itu sebagai belum diverifikasi, sehingga staf menelepon kamar sebelum menagihkannya. Hidup: pesanan ke kamar hanya datang dari tautan menginap tamu.",
-  "To order to your room, open this menu from your stay page, or ask the staff.": "Untuk memesan ke kamar, buka menu ini dari halaman menginap Anda, atau tanyakan kepada staf."
+  "To order to your room, open this menu from your stay page, or ask the staff.": "Untuk memesan ke kamar, buka menu ini dari halaman menginap Anda, atau tanyakan kepada staf.",
+  "Room ({n} night)": "Kamar ({n} malam)",
+  "Room ({n} nights)": "Kamar ({n} malam)",
+  "Banquet {name}": "Banquet {name}",
+  "{levy} is charged on: {items}.": "{levy} dikenakan atas: {items}.",
+  "{levy} as one total": "{levy} jadi satu total",
+  "One total per levy": "Satu total per biaya tambahan"
 }
