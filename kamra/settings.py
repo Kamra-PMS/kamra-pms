@@ -547,6 +547,13 @@ MODULES: tuple[Module, ...] = (
 				  hint="One per line, for example Alipay via Lakala. The desk can pick them when it "
 				       "records or refunds a payment. They count as Other (not cash) in the till, "
 				       "and the name stays on the payment."),
+				S("card_surcharge_percent", "Overseas card surcharge", "number", 0, min=0, max=10, unit="%",
+				  hint="0 = off. When the desk records a card payment and ticks Card issued overseas, "
+				       "Kamra adds this percent of the amount as a Card Surcharge line on the bill, with "
+				       "the tax set below, and charges the card the amount plus the surcharge and its "
+				       "tax. Voiding the payment removes it; a refund leaves it, as the bank keeps its fee."),
+				S("card_surcharge_tax_rate", "Tax on the card surcharge", "number", 0, min=0, max=100, unit="%",
+				  hint="0 = no tax. Ask your accountant which rate applies."),
 			)),
 			Section("us_tax", "United States taxes",
 			        "Rates vary by state, county and city: type the ones that apply at this address. "

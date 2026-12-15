@@ -16,6 +16,7 @@ import TillCard, { type TillState } from "./TillCard"
 import ChangeCompany from "./ChangeCompany"
 import FolioDiscount from "./FolioDiscount"
 import { CardNetworkPicker } from "./CardNetworkPicker"
+import { CardSurcharge } from "./CardSurcharge"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { RoomItemsCheck } from "./RoomItemsCheck"
 import { ExpressCheckout, useDeskFeatures } from "./DeskExtras"
@@ -1419,6 +1420,12 @@ export default function CheckOutDialog(props: {
                         {isCard(l.mode) && (
                           <div className="col-span-full">
                             <CardNetworkPicker network={l.network} last4={l.last4} onChange={(patch) => updateLine(l.id, patch)} />
+                            {ctx.collect?.[0]?.folio && (
+                              <div className="mt-2">
+                                <CardSurcharge folio={ctx.collect[0].folio} amount={Number(l.amount) || 0}
+                                  checked={!!l.overseas} onChange={(overseas) => updateLine(l.id, { overseas })} />
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

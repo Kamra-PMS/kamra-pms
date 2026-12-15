@@ -38,6 +38,8 @@ APP = os.path.join(HERE, "..", "kamra")
 # module -> (Postman folder, note)
 MODULES = [
     ("api", "Core (front desk, folios, guests, rooms)", ""),
+    ("card_surcharge", "Card surcharge (overseas cards)",
+     "The quote shown on the payment form. The payment itself (add_folio_payment with overseas_card) works the surcharge out again."),
     ("booking_requests", "Request to Book (accept / decline)", ""),
     ("pos", "Restaurant POS & kitchen", ""),
     ("pos_refunds", "POS refunds (money back on a paid outlet bill)",
