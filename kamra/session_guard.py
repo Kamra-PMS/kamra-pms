@@ -67,9 +67,13 @@ def refuse_disabled_user() -> None:
 	# ponytail: one primary-key read per request; cache it if it ever shows in profiles
 	if not user or user in ALWAYS_ON or frappe.db.get_value("User", user, "enabled"):
 		return
-	if frappe.session.sid:
-		frappe.cache.hdel("session", frappe.session.sid)
-	end_sessions(user)
+	# ponytail: only this request's own session here, never the full cache scan,
+	# so a replayed cookie can't make each refused request read every session;
+	# disabling, re-enabling and deleting the user sweep the rest (end_sessions)
+	sid = frappe.session.sid
+	if sid:
+		frappe.cache.hdel("session", sid)
 	if not frappe.flags.read_only:
+		frappe.db.delete("Sessions", {"user": user})
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- the 401 below rolls back the request; the ended sessions must stay ended
 	raise frappe.AuthenticationError
