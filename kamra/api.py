@@ -2805,7 +2805,8 @@ def set_actual_times(reservation: str, actual_check_in: str | None = None,
 			frappe.throw(_("The arrival is earlier than the check-in ({0}): say why.")
 			             .format(get_datetime(res.checked_in_at).strftime("%Y-%m-%d %H:%M")))
 		from kamra.authz import require_cashier_pin
-		require_cashier_pin(res.property, pin)
+		# whatever the property's PIN setting: backdating needs a named person
+		require_cashier_pin(res.property, pin, always=True)
 	frappe.db.set_value("Reservation", reservation, updates)
 	from kamra.savings import log_action
 	log_action("set_actual_times", "Reservation", reservation, res.property,
@@ -10426,10 +10427,11 @@ def reset_cashier_pin(user: str):
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Cashier Session", "use_pin")
-def verify_cashier_pin(property: str, pin: str):
-	"""PinPad unlock: validate PIN and open a 15-minute sliding window."""
+def verify_cashier_pin(property: str, pin: str, always: int = 0):
+	"""PinPad unlock: validate PIN and open a 15-minute sliding window.
+	always=1 checks it even where the property doesn't require the PIN."""
 	from kamra.authz import unlock_cashier_session
-	return unlock_cashier_session(property, pin)
+	return unlock_cashier_session(property, pin, always=bool(cint(always)))
 
 
 # ---------------------------------------------------------------------------

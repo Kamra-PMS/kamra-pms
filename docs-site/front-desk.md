@@ -407,7 +407,7 @@ in-house guest, or with **Registration card** on the booking.
    **edit** next to **Actual check-in** or **Actual check-out**. To move
    check-in earlier than when you checked the guest in (the guest arrived
    at 09:00 and you pressed Check-in at 12:15), type why and enter your
-   cashier PIN; it can't go back further than the day before the booked
+   cashier PIN (asked even if your hotel doesn't otherwise use PINs); it can't go back further than the day before the booked
    arrival. Neither time can be in the future or put check-out before
    check-in. Day-use
    hours are billed from the booked time, so this edit doesn't change the bill.

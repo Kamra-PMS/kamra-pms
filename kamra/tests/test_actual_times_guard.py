@@ -53,10 +53,10 @@ class ActualTimesGuardTestCase(AuditTestCase):
 			set_actual_times(self.res.name, actual_check_in=_at(self.pressed - timedelta(hours=3)))
 		self.assertEqual(self.arrival(), str(self.pressed))
 
-	def as_desk_with_pin(self):
-		"""A Front Desk user (Administrator skips the PIN) at a property
-		that asks for the cashier PIN, with no unlock window open."""
-		frappe.db.set_value("Property", PROP_A, "require_cashier_pin", 1)
+	def as_desk_with_pin(self, property_asks=1):
+		"""A Front Desk user (Administrator skips the PIN) with a cashier PIN
+		and no unlock window open."""
+		frappe.db.set_value("Property", PROP_A, "require_cashier_pin", property_asks)
 		ensure_user(DESK, ["Front Desk"])
 		frappe.db.delete("Cashier PIN", {"name": DESK})
 		frappe.get_doc({"doctype": "Cashier PIN", "user": DESK, "pin": PIN}).insert(
@@ -74,6 +74,15 @@ class ActualTimesGuardTestCase(AuditTestCase):
 			set_actual_times(self.res.name, actual_check_in=early,
 			                 reason="Came off the night bus", pin="0000")
 		self.assertEqual(self.arrival(), str(self.pressed))
+
+	def test_earlier_arrival_needs_the_pin_even_where_the_property_does_not_ask(self):
+		self.as_desk_with_pin(property_asks=0)
+		early = self.pressed - timedelta(hours=2)
+		with self.assertRaisesRegex(frappe.ValidationError, "PIN_REQUIRED"):
+			set_actual_times(self.res.name, actual_check_in=_at(early), reason="Came off the night bus")
+		set_actual_times(self.res.name, actual_check_in=_at(early),
+		                 reason="Came off the night bus", pin=PIN)
+		self.assertEqual(self.arrival(), str(early))
 
 	def test_earlier_arrival_with_reason_and_pin_is_recorded(self):
 		self.as_desk_with_pin()

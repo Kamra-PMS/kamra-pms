@@ -407,7 +407,7 @@ function ActualTimeRow(props: {
               setBusy(true)
               setError(null)
               try {
-                if (early) await ensureUnlocked()
+                if (early) await ensureUnlocked({ always: true })
                 // datetime-local is "YYYY-MM-DDTHH:MM" (sometimes with
                 // seconds). Frappe wants "YYYY-MM-DD HH:MM:SS".
                 const local = val.replace("T", " ")
