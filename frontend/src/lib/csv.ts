@@ -3,7 +3,7 @@
 // that would run as a spreadsheet formula (=, +, -, @) gets a leading quote;
 // plain numbers, negative ones included, stay numbers.
 
-type Cell = string | number | boolean | null | undefined
+export type Cell = string | number | boolean | null | undefined
 
 const NUMBER = /^-?\d+(\.\d+)?$/
 

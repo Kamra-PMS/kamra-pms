@@ -407,6 +407,12 @@ MODULES: tuple[Module, ...] = (
 				  hint="Supervisors can fail an inspection with a reason. The board shows the pass "
 				       "rate and turn time by attendant and room type."),
 			)),
+			Section("bookings", "Bookings", "", (
+				# read by kamra.authz (property_query_conditions, property_has_permission)
+				S("hk_sees_bookings", "Housekeeping can see bookings (for room prep)", "check", 1,
+				  hint="Housekeeping can list and open this property's bookings to get rooms ready. "
+				       "ID scans, signatures, key cards and the self check-in link stay hidden either way."),
+			)),
 			Section("laundry", "Laundry", "", (
 				S("laundry_express_multiplier", "Express price", "number", 1.5, min=1, max=5, unit="x regular",
 				  hint="Used when a rate card line leaves its express price blank."),

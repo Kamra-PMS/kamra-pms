@@ -16,6 +16,25 @@ class InventoryRefused(frappe.ValidationError):
 # fallback, so the two can never drift apart.
 NON_VILLA_SQL = "(rt.room_category != 'Villa' OR rt.room_category IS NULL)"
 
+# The price and what was paid: set by the pricing engine and Kamra's own
+# endpoints (set_stay_total, amend_stay, payments), never by a plain edit.
+_MONEY_FIELDS = ("auto_price", "amount_before_tax", "tax_amount", "amount_after_tax",
+                 "advance_paid", "advance_due", "agreed_rate", "discount_amount",
+                 "voucher_cap", "commission_amount", "cancellation_fee",
+                 "exempt_tax_amount", "levy_exempt", "over_capacity_charge",
+                 "rate_lock_key", "price_kept_for")
+_MONEY_ROWS = {"night_rates": ("stay_date", "rate", "gst_rate", "meal_amount",
+                               "hand_price", "demand_premium_pct"),
+               "addons": ("experience", "qty", "rate", "amount", "gst_rate",
+                          "levy_percent", "posted")}
+
+
+def _money_rows(doc, table) -> list[tuple]:
+	return [tuple(str(r.get(f)) if f == "stay_date" else
+	              (round(flt(r.get(f)), 6) if f != "experience" else r.get(f))
+	              for f in _MONEY_ROWS[table])
+	        for r in doc.get(table) or []]
+
 
 def _nights_between(check_in, check_out) -> list[str]:
 	"""The stay's nights as YYYY-MM-DD."""
@@ -398,6 +417,7 @@ class Reservation(Document):
 			!= (str(self.check_in_date), str(self.check_out_date), self.room_type)
 
 	def validate(self):
+		self.guard_client_edit()
 		# Before any other inventory lock, so villa vs room and category
 		# capacity take this row in the same order as booking and accept.
 		if self.property:
@@ -432,6 +452,23 @@ class Reservation(Document):
 		tax_exempt.guard(self)
 		tax_exempt.stay_totals(self)
 		self.stamp_room_assignment()
+
+	def guard_client_edit(self):
+		"""A plain edit (Desk, /api/resource, frappe.client) may not set the
+		stay's price or what was paid: that would mark a booking paid or price
+		it at 1 with no rate right, reason or log. Notes, contacts and the
+		like stay editable; the price goes through Kamra's endpoints."""
+		from kamra.authz import generic_edit
+		# money_correction: kamra.api.correct_stay_money, which checked the rate right
+		if self.flags.money_correction or not generic_edit():
+			return
+		old = (None if self.is_new() else self.get_doc_before_save()) \
+			or frappe.new_doc("Reservation")
+		# `or 0`: 100 from a client and 100.0 from the database are the same
+		if any((self.get(f) or 0) != (old.get(f) or 0) for f in _MONEY_FIELDS) \
+				or any(_money_rows(self, t) != _money_rows(old, t) for t in _MONEY_ROWS):
+			frappe.throw(_("A booking's price and payments are changed from the booking's "
+			               "own screen, not by editing the record."), frappe.PermissionError)
 
 	def stamp_room_assignment(self):
 		"""Who put the guest in this room, and when. Every writer that
