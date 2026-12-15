@@ -404,7 +404,10 @@ in-house guest, or with **Registration card** on the booking.
 3. To correct the guest's nationality, click **edit** next to
    **Nationality**.
 4. If the guest arrived or left at a different time than planned, click
-   **edit** next to **Actual check-in** or **Actual check-out**.
+   **edit** next to **Actual check-in** or **Actual check-out**. Check-in
+   can't be moved earlier than when you checked the guest in, and neither
+   time can be in the future or put check-out before check-in. Day-use
+   hours are billed from the booked time, so this edit doesn't change the bill.
 5. Below the card, fill the **Occupant register**: one row per person in
    the room, with their own ID. Click **Add occupant** for more rows, then
    **Save register**. Once a row is saved, **Capture ID** on that row takes

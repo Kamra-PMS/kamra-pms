@@ -2722,13 +2722,53 @@ def void_folio_payment(folio: str, payment_row: str, reason: str = "",
 	return {"ok": True, "balance": doc.balance, "void": row.name, "approved_by": approver}
 
 
+def _check_actual_times(res, updates: dict) -> None:
+	"""Refuse a corrected arrival/departure that could not have happened."""
+	from datetime import timedelta
+
+	def shown(dt) -> str:
+		return get_datetime(dt).strftime("%Y-%m-%d %H:%M")
+
+	# the edit box works in minutes: allow the minute Check-in was pressed
+	# and the current minute
+	now = now_datetime().replace(second=0, microsecond=0) + timedelta(minutes=1)
+	arrival = updates.get("actual_check_in")
+	if arrival:
+		if res.status not in ("Checked In", "Checked Out"):
+			frappe.throw(_("The arrival time can only be corrected after check-in."))
+		if arrival >= now:
+			frappe.throw(_("The arrival time can't be in the future."))
+		pressed = res.checked_in_at
+		if pressed and arrival < get_datetime(pressed).replace(second=0, microsecond=0):
+			frappe.throw(_("The arrival time can't be earlier than the check-in ({0}).")
+			             .format(shown(pressed)))
+	departure = updates.get("actual_check_out")
+	if departure:
+		if res.status != "Checked Out":
+			frappe.throw(_("The departure time can only be corrected after checkout."))
+		if departure >= now:
+			frappe.throw(_("The departure time can't be in the future."))
+		start = arrival or res.actual_check_in
+		if start and departure < get_datetime(start):
+			frappe.throw(_("The departure time can't be earlier than the arrival ({0}).")
+			             .format(shown(start)))
+	elif arrival and res.actual_check_out and arrival > get_datetime(res.actual_check_out):
+		frappe.throw(_("The arrival time can't be later than the departure ({0}).")
+		             .format(shown(res.actual_check_out)))
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Reservation", "handle_stays")
 def set_actual_times(reservation: str, actual_check_in: str | None = None,
                      actual_check_out: str | None = None):
 	"""Correct the recorded arrival/departure moments - early check-ins
 	and late checkouts should show what actually happened, not just when
-	the button was pressed. Early/late charges stay explicit folio lines."""
+	the button was pressed. Early/late charges stay explicit folio lines.
+
+	Guarded: arrival only on a stay that has checked in, never earlier than
+	the moment Check-in was pressed (no backdating) and never in the future;
+	departure only after checkout, not before arrival and not in the future.
+	Day-use hours are billed from the booked time, so neither moves the bill."""
 	from frappe.utils import get_datetime
 	updates = {}
 	if actual_check_in:
@@ -2737,10 +2777,17 @@ def set_actual_times(reservation: str, actual_check_in: str | None = None,
 		updates["actual_check_out"] = get_datetime(actual_check_out)
 	if not updates:
 		frappe.throw("Nothing to update.")
+	res = frappe.db.get_value(
+		"Reservation", reservation,
+		["property", "guest_name", "status", "checked_in_at",
+		 "actual_check_in", "actual_check_out"], as_dict=True)
+	if not res:
+		frappe.throw(_("Reservation {0} not found.").format(reservation),
+		             frappe.DoesNotExistError)
+	assert_property_access(res.property)
+	_check_actual_times(res, updates)
 	frappe.db.set_value("Reservation", reservation, updates)
 	from kamra.savings import log_action
-	res = frappe.db.get_value("Reservation", reservation,
-	                          ["property", "guest_name"], as_dict=True)
 	log_action("set_actual_times", "Reservation", reservation, res.property,
 	           rationale=f"Actual times corrected for {res.guest_name}: "
 	                     + ", ".join(f"{k}={v}" for k, v in updates.items()))
