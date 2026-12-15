@@ -137,14 +137,46 @@ def _strict_scope() -> bool:
 	return bool(cint(frappe.conf.get("kamra_strict_property_scope")))
 
 
+# Housekeeping reads bookings to prepare rooms where the property allows it
+# (setting hk_sees_bookings, on by default). The guest's ID scan, signature,
+# key cards and check-in link are permlevel 1 and never theirs.
+HOUSEKEEPING = frozenset({"Housekeeping", "Housekeeping Supervisor"})
+
+
+def _housekeeping_only(user: str | None = None) -> bool:
+	"""The user reads bookings through a housekeeping role and no other."""
+	roles = set(frappe.get_roles(user))
+	return bool(roles & HOUSEKEEPING) and not (roles & perm_roles("Reservation", "read")) - HOUSEKEEPING
+
+
+def housekeeping_sees_bookings(property: str | None) -> bool:
+	from kamra.settings import get_setting
+	return bool(cint(get_setting(property, "hk_sees_bookings")))
+
+
 def property_query_conditions(user: str | None = None, doctype: str | None = None) -> str:
 	"""permission_query_conditions hook for property-linked doctypes. Only
 	under strict scope: a user without Property permissions then lists none,
 	not every hotel. Otherwise Frappe's own User Permissions apply as before.
-	A role that holds only `select` on Reservation (housekeeping: Frappe wants
-	it on the row of a Permission Type) lists no booking."""
-	if doctype == "Reservation" and frappe.only_has_select_perm(doctype, user=user):
+	A role that holds only `select` on Reservation (Frappe wants it on the row
+	of a Permission Type) lists no booking; housekeeping lists none at a
+	property that keeps bookings from it (hk_sees_bookings off)."""
+	scope = _property_scope(user, doctype)
+	if doctype != "Reservation":
+		return scope
+	if frappe.only_has_select_perm(doctype, user=user):
 		return "1=0"
+	if not _housekeeping_only(user):
+		return scope
+	# ponytail: one settings read per property; fine for a chain's handful of hotels
+	shut = [p for p in frappe.get_all("Property", pluck="name") if not housekeeping_sees_bookings(p)]
+	if not shut:
+		return scope
+	hidden = f"`tabReservation`.`property` NOT IN ({', '.join(frappe.db.escape(p) for p in shut)})"
+	return f"{hidden} AND {scope}" if scope else hidden
+
+
+def _property_scope(user: str | None, doctype: str | None) -> str:
 	if not _strict_scope() or not doctype:
 		return ""
 	allowed = restricted_properties(user)
@@ -171,7 +203,12 @@ def copilot_query_conditions(user: str | None = None, doctype: str | None = None
 def property_has_permission(doc, ptype: str | None = None, user: str | None = None,
                             debug: bool = False) -> bool:
 	"""has_permission hook matching property_query_conditions for single
-	records. Frappe treats a falsy return as a deny."""
+	records. Frappe treats a falsy return as a deny. Housekeeping opens no
+	booking of a property that keeps bookings from it (select, the link's
+	title, stays)."""
+	if (doc.doctype == "Reservation" and ptype != "select" and _housekeeping_only(user)
+	        and not housekeeping_sees_bookings(doc.get("property"))):
+		return False
 	if not _strict_scope():
 		return True
 	allowed = restricted_properties(user)

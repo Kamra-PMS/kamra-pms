@@ -1,6 +1,7 @@
 """What a role reads of a booking through Frappe's own API (/api/resource, the
 form, a file's address) is no more than its Kamra screens show: housekeeping
-reads no booking, and the guest's ID scan and self check-in link are only for
+reads bookings to prepare rooms only where the property allows it (on by
+default), and the guest's ID scan and self check-in link are only for
 who handles bookings."""
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from frappe.core.doctype.file.utils import find_file_by_url
 from frappe.desk.form import load
 from PIL import Image
 
-from kamra import api, authz
+from kamra import api, authz, settings
 from kamra.tests.audit_fixtures import (
 	PROP_A,
 	TODAY,
@@ -56,16 +57,40 @@ class BookingPrivateDataTestCase(AuditTestCase):
 		user = ensure_user(f"ut-private-{frappe.scrub(role)}@example.com", [role])
 		frappe.set_user(user)  # nosemgrep: frappe-setuser -- test acts as this role
 
-	def test_housekeeping_reads_no_booking(self):
+	def hk_sees_bookings(self, on: int):
+		settings.write_kv(PROP_A, "hk_sees_bookings", on)
+		settings.clear_cache(PROP_A)
+		self.addCleanup(settings.clear_cache, PROP_A)
+		self.addCleanup(frappe.db.delete, "Property Setting", {"property": PROP_A, "setting_key": "hk_sees_bookings"})
+
+	def test_housekeeping_reads_bookings_for_room_prep_but_not_their_secrets(self):
+		# on by default; the Recreation screen lists in-house guests this way
+		frappe.db.set_value("Reservation", self.res.name, "status", "Checked In")
 		for role in HOUSEKEEPING:
 			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
 			self.as_(role)
 			with self.subTest(role):
-				self.assertEqual(client.get_list("Reservation"), [])
-				for read in (lambda: client.get("Reservation", self.res.name),
-				             lambda: api.linked_records("Reservation", self.res.name)):
-					self.assertRaises(frappe.PermissionError, read)
+				guests = client.get_list("Reservation", fields=["name", "guest_name"], filters=[
+					["property", "=", PROP_A], ["status", "=", "Checked In"]], limit_page_length=100)
+				self.assertIn(self.res.name, [r["name"] for r in guests])
+				doc = client.get("Reservation", self.res.name)
+				self.assertEqual(doc["name"], self.res.name)
+				self.assertEqual({f: doc.get(f) for f in SECRET}, dict.fromkeys(SECRET))
+				self.assertFalse(find_file_by_url(self.file.file_url))
+				self.assertRaises(frappe.PermissionError, api.linked_records, "Reservation", self.res.name)
+
+	def test_housekeeping_reads_no_booking_when_the_property_says_so(self):
+		self.hk_sees_bookings(0)
+		for role in HOUSEKEEPING:
+			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
+			self.as_(role)
+			with self.subTest(role):
+				self.assertEqual(client.get_list("Reservation", filters={"property": PROP_A}), [])
+				self.assertRaises(frappe.PermissionError, client.get, "Reservation", self.res.name)
 				self.assertIn("tasks", api.hk_queue(PROP_A))
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
+		self.as_("Front Desk")  # the setting is housekeeping's alone
+		self.assertEqual(client.get("Reservation", self.res.name)["name"], self.res.name)
 
 	def test_only_who_handles_bookings_gets_the_scan(self):
 		for role in (*HOUSEKEEPING, *READERS, *HANDLERS):
@@ -107,16 +132,21 @@ class BookingPrivateDataTestCase(AuditTestCase):
 				self.assertIn("UT Other Guest", history)
 				self.assertNotIn(now.precheckin_token, history)
 
-	def test_patch_takes_bookings_from_housekeeping_in_custom_perms(self):
+	def test_patch_brings_custom_perms_in_line(self):
 		from kamra.patches.v48.housekeeping_custom_perms_without_bookings import execute
 		for role in ("Housekeeping", "Finance"):
 			frappe.get_doc({"doctype": "Custom DocPerm", "parent": "Reservation", "parenttype": "DocType",
 			                "parentfield": "permissions", "role": role, "permlevel": 0, "read": 1,
-			                "follow_instructions": 1}).insert(ignore_permissions=True)
+			                "write": 1, "print": 1, "follow_instructions": 1}).insert(ignore_permissions=True)
 		self.addCleanup(frappe.clear_cache, doctype="Reservation")
 		execute()
-		rows = {r.role: r for r in frappe.get_all("Custom DocPerm", filters={"parent": "Reservation"},
-		                                          fields=["role", "read", "select", "follow_instructions"])}
-		self.assertEqual((rows["Housekeeping"].read, rows["Housekeeping"].select), (0, 1))
-		self.assertTrue(rows["Housekeeping"].follow_instructions)
-		self.assertTrue(rows["Finance"].read)
+		execute()  # twice is harmless
+		rows = frappe.get_all("Custom DocPerm", filters={"parent": "Reservation"},
+		                      fields=["role", "permlevel", "read", "write", "print", "select", "follow_instructions"])
+		level0 = {r.role: r for r in rows if not r.permlevel}
+		hk = level0["Housekeeping"]
+		self.assertEqual((hk.read, hk.select, hk.write, hk.print), (1, 1, 0, 0))
+		self.assertTrue(hk.follow_instructions)
+		self.assertTrue(level0["Finance"].write)
+		self.assertEqual(sorted(r.role for r in rows if r.permlevel == 1),
+		                 ["Front Desk", "Hotel Admin", "Kamra Agent", "System Manager"])
