@@ -1,10 +1,6 @@
 # MCP tool reference
 
-<<<<<<< HEAD
-Kamra exposes **198 governed tools** on the hosted MCP
-=======
-Kamra exposes **196 governed tools** on the hosted MCP
->>>>>>> origin/develop
+Kamra exposes **199 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -32,15 +28,9 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 
 | Kind | Tools |
 | --- | --- |
-<<<<<<< HEAD
 | Read | 99 |
-| Write | 72 |
-| Sensitive write | 27 |
-=======
-| Read | 97 |
 | Write | 73 |
-| Sensitive write | 26 |
->>>>>>> origin/develop
+| Sensitive write | 27 |
 
 ## Front desk
 
