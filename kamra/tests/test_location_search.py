@@ -121,7 +121,7 @@ class LocationSearchTestCase(IntegrationTestCase):
 		                              "kamra_search_rate_limit": 1}):
 			for _ in range(2):
 				_, rows = self.search()
-				self.assertTrue({self.a, self.b, self.c} <= set(rows))
+				self.assertLessEqual({self.a, self.b, self.c}, set(rows))
 			with self.assertRaises(frappe.RateLimitExceededError):
 				self.search()
 

@@ -403,7 +403,8 @@
    "fieldname": "key_cards",
    "fieldtype": "Small Text",
    "label": "Key Card Numbers",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 1
   },
   {
    "default": "1",
@@ -428,12 +429,14 @@
   {
    "fieldname": "amount_before_tax",
    "fieldtype": "Currency",
-   "label": "Amount Before Tax"
+   "label": "Amount Before Tax",
+   "no_copy": 1
   },
   {
    "fieldname": "tax_amount",
    "fieldtype": "Currency",
-   "label": "Tax Amount"
+   "label": "Tax Amount",
+   "no_copy": 1
   },
   {
    "fieldname": "column_break_e",
@@ -443,12 +446,14 @@
   {
    "fieldname": "amount_after_tax",
    "fieldtype": "Currency",
-   "label": "Amount After Tax"
+   "label": "Amount After Tax",
+   "no_copy": 1
   },
   {
    "fieldname": "advance_paid",
    "fieldtype": "Currency",
-   "label": "Advance Paid"
+   "label": "Advance Paid",
+   "no_copy": 1
   },
   {
    "default": "0",
@@ -531,6 +536,7 @@
    "fieldname": "discount_amount",
    "fieldtype": "Currency",
    "label": "Discount",
+   "no_copy": 1,
    "read_only": 1
   },
   {
@@ -546,7 +552,8 @@
    "default": "1",
    "fieldname": "auto_price",
    "fieldtype": "Check",
-   "label": "Auto Price"
+   "label": "Auto Price",
+   "no_copy": 1
   },
   {
    "depends_on": "auto_price",
@@ -554,6 +561,7 @@
    "fieldname": "agreed_rate",
    "fieldtype": "Currency",
    "label": "Agreed Nightly Rate",
+   "no_copy": 1,
    "read_only": 1
   },
   {
@@ -593,7 +601,8 @@
    "fieldtype": "Data",
    "hidden": 1,
    "label": "Pre-checkin Token",
-   "no_copy": 1
+   "no_copy": 1,
+   "permlevel": 1
   },
   {
    "default": "Not Started",
@@ -614,7 +623,8 @@
    "fieldtype": "Long Text",
    "label": "Pre-check-in Signature",
    "read_only": 1,
-   "description": "Guest e-signature (data URL) from self check-in"
+   "description": "Guest e-signature (data URL) from self check-in",
+   "permlevel": 1
   },
   {
    "fieldname": "precheckin_consent",
@@ -628,7 +638,8 @@
    "label": "ID Document",
    "read_only": 1,
    "no_copy": 1,
-   "description": "The guest's ID scan for THIS stay. Always private: it is served only to staff who can read this booking, never over a public /files/ URL. Attached to the reservation, not the guest profile, so a repeat guest's other live stay keeps its own copy."
+   "description": "The guest's ID scan for THIS stay. Always private: it is served only to staff who handle bookings, never over a public /files/ URL. Attached to the reservation, not the guest profile, so a repeat guest's other live stay keeps its own copy.",
+   "permlevel": 1
   },
   {
    "fieldname": "id_document_source",
@@ -698,6 +709,7 @@
    "fieldname": "commission_amount",
    "fieldtype": "Currency",
    "label": "Agent Commission",
+   "no_copy": 1,
    "read_only": 1
   },
   {
@@ -746,6 +758,7 @@
    "fieldname": "addons",
    "fieldtype": "Table",
    "label": "Add-ons",
+   "no_copy": 1,
    "options": "Stay Addon"
   },
   {
@@ -777,6 +790,7 @@
    "fieldname": "cancellation_fee",
    "fieldtype": "Currency",
    "label": "Cancellation Fee",
+   "no_copy": 1,
    "read_only": 1
   },
   {
@@ -786,11 +800,12 @@
    "read_only": 1
   },
   {
+   "description": "Amount asked upfront at booking, snapshotted from the policy in force then.",
    "fieldname": "advance_due",
    "fieldtype": "Currency",
    "label": "Advance Due",
-   "read_only": 1,
-   "description": "Amount asked upfront at booking, snapshotted from the policy in force then."
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "payment_policy",
@@ -811,6 +826,7 @@
    "fieldname": "night_rates",
    "fieldtype": "Table",
    "label": "Confirmed Night Rates",
+   "no_copy": 1,
    "options": "Reservation Night Rate",
    "read_only": 1
   },
@@ -923,10 +939,11 @@
    "description": "How many guests above the room type's capacity this booking carries."
   },
   {
+   "description": "The amount agreed for those guests, per night. Posts to the folio with the room charge.",
    "fieldname": "over_capacity_charge",
    "fieldtype": "Currency",
    "label": "Extra Guest Charge / Night",
-   "description": "The amount agreed for those guests, per night. Posts to the folio with the room charge."
+   "no_copy": 1
   },
   {
    "fieldname": "over_capacity_reason",
@@ -942,11 +959,12 @@
    "label": "Pets"
   },
   {
+   "default": "0",
+   "description": "E.g. a business traveller exempt from city tax.",
    "fieldname": "levy_exempt",
    "fieldtype": "Check",
    "label": "Exempt from the room levy",
-   "description": "E.g. a business traveller exempt from city tax.",
-   "default": "0"
+   "no_copy": 1
   },
   {
    "fieldname": "tax_exempt",
@@ -965,12 +983,13 @@
    "description": "The reason or certificate number. It prints on the invoice."
   },
   {
+   "description": "The tax the quote carries while the stay is exempt, put back when the exemption is lifted.",
    "fieldname": "exempt_tax_amount",
    "fieldtype": "Currency",
-   "label": "Tax not charged",
    "hidden": 1,
-   "read_only": 1,
-   "description": "The tax the quote carries while the stay is exempt, put back when the exemption is lifted."
+   "label": "Tax not charged",
+   "no_copy": 1,
+   "read_only": 1
   },
   {
    "fieldname": "infants",
@@ -1022,7 +1041,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-14 21:00:00.000000",
+ "modified": "2026-12-15 18:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",
@@ -1107,12 +1126,10 @@
    "view_stays": 1
   },
   {
-   "email": 1,
-   "print": 1,
    "read": 1,
-   "report": 1,
    "role": "Housekeeping",
-   "follow_instructions": 1
+   "follow_instructions": 1,
+   "select": 1
   },
   {
    "create": 1,
@@ -1129,12 +1146,10 @@
    "view_stays": 1
   },
   {
-   "email": 1,
-   "print": 1,
    "read": 1,
-   "report": 1,
    "role": "Housekeeping Supervisor",
-   "follow_instructions": 1
+   "follow_instructions": 1,
+   "select": 1
   },
   {
    "read": 1,
@@ -1144,6 +1159,30 @@
    "check_in_out": 1,
    "guided_check_in": 1,
    "set_room_charges": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "System Manager",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Hotel Admin",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Front Desk",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Kamra Agent",
+   "write": 1
   }
  ],
  "row_format": "Dynamic",

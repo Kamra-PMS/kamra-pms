@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **670 endpoints**, generated from the source
+the UI and the AI use. **673 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -213,11 +213,8 @@ Everything the printed GRC (guest registration card) needs.
 
 **GET/POST** · permission: `Cashier Session: view_cash_summary` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`, `Night Auditor`, `Revenue Manager`
 
-Cashier reconciliation: what the system says was collected today,
-per payment mode - the number the drawer must match at shift close.
-
-Prefers Cashier Transaction totals (FO + POS); falls back to folio
-payments for properties that have not opened a till yet.
+Collections: what the system says came in, per payment mode, taken
+at a till or not (cashier.cash_summary_v2).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -742,11 +739,24 @@ Correct the recorded arrival/departure moments - early check-ins
 and late checkouts should show what actually happened, not just when
 the button was pressed. Early/late charges stay explicit folio lines.
 
+Guarded: arrival only on a stay that has checked in and never in the
+future. An arrival earlier than the moment Check-in was pressed (the
+guest came at 09:00, the desk pressed Check-in at 12:15) needs a
+written `reason` and the cashier PIN (`pin`, where the property asks
+for one), and still can't be before the day before the booked arrival;
+the reason goes to the action log. Departure only after checkout, not
+in the future, and its only lower bound is the arrival: there is no
+"Check-out pressed" floor, by design, since a late press never hides
+an earlier departure the way a late Check-in hides an early arrival.
+Day-use hours are billed from the booked time, so neither moves the bill.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `actual_check_in` | no | `None` |
 | `actual_check_out` | no | `None` |
+| `reason` | no | `None` |
+| `pin` | no | `None` |
 
 ### `kamra.api.void_folio_charge`
 
@@ -2171,6 +2181,39 @@ only. Not an agent tool.
 | `night_prices` | no | `None` |
 | `expected_total` | no | `None` |
 
+### `kamra.api.correct_stay_money`
+
+**GET/POST** · permission: `Reservation: plan_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Correct a wrong amount on a booking in any status: fields is
+{fieldname: value} out of amount_before_tax, tax_amount, amount_after_tax,
+auto_price, cancellation_fee and over_capacity_charge. A booking that is
+still priced by the engine (auto_price 1) keeps its locked amounts until
+what is sold changes; send auto_price 0 with the amounts to hold them. The
+reason is required; the old and new values are commented on the booking
+and logged. This replaces editing the record in Desk. A Revenue Manager or
+Hotel Admin only. Not an agent tool.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `fields` | no | `None` |
+| `reason` | no | `None` |
+
+### `kamra.api.remove_stay_addon`
+
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Take an add-on (an experience chosen at booking) off a booking before it
+reaches the bill. An add-on already posted to the folio stays: correct it
+on the bill. The reason is required; the removal is commented and logged.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `row` | yes |  |
+| `reason` | no | `None` |
+
 ### `kamra.api.room_move_preview`
 
 **GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
@@ -2736,11 +2779,13 @@ Admin reset: wipe the user's PIN and force re-enrollment.
 **POST** · permission: `Cashier Session: use_pin` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Night Auditor`, `Housekeeping`, `Housekeeping Supervisor`, `Revenue Manager`, `F&B Manager`
 
 PinPad unlock: validate PIN and open a 15-minute sliding window.
+always=1 checks it even where the property doesn't require the PIN.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
 | `pin` | yes |  |
+| `always` | no | `0` |
 
 ### `kamra.api.group_price_preview`
 
@@ -2954,7 +2999,7 @@ Platform-wide / service keys stay on the Developers page (IT admin).
 
 ### `kamra.api.linked_records`
 
-**GET/POST** · permission: `Property: use_settings` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Housekeeping Supervisor`
+**GET/POST** · permission: `Reservation: view_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Kamra Agent`
 
 The connective tissue: for any record, everything it's attached to -
 guest, reservation(s), folio(s), company, group, event - so every screen
