@@ -508,6 +508,8 @@ extend_doctype_class = {"File": "kamra.authz.GuestFile"}
 #
 # Frappe's setup wizard writes settings and a System Manager user; on a Kamra
 # site only a System Manager may call it (see kamra.setup_guard).
+# With password sign-in turned off, no password link may be made or used
+# either (see kamra.sso).
 override_whitelisted_methods = {
 	"frappe.desk.page.setup_wizard.setup_wizard.setup_complete":
 		"kamra.setup_guard.setup_complete",
@@ -516,6 +518,8 @@ override_whitelisted_methods = {
 	# Frappe's zip doesn't ask File.is_downloadable (its current and old name)
 	"frappe.core.api.file.zip_files": "kamra.authz.zip_files",
 	"frappe.core.doctype.file.file.zip_files": "kamra.authz.zip_files",
+	"frappe.core.doctype.user.user.update_password": "kamra.sso.update_password",
+	"frappe.core.doctype.user.user.reset_password": "kamra.sso.reset_password",
 }
 #
 # each overriding function accepts a `data` argument;

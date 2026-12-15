@@ -1,9 +1,9 @@
 /* Set a new password from a reset-email key (?key=), or change the current
    user's password when already signed in. Uses Frappe's update_password. */
 
-import { useMemo, useState, type ReactNode } from "react"
+import { useEffect, useMemo, useState, type ReactNode } from "react"
 import { Link, useNavigate, useSearchParams } from "react-router-dom"
-import { serverError, updatePassword } from "../lib/api"
+import { serverError, signInOptions, updatePassword } from "../lib/api"
 import { asset } from "../lib/asset"
 import { useAuth } from "../lib/auth"
 import { useT, t as translate } from "../lib/i18n"
@@ -29,11 +29,32 @@ export default function UpdatePassword() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
+  const [passwords, setPasswords] = useState(true)
+
+  useEffect(() => {
+    signInOptions().then((o) => setPasswords(o.password_login))
+  }, [])
 
   const mismatch = useMemo(
     () => Boolean(confirm) && pwd !== confirm,
     [pwd, confirm],
   )
+
+  if (!passwords) {
+    return (
+      <Shell>
+        <p className="text-sm text-[#3f4941]">
+          {t("Password sign-in is turned off on this site.")}
+        </p>
+        <Link
+          to="/login"
+          className="mt-4 inline-block text-sm font-medium text-[#1E7B4F] hover:underline"
+        >
+          {t("Back to sign in")}
+        </Link>
+      </Shell>
+    )
+  }
 
   // signed-out with no key: send them to forgot-password on login
   if (!byKey && status === "anon") {

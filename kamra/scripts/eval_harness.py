@@ -14663,6 +14663,39 @@ def t_csrf_token_saved_by_another_request():
 		frappe.db.sql("delete from `tabSessions` where sid = %s", sid)
 
 
+@check("password sign-in turned off: no reset link is made and none signs anyone in")
+def t_password_login_off():
+	from unittest.mock import MagicMock
+
+	from kamra import sso
+
+	email = "nopass.eval@example.com"
+	frappe.get_doc({"doctype": "User", "email": email, "first_name": "Nopass",
+	                "send_welcome_email": 0, "roles": [{"role": "Front Desk"}]}).insert(ignore_permissions=True)
+	key = frappe.get_doc("User", email)._reset_password(send_email=False).split("key=")[1]
+	manager = getattr(frappe.local, "login_manager", None)
+	frappe.local.login_manager = MagicMock()
+	try:
+		frappe.db.set_single_value("System Settings", "disable_user_pass_login", 1)
+		frappe.clear_cache(doctype="System Settings")
+		for method, args in (
+				("reset_password", {"user": email}),
+				("update_password", {"new_password": "Vx9!quartz-Lantern-42", "key": key})):
+			path = f"frappe.core.doctype.user.user.{method}"
+			served = frappe.get_attr(frappe.override_whitelisted_method(path))
+			try:
+				served(**args)
+				raise AssertionError(f"{method} ran with password sign-in off")
+			except frappe.PermissionError:
+				frappe.clear_messages()
+		assert not frappe.local.login_manager.login_as.called, "a reset link signed someone in"
+		assert sso.options()["password_login"] is False
+	finally:
+		frappe.local.login_manager = manager
+		frappe.db.set_single_value("System Settings", "disable_user_pass_login", 0)
+		frappe.clear_cache(doctype="System Settings")
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -14740,7 +14773,7 @@ def execute():
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
-		           t_move_payments, t_csrf_token_saved_by_another_request):
+		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

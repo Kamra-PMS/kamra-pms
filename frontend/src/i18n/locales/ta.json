@@ -8027,5 +8027,9 @@
   "Drop": "நீக்கு",
   "Why (optional): booked elsewhere, no answer…": "காரணம் (விருப்பம்): வேறு இடத்தில் புக் செய்தார், பதில் இல்லை…",
   "Drop enquiry": "விசாரணையை நீக்கு",
-  "Room enquiries": "அறை விசாரணைகள்"
+  "Room enquiries": "அறை விசாரணைகள்",
+  "Sign in with {name}": "{name} மூலம் உள்நுழைக",
+  "Password sign-in is turned off on this site.": "இந்தத் தளத்தில் கடவுச்சொல் உள்நுழைவு முடக்கப்பட்டுள்ளது.",
+  "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "கடவுச்சொல் உள்நுழைவு முடக்கப்பட்டுள்ளது, வேறு உள்நுழைவு வழி அமைக்கப்படவில்லை. உங்கள் நிர்வாகியிடம் கேளுங்கள்.",
+  "Other ways to sign in": "உள்நுழைய பிற வழிகள்"
 }
