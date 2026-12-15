@@ -10,6 +10,7 @@ import { call, getCurrentProperty, serverError, setCurrentProperty } from "../li
 import { fmtAmount } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { tn, useT } from "../lib/i18n"
+import { downloadCsv } from "../lib/csv"
 
 const ADMIN = ["Hotel Admin", "System Manager", "Administrator"]
 
@@ -438,25 +439,21 @@ function AllPropertiesPanel({ onOpen }: { onOpen: (property: string) => void }) 
     const rows = [
       ["property", "currency", "unit", "room_nights", "revenue", "commission_percent", "commission"],
       ...o.properties.flatMap((p) => (p.statement?.lines ?? []).map((l) => [
-        `"${p.property_name.replace(/"/g, '""')}"`, p.currency, l.room_number, String(l.room_nights),
+        p.property_name, p.currency, l.room_number, String(l.room_nights),
         String(l.revenue), String(l.commission_percent), String(l.commission)])),
       [],
       ["property", "currency", "cost_date", "description", "amount"],
       ...o.properties.flatMap((p) => (p.statement?.cost_lines ?? []).map((c) => [
-        `"${p.property_name.replace(/"/g, '""')}"`, p.currency, c.date,
-        `"${c.description.replace(/"/g, '""')}"`, String(c.amount)])),
+        p.property_name, p.currency, c.date,
+        c.description, String(c.amount)])),
       [],
       ["property", "currency", "revenue", "commission", "costs", "payout"],
-      ...o.properties.map((p) => [`"${p.property_name.replace(/"/g, '""')}"`, p.currency,
+      ...o.properties.map((p) => [p.property_name, p.currency,
         String(p.statement?.revenue ?? 0), String(p.statement?.commission ?? 0),
         String(p.statement?.costs ?? 0), String(p.statement?.payout ?? 0)]),
     ]
-    const blob = new Blob([rows.map((r) => r.join(",")).join("\n")], { type: "text/csv" })
-    const link = document.createElement("a")
-    link.href = URL.createObjectURL(blob)
-    link.download = `owner-statement-all-${month}.csv`
-    link.click()
-    URL.revokeObjectURL(link.href)
+    const [header, ...body] = rows
+    downloadCsv(`owner-statement-all-${month}.csv`, header, body)
   }
 
   return (
@@ -570,7 +567,7 @@ function PortalPanel() {
         String(l.commission_percent), String(l.commission)]),
       [],
       ["cost_date", "description", "amount"],
-      ...(row.cost_lines ?? []).map((c) => [c.date, `"${c.description.replace(/"/g, '""')}"`, String(c.amount)]),
+      ...(row.cost_lines ?? []).map((c) => [c.date, c.description, String(c.amount)]),
       [],
       ["room_nights", String(row.room_nights)],
       ["revenue", String(row.revenue)],
@@ -578,12 +575,8 @@ function PortalPanel() {
       ["costs", String(row.costs)],
       ["payout", String(row.payout)],
     ]
-    const blob = new Blob([lines.map((line) => line.join(",")).join("\n")], { type: "text/csv" })
-    const link = document.createElement("a")
-    link.href = URL.createObjectURL(blob)
-    link.download = `owner-statement-${row.from_date}.csv`
-    link.click()
-    URL.revokeObjectURL(link.href)
+    const [header, ...body] = lines
+    downloadCsv(`owner-statement-${row.from_date}.csv`, header, body)
   }
 
   return (

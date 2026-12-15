@@ -35,7 +35,6 @@ from kamra.tests.audit_fixtures import (
 from kamra.tests.test_billing_approvals_split import bal, set_setting
 
 DESK = "ut.secaudit.desk@test.local"
-HK = "ut.secaudit.hk@test.local"
 ADMIN_A = "ut.secaudit.admin@test.local"
 
 
@@ -79,9 +78,9 @@ class SecurityAuditApiTestCase(AuditTestCase):
 		_res_b, folio_b = self.stay(PROP_B, guest)
 		only_b = make_guest("UT Only B")
 		self.stay(PROP_B, only_b, room=1)
-		ensure_user(HK, ["Housekeeping"])
-		self.limit_to_a(HK)
-		frappe.set_user(HK)  # nosemgrep: frappe-setuser -- the user under test
+		ensure_user(DESK, ["Front Desk"])
+		self.limit_to_a(DESK)
+		frappe.set_user(DESK)  # nosemgrep: frappe-setuser -- the user under test
 		out = api.linked_records("Guest", guest)
 		self.assertEqual([r.name for r in out["reservations"]], [res_a.name])
 		self.assertNotIn(folio_b, [f.name for f in out["folios"]])

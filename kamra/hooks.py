@@ -388,6 +388,12 @@ for _dt, _events in {
 		_have = doc_events.setdefault(_dt, {}).get(_event)
 		doc_events[_dt][_event] = ([_have] if _have else []) + [f"kamra.notifications.{_fn}"]
 doc_events["Kamra Notification"] = {"after_insert": "kamra.realtime.notify"}
+# switching an account off ends all its sessions, from any path (bench, jobs, import)
+_user = doc_events.setdefault("User", {})
+for _event, _fn in (("on_update", "end_sessions_if_disabled"), ("on_trash", "end_sessions_of_deleted_user")):
+	_current = _user.get(_event) or []
+	_user[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [f"kamra.session_guard.{_fn}"]
+del _user, _event, _fn, _current
 # a masked guest phone or email saved back keeps the stored one
 doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
 
@@ -470,9 +476,7 @@ del _room, _event, _current
 # ------------------------------
 #
 # Specify custom mixins to extend the standard doctype controller.
-# extend_doctype_class = {
-# 	"Task": "kamra.custom.task.CustomTaskMixin"
-# }
+extend_doctype_class = {"File": "kamra.authz.GuestFile"}
 
 # Overriding Methods
 # ------------------------------
@@ -484,6 +488,9 @@ override_whitelisted_methods = {
 		"kamra.setup_guard.setup_complete",
 	"frappe.desk.page.setup_wizard.setup_wizard.initialize_system_settings_and_user":
 		"kamra.setup_guard.initialize_system_settings_and_user",
+	# Frappe's zip doesn't ask File.is_downloadable (its current and old name)
+	"frappe.core.api.file.zip_files": "kamra.authz.zip_files",
+	"frappe.core.doctype.file.file.zip_files": "kamra.authz.zip_files",
 }
 #
 # each overriding function accepts a `data` argument;
@@ -530,7 +537,8 @@ after_request = [
 
 # Job Events
 # ----------
-# before_job = ["kamra.utils.before_job"]
+# a job queued by a user who has since been switched off doesn't run
+before_job = ["kamra.session_guard.skip_job_of_disabled_user"]
 # after_job = ["kamra.utils.after_job"]
 
 # User Data Protection
@@ -565,6 +573,8 @@ auth_hooks = [
 	# a service account key reaches only its scoped endpoints (after the
 	# key has been resolved to its user, before the endpoint runs)
 	"kamra.service_accounts.enforce_scope",
+	# a switched-off account is refused and signed out on its next request
+	"kamra.session_guard.refuse_disabled_user",
 ]
 
 # Automatically update python controller files with type annotations for this app.

@@ -115,7 +115,7 @@ class RecreationPerfTest(RecreationBase):
 			{"kind": "Break", "starts": "13:00", "ends": "14:00"}])["name"]
 		bo = th(PROP_A, "UT Bo")["name"]  # every treatment, no set hours
 		cy = th(PROP_A, "UT Cy", skills=[facial])["name"]  # lacks massage
-		di = th(PROP_A, "UT Di", hours=[{"kind": "Day off", "on_date": d(1)}])["name"]
+		th(PROP_A, "UT Di", hours=[{"kind": "Day off", "on_date": d(1)}])["name"]
 		ed = th(PROP_A, "UT Ed", skills=[massage, facial], hours=[
 			{"kind": "Work", "weekday": weekday, "starts": "12:00", "ends": "20:30"},
 			{"kind": "Break", "on_date": d(1), "starts": "15:30", "ends": "16:00"},

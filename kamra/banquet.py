@@ -1810,7 +1810,8 @@ def generate_invoice(function: str):
 	The number is assigned once and never moves - re-printing an invoice
 	must give the same document, because the customer's books and ours
 	have to agree on what it was called."""
-	doc = _fn(function)
+	# locked, so two calls at once can't both take a number (a gap in the series)
+	doc = frappe.get_doc("Venue Booking", function, for_update=True)
 	if doc.status not in ("Confirmed", "Completed"):
 		frappe.throw(_("Invoice a confirmed function, not a {0} one.")
 		             .format(doc.status))
@@ -1861,6 +1862,10 @@ def post_to_folio(function: str, folio: str | None = None):
 	if doc.posted_to_folio:
 		frappe.throw(_("This function has already been billed to {0}.")
 		             .format(doc.folio))
+	if doc.invoice_number:
+		# its own tax invoice is out: the bill's invoice would be a second one
+		frappe.throw(_("This function already has invoice {0}. Settle it on that "
+		              "invoice, not on a bill.").format(doc.invoice_number))
 	if doc.status not in ("Confirmed", "Completed"):
 		frappe.throw(_("Bill a confirmed function, not a {0} one.")
 		             .format(doc.status))
@@ -2631,8 +2636,12 @@ def save_dish(property: str, dish_name: str, recipe=None,
 		if field in kw and kw[field] is not None:
 			doc.set(field, kw[field])
 	if recipe is not None:
+		from kamra.inventory import check_ingredients
+		rows = _rows(recipe)
+		# strict for what the caller sends, old rows included
+		check_ingredients(property, [r["ingredient"] for r in rows if r.get("ingredient")])
 		doc.set("recipe", [])
-		for r in _rows(recipe):
+		for r in rows:
 			if not r.get("ingredient") or float(r.get("qty") or 0) <= 0:
 				continue
 			doc.append("recipe", {"ingredient": r["ingredient"],
@@ -2999,7 +3008,7 @@ def issue_indent(function: str, outlet: str, rows=None):
 	and a bigger headcount takes the difference. A smaller one puts nothing
 	back; a stock take does that. Rows named by the caller are issued as given.
 	"""
-	from kamra.inventory import _apply_move, check_outlet
+	from kamra.inventory import _apply_move, check_ingredients, check_outlet
 
 	# One issue at a time per function, and everything read after the lock. The
 	# transaction this request has been reading in ends first: its snapshot
@@ -3014,6 +3023,7 @@ def issue_indent(function: str, outlet: str, rows=None):
 	if rows:
 		wanted = [(r["ingredient"], float(r.get("required") or r.get("qty") or 0))
 		          for r in _rows(rows)]
+		check_ingredients(doc.property, [ing for ing, _qty in wanted])
 	else:
 		wanted = [(r["ingredient"], r["to_issue"])
 		          for r in kitchen_indent(function)["ingredients"]]

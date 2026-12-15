@@ -157,14 +157,18 @@ def _stay_for(property: str, room_number: str | None, last_name: str | None,
 	if not room_number or not last:
 		frappe.throw(_("Give your room number and last name."))
 	room = frappe.db.get_value("Room", {"property": property, "room_number": room_number})
+	match = None
 	for r in frappe.get_all("Reservation", filters={
 			"property": property, "room": room or "-", "status": "Checked In"},
 			fields=["name", "guest", "guest_name"]):
 		names = {(r.guest_name or "").split(" ")[-1].casefold(),
 		         (frappe.db.get_value("Guest", r.guest, "last_name") or "").casefold()}
 		if last in names:
-			return room, r.name
-	frappe.throw(nope)
+			match = r.name
+			break
+	if not match:
+		frappe.throw(nope)
+	return room, match
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])

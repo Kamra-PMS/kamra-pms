@@ -16,6 +16,7 @@ import { Button } from "../../components/ui/button"
 import ImageField from "../../components/ImageField"
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card"
 import { cur, moneyLocale, useLocale } from "../../lib/money"
+import { downloadCsv } from "../../lib/csv"
 
 
 /** Self-contained cards the settings hub (./SettingsHub) places on its
@@ -944,15 +945,8 @@ export function LaundryRatesCard({ property }: { property: string }) {
   useEffect(load, [load])
 
   function exportCsv() {
-    const lines = ["item,service,rate,express rate",
-      ...rates.map((r) =>
-        `"${r.item_name.replace(/"/g, '""')}",${r.service_type},${r.rate},${r.express_rate}`)]
-    const blob = new Blob([lines.join("\n") + "\n"], { type: "text/csv" })
-    const a = document.createElement("a")
-    a.href = URL.createObjectURL(blob)
-    a.download = "laundry-rates.csv"
-    a.click()
-    URL.revokeObjectURL(a.href)
+    downloadCsv("laundry-rates.csv", ["item", "service", "rate", "express rate"],
+      rates.map((r) => [r.item_name, r.service_type, r.rate, r.express_rate]))
   }
 
   async function importCsv(file: File) {
