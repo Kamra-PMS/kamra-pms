@@ -429,7 +429,11 @@ on**).
 2. Press **Start** when the kitchen starts cooking. The ticket shows
    **WAITING** until then, and the cook's clock runs from the moment the
    order was sent. Another round on the same ticket waits for its own
-   **Start**.
+   **Start**. If nobody presses **Start** within 10 minutes, the card
+   flashes and the screen sounds a two-tone alarm for about six seconds,
+   once per ticket (and once more for a later round). Tickets already late
+   when you open the screen don't ring. It follows the same **Sound on**
+   switch: turning sound off stops an alarm that is playing.
 3. Press **Mark ready** on each dish, or **All ready** for the ticket. The
    POS tile turns **Ready** so the captain knows to pick it up.
 4. On the till, the dish shows **Ready at the pass**. The waiter taps
