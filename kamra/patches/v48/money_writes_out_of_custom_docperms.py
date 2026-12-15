@@ -23,6 +23,16 @@ STRIP = {
 
 def execute():
 	for doctype, roles in STRIP.items():
+		# the deploy log shows what was taken away, before it is
+		role_filter = ["in", roles] if roles else ["!=", "System Manager"]
+		for row in frappe.get_all(
+				"Custom DocPerm",
+				filters={"parent": doctype, "role": role_filter},
+				or_filters={"write": 1, "create": 1, "delete": 1},
+				fields=["name", "role", "permlevel", "write", "create", "delete"]):
+			print(f"money_writes_out_of_custom_docperms: {doctype} / {row.role} "
+			      f"(level {row.permlevel}): write {row.write}, create {row.create}, "
+			      f"delete {row['delete']} -> 0 [{row.name}]")
 		if roles:
 			frappe.db.sql(
 				"""UPDATE `tabCustom DocPerm` SET `write` = 0, `create` = 0, `delete` = 0

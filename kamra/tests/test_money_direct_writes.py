@@ -7,16 +7,24 @@
 - The till and deposit records are System Manager only on the record.
 - A plain edit of a booking may not set its price or what was paid, and a
   new bill made that way starts blank.
+- Frappe's bulk edit and Data Import jobs count as a plain edit.
+- A wrong amount is corrected with correct_stay_money (rate right, reason,
+  log); an add-on not yet on the bill is taken off with remove_stay_addon.
+- Desk's Duplicate makes a copy with no money on it.
 - The patch takes the same writes out of Custom DocPerms.
 """
 
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.utils import add_days, nowdate
 
-from kamra.api import create_booking
+from kamra.api import correct_stay_money, create_booking, remove_stay_addon
+from kamra.authz import generic_edit
+
+BULK_JOB = "frappe.desk.doctype.bulk_update.bulk_update._bulk_action"
 
 ROLES = ("Front Desk", "Finance", "Kamra Agent", "Hotel Admin")
 
@@ -40,6 +48,8 @@ class MoneyDirectWritesTestCase(IntegrationTestCase):
 	def tearDown(self):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture teardown
 		frappe.local.request = None
+		frappe.local.job = None
+		frappe.local.form_dict = frappe._dict()
 		frappe.db.rollback()
 
 	def can(self, doctype, role, ptype):
@@ -154,3 +164,90 @@ class MoneyDirectWritesTestCase(IntegrationTestCase):
 		row = frappe.db.get_value("Custom DocPerm", {"parent": "Reason Code", "role": "Front Desk"},
 		                          ["read", "write", "create", "delete"], as_dict=True)
 		self.assertEqual((row.read, row.write, row.create, row.delete), (1, 0, 0, 0))
+
+	def test_frappe_bulk_edit_and_data_import_jobs_are_plain_edits(self):
+		"""20+ records in Desk's bulk edit run _bulk_action as a job, with no request."""
+		from frappe.desk.doctype.bulk_update.bulk_update import _bulk_action
+		_prop, _rt, name = self._booking()
+		paid = frappe.db.get_value("Reservation", name, "advance_paid")
+		frappe.local.job = frappe._dict(method=BULK_JOB)  # what execute_job sets
+		# _bulk_action commits each record and rolls back a failed one
+		with patch.object(frappe.db, "commit"), patch.object(frappe.db, "rollback"):
+			self.assertEqual(_bulk_action("Reservation", [name], "update",
+			                              {"advance_paid": 5000}), [name])
+			self.assertEqual(_bulk_action("Reservation", [name], "update",
+			                              {"levy_exempt": 1}), [name])
+			# a note still goes through
+			self.assertEqual(_bulk_action("Reservation", [name], "update",
+			                              {"special_requests": "Bulk note"}), [])
+		self.assertEqual(frappe.db.get_value("Reservation", name, "advance_paid"), paid)
+		self.assertEqual(frappe.db.get_value("Reservation", name, "special_requests"), "Bulk note")
+		frappe.local.job = frappe._dict(
+			method="frappe.core.doctype.data_import.data_import.start_import")
+		self.assertTrue(generic_edit())
+		frappe.local.job = frappe._dict(method="kamra.tasks.nightly_audit")  # Kamra's own job
+		self.assertFalse(generic_edit())
+		# under 20 records the Bulk Update tool runs in the request, as a doc method
+		frappe.local.job = None
+		frappe.local.request = _request("/api/method/run_doc_method")
+		frappe.local.form_dict = frappe._dict(cmd="run_doc_method", method="bulk_update",
+		                                      docs='{"doctype": "Bulk Update"}')
+		self.assertTrue(generic_edit())
+		frappe.local.form_dict = frappe._dict(cmd="run_doc_method", method="x", dt="Reservation")
+		self.assertFalse(generic_edit())
+
+	def test_a_wrong_amount_is_corrected_with_a_reason_and_a_log(self):
+		_prop, _rt, name = self._booking()
+		fix = {"auto_price": 0, "amount_before_tax": 1500, "tax_amount": 0,
+		       "amount_after_tax": 1500}
+		for role in ("Front Desk", "Finance"):
+			frappe.set_user(self.users[role])  # nosemgrep: frappe-setuser -- no rate right
+			with self.assertRaises(frappe.PermissionError, msg=role):
+				correct_stay_money(name, fix, "Typo")
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- holds the rate right
+		with self.assertRaises(frappe.ValidationError):
+			correct_stay_money(name, fix, " ")  # no reason
+		with self.assertRaises(frappe.ValidationError):
+			correct_stay_money(name, {"advance_paid": 1}, "Typo")  # payments have their own path
+		before = frappe.db.get_value("Reservation", name, "amount_after_tax")
+		out = correct_stay_money(name, frappe.as_json(fix), "Typed 15000 for 1500")
+		self.assertEqual(frappe.db.get_value("Reservation", name, "amount_after_tax"), 1500)
+		self.assertEqual(out["before"]["amount_after_tax"], before)
+		self.assertTrue(frappe.db.exists("Comment", {"reference_name": name,
+			"content": ("like", "%Typed 15000 for 1500%")}))
+		self.assertTrue(frappe.db.exists("Agent Action Log", {"reference_name": name,
+			"action_type": "correct_stay_money"}))
+		# the flag lets it through even where a plain edit would be refused
+		frappe.local.job = frappe._dict(method=BULK_JOB)
+		correct_stay_money(name, {"cancellation_fee": 200}, "Fee agreed with guest")
+		self.assertEqual(frappe.db.get_value("Reservation", name, "cancellation_fee"), 200)
+
+	def test_an_addon_not_yet_on_the_bill_can_be_removed(self):
+		prop, _rt, name = self._booking()
+		exp = frappe.get_doc({"doctype": "Experience", "property": prop,
+			"experience_name": "Boat ride"}).insert(ignore_permissions=True).name
+		doc = frappe.get_doc("Reservation", name)
+		doc.append("addons", {"experience": exp, "qty": 1, "rate": 500, "amount": 500})
+		doc.append("addons", {"experience": exp, "qty": 1, "rate": 700, "amount": 700, "posted": 1})
+		doc.save()
+		open_row, posted_row = (a.name for a in doc.addons)
+		with self.assertRaises(frappe.ValidationError):
+			remove_stay_addon(name, open_row, "")
+		with self.assertRaises(frappe.ValidationError):
+			remove_stay_addon(name, posted_row, "Guest changed plans")
+		remove_stay_addon(name, open_row, "Guest changed plans")
+		self.assertEqual([a.name for a in frappe.get_doc("Reservation", name).addons], [posted_row])
+		self.assertTrue(frappe.db.exists("Agent Action Log", {"reference_name": name,
+			"action_type": "remove_stay_addon"}))
+
+	def test_duplicate_in_desk_starts_with_no_money(self):
+		_prop, _rt, name = self._booking()
+		doc = frappe.get_doc("Reservation", name)
+		doc.db_set("advance_paid", 300)
+		copy = frappe.copy_doc(doc, ignore_no_copy=False)
+		copy.auto_price = 1  # Desk's Duplicate starts from the doctype's defaults
+		for f in ("advance_paid", "amount_before_tax", "tax_amount", "amount_after_tax"):
+			self.assertFalse(copy.get(f), f)
+		self.assertFalse(copy.get("night_rates"))
+		frappe.local.request = _request("/api/resource/Reservation")
+		copy.guard_client_edit()  # a blank-money copy is not refused

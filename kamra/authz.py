@@ -55,19 +55,38 @@ def act_as(user: str):
 		frappe.local.form_dict = form_dict
 
 
+# Frappe's background jobs that save records the way a Desk edit does
+GENERIC_EDIT_JOBS = frozenset({
+	"frappe.desk.doctype.bulk_update.bulk_update._bulk_action",
+	"frappe.core.doctype.data_import.data_import.start_import",
+})
+
+
 def generic_edit() -> bool:
 	"""True while the request being served is Frappe's own document API - a
 	Desk save, /api/resource, /api/v2/document, frappe.client.* - and not a
 	Kamra endpoint. A controller asks this to keep what only Kamra's code may
 	write (the money on a bill, the till's records) out of reach of a plain
-	edit, whatever DocPerm the role holds. Jobs, the console and tests have
-	no request and are never one."""
+	edit, whatever DocPerm the role holds. Frappe's bulk edit (20+ records)
+	and Data Import run as background jobs and are one too; Kamra's own jobs,
+	the console and tests are not."""
+	# execute_job sets frappe.local.job for every RQ job, with the dotted name
+	# of the function it runs; frappe.destroy() clears it after the job.
+	job = getattr(frappe.local, "job", None)
+	if job:
+		return job.get("method") in GENERIC_EDIT_JOBS
 	request = getattr(frappe.local, "request", None)
 	if not request:
 		return False
 	path = str(getattr(request, "path", "") or "")
+	cmd = str(frappe.form_dict.get("cmd") or "")
+	if cmd == "run_doc_method":
+		# a Desk form button; the Bulk Update tool edits under 20 records this way
+		docs = frappe.form_dict.get("docs")
+		docs = frappe.parse_json(docs) if isinstance(docs, str) else docs
+		return (frappe.form_dict.get("dt") or (docs or {}).get("doctype")) == "Bulk Update"
 	# /api/v2/method/<name> does not set cmd, so the path is read as well
-	return (str(frappe.form_dict.get("cmd") or "").startswith("frappe.")
+	return (cmd.startswith("frappe.")
 	        or "/method/frappe." in path
 	        or path.startswith(("/api/resource/", "/api/v1/resource/", "/api/v2/document/")))
 
