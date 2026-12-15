@@ -27,16 +27,26 @@ interface Props {
 export function CardSurcharge({ folio, amount, checked, onChange }: Props) {
   const { t } = useT()
   const [q, setQ] = useState<SurchargeQuote | null>(null)
+  const [failed, setFailed] = useState(false)
+  const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let live = true
     const timer = setTimeout(() => {
       call<SurchargeQuote>("kamra.card_surcharge.payment_quote", { folio, amount: amount > 0 ? amount : 0 })
-        .then((r) => { if (live) setQ(r) })
-        .catch(() => { if (live) setQ(null) })
+        .then((r) => { if (live) { setQ(r); setFailed(false) } })
+        .catch(() => { if (live) { setQ(null); setFailed(true) } })
     }, 250)
     return () => { live = false; clearTimeout(timer) }
-  }, [folio, amount])
+  }, [folio, amount, attempt])
 
+  if (failed) {
+    return (
+      <p className="text-xs text-amber-800">
+        {t("Card surcharge unavailable.")}{" "}
+        <button type="button" className="underline" onClick={() => setAttempt((n) => n + 1)}>{t("Retry")}</button>
+      </p>
+    )
+  }
   if (!q?.enabled) return null
   const money = (v: number) => fmtMoney(v)
   return (
@@ -48,9 +58,10 @@ export function CardSurcharge({ folio, amount, checked, onChange }: Props) {
       {checked && amount > 0 && q.surcharge > 0 && (
         <p className="text-xs text-amber-800">
           {q.tax > 0
-            ? t("Surcharge {s} + tax {x}. Charge the card {total}.", {
-                s: money(q.surcharge), x: money(q.tax), total: money(q.total) })
-            : t("Surcharge {s}. Charge the card {total}.", { s: money(q.surcharge), total: money(q.total) })}
+            ? t("Bill gets {base}. Surcharge {s} + tax {x}. Key {total} into the card machine.", {
+                base: money(q.amount), s: money(q.surcharge), x: money(q.tax), total: money(q.total) })
+            : t("Bill gets {base}. Surcharge {s}. Key {total} into the card machine.", {
+                base: money(q.amount), s: money(q.surcharge), total: money(q.total) })}
         </p>
       )}
     </div>

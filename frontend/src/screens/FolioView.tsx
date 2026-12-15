@@ -1937,7 +1937,7 @@ export default function FolioView() {
               {isCard(payment.mode) && (
                 <div className="basis-full">
                   <CardNetworkPicker network={payment.network} last4={payment.last4} onChange={(patch) => setPayment({ ...payment, ...patch })} />
-                  {payment.kind !== "Security Deposit" && !payment.currency && (
+                  {payment.kind === "Payment" && !payment.currency && (
                     <div className="mt-2">
                       <CardSurcharge folio={folio.name} amount={Number(payment.amount) || 0}
                         checked={payment.overseas} onChange={(overseas) => setPayment({ ...payment, overseas })} />
@@ -1999,7 +1999,7 @@ export default function FolioView() {
                       currency: payment.currency || undefined,
                       ...cardArgs(payment.mode, payment.network, payment.last4),
                       overseas_card: isCard(payment.mode) && payment.overseas
-                        && payment.kind !== "Security Deposit" && !payment.currency ? 1 : undefined,
+                        && payment.kind === "Payment" && !payment.currency ? 1 : undefined,
                       idempotency_key: paymentKey,
                     }))
                     // the card details belong to that payment: the next one starts blank
