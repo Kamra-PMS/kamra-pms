@@ -45,10 +45,15 @@ def act_as(user: str):
 	session = frappe.local.session
 	saved = dict(session)
 	form_dict = frappe.local.form_dict
+	# who the block runs for: a payment taken inside goes on that person's
+	# own till (cashier._till_owner). The outermost caller wins when nested.
+	on_behalf = frappe.flags.kamra_on_behalf_of
+	frappe.flags.kamra_on_behalf_of = on_behalf or saved.get("user")
 	frappe.set_user(user)  # nosemgrep: frappe-setuser -- callers authorize first and scope what runs as this user
 	try:
 		yield
 	finally:
+		frappe.flags.kamra_on_behalf_of = on_behalf
 		frappe.set_user(saved.get("user"))  # nosemgrep: frappe-setuser -- restoring the caller's own user
 		session.clear()
 		session.update(saved)

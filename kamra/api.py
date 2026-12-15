@@ -1201,33 +1201,10 @@ def registration_card(reservation: str):
 @require_perm("Cashier Session", "view_cash_summary")
 def cash_summary(property: str, date: str | None = None,
                  to_date: str | None = None):
-	"""Cashier reconciliation: what the system says was collected today,
-	per payment mode - the number the drawer must match at shift close.
-
-	Prefers Cashier Transaction totals (FO + POS); falls back to folio
-	payments for properties that have not opened a till yet."""
-	from kamra.business_date import get_business_date
-	date = date or get_business_date(property)
-	try:
-		from kamra.cashier import cash_summary_v2
-		return cash_summary_v2(property, date, to_date)
-	except frappe.ValidationError:
-		raise
-	except Exception:
-		pass  # fall back to the SQL summary below
-	rows = frappe.db.sql(
-		"""
-		SELECT fp.mode, COUNT(*) AS txns, COALESCE(SUM(fp.amount), 0) AS total
-		FROM `tabFolio Payment` fp
-		JOIN `tabFolio` f ON fp.parent = f.name
-		WHERE f.property = %(property)s AND fp.posting_date BETWEEN %(date)s AND %(to)s
-		GROUP BY fp.mode ORDER BY total DESC
-		""",
-		{"property": property, "date": date, "to": to_date or date}, as_dict=True,
-	)
-	return {"date": date, "modes": rows,
-	        "grand_total": float(sum(r.total for r in rows)),
-	        "source": "folio"}
+	"""Collections: what the system says came in, per payment mode, taken
+	at a till or not (cashier.cash_summary_v2)."""
+	from kamra.cashier import cash_summary_v2
+	return cash_summary_v2(property, date, to_date)
 
 
 _DEPOSIT_STATUSES = ("Confirmed", "Pending Payment", "Held")
@@ -2257,13 +2234,9 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 		# foreign notes are not home cash: their own mode on the folio and
 		# the till, so reports agree and the drawer count stays home cash
 		mode = "Foreign Cash"
-	sess = None
-	try:
-		sess = require_open_session(doc.property)
-	except Exception:
-		if "Kamra Agent" not in frappe.get_roles() and \
-		   frappe.session.user != "Administrator":
-			raise
+	# the caller's own till; None is an off-till payment (an agent identity
+	# with no till, or a property without tills), counted by collections
+	sess = require_open_session(doc.property)
 	doc.append("payments", {
 		"posting_date": bd,
 		"payment_kind": kind,
@@ -2505,13 +2478,9 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 	from kamra.localization import default_currency, pack_for
 	currency = (frappe.get_cached_value("Property", doc.property, "currency")
 	            or default_currency(pack_for(doc.property)))
-	sess = None
-	try:
-		sess = require_open_session(doc.property)
-	except Exception:
-		if "Kamra Agent" not in frappe.get_roles() and \
-		   frappe.session.user != "Administrator":
-			raise
+	# the caller's own till; None is an off-till payment (an agent identity
+	# with no till, or a property without tills), counted by collections
+	sess = require_open_session(doc.property)
 	# a card refund keeps the card network (and last 4) of the payment it undoes, so the
 	# by-network collections net out instead of showing Visa +100 and "Not recorded" -100
 	card_network = card_last4 = None
@@ -2680,12 +2649,9 @@ def void_folio_payment(folio: str, payment_row: str, reason: str = "",
 	ledger = "Deposit" if pay.payment_kind == "Advance" and \
 		_advance_held(doc.name, pay.name) >= amount - 0.005 else "Guest"
 	from kamra.cashier import record_cashier_txn, require_open_session
-	sess = None
-	try:
-		sess = require_open_session(doc.property)
-	except Exception:
-		if frappe.session.user != "Administrator":
-			raise
+	# the caller's own till; None is an off-till payment (an agent identity
+	# with no till, or a property without tills), counted by collections
+	sess = require_open_session(doc.property)
 	ref = f"VOID: {why}"[:140]
 	doc.append("payments", {
 		"posting_date": bd,
@@ -3657,13 +3623,8 @@ def close_folio(folio: str, pin: str | None = None):
 		frappe.throw(_("The guest is still in house, so their bill stays open for "
 		               "tonight's charges. To invoice what is paid so far, use "
 		               "Settle & continue stay."))
-	try:
-		from kamra.cashier import require_open_session
-		require_open_session(prop)
-	except Exception:
-		if "Kamra Agent" not in frappe.get_roles() and \
-		   frappe.session.user != "Administrator":
-			raise
+	from kamra.cashier import require_open_session
+	require_open_session(prop)
 	from kamra.folio import close_folio as _close
 	was_open = frappe.db.get_value("Folio", folio, "status") != "Closed"
 	invoice_number = _close(folio)
