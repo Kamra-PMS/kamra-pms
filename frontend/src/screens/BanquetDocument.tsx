@@ -761,6 +761,12 @@ function Totals({ doc }: { doc: Doc }) {
       <div className="w-72 space-y-1">
         <Amt k="Subtotal" v={t.subtotal} />
         {t.discount > 0 && <Amt k="Discount" v={-t.discount} />}
+        {t.service_charge > 0 && (
+          <Amt
+            k={translate("Service charge {v0}%", { v0: String(t.service_charge_percent) })}
+            v={t.service_charge}
+          />
+        )}
         {Number(t.tax) !== 0 && <Amt k="Taxable" v={t.taxable} />}
         {Number(t.tax) !== 0 && t.tax_summary.map((s) => (
           <Amt

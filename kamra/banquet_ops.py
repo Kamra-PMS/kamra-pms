@@ -204,6 +204,34 @@ def on_function_confirmed(doc) -> dict:
 	return {"tasks_created": len(tasks), "task_names": tasks, "deposit_rules": rules}
 
 
+def _quote_total_rows(payload: dict) -> str:
+	"""The rows between the quote's lines and its total, as on the printed
+	quotation. Empty when the lines already are the total."""
+	t = payload.get("totals") or {}
+	discount, service, tax = (float(t.get(key) or 0)
+	                          for key in ("discount", "service_charge", "tax"))
+	if not (discount or service or tax):
+		return ""
+	rows = [("Subtotal", t.get("subtotal"))]
+	if discount:
+		rows.append(("Discount", -discount))
+	if service:
+		pct = float(t.get("service_charge_percent") or 0)
+		rows.append((f"Service charge ({pct:g}%)", service))
+	if tax:
+		label = (payload.get("header") or {}).get("tax_label") or "Tax"
+		rows.append(("Taxable", t.get("taxable")))
+		rows += [(f"{label} @ {s['gst_rate']:g}%", s["tax"])
+		         for s in t.get("tax_summary") or []]
+	rule = " style='border-top:1px solid #d4d4d8'"  # sets them off from the lines
+	return "".join(
+		f"<tr{rule if name == 'Subtotal' else ''}>"
+		f"<td colspan='2'>{frappe.utils.escape_html(name)}</td>"
+		f"<td style='text-align:right'>"
+		f"{frappe.format_value(float(value or 0), 'Currency')}</td></tr>"
+		for name, value in rows)
+
+
 def _quote_html(doc, payload: dict) -> str:
 	"""Simple HTML body for the quotation email."""
 	prop = payload.get("property") or {}
@@ -236,7 +264,7 @@ def _quote_html(doc, payload: dict) -> str:
 	      <th>Item</th><th style="text-align:right">Qty</th>
 	      <th style="text-align:right">Amount</th>
 	    </tr></thead>
-	    <tbody>{rows}</tbody>
+	    <tbody>{rows}{_quote_total_rows(payload)}</tbody>
 	  </table>
 	  <p><strong>Total:
 	     {frappe.format_value(float(doc.grand_total or 0), 'Currency')}</strong>

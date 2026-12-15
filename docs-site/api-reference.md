@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **669 endpoints**, generated from the source
+the UI and the AI use. **670 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -749,11 +749,24 @@ Correct the recorded arrival/departure moments - early check-ins
 and late checkouts should show what actually happened, not just when
 the button was pressed. Early/late charges stay explicit folio lines.
 
+Guarded: arrival only on a stay that has checked in and never in the
+future. An arrival earlier than the moment Check-in was pressed (the
+guest came at 09:00, the desk pressed Check-in at 12:15) needs a
+written `reason` and the cashier PIN (`pin`, where the property asks
+for one), and still can't be before the day before the booked arrival;
+the reason goes to the action log. Departure only after checkout, not
+in the future, and its only lower bound is the arrival: there is no
+"Check-out pressed" floor, by design, since a late press never hides
+an earlier departure the way a late Check-in hides an early arrival.
+Day-use hours are billed from the booked time, so neither moves the bill.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `actual_check_in` | no | `None` |
 | `actual_check_out` | no | `None` |
+| `reason` | no | `None` |
+| `pin` | no | `None` |
 
 ### `kamra.api.void_folio_charge`
 
@@ -1275,6 +1288,9 @@ Statement fields (stable for integrations):
   method, transaction_code, gl_code, charges, credits, tax, balance
   (running)
 - `tax_summary`: per rate, taxable, total_tax and the country's parts
+- `levy_total`: null where the bill carries no levy, else rows (the levy
+  lines), totals (label, percent, amount, on) and subtotal
+- `levy_combined`: this person reads bills with each levy as one total
 - `allocations`: company payments that cleared this bill: payment,
   account, posting_date, reference, amount
 - `folio`, `bill_to`, `guest`, `stay`, `property`, `document`
@@ -2739,11 +2755,13 @@ Admin reset: wipe the user's PIN and force re-enrollment.
 **POST** · permission: `Cashier Session: use_pin` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Night Auditor`, `Housekeeping`, `Housekeeping Supervisor`, `Revenue Manager`, `F&B Manager`
 
 PinPad unlock: validate PIN and open a 15-minute sliding window.
+always=1 checks it even where the property doesn't require the PIN.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
 | `pin` | yes |  |
+| `always` | no | `0` |
 
 ### `kamra.api.group_price_preview`
 
@@ -7246,6 +7264,25 @@ property's business date, never the phone's clock.
 | `date` | no | `None` |
 | `from_date` | no | `None` |
 | `period` | no | `None` |
+
+### `kamra.dashboards.status_wall`
+
+**GET/POST** · permission: `Room: view_board` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Housekeeping Supervisor`
+
+The hotel status wall: one read-only screen for a TV in the back
+office, the whole hotel at a glance the way the kitchen display is for
+food. Room states, today's movement, open housekeeping tasks, guest
+requests, work orders, food still cooking, what is late and what was
+done today.
+
+Open to whoever may see the housekeeping board. Requests and work orders
+are only filled in for roles that handle Service Tickets, and food only
+for roles that take POS orders; for anyone else those keys are None, so
+the wall shows only what the person could already open. Reads only.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
 
 ### `kamra.dashboards.portfolio_performance`
 

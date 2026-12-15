@@ -42,6 +42,67 @@ export function playAlert(channel: Channel): boolean {
   return true
 }
 
+/*  The kitchen's alarm for a ticket that has waited too long. Its own tone,
+    made with Web Audio rather than the notification file, so a cook can tell
+    it from a new order, and the two never restart or cut each other off. */
+let ctx: AudioContext | null = null
+let alarm: { stop: () => void } | null = null
+
+function audioCtx(): AudioContext | null {
+  if (!ctx) {
+    const AC = window.AudioContext
+      ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext
+    if (!AC) return null
+    try { ctx = new AC() } catch { return null }
+  }
+  return ctx
+}
+
+/** Sound the alarm for `ms` if this channel's switch is on: two-tone beeps,
+    high then low. Returns whether it started. */
+export function playAlarm(channel: Channel, ms = 6000): boolean {
+  if (!getPref(channel === "pos" ? "pos" : "sound")) return false
+  const c = audioCtx()
+  if (!c) return false
+  stopAlarm()
+  void c.resume().catch(() => { /* not unlocked yet: stay quiet */ })
+  try {
+    const gain = c.createGain()
+    gain.gain.value = 0
+    gain.connect(c.destination)
+    const osc = c.createOscillator()
+    osc.type = "square"
+    osc.connect(gain)
+    const t0 = c.currentTime + 0.05
+    const end = t0 + ms / 1000
+    for (let t = t0, k = 0; t < end - 0.2; t += 0.25, k++) {
+      osc.frequency.setValueAtTime(k % 2 ? 660 : 990, t)
+      gain.gain.setValueAtTime(0.15, t)
+      gain.gain.setValueAtTime(0, t + 0.18)
+    }
+    osc.start(t0)
+    osc.stop(end)
+    const done = () => {
+      try { osc.stop() } catch { /* already stopped */ }
+      osc.disconnect()
+      gain.disconnect()
+    }
+    const me = { stop: done }
+    osc.onended = () => { if (alarm === me) alarm = null; done() }
+    alarm = me
+  } catch {
+    return false
+  }
+  return true
+}
+
+/** Stop an alarm that is sounding (the kitchen switched sound off). */
+export function stopAlarm() {
+  const a = alarm
+  alarm = null
+  a?.stop()
+}
+
 /** For the "Test sound" button: plays regardless of the switches. */
 export function previewSound() { play() }
 
@@ -57,6 +118,7 @@ export function unlockSound() {
       void a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false })
         .catch(() => { a.muted = false })
     } catch { /* ignore */ }
+    void audioCtx()?.resume().catch(() => { /* ignore */ })
     window.removeEventListener("pointerdown", prime)
     window.removeEventListener("keydown", prime)
   }

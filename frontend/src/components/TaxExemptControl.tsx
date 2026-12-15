@@ -18,6 +18,8 @@ export default function TaxExemptControl(props: {
   exempt: boolean
   reason?: string | null
   onDone: () => void
+  /** one line, for a row of controls: the reason box opens over the page */
+  compact?: boolean
 }) {
   const { t } = useT()
   const { allowed } = useAuth()
@@ -27,6 +29,7 @@ export default function TaxExemptControl(props: {
   const [err, setErr] = useState<string | null>(null)
   const canChange = allowed("Folio", "exempt_tax", EXEMPT_ROLES)
   const adding = !props.exempt
+  const compact = props.compact
   const hint =
     props.doctype === "Reservation"
       ? t("The open bills of this stay follow at once. An invoiced bill keeps its tax.")
@@ -50,13 +53,23 @@ export default function TaxExemptControl(props: {
   }
 
   return (
-    <div className="space-y-2 print:hidden">
+    <div className={compact ? "relative flex flex-wrap items-center justify-end gap-3 print:hidden" : "space-y-2 print:hidden"}>
       {props.exempt && (
-        <p className="rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+        <p className={compact
+          ? "max-w-72 truncate rounded-full bg-emerald-50 px-3 py-1.5 text-sm text-emerald-800"
+          : "rounded-lg bg-emerald-50 px-3 py-2 text-sm text-emerald-800"}
+          title={compact ? props.reason ?? undefined : undefined}>
           {t("Tax exempt: {reason}", { reason: props.reason ?? "" })}
         </p>
       )}
-      {canChange && !open && (
+      {canChange && compact && (
+        <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)}
+          className={"inline-flex h-8.5 items-center rounded-full border border-zinc-200 bg-white px-3 " +
+            "text-sm text-zinc-600 transition hover:border-brand-400 hover:text-brand-700"}>
+          {adding ? t("Mark tax exempt") : t("Charge tax again")}
+        </button>
+      )}
+      {canChange && !compact && !open && (
         <div>
           <Button variant="outline" onClick={() => setOpen(true)}>
             {adding ? t("Mark tax exempt") : t("Charge tax again")}
@@ -65,10 +78,13 @@ export default function TaxExemptControl(props: {
         </div>
       )}
       {open && (
-        <div className="space-y-2 rounded-lg border border-zinc-200 p-3">
+        <div className={compact
+          ? "absolute end-0 top-full z-20 mt-2 w-80 space-y-2 rounded-lg border border-zinc-200 bg-white p-3 text-start shadow-lg"
+          : "space-y-2 rounded-lg border border-zinc-200 p-3"}>
           <label className="block text-sm font-medium text-zinc-700">
             {adding ? t("Reason or certificate number (prints on the invoice)") : t("Why is tax charged again?")}
           </label>
+          {compact && <p className="text-xs text-zinc-400">{hint}</p>}
           <input
             className="w-full rounded-lg border border-zinc-300 px-3 py-1.5 text-sm"
             value={reason}

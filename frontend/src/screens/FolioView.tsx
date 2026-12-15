@@ -12,6 +12,7 @@ import FolioAddon from "../components/FolioAddon"
 import FolioTabs from "../components/FolioTabs"
 import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
+import { LevyNote, LevySwitch, LevyTotalLines, RoundingLine, type LevyTotals } from "../components/BillLevyTotal"
 import TaxExemptControl from "../components/TaxExemptControl"
 import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
@@ -39,6 +40,10 @@ const inr = (n: unknown) =>
 interface InvoiceData {
   /** the levy's name where it can be chosen per charge, else null */
   levy?: string | null
+  /** the levy added up, on a bill that carries one */
+  levy_total?: LevyTotals | null
+  /** this person reads bills with that one total */
+  levy_combined?: boolean
   /** the property quotes its rates with tax in them */
   rates_include_tax?: boolean
   folio: {
@@ -82,6 +87,7 @@ interface InvoiceData {
     }[]
     charges_total: number
     tax_total: number
+    rounding_adjustment?: number
     grand_total: number
     payments_total: number
     balance: number
@@ -446,6 +452,20 @@ export default function FolioView() {
     }
   }
 
+  // one levy total, or a line under each night and charge: each person's own choice
+  function setLevyCombined(on: boolean) {
+    // ticked lines and a half-typed void belong to the view being left
+    setSelected(new Set())
+    setVoidFor(null)
+    setPartVal("")
+    setError(null)
+    setData((d) => d && { ...d, levy_combined: on })
+    call("kamra.bill_levy.set_combined", { combined: on ? 1 : 0 }).catch((e) => {
+      setData((d) => d && { ...d, levy_combined: !on })
+      setError(serverError(e))
+    })
+  }
+
   function removeFolio(target: SiblingFolio) {
     act(async () => {
       await call("kamra.api.delete_folio", { folio: target.name })
@@ -481,6 +501,14 @@ export default function FolioView() {
   const taxed = Number(folio.tax_total) !== 0 ||
     folio.charges.some((c) => Number(c.gst_rate) !== 0 || Number(c.gst_amount) !== 0)
   const open = folio.status === "Open"
+  // one levy total: its lines leave the list, and so do the tax and total
+  // columns, which would no longer add up without them
+  const levyTotals = data.levy_combined ? data.levy_total ?? null : null
+  const combined = !!levyTotals
+  const folded = new Set(levyTotals?.rows ?? [])
+  // each line keeps its rate only where the lines don't share one
+  const rateColumn = taxed && (!combined ||
+    new Set(folio.charges.filter((c) => !folded.has(c.name)).map((c) => c.gst_rate)).size > 1)
 
   return (
     <div>
@@ -754,15 +782,19 @@ export default function FolioView() {
         </div>
       )}
 
-      {stay.reservation && (
-        <div className="mb-4 print:hidden">
-          <LinkedRecords doctype="Reservation" name={stay.reservation} />
-        </div>
-      )}
-      {open && stay.reservation && folio.folio_type !== "Group" && (
-        <div className="mb-4">
-          <TaxExemptControl doctype="Reservation" name={stay.reservation}
-            exempt={Boolean(folio.tax_exempt)} reason={folio.tax_exempt_reason} onDone={load} />
+      {(stay.reservation || data.levy_total) && (
+        <div className="mb-4 flex flex-wrap items-center gap-3 print:hidden">
+          {stay.reservation && <LinkedRecords doctype="Reservation" name={stay.reservation} />}
+          <div className="ms-auto flex flex-wrap items-center justify-end gap-3">
+            {data.levy_total && (
+              <LevySwitch levy={data.levy_total} on={combined}
+                onToggle={() => setLevyCombined(!combined)} />
+            )}
+            {open && stay.reservation && folio.folio_type !== "Group" && (
+              <TaxExemptControl compact doctype="Reservation" name={stay.reservation}
+                exempt={Boolean(folio.tax_exempt)} reason={folio.tax_exempt_reason} onDone={load} />
+            )}
+          </div>
         </div>
       )}
 
@@ -1018,10 +1050,12 @@ export default function FolioView() {
             )
             // moving is always possible on an open folio - the Move panel
             // can mint a fresh Extra/Company folio as the destination
-            const editable = open // charges can be voided on any open folio
+            // charges can be voided on any open folio; with the levy added up its
+            // lines are out of sight, so nothing is ticked, voided or moved
+            const editable = open && !combined
             return (
               <>
-                {open && selected.size > 0 && (() => {
+                {editable && selected.size > 0 && (() => {
                   const sel = folio.charges.filter((c) => selected.has(c.name))
                   const selTotal = sel.reduce((s, c) => s + (c.total || 0), 0)
                   const one = sel.length === 1 ? sel[0] : null
@@ -1179,7 +1213,7 @@ export default function FolioView() {
                 <table className="mb-5 w-full text-sm">
                   <thead>
                     <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500 print:whitespace-nowrap">
-                      {open && (
+                      {editable && (
                         <th className="w-6 py-2 pr-2 print:hidden" aria-label={t("Select")} />
                       )}
                       <th className="py-2 pr-3">{t("Date")}</th>
@@ -1190,9 +1224,9 @@ export default function FolioView() {
                         </th>
                       )}
                       <th className="py-2 pr-3 text-right">{t("Amount {cur}", { cur: cur() })}</th>
-                      {taxed && <th className="py-2 pr-3 text-right">{taxLabel()} %</th>}
-                      {taxed && <th className="py-2 pr-3 text-right">{taxLabel()} {cur()}</th>}
-                      <th className="py-2 text-right">{t("Total {cur}", { cur: cur() })}</th>
+                      {rateColumn && <th className="py-2 pr-3 text-right">{taxLabel()} %</th>}
+                      {taxed && !combined && <th className="py-2 pr-3 text-right">{taxLabel()} {cur()}</th>}
+                      {!combined && <th className="py-2 text-right">{t("Total {cur}", { cur: cur() })}</th>}
                       {editable && (
                         <th className="py-2 pl-3 print:hidden" aria-label={t("Actions")} />
                       )}
@@ -1200,12 +1234,13 @@ export default function FolioView() {
                   </thead>
                   <tbody className="divide-y divide-zinc-100">
                     {folio.charges.map((c, i) => {
+                      if (folded.has(c.name)) return null
                       // a voided line and its reversal stay on the bill; neither is voided or moved again
                       const voided = !!c.reversal_of || folio.charges.some((r) => r.reversal_of === c.name)
                       return (
                       <Fragment key={c.name ?? i}>
                         <tr className={voided ? "text-zinc-400" : undefined}>
-                          {open && (
+                          {editable && (
                             <td className="py-2 pr-2 print:hidden">
                               {!voided && <input
                                 type="checkbox"
@@ -1247,9 +1282,9 @@ export default function FolioView() {
                             </td>
                           )}
                           <td className="py-2 pr-3 text-right">{inr(c.amount)}</td>
-                          {taxed && <td className="py-2 pr-3 text-right">{c.gst_rate}%</td>}
-                          {taxed && <td className="py-2 pr-3 text-right">{inr(c.gst_amount)}</td>}
-                          <td className="py-2 text-right font-medium">{inr(c.total)}</td>
+                          {rateColumn && <td className="py-2 pr-3 text-right">{c.gst_rate}%</td>}
+                          {taxed && !combined && <td className="py-2 pr-3 text-right">{inr(c.gst_amount)}</td>}
+                          {!combined && <td className="py-2 text-right font-medium">{inr(c.total)}</td>}
                           {editable && (
                             <td className="relative whitespace-nowrap py-2 pl-3 text-right print:hidden">
                               {c.charge_type !== "Allowance" && !voided &&
@@ -1327,7 +1362,7 @@ export default function FolioView() {
           })()}
 
           {/* What the guest actually bought, before they read forty lines. */}
-          {(data.summary_by_head?.length ?? 0) > 1 && (
+          {(data.summary_by_head?.length ?? 0) > 1 && !combined && (
             <div className="mb-6 break-inside-avoid rounded-xl bg-zinc-50 px-4 py-3">
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
                 {t("Summary")}
@@ -1361,7 +1396,7 @@ export default function FolioView() {
           )}
 
           <div className="mb-6 grid gap-6 sm:grid-cols-2">
-            {taxed ? <div>
+            <div>{taxed && <div>
               <h3 className="mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500">
                 {t("{tax} summary", { tax: taxLabel() })}
               </h3>
@@ -1388,16 +1423,23 @@ export default function FolioView() {
                   ))}
                 </tbody>
               </table>
-            </div> : <div />}
+            </div>}{levyTotals && <LevyNote levy={levyTotals} />}</div>
             <div className="space-y-1.5 text-sm sm:text-right">
-              <p className="text-zinc-500">
-                {t("Charges")}: <span className="text-zinc-900">{cur()}{inr(folio.charges_total)}</span>
-              </p>
-              {taxed && (
+              {!combined && (
+                <p className="text-zinc-500">
+                  {t("Charges")}: <span className="text-zinc-900">{cur()}{inr(folio.charges_total)}</span>
+                </p>
+              )}
+              {levyTotals && (
+                <LevyTotalLines levy={levyTotals} charges={folio.charges}
+                  taxTotal={folio.tax_total} />
+              )}
+              {taxed && !combined && (
                 <p className="text-zinc-500">
                   {taxLabel()}: <span className="text-zinc-900">{cur()}{inr(folio.tax_total)}</span>
                 </p>
               )}
+              <RoundingLine rounding={Number(folio.rounding_adjustment ?? 0)} />
               {Boolean(folio.tax_exempt) && (
                 <p className="font-medium text-zinc-700">
                   {t("Tax exempt: {reason}", { reason: folio.tax_exempt_reason ?? "" })}

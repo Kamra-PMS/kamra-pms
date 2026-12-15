@@ -3044,10 +3044,24 @@ def t37():
 	assert ("Refund", -1000.0) in kinds, kinds
 	assert float(fd.payments_total) == 2000.0, fd.payments_total  # 2000+1000-1000
 
-	# actual times: corrected by the desk, visible on the GRC with money
-	api.set_actual_times(res.name, actual_check_in=f"{nowdate()} 07:15:00")
+	# actual times: corrected by the desk, visible on the GRC with money.
+	# Check-in was pressed two hours ago: a later arrival is accepted, an
+	# arrival before the press (backdating) or in the future is refused.
+	from datetime import timedelta
+
+	from frappe.utils import now_datetime
+	pressed = now_datetime().replace(second=0, microsecond=0) - timedelta(hours=2)
+	res.db_set("checked_in_at", pressed, update_modified=False)
+	for bad in (pressed - timedelta(hours=1), now_datetime() + timedelta(hours=1)):
+		try:
+			api.set_actual_times(res.name, actual_check_in=bad.strftime("%Y-%m-%d %H:%M:%S"))
+			raise AssertionError(f"actual check-in {bad} accepted")
+		except frappe.exceptions.ValidationError:
+			pass  # expected refusal
+	arrival = (pressed + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
+	api.set_actual_times(res.name, actual_check_in=arrival)
 	card = api.registration_card(res.name)
-	assert card["reservation"]["actual_check_in"].endswith("07:15:00")
+	assert card["reservation"]["actual_check_in"] == arrival, card["reservation"]
 	assert card["money"]["folio"] == folio, card["money"]
 	assert card["money"]["advance"] == 2000.0, card["money"]
 	assert card["money"]["refunded"] == 1000.0, card["money"]
@@ -13171,6 +13185,48 @@ def t_charged_night_levy():
 		frappe.clear_document_cache("Property", name)
 
 
+@check("the bill can total the levy: every levy line folded in, nothing added or lost")
+def t_bill_levy_total():
+	from kamra.api import _apply_country_defaults, folio_invoice
+	from kamra.folio import open_folio, post_room_night
+
+	sp = "bill_levy_total_state"
+	frappe.db.savepoint(sp)
+	name = "EVAL Levy Total Hotel"
+	try:
+		values = {"property_name": name, "country": "Indonesia", "city": "Jakarta",
+		          "rates_include_tax": 1, "rates_include_levy": 1, "room_levy_percent": 10,
+		          "room_levy_label": "Service charge"}
+		_apply_country_defaults(values)
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name, "room_type_code": "STD",
+			"room_type_name": "Standard", "base_price": 330, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1}).insert(ignore_permissions=True)
+		guest = frappe.get_doc({"doctype": "Guest", "first_name": "Levy Total Eval"}
+		                       ).insert(ignore_permissions=True)
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "room_type": rt.name,
+			"guest": guest.name, "status": "Confirmed", "adults": 2, "children": 0,
+			"check_in_date": "2033-09-10", "check_out_date": "2033-09-12"})
+		res.flags.allow_past_check_in = True
+		res.insert(ignore_permissions=True)
+		folio = open_folio(res)
+		for night in ("2033-09-10", "2033-09-11"):
+			post_room_night(res, night)
+		out = folio_invoice(folio)
+		block = out["levy_total"]
+		[total] = block["totals"]
+		assert (total["label"], total["percent"]) == ("Service charge", 10), total
+		assert total["on"] == [{"kind": "room", "nights": 2}], total["on"]
+		assert len(block["rows"]) == 2, block["rows"]
+		assert abs(block["subtotal"] + total["amount"] - out["folio"]["charges_total"]) < 1e-6
+		assert abs(out["folio"]["grand_total"] - 660) < 1e-4, out["folio"]["grand_total"]
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", name)
+
+
 @check("a stay exempt from the levy is billed without it, and stays equal to its bill when extended")
 def t_levy_exempt_billed():
 	from kamra.api import _apply_country_defaults
@@ -14343,7 +14399,8 @@ def execute():
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,
 		           t_night_prices_refused, t_folio_no_close_in_house,
-		           t_extra_guest_tax_inside, t_rates_include_levy, t_charged_night_levy, t_levy_exempt_billed, t_tax_exempt_stay, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
+		           t_extra_guest_tax_inside, t_rates_include_levy, t_bill_levy_total,
+		           t_charged_night_levy, t_levy_exempt_billed, t_tax_exempt_stay, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
 		           t_audit_anomalies, t_early_arrival_check_in,
 		           t_ota_contact_never_drops_booking, t_card_network, t_card_network_agent_paths,
 		           t_menu_modifiers, t_kitchen_stock_pick_and_level, t_banquet_issue_indent,

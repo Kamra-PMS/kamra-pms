@@ -29,7 +29,7 @@ type CashierAuth = {
   status: PinStatus | null
   refresh: () => Promise<void>
   /** Ensure unlock window; opens PinPad if needed. Resolves when ready. */
-  ensureUnlocked: () => Promise<void>
+  ensureUnlocked: (opts?: { always?: boolean }) => Promise<void>
   /** Legacy helper: returns pin string only when still needed per-call. */
   withPin: <T>(fn: (pin?: string) => Promise<T>) => Promise<T>
 }
@@ -44,6 +44,8 @@ export function CashierAuthProvider({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<PinStatus | null>(null)
   const [padOpen, setPadOpen] = useState(false)
   const [padMode, setPadMode] = useState<"unlock" | "enroll">("unlock")
+  // ask for the PIN even where the property doesn't require it
+  const [padAlways, setPadAlways] = useState(false)
   const [padError, setPadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [waiter, setWaiter] = useState<{
@@ -84,11 +86,13 @@ export function CashierAuthProvider({ children }: { children: ReactNode }) {
           await call("kamra.api.verify_cashier_pin", {
             property: getCurrentProperty(),
             pin,
+            always: padAlways ? 1 : 0,
           })
         } else {
           await call("kamra.api.verify_cashier_pin", {
             property: getCurrentProperty(),
             pin,
+            always: padAlways ? 1 : 0,
           })
         }
         await refresh()
@@ -99,10 +103,10 @@ export function CashierAuthProvider({ children }: { children: ReactNode }) {
         setBusy(false)
       }
     },
-    [padMode, refresh, finishOk],
+    [padMode, padAlways, refresh, finishOk],
   )
 
-  const ensureUnlocked = useCallback(() => {
+  const ensureUnlocked = useCallback((opts?: { always?: boolean }) => {
     return new Promise<void>((resolve, reject) => {
       void (async () => {
         const s =
@@ -111,15 +115,16 @@ export function CashierAuthProvider({ children }: { children: ReactNode }) {
             property: getCurrentProperty(),
           }).catch(() => null))
         if (s) setStatus(s)
-        if (!s?.required || s.unlocked) {
+        if (!(s?.required || opts?.always) || s?.unlocked) {
           resolve()
           return
         }
-        if (s.locked) {
+        if (s?.locked) {
           reject(new Error("PIN locked - try again later."))
           return
         }
-        setPadMode(s.has_pin && !s.must_reset ? "unlock" : "enroll")
+        setPadAlways(!!opts?.always)
+        setPadMode(s?.has_pin && !s.must_reset ? "unlock" : "enroll")
         setPadError(null)
         setWaiter({ resolve, reject })
         setPadOpen(true)
