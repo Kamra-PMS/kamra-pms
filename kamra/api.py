@@ -577,11 +577,10 @@ def _resolve_holiday_package_doc(property: str, package: str):
 		if score >= 0.72:
 			scored.append((score, r))
 	scored.sort(key=lambda x: x[0], reverse=True)
-	if len(scored) == 1 or (len(scored) > 1 and (scored[0][0] - scored[1][0]) >= 0.12):
-		return frappe.get_doc("Holiday Package", scored[0][1]["name"])
-
-	available = ", ".join(f"{r['name']} ({r['package_name']})" for r in rows)
-	frappe.throw(f"Holiday Package '{package}' not found for '{property}'. Available packages: {available}")
+	if not (len(scored) == 1 or (len(scored) > 1 and (scored[0][0] - scored[1][0]) >= 0.12)):
+		available = ", ".join(f"{r['name']} ({r['package_name']})" for r in rows)
+		frappe.throw(f"Holiday Package '{package}' not found for '{property}'. Available packages: {available}")
+	return frappe.get_doc("Holiday Package", scored[0][1]["name"])
 
 
 @frappe.whitelist()

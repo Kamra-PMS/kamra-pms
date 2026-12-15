@@ -170,9 +170,9 @@ def _flag(v) -> int:
 	text = str(v).strip().lower()
 	if text in ("yes", "y", "1", "true", "x"):
 		return 1
-	if text in ("no", "n", "0", "false"):
-		return 0
-	frappe.throw(_("Write Yes or leave it blank, not {0}.").format(v), frappe.ValidationError)
+	if text not in ("no", "n", "0", "false"):
+		frappe.throw(_("Write Yes or leave it blank, not {0}.").format(v), frappe.ValidationError)
+	return 0
 
 
 def _count(v) -> int:
