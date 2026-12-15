@@ -564,19 +564,20 @@ def is_agent_identity() -> bool:
 	return frappe.session.user == "Administrator" or "Kamra Agent" in frappe.get_roles()
 
 
-def require_cashier_pin(property: str, pin=None):
+def require_cashier_pin(property: str, pin=None, always: bool = False):
 	"""The walk-up-to-an-unlocked-terminal guard: money actions re-confirm
 	WHO is acting with a personal PIN, even inside a valid session.
 
 	Skipped for agent identities (is_agent_identity) - their identity and
 	accountability come from the autonomy gate + action log, not a keypad.
 	A human asking the copilot or an MCP client needs an open unlock window.
-	Off unless the property enables require_cashier_pin.
+	Off unless the property enables require_cashier_pin, or the caller
+	passes always=True for an action that needs the PIN everywhere.
 
 	Supports a short unlock window via frappe.cache (set by verify_cashier_pin).
 	"""
-	if not property or not frappe.db.get_value(
-			"Property", property, "require_cashier_pin"):
+	if not property or not (always or frappe.db.get_value(
+			"Property", property, "require_cashier_pin")):
 		return
 	if is_agent_identity():
 		return
@@ -725,11 +726,11 @@ def _check_user_pin(user: str, pin, property: str | None):
 		doc.save(ignore_permissions=True)
 
 
-def unlock_cashier_session(property: str, pin: str) -> dict:
+def unlock_cashier_session(property: str, pin: str, always: bool = False) -> dict:
 	"""Explicit PinPad verify: validates PIN and opens the unlock window."""
 	# Clear any existing unlock so we always re-validate
 	frappe.cache.delete_value(f"kamra_cashier_unlock:{frappe.session.user}")
-	require_cashier_pin(property, pin)
+	require_cashier_pin(property, pin, always=always)
 	return {"ok": True, "unlocked_minutes": _pin_policy(property)[1]}
 
 

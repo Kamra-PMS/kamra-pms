@@ -1188,6 +1188,8 @@ export interface BanquetDocument {
   totals: {
     subtotal: number
     discount: number
+    service_charge: number
+    service_charge_percent: number
     taxable: number
     tax: number
     grand_total: number

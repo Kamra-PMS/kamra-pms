@@ -131,6 +131,10 @@ class PublicBookingTestCase(IntegrationTestCase):
 		def brand(name):
 			frappe.db.set_single_value("Website Settings", "app_name", name)
 			frappe.clear_document_cache("Website Settings", "Website Settings")
+			# that clears Redis only. The copy held in this process goes a moment
+			# later, when Redis says so, and the read below can beat it
+			frappe.client_cache.delete_value(
+				frappe.get_document_cache_key("Website Settings", "Website Settings"))
 			if hasattr(frappe.local, "website_settings"):
 				del frappe.local.website_settings
 			return site_info()["brand_name"]

@@ -1606,6 +1606,8 @@ def banquet_document(function: str, kind: str = "quote"):
 	complimentary = [line(r) for r in doc.items if not r.chargeable]
 	totals = {
 		"subtotal": doc.subtotal, "discount": doc.discount_amount,
+		"service_charge": doc.service_charge,
+		"service_charge_percent": doc.service_charge_percent,
 		"taxable": doc.taxable_amount, "tax": doc.tax_amount,
 		"grand_total": doc.grand_total,
 		"complimentary_value": doc.non_chargeable_value,
@@ -1653,37 +1655,34 @@ def banquet_document(function: str, kind: str = "quote"):
 
 
 def _tax_summary(doc):
-	"""GST grouped by rate - what the invoice has to show line by rate."""
+	"""GST grouped by rate - what the invoice has to show line by rate. The
+	service charge sits on the function rather than on a line, and is taxed at
+	the rate of what it was charged on, so it is added to that rate."""
+	taxed = [(float(r.gst_rate or 0), float(r.net_amount or 0),
+	          float(r.gst_amount or 0)) for r in doc.items if r.chargeable]
+	service, service_rate = _service_charge_on(doc, doc.items)
+	if service:
+		taxed.append((service_rate, service, service * service_rate / 100))
+
 	buckets: dict[float, dict] = {}
-	for r in doc.items:
-		if not r.chargeable:
-			continue
-		rate = float(r.gst_rate or 0)
+	for rate, taxable, tax in taxed:
 		b = buckets.setdefault(rate, {"gst_rate": rate, "taxable": 0.0,
 		                              "tax": 0.0})
-		b["taxable"] += float(r.net_amount or 0)
-		b["tax"] += float(r.gst_amount or 0)
+		b["taxable"] += taxable
+		b["tax"] += tax
 	return [buckets[k] for k in sorted(buckets)]
 
 
 def _tax_breakup(doc, split):
 	"""Tax by rate, split into the parts the invoice has to name - CGST and
 	SGST here, a single VAT line elsewhere. The country pack decides."""
-	buckets: dict = {}
-	for r in doc.items:
-		if not r.chargeable:
-			continue
-		rate = float(r.gst_rate or 0)
-		b = buckets.setdefault(rate, {"rate": rate, "taxable": 0.0, "tax": 0.0})
-		b["taxable"] += float(r.net_amount or 0)
-		b["tax"] += float(r.gst_amount or 0)
 	return [{
-		"rate": k, "taxable": v["taxable"], "total_tax": v["tax"],
+		"rate": b["gst_rate"], "taxable": b["taxable"], "total_tax": b["tax"],
 		"parts": [{"label": label.upper(),
-		           "rate": round(k * float(share), 4),
-		           "amount": v["tax"] * float(share)}
+		           "rate": round(b["gst_rate"] * float(share), 4),
+		           "amount": b["tax"] * float(share)}
 		          for label, share in split],
-	} for k, v in sorted(buckets.items())]
+	} for b in _tax_summary(doc)]
 
 
 def _menu_detail(doc):
