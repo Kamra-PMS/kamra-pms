@@ -388,6 +388,8 @@ for _dt, _events in {
 		_have = doc_events.setdefault(_dt, {}).get(_event)
 		doc_events[_dt][_event] = ([_have] if _have else []) + [f"kamra.notifications.{_fn}"]
 doc_events["Kamra Notification"] = {"after_insert": "kamra.realtime.notify"}
+# switching an account off ends all its sessions, from any path (bench, jobs, import)
+doc_events.setdefault("User", {})["on_update"] = "kamra.session_guard.end_sessions_if_disabled"
 # a masked guest phone or email saved back keeps the stored one
 doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
 
@@ -565,6 +567,8 @@ auth_hooks = [
 	# a service account key reaches only its scoped endpoints (after the
 	# key has been resolved to its user, before the endpoint runs)
 	"kamra.service_accounts.enforce_scope",
+	# a switched-off account is refused and signed out on its next request
+	"kamra.session_guard.refuse_disabled_user",
 ]
 
 # Automatically update python controller files with type annotations for this app.
