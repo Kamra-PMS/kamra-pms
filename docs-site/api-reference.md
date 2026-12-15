@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **678 endpoints**, generated from the source
+the UI and the AI use. **681 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -640,6 +640,12 @@ card_network / card_last4: for a Card payment, the network from the card
 machine slip (Visa, RuPay, ...) and optionally the last 4 digits. Kept on
 the payment and the till entry so collections can be split by network.
 
+overseas_card=1 on a Card payment (kind Payment) adds the property's card
+surcharge (kamra.card_surcharge): `amount` is what goes against the bill,
+the surcharge posts as its own Card Surcharge line, and the payment is
+recorded as amount + surcharge + its tax, what payment_quote showed and
+the card machine charged.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `folio` | yes |  |
@@ -652,6 +658,7 @@ the payment and the till entry so collections can be split by network.
 | `idempotency_key` | no | `None` |
 | `card_network` | no | `None` |
 | `card_last4` | no | `None` |
+| `overseas_card` | no | `0` |
 
 ### `kamra.api.add_folio_payments`
 
@@ -661,7 +668,7 @@ Record several payments in one request: one guest settling a bill
 part by cash, part by card, part by UPI.
 
 `payments` is a list of {folio, mode, amount, reference?, kind?,
-idempotency_key?, card_network?, card_last4?}. Each row is posted exactly as add_folio_payment
+idempotency_key?, card_network?, card_last4?, overseas_card?}. Each row is posted exactly as add_folio_payment
 posts it (till, ledger, activity log), and all rows share one
 transaction, so if any row is refused none is kept and the folio is
 never left half-paid. Returns the folios touched and how many rows
@@ -1863,6 +1870,7 @@ under "All Nights" every booked night is billed as before.
 | `early_reason` | no | `None` |
 | `early_fee` | no | `None` |
 | `group_bill_override_reason` | no | `None` |
+| `room_check_skip_reason` | no | `None` |
 
 ### `kamra.api.early_departure`
 
@@ -3093,6 +3101,25 @@ for NEFT processing (e.g. Tuesday/Saturday payout batches).
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
+
+
+## Card surcharge (overseas cards)
+
+> The quote shown on the payment form. The payment itself (add_folio_payment with overseas_card) works the surcharge out again.
+
+### `kamra.card_surcharge.payment_quote`
+
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+For the payment form: the surcharge on paying `amount` on a folio with
+an overseas card, and the total to charge. `enabled` is false when the
+property has no card surcharge (the form then hides the tick box). The
+payment itself works the surcharge out again; nothing here is trusted.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+| `amount` | yes |  |
 
 
 ## Request to Book (accept / decline)
@@ -4828,6 +4855,29 @@ a count above it, or of an item the room does not hold, is refused.
 | `room` | yes |  |
 | `counts` | yes |  |
 | `task` | no | `None` |
+
+### `kamra.room_assets.request_room_check`
+
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+The front desk asks housekeeping to count the room before check-out.
+It shows on the phone as a task; asking twice keeps the one task.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+
+### `kamra.room_assets.group_room_checks`
+
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+Ask for a room check on the group's rooms in house (the ones picked on
+the rooming list, or all) before a group check-out.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `group_booking` | yes |  |
+| `reservations` | no | `None` |
 
 ### `kamra.room_assets.stay_asset_check`
 

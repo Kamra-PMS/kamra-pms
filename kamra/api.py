@@ -1570,6 +1570,7 @@ def hk_queue(property: str):
 		t["claimable"] = not t.assigned_to_user
 		t["overdue"] = bool(t.due_by and get_datetime(t.due_by) < now_dt)
 	tasks.sort(key=lambda t: (
+		t.task_type != "Room Check",  # a guest is waiting at the desk
 		not t["arrival_today"],
 		0 if t.task_type == "Checkout Clean" else 1,
 		prio_rank.get(t.priority, 9),
@@ -2046,6 +2047,8 @@ def add_folio_charge(folio: str, charge_type: str, description: str,
 	price with the tax in it and takes the tax out; 0 adds the tax on top."""
 	_refuse_opening_balance(charge_type)
 	_refuse_discount_charge(charge_type)
+	from kamra.card_surcharge import refuse_by_hand
+	refuse_by_hand(charge_type)
 	# check what the caller sent, before the hotel's own rules pick a rate
 	_check_charge_amount_and_tax(
 		frappe.db.get_value("Folio", folio, "property"), amount, gst_rate)
@@ -2168,7 +2171,8 @@ def add_folio_payment(folio: str, mode: str, amount: float,
                       kind: str = "Payment", currency: str | None = None,
                       idempotency_key: str | None = None,
                       card_network: str | None = None,
-                      card_last4: str | None = None):
+                      card_last4: str | None = None,
+                      overseas_card: int = 0):
 	"""Record money received on the stay ledger. kind labels WHY it came
 	in - Payment (against the bill), Advance (collected before/at
 	check-in) or Security Deposit (held, refundable). Refunds go through
@@ -2183,7 +2187,13 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 
 	card_network / card_last4: for a Card payment, the network from the card
 	machine slip (Visa, RuPay, ...) and optionally the last 4 digits. Kept on
-	the payment and the till entry so collections can be split by network."""
+	the payment and the till entry so collections can be split by network.
+
+	overseas_card=1 on a Card payment (kind Payment) adds the property's card
+	surcharge (kamra.card_surcharge): `amount` is what goes against the bill,
+	the surcharge posts as its own Card Surcharge line, and the payment is
+	recorded as amount + surcharge + its tax, what payment_quote showed and
+	the card machine charged."""
 	if kind not in ("Payment", "Advance", "Security Deposit"):
 		frappe.throw("kind must be Payment, Advance or Security Deposit.")
 	if float(amount) <= 0:
@@ -2237,6 +2247,15 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	# the caller's own till; None is an off-till payment (an agent identity
 	# with no till, or a property without tills), counted by collections
 	sess = require_open_session(doc.property)
+	surcharge_row = None
+	if cint(overseas_card):
+		from kamra import card_surcharge
+		q = card_surcharge.check_payment(doc, mode, kind, float(amount))
+		surcharge_row = card_surcharge.post_surcharge(doc.name, q, card_network, card_last4)
+		# what the form showed and the card machine charged, already rounded
+		# (in Decimal) to the currency's decimals
+		amount = q["total"]
+		doc = frappe.get_doc("Folio", folio)  # the bill now carries the surcharge line
 	doc.append("payments", {
 		"posting_date": bd,
 		"payment_kind": kind,
@@ -2253,6 +2272,9 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	_recalculate(doc)
 	doc.save()
 	pay = doc.payments[-1]
+	if surcharge_row:
+		from kamra.card_surcharge import link_to_payment
+		link_to_payment(surcharge_row, pay.name)
 	fx_note = (f"{fx['currency']} {fx['fx_amount']:,.2f} @ {fx['exchange_rate']}"
 	           if fx else None)
 	record_cashier_txn(
@@ -2299,7 +2321,7 @@ def add_folio_payments(payments, pin: str | None = None):
 	part by cash, part by card, part by UPI.
 
 	`payments` is a list of {folio, mode, amount, reference?, kind?,
-	idempotency_key?, card_network?, card_last4?}. Each row is posted exactly as add_folio_payment
+	idempotency_key?, card_network?, card_last4?, overseas_card?}. Each row is posted exactly as add_folio_payment
 	posts it (till, ledger, activity log), and all rows share one
 	transaction, so if any row is refused none is kept and the folio is
 	never left half-paid. Returns the folios touched and how many rows
@@ -2329,6 +2351,7 @@ def add_folio_payments(payments, pin: str | None = None):
 				idempotency_key=row.get("idempotency_key"),
 				card_network=row.get("card_network"),
 				card_last4=row.get("card_last4"),
+				overseas_card=cint(row.get("overseas_card")),
 			)
 			if row["folio"] not in folios:
 				folios.append(row["folio"])
@@ -2373,9 +2396,12 @@ def refund_folio_payment(folio: str, amount: float | None = None,
 		if pay.payment_kind == "Security Deposit":
 			frappe.throw(_("A security deposit is refunded from the stay's "
 			               "deposit (refund_deposit), not from the bill."))
-		left = round(float(pay.amount) + sum(
+		# an overseas card's surcharge stays while it stands: the bank keeps its fee
+		from kamra.card_surcharge import standing
+		from kamra.ledger import round_cents
+		left = round_cents(float(pay.amount) - standing(doc, payment_row) + sum(
 			float(p.amount or 0) for p in doc.payments
-			if p.get("refund_of") == payment_row), 2)
+			if p.get("refund_of") == payment_row))
 		if left <= 0:
 			frappe.throw(_("This payment is already refunded in full."))
 		if amount in (None, ""):
@@ -2680,6 +2706,10 @@ def void_folio_payment(folio: str, payment_row: str, reason: str = "",
 		paid = float(frappe.db.get_value("Reservation", doc.reservation, "advance_paid") or 0)
 		frappe.db.set_value("Reservation", doc.reservation, "advance_paid",
 		                    max(0.0, round(paid - amount, 2)))
+	# an overseas card's surcharge goes with its payment
+	from kamra.card_surcharge import void_with_payment
+	if void_with_payment(doc.name, pay.name, why):
+		doc.reload()
 	from kamra.savings import log_action
 	log_action("void_payment", "Folio", doc.name, doc.property,
 	           rationale=f"Voided {pay.payment_kind} {money_text(doc.property, amount)} "
@@ -2849,7 +2879,7 @@ def void_folio_charge(folio: str, charge_row: str, reason: str = "",
 # lines a correction may not touch: a room night and its levy change through
 # the stay's rate (Kamra posts the rate adjustment), the rest are adjustments
 _UNCORRECTABLE = ("Room", "Room Levy", "Rate Adjustment", "Allowance",
-                  "Discount", "Opening Balance")
+                  "Discount", "Opening Balance", "Card Surcharge")
 
 
 @frappe.whitelist(methods=["POST"])
@@ -2990,6 +3020,8 @@ def post_stay_charge(reservation: str, charge_type: str, description: str,
 	from kamra.folio import target_folio
 	is_alcohol = 1 if int(is_alcohol or 0) else 0
 	_refuse_discount_charge(charge_type)
+	from kamra.card_surcharge import refuse_by_hand
+	refuse_by_hand(charge_type)
 	# check what the caller sent, not the rate the hotel picks below
 	_check_charge_amount_and_tax(res.property, amount, gst_rate)
 	# GST is decided by the hotel's tax rules, not by the caller's guess:
@@ -6800,7 +6832,8 @@ def _in_turn_with_the_group(group_booking: str | None):
 @require_perm("Reservation", "check_in_out")
 def check_out(reservation: str, credit_override_reason: str | None = None,
               early_reason: str | None = None, early_fee: str | None = None,
-              group_bill_override_reason: str | None = None):
+              group_bill_override_reason: str | None = None,
+              room_check_skip_reason: str | None = None):
 	"""Check a guest out. What the company pays moves to the city ledger,
 	after the property's credit control: a warning comes back in
 	`credit_warnings`; a block refuses (CREDIT_BLOCKED) unless Finance or a
@@ -6819,6 +6852,8 @@ def check_out(reservation: str, credit_override_reason: str | None = None,
 	under "All Nights" every booked night is billed as before."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.checkout import apply_early_departure, early_departure_plan
+	from kamra.room_assets import assert_room_checked, close_room_checks
+	skipped_check = assert_room_checked(doc, room_check_skip_reason)
 	with _in_turn_with_the_group(doc.group_booking):
 		if (early_reason or "").strip():
 			apply_early_departure(doc.name, early_reason, early_fee)
@@ -6844,7 +6879,11 @@ def check_out(reservation: str, credit_override_reason: str | None = None,
 	doc.flags.kamra_check_out = True  # passed the checks above (Reservation.validate)
 	doc.save()
 	_scrub_stay_ids(doc)
+	close_room_checks(doc.name)
 	from kamra.savings import log_action
+	if skipped_check:
+		log_action("room_check_skipped", "Reservation", doc.name, doc.property,
+		           rationale=room_check_skip_reason.strip())
 	log_action("check_out", "Reservation", doc.name, doc.property,
 	           rationale=f"{doc.guest_name} departed")
 	out = {"ok": True, "reservation": doc.name}
@@ -7839,6 +7878,9 @@ def move_reservation(reservation: str, new_room: str,
 				"reservation": doc.name, "room": old_room,
 				"status": ("not in", ["Delivered", "Cancelled"])}):
 			frappe.db.set_value("POS Order", order, "room", new_room)
+		# so does a room check the desk asked for before check-out
+		from kamra.room_assets import follow_room_move
+		follow_room_move(doc)
 	from kamra.savings import log_action
 	note = f"{old_room} → {new_room}"
 	if new_type and new_type != old_type:
@@ -10757,8 +10799,10 @@ def group_detail(group_booking: str):
 	rooms_total = sum(max(per_type.get(t, 0), live.get(t, 0))
 	                  for t in set(per_type) | set(live))
 	from kamra.business_date import get_business_date
+	from kamra.settings import get_setting
 	return {
 		"business_date": get_business_date(gb.property),
+		"room_check_before_checkout": cint(get_setting(gb.property, "hk_room_check_before_checkout", 0)),
 		"group": {
 			"rooms_total": rooms_total,
 			"name": gb.name, "group_name": gb.group_name,

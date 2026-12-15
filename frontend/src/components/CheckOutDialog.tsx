@@ -16,6 +16,7 @@ import TillCard, { type TillState } from "./TillCard"
 import ChangeCompany from "./ChangeCompany"
 import FolioDiscount from "./FolioDiscount"
 import { CardNetworkPicker } from "./CardNetworkPicker"
+import { CardSurcharge } from "./CardSurcharge"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 import { RoomItemsCheck } from "./RoomItemsCheck"
 import { ExpressCheckout, useDeskFeatures } from "./DeskExtras"
@@ -341,6 +342,8 @@ export default function CheckOutDialog(props: {
   const [skipped, setSkipped] = useState<Record<string, boolean>>({})
   const [ticked, setTicked] = useState<Record<string, boolean>>({})
   const shown = useRef(new Set<StepKey>())
+  const [roomWaiting, setRoomWaiting] = useState(false)
+  const [roomSkip, setRoomSkip] = useState<string | null>(null)
 
   const load = useCallback(async () => {
     try {
@@ -674,6 +677,7 @@ export default function CheckOutDialog(props: {
         props.reservation,
         creditBlocked && override.trim() ? override.trim() : undefined,
         groupReleased ? groupReason.trim() : undefined,
+        roomWaiting ? roomSkip?.trim() || undefined : undefined,
       )
       setCreditWarnings(
         (out.credit_warnings ?? []).filter((w) => !w.overridden)
@@ -767,6 +771,10 @@ export default function CheckOutDialog(props: {
       disabledReason = t("Open your till above to issue the invoice.")
   }
 
+  if (!checkedOut && roomWaiting && !roomSkip?.trim() && (current === "review" || current === "confirm")) {
+    continueDisabled = true // the banner at the top says why
+  }
+
   const footer = (
     <StepFlowFooter
       start={<Button variant="outline" onClick={close}>{checkedOut ? t("Close") : t("Cancel")}</Button>}
@@ -815,6 +823,13 @@ export default function CheckOutDialog(props: {
             }}
           />
 
+          {roomWaiting && !roomSkip?.trim() && !checkedOut && (
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+              <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
+              <p>{t("Check room {num} before departure.", { num: r.room_number ?? "" })}</p>
+            </div>
+          )}
+
           {ctx.sop.next_tip && !checkedOut && !tipIsGroupNote && (
             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
               <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
@@ -828,10 +843,13 @@ export default function CheckOutDialog(props: {
               {/* paid up and nothing else to do: the one-step way out (the server re-checks) */}
               {deskFeatures?.express_checkout && inHouse && ctx.settled && ctx.actions.can_checkout &&
                 !ctx.blockers.length && !ctx.city_ledger.length && !ctx.refunds.length &&
-                Math.abs(ctx.totals.balance) <= EPS && !(early && !early.applied) && (
+                Math.abs(ctx.totals.balance) <= EPS && !(early && !early.applied) && !roomWaiting && (
                 <ExpressCheckout reservation={props.reservation} onDone={() => props.onDone()} />
               )}
-              {inHouse && <RoomItemsCheck reservation={props.reservation} onCharged={() => void load()} />}
+              {inHouse && (
+                <RoomItemsCheck reservation={props.reservation} onCharged={() => void load()}
+                  skipReason={roomSkip} onSkipReason={setRoomSkip} onWaiting={setRoomWaiting} />
+              )}
               {ctx.notices.length > 0 && (
                 <ul className="space-y-1 rounded-xl border border-sky-200 bg-sky-50 p-3 text-sm text-sky-900">
                   {ctx.notices.map((n) => <li key={n.code}>{translate(n.message)}</li>)}
@@ -1402,6 +1420,12 @@ export default function CheckOutDialog(props: {
                         {isCard(l.mode) && (
                           <div className="col-span-full">
                             <CardNetworkPicker network={l.network} last4={l.last4} onChange={(patch) => updateLine(l.id, patch)} />
+                            {ctx.collect?.[0]?.folio && (
+                              <div className="mt-2">
+                                <CardSurcharge folio={ctx.collect[0].folio} amount={Number(l.amount) || 0}
+                                  checked={!!l.overseas} onChange={(overseas) => updateLine(l.id, { overseas })} />
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>

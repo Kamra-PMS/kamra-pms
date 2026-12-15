@@ -534,6 +534,18 @@ TOOLS: tuple[ToolSpec, ...] = (
 		mutating=True,
 	),
 	_t(
+		"request_room_check",
+		"room_assets.request_room_check",
+		"""Ask housekeeping to count a room's items before the guest checks out.
+		It shows on the housekeeping phone as a task; asking again keeps the one
+		task. Use it when checkout_context shows `room_check` or check_out is
+		refused for it, then tell the user and check out once the count is saved.
+		An agent can never skip the check.""",
+		{"reservation": _p("string")},
+		required=("reservation",),
+		mutating=True,
+	),
+	_t(
 		"checkout_context",
 		"api.checkout_context",
 		"""Read-only: what stands between a stay and check-out, without
@@ -909,6 +921,11 @@ TOOLS: tuple[ToolSpec, ...] = (
 			"idempotency_key": PAYMENT_KEY_PARAM,
 			"card_network": CARD_NETWORK_PARAM,
 			"card_last4": CARD_LAST4_PARAM,
+			"overseas_card": _p("integer", description="Optional: 1 when staff say "
+			                    "the card was issued overseas (Card mode, kind Payment). The "
+			                    "PMS adds the property's card surcharge as its own "
+			                    "line and records amount + surcharge. Never work the "
+			                    "surcharge out yourself."),
 		},
 		required=("folio", "mode", "amount"),
 		mutating=True,
@@ -2988,6 +3005,7 @@ IDEMPOTENT = frozenset({
 	"set_room_hk_status", "hk_bulk_update", "set_room_rate", "save_hurdle_rate", "update_holiday_package", "run_night_audit", "rebuild_audit_pack",
 	"assign_rooms_apply", "open_guest_bills",
 	"create_ar_account", "update_ar_account", "record_ar_payment",
+	"request_room_check",
 	"guest_hold_booking", "guest_confirm_booking",
 })
 # Tools that reach someone outside Kamra (a message to the guest)
