@@ -3044,10 +3044,24 @@ def t37():
 	assert ("Refund", -1000.0) in kinds, kinds
 	assert float(fd.payments_total) == 2000.0, fd.payments_total  # 2000+1000-1000
 
-	# actual times: corrected by the desk, visible on the GRC with money
-	api.set_actual_times(res.name, actual_check_in=f"{nowdate()} 07:15:00")
+	# actual times: corrected by the desk, visible on the GRC with money.
+	# Check-in was pressed two hours ago: a later arrival is accepted, an
+	# arrival before the press (backdating) or in the future is refused.
+	from datetime import timedelta
+
+	from frappe.utils import now_datetime
+	pressed = now_datetime().replace(second=0, microsecond=0) - timedelta(hours=2)
+	res.db_set("checked_in_at", pressed, update_modified=False)
+	for bad in (pressed - timedelta(hours=1), now_datetime() + timedelta(hours=1)):
+		try:
+			api.set_actual_times(res.name, actual_check_in=bad.strftime("%Y-%m-%d %H:%M:%S"))
+			raise AssertionError(f"actual check-in {bad} accepted")
+		except frappe.exceptions.ValidationError:
+			pass  # expected refusal
+	arrival = (pressed + timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M:%S")
+	api.set_actual_times(res.name, actual_check_in=arrival)
 	card = api.registration_card(res.name)
-	assert card["reservation"]["actual_check_in"].endswith("07:15:00")
+	assert card["reservation"]["actual_check_in"] == arrival, card["reservation"]
 	assert card["money"]["folio"] == folio, card["money"]
 	assert card["money"]["advance"] == 2000.0, card["money"]
 	assert card["money"]["refunded"] == 1000.0, card["money"]

@@ -2488,6 +2488,7 @@ Each room requires at least 1 adult ({n} adults needed for {rooms} rooms).,Each 
 Each stay is billed in its own currency,Each stay is billed in its own currency,تُحاسب كل إقامة بعملتها الخاصة,Cada estancia se cobra en su propia moneda,Cada estadia é cobrada na sua própria moeda,每次住宿按各自货币结算,screens/CRS.tsx; screens/TripConfirmation.tsx,,translated
 Each unit / room sells on its own (hotel-style inventory).,Each unit / room sells on its own (hotel-style inventory).,كل وحدة / غرفة تُباع بمفردها (مخزون بأسلوب الفندق).,"Cada unidad o habitación se reserva por separado, como en un hotel.",Cada unidade/quarto é vendido por conta própria (inventário estilo hotel).,每个单元 / 客房单独销售（酒店式库存）。,screens/Setup.tsx,,translated
 Earlier,Earlier,السابق,Anterior,Anteriormente,更早,screens/BanquetDiary.tsx; screens/RateCalendar.tsx,,translated
+Earlier than the check-in ({at}): why? Needs your PIN.,Earlier than the check-in ({at}): why? Needs your PIN.,,,,,screens/RegistrationCard.tsx,at,needs_translation
 Earliest: {date},Earliest: {date},أقدم تاريخ: {date},Fecha más antigua: {date},Data mais antiga: {date},最早日期：{date},screens/Inventory.tsx,date,translated
 Early check-in,Early check-in,وصول مبكر,Entrada anticipada,Check-in antecipado,提前入住,,,translated
 Early Check-in,Early Check-in,وصول مبكر,Entrada anticipada,Check-in antecipado,提前入住,,,translated
