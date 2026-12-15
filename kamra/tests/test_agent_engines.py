@@ -281,7 +281,9 @@ class EngineTestCase(AuditTestCase):
 	# -- guests ----------------------------------------------------------------
 
 	def winback_rec(self) -> Recommendation:
-		guest = make_guest("Winback", email="winback@test.local", marketing_consent=1)
+		guest = make_guest("Winback", email="winback@test.local")
+		from kamra.privacy import set_marketing_consent
+		set_marketing_consent(guest, 1, "Desk")   # the only writer of consent
 		return Recommendation(
 			subject=guest,
 			confidence=1.0,
