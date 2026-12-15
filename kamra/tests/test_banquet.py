@@ -1892,3 +1892,73 @@ class TestSignedContract(BanquetTestCase):
 	def test_a_contract_cannot_be_signed_tomorrow(self):
 		with self.assertRaises(frappe.ValidationError):
 			bq.record_contract(enquiry(self.f), signed_on=add_days(nowdate(), 1))
+
+
+# ══ recipes keep to their own property's ingredients ═════════════════════
+
+class TestForeignIngredients(BanquetTestCase):
+	"""A new line can't use another property's ingredient; a line saved before
+	that rule existed doesn't stop the dish from saving, and the v48 patch
+	moves it to the same-named ingredient at home."""
+
+	def setUp(self):
+		super().setUp()
+		self.other = "UT Recipe Other Hotel"
+		if not frappe.db.exists("Property", self.other):
+			frappe.get_doc({"doctype": "Property", "property_name": self.other}).insert(
+				ignore_permissions=True)
+		self.tag = frappe.generate_hash(length=6)
+
+	def ingredient(self, prop, name):
+		return frappe.get_doc({"doctype": "Ingredient", "property": prop, "ingredient_name": name,
+		                       "uom": "g", "cost_per_unit": 10}).insert(ignore_permissions=True).name
+
+	def old_dish(self, *foreign):
+		"""A dish saved before the rule, its lines at another property's ingredients."""
+		name = bq.save_dish(PROPERTY, f"UT Old Dish {self.tag}",
+		                    recipe=[{"ingredient": self.f["onion"], "qty": 1}] * len(foreign))["name"]
+		rows = frappe.get_all("Menu Item Ingredient", pluck="name", order_by="idx",
+		                      filters={"parent": name, "parenttype": "Banquet Dish"})
+		for row, ing in zip(rows, foreign, strict=True):
+			frappe.db.set_value("Menu Item Ingredient", row, "ingredient", ing)
+		return name
+
+	def test_an_old_dish_with_a_foreign_line_still_saves_and_recosts(self):
+		dish = self.old_dish(self.ingredient(self.other, f"UT Their Salt {self.tag}"))
+		doc = frappe.get_doc("Banquet Dish", dish)
+		doc.description = "edited elsewhere"
+		doc.save(ignore_permissions=True)
+		frappe.db.set_value("Banquet Dish", dish, "cost_per_portion", 0)
+		self.assertTrue(bq.recost_dishes(PROPERTY)["ok"])
+		self.assertTrue(frappe.db.get_value("Banquet Dish", dish, "cost_per_portion"))
+
+	def test_a_new_foreign_line_is_refused(self):
+		theirs = self.ingredient(self.other, f"UT Their Salt {self.tag}")
+		dish = self.old_dish(self.ingredient(self.other, f"UT Their Pepper {self.tag}"))
+		doc = frappe.get_doc("Banquet Dish", dish)
+		doc.append("recipe", {"ingredient": theirs, "qty": 1})
+		with self.assertRaisesRegex(frappe.ValidationError, "another property"):
+			doc.save(ignore_permissions=True)
+		doc.reload()
+		doc.recipe[0].ingredient = theirs  # an old line switched to another foreign one
+		with self.assertRaisesRegex(frappe.ValidationError, "another property"):
+			doc.save(ignore_permissions=True)
+		# the endpoint is strict for every line it is sent, old ones too
+		with self.assertRaisesRegex(frappe.ValidationError, "another property"):
+			bq.save_dish(PROPERTY, "UT Edited", name=dish,
+			             recipe=[{"ingredient": doc.recipe[0].ingredient, "qty": 1}])
+
+	def test_the_patch_moves_a_same_named_line_and_lists_the_rest(self):
+		from kamra.patches.v48.remap_foreign_recipe_ingredients import execute
+		ours = self.ingredient(PROPERTY, f"UT Basil {self.tag}")
+		twin = self.ingredient(self.other, f"  ut BASIL {self.tag} ")
+		lone = self.ingredient(self.other, f"UT Saffron {self.tag}")
+		dish = self.old_dish(twin, lone)
+		execute()
+		execute()  # twice is harmless
+		self.assertEqual(frappe.get_all("Menu Item Ingredient", pluck="ingredient", order_by="idx",
+		                                filters={"parent": dish, "parenttype": "Banquet Dish"}),
+		                 [ours, lone])
+		log = frappe.get_last_doc("Error Log", filters={"method": ["like", "Recipe lines using another%"]})
+		self.assertIn(f"Banquet Dish {dish} ({PROPERTY}): {lone}", log.error)
+		self.assertNotIn(twin, log.error)

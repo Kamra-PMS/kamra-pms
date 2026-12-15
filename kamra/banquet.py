@@ -2632,8 +2632,12 @@ def save_dish(property: str, dish_name: str, recipe=None,
 		if field in kw and kw[field] is not None:
 			doc.set(field, kw[field])
 	if recipe is not None:
+		from kamra.inventory import check_ingredients
+		rows = _rows(recipe)
+		# strict for what the caller sends, old rows included
+		check_ingredients(property, [r["ingredient"] for r in rows if r.get("ingredient")])
 		doc.set("recipe", [])
-		for r in _rows(recipe):
+		for r in rows:
 			if not r.get("ingredient") or float(r.get("qty") or 0) <= 0:
 				continue
 			doc.append("recipe", {"ingredient": r["ingredient"],

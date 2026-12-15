@@ -89,6 +89,19 @@ def check_ingredients(property: str, names) -> None:
 			frappe.throw(_("{0} belongs to another property.").format(name))
 
 
+def check_recipe(doc) -> None:
+	"""check_ingredients for a dish or recipe being saved, on the rows that
+	are new or whose ingredient changed (all of them if the property did). A
+	row saved before this check keeps saving, so a re-cost or an edit
+	elsewhere on the dish doesn't fail on it; the patch
+	v48.remap_foreign_recipe_ingredients repairs those rows."""
+	before = doc.get_doc_before_save()
+	old = ({r.name: r.ingredient for r in before.get("recipe") or []}
+	       if before and before.property == doc.property else {})
+	check_ingredients(doc.property, [r.ingredient for r in doc.get("recipe") or []
+	                                 if r.ingredient and old.get(r.name) != r.ingredient])
+
+
 def _stock_row(property: str, outlet: str, ingredient: str,
                for_update: bool = False) -> str:
 	"""The (outlet, ingredient) balance row, created on first touch.
