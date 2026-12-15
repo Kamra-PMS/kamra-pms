@@ -42,14 +42,25 @@ export function LevySwitch({
   )
 }
 
+/** The bill's rounding, under its totals in either view. */
+export function RoundingLine({ rounding }: { rounding: number }) {
+  const { t } = useT()
+  // a leftover too small to print would read as "-0"
+  if (Math.abs(rounding) < 0.5 / 10 ** moneyDigits()) return null
+  return (
+    <p className="text-zinc-500">
+      {t("Rounding")}: <span className="text-zinc-900">{money(rounding)}</span>
+    </p>
+  )
+}
+
 /** Subtotal, one line per levy and the tax, in place of "Charges" and "Tax". */
 export function LevyTotalLines({
-  levy, charges, taxTotal, rounding,
+  levy, charges, taxTotal,
 }: {
   levy: LevyTotals
   charges: { gst_rate: number; gst_amount: number }[]
   taxTotal: number
-  rounding: number
 }) {
   const { t } = useT()
   // name the rate beside the tax only where every taxed line shares it
@@ -64,8 +75,6 @@ export function LevyTotalLines({
       {line(t("Subtotal"), levy.subtotal)}
       {levy.totals.map((x) => line(levyName(x), x.amount))}
       {rates.length > 0 && line(rates.length === 1 ? `${taxLabel()} ${rates[0]}%` : taxLabel(), taxTotal)}
-      {/* a leftover too small to print would read as "-0" */}
-      {Math.abs(rounding) >= 0.5 / 10 ** moneyDigits() && line(t("Rounding"), rounding)}
     </div>
   )
 }

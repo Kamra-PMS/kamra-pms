@@ -12,7 +12,7 @@ import FolioAddon from "../components/FolioAddon"
 import FolioTabs from "../components/FolioTabs"
 import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
-import { LevyNote, LevySwitch, LevyTotalLines, type LevyTotals } from "../components/BillLevyTotal"
+import { LevyNote, LevySwitch, LevyTotalLines, RoundingLine, type LevyTotals } from "../components/BillLevyTotal"
 import TaxExemptControl from "../components/TaxExemptControl"
 import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
@@ -1430,13 +1430,14 @@ export default function FolioView() {
               )}
               {levyTotals && (
                 <LevyTotalLines levy={levyTotals} charges={folio.charges}
-                  taxTotal={folio.tax_total} rounding={Number(folio.rounding_adjustment ?? 0)} />
+                  taxTotal={folio.tax_total} />
               )}
               {taxed && !combined && (
                 <p className="text-zinc-500">
                   {taxLabel()}: <span className="text-zinc-900">{cur()}{inr(folio.tax_total)}</span>
                 </p>
               )}
+              <RoundingLine rounding={Number(folio.rounding_adjustment ?? 0)} />
               {Boolean(folio.tax_exempt) && (
                 <p className="font-medium text-zinc-700">
                   {t("Tax exempt: {reason}", { reason: folio.tax_exempt_reason ?? "" })}
