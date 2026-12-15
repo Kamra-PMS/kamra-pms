@@ -14,7 +14,7 @@ import { cur } from "../lib/money"
 import { useFloorFullscreen } from "../lib/kiosk"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { usePref } from "../lib/notifications"
-import { playAlarm, playAlert, previewSound } from "../lib/sound"
+import { playAlarm, playAlert, previewSound, stopAlarm } from "../lib/sound"
 import { usePrintStation, type StationPrinter } from "../lib/printStation"
 
 
@@ -157,6 +157,10 @@ function unstartedSince(o: KotOrder): { key: string; firedAt: number } | null {
   if (!stamps.length) return null
   const firedAt = Math.min(...stamps)
   return { key: `${o.name}:${firedAt}`, firedAt }
+}
+function startOverdue(o: KotOrder, now: number): string | null {
+  const u = unstartedSince(o)
+  return u && now - u.firedAt >= START_ALARM_AT * 60_000 ? u.key : null
 }
 
 function progressOf(o: KotOrder) {
@@ -526,6 +530,9 @@ export default function Kitchen() {
   const [stations, setStations] = useState<string[]>(DEFAULT_STATIONS)
   const [courses, setCourses] = useState<string[]>(DEFAULT_COURSES)
   const [orders, setOrders] = useState<KotOrder[]>([])
+  // the outlet and station the queue on screen was fetched for: a new one is a
+  // first look, so the start alarm does not ring for tickets already late
+  const [loadedFor, setLoadedFor] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null) // the last action the server refused
   const [openOrder, setOpenOrder] = useState<string | null>(null)
@@ -566,7 +573,7 @@ export default function Kitchen() {
       property: getCurrentProperty(),
       outlet: outlet || null,
       station: station || null,
-    }).then(setOrders).catch(() => {})
+    }).then((rows) => { setOrders(rows); setLoadedFor(`${outlet}|${station}`) }).catch(() => {})
   }, [station, outlet])
 
   useEffect(() => {
@@ -597,19 +604,29 @@ export default function Kitchen() {
     if (fresh && sound) playAlert("pos")
   }, [orders, sound])
 
-  // Nobody has started a ticket for START_ALARM_AT minutes: one longer alarm,
-  // however many tickets cross the line together.
+  // Nobody has started a ticket for START_ALARM_AT minutes: one alarm, however
+  // many tickets cross the line together. Tickets already late on a first look
+  // (opening the screen, a reload, another outlet or station) are taken as
+  // known and stay quiet. With Sound off nothing is recorded, so a ticket that
+  // went late meanwhile rings once Sound is back on.
   const alarmed = useRef<Set<string>>(new Set())
+  const primedFor = useRef<string | null>(null)
   useEffect(() => {
-    const due: string[] = []
-    for (const o of orders) {
-      const u = unstartedSince(o)
-      if (u && now - u.firedAt >= START_ALARM_AT * 60_000 && !alarmed.current.has(u.key)) due.push(u.key)
+    if (loadedFor === null) return
+    const due = orders.map((o) => startOverdue(o, now))
+      .filter((k): k is string => !!k && !alarmed.current.has(k))
+    if (primedFor.current !== loadedFor) {
+      primedFor.current = loadedFor
+      due.forEach((k) => alarmed.current.add(k))
+      return
     }
-    if (!due.length) return
+    if (!due.length || !sound) return
     due.forEach((k) => alarmed.current.add(k))
-    if (sound) playAlarm("pos", START_ALARM_MS)
-  }, [orders, now, sound])
+    playAlarm("pos", START_ALARM_MS)
+  }, [orders, now, sound, loadedFor])
+  // Sound off silences an alarm already sounding; so does leaving the screen.
+  useEffect(() => { if (!sound) stopAlarm() }, [sound])
+  useEffect(() => () => stopAlarm(), [])
 
   const toggleSound = useCallback(() => {
     setSoundPref(!sound)
@@ -766,10 +783,13 @@ export default function Kitchen() {
             const tags = [...stations, ...serviceTags(o)]
             const anyCooking = live.some((i) => i.state === "cooking")
             const waiting = needsStart(o)
+            // not started in time: the card flashes, as the alarm rings
+            const overdue = !ready && !!startOverdue(o, now)
             return (
               <div key={o.name}
                 className={cn("flex flex-col overflow-hidden rounded-2xl border-2 bg-white",
-                  cancelled.length ? "border-rose-500" : tone.border)}>
+                  cancelled.length ? "border-rose-500" : tone.border,
+                  overdue && "ring-4 ring-rose-300")}>
                 <div className={cn("h-1.5 w-full", tone.bar)} />
                 <button onClick={() => setOpenOrder(o.name)}
                   className="w-full px-3 py-2 text-left hover:bg-zinc-50">
@@ -778,7 +798,7 @@ export default function Kitchen() {
                       {o.kot_no ? translate("KOT {v0} · ", { v0: String(o.kot_no) }) : ""}{o.order_type}
                     </span>
                     <span className={cn("shrink-0 text-[10px] font-black uppercase tracking-wider",
-                      waiting ? "text-amber-700" : tone.text)}>
+                      waiting ? "text-amber-700" : tone.text, overdue && "animate-pulse text-rose-600")}>
                       {ready ? t("READY") : waiting
                         ? (statusWord(secs) === "LATE" ? t("LATE") : t("WAITING"))
                         : statusWord(secs) === "HELD" ? t("HELD")
