@@ -25,7 +25,7 @@ import json
 
 import frappe
 from frappe import _
-from frappe.utils import flt, now_datetime, strip_html
+from frappe.utils import add_to_date, flt, now_datetime, strip_html
 
 from kamra.engines.base import MODES, Engine, Recommendation
 from kamra.engines.builtin import ENGINES
@@ -105,6 +105,9 @@ def may_act(engine: Engine, mode: str, threshold: float, confidence: float) -> b
 
 # a recommendation whose last record ended so is recorded again when it comes back
 RETRY_STATUSES = ("Failed", "Superseded")
+# but a failed one only after this long: the hourly run would otherwise add the
+# same Failed row every hour
+FAILED_RETRY_HOURS = 24
 
 
 def paused(property: str) -> bool:
@@ -116,10 +119,22 @@ def paused(property: str) -> bool:
 
 def _key(engine: Engine, rec: Recommendation) -> str:
 	"""The same recommendation is recorded once while it stands: a rejected
-	one does not come back, a failed or superseded one may, and a changed one
-	(another room, another price) is a new decision."""
+	one does not come back, a superseded one may, a failed one may after
+	FAILED_RETRY_HOURS, and a changed one (another room, another price) is a
+	new decision."""
 	digest = hashlib.sha256(json.dumps(rec.action, sort_keys=True, default=str).encode()).hexdigest()
 	return f"{engine.id}:{rec.subject[:100]}:{digest[:12]}"
+
+
+def _on_record(key: str) -> bool:
+	"""True while this recommendation must not be recorded again: it stands,
+	or it failed less than FAILED_RETRY_HOURS ago."""
+	if frappe.db.exists(DOCTYPE, {"subject_key": key, "status": ("not in", RETRY_STATUSES)}):
+		return True
+	since = add_to_date(now_datetime(), hours=-FAILED_RETRY_HOURS)
+	return bool(
+		frappe.db.exists(DOCTYPE, {"subject_key": key, "status": "Failed", "decided_at": (">", since)})
+	)
 
 
 def _record(property: str, engine: Engine, cfg: dict, rec: Recommendation, key: str) -> str:
@@ -195,7 +210,7 @@ def run_engine(property: str, engine_id: str) -> dict:
 	for rec in recs:
 		key = _key(engine, rec)
 		fresh.add(key)
-		if frappe.db.exists(DOCTYPE, {"subject_key": key, "status": ("not in", RETRY_STATUSES)}):
+		if _on_record(key):
 			continue
 		# one recommendation that breaks must not roll back the others: an
 		# action that committed (apply_allocation does) would be left Pending

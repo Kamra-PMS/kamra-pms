@@ -41,7 +41,8 @@ chart, so a room that is taken or of another type is never given.
 When the engine acts on its own, it acts as the Kamra Agent user. When a
 person approves, it runs under that person's own role. If a guardrail, a
 role or a check refuses the action, the recommendation is marked
-**Failed** with the reason, and nothing changes.
+**Failed** with the reason, and nothing changes. The same recommendation is not
+tried again for 24 hours.
 
 ## The decision log
 

@@ -7,9 +7,10 @@ import json
 from unittest.mock import patch
 
 import frappe
+from frappe.utils import add_to_date, now_datetime
 
 from kamra import agents_api, engines
-from kamra.engines import ENGINES, MONEY_FLOOR, may_act
+from kamra.engines import ENGINES, FAILED_RETRY_HOURS, MONEY_FLOOR, may_act
 from kamra.engines.base import Engine, Recommendation, source
 from kamra.tests.audit_fixtures import (
 	TODAY,
@@ -236,14 +237,36 @@ class EngineTestCase(AuditTestCase):
 			engines.reverse(row.name)
 		self.assertEqual(float(self.calendar_price(d(1))), 1234)
 
-	def test_a_failed_recommendation_comes_back(self):
+	def failed_hours_ago(self, name: str, hours: float):
+		frappe.db.set_value("Agent Decision", name, "decided_at", add_to_date(now_datetime(), hours=-hours))
+
+	def test_a_failed_recommendation_comes_back_after_the_wait(self):
 		self.guardrail(500, 1200)
 		with self.fake("demand_rate", self.price_rec(5000)):
 			self.mode("demand_rate", "autopilot", 0.5)
 			self.assertEqual(engines.run_engine(PROP, "demand_rate")["failed"], 1)
+			[row] = self.decisions("demand_rate")
+			# the next hourly runs add nothing to the log
+			none = {"recommended": 0, "executed": 0, "failed": 0}
+			self.assertEqual(engines.run_engine(PROP, "demand_rate"), none)
+			self.failed_hours_ago(row.name, FAILED_RETRY_HOURS - 1)
+			self.assertEqual(engines.run_engine(PROP, "demand_rate"), none)
+			self.assertEqual(len(self.decisions("demand_rate")), 1)
+			self.failed_hours_ago(row.name, FAILED_RETRY_HOURS + 1)
 			self.mode("demand_rate", "manual")
 			self.assertEqual(engines.run_engine(PROP, "demand_rate")["recommended"], 1)
 		self.assertEqual(sorted(r.status for r in self.decisions("demand_rate")), ["Failed", "Pending"])
+
+	def test_a_failed_recommendation_holds_back_only_itself(self):
+		self.guardrail(500, 1200)
+		self.mode("demand_rate", "autopilot", 0.5)
+		with self.fake("demand_rate", self.price_rec(5000)):
+			self.assertEqual(engines.run_engine(PROP, "demand_rate")["failed"], 1)
+		# another price for the same night is another recommendation
+		with self.fake("demand_rate", self.price_rec(5000), self.price_rec(1100)):
+			out = engines.run_engine(PROP, "demand_rate")
+		self.assertEqual(out, {"recommended": 1, "executed": 1, "failed": 0})
+		self.assertEqual(float(self.calendar_price(d(1))), 1100)
 
 	def test_a_money_decision_needs_the_right_to_set_rates(self):
 		with self.fake("demand_rate", self.price_rec(1100)):
