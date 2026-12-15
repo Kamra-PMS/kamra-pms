@@ -93,6 +93,14 @@ export default function CashierShiftReport() {
     void load()
   }, [load])
 
+  // a till picked on one date is not on the next: a new range starts from its own list
+  const newRange = () => {
+    setSessionDetail(null)
+    const next = new URLSearchParams(params)
+    next.delete("session")
+    setParams(next, { replace: true })
+  }
+
   const pickSession = (name: string) => {
     const next = new URLSearchParams(params)
     next.set("session", name)
@@ -127,7 +135,7 @@ export default function CashierShiftReport() {
             aria-label={t("Business date")}
             className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
             value={date}
-            onChange={(e) => setDate(e.target.value)}
+            onChange={(e) => { setDate(e.target.value); newRange() }}
           />
           <span className="text-sm text-zinc-400">→</span>
           <input
@@ -136,7 +144,7 @@ export default function CashierShiftReport() {
             className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
             value={toDate || date}
             min={date}
-            onChange={(e) => setToDate(e.target.value === date ? "" : e.target.value)}
+            onChange={(e) => { setToDate(e.target.value === date ? "" : e.target.value); newRange() }}
           />
         </div>
       </div>

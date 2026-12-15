@@ -11,6 +11,9 @@ class MenuItem(Document):
 	def validate(self):
 		self.check_modifier_groups()
 		self.keep_own_stock()
+		# a recipe draws on this property's ingredients only (any way it is saved)
+		from kamra.inventory import check_recipe
+		check_recipe(self)
 
 	def check_modifier_groups(self):
 		"""A dish offers its own outlet's groups, each once. A group from

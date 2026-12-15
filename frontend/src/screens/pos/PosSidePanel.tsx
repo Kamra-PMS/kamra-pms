@@ -17,6 +17,7 @@ import { serverError } from "../../lib/resource"
 import { cur, locale, moneyLocale, fmtAmount } from "../../lib/money"
 import { useT, t as translate, uiDateLocale } from "../../lib/i18n"
 import { cn } from "../../lib/utils"
+import { downloadCsv } from "../../lib/csv"
 import { Button } from "../../components/ui/button"
 import { billHtml, printThermal, type BillData } from "../../lib/thermal"
 import { refundBadge, refundSlipHtml } from "../../lib/refunds"
@@ -332,10 +333,6 @@ function downloadBlob(filename: string, mime: string, body: string) {
   URL.revokeObjectURL(a.href)
 }
 
-function escCsv(v: string) {
-  return /[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v
-}
-
 function escXml(v: string) {
   return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
 }
@@ -382,11 +379,7 @@ function OrdersTab({ outlet, refreshKey, onOpenBill, onHistory, waitingOn }: {
   const stamp = singleDay ? from : `${from}_to_${to}`
 
   function doExportCsv() {
-    const lines = [
-      EXPORT_COLS.join(","),
-      ...exportRows(rows, label).map((cells) => cells.map(escCsv).join(",")),
-    ]
-    downloadBlob(`pos-orders-${stamp}.csv`, "text/csv;charset=utf-8", "\ufeff" + lines.join("\n") + "\n")
+    downloadCsv(`pos-orders-${stamp}.csv`, [...EXPORT_COLS], exportRows(rows, label))
   }
 
   function doExportExcel() {

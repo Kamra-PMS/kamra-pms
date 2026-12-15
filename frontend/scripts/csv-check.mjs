@@ -32,4 +32,12 @@ assert.equal(csvCell("＝SUM(A1)"), "'＝SUM(A1)", "full-width equals")
 assert.equal(csvCell(" -5 "), " -5 ", "a padded number stays a number")
 assert.equal(toCsv(["A", "B"], [[1, "x"], [null, "y,z"]]), 'A,B\r\n1,x\r\n,"y,z"')
 
+// Every CSV a screen builds goes through lib/csv.ts, so none skips the formula
+// guard. A file that quotes cells itself ('""') is writing its own CSV.
+const src = new URL("../src/", import.meta.url)
+const own = fs.readdirSync(src, { recursive: true })
+  .filter((f) => /\.tsx?$/.test(f) && !f.endsWith("lib/csv.ts"))
+  .filter((f) => fs.readFileSync(new URL(f, src), "utf8").includes(`'""'`))
+assert.deepEqual(own, [], `write CSV with lib/csv.ts (csvCell, toCsv, downloadCsv): ${own.join(", ")}`)
+
 console.log("csv check passed")

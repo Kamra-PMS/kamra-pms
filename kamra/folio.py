@@ -1395,6 +1395,11 @@ class ProjectedFolios(dict):
 		super().__init__()
 		self.guest = guest
 
+	def __eq__(self, other):
+		return dict.__eq__(self, other) and getattr(other, "guest", None) == self.guest
+
+	__hash__ = None  # a dict: never hashable
+
 	def route(self, reservation, charge_type, is_alcohol=0) -> str:
 		if _payer(reservation, charge_type, is_alcohol) is None:
 			return self.guest

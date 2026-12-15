@@ -2033,9 +2033,14 @@ def batch_post_charge(folios: str | list, charge_type: str, amount: float,
 		folios = _json.loads(folios)
 	if not folios:
 		frappe.throw("Pick at least one folio.")
+	if not isinstance(folios, list) or not all(isinstance(f, str) for f in folios):
+		frappe.throw("Pass folio names only.")
 	from kamra.api import _refuse_opening_balance
 	_refuse_opening_balance(charge_type)
 	from kamra.authz import require_cashier_pin
+	# the PIN and the business date are one property's: so are the folios
+	if len(set(frappe.get_all("Folio", filters={"name": ["in", folios]}, pluck="property"))) > 1:
+		frappe.throw("Post to one property's folios at a time.")
 	prop = frappe.db.get_value("Folio", folios[0], "property")
 	require_cashier_pin(prop, pin)
 	bd = get_business_date(prop)
@@ -2059,11 +2064,10 @@ def batch_post_charge(folios: str | list, charge_type: str, amount: float,
 		new_lines = add_extra_lines(doc, row, None if levy is None else cint(levy))
 		_recalculate(doc)
 		doc.save(ignore_permissions=True)
-		try:
-			from kamra.cashier import require_open_session
-			sess = require_open_session(prop)
-		except Exception:
-			sess = None
+		# the caller's own open till, if any: a charge is posted with or
+		# without one, so ask without require_open_session's no-till refusal
+		from kamra.cashier import _open_session_names, _pick_session, _till_owner
+		sess = _pick_session(_open_session_names(prop, _till_owner()))
 		for charge in doc.charges[-new_lines:]:
 			record_charge_ledger(doc, charge.as_dict(), session=sess)
 		posted.append(fn)

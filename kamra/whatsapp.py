@@ -29,6 +29,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+from itertools import islice
 
 import frappe
 from frappe import _
@@ -403,50 +404,88 @@ def webhook(**kwargs):
 		return Response("verify token mismatch", status=403)
 
 	raw = frappe.request.data or b"{}"
+	signature = frappe.get_request_header("X-Hub-Signature-256") or ""
+	# who signed it, once and before anything else: the body is the caller's
+	# and can name thousands of changes
+	signers = _signers(raw, signature)
+	if not signers:
+		return {"ok": True}
 	body = {}
 	try:
 		body = json.loads(raw)
 	except Exception:
 		pass  # malformed webhook JSON: acknowledge and skip handling
-	signature = frappe.get_request_header("X-Hub-Signature-256") or ""
-	for entry in body.get("entry") or []:
-		for change in entry.get("changes") or []:
-			value = change.get("value") or {}
-			if _signed_by_meta(value, raw, signature):
-				_handle_inbound(value)
+	if not isinstance(body, dict):
+		body = {}
+	changes = (change for entry in body.get("entry") or [] if isinstance(entry, dict)
+	           for change in entry.get("changes") or [] if isinstance(change, dict))
+	for change in islice(changes, MAX_CHANGES):
+		value = change.get("value") or {}
+		# an app secret brings in only the messages of the numbers it belongs to
+		conn = signers.get(str((value.get("metadata") or {}).get("phone_number_id") or ""))
+		if conn:
+			_handle_inbound(value, conn)
 	return {"ok": True}
 
 
-def _signed_by_meta(value: dict, raw: bytes, signature: str) -> bool:
-	"""Meta signs the raw body with the app secret (X-Hub-Signature-256:
-	sha256=<hex>). Checked against the connection the message is addressed
-	to; a connection without an app secret accepts nothing."""
-	phone_id = ((value.get("metadata") or {}).get("phone_number_id") or "")
-	conn_name = phone_id and frappe.db.get_value(
+# Meta sends at most 1000 changes a call and small bodies; anything bigger is
+# not Meta and is dropped before the signature is computed
+MAX_CHANGES = 1000
+MAX_BODY = 1024 * 1024
+_REJECTED = "kamra_whatsapp_signature_rejected"
+
+
+def _signers(raw: bytes, signature: str) -> dict:
+	"""{phone_number_id: connection} for the active Meta connections whose app
+	secret signed this raw body (X-Hub-Signature-256: sha256=<hex>); several
+	numbers can share one Meta app. Two queries whatever the body holds; a
+	connection without an app secret signs nothing."""
+	if not signature.startswith("sha256=") or len(raw) > MAX_BODY:
+		return {}
+	conns = frappe.get_all(
 		"Channel Provider Connection",
-		{"external_account_id": phone_id, "channel": "WhatsApp",
-		 "provider": "Meta Business", "active": 1})
-	if not conn_name:
-		return False
-	secret = frappe.get_doc("Channel Provider Connection", conn_name) \
-		.get_password("app_secret", raise_exception=False)
-	expected = "sha256=" + hmac.new((secret or "").encode(), raw,
-	                                hashlib.sha256).hexdigest()
-	if not secret or not hmac.compare_digest(signature, expected):
+		filters={"channel": "WhatsApp", "provider": "Meta Business", "active": 1},
+		fields=["name", "external_account_id"])
+	if not conns:
+		return {}
+	from frappe.utils.password import Auth, decrypt
+
+	doctype = "Channel Provider Connection"
+	stored = dict(
+		frappe.qb.from_(Auth).select(Auth.name, Auth.password)
+		.where((Auth.doctype == doctype) & (Auth.fieldname == "app_secret")
+		       & (Auth.encrypted == 1) & Auth.name.isin([c.name for c in conns]))
+		.run())
+	signed = {}
+	for conn in conns:
+		if not stored.get(conn.name) or not conn.external_account_id:
+			continue
+		try:
+			secret = decrypt(stored[conn.name], key=f"{doctype}.{conn.name}.app_secret")
+		except frappe.ValidationError:
+			continue
+		expected = "sha256=" + hmac.new(secret.encode(), raw, hashlib.sha256).hexdigest()
+		if hmac.compare_digest(signature.encode(), expected.encode()):
+			signed[conn.external_account_id] = conn
+	if signed:
+		return signed
+	# a wrong app secret shows here; anyone can call, so once an hour
+	if not frappe.cache.get_value(_REJECTED):
+		frappe.cache.set_value(_REJECTED, 1, expires_in_sec=3600)
 		frappe.log_error(title="WhatsApp webhook signature rejected",
-		                 message=f"connection={conn_name}")
-		return False
-	return True
+		                 message=f"connections={', '.join(c.name for c in conns)}")
+	return {}
 
 
-def _handle_inbound(value: dict) -> None:
-	"""One webhook 'value' block: store messages, ticket in-house guests."""
+def _handle_inbound(value: dict, signer=None) -> None:
+	"""One webhook 'value' block: store messages, ticket in-house guests.
+	`signer` is the connection that signed the webhook (webhook())."""
 	from kamra.agents_channels import _resolve_caller
 
 	phone_id = ((value.get("metadata") or {}).get("phone_number_id") or "")
 	if not phone_id:
 		return
-	conn_name = frappe.db.get_value(
+	conn_name = signer.name if signer else frappe.db.get_value(
 		"Channel Provider Connection",
 		{"external_account_id": phone_id, "channel": "WhatsApp",
 		 "provider": "Meta Business", "active": 1})

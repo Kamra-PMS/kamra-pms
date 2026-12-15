@@ -81,6 +81,8 @@ export function subscribeRealtime(onChange: () => void, opts: RealtimeOptions = 
         timeout: 4000,
       })
       s.on(opts.event || "kamra_changed", onEvent)
+      // this account was switched off or deleted: reload to the sign-in page
+      s.on("kamra_signed_out", () => location.reload())
       s.on("connect_error", startPolling)
       s.on("disconnect", startPolling)
       s.on("connect", () => {

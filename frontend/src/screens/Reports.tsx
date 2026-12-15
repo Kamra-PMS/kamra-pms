@@ -95,7 +95,12 @@ interface Flash {
   today: Day | null
   mtd: Day & { occupancy_pct: number }
   movement: { arrivals: number; departures: number; in_house: number; no_shows: number }
-  collections: { modes: { mode: string; txns: number; total: number }[]; grand_total: number }
+  collections: {
+    modes: { mode: string; txns: number; total: number }[]
+    grand_total: number
+    at_till?: number
+    not_at_till?: number
+  }
   trend: Day[]
   outlook: { date: string; booked: number; occupancy_pct: number }[]
 }
@@ -1173,6 +1178,24 @@ function FlashPanel(props: {
                   {inr(d.collections.grand_total)}
                 </span>
               </div>
+              {d.collections.not_at_till !== undefined && (
+                <>
+                  <div className="flex justify-between py-0.5 text-zinc-500">
+                    <span>{t("Taken at a till")}</span>
+                    <span>
+                      {cur()}
+                      {inr(d.collections.at_till ?? 0)}
+                    </span>
+                  </div>
+                  <div className="flex justify-between py-0.5 text-zinc-500">
+                    <span>{t("Not at a till")}</span>
+                    <span>
+                      {cur()}
+                      {inr(d.collections.not_at_till)}
+                    </span>
+                  </div>
+                </>
+              )}
             </CardContent>
           </Card>
         </div>
