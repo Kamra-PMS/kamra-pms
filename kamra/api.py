@@ -1570,6 +1570,7 @@ def hk_queue(property: str):
 		t["claimable"] = not t.assigned_to_user
 		t["overdue"] = bool(t.due_by and get_datetime(t.due_by) < now_dt)
 	tasks.sort(key=lambda t: (
+		t.task_type != "Room Check",  # a guest is waiting at the desk
 		not t["arrival_today"],
 		0 if t.task_type == "Checkout Clean" else 1,
 		prio_rank.get(t.priority, 9),
@@ -6831,7 +6832,8 @@ def _in_turn_with_the_group(group_booking: str | None):
 @require_perm("Reservation", "check_in_out")
 def check_out(reservation: str, credit_override_reason: str | None = None,
               early_reason: str | None = None, early_fee: str | None = None,
-              group_bill_override_reason: str | None = None):
+              group_bill_override_reason: str | None = None,
+              room_check_skip_reason: str | None = None):
 	"""Check a guest out. What the company pays moves to the city ledger,
 	after the property's credit control: a warning comes back in
 	`credit_warnings`; a block refuses (CREDIT_BLOCKED) unless Finance or a
@@ -6850,6 +6852,8 @@ def check_out(reservation: str, credit_override_reason: str | None = None,
 	under "All Nights" every booked night is billed as before."""
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.checkout import apply_early_departure, early_departure_plan
+	from kamra.room_assets import assert_room_checked, close_room_checks
+	skipped_check = assert_room_checked(doc, room_check_skip_reason)
 	with _in_turn_with_the_group(doc.group_booking):
 		if (early_reason or "").strip():
 			apply_early_departure(doc.name, early_reason, early_fee)
@@ -6875,7 +6879,11 @@ def check_out(reservation: str, credit_override_reason: str | None = None,
 	doc.flags.kamra_check_out = True  # passed the checks above (Reservation.validate)
 	doc.save()
 	_scrub_stay_ids(doc)
+	close_room_checks(doc.name)
 	from kamra.savings import log_action
+	if skipped_check:
+		log_action("room_check_skipped", "Reservation", doc.name, doc.property,
+		           rationale=room_check_skip_reason.strip())
 	log_action("check_out", "Reservation", doc.name, doc.property,
 	           rationale=f"{doc.guest_name} departed")
 	out = {"ok": True, "reservation": doc.name}
@@ -7870,6 +7878,9 @@ def move_reservation(reservation: str, new_room: str,
 				"reservation": doc.name, "room": old_room,
 				"status": ("not in", ["Delivered", "Cancelled"])}):
 			frappe.db.set_value("POS Order", order, "room", new_room)
+		# so does a room check the desk asked for before check-out
+		from kamra.room_assets import follow_room_move
+		follow_room_move(doc)
 	from kamra.savings import log_action
 	note = f"{old_room} → {new_room}"
 	if new_type and new_type != old_type:
@@ -10788,8 +10799,10 @@ def group_detail(group_booking: str):
 	rooms_total = sum(max(per_type.get(t, 0), live.get(t, 0))
 	                  for t in set(per_type) | set(live))
 	from kamra.business_date import get_business_date
+	from kamra.settings import get_setting
 	return {
 		"business_date": get_business_date(gb.property),
+		"room_check_before_checkout": cint(get_setting(gb.property, "hk_room_check_before_checkout", 0)),
 		"group": {
 			"rooms_total": rooms_total,
 			"name": gb.name, "group_name": gb.group_name,

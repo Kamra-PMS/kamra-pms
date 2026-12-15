@@ -450,6 +450,11 @@ def _late_checkout(res, prop, folio_rows) -> dict | None:
 	        "tax_rate": flt(room_rate[0].gst_rate) if room_rate else 0.0}
 
 
+def _room_check(res) -> dict | None:
+	from kamra.room_assets import pending_room_check
+	return pending_room_check(res)
+
+
 def checkout_context(reservation: str) -> dict:
 	"""checkout_context below, tried a second time when another request
 	deadlocked it (the database then drops the whole transaction, savepoint
@@ -810,6 +815,7 @@ def _checkout_context(reservation: str) -> dict:
 			"vip": frappe.db.get_value("Guest", res.guest, "vip") if res.guest else 0,
 		},
 		"room": room,
+		"room_check": _room_check(res),
 		"currency_symbol": symbol,
 		"payment_modes": modes,
 		"pin_required": needs_pin,

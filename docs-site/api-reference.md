@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **672 endpoints**, generated from the source
+the UI and the AI use. **674 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1870,6 +1870,7 @@ under "All Nights" every booked night is billed as before.
 | `early_reason` | no | `None` |
 | `early_fee` | no | `None` |
 | `group_bill_override_reason` | no | `None` |
+| `room_check_skip_reason` | no | `None` |
 
 ### `kamra.api.early_departure`
 
@@ -4854,6 +4855,29 @@ a count above it, or of an item the room does not hold, is refused.
 | `room` | yes |  |
 | `counts` | yes |  |
 | `task` | no | `None` |
+
+### `kamra.room_assets.request_room_check`
+
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+The front desk asks housekeeping to count the room before check-out.
+It shows on the phone as a task; asking twice keeps the one task.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+
+### `kamra.room_assets.group_room_checks`
+
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+Ask for a room check on the group's rooms in house (the ones picked on
+the rooming list, or all) before a group check-out.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `group_booking` | yes |  |
+| `reservations` | no | `None` |
 
 ### `kamra.room_assets.stay_asset_check`
 

@@ -51,6 +51,8 @@ interface Guest {
 }
 interface Detail {
   business_date?: string
+  /** housekeeping counts each room before it can be checked out */
+  room_check_before_checkout?: 0 | 1
   group: {
     name: string
     group_name: string
@@ -572,6 +574,19 @@ export default function GroupControl({
                   )
                 }
               >{translate("Check out ({v0})", { v0: String(coCount) })}</Button>
+              {!!d.room_check_before_checkout && coCount > 0 && (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() =>
+                    groupAction(
+                      "kamra.room_assets.group_room_checks", { group_booking: name },
+                      translate("Ask housekeeping to check {v0} room(s) before check-out?", { v0: String(coCount) }),
+                      translate("room checks requested"),
+                    )
+                  }
+                >{translate("Request room checks ({v0})", { v0: String(coCount) })}</Button>
+              )}
               {noRoomCount > 0 && (
                 <Button variant="outline" disabled={busy} onClick={giveRooms}>
                   {translate("Give room numbers ({v0})", { v0: String(noRoomCount) })}

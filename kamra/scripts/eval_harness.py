@@ -4853,6 +4853,35 @@ def t86():
 	assert not frappe.db.exists("City Ledger Entry", {"folio": guest2}), "guest folio billed to AR"
 
 
+@check("checkout: a property's room check holds it until the count is saved; an agent can't skip it")
+def t_room_check_before_checkout():
+	from kamra import api
+	from kamra import room_assets as ra
+	from kamra.settings import save_settings
+	res = _res(_guest("Eval Room Check", "+91 70000 00988"), "2036-11-10", "2036-11-12", ROOM)
+	res.status = "Checked In"
+	res.save(ignore_permissions=True)
+	frappe.db.savepoint("room_check")  # the sheet and the switch go back afterwards
+	try:
+		item = ra.save_asset_item(res.property, "Eval Towel", "Bathroom", quantity=2, rooms=[res.room])["item"]
+		save_settings(res.property, "housekeeping", {"hk_room_check_before_checkout": 1})
+		_refused(_checkout_unsettled, res.name, contains="checked the room")
+		frappe.flags.kamra_agent_call = "MCP"
+		try:
+			_refused(ra.assert_room_checked, res, "the agent says so", exc=frappe.PermissionError)
+		finally:
+			frappe.flags.kamra_agent_call = None
+		ra.request_room_check(res.name)
+		ra.record_room_count(res.room, {item: 2})
+		_checkout_unsettled(res.name)
+		assert frappe.db.get_value("Reservation", res.name, "status") == "Checked Out"
+		assert not frappe.db.exists("Housekeeping Task", {
+			"reservation": res.name, "task_type": "Room Check", "status": ("!=", "Done")})
+	finally:
+		frappe.db.rollback(save_point="room_check")
+		frappe.clear_cache()
+
+
 @check("checkout: the last room of a group can't leave while the group bill is owed, whatever an agent says; paid, it can")
 def t_group_bill_blocks_last_checkout():
 	from kamra import api
@@ -14391,7 +14420,7 @@ def execute():
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld,
-		           t_capacity_roomless_stays,
+		           t_capacity_roomless_stays, t_room_check_before_checkout,
 		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,

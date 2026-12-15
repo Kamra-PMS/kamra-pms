@@ -380,8 +380,14 @@ MODULES: tuple[Module, ...] = (
 	Module(
 		"housekeeping", "Housekeeping", "Task deadlines, room turnover and laundry pricing.",
 		editors=("Hotel Admin", "Housekeeping Supervisor"), toggle=True,
-		related=(("Laundry orders", "/laundry"), ("Room board", "/housekeeping-board")),
+		related=(("Laundry orders", "/laundry"), ("Room board", "/housekeeping-board"), ("Room Assets", "/room-assets")),
 		sections=(
+			Section("checkout", "Check-out", "What the front desk needs from housekeeping before a guest leaves.", (
+				S("hk_room_check_before_checkout", "Require a room check before check-out", "check", 0,
+				  hint="The front desk asks housekeeping to count the room's items from the check-out screen, "
+				       "and the guest cannot be checked out until the count is saved. Only rooms on the "
+				       "Room Assets sheet are asked for. Automatic check-out waits for the count too."),
+			)),
 			Section("sla", "Task deadlines", "How long a housekeeping task may stay open before it is overdue and escalates.", (
 				S("hk_sla_urgent", "Urgent", "number", 20, min=1, max=1440, unit="min", hint=SLA_HINT),
 				S("hk_sla_high", "High", "number", 45, min=1, max=1440, unit="min"),
