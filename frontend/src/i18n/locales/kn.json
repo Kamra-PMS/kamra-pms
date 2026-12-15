@@ -7999,5 +7999,13 @@
   "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "ಅತಿಥಿ ಕೊಠಡಿ ಸಂಖ್ಯೆ ಮತ್ತು ಉಪನಾಮವನ್ನು ಮಾತ್ರ ನೀಡಿದ್ದಾರೆ, ತಮ್ಮ ವಾಸ್ತವ್ಯದ ಲಿಂಕ್ ಅಲ್ಲ. ಕೊಠಡಿಗೆ ಶುಲ್ಕ ವಿಧಿಸುವ ಮೊದಲು ಕೊಠಡಿಗೆ ಕರೆ ಮಾಡಿ ಆರ್ಡರ್ ಖಚಿತಪಡಿಸಿ.",
   "Room charge needs the guest's stay link": "ಕೊಠಡಿ ಶುಲ್ಕಕ್ಕೆ ಅತಿಥಿಯ ವಾಸ್ತವ್ಯದ ಲಿಂಕ್ ಬೇಕು",
   "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "ಆಫ್: ಅತಿಥಿ ಕೊಠಡಿ ಸಂಖ್ಯೆ ಮತ್ತು ಉಪನಾಮದಿಂದಲೂ ತಮ್ಮ ಕೊಠಡಿಗೆ ಆರ್ಡರ್ ಮಾಡಬಹುದು. POS ಆ ಆರ್ಡರ್‌ಗಳನ್ನು ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ ಎಂದು ಗುರುತಿಸುತ್ತದೆ, ಆದ್ದರಿಂದ ಸಿಬ್ಬಂದಿ ಶುಲ್ಕ ವಿಧಿಸುವ ಮೊದಲು ಕೊಠಡಿಗೆ ಕರೆ ಮಾಡುತ್ತಾರೆ. ಆನ್: ಕೊಠಡಿ ಆರ್ಡರ್‌ಗಳು ಅತಿಥಿಯ ವಾಸ್ತವ್ಯದ ಲಿಂಕ್‌ನಿಂದ ಮಾತ್ರ ಬರುತ್ತವೆ.",
-  "To order to your room, open this menu from your stay page, or ask the staff.": "ನಿಮ್ಮ ಕೊಠಡಿಗೆ ಆರ್ಡರ್ ಮಾಡಲು, ನಿಮ್ಮ ವಾಸ್ತವ್ಯದ ಪುಟದಿಂದ ಈ ಮೆನು ತೆರೆಯಿರಿ, ಅಥವಾ ಸಿಬ್ಬಂದಿಯನ್ನು ಕೇಳಿ."
+  "To order to your room, open this menu from your stay page, or ask the staff.": "ನಿಮ್ಮ ಕೊಠಡಿಗೆ ಆರ್ಡರ್ ಮಾಡಲು, ನಿಮ್ಮ ವಾಸ್ತವ್ಯದ ಪುಟದಿಂದ ಈ ಮೆನು ತೆರೆಯಿರಿ, ಅಥವಾ ಸಿಬ್ಬಂದಿಯನ್ನು ಕೇಳಿ.",
+  "Card Surcharge": "ಕಾರ್ಡ್ ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ",
+  "Overseas card surcharge": "ವಿದೇಶಿ ಕಾರ್ಡ್ ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ",
+  "Tax on the card surcharge": "ಕಾರ್ಡ್ ಹೆಚ್ಚುವರಿ ಶುಲ್ಕದ ಮೇಲಿನ ತೆರಿಗೆ",
+  "0 = no tax. Ask your accountant which rate applies.": "0 = ತೆರಿಗೆ ಇಲ್ಲ. ಯಾವ ದರ ಅನ್ವಯಿಸುತ್ತದೆ ಎಂದು ನಿಮ್ಮ ಲೆಕ್ಕಿಗರನ್ನು ಕೇಳಿ.",
+  "0 = off. When the desk records a card payment and ticks Card issued overseas, Kamra adds this percent of the amount as a Card Surcharge line on the bill and charges the card the amount plus the surcharge. Voiding the payment removes it; a refund leaves it, as the bank keeps its fee.": "0 = ಆಫ್. ಡೆಸ್ಕ್ ಕಾರ್ಡ್ ಪಾವತಿಯನ್ನು ದಾಖಲಿಸಿ ವಿದೇಶದಲ್ಲಿ ನೀಡಿದ ಕಾರ್ಡ್ ಎಂದು ಗುರುತಿಸಿದರೆ, Kamra ಮೊತ್ತದ ಈ ಶೇಕಡಾವನ್ನು ಬಿಲ್‌ನಲ್ಲಿ ಪ್ರತ್ಯೇಕ ಕಾರ್ಡ್ ಹೆಚ್ಚುವರಿ ಶುಲ್ಕದ ಸಾಲಾಗಿ ಸೇರಿಸಿ, ಮೊತ್ತ ಮತ್ತು ಹೆಚ್ಚುವರಿ ಶುಲ್ಕವನ್ನು ಕಾರ್ಡ್‌ನಿಂದ ವಸೂಲಿ ಮಾಡುತ್ತದೆ. ಪಾವತಿಯನ್ನು ರದ್ದುಗೊಳಿಸಿದರೆ ಅದೂ ತೆಗೆಯಲ್ಪಡುತ್ತದೆ; ಹಣ ಹಿಂತಿರುಗಿಸಿದಾಗ ಅದು ಉಳಿಯುತ್ತದೆ, ಏಕೆಂದರೆ ಬ್ಯಾಂಕ್ ತನ್ನ ಶುಲ್ಕವನ್ನು ಇಟ್ಟುಕೊಳ್ಳುತ್ತದೆ.",
+  "Card issued overseas (+{pct}% surcharge)": "ವಿದೇಶದಲ್ಲಿ ನೀಡಿದ ಕಾರ್ಡ್ (+{pct}% ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ)",
+  "Surcharge {s} + tax {x}. Charge the card {total}.": "ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ {s} + ತೆರಿಗೆ {x}. ಕಾರ್ಡ್‌ನಿಂದ {total} ವಸೂಲಿ ಮಾಡಿ.",
+  "Surcharge {s}. Charge the card {total}.": "ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ {s}. ಕಾರ್ಡ್‌ನಿಂದ {total} ವಸೂಲಿ ಮಾಡಿ."
 }

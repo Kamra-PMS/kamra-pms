@@ -29,6 +29,7 @@ import {
   CardTitle,
 } from "../components/ui/card"
 import { CardNetworkPicker } from "../components/CardNetworkPicker"
+import { CardSurcharge } from "../components/CardSurcharge"
 import { refundApproval } from "../lib/refunds"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 
@@ -326,6 +327,7 @@ export default function FolioView() {
     last4: "",
     kind: "Payment",
     currency: "",
+    overseas: false,
   })
   // one key per Record press; reused on retry (#550)
   const [paymentKey, setPaymentKey] = useState(newIdempotencyKey)
@@ -1977,6 +1979,12 @@ export default function FolioView() {
               {isCard(payment.mode) && (
                 <div className="basis-full">
                   <CardNetworkPicker network={payment.network} last4={payment.last4} onChange={(patch) => setPayment({ ...payment, ...patch })} />
+                  {payment.kind === "Payment" && !payment.currency && (
+                    <div className="mt-2">
+                      <CardSurcharge folio={folio.name} amount={Number(payment.amount) || 0}
+                        checked={payment.overseas} onChange={(overseas) => setPayment({ ...payment, overseas })} />
+                    </div>
+                  )}
                 </div>
               )}
               {fxRates.length > 0 && (
@@ -2032,10 +2040,12 @@ export default function FolioView() {
                       reference: payment.reference || undefined,
                       currency: payment.currency || undefined,
                       ...cardArgs(payment.mode, payment.network, payment.last4),
+                      overseas_card: isCard(payment.mode) && payment.overseas
+                        && payment.kind === "Payment" && !payment.currency ? 1 : undefined,
                       idempotency_key: paymentKey,
                     }))
                     // the card details belong to that payment: the next one starts blank
-                    setPayment((p) => ({ ...p, network: "", last4: "" }))
+                    setPayment((p) => ({ ...p, network: "", last4: "", overseas: false }))
                     setPaymentKey(newIdempotencyKey())
                   })
                 }
