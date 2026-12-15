@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **668 endpoints**, generated from the source
+the UI and the AI use. **669 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -643,6 +643,11 @@ card_network / card_last4: for a Card payment, the network from the card
 machine slip (Visa, RuPay, ...) and optionally the last 4 digits. Kept on
 the payment and the till entry so collections can be split by network.
 
+overseas_card=1 on a Card payment adds the property's card surcharge
+(kamra.card_surcharge): `amount` is what goes against the bill, the
+surcharge posts as its own Card Surcharge line, and the payment is
+recorded as amount + surcharge, what the card machine charged.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `folio` | yes |  |
@@ -655,6 +660,7 @@ the payment and the till entry so collections can be split by network.
 | `idempotency_key` | no | `None` |
 | `card_network` | no | `None` |
 | `card_last4` | no | `None` |
+| `overseas_card` | no | `0` |
 
 ### `kamra.api.add_folio_payments`
 
@@ -664,7 +670,7 @@ Record several payments in one request: one guest settling a bill
 part by cash, part by card, part by UPI.
 
 `payments` is a list of {folio, mode, amount, reference?, kind?,
-idempotency_key?, card_network?, card_last4?}. Each row is posted exactly as add_folio_payment
+idempotency_key?, card_network?, card_last4?, overseas_card?}. Each row is posted exactly as add_folio_payment
 posts it (till, ledger, activity log), and all rows share one
 transaction, so if any row is refused none is kept and the folio is
 never left half-paid. Returns the folios touched and how many rows
@@ -3045,6 +3051,25 @@ for NEFT processing (e.g. Tuesday/Saturday payout batches).
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
+
+
+## Card surcharge (overseas cards)
+
+> The quote shown on the payment form. The payment itself (add_folio_payment with overseas_card) works the surcharge out again.
+
+### `kamra.card_surcharge.payment_quote`
+
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+For the payment form: the surcharge on paying `amount` on a folio with
+an overseas card, and the total to charge. `enabled` is false when the
+property has no card surcharge (the form then hides the tick box). The
+payment itself works the surcharge out again; nothing here is trusted.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+| `amount` | yes |  |
 
 
 ## Request to Book (accept / decline)

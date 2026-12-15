@@ -1966,6 +1966,14 @@
 "Kamra Agent",
 "System Manager"
 ],
+"card_surcharge.payment_quote": [
+"Administrator",
+"Finance",
+"Front Desk",
+"Hotel Admin",
+"Kamra Agent",
+"System Manager"
+],
 "cashier.approve_variance": [
 "Administrator",
 "Finance",

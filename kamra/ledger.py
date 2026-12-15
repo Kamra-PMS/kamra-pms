@@ -45,6 +45,9 @@ CHARGE_TYPE_TO_CODE = {
 	# a guest made to pay for room items taken or broken: recovered income,
 	# not a service sold, so it sits with other income
 	"Stolen / Damaged Items": ("8100", "Stolen / Damaged Items", "Other", "Stolen / Damaged Items"),
+	# what a guest pays on top for a card issued overseas (kamra.card_surcharge):
+	# the bank's extra fee passed on, so other income, not a service sold
+	"Card Surcharge": ("8200", "Card Surcharge", "Other", "Card Surcharge"),
 	"Allowance": ("9100", "Allowance", "Adjustment", "Allowance"),
 	# a balance carried over from the previous PMS at go-live (kamra.golive):
 	# not revenue of the day - the old system already counted it

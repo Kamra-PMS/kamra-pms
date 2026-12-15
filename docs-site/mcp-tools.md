@@ -731,7 +731,7 @@ balances - plus the group master when the stay is on a block.
 Endpoint: `kamra.api.reservation_folios`.
 Classification: **Read**.
 
-### `record_payment(folio, mode, amount, reference, kind, currency, idempotency_key, card_network, card_last4)`
+### `record_payment(folio, mode, amount, reference, kind, currency, idempotency_key, card_network, card_last4, overseas_card)`
 
 Record money received on a folio. mode: one of the
 property's payment modes, or Payment Link. kind: Payment
