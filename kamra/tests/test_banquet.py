@@ -5,6 +5,7 @@ tests for this module alone - one behaviour per test, named for the rule
 it defends, so a failure says what broke rather than that something did.
 """
 
+import re
 from unittest.mock import patch
 
 import frappe
@@ -1438,6 +1439,146 @@ class TestDocumentCompliance(BanquetTestCase):
 		bq.add_menu(fn, self.f["menu"])
 		with self.assertRaises(frappe.ValidationError):
 			bq.generate_invoice(fn)
+
+
+class TestPrintedTotals(BanquetTestCase):
+	"""What is printed or emailed adds up to the total it states. The service
+	charge sits on the function, not on any line, so it and its tax have to be
+	carried into the documents by name."""
+
+	HALL = ("Venue Rental", 1, 5000000, 10)
+	FOOD = ("Menu", 100, 150000, 10)
+
+	def _function(self, *lines, service=10, discount=0):
+		"""A function holding exactly these (type, qty, rate, tax %, extra) lines."""
+		fn = enquiry(self.f, customer_email="guest@example.com")
+		doc = self.sheet(fn)
+		doc.items = []
+		for n, (item_type, qty, rate, gst, *extra) in enumerate(lines):
+			doc.append("items", {
+				"item_type": item_type, "item_name": f"{item_type} {n}",
+				"qty": qty, "uom": "Unit", "rate": rate, "gst_rate": gst,
+				"chargeable": 1, **(extra[0] if extra else {})})
+		doc.service_charge_percent = service
+		doc.discount_amount = discount
+		doc.save(ignore_permissions=True)
+		return fn
+
+	def _assert_adds_up(self, doc, digits=2):
+		t = doc["totals"]
+		step = 10 ** -digits / 2
+		# line amounts + service charge = taxable; taxable + tax = total
+		self.assertAlmostEqual(
+			sum(l["net_amount"] for l in doc["lines"]) + t["service_charge"],
+			t["taxable"], delta=step)
+		self.assertAlmostEqual(t["taxable"] + t["tax"], t["grand_total"], delta=step)
+		for rows, tax_key in ((t["tax_summary"], "tax"), (doc["tax_breakup"], "total_tax")):
+			self.assertAlmostEqual(sum(r["taxable"] for r in rows), t["taxable"], delta=step)
+			self.assertAlmostEqual(sum(r[tax_key] for r in rows), t["tax"], delta=step)
+		for r in doc["tax_breakup"]:
+			self.assertAlmostEqual(
+				sum(p["amount"] for p in r["parts"]), r["total_tax"], delta=step)
+
+	def test_the_service_charge_and_its_tax_are_on_the_paper(self):
+		fn = self._function(self.HALL, self.FOOD)
+		for kind in ("quote", "contract", "invoice"):
+			with self.subTest(kind=kind):
+				if kind == "invoice":
+					bq.set_status(fn, "Confirmed")
+				doc = bq.banquet_document(fn, kind)
+				t = doc["totals"]
+				self.assertEqual((t["service_charge"], t["service_charge_percent"]),
+				                 (1500000, 10))
+				self.assertEqual(t["tax_summary"],
+				                 [{"gst_rate": 10, "taxable": 21500000, "tax": 2150000}])
+				self.assertEqual(
+					[(r["rate"], r["taxable"], r["total_tax"]) for r in doc["tax_breakup"]],
+					[(10, 21500000, 2150000)])
+				self.assertEqual(t["grand_total"], 23650000)
+				self._assert_adds_up(doc)
+
+	def test_the_service_charge_is_taxed_at_the_food_rate_not_the_av_rate(self):
+		fn = self._function(("Menu", 100, 1000, 5), ("Audio Visual", 1, 40000, 18))
+		doc = bq.banquet_document(fn, "quote")
+		self.assertEqual(
+			[(r["rate"], r["taxable"]) for r in doc["tax_breakup"]],
+			[(5, 110000), (18, 40000)])
+		self._assert_adds_up(doc)
+
+	def test_no_service_charge_leaves_the_tax_as_the_lines_state_it(self):
+		# nothing set, and a percentage with no food or staff to charge it on
+		for lines, service in (((self.HALL, self.FOOD), 0), ((self.HALL,), 10)):
+			with self.subTest(service=service):
+				doc = bq.banquet_document(
+					self._function(*lines, service=service), "quote")
+				self.assertEqual(doc["totals"]["service_charge"], 0)
+				self.assertEqual(
+					doc["totals"]["tax_summary"][0]["taxable"],
+					sum(l["net_amount"] for l in doc["lines"]))
+				self._assert_adds_up(doc)
+
+	def test_it_adds_up_with_a_discount_and_tax_inclusive_lines_in_any_currency(self):
+		cases = {
+			# currency: (decimals, hall, plate, discount)
+			"IDR": (0, 5500000, 165000, 500000),
+			"INR": (2, 55000.50, 1155.75, 2500.25),
+			"KWD": (3, 550.125, 11.555, 25.005),
+		}
+		before = frappe.db.get_value("Property", PROPERTY, "currency")
+		self.addCleanup(frappe.clear_document_cache, "Property", PROPERTY)
+		self.addCleanup(frappe.db.set_value, "Property", PROPERTY, "currency", before)
+		for currency, (digits, hall, plate, discount) in cases.items():
+			for inclusive in (0, 1):
+				with self.subTest(currency=currency, inclusive=inclusive):
+					frappe.db.set_value("Property", PROPERTY, "currency", currency)
+					frappe.clear_document_cache("Property", PROPERTY)
+					fn = self._function(
+						("Venue Rental", 1, hall, 18),
+						("Menu", 100, plate, 5, {"rates_include_tax": inclusive}),
+						discount=discount)
+					doc = bq.banquet_document(fn, "quote")
+					self.assertGreater(doc["totals"]["service_charge"], 0)
+					self._assert_adds_up(doc, digits)
+
+	def test_an_exempt_function_still_states_its_service_charge(self):
+		fn = self._function(("Menu", 100, 1000, 0, {"tax_exempt": 1}))
+		doc = bq.banquet_document(fn, "quote")
+		self.assertEqual(
+			(doc["totals"]["service_charge"], doc["totals"]["tax"]), (10000, 0))
+		self.assertEqual([(r["rate"], r["taxable"]) for r in doc["tax_breakup"]],
+		                 [(0, 110000)])
+		self._assert_adds_up(doc)
+
+	# ── the emailed quotation ────────────────────────────────────────────
+
+	def _emailed(self, fn):
+		"""(label -> amount) of the rows under the lines in the quote's email."""
+		from kamra import banquet_ops as ops
+
+		bq.generate_quote(fn)
+		with patch("frappe.utils.pdf.get_pdf", return_value=b"%PDF-1.4"), \
+				patch("frappe.sendmail") as mail:
+			ops.send_quotation(fn, channels=["email"])
+		return dict(re.findall(
+			r"<tr[^>]*><td colspan='2'>([^<]*)</td><td[^>]*>([^<]*)</td></tr>",
+			mail.call_args.kwargs["message"]))
+
+	def test_the_emailed_quote_shows_what_stands_between_lines_and_total(self):
+		def money(value):
+			return frappe.format_value(float(value), "Currency")
+
+		rows = self._emailed(self._function(self.HALL, self.FOOD, discount=2000000))
+		self.assertEqual(rows, {
+			"Subtotal": money(20000000),
+			"Discount": money(-2000000),
+			"Service charge (10%)": money(1350000),
+			"Taxable": money(19350000),
+			"GST @ 10%": money(1935000),
+		})
+
+	def test_an_emailed_quote_with_nothing_to_add_is_left_as_it_was(self):
+		fn = self._function(("Menu", 100, 1000, 0, {"tax_exempt": 1}), service=0)
+		self.assertEqual(self._emailed(fn), {})
 
 
 class TestModuleGate(BanquetTestCase):
