@@ -115,6 +115,7 @@ const SIDEBAR: { text: ReturnType<typeof L>; collapsed?: boolean; items: [Return
     items: [
       [L("Connect your AI (MCP)", "Conecte su IA (MCP)", "اربط الذكاء الاصطناعي (MCP)"), "ai-and-mcp"],
       [L("MCP tool reference", "Referencia de herramientas MCP", "مرجع أدوات MCP"), "mcp-tools"],
+      [L("Built-in engines", "Motores integrados", "المحركات المدمجة"), "agent-engines"],
       [L("Shortcuts hub", "Accesos directos", "مركز الاختصارات"), "developers"],
       [L("REST API basics", "Conceptos básicos de la API REST", "أساسيات REST API"), "api"],
       [L("REST API reference", "Referencia de la API REST", "مرجع REST API"), "api-reference"],

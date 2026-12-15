@@ -100,6 +100,11 @@ MODULES: tuple[Module, ...] = (
 				S("invoice_footer", "Invoice footer", "textarea", store=P,
 				  hint="Your own lines at the foot of every invoice - e.g. CIN, bank name, account number and IFSC."),
 			)),
+			Section("agent_engines", "Built-in engines", "", (
+				S("agent_engines_paused", "Pause all built-in engines", "check", 0,
+				  hint="On: no engine recommends or acts at this property, whatever its mode. "
+				       "Decisions already made stay as they are."),
+			)),
 		),
 	),
 	Module(

@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **674 endpoints**, generated from the source
+the UI and the AI use. **681 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -8924,6 +8924,92 @@ the attempt worked. IP addresses are left out.
 | `limit` | no | `50` |
 | `start` | no | `0` |
 | `user` | no | `None` |
+
+### `kamra.agents_api.engine_settings`
+
+**GET/POST** · permission: `Agent Decision: view_decisions` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Every built-in engine with its mode and threshold at this property.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.agents_api.set_engine_mode`
+
+**POST** · permission: `Agent Decision: configure_engines` · default roles: `System Manager`, `Hotel Admin`
+
+Set one engine's mode (off, manual, suggest or autopilot) and its
+confidence threshold (0 to 1) for suggest mode.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `engine` | yes |  |
+| `mode` | yes |  |
+| `threshold` | no | `None` |
+
+### `kamra.agents_api.decisions`
+
+**GET/POST** · permission: `Agent Decision: view_decisions` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Finance`, `Kamra Agent`
+
+The engines' decisions at a property, newest first: by default those
+waiting for a person. status "All" (or empty) lists every status.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `status` | no | `'Pending'` |
+| `engine` | no | `None` |
+| `limit` | no | `50` |
+| `start` | no | `0` |
+
+### `kamra.agents_api.decision_detail`
+
+**GET/POST** · permission: `Agent Decision: view_decisions` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Finance`, `Kamra Agent`
+
+One decision: inputs, the action, the reason, the rows it read, and
+what became of it.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `decision` | yes |  |
+
+### `kamra.agents_api.run_engines`
+
+**POST** · permission: `Agent Decision: decide` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`
+
+Ask the engines that are not off for their recommendations now, and
+let each act as far as its mode allows.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `engine` | no | `None` |
+
+### `kamra.agents_api.decide`
+
+**POST** · permission: `Agent Decision: decide` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`
+
+Approve (carry it out now, under your own rights) or reject
+(approve=0) a pending recommendation.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `decision` | yes |  |
+| `approve` | no | `1` |
+| `note` | no | `''` |
+
+### `kamra.agents_api.reverse_decision`
+
+**POST** · permission: `Agent Decision: decide` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`
+
+Undo a carried-out decision, where its action allows it (a night's
+price, put back while nobody has changed it since).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `decision` | yes |  |
 
 
 ## Settings hub (module settings)

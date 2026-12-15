@@ -188,6 +188,9 @@ Hard rules enforced in code:
   waive is logged.
 - **Cashier** - open session; optional PIN for humans; agents skip PIN
   but stay on the activity log.
+- **Built-in engines** recommend rooms, prices and come-back messages, and
+  act only as far as each property's mode allows, through these same
+  checks. See [Built-in engines](./agent-engines).
 - **Localization pack** picks tax split, currency words and invoice
   labels. India GST slabs are per night from the tariff.
 

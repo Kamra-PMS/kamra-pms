@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **196 governed tools** on the hosted MCP
+Kamra exposes **199 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -28,9 +28,9 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 
 | Kind | Tools |
 | --- | --- |
-| Read | 97 |
+| Read | 99 |
 | Write | 73 |
-| Sensitive write | 26 |
+| Sensitive write | 27 |
 
 ## Front desk
 
@@ -2076,3 +2076,37 @@ this connection made.
 
 Endpoint: `kamra.guest_booking.status`.
 Classification: **Read**.
+
+## Agents
+
+### `agent_recommendations(status, engine, limit)`
+
+What Kamra's built-in engines recommend (room allocation, demand
+pricing, come-back messages), newest first, each with its reason,
+confidence, the records it read and its status. By default those
+waiting for a person (status Pending); status All lists every one. Read-only:
+show them to the user, then call agent_decide with their answer.
+
+Endpoint: `kamra.agents_api.decisions`.
+Classification: **Read**.
+
+### `agent_decision_detail(decision)`
+
+One engine decision: its inputs, the action, the reason, the records
+it read and what became of it.
+
+Endpoint: `kamra.agents_api.decision_detail`.
+Classification: **Read**.
+
+### `agent_decide(decision, approve, note)`
+
+Approve (approve=1) or reject (approve=0) a pending engine
+recommendation, as the user asked. Approving carries it out now under
+the user's own rights, through the same check a person's change gets
+(a price inside the Rate Guardrails, a room still free); a refusal
+leaves the decision Failed with the reason. Approving a come-back
+message sends it to the guest. Only ever on the user's say-so.
+
+Endpoint: `kamra.agents_api.decide`.
+Classification: **Sensitive write**.
+Mutating - logged to the activity ledger.

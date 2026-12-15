@@ -42,6 +42,9 @@ scheduler_events = {
 			# online exchange rates for the business date (off unless a
 			# property turns on fx_auto_fetch; only fills missing rates)
 			"kamra.ledger.auto_fetch_exchange_rates",
+			# built-in engines (#555): recommend, and act as far as each
+			# property's mode allows (every engine is off until turned on)
+			"kamra.engines.run_all",
 		],
 		# 09:00 - send self check-in links to upcoming arrivals, for properties
 		# that turned the setting on (a plain automation, not an agent)
@@ -303,7 +306,7 @@ after_migrate = ["kamra.install.after_migrate"]
 # Every Kamra DocType linking a Property fails closed under the opt-in
 # kamra_strict_property_scope site setting; with it off these add nothing.
 _PROPERTY_SCOPED = (
-	"Agent Action Log", "AI Assistant Settings", "Allowance Request", "Banquet Checklist Template",
+	"Agent Action Log", "Agent Decision", "AI Assistant Settings", "Allowance Request", "Banquet Checklist Template",
 	"Banquet Dish", "Banquet Function Task", "Banquet Menu",
 	"Banquet Service Item", "Cancelled Invoice", "Cash Transfer", "Cashier", "Cashier Session", "Cashier Terminal",
 	"Cashier Transaction", "Channel ARI Outbox", "Channel Manager Connection", "Cleaning Checklist",
