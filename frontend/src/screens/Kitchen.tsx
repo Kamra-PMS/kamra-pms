@@ -14,7 +14,7 @@ import { cur } from "../lib/money"
 import { useFloorFullscreen } from "../lib/kiosk"
 import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { usePref } from "../lib/notifications"
-import { playAlert, previewSound } from "../lib/sound"
+import { playAlarm, playAlert, previewSound } from "../lib/sound"
 import { usePrintStation, type StationPrinter } from "../lib/printStation"
 
 
@@ -143,6 +143,20 @@ function timeline(o: KotOrder) {
    round on one the kitchen already took. Auto KOT starts lines at fire. */
 function needsStart(o: KotOrder) {
   return o.items.some((i) => i.state === "cooking" && !i.started_at)
+}
+
+/* A ticket fired this long ago with a line nobody has started rings for a
+   few seconds, once. The key carries the oldest unstarted fire, so a later
+   round on a ticket the kitchen already took can ring again. */
+const START_ALARM_AT = LATE_AT
+const START_ALARM_MS = 6000
+function unstartedSince(o: KotOrder): { key: string; firedAt: number } | null {
+  const stamps = o.items
+    .filter((i) => i.state === "cooking" && !i.started_at)
+    .map((i) => parse(i.fired_at ?? o.creation))
+  if (!stamps.length) return null
+  const firedAt = Math.min(...stamps)
+  return { key: `${o.name}:${firedAt}`, firedAt }
 }
 
 function progressOf(o: KotOrder) {
@@ -582,6 +596,20 @@ export default function Kitchen() {
       && o.items.some((i) => !before.dishes.has(i.name)))
     if (fresh && sound) playAlert("pos")
   }, [orders, sound])
+
+  // Nobody has started a ticket for START_ALARM_AT minutes: one longer alarm,
+  // however many tickets cross the line together.
+  const alarmed = useRef<Set<string>>(new Set())
+  useEffect(() => {
+    const due: string[] = []
+    for (const o of orders) {
+      const u = unstartedSince(o)
+      if (u && now - u.firedAt >= START_ALARM_AT * 60_000 && !alarmed.current.has(u.key)) due.push(u.key)
+    }
+    if (!due.length) return
+    due.forEach((k) => alarmed.current.add(k))
+    if (sound) playAlarm("pos", START_ALARM_MS)
+  }, [orders, now, sound])
 
   const toggleSound = useCallback(() => {
     setSoundPref(!sound)

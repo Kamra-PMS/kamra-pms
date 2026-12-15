@@ -42,6 +42,30 @@ export function playAlert(channel: Channel): boolean {
   return true
 }
 
+let alarmTimer: ReturnType<typeof setTimeout> | null = null
+/** A longer alarm: the sound repeats for `ms`, for something that has waited
+    too long (a kitchen ticket nobody has started). Same switch as playAlert. */
+export function playAlarm(channel: Channel, ms = 6000): boolean {
+  if (!getPref(channel === "pos" ? "pos" : "sound")) return false
+  try {
+    const a = el()
+    if (alarmTimer) clearTimeout(alarmTimer)
+    a.loop = true
+    a.currentTime = 0
+    void a.play().catch(() => { /* not unlocked yet, or the tab is muted: stay quiet */ })
+    alarmTimer = setTimeout(() => {
+      a.loop = false
+      a.pause()
+      a.currentTime = 0
+      alarmTimer = null
+    }, ms)
+  } catch {
+    return false
+  }
+  lastAt[channel] = Date.now()
+  return true
+}
+
 /** For the "Test sound" button: plays regardless of the switches. */
 export function previewSound() { play() }
 
