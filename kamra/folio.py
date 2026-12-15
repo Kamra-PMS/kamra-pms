@@ -1502,6 +1502,7 @@ def move_charges(src, dst, charge_rows: list, reservation: str | None = None,
 	`reservation` re-points the lines at another stay."""
 	if "Closed" in (src.status, dst.status):
 		frappe.throw("Both folios must be open to transfer charges.")
+	from kamra.card_surcharge import refuse_loose
 	from kamra.ledger import ledger_charges, reverse_ledger_for_charge
 	moved = []
 	voided = voided_rows(src)
@@ -1513,6 +1514,7 @@ def move_charges(src, dst, charge_rows: list, reservation: str | None = None,
 			frappe.throw(f"Charge {charge_row} not found on {src.name}.")
 		if row.get("reversal_of") or voided.get(row.name):
 			frappe.throw("A voided line and its reversal stay on the folio they were posted to.")
+		refuse_loose(row)
 		if row.get("is_alcohol") and dst.folio_type in ("Company", "Group"):
 			frappe.throw("Alcohol cannot be billed to a company folio.")
 		dst.append("charges", {
@@ -1564,6 +1566,9 @@ def split_charge(from_folio: str, charge_row: str, to_folio: str,
 	if row and _charge_of(doc, row).name != row.name:
 		frappe.throw(frappe._("Split the charge this levy belongs to: its levy "
 		                      "goes with it."))
+	if row:
+		from kamra.card_surcharge import refuse_loose
+		refuse_loose(row)
 	levies = levy_partners(doc, row) if row else []
 	if not levies:
 		return _split_line(from_folio, charge_row, to_folio, percent, amount, credit)
@@ -1917,7 +1922,7 @@ def post_allowance(folio_name: str, amount: float, reason: str,
 
 
 def void_charge(folio_name: str, charge_row: str, reason: str = "",
-                record: bool = True) -> dict:
+                record: bool = True, with_payment: bool = False) -> dict:
 	"""Void a wrong charge line on an OPEN folio - the correction path for
 	a mis-posted bill (wrong amount, duplicate, wrong guest). The line stays
 	on the folio and a line of the opposite sign follows it (same charge
@@ -1939,6 +1944,9 @@ def void_charge(folio_name: str, charge_row: str, reason: str = "",
 		             "charge again if it was right.")
 	if voided_rows(folio).get(row.name):
 		frappe.throw("This line is already voided.")
+	if not with_payment:  # only voiding its payment voids a card surcharge
+		from kamra.card_surcharge import refuse_loose
+		refuse_loose(row)
 	levies = [levy.name for levy in levy_partners(folio, row)]
 	removed = {"charge_type": row.charge_type, "description": row.description,
 	           "amount": row.amount}

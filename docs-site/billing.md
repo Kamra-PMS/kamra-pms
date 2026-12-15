@@ -130,10 +130,12 @@ issued abroad. To pass that on, set **Overseas card surcharge** (a percent)
 under **Settings → Finance → Payment methods**, and **Tax on the card
 surcharge** if your accountant says it is taxed. Then, when you record a
 card payment (on the bill or in the check-out sheet), tick **Card issued
-overseas**. Kamra shows the surcharge and what to charge the card, for
-example *Surcharge ₹300 + tax ₹54. Charge the card ₹10,354* for ₹10,000
-at 3% and 18% tax. Put that total through the card machine and press
-**Record**:
+overseas** (it shows on a payment against the bill, not on an advance or
+a security deposit). Kamra shows the surcharge and what to charge the card,
+for example *Bill gets ₹10,000. Surcharge ₹300 + tax ₹54. Key ₹10,354 into
+the card machine* for ₹10,000 at 3% and 18% tax. A tax-exempt bill carries
+the surcharge with no tax, and each figure is rounded to your currency's
+decimals. Put that total through the card machine and press **Record**:
 
 - the surcharge goes on the bill as its own **Card Surcharge** line, so it
   shows on the folio and the invoice,
@@ -143,8 +145,10 @@ at 3% and 18% tax. Put that total through the card machine and press
 
 Each part payment carries its own surcharge. Voiding the payment voids its
 surcharge too. A refund gives the money back but leaves the surcharge, as
-the bank keeps its fee. The desk can't type a Card Surcharge line by hand,
-and with the percent at 0 the tick box does not show.
+the bank keeps its fee: refunding that payment offers only the amount that
+went against the bill. The desk can't type a Card Surcharge line by hand,
+nor void, move or split one on its own: void or refund its payment instead.
+With the percent at 0 the tick box does not show.
 
 Every payment also goes into your till session, so the
 [shift report](#count-the-drawer-and-close-the-till) and the ledgers include it.

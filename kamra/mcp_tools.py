@@ -908,7 +908,7 @@ TOOLS: tuple[ToolSpec, ...] = (
 			"card_network": CARD_NETWORK_PARAM,
 			"card_last4": CARD_LAST4_PARAM,
 			"overseas_card": _p("integer", description="Optional: 1 when staff say "
-			                    "the card was issued overseas (Card mode only). The "
+			                    "the card was issued overseas (Card mode, kind Payment). The "
 			                    "PMS adds the property's card surcharge as its own "
 			                    "line and records amount + surcharge. Never work the "
 			                    "surcharge out yourself."),

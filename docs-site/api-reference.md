@@ -643,10 +643,11 @@ card_network / card_last4: for a Card payment, the network from the card
 machine slip (Visa, RuPay, ...) and optionally the last 4 digits. Kept on
 the payment and the till entry so collections can be split by network.
 
-overseas_card=1 on a Card payment adds the property's card surcharge
-(kamra.card_surcharge): `amount` is what goes against the bill, the
-surcharge posts as its own Card Surcharge line, and the payment is
-recorded as amount + surcharge, what the card machine charged.
+overseas_card=1 on a Card payment (kind Payment) adds the property's card
+surcharge (kamra.card_surcharge): `amount` is what goes against the bill,
+the surcharge posts as its own Card Surcharge line, and the payment is
+recorded as amount + surcharge + its tax, what payment_quote showed and
+the card machine charged.
 
 | Param | Required | Default |
 | --- | --- | --- |

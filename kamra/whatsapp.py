@@ -194,8 +194,9 @@ def notify_booking_confirmed(reservation: str, phone: str | None = None) -> dict
 
 
 # charges that are the stay itself, or not money the guest spent: no alert
+# (a card surcharge comes with a payment the guest made at the desk)
 NO_ALERT_CHARGES = {"Room", "Meal Plan", "Room Levy", "Extra Guests", "Discount",
-                    "Allowance", "Opening Balance"}
+                    "Allowance", "Opening Balance", "Card Surcharge"}
 ROOM_CHARGE_ALERT_GAP = 600  # seconds: at most one alert per bill in this window
 
 

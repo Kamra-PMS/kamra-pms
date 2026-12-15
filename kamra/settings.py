@@ -537,9 +537,9 @@ MODULES: tuple[Module, ...] = (
 				       "and the name stays on the payment."),
 				S("card_surcharge_percent", "Overseas card surcharge", "number", 0, min=0, max=10, unit="%",
 				  hint="0 = off. When the desk records a card payment and ticks Card issued overseas, "
-				       "Kamra adds this percent of the amount as a Card Surcharge line on the bill and "
-				       "charges the card the amount plus the surcharge. Voiding the payment removes it; "
-				       "a refund leaves it, as the bank keeps its fee."),
+				       "Kamra adds this percent of the amount as a Card Surcharge line on the bill, with "
+				       "the tax set below, and charges the card the amount plus the surcharge and its "
+				       "tax. Voiding the payment removes it; a refund leaves it, as the bank keeps its fee."),
 				S("card_surcharge_tax_rate", "Tax on the card surcharge", "number", 0, min=0, max=100, unit="%",
 				  hint="0 = no tax. Ask your accountant which rate applies."),
 			)),

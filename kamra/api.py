@@ -2211,10 +2211,11 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	machine slip (Visa, RuPay, ...) and optionally the last 4 digits. Kept on
 	the payment and the till entry so collections can be split by network.
 
-	overseas_card=1 on a Card payment adds the property's card surcharge
-	(kamra.card_surcharge): `amount` is what goes against the bill, the
-	surcharge posts as its own Card Surcharge line, and the payment is
-	recorded as amount + surcharge, what the card machine charged."""
+	overseas_card=1 on a Card payment (kind Payment) adds the property's card
+	surcharge (kamra.card_surcharge): `amount` is what goes against the bill,
+	the surcharge posts as its own Card Surcharge line, and the payment is
+	recorded as amount + surcharge + its tax, what payment_quote showed and
+	the card machine charged."""
 	if kind not in ("Payment", "Advance", "Security Deposit"):
 		frappe.throw("kind must be Payment, Advance or Security Deposit.")
 	if float(amount) <= 0:
@@ -2275,10 +2276,11 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	surcharge_row = None
 	if cint(overseas_card):
 		from kamra import card_surcharge
-		q = card_surcharge.check_payment(doc.property, mode, kind, float(amount))
-		surcharge_row, surcharge_total = card_surcharge.post_surcharge(
-			doc.name, q, card_network, card_last4)
-		amount = round(float(amount) + surcharge_total, 2)
+		q = card_surcharge.check_payment(doc, mode, kind, float(amount))
+		surcharge_row = card_surcharge.post_surcharge(doc.name, q, card_network, card_last4)
+		# what the form showed and the card machine charged, already rounded
+		# (in Decimal) to the currency's decimals
+		amount = q["total"]
 		doc = frappe.get_doc("Folio", folio)  # the bill now carries the surcharge line
 	doc.append("payments", {
 		"posting_date": bd,
@@ -2420,9 +2422,12 @@ def refund_folio_payment(folio: str, amount: float | None = None,
 		if pay.payment_kind == "Security Deposit":
 			frappe.throw(_("A security deposit is refunded from the stay's "
 			               "deposit (refund_deposit), not from the bill."))
-		left = round(float(pay.amount) + sum(
+		# an overseas card's surcharge stays while it stands: the bank keeps its fee
+		from kamra.card_surcharge import standing
+		from kamra.ledger import round_cents
+		left = round_cents(float(pay.amount) - standing(doc, payment_row) + sum(
 			float(p.amount or 0) for p in doc.payments
-			if p.get("refund_of") == payment_row), 2)
+			if p.get("refund_of") == payment_row))
 		if left <= 0:
 			frappe.throw(_("This payment is already refunded in full."))
 		if amount in (None, ""):
