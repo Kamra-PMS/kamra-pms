@@ -14,6 +14,25 @@ permissions:
   contents: read
 
 jobs:
+  source-only:
+    name: Source only (no built bundle)
+    # The release train rebuilds kamra/public/frontend once; a PR that ships
+    # its own copy churns ~200 hashed files and conflicts with every other PR.
+    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'release/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Refuse changes to kamra/public/frontend
+        run: |
+          changed=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD" -- kamra/public/frontend | head -5)
+          if [ -n "$changed" ]; then
+            echo "::error::This PR changes the built bundle (kamra/public/frontend). Send source only: git checkout origin/${{ github.base_ref }} -- kamra/public/frontend"
+            echo "$changed"; exit 1
+          fi
+
   frontend:
     name: Frontend typecheck & build
     runs-on: ubuntu-latest
