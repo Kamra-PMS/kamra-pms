@@ -404,9 +404,12 @@ in-house guest, or with **Registration card** on the booking.
 3. To correct the guest's nationality, click **edit** next to
    **Nationality**.
 4. If the guest arrived or left at a different time than planned, click
-   **edit** next to **Actual check-in** or **Actual check-out**. Check-in
-   can't be moved earlier than when you checked the guest in, and neither
-   time can be in the future or put check-out before check-in. Day-use
+   **edit** next to **Actual check-in** or **Actual check-out**. To move
+   check-in earlier than when you checked the guest in (the guest arrived
+   at 09:00 and you pressed Check-in at 12:15), type why and enter your
+   cashier PIN; it can't go back further than the day before the booked
+   arrival. Neither time can be in the future or put check-out before
+   check-in. Day-use
    hours are billed from the booked time, so this edit doesn't change the bill.
 5. Below the card, fill the **Occupant register**: one row per person in
    the room, with their own ID. Click **Add occupant** for more rows, then
