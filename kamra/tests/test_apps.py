@@ -40,13 +40,15 @@ class AppPairingTestCase(IntegrationTestCase):
 		_property(HOME)
 		_property(OTHER)
 		self.defaults = {k: frappe.db.get_default(k)
-		                 for k in (apps.KEYS_KEY, apps.UNSIGNED_KEY)}
+		                 for k in (apps.KEYS_KEY, apps.UNSIGNED_KEY, apps.CATALOG_KEY)}
+		frappe.cache().delete_value(apps.CATALOG_CACHE)
 		frappe.db.set_default(apps.UNSIGNED_KEY, "1")
 		self.manifest = _manifest()
 
 	def tearDown(self):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture teardown
 		frappe.local.cache.pop("kamra_service_accounts", None)
+		frappe.cache().delete_value(apps.CATALOG_CACHE)
 		frappe.db.rollback()
 		for key, value in self.defaults.items():
 			frappe.db.set_default(key, value or "")
@@ -189,3 +191,47 @@ class AppPairingTestCase(IntegrationTestCase):
 		self.assertEqual(p["timezone"], "Asia/Dubai")
 		for key in ("currency", "language", "checkin_time", "checkout_time", "address"):
 			self.assertIn(key, p)
+
+	def test_catalog_is_signed(self):
+		from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+		from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+		fetched = []
+
+		def download(url):
+			fetched.append(url)
+			return json.dumps(self.catalog).encode()
+
+		key = Ed25519PrivateKey.generate()
+		self.catalog = {"apps": [
+			{"id": "test-reports", "name": "Test Reports", "url": URL, "blurb": "Night reports"},
+			{"id": "evil", "name": "Evil", "url": "javascript:alert(1)"},
+			{"id": "plain", "name": "Plain", "url": "http://plain.example.test"},
+		]}
+		self.catalog["signature"] = base64.b64encode(
+			key.sign(apps.canonical(self.catalog))).decode()
+		with patch.object(apps, "_download", download):
+			# no trusted key: nothing can verify it, so it is not even fetched
+			apps.set_trust(keys=[])
+			self.assertEqual(apps.list_apps()["catalog"], [])
+			self.assertEqual(fetched, [])
+			pub = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+			apps.set_trust(keys=[base64.b64encode(pub).decode()],
+			               catalog_url="https://catalog.example.test/apps.json")
+			got = apps.list_apps()["catalog"]
+			self.assertEqual(fetched, ["https://catalog.example.test/apps.json"])
+			# only the https entry survives; javascript: and http are dropped
+			self.assertEqual([a["app_id"] for a in got], ["test-reports"])
+			self.assertEqual(got[0]["blurb"], "Night reports")
+			# cached: no second fetch
+			apps.list_apps()
+			self.assertEqual(len(fetched), 1)
+			# a tampered catalog is refused, even with unsigned apps allowed
+			self.catalog["apps"][0]["url"] = "https://elsewhere.example.test"
+			apps.set_trust(unsigned=1)
+			self.assertEqual(apps.list_apps()["catalog"], [])
+			del self.catalog["signature"]
+			apps.set_trust(unsigned=1)
+			self.assertEqual(apps.list_apps()["catalog"], [])
+		self.assertRaises(frappe.ValidationError, apps.set_trust,
+		                  catalog_url="javascript:alert(1)")

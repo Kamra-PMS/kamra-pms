@@ -32,7 +32,7 @@ def _unbind_request() -> None:
 	try:
 		del frappe.local.request
 	except AttributeError:
-		pass
+		pass  # no request bound
 
 
 class ApiKeyBookingLimitTestCase(AuditTestCase):

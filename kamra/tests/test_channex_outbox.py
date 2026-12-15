@@ -160,7 +160,8 @@ class ChannexAriAdapterTestCase(UnitTestCase):
 			"title": f"Room {i}", "count_of_rooms": i, "occ_adults": 2, "default_occupancy": 2}}
 			for i in (1, 2)]
 		fake.rate_plans = [{"type": "rate_plan", "id": f"rp{i}", "attributes": {
-			"title": f"Plan {i}", "sell_mode": "per_room", "currency": "USD", "meal_type": "none"},
+			"title": f"Plan {i}", "sell_mode": "per_room", "currency": "USD", "meal_type": "none",
+			"options": [{"occupancy": 2, "is_primary": True}, {"occupancy": 1, "is_primary": False}]},
 			"relationships": {"room_type": {"data": {"type": "room_type", "id": "rt1" if i % 2 else "rt2"}}}}
 			for i in range(1, 106)]
 		with patch.object(channex, "_send", side_effect=fake):
@@ -174,7 +175,8 @@ class ChannexAriAdapterTestCase(UnitTestCase):
 		self.assertEqual(len(rooms["rt1"]["rateplans"]), 53)
 		self.assertEqual(len(rooms["rt2"]["rateplans"]), 52)
 		self.assertEqual(rooms["rt2"]["rateplans"][0], {"rateplan_id": "rp2", "rateplan_name": "Plan 2",
-		                                                "sell_mode": "per_room", "currency": "USD"})
+		                                                "sell_mode": "per_room", "currency": "USD",
+		                                                "occupancies": [1, 2]})
 
 	def test_seam_push_ari_sends_ranges_in_two_calls(self):
 		fake = FakeChannex()

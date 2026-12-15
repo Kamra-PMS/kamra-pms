@@ -289,9 +289,107 @@ export default function Dashboard() {
               </div>
             </CardContent>
           </Card>
+          <GroupPerformance />
         </>
       )}
     </div>
+  )
+}
+
+type GroupMetric = "occupancy_pct" | "adr" | "revpar" | "room_revenue"
+type GroupFigures = Record<GroupMetric, number | null>
+interface GroupRow {
+  this_year: GroupFigures
+  last_year: GroupFigures
+  change_pct: Record<GroupMetric, number | null>
+}
+interface Group {
+  from_date: string
+  to_date: string
+  ly_from_date: string
+  ly_to_date: string
+  properties: (GroupRow & { property: string; property_name: string; currency_symbol: string })[]
+  total: GroupRow
+}
+
+/** Occupancy, ADR, RevPAR and room revenue per property and for the group,
+ * against the same dates last year. kamra.dashboards.portfolio_performance */
+function GroupPerformance() {
+  const { t } = useT()
+  const today = new Date().toISOString().slice(0, 10)
+  const [from, setFrom] = useState(today.slice(0, 8) + "01")
+  const [to, setTo] = useState(today)
+  const [data, setData] = useState<Group | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    setError(null)
+    call<Group>("kamra.dashboards.portfolio_performance", { from_date: from, to_date: to })
+      .then(setData).catch((e) => setError(serverError(e)))
+  }, [from, to])
+
+  const cols: [GroupMetric, string][] = [
+    ["occupancy_pct", t("Occupancy")], ["adr", t("ADR")], ["revpar", t("RevPAR")], ["room_revenue", t("Room revenue")],
+  ]
+  const cell = (r: GroupRow, m: GroupMetric, sym: string) => {
+    const show = (v: number | null) =>
+      v == null ? t("Mixed currencies") : m === "occupancy_pct" ? `${v}%` : `${sym}${inr(v)}`
+    const ch = r.change_pct[m]
+    return (
+      <td key={m} className="py-2 pe-3 text-end tabular-nums">
+        {show(r.this_year[m])}
+        <span className="block text-xs font-normal text-zinc-400">
+          {t("LY {v}", { v: show(r.last_year[m]) })}
+          {ch != null && (
+            <span className={ch > 0 ? "text-emerald-700" : ch < 0 ? "text-rose-700" : ""}>
+              {` ${ch > 0 ? "+" : ""}${ch}%`}
+            </span>
+          )}
+        </span>
+      </td>
+    )
+  }
+  return (
+    <Card>
+      <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+        <CardTitle>{t("Group performance")}</CardTitle>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <input type="date" aria-label={t("From")} className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
+            value={from} onChange={(e) => setFrom(e.target.value)} />
+          <input type="date" aria-label={t("To")} className="rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
+            value={to} onChange={(e) => setTo(e.target.value)} />
+        </div>
+      </CardHeader>
+      <CardContent>
+        {error && <p className="text-sm text-rose-700">{t(error)}</p>}
+        {data && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-zinc-200 text-xs font-medium uppercase tracking-wider text-zinc-500">
+                  <th className="py-2 pe-3 text-start">{t("Property")}</th>
+                  {cols.map(([m, label]) => <th key={m} className="py-2 pe-3 text-end">{label}</th>)}
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {data.properties.map((p) => (
+                  <tr key={p.property}>
+                    <td className="py-2 pe-3 font-medium">{p.property_name}</td>
+                    {cols.map(([m]) => cell(p, m, p.currency_symbol))}
+                  </tr>
+                ))}
+                <tr className="border-t border-zinc-200 bg-zinc-50 font-semibold">
+                  <td className="py-2 pe-3">{t("Total")}</td>
+                  {cols.map(([m]) => cell(data.total, m, data.properties[0]?.currency_symbol ?? cur()))}
+                </tr>
+              </tbody>
+            </table>
+            <p className="mt-2 text-[11px] text-zinc-400">
+              {t("LY is the same dates a year earlier ({from} to {to}). Room nights and room revenue posted by the night audit.", { from: data.ly_from_date, to: data.ly_to_date })}
+            </p>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   )
 }
 

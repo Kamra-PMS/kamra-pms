@@ -75,6 +75,8 @@ export interface RoleInfo {
   assignable: boolean
   /** the hotel's own role, created in Desk */
   custom?: boolean
+  /** holds Guest: View Contact; without it guest phone and email are masked */
+  sees_contact?: boolean
 }
 
 export interface StaffRow {
@@ -105,6 +107,14 @@ export interface StaffInput {
 }
 
 export const staffRoles = () => call<RoleInfo[]>("kamra.staff.staff_roles")
+
+export const cloneRole = (source: string, roleName: string, viewContact: boolean) =>
+  call<{ ok: boolean; role: string }>("kamra.staff.clone_role", {
+    property: getCurrentProperty(),
+    source,
+    role_name: roleName,
+    view_contact: viewContact ? 1 : 0,
+  })
 
 export const listStaff = () =>
   call<StaffRow[]>("kamra.staff.list_staff", { property: getCurrentProperty() })

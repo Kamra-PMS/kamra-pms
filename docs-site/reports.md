@@ -50,6 +50,16 @@ departures, in-house, revenue, collected and outstanding for each hotel.
 
 ![The portfolio dashboard: properties, occupancy, arrivals, in-house, revenue and collections across three properties, and the By property table](/img/reports/portfolio.png)
 
+Under it, **Group performance** shows occupancy, ADR, RevPAR and room
+revenue for each property and for the group, from the first of the month
+to today. Change the dates at the top of the card. Under each figure,
+**LY** is the same dates a year earlier, with the change in percent. The
+figures count room nights and room revenue the night audit has posted. If
+the properties use different currencies, the group total shows **Mixed
+currencies** for money.
+
+![Group performance: occupancy, ADR, RevPAR and room revenue for each property and the group, with last year under each figure](/img/reports/group-performance.png)
+
 ## Check the hotel on your phone
 
 **Reports → Owner view** (also under **Revenue** and **Finance**, or
@@ -82,7 +92,7 @@ menu to open it like an app.
 Open **Reports → Custom reports**. You build a report from a **dataset**:
 arrivals, departures, in-house, no-shows and cancellations, occupancy by
 day, folio charges, payments, revenue by department, voids, contribution, housekeeping tasks,
-room status, lost and found, POS orders and kitchen times. You only see the datasets
+room status, lost and found, POS orders, kitchen times and turnaways. You only see the datasets
 your role can open (see [Who sees which report](#who-sees-which-report)).
 
 1. Open **New report**, pick a dataset, choose columns and optional
@@ -145,7 +155,9 @@ someone a report their role can't open.
 | F&B Manager | F&B dashboard, wastage | POS orders, POS items, kitchen times | F&B |
 
 Hotel Admin sees everything. A dataset also needs its module switched on
-for the property (**Settings → Modules**).
+for the property (**Settings → Modules**). **Turnaways** shows only when
+**Log turnaways** is on (**Settings → Front Desk → Desk extras**). Group it
+by **Reason**, **Source** or **Room type** to see the business you lost.
 
 ## Read the manager flash
 
@@ -211,6 +223,23 @@ travel agent**: bookings, room nights, revenue and share of the total.
 It counts confirmed, in-house and checked-out bookings by their arrival
 date, at the booking's total including tax. Bookings with no source,
 company or agent are shown as **Direct**.
+
+## See pickup and how far ahead guests book
+
+**Pickup** on **Reports → Revenue reports** shows what was booked
+**Today**, in the **Last 7 days** and in the **Last 30 days** for stays
+from today on: bookings, room nights and revenue before tax. A stay that
+started before today counts only its nights from today. **Last year**
+shows the same figures at the same point a year ago, once you have
+bookings that old. Cancelled bookings are left out.
+
+![The Pickup card: bookings, room nights and revenue booked today, in the last 7 days and in the last 30 days](/img/reports/pickup.png)
+
+**Booking window** shows how many days before arrival guests booked, for
+stays arriving between the two dates (the last 90 days to start with). It
+groups them from **Same day** to **91+ days** and gives the average.
+
+![The Booking window card: bookings and room nights by how far ahead guests booked, from Same day to 91+ days, with the average](/img/reports/booking-window.png)
 
 ## Check guest-request response times
 

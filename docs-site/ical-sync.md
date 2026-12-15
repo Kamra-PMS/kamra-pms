@@ -42,7 +42,7 @@ Every 15 minutes Kamra reads each link.
 - If the booking disappears from the site's calendar, Kamra cancels the
   reservation with no fee.
 - If the dates are already taken in Kamra, the booking is kept as
-  **Requested** with the note "overbooking — resolve", for you to sort out.
+  **Requested** with a note that it is an overbooking to resolve, for you to sort out.
 - Dates you blocked on the site ("Not available", "Blocked") are not
   turned into reservations.
 - If a link comes back empty, Kamra keeps your reservations and says so in

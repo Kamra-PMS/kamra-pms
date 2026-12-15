@@ -151,8 +151,9 @@ A pack is a plain module:
 
 - **Required:** `calculate_room_tax`, `fnb_tax_rate`, `tax_rate_options`,
   `invoice_context` and `locale`.
-- **Optional:** `service_code_for`, `tax_split` and `amount_in_words` for
-  invoice printing; constants such as `ID_TYPES`, `PAYMENT_MODES`,
+- **Optional:** `service_code_for`, `tax_split`, `tax_parts` and
+  `amount_in_words` for invoice printing; `long_stay_exempt` for a room tax
+  a long stay does not pay; constants such as `ID_TYPES`, `PAYMENT_MODES`,
   `DEFAULT_CURRENCY`, `NOTICE_LANGUAGES`, `ADULT_AGE` and `MINOR_IDS`.
 - **Country-only integrations:** `PAYMENT_GATEWAYS` plus `payment_provider`,
   `tax_return_rows`, `verify_tax_id` and `verify_guest_id`. If a pack leaves

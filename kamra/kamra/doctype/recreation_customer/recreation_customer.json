@@ -6,7 +6,8 @@
  "field_order": [
   "property",
   "full_name",
-  "phone"
+  "phone",
+  "email"
  ],
  "fields": [
   {
@@ -28,10 +29,16 @@
    "fieldtype": "Data",
    "label": "Phone",
    "in_list_view": 1
+  },
+  {
+   "fieldname": "email",
+   "fieldtype": "Data",
+   "label": "Email",
+   "options": "Email"
   }
  ],
  "links": [],
- "modified": "2026-11-19 12:00:00.000000",
+ "modified": "2026-12-14 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Recreation Customer",

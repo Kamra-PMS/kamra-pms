@@ -155,6 +155,48 @@ already in the address kept.
 
 ![Places to stay: cards for Kamra Beach Homestay, Kamra Demo Palace and Kamra Lakeside Villa, each with its photo, type, city and price from per night](/img/booking-engine/properties.png)
 
+### Search across your properties
+
+Above the cards, guests can search every live property at once. They type
+a place in **Where** (a town, an area or a property name), pick
+**Check-in**, **Check-out**, **Adults** and **Children**, and click
+**Search**. Each result shows the room type, the property, how far it is
+from the place, and the all-in price for the stay (the same price the
+property's own page quotes). A map shows a numbered pin for each property.
+Clicking a result opens that property's page with the dates, guests and
+room type already picked. Properties with the booking page off never show.
+A site with one live property has no search; nothing changes there.
+
+A place matches when every word is in a property's name, city, state or
+address, or in a room type's location. The pin is the room type's
+latitude and longitude, or the property's when the room type has none.
+
+To let guests add places nearby, switch on **Settings → Booking Engine →
+Guests can search by distance**. The search then has a **Distance** list:
+**Within 5, 10, 25 or 50 km**. Off: guests search by place name only.
+
+**Place lookup** finds a typed place on the map, so distances also work
+from a town where you have no property. It is off by default. Every
+guest's search goes to it, so it is a choice for the whole site, made by
+whoever runs the server in site config, not on a property's settings page.
+To use it, run your own [Photon](https://github.com/komoot/photon) or
+[Nominatim](https://nominatim.org) server, then set:
+
+| Site config key | What it is |
+| --- | --- |
+| `kamra_place_lookup` | `Photon` or `Nominatim`. Anything else, or empty: no place lookup. |
+| `kamra_place_lookup_url` | Its search address, for example `https://photon.example.com/api` or `https://nominatim.example.com/search`. |
+| `kamra_place_lookup_allow_private` | `1` when the geocoder runs on the same server or private network. |
+
+For example: `bench --site <site> set-config kamra_place_lookup Photon`
+and `bench --site <site> set-config kamra_place_lookup_url
+https://photon.example.com/api`. The address must be public https://
+unless `kamra_place_lookup_allow_private` is set. Kamra waits at most a few
+seconds for an answer and remembers each place for a day. Without an
+answer the search still works by place name.
+
+Not included yet: suggesting several nearby units together for a group.
+
 To link straight to one property, use `/book?property=<slug>` or
 `/stay/<slug>`. The slug is the **Page Slug Prefix** under **Booking
 Engine → SEO**, or, when that is empty, the property's name in lower case
@@ -196,6 +238,9 @@ and booked value per tag over the last 90 days. Link parameters:
 | Advance | **Settings → Booking Engine** | 0% | Used with Advance percent. |
 | Registration fee | **Settings → Booking Engine** | 0 | Used with Registration fee. |
 | No hourly booking limit for API key partners | **Settings → Booking Engine** | off | Lets a partner calling `book` with an API key for this property skip the per-IP limit. |
+| Guests can search by distance | **Settings → Booking Engine** | off | Adds 5/10/25/50 km to the search across properties. |
+| Place lookup | site config `kamra_place_lookup` | none | Photon or Nominatim finds the typed place on the map. Set by whoever runs the server, for the whole site. |
+| Place lookup address | site config `kamra_place_lookup_url` | empty | Your own Photon or Nominatim search address (public https://). |
 | Hold unconfirmed bookings for | **Settings → Front Desk** | 120 min | How long a Pending Payment booking holds its room. |
 
 ## Good to know
@@ -244,3 +289,40 @@ No hourly booking limit for API key partners** and have the partner send
 its API key (`Authorization: token <key>:<secret>`). The key's user must
 be a System User with access to the property. Guests on the page, and
 staff signed in through the browser, are still limited.
+
+### Search limits
+
+`search_stay` and `search_properties` are limited per hour. A search
+across properties counts once, however many properties it quotes.
+
+| Who | `search_stay` | `search_properties` |
+| --- | --- | --- |
+| A guest (not signed in, or signed in with no Kamra role) | 120 per IP | 60 per IP |
+| Signed-in staff or a unit owner | 3000 per user | 3000 per user |
+| A trusted caller (see below) | no limit | no limit |
+
+Whoever runs the server can change these numbers in site config:
+
+| Site config key | Default | What it does |
+| --- | --- | --- |
+| `kamra_search_rate_limit` | 120 | `search_stay` calls per hour from one guest IP. |
+| `kamra_search_properties_rate_limit` | 60 | `search_properties` calls per hour from one guest IP. |
+| `kamra_search_staff_rate_limit` | 3000 | Calls per hour, per endpoint, for one signed-in staff user. |
+| `kamra_search_rate_limit_allow` | empty | IPs or networks that are not limited, e.g. `["10.0.0.5", "192.168.0.0/24"]`. |
+
+For example: `bench --site <site> set-config kamra_search_rate_limit 500`,
+or `bench --site <site> set-config --parse kamra_search_rate_limit_allow '["10.0.0.5"]'`.
+
+A trusted caller is a request from an IP or network in
+`kamra_search_rate_limit_allow`, or a
+[service account](/connected-apps) with the `guest.booking` scope, which
+may call both searches. Use one of these for a search service that runs on
+your own server, since every visitor then reaches Kamra from that one IP.
+Only use the IP list behind a proxy that sets `X-Forwarded-For` itself
+(nginx `proxy_set_header X-Forwarded-For $remote_addr;`); otherwise a
+caller can claim an allowed IP. The list is checked against the client IP
+Frappe takes from `X-Forwarded-For`, so the proxy in front of Kamra must
+overwrite that header, not add to what the caller sent. The nginx template
+in frappe_docker does this. If you set `UPSTREAM_REAL_IP_ADDRESS` there,
+give it only your own load balancer's address or network, never
+`0.0.0.0/0`: that would trust a client IP any caller can claim.

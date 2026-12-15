@@ -10,6 +10,7 @@ import {
   BadgePercent,
   Share2,
   Network,
+  Inbox,
   MessageCircle,
   PhoneCall,
   BedDouble,
@@ -193,6 +194,9 @@ export const APPS: AppDef[] = [
                 "System Manager", "Administrator"],
         keywords: ["Rooms", "Room history", "Who cleaned", "Room insights"] },
       { to: "/housekeeping", label: "Tasks", icon: ListChecks },
+      { to: "/cleaning-checklists", label: "Cleaning Checklists", icon: ClipboardCheck,
+        roles: ["Housekeeping Supervisor", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Checklist", "Cleaning steps", "Room type checklist", "Inspection"] },
       // the admin's list per room: housekeeping views it and ticks a room once
       // a guest has checked in; only Admin > Room Assets changes it
       { to: "/hk-room-assets", label: "Room Assets", icon: Boxes,
@@ -224,6 +228,7 @@ export const APPS: AppDef[] = [
       { to: "/whatsapp", label: "WhatsApp", icon: MessageCircle },
       { href: "/kamra/status-wall", label: "Status Wall", icon: Tv,
         perm: ["Room", "view_board"] },
+      { to: "/channel-inbox", label: "Channel inbox", icon: Inbox, keywords: ["reviews", "OTA messages", "Booking.com messages", "Airbnb messages", "guest reviews"] },
       { to: "/channels", label: "Channels", icon: PhoneCall,
         roles: ["Hotel Admin", "System Manager", "Administrator"] },
       { to: "/reports", label: "Reports", icon: ChartLine },
@@ -304,6 +309,8 @@ export const APPS: AppDef[] = [
       { to: "/vouchers", label: "Vouchers", icon: BadgePercent },
       { to: "/long-stay", label: "Long-stay Discounts", icon: BadgePercent,
         keywords: ["length of stay", "LOS", "weekly", "monthly", "extended stay"] },
+      { to: "/booking-window", label: "Early-bird and last-minute", icon: BadgePercent,
+        keywords: ["early bird", "last minute", "advance purchase", "promotion", "lead time"] },
       { to: "/meal-plans", label: "Meal Plans", icon: UtensilsCrossed },
       { to: "/experiences", label: "Experiences", icon: Compass },
       // also in Admin: Room Types hold the base rates revenue works from
@@ -542,7 +549,9 @@ export function useConnectedApps(): ConnectedApp[] {
   useEffect(() => {
     let live = true
     call<ConnectedApp[]>("kamra.apps.my_apps")
-      .then((rows) => live && setApps(rows ?? []))
+      // the server only stores https addresses; never render another scheme
+      // (javascript:, data:) as a link even if one slipped into the row
+      .then((rows) => live && setApps((rows ?? []).filter((a) => /^https?:\/\//i.test(a.url))))
       .catch(() => undefined)
     return () => {
       live = false

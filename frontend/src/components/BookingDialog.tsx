@@ -32,8 +32,10 @@ import { petChargeBasis } from "../lib/pets"
 import { useCashierAuth } from "../lib/cashierAuth"
 import DepositPanel, { type DepositState } from "./DepositPanel"
 import CheckInDialog from "./CheckInDialog"
+import { TurnawayLogger, useDeskFeatures } from "./DeskExtras"
 import TillCard, { useTill } from "./TillCard"
 import { CardNetworkPicker } from "./CardNetworkPicker"
+import HoldCountdown from "./HoldCountdown"
 import { cardProblem, isCard } from "../lib/cardNetwork"
 
 /** Reservation.market_segment options (same list as the doctype). */
@@ -133,6 +135,7 @@ export function BookingDialog(props: {
   onBooked: () => void
 }) {
   const { t, tn } = useT()
+  const deskFeatures = useDeskFeatures()
   const [options, setOptions] = useState<BookingOptions | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoting, setQuoting] = useState(false)
@@ -142,6 +145,8 @@ export function BookingDialog(props: {
     ref: string
     room: string | null
     waitlist?: boolean
+    /** an enquiry hold: hours it keeps the room */
+    held?: number
     walkIn?: WalkInResult
     /** a single booking: take the deposit right here (#114) */
     deposit?: DepositState
@@ -216,6 +221,9 @@ export function BookingDialog(props: {
   const badSlot = dayUse && (!slot.from || !slot.to || slot.to <= slot.from)
   const [moreOpen, setMoreOpen] = useState(false)
   const [moreRooms, setMoreRooms] = useState<ExtraRoom[]>([])
+  // an enquiry hold keeps the room this many hours (0: the property default)
+  const [holdHours, setHoldHours] = useState(0)
+  const hours = holdHours || options?.property.desk_hold_hours || 24
   // the added rooms (by position) whose "Set nightly prices" box is open
   const [pricesOpen, setPricesOpen] = useState<number[]>([])
   const [groupName, setGroupName] = useState("")
@@ -685,7 +693,7 @@ export function BookingDialog(props: {
     return (e as Error).message
   }
 
-  async function submit(waitlist = false) {
+  async function submit(waitlist = false, hold = false) {
     setBusy(true)
     setError(null)
     try {
@@ -833,9 +841,10 @@ export function BookingDialog(props: {
         ...viaArgs,
         marketing_consent: offers ? 1 : undefined,
         ...nightPricesParam,
+        ...(hold ? { status: "Held" as const, hold_hours: hours } : {}),
       })
       await addOthers(res.reservation)
-      setDone({ ref: res.reservation, room: res.room })
+      setDone({ ref: res.reservation, room: res.room, held: hold ? hours : undefined })
       props.onBooked()
       call<{ deposit: DepositState }>("kamra.api.reservation_detail", {
         reservation: res.reservation,
@@ -1109,6 +1118,15 @@ export function BookingDialog(props: {
                         total: `${cur()}${inr(done.walkIn.amount_after_tax ?? 0)}`,
                       })
                     : t("Nothing collected yet - it's all on the bill.")}
+                </p>
+              </div>
+            ) : done.held ? (
+              <div className="rounded-xl border border-dashed border-amber-400 bg-amber-50 px-5 py-4 text-amber-900">
+                <p className="text-lg font-semibold">{t("Enquiry hold · {ref}", { ref: done.ref })}</p>
+                <p className="mt-1 text-sm">
+                  <HoldCountdown seconds={done.held * 3600} />
+                  {". "}
+                  {t("Confirm or release it from the reservation. If nobody does, the room goes back on sale when the hold ends.")}
                 </p>
               </div>
             ) : done.waitlist ? (
@@ -2551,6 +2569,12 @@ export function BookingDialog(props: {
 
                 {quote ? (
                   <div className="space-y-2.5 text-[15px]">
+                    {quote.restriction_warning && (
+                      <p role="status" className="rounded-md bg-amber-50 px-2 py-1.5 text-xs text-amber-800">
+                        {translate(quote.restriction_warning)}{" "}
+                        {t("The desk can still book it; the booking page, API and agents cannot.")}
+                      </p>
+                    )}
                     <div className="flex justify-between gap-3 text-zinc-600">
                       <span className="min-w-0 truncate">
                         {roomTypeName} ·{" "}
@@ -2598,6 +2622,19 @@ export function BookingDialog(props: {
                         <span className="tabular-nums">
                           −{cur()}
                           {inr(quote.long_stay.amount)}
+                        </span>
+                      </div>
+                    )}
+                    {quote.booking_window && (
+                      <div className="flex justify-between font-medium text-emerald-700">
+                        <span>
+                          {quote.booking_window.kind === "Early bird"
+                            ? t("Early booking discount (in the room price)")
+                            : t("Last-minute discount (in the room price)")}
+                        </span>
+                        <span className="tabular-nums">
+                          −{cur()}
+                          {inr(quote.booking_window.amount)}
                         </span>
                       </div>
                     )}
@@ -2773,7 +2810,46 @@ export function BookingDialog(props: {
                     {t("Waitlist")}
                   </Button>
                 </div>
+                {moreRooms.length === 0 && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      className="flex-1 justify-center border-dashed"
+                      disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason || !(hours > 0)}
+                      onClick={() => submit(false, true)}
+                      title={t("Keep the room for this guest without confirming. It is released when the hold ends.")}
+                    >
+                      {t("Hold as enquiry")}
+                    </Button>
+                    <label className="flex items-center gap-1 text-xs text-zinc-500">
+                      <input
+                        type="number"
+                        min={1}
+                        max={720}
+                        value={hours || ""}
+                        onChange={(e) => setHoldHours(Number(e.target.value) || 0)}
+                        className="w-16 rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
+                        aria-label={t("Hold for hours")}
+                      />
+                      {t("hours")}
+                    </label>
+                  </div>
+                )}
                 </>
+                )}
+                {deskFeatures?.turnaways && (
+                  <TurnawayLogger
+                    soldOut={saleState(sales?.[form.room_type]) === "sold_out"}
+                    source={walkIn ? "Walk-in" : viaName ? "OTA" : "Phone"}
+                    stay={{
+                      arrival_date: form.check_in_date,
+                      nights: Math.max(1, Number(form.nights) || 1),
+                      room_type: form.room_type,
+                      rooms: 1 + moreRooms.length,
+                      adults: Number(form.adults) || 0,
+                      children: Number(form.children) || 0,
+                    }}
+                  />
                 )}
               </div>
             </aside>

@@ -92,10 +92,11 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
     refresh()
   }
 
-  if (status && !status.outbox) return null
+  if (status && !status.outbox) return <ParityAndContent connection={connection} />
   const paused = Object.entries(status?.paused ?? {})
 
   return (
+    <>
     <div className="space-y-3 border-t border-zinc-200 pt-4">
       <div className={heading}>{t("Availability and rates sync")}</div>
       {status && (
@@ -172,6 +173,101 @@ export default function ChannelConnectionActions({ row, reload }: { row: Row; re
       )}
 
       {notice && <p className="text-xs text-emerald-700">{notice}</p>}
+      {error && <p className="text-xs text-rose-600">{t(error)}</p>}
+    </div>
+    <ParityAndContent connection={connection} />
+    </>
+  )
+}
+
+type ParityBreak = {
+  room_type: string
+  rate_plan?: string | null
+  external_rate_id: string
+  date: string
+  kamra_rate: number
+  channel_rate: number | null
+}
+type Parity = { supported: boolean; detail?: string; checked: number; breaks: ParityBreak[] }
+type ContentRow = { target: string; item: string; status: "accepted" | "rejected"; detail?: string; url?: string; count?: number }
+type ContentPush = { supported: boolean; detail?: string; report: ContentRow[]; accepted: number; rejected: number }
+
+const ITEM_LABEL: Record<string, string> = { description: "Description", photos: "Photos", amenities: "Amenities" }
+
+/** Rate parity (what the channel manager holds against what Kamra sent) and
+ *  the content push (descriptions, photos, amenities) with its per-item report. */
+function ParityAndContent({ connection }: { connection: string }) {
+  const [parity, setParity] = useState<Parity | null>(null)
+  const [content, setContent] = useState<ContentPush | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  async function run(fn: () => Promise<void>) {
+    setBusy(true)
+    setError(null)
+    try {
+      await fn()
+    } catch (e) {
+      setError(serverError(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  const checkParity = () => run(async () => {
+    setParity(await call<Parity>("kamra.channel_manager.rate_parity", { connection }))
+  })
+  const pushContent = () => run(async () => {
+    setContent(await call<ContentPush>("kamra.channel_manager.push_content", { connection }))
+  })
+  const target = (name: string) => (name === "property" ? t("Property") : name)
+
+  return (
+    <div className="space-y-3 border-t border-zinc-200 pt-4">
+      <div className={heading}>{t("Rate parity and content")}</div>
+      <div className="flex flex-wrap gap-2">
+        <Button variant="outline" disabled={busy} onClick={() => { void checkParity() }}>{t("Check rate parity")}</Button>
+        <Button variant="outline" disabled={busy} onClick={() => { void pushContent() }}>{t("Push content")}</Button>
+      </div>
+
+      {parity && !parity.supported && <p className="text-xs text-amber-700">{parity.detail}</p>}
+      {parity?.supported && (
+        <div className="space-y-1 text-sm">
+          <p>{parity.breaks.length
+            ? t("{breaks} parity breaks in {checked} days checked.", { breaks: parity.breaks.length, checked: parity.checked })
+            : t("No parity breaks in {checked} days checked.", { checked: parity.checked })}</p>
+          {parity.breaks.length > 0 && (
+            <table className="w-full text-xs">
+              <thead className="text-left text-zinc-500">
+                <tr><th>{t("Date")}</th><th>{t("Room type")}</th><th>{t("Rate plan")}</th><th className="text-right">{t("Kamra sent")}</th><th className="text-right">{t("Channel manager has")}</th></tr>
+              </thead>
+              <tbody>
+                {parity.breaks.map((b) => (
+                  <tr key={`${b.external_rate_id}|${b.date}`} className="border-t border-zinc-100">
+                    <td>{b.date}</td><td>{b.room_type}</td><td>{b.rate_plan || t("Base price")}</td>
+                    <td className="text-right">{b.kamra_rate}</td>
+                    <td className="text-right text-rose-600">{b.channel_rate ?? t("Missing")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </div>
+      )}
+
+      {content && !content.supported && <p className="text-xs text-amber-700">{content.detail}</p>}
+      {content?.supported && (
+        <div className="space-y-1 text-sm">
+          <p>{t("Content pushed: {accepted} accepted, {rejected} rejected.", { accepted: content.accepted, rejected: content.rejected })}</p>
+          <ul className="space-y-0.5 text-xs">
+            {content.report.map((r, i) => (
+              <li key={`${r.target}|${r.item}|${i}`} className={r.status === "accepted" ? "text-emerald-700" : "text-rose-700"}>
+                {target(r.target)} · {t(ITEM_LABEL[r.item] ?? r.item)}: {r.status === "accepted" ? t("Accepted") : t("Rejected")}
+                {r.url ? ` (${r.url})` : ""}{r.detail ? ` - ${r.detail}` : ""}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
       {error && <p className="text-xs text-rose-600">{t(error)}</p>}
     </div>
   )

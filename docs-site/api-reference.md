@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **594 endpoints**, generated from the source
+the UI and the AI use. **669 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -119,6 +119,45 @@ hand on the same dates is left as it is.
 | `reason` | no | `''` |
 | `agent` | no | `None` |
 | `days_of_week` | no | `None` |
+
+### `kamra.api.list_holiday_packages`
+
+**GET/POST** · permission: `Rate Plan: view_rates` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+List Holiday Packages configured for a property (rates by occupancy, dates, nights, terms).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `include_disabled` | no | `False` |
+
+### `kamra.api.update_holiday_package`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Update rates, duration, dates, or terms of an existing Holiday Package (e.g. PKG-00013 / Revellion).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `package` | yes |  |
+| `price_1_pax` | no | `None` |
+| `price_2_pax` | no | `None` |
+| `price_3_pax` | no | `None` |
+| `price_4_pax` | no | `None` |
+| `price_5_pax` | no | `None` |
+| `extra_adult_price` | no | `None` |
+| `child_price` | no | `None` |
+| `package_nights` | no | `None` |
+| `extra_night_percent` | no | `None` |
+| `extra_night_price` | no | `None` |
+| `ota_daily_rate` | no | `None` |
+| `advance_percent` | no | `None` |
+| `start_date` | no | `None` |
+| `end_date` | no | `None` |
+| `inclusions` | no | `None` |
+| `disabled` | no | `None` |
+| `reason` | no | `''` |
 
 ### `kamra.api.owner_briefing`
 
@@ -324,17 +363,28 @@ refund path - till, folio and a Deposit-ledger debit. Cashier PIN.
 
 Mark Held / Pending Payment / Requested as Confirmed (host or payment).
 
+A Held enquiry is priced again first. If today's price differs from the
+held one and `reprice` is not given, nothing changes: the answer has
+price_changed=1 with held_total and current_total, and the desk calls
+again with reprice=1 (book at today's price) or reprice=0 (keep the
+held price). A hand-priced or OTA-priced hold is never re-priced.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+| `reprice` | no | `None` |
 
 ### `kamra.api.folio_payment_link`
 
 **GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
 
+A link for the folio's balance, or for part of it (a deposit, one
+night): amount must be more than zero and no more than the balance.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `folio` | yes |  |
+| `amount` | no | `None` |
 
 ### `kamra.api.hk_queue`
 
@@ -557,6 +607,9 @@ Folio for a reservation - opens one if the guest is checked in.
 
 **GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
 
+Post a charge typed at the desk. tax_inclusive=1 reads `amount` as the
+price with the tax in it and takes the tax out; 0 adds the tax on top.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `folio` | yes |  |
@@ -568,6 +621,7 @@ Folio for a reservation - opens one if the guest is checked in.
 | `is_alcohol` | no | `0` |
 | `reservation` | no | `None` |
 | `levy` | no | `None` |
+| `tax_inclusive` | no | `0` |
 
 ### `kamra.api.add_folio_payment`
 
@@ -648,6 +702,37 @@ who approves on the spot (supervisor + supervisor_pin).
 | `payment_row` | no | `None` |
 | `idempotency_key` | no | `None` |
 | `supervisor` | no | `None` |
+
+### `kamra.api.payment_void_approvers`
+
+**GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+What the Void payment box asks for: whether the signed-in user approves
+for themselves, and the supervisors who can approve on the spot.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+
+### `kamra.api.void_folio_payment`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Take back a payment posted in error (wrong folio, wrong amount, typed
+twice) on the business day it was posted. The payment line stays and a
+line of the opposite sign follows it (same kind and mode, linked through
+refund_of, reference "VOID: reason"), so the folio, the till and the
+ledger net to zero. A supervisor approves; the reason is required and
+logged. After night audit, or for money a gateway captured, refund it.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+| `payment_row` | yes |  |
+| `reason` | no | `''` |
+| `pin` | no | `None` |
+| `supervisor` | no | `None` |
+| `supervisor_pin` | no | `None` |
 
 ### `kamra.api.set_actual_times`
 
@@ -1017,6 +1102,36 @@ voucher serial (allowance_voucher).
 | `amount` | yes |  |
 | `reason` | no | `''` |
 | `gst_rate` | no | `0` |
+| `pin` | no | `None` |
+| `reason_code` | no | `None` |
+
+### `kamra.api.addon_catalogue`
+
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+
+The property's add-ons (Experience) the desk can put on this folio:
+a Charge adds to the bill, a Credit comes off it (post_addon).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+
+### `kamra.api.post_addon`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Put an add-on from the catalogue on an open folio, `qty` of them.
+A Charge add-on posts like a hand-posted extra (tax on top, the levy
+where extras carry it). A Credit add-on (a voucher or package credit)
+is an allowance of the same price: a minus line that reverses tax at
+the add-on's rate, under the property's allowance approval, PIN and
+voucher serial, exactly as Pass an allowance.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+| `experience` | yes |  |
+| `qty` | no | `1` |
 | `pin` | no | `None` |
 | `reason_code` | no | `None` |
 
@@ -1492,12 +1607,19 @@ changes. A fixed price stay (an OTA total, a hand-set amount) keeps that
 price and adds the extra nights at today's price. One with no nightly
 rates of its own, or a day-use stay, cannot arrive early here.
 
+While the night audit is overdue (the last business day still open
+after the audit time) check-in is refused unless a
+supervisor approves: the caller, or supervisor + supervisor_pin. The
+property setting block_check_in_audit_pending turns this off.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `room` | no | `None` |
 | `early_arrival` | no | `0` |
 | `confirm_price` | no | `0` |
+| `supervisor` | no | `None` |
+| `supervisor_pin` | no | `None` |
 
 ### `kamra.api.walk_in`
 
@@ -1615,7 +1737,9 @@ What cancelling right now would cost - shown before confirming.
 Cancel a booking, applying the property's cancellation policy:
 free outside the window, else the configured fee lands on the folio.
 Issues a cancellation number the guest can hold on to. Pass
-waive_fee=1 to cancel graciously (logged).
+waive_fee=1 to cancel graciously (logged). fee_option picks the
+charge explicitly: "policy" (default), "one_night" (the booked first
+night, inside or outside the window) or "none" (waived, logged).
 
 A Held or Pending Payment booking (the advance was never paid) is
 released at no fee, so the room goes back on sale at once instead of
@@ -1631,6 +1755,7 @@ The cancellation is recorded in the action log.
 | `waive_fee` | no | `0` |
 | `agent` | no | `None` |
 | `issue_credit_note` | no | `0` |
+| `fee_option` | no | `None` |
 
 ### `kamra.api.cancellation_letter`
 
@@ -1760,6 +1885,24 @@ queued offline, #228): refused if the room's status moved on since.
 | `room` | yes |  |
 | `status` | yes |  |
 | `expected` | no | `None` |
+
+### `kamra.api.hk_bulk_update`
+
+**POST** · permission: `Room: update_rooms` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+
+Many rooms at once from the Housekeeping Board. action: `status` (set
+every room to `status`), `assign` (hand each room's open task to `user`)
+or `unassign` (clear who has each room's open task). Every room goes
+through the single-room rules (set_housekeeping_status, hk_assign_task)
+in its own savepoint, so a refused room does not stop the others: the
+result lists the rooms done and, per room, why the rest were not.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `rooms` | yes |  |
+| `action` | yes |  |
+| `status` | no | `None` |
+| `user` | no | `None` |
 
 ### `kamra.api.room_board`
 
@@ -1953,6 +2096,11 @@ what the guest pays now; later changes of dates or meals keep the room
 price of the nights already booked, and added nights take the new type's
 rate) or "custom" (agreed_rate per night; Revenue Manager / admins only).
 
+Also gives a room to a stay without one, or to a Held / Pending Payment
+stay. When the room is taken the move is refused and the error answer
+carries `free_rooms`: rooms free for the stay's dates, same type first
+(free_rooms_instead).
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
@@ -2051,6 +2199,20 @@ booking's current type is listed first.
 | `check_in_date` | no | `None` |
 | `check_out_date` | no | `None` |
 
+### `kamra.api.tape_chart_waiting`
+
+**GET/POST** · permission: `Room: view_tape` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Stays in the tape chart's dates that still wait for the desk: confirmed
+stays with no room, and enquiry holds (Held) and Pending Payment stays,
+with or without a room. The desk gives one a room with move_reservation.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `start_date` | no | `None` |
+| `days` | no | `14` |
+
 ### `kamra.api.amend_stay_preview`
 
 **GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
@@ -2114,6 +2276,29 @@ there). dry_run=1 only lists the posted lines.
 | `exempt` | yes |  |
 | `reason` | no | `''` |
 | `dry_run` | no | `0` |
+
+### `kamra.api.set_tax_exempt`
+
+**POST** · permission: `Folio: exempt_tax` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+Mark a guest, a company (Corporate Account) or a stay (Reservation)
+exempt from tax, or lift it: a diplomat, an SEZ unit or a government body,
+an exempt organisation. The reason (or certificate number) is required
+both ways; an exemption's reason prints on the invoice.
+
+A guest or company's exemption is what their new stays start with; a stay
+already booked is changed on its own. On a stay, every open bill follows
+at once: each line bills 0% (or its rate again) and the Guest ledger takes
+the difference. An invoiced bill keeps its tax: cancel the invoice first.
+Levies stay; only tax goes. Needs Folio: exempt_tax (Hotel Admin and
+Finance by default).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `doctype` | yes |  |
+| `name` | yes |  |
+| `exempt` | yes |  |
+| `reason` | no | `''` |
 
 ### `kamra.api.correct_charged_nights`
 
@@ -2211,6 +2396,12 @@ that are sold out or restricted; promote it later when a room frees.
 status / idempotency_key / hold_expires_on support Instant public booking
 (ADR-006 / ADR-007). Desk callers leave them unset → Confirmed.
 
+status="Held" is a desk enquiry hold: it keeps the room until
+hold_expires_on, then kamra.reservation_state.expire_holds releases it
+like a cancel. hold_hours sets that time (default: the property's
+desk_hold_hours setting). Confirm it with confirm_pending_reservation,
+release it with cancel_reservation (no fee).
+
 Day use: check_out_date == check_in_date books a same-day stay, priced
 by the quote engine (one billable date). check_in_time / check_out_time
 (HH:MM) are its slot - they place it on the hourly tape and tell
@@ -2262,6 +2453,7 @@ total or group block rate with typed nights is refused.
 | `status` | no | `None` |
 | `idempotency_key` | no | `None` |
 | `hold_expires_on` | no | `None` |
+| `hold_hours` | no | `None` |
 | `over_capacity_reason` | no | `None` |
 | `over_capacity_guests` | no | `0` |
 | `over_capacity_charge` | no | `0` |
@@ -3409,6 +3601,36 @@ never touches a folio. `undo=1` lifts it.
 | `note` | no | `''` |
 | `undo` | no | `0` |
 
+### `kamra.pos.company_accounts`
+
+**GET/POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+
+Companies a bill can go to at this property: an open city ledger
+account, on credit, not restricted.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.pos.bill_to_company`
+
+**POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
+
+Settle a bill to a company's city ledger account. A supervisor
+approves (their own session, or `supervisor` + `supervisor_pin`). The
+property's credit control runs on the bill's total with tax: over the
+limit or overdue it warns, or blocks (CREDIT_BLOCKED) unless Finance or
+a Hotel Admin gives `credit_override_reason`. Returns the invoice.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `order` | yes |  |
+| `account` | yes |  |
+| `pin` | no | `None` |
+| `supervisor` | no | `None` |
+| `supervisor_pin` | no | `None` |
+| `credit_override_reason` | no | `None` |
+
 ### `kamra.pos.cancel_order`
 
 **POST** · permission: `POS Order: take_orders` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `F&B Manager`
@@ -3419,7 +3641,9 @@ is voided rather than deleted, the kitchen gets a VOID slip and sees the
 ticket as cancelled, and a supervisor approves (`supervisor` +
 `supervisor_pin`, or a supervisor's own session). Paid, posted or
 already cancelled bills are refused. Who, why and who approved are kept
-on the bill and in the activity log; the table is freed.
+on the bill and in the activity log; the table is freed. With a
+connected app deciding voids (kamra.approval_hook) a bill the kitchen
+has waits for it ({"pending": true}); `approve` is the app's answer.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -3428,6 +3652,7 @@ on the bill and in the activity log; the table is freed.
 | `reason_code` | no | `None` |
 | `supervisor` | no | `None` |
 | `supervisor_pin` | no | `None` |
+| `approve` | no | `1` |
 
 ### `kamra.pos.void_item`
 
@@ -3446,6 +3671,7 @@ prints a VOID slip; a line never sent is simpler to remove_item.
 | `reason_code` | no | `None` |
 | `supervisor` | no | `None` |
 | `supervisor_pin` | no | `None` |
+| `approve` | no | `1` |
 
 ### `kamra.pos.remove_item`
 
@@ -3762,6 +3988,116 @@ seasons say: removes the Seasons set_night_prices made, and only those.
 | --- | --- | --- |
 | `property` | yes |  |
 | `nights` | yes |  |
+
+### `kamra.rates.bulk_update`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Set prices and stay restrictions for many room types and date ranges in
+one call. `rows`: [{room_type, start_date, end_date, days_of_week?, and
+price | percent | clear_price, and/or min_nights, max_nights,
+closed_to_arrival, closed_to_departure, stop_sell, rate_plan?}]. A price or
+percentage is checked exactly as set_night_prices checks it (Rate
+Guardrails, hurdle minimum, business date to the channel horizon, at most
+400 nights in the call); a restriction as the Stay restrictions screen
+saves it. All rows are saved, or none: {"ok": false, "errors": [{row,
+error}]} names every bad row (row counts from 0). dry_run=1 checks only.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `rows` | yes |  |
+| `dry_run` | no | `0` |
+
+### `kamra.rates.set_night_occupancy`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Set the one-guest price and the price per adult beyond the base
+occupancy for each of `nights` ([{room_type, date}]). A blank (or 0) one
+keeps the room type's; both blank removes the night's own prices. Checked
+as a typed night price is, for every night before any is written.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `nights` | yes |  |
+| `single_occupancy_price` | no | `None` |
+| `extra_adult_price` | no | `None` |
+
+### `kamra.rates.set_night_restrictions`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Set the stay restrictions of each of `nights` ([{room_type, date}]),
+for every rate plan: min and max nights, closed to arrival or departure,
+stop-sell, cut-off (hours before check-in) and max advance (days). They
+replace what the calendar set on the night before; all empty takes the
+night's back. A restriction made on the Stay restrictions screen still
+applies, and the strictest wins. Every night is checked before any is
+written.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `nights` | yes |  |
+| `min_nights` | no | `0` |
+| `max_nights` | no | `0` |
+| `closed_to_arrival` | no | `0` |
+| `closed_to_departure` | no | `0` |
+| `stop_sell` | no | `0` |
+| `cut_off_hours` | no | `0` |
+| `max_advance_days` | no | `0` |
+
+### `kamra.rates.simulate_demand`
+
+**GET/POST** · permission: `Hurdle Rate: manage_hurdles` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
+
+Try the busy-house rules (Hurdle Rate tiers) without saving anything:
+for each date, the room type's rate for two adults before the rules,
+the price at 0% occupancy and at each tier's threshold, and the price at
+the occupancy on the books today. The prices come from the same
+demand_adjust the quote uses. A price typed in the Rate calendar is
+final, so the rules leave it alone (`typed_price`).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `room_type` | yes |  |
+| `from_date` | yes |  |
+| `to_date` | no | `None` |
+
+
+## Rate sheet (the Rate calendar as Excel)
+
+> Export prices and stay restrictions to .xlsx; import shows every change first, and writes all or none.
+
+### `kamra.rate_sheet.export_rate_sheet`
+
+**GET/POST** · permission: `Rate Plan: view_rates` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+The Rate calendar from `from_date` (today) for `days` nights (at most
+92), every room type, as an .xlsx to change and import again.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `from_date` | no | `None` |
+| `days` | no | `31` |
+
+### `kamra.rate_sheet.import_rate_sheet`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Read an exported rate sheet (.xlsx or .csv, the first sheet) and return
+what it changes: {"rows", "changes": [{row, room_type, date, field, from,
+to}], "errors": [{row, error}]}. Rows count as in Excel (the header is 1).
+dry_run=0 writes the changes when there is no error, all or none.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `dry_run` | no | `1` |
 
 
 ## Service tickets (assign, resolve, timeline)
@@ -4303,6 +4639,18 @@ cleans completed between the dates (default: the last 30 days).
 | `from_date` | no | `None` |
 | `to_date` | no | `None` |
 
+### `kamra.housekeeping.hk_tick_checklist`
+
+**POST** · permission: `Housekeeping Task: do_housekeeping` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`
+
+Tick (or untick) one checklist step on an open clean.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `task` | yes |  |
+| `step` | yes |  |
+| `done` | no | `1` |
+
 
 ## Room assets (rooms x items sheet, housekeeping counts, missing items at checkout)
 
@@ -4536,13 +4884,16 @@ session is how the hall is sold (Morning / Afternoon / Evening / Full
 Day): a named session sets the clock itself, so times sent alongside it
 are ignored. Custom Hours, or no session with times, keeps the times.
 
+template starts the function from a saved event template: its lines,
+setup, notes and checklist tasks, with anything sent here winning.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
 | `venue` | yes |  |
 | `event_date` | yes |  |
 | `customer_name` | yes |  |
-| `event_type` | no | `'Wedding'` |
+| `event_type` | no | `None` |
 | `attendees` | no | `0` |
 | `customer_phone` | no | `None` |
 | `customer_email` | no | `None` |
@@ -4556,6 +4907,7 @@ are ignored. Custom Hours, or no session with times, keeps the times.
 | `with_venue_line` | no | `1` |
 | `sales_owner` | no | `None` |
 | `session` | no | `None` |
+| `template` | no | `None` |
 
 ### `kamra.banquet.function_sheet`
 
@@ -4672,6 +5024,76 @@ print a menu's courses.
 | --- | --- | --- |
 | `function` | yes |  |
 | `row` | yes |  |
+
+### `kamra.banquet.save_package`
+
+**POST** · permission: `Banquet Menu: edit_catalogue` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Finance`
+
+Save this function's lines as a catering package in the catalogue.
+Saving again under the same name replaces the package's lines.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `function` | yes |  |
+| `package_name` | yes |  |
+| `description` | no | `None` |
+
+### `kamra.banquet.delete_package`
+
+**POST** · permission: `Banquet Menu: delete_catalogue` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `name` | yes |  |
+
+### `kamra.banquet.apply_package`
+
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+
+Put a whole package on the function in one step. Its lines land as
+ordinary lines - edit, drop or re-rate them like any other.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `function` | yes |  |
+| `package` | yes |  |
+
+### `kamra.banquet.save_event_template`
+
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+
+Save this function's setup - lines, timings, setup and notes, and its
+checklist tasks - as a template a new enquiry can start from. Saving
+again under the same name replaces it.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `function` | yes |  |
+| `template_name` | yes |  |
+
+### `kamra.banquet.delete_event_template`
+
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `name` | yes |  |
+
+### `kamra.banquet.record_contract`
+
+**POST** · permission: `Venue Booking: manage_functions` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Revenue Manager`
+
+The signed copy came back: mark it signed (when, who signed) and,
+when a file is posted with the call, keep the scan on the function.
+No e-signature service - the desk records what it received.
+`signed=0` takes the mark off again.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `function` | yes |  |
+| `signed` | no | `1` |
+| `signed_on` | no | `None` |
+| `signed_by` | no | `None` |
 
 ### `kamra.banquet.negotiate`
 
@@ -5290,6 +5712,7 @@ Facilities, who is inside, plans and customers for the desk.
 | `opens` | no | `None` |
 | `closes` | no | `None` |
 | `name` | no | `None` |
+| `slot_minutes` | no | `None` |
 
 ### `kamra.recreation.save_plan`
 
@@ -5308,6 +5731,7 @@ only. Leave it and `facility` blank for every facility.
 | `facility` | no | `None` |
 | `name` | no | `None` |
 | `facilities` | no | `None` |
+| `members_allowed` | no | `0` |
 
 ### `kamra.recreation.register_customer`
 
@@ -5320,10 +5744,16 @@ An external customer. This is not a hotel guest and not a stay.
 | `property` | yes |  |
 | `full_name` | yes |  |
 | `phone` | no | `None` |
+| `email` | no | `None` |
 
 ### `kamra.recreation.sell_membership`
 
 **POST**
+
+`voucher_code` takes a Discount Voucher off the plan's price.
+`company` (a Corporate Account, Hotel Admin only) bills the membership
+to the company's account instead of the desk taking money. `members`
+(customers) share a family plan's visits with the holder.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5332,6 +5762,9 @@ An external customer. This is not a hotel guest and not a stay.
 | `starts_on` | no | `None` |
 | `paid` | no | `1` |
 | `mode` | no | `'Cash'` |
+| `voucher_code` | no | `None` |
+| `company` | no | `None` |
+| `members` | no | `None` |
 
 ### `kamra.recreation.renew_membership`
 
@@ -5345,6 +5778,40 @@ when it has already lapsed).
 | `membership` | yes |  |
 | `paid` | no | `1` |
 | `mode` | no | `'Cash'` |
+
+### `kamra.recreation.freeze_membership`
+
+**POST**
+
+Pause (suspend) a membership: it covers no visits while frozen, and
+unfreezing adds the frozen days to its end.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `note` | no | `None` |
+
+### `kamra.recreation.unfreeze_membership`
+
+**POST**
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `note` | no | `None` |
+
+### `kamra.recreation.extend_membership`
+
+**POST** · roles: `Hotel Admin`
+
+Add days to a membership without charging, e.g. to make up for a
+closed pool. An expired one that now reaches today is active again.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `days` | yes |  |
+| `note` | no | `None` |
 
 ### `kamra.recreation.check_in`
 
@@ -5370,6 +5837,46 @@ on a membership. Capacity and hours are enforced. A walk-in pays by
 | Param | Required | Default |
 | --- | --- | --- |
 | `visit` | yes |  |
+
+### `kamra.recreation.verify`
+
+**GET/POST**
+
+What check_in would do, without doing it: who this is (a scanned
+pass, a guest or a customer), their memberships and visits left,
+whether one opens this facility, room left inside, how they pay, and
+every reason to turn them away (`problems`).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `facility` | yes |  |
+| `customer` | no | `None` |
+| `reservation` | no | `None` |
+| `code` | no | `None` |
+| `complimentary` | no | `0` |
+
+### `kamra.recreation.find`
+
+**GET/POST**
+
+Desk search: in-house guests (name, room or booking number) and
+recreation customers (name, phone or number).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `q` | yes |  |
+
+### `kamra.recreation.overview`
+
+**GET/POST** · roles: `Finance`
+
+Today at a glance: visitors, who is inside, guests against outside
+customers, memberships, today's treatments and sessions, revenue.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
 
 ### `kamra.recreation.revenue`
 
@@ -5399,7 +5906,11 @@ also on the guest bill.
 
 Book a treatment (with a therapist, in a treatment room) or a pool /
 court session. The end comes from the treatment's minutes or the
-facility's session minutes unless given.
+facility's session minutes unless given. `pending` books it
+unconfirmed; it holds the place all the same. `addons` (add-on
+treatments) add their minutes and price to the treatment. A therapist
+is refused for a treatment they don't give, and outside their working
+hours, on a break or on a day off.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5410,6 +5921,8 @@ facility's session minutes unless given.
 | `treatment` | no | `None` |
 | `therapist` | no | `None` |
 | `ends_at` | no | `None` |
+| `pending` | no | `0` |
+| `addons` | no | `None` |
 
 ### `kamra.recreation.arrive`
 
@@ -5424,6 +5937,14 @@ one (the treatment's price, else the facility's).
 | `complimentary` | no | `0` |
 | `mode` | no | `'Cash'` |
 
+### `kamra.recreation.confirm_booking`
+
+**POST**
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `booking` | yes |  |
+
 ### `kamra.recreation.cancel_booking`
 
 **POST**
@@ -5437,14 +5958,27 @@ one (the treatment's price, else the facility's).
 
 **GET/POST**
 
+Bookings from `day` for `days` days (a week view is 7), optionally
+for one facility, one therapist or one status. `payment` is how the
+visit was paid once they arrived (Folio, Cash, Membership,
+Complimentary), empty before.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
 | `day` | no | `None` |
+| `days` | no | `1` |
+| `facility` | no | `None` |
+| `therapist` | no | `None` |
+| `status` | no | `None` |
 
 ### `kamra.recreation.save_treatment`
 
 **POST** · roles: `Hotel Admin`
+
+`kind` Treatment, Package (`includes`: the treatments sold together,
+its minutes are theirs added up, its price is its own) or Add-on (sold
+on top of a treatment booking; may take 0 minutes).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5455,10 +5989,18 @@ one (the treatment's price, else the facility's).
 | `facility` | no | `None` |
 | `name` | no | `None` |
 | `disabled` | no | `0` |
+| `category` | no | `None` |
+| `kind` | no | `'Treatment'` |
+| `includes` | no | `None` |
 
 ### `kamra.recreation.save_therapist`
 
 **POST** · roles: `Hotel Admin`
+
+`skills`: the treatments they give (none: every treatment). `hours`:
+rows of {kind: Work, Break or Day off, weekday (blank: every day),
+on_date (one date only), starts, ends}. No Work rows: no limits. Left
+out (None), both stay as they are.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -5466,6 +6008,8 @@ one (the treatment's price, else the facility's).
 | `therapist_name` | yes |  |
 | `name` | no | `None` |
 | `disabled` | no | `0` |
+| `skills` | no | `None` |
+| `hours` | no | `None` |
 
 ### `kamra.recreation.spa_setup`
 
@@ -5532,6 +6076,101 @@ visits left, and what they paid at the desk.
 | Param | Required | Default |
 | --- | --- | --- |
 | `customer` | yes |  |
+
+### `kamra.recreation.therapist_day`
+
+**GET/POST**
+
+Each therapist's day: off or not, working hours, breaks, and their
+appointments in time order.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `day` | no | `None` |
+
+### `kamra.recreation.treatment_availability`
+
+**GET/POST**
+
+When a treatment can start on a day: its room is free, and (where
+the property has therapists) a therapist who gives it is working, not
+on a break and not booked. Each time lists those therapists.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `treatment` | yes |  |
+| `day` | no | `None` |
+| `therapist` | no | `None` |
+
+### `kamra.recreation.corporate_accounts`
+
+**GET/POST** · roles: `Hotel Admin`
+
+Companies a membership can be billed to: on credit and not disabled.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.recreation.add_family_member`
+
+**POST**
+
+Name one more person on a family membership, up to the plan's
+people covered. They share its visits.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `customer` | yes |  |
+| `note` | no | `None` |
+
+### `kamra.recreation.remove_family_member`
+
+**POST**
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `customer` | yes |  |
+| `note` | no | `None` |
+
+### `kamra.recreation.transfer_membership`
+
+**POST** · roles: `Hotel Admin`
+
+Give the membership to another customer at the property, as it is:
+same dates, visits used and family members. Manager only; the history
+keeps who had it before.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `membership` | yes |  |
+| `customer` | yes |  |
+| `note` | no | `None` |
+
+
+## Recreation reports (attendance, utilisation, revenue, memberships, visit history)
+
+> Each money line names its receipt or the guest folio it was posted to.
+
+### `kamra.recreation_reports.get_report`
+
+**GET/POST** · permission: `Recreation Visit: report` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`, `Finance`
+
+One recreation report. `rows` is the table; `lines` (revenue
+reports) are the money records behind it; `totals` sums them. Dates
+default to this month so far; a year at most.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `report` | yes |  |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
+| `facility` | no | `None` |
+| `customer` | no | `None` |
 
 
 ## Migration (CSV import)
@@ -6240,6 +6879,123 @@ idempotency_key returns the trip without posting again.
 | `idempotency_key` | no | `None` |
 
 
+## Channel manager (mapping, ARI push, rate parity, content push)
+
+> Rate parity and content push work where the provider has an API for them (Channex); the others answer supported: false.
+
+### `kamra.channel_manager.sync_issues`
+
+**GET/POST** · permission: `Channel Manager Connection: view_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Kamra Agent`
+
+Read-only: per connection, what did not reach the channel manager
+(errors) and what went out only in part, is still retrying or is paused
+(warnings), over the last `days` days (1-30). Errors: a failed last push,
+outbox rows that gave up, the connection's Error Log titles. Warnings: no
+room mappings, changes the provider rejected in part, rows waiting to
+retry, kinds paused by the provider's rate limit.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `days` | no | `7` |
+
+### `kamra.channel_manager.push_ari`
+
+**GET/POST** · permission: `Channel Manager Connection: sync_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Push availability + rates for one connection, now. A connection whose
+adapter takes changes (Channex) queues a full sync on its outbox instead:
+one call per kind, through the same cap and retries (kamra.channel_ari).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `days` | no | `None` |
+
+### `kamra.channel_manager.webhook` <Badge type='tip' text='public' />
+
+**POST**
+
+One URL per connection:
+/api/method/kamra.channel_manager.webhook?connection=CMC-00001
+Authenticated by the connection's webhook secret (X-Webhook-Secret
+header or `secret` in the payload).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | no | `None` |
+
+### `kamra.channel_manager.import_room_mappings`
+
+**GET/POST** · permission: `Channel Manager Connection: sync_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Property mapping, done once: pull the provider's room + rate-plan codes
+(via the adapter's fetch_property_details) and map them onto this
+property's room types.
+
+Auto-matches a provider room to a Kamra Room Type by code or name, then
+creates/updates a Channel Room Mapping (external_room_id = provider room id,
+external_rate_id = the room's first rate plan). Anything it can't place is
+returned under `unmatched` so you can map it by hand. Pass dry_run=1 to
+preview without writing.
+
+A provider that prices each rate plan (details["per_rate_plan"], Channex)
+gets one mapping per provider rate plan instead, matched to a Kamra Rate
+Plan by code or name; the one plan of a room left unmatched sells the
+room type's base price. `warnings` lists what to check by hand: currency,
+time zone, room counts, per-person plans and fixed-amount plans.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `dry_run` | no | `0` |
+
+### `kamra.channel_manager.connection_status`
+
+**GET/POST** · permission: `Channel Manager Connection: view_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Kamra Agent`
+
+The sync-health card: connections, mappings, last push.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.channel_manager.rate_parity`
+
+**GET/POST** · permission: `Channel Manager Connection: view_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Kamra Agent`
+
+Rate parity: the rate the channel manager holds for each mapped rate
+plan and day (what it sends on to the OTAs) against the rate Kamra last
+sent it (Channel ARI State). A break is a day whose two rates differ, or
+that Kamra sent and the channel manager does not have. Days Kamra sent no
+rate for (stop-sell, never sent) are not compared. `days` defaults to 30,
+at most 90, from `date_from` (default today).
+
+{"supported": False, "detail"} when the provider gives no way to read
+the rates back.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+| `date_from` | no | `None` |
+| `days` | no | `None` |
+
+### `kamra.channel_manager.push_content`
+
+**GET/POST** · permission: `Channel Manager Connection: sync_channels` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Send the property's and each mapped room type's description, photos
+and amenities to the channel manager, and report per item what it
+accepted: {"supported", "report": [{target, item, status: accepted |
+rejected, detail}], "accepted", "rejected"}. Photos stored as private
+files are left out (the channel manager cannot fetch them) and reported.
+A provider without a content API answers supported False.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `connection` | yes |  |
+
+
 ## AI guest booking (guest.booking scope)
 
 > Only a service account with the guest.booking scope may call these; it sees only the bookings it made.
@@ -6318,6 +7074,110 @@ Where a booking this connection made stands.
 | `reservation` | yes |  |
 
 
+## Guest reviews and channel messages (through the channel manager)
+
+> Channex only today. A review reply is drafted by draft_review_reply and sent only by send_review_reply, which the Kamra Agent may not call.
+
+### `kamra.guest_inbox.inbox_support`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Per channel-manager connection: whether its reviews and messages reach
+Kamra, and the last error reading them (a 403 from Channex means the
+Messages & Reviews app is not on the property).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_inbox.reviews`
+
+**GET/POST** · permission: `Guest Review: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+The property's guest reviews, newest first: source, score (out of 10),
+text, the linked stay, the reply status, the draft and the reply sent.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `reply_status` | no | `None` |
+| `reservation` | no | `None` |
+| `limit` | no | `100` |
+
+### `kamra.guest_inbox.draft_review_reply`
+
+**POST** · permission: `Guest Review: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Make (or remake) the reply draft in a style: formal, friendly or
+casual. Saved on the review for staff to edit; nothing is sent.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `review` | yes |  |
+| `style` | no | `'friendly'` |
+
+### `kamra.guest_inbox.save_review_draft`
+
+**POST** · permission: `Guest Review: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Keep staff's edits to the draft without sending it.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `review` | yes |  |
+| `text` | yes |  |
+
+### `kamra.guest_inbox.send_review_reply`
+
+**POST** · permission: `Guest Review: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Staff approve the reply and send it: `text` is the reply as they
+approved it (the edited draft). It goes back through the channel
+manager. The Kamra Agent may draft but never send.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `review` | yes |  |
+| `text` | yes |  |
+
+### `kamra.guest_inbox.message_threads`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+One row per stay with channel messages: guest, channel, the last
+message and when. Messages not yet linked to a stay are grouped by thread.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_inbox.reservation_messages`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+A stay's channel messages, oldest first (or one unlinked thread's).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | no | `None` |
+| `thread_id` | no | `None` |
+| `property` | no | `None` |
+
+### `kamra.guest_inbox.send_reservation_message`
+
+**POST** · permission: `OTA Message: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Send a message to the guest through the channel the booking came
+from (its thread, or the booking when the guest has not written yet).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `text` | yes |  |
+| `reservation` | no | `None` |
+| `thread_id` | no | `None` |
+| `property` | no | `None` |
+
+
 ## Dashboards
 
 ### `kamra.dashboards.property_dashboard`
@@ -6379,6 +7239,20 @@ the wall shows only what the person could already open. Reads only.
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
+
+### `kamra.dashboards.portfolio_performance`
+
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+
+Occupancy, ADR, RevPAR and room revenue for each property the user
+may access and for the group, from_date..to_date (default month to
+date), each against the same dates a year earlier. Posted room nights
+and room revenue, as range_stats counts them for one hotel.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
 
 
 ## Reports
@@ -6513,6 +7387,34 @@ breached if it was resolved after due_by, or is still open past due_by.
 Bookings made from booking links, per source tag (#560): how many,
 room nights and booked value, by the date the booking was made
 (default: the last 90 days). Cancelled bookings are left out.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
+
+### `kamra.reports.pickup`
+
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+
+Pickup: room nights and revenue (before tax) booked in the last 1, 7
+and 30 days for stay dates from as_of on, next to the same point a year
+earlier. `last_year` is None when the property has no booking that old.
+Bookings since cancelled are left out.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `as_of` | no | `None` |
+
+### `kamra.reports.booking_window`
+
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+
+How far ahead guests book: stays arriving from_date..to_date (default
+the last 90 days), grouped by the days between booking and arrival.
+Cancelled bookings and no-shows are left out.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -7075,6 +7977,32 @@ rate. Display only: the bill and tax invoice stay in home currency.
 | `category` | no | `None` |
 
 
+## Folio notes, documents and audit
+
+> Documents are Frappe Files attached to the Folio: upload them with Frappe's upload_file (doctype Folio, is_private 1).
+
+### `kamra.folio_tabs.folio_tabs`
+
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+
+Notes, documents and audit trail of one folio, newest first.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+
+### `kamra.folio_tabs.add_folio_note`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+A staff note on the folio, kept with who wrote it and when.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+| `note` | yes |  |
+
+
 ## Company credit (payment terms, credit limit, overdue check)
 
 > Credit control is enforced inside check_out, create_booking and city_ledger_transfer; these endpoints explain and configure it.
@@ -7216,6 +8144,42 @@ recipients it goes to the company's billing contact email.
 | `month` | yes |  |
 | `recipients` | no | `None` |
 | `lang` | no | `'en'` |
+
+
+## Post-stay and come-back messages (review list)
+
+> Only guests who agreed to marketing; one message per guest, kind and stay. Approving a draft sends it.
+
+### `kamra.guest_outreach.outreach_drafts`
+
+**GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Messages waiting for staff to send or discard (Draft for review).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_outreach.approve_outreach`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Staff approve a draft: it is sent now, and who approved is kept.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `outreach` | yes |  |
+
+### `kamra.guest_outreach.discard_outreach`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Drop a draft. It stays on record, so the guest is not asked again for
+this stay.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `outreach` | yes |  |
 
 
 ## Accounts receivable (account setup, invoices on an account, transfers)
@@ -7781,10 +8745,18 @@ date, or waived for an OTA booking). The room is free at once: the
 channels get a push and open desk screens refresh. `credit` is what the
 guest paid beyond the fee; settle it with settle_no_show_credit.
 
+The desk may choose instead of the policy, with a reason:
+fee_option "one_night" (the booked first night as a fee) or "none";
+nights "keep_first" keeps the first night as a sold room night at the
+booked rate (no fee on top) and voids the rest. The default, nights
+"void_all" with fee_option "policy", is what the audit does.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
 | `reason` | no | `None` |
+| `fee_option` | no | `None` |
+| `nights` | no | `None` |
 
 ### `kamra.night_audit.settle_no_show_credit`
 
@@ -7906,6 +8878,127 @@ Switch one module on or off for the property.
 | `property` | yes |  |
 | `module` | yes |  |
 | `enabled` | yes |  |
+
+
+## Desk extras (turnaways, house accounts, loyalty points, express check-out)
+
+> Each is refused while its setting is off (Settings > Front Desk > Desk extras).
+
+### `kamra.desk_extras.desk_features`
+
+**GET/POST** · permission: `Property: view_modules` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
+
+Which desk extras the property has on, for the screens that offer them.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.desk_extras.log_turnaway`
+
+**POST** · permission: `Turnaway: create` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Record demand the hotel could not take: the stay that was asked for
+and why it was not sold. No guest details are kept. The Turnaways report
+(Reports) counts them by date, reason, source and room type.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `arrival_date` | yes |  |
+| `reason` | yes |  |
+| `nights` | no | `1` |
+| `room_type` | no | `None` |
+| `rooms` | no | `1` |
+| `adults` | no | `2` |
+| `children` | no | `0` |
+| `source` | no | `'Phone'` |
+| `notes` | no | `None` |
+
+### `kamra.desk_extras.house_accounts`
+
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+
+The property's house accounts: bills with no stay, newest first.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `status` | no | `'Open'` |
+
+### `kamra.desk_extras.open_house_account`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Open a bill with no stay - a walk-in sale, or internal charges such as
+staff meals. Charges, payments, allowances and closing it are the usual
+folio actions on the bill screen; closing needs a zero balance and issues
+the invoice.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `account_name` | yes |  |
+
+### `kamra.desk_extras.loyalty_account`
+
+**GET/POST** · permission: `Folio: view_folio` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Night Auditor`
+
+A guest's points at the property: balance, what a point is worth and
+the history, newest first.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `guest` | yes |  |
+
+### `kamra.desk_extras.redeem_points`
+
+**POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Spend a guest's points as a credit on their open bill. The credit is
+an allowance (points x the property's point value) with a voucher serial,
+posted through the one allowance writer, so the ledger and the activity
+log record it like any other. It takes nothing off the tax already on the
+charges. It can't be more than the bill owes.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `folio` | yes |  |
+| `points` | yes |  |
+| `pin` | no | `None` |
+
+### `kamra.desk_extras.adjust_points`
+
+**POST** · permission: `Folio: approve` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+A manager gives or takes points by hand, with a reason (logged). The
+balance can't go below zero.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `guest` | yes |  |
+| `points` | yes |  |
+| `reason` | yes |  |
+
+### `kamra.desk_extras.express_check_out`
+
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+Check out a guest whose bill is already paid, in one step: the usual
+check-out, then each settled bill closed with its invoice, sent to the
+guest by email (HTML attachment) or WhatsApp (the connection's invoice
+template), or not sent ("none"). Refused when anything is still owed or
+owed back, a company bill goes to the city ledger, the guest is leaving
+early, or anything else stops a check-out: use the full Check out then.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `send_via` | no | `'email'` |
+| `email` | no | `None` |
+| `pin` | no | `None` |
 
 
 ## UI languages (which languages sign-in, staff and guests are offered)
@@ -8365,6 +9458,21 @@ job title and whether they can sign in. Your own record: name only.
 
 Per role, the settings pages it may change (admins: all of them).
 
+### `kamra.staff.clone_role`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+A new role that may do on Kamra's doctypes what `source` may, with or
+without seeing guest phone and email (Guest: View Contact). Written as
+Role Permission Manager rules, so IT changes it there like any role.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `source` | yes |  |
+| `role_name` | yes |  |
+| `view_contact` | no | `1` |
+
 
 ## Outbound webhooks (subscriptions, delivery log)
 
@@ -8618,13 +9726,15 @@ the staff tokens issued through it go, and the tile disappears.
 
 **POST** · roles: `System Manager`, `Administrator`
 
-IT: allow unsigned (self-hosted) apps, and/or replace the list of
-trusted publisher keys (base64 Ed25519 public keys).
+IT: allow unsigned (self-hosted) apps, replace the list of trusted
+publisher keys (base64 Ed25519 public keys), and/or point Marketplace at
+another signed catalog ("" for the default).
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `unsigned` | no | `None` |
 | `keys` | no | `None` |
+| `catalog_url` | no | `None` |
 
 ### `kamra.apps.pair` <Badge type='tip' text='public' />
 
@@ -8759,6 +9869,30 @@ what it sleeps but within the extra guests it allows by arrangement.
 | `voucher_code` | no | `None` |
 | `rooms` | no | `None` |
 
+### `kamra.public_api.search_properties` <Badge type='tip' text='public' />
+
+**GET/POST**
+
+/book on a site with more than one live property: every room type that
+can take the stay, with the same all-in price as search_stay.
+
+`place` matches a property's name, city, state or address or a room
+type's location (every word must appear). With a place lookup set up,
+the place is also found on the map; without one, the first match is the
+centre. `radius_km` (5/10/25/50, only when the operator switched it on)
+adds everything that close to the centre. Coordinates come from the room
+type, else its property. Properties with the booking page off never show.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `check_in_date` | yes |  |
+| `check_out_date` | yes |  |
+| `place` | no | `None` |
+| `adults` | no | `2` |
+| `children` | no | `0` |
+| `radius_km` | no | `None` |
+| `child_ages` | no | `None` |
+
 ### `kamra.public_api.precheckin_info` <Badge type='tip' text='public' />
 
 **GET/POST**
@@ -8843,6 +9977,57 @@ or the folio; staff count and price the bag at the door (status
 | `token` | yes |  |
 | `notes` | no | `''` |
 | `express` | no | `0` |
+
+### `kamra.public_api.guest_stay_info` <Badge type='tip' text='public' />
+
+**GET/POST**
+
+The guest's bill, the add-ons they can buy and the requests they sent,
+for the self-service part of the check-in page.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `token` | yes |  |
+
+### `kamra.public_api.guest_pay` <Badge type='tip' text='public' />
+
+**POST**
+
+A gateway payment link for the balance, or a part of it. The money
+posts to the folio when the gateway reports it paid (the payment-link
+webhook), never on the page's word.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `token` | yes |  |
+| `amount` | no | `0` |
+
+### `kamra.public_api.guest_add_addon` <Badge type='tip' text='public' />
+
+**POST**
+
+The guest buys an add-on from the catalogue. Priced from the catalogue
+like an add-on chosen at booking, kept on the booking and posted to the
+bill with its tax.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `token` | yes |  |
+| `experience` | yes |  |
+| `qty` | no | `1` |
+
+### `kamra.public_api.guest_request` <Badge type='tip' text='public' />
+
+**POST**
+
+The guest asks for something. It becomes a service ticket on the
+Requests board, like one the desk logs.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `token` | yes |  |
+| `kind` | yes |  |
+| `note` | no | `''` |
 
 ### `kamra.public_api.book` <Badge type='tip' text='public' />
 

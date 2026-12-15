@@ -44,6 +44,15 @@ SETTINGS = (
 VOUCHERS = (("Percent", 15), ("Percent", 10), ("Amount", 0.15))
 
 
+def free_short_code():
+	"""A random code no property holds: this suite makes hundreds of hotels,
+	so two random six-character codes can meet."""
+	while True:
+		code = frappe.generate_hash(length=6).upper()
+		if not frappe.db.exists("Property", {"short_code": code}):
+			return code
+
+
 class TestVoucherLevyBill(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
@@ -53,7 +62,7 @@ class TestVoucherLevyBill(IntegrationTestCase):
 	def hotel(self, country, currency, room, tax_in, levy_in, levy, levy_taxable, meal=0):
 		prop = frappe.get_doc({"doctype": "Property",
 			"property_name": "TEST VOUCHER LEVY " + frappe.generate_hash(length=8),
-			"short_code": frappe.generate_hash(length=6).upper(),
+			"short_code": free_short_code(),
 			"country": country, "currency": currency,
 			"rates_include_tax": tax_in, "rates_include_levy": levy_in,
 			"room_levy_percent": levy, "room_levy_taxable": levy_taxable,

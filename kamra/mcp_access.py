@@ -36,6 +36,11 @@ NO_ACCESS = ("Your Kamra user has no MCP access. Ask your hotel admin for "
              "MCP Read or MCP Manage.")
 READ_ONLY = ("Your MCP access is read-only (MCP Read), so the AI can't make "
              "changes. Ask your hotel admin for MCP Manage.")
+READ_ONLY_CONNECTION = ("This AI connection is read-only (you chose Read only when "
+                        "you connected it), so it can't make changes. Disconnect it "
+                        "and connect again with Full access to allow changes.")
+# level for a user with MCP Manage or Read whose token holds only kamra.mcp.read
+READ_SCOPE_LEVEL = "read_scope"
 
 # site-wide extra OAuth redirect URIs (self-hosted n8n and similar)
 REDIRECTS_KEY = "kamra_mcp_extra_redirect_uris"
@@ -52,6 +57,16 @@ def ensure_roles():
 
 
 # --- who and what --------------------------------------------------------------
+
+
+def grant_level(grant) -> str | None:
+	"""mcp_level for the grant's user, capped by a read-only token scope."""
+	from kamra.mcp_oauth import READ_SCOPE
+
+	level = mcp_level(grant.user)
+	if level and getattr(grant, "scope", None) == READ_SCOPE:
+		return READ_SCOPE_LEVEL
+	return level
 
 
 def mcp_level(user: str | None = None) -> str | None:
@@ -111,7 +126,7 @@ def tool_refusal(spec, level: str | None, policy) -> str | None:
 			spec.name, policy.property_name)
 	if spec.mutating:
 		if level != "manage":
-			return READ_ONLY
+			return READ_ONLY_CONNECTION if level == READ_SCOPE_LEVEL else READ_ONLY
 		if policy.read_only:
 			return _("AI clients are read-only at {0}: a hotel admin has blocked "
 			         "every tool that makes changes.").format(policy.property_name)

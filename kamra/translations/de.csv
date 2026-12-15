@@ -2387,3 +2387,18 @@ Room {0} is not in this hotel.,Zimmer {0} gehört nicht zu diesem Hotel.
 A ticket can only be linked to one in the same hotel.,Ein Ticket kann nur mit einem Ticket desselben Hotels verknüpft werden.
 This hotel does not sell day-use stays. Book at least one night.,Dieses Hotel bietet keine Tagesnutzung an. Buchen Sie mindestens eine Nacht.
 Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,Die Kreditkontrolle sperrt {0}. {1} Führen Sie den Check-in ohne das Konto fort und kassieren Sie nichts für die Einheit. Die Finanzabteilung oder Hotel-Admin kann die Einheit später auf der Rechnung mit „Firma ändern“ auf das Konto buchen.
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.","{0} lässt Kamra die dort gespeicherten Preise nicht auslesen, daher kann die Parität nicht geprüft werden."
+{0} did not answer the rate check: {1},{0} hat auf die Preisprüfung nicht geantwortet: {1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,{0} übernimmt keine Objektinhalte von Kamra. Aktualisieren Sie Fotos und Beschreibungen direkt in {0}.
+Private file: make it public so the channel manager can fetch it.,"Private Datei: machen Sie sie öffentlich, damit der Channel-Manager sie abrufen kann."
+{0} did not answer the content push: {1},{0} hat auf das Senden der Inhalte nicht geantwortet: {1}
+Thank you for staying at {0},Danke für Ihren Aufenthalt im {0}
+Thank you for staying with us at {0}. We hope you enjoyed your stay and would love to welcome you again.,"Danke, dass Sie bei uns im {0} gewohnt haben. Wir hoffen, Sie hatten einen schönen Aufenthalt, und würden uns freuen, Sie wieder begrüßen zu dürfen."
+Thank you for coming back to {0},"Danke, dass Sie wieder im {0} waren"
+"Thank you for coming back to {0}. It is always a pleasure to have you with us, and we look forward to your next visit.","Danke, dass Sie wieder im {0} waren. Es ist immer eine Freude, Sie bei uns zu haben, und wir freuen uns auf Ihren nächsten Besuch."
+We would love to see you again at {0},Wir würden Sie gern wieder im {0} sehen
+It has been a while since your stay at {0}. We would love to welcome you back.,Ihr Aufenthalt im {0} ist schon eine Weile her. Wir würden Sie gern wieder begrüßen.
+We miss you at {0},Wir vermissen Sie im {0}
+"It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.","Ihr letzter Besuch im {0} ist schon eine Weile her. Sie gehören zu unseren Stammgästen, und wir würden Sie gern bald wieder begrüßen."
+"Hello {0},","Hallo {0},"
+You get this because you agreed to hear from {0}. Reply to this email to stop.,"Sie erhalten diese Nachricht, weil Sie zugestimmt haben, von {0} zu hören. Antworten Sie auf diese E-Mail, um sie abzubestellen."

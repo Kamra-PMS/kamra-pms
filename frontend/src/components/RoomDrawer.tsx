@@ -60,7 +60,7 @@ export const HK_TONE: Record<HkStatus, string> = {
 const HK_SET: HkStatus[] = ["Dirty", "Clean", "Inspected", "Ready"]
 
 /** What the person picks; the Room Block reason it is stored as. */
-const OUT_KINDS = [
+export const OUT_KINDS = [
   { id: "ooo", reason: "Maintenance", label: "Out of order (repairs)" },
   { id: "house", reason: "House Use", label: "House use" },
   { id: "owner", reason: "Owner", label: "Owner stay" },

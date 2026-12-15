@@ -23,6 +23,7 @@ const AuditPack = lazy(() => import("./screens/AuditPack"))
 const PublicBooking = lazy(() => import("./screens/PublicBooking"))
 const PublicListing = lazy(() => import("./screens/PublicListing"))
 const PublicCheckin = lazy(() => import("./screens/PublicCheckin"))
+const GuestOrder = lazy(() => import("./screens/GuestOrder"))
 const FolioView = lazy(() => import("./screens/FolioView"))
 const GuestJourney = lazy(() => import("./screens/GuestJourney"))
 const HkApp = lazy(() => import("./screens/HkApp"))
@@ -90,6 +91,7 @@ const CalendarView = lazy(() =>
   import("./components/CalendarView").then((m) => ({ default: m.CalendarView })),
 )
 const WhatsAppChat = lazy(() => import("./screens/WhatsAppChat"))
+const GuestInbox = lazy(() => import("./screens/GuestInbox"))
 const CashierTill = lazy(() => import("./screens/CashierTill"))
 const CashierSessions = lazy(() => import("./screens/CashierSessions"))
 const CashierBoard = lazy(() => import("./screens/CashierBoard"))
@@ -204,6 +206,8 @@ export default function App() {
         />
         {/* pre-arrival self check-in, tokenized per reservation */}
         <Route path="checkin/:token" element={<PublicCheckin />} />
+        {/* guest QR ordering: an outlet's menu, orders wait for staff to accept */}
+        <Route path="order/:code" element={<GuestOrder />} />
         {/* housekeeping phone app - share the /hk URL with the HK team */}
         <Route path="hk" element={<HkApp />} />
         {/* dedicated login route so signing out changes the URL */}
@@ -269,6 +273,10 @@ export default function App() {
           <Route
             path="long-stay"
             element={<ConfiguredScreen config="longStayConfig" />}
+          />
+          <Route
+            path="booking-window"
+            element={<ConfiguredScreen config="bookingWindowConfig" />}
           />
           <Route
             path="vouchers"
@@ -361,6 +369,7 @@ export default function App() {
           <Route path="revenue-reports" element={<RevenueReports />} />
           <Route path="ops-sla" element={<OpsSLA />} />
           <Route path="whatsapp" element={<WhatsAppChat />} />
+          <Route path="channel-inbox" element={<GuestInbox />} />
           <Route
             path="channels"
             element={<ConfiguredScreen config="channelConnectionsConfig" />}
@@ -408,6 +417,7 @@ export default function App() {
           <Route path="recreation" element={<Recreation />} />
           <Route path="unit-owners" element={<UnitOwners />} />
           <Route path="housekeeping-board" element={<HousekeepingBoard />} />
+          <Route path="cleaning-checklists" element={<ConfiguredScreen config="cleaningChecklistsConfig" />} />
           <Route path="room-assets" element={<RoomAssets />} />
           <Route path="hk-room-assets" element={<HkRoomAssets />} />
           <Route path="room-board" element={<Rooms />} />

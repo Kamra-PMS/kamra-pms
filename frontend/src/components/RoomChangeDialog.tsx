@@ -74,6 +74,15 @@ export default function RoomChangeDialog(props: {
   const [note, setNote] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // the room asked for is taken: free rooms to pick instead, same type first
+  const [instead, setInstead] = useState<MovableRoom[]>([])
+
+  function choose(r: MovableRoom) {
+    if (!r.same_type) setScope("all")
+    setPick(r)
+    setError(null)
+    setInstead([])
+  }
 
   useEffect(() => {
     call<MovableRoom[]>("kamra.api.movable_rooms", { reservation: props.reservation })
@@ -83,7 +92,11 @@ export default function RoomChangeDialog(props: {
         if (!want || want.current) return
         if (!want.same_type) setScope("all")
         if (want.free) setPick(want)
-        else setError(t("Room {room} is booked for these dates.", { room: want.room_number }))
+        else {
+          setError(t("Room {room} is booked for these dates.", { room: want.room_number }))
+          // movable_rooms lists the booked type first
+          setInstead(list.filter((r) => r.free && !r.current))
+        }
       })
       .catch((e) => setError(serverError(e)))
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -158,6 +171,21 @@ export default function RoomChangeDialog(props: {
       props.onClose()
     } catch (e) {
       setError(serverError(e))
+      // refused because the room was taken meanwhile: the server sends the free ones
+      let names: string[] = []
+      try {
+        names = (JSON.parse((e as { body?: string }).body ?? "{}").free_rooms ?? [])
+          .map((r: { name: string }) => r.name)
+      } catch {
+        /* not JSON */
+      }
+      if (names.length && rooms) {
+        const taken = pick.name
+        const next = rooms.map((r) => ({ ...r, free: names.includes(r.name) && r.name !== taken }))
+        setRooms(next)
+        setInstead(names.map((n) => next.find((r) => r.name === n)).filter((r): r is MovableRoom => !!r))
+        setPick(null)
+      }
     } finally {
       setBusy(false)
     }
@@ -377,6 +405,17 @@ export default function RoomChangeDialog(props: {
           </div>
           {error && (
             <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
+          )}
+          {instead.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-sm">
+              <span className="text-zinc-600">{t("Free instead:")}</span>
+              {instead.slice(0, 8).map((r) => (
+                <button key={r.name} type="button" onClick={() => choose(r)}
+                  className="rounded-md border border-brand-600/40 bg-white px-2 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50">
+                  {r.same_type ? r.room_number : `${r.room_number} (${r.room_type_name})`}
+                </button>
+              ))}
+            </div>
           )}
         </footer>
       </div>

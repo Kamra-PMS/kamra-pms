@@ -22,6 +22,8 @@ from kamra.authz import require_perm
 from kamra.mcp_tools import TOOL_COUNT
 
 SCOPE = "kamra.mcp"
+# read-only connection: lists and runs only tools that change nothing
+READ_SCOPE = "kamra.mcp.read"
 ACCESS_TTL_HOURS = 1
 REFRESH_TTL_DAYS = 30
 CODE_TTL_MINUTES = 10
@@ -115,7 +117,7 @@ def protected_resource_doc() -> dict:
 		"resource": mcp_resource_url(),
 		"authorization_servers": [issuer_url()],
 		"bearer_methods_supported": ["header"],
-		"scopes_supported": [SCOPE, "offline_access"],
+		"scopes_supported": [SCOPE, READ_SCOPE, "offline_access"],
 	}
 
 
@@ -132,7 +134,7 @@ def authorization_server_doc() -> dict:
 		"code_challenge_methods_supported": ["S256"],
 		"authorization_response_iss_parameter_supported": True,
 		"token_endpoint_auth_methods_supported": ["none"],
-		"scopes_supported": [SCOPE, "offline_access"],
+		"scopes_supported": [SCOPE, READ_SCOPE, "offline_access"],
 		# not implemented: clients register through registration_endpoint (DCR)
 		"client_id_metadata_document_supported": False,
 	}
@@ -296,6 +298,12 @@ def handle_authorize_post(form: dict[str, str]) -> tuple[int, str, str]:
 	if refusal:
 		return 403, "text/html", _error_page(refusal)
 
+	# Read only when the person picks it, or when the client asked for the
+	# read scope alone: a token never gets more than was requested
+	requested = set((form.get("scope") or "").split())
+	read_only = form.get("access") == "read" or (
+		READ_SCOPE in requested and SCOPE not in requested)
+
 	code = new_token()
 	frappe.get_doc(
 		{
@@ -304,7 +312,7 @@ def handle_authorize_post(form: dict[str, str]) -> tuple[int, str, str]:
 			"property": property_name,
 			"client": params["client_id"],
 			"redirect_uri": params["redirect_uri"],
-			"scope": SCOPE,
+			"scope": READ_SCOPE if read_only else SCOPE,
 			"code_hash": hash_token(code),
 			"code_challenge": params["code_challenge"],
 			"code_expires": add_to_date(now_datetime(), minutes=CODE_TTL_MINUTES),
@@ -394,7 +402,7 @@ def _issue_tokens(grant) -> tuple[int, dict]:
 		"token_type": "Bearer",
 		"expires_in": ACCESS_TTL_HOURS * 3600,
 		"refresh_token": refresh,
-		"scope": SCOPE,
+		"scope": grant.scope or SCOPE,
 	}
 
 
@@ -509,6 +517,23 @@ def _consent_page(params: dict[str, str], user: str, properties: list[dict]) -> 
 		val = frappe.utils.escape_html(params.get(key) or "")
 		hidden.append(f'<input type="hidden" name="{key}" value="{val}">')
 	who = frappe.utils.escape_html(user)
+	from kamra.mcp_access import mcp_level
+	access = ""
+	if mcp_level(user) == "manage":
+		# an MCP Read user is read-only already; the choice only matters with Manage
+		requested = set((params.get("scope") or "").split())
+		if READ_SCOPE in requested and SCOPE not in requested:
+			access = (f'<input type="hidden" name="access" value="read">'
+			          f'<p>{frappe._("This AI client asked for read-only access: it can look but not change anything.")}</p>')
+		else:
+			access = f"""
+		  <fieldset>
+		    <legend>{frappe._("Access")}</legend>
+		    <label class="choice"><input type="radio" name="access" value="full" checked>
+		      {frappe._("Full access: the AI can look and make changes your role allows.")}</label>
+		    <label class="choice"><input type="radio" name="access" value="read">
+		      {frappe._("Read only: the AI can look but not change anything.")}</label>
+		  </fieldset>"""
 	description = frappe._(
 		"Your AI provider will act as {0}, within your role. Prices, taxes and "
 		"availability stay in Kamra. Every action is recorded under your name in the Activity log."
@@ -523,6 +548,7 @@ def _consent_page(params: dict[str, str], user: str, properties: list[dict]) -> 
 		  <label>Property
 		    <select name="property">{''.join(options)}</select>
 		  </label>
+		  {access}
 		  <div class="row">
 		    <button type="submit" name="decision" value="allow">Allow</button>
 		    <button type="submit" name="decision" value="deny" class="ghost">Deny</button>
@@ -548,6 +574,9 @@ def _html_shell(title: str, body: str) -> str:
   h1 {{ font-size: 1.25rem; margin: 0 0 .75rem; }}
   p {{ color:#444; }}
   label {{ display:block; font-size:.85rem; font-weight:600; margin: 1rem 0 .4rem; }}
+  fieldset {{ border:0; padding:0; margin: 1rem 0 0; }}
+  legend {{ font-size:.85rem; font-weight:600; margin-bottom:.4rem; }}
+  label.choice {{ font-weight:400; font-size:.95rem; margin:.4rem 0; display:flex; gap:.5rem; align-items:flex-start; }}
   select {{ width:100%; padding:.55rem .7rem; border:1px solid #ccc; border-radius:8px; }}
   .row {{ display:flex; gap:.6rem; margin-top: 1.25rem; }}
   button {{ flex:1; padding:.7rem 1rem; border:0; border-radius:999px;

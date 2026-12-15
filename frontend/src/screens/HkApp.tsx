@@ -43,6 +43,8 @@ interface HkTask {
   eta: string | null
   overdue: boolean
   media: string[]
+  /** the clean's checklist; on an inspection, what the attendant ticked */
+  checklist?: { step: string; done: boolean }[]
 }
 
 // who may pass an inspection or verify a clean - the server enforces the same rule
@@ -230,6 +232,30 @@ export default function HkApp() {
         </p>
       )}
       {task.notes && <p className="mt-2 text-sm text-zinc-500">{task.notes}</p>}
+      {!!task.checklist?.length && (
+        <fieldset className="mt-3 rounded-xl border border-zinc-200 p-3">
+          <legend className="px-1 text-xs font-semibold uppercase tracking-wide text-zinc-500">
+            {task.task_type === "Inspection" ? t("Checklist the attendant ticked") : t("Checklist")}
+          </legend>
+          <ul className="space-y-1">
+            {task.checklist.map((c) => (
+              <li key={c.step}>
+                <label className="flex items-center gap-3 py-1.5 text-base">
+                  <input
+                    type="checkbox"
+                    className="size-5 accent-brand-600"
+                    checked={c.done}
+                    disabled={task.claimable || task.task_type === "Inspection" || busy === task.name}
+                    onChange={(e) => run(task.name, "kamra.housekeeping.hk_tick_checklist",
+                      { step: c.step, done: e.target.checked ? 1 : 0 })}
+                  />
+                  <span className={c.done ? "text-zinc-500 line-through" : ""}>{c.step}</span>
+                </label>
+              </li>
+            ))}
+          </ul>
+        </fieldset>
+      )}
 
       {task.claimable ? (
         <button
@@ -377,9 +403,10 @@ export default function HkApp() {
               </button>
             ) : (
               <button
-                disabled={busy === task.name}
+                disabled={busy === task.name || !!task.checklist?.some((c) => !c.done)}
+                title={task.checklist?.some((c) => !c.done) ? t("Tick every checklist step first") : undefined}
                 onClick={() => run(task.name, "kamra.api.hk_update_task", { status: "Done" })}
-                className="flex-1 rounded-xl bg-brand-600 py-3 text-base font-semibold text-white active:bg-brand-700"
+                className="flex-1 rounded-xl bg-brand-600 py-3 text-base font-semibold text-white active:bg-brand-700 disabled:opacity-50"
               >
                 {t("Done ✓")}
               </button>

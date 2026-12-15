@@ -298,6 +298,22 @@ EXTRA_TOOLS = {
 		"Delete an active demand-based pricing / hurdle rate tier by name or by (occupancy_from, optional room_type).",
 		{"name": {"type": "string"}, "occupancy_from": {"type": "number"},
 		 "room_type": {"type": "string"}}, True, True),
+	"list_holiday_packages": (
+		"list_holiday_packages",
+		"List all Holiday Packages (e.g. Reveillon, Carnaval, Pascoa) with IDs, dates, package_nights, and tiered rates (price_1_pax..price_5_pax).",
+		{"include_disabled": {"type": "boolean"}}, True, False),
+	"update_holiday_package": (
+		"update_holiday_package",
+		"Update an existing Holiday Package's rates (price_1_pax..price_5_pax, extra_adult_price, child_price), package_nights, dates, or terms. Always report the exact updated values returned.",
+		{"package": {"type": "string"}, "package_nights": {"type": "integer"},
+		 "price_1_pax": {"type": "number"}, "price_2_pax": {"type": "number"},
+		 "price_3_pax": {"type": "number"}, "price_4_pax": {"type": "number"},
+		 "price_5_pax": {"type": "number"}, "extra_adult_price": {"type": "number"},
+		 "child_price": {"type": "number"}, "extra_night_percent": {"type": "number"},
+		 "extra_night_price": {"type": "number"}, "ota_daily_rate": {"type": "number"},
+		 "advance_percent": {"type": "number"}, "start_date": {"type": "string"},
+		 "end_date": {"type": "string"}, "inclusions": {"type": "string"},
+		 "disabled": {"type": "boolean"}, "reason": {"type": "string"}}, True, True),
 	"owner_briefing": (
 		"owner_briefing",
 		"The manager's numbers: occupancy, revenue/ADR/RevPAR, arrivals, tickets.",
@@ -768,6 +784,7 @@ REPLY_LANGS = {
 	"fil-PH": "Filipino",
 	"vi-VN": "Vietnamese", "vi": "Vietnamese",
 	"sw-TZ": "Swahili",
+	"th-TH": "Thai", "th": "Thai",
 }
 
 
@@ -1227,8 +1244,9 @@ def _run_tool(name: str, args: dict, property: str):
 		             frappe.PermissionError)
 	fn_name, _desc, params, inject, mutating = TOOLS[name]
 	fn = _resolve(fn_name)
-	clean = {k: v for k, v in args.items()
-	         if k in params and v not in (None, "")}
+	from kamra.guest_contact import drop_masked, for_viewer
+	clean = drop_masked({k: v for k, v in args.items()
+	                     if k in params and v not in (None, "")})
 	if inject:
 		clean["property"] = property
 	_assert_this_property(clean, property)
@@ -1273,7 +1291,8 @@ def _run_tool(name: str, args: dict, property: str):
 	_note_refs(clean, result)
 	if name == "quote":
 		_note_quote(clean, result)
-	result = json.loads(frappe.as_json(result))
+	# masked before the model sees it, so it can't repeat a hidden number
+	result = for_viewer(json.loads(frappe.as_json(result)))
 	result = _AGENT_VIEW[name](result) if name in _AGENT_VIEW else result
 	return _with_money_text(result, property, frappe.get_cached_value("Property", property, "currency"))
 

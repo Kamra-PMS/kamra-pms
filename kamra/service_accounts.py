@@ -82,7 +82,9 @@ SCOPES: dict[str, dict] = {
 		"label": "Approve: allowances, till variances, booking requests",
 		"tools": ("allowance_requests", "booking_requests", "accept_booking_request",
 		          "decline_booking_request"),
-		"rest": ("api.decide_allowance", "cashier.approve_variance"),
+		# approval_hook.decide: the app's answer to the approval kinds its
+		# manifest lists (kamra.approval_hook)
+		"rest": ("api.decide_allowance", "cashier.approve_variance", "approval_hook.decide"),
 	},
 	# an outside AI assistant booking for a guest (kamra.guest_booking): the
 	# booking engine's search, hold, payment link and confirm, and only the
@@ -91,7 +93,10 @@ SCOPES: dict[str, dict] = {
 		"label": "Book for guests: search, hold, payment link, confirm",
 		"tools": ("guest_search_stay", "guest_hold_booking", "guest_payment_link",
 		          "guest_confirm_booking", "guest_booking_status"),
-		"rest": ("apps.property_profile", "api.property_locale"),
+		# the booking page's own searches, for a search service on one
+		# server IP: a key is not held to the per-IP guest limit (#932)
+		"rest": ("apps.property_profile", "api.property_locale",
+		         "public_api.search_stay", "public_api.search_properties"),
 	},
 }
 

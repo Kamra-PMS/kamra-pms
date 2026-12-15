@@ -13,7 +13,16 @@ from collections import defaultdict
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 
-from kamra.mcp_tools import TOOL_COUNT, TOOLS  # noqa: E402
+from kamra.mcp_tools import (  # noqa: E402
+	READ,
+	SENSITIVE_WRITE,
+	TOOL_COUNT,
+	TOOLS,
+	WRITE,
+	classification,
+)
+
+LABEL = {READ: "Read", WRITE: "Write", SENSITIVE_WRITE: "Sensitive write"}
 
 OUT = os.path.join(HERE, "mcp-tools.md")
 
@@ -48,7 +57,29 @@ def main() -> None:
 		"This page is generated from `kamra/mcp_tools.py`. Re-run",
 		"`python3 gen_mcp_tools.py` in `docs-site/` when the registry changes.",
 		"",
+		"## Classification",
+		"",
+		"Every tool is one of three kinds. MCP clients get it in each tool's",
+		"`_meta` as `kamra/classification` (`read`, `write` or `sensitive_write`)",
+		"next to the standard annotations (`readOnlyHint`, `destructiveHint`,",
+		"`openWorldHint`).",
+		"",
+		"- **Read**: looks only, changes nothing. A read-only connection",
+		"  (OAuth scope `kamra.mcp.read`) lists and runs these tools only.",
+		"- **Write**: makes a change in Kamra. A tool that reads and writes is",
+		"  a write.",
+		"- **Sensitive write**: a write that can't simply be undone, reaches",
+		"  someone outside Kamra (a message or payment link to the guest), or",
+		"  records or moves money (payments, refunds, deposits, waivers). A",
+		"  client should ask before every use.",
+		"",
+		"| Kind | Tools |",
+		"| --- | --- |",
 	]
+	counts = {k: sum(1 for t in TOOLS if classification(t) == k) for k in LABEL}
+	for kind, label in LABEL.items():
+		lines.append(f"| {label} | {counts[kind]} |")
+	lines.append("")
 	order = [
 		"Front desk",
 		"Ops",
@@ -78,6 +109,7 @@ def main() -> None:
 			lines.append(_ascii_dashes(spec.description))
 			lines.append("")
 			lines.append(f"Endpoint: `kamra.{spec.dotted}`.")
+			lines.append(f"Classification: **{LABEL[classification(spec)]}**.")
 			if spec.mutating:
 				lines.append("Mutating - logged to the activity ledger.")
 			lines.append("")

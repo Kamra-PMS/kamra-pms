@@ -90,7 +90,7 @@ Tickets made on this screen have no badge.
 | **AI Agent** | **Kamra Agent**, the in-app assistant, raised it, or an AI agent connected over MCP logged it (the `create_ticket` tool) |
 | **Voice** | A voice agent on the hotel's phone line logged it |
 | **WhatsApp** | A guest's WhatsApp message made it (below), or an integration logged a WhatsApp request |
-| **QR** | An integration logged a request from a QR code |
+| **QR** | A guest asked on their stay link (**Ask the hotel**), or an integration logged a request from a QR code |
 
 **WhatsApp messages from in-house guests.** When a guest who is checked
 in, or has a confirmed booking, writes to your WhatsApp number, Kamra adds a ticket on its

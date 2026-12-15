@@ -139,6 +139,41 @@ cannot change its choices; void it and add it again.
 Bulk upload does not set choices. A group with no choices is not asked for,
 so it never blocks a dish.
 
+## Guest QR ordering
+
+![Guest QR ordering switched on for an outlet: the outlet's QR code, its link, the number of table codes and Print QR codes](/img/fnb/outlet-qr-ordering.png)
+
+Guests can order from their phone. They scan a QR code, see the outlet's
+menu and send an order. They do not pay on the page.
+
+To turn it on, open **F&B → Outlets**, open the outlet and switch on
+**Guest QR ordering**. Press **Print QR codes** to print one code for the
+outlet and one for each table in the outlet's table list. Put each table
+code on its table. Switching it off makes every printed code stop working;
+switching it on again makes new codes.
+
+A guest at a table sends the order to that table. A guest who wants food
+in their room gives their room number and last name, and Kamra checks that
+they are checked in. A checked-in guest also sees **Order food and drinks**
+on their online check-in page, which orders to their room without typing.
+
+Anyone who knows a room number and the guest's last name could type them,
+so an order sent that way is marked **Room charge not verified** in the
+POS. Call the room to confirm it before you charge it to the room. An order
+sent from the guest's stay page is verified and has no mark. To take room
+orders only from the stay page, switch on **Room charge needs the guest's
+stay link** under **Guest QR ordering** for the outlet. It is off by
+default; table orders are not affected.
+
+![The guest's order page on a phone for table T4: the menu by section and Your order with two dishes and Send order](/img/fnb/guest-order-page.png)
+
+The order shows in the POS under **Open, not sent to kitchen**, marked
+**QR**. Open it, check the dishes and press **Accept and send**: it goes to
+the kitchen like any KOT. Press **Decline** to cancel it with a reason. A
+guest can send at most 10 orders an hour from one phone.
+
+![A QR order in the POS: the note that a guest sent it, the Accept and send and Decline buttons, and the dishes not sent yet](/img/fnb/pos-qr-accept.png)
+
 ## The table map
 
 Each table tile shows its state: **Vacant**, **Running** (bill open, not
@@ -186,6 +221,24 @@ Hall, Patio…) or search a table.
   on the right guest's, with liquor kept off a company bill. This works the
   same business day the bill was posted; after the night audit, Finance
   corrects both bills instead.
+- **Bill to a company.** A company that pays later (its staff eat, the
+  company is invoiced) can take the bill on its account. In the **Settle**
+  window, under **Bill to a company**, pick the company and press **Bill to
+  company**. A supervisor approves: a Hotel Admin, Finance or F&B Manager
+  signed in on the till, or one who picks their name and types their PIN.
+  The bill goes on the company's account in **Receivables**, with its own
+  invoice number, and shows on the company's statement and aging like any
+  other bill. The printed bill names the company, its tax ID and the
+  invoice, with a line to sign.
+  - Only companies with an open account on credit, not restricted, are
+    listed. Finance opens the account in **Receivables**.
+  - Credit control runs as at check-out: over the credit limit or with
+    overdue bills, the till warns or refuses. Finance or a Hotel Admin can
+    override a refusal with a reason.
+  - A bill on a room can't go to a company. Post it to the room instead.
+
+  ![The Settle window for table T7: cash, card, UPI and bank transfer, Charge to the guest's room, and Bill to a company with Northwind Analytics picked](/img/fnb/settle-bill-to-company.png)
+
 - **Split** moves chosen items onto a new bill, with their kitchen status
   kept. The totals always add up to the original.
 - **Discounts**: **Add discount** takes an amount off the bill.
@@ -229,7 +282,14 @@ the bill says **not sent**, **In kitchen** or **Prepared**.
 | Nothing sent to the kitchen | **Cancel** with a reason. The table is free at once. | The captain |
 | A line not sent yet | The bin icon on the line takes it off. No reason needed: nothing was cooked. | The captain |
 | Lines the kitchen has | **Void** the line, or **Cancel** the bill, with a void reason and a supervisor's approval. | A supervisor |
+| Billed to a company | Open the bill in **Orders** and press **Cancel bill**, with a reason and a supervisor's approval. A credit note takes it off the company's account. Once the company has paid any of it, Finance corrects it in **Receivables**. | A supervisor |
 | Paid, posted to a room or NC | Closed. A bill paid at the outlet can be [refunded](#refunds); a room bill is corrected on the room's bill. A bill on the wrong room moves with **Move to room** the same day. | Supervisor / Finance |
+
+**When an app approves voids.** If your hotel has a
+[connected app that approves voids](/connected-apps#take-over-approvals),
+a void of food the kitchen has goes to that app. The till says **Sent for
+approval**, and the line shows **Void waiting for approval** until the app
+answers. A cancelled bill stays open until then.
 
 **Nothing sent yet.** Open the bill, press **Cancel**, type why ("guests
 left before ordering") and press **Cancel bill**. The bill closes as
@@ -311,7 +371,8 @@ you never leave the POS.
 
 - **Today by default**, newest first, with each bill's table or room, who
   it was for, amount, time, KOT number and state: **Not sent**, **In
-  kitchen**, **Paid**, **Posted to room**, **Complimentary**, **Closed** or
+  kitchen**, **Paid**, **Posted to room**, **Billed to company**,
+  **Complimentary**, **Closed** or
   **Cancelled** (with its reason).
 - **Bills still open from earlier days** show at the top of today's list,
   marked with the day they were opened.

@@ -123,3 +123,18 @@ Room {0} is not in this hotel.,அறை {0} இந்த ஹோட்டலி�
 A ticket can only be linked to one in the same hotel.,ஒரு டிக்கெட்டை அதே ஹோட்டலின் டிக்கெட்டுடன் மட்டுமே இணைக்க முடியும்.
 This hotel does not sell day-use stays. Book at least one night.,இந்த ஹோட்டல் பகல்நேர தங்குதலை விற்பதில்லை. குறைந்தது ஒரு இரவு பதிவு செய்யவும்.
 Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,இந்த நிறுவனத்தில் மின்-விலைப்பட்டியல் இயக்கத்தில் இருக்கும்போது மெனு விலைகளில் வரியோ கூடுதல் கட்டணமோ அடங்க முடியாது: மின்-விலைப்பட்டியல் ஒவ்வொரு வரிக்கும் மேல் வரியைச் சேர்க்கிறது.
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.","{0} தன்னிடமுள்ள கட்டணங்களை Kamra படிக்க அனுமதிக்காது, எனவே சமநிலையைச் சரிபார்க்க முடியாது."
+{0} did not answer the rate check: {1},{0} கட்டண சரிபார்ப்புக்கு பதிலளிக்கவில்லை: {1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,{0} Kamra-விடமிருந்து சொத்தின் உள்ளடக்கத்தை ஏற்காது. புகைப்படங்களையும் விளக்கங்களையும் {0}-இலேயே புதுப்பிக்கவும்.
+Private file: make it public so the channel manager can fetch it.,தனிப்பட்ட கோப்பு: சேனல் மேலாளர் எடுக்க இதைப் பொதுவாக்கவும்.
+{0} did not answer the content push: {1},{0} உள்ளடக்க அனுப்புதலுக்கு பதிலளிக்கவில்லை: {1}
+Thank you for staying at {0},{0} இல் தங்கியதற்கு நன்றி
+Thank you for staying with us at {0}. We hope you enjoyed your stay and would love to welcome you again.,"{0} இல் எங்களுடன் தங்கியதற்கு நன்றி. உங்கள் தங்குதல் இனிமையாக இருந்திருக்கும் என நம்புகிறோம், மீண்டும் உங்களை வரவேற்க விரும்புகிறோம்."
+Thank you for coming back to {0},{0} க்கு மீண்டும் வந்ததற்கு நன்றி
+"Thank you for coming back to {0}. It is always a pleasure to have you with us, and we look forward to your next visit.","{0} க்கு மீண்டும் வந்ததற்கு நன்றி. நீங்கள் எங்களுடன் இருப்பது எப்போதும் மகிழ்ச்சி, உங்கள் அடுத்த வருகையை எதிர்நோக்குகிறோம்."
+We would love to see you again at {0},{0} இல் உங்களை மீண்டும் காண விரும்புகிறோம்
+It has been a while since your stay at {0}. We would love to welcome you back.,{0} இல் நீங்கள் தங்கி சில காலம் ஆகிவிட்டது. மீண்டும் உங்களை வரவேற்க விரும்புகிறோம்.
+We miss you at {0},{0} இல் உங்களை நினைக்கிறோம்
+"It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.","{0} க்கு உங்கள் கடைசி வருகையிலிருந்து சில காலம் ஆகிவிட்டது. நீங்கள் எங்கள் மீண்டும் வரும் விருந்தினர்களில் ஒருவர், விரைவில் உங்களை மீண்டும் வரவேற்க விரும்புகிறோம்."
+"Hello {0},","வணக்கம் {0},"
+You get this because you agreed to hear from {0}. Reply to this email to stop.,{0} இடமிருந்து செய்திகள் பெற நீங்கள் ஒப்புக்கொண்டதால் இது உங்களுக்கு வருகிறது. நிறுத்த இந்த மின்னஞ்சலுக்கு பதிலளிக்கவும்.

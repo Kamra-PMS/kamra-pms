@@ -101,6 +101,32 @@ def test_annotation_lists_name_real_tools():
 	assert ann["readOnlyHint"] and not ann["destructiveHint"]
 
 
+def test_every_tool_is_read_write_or_sensitive_write():
+	from kamra.mcp_tools import (
+		DESTRUCTIVE,
+		MONEY,
+		OPEN_WORLD,
+		READ,
+		SENSITIVE_WRITE,
+		WRITE,
+		classification,
+		mcp_tool_list,
+	)
+
+	for name in MONEY:
+		assert BY_NAME[name].mutating, name
+	for spec in TOOLS:
+		kind = classification(spec)
+		assert (kind == READ) == (not spec.mutating), spec.name
+		if spec.name in DESTRUCTIVE | OPEN_WORLD | MONEY:
+			assert kind == SENSITIVE_WRITE, spec.name
+	assert classification(BY_NAME["availability"]) == READ
+	assert classification(BY_NAME["create_booking"]) == WRITE
+	assert classification(BY_NAME["record_payment"]) == SENSITIVE_WRITE
+	listed = {t["name"]: t for t in mcp_tool_list()}
+	assert listed["refund_payment"]["_meta"]["kamra/classification"] == SENSITIVE_WRITE
+
+
 def test_room_assignment_tools():
 	preview, apply = BY_NAME["assign_rooms_preview"], BY_NAME["assign_rooms_apply"]
 	assert not preview.mutating and preview.inject_property

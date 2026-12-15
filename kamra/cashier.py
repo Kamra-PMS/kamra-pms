@@ -458,6 +458,13 @@ def close_session(session: str, counted_cash: float | None = None,
 	doc.save(ignore_permissions=True)
 	from kamra.webhooks import emit_session_closed
 	emit_session_closed(doc)
+	if doc.variance_status == "Needs Review":
+		from kamra.approval_hook import handler, tell
+		app = handler(doc.property, "cash_variance")
+		if app:
+			tell("approval.requested", app, doc.property, "cash_variance", doc.name, {
+				"user": doc.user, "closed_by": doc.closed_by, "variance": float(doc.variance or 0),
+				"business_date": str(doc.get("business_date") or "") or None})
 
 	# Derive a Shift Handover row so ops history stays consistent.
 	try:
@@ -1209,7 +1216,11 @@ def approve_variance(session: str, note: str | None = None):
 	assert_property_access(doc.property)
 	if doc.variance_status != "Needs Review":
 		frappe.throw("This till has nothing waiting for review.")
-	if doc.user == frappe.session.user and "Hotel Admin" not in frappe.get_roles() \
+	from kamra.approval_hook import handler, is_app, refuse, tell
+	app = handler(doc.property, "cash_variance")
+	if app and not is_app(app):
+		refuse(app)
+	if not app and doc.user == frappe.session.user and "Hotel Admin" not in frappe.get_roles() \
 	   and frappe.session.user != "Administrator":
 		frappe.throw("Someone other than the cashier has to approve the variance.")
 	doc.variance_status = "Approved"
@@ -1217,4 +1228,7 @@ def approve_variance(session: str, note: str | None = None):
 	if note:
 		doc.close_notes = ((doc.close_notes or "") + f" | Review: {note.strip()}")[:500]
 	doc.save(ignore_permissions=True)
+	if app:
+		tell("approval.decided", app, doc.property, "cash_variance", doc.name,
+		     {"status": "Approved", "decided_by": app.user, "decision_note": note or None})
 	return {"ok": True}

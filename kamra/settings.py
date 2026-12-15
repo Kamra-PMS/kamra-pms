@@ -46,6 +46,7 @@ class Section:
 	title: str
 	description: str
 	settings: tuple
+	countries: tuple = ()  # shown only for a property in one of these; empty = everywhere
 
 
 @dataclass(frozen=True)
@@ -179,12 +180,60 @@ MODULES: tuple[Module, ...] = (
 		related=(("Rooms", "/rooms"), ("Room types", "/room-types")),
 		sections=(
 			Section("arrivals", "Arrivals", "Getting guests checked in before they reach the desk.", (
-				S("auto_send_checkin_links", "Send pre-check-in links automatically", "check", 0, P,
-				  hint="Guests arriving soon get their online check-in link each morning."),
-				S("prearrival_horizon_days", "Send links this far ahead", "number", 2, min=1, max=14, unit="days"),
 				S("require_precheckin_for_access", "Require pre-check-in before access details", "check", 0, P),
 				S("access_instructions", "Access instructions", "textarea", store=P,
 				  hint="Door codes, parking, Wi-Fi. Released only after payment, deposit and (if set) pre-check-in."),
+			)),
+			Section("guest_messages", "Guest messages",
+			        "Sent by themselves at each step of the stay, once per stay on each channel. "
+			        "In the text you can use {guest_name}, {property_name}, {booking_ref}, {check_in}, "
+			        "{check_out}, {room}, {checkin_link} and {invoice_number}. On a Meta WhatsApp line, "
+			        "WhatsApp sends the templates named on the WhatsApp connection instead of this text.", (
+				S("msg_confirmation_email", "Booking confirmation by email", "check", 0),
+				S("msg_confirmation_whatsapp", "Booking confirmation on WhatsApp", "check", 1),
+				S("msg_confirmation_subject", "Booking confirmation: subject",
+				  default="Your booking at {property_name} is confirmed"),
+				S("msg_confirmation_text", "Booking confirmation: text", "textarea",
+				  "Hello {guest_name},\n\nYour booking {booking_ref} at {property_name} is confirmed. "
+				  "Arrival {check_in}, departure {check_out}.\n\nSave time at the desk: check in "
+				  "online before you arrive: {checkin_link}\n\nWe look forward to welcoming you."),
+				S("msg_prearrival_email", "Pre-arrival message by email", "check", 0),
+				S("auto_send_checkin_links", "Pre-arrival message on WhatsApp", "check", 0, P),
+				S("prearrival_horizon_days", "Send links this far ahead", "number", 2, min=1, max=14, unit="days",
+				  hint="Guests arriving within this many days who have not checked in online yet get the "
+				       "pre-arrival message each morning."),
+				S("msg_prearrival_subject", "Pre-arrival: subject",
+				  default="Check in online before you arrive at {property_name}"),
+				S("msg_prearrival_text", "Pre-arrival: text", "textarea",
+				  "Hello {guest_name},\n\nWe look forward to seeing you on {check_in}. Check in online "
+				  "now and skip the queue at the desk: {checkin_link}"),
+				S("msg_checkin_email", "Welcome at check-in by email", "check", 0),
+				S("msg_checkin_whatsapp", "Welcome at check-in on WhatsApp", "check", 0),
+				S("msg_checkin_subject", "Check-in welcome: subject", default="Welcome to {property_name}"),
+				S("msg_checkin_text", "Check-in welcome: text", "textarea",
+				  "Hello {guest_name},\n\nWelcome to {property_name}. You are in room {room}. "
+				  "If you need anything during your stay, call the front desk or reply to this message."),
+				S("msg_checkout_email", "Thank-you at check-out by email", "check", 0,
+				  hint="The invoice is attached to the email."),
+				S("msg_checkout_whatsapp", "Thank-you at check-out on WhatsApp", "check", 0),
+				S("msg_checkout_subject", "Check-out thank-you: subject",
+				  default="Thank you for staying at {property_name}"),
+				S("msg_checkout_text", "Check-out thank-you: text", "textarea",
+				  "Hello {guest_name},\n\nThank you for staying with us at {property_name}. We hope to "
+				  "welcome you again soon."),
+			)),
+			Section("recreation_members", "Recreation members",
+			        "A reminder to members before their recreation membership ends, once per "
+			        "membership. In the text you can use {customer_name}, {plan_name}, {ends_on} "
+			        "and {property_name}. The email goes to the customer's email, WhatsApp to their phone.", (
+				S("rec_expiry_email", "Membership ending: email", "check", 0),
+				S("rec_expiry_whatsapp", "Membership ending: WhatsApp", "check", 0),
+				S("rec_expiry_days", "Send it this far ahead", "number", 7, min=1, max=60, unit="days"),
+				S("rec_expiry_subject", "Membership ending: subject",
+				  default="Your membership at {property_name} ends on {ends_on}"),
+				S("rec_expiry_text", "Membership ending: text", "textarea",
+				  "Hello {customer_name},\n\nYour {plan_name} membership at {property_name} ends on "
+				  "{ends_on}. Renew it at the desk to keep coming in."),
 			)),
 			Section("door_locks", "Door locks", "How room keys are issued at check-in and cancelled at check-out.", (
 				S("door_lock_adapter", "Door lock system", "select", "manual",
@@ -208,6 +257,16 @@ MODULES: tuple[Module, ...] = (
 				       "room charge template on the WhatsApp connection. At most one message per bill "
 				       "every 10 minutes; room nights and company bills never send one."),
 			)),
+			Section("after_stay", "After the stay",
+			        "A thank-you the day after departure and a come-back message later, by WhatsApp or email.", (
+				S("guest_outreach", "Thank-you and come-back messages", "select", "Off",
+				  options=("Off", "Draft for review", "Send"),
+				  hint="Only guests who agreed to marketing get them, one per stay. Draft for review: "
+				       "they wait on Guests for staff to send or discard. WhatsApp needs the templates "
+				       "on the WhatsApp connection; otherwise they go by email."),
+				S("winback_months", "Send the come-back message after", "number", 6, min=1, max=36,
+				  unit="months", hint="Counted from the guest's last stay. Not sent to a guest who is booked again."),
+			)),
 			Section("room_at_booking", "Room at booking",
 			        "Whether a new reservation takes a specific room straight away.", (
 				S("assign_room_on_booking", "Allow assigning room while making the reservation", "check", 1,
@@ -217,6 +276,9 @@ MODULES: tuple[Module, ...] = (
 			)),
 			Section("holds", "Holds & selling", "", (
 				S("hold_minutes", "Hold unconfirmed bookings for", "number", 120, P, min=5, max=10080, unit="min"),
+				S("desk_hold_hours", "Hold desk enquiries for", "number", 24, min=1, max=720, unit="hours",
+				  hint="How long an enquiry hold made in the booking dialog keeps its room. The desk can change "
+				       "it for each hold. When it runs out the hold is released and the room goes back on sale."),
 				S("sell_message", "Sell message", "textarea", store=P,
 				  hint="Shown in the booking dialog and used by the AI agent as its upsell prompt."),
 			)),
@@ -256,6 +318,10 @@ MODULES: tuple[Module, ...] = (
 				S("night_audit_grace_minutes", "Wait after that time", "number", 0,
 				  min=0, max=120, unit="min",
 				  hint="Extra delay, for a bar or restaurant still posting after the set time."),
+				S("block_check_in_audit_pending", "Block check-in while the night audit is overdue", "check", 1,
+				  hint="On: once the audit time has passed and the last business day is still open, "
+				       "check-in is refused until End of Day closes it. A supervisor can approve one "
+				       "check-in with their PIN. Walk-ins are never blocked."),
 			)),
 			Section("auditchecks", "Night audit checklist",
 			        "Checks run before the night audit closes the day (Finance → End of Day). "
@@ -294,6 +360,20 @@ MODULES: tuple[Module, ...] = (
 			Section("dayview", "Hourly view", "The time window on the day-use / hourly tape.", (
 				S("hourly_view_start", "Day starts", "time", "06:00", P),
 				S("hourly_view_end", "Day ends", "time", "23:00", P),
+			)),
+			Section("desk_extras", "Desk extras", "Optional desk features. Each is off until you turn it on.", (
+				S("turnaways_enabled", "Log turnaways", "check", 0,
+				  hint="Record guests you could not take, with a reason. See them in Reports, Turnaways."),
+				S("house_accounts_enabled", "House accounts", "check", 0,
+				  hint="Bills with no stay, for walk-in sales and internal charges. Open them under Billing."),
+				S("express_checkout_enabled", "Express check-out", "check", 0,
+				  hint="Check out a paid-up guest in one step and send the invoice by email or WhatsApp."),
+				S("loyalty_enabled", "Loyalty points", "check", 0,
+				  hint="Guests earn points at check-out and can spend them as a credit on their bill."),
+				S("loyalty_points_per_unit", "Points earned per 1 of currency spent", "number", 1.0,
+				  min=0, max=1000, hint="Counted on the guest's bills before tax."),
+				S("loyalty_point_value", "Value of 1 point", "number", 0.01,
+				  min=0, max=100000, hint="The credit one point gives on the bill, in your currency."),
 			)),
 		),
 	),
@@ -449,6 +529,30 @@ MODULES: tuple[Module, ...] = (
 				S("gst_rate_high", "Rate above threshold", "number", 18, P, min=0, max=100, unit="%"),
 				S("rates_include_tax", "Displayed rates include tax", "check", 0, P),
 			)),
+			Section("payment_methods", "Payment methods",
+			        "Ways to pay that your country pack does not list.", (
+				S("other_payment_methods", "Other payment methods", "textarea", "",
+				  hint="One per line, for example Alipay via Lakala. The desk can pick them when it "
+				       "records or refunds a payment. They count as Other (not cash) in the till, "
+				       "and the name stays on the payment."),
+			)),
+			Section("us_tax", "United States taxes",
+			        "Rates vary by state, county and city: type the ones that apply at this address. "
+			        "Each prints as its own line on the invoice. Room tax is the sales tax on rooms "
+			        "plus the three lodging taxes; food and drink take the food and drink sales tax.", (
+				S("us_room_sales_tax", "Sales tax on rooms", "number", 0, min=0, max=100, unit="%",
+				  hint="State plus local sales tax, where your state taxes room rentals. 0 where it does not."),
+				S("us_state_lodging_tax", "State lodging tax", "number", 0, min=0, max=100, unit="%",
+				  hint="State hotel or occupancy tax."),
+				S("us_county_lodging_tax", "County lodging tax", "number", 0, min=0, max=100, unit="%"),
+				S("us_city_lodging_tax", "City lodging tax", "number", 0, min=0, max=100, unit="%",
+				  hint="City hotel, occupancy or tourism tax."),
+				S("us_fnb_sales_tax", "Sales tax on food and drink", "number", 0, min=0, max=100, unit="%",
+				  hint="State plus local sales tax for restaurant meals."),
+				S("us_long_stay_nights", "No room tax on a stay of at least", "number", 30, min=0, unit="nights",
+				  hint="The permanent-resident exemption: 30 in many states, 90 for New York State. "
+				       "0 = off. Applies to stays booked for at least this long."),
+			), countries=("United States",)),
 			Section("rounding", "Bill rounding",
 			        "Every bill is a whole number of the currency's smallest unit (1 for yen and rupiah, "
 			        "0.01 for dollars, 0.001 for dinar), so the guest can pay it in real money.", (
@@ -615,6 +719,11 @@ MODULES: tuple[Module, ...] = (
 				       "On: a partner calling with an API key that has access to this property (a booking "
 				       "site or channel posting from one server) is not counted. Guests on the page still are."),
 			)),
+			Section("location_search", "Search across properties",
+			        "Only when more than one property has a live booking page: guests search all of them by place, dates and guests.", (
+				S("location_search_radius", "Guests can search by distance", "check", 0,
+				  hint="Adds a 5, 10, 25 or 50 km choice to the search on /book. Off: guests search by place name only."),
+			)),
 			Section("payment", "Guest payment", "", (
 				S("booking_payment_mode", "Guests pay", "select", "Pay at hotel", P,
 				  options=("Pay at hotel", "Advance percent", "Registration fee", "Full online")),
@@ -697,7 +806,15 @@ def fx_currencies_default(property: str) -> str:
 
 # ponytail: one setting whose default depends on the property; a callable
 # field on S when a second one appears
-PROPERTY_DEFAULTS = {"fx_currencies": fx_currencies_default}
+def whatsapp_confirmation_default(property: str) -> int:
+	"""On where the property's WhatsApp line is Meta's, as before guest
+	messages existed; off on a gateway line, which may already send its own."""
+	return int(bool(frappe.db.exists("Channel Provider Connection", {
+		"property": property, "channel": "WhatsApp", "provider": "Meta Business", "active": 1})))
+
+
+PROPERTY_DEFAULTS = {"fx_currencies": fx_currencies_default,
+                     "msg_confirmation_whatsapp": whatsapp_confirmation_default}
 
 
 def _default(property: str | None, spec: S):
@@ -844,6 +961,7 @@ def settings_schema(property: str) -> dict:
 	assert_property_access(property)
 	roles = _roles()
 	enabled = _enabled_modules(property)
+	country = frappe.db.get_value("Property", property, "country")
 	modules = []
 	for m in MODULES:
 		editable = can_edit(m, roles)
@@ -856,7 +974,8 @@ def settings_schema(property: str) -> dict:
 			"editors": list(m.editors), "can_edit": editable,
 			"related": [{"label": a, "to": b} for a, b in m.related],
 			"sections": [{"id": sec.id, "title": sec.title, "description": sec.description,
-			              "settings": [_spec_json(s, property) for s in sec.settings]} for sec in m.sections],
+			              "settings": [_spec_json(s, property) for s in sec.settings]}
+			             for sec in m.sections if not sec.countries or country in sec.countries],
 			"values": _values(property, m),
 		})
 	return {

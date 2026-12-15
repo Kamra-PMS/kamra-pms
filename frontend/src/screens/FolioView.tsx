@@ -7,8 +7,12 @@ import EditableNationality from "../components/EditableNationality"
 import LinkedRecords from "../components/LinkedRecords"
 import AllowanceRequests from "../components/AllowanceRequests"
 import FolioDiscount from "../components/FolioDiscount"
+import { LoyaltyPoints } from "../components/DeskExtras"
+import FolioAddon from "../components/FolioAddon"
+import FolioTabs from "../components/FolioTabs"
 import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
+import TaxExemptControl from "../components/TaxExemptControl"
 import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
@@ -24,6 +28,7 @@ import {
   CardTitle,
 } from "../components/ui/card"
 import { CardNetworkPicker } from "../components/CardNetworkPicker"
+import { refundApproval } from "../lib/refunds"
 import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
 
 
@@ -33,6 +38,8 @@ const inr = (n: unknown) =>
 interface InvoiceData {
   /** the levy's name where it can be chosen per charge, else null */
   levy?: string | null
+  /** the property quotes its rates with tax in them */
+  rates_include_tax?: boolean
   folio: {
     name: string
     property?: string
@@ -40,6 +47,7 @@ interface InvoiceData {
     folio_type?: string
     invoice_number: string | null
     guest_name: string
+    guest?: string | null
     charges: {
       name: string
       posting_date: string
@@ -58,6 +66,8 @@ interface InvoiceData {
       total: number
     }[]
     payments: {
+      name: string
+      refund_of?: string | null
       payment_kind?: string | null
       posting_date: string
       mode: string
@@ -74,6 +84,9 @@ interface InvoiceData {
     grand_total: number
     payments_total: number
     balance: number
+    /** an exempt bill charges no tax; the reason prints on the invoice */
+    tax_exempt?: 0 | 1
+    tax_exempt_reason?: string | null
   }
   property: {
     name: string
@@ -235,7 +248,7 @@ function Fact({ label, children }: { label: string; children: React.ReactNode })
   useUILanguage()
   return (
     <div className="flex gap-2">
-      <dt className="w-24 shrink-0 text-zinc-500">{translate(label)}</dt>
+      <dt className="w-32 shrink-0 break-words text-zinc-500">{translate(label)}</dt>
       <dd className="min-w-0">{children}</dd>
     </div>
   )
@@ -289,6 +302,8 @@ export default function FolioView() {
   const [charge, setCharge] = useState({
     charge_type: "Food & Beverage", description: "", amount: "", gst_rate: "5",
     is_alcohol: false, levy: true,
+    // null: as the property quotes its rates (data.rates_include_tax)
+    tax_inclusive: null as boolean | null,
   })
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [voidFor, setVoidFor] = useState<string | null>(null)
@@ -296,7 +311,7 @@ export default function FolioView() {
   const [partVal, setPartVal] = useState("")
   // ways to pay follow the country pack; Payment Link is the gateway, anywhere
   const loc = useLocale()
-  const PAY_MODES = [...loc.payment_modes, "Payment Link"]
+  const PAY_MODES = [...loc.payment_modes, ...(loc.other_payment_methods ?? []), "Payment Link"]
   const [payment, setPayment] = useState({
     mode: locale().payment_modes[0] ?? "Cash",
     amount: "",
@@ -325,6 +340,14 @@ export default function FolioView() {
   const fxRate = fxRates.find((r) => r.currency === payment.currency)?.buy_rate
   const payModes = fxRate ? PAY_MODES.filter((m) => m === "Cash" || m === "Bank Transfer") : PAY_MODES
   const [refund, setRefund] = useState<{ amount: string; mode: string; reason: string } | null>(null)
+  // the payment link's amount while it is being typed (null = box closed)
+  const [linkAmount, setLinkAmount] = useState<string | null>(null)
+  // voiding one payment posted in error: the row, why, and who approves
+  const [voiding, setVoiding] = useState<{ row: string; reason: string; supervisor: string; pin: string } | null>(null)
+  const [voidWho, setVoidWho] = useState<{
+    can_approve: boolean; pin_required: boolean; has_pin: boolean
+    approvers: { user: string; full_name: string }[]
+  } | null>(null)
   const [showCancel, setShowCancel] = useState(false)
   const [cancelReason, setCancelReason] = useState("")
   const [allowance, setAllowance] = useState({ amount: "", reason: "", gst_rate: "0", reason_code: "" })
@@ -449,6 +472,8 @@ export default function FolioView() {
   // the server sends charges enriched with their service code; fall back
   // to the raw folio rows so a cached older payload still renders
   const lines = data.lines ?? folio.charges.map((c) => ({ ...c, row: c.name, qty: 1, rate: c.amount, service_code: null }))
+  // the tax code column prints only where there is a code to print (SAC / HSN)
+  const coded = lines.some((l) => l.service_code)
   const taxRows = data.tax_summary ?? []
   // a bill with no tax on any line prints no tax columns or totals
   const taxed = Number(folio.tax_total) !== 0 ||
@@ -516,19 +541,32 @@ export default function FolioView() {
               })}
             </div>
           )}
-          {open && folio.balance > 0 && loc.integrations.payment_gateways.length > 0 && (
+          {open && folio.balance > 0 && loc.integrations.payment_gateways.length > 0 && (linkAmount !== null ? (
+            <div className="flex items-center gap-1">
+              {/* any part of the balance, e.g. a deposit; the server checks it too */}
+              <input className={`${inputCls} w-28`} type="number" min={0} max={folio.balance} step="any"
+                aria-label={t("Amount")} value={linkAmount} onChange={(e) => setLinkAmount(e.target.value)} />
+              <Button variant="outline"
+                disabled={busy || !(Number(linkAmount) > 0) || Number(linkAmount) > folio.balance + 0.005}
+                onClick={() =>
+                  act(async () => {
+                    const r = await call<{ url: string }>(
+                      "kamra.api.folio_payment_link",
+                      { folio: folio.name, amount: Number(linkAmount) },
+                    )
+                    navigator.clipboard.writeText(r.url)
+                    setLinkAmount(null)
+                  })
+                }>
+                {t("Copy link")}
+              </Button>
+              <Button variant="ghost" aria-label={t("Cancel")} onClick={() => setLinkAmount(null)}>✕</Button>
+            </div>
+          ) : (
             <Button
               variant="outline"
               disabled={busy}
-              onClick={() =>
-                act(async () => {
-                  const r = await call<{ url: string }>(
-                    "kamra.api.folio_payment_link",
-                    { folio: folio.name },
-                  )
-                  navigator.clipboard.writeText(r.url)
-                })
-              }
+              onClick={() => setLinkAmount(String(folio.balance))}
               title={translate("Creates a payment link for the balance and copies it - send to the {v0}", { v0: String(data.stay.contact_preference === "Booker" &&
                 data.stay.booked_by_name
                   ? `booker, ${data.stay.booked_by_name}${data.stay.booked_by_phone ? ` (${data.stay.booked_by_phone})` : ""}`
@@ -539,7 +577,7 @@ export default function FolioView() {
             >
               {t("Payment link")}
             </Button>
-          )}
+          ))}
           {open && (
             <Button
               variant="outline"
@@ -719,6 +757,12 @@ export default function FolioView() {
           <LinkedRecords doctype="Reservation" name={stay.reservation} />
         </div>
       )}
+      {open && stay.reservation && folio.folio_type !== "Group" && (
+        <div className="mb-4">
+          <TaxExemptControl doctype="Reservation" name={stay.reservation}
+            exempt={Boolean(folio.tax_exempt)} reason={folio.tax_exempt_reason} onDone={load} />
+        </div>
+      )}
 
       {pinStatus?.required ? (
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-4 py-2 text-sm print:hidden">
@@ -809,9 +853,11 @@ export default function FolioView() {
         )
       })()}
 
-      {/* printable document */}
-      <Card className="print:border-0 print:shadow-none">
-        <CardContent className="py-6">
+      {/* printable document. Paper is much narrower than a desktop screen, so
+          it prints at three quarters size to keep the layout the screen shows,
+          with the screen's shading. The page has its own margins. */}
+      <Card className="print:border-0 print:shadow-none print:[zoom:0.75] print:[-webkit-print-color-adjust:exact] print:[print-color-adjust:exact]">
+        <CardContent className="py-6 print:p-0">
           <div className="mb-4 flex items-center justify-center gap-3">
             <span
               className={
@@ -832,8 +878,8 @@ export default function FolioView() {
               )}
             </span>
           </div>
-          <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-zinc-200 pb-5">
-            <div className="flex items-start gap-3">
+          <div className="mb-6 flex flex-wrap items-start justify-between gap-4 border-b border-zinc-200 pb-5 print:flex-nowrap">
+            <div className="flex items-start gap-3 print:min-w-0">
               {property.logo_url && (
                 <img
                   src={property.logo_url}
@@ -865,7 +911,7 @@ export default function FolioView() {
                 </p>
               </div>
             </div>
-            <div className="text-right">
+            <div className="text-right print:shrink-0">
               <p className="font-mono text-lg font-semibold">
                 {doc?.number ?? folio.invoice_number ?? folio.name}
               </p>
@@ -1130,15 +1176,17 @@ export default function FolioView() {
                 })()}
                 <table className="mb-5 w-full text-sm">
                   <thead>
-                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
+                    <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500 print:whitespace-nowrap">
                       {open && (
                         <th className="w-6 py-2 pr-2 print:hidden" aria-label={t("Select")} />
                       )}
                       <th className="py-2 pr-3">{t("Date")}</th>
                       <th className="py-2 pr-3">{t("Item")}</th>
-                      <th className="hidden py-2 pr-3 print:table-cell">
-                        {doc?.service_code_label ?? t("SAC")}
-                      </th>
+                      {coded && (
+                        <th className="hidden py-2 pr-3 print:table-cell">
+                          {doc?.service_code_label ?? t("SAC")}
+                        </th>
+                      )}
                       <th className="py-2 pr-3 text-right">{t("Amount {cur}", { cur: cur() })}</th>
                       {taxed && <th className="py-2 pr-3 text-right">{taxLabel()} %</th>}
                       {taxed && <th className="py-2 pr-3 text-right">{taxLabel()} {cur()}</th>}
@@ -1173,7 +1221,7 @@ export default function FolioView() {
                               />}
                             </td>
                           )}
-                          <td className="py-2 pr-3 text-zinc-500">{c.posting_date}</td>
+                          <td className="py-2 pr-3 text-zinc-500 print:whitespace-nowrap">{c.posting_date}</td>
                           <td className="py-2 pr-3">
                             {/* on the guest's bill an allowance reads as a discount */}
                             <span className="font-medium">{translate(c.charge_type === "Allowance" ? "Discount" : c.charge_type)}</span>
@@ -1191,9 +1239,11 @@ export default function FolioView() {
                               </Link>
                             )}
                           </td>
-                          <td className="hidden py-2 pr-3 font-mono text-xs text-zinc-400 print:table-cell">
-                            {lines.find((l) => l.row === c.name)?.service_code ?? ""}
-                          </td>
+                          {coded && (
+                            <td className="hidden py-2 pr-3 font-mono text-xs text-zinc-400 print:table-cell">
+                              {lines.find((l) => l.row === c.name)?.service_code ?? ""}
+                            </td>
+                          )}
                           <td className="py-2 pr-3 text-right">{inr(c.amount)}</td>
                           {taxed && <td className="py-2 pr-3 text-right">{c.gst_rate}%</td>}
                           {taxed && <td className="py-2 pr-3 text-right">{inr(c.gst_amount)}</td>}
@@ -1346,6 +1396,11 @@ export default function FolioView() {
                   {taxLabel()}: <span className="text-zinc-900">{cur()}{inr(folio.tax_total)}</span>
                 </p>
               )}
+              {Boolean(folio.tax_exempt) && (
+                <p className="font-medium text-zinc-700">
+                  {t("Tax exempt: {reason}", { reason: folio.tax_exempt_reason ?? "" })}
+                </p>
+              )}
               <p className="text-lg font-semibold">
                 {t("Grand total")}: {cur()}{inr(folio.grand_total)}
               </p>
@@ -1427,10 +1482,74 @@ export default function FolioView() {
                         <span className="text-zinc-400"> · {p.currency} {inr(p.fx_amount)} @ {p.exchange_rate}</span>
                       )}
                     </span>
-                    <span className={Number(p.amount) < 0 ? "font-medium text-rose-600" : ""}>{cur()}{inr(p.amount)}</span>
+                    <span className="flex items-center gap-2">
+                      {folio.payments.some((x) => x.refund_of === p.name && x.reference?.startsWith("VOID:")) ? (
+                        <span className="text-xs text-zinc-400">{t("Voided")}</span>
+                      ) : open && Number(p.amount) > 0 && (p.payment_kind ?? "Payment") !== "Refund"
+                        && p.payment_kind !== "Security Deposit" && p.mode !== "Payment Link" && p.mode !== "Company Credit"
+                        && !folio.payments.some((x) => x.refund_of === p.name) && (
+                        /* posted in error today: the server also checks the day and the approval */
+                        <button className="text-xs text-rose-600 hover:underline print:hidden" disabled={busy}
+                          onClick={() => {
+                            setVoiding({ row: p.name, reason: "", supervisor: "", pin: "" })
+                            call<NonNullable<typeof voidWho>>("kamra.api.payment_void_approvers", { folio: folio.name })
+                              .then((w) => {
+                                setVoidWho(w)
+                                if (w.approvers.length === 1) setVoiding((v) => v && { ...v, supervisor: w.approvers[0].user })
+                              })
+                              .catch((e) => setError(serverError(e)))
+                          }}>
+                          {t("Void")}
+                        </button>
+                      )}
+                      <span className={Number(p.amount) < 0 ? "font-medium text-rose-600" : ""}>{cur()}{inr(p.amount)}</span>
+                    </span>
                   </li>
                 ))}
               </ul>
+              {voiding && voidWho && (() => {
+                const approval = refundApproval(voidWho, voiding.supervisor, voiding.pin)
+                return (
+                  <div className="mt-2 rounded-lg border border-rose-200 bg-rose-50 p-2 print:hidden">
+                    <p className="mb-2 text-xs text-zinc-600">
+                      {t("Only a payment posted in error today can be voided. After night audit, refund it instead.")}
+                    </p>
+                    <div className="flex flex-wrap items-end gap-2">
+                      <input className={`${inputCls} min-w-40 flex-1`} placeholder={t("Why it was posted in error (required)")}
+                        value={voiding.reason} onChange={(e) => setVoiding({ ...voiding, reason: e.target.value })} />
+                      {approval.ask === "supervisor" && (
+                        <select className={inputCls} aria-label={t("Supervisor…")} value={voiding.supervisor}
+                          onChange={(e) => setVoiding({ ...voiding, supervisor: e.target.value })}>
+                          <option value="">{t("Supervisor…")}</option>
+                          {voidWho.approvers.map((a) => <option key={a.user} value={a.user}>{a.full_name}</option>)}
+                        </select>
+                      )}
+                      {(approval.ask === "supervisor" || approval.ask === "own-pin") && (
+                        <input className={`${inputCls} w-24`} type="password" inputMode="numeric" autoComplete="off"
+                          placeholder={approval.ask === "supervisor" ? t("Supervisor's PIN") : t("Your PIN")}
+                          aria-label={approval.ask === "supervisor" ? t("Supervisor's PIN") : t("Your PIN")}
+                          value={voiding.pin}
+                          onChange={(e) => setVoiding({ ...voiding, pin: e.target.value.replace(/\D/g, "").slice(0, 8) })} />
+                      )}
+                      <Button variant="outline" className="text-rose-600"
+                        disabled={busy || !voiding.reason.trim() || (approval.ask === "supervisor" && !approval.ready)}
+                        onClick={() => act(async () => {
+                          await call("kamra.api.void_folio_payment", {
+                            folio: folio.name, payment_row: voiding.row, reason: voiding.reason.trim(),
+                            ...approval.args,
+                          })
+                          setVoiding(null)
+                        })}>
+                        {t("Void payment")}
+                      </Button>
+                      <Button variant="ghost" aria-label={t("Cancel")} onClick={() => setVoiding(null)}>✕</Button>
+                    </div>
+                    {approval.ask !== "supervisor" && (
+                      <p className="mt-2 text-xs text-zinc-600">{t("You approve this as a supervisor.")}</p>
+                    )}
+                  </div>
+                )
+              })()}
               {refund ? (
                 <div className="mt-2 flex flex-wrap items-end gap-2 rounded-lg border border-rose-200 bg-rose-50 p-2">
                   <input className={`${inputCls} w-24`} type="number" placeholder={translate(cur())}
@@ -1568,6 +1687,18 @@ export default function FolioView() {
                 />
                 {t("Alcohol")}
               </label>)}
+              {!noTax && (
+              <label className="flex items-center gap-1.5 text-sm text-zinc-600">
+                <input
+                  type="checkbox"
+                  className="size-4 accent-brand-600"
+                  checked={charge.tax_inclusive ?? !!data.rates_include_tax}
+                  onChange={(e) =>
+                    setCharge({ ...charge, tax_inclusive: e.target.checked })
+                  }
+                />
+                {t("{tax} inclusive", { tax: taxLabel() })}
+              </label>)}
               {data.levy && charge.charge_type !== "Stolen / Damaged Items" && (
               <label className="flex items-center gap-1.5 text-sm text-zinc-600">
                 <input
@@ -1594,6 +1725,7 @@ export default function FolioView() {
                         : Number(shownRate || (rates[0] ?? 0)),
                       is_alcohol: charge.is_alcohol ? 1 : 0,
                       levy: charge.levy ? 1 : 0,
+                      tax_inclusive: !noTax && (charge.tax_inclusive ?? !!data.rates_include_tax) ? 1 : 0,
                     }),
                   )
                 }
@@ -1601,6 +1733,13 @@ export default function FolioView() {
                 {t("Post")}
               </Button>
               <FolioDiscount folio={folio.name} adjustCodes={adjustCodes} act={act}
+                onPosted={(pending) => {
+                  setAllowanceNote(pending
+                    ? t("Sent to a manager. It goes on the bill once approved.")
+                    : null)
+                  setAllowanceKey((k) => k + 1)
+                }} />
+              <FolioAddon folio={folio.name} act={act}
                 onPosted={(pending) => {
                   setAllowanceNote(pending
                     ? t("Sent to a manager. It goes on the bill once approved.")
@@ -1712,6 +1851,8 @@ export default function FolioView() {
                     refreshKey={allowanceKey} onChanged={load} />
                 </div>
               </div>
+              <LoyaltyPoints property={folio.property ?? getCurrentProperty()} guest={folio.guest}
+                folio={folio.name} folioOpen={folio.status === "Open"} onChanged={load} />
               {toCorrect.length > 0 && folio.status !== "Closed" && (
                 <div className="mt-1 w-full border-t border-zinc-100 pt-3">
                   <div className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">
@@ -1863,6 +2004,11 @@ export default function FolioView() {
           </Card>
         </div>
       )}
+      <div className="mt-4">
+        {/* the roles that may write a folio; the server checks them again */}
+        <FolioTabs folio={folio.name} canEdit={roles.some((r) =>
+          ["Front Desk", "Finance", "Hotel Admin", "System Manager", "Administrator"].includes(r))} />
+      </div>
     </div>
   )
 }

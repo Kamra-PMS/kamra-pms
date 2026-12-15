@@ -1,0 +1,125 @@
+"Marketing consent is changed from the guest profile, the booking page or a STOP / START reply.",เปลี่ยนการยินยอมรับข่าวสารการตลาดได้จากโปรไฟล์แขก หน้าการจอง หรือการตอบกลับ STOP / START
+Stolen / Damaged Items,สิ่งของถูกขโมย / เสียหาย
+This guest has no phone number on file.,แขกรายนี้ไม่มีหมายเลขโทรศัพท์ในระบบ
+This guest has not agreed to marketing messages.,แขกรายนี้ไม่ได้ยินยอมรับข้อความการตลาด
+You will get offers from {0} on WhatsApp. Reply STOP at any time to opt out.,คุณจะได้รับข้อเสนอจาก {0} ทาง WhatsApp ตอบกลับ STOP ได้ทุกเมื่อเพื่อยกเลิกการรับ
+You will no longer get offers from {0}. Booking and stay messages continue. Reply START to opt in again.,คุณจะไม่ได้รับข้อเสนอจาก {0} อีก ข้อความเกี่ยวกับการจองและการเข้าพักยังส่งตามปกติ ตอบกลับ START เพื่อรับอีกครั้ง
+AI Provider,ผู้ให้บริการ AI
+"Your AI provider will act as {0}, within your role. Prices, taxes and availability stay in Kamra. Every action is recorded under your name in the Activity log.",ผู้ให้บริการ AI ของคุณจะทำงานในนาม {0} ภายในขอบเขตบทบาทของคุณ ราคา ภาษี และห้องว่างยังอยู่ใน Kamra ทุกการกระทำจะถูกบันทึกภายใต้ชื่อของคุณในบันทึกกิจกรรม
+{0} bill from {1},บิล {0} จาก {1}
+{0} to {1},{0} ถึง {1}
+Billed this month,ยอดเรียกเก็บเดือนนี้
+Bills this month,บิลเดือนนี้
+Brought forward,ยอดยกมา
+"Each bill above is a tax invoice of its own; this is a summary of the month, not a tax invoice. Taxable value and tax show where the whole invoice is on this account.",บิลแต่ละใบข้างต้นเป็นใบกำกับภาษีในตัวเอง เอกสารนี้เป็นสรุปประจำเดือน ไม่ใช่ใบกำกับภาษี มูลค่าที่ต้องเสียภาษีและภาษีจะแสดงเมื่อใบแจ้งหนี้ทั้งใบอยู่ในบัญชีนี้
+Monthly bill,บิลรายเดือน
+No such account.,ไม่พบบัญชีนี้
+Paid this month,ชำระแล้วเดือนนี้
+Payments this month,การชำระเงินเดือนนี้
+"Pick a month, like 2026-10.",เลือกเดือน เช่น 2026-10
+Taxable value,มูลค่าที่ต้องเสียภาษี
+"Your bill for {0} is attached: {1} billed, {2} due.",แนบบิลของคุณสำหรับ {0} แล้ว: เรียกเก็บ {1} ค้างชำระ {2}
+Balance due,ยอดค้างชำระ
+Your AI key is out of credit. Top it up with your provider or change the key in Settings > AI assistant.,เครดิตของคีย์ AI หมดแล้ว เติมเครดิตกับผู้ให้บริการ หรือเปลี่ยนคีย์ที่ การตั้งค่า > ผู้ช่วย AI
+Sells alcohol,จำหน่ายเครื่องดื่มแอลกอฮอล์
+"Off for a dry property: every alcohol field, tick box and label is hidden, in every language. Nothing posted before changes.",ปิดสำหรับที่พักที่ไม่จำหน่ายแอลกอฮอล์: ช่อง ช่องติ๊ก และป้ายกำกับเกี่ยวกับแอลกอฮอล์ทั้งหมดจะถูกซ่อนในทุกภาษา รายการที่ลงไว้ก่อนหน้าจะไม่เปลี่ยนแปลง
+Extend unchecked-out departures one night,ขยายการเข้าพักของแขกที่ยังไม่เช็คเอาท์ออกไปหนึ่งคืน
+"On: a guest still Checked In past their departure date is extended by one night when the audit runs, and that night is posted like any other. A stay that can't be extended (the room is booked) stays on the checklist.",เปิด: แขกที่ยังเช็คอินแล้วอยู่เกินวันออก จะถูกขยายการเข้าพักออกไปหนึ่งคืนเมื่อรันไนท์ออดิท และคืนนั้นจะลงรายการเหมือนคืนอื่น การเข้าพักที่ขยายไม่ได้ (ห้องถูกจองแล้ว) จะยังอยู่ในรายการตรวจสอบ
+The guest owes {0} - nothing is due back to refund.,แขกค้างชำระ {0} - ไม่มียอดที่ต้องคืนเงิน
+Only {0} is due back to the guest - can't refund more than that.,ยอดที่ต้องคืนให้แขกมีเพียง {0} - คืนเงินเกินกว่านั้นไม่ได้
+Room type code {0} is already used at this property.,รหัสประเภทห้อง {0} ถูกใช้แล้วในที่พักนี้
+There are no room nights on this bill yet. A discount comes off posted nights: give it after night audit or at check-out.,บิลนี้ยังไม่มีค่าห้องรายคืน ส่วนลดจะหักจากคืนที่ลงรายการแล้ว: ให้ส่วนลดหลังไนท์ออดิทหรือตอนเช็คเอาท์
+Enter a discount above zero.,กรอกส่วนลดที่มากกว่าศูนย์
+A discount can't be more than 100%.,ส่วนลดต้องไม่เกิน 100%
+The discount is more than the room nights on the bill ({0}).,ส่วนลดมากกว่าค่าห้องรายคืนในบิล ({0})
+"This folio is settled - give the discount on the guest's open folio, or cancel the invoice first.",โฟลิโอนี้ปิดบัญชีแล้ว - ให้ส่วนลดในโฟลิโอที่ยังเปิดอยู่ของแขก หรือยกเลิกใบแจ้งหนี้ก่อน
+"Pick a percent or an amount, per night or for the stay.",เลือกเป็นเปอร์เซ็นต์หรือจำนวนเงิน ต่อคืนหรือตลอดการเข้าพัก
+Promo code {0} is already on this stay.,โค้ดโปรโมชัน {0} ใช้กับการเข้าพักนี้แล้ว
+Discount {0}%,ส่วนลด {0}%
+Discount {0} per night,ส่วนลด {0} ต่อคืน
+A discount needs a reason - it goes on the record.,ส่วนลดต้องระบุเหตุผล - จะถูกบันทึกไว้
+Monthly,รายเดือน
+Revenue by department,รายได้ตามแผนก
+Department,แผนก
+"Rooms, each outlet, banquets and each minor department (laundry, spa, taxi...), as on the night audit report.",ห้องพัก จุดขาย (outlet) แต่ละแห่ง จัดเลี้ยง และแผนกย่อยแต่ละแผนก (ซักรีด สปา แท็กซี่...) ตามรายงานไนท์ออดิท
+Food and beverage on folios,อาหารและเครื่องดื่มในโฟลิโอ
+Meal plans and minibar,แพ็กเกจอาหารและมินิบาร์
+Banquets,จัดเลี้ยง
+Misc,เบ็ดเตล็ด
+Early Check-in,เช็คอินก่อนเวลา
+Late Checkout,เช็คเอาท์ล่าช้า
+Early Departure,ออกก่อนกำหนด
+Cleaning Fee,ค่าทำความสะอาด
+Extra Guests,แขกเพิ่มเติม
+Pet Charge,ค่าสัตว์เลี้ยง
+Bills paid,บิลที่ชำระแล้ว
+{0} bill(s) for this stay are not on the guest's bill yet: {1}. Post them to the room or settle them before check-out.,มีบิล {0} ใบของการเข้าพักนี้ที่ยังไม่อยู่ในบิลของแขก: {1} ลงรายการเข้าห้องหรือชำระก่อนเช็คเอาท์
+Bills still open,บิลที่ยังเปิดอยู่
+Use Check out to check a guest out: it makes sure every bill is cleared first.,ใช้ เช็คเอาท์ เพื่อเช็คเอาท์แขก: ระบบจะตรวจสอบว่าทุกบิลชำระครบก่อน
+Check out,เช็คเอาท์
+Discounts and allowances,ส่วนลดและส่วนลดปรับยอด (allowance)
+A price cannot be below zero.,ราคาต้องไม่ต่ำกว่าศูนย์
+{0} has no buying unit.,{0} ไม่มีหน่วยซื้อ
+A buying unit must hold more than zero {0}.,หน่วยซื้อต้องมี {0} มากกว่าศูนย์
+The buying unit of {0} changed. Close the window and open it again.,หน่วยซื้อของ {0} เปลี่ยนแล้ว ปิดหน้าต่างแล้วเปิดใหม่อีกครั้ง
+The unit of {0} changed. Close the window and open it again.,หน่วยของ {0} เปลี่ยนแล้ว ปิดหน้าต่างแล้วเปิดใหม่อีกครั้ง
+Give a buying unit both a name and how many {0} it holds.,ระบุทั้งชื่อหน่วยซื้อและจำนวน {0} ต่อหน่วย
+"{0} already has stock history or is on a recipe, so its unit stays {1}.",{0} มีประวัติสต็อกแล้วหรืออยู่ในสูตร หน่วยจึงคงเป็น {1}
+Pick a date and time.,เลือกวันที่และเวลา
+A stock entry cannot be dated in the future.,รายการสต็อกลงวันที่ในอนาคตไม่ได้
+A reason is required to cancel.,ต้องระบุเหตุผลในการยกเลิก
+Stock entry not found.,ไม่พบรายการสต็อก
+This entry is already cancelled.,รายการนี้ถูกยกเลิกแล้ว
+"Only deliveries, stock takes and wastage can be cancelled.",ยกเลิกได้เฉพาะการรับของ การตรวจนับสต็อก และของเสีย
+{0} tracks its own stock: its recipe is that one item. Stop tracking to change it.,{0} ติดตามสต็อกของตัวเอง: สูตรคือรายการนั้นรายการเดียว หยุดการติดตามเพื่อเปลี่ยนแปลง
+{0} has a recipe. Delete the recipe first.,{0} มีสูตรอยู่ ลบสูตรก่อน
+{0} already tracks its own stock.,{0} ติดตามสต็อกของตัวเองอยู่แล้ว
+An ingredient called {0} already exists. Pick it instead.,มีวัตถุดิบชื่อ {0} อยู่แล้ว เลือกรายการนั้นแทน
+Tracking stock also needs the right to manage stock.,การติดตามสต็อกต้องมีสิทธิ์จัดการสต็อกด้วย
+Approved by,อนุมัติโดย
+Given back as,คืนเป็น
+POS refunds,การคืนเงิน POS
+Refund,คืนเงิน
+Refunded,คืนเงินแล้ว
+Refunded by,คืนเงินโดย
+"Payment details are set by the till, not by editing the bill.",รายละเอียดการชำระเงินกำหนดโดยเครื่องเก็บเงิน ไม่ใช่โดยการแก้ไขบิล
+"Refunds are made at the till, and are never edited or deleted.",การคืนเงินทำที่เครื่องเก็บเงิน และแก้ไขหรือลบไม่ได้
+"This bill has a refund, so its payment mode can't change.",บิลนี้มีการคืนเงินแล้ว จึงเปลี่ยนวิธีชำระเงินไม่ได้
+Correct this on the room's bill at the desk.,แก้ไขรายการนี้ในบิลของห้องที่ฟรอนต์
+Only a bill paid at the outlet can be refunded.,คืนเงินได้เฉพาะบิลที่ชำระที่จุดขาย (outlet)
+"This bill has no payment record, so it can't be refunded here.",บิลนี้ไม่มีบันทึกการชำระเงิน จึงคืนเงินที่นี่ไม่ได้
+Nothing is left to refund on this bill.,บิลนี้ไม่มียอดเหลือให้คืนเงินแล้ว
+The amount must be above zero.,จำนวนเงินต้องมากกว่าศูนย์
+You can refund up to {0}.,คืนเงินได้สูงสุด {0}
+That line is not on this bill.,รายการนั้นไม่อยู่ในบิลนี้
+Pick at least one item.,เลือกอย่างน้อยหนึ่งรายการ
+Only {0} of {1} left to refund.,เหลือให้คืนเงินเพียง {0} จาก {1}
+"Refund the whole bill, chosen items, or an amount.",คืนเงินทั้งบิล เฉพาะรายการที่เลือก หรือเป็นจำนวนเงิน
+{0} can't go back to stock.,{0} คืนเข้าสต็อกไม่ได้
+Pick a refund reason.,เลือกเหตุผลการคืนเงิน
+Say why in the note.,ระบุเหตุผลในหมายเหตุ
+An AI agent can never refund.,AI agent คืนเงินไม่ได้
+Try again from the refund window.,ลองอีกครั้งจากหน้าต่างคืนเงิน
+Money goes back as {0}.,คืนเงินเป็น {0}
+The amount to give back has changed: it is now {0}. Check it and refund again.,ยอดที่ต้องคืนเปลี่ยนไปแล้ว: ตอนนี้เป็น {0} ตรวจสอบแล้วคืนเงินอีกครั้ง
+This attempt already refunded {0}. Close the window to see it.,การทำรายการนี้คืนเงิน {0} ไปแล้ว ปิดหน้าต่างเพื่อดูรายการ
+"{0} already has stock history, so ""Made here"" stays as it is.","{0} มีประวัติสต็อกแล้ว ""ผลิตเอง"" จึงคงไว้ตามเดิม"
+"Say how much one batch makes, above zero.",ระบุปริมาณที่ผลิตได้ต่อหนึ่งรอบ ต้องมากกว่าศูนย์
+Something made here needs at least one ingredient in its recipe.,รายการที่ผลิตเองต้องมีวัตถุดิบในสูตรอย่างน้อยหนึ่งรายการ
+"{0} is used to make {1}, so it cannot be made here itself.",{0} ใช้ในการผลิต {1} จึงตั้งเป็นรายการผลิตเองไม่ได้
+{0} cannot be made from itself.,{0} ผลิตจากตัวเองไม่ได้
+{0} is made here too. Use only bought ingredients.,{0} เป็นรายการผลิตเองเช่นกัน ใช้ได้เฉพาะวัตถุดิบที่ซื้อมา
+{0} recipe(s) use this ingredient. Deactivate it instead.,มี {0} สูตรที่ใช้วัตถุดิบนี้ ปิดการใช้งานแทน
+{0} (in {1}),{0} (ใน {1})
+"{0} is made here. Record it with Produce, not as a delivery.",{0} เป็นรายการผลิตเอง บันทึกด้วย ผลิต ไม่ใช่การรับของ
+"Say how much was made, above zero.",ระบุปริมาณที่ผลิตได้ ต้องมากกว่าศูนย์
+{0} is not made here.,{0} ไม่ใช่รายการผลิตเอง
+The recipe of {0} just changed. Try again.,สูตรของ {0} เพิ่งเปลี่ยน ลองอีกครั้ง
+{0} is made here itself. Take it out of the recipe of {1}.,{0} เป็นรายการผลิตเอง นำออกจากสูตรของ {1}
+That is too little to take anything from stock.,ปริมาณน้อยเกินไปที่จะตัดสต็อก
+"Only deliveries, stock takes, wastage and production batches can be cancelled.",ยกเลิกได้เฉพาะการรับของ การตรวจนับสต็อก ของเสีย และรอบการผลิต
+A stock entry cannot be dated before {0}.,รายการสต็อกลงวันที่ก่อน {0} ไม่ได้
+Room {0} is not in this hotel.,ห้อง {0} ไม่อยู่ในโรงแรมนี้
+A ticket can only be linked to one in the same hotel.,ทิกเก็ตเชื่อมโยงได้เฉพาะกับทิกเก็ตในโรงแรมเดียวกัน
+This hotel does not sell day-use stays. Book at least one night.,โรงแรมนี้ไม่ขายการเข้าพักแบบรายวัน (day-use) จองอย่างน้อยหนึ่งคืน
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,ราคาเมนูรวมภาษีหรือค่าธรรมเนียมไม่ได้ขณะที่เปิดใช้ e-invoice ของที่พักนี้: e-invoice จะบวกภาษีเพิ่มในแต่ละรายการ

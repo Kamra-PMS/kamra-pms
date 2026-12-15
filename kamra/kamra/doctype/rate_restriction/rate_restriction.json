@@ -3,7 +3,7 @@
  "allow_rename": 1,
  "autoname": "format:RR-{#####}",
  "creation": "2026-11-23 10:00:00.000000",
- "description": "Stay restrictions per rate plan, room type and dates: min and max nights, closed to arrival, closed to departure, stop-sell. The quote refuses a stay that breaks one, and they go to the channel manager with the rates (#530).",
+ "description": "Stay restrictions per rate plan, room type and dates: min and max nights, closed to arrival, closed to departure, stop-sell, cut-off and max advance. The quote refuses a stay that breaks one, and they go to the channel manager with the rates (#530).",
  "doctype": "DocType",
  "editable_grid": 1,
  "engine": "InnoDB",
@@ -21,6 +21,8 @@
   "closed_to_arrival",
   "closed_to_departure",
   "stop_sell",
+  "cut_off_hours",
+  "max_advance_days",
   "disabled"
  ],
  "fields": [
@@ -110,6 +112,18 @@
    "description": "No stay may include a night on these dates."
   },
   {
+   "fieldname": "cut_off_hours",
+   "fieldtype": "Int",
+   "label": "Cut-off (hours)",
+   "description": "No new booking for an arrival on these dates within this many hours of check-in time. 0 = none. The desk may still book, with a warning."
+  },
+  {
+   "fieldname": "max_advance_days",
+   "fieldtype": "Int",
+   "label": "Max Advance (days)",
+   "description": "No new booking for an arrival on these dates more than this many days ahead. 0 = none. The desk may still book, with a warning."
+  },
+  {
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
@@ -117,7 +131,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-11-23 10:00:00.000000",
+ "modified": "2026-12-12 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Rate Restriction",

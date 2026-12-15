@@ -239,7 +239,7 @@ def t3d():
 		_assert_within_guardrails(rails, RT, 19000, "2030-03-08", "2030-03-08")
 		raise AssertionError("weekend floor did not hold")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	# and the weekend floor itself passes
 	_assert_within_guardrails(rails, RT, 22500, "2030-03-08", "2030-03-08")
 
@@ -375,7 +375,7 @@ def t3h():
 			}).insert(ignore_permissions=True)
 			raise AssertionError("one night over the peak window was allowed")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 	finally:
 		frappe.delete_doc("Season", season.name, force=True,
 		                  ignore_permissions=True)
@@ -441,7 +441,7 @@ def t530():
 			frappe.get_doc(dict(desk)).insert(ignore_permissions=True)
 			raise AssertionError("a desk booking arriving on a closed day was saved")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 		ota = frappe.get_doc(dict(desk, source="OTA", channel="booking.com")
 		                     ).insert(ignore_permissions=True)
 		frappe.delete_doc("Reservation", ota.name, force=True, ignore_permissions=True)
@@ -458,6 +458,45 @@ def t530():
 		for name in made:
 			frappe.delete_doc("Rate Restriction", name, force=True, ignore_permissions=True)
 		frappe.delete_doc("Rate Plan", plan, force=True, ignore_permissions=True)
+
+
+@check("a night's own occupancy prices, and the cut-off and max advance, price and refuse as set")
+def t_occupancy_lead_time():
+	"""A night's one-guest and extra-adult prices replace the room type's on
+	that night only; a cut-off refuses an arrival inside it and a max advance
+	one too far ahead (no desk here: the booking page, API and agents)."""
+	from decimal import Decimal
+
+	from kamra.pricing import quote, seasoned_rate
+
+	rt = frappe.get_doc("Room Type", RT)
+	night, other = "2032-04-10", "2032-04-11"
+	today = getdate(nowdate())
+	made = [frappe.get_doc({
+		"doctype": "Night Occupancy Price", "property": P, "room_type": RT, "date": night,
+		"single_occupancy_price": 111, "extra_adult_price": 77}).insert(ignore_permissions=True)]
+	try:
+		assert seasoned_rate(None, rt, 1, 0, night) == Decimal("111"), "one guest on the night"
+		base = int(rt.base_occupancy or 2)
+		assert seasoned_rate(None, rt, base + 1, 0, night) == Decimal(str(rt.base_price)) + 77, \
+			"extra adult"
+		assert seasoned_rate(None, rt, 1, 0, other) == seasoned_rate(None, rt, 1, 0, "2032-04-12"), \
+			"the next night keeps the room type's"
+
+		made.append(frappe.get_doc({
+			"doctype": "Rate Restriction", "property": P, "room_type": RT,
+			"restriction_name": "EVAL lead", "start_date": today, "end_date": add_days(today, 50),
+			"cut_off_hours": 24, "max_advance_days": 30}).insert(ignore_permissions=True))
+		for arrive, why in ((today, "close 24 hours"), (add_days(today, 40), "open 30 days")):
+			try:
+				quote(P, RT, str(arrive), str(add_days(arrive, 1)), 2, 0)
+				raise AssertionError(f"an arrival on {arrive} was quoted")
+			except frappe.ValidationError as e:
+				assert why in str(e), str(e)
+		quote(P, RT, str(add_days(today, 20)), str(add_days(today, 21)), 2, 0)
+	finally:
+		for doc in made:
+			frappe.delete_doc(doc.doctype, doc.name, force=True, ignore_permissions=True)
 
 
 @check("a stay touching a weekend loses the small-group rate throughout")
@@ -561,7 +600,7 @@ def t3j():
 			}).insert(ignore_permissions=True)
 			raise AssertionError("18 adults exceeded capacity plus beds")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 
 		# the agreed amount is its own line, not folded into the room rate -
 		# the guest is told what the house costs and what the extra beds cost
@@ -603,7 +642,7 @@ def t5():
 		quote(P, RT, "2030-02-01", "2030-02-02", 2, 0, voucher_code="EVAL10")
 		raise AssertionError("1-night stay accepted a 2-night voucher")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("voucher: the bill takes the voucher off the room levy too, so it equals the booked total")
@@ -640,12 +679,12 @@ def t6():
 		set_room_rate(P, RT, "2030-03-01", "2030-03-02", 2500)
 		raise AssertionError("floor not enforced")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	try:
 		set_room_rate(P, RT, "2030-03-01", "2030-03-02", 9500)
 		raise AssertionError("ceiling not enforced")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	assert set_room_rate(P, RT, "2030-03-01", "2030-03-02", 5000)["rate"] == 5000
 
 
@@ -677,7 +716,7 @@ def t7():
 		_res(g, "2030-04-02", "2030-04-04", ROOM)
 		raise AssertionError("overlap accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	_res(g, "2030-04-03", "2030-04-05", ROOM)  # back-to-back must pass
 
 
@@ -689,7 +728,7 @@ def t8():
 		_res(g, "2030-05-01", "2030-05-02", ROOM)
 		raise AssertionError("overnight over a day-use accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("blacklisted guest cannot book")
@@ -700,7 +739,7 @@ def t9():
 		_res(g, "2030-06-01", "2030-06-02")
 		raise AssertionError("blacklist not enforced")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("folio: check-in opens, night posts once, balance math holds")
@@ -772,7 +811,7 @@ def t13():
 		                     "eval whisky", 500, 0, is_alcohol=1)
 		raise AssertionError("alcohol accepted on Company folio")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("invoice buyer: the guest's own bill is the guest's when the company pays the room")
@@ -889,7 +928,7 @@ def t15():
 		                     is_alcohol=1)
 		raise AssertionError("alcohol accepted on Group folio")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# unrelated stays still cannot exchange charges
 	g3 = _guest("Eval K", "+91 70000 00011")
@@ -902,7 +941,7 @@ def t15():
 		api.transfer_folio_charge(master, md.charges[0].name, f3)
 		raise AssertionError("cross-stay transfer accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("profiles: merge repoints stays & money intact; anonymize keeps books")
@@ -998,7 +1037,7 @@ def t18():
 		byp.save(ignore_permissions=True)
 		raise AssertionError("status flip bypassed the cancellation policy")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# yesterday's un-arrived booking → no-show flagged AND charged
 	g3 = _guest("Eval NoShow", "+91 70000 00017")
@@ -1024,7 +1063,7 @@ def t18b():
 		_res(g, yesterday, nowdate())
 		raise AssertionError("past check-in accepted on create")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	# flag still allows catch-up / seeding
 	res = _res(g, yesterday, nowdate(), allow_past=1)
 	# saving without changing dates (in-house style) must stay ok
@@ -1036,7 +1075,7 @@ def t18b():
 		res.save(ignore_permissions=True)
 		raise AssertionError("past check-in amend accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	# Confirmed stay: amend check-in to yesterday must fail
 	g2 = _guest("Eval PastCI2", "+91 70000 00028")
 	live = _res(g2, add_days(nowdate(), 2), add_days(nowdate(), 3))
@@ -1046,7 +1085,7 @@ def t18b():
 		live.save(ignore_permissions=True)
 		raise AssertionError("Confirmed past amend accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("closed folio is frozen: charges immutable, close needs a settled bill")
@@ -1064,7 +1103,7 @@ def t19():
 		close_folio(folio)
 		raise AssertionError("a folio with money owed was closed")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	api.add_folio_payment(folio, "UPI",
 	                      float(frappe.db.get_value("Folio", folio, "balance")))
 	inv = close_folio(folio)
@@ -1075,7 +1114,7 @@ def t19():
 		fd.save(ignore_permissions=True)
 		raise AssertionError("closed folio accepted a charge edit")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("room capacity: over-occupancy booking refused, at-capacity allowed")
@@ -1091,18 +1130,18 @@ def t20():
 		frappe.get_doc({**base, "adults": 11}).insert(ignore_permissions=True)
 		raise AssertionError("11 adults accepted in a 3-adult room type")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	try:
 		frappe.get_doc({**base, "adults": 2, "children": 5}).insert(
 			ignore_permissions=True)
 		raise AssertionError("5 children accepted in a 2-child room type")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	try:
 		frappe.get_doc({**base, "adults": 0}).insert(ignore_permissions=True)
 		raise AssertionError("a stay with no adults was accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	# exactly at capacity is a legitimate full house
 	ok = frappe.get_doc({**base, "adults": 3, "children": 2, "room": ROOM}).insert(
 		ignore_permissions=True)
@@ -1119,7 +1158,7 @@ def t20():
 		legacy.save(ignore_permissions=True)
 		raise AssertionError("growing an over-capacity party was accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("room block: held room leaves availability, release restores it")
@@ -1142,7 +1181,7 @@ def t21():
 		api.create_room_block(P, ROOM, "2033-03-01", "2033-03-03", "Maintenance")
 		raise AssertionError("blocked an already-booked room")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("housekeeping assignment: assign, decline back to pool, claim")
@@ -1255,7 +1294,7 @@ def t24():
 			assert_property_access("Some Other Hotel XYZ")
 			raise AssertionError("guard let a restricted user reach another property")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 		# and they can't create a booking at a property they can't see
 		from kamra import api
 		try:
@@ -1265,7 +1304,7 @@ def t24():
 				guest_name="Nope", phone="+91 70000 09999")
 			raise AssertionError("booked at an off-limits property")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 	finally:
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 
@@ -1416,7 +1455,7 @@ def t27():
 		pos.split_order(a["order"], [det_a["items"][0]["row"]])
 		raise AssertionError("split of every line was allowed")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("POS: delivery & takeaway orders, seats, guests, recent bills")
@@ -1442,7 +1481,7 @@ def t28():
 		                 order_type="Delivery")
 		raise AssertionError("delivery without customer accepted")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 	d = pos.create_order(outlet, [{"menu_item": mi, "qty": 2}],
 	                     order_type="Delivery", customer_name="Asha Rao",
 	                     customer_phone="+91 90000 00028",
@@ -1499,7 +1538,7 @@ def t29():
 		pos.mark_nc(o["order"], "")
 		raise AssertionError("NC without authorizer accepted")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 	nc = pos.mark_nc(o["order"], "GM", "regular guest birthday")
 	assert nc["nc"] and nc["order_total"] == 0, nc
 	pos.fire_kot(o["order"])
@@ -1510,7 +1549,7 @@ def t29():
 		pos.pay_order(o["order"], "Cash")
 		raise AssertionError("NC bill accepted a payment")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 	out = pos.deliver_order(o["order"])
 	assert not out["posted_to_folio"], out
 	# undo path exists while a bill is open
@@ -1553,7 +1592,7 @@ def t30():
 		                  str(add_to_date(now_datetime(), hours=2)))
 		raise AssertionError("nameless reservation accepted")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# seating clears the Reserved state
 	pos.set_reservation(r["reservation"], "Seated")
@@ -1584,7 +1623,7 @@ def t31():
 		laundry.save_laundry_rate(P, "Shirt", "Boil", 10)
 		raise AssertionError("bad service accepted")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 	rates = laundry.laundry_rates(P)
 	assert {(r["item_name"], r["service_type"]) for r in rates} >= {
 		("Shirt", "Wash & Iron"), ("Trousers", "Dry Clean")}, rates
@@ -1623,7 +1662,7 @@ def t31():
 			{"item_name": "Cape", "service_type": "Dry Clean", "qty": 1}])
 		raise AssertionError("unpriced item accepted")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 
 	laundry.laundry_status(r["order"], "In Process")
 	laundry.laundry_status(r["order"], "Ready")
@@ -1634,7 +1673,7 @@ def t31():
 		laundry.deliver_laundry(r["order"])
 		raise AssertionError("shortage delivered silently")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 	laundry.return_items(r["order"], {doc.items[1].name: 1})
 	out = laundry.deliver_laundry(r["order"])
 	assert out["posted_to_folio"], out
@@ -1691,7 +1730,7 @@ def t_calendar_night_price():
 		rates.set_night_prices(hotel, [{"room_type": rt, "date": night}], price=4500)
 		raise AssertionError("a price under the hurdle minimum was saved")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	rates.set_night_prices(hotel, [{"room_type": rt, "date": night}], price=5400)
 	assert priced() == 5400, priced()  # the typed price is final
 	rates.set_night_prices(hotel, [{"room_type": rt, "date": night}], percent=10)
@@ -1705,9 +1744,47 @@ def t_calendar_night_price():
 		rates.set_night_prices(P, [{"room_type": RT, "date": night}], price=4500)
 		raise AssertionError("the front desk set a room rate")
 	except frappe.PermissionError:
-		pass
+		pass  # expected refusal
 	finally:
 		frappe.set_user(me)  # nosemgrep: frappe-setuser -- restore the caller
+
+
+@check("revenue: a derived room type follows its parent; early bird comes off each night")
+def t_derived_room_early_bird():
+	from kamra.pricing import quote
+
+	hotel = "EVAL Derived Hotel"
+	if not frappe.db.exists("Property", hotel):
+		frappe.get_doc({
+			"doctype": "Property", "property_name": hotel, "city": "Testville",
+			"gst_mode": "Fixed", "gst_rate_low": 5, "gst_rate_high": 5,
+		}).insert(ignore_permissions=True)
+
+	def room_type(code, **kw):
+		return frappe.get_doc({
+			"doctype": "Room Type", "property": hotel, "room_type_code": code,
+			"room_type_name": f"Derived {code}", "base_price": 4000, "base_occupancy": 2,
+			"adults_capacity": 3, "tax_percent": 5, **kw}).insert(ignore_permissions=True).name
+
+	std = room_type("DST")
+	dlx = room_type("DDX", parent_room_type=std, derived_adjustment_type="Percent",
+	                derived_adjustment_value=25)
+	assert frappe.db.get_value("Room Type", dlx, "base_price") == 5000
+	night = str(add_days(nowdate(), 60))
+	frappe.get_doc({"doctype": "Season", "property": hotel, "room_type": std,
+	                "season_name": "EVAL derived peak", "start_date": night, "end_date": night,
+	                "adjustment_type": "Absolute", "adjustment_value": 6000,
+	                "priority": 10}).insert(ignore_permissions=True)
+
+	def priced(rt, **kw):
+		return quote(hotel, rt, night, str(add_days(night, 1)), 2, 0, **kw)["room_total"]
+
+	assert priced(dlx) == 7500, priced(dlx)  # the parent's 6,000 + 25%
+	frappe.get_doc({"doctype": "Booking Window Discount", "property": hotel, "rule": "Early bird",
+	                "days": 30, "discount_type": "Percent", "value": 10}).insert(ignore_permissions=True)
+	assert priced(dlx) == 6750, priced(dlx)  # booked 60 days ahead: 10% off
+	assert priced(dlx, booked_on=add_days(night, -10)) == 7500  # 10 days ahead: none
+	assert priced(dlx, booking_window=False) == 7500  # the channel push
 
 
 @check("revenue: overbooking allowance, hurdle premium & floor, position briefing")
@@ -1751,7 +1828,7 @@ def t32():
 		book("2031-03-01", "2031-03-02")
 		raise AssertionError("oversell beyond capacity accepted at 0%")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 	# 50% allowance lifts the ceiling to 3
 	frappe.db.set_value("Property", P2, "overbooking_pct", 50)
 	frappe.get_cached_doc("Property", P2)  # refresh cache
@@ -1761,7 +1838,7 @@ def t32():
 		book("2031-03-01", "2031-03-02")
 		raise AssertionError("oversell beyond the allowance accepted")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# demand tier: occupancy is 100%+ on that date -> premium + hurdle bite
 	assert forecast_occupancy(P2, "2031-03-01") >= 100
@@ -1779,7 +1856,7 @@ def t32():
 		api.set_room_rate(P2, rt, "2031-03-01", "2031-03-02", 4500)
 		raise AssertionError("manual rate under the hurdle accepted")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# position briefing: ETA/ETD flow into arrivals/departures + conflicts
 	api.set_stay_times(third.name, "13:00", None)
@@ -1913,7 +1990,7 @@ def t38():
 		pos.recall_prepared(o["order"])
 		raise AssertionError("recall allowed after delivery")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 def _age_ready(order):
@@ -1949,7 +2026,7 @@ def t_kitchen_paid_tickets():
 		pos.recall_prepared(o["order"])
 		raise AssertionError("recall allowed after the ticket left")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("kitchen display: coursing holds & fires, cook's clock starts at fire, allergen alarm")
@@ -2018,7 +2095,7 @@ def t39():
 		pos.fire_kot(o["order"], course="Main")
 		raise AssertionError("re-fired a course that was already away")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# the floor can tell whether anyone has actually picked the ticket up
 	assert not tick["accepted_at"], "ticket accepted before the kitchen touched it"
@@ -2162,7 +2239,7 @@ def t39c():
 		pos.send_round(new.name, [])
 		raise AssertionError("an empty round was sent")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# auto KOT is honoured on the fast path too
 	ra = pos.send_order(auto, [{"menu_item": _mi(auto, "Speed Auto Dal", 90), "qty": 1}], table_no="A9")
@@ -2262,14 +2339,14 @@ def t39d():
 			printing.save_printer(P, bad)
 			raise AssertionError(f"saved a printer with {msg}")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 	try:
 		printing.claim_jobs(frappe.get_doc({"doctype": "Kitchen Printer", "property": P,
 		                                    "printer_name": "Eval IP", "connection": "Direct IP",
 		                                    "ip_address": "127.0.0.1"}).insert(ignore_permissions=True).name)
 		raise AssertionError("a Direct IP printer was claimed by a screen")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# Direct IP: ESC/POS bytes, and an unreachable printer fails over
 	raw = printing.escpos({"outlet": "A", "kot_no": 7, "items": [{"item_name": "Dal", "qty": 2}]})
@@ -2460,7 +2537,7 @@ def t41():
 		                       note="   ")
 		raise AssertionError("a stock take was accepted with no note")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	res = inventory.adjust_stock(P, outlet, [{"ingredient": paneer, "counted_qty": 3.0}],
 	                             note="recount after delivery")
 	assert _bal() == 3.0, _bal()
@@ -2495,7 +2572,7 @@ def t41():
 			inventory.receive_stock(P, outlet, [{"ingredient": paneer, "qty": 1}])
 			raise AssertionError("Front Desk was allowed to receive stock")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 	finally:
 		frappe.set_user(me)  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 
@@ -2524,7 +2601,7 @@ def t_kitchen_stock_pick_and_level():
 		inventory.set_par_level(P, outlet, milk, -1)
 		raise AssertionError("a negative low-stock level was accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("kitchen stock: another property's outlet is refused for receipts, counts, wastage and levels")
@@ -2644,7 +2721,7 @@ def t42():
 			pub.precheckin_upload_id(bad, _id_photo())
 			raise AssertionError(f"upload accepted the token {bad!r}")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 
 	# re-encoding is the boundary: a payload wearing a JPEG's name dies, and
 	# leaves nothing behind
@@ -2654,13 +2731,13 @@ def t42():
 		                         base64.b64encode(b"<?php system($_GET[0]); ?>").decode())
 		raise AssertionError("a PHP payload was stored as an ID")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	assert len(_id_files(res.name)) == before, "a rejected upload still wrote a File"
 	try:
 		pub.precheckin_upload_id(token, "data:image/png;base64," + ("A" * (6 * 1024 * 1024)))
 		raise AssertionError("an oversize photo was stored")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# what we store is a JPEG we wrote, with the guest's home GPS stripped out
 	import io as _io
@@ -2749,7 +2826,7 @@ def t43():
 			api.verify_precheckin(res.name)
 			raise AssertionError("a verified booking was verified twice")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 	finally:
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 
@@ -2758,7 +2835,7 @@ def t43():
 		pub.precheckin_upload_id(token, _id_photo())
 		raise AssertionError("the guest replaced the ID after it was verified")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# looking is not everyone's business
 	frappe.set_user("hk@kamra.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
@@ -2770,7 +2847,7 @@ def t43():
 				getattr(api, fn)(*args)
 				raise AssertionError(f"housekeeping was allowed to call {fn}")
 			except frappe.PermissionError:
-				pass
+				pass  # expected refusal
 	finally:
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 
@@ -2815,7 +2892,7 @@ def t34():
 				id_image="data:text/html;base64,PGI+")
 			raise AssertionError("non-image ID accepted")
 		except frappe.exceptions.ValidationError:
-			pass
+			pass  # expected refusal
 	finally:
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 
@@ -2952,14 +3029,14 @@ def t37():
 		api.add_folio_payment(folio, "Cash", 100, kind="Bribe")
 		raise AssertionError("junk payment kind accepted")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# refunds: reason mandatory, can't exceed what was collected
 	try:
 		api.refund_folio_payment(folio, 5000, "Cash", "too much")
 		raise AssertionError("over-refund accepted")
 	except frappe.exceptions.ValidationError:
-		pass
+		pass  # expected refusal
 	api.refund_folio_payment(folio, 1000, "Cash", "deposit returned")
 	fd = frappe.get_doc("Folio", folio)
 	kinds = {(p.payment_kind, float(p.amount)) for p in fd.payments}
@@ -3222,7 +3299,7 @@ def t47d():
 		loc.verify_tax_id(loc.pack_for(P), P, "29ABCDE1234F1Z5")
 		raise AssertionError("unreleased Kamra Verify ran")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	frappe.conf.kamra_verify_enabled = 1
 
 	# India (EVAL Hotel has no country, so it runs on the India pack)
@@ -3827,7 +3904,7 @@ def t56():
 		bq.negotiate(fn, discount_amount=500000)
 		raise AssertionError("discount exceeded the quote")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("banquet: hourly halls bill real hours, including past midnight")
@@ -3856,7 +3933,7 @@ def t58():
 		bq.set_status(clash, "Confirmed")
 		raise AssertionError("double-booked the hall")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# a tentative hold is a soft hold - it may be sold over
 	bq.set_status(clash, "Tentative")
@@ -3882,12 +3959,12 @@ def t59():
 		bq.set_status(fn, "Completed")   # enquiry → completed skips the work
 		raise AssertionError("illegal transition allowed")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	try:
 		bq.set_status(fn, "Lost")        # no reason
 		raise AssertionError("lost a function without saying why")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	out = bq.set_status(fn, "Lost", reason="Went to a competitor on price")
 	assert out["status"] == "Lost", out
 	assert frappe.db.get_value("Venue Booking", fn, "lost_reason")
@@ -3975,7 +4052,7 @@ def t63():
 		bq.generate_beo(fn)
 		raise AssertionError("issued an event order for an unsold function")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	bq.set_status(fn, "Confirmed")
 	beo = bq.generate_beo(fn)
 	assert beo["header"]["beo_number"], beo["header"]
@@ -4017,7 +4094,7 @@ def t65():
 		doc.save(ignore_permissions=True)
 		raise AssertionError("custom hours accepted with no times")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("banquet: service charge rides the food, not the hall")
@@ -4081,13 +4158,13 @@ def t68():
 		bq.close_out(fn, damage_amount=3000)
 		raise AssertionError("deducted damages with no reason")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	# and you can't keep more than you hold
 	try:
 		bq.close_out(fn, damage_amount=50000, damage_note="everything")
 		raise AssertionError("over-deducted the deposit")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	out = bq.close_out(fn, damage_amount=3000, damage_note="Two chairs",
 	                   pax_actual=118)
@@ -4104,7 +4181,7 @@ def t68():
 		bq.close_out(fn)
 		raise AssertionError("closed out twice")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("banquet: the month grid puts a function in its own session")
@@ -4258,7 +4335,7 @@ def t74():
 		bq.kitchen_indent(fn)
 		raise AssertionError("indented with no menu chosen")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	bq.compose_menu(fn, b["menu"], [{"course": _starter(b), "dish": b["dish_veg"]}])
 	ind = bq.kitchen_indent(fn)
@@ -4682,7 +4759,7 @@ def t85():
 		cm.webhook(connection=conn.name, event="cancel")
 		raise AssertionError("channel webhook accepted with no secret set")
 	except frappe.PermissionError:
-		pass
+		pass  # expected refusal
 
 	blank = frappe._dict(api_username="",
 	                     get_password=lambda *a, **k: "")
@@ -4812,7 +4889,7 @@ def t_group_bill_blocks_last_checkout():
 		api.check_out(last.name, group_bill_override_reason="eval: agent says ok")
 		raise AssertionError("an agent let the group leave unpaid")
 	except frappe.PermissionError:
-		pass
+		pass  # expected refusal
 	finally:
 		frappe.flags.kamra_agent_call = None
 
@@ -4890,7 +4967,7 @@ def t87():
 				run_night_audit(P, bad)
 				raise AssertionError(f"audit closed non-current date {bad}")
 			except frappe.ValidationError:
-				pass
+				pass  # expected refusal
 
 		# the business date may not run ahead of the calendar: once today is
 		# closed (bd -> tomorrow), a second click is refused, not a 2nd night
@@ -4975,7 +5052,7 @@ def t91():
 		staff.save_staff(P, u, "Eval Revenue", json.dumps(["System Manager"]), json.dumps([P]))
 		raise AssertionError("a Hotel Admin granted System Manager")
 	except frappe.PermissionError:
-		pass
+		pass  # expected refusal
 	finally:
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch for an RBAC check
 	st.save_settings(P, "revenue", json.dumps({"overbooking_pct": 0}))
@@ -5255,7 +5332,7 @@ def t98():
 		resolve_room_type(P, "Eval")
 		raise AssertionError("prefix guessed")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	# ambiguous names refuse with both candidates
 	frappe.get_doc({"doctype": "Meal Plan", "property": P, "code": "AP",
 	                "label": "BREAKFAST", "price_per_adult": 350,
@@ -5899,14 +5976,14 @@ def t151():
 			api.set_guest_blacklist(g, 1, "damaged room")
 			raise AssertionError("Front Desk blacklisted a guest")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 	finally:
 		frappe.set_user(me)  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 	try:
 		api.set_guest_blacklist(g, 1, "  ")
 		raise AssertionError("blacklisted without a reason")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	api.set_guest_blacklist(g, 1, "damaged room")
 	assert frappe.db.get_value("Guest", g, ["blacklisted", "blacklist_reason"]) == (1, "damaged room")
 	assert frappe.db.exists("Agent Action Log", {
@@ -5942,7 +6019,7 @@ def t152():
 			api.create_booking(**kw, blacklist_override_reason="regular, settled")
 			raise AssertionError("Front Desk overrode a blacklist")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 	finally:
 		frappe.set_user(me)  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 		frappe.flags.kamra_blacklist_override = None
@@ -6036,12 +6113,12 @@ def t170():
 			api.collect_security_deposit(res.name, bad, "Cash")
 			raise AssertionError("non-positive deposit accepted")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 	try:
 		api.collect_security_deposit(res.name, 100, "Bitcoin")
 		raise AssertionError("unknown payment mode accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("security deposit: withhold posts a damage charge and moves Deposit -> Guest ledger")
@@ -6055,7 +6132,7 @@ def t171():
 			api.withhold_security_deposit(res.name, amt, reason)
 			raise AssertionError(f"withhold {amt}/{reason!r} accepted")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 	st = api.withhold_security_deposit(res.name, 3000, "Broken lamp")
 	assert st["withheld"] == 3000 and st["held"] == 7000, st
 	assert st["status"] == "Withheld", st
@@ -6086,12 +6163,12 @@ def t172():
 		api.check_out(res.name)
 		raise AssertionError("check-out with a held deposit")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	try:
 		api.refund_security_deposit(res.name, 9000)
 		raise AssertionError("refund above the held balance")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	st = api.refund_security_deposit(res.name)
 	assert st["held"] == 0 and st["refunded"] == 7500, st
 	assert st["status"] == "Refunded", st
@@ -6121,7 +6198,7 @@ def t173():
 		api.refund_security_deposit(res.name, 5000)
 		raise AssertionError("refunded a deposit the bill is using")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	# the last 1,000 handed back through the folio's own refund form can't
 	# then be refunded again from the deposit panel
 	api.refund_folio_payment(folio, 1000, "Cash", "deposit change returned")
@@ -6129,7 +6206,7 @@ def t173():
 		api.refund_security_deposit(res.name, 1000)
 		raise AssertionError("deposit refunded twice")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	# the settled bill used the deposit: check-out records it as applied
 	api.check_out(res.name)
 	dep = frappe.get_doc("Security Deposit", {"reservation": res.name})
@@ -6155,7 +6232,7 @@ def t174():
 			api.waive_security_deposit(res.name, "  ")
 			raise AssertionError("waived without a reason")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 		st = api.waive_security_deposit(res.name, "Repeat guest, owner approved")
 		assert st["status"] == "Waived" and st["due"] == 0, st
 		assert deposit_satisfied(res.name)
@@ -6163,7 +6240,7 @@ def t174():
 			api.collect_security_deposit(res.name, 8000, "Cash")
 			raise AssertionError("collected on a waived deposit")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 
 		res2, _f = _dep_stay("E175", "+91 70000 00175")
 		api.collect_security_deposit(res2.name, 8000, "Cash")
@@ -6171,7 +6248,7 @@ def t174():
 			api.waive_security_deposit(res2.name, "changed mind")
 			raise AssertionError("waived a deposit already paid")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 		frappe.set_user("hk@kamra.local")  # nosemgrep: frappe-setuser -- controlled user context switch for an RBAC check
 		try:
 			for fn, args in ((api.withhold_security_deposit, (res2.name, 100, "x")),
@@ -6180,7 +6257,7 @@ def t174():
 					fn(*args)
 					raise AssertionError(f"housekeeping ran {fn.__name__}")
 				except frappe.PermissionError:
-					pass
+					pass  # expected refusal
 		finally:
 			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch for an RBAC check
 	finally:
@@ -6217,7 +6294,7 @@ def t177():
 			                   check_in_time=a, check_out_time=b)
 			raise AssertionError(f"slot {a}-{b} accepted")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 
 
 @check("day use: hourly rate plan quotes by hours, not one full night (#497)")
@@ -6464,7 +6541,7 @@ def t164():
 		br.decline_booking_request(req.name, "Closed for a private event")
 		raise AssertionError("housekeeping declined a booking request")
 	except frappe.PermissionError:
-		pass
+		pass  # expected refusal
 	finally:
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch for an RBAC check
 	out = br.decline_booking_request(req.name, "Closed for a private event")
@@ -6941,7 +7018,7 @@ def t137():
 		city_ledger_settle(acct, owed)
 		raise AssertionError("Front Desk recorded a company payment")
 	except frappe.PermissionError:
-		pass
+		pass  # expected refusal
 	finally:
 		frappe.set_user(me)  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 	_assert_company_ar(acct)
@@ -7083,7 +7160,7 @@ def t182():
 		api.amend_stay(res.name, ci, new_co)
 		raise AssertionError("re-priced without confirm_price")
 	except api.PriceConfirmationRequired:
-		pass
+		pass  # expected refusal
 	assert str(frappe.db.get_value("Reservation", res.name, "check_out_date")) == str(co)
 	out = api.amend_stay(res.name, ci, new_co, confirm_price=1)
 	assert abs(float(out["amount_after_tax"]) - pv["new_amount"]) < 0.01, (out, pv)
@@ -7240,7 +7317,7 @@ def t191():
 		                 order_type="Room Service")
 		raise AssertionError("room service accepted for an empty room")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	assert empty not in [r["room"] for r in pos.in_house_rooms(P)]
 	res, _f = _in_house("Eval Leak RS", "+91 70000 00191", "2037-01-12",
 	                    "2037-01-13", _ledger_room("L192"))
@@ -7252,7 +7329,7 @@ def t191():
 		pos.deliver_order(o["order"])
 		raise AssertionError("room bill delivered with no stay to post to")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	assert pos.pay_order(o["order"], "Cash")["paid"]
 
 
@@ -7269,7 +7346,7 @@ def t192():
 		close_folio(folio)
 		raise AssertionError("closed with a balance")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	frappe.db.set_value("Folio", folio, {"status": "Closed",
 	                                     "invoice_number": "INV-EVAL-LEGACY"})
 	try:
@@ -7568,7 +7645,7 @@ def t206():
 			api.run_night_audit(P, acknowledge=blockers, note="")
 			raise AssertionError("acknowledged without a reason")
 		except frappe.ValidationError:
-			pass
+			pass  # expected refusal
 		return api.run_night_audit(P, acknowledge=blockers, note="Eval: counted in the morning")
 	out = _audit_eval(nowdate(), f"{nowdate()} 23:00", run)
 	assert "open_tills" in out["acknowledged"], out
@@ -7868,7 +7945,7 @@ def t216():
 		quote(P, RT, "2030-02-01", "2030-02-03", 2, 0, pets=1)
 		raise AssertionError("pets quoted at a property that does not allow them")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	set_pets(pets_allowed=1)
 	none = quote(P, RT, "2030-02-01", "2030-02-03", 2, 0)
@@ -8022,7 +8099,7 @@ def t302():
 		            phone="+91 70000 30022")
 		raise AssertionError("walk-in was put in an occupied room")
 	except InventoryRefused:
-		pass
+		pass  # expected refusal
 	out = api.walk_in(P, rt, free, add_days(nowdate(), 1), "Eval Walker Two",
 	                  phone="+91 70000 30023")
 	assert out["room"] == free, out
@@ -8325,7 +8402,7 @@ def t310():
 			api.hk_update_task(insp, "Done")
 			raise AssertionError("an attendant passed an inspection")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 	assert frappe.db.get_value("Housekeeping Task", insp, "status") == "Pending"
 	out = api.hk_update_task(insp, "Done")  # Done on an inspection = Verified
 	assert out["status"] == "Verified", out
@@ -8368,12 +8445,12 @@ def t311():
 			api.hk_assign_task(task, "hk@kamra.local")
 			raise AssertionError("an attendant assigned a task")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 	try:
 		api.hk_assign_task(task, "frontdesk@kamra.local")
 		raise AssertionError("assigned a task to someone who is not housekeeping")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	out = api.hk_assign_task(task, "hk@kamra.local")
 	assert out["assigned_to_user"] == "hk@kamra.local", out
 	with _as_user("hk@kamra.local"):
@@ -8491,7 +8568,7 @@ def t317():
 			api.add_stay_instruction(res, "Housekeeping", "nope")
 			raise AssertionError("an attendant added an instruction")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 		rows = api.stay_instructions(res)
 		assert len(rows) == 2 and rows[0]["department"] == "Housekeeping", rows
 		out = api.set_stay_instruction_status(res, rows[0]["name"], "Done")
@@ -8501,7 +8578,7 @@ def t317():
 		api.add_stay_instruction(res, "Spa", "x")
 		raise AssertionError("unknown department accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	# the booking itself still loads with both rows in its table
 	doc = frappe.get_doc("Reservation", res)
 	assert len(doc.instructions) == 2, doc.instructions
@@ -8528,7 +8605,7 @@ def t318():
 		}).insert(ignore_permissions=True)
 		raise AssertionError("mapped another property's room type")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	frappe.get_doc({
 		"doctype": "Channel Room Mapping", "connection": conn,
 		"room_type": RT, "external_room_id": "ok-318",
@@ -8575,14 +8652,14 @@ def t330():
 		public_api.catalog_index(property_slug="no-such-place")
 		raise AssertionError("an unknown property slug resolved")
 	except frappe.DoesNotExistError:
-		pass
+		pass  # expected refusal
 	# a property off the booking engine is not reachable by its slug
 	frappe.db.set_value("Property", other, "booking_engine_enabled", 0)
 	try:
 		resolve_public_slug("eval-slug-two")
 		raise AssertionError("a property off the booking engine resolved")
 	except frappe.DoesNotExistError:
-		pass
+		pass  # expected refusal
 
 
 @check("banquet: a new enquiry keeps the session it was sold as")
@@ -8610,7 +8687,7 @@ def t331():
 		_function(day_offset=94, session="Midnight Feast")
 		raise AssertionError("an unknown session was accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("banquet: a function ties to a group at its own property, and then posts to its bill")
@@ -8635,7 +8712,7 @@ def t332():
 		bq.link_group(fn, far)
 		raise AssertionError("tied a function to another property's group")
 	except (frappe.ValidationError, frappe.PermissionError):
-		pass
+		pass  # expected refusal
 	out = bq.link_group(fn, gb)
 	assert out["group_booking"] == gb, out
 	assert frappe.db.get_value("Group Booking", gb, "event") == fn
@@ -8657,7 +8734,7 @@ def t332():
 		bq.link_group(fn, None)
 		raise AssertionError("untied a billed function from its group")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 @check("banquet: the bill carries the function's service charge and advance, and later money")
@@ -8706,7 +8783,7 @@ def t333():
 		bq.set_status(fn, "Completed")
 		raise AssertionError("Completed without the close-out")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	bq.record_receipt(fn, 10000, kind="Security Deposit", mode="Cash")
 	out = bq.close_out(fn, pax_actual=110)
 	assert out["status"] == "Completed" and out["refunded"] == 10000, out
@@ -8714,7 +8791,7 @@ def t333():
 		bq.update_function(fn, {"beo_notes": "late change"})
 		raise AssertionError("edited a closed function")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	me = frappe.session.user
 	try:
@@ -8723,14 +8800,14 @@ def t333():
 			bq.reopen_function(fn, "guest disputes covers")
 			raise AssertionError("Front Desk reopened a closed function")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 	finally:
 		frappe.set_user(me)  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 	try:
 		bq.reopen_function(fn, "  ")
 		raise AssertionError("reopened without a reason")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	out = bq.reopen_function(fn, "Guest disputes the cover count")
 	assert out["status"] == "Confirmed", out
 	assert frappe.db.exists("Agent Action Log", {
@@ -8742,7 +8819,7 @@ def t333():
 		bq.close_out(fn, damage_amount=500, damage_note="a glass")
 		raise AssertionError("deducted damages twice")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	out = bq.close_out(fn, pax_actual=105)
 	assert out["status"] == "Completed" and out.get("reclosed"), out
 	assert out["refunded"] == 0, out
@@ -8838,7 +8915,7 @@ def t335():
 		api.save_hurdle_rate(P, 50, premium_pct=5, room_type=far)
 		raise AssertionError("a tier targeted another property's room type")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 # ── go-live data (#228) ─────────────────────────────────────────────────────
@@ -9089,7 +9166,7 @@ def t224():
 				fn(*args)
 				raise AssertionError(f"Front Desk ran {fn.__name__}")
 			except frappe.PermissionError:
-				pass
+				pass  # expected refusal
 	finally:
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- restore eval admin context
 	out = api.create_booking(
@@ -9103,7 +9180,7 @@ def t224():
 		api.add_folio_charge(folio, "Opening Balance", "sneaky", 500)
 		raise AssertionError("an opening balance was hand-posted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 
 # ── company credit control (#238) ───────────────────────────────────────────
@@ -9229,7 +9306,7 @@ def t227():
 			city_ledger_transfer(f, corp, credit_override_reason="desk thinks it's fine")
 			raise AssertionError("Front Desk overrode a credit block")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 		finally:
 			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- restore eval admin context
 		frappe.flags.kamra_agent_call = "MCP"
@@ -9493,7 +9570,7 @@ def t343():
 		api.check_out(res.name)
 		raise AssertionError("checked out onto an invoiced folio")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	frappe.local.message_log = []
 
 
@@ -10261,9 +10338,11 @@ def t_booking_links_open_the_booking():
 	src = pathlib.Path(frappe.get_app_path("kamra")).parent / "frontend" / "src"
 	if not src.exists():
 		return
-	# the bookings screen has no /reservations/<name> page and reads only ?open=
+	# the bookings screen has no /reservations/<name> page; it reads ?open= (one
+	# booking) and the list filters ?status=, ?on=, ?from=, ?to= (Today's tiles)
 	bad = [f"{p.name}: {m}" for p in src.rglob("*.ts*")
-	       for m in re.findall(r"/reservations(?:/\$\{|\?(?!open=)\w+=)", p.read_text(encoding="utf-8"))]
+	       for m in re.findall(r"/reservations(?:/\$\{|\?(?!(?:open|status|on|from|to)=)\w+=)",
+	                           p.read_text(encoding="utf-8"))]
 	assert not bad, bad
 
 
@@ -10876,7 +10955,7 @@ def t_multi_room_booking():
 		public_api.search_stay(P, TUE, WED, rooms=[{"adults": 1}] * 11)
 		raise AssertionError("search_stay allowed 11 rooms")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 
 	# Single-room list treats as single room
 	single = public_api.search_stay(P, TUE, WED, rooms=[{"adults": 2, "children": 0}])
@@ -11259,6 +11338,76 @@ def t387():
 	assert ctx["tax_label"] == "ISS", ctx
 
 
+@check("United States pack: state, county and city lodging tax as own lines, F&B sales tax, long stays exempt")
+def t_united_states_pack():
+	from kamra import api
+	from kamra.api import _apply_country_defaults
+	from kamra.folio import post_room_night
+	from kamra.localization import pack_for, supported_countries
+	from kamra.pricing import quote
+	from kamra.settings import CACHE_KEY, save_settings, settings_schema
+
+	sp = "united_states_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Austin Hotel", "country": "United States",
+		          "city": "Austin", "state": "TX", "rates_include_tax": 0, "room_levy_percent": 0}
+		_apply_country_defaults(values)
+		assert (values["currency"], values["timezone"]) == ("USD", "America/New_York"), values
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 200, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		room = frappe.get_doc({"doctype": "Room", "property": prop.name, "room_type": rt.name,
+		                       "room_number": "101"}).insert(ignore_permissions=True)
+		pack = pack_for(prop.name)
+		assert pack.__name__ == "kamra.localization.united_states", pack.__name__
+		assert "United States" in {row["country"] for row in supported_countries()}
+		# nothing is assumed: a new US property charges no tax until its rates are typed
+		assert quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)["tax_amount"] == 0
+		save_settings(prop.name, "finance", {
+			"us_state_lodging_tax": 6, "us_county_lodging_tax": 2, "us_city_lodging_tax": 7,
+			"us_fnb_sales_tax": 8.25})
+		q = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == 15, q
+		assert round(q["tax_amount"], 2) == 30, q
+		assert pack.fnb_tax_rate(prop.name) == 8.25
+		# a permanent resident (30 nights by default) pays no room tax
+		long = quote(prop.name, rt.name, "2031-06-01", "2031-07-01", 2, 0)
+		assert long["tax_amount"] == 0 and long["nightly"][0]["gst_rate"] == 0, long
+
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "guest": _guest("Eval US", "+1 512 555 0100"),
+			"room_type": rt.name, "room": room.name, "check_in_date": "2031-06-01",
+			"check_out_date": "2031-06-02", "adults": 2, "auto_price": 1,
+		}).insert(ignore_permissions=True)
+		res.status = "Checked In"
+		res.save(ignore_permissions=True)
+		folio = frappe.db.get_value("Folio", {"reservation": res.name, "folio_type": "Guest"})
+		post_room_night(res, "2031-06-01")
+		api.add_folio_charge(folio, "Food & Beverage", "Dinner", 100, gst_rate=pack.fnb_tax_rate(prop.name))
+		inv = api.folio_invoice(folio)
+		parts = {r["rate"]: {p["label"]: round(p["amount"], 2) for p in r["parts"]} for r in inv["tax_summary"]}
+		assert parts[15.0] == {"STATE LODGING TAX": 12, "COUNTY LODGING TAX": 4,
+		                       "CITY LODGING TAX": 14}, parts
+		assert parts[8.25] == {"SALES TAX": 8.25}, parts
+		assert (inv["property"]["tax_label"], inv["property"]["tax_id_label"]) == ("Tax", "EIN"), inv["property"]
+		loc = pack.locale(prop)
+		assert (loc["currency"], loc["currency_symbol"], loc["locale"]) == ("USD", "$", "en-US"), loc
+		# the US rates are offered only to a US property
+		def sections(p):
+			fin = next(m for m in settings_schema(p)["modules"] if m["id"] == "finance")
+			return {sec["id"] for sec in fin["sections"]}
+		assert "us_tax" in sections(prop.name) and "us_tax" not in sections(P)
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.cache().hdel(CACHE_KEY, "EVAL Austin Hotel")
+		frappe.clear_document_cache("Property", "EVAL Austin Hotel")
+
+
 @check("Nicaragua pack: IVA, regional defaults and separate manual INTUR levy")
 def t_nicaragua_pack():
 	from kamra.api import _apply_country_defaults
@@ -11318,6 +11467,66 @@ def t_nicaragua_pack():
 		frappe.clear_document_cache("Property", "EVAL Nicaragua Hotel")
 
 
+@check("Singapore pack: 10% service charge then 9% GST on both, Tax Invoice, posted and invoiced")
+def t_singapore_pack():
+	from kamra import api
+	from kamra.api import _apply_country_defaults
+	from kamra.folio import post_room_night
+	from kamra.localization import invoice_title, pack_for, supported_countries
+	from kamra.pricing import quote
+
+	sp = "singapore_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Singapore Hotel", "country": "Singapore",
+		          "city": "Singapore", "rates_include_tax": 0}
+		_apply_country_defaults(values)
+		assert (values["currency"], values["timezone"]) == ("SGD", "Asia/Singapore"), values
+		assert (values["room_levy_label"], values["room_levy_percent"]) == ("Service charge", 10), values
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		assert prop.room_levy_taxable, "GST applies to the service charge"
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 100, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		room = frappe.get_doc({"doctype": "Room", "property": prop.name, "room_type": rt.name,
+		                       "room_number": "101"}).insert(ignore_permissions=True)
+		pack = pack_for(prop.name)
+		assert pack.__name__ == "kamra.localization.singapore", pack.__name__
+		assert "Singapore" in {row["country"] for row in supported_countries()}
+		q = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == 9 and q["room_levy"] == 10, q
+		# 100 + 10 service charge + 9% GST on 110
+		assert round(q["tax_amount"], 2) == 9.9 and round(q["amount_after_tax"], 2) == 119.9, q
+		assert pack.fnb_tax_rate(prop.name) == 9.0
+
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "guest": _guest("Eval SG", "+65 6123 4567"),
+			"room_type": rt.name, "room": room.name, "check_in_date": "2031-06-01",
+			"check_out_date": "2031-06-02", "adults": 2, "auto_price": 1,
+		}).insert(ignore_permissions=True)
+		res.status = "Checked In"
+		res.save(ignore_permissions=True)
+		folio = frappe.db.get_value("Folio", {"reservation": res.name, "folio_type": "Guest"})
+		post_room_night(res, "2031-06-01")
+		lines = {ln["charge_type"]: ln for ln in api.folio_invoice(folio)["lines"]}
+		assert lines["Room Levy"]["description"].startswith("Service charge"), lines
+		assert (lines["Room Levy"]["amount"], lines["Room Levy"]["gst_rate"]) == (10, 9), lines
+		inv = api.folio_invoice(folio)
+		row = next(r for r in inv["tax_summary"] if r["rate"] == 9)
+		assert round(row["taxable"], 2) == 110 and round(row["total_tax"], 2) == 9.9, row
+		assert [p["label"] for p in row["parts"]] == ["GST"], row
+		assert (inv["property"]["tax_label"], inv["property"]["tax_id_label"]) == ("GST", "GST Reg. No."), inv
+		assert invoice_title(pack) == "Tax Invoice"
+		loc = pack.locale(prop)
+		assert (loc["currency"], loc["currency_symbol"], loc["locale"]) == ("SGD", "S$", "en-SG"), loc
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Singapore Hotel")
+
+
 @check("Philippines pack: 12% VAT, TIN, peso, senior and PWD discount")
 def t_philippines_pack():
 	from decimal import Decimal
@@ -11364,6 +11573,63 @@ def t_philippines_pack():
 		frappe.clear_document_cache("Property", "EVAL Manila Hotel")
 
 
+@check("Vietnam pack: 8% VAT until the end of 2026 then 10%, MST, dong, posted and invoiced")
+def t_vietnam_pack():
+	from kamra import api
+	from kamra.api import _apply_country_defaults
+	from kamra.folio import post_room_night
+	from kamra.localization import pack_for, supported_countries
+	from kamra.pricing import quote
+
+	sp = "vietnam_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Hanoi Hotel", "country": "Vietnam",
+		          "city": "Hanoi", "rates_include_tax": 0, "room_levy_percent": 0}
+		_apply_country_defaults(values)
+		assert (values["currency"], values["timezone"]) == ("VND", "Asia/Ho_Chi_Minh"), values
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 1000000, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		room = frappe.get_doc({"doctype": "Room", "property": prop.name, "room_type": rt.name,
+		                       "room_number": "101"}).insert(ignore_permissions=True)
+		pack = pack_for(prop.name)
+		assert pack.__name__ == "kamra.localization.vietnam", pack.__name__
+		assert "Vietnam" in {row["country"] for row in supported_countries()}
+		# Decree 174/2025: 8% to 31 December 2026, then the statutory 10%
+		assert pack.standard_rate("2026-12-31") == 8 and pack.standard_rate("2027-01-01") == 10
+		vat = float(pack.standard_rate())
+		q = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == vat, q
+		assert round(q["tax_amount"]) == 10000 * vat, q
+		assert pack.fnb_tax_rate(prop.name) == vat
+
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "guest": _guest("Eval VN", "+84 24 3826 0000"),
+			"room_type": rt.name, "room": room.name, "check_in_date": "2031-06-01",
+			"check_out_date": "2031-06-02", "adults": 2, "auto_price": 1,
+		}).insert(ignore_permissions=True)
+		res.status = "Checked In"
+		res.save(ignore_permissions=True)
+		folio = frappe.db.get_value("Folio", {"reservation": res.name, "folio_type": "Guest"})
+		post_room_night(res, "2031-06-01")
+		inv = api.folio_invoice(folio)
+		row = next(r for r in inv["tax_summary"] if r["rate"] == vat)
+		assert round(row["taxable"]) == 1000000 and round(row["total_tax"]) == 10000 * vat, row
+		assert [p["label"] for p in row["parts"]] == ["VAT"], row
+		assert inv["property"]["tax_id_label"] == "Mã số thuế (MST)", inv["property"]
+		loc = pack.locale(prop)
+		assert (loc["currency"], loc["currency_symbol"], loc["locale"]) == ("VND", "₫", "vi-VN"), loc
+		assert "CCCD" in pack.ID_TYPES
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Hanoi Hotel")
+
+
 @check("concurrency: a second booking, villa, OTA delivery, voucher, credit, till and stock count see what the first one wrote")
 def t_concurrency_guards():
 	from frappe.utils import add_days, nowdate
@@ -11404,7 +11670,7 @@ def t_concurrency_guards():
 				stay().insert(ignore_permissions=True)
 				raise AssertionError("the only room was sold twice")
 			except frappe.ValidationError:
-				pass
+				pass  # expected refusal
 			assert frappe.db.count("Reservation", {"property": prop, "status": "Confirmed"}) == 1
 
 			villa = frappe.get_doc({
@@ -11415,7 +11681,7 @@ def t_concurrency_guards():
 				stay(room_type=villa).insert(ignore_permissions=True)
 				raise AssertionError("the villa sold while a member room is occupied")
 			except frappe.ValidationError:
-				pass
+				pass  # expected refusal
 
 			booked = stay(ota_ref="EVAL-OTA-1")
 			# the room is taken; this insert is only to claim the reference,
@@ -11428,7 +11694,7 @@ def t_concurrency_guards():
 				again.insert(ignore_permissions=True)
 				raise AssertionError("the same OTA reference booked twice")
 			except frappe.DuplicateEntryError:
-				pass
+				pass  # expected refusal
 
 			voucher = frappe.get_doc({
 				"doctype": "Discount Voucher", "property": prop, "voucher_code": "ONCE",
@@ -12243,6 +12509,36 @@ def t_no_show_credit():
 			"business_date": saved.business_date,
 			"no_show_charge": saved.no_show_charge})
 
+@check("desk fee choice: cancel and no-show charge one night, nothing, or keep the first night")
+def t_desk_fee_options():
+	from kamra import api, night_audit
+	from kamra.folio import policy_fee
+	ci = "2034-09-01"
+	saved = frappe.db.get_value("Property", P, ["business_date", "no_show_charge"],
+	                            as_dict=True)
+	frappe.db.set_value("Property", P, {"business_date": ci,
+	                                    "no_show_charge": "Full Stay"})
+	try:
+		res = _res(_guest("Eval Fee Opt C", "+91 70000 00541"), ci, "2034-09-04")
+		night = policy_fee(res, "First Night")
+		assert 0 < night < float(res.amount_before_tax), (night, res.amount_before_tax)
+		out = api.cancel_reservation(res.name, fee_option="one_night")
+		assert abs(out["fee"] - night) < 0.01, (out, night)
+		res = _res(_guest("Eval Fee Opt N", "+91 70000 00542"), ci, "2034-09-04")
+		_refused(night_audit.eod_mark_no_show, res.name, fee_option="none")
+		out = night_audit.eod_mark_no_show(res.name, reason="eval", fee_option="none")
+		assert out["fee_amount"] == 0, out
+		res = _res(_guest("Eval Fee Opt K", "+91 70000 00543"), ci, "2034-09-04")
+		night_audit.eod_mark_no_show(res.name, reason="eval", nights="keep_first")
+		rows = frappe.get_all("Folio Charge", {"reservation": res.name},
+		                      ["charge_type", "amount"])
+		assert [(r.charge_type, round(r.amount, 2)) for r in rows] == \
+			[("Room", round(night, 2))], (rows, night)
+	finally:
+		frappe.db.set_value("Property", P, {
+			"business_date": saved.business_date,
+			"no_show_charge": saved.no_show_charge})
+
 @check("POS: the till takes the bill as printed, tax included")
 def t_pos_till_with_tax():
 	from kamra import cashier, pos
@@ -12284,7 +12580,7 @@ def t_pos_outlet_bank_transfer_qris():
 	try:
 		pos._assert_outlet_mode(P, "QRIS")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	else:
 		raise AssertionError("QRIS was accepted at an Indian outlet")
 	pos._assert_outlet_mode(P, "Bank Transfer")
@@ -12318,7 +12614,7 @@ def t_pos_outlet_bank_transfer_qris():
 	try:
 		pos.pay_order(o, "UPI")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	else:
 		raise AssertionError("UPI was accepted at an Indonesian outlet")
 	assert not frappe.db.get_value("POS Order", o, "paid")
@@ -12406,7 +12702,7 @@ def t_capacity_roomless_stays():
 		_stay(RP, villa, vci, vco, name="Villa Second")
 		raise AssertionError("sold the whole villa twice")
 	except InventoryRefused:
-		pass
+		pass  # expected refusal
 	frappe.db.rollback(save_point="eval_villa_twice")
 	assert _left(RP, villa, vci, vco) == 0
 
@@ -12467,7 +12763,7 @@ def t_night_prices_saved_stay():
 		set_stay_prices(res.name, typed)
 		raise AssertionError("a change in the total was saved without the total shown")
 	except PriceConfirmationRequired:
-		pass
+		pass  # expected refusal
 	# a save that carries a total other than the one the preview showed is refused too
 	try:
 		set_stay_prices(res.name, typed, expected_total=pv["new_amount"] + 1)
@@ -12573,13 +12869,13 @@ def t_night_prices_refused():
 		               voucher_code="EVAL10", night_prices=typed)
 		raise AssertionError("a booking with a voucher and typed nights was made")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	assert not frappe.db.exists("Reservation", {"property": P, "check_in_date": ci})
 	try:
 		get_quote(P, RT, ci, co, night_prices=[{"date": co, "price": 120}])
 		raise AssertionError("a night outside the stay was accepted")
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	me = frappe.session.user
 	try:
 		frappe.set_user("frontdesk@kamra.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
@@ -12587,7 +12883,7 @@ def t_night_prices_refused():
 			get_quote(P, RT, ci, co, night_prices=typed)
 			raise AssertionError("Front Desk was allowed to price a night")
 		except frappe.PermissionError:
-			pass
+			pass  # expected refusal
 	finally:
 		frappe.set_user(me)  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 
@@ -12675,7 +12971,7 @@ def t_pos_outlet_levy():
 			"outlet_type": "Restaurant", "gst_rate": 15, "levy_percent": 10,
 		}).insert(ignore_permissions=True)
 	except frappe.ValidationError:
-		pass
+		pass  # expected refusal
 	else:
 		raise AssertionError("a Saudi outlet was allowed a levy")
 
@@ -12920,6 +13216,66 @@ def t_levy_exempt_billed():
 	finally:
 		frappe.db.rollback(save_point=sp)
 		frappe.clear_document_cache("Property", "EVAL Exempt Hotel")
+
+
+@check("a tax-exempt company's stay bills no tax with its reason, and lifting it taxes the same lines again")
+def t_tax_exempt_stay():
+	from kamra.api import _apply_country_defaults, set_tax_exempt
+	from kamra.folio import open_folio, post_room_night
+
+	sp = "tax_exempt_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Tax Exempt Hotel", "country": "India",
+		          "city": "Chennai", "rates_include_tax": 0}
+		_apply_country_defaults(values)
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 4000, "base_occupancy": 2, "adults_capacity": 2,
+		}).insert(ignore_permissions=True)
+		company = frappe.get_doc({"doctype": "Corporate Account",
+		                          "company_name": "EVAL SEZ Unit"}).insert(ignore_permissions=True)
+		set_tax_exempt("Corporate Account", company.name, 1, "SEZ LUT ARN 42")
+		guest = frappe.get_doc({"doctype": "Guest", "first_name": "SEZ Eval"}
+		                       ).insert(ignore_permissions=True)
+		res = frappe.get_doc({
+			"doctype": "Reservation", "property": prop.name, "room_type": rt.name,
+			"guest": guest.name, "company": company.name, "status": "Confirmed",
+			"adults": 2, "check_in_date": "2033-11-10", "check_out_date": "2033-11-12",
+			"tax_exempt": 0})
+		res.flags.allow_past_check_in = True
+		res.insert(ignore_permissions=True)
+		assert res.tax_exempt == 1 and res.tax_exempt_reason == "SEZ LUT ARN 42", res.tax_exempt
+		assert float(res.tax_amount) == 0, res.tax_amount
+		folio = open_folio(res)
+		post_room_night(res, "2033-11-10")
+		post_room_night(frappe.get_doc("Reservation", res.name), "2033-11-11")
+
+		def ledger_gap():
+			doc = frappe.get_doc("Folio", folio)
+			net = frappe.db.sql("""SELECT COALESCE(SUM(debit - credit), 0)
+				FROM `tabFolio Ledger Entry` WHERE folio = %s
+				AND source_doctype = 'Folio Charge'""", folio)[0][0]
+			return doc, abs(float(net) - sum(float(c.total) for c in doc.charges))
+
+		doc, gap = ledger_gap()
+		assert doc.tax_exempt == 1 and float(doc.tax_total) == 0, doc.tax_total
+		assert gap < 0.01, gap
+		total = float(frappe.db.get_value("Reservation", res.name, "amount_after_tax"))
+		assert abs(float(doc.grand_total) - total) < 0.01, (doc.grand_total, total)
+		# the certificate lifts: the same two nights are taxed again
+		set_tax_exempt("Reservation", res.name, 0, "LUT expired")
+		doc, gap = ledger_gap()
+		assert doc.tax_exempt == 0 and float(doc.tax_total) > 0, doc.tax_total
+		assert gap < 0.01, gap
+		res = frappe.get_doc("Reservation", res.name)
+		assert abs(float(doc.grand_total) - float(res.amount_after_tax)) < 0.01, (
+			doc.grand_total, res.amount_after_tax)
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Tax Exempt Hotel")
 
 
 @check("night audit: seeded anomalies are flagged with a reason and rows, and wait for history (#558)")
@@ -13737,6 +14093,193 @@ def t_mcp_hurdle_rates():
 				frappe.delete_doc("Hurdle Rate", hname, force=True, ignore_permissions=True)
 
 
+@check("MCP holiday packages: list and update rates/nights by name or ID")
+def t_mcp_holiday_packages():
+	from kamra.mcp_tools import BY_NAME, IDEMPOTENT, call_tool
+
+	list_spec = BY_NAME["list_holiday_packages"]
+	upd_spec = BY_NAME["update_holiday_package"]
+	assert not list_spec.mutating and upd_spec.mutating
+	assert "update_holiday_package" in IDEMPOTENT
+
+	pkg_name = None
+	try:
+		pkg = frappe.get_doc({
+			"doctype": "Holiday Package",
+			"property": P,
+			"package_name": "Eval Revellion 2036",
+			"room_type": RT,
+			"start_date": "2036-12-30",
+			"end_date": "2037-01-01",
+			"package_nights": 3,
+			"price_2_pax": 2000,
+			"price_3_pax": 2600,
+			"disabled": 0,
+		}).insert(ignore_permissions=True)
+		pkg_name = pkg.name
+
+		listed = call_tool(list_spec, {}, P)
+		assert any(p["name"] == pkg_name for p in listed["packages"]), listed
+
+		res = call_tool(upd_spec, {
+			"package": "Eval Reveillon 2036",
+			"price_2_pax": 2400,
+			"price_3_pax": 3100,
+			"reason": "eval package rate update",
+		}, P)
+		assert res["updated"] and res["package"] == pkg_name, res
+		assert res["after"]["price_2_pax"] == 2400.0 and res["after"]["price_3_pax"] == 3100.0, res
+
+		_refused(call_tool, upd_spec, {"package": pkg_name}, P)
+		_refused(call_tool, upd_spec, {"package": pkg_name, "price_2_pax": -5}, P)
+	finally:
+		if pkg_name and frappe.db.exists("Holiday Package", pkg_name):
+			frappe.delete_doc("Holiday Package", pkg_name, force=True, ignore_permissions=True)
+
+
+# --- desk extras: house accounts and loyalty points (#535) ---
+
+def _guest_ledger(folio):
+	return round(float(frappe.db.sql(
+		"""SELECT COALESCE(SUM(debit - credit), 0) FROM `tabFolio Ledger Entry`
+		   WHERE folio = %s AND ledger = 'Guest'""", folio)[0][0]), 2)
+
+
+def _raises(fn):
+	try:
+		fn()
+	except frappe.ValidationError:
+		frappe.clear_messages()
+		return
+	raise AssertionError("expected a refusal")
+
+
+def _desk_extras_off():
+	from kamra import settings
+	frappe.db.delete("Property Setting", {"property": P, "setting_key": ("in", (
+		"house_accounts_enabled", "loyalty_enabled", "loyalty_points_per_unit",
+		"loyalty_point_value"))})
+	settings.clear_cache(P)
+
+
+@check("House account (#535): a bill with no stay is refused while off, then charges, takes payment, "
+       "keeps the guest ledger equal to its balance and closes with an invoice only when settled")
+def t_house_account_535():
+	from kamra import api, desk_extras
+	_desk_extras_off()
+	try:
+		_raises(lambda: desk_extras.open_house_account(P, "Eval walk-in sale"))
+		_na_setting("house_accounts_enabled", 1)
+		folio = desk_extras.open_house_account(P, "Eval walk-in sale")["folio"]
+		assert frappe.db.get_value("Folio", folio, ["folio_type", "reservation"]) == ("House", None)
+		api.add_folio_charge(folio, "Misc", "Eval souvenir", 250, 0)
+		bal = round(float(frappe.db.get_value("Folio", folio, "balance")), 2)
+		assert bal >= 250, bal
+		assert _guest_ledger(folio) == bal, (_guest_ledger(folio), bal)
+		_raises(lambda: api.close_folio(folio))
+		api.add_folio_payment(folio, "Cash", bal)
+		assert _guest_ledger(folio) == 0, _guest_ledger(folio)
+		assert api.close_folio(folio)["invoice_number"]
+		assert folio not in [f.name for f in desk_extras.house_accounts(P)]
+	finally:
+		_desk_extras_off()
+
+
+@check("Loyalty redeem (#535): points become an allowance with a voucher serial, the guest ledger "
+       "follows the bill, the points leave the balance, and overspending is refused")
+def t_loyalty_redeem_535():
+	from kamra import api, desk_extras
+	_desk_extras_off()
+	try:
+		_na_setting("house_accounts_enabled", 1)
+		_na_setting("loyalty_enabled", 1)
+		_na_setting("loyalty_point_value", 0.5)
+		folio = desk_extras.open_house_account(P, "Eval loyalty guest")["folio"]
+		guest = frappe.get_doc({"doctype": "Guest", "first_name": "Eval Loyalty",
+		                        "phone": "+91 70000 53501"}).insert(ignore_permissions=True).name
+		frappe.db.set_value("Folio", folio, "guest", guest)
+		api.add_folio_charge(folio, "Misc", "Eval spa", 1000, 0)
+		owed = round(float(frappe.db.get_value("Folio", folio, "balance")), 2)
+		_raises(lambda: desk_extras.redeem_points(folio, 10))  # no points yet
+		desk_extras.adjust_points(P, guest, 400, "Eval bonus")
+		out = desk_extras.redeem_points(folio, 300)
+		assert out["amount"] == 150 and out["balance"] == 100, out
+		after = round(float(frappe.db.get_value("Folio", folio, "balance")), 2)
+		assert after == round(owed - 150, 2), (owed, after)
+		assert _guest_ledger(folio) == after, (_guest_ledger(folio), after)
+		assert frappe.db.exists("Folio Charge", {"parent": folio, "charge_type": "Allowance",
+		                                         "allowance_serial": out["serial"]})
+		assert desk_extras.points_balance(P, guest) == 100
+		_raises(lambda: desk_extras.redeem_points(folio, 101))
+		desk_extras.adjust_points(P, guest, 10 ** 6, "Eval top-up")
+		_raises(lambda: desk_extras.redeem_points(folio, int(after * 2) + 2))  # worth more than owed
+	finally:
+		_desk_extras_off()
+
+
+@check("payment link for part of the balance: more than zero, no more than the balance")
+def t_payment_link_amount():
+	from kamra import api
+	name = frappe.db.get_value("Payment Gateway Settings", {"property": P})
+	gw = frappe.get_doc("Payment Gateway Settings", name) if name \
+		else frappe.new_doc("Payment Gateway Settings")
+	gw.update({"property": P, "gateway": "Razorpay", "enabled": 1, "test_mode": 1})
+	gw.save(ignore_permissions=True)
+	_r, folio = _in_house("Eval Link Amount", "+91 70000 05640", "2036-08-01",
+	                      "2036-08-02", _ledger_room("F5640"))
+	api.add_folio_charge(folio, "Laundry", "eval link line", 1000, 0)
+	balance = float(frappe.db.get_value("Folio", folio, "balance"))
+	assert balance >= 1000, balance
+	for bad in (0, -5, balance + 1, "abc"):
+		_refused(api.folio_payment_link, folio, amount=bad)
+	part = api.folio_payment_link(folio, amount=400)
+	assert part["amount"] == 400 and float(frappe.db.get_value(
+		"Folio", folio, "payment_link_amount")) == 400, part
+	assert api.folio_payment_link(folio)["amount"] == balance  # default: the balance
+
+
+@check("void payment: same business day, supervisor, reason, logged, folio/till/ledger reversed; not a link payment")
+def t_void_payment():
+	from kamra import api
+	from kamra.payments import settle_payment_link
+	_r, folio = _in_house("Eval Void Pay", "+91 70000 05641", "2036-08-03",
+	                      "2036-08-04", _ledger_room("F5641"))
+	api.add_folio_charge(folio, "Laundry", "eval void pay line", 1000, 0)
+	before = float(frappe.db.get_value("Folio", folio, "balance"))
+	api.add_folio_payment(folio, "Cash", 500, kind="Payment")
+	pay = frappe.get_doc("Folio", folio).payments[-1].name
+	# a desk user is no supervisor: refused without one approving
+	with _as_user(FD):
+		_refused(api.void_folio_payment, folio, pay, "typed twice",
+		         exc=frappe.PermissionError, contains="SUPERVISOR_REQUIRED")
+	_refused(api.void_folio_payment, folio, pay, "  ", contains="reason")
+	out = api.void_folio_payment(folio, pay, "typed twice")
+	doc = frappe.get_doc("Folio", folio)
+	rev = next(p for p in doc.payments if p.name == out["void"])
+	assert rev.refund_of == pay and float(rev.amount) == -500 and rev.mode == "Cash" \
+		and rev.payment_kind == "Payment" and rev.reference.startswith("VOID:"), rev.as_dict()
+	assert abs(float(doc.balance) - before) < 0.01, (doc.balance, before)
+	_assert_folio_on_ledger(folio)
+	assert frappe.db.exists("Agent Action Log", {
+		"action_type": "void_payment", "reference_name": folio})
+	_refused(api.void_folio_payment, folio, pay, "again", contains="already")
+	# an advance already applied to the stay comes back off the guest's ledger
+	api.add_folio_payment(folio, "UPI", 300, kind="Advance")
+	adv = frappe.get_doc("Folio", folio).payments[-1].name
+	api.void_folio_payment(folio, adv, "wrong guest")
+	assert abs(float(frappe.db.get_value("Folio", folio, "balance")) - before) < 0.01
+	_assert_folio_on_ledger(folio)
+	# money a gateway captured is refunded, never voided
+	settle_payment_link(folio, "plink_EVALVOID", 200)
+	link_row = frappe.get_doc("Folio", folio).payments[-1].name
+	_refused(api.void_folio_payment, folio, link_row, "wrong", contains="Refund it")
+	# after night audit closed the day: refund instead
+	api.add_folio_payment(folio, "Card", 100, kind="Payment")
+	old = frappe.get_doc("Folio", folio).payments[-1].name
+	frappe.db.set_value("Folio Payment", old, "posting_date", "2000-01-01")
+	_refused(api.void_folio_payment, folio, old, "late", contains="Night audit")
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -13752,10 +14295,10 @@ def execute():
 	frappe.db.savepoint("eval_start")
 	try:
 		RT, ROOM = setup()
-		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t3i, t3j, t4,
+		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t_occupancy_lead_time, t3i, t3j, t4,
 		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t_crs_search_currency, t_crs_trip_total, t_trip_advance_rounding, t25, t26, t27, t28,
-		           t29, t30, t31, t32, t_calendar_night_price, t33,
+		           t29, t30, t31, t32, t_calendar_night_price, t_derived_room_early_bird, t33,
 		           t34, t35, t36, t37, t38, t_kitchen_paid_tickets,
 		           t39, t39b, t39c, t39d, t40, t41,
 		           t42, t43, t44, t45, t46, t47,
@@ -13783,9 +14326,9 @@ def execute():
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
-		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_nicaragua_pack,
-		           t_philippines_pack, t_voucher_levy_bill,
-		           t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
+		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack,
+		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill, t_house_account_535, t_loyalty_redeem_535,
+		           t_singapore_pack, t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,
 		           t_ar_reverse_payment, t_ar_agent_payment_confirm, t_ar_received_dispute_aging,
@@ -13793,14 +14336,14 @@ def execute():
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld,
 		           t_capacity_roomless_stays,
-		           t_mcp_transfer, t_no_show_credit, t_pos_till_with_tax,
+		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
 		           t_night_prices_saved_stay, t_change_booking_guest,
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,
 		           t_night_prices_refused, t_folio_no_close_in_house,
-		           t_extra_guest_tax_inside, t_rates_include_levy, t_charged_night_levy, t_levy_exempt_billed, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
+		           t_extra_guest_tax_inside, t_rates_include_levy, t_charged_night_levy, t_levy_exempt_billed, t_tax_exempt_stay, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
 		           t_audit_anomalies, t_early_arrival_check_in,
 		           t_ota_contact_never_drops_booking, t_card_network, t_card_network_agent_paths,
 		           t_menu_modifiers, t_kitchen_stock_pick_and_level, t_banquet_issue_indent,
@@ -13811,7 +14354,7 @@ def execute():
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
-		           t_mcp_hurdle_rates):
+		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
