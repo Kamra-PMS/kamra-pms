@@ -20,6 +20,7 @@ from kamra.folio import VOUCHER_ON_LEVY
 USER_KEY = "kamra_bill_levy_combined"
 
 _PERCENT = re.compile(r"(\d+(?:\.\d+)?)%")
+_ORDER = re.compile(r"\(([^()]+)\)")
 _SPLIT = " · split"
 # a fixed or per-person levy: there is no percentage to print beside its total
 _FIXED = "fixed"
@@ -47,8 +48,9 @@ def levy_totals(folio, prop) -> dict | None:
 	don't share one, on lists what the levy was charged on. subtotal is
 	everything else on the bill."""
 	found = {}  # charge row -> (label, percent, what it was charged on)
+	bills = _food_bills(folio)
 	for c in folio.charges:
-		line = _levy_line(c, prop)
+		line = _levy_line(c, prop, bills)
 		if line:
 			found[c.name] = line
 	# the reversal of a café or banquet service charge goes with that line
@@ -74,7 +76,8 @@ def levy_totals(folio, prop) -> dict | None:
 		if charged_on:
 			kind, name = charged_on
 			if kind == "room":
-				group["nights"].add(name)
+				# a group master carries many stays' nights: one per stay and date
+				group["nights"].add((c.get("reservation") or folio.reservation, name))
 			else:
 				group["items"][charged_on] = group["items"].get(charged_on, 0) + 1
 
@@ -96,12 +99,12 @@ def levy_totals(folio, prop) -> dict | None:
 	        "subtotal": float(Decimal(str(folio.charges_total or 0)) - levied)}
 
 
-def _levy_line(c, prop) -> tuple | None:
+def _levy_line(c, prop, bills) -> tuple | None:
 	"""(levy name, percent, what it was charged on) when this line is a levy or
 	a share of one; None for every other line."""
 	from kamra.pricing import levy_is_percent
 
-	name = prop.get("room_levy_label") or "Levy"
+	name = prop.get("room_levy_label") or "Room levy"  # as folio._post_room_levy
 	text = c.description or ""
 	if c.charge_type == "Room Levy":
 		head, _sep, rest = text.partition(" · ")
@@ -114,7 +117,7 @@ def _levy_line(c, prop) -> tuple | None:
 	if c.charge_type == "Discount" and text.startswith(VOUCHER_ON_LEVY):
 		return name, None, None
 	if c.charge_type == "Food & Beverage":
-		return _banquet_service_charge(c) or _cafe_service_charge(c)
+		return _banquet_service_charge(c, bills[1]) or _cafe_service_charge(c, bills[0])
 	return None
 
 
@@ -129,13 +132,31 @@ def _unsplit(text: str) -> str:
 	return text
 
 
-def _cafe_service_charge(c) -> tuple | None:
+def _food_bills(folio) -> tuple[dict, dict]:
+	"""The café orders and functions the food lines on this bill may name, read
+	once for the whole bill: ({order: bill}, {function: service charge %})."""
+	orders, functions = set(), set()
+	for c in folio.charges:
+		if c.charge_type == "Food & Beverage":
+			orders.update(_ORDER.findall(c.description or ""))
+			ref = _banquet_ref(c)
+			if ref:
+				functions.add(ref[0])
+	pos = {b.name: b for b in frappe.get_all(
+		"POS Order", filters={"name": ("in", list(orders))},
+		fields=["name", "outlet", "levy_label", "levy_percent"])} if orders else {}
+	venue = dict(frappe.get_all(
+		"Venue Booking", filters={"name": ("in", list(functions))},
+		fields=["name", "service_charge_percent"], as_list=True)) if functions else {}
+	return pos, venue
+
+
+def _cafe_service_charge(c, orders) -> tuple | None:
 	"""A café bill put on a room posts its service charge as a food line, worded
 	by POSOrder. The line is matched against what that bill would have written."""
 	text = c.description or ""
-	for order in re.findall(r"\(([^()]+)\)", text):
-		bill = frappe.db.get_value(
-			"POS Order", order, ["outlet", "levy_label", "levy_percent"], as_dict=True)
+	for order in _ORDER.findall(text):
+		bill = orders.get(order)
 		if not bill:
 			continue
 		where = bill.outlet.split("-")[-1]
@@ -145,17 +166,27 @@ def _cafe_service_charge(c) -> tuple | None:
 	return None
 
 
-def _banquet_service_charge(c) -> tuple | None:
+def _banquet_ref(c) -> tuple | None:
+	"""(function, label) a food line may be the service charge of; label is
+	None when its key says so."""
+	key = c.get("idempotency_key") or ""
+	if key.startswith("banquet:") and key.endswith(":service-charge"):
+		return key.split(":")[1], None
+	function, _sep, label = _unsplit(c.description or "").partition(" · ")
+	if not label or not _PERCENT.search(label):
+		return None
+	return function, label
+
+
+def _banquet_service_charge(c, functions) -> tuple | None:
 	"""The service charge line of a function's bill. Moving or splitting it drops
 	its key, so the wording banquet.post_to_folio gave it counts as well."""
 	key = c.get("idempotency_key") or ""
-	if key.startswith("banquet:") and key.endswith(":service-charge"):
-		function = key.split(":")[1]
-	else:
-		function, _sep, label = _unsplit(c.description or "").partition(" · ")
-		if not label or not _PERCENT.search(label):
-			return None
-	percent = flt(frappe.db.get_value("Venue Booking", function, "service_charge_percent"))
+	ref = _banquet_ref(c)
+	if not ref:
+		return None
+	function, label = ref
+	percent = flt(functions.get(function))
 	if not percent:
 		return None
 	if not key.endswith(":service-charge"):

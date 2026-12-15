@@ -10,8 +10,8 @@ from kamra import banquet as bq
 from kamra import bill_levy
 from kamra import pos
 from kamra.api import add_folio_charge, create_booking, folio_invoice, void_folio_charge
-from kamra.folio import (VOUCHER_ON_LEVY, open_folio, post_room_night, split_charge,
-                         transfer_charge)
+from kamra.folio import (VOUCHER_ON_LEVY, move_charges, open_folio, post_room_night,
+                         split_charge, transfer_charge)
 from kamra.localization import pack_for
 from kamra.tests.audit_fixtures import make_guest, make_reservation
 from kamra.tests.fixtures import PROPERTY, build, enquiry
@@ -118,6 +118,23 @@ class TestBillLevyTotal(BillTotalCase):
 		self.assertEqual(len(levies), 5)
 		self.assertAlmostEqual(total["amount"], sum(flt(r.amount) for r in levies), places=6)
 		self.assertEqual(total["on"], [ROOM_2, item("Airport pickup")])
+
+	def test_two_stays_nights_on_one_bill_are_counted_apart(self):
+		"""A group master carries its members' nights: the same dates of two
+		rooms are four nights, not two."""
+		prop, rt, _mp = self.hotel()
+		folios = []
+		for _ in range(2):
+			res = self.book(prop, rt, None, 0)
+			frappe.db.set_value("Reservation", res.name, "status", "Checked In")
+			res = frappe.get_doc("Reservation", res.name)
+			folios.append(open_folio(res))
+			self.nights(res)
+		master, member = (frappe.get_doc("Folio", f) for f in folios)
+		# as routing does: the member's levy lines land on the master, keeping their stay
+		move_charges(member, master, [r.name for r in self.levy_lines(member.name)])
+		[total] = folio_invoice(master.name)["levy_total"]["totals"]
+		self.assertEqual(total["on"], [{"kind": "room", "nights": 4}])
 
 	def test_an_exempt_stay_prints_as_before(self):
 		prop, res, folio = self.stay()
