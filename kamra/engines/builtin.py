@@ -108,6 +108,7 @@ def _rate_for_night(
 	return Recommendation(
 		subject=f"{room_type.name}:{day}",
 		confidence=round(0.5 + 0.3 * min(1.0, strength) + 0.2 * closeness, 2),
+		hold=not rail,  # no Rate Guardrail bounds this night: a person decides
 		reason=_("{0} is {1}% full on {2}: {3} {4} from {5} to {6}.").format(
 			property,
 			f"{occ:g}",

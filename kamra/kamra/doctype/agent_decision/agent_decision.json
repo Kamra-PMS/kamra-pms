@@ -56,13 +56,13 @@
    "search_index": 1
   },
   {
-   "description": "Engine, subject and the recommended action: the same recommendation is recorded once",
+   "description": "Engine, subject and the recommended action: the same recommendation is recorded once while it stands",
    "fieldname": "subject_key",
    "fieldtype": "Data",
    "hidden": 1,
    "label": "Subject key",
    "read_only": 1,
-   "unique": 1
+   "search_index": 1
   },
   {
    "fieldname": "column_break_a",
@@ -175,7 +175,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-14 10:00:00.000000",
+ "modified": "2026-12-15 10:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Agent Decision",

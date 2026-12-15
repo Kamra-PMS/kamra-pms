@@ -103,9 +103,21 @@ def may_act(engine: Engine, mode: str, threshold: float, confidence: float) -> b
 # ------------------------------------------------------------------ running
 
 
+# a recommendation whose last record ended so is recorded again when it comes back
+RETRY_STATUSES = ("Failed", "Superseded")
+
+
+def paused(property: str) -> bool:
+	"""The property's kill switch (Settings, Property, Built-in engines)."""
+	from kamra.settings import get_setting
+
+	return bool(get_setting(property, "agent_engines_paused"))
+
+
 def _key(engine: Engine, rec: Recommendation) -> str:
-	"""The same recommendation is recorded once: a rejected one does not come
-	back, and a changed one (another room, another price) is a new decision."""
+	"""The same recommendation is recorded once while it stands: a rejected
+	one does not come back, a failed or superseded one may, and a changed one
+	(another room, another price) is a new decision."""
 	digest = hashlib.sha256(json.dumps(rec.action, sort_keys=True, default=str).encode()).hexdigest()
 	return f"{engine.id}:{rec.subject[:100]}:{digest[:12]}"
 
@@ -175,7 +187,7 @@ def run_engine(property: str, engine_id: str) -> dict:
 	engine = get_engine(engine_id)
 	cfg = engine_config(property, engine_id)
 	counts = {"recommended": 0, "executed": 0, "failed": 0}
-	if cfg["mode"] == "off":
+	if cfg["mode"] == "off" or paused(property):
 		return counts
 	with act_as(AGENT_EMAIL):
 		recs = engine.recommend(property)
@@ -183,12 +195,21 @@ def run_engine(property: str, engine_id: str) -> dict:
 	for rec in recs:
 		key = _key(engine, rec)
 		fresh.add(key)
-		if frappe.db.exists(DOCTYPE, {"subject_key": key}):
+		if frappe.db.exists(DOCTYPE, {"subject_key": key, "status": ("not in", RETRY_STATUSES)}):
 			continue
-		name = _record(property, engine, cfg, rec, key)
-		counts["recommended"] += 1
-		if may_act(engine, cfg["mode"], cfg["threshold"], rec.confidence):
-			counts["executed" if execute(name) != "Failed" else "failed"] += 1
+		# one recommendation that breaks must not roll back the others: an
+		# action that committed (apply_allocation does) would be left Pending
+		savepoint = "adr_" + frappe.generate_hash(length=8)
+		frappe.db.savepoint(savepoint)
+		try:
+			name = _record(property, engine, cfg, rec, key)
+			counts["recommended"] += 1
+			if not rec.hold and may_act(engine, cfg["mode"], cfg["threshold"], rec.confidence):
+				counts["executed" if execute(name) != "Failed" else "failed"] += 1
+		except Exception:
+			_rollback_to(savepoint)
+			frappe.log_error(f"Engine {engine.id} failed on {rec.subject} at {property}", "Agent engines")
+			counts["failed"] += 1
 	_supersede(property, engine, fresh)
 	return counts
 
@@ -197,6 +218,8 @@ def run_all() -> dict:
 	"""Hourly: every engine that is not off, at every property."""
 	out = {}
 	for property in frappe.get_all("Property", filters={"disabled": 0}, pluck="name"):
+		if paused(property):
+			continue
 		for engine_id in ENGINES:
 			if engine_config(property, engine_id)["mode"] == "off":
 				continue

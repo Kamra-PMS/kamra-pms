@@ -169,6 +169,15 @@ def _refuse_agent_identity() -> None:
 		             frappe.PermissionError)
 
 
+def _refuse_money_without_rates(decision: str) -> None:
+	"""Approving or undoing a price is setting a rate: checked here, so a
+	refusal leaves the decision as it was instead of marking it Failed."""
+	from kamra.rates import _can_set_rates
+
+	if frappe.db.get_value("Agent Decision", decision, "risk") == "money" and not _can_set_rates():
+		frappe.throw(_("Only someone who may set rates decides on a price."), frappe.PermissionError)
+
+
 @frappe.whitelist()
 @require_perm("Agent Decision", "view_decisions")
 def engine_settings(property: str) -> dict:
@@ -231,6 +240,7 @@ def run_engines(property: str, engine: str | None = None) -> dict:
 	let each act as far as its mode allows."""
 	from kamra.engines import ENGINES, engine_config, get_engine, run_engine
 
+	_refuse_agent_identity()
 	ids = [get_engine(engine).id] if engine else list(ENGINES)
 	return {i: run_engine(property, i) for i in ids if engine_config(property, i)["mode"] != "off"}
 
@@ -244,6 +254,7 @@ def decide(decision: str, approve: int = 1, note: str = "") -> dict:
 
 	_refuse_agent_identity()
 	if cint(approve):
+		_refuse_money_without_rates(decision)
 		engines.execute(decision, approver=frappe.session.user)
 	else:
 		engines.reject(decision, note)
@@ -258,5 +269,6 @@ def reverse_decision(decision: str) -> dict:
 	from kamra import engines
 
 	_refuse_agent_identity()
+	_refuse_money_without_rates(decision)
 	engines.reverse(decision)
 	return decision_detail(decision)

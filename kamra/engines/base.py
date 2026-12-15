@@ -23,6 +23,7 @@ class Recommendation:
 	action: dict  # what apply() gets
 	source_rows: list[dict]  # [{doctype, name}] the engine read
 	inputs: dict = field(default_factory=dict)  # the numbers behind the reason
+	hold: bool = False  # True: waits for a person whatever the mode
 
 
 @dataclass(frozen=True)

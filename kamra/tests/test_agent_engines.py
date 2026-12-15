@@ -178,6 +178,16 @@ class EngineTestCase(AuditTestCase):
 		self.assertGreater(rec.action["price"], rec.inputs["current_rate"])
 		self.assertLessEqual(rec.action["price"], 1050)
 		self.assertIn({"doctype": "Rate Guardrail", "name": rec.inputs["guardrail"]}, rec.source_rows)
+		self.assertFalse(rec.hold)
+
+	def test_a_price_with_no_guardrail_waits_for_a_person(self):
+		make_reservation(PROP, self.rt, d(1), d(2))  # 100% that night, confident
+		self.mode("demand_rate", "autopilot", 0.0)
+		out = engines.run_engine(PROP, "demand_rate")
+		self.assertEqual((out["executed"], out["failed"]), (0, 0))
+		self.assertGreater(out["recommended"], 0)
+		self.assertEqual({r.status for r in self.decisions("demand_rate")}, {"Pending"})
+		self.assertFalse(self.calendar_price(d(1)))
 
 	def test_money_below_the_floor_waits_even_on_autopilot(self):
 		with self.fake("demand_rate", self.price_rec(1100, confidence=0.7)):
@@ -226,6 +236,25 @@ class EngineTestCase(AuditTestCase):
 			engines.reverse(row.name)
 		self.assertEqual(float(self.calendar_price(d(1))), 1234)
 
+	def test_a_failed_recommendation_comes_back(self):
+		self.guardrail(500, 1200)
+		with self.fake("demand_rate", self.price_rec(5000)):
+			self.mode("demand_rate", "autopilot", 0.5)
+			self.assertEqual(engines.run_engine(PROP, "demand_rate")["failed"], 1)
+			self.mode("demand_rate", "manual")
+			self.assertEqual(engines.run_engine(PROP, "demand_rate")["recommended"], 1)
+		self.assertEqual(sorted(r.status for r in self.decisions("demand_rate")), ["Failed", "Pending"])
+
+	def test_a_money_decision_needs_the_right_to_set_rates(self):
+		with self.fake("demand_rate", self.price_rec(1100)):
+			self.mode("demand_rate", "manual")
+			engines.run_engine(PROP, "demand_rate")
+		[row] = self.decisions("demand_rate")
+		self.as_user(DESK)
+		with self.assertRaises(frappe.PermissionError):
+			agents_api.decide(row.name)
+		self.assertEqual(agents_api.decision_detail(row.name)["status"], "Pending")
+
 	# -- guests ----------------------------------------------------------------
 
 	def winback_rec(self) -> Recommendation:
@@ -266,6 +295,33 @@ class EngineTestCase(AuditTestCase):
 		self.assertEqual((out["status"], out["decided_by"]), ("Approved", DESK))
 		self.assertEqual(frappe.db.get_value("Guest Outreach", {"guest": rec.subject}, "approved_by"), DESK)
 
+	# -- failures and the kill switch ---------------------------------------------
+
+	def test_one_broken_recommendation_leaves_the_others(self):
+		res = make_reservation(PROP, self.rt, TODAY, d(2))
+		real = ENGINES["room_allocation"].recommend(PROP)
+		broken = Recommendation(
+			subject="broken", confidence=1.0, reason="", action={}, source_rows=[source("Room", self.room)]
+		)
+		with self.fake("room_allocation", *real, broken):
+			self.mode("room_allocation", "suggest", 0.0)
+			out = engines.run_engine(PROP, "room_allocation")
+		self.assertEqual(out, {"recommended": 1, "executed": 1, "failed": 1})
+		self.assertEqual([r.status for r in self.decisions("room_allocation")], ["Executed"])
+		self.assertEqual(frappe.db.get_value("Reservation", res.name, "room"), self.room)
+
+	def test_paused_engines_do_nothing(self):
+		from kamra.settings import clear_cache, write_kv
+
+		res = make_reservation(PROP, self.rt, TODAY, d(2))
+		self.mode("room_allocation", "autopilot", 0.0)
+		write_kv(PROP, "agent_engines_paused", 1)
+		clear_cache(PROP)
+		self.assertTrue(engines.paused(PROP))
+		self.assertEqual(engines.run_engine(PROP, "room_allocation")["recommended"], 0)
+		self.assertEqual(self.decisions("room_allocation"), [])
+		self.assertFalse(frappe.db.get_value("Reservation", res.name, "room"))
+
 	# -- the record and who decides -----------------------------------------------
 
 	def test_a_decision_needs_a_reason_and_source_rows(self):
@@ -283,6 +339,11 @@ class EngineTestCase(AuditTestCase):
 			).insert(ignore_permissions=True)
 		with self.assertRaises(frappe.ValidationError):
 			frappe.get_doc({**base, "reason": "why", "source_rows": "[]"}).insert(ignore_permissions=True)
+
+	def test_an_ai_agent_never_runs_the_engines(self):
+		self.as_user(AGENT)
+		with self.assertRaises(frappe.PermissionError):
+			agents_api.run_engines(PROP)
 
 	def test_an_ai_agent_never_decides_and_the_desk_never_sets_modes(self):
 		make_reservation(PROP, self.rt, TODAY, d(2))
