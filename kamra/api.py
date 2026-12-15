@@ -7875,6 +7875,9 @@ def move_reservation(reservation: str, new_room: str,
 				"reservation": doc.name, "room": old_room,
 				"status": ("not in", ["Delivered", "Cancelled"])}):
 			frappe.db.set_value("POS Order", order, "room", new_room)
+		# so does a room check the desk asked for before check-out
+		from kamra.room_assets import follow_room_move
+		follow_room_move(doc)
 	from kamra.savings import log_action
 	note = f"{old_room} → {new_room}"
 	if new_type and new_type != old_type:
@@ -10712,8 +10715,10 @@ def group_detail(group_booking: str):
 	rooms_total = sum(max(per_type.get(t, 0), live.get(t, 0))
 	                  for t in set(per_type) | set(live))
 	from kamra.business_date import get_business_date
+	from kamra.settings import get_setting
 	return {
 		"business_date": get_business_date(gb.property),
+		"room_check_before_checkout": cint(get_setting(gb.property, "hk_room_check_before_checkout", 0)),
 		"group": {
 			"rooms_total": rooms_total,
 			"name": gb.name, "group_name": gb.group_name,

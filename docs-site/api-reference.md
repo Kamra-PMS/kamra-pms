@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **669 endpoints**, generated from the source
+the UI and the AI use. **670 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -4795,6 +4795,18 @@ It shows on the phone as a task; asking twice keeps the one task.
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+
+### `kamra.room_assets.group_room_checks`
+
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+Ask for a room check on the group's rooms in house (the ones picked on
+the rooming list, or all) before a group check-out.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `group_booking` | yes |  |
+| `reservations` | no | `None` |
 
 ### `kamra.room_assets.stay_asset_check`
 

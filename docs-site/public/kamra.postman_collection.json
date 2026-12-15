@@ -11298,6 +11298,43 @@
      }
     },
     {
+     "name": "group_room_checks",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.room_assets.group_room_checks",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.room_assets.group_room_checks"
+       ]
+      },
+      "description": "Ask for a room check on the group's rooms in house (the ones picked on\nthe rooming list, or all) before a group check-out.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"group_booking\": \"<group_booking>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "stay_asset_check",
      "request": {
       "method": "POST",

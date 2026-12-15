@@ -27,7 +27,7 @@ import re
 
 import frappe
 from frappe import _
-from frappe.utils import add_to_date, cint, flt, now_datetime, nowdate
+from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime, nowdate
 
 from kamra.authz import assert_property_access, require_perm
 
@@ -651,10 +651,15 @@ def room_check_required(res) -> bool:
 
 def _counted_today(res) -> bool:
 	"""A count made earlier in a longer stay, or in the room the guest has
-	since moved out of, says nothing about the room now."""
+	since moved out of, says nothing about the room now. Nor does one made
+	before the desk last asked."""
+	since = f"{nowdate()} 00:00:00"
+	asked = frappe.get_all("Housekeeping Task", pluck="creation", order_by="creation desc", limit=1,
+	                       filters={"reservation": res.name, "task_type": ROOM_CHECK})
+	if asked:
+		since = max(get_datetime(since), get_datetime(asked[0]))
 	return bool(frappe.db.exists("Room Asset Count", {
-		"reservation": res.name, "room": res.room,
-		"counted_on": (">=", f"{nowdate()} 00:00:00")}))
+		"reservation": res.name, "room": res.room, "counted_on": (">=", since)}))
 
 
 def _can_skip() -> bool:
@@ -687,12 +692,14 @@ def pending_room_check(res) -> dict | None:
 		return None
 	return {"message": _("Housekeeping has not checked the room yet. Ask for a room check, "
 	                     "and check out once it is saved."),
-	        "request": _request_state(res.name)}
+	        "request": _request_state(res.name, res.room)}
 
 
-def _open_checks(reservation: str) -> list[str]:
-	return frappe.get_all("Housekeeping Task", pluck="name", order_by="creation desc", filters={
-		"reservation": reservation, "task_type": ROOM_CHECK, "status": ("in", ["Pending", "In Progress"])})
+def _open_checks(reservation: str, room: str | None = None) -> list[str]:
+	filters = {"reservation": reservation, "task_type": ROOM_CHECK, "status": ("in", ["Pending", "In Progress"])}
+	if room:
+		filters["room"] = room
+	return frappe.get_all("Housekeeping Task", pluck="name", order_by="creation desc", filters=filters)
 
 
 def _asking_stay(room: str, task: str | None = None) -> str | None:
@@ -717,8 +724,24 @@ def close_room_checks(reservation: str) -> None:
 		doc.save(ignore_permissions=True)
 
 
-def _request_state(reservation: str) -> dict | None:
-	open_ = _open_checks(reservation)
+def follow_room_move(res) -> None:
+	"""The guest moved after asking (move_reservation): the request follows to
+	the new room, for anyone to take, or closes when that room has nothing to
+	count."""
+	if not room_check_required(res):
+		return close_room_checks(res.name)
+	for name in _open_checks(res.name):
+		if frappe.db.get_value("Housekeeping Task", name, "room") != res.room:
+			doc = frappe.get_doc("Housekeeping Task", name)
+			doc.update({"room": res.room, "status": "Pending",
+			            "assigned_to_user": None, "assignment_status": None})
+			doc.save(ignore_permissions=True)
+
+
+def _request_state(reservation: str, room: str) -> dict | None:
+	"""The open request for the room the guest is in now. One left on another
+	room has not been asked of this room."""
+	open_ = _open_checks(reservation, room)
 	if not open_:
 		return None
 	t = frappe.db.get_value("Housekeeping Task", open_[0],
@@ -740,20 +763,38 @@ def request_room_check(reservation: str):
 	assert_property_access(res.property)
 	if not room_check_required(res):
 		frappe.throw(_("No room check is needed for this stay."))
-	asked = _open_checks(res.name)
-	for name in asked:
-		if frappe.db.get_value("Housekeeping Task", name, "room") != res.room:
-			# the guest moved after asking: the request follows, for anyone to take
-			doc = frappe.get_doc("Housekeeping Task", name)
-			doc.update({"room": res.room, "status": "Pending",
-			            "assigned_to_user": None, "assignment_status": None})
-			doc.save(ignore_permissions=True)
-	if not asked:
-		frappe.get_doc({
-			"doctype": "Housekeeping Task", "property": res.property, "room": res.room,
-			"reservation": res.name, "task_type": ROOM_CHECK, "priority": "Urgent", "status": "Pending",
-		}).insert(ignore_permissions=True)
-	return _request_state(res.name)
+	_ask(res)
+	return _request_state(res.name, res.room)
+
+
+def _ask(res) -> bool:
+	"""One open Room Check task for the stay's room; True when made now."""
+	follow_room_move(res)
+	if _open_checks(res.name):
+		return False
+	frappe.get_doc({
+		"doctype": "Housekeeping Task", "property": res.property, "room": res.room,
+		"reservation": res.name, "task_type": ROOM_CHECK, "priority": "Urgent", "status": "Pending",
+	}).insert(ignore_permissions=True)
+	return True
+
+
+def ask_if_waiting(reservation: str) -> bool:
+	"""Automatic check-out left a stay for its room check: ask housekeeping,
+	so the next run can check it out. True when asked now."""
+	res = frappe.db.get_value("Reservation", reservation,
+	                          ["name", "property", "room", "status"], as_dict=True)
+	return bool(res and room_check_required(res) and not _counted_today(res) and _ask(res))
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "check_in_out")
+def group_room_checks(group_booking: str, reservations=None):
+	"""Ask for a room check on the group's rooms in house (the ones picked on
+	the rooming list, or all) before a group check-out."""
+	from kamra.api import _each_room, _group_rooms
+	return _each_room(_group_rooms(group_booking, reservations, ("Checked In",)),
+	                  lambda r: request_room_check(r.name))
 
 
 # ── at checkout ──────────────────────────────────────────────────────────────
@@ -787,7 +828,7 @@ def stay_asset_check(reservation: str):
 			or not (res.room and _on_sheet(res.room)):
 		return {"enabled": False}
 	required = room_check_required(res)
-	asked = {"required": required, "request": _request_state(res.name) if required else None,
+	asked = {"required": required, "request": _request_state(res.name, res.room) if required else None,
 	         "can_skip": required and _can_skip()}
 	name = _stay_count(res)
 	if required and not _counted_today(res):

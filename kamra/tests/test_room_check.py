@@ -197,8 +197,48 @@ class TestRoomCheck(RoomAssetsTestCase):
 
 	def test_a_request_follows_a_room_move(self):
 		self.on()
-		ra.request_room_check(self.res)
-		r102 = self.move_to_102()
 		task = ra.request_room_check(self.res)["task"]
-		self.assertEqual(frappe.db.get_value("Housekeeping Task", task, "room"), r102)
+		api.hk_claim_task(task)
+		api.move_reservation(self.res, self.r102, reason="test")
+		self.assertEqual(frappe.db.get_value("Housekeeping Task", task, "room"), self.r102)
 		self.assertEqual(len(self.tasks()), 1)
+		state = ra.stay_asset_check(self.res)["request"]
+		self.assertEqual((state["task"], state["status"]), (task, "Waiting"))  # for anyone to take
+		ra.record_room_count(self.r102, {i: q for i, q in ra._quantities(PROP_A)[self.r102].items() if q})
+		ra.assert_room_checked(frappe.get_doc("Reservation", self.res), None)
+
+	def test_a_request_left_on_another_room_is_not_asked(self):
+		self.on()
+		ra.request_room_check(self.res)
+		self.move_to_102()  # a move that went round move_reservation
+		self.assertIsNone(ra.stay_asset_check(self.res)["request"])
+		self.assertIsNone(api.checkout_context(self.res)["room_check"]["request"])
+
+	def test_a_count_before_the_request_is_not_enough(self):
+		self.on()
+		name = ra.record_room_count(self.r101, self.full())["count"]
+		frappe.db.set_value("Room Asset Count", name, "counted_on",
+		                    frappe.utils.add_to_date(frappe.utils.now_datetime(), minutes=-5))
+		ra.request_room_check(self.res)  # the desk asks again: the earlier count is stale
+		self.assert_blocked()
+
+	def test_group_rooms_can_be_asked_together(self):
+		self.on()
+		gb = frappe.get_doc({"doctype": "Group Booking", "property": PROP_A, "group_name": "Room check group",
+		                     "check_in_date": d(-1), "check_out_date": d(1)}).insert(ignore_permissions=True)
+		frappe.db.set_value("Reservation", self.res, "group_booking", gb.name)
+		out = ra.group_room_checks(gb.name, [self.res])["results"]
+		self.assertEqual([r["reservation"] for r in out], [self.res])
+		self.assertNotIn("error", out[0])
+		self.assertEqual(len(self.tasks()), 1)
+
+	def test_auto_check_out_asks_housekeeping(self):
+		self.on()
+		frappe.db.set_value("Property", PROP_A, "auto_check_out", 1)
+		prev = frappe.flags.allow_unsettled_checkout
+		frappe.flags.allow_unsettled_checkout = True
+		self.addCleanup(frappe.flags.__setitem__, "allow_unsettled_checkout", prev)
+		out_day = datetime.fromisoformat(f"{frappe.utils.getdate(d(1))} 12:00:00")
+		auto_check_out_for_property(PROP_A, out_day)
+		auto_check_out_for_property(PROP_A, out_day)  # asked once, not every run
+		self.assertEqual([t["status"] for t in self.tasks()], ["Pending"])

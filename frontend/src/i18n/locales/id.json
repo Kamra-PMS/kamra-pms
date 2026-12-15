@@ -8287,5 +8287,8 @@
   "What the front desk needs from housekeeping before a guest leaves.": "Yang dibutuhkan front desk dari housekeeping sebelum tamu pergi.",
   "The front desk asks housekeeping to count the room's items from the check-out screen, and the guest cannot be checked out until the count is saved. Only rooms on the Room Assets sheet are asked for. Automatic check-out waits for the count too.": "Front desk meminta housekeeping menghitung barang kamar dari layar check-out, dan tamu belum bisa check-out sampai hitungan disimpan. Hanya kamar yang ada di daftar Room Assets yang diminta. Check-out otomatis juga menunggu hitungan itu.",
   "Room Check": "Pemeriksaan Kamar",
-  "Count room items": "Hitung barang kamar"
+  "Count room items": "Hitung barang kamar",
+  "Ask housekeeping to check {v0} room(s) before check-out?": "Minta housekeeping memeriksa {v0} kamar sebelum check-out?",
+  "Request room checks ({v0})": "Minta pemeriksaan kamar ({v0})",
+  "room checks requested": "pemeriksaan kamar diminta"
 }
