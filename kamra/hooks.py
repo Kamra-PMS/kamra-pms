@@ -389,7 +389,11 @@ for _dt, _events in {
 		doc_events[_dt][_event] = ([_have] if _have else []) + [f"kamra.notifications.{_fn}"]
 doc_events["Kamra Notification"] = {"after_insert": "kamra.realtime.notify"}
 # switching an account off ends all its sessions, from any path (bench, jobs, import)
-doc_events.setdefault("User", {})["on_update"] = "kamra.session_guard.end_sessions_if_disabled"
+_user = doc_events.setdefault("User", {})
+for _event, _fn in (("on_update", "end_sessions_if_disabled"), ("on_trash", "end_sessions_of_deleted_user")):
+	_current = _user.get(_event) or []
+	_user[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [f"kamra.session_guard.{_fn}"]
+del _user, _event, _fn, _current
 # a masked guest phone or email saved back keeps the stored one
 doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
 
