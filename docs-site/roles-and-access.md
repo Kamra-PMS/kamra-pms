@@ -1,5 +1,7 @@
 # Roles and access
 
+To sign staff in with your company's accounts, see [Single sign-on](/single-sign-on).
+
 Kamra uses Frappe's own permission system. A role is a normal Frappe
 **Role**. What a role may do is set in **Role Permission Manager**, the
 same screen every Frappe app uses. Nothing about access is hidden in code

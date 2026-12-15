@@ -23,6 +23,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import validate_email_address
 
 from kamra.authz import IT_ADMIN, require_perm, restricted_properties
+from kamra.sso import password_login_off
 
 ROLES = (
 	("Hotel Admin", "Hotel Admin",
@@ -303,7 +304,8 @@ def save_staff(property: str, email: str, full_name: str, roles, properties=None
 		frappe.get_doc({"doctype": "User Permission", "user": email, "allow": "Property",
 		                "for_value": p, "apply_to_all_doctypes": 1}).insert(ignore_permissions=True)
 
-	if not exists and str(send_welcome).lower() in ("1", "true"):
+	# the welcome mail is a set-your-password link: none where passwords are off
+	if not exists and str(send_welcome).lower() in ("1", "true") and not password_login_off():
 		user.send_welcome_mail_to_user()
 
 	after = {"roles": want_roles, "properties": want_props, "enabled": user.enabled}

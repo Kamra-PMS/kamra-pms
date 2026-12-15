@@ -7968,5 +7968,9 @@
   "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "El huésped solo dio un número de habitación y un apellido, no su enlace de estancia. Llame a la habitación para confirmar el pedido antes de cargarlo a la habitación.",
   "Room charge needs the guest's stay link": "El cargo a la habitación requiere el enlace de estancia del huésped",
   "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "Desactivado: un huésped también puede pedir a su habitación con el número de habitación y el apellido. El TPV marca esos pedidos como no verificados, para que el personal llame a la habitación antes de cargarlos. Activado: los pedidos a la habitación solo llegan desde el enlace de estancia del huésped.",
-  "To order to your room, open this menu from your stay page, or ask the staff.": "Para pedir a su habitación, abra este menú desde su página de estancia o pregunte al personal."
+  "To order to your room, open this menu from your stay page, or ask the staff.": "Para pedir a su habitación, abra este menú desde su página de estancia o pregunte al personal.",
+  "Sign in with {name}": "Iniciar sesión con {name}",
+  "Password sign-in is turned off on this site.": "El inicio de sesión con contraseña está desactivado en este sitio.",
+  "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "El inicio de sesión con contraseña está desactivado y no hay otra forma de entrar configurada. Pregunte a su administrador.",
+  "Other ways to sign in": "Otras formas de iniciar sesión"
 }

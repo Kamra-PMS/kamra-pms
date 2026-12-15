@@ -7931,5 +7931,9 @@
   "Drop": "हटाएं",
   "Why (optional): booked elsewhere, no answer…": "कारण (वैकल्पिक): कहीं और बुक किया, जवाब नहीं…",
   "Drop enquiry": "पूछताछ हटाएं",
-  "Room enquiries": "कमरा पूछताछ"
+  "Room enquiries": "कमरा पूछताछ",
+  "Sign in with {name}": "{name} से साइन इन करें",
+  "Password sign-in is turned off on this site.": "इस साइट पर पासवर्ड से साइन इन बंद है।",
+  "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "पासवर्ड से साइन इन बंद है और साइन इन का कोई दूसरा तरीका सेट नहीं है। अपने एडमिनिस्ट्रेटर से पूछें।",
+  "Other ways to sign in": "साइन इन के अन्य तरीके"
 }

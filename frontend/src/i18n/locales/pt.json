@@ -7968,5 +7968,9 @@
   "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "O hóspede informou apenas o número do quarto e o sobrenome, não o link da estadia. Ligue para o quarto para confirmar o pedido antes de lançá-lo no quarto.",
   "Room charge needs the guest's stay link": "A cobrança no quarto exige o link da estadia do hóspede",
   "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "Desligado: o hóspede também pode pedir para o quarto com o número do quarto e o sobrenome. O PDV marca esses pedidos como não verificados, para que a equipe ligue para o quarto antes de cobrar. Ligado: pedidos para o quarto só chegam pelo link da estadia do hóspede.",
-  "To order to your room, open this menu from your stay page, or ask the staff.": "Para pedir para o seu quarto, abra este menu pela página da sua estadia ou fale com a equipe."
+  "To order to your room, open this menu from your stay page, or ask the staff.": "Para pedir para o seu quarto, abra este menu pela página da sua estadia ou fale com a equipe.",
+  "Sign in with {name}": "Entrar com {name}",
+  "Password sign-in is turned off on this site.": "A entrada com senha está desativada neste site.",
+  "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "A entrada com senha está desativada e não há outra forma de entrar configurada. Fale com o seu administrador.",
+  "Other ways to sign in": "Outras formas de entrar"
 }
