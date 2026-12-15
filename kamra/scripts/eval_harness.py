@@ -5468,9 +5468,18 @@ def t97():
 	# the copilot's chat path writes its audit line
 	from kamra import assistant
 	before = frappe.db.count("Agent Action Log", {"action_type": "copilot_create_booking"})
-	assistant._run_tool("create_booking", {
+	held = assistant._run_tool("create_booking", {
 		"guest_name": "Eval Chat Guest", "room_type": "EVL",
 		"check_in_date": "2031-05-01", "check_out_date": "2031-05-02"}, P)
+	assert held["status"] == "awaiting_confirmation", held  # chat books only on Confirm
+	assert frappe.db.count("Agent Action Log", {"action_type": "copilot_create_booking"}) == before
+	frappe.flags.kamra_chat_confirmed = True
+	try:
+		assistant._run_tool("create_booking", {
+			"guest_name": "Eval Chat Guest", "room_type": "EVL",
+			"check_in_date": "2031-05-01", "check_out_date": "2031-05-02"}, P)
+	finally:
+		frappe.flags.kamra_chat_confirmed = False
 	assert frappe.db.count("Agent Action Log", {"action_type": "copilot_create_booking"}) == before + 1
 
 	# a row that can't validate is retried minimally and reported, not dropped
@@ -5566,8 +5575,12 @@ def t103():
 	args = {"guest_name": "Eval Chat Retry", "room_type": "EVL",
 	        "check_in_date": "2031-09-01", "check_out_date": "2031-09-02"}
 	before = frappe.db.count("Agent Action Log", {"action_type": "copilot_create_booking"})
-	first = assistant._run_tool("create_booking", dict(args), P)
-	again = assistant._run_tool("create_booking", dict(args), P)
+	frappe.flags.kamra_chat_confirmed = True  # as if staff pressed Confirm each time
+	try:
+		first = assistant._run_tool("create_booking", dict(args), P)
+		again = assistant._run_tool("create_booking", dict(args), P)
+	finally:
+		frappe.flags.kamra_chat_confirmed = False
 	assert again["reservation"] == first["reservation"] and again.get("duplicate_of_recent"), again
 	assert frappe.db.get_value("Reservation", first["reservation"], "source") == "AI Agent"
 	assert frappe.db.count("Agent Action Log", {

@@ -174,17 +174,24 @@ def _guarded_adapter():
 	return Adapter()
 
 
-def safe_post(url: str, **kwargs):
-	"""requests.post for a URL that passed validate_target_url, refusing a
+def safe_request(method: str, url: str, **kwargs):
+	"""requests.request for a URL that passed validate_target_url, refusing a
 	connect that lands on a non-public address (DNS rebinding)."""
 	import requests
 	if _allow_private():
-		return requests.post(url, **kwargs)
+		return requests.request(method, url, **kwargs)
 	with requests.Session() as s:
+		# a proxy from HTTP(S)_PROXY would be what we connect to, not the
+		# target: the guard can't see the real address, so no proxies here
+		s.trust_env = False
 		adapter = _guarded_adapter()
 		s.mount("http://", adapter)
 		s.mount("https://", adapter)
-		return s.post(url, **kwargs)
+		return s.request(method, url, **kwargs)
+
+
+def safe_post(url: str, **kwargs):
+	return safe_request("POST", url, **kwargs)
 
 
 def validate_target_url(url: str | None) -> str:

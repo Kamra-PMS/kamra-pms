@@ -1314,6 +1314,15 @@
 "Revenue Manager",
 "System Manager"
 ],
+"assistant.confirm_action": [
+"Administrator",
+"Finance",
+"Front Desk",
+"Hotel Admin",
+"Night Auditor",
+"Revenue Manager",
+"System Manager"
+],
 "assistant.create_conversation": [
 "Administrator",
 "Finance",

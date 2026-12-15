@@ -1025,31 +1025,29 @@ def _save_id_image(guest: str, data_url: str,
 	"""Store a guest document (ID or address proof) as a PRIVATE file
 	attached to their profile (upload or camera capture). Replaces any
 	earlier copy in the same slot; deleted at checkout under
-	Verify & Discard."""
-	import base64
-	import re as _re
-	m = _re.match(r"^data:image/(jpeg|jpg|png|webp);base64,(.+)$",
-	              data_url or "", _re.S)
-	if not m:
-		frappe.throw("The ID photo must be a JPEG, PNG or WebP image.")
-	if len(m.group(2)) > 8_000_000:  # ~6 MB decoded
-		frappe.throw("The ID photo is too large - please retake it.")
-	content = base64.b64decode(m.group(2))
+	Verify & Discard. Goes through id_documents' decode + re-encode, so what
+	lands on disk is a plain JPEG we wrote, without EXIF/GPS."""
+	from kamra.id_documents import _decode, _sanitise
+
+	content = _sanitise(_decode(data_url))
 	# replace, never accumulate: one current ID document per guest
 	for f in frappe.get_all("File", filters={
 			"attached_to_doctype": "Guest", "attached_to_name": guest,
 			"attached_to_field": field}, pluck="name"):
-		frappe.delete_doc("File", f, force=True, ignore_permissions=True)
-	ext = "jpg" if m.group(1) in ("jpeg", "jpg") else m.group(1)
-	fdoc = frappe.get_doc({
-		"doctype": "File",
-		"file_name": f"{'address' if field == 'address_proof_file' else 'id'}-{guest}.{ext}",
-		"attached_to_doctype": "Guest",
-		"attached_to_name": guest,
-		"attached_to_field": field,
-		"is_private": 1,
-		"content": content,
-	}).insert(ignore_permissions=True)
+		frappe.delete_doc("File", f, force=True, ignore_permissions=True,
+		                  delete_permanently=True)
+	# owned by the agent, as in precheckin_upload_id: File.has_permission
+	# short-circuits True for doc.owner
+	with act_as(GUEST_AGENT):
+		fdoc = frappe.get_doc({
+			"doctype": "File",
+			"file_name": f"{'address' if field == 'address_proof_file' else 'id'}-{guest}.jpg",
+			"attached_to_doctype": "Guest",
+			"attached_to_name": guest,
+			"attached_to_field": field,
+			"is_private": 1,
+			"content": content,
+		}).insert(ignore_permissions=True)
 	return fdoc.file_url
 
 

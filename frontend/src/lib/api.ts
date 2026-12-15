@@ -1919,7 +1919,8 @@ export const banquet = {
 export interface ChatMsg {
   role: "user" | "assistant"
   content: string
-  actions?: { tool: string; ok: boolean }[]
+  /** pending: proposed, runs only when the user presses Confirm */
+  actions?: { tool: string; ok: boolean; pending?: boolean }[]
   /** Stays and quotes the turn touched (kamra.assistant._turn_cards). */
   cards?: import("../components/AgentCards").AgentCard[]
   /** Tap answers under a guided question (components/AgentGuide). */
