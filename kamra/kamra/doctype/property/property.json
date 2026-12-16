@@ -889,7 +889,8 @@
    "app_booking_engine": 1,
    "app_admin": 1,
    "view_modules": 1,
-   "view_settings": 1
+   "view_settings": 1,
+   "app_phones": 1
   },
   {
    "create": 1,
@@ -924,7 +925,8 @@
    "app_booking_engine": 1,
    "app_admin": 1,
    "view_modules": 1,
-   "view_settings": 1
+   "view_settings": 1,
+   "app_phones": 1
   },
   {
    "email": 1,
@@ -947,7 +949,8 @@
    "app_events": 1,
    "app_finance": 1,
    "view_modules": 1,
-   "view_settings": 1
+   "view_settings": 1,
+   "app_phones": 1
   },
   {
    "email": 1,
@@ -969,7 +972,8 @@
    "app_fnb": 1,
    "app_finance": 1,
    "view_modules": 1,
-   "view_settings": 1
+   "view_settings": 1,
+   "app_phones": 1
   },
   {
    "email": 1,
@@ -1046,7 +1050,8 @@
    "app_front_desk": 1,
    "app_finance": 1,
    "view_modules": 1,
-   "view_dashboard": 1
+   "view_dashboard": 1,
+   "app_phones": 1
   },
   {
    "read": 1,

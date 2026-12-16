@@ -13,7 +13,8 @@ import frappe
 
 WATCHED = {"Kamra Notification", "Reservation", "Folio", "Room", "Housekeeping Task",
            "Venue Booking", "Group Booking", "POS Order", "Service Ticket",
-           "Laundry Order", "Agent Action Log"}
+           "Laundry Order", "Agent Action Log",
+           "Phone Extension", "Wake-up Call", "Phone Call", "Phone Emergency Call"}
 
 
 def who(user: str | None) -> str:

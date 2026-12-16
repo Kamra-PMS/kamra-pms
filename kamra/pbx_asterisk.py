@@ -1,0 +1,191 @@
+"""The Asterisk connector for hotel phones (kamra.pbx), over ARI - Asterisk's
+REST interface - on the hotel's own network.
+
+What Kamra gives Asterisk:
+    - a room or staff extension: PJSIP auth, aor and endpoint objects through
+      ARI's dynamic configuration (`/asterisk/config/dynamic/res_pjsip/...`),
+      kept in Asterisk's own database so they survive a restart; the
+      endpoint's fixed options come from the Phone System record;
+    - what the dialplan decides with: global variables KAMRA_LEVEL_<ext>
+      (call permission 0-3), KAMRA_DND_<ext> (1/0), KAMRA_GROUP_<ext> (rooms
+      of one booking share it), KAMRA_DEPT_<ext> (a department's dial string),
+      KAMRA_EMERGENCY (the emergency numbers as an alternation, 9999|112) and
+      KAMRA_ROOM_TO_ROOM (Same booking | Allow | Deny);
+    - a wake-up attempt: an originate of Local/<ext>@kamra-wakeup, which rings
+      the room and reports the result to kamra.pbx_api.wakeup_result.
+
+The dialplan that reads these, reports finished calls and emergency calls,
+and the Asterisk files it needs are in docs-site/phones-asterisk/.
+"""
+
+from __future__ import annotations
+
+import re
+
+import requests
+
+from kamra.pbx import ExtensionLine, PbxAdapter, PbxResult, PropertyLine, RoomLine, WakeupRing
+
+TIMEOUT = 10
+DEFAULT_ENDPOINT_OPTIONS = (
+	"context=kamra-phones\n"
+	"disallow=all\n"
+	"allow=opus,ulaw,alaw\n"
+	"webrtc=yes\n"
+	"dtls_auto_generate_cert=yes"
+)
+# what an extension number may be: ARI resource names and dialplan variable names use it as is
+EXTENSION_RE = re.compile(r"^[0-9]{1,10}$")
+
+
+class AsteriskError(Exception):
+	pass
+
+
+class AsteriskAdapter(PbxAdapter):
+	key = "asterisk"
+	label = "Asterisk (ARI)"
+
+	# --- transport -------------------------------------------------------------------------------
+
+	def _base(self) -> str:
+		url = (self.system.url if self.system else "") or ""
+		if not url.startswith(("http://", "https://")):
+			raise AsteriskError("The Phone System has no ARI address (http://<asterisk>:8088/ari).")
+		return url.rstrip("/")
+
+	def _auth(self):
+		user = self.system.username or ""
+		password = self.system.get_password("password", raise_exception=False) or ""
+		return (user, password)
+
+	def _req(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
+		try:
+			r = requests.request(method, self._base() + path, params=params, json=body, auth=self._auth(),
+			                     timeout=TIMEOUT)
+		except requests.RequestException as exc:
+			raise AsteriskError(f"Asterisk did not answer: {exc.__class__.__name__}") from exc
+		if r.status_code >= 400:
+			raise AsteriskError(f"Asterisk refused {method} {path.split('?')[0]}: {r.status_code} {r.text[:200]}")
+		return r.json() if r.content and "json" in r.headers.get("Content-Type", "") else None
+
+	def _var(self, name: str, value) -> None:
+		self._req("POST", "/asterisk/variable", params={"variable": name, "value": "" if value is None else str(value)})
+
+	def _object(self, kind: str, ext: str, fields: list[tuple[str, str]]) -> None:
+		self._req("PUT", f"/asterisk/config/dynamic/res_pjsip/{kind}/{ext}",
+		          body={"fields": [{"attribute": a, "value": v} for a, v in fields]})
+
+	def _endpoint_options(self) -> list[tuple[str, str]]:
+		text = (self.system.endpoint_options if self.system else "") or DEFAULT_ENDPOINT_OPTIONS
+		out = []
+		for row in text.splitlines():
+			if "=" in row and not row.strip().startswith(";"):
+				k, v = row.split("=", 1)
+				out.append((k.strip(), v.strip()))
+		return out
+
+	def _account(self, ext: str, name: str, secret: str) -> None:
+		"""The extension's SIP account: auth, aor, endpoint. Without a secret
+		the account is left as it is (made by hand on the phone system)."""
+		if not secret:
+			return
+		self._object("auth", ext, [("auth_type", "userpass"), ("username", ext), ("password", secret)])
+		self._object("aor", ext, [("max_contacts", "5"), ("remove_existing", "yes"), ("qualify_frequency", "30")])
+		shown = name.replace('"', "'")
+		self._object("endpoint", ext, [*self._endpoint_options(), ("auth", ext), ("aors", ext),
+		                               ("callerid", f'"{shown}" <{ext}>')])
+
+	def _run(self, what: str, fn) -> PbxResult:
+		try:
+			fn()
+		except AsteriskError as exc:
+			return PbxResult(False, self.key, f"{what}: {exc}")
+		return PbxResult(True, self.key, f"{what}: applied")
+
+	@staticmethod
+	def _check(ext: str):
+		if not EXTENSION_RE.match(ext or ""):
+			raise AsteriskError(f"extension {ext!r} must be digits only")
+
+	# --- the seam --------------------------------------------------------------------------------
+
+	def apply_room(self, line: RoomLine) -> PbxResult:
+		def go():
+			self._check(line.extension)
+			self._account(line.extension, line.display_name, line.secret)
+			if not line.secret:  # a hand-made account still shows the right name
+				self._var(f"KAMRA_NAME_{line.extension}", line.display_name)
+			self._var(f"KAMRA_LEVEL_{line.extension}", line.level)
+			self._var(f"KAMRA_DND_{line.extension}", 1 if line.dnd else 0)
+			self._var(f"KAMRA_GROUP_{line.extension}", line.room_group or line.extension)
+			self._var(f"KAMRA_MWI_{line.extension}", 1 if line.message_waiting else 0)
+		return self._run(f"Room {line.room_number}", go)
+
+	def apply_extension(self, line: ExtensionLine) -> PbxResult:
+		def go():
+			self._check(line.extension)
+			if line.kind == "Department":
+				members = [m for m in line.members if EXTENSION_RE.match(m or "")]
+				dial = "&".join(f"PJSIP/{m}" for m in members) if line.enabled else ""
+				self._var(f"KAMRA_DEPT_{line.extension}", dial)
+				self._var(f"KAMRA_DEPT_ORDER_{line.extension}",
+				          ",".join(members) if line.ring_strategy == "In order" and line.enabled else "")
+				return
+			self._account(line.extension, line.display_name, line.secret if line.enabled else "")
+			self._var(f"KAMRA_LEVEL_{line.extension}", line.level if line.enabled else 0)
+			self._var(f"KAMRA_DND_{line.extension}", 0)
+			self._var(f"KAMRA_GROUP_{line.extension}", "staff")
+		return self._run(f"Extension {line.extension}", go)
+
+	def remove_extension(self, property: str, extension: str) -> PbxResult:
+		def go():
+			self._check(extension)
+			for kind in ("endpoint", "aor", "auth"):
+				try:
+					self._req("DELETE", f"/asterisk/config/dynamic/res_pjsip/{kind}/{extension}")
+				except AsteriskError as exc:
+					if " 404 " not in str(exc):
+						raise
+			for var in ("LEVEL", "DND", "GROUP", "MWI", "NAME", "DEPT", "DEPT_ORDER"):
+				self._var(f"KAMRA_{var}_{extension}", "")
+		return self._run(f"Extension {extension} removed", go)
+
+	def apply_property(self, line: PropertyLine) -> PbxResult:
+		def go():
+			numbers = [n for n in line.emergency_numbers if re.fullmatch(r"[0-9]{2,8}", n)]
+			self._var("KAMRA_EMERGENCY", "|".join(numbers))
+			self._var("KAMRA_ROOM_TO_ROOM", line.room_to_room)
+		return self._run("Property", go)
+
+	def ring_wakeup(self, ring: WakeupRing) -> PbxResult:
+		def go():
+			self._check(ring.extension)
+			self._req("POST", "/channels", params={
+				"endpoint": f"Local/{ring.extension}@kamra-wakeup", "context": "kamra-wakeup-hold",
+				"extension": "s", "priority": 1, "timeout": ring.ring_seconds + 15, "callerId": "Wake-up call",
+			}, body={"variables": {"__KAMRA_WAKEUP": ring.wakeup, "__KAMRA_RING": str(ring.ring_seconds)}})
+		return self._run(f"Wake-up call to {ring.extension}", go)
+
+	def status(self, property: str) -> dict:
+		try:
+			rows = self._req("GET", "/endpoints/PJSIP") or []
+		except AsteriskError:
+			return {}
+		return {r.get("resource"): {"online": r.get("state") == "online", "in_call": bool(r.get("channel_ids"))}
+		        for r in rows if isinstance(r, dict)}
+
+	def health(self, property: str) -> PbxResult:
+		try:
+			info = self._req("GET", "/asterisk/info") or {}
+		except AsteriskError as exc:
+			return PbxResult(False, self.key, str(exc))
+		version = (info.get("system") or {}).get("version", "")
+		return PbxResult(True, self.key, f"Asterisk {version} answers".strip(), data=info.get("status") or {})
+
+	def started_at(self, property: str) -> str:
+		try:
+			info = self._req("GET", "/asterisk/info") or {}
+		except AsteriskError:
+			return ""
+		return str((info.get("status") or {}).get("startup_time") or "")

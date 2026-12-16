@@ -9864,6 +9864,33 @@ def t352():
 	assert _in_house_stay(P, room, None)[1] == res.name
 
 
+@check("hotel phones: an answered outside call is priced from the rates and posted once to the stay as "
+       "Telephone; an emergency call is logged with the room")
+def t_hotel_phones():
+	from kamra import pbx, pbx_api
+	from kamra.api import check_in
+	room = _ci_room("GPH1")
+	res = _ci_stay("Eval Phones", "+91 70039 00001", room=room)
+	check_in(res.name)
+	if not frappe.db.exists("Phone System", {"property": P}):
+		frappe.get_doc({"doctype": "Phone System", "property": P, "adapter": "none",
+		                "enabled": 1}).insert(ignore_permissions=True)
+	frappe.get_doc({"doctype": "Phone Extension", "property": P, "extension": "7391", "kind": "Room",
+	                "room": room, "enabled": 1}).insert(ignore_permissions=True)
+	frappe.get_doc({"doctype": "Phone Rate", "property": P, "label": "Eval international", "enabled": 1,
+	                "zone": "International", "step_seconds": 60, "step_price": 2}).insert(ignore_permissions=True)
+	pbx.sync_room(P, room)
+	started = str(frappe.utils.now_datetime())
+	out = pbx_api.call_finished(P, "eval-call-1", "7391", "+442079460958", answered_seconds=61, started_at=started)
+	assert (out["status"], out["amount"], out["reservation"]) == ("Posted", 4, res.name), out
+	assert pbx_api.call_finished(P, "eval-call-1", "7391", "+442079460958", answered_seconds=61)["duplicate"]
+	lines = frappe.get_all("Folio Charge", filters={"reservation": res.name, "charge_type": "Telephone"},
+	                       pluck="amount")
+	assert [float(x) for x in lines] == [4.0], lines
+	e = pbx_api.emergency(P, "7391", "112", linkedid="eval-e-1")
+	assert frappe.db.get_value("Phone Emergency Call", e["emergency"], ["room", "reservation"]) == (room, res.name)
+
+
 @check("guided check-in: property SOP sets what is required; GRC default follows the pack; deposit step when a policy is set")
 def t353():
 	from kamra import checkin as ci
@@ -14407,7 +14434,7 @@ def execute():
 		           t336, t_month_end_bill_terms, t_booking_links_open_the_booking, t225, t226, t227,
 		           t228, t229, t230, t340, t341, t342,
 		           t343, t344, t_checkout_three_decimals,
-		           t350, t351, t352, t353, t354, t355, t389, t356,
+		           t350, t351, t352, t_hotel_phones, t353, t354, t355, t389, t356,
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
