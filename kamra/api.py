@@ -4959,6 +4959,79 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 	        "removed_occupants": len(left)}
 
 
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "handle_stays")
+def change_booking_source(reservation: str, booked_via: str | None = None,
+                          ota_ref: str | None = None, reason: str | None = None) -> dict:
+	"""The booking was keyed in under the wrong site, or as direct when it came
+	through one: correct where it came from, before check-in.
+
+	Pass `booked_via` (the booking site) and its `ota_ref`, or neither for a
+	direct booking. Only the source, the site, its reference and the site's
+	commission change. The price, the bill and who pays stay as they were
+	(`company` in the answer lets the desk check who pays).
+
+	Refused from check-in on, for a booking the channel manager brought in (its
+	changes and cancellations are matched on what it sent), and for a reference
+	another booking already holds. The change is commented on the booking and
+	logged."""
+	from kamra.channel_manager import (canonical_channel, channel_commission_pcts,
+	                                   set_ota_commission)
+	from kamra.crs import assert_property_access
+	from kamra.no_show import is_ota_booking
+	from kamra.savings import log_action
+
+	res = frappe.get_doc("Reservation", reservation)
+	assert_property_access(res.property)
+	if res.status in _GUEST_CHANGE_CLOSED:
+		frappe.throw(_("The booking source can only be changed before check-in. This booking is {0}.")
+		             .format(_(res.status)))
+	if frappe.db.exists("Agent Action Log", {"action_type": "channel.booking",
+			"reference_doctype": "Reservation", "reference_name": res.name}):
+		frappe.throw(_("This booking came in through your channel manager, so its source "
+		               "cannot be changed here."))
+
+	via = canonical_channel(booked_via)
+	ref = ((ota_ref or "").strip() or None) if via else None
+	source, channel = res.source, res.channel or None
+	if via:
+		source, channel = "OTA", via
+	elif is_ota_booking(res):
+		# direct after all. A phone or walk-in booking keeps saying so
+		source, channel = ("Manual" if res.source == "OTA" else res.source), None
+	if (source, channel, ref) == (res.source, res.channel or None, res.ota_ref or None):
+		frappe.throw(_("That is already how this booking is recorded."))
+	if ref and ref != res.ota_ref:
+		_refuse_taken_ota_ref(res.property, ref, res.group_booking)
+
+	def who(site, where_from, number):
+		label = site or (_("Direct") if where_from == "Manual" else _(where_from))
+		return f"{label} ({number})" if number else label
+	was = who(res.channel, res.source, res.ota_ref)
+
+	# a travel agent's commission is their own; a site's goes with the site
+	site_changed = channel != (res.channel or None) and not res.travel_agent
+	res.source, res.channel, res.ota_ref = source, channel, ref
+	if site_changed:
+		res.commission_amount = 0
+	res.flags.keep_price = True  # where it came from is not what was sold
+	res.save()
+	if site_changed and channel:
+		set_ota_commission(res, channel_commission_pcts().get(channel))
+
+	text = _("Booking source changed from {0} to {1}.").format(was, who(channel, source, ref))
+	note = (reason or "").strip()
+	res.add_comment("Comment", text + (f" {_('Reason')}: {note}" if note else ""))
+	log_action("change_booking_source", "Reservation", res.name, res.property,
+	           rationale=f"{was} -> {who(channel, source, ref)}" + (f"; {note}" if note else ""))
+	others = frappe.db.count("Reservation", {
+		"group_booking": res.group_booking, "name": ("!=", res.name),
+		"status": ("!=", "Cancelled")}) if res.group_booking else 0
+	return {"source": res.source, "channel": res.channel, "ota_ref": res.ota_ref,
+	        "commission_amount": float(res.commission_amount or 0),
+	        "company": res.company, "other_rooms": others}
+
+
 @frappe.whitelist()
 @require_perm("Guest", "configure", scope={"guest": "Guest"})
 def anonymize_guest(guest: str):
@@ -5602,6 +5675,7 @@ def reservation_detail(reservation: str):
 		"hold_seconds_left": _hold_seconds_left(res),
 		"source": res.source,
 		"channel": res.channel,
+		"ota_ref": res.get("ota_ref"),
 		"booking_type": res.booking_type,
 		"property": res.property,
 		"check_in_date": res.check_in_date,

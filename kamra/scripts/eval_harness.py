@@ -12859,6 +12859,47 @@ def t_change_booking_guest():
 		frappe.db.set_value("Reservation", res.name, "status", "Confirmed")
 
 
+@check("a booking's source is corrected before check-in: the site's commission follows, the price never moves")
+def t_change_booking_source():
+	from frappe.utils import flt
+
+	from kamra.api import change_booking_source, create_booking
+	site = f"Eval Source Site {frappe.generate_hash(length=6)}"
+	agent = frappe.get_doc({"doctype": "Travel Agent", "agent_name": site,
+		"agent_type": "OTA", "commission_pct": 12}).insert(ignore_permissions=True)
+	out = create_booking(P, RT, "2034-02-10", "2034-02-12", "Eval Source Guest", phone="+91 70000 00981")
+	res = frappe.get_doc("Reservation", out["reservation"])
+	price, base = res.amount_after_tax, frappe.db.get_value("Room Type", RT, "base_price")
+	try:
+		# the rate card moved since the booking was priced: a re-price would show
+		frappe.db.set_value("Room Type", RT, "base_price", flt(base) * 2)
+		frappe.db.set_value("Reservation", res.name, "rate_lock_key", "stale")
+		change_booking_source(res.name, booked_via=site, ota_ref="EVAL-SRC-1", reason="wrong site")
+		res.reload()
+		assert (res.source, res.channel, res.ota_ref) == ("OTA", site, "EVAL-SRC-1"), (
+			res.source, res.channel, res.ota_ref)
+		assert res.amount_after_tax == price, (res.amount_after_tax, price)
+		assert flt(res.commission_amount) == round(flt(res.amount_before_tax) * 0.12, 2), res.commission_amount
+		change_booking_source(res.name, booked_via="")
+		res.reload()
+		assert (res.source, res.channel, res.ota_ref) == ("Manual", None, None), (
+			res.source, res.channel, res.ota_ref)
+		assert not flt(res.commission_amount) and res.amount_after_tax == price, (
+			res.commission_amount, res.amount_after_tax)
+		assert frappe.db.exists("Agent Action Log", {
+			"reference_name": res.name, "action_type": "change_booking_source"})
+		frappe.db.set_value("Reservation", res.name, "status", "Checked In")
+		try:
+			change_booking_source(res.name, booked_via=site)
+			raise AssertionError("the source of a checked-in booking was changed")
+		except frappe.ValidationError as e:
+			assert "before check-in" in str(e), e
+	finally:
+		frappe.db.set_value("Room Type", RT, "base_price", base)
+		frappe.db.set_value("Reservation", res.name, "status", "Confirmed")
+		agent.delete(ignore_permissions=True)
+
+
 @check("a guest change removes the people the old guest listed in online check-in, not the desk's own")
 def t_change_guest_online_companions():
 	from kamra import api
@@ -14425,6 +14466,7 @@ def execute():
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
 		           t_night_prices_saved_stay, t_change_booking_guest,
+		           t_change_booking_source,
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,
 		           t_night_prices_refused, t_folio_no_close_in_house,

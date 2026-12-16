@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **681 endpoints**, generated from the source
+the UI and the AI use. **682 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1422,6 +1422,30 @@ booking and logged.
 | `phone` | no | `None` |
 | `reason` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
+
+### `kamra.api.change_booking_source`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+The booking was keyed in under the wrong site, or as direct when it came
+through one: correct where it came from, before check-in.
+
+Pass `booked_via` (the booking site) and its `ota_ref`, or neither for a
+direct booking. Only the source, the site, its reference and the site's
+commission change. The price, the bill and who pays stay as they were
+(`company` in the answer lets the desk check who pays).
+
+Refused from check-in on, for a booking the channel manager brought in (its
+changes and cancellations are matched on what it sent), and for a reference
+another booking already holds. The change is commented on the booking and
+logged.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `booked_via` | no | `None` |
+| `ota_ref` | no | `None` |
+| `reason` | no | `None` |
 
 ### `kamra.api.anonymize_guest`
 

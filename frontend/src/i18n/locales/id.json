@@ -8290,5 +8290,11 @@
   "Count room items": "Hitung barang kamar",
   "Ask housekeeping to check {v0} room(s) before check-out?": "Minta housekeeping memeriksa {v0} kamar sebelum check-out?",
   "Request room checks ({v0})": "Minta pemeriksaan kamar ({v0})",
-  "room checks requested": "pemeriksaan kamar diminta"
+  "room checks requested": "pemeriksaan kamar diminta",
+  "Change source": "Ubah sumber",
+  "Booking source changed. The price and the bill are the same.": "Sumber pemesanan sudah diubah. Harga dan tagihan tetap sama.",
+  "This booking is billed to a company. Check who pays.": "Booking ini ditagihkan ke perusahaan. Periksa siapa yang membayar.",
+  "The price, the bill and who pays stay the same.": "Harga, tagihan, dan siapa yang membayar tetap sama.",
+  "The other room in this group keeps its own source.": "Kamar lain dalam grup ini tetap memakai sumbernya sendiri.",
+  "The other {n} rooms in this group keep their own source.": "{n} kamar lain dalam grup ini tetap memakai sumbernya masing-masing."
 }

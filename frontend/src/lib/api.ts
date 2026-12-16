@@ -1975,6 +1975,7 @@ export interface ReservationDetail {
   hold_seconds_left: number | null
   source: string | null
   channel: string | null
+  ota_ref?: string | null
   booking_type: string | null
   property: string
   check_in_date: string
