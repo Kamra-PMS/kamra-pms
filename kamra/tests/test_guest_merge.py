@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import base64
 import io
+from unittest.mock import patch
 
 import frappe
 
@@ -61,6 +62,17 @@ class GuestMergeTestCase(AuditTestCase):
 
 		self.assertFalse(frappe.db.exists("Guest", self.dup))
 		self.assertEqual(frappe.db.get_value("Agent Action Log", entry, "reference_name"), self.keep)
+
+	def test_log_entries_move_even_when_frappes_link_map_is_out_of_date(self):
+		# older v16 releases keep the dynamic-link map for the whole process,
+		# so one built before the guest had a log entry does not list it
+		self.consent(self.dup, 1)
+		with patch.object(frappe, "in_test", False):  # tests rebuild it every time
+			frappe.local.dynamic_link_map = {}
+			api.merge_guests(self.dup, self.keep)
+
+		self.assertFalse(frappe.db.exists(
+			"Agent Action Log", {"reference_doctype": "Guest", "reference_name": self.dup}))
 
 	def test_a_profile_that_was_merged_into_can_be_merged_again(self):
 		third = make_guest("UT Third")

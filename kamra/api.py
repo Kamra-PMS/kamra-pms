@@ -4797,6 +4797,9 @@ def merge_guests(source: str, target: str):
 			moved[doctype] = moved.get(doctype, 0) + rows
 	# the same three steps Frappe's own merge takes
 	update_link_field_values(links, source, target, "Guest")
+	# a dynamic-link map kept from before this guest had a log entry would miss
+	# it (Frappe 16.50 keeps one for the whole process), so build it afresh
+	frappe.local.dynamic_link_map = None
 	rename_dynamic_links("Guest", source, target)  # activity log, comments
 	update_attachments("Guest", source, target)  # ID scans and photos
 	# denormalized guest_name on stays and bills follows the survivor
