@@ -9870,25 +9870,33 @@ def t_hotel_phones():
 	from kamra import pbx, pbx_api
 	from kamra.api import check_in
 	room = _ci_room("GPH1")
-	res = _ci_stay("Eval Phones", "+91 70039 00001", room=room)
+	res = _ci_stay("Eval Phones", "+91 70048 39001", room=room)
 	check_in(res.name)
-	if not frappe.db.exists("Phone System", {"property": P}):
-		frappe.get_doc({"doctype": "Phone System", "property": P, "adapter": "none",
-		                "enabled": 1}).insert(ignore_permissions=True)
-	frappe.get_doc({"doctype": "Phone Extension", "property": P, "extension": "7391", "kind": "Room",
-	                "room": room, "enabled": 1}).insert(ignore_permissions=True)
-	frappe.get_doc({"doctype": "Phone Rate", "property": P, "label": "Eval international", "enabled": 1,
-	                "zone": "International", "step_seconds": 60, "step_price": 2}).insert(ignore_permissions=True)
-	pbx.sync_room(P, room)
-	started = str(frappe.utils.now_datetime())
-	out = pbx_api.call_finished(P, "eval-call-1", "7391", "+442079460958", answered_seconds=61, started_at=started)
-	assert (out["status"], out["amount"], out["reservation"]) == ("Posted", 4, res.name), out
-	assert pbx_api.call_finished(P, "eval-call-1", "7391", "+442079460958", answered_seconds=61)["duplicate"]
-	lines = frappe.get_all("Folio Charge", filters={"reservation": res.name, "charge_type": "Telephone"},
-	                       pluck="amount")
-	assert [float(x) for x in lines] == [4.0], lines
-	e = pbx_api.emergency(P, "7391", "112", linkedid="eval-e-1")
-	assert frappe.db.get_value("Phone Emergency Call", e["emergency"], ["room", "reservation"]) == (room, res.name)
+	made = []  # the phone records this check makes, removed again so later checks see no phone system
+	try:
+		if not frappe.db.exists("Phone System", {"property": P}):
+			made.append(frappe.get_doc({"doctype": "Phone System", "property": P, "adapter": "none",
+			                            "enabled": 1}).insert(ignore_permissions=True))
+		made.append(frappe.get_doc({"doctype": "Phone Extension", "property": P, "extension": "7391", "kind": "Room",
+		                            "room": room, "enabled": 1}).insert(ignore_permissions=True))
+		made.append(frappe.get_doc({"doctype": "Phone Rate", "property": P, "label": "Eval international", "enabled": 1,
+		                            "zone": "International", "step_seconds": 60, "step_price": 2}).insert(
+			ignore_permissions=True))
+		pbx.sync_room(P, room)
+		started = str(frappe.utils.now_datetime())
+		out = pbx_api.call_finished(P, "eval-call-1", "7391", "+442079460958", answered_seconds=61, started_at=started)
+		assert (out["status"], out["amount"], out["reservation"]) == ("Posted", 4, res.name), out
+		assert pbx_api.call_finished(P, "eval-call-1", "7391", "+442079460958", answered_seconds=61)["duplicate"]
+		lines = frappe.get_all("Folio Charge", filters={"reservation": res.name, "charge_type": "Telephone"},
+		                       pluck="amount")
+		assert [float(x) for x in lines] == [4.0], lines
+		e = pbx_api.emergency(P, "7391", "112", linkedid="eval-e-1")
+		assert frappe.db.get_value("Phone Emergency Call", e["emergency"], ["room", "reservation"]) == (room, res.name)
+	finally:
+		for doctype in ("Phone Call", "Phone Emergency Call"):
+			frappe.db.delete(doctype, {"property": P, "extension": "7391"})
+		for doc in reversed(made):
+			frappe.delete_doc(doc.doctype, doc.name, ignore_permissions=True, force=True)
 
 
 @check("guided check-in: property SOP sets what is required; GRC default follows the pack; deposit step when a policy is set")

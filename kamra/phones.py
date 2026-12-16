@@ -58,7 +58,7 @@ def _can(doctype: str, ptype: str) -> bool:
 # --- the board and the room panel ----------------------------------------------------------------
 
 @frappe.whitelist()
-@require_perm(pbx.EXTENSION, "view_phones")
+@require_perm("Phone Extension", "view_phones")
 def board(property: str) -> dict:
 	"""Every room with a phone: the stay, permission, do not disturb, message
 	waiting, the next wake-up call (and a failed one), whether the room's
@@ -94,7 +94,7 @@ def board(property: str) -> dict:
 
 
 @frappe.whitelist()
-@require_perm(pbx.EXTENSION, "view_phones")
+@require_perm("Phone Extension", "view_phones")
 def room_phone(property: str, room: str) -> dict:
 	"""The room panel: the extension and its stay, the stay's wake-up calls
 	and this stay's calls."""
@@ -113,7 +113,7 @@ def room_phone(property: str, room: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "handle_room_phones")
+@require_perm("Phone Extension", "handle_room_phones")
 def set_room_phone(property: str, room: str, call_permission: str | None = None, dnd: int | None = None,
                    message_waiting: int | None = None) -> dict:
 	"""Change a stay's call permission, do not disturb or message waiting,
@@ -140,7 +140,7 @@ def set_room_phone(property: str, room: str, call_permission: str | None = None,
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "handle_room_phones")
+@require_perm("Phone Extension", "handle_room_phones")
 def resync_room(property: str, room: str) -> dict:
 	_same_property("Room", room, property)
 	result = pbx.sync_room(property, room)
@@ -148,7 +148,7 @@ def resync_room(property: str, room: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "manage_phones")
+@require_perm("Phone Extension", "manage_phones")
 def resync(property: str) -> dict:
 	"""Give the phone system everything again."""
 	out = pbx.resync(property)
@@ -159,7 +159,7 @@ def resync(property: str) -> dict:
 # --- wake-up calls -------------------------------------------------------------------------------
 
 @frappe.whitelist()
-@require_perm(pbx.EXTENSION, "view_phones")
+@require_perm("Phone Extension", "view_phones")
 def wakeups(property: str, view: str = "open", limit: int = 200) -> list:
 	"""open: pending and calling, and failed ones nobody has handled; history: the rest."""
 	fields = ["name", "reservation", "room", "extension", "guest_name", "wake_at", "repeat", "status", "attempts",
@@ -180,7 +180,7 @@ def wakeups(property: str, view: str = "open", limit: int = 200) -> list:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "handle_room_phones")
+@require_perm("Phone Extension", "handle_room_phones")
 def add_wakeup(property: str, reservation: str, wake_at: str, repeat: str = "Once", note: str = "",
                source: str = "Desk") -> dict:
 	"""Book a wake-up call for a stay at the property's own time."""
@@ -208,7 +208,7 @@ def add_wakeup(property: str, reservation: str, wake_at: str, repeat: str = "Onc
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "handle_room_phones")
+@require_perm("Phone Extension", "handle_room_phones")
 def cancel_wakeup(property: str, wakeup: str) -> dict:
 	_same_property(pbx.WAKEUP, wakeup, property)
 	status = frappe.db.get_value(pbx.WAKEUP, wakeup, "status")
@@ -221,7 +221,7 @@ def cancel_wakeup(property: str, wakeup: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "handle_room_phones")
+@require_perm("Phone Extension", "handle_room_phones")
 def mark_handled(property: str, wakeup: str, note: str = "") -> dict:
 	"""A missed wake-up call someone has dealt with (called or knocked)."""
 	_same_property(pbx.WAKEUP, wakeup, property)
@@ -248,7 +248,7 @@ def _calls(filters: dict, limit: int) -> list:
 
 
 @frappe.whitelist()
-@require_perm(CALL, "view_calls")
+@require_perm("Phone Call", "view_calls")
 def calls(property: str, status: str | None = None, room: str | None = None, date_from: str | None = None,
           date_to: str | None = None, limit: int = 300) -> list:
 	"""The call log, newest first. Numbers show their last four digits
@@ -266,7 +266,7 @@ def calls(property: str, status: str | None = None, room: str | None = None, dat
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(CALL, "settle_calls")
+@require_perm("Phone Call", "settle_calls")
 def settle_call(property: str, phone_call: str, action: str, note: str = "") -> dict:
 	"""A call left waiting (its bill was closed) or failed: charge it - to
 	the stay's open bill, or to an extra bill on the stay when the guest has
@@ -323,14 +323,14 @@ RATE_FIELDS = ("label", "prefix", "zone", "line", "min_length", "max_length", "c
 
 
 @frappe.whitelist()
-@require_perm(RATE, "manage_rates")
+@require_perm("Phone Rate", "manage_rates")
 def rates(property: str) -> dict:
 	return {"rates": frappe.get_all(RATE, filters={"property": property}, fields=["name", *RATE_FIELDS],
 	                                order_by="priority desc, prefix desc, label asc"), "zones": ZONES}
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(RATE, "manage_rates")
+@require_perm("Phone Rate", "manage_rates")
 def save_rate(property: str, values, phone_rate: str | None = None) -> dict:
 	values = frappe.parse_json(values) or {}
 	if phone_rate:
@@ -350,7 +350,7 @@ def save_rate(property: str, values, phone_rate: str | None = None) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(RATE, "manage_rates")
+@require_perm("Phone Rate", "manage_rates")
 def delete_rate(property: str, phone_rate: str) -> dict:
 	_same_property(RATE, phone_rate, property)
 	label = frappe.db.get_value(RATE, phone_rate, "label")
@@ -364,7 +364,7 @@ def delete_rate(property: str, phone_rate: str) -> dict:
 
 
 @frappe.whitelist()
-@require_perm(RATE, "manage_rates")
+@require_perm("Phone Rate", "manage_rates")
 def test_number(property: str, number: str, seconds: int = 60, line: str | None = None) -> dict:
 	"""What a number is (zone, country), which rate it gets and what a call
 	of `seconds` answered seconds costs."""
@@ -377,7 +377,7 @@ EXT_FIELDS = ("extension", "kind", "label", "room", "user", "enabled", "call_per
 
 
 @frappe.whitelist()
-@require_perm(pbx.EXTENSION, "view_phones")
+@require_perm("Phone Extension", "view_phones")
 def extensions(property: str) -> list:
 	rows = frappe.get_all(pbx.EXTENSION, filters={"property": property}, fields=[
 		"name", *EXT_FIELDS, "guest_name", "apply_ok", "apply_message", "last_applied_at"], order_by="extension asc")
@@ -393,7 +393,7 @@ def extensions(property: str) -> list:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "manage_phones")
+@require_perm("Phone Extension", "manage_phones")
 def save_extension(property: str, values, phone_extension: str | None = None) -> dict:
 	"""Make or change an extension. A room or staff extension gets a SIP
 	password made by Kamra the first time."""
@@ -417,7 +417,7 @@ def save_extension(property: str, values, phone_extension: str | None = None) ->
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "manage_phones")
+@require_perm("Phone Extension", "manage_phones")
 def room_extensions(property: str) -> dict:
 	"""An extension for every room that has none: its number is the room
 	number when that is digits only."""
@@ -443,7 +443,7 @@ def room_extensions(property: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "manage_phones")
+@require_perm("Phone Extension", "manage_phones")
 def delete_extension(property: str, phone_extension: str) -> dict:
 	_same_property(pbx.EXTENSION, phone_extension, property)
 	ext = frappe.get_doc(pbx.EXTENSION, phone_extension)
@@ -456,7 +456,7 @@ def delete_extension(property: str, phone_extension: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "manage_phones")
+@require_perm("Phone Extension", "manage_phones")
 def extension_secret(property: str, phone_extension: str, new: int = 0) -> dict:
 	"""The SIP password, to set up a device (a new one first with new=1,
 	which signs every device of the extension out). Logged."""
@@ -474,7 +474,7 @@ def extension_secret(property: str, phone_extension: str, new: int = 0) -> dict:
 # --- emergency calls -----------------------------------------------------------------------------
 
 @frappe.whitelist()
-@require_perm(EMERGENCY, "view_emergencies")
+@require_perm("Phone Emergency Call", "view_emergencies")
 def emergencies(property: str, open_only: int = 0, limit: int = 200) -> list:
 	filters = {"property": property}
 	if cint(open_only):
@@ -488,7 +488,7 @@ def emergencies(property: str, open_only: int = 0, limit: int = 200) -> list:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(EMERGENCY, "view_emergencies")
+@require_perm("Phone Emergency Call", "view_emergencies")
 def acknowledge(property: str, emergency_call: str, note: str = "") -> dict:
 	_same_property(EMERGENCY, emergency_call, property)
 	if frappe.db.get_value(EMERGENCY, emergency_call, "acknowledged_by"):
@@ -506,7 +506,7 @@ SYSTEM_FIELDS = ("adapter", "enabled", "url", "username", "endpoint_options")
 
 
 @frappe.whitelist()
-@require_perm(pbx.EXTENSION, "manage_phones")
+@require_perm("Phone Extension", "manage_phones")
 def phone_system(property: str) -> dict:
 	name = frappe.db.get_value(pbx.SYSTEM, {"property": property}, "name")
 	doc = frappe.get_doc(pbx.SYSTEM, name) if name else None
@@ -517,7 +517,7 @@ def phone_system(property: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "manage_phones")
+@require_perm("Phone Extension", "manage_phones")
 def save_phone_system(property: str, values) -> dict:
 	"""The property's phone system: which connector, its address and login.
 	A blank password keeps the one stored."""
@@ -536,14 +536,14 @@ def save_phone_system(property: str, values) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(pbx.EXTENSION, "manage_phones")
+@require_perm("Phone Extension", "manage_phones")
 def test_phone_system(property: str) -> dict:
 	result = pbx._call(property, "Test", lambda a: a.health(property))
 	return {"ok": result.ok, "message": result.message}
 
 
 @frappe.whitelist()
-@require_perm(pbx.EXTENSION, "view_phones")
+@require_perm("Phone Extension", "view_phones")
 def stays_in_house(property: str, query: str = "") -> list:
 	"""In-house and arriving stays for the wake-up form's picker."""
 	filters = {"property": property, "status": ("in", ("Checked In", "Confirmed"))}

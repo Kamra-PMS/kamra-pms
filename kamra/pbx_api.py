@@ -124,7 +124,7 @@ def post_call(call) -> None:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(CALL, "report_events")
+@require_perm("Phone Call", "report_events")
 def call_finished(property: str, linkedid: str, extension: str, number: str, answered_seconds: int = 0,
                   started_at: str | None = None, line: str | None = None, direction: str = "Outgoing",
                   disposition: str = "") -> dict:
@@ -179,7 +179,7 @@ def _call_result(call, duplicate: bool = False) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(CALL, "report_events")
+@require_perm("Phone Call", "report_events")
 def wakeup_result(property: str, wakeup: str, result: str, note: str = "") -> dict:
 	"""One wake-up attempt: answered, busy, no_answer or failed."""
 	if frappe.db.get_value(pbx.WAKEUP, wakeup, "property") != property:
@@ -191,7 +191,7 @@ def wakeup_result(property: str, wakeup: str, result: str, note: str = "") -> di
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(CALL, "report_events")
+@require_perm("Phone Call", "report_events")
 def emergency(property: str, extension: str, number: str, linkedid: str | None = None,
               started_at: str | None = None) -> dict:
 	"""An emergency number was dialled. The phone system has already put
@@ -224,7 +224,7 @@ def emergency(property: str, extension: str, number: str, linkedid: str | None =
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(CALL, "report_events")
+@require_perm("Phone Call", "report_events")
 def set_dnd(property: str, extension: str, on: int = 1) -> dict:
 	"""Do not disturb set (1) or cleared (0) at a room's phone."""
 	ext = _extension(property, extension)
@@ -236,7 +236,7 @@ def set_dnd(property: str, extension: str, on: int = 1) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm(CALL, "report_events")
+@require_perm("Phone Call", "report_events")
 def resync_request(property: str) -> dict:
 	"""The phone system has just started and lost what Kamra gave it: queue a
 	resync (kamra.pbx.resync) so the rooms, departments and rules are back
