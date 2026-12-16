@@ -102,6 +102,8 @@ export interface AppNavItem {
   roles?: string[] // per-item gate on top of the app's gate (fallback when `perm` is set)
   /** [doctype, permission type] that shows this item (Role Permission Manager) */
   perm?: [string, string]
+  /** Active only on its own path, not on the paths under it (an app's home page whose other pages share its prefix). */
+  end?: boolean
   /** Sidebar section label within an app (e.g. Cashier / Billing / Books). */
   group?: string
   /** Other words search (Ctrl/Cmd+K) finds this page by. */
@@ -249,7 +251,7 @@ export const APPS: AppDef[] = [
     description: "Room phones, wake-up calls, call charges and emergency calls.",
     roles: ["Front Desk", "Night Auditor", "Finance", "Hotel Admin", "System Manager", "Administrator"],
     items: [
-      { to: "/phones", label: "Phone board", icon: LayoutGrid, perm: ["Phone Extension", "view_phones"],
+      { to: "/phones", label: "Phone board", icon: LayoutGrid, perm: ["Phone Extension", "view_phones"], end: true,
         roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
         keywords: ["Room phones", "Do not disturb", "DND", "Message waiting", "Call permission", "Telephone"] },
       { to: "/phones/wakeups", label: "Wake-up calls", icon: AlarmClock, perm: ["Phone Extension", "view_phones"],
