@@ -17,7 +17,7 @@ What Kamra gives Asterisk:
       the room and reports the result to kamra.pbx_api.wakeup_result.
 
 The dialplan that reads these, reports finished calls and emergency calls,
-and the Asterisk files it needs are in docs-site/phones-asterisk/.
+and the Asterisk files it needs are in docs-site/phones-asterisk.md.
 """
 
 from __future__ import annotations

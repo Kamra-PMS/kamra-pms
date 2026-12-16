@@ -26,7 +26,7 @@ for Asterisk.
 | Doctype | What it holds |
 |---|---|
 | Phone System | The property's connection: adapter, address, user, encrypted password, API user for events, last sync and last error |
-| Phone Extension | Every number: kind Room, Staff, Department or Service; the room or user; a department's members and ring order; the SIP password (encrypted) of a room or staff extension. A room's live state: the stay in it, the name shown, call permission, do not disturb, message waiting, last apply and its result |
+| Phone Extension | Every number: kind Room, Staff or Department (a department any room may always call: reception, room service); the room or user; a department's members and ring order; the SIP password (encrypted) of a room or staff extension. A room's live state: the stay in it, the name shown, call permission, do not disturb, message waiting, last apply and its result |
 | Wake-up Call | A stay's wake-up: time (property time), once or daily until check-out, status, attempts, next attempt, result, who set it, handled by |
 | Phone Call | One finished call: Asterisk `linkedid` (unique), times, extension, room, the stay in house when the call started, number, zone, rate, billable seconds, amount, posting status |
 | Phone Rate | A price rule: number prefix and length, zone, line, connection fee, initial period and cost, step and price per step, minimum, priority |
@@ -67,7 +67,7 @@ class PbxAdapter(ABC):
     key = ""
     label = ""
     def apply_room(self, line: RoomLine) -> PbxResult: ...       # a room's whole phone state
-    def apply_extension(self, ext: ExtensionSpec) -> PbxResult: ...  # staff, department, service numbers
+    def apply_extension(self, line: ExtensionLine) -> PbxResult: ...  # staff and department numbers
     def ring_wakeup(self, call: WakeupRing) -> PbxResult: ...     # start one wake-up attempt
     def status(self, property) -> dict: ...                       # optional: devices online, calls now
 ```
@@ -91,7 +91,7 @@ Kamra talks to Asterisk through ARI over HTTP on the hotel's network:
 - the dialplan reports finished calls, emergency calls and do-not-disturb codes to `kamra.pbx_api` with
   `curl` in the background, so a report never delays a call.
 
-The dialplan and the Asterisk files a hotel needs are in `docs-site/phones-asterisk/`.
+The dialplan and the Asterisk files a hotel needs are in `docs-site/phones-asterisk.md`.
 
 ## Screens
 
