@@ -8,7 +8,9 @@ What Kamra gives Asterisk:
       endpoint's fixed options come from the Phone System record;
     - what the dialplan decides with: global variables KAMRA_LEVEL_<ext>
       (call permission 0-3), KAMRA_DND_<ext> (1/0), KAMRA_GROUP_<ext> (rooms
-      of one booking share it), KAMRA_DEPT_<ext> (a department's dial string),
+      of one booking share it; "staff" for staff), KAMRA_DEPT_<ext> (a
+      department's members, 101&102) and KAMRA_DEPT_ORDER_<ext> (1: ring them
+      one after the other),
       KAMRA_EMERGENCY (the emergency numbers as an alternation, 9999|112) and
       KAMRA_ROOM_TO_ROOM (Same booking | Allow | Deny);
     - a wake-up attempt: an originate of Local/<ext>@kamra-wakeup, which rings
@@ -127,10 +129,8 @@ class AsteriskAdapter(PbxAdapter):
 			self._check(line.extension)
 			if line.kind == "Department":
 				members = [m for m in line.members if EXTENSION_RE.match(m or "")]
-				dial = "&".join(f"PJSIP/{m}" for m in members) if line.enabled else ""
-				self._var(f"KAMRA_DEPT_{line.extension}", dial)
-				self._var(f"KAMRA_DEPT_ORDER_{line.extension}",
-				          ",".join(members) if line.ring_strategy == "In order" and line.enabled else "")
+				self._var(f"KAMRA_DEPT_{line.extension}", "&".join(members) if line.enabled else "")
+				self._var(f"KAMRA_DEPT_ORDER_{line.extension}", "1" if line.ring_strategy == "In order" else "")
 				return
 			self._account(line.extension, line.display_name, line.secret if line.enabled else "")
 			self._var(f"KAMRA_LEVEL_{line.extension}", line.level if line.enabled else 0)

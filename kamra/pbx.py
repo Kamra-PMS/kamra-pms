@@ -387,7 +387,7 @@ def run_due_wakeups():
 	for property in frappe.get_all(SYSTEM, filters={"enabled": 1}, pluck="property"):
 		try:
 			ring_due(property)
-			frappe.db.commit()
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit -- scheduler job: each property's calls stand on their own
 		except Exception:
 			frappe.db.rollback()
 			frappe.log_error(title=f"Wake-up calls failed for {property}")
@@ -484,7 +484,7 @@ def reconcile():
 			if started and started != (system.started_at or ""):
 				resync(property)
 				system.db_set("started_at", started)
-			frappe.db.commit()
+			frappe.db.commit()  # nosemgrep: frappe-manual-commit -- scheduler job: each property stands on its own
 		except Exception:
 			frappe.db.rollback()
 			frappe.log_error(title=f"Phone system check failed for {property}")

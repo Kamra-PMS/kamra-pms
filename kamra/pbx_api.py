@@ -6,6 +6,7 @@ role and access to the property - as the POS interface's (kamra.pos_interface):
     POST /api/method/kamra.pbx_api.wakeup_result   one wake-up attempt's result
     POST /api/method/kamra.pbx_api.emergency       an emergency number was dialled
     POST /api/method/kamra.pbx_api.set_dnd         do not disturb set or cleared at the room
+    POST /api/method/kamra.pbx_api.resync_request  the phone system started: give it everything again
 
 Every report is safe to send twice: a call is keyed by the phone system's
 call id (Asterisk's linkedid), an emergency call by the same, a wake-up by
@@ -232,3 +233,16 @@ def set_dnd(property: str, extension: str, on: int = 1) -> dict:
 	frappe.db.set_value(pbx.EXTENSION, ext.name, "dnd", 1 if cint(on) else 0)
 	pbx.enqueue_room(property, ext.room)
 	return {"ok": True, "extension": str(extension), "dnd": 1 if cint(on) else 0}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm(CALL, "report_events")
+def resync_request(property: str) -> dict:
+	"""The phone system has just started and lost what Kamra gave it: queue a
+	resync (kamra.pbx.resync) so the rooms, departments and rules are back
+	within a minute, without waiting for the ten-minute check."""
+	if not frappe.db.exists(pbx.SYSTEM, {"property": property, "enabled": 1}):
+		frappe.throw(_("No phone system is set up here."))
+	frappe.enqueue("kamra.pbx.resync", queue="short", property=property, enqueue_after_commit=True,
+	               job_id=f"kamra-pbx-resync-{property}", deduplicate=True)
+	return {"ok": True, "queued": True}
