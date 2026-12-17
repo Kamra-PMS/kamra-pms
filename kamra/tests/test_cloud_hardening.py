@@ -148,8 +148,12 @@ class ShellCspTestCase(AuditTestCase):
 		self.assertIn("window.kamra_signed_in = true", html)  # tests run signed in
 
 	def test_trackers_are_only_for_signed_out_visitors(self):
-		with patch.object(frappe.session, "user", "Guest"):
+		was = frappe.session.user
+		frappe.set_user("Guest")  # nosemgrep: frappe-setuser -- a signed-out visitor
+		try:
 			html, _csp = self._serve("/kamra/stay/sea-view")
+		finally:
+			frappe.set_user(was)  # nosemgrep: frappe-setuser -- back to the test user
 		self.assertNotIn("kamra_signed_in", html)
 		staff, _csp = self._serve("/kamra/dashboard")
 		self.assertNotIn("kamra_signed_in", staff)
