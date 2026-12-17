@@ -8290,5 +8290,13 @@
   "Count room items": "Hitung barang kamar",
   "Ask housekeeping to check {v0} room(s) before check-out?": "Minta housekeeping memeriksa {v0} kamar sebelum check-out?",
   "Request room checks ({v0})": "Minta pemeriksaan kamar ({v0})",
-  "room checks requested": "pemeriksaan kamar diminta"
+  "room checks requested": "pemeriksaan kamar diminta",
+  "Select payment": "Pilih pembayaran",
+  "{n} payment · {cur}{amount} selected": "{n} pembayaran · {cur}{amount} dipilih",
+  "{n} payments · {cur}{amount} selected": "{n} pembayaran · {cur}{amount} dipilih",
+  "A security deposit stays a deposit on the other bill. Refund it, or keep it for damage, before its room checks out. On another room's bill it becomes that room's deposit.": "Uang jaminan tetap menjadi uang jaminan di tagihan tujuan. Kembalikan, atau potong untuk kerusakan, sebelum kamarnya check-out. Di tagihan kamar lain, uang itu menjadi jaminan kamar tersebut.",
+  "{amt} of it is held on bill {folio}.": "{amt} di antaranya ditahan di tagihan {folio}.",
+  "Send to": "Kirim ke",
+  "Another room's bill": "Tagihan kamar lain",
+  "Another room's bill…": "Tagihan kamar lain…"
 }

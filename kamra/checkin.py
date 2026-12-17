@@ -201,7 +201,7 @@ def _unbilled_stay_money(res) -> tuple[float, float] | None:
 	after = _checkout_projection([res.name]).get(res.name)
 	if not after:
 		return None
-	held = flt(deposit_state(res).get("held"))
+	held = flt(sum(p["amount"] for p in deposit_state(res)["held_on"] if p["own"]))
 	return flt(after.paid) - held, max(0.0, flt(flt(after.due) + held, 6))
 
 

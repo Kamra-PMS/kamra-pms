@@ -14365,6 +14365,45 @@ def t_void_payment():
 	_refused(api.void_folio_payment, folio, old, "late", contains="Night audit")
 
 
+@check("billing: a room's money moves to the group bill with its lines, so its bill can close")
+def t_move_payments():
+	from kamra import api, ledger
+
+	gb = frappe.get_doc({
+		"doctype": "Group Booking", "property": P, "group_name": "EVAL Movers",
+		"check_in_date": "2031-06-01", "check_out_date": "2031-06-02",
+		"status": "Confirmed"}).insert(ignore_permissions=True)
+	stays = []
+	for number, name, phone in (("EMV1", "Eval Mover", "+91 70000 00931"),
+	                            ("EMV2", "Eval Follower", "+91 70000 00932")):
+		room = frappe.get_doc({"doctype": "Room", "property": P, "room_number": number,
+		                       "room_type": RT}).insert(ignore_permissions=True).name
+		res = _res(_guest(name, phone), "2031-06-01", "2031-06-02", room)
+		res.group_booking = gb.name
+		res.status = "Checked In"
+		res.save(ignore_permissions=True)
+		stays.append(res)
+	gb.db_set("master_reservation", stays[0].name)
+	master = api.group_master_folio(gb.name)["folio"]
+	extra = api.split_folio(stays[1].name, "Extra")["folio"]
+	api.add_folio_charge(extra, "Misc", "Airport transfer", 1000)
+	owed = frappe.db.get_value("Folio", extra, "balance")
+	api.add_folio_payment(extra, "Cash", owed)
+	pay = frappe.db.get_value("Folio Payment", {"parent": extra})
+
+	out = api.transfer_folio_charges(
+		extra, [c.name for c in frappe.get_doc("Folio", extra).charges], master,
+		payment_rows=[pay])
+	assert (out["moved"], out["payments_moved"]) == (1, 1), out
+	a, b = frappe.get_doc("Folio", extra), frappe.get_doc("Folio", master)
+	assert not a.charges and not a.payments and a.balance == 0, a.as_dict()
+	assert [p.name for p in b.payments] == [pay] and b.balance == 0, b.as_dict()
+	off = {f["folio"] for f in ledger.folio_reconciliation(P, limit=1000)["folios"]}
+	assert not off & {extra, master}, off
+	api.close_folio(extra)
+	assert frappe.db.get_value("Folio", extra, "status") == "Closed"
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -14440,7 +14479,8 @@ def execute():
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
-		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment):
+		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
+		           t_move_payments):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

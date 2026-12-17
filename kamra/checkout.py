@@ -631,6 +631,8 @@ def _checkout_context(reservation: str) -> dict:
 	refunds: list[dict] = []
 	held = flt(deposit.get("held"))
 	dep_folio = deposit.get("folio")
+	places = deposit.get("held_on") or []
+	own_held = {p["folio"]: p["amount"] for p in places if p["own"]}
 	for f in own:
 		if f["side"] != "guest":
 			continue
@@ -650,8 +652,8 @@ def _checkout_context(reservation: str) -> dict:
 						symbol, due, f["folio"], f["invoice_number"] or "", digits=digits)})
 				continue
 			from_deposit = 0.0
-			if f["folio"] == dep_folio and held > EPS:
-				from_deposit = round(min(held, due), digits)
+			if own_held.get(f["folio"], 0) > EPS:
+				from_deposit = round(min(own_held[f["folio"]], due), digits)
 				refunds.append({
 					"kind": "deposit", "folio": f["folio"],
 					"folio_type": f["folio_type"], "amount": from_deposit,
@@ -686,6 +688,22 @@ def _checkout_context(reservation: str) -> dict:
 			collect.append({"folio": g["name"], "folio_type": "Group",
 			                "amount": g["balance"], "invoiced": g["status"] == "Closed",
 			                "group_bill": True})
+
+	# held on a bill that isn't the stay's own: it paid nothing there, so it
+	# is refunded or kept for damage before the guest leaves
+	for p in places:
+		if p["own"] or not in_house:
+			continue
+		refunds.append({
+			"kind": "deposit", "folio": p["folio"], "folio_type": p["folio_type"],
+			"amount": p["amount"], "source": "security_deposit",
+			"mode": _deposit_mode(p["folio"], modes) or _fallback_mode(modes)})
+		blockers.append({
+			"code": "deposit_held", "step": "settle", "folio": p["folio"],
+			"amount": p["amount"],
+			"message": _("{0} of the security deposit is still held on {1}. Refund it, "
+			             "or keep it for damage, before check-out.")
+			.format(group_bill_text(res.property, p["amount"]), p["folio"])})
 
 	if held > EPS and in_house and not any(r["kind"] == "deposit" for r in refunds):
 		notices.append({

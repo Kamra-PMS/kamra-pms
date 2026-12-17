@@ -923,21 +923,25 @@ charges and no payments - money is never dropped this way.
 
 **GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
 
-Move charge lines off one open folio, ledger and all. Give one target:
-to_folio (another folio of the same stay or group), to_company=1 (the
-stay's Company folio, opened if needed) or to_reservation (the open Guest
-folio of another in-house stay here; Finance or Hotel Admin, with a
-reason). A retry with the same idempotency_key returns the first move.
+Move charge lines and payments off one open folio, ledger and all. Give
+one target: to_folio (another folio of the same stay or group), to_company=1
+(the stay's Company folio, opened if needed) or to_reservation (the open
+Guest folio of another in-house stay here; Finance or Hotel Admin, with a
+reason; charge lines only). payment_rows are Folio Payment row names; each
+takes with it the rows that belong to it, like its refunds. All move or
+none. A retry with the same idempotency_key returns the first move.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `from_folio` | yes |  |
-| `charge_rows` | yes |  |
+| `charge_rows` | no | `None` |
 | `to_folio` | no | `None` |
 | `to_company` | no | `0` |
 | `to_reservation` | no | `None` |
 | `reason` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `payment_rows` | no | `None` |
+| `pin` | no | `None` |
 
 ### `kamra.api.split_folio_charge`
 
@@ -1008,10 +1012,14 @@ why go on the record.
 All folios of a stay (guest + splits) with balances - plus the
 group master folio when the stay belongs to a group, so charges can
 be moved between a guest's bill and the company's consolidated one.
+group_rooms=1 adds the open folios of the group's other rooms, each
+marked other_room with its room_number and guest_name, so the group's
+bill can send lines and payments to any room.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+| `group_rooms` | no | `0` |
 
 ### `kamra.api.group_master_folio`
 
@@ -1279,7 +1287,10 @@ Statement fields (stable for integrations):
   is_alcohol, auto_posted
 - `payments`: row, posting_date, payment_kind, mode, amount (refunds
   negative), reference, currency, fx_amount, exchange_rate,
-  transaction_code, gl_code, refund_of (the payment a refund is against)
+  transaction_code, gl_code, refund_of (the payment a refund is against),
+  move_group (payments sharing one move to another bill together; null
+  for one that stays), deposit_of (the room and guest a security deposit
+  line belongs to, when this bill isn't theirs; else null)
 - `statement`: lines and payments in date order: date, row, kind
   (Charge or the payment kind), charge_type, description, reference,
   method, transaction_code, gl_code, charges, credits, tax, balance

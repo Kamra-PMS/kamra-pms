@@ -463,6 +463,9 @@ export default function CheckOutDialog(props: {
   const groupTip = ctx?.blockers.find((b) => b.code === "group_bill_owed")?.message
   const tipIsGroupNote = Boolean(groupTip && ctx?.sop.next_tip === groupTip &&
     (groupReleased || current === "settle"))
+  // a deposit held elsewhere is listed as a problem on these steps: say it once
+  const tipIsDepositNote = (current === "settle" || current === "confirm") &&
+    Boolean(ctx?.blockers.some((b) => b.code === "deposit_held" && b.message === ctx.sop.next_tip))
 
   // Guest moment: 1-9 toggles each routine item; A ticks all (desk keypad / till).
   useEffect(() => {
@@ -830,7 +833,7 @@ export default function CheckOutDialog(props: {
             </div>
           )}
 
-          {ctx.sop.next_tip && !checkedOut && !tipIsGroupNote && (
+          {ctx.sop.next_tip && !checkedOut && !tipIsGroupNote && !tipIsDepositNote && (
             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
               <Lightbulb className="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden />
               <p>{t(ctx.sop.next_tip)}</p>

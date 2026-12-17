@@ -2065,10 +2065,13 @@ def follow_to_bill(doc, ignore_permissions: bool = False) -> list[dict]:
 				float(doc.advance_received or 0),
 				float(doc.grand_total or 0) - service * (1 + rate / 100)
 				- sum(float(r.total or 0) for r in held)))
-	carried = sum(float(p.amount or 0) for p in folio.payments
-	              if (p.idempotency_key or "").startswith(prefix))
+	# on whichever bill it sits now: money carried over can be moved on
+	copied = frappe.get_all(
+		"Folio Payment", fields=["idempotency_key", "amount"],
+		filters={"parenttype": "Folio", "idempotency_key": ("like", f"{prefix}%")})
+	carried = sum(float(p.amount or 0) for p in copied)
 
-	have = {p.idempotency_key for p in folio.payments}
+	have = {p.idempotency_key for p in copied}
 	added = []
 	for part, date, mode, amount, kind, reference, received_by in money:
 		key = _bill_key(doc, part)
