@@ -1645,10 +1645,11 @@ def bill_to_company(order: str, account: str, pin: str | None = None,
 	except Exception:
 		frappe.db.rollback(save_point="pos_company_bill")
 		raise
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("pos_bill_to_company", "POS Order", doc.name, doc.property,
 	           rationale=f"{acc.company}: invoice {invoice} for "
-	                     f"{folio.grand_total:,.2f} ({folio.name})",
+	                     f"{amount_text(doc.property, folio.grand_total)} ({folio.name})",
 	           approver=approver, channel=_channel())
 	return {"ok": True, "order": doc.name, "status": "Delivered",
 	        "folio": folio.name, "invoice_number": invoice,
@@ -1731,11 +1732,12 @@ def _cancel_company_bill(doc, reason, reason_code, supervisor, supervisor_pin) -
 	doc.cancel_approved_by = approver
 	doc.notes = (f"{doc.notes}\n" if doc.notes else "") + f"Cancelled: {text}"
 	doc.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("pos_cancel_order", "POS Order", doc.name, doc.property,
 	           rationale=(f"{_label(doc.as_dict())}: company bill to "
 	                      f"{bill['company']} cancelled, credit note for "
-	                      f"{total:,.2f} on {bill['invoice_number']}. Reason: {text}"),
+	                      f"{amount_text(doc.property, total)} on {bill['invoice_number']}. Reason: {text}"),
 	           approver=approver, channel=_channel(),
 	           before_snapshot={"status": "company", "value": value, "total": total},
 	           after_snapshot={"status": "Cancelled"})
@@ -1934,10 +1936,11 @@ def cancel_order(order: str, reason: str = "", reason_code: str | None = None,
 		void_slip(doc, sent)
 		# food reached the table: it needs clearing before the next party
 		_flag_cleaning_if_freed(doc)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("pos_cancel_order", "POS Order", doc.name, doc.property,
 	           rationale=(f"{_label(doc.as_dict())}: cancelled "
-	                      f"{len(live)} line(s), value {value:.2f}"
+	                      f"{len(live)} line(s), value {amount_text(doc.property, value)}"
 	                      f"{f', {len(sent)} already in the kitchen' if sent else ', nothing sent to the kitchen'}"
 	                      f". Reason: {text}"),
 	           approver=approver, channel=_channel(),
@@ -1977,10 +1980,11 @@ def void_item(order: str, item_row: str, reason: str = "",
 	if was_sent:
 		from kamra.printing import void_slip
 		void_slip(doc, [target])
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("pos_void_item", "POS Order", doc.name, doc.property,
 	           rationale=(f"{_label(doc.as_dict())}: voided {target.item_name} "
-	                      f"x{float(target.qty or 0):g}, value {_value([target]):.2f}"
+	                      f"x{float(target.qty or 0):g}, value {amount_text(doc.property, _value([target]))}"
 	                      f"{' (already in the kitchen)' if was_sent else ''}. Reason: {text}"),
 	           approver=approver, channel=_channel())
 	return {"ok": True, "order_total": doc.order_total,

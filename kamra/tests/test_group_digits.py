@@ -13,3 +13,9 @@ class TestGroupDigits(TestCase):
 		self.assertEqual(group_digits(0, True), "0")
 		self.assertEqual(group_digits(120000), "120,000")
 		self.assertEqual(group_digits(1250.0), "1,250")
+
+	def test_uses_the_digits_it_is_given(self):
+		self.assertEqual(group_digits(12.345, digits=3), "12.345")
+		self.assertEqual(group_digits(12.5, digits=3), "12.500")
+		self.assertEqual(group_digits(12.0, digits=3), "12")
+		self.assertEqual(group_digits(150000, True, 0), "1,50,000")

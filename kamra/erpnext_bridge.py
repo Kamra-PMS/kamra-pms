@@ -200,9 +200,10 @@ def _post_day(property: str, business_date: str) -> dict:
 	out = _post_journal(property, "Business Date", f"{property} {date}", date, lines,
 	                    f"Kamra night audit {property} {date}")
 	if out["status"] == "posted":
+		from kamra.localization import amount_text
 		from kamra.savings import log_action
 		log_action("erpnext_gl_posted", "Property", property, property,
-		           rationale=f"{date} → ERPNext {out['journal_entry']} ({out['total']:,.2f})")
+		           rationale=f"{date} → ERPNext {out['journal_entry']} ({amount_text(property, out['total'])})")
 	return {**out, "business_date": date}
 
 

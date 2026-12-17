@@ -729,11 +729,12 @@ def run_opening(property: str, csv_text: str):
 				               "error": str(e)[:200]})
 	finally:
 		frappe.flags.kamra_mute_webhooks = was_muted
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("import_opening_balances", "Property", property, property,
 	           minutes_saved=sum(posted.values()),
 	           rationale="Go-live opening balances: " + ", ".join(
-	               f"{posted[c]} {LABELS[c].lower()} ({totals[c]:,.2f})"
+	               f"{posted[c]} {LABELS[c].lower()} ({amount_text(property, totals[c])})"
 	               for c in LABELS) + f"; {already} already posted",
 	           channel="API")
 	return {"business_date": bd, "posted": posted,
@@ -787,18 +788,19 @@ def _kamra_ar(property: str) -> dict:
 
 
 def _compare(cat: str, label: str, file_map: dict, kamra_map: dict,
-             name_of) -> dict:
+             name_of, property: str | None = None) -> dict:
 	"""file_map / kamra_map: key -> amount."""
+	from kamra.localization import amount_text
 	problems = []
 	for k, amt in file_map.items():
 		if k not in kamra_map:
-			problems.append(f"{name_of(k)}: {amt:,.2f} in the file, not in Kamra")
+			problems.append(f"{name_of(k)}: {amount_text(property, amt)} in the file, not in Kamra")
 		elif not _same(kamra_map[k], amt):
-			problems.append(f"{name_of(k)}: file {amt:,.2f}, "
-			                f"Kamra {kamra_map[k]:,.2f}")
+			problems.append(f"{name_of(k)}: file {amount_text(property, amt)}, "
+			                f"Kamra {amount_text(property, kamra_map[k])}")
 	for k, amt in kamra_map.items():
 		if k not in file_map:
-			problems.append(f"{name_of(k)}: {amt:,.2f} in Kamra, not in the file")
+			problems.append(f"{name_of(k)}: {amount_text(property, amt)} in Kamra, not in the file")
 	ft, kt = _money(sum(file_map.values())), _money(sum(kamra_map.values()))
 	return {
 		"category": cat, "label": label,
@@ -823,6 +825,7 @@ def reconcile(property: str, opening_csv: str | None = None,
 	"""Counts and totals in each go-live file against what is now in Kamra,
 	per category. `ready` is true only when every category matches and no
 	row of any file was left out - the gate before the hotel goes live."""
+	from kamra.localization import amount_text
 	categories, blockers = [], []
 
 	if bookings_csv and bookings_csv.strip():
@@ -865,7 +868,7 @@ def reconcile(property: str, opening_csv: str | None = None,
 				                            "credit_limit") if acc else None
 				if acc is None or not _same(limit, r["credit_limit"]):
 					problems.append(f"{name}: credit limit "
-					                f"{r['credit_limit']:,.2f} not set")
+					                f"{amount_text(property, r['credit_limit'])} not set")
 				terms = frappe.db.get_value(
 					"City Ledger Account", acc,
 					["credit_days", "use_default_credit_days"],
@@ -891,10 +894,10 @@ def reconcile(property: str, opening_csv: str | None = None,
 			        if i["category"] == cat}
 		categories.append(_compare("in_house", LABELS["in_house"],
 		                           by("in_house"), _kamra_in_house(property),
-		                           _guest))
+		                           _guest, property))
 		categories.append(_compare("deposit", LABELS["deposit"],
 		                           by("deposit"), _kamra_deposits(property),
-		                           _guest))
+		                           _guest, property))
 		ar_file = {i["key"]: i for i in items if i["category"] == "ar"}
 		kamra_ar = _kamra_ar(property)
 		names = {**{k: v[0] for k, v in kamra_ar.items()},
@@ -903,7 +906,7 @@ def reconcile(property: str, opening_csv: str | None = None,
 		ar = _compare("ar", LABELS["ar"],
 		              {k: i["amount"] for k, i in ar_file.items()},
 		              {k: v[1] for k, v in kamra_ar.items()},
-		              lambda k: names.get(k, k))
+		              lambda k: names.get(k, k), property)
 		# the per-company view a finance team ties to the old AR report
 		companies: dict = {}
 		for i in ar_file.values():

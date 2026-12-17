@@ -240,9 +240,10 @@ def save_ar_account(property: str, company: str | None = None,
 	doc.save(ignore_permissions=True)
 	if not frappe.db.get_value("Corporate Account", company, "credit_allowed"):
 		frappe.db.set_value("Corporate Account", company, "credit_allowed", 1)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("save_ar_account", "City Ledger Account", doc.name, property,
-	           rationale=f"{company} · {number} · limit {doc.credit_limit:,.2f}"
+	           rationale=f"{company} · {number} · limit {amount_text(property, doc.credit_limit)}"
 	                     + (f" · restricted: {doc.restricted_reason}"
 	                        if doc.restricted else ""))
 	return {"account": doc.name, "account_number": doc.account_number}
@@ -328,10 +329,11 @@ def create_ar_invoice(account: str, lines, reference: str | None = None,
 	frappe.db.set_value(
 		"City Ledger Entry", {"folio": folio.name, "kind": "Invoice"},
 		"reference", ref or folio.name)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("create_ar_invoice", "Folio", folio.name, acc.property,
 	           rationale=f"{acc.company}: invoice {invoice} for "
-	                     f"{folio.grand_total:,.2f}" + (f" · {ref}" if ref else ""))
+	                     f"{amount_text(acc.property, folio.grand_total)}" + (f" · {ref}" if ref else ""))
 	return {"account": account, "folio": folio.name, "invoice_number": invoice,
 	        "total": folio.grand_total, "tax": folio.tax_total,
 	        "balance": out["balance"], "credit": out.get("credit")}
@@ -414,9 +416,10 @@ def transfer_ar_invoice(account: str, folio: str, to_account: str,
 	dst.save(ignore_permissions=True)
 	from kamra.ledger import apply_unapplied_credit
 	apply_unapplied_credit(to_account, only_folio=folio)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("transfer_ar_invoice", "Folio", folio, src.property,
-	           rationale=f"{amount:,.2f} of {item['invoice_number'] or folio} "
+	           rationale=f"{amount_text(src.property, amount)} of {item['invoice_number'] or folio} "
 	                     f"from {src.company} to {dst.company}"
 	                     + (f" · {note}" if note else ""))
 	return {"folio": folio, "amount": amount,
@@ -706,9 +709,10 @@ def record_withholding_certificate(tax_withheld: str, certificate_number: str,
 	            "certificate_received_on": received_on or get_business_date(doc.property),
 	            "status": "Certificate Received"})
 	doc.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("withholding_certificate", "Tax Withheld", doc.name, doc.property,
-	           rationale=f"{doc.company}: {doc.tax_label} {doc.amount:,.2f} on "
+	           rationale=f"{doc.company}: {doc.tax_label} {amount_text(doc.property, doc.amount)} on "
 	                     f"{doc.invoice_number or doc.folio}, certificate {number}")
 	return {"name": doc.name, "status": doc.status}
 

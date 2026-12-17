@@ -1838,18 +1838,19 @@ def close_folio(folio_name: str) -> str:
 	balance = float(folio.balance or 0)
 	from kamra.ledger import settle_tolerance
 	if abs(balance) > settle_tolerance(folio.property):
-		from kamra.localization import pack_for
+		from kamra.localization import amount_digits, pack_for
 		symbol = pack_for(folio.property).locale(
 			frappe.get_cached_doc("Property", folio.property)).get(
 			"currency_symbol", "")
+		digits = amount_digits(folio.property, balance)
 		if balance > 0:
 			frappe.throw(frappe._(
-				"Cannot close the folio: {0}{1:,.2f} is still owed. Collect "
+				"Cannot close the folio: {0}{1:,.{digits}f} is still owed. Collect "
 				"payment, or move the company's share to the city ledger, "
-				"first.").format(symbol, balance))
+				"first.").format(symbol, balance, digits=digits))
 		frappe.throw(frappe._(
-			"Cannot close the folio: {0}{1:,.2f} is owed back to the guest. "
-			"Issue the refund first.").format(symbol, -balance))
+			"Cannot close the folio: {0}{1:,.{digits}f} is owed back to the guest. "
+			"Issue the refund first.").format(symbol, -balance, digits=digits))
 	from frappe.model.naming import make_autoname
 
 	# decided before it closes, and kept: nothing that happens to the stay
@@ -2376,9 +2377,10 @@ def run_night_audit(property: str, business_date: str | None = None,
 			log_lines.append(
 				f"no-show fee waived for {row.name}: {decision.reason}")
 		if ns["fee_amount"]:
+			from kamra.localization import amount_text
 			amount_posted += Decimal(str(ns["fee_amount"]))
 			log_lines.append(
-				f"posted no-show charge {ns['fee_amount']:,.2f} for {row.name}")
+				f"posted no-show charge {amount_text(property, ns['fee_amount'])} for {row.name}")
 
 	# purge stale waitlist entries - two days after their requested departure
 	from frappe.utils import add_days as _add_days

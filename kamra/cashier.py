@@ -507,6 +507,7 @@ def _sync_shift_handover(sess) -> None:
 		{"property": sess.property, "shift_date": shift_date, "shift": slot},
 		"name",
 	)
+	from kamra.localization import amount_text
 	payload = {
 		"opening_cash": float(sess.opening_float or 0),
 		"cash_collected": float(sess.system_cash or 0),
@@ -516,7 +517,7 @@ def _sync_shift_handover(sess) -> None:
 		"handed_over_to": sess.user,
 		"handover_notes": (
 			f"Auto from cashier session {sess.name}; variance "
-			f"{float(sess.variance or 0):,.2f}"
+			f"{amount_text(sess.property, sess.variance)}"
 			+ (f"; {sess.close_notes}" if sess.close_notes else "")
 		)[:500],
 	}
