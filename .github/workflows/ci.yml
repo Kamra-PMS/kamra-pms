@@ -232,7 +232,9 @@ jobs:
       - name: Install app & site
         run: |
           cd frappe-bench
-          bench get-app payments
+          # payments' develop branch follows Frappe develop (whitelist(rate_limit=...)),
+          # which v16.50.0 rejects; take the v16 line kamra declares (>=16,<17)
+          bench get-app --branch version-16 payments
           bench get-app kamra "${GITHUB_WORKSPACE}/apps/kamra"
           bench new-site test.localhost \
             --mariadb-user-host-login-scope='%' \
