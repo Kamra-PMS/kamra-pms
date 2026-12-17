@@ -363,7 +363,7 @@ doc_events = {
 		"after_insert": "kamra.realtime.notify",
 		"on_trash": "kamra.realtime.notify",
 	}
-	for doctype in ("Reservation", "Folio", "Room", "Housekeeping Task",
+	for doctype in ("Reservation", "Folio", "Room", "Room Block", "Housekeeping Task",
 	                "Venue Booking", "Group Booking", "POS Order",
 	                "Service Ticket", "Laundry Order", "Agent Action Log")
 }

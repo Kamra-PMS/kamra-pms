@@ -81,6 +81,7 @@ export default function HousekeepingBoard() {
   const { t } = useT()
   const [rooms, setRooms] = useState<BoardRoom[] | null>(null)
   const [canSupervise, setCanSupervise] = useState(false)
+  const [inspect, setInspect] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
@@ -103,12 +104,14 @@ export default function HousekeepingBoard() {
       can_supervise: boolean
       floors?: FloorOrder[]
       room_types?: { name: string; room_type_name: string }[]
+      requires_inspection?: boolean
     }>("kamra.api.room_board", {
       property: getCurrentProperty(),
     })
       .then((d) => {
         setRooms(d.rooms)
         setCanSupervise(d.can_supervise)
+        setInspect(!!d.requires_inspection)
         setFloorOrder(d.floors ?? [])
         setRoomTypes(d.room_types ?? [])
         setError(null)
@@ -223,7 +226,10 @@ export default function HousekeepingBoard() {
               : r.housekeeping_status === filter)),
   )
   const groups = floor === "All" && floors.length ? floors : [floor === "All" ? "" : floor]
-  const choices = canSupervise ? STATUSES : ATTENDANT
+  // inspections on: passing one gives Ready, so Inspected is not offered
+  const choices = (canSupervise ? STATUSES : ATTENDANT).filter(
+    (s) => s !== "Inspected" || !inspect,
+  )
 
   return (
     <div className="space-y-4">
@@ -350,7 +356,12 @@ export default function HousekeepingBoard() {
           [
             ["All", rooms.length, "bg-zinc-400"],
             // Ready only exists where inspections are on - no empty chip otherwise
-            ...STATUSES.filter((s) => s !== "Ready" || counts.Ready > 0 || filter === "Ready").map(
+            // and Inspected only where inspections are off (or a room still is)
+            ...STATUSES.filter(
+              (s) =>
+                (s !== "Ready" || counts.Ready > 0 || filter === "Ready") &&
+                (s !== "Inspected" || !inspect || counts.Inspected > 0 || filter === "Inspected"),
+            ).map(
               (s) => [s, counts[s], dot[s]],
             ),
             ...(outOfService > 0 || filter === "Out of service"

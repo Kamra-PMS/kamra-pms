@@ -76,7 +76,9 @@ the next weeks) and per-room numbers, open [Rooms](/rooms).
 ![A room's menu on the Housekeeping Board with the Mark options and, below them, the list to assign the room's task to a housekeeper](/img/housekeeping/room-board-menu.png)
 
 **Ready** means the room passed its inspection, for hotels that inspect
-every checkout clean (see [Settings](#settings)). Attendants only see
+every checkout clean (see [Settings](#settings)). Those hotels use
+**Clean** for "cleaned, waiting for the supervisor" and **Ready** for
+"passed, sell it", so **Mark Inspected** is not offered there. Attendants only see
 **Mark Clean** and **Mark Dirty**. Passing a room (**Inspected** or
 **Ready**) or taking it **Out of Order** is for a supervisor, the front
 desk or a Hotel Admin. Kamra checks this on the server too, and logs every
