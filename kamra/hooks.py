@@ -113,7 +113,10 @@ scheduler_events = {
 		"35 5 * * *": ["kamra.telemetry.send_heartbeat"],
 		# every minute - outbound webhook retries that are due (backoff), and
 		# the ARI outbox: what waited for its batch window, pause or retry
-		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes"],
+		# room checks still ringing housekeeping phones (off unless a property
+		# turns it on; a scheduler_tick_interval of 60 makes "every minute" true)
+		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes",
+		              "kamra.room_alerts.ring_due"],
 		# every 5 min - unacknowledged OTA bookings, in case a webhook was lost
 		"*/5 * * * *": ["kamra.channel_manager.pull_all_bookings"],
 		# 06:20 - the ARI outbox's nightly sweep: only differences (the day
@@ -363,7 +366,7 @@ doc_events = {
 		"after_insert": "kamra.realtime.notify",
 		"on_trash": "kamra.realtime.notify",
 	}
-	for doctype in ("Reservation", "Folio", "Room", "Housekeeping Task",
+	for doctype in ("Reservation", "Folio", "Room", "Room Block", "Housekeeping Task",
 	                "Venue Booking", "Group Booking", "POS Order",
 	                "Service Ticket", "Laundry Order", "Agent Action Log")
 }
@@ -399,6 +402,12 @@ for _event, _fn in (("on_update", "end_sessions_if_disabled"), ("on_trash", "end
 del _user, _event, _fn, _current
 # a masked guest phone or email saved back keeps the stored one
 doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
+# a phone signed up for alerts must not stop its user being deleted
+# (added to the User hooks, never assigned: the session guard lives there too)
+_user = doc_events.setdefault("User", {})
+_current = _user.get("on_trash") or []
+_user["on_trash"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.push.forget_user"]
+del _user, _current
 
 # A reservation booked/modified/cancelled moves availability, so fan the new
 # numbers out to the channel manager (Pipeline 1). Runs alongside the realtime

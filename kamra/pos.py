@@ -1697,7 +1697,13 @@ def _cancel_company_bill(doc, reason, reason_code, supervisor, supervisor_pin) -
 	and a credit note takes the whole bill off the account. Refused once
 	the company has paid any of it or the bill was changed on the account:
 	then Finance corrects it on Receivables."""
-	from kamra.ledger import _lock_account, issue_credit_note, locked_account_figures
+	from kamra.ledger import (
+		_lock_account,
+		calc_digits,
+		cent_tol,
+		issue_credit_note,
+		locked_account_figures,
+	)
 	from kamra.pos_refunds import lock_bill
 
 	lock_bill(doc.name)
@@ -1714,8 +1720,9 @@ def _cancel_company_bill(doc, reason, reason_code, supervisor, supervisor_pin) -
 	_lock_account(bill["account"])
 	item = next((r for r in locked_account_figures(bill["account"])["open_items"]
 	             if r["folio"] == bill["folio"]), None)
-	total = round(flt(bill["total"]), 2)
-	if not item or item["paid"] > 0.005 or abs(item["outstanding"] - total) > 0.01:
+	d = calc_digits(doc.property)
+	total = round(flt(bill["total"]), d)
+	if not item or item["paid"] > cent_tol(0.005, d) or abs(item["outstanding"] - total) > cent_tol(0.01, d):
 		frappe.throw(_("The company has paid part of this bill, or it was changed "
 		              "on the company's account. Finance corrects it in Receivables."))
 	# the folio's own credit note: an AR credit on the account the bill is on

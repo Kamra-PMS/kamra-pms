@@ -29,6 +29,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime, nowdate
 
+from kamra import room_alerts
 from kamra.authz import assert_property_access, require_perm
 
 CHARGE_TYPE = "Stolen / Damaged Items"
@@ -736,6 +737,7 @@ def follow_room_move(res) -> None:
 			doc.update({"room": res.room, "status": "Pending",
 			            "assigned_to_user": None, "assignment_status": None})
 			doc.save(ignore_permissions=True)
+			room_alerts.start(name)  # a new room, for anyone to take: ring for it
 
 
 def _request_state(reservation: str, room: str) -> dict | None:
@@ -748,7 +750,8 @@ def _request_state(reservation: str, room: str) -> dict | None:
 	                        ["name", "assigned_to_user", "assignment_status"], as_dict=True)
 	taken = bool(t.assigned_to_user) and t.assignment_status == "Accepted"
 	who = frappe.db.get_value("User", t.assigned_to_user, "full_name") if t.assigned_to_user else None
-	return {"task": t.name, "status": "Taken" if taken else "Waiting", "by": who}
+	return {"task": t.name, "status": "Taken" if taken else "Waiting", "by": who,
+	        "alerts": None if taken else room_alerts.state(t.name)}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -763,20 +766,31 @@ def request_room_check(reservation: str):
 	assert_property_access(res.property)
 	if not room_check_required(res):
 		frappe.throw(_("No room check is needed for this stay."))
-	_ask(res)
+	if not _ask(res):
+		_ring_again(res)
 	return _request_state(res.name, res.room)
 
 
 def _ask(res) -> bool:
-	"""One open Room Check task for the stay's room; True when made now."""
+	"""One open Room Check task for the stay's room, and the phones start to
+	ring for it; True when made now."""
 	follow_room_move(res)
 	if _open_checks(res.name):
 		return False
-	frappe.get_doc({
+	task = frappe.get_doc({
 		"doctype": "Housekeeping Task", "property": res.property, "room": res.room,
 		"reservation": res.name, "task_type": ROOM_CHECK, "priority": "Urgent", "status": "Pending",
 	}).insert(ignore_permissions=True)
+	room_alerts.start(task.name)
 	return True
+
+
+def _ring_again(res) -> None:
+	"""The desk asked again after the phones gave up: a fresh ten tries. Asking
+	while they are still ringing changes nothing."""
+	for name in _open_checks(res.name, res.room):
+		if cint(frappe.db.get_value("Housekeeping Task", name, "alerts_unanswered")):
+			room_alerts.start(name)
 
 
 def ask_if_waiting(reservation: str) -> bool:

@@ -30,7 +30,7 @@ from frappe import _
 from frappe.utils import add_days, flt, getdate, now_datetime, nowdate
 
 from kamra.authz import require_perm
-from kamra.ledger import DUE_BUCKETS, _due_bucket
+from kamra.ledger import DUE_BUCKETS, _due_bucket, calc_digits, cent_tol
 
 EXPENSE_CATEGORIES = (
 	"Food & Beverage Supplies", "Linen & Laundry", "Housekeeping Supplies",
@@ -161,7 +161,7 @@ def create_vendor_bill(property: str, vendor: str, bill_date: str, amount: float
 	if v.disabled:
 		frappe.throw(_("{0} is disabled. Turn it back on to enter a bill.").format(
 			v.vendor_name))
-	amount, rate = flt(amount, 2), flt(tax_rate)
+	amount, rate = flt(amount, calc_digits(property)), flt(tax_rate)
 	if amount <= 0:
 		frappe.throw(_("The amount must be more than zero."))
 	if not 0 <= rate <= 100:
@@ -244,10 +244,11 @@ def pay_vendor_bill(bill: str, amount: float, mode: str = "Bank Transfer",
 	doc = _open_bill(bill)
 	if doc.status == "Awaiting Approval":
 		frappe.throw(_("Approve bill {0} before paying it.").format(doc.name))
-	amount = flt(amount, 2)
+	d = calc_digits(doc.property)
+	amount = flt(amount, d)
 	if amount <= 0:
 		frappe.throw(_("The amount must be more than zero."))
-	if amount > flt(doc.outstanding) + 0.005:
+	if amount > flt(doc.outstanding) + cent_tol(0.005, d):
 		from kamra.localization import amount_text
 		frappe.throw(_("Bill {0} only has {1} left to pay.").format(
 			doc.name, amount_text(doc.property, doc.outstanding)))
@@ -341,6 +342,7 @@ def payables_aging(property: str):
 		fields=["vendor", "vendor_name", "due_date", "outstanding"],
 		limit_page_length=0)
 	today = getdate(nowdate())
+	d = calc_digits(property)
 	by_vendor: dict[str, dict] = {}
 	for r in rows:
 		v = by_vendor.setdefault(r.vendor, {
@@ -351,11 +353,11 @@ def payables_aging(property: str):
 	out = []
 	for v in by_vendor.values():
 		for k in DUE_BUCKETS:
-			v[k] = round(v[k], 2)
-		v["overdue"] = round(sum(v[k] for k in DUE_BUCKETS[1:]), 2)
-		v["balance"] = round(v["overdue"] + v["not_due"], 2)
+			v[k] = round(v[k], d)
+		v["overdue"] = round(sum(v[k] for k in DUE_BUCKETS[1:]), d)
+		v["balance"] = round(v["overdue"] + v["not_due"], d)
 		out.append(v)
 	out.sort(key=lambda v: (-v["overdue"], -v["balance"], v["vendor_name"] or ""))
-	totals = {k: round(sum(v[k] for v in out), 2)
+	totals = {k: round(sum(v[k] for v in out), d)
 	          for k in DUE_BUCKETS + ("overdue", "balance")}
 	return {"vendors": out, "totals": totals}
