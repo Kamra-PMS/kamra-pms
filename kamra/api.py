@@ -1315,7 +1315,10 @@ def record_advance(reservation: str, amount: float, mode: str = "Cash",
 	Pass idempotency_key (one per "Take advance" press): a retry with the
 	same key returns the first result instead of posting again."""
 	# one advance at a time per booking: the lock serializes a double
-	# submit, so advance_paid and the key check below see the first post
+	# submit, so advance_paid and the key check below see the first post.
+	# The property first, in the order every booking save takes them (#985)
+	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
+	lock_property_for_inventory(frappe.db.get_value("Reservation", reservation, "property"))
 	frappe.db.get_value("Reservation", reservation, "name", for_update=True)
 	key = (idempotency_key or "").strip() or None
 	if key:

@@ -141,8 +141,17 @@ def villa_lockout_bookings(property: str, room_type: str | None, check_in,
 	A property with no villa type never matches (the join finds nothing)."""
 	if not room_type:
 		return []
-	side = NON_VILLA_SQL if is_entire_place(room_type) \
-		else "rt.room_category = 'Villa'"
+	villa = is_entire_place(room_type)
+	if not villa and not frappe.db.sql(
+			"""SELECT name FROM `tabRoom Type` WHERE property = %s
+			   AND room_category = 'Villa' LIMIT 1"""
+			+ (" LOCK IN SHARE MODE" if for_update else ""), property):
+		# no whole villa here to lock a room out: skip the scan (and, on the
+		# write path, its lock on every live stay of the property) (#984).
+		# A current read when locking, so a villa type added since this
+		# transaction began is still seen
+		return []
+	side = NON_VILLA_SQL if villa else "rt.room_category = 'Villa'"
 	return frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- interpolated text is module constants (_LIVE_SQL, NON_VILLA_SQL) or a fixed clause; every value is bound
 		f"""
 		SELECT r.name, r.check_in_date, r.check_out_date FROM `tabReservation` r
@@ -415,6 +424,15 @@ class Reservation(Document):
 			return True
 		return (str(old.check_in_date), str(old.check_out_date), old.room_type) \
 			!= (str(self.check_in_date), str(self.check_out_date), self.room_type)
+
+	def load_doc_before_save(self, *, raise_exception: bool = False):
+		# Frappe locks this booking's row here, before validate() locks the
+		# property. A new booking takes the property first, then reservation
+		# rows: the opposite order, a deadlock when both run at once. Take the
+		# property first on every save, as booking does. (#985)
+		if not self.is_new() and self.property:
+			lock_property_for_inventory(self.property)
+		return super().load_doc_before_save(raise_exception=raise_exception)
 
 	def validate(self):
 		self.guard_client_edit()
@@ -1737,3 +1755,11 @@ class Reservation(Document):
 			minutes_saved=minutes_saved if self.source == "AI Agent" else 0,
 			rationale=f"Reservation {self.name} moved to {self.status}",
 		)
+
+
+def on_doctype_update():
+	"""Indexes for the locking reads in validate(): without them each
+	FOR UPDATE scans, and locks, every reservation. (#984)"""
+	frappe.db.add_index("Reservation", ["room_type", "status", "check_in_date"])
+	frappe.db.add_index("Reservation", ["room", "status", "check_in_date"])
+	frappe.db.add_index("Reservation", ["property", "status", "check_in_date"])

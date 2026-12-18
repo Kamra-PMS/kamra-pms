@@ -367,6 +367,13 @@ def set_extra_redirect_uris(uris) -> dict:
 	"""Extra OAuth redirect addresses for clients Kamra doesn't know by name,
 	such as a self-hosted n8n. https only, exact match, no wildcards. IT only:
 	it applies to every property on the site."""
+	return _set_extra_redirect_uris(uris)
+
+
+def _set_extra_redirect_uris(uris) -> dict:
+	"""No access check: IT's endpoint above, or kamra.apps adding and
+	dropping a connected app's own redirect (from its manifest, which is
+	signed or trusted by IT). Same validation either way."""
 	if isinstance(uris, str):
 		try:
 			uris = json.loads(uris)
