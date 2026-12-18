@@ -117,19 +117,15 @@ class AsteriskAdapter(PbxAdapter):
 		return (user, password)
 
 	def _req(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
-		"""One ARI call. Each connect is checked like the address (an internal
-		address is refused even after DNS changes), redirects are not
-		followed, and a refusal says its status alone: what came back is
-		never shown, in the test or in the last error."""
-		from kamra.webhooks import _guarded_adapter
-		url = self._base() + path
+		"""One ARI call. Each connect is checked like the address
+		(webhooks.safe_request: an internal address is refused even after DNS
+		changes, no proxy), redirects are not followed, and a refusal says its
+		status alone: what came back is never shown, in the test or in the
+		last error."""
+		from kamra.webhooks import safe_request
 		try:
-			with requests.Session() as s:
-				guard = _guarded_adapter(private_ok=private_allowed())
-				s.mount("http://", guard)
-				s.mount("https://", guard)
-				r = s.request(method, url, params=params, json=body, auth=self._auth(), timeout=TIMEOUT,
-				              allow_redirects=False)
+			r = safe_request(method, self._base() + path, private_ok=private_allowed(), params=params, json=body,
+			                 auth=self._auth(), timeout=TIMEOUT, allow_redirects=False)
 		except requests.RequestException as exc:
 			raise AsteriskError(f"Asterisk did not answer: {exc.__class__.__name__}") from exc
 		if r.status_code >= 300:

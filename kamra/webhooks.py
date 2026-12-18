@@ -191,9 +191,11 @@ def _guarded_adapter(private_ok: bool = False):
 	return Adapter()
 
 
-def safe_request(method: str, url: str, **kwargs):
+def safe_request(method: str, url: str, private_ok: bool = False, **kwargs):
 	"""requests.request for a URL that passed validate_target_url, refusing a
-	connect that lands on a non-public address (DNS rebinding)."""
+	connect that lands on a non-public address (DNS rebinding). private_ok
+	lets a private address through (a device on the hotel's own network,
+	kamra.pbx); loopback, link-local and cloud metadata stay refused."""
 	import requests
 	if _allow_private():
 		return requests.request(method, url, **kwargs)
@@ -201,7 +203,7 @@ def safe_request(method: str, url: str, **kwargs):
 		# a proxy from HTTP(S)_PROXY would be what we connect to, not the
 		# target: the guard can't see the real address, so no proxies here
 		s.trust_env = False
-		adapter = _guarded_adapter()
+		adapter = _guarded_adapter(private_ok)
 		s.mount("http://", adapter)
 		s.mount("https://", adapter)
 		return s.request(method, url, **kwargs)
