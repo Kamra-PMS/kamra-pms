@@ -14,6 +14,13 @@ app_logo_url = "/assets/kamra/kamra-mark.svg"
 app_icon = "octicon octicon-home"
 app_color = "#1E7B4F"
 
+# Browser-tab icon and Desk loading splash for every site, so new installs
+# don't show Frappe's defaults (Website Settings can still override).
+website_context = {
+	"favicon": "/assets/kamra/kamra-mark.svg",
+	"splash_image": "/assets/kamra/kamra-mark.svg",
+}
+
 # The product UI is the React SPA at /kamra; surface it in the Apps launcher
 # (and the /apps grid) so users land on it instead of the Desk.
 add_to_apps_screen = [
@@ -35,12 +42,21 @@ scheduler_events = {
 			# online exchange rates for the business date (off unless a
 			# property turns on fx_auto_fetch; only fills missing rates)
 			"kamra.ledger.auto_fetch_exchange_rates",
+			# built-in engines (#555): recommend, and act as far as each
+			# property's mode allows (every engine is off until turned on)
+			"kamra.engines.run_all",
 		],
 		# 09:00 - send self check-in links to upcoming arrivals, for properties
 		# that turned the setting on (a plain automation, not an agent)
 		# (and company payment reminders, off unless a property turns them on)
+		# (and post-stay / win-back messages, off unless a property turns them on)
 		"0 9 * * *": ["kamra.prearrival.run_prearrival_outreach",
-		              "kamra.statements.run_payment_reminders"],
+		              "kamra.statements.run_payment_reminders",
+		              "kamra.guest_outreach.run_guest_outreach",
+		              # recreation members whose membership ends soon (#877)
+		              "kamra.recreation.send_expiry_notices",
+		              # room enquiries whose arrival date has passed
+		              "kamra.enquiries.expire_past_enquiries"],
 		# every 15 min - escalate overdue housekeeping tasks up the ladder;
 		# also release expired Held / Pending Payment reservations (ADR-006)
 		# and, past the property's release time, today's non-guaranteed
@@ -54,11 +70,18 @@ scheduler_events = {
 			# group blocks past their cutoff give unpicked rooms back to sale
 			"kamra.group_blocks.release_expired_blocks",
 			"kamra.no_show.release_non_guaranteed_arrivals",
+			# iCal calendars from Airbnb, Vrbo, Booking.com (kamra.ical)
+			"kamra.ical.sync_all",
+			# guest reviews and channel messages (#537), in case a webhook was lost
+			"kamra.guest_inbox.pull_all_inbox",
 			# properties that check arrivals in / departures out by themselves
 			# (off unless a property turns it on)
 			"kamra.auto_stay.run_auto_stays",
 			# day-use past planned ETD → front-desk bell once per stay
 			"kamra.day_use.alert_overdue_day_use",
+			# check-in welcome and check-out thank-you to guests (off unless
+			# a property turns them on)
+			"kamra.guest_messages.run_stay_messages",
 		],
 		# 08:30 - the banquet team's morning list: follow-ups gone quiet,
 		# tentative holds about to lapse, payments due, event orders missing
@@ -92,7 +115,10 @@ scheduler_events = {
 		"35 5 * * *": ["kamra.telemetry.send_heartbeat"],
 		# every minute - outbound webhook retries that are due (backoff), and
 		# the ARI outbox: what waited for its batch window, pause or retry
-		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes"],
+		# room checks still ringing housekeeping phones (off unless a property
+		# turns it on; a scheduler_tick_interval of 60 makes "every minute" true)
+		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes",
+		              "kamra.room_alerts.ring_due"],
 		# every 5 min - unacknowledged OTA bookings, in case a webhook was lost
 		"*/5 * * * *": ["kamra.channel_manager.pull_all_bookings"],
 		# 06:20 - the ARI outbox's nightly sweep: only differences (the day
@@ -118,9 +144,13 @@ required_apps = ["payments"]
 # kamra_uae APP declares its own to claim "United Arab Emirates".
 kamra_localization = {
 	"India": "kamra.localization.india",
+	"United States": "kamra.localization.united_states",
 	"Indonesia": "kamra.localization.indonesia",
 	"Thailand": "kamra.localization.thailand",
+	"Vietnam": "kamra.localization.vietnam",
+	"Viet Nam": "kamra.localization.vietnam",
 	"Malaysia": "kamra.localization.malaysia",
+	"Singapore": "kamra.localization.singapore",
 	"United Arab Emirates": "kamra.localization.uae",
 	"Saudi Arabia": "kamra.localization.saudi",
 	"Brazil": "kamra.localization.brazil",
@@ -281,28 +311,28 @@ after_migrate = ["kamra.install.after_migrate"]
 # Every Kamra DocType linking a Property fails closed under the opt-in
 # kamra_strict_property_scope site setting; with it off these add nothing.
 _PROPERTY_SCOPED = (
-	"Agent Action Log", "AI Assistant Settings", "Allowance Request", "Banquet Checklist Template",
+	"Agent Action Log", "Agent Decision", "AI Assistant Settings", "Allowance Request", "Banquet Checklist Template",
 	"Banquet Dish", "Banquet Function Task", "Banquet Menu",
 	"Banquet Service Item", "Cancelled Invoice", "Cash Transfer", "Cashier", "Cashier Session", "Cashier Terminal",
-	"Cashier Transaction", "Channel ARI Outbox", "Channel Manager Connection",
+	"Cashier Transaction", "Channel ARI Outbox", "Channel Manager Connection", "Cleaning Checklist",
 	"Channel Provider Connection", "City Ledger Account", "City Ledger Entry",
 	"Copilot Conversation", "Credit Note", "Discount Voucher", "ERPNext Sync Log", "Exchange Rate",
 	"Exchange Transaction", "Experience", "External POS Charge", "Floor", "Folio", "Folio Ledger Entry",
 	"Folio Reprint", "Group Booking", "Holiday Package", "Housekeeping Task", "Hurdle Rate",
 	"Ingredient", "Ingredient Ledger Entry", "Ingredient Stock", "Kamra Custom Report", "Kamra Notification", "Kitchen Printer",
-	"Laundry Order", "Laundry Rate", "Lost And Found Item", "MCP OAuth Grant",
+	"Laundry Order", "Laundry Rate", "Lost And Found Item", "Loyalty Point Entry", "MCP OAuth Grant",
 	"Meal Plan", "Menu Item", "Menu Modifier Group", "Menu Modifier Option", "Night Audit Log", "Night Audit Run", "Outbound Webhook",
 	"Outbound Webhook Delivery", "Payment Gateway Settings",
 	"Petty Cash Voucher", "POS Order", "POS Outlet", "POS Refund", "POS Table Reservation",
 	"Print Job",
 	"Proforma Folio", "Property Setting", "Rate Guardrail", "Rate Plan", "Rate Restriction",
-	"Recreation Booking", "Recreation Customer", "Recreation Facility",
+	"Recreation Booking", "Recreation Customer", "Recreation Facility", "Room Enquiry",
 	"Recreation Membership", "Recreation Plan", "Recreation Therapist",
 	"Recreation Treatment", "Recreation Visit",
 	"Reservation",
-	"Long Stay Discount", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season",
+	"Booking Window Discount", "Long Stay Discount", "Night Occupancy Price", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season", "Stay Message",
 	"Security Deposit", "Sellable Unit", "Service Ticket", "Shift Handover", "SOP Template", "Ticket Event",
-	"Tax Withheld", "Transaction Code", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
+	"Tax Withheld", "Transaction Code", "Turnaway", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
 	"WhatsApp Message", "ZATCA Invoice", "ZATCA Settings",
 )
 
@@ -338,7 +368,7 @@ doc_events = {
 		"after_insert": "kamra.realtime.notify",
 		"on_trash": "kamra.realtime.notify",
 	}
-	for doctype in ("Reservation", "Folio", "Room", "Housekeeping Task",
+	for doctype in ("Reservation", "Folio", "Room", "Room Block", "Housekeeping Task",
 	                "Venue Booking", "Group Booking", "POS Order",
 	                "Service Ticket", "Laundry Order", "Agent Action Log")
 }
@@ -366,6 +396,20 @@ for _dt, _events in {
 		_have = doc_events.setdefault(_dt, {}).get(_event)
 		doc_events[_dt][_event] = ([_have] if _have else []) + [f"kamra.notifications.{_fn}"]
 doc_events["Kamra Notification"] = {"after_insert": "kamra.realtime.notify"}
+# switching an account off ends all its sessions, from any path (bench, jobs, import)
+_user = doc_events.setdefault("User", {})
+for _event, _fn in (("on_update", "end_sessions_if_disabled"), ("on_trash", "end_sessions_of_deleted_user")):
+	_current = _user.get(_event) or []
+	_user[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [f"kamra.session_guard.{_fn}"]
+del _user, _event, _fn, _current
+# a masked guest phone or email saved back keeps the stored one
+doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
+# a phone signed up for alerts must not stop its user being deleted
+# (added to the User hooks, never assigned: the session guard lives there too)
+_user = doc_events.setdefault("User", {})
+_current = _user.get("on_trash") or []
+_user["on_trash"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.push.forget_user"]
+del _user, _current
 
 # A reservation booked/modified/cancelled moves availability, so fan the new
 # numbers out to the channel manager (Pipeline 1). Runs alongside the realtime
@@ -377,24 +421,37 @@ doc_events["Reservation"] = {
 	"after_insert": ["kamra.realtime.notify",
 	                 "kamra.channel_manager.on_reservation_change",
 	                 "kamra.webhooks.on_reservation_insert",
-	                 "kamra.notifications.on_reservation_insert"],
+	                 "kamra.notifications.on_reservation_insert",
+	                 # an open enquiry for the room it took: Room given away
+	                 "kamra.enquiries.on_reservation_change"],
 	"on_update": ["kamra.realtime.notify",
 	              "kamra.channel_manager.on_reservation_change",
 	              "kamra.webhooks.on_reservation_update",
-	              "kamra.notifications.on_reservation_update"],
+	              "kamra.notifications.on_reservation_update",
+	              "kamra.enquiries.on_reservation_change"],
 	"on_trash": "kamra.realtime.notify",
 }
 
 # What moves availability or price queues an ARI change for the connections
 # with an outbox (kamra.channel_ari: only changes, in ranges, under the
 # provider's rate limit). Reservations go through on_reservation_change.
-for _doctype in ("Season", "Rate Restriction", "Rate Plan", "Room Type", "Hurdle Rate", "Rate Guardrail",
+for _doctype in ("Season", "Rate Restriction", "Night Occupancy Price", "Rate Plan", "Room Type", "Hurdle Rate", "Rate Guardrail",
                  "Room", "Room Block", "Channel Room Mapping"):
 	_events = doc_events.setdefault(_doctype, {})
 	for _event in ("on_update", "after_insert", "on_trash"):
 		_current = _events.get(_event) or []
 		_events[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [
 			"kamra.channel_ari.on_ari_source_change"]
+del _doctype, _events, _event, _current
+
+# a Season, night occupancy price or room type written inside a priced call
+# (kamra.pricing.price_cache) is read fresh by the rest of that call
+for _doctype in ("Season", "Night Occupancy Price", "Room Type"):
+	_events = doc_events.setdefault(_doctype, {})
+	for _event in ("on_update", "after_insert", "on_trash"):
+		_current = _events.get(_event) or []
+		_events[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [
+			"kamra.pricing.forget_prices"]
 del _doctype, _events, _event, _current
 
 # a unit added to (or moved between) unit types an owner holds joins
@@ -405,6 +462,14 @@ for _event in ("after_insert", "on_update"):
 	_room[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [
 		"kamra.owners.on_room_change"]
 del _room, _event, _current
+
+# a guest email fetched into a property's mailbox is tied to the guest and
+# their stay (kamra.guest_email)
+_comm = doc_events.setdefault("Communication", {})
+_current = _comm.get("before_insert") or []
+_comm["before_insert"] = ([_current] if isinstance(_current, str) else list(_current)) + [
+	"kamra.guest_email.link_inbound"]
+del _comm, _current
 
 # Scheduled Tasks
 # ---------------
@@ -436,9 +501,7 @@ del _room, _event, _current
 # ------------------------------
 #
 # Specify custom mixins to extend the standard doctype controller.
-# extend_doctype_class = {
-# 	"Task": "kamra.custom.task.CustomTaskMixin"
-# }
+extend_doctype_class = {"File": "kamra.authz.GuestFile"}
 
 # Overriding Methods
 # ------------------------------
@@ -450,6 +513,9 @@ override_whitelisted_methods = {
 		"kamra.setup_guard.setup_complete",
 	"frappe.desk.page.setup_wizard.setup_wizard.initialize_system_settings_and_user":
 		"kamra.setup_guard.initialize_system_settings_and_user",
+	# Frappe's zip doesn't ask File.is_downloadable (its current and old name)
+	"frappe.core.api.file.zip_files": "kamra.authz.zip_files",
+	"frappe.core.doctype.file.file.zip_files": "kamra.authz.zip_files",
 }
 #
 # each overriding function accepts a `data` argument;
@@ -483,16 +549,21 @@ before_request = [
 	"kamra.channels.aiosell.preserve_webhook_auth",
 	# the public demo shows the maintenance page while it rebuilds
 	"kamra.demo_guard.block_while_rebuilding",
+	# a masked guest phone or email sent back means "unchanged"
+	"kamra.guest_contact.drop_masked_input",
 ]
 after_request = [
 	"kamra.mcp_http.after_request",
+	# guest phone and email masked for roles without Guest: View Contact
+	"kamra.guest_contact.mask_response",
 	# every service account call goes in the Agent Action Log
 	"kamra.service_accounts.after_request",
 ]
 
 # Job Events
 # ----------
-# before_job = ["kamra.utils.before_job"]
+# a job queued by a user who has since been switched off doesn't run
+before_job = ["kamra.session_guard.skip_job_of_disabled_user"]
 # after_job = ["kamra.utils.after_job"]
 
 # User Data Protection
@@ -527,6 +598,8 @@ auth_hooks = [
 	# a service account key reaches only its scoped endpoints (after the
 	# key has been resolved to its user, before the endpoint runs)
 	"kamra.service_accounts.enforce_scope",
+	# a switched-off account is refused and signed out on its next request
+	"kamra.session_guard.refuse_disabled_user",
 ]
 
 # Automatically update python controller files with type annotations for this app.

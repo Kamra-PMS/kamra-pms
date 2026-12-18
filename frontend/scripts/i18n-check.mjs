@@ -116,8 +116,12 @@ language = "kn"
 assert.equal(api.t("Phone"), "ಫೋನ್")
 assert.equal(api.t("Today"), "ಇಂದು")
 assert.equal(api.tn(2, "{n} night", "{n} nights"), "2 ರಾತ್ರಿಗಳು")
+language = "th"
+assert.equal(api.t("Phone"), "โทรศัพท์")
+assert.equal(api.t("Today"), "วันนี้")
+assert.equal(api.tn(2, "{n} night", "{n} nights"), "2 คืน")
 language = "unknown"
 assert.equal(api.t("Phone"), "Phone")
 const app = fs.readFileSync(path.join(root, "src/App.tsx"), "utf8")
 assert.ok(!/(?:translate|translateUI|t)\(this\.state\.error\.message\)/.test(app), "Keep raw ErrorBoundary diagnostics intact")
-console.log("i18n checks passed: dictionaries, placeholders, duplicate calls, English/Spanish/Arabic/Portuguese/Indonesian/German/Filipino/Vietnamese/Swahili/Hindi/Tamil/Kannada and fallback behavior")
+console.log("i18n checks passed: dictionaries, placeholders, duplicate calls, English/Spanish/Arabic/Portuguese/Indonesian/German/Filipino/Vietnamese/Swahili/Hindi/Tamil/Kannada/Thai and fallback behavior")

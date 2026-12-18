@@ -60,7 +60,7 @@ export const HK_TONE: Record<HkStatus, string> = {
 const HK_SET: HkStatus[] = ["Dirty", "Clean", "Inspected", "Ready"]
 
 /** What the person picks; the Room Block reason it is stored as. */
-const OUT_KINDS = [
+export const OUT_KINDS = [
   { id: "ooo", reason: "Maintenance", label: "Out of order (repairs)" },
   { id: "house", reason: "House Use", label: "House use" },
   { id: "owner", reason: "Owner", label: "Owner stay" },
@@ -328,7 +328,7 @@ function StatusTab({
       <Section title={t("Housekeeping status")}>
         {d.can.supervise ? (
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-            {HK_SET.map((s) => (
+            {HK_SET.filter((s) => s !== "Inspected" || !d.requires_inspection || s === status).map((s) => (
               <button
                 key={s}
                 disabled={busy || s === status}

@@ -15,6 +15,7 @@
   "price",
   "duration",
   "gst_rate",
+  "posts_as",
   "sb_public",
   "description",
   "image_url",
@@ -68,6 +69,14 @@
    "label": "GST %"
   },
   {
+   "default": "Charge",
+   "fieldname": "posts_as",
+   "fieldtype": "Select",
+   "label": "Posts As",
+   "options": "Charge\nCredit",
+   "description": "Credit: posts on the bill as a minus line with its tax reversed (a voucher or package credit). Posted from the folio only, as an allowance."
+  },
+  {
    "fieldname": "sb_public",
    "fieldtype": "Section Break",
    "label": "Showcase"
@@ -98,7 +107,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-07-04 21:48:59.880600",
+ "modified": "2026-12-12 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Experience",

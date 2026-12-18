@@ -1,0 +1,236 @@
+{
+ "actions": [],
+ "autoname": "format:ADC-{YYYY}-{######}",
+ "creation": "2026-12-14 10:00:00.000000",
+ "description": "One recommendation of a built-in engine (kamra.engines) and what became of it: the inputs, the action, why, the rows it read, and who approved it.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "engine",
+  "subject",
+  "subject_key",
+  "column_break_a",
+  "status",
+  "mode",
+  "risk",
+  "confidence",
+  "sb_why",
+  "reason",
+  "source_rows",
+  "sb_data",
+  "inputs",
+  "recommendation",
+  "column_break_b",
+  "outcome",
+  "reverse_payload",
+  "sb_audit",
+  "action_log",
+  "decided_by",
+  "decided_at"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "in_standard_filter": 1,
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "engine",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Engine",
+   "reqd": 1
+  },
+  {
+   "description": "What the recommendation is about, e.g. a reservation or a room type and night",
+   "fieldname": "subject",
+   "fieldtype": "Data",
+   "in_list_view": 1,
+   "label": "Subject",
+   "reqd": 1,
+   "search_index": 1
+  },
+  {
+   "description": "Engine, subject and the recommended action: the same recommendation is recorded once while it stands",
+   "fieldname": "subject_key",
+   "fieldtype": "Data",
+   "hidden": 1,
+   "label": "Subject key",
+   "read_only": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "default": "Pending",
+   "description": "Pending: waiting for a person. Executed: the engine acted on its own. Approved / Rejected: a person decided. Reverted: undone. Superseded: replaced by a newer recommendation. Failed: the action was refused (a guardrail, a role or a check).",
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "label": "Status",
+   "options": "Pending\nExecuted\nApproved\nRejected\nReverted\nSuperseded\nFailed"
+  },
+  {
+   "description": "The engine's mode at this property when it recommended",
+   "fieldname": "mode",
+   "fieldtype": "Select",
+   "label": "Mode",
+   "options": "manual\nsuggest\nautopilot"
+  },
+  {
+   "fieldname": "risk",
+   "fieldtype": "Select",
+   "label": "Risk",
+   "options": "ops\nmoney\nguest"
+  },
+  {
+   "description": "0 to 1",
+   "fieldname": "confidence",
+   "fieldtype": "Float",
+   "label": "Confidence",
+   "precision": "2"
+  },
+  {
+   "fieldname": "sb_why",
+   "fieldtype": "Section Break",
+   "label": "Why"
+  },
+  {
+   "fieldname": "reason",
+   "fieldtype": "Small Text",
+   "label": "Reason",
+   "reqd": 1
+  },
+  {
+   "description": "JSON list of {doctype, name}: the records the engine read",
+   "fieldname": "source_rows",
+   "fieldtype": "Long Text",
+   "label": "Source rows",
+   "reqd": 1
+  },
+  {
+   "collapsible": 1,
+   "fieldname": "sb_data",
+   "fieldtype": "Section Break",
+   "label": "Inputs and outcome"
+  },
+  {
+   "fieldname": "inputs",
+   "fieldtype": "Long Text",
+   "label": "Inputs (JSON)"
+  },
+  {
+   "description": "The action the engine recommends (JSON)",
+   "fieldname": "recommendation",
+   "fieldtype": "Long Text",
+   "label": "Recommendation (JSON)",
+   "reqd": 1
+  },
+  {
+   "fieldname": "column_break_b",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "outcome",
+   "fieldtype": "Long Text",
+   "label": "Outcome (JSON)"
+  },
+  {
+   "description": "What reverting the action needs (JSON); empty when it cannot be reverted",
+   "fieldname": "reverse_payload",
+   "fieldtype": "Long Text",
+   "label": "Reverse payload (JSON)"
+  },
+  {
+   "fieldname": "sb_audit",
+   "fieldtype": "Section Break",
+   "label": "Audit"
+  },
+  {
+   "fieldname": "action_log",
+   "fieldtype": "Link",
+   "label": "Action log",
+   "options": "Agent Action Log"
+  },
+  {
+   "description": "The person who approved, rejected or reverted it; empty when the engine acted on its own",
+   "fieldname": "decided_by",
+   "fieldtype": "Link",
+   "label": "Decided by",
+   "options": "User"
+  },
+  {
+   "fieldname": "decided_at",
+   "fieldtype": "Datetime",
+   "label": "Decided at"
+  }
+ ],
+ "index_web_pages_for_search": 0,
+ "links": [],
+ "modified": "2026-12-15 10:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Agent Decision",
+ "naming_rule": "Expression (old style)",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "configure_engines": 1,
+   "decide": 1,
+   "delete": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "System Manager",
+   "view_decisions": 1
+  },
+  {
+   "configure_engines": 1,
+   "decide": 1,
+   "export": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Hotel Admin",
+   "view_decisions": 1
+  },
+  {
+   "decide": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Revenue Manager",
+   "view_decisions": 1
+  },
+  {
+   "decide": 1,
+   "read": 1,
+   "report": 1,
+   "role": "Front Desk",
+   "view_decisions": 1
+  },
+  {
+   "read": 1,
+   "report": 1,
+   "role": "Finance",
+   "view_decisions": 1
+  },
+  {
+   "read": 1,
+   "role": "Kamra Agent",
+   "view_decisions": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "title_field": "subject",
+ "track_changes": 1
+}

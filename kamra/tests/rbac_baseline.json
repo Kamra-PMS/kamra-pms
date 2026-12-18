@@ -562,6 +562,15 @@
 "Kamra Agent",
 "System Manager"
 ],
+"api.hk_bulk_update": [
+"Administrator",
+"Front Desk",
+"Hotel Admin",
+"Housekeeping",
+"Housekeeping Supervisor",
+"Kamra Agent",
+"System Manager"
+],
 "api.hk_claim_task": [
 "Administrator",
 "Front Desk",
@@ -689,8 +698,7 @@
 "Finance",
 "Front Desk",
 "Hotel Admin",
-"Housekeeping",
-"Housekeeping Supervisor",
+"Kamra Agent",
 "Revenue Manager",
 "System Manager"
 ],
@@ -1028,6 +1036,12 @@
 "Kamra Agent",
 "System Manager"
 ],
+"api.set_tax_exempt": [
+"Administrator",
+"Finance",
+"Hotel Admin",
+"System Manager"
+],
 "api.set_pays_own_charges": [
 "Administrator",
 "Front Desk",
@@ -1292,6 +1306,15 @@
 "System Manager"
 ],
 "assistant.ask_stream": [
+"Administrator",
+"Finance",
+"Front Desk",
+"Hotel Admin",
+"Night Auditor",
+"Revenue Manager",
+"System Manager"
+],
+"assistant.confirm_action": [
 "Administrator",
 "Finance",
 "Front Desk",
@@ -1951,6 +1974,14 @@
 "Kamra Agent",
 "System Manager"
 ],
+"card_surcharge.payment_quote": [
+"Administrator",
+"Finance",
+"Front Desk",
+"Hotel Admin",
+"Kamra Agent",
+"System Manager"
+],
 "cashier.approve_variance": [
 "Administrator",
 "Finance",
@@ -2475,6 +2506,14 @@
 "Kamra Agent",
 "Night Auditor",
 "Revenue Manager",
+"System Manager"
+],
+"dashboards.status_wall": [
+"Administrator",
+"Front Desk",
+"Hotel Admin",
+"Housekeeping Supervisor",
+"Kamra Agent",
 "System Manager"
 ],
 "golive.csv_template": [

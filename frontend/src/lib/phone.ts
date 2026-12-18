@@ -205,7 +205,7 @@ const DIAL_BY_COUNTRY: Record<string, string> = {
 
 /** Resolve every supported country, retaining the existing city/name aliases. */
 const countries = getCountries(metadata)
-for (const language of ["en", "es", "ar", "pt", "zh-CN", "fil", "vi", "sw", "hi", "ta", "kn"]) {
+for (const language of ["en", "es", "ar", "pt", "zh-CN", "fil", "vi", "sw", "hi", "ta", "kn", "th"]) {
   const names = new Intl.DisplayNames([language], { type: "region" })
   for (const country of countries) {
     const dial = getCountryCallingCode(country, metadata)
@@ -333,12 +333,17 @@ export function formatPhoneTel(
   return digitsOnly(raw)
 }
 
+/** A phone or email the server masked because the user's role hides guest contact. */
+export const isMaskedContact = (value: string | null | undefined): boolean =>
+  !!value && value.includes("\u2022")
+
 /** Phone is optional; a supplied number must fit its own calling code. */
 export function isPhoneComplete(
   phone: string | null | undefined,
   country?: string | null,
 ): boolean {
-  if (!phone?.trim()) return true
+  // a masked number is the one on file; the server keeps it unchanged
+  if (!phone?.trim() || isMaskedContact(phone)) return true
   const { dial, local } = splitPhone(phone, country)
   if (!dial || !local || dial.length + local.length > 15) return false
   return parsedInternational(dial, local)?.isPossible() ?? false

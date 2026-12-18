@@ -32,6 +32,8 @@ Then, for the whole stay:
    [long-stay discount](#give-a-long-stay-discount) takes its percentage
    off each night, never below that night's guardrail floor. Nights typed in
    the Rate calendar are left as typed.
+   Then an [early-bird or last-minute discount](#give-an-early-bird-or-last-minute-discount)
+   comes off each night the same way.
 5. **Rate plan.** Its modifier works on the stay's room total.
 6. **Meal plan.** Price per adult and per child, per night.
 7. **Voucher.** Comes off the room and meal total.
@@ -73,6 +75,18 @@ Manager) can price one night or many from **Revenue → Rate Calendar**:
 2. Choose **Price** and type one price for all of them, or choose **Percent**
    and type a percentage. A minus lowers the price.
 3. Click **Save**. **Reset** takes the picked nights back.
+
+Two more tabs in the same panel work on the picked nights:
+
+- **Occupancy**: the price for **One guest** and for **Each extra adult**
+  (each adult beyond the room's base occupancy), on these nights only. Leave
+  one blank to keep the room type's price. See
+  [Occupancy prices for one night](#occupancy-prices-for-one-night).
+- **Restrictions**: minimum and maximum nights, cut-off, max advance, closed
+  to arrival, closed to departure and stop-sell, for every rate plan. See
+  [Set stay restrictions](#set-stay-restrictions).
+
+![The Rate calendar panel for one Deluxe night on the Occupancy tab, with a one-guest price and an extra adult price](/img/revenue/rate-calendar-occupancy.png)
 
 Each night is kept as a one-night season named like
 `Calendar · DLX · 2026-12-07` (priority 1000), so it shows under **Revenue →
@@ -117,6 +131,53 @@ by hand, it becomes one of your own seasons, and **Reset** leaves it alone.
 - Saving it again does not add up: it is always taken from the BAR.
 - Busy-house and long-stay rules still apply on top.
 
+### Occupancy prices for one night
+
+- They replace the room type's **Single occupancy price** and **Extra adult
+  / night** on that night only. Two adults (the base occupancy) still pay
+  the night's room price.
+- They also apply under a typed price: one guest pays the night's one-guest
+  price, if you set one, and each extra adult the night's extra adult price.
+- The desk, the booking page, the API, the AI assistant and the channel
+  manager all use them. A Channex rate plan that sells several occupancies
+  gets a price for each one. Click **Import mapping** on the channel manager connection again so Kamra
+  learns which occupancies each plan sells.
+- To take them back, pick the nights, open **Occupancy**, and click
+  **Reset**.
+
+
+## Export and import the Rate calendar in Excel
+
+Below the Rate calendar table is the **Excel** bar.
+
+1. Choose how many days the sheet holds: 31, 62 or 92. The sheet starts on
+   the first date the calendar shows.
+2. Click **Export to Excel**. The sheet has one row per room type and night.
+3. In Excel, change **Price** (a night's own price, as typed in the calendar),
+   **Percent** (a change on the BAR), or the restriction columns: **Min
+   nights**, **Max nights**, **Closed to arrival**, **Closed to departure**
+   and **Stop-sell** (write Yes or leave it blank). **Selling rate** is only
+   there to read.
+4. Save the file and click **Import Excel**. Kamra shows every change, and
+   every row it cannot take with the reason. Nothing is saved yet.
+5. Click **Apply**. Kamra saves all the changes, or none if a row is wrong.
+
+![The Excel bar under the Rate calendar after an import: three changes read from the sheet, with Apply and Cancel](/img/revenue/rate-sheet-preview.png)
+
+Good to know:
+
+- Leave **Price** and **Percent** both blank to take a calendar price away.
+- Delete a column and Kamra leaves that value as it is.
+- A price or a percentage from the sheet is checked exactly as one typed in
+  the calendar: guardrails, the busy-house minimum and the dates you may
+  price.
+- A restriction from **Stay restrictions** can only be made stricter in the
+  sheet. To loosen it, change it on the **Stay restrictions** screen. A
+  restriction set in the sheet is kept as a one-night stay restriction named
+  like `Sheet · DLX · 2026-12-07`, for every rate plan.
+- Only someone who may set room rates can import. Anyone who can see the
+  calendar can export.
+
 ## Set room type prices
 
 1. Open **Revenue → Room Types** (or **Admin → Room Types**) and pick a
@@ -139,6 +200,28 @@ Two optional prices:
   Limit it to some days with **Small-group days**.
 - **Public listing URL slug (/stay/…)** gives the room type its own page
   on the booking engine, for example `/stay/deluxe`.
+
+### Price one room type from another
+
+![A room type set to follow the Standard room type's price plus 20 percent](/img/revenue/room-type-follows.png)
+
+A room type can follow another one's price. For example, Deluxe always sells
+for 20% more than Standard.
+
+1. Open the room type that should follow, for example Deluxe.
+2. In **Price follows room type**, pick Standard.
+3. In **Difference in**, choose **Percent** or **Amount**, and type the
+   **Difference**: `20` for 20% more, `-500` for 500 less.
+4. Click **Save**. Kamra sets the base price for you.
+
+Every night, Deluxe now sells at Standard's price for that night, with
+Standard's seasons and Rate calendar prices, plus the difference. This holds
+for the desk, the booking page, the API and the channel manager. A season or
+a Rate calendar price set on Deluxe itself still wins for its dates. The
+Rate calendar shows **Follows STD +20%** under the room type.
+
+- The room type you follow must be priced on its own: one level only.
+- Busy-house rules for Deluxe still apply to its price.
 
 ## Add a season
 
@@ -199,6 +282,24 @@ when no other plan is picked. The form then shows **Company rate: …** in
 **Rate plan**. The plan is saved on the booking, so a later change to the
 company's contract doesn't re-price it.
 
+### A rate plan with its own nightly prices
+
+By default a rate plan follows the room type's price: a season or a
+price typed in the Rate calendar moves every plan, each by its modifier.
+To give a plan prices of its own (a B&B rate set by hand, say), tick
+**Own nightly prices** on the plan. Then:
+
+- In the **Rate calendar**, pick the plan in the list next to the days
+  shown and type its nights' prices, as you do for a room type.
+- A night you have not priced sells at the room type's standard price.
+- The modifier no longer applies, and a room type's season does not move
+  the plan.
+- The quote, the booking page and the channel manager read the same
+  price. Channex gets only the plan whose price changed.
+
+A hotel season can also price such a plan: fill **Rate Plan** on the
+season.
+
 ## Set stay restrictions
 
 A stay restriction limits which stays can be booked on a rate plan, room
@@ -219,7 +320,20 @@ plan for a few days.
    - **Closed to arrival**: no stay may start on these dates.
    - **Closed to departure**: no stay may end on these dates.
    - **Stop-sell**: no stay may include a night on these dates.
+   - **Cut-off (hours)**: no new booking for an arrival on these dates in
+     the last hours before check-in time. `24` with check-in at 14:00 closes
+     sales for Friday at 14:00 on Thursday. `0` means none.
+   - **Max advance (days)**: no new booking for an arrival on these dates
+     more than this many days ahead. `0` means none.
 6. Click **Save**.
+
+You can also set restrictions for single nights in the **Rate calendar**:
+pick the nights, open **Restrictions**, fill in the boxes and click
+**Save**. **Reset** takes them back. These one-night restrictions are
+named like `Calendar · DLX · 2026-12-07` and show in the Stay restrictions
+list.
+
+![The Rate calendar panel on the Restrictions tab: minimum and maximum nights, a 24-hour cut-off, 180 days max advance and the closed and stop-sell boxes](/img/revenue/rate-calendar-restrictions.png)
 
 When restrictions overlap, the strictest one applies. A quote that breaks
 a restriction is refused and says why. That applies on the desk, the
@@ -227,18 +341,41 @@ booking page, the AI assistant and the [MCP tools](/mcp-tools). On the
 desk **New booking** form, a rate plan the stay breaks is greyed out,
 with the reason. Bookings that are already saved keep their dates.
 
+Cut-off and max advance are different for the desk. The booking page, API
+keys and the AI assistant are refused. The desk sees a yellow warning in
+the quote and can still book. The booking is logged as a
+`lead_time_override`. A saved booking is checked again only when its
+arrival date changes.
+
 The [rate calendar](#see-the-rate-for-any-date) marks a restricted night
 with **R**. Select the night to see the restrictions.
 
 A [channel manager](/channel-manager) that takes changes (Channex) gets
 the restrictions with the rates: minimum stay on arrival, maximum stay,
-closed to arrival, closed to departure and stop-sell. They are sent only
+closed to arrival, closed to departure and stop-sell. Cut-off goes as the
+minimum days in advance, rounded up to whole days (6 hours becomes 1 day),
+and max advance as the maximum days in advance. They are sent only
 once the property has a stay restriction, so restrictions you keep in the
 channel manager itself are not overwritten until then. Kamra does not
 refuse a booking that comes in from a channel.
 
 Season **Minimum nights** still works as before, and is not sent to the
 channel manager.
+
+## Change many dates in one go (API and AI)
+
+An AI agent or a connected app can set prices and stay restrictions for
+many room types and date ranges in one call: the `bulk_update_rates` MCP
+tool, or `kamra.rates.bulk_update` in the [API reference](/api-reference).
+Each row is a room type, a start and end date and, if you like, some days
+of the week. A row can set a price, a percentage or clear a price, as the
+Rate calendar does. It can also add a stay restriction, as **Revenue →
+Stay restrictions** does. Stop-sell closes the nights for sale.
+
+Kamra checks every row the same way as the Rate calendar: the
+guardrails, the busy-house minimum and the dates. If one row is wrong,
+nothing is saved, and the answer lists each wrong row and why. It needs
+the same right as typing a price in the Rate calendar.
 
 ## Add meal plans
 
@@ -292,6 +429,32 @@ It applies on the desk, the booking page and the API alike, stacks with a
 rate plan and a voucher, and is skipped when the desk agrees a rate by
 hand. Existing bookings keep their price.
 
+## Give an early-bird or last-minute discount
+
+![The Early-bird and last-minute screen with a 10 percent early-bird rule at 30 days and a 500 last-minute rule for the Suite](/img/revenue/early-bird.png)
+
+Guests who book well ahead, or at the last minute, can pay less without a
+code.
+
+1. Open **Revenue → Early-bird and last-minute → New**.
+2. Choose the **Rule**: **Early bird** (booked at least so many days before
+   arrival) or **Last minute** (booked at most so many days before).
+3. Type the **Days before arrival**, for example `30` for early bird or `3`
+   for last minute.
+4. Choose **Percent** or **Amount** and type what comes off each night, for
+   example `10`.
+5. Optional: a **Room type**. Blank applies to every room type.
+6. Click **Save**.
+
+When several rules fit, the guest gets the biggest discount. A rule for the
+room type wins over a house-wide one. The discount comes off each room
+night after a long-stay discount and never below the night's guardrail
+floor. The desk quote shows it as **Early booking discount** or
+**Last-minute discount**. It applies on the desk, the booking page and the
+API. It is not sent to the channel manager. It skips prices typed in the
+Rate calendar or on a booking, and rates the desk agrees by hand. A booking keeps it when it is
+changed later: the days count from the day it was booked.
+
 ## Add experiences
 
 Experiences are add-ons sold with a stay: a spa ritual, a tour, a
@@ -309,6 +472,15 @@ candlelit dinner, an airport transfer.
 
 Tick **Disabled** to stop selling one without deleting it. See
 [Booking engine](/booking-engine#offer-experiences) for what guests see.
+
+### Credits: vouchers and package credits
+
+Set **Posts as** to **Credit** for an add-on that takes money off the
+bill, such as a gift voucher or a credit that comes with a package. The
+price is the amount before tax. A credit is never shown on the booking
+page or the booking screen: the desk gives it on the folio (see
+[Billing](/billing#add-an-add-on-or-a-credit)). Leave **Posts as** on
+**Charge** for everything you sell.
 
 ## Set the floor and ceiling (guardrails)
 
@@ -357,6 +529,20 @@ is a price typed in the Rate calendar.
 Guardrails don't cap the demand premium. They bound a rate at the moment it
 is set through `set_room_rate` (Kamra Agent, MCP or the API) or the Rate
 calendar, not premiums that rise later, staff seasons or quotes.
+
+### Try the tiers before you rely on them
+
+![Try the tiers for the Standard room over a week: the price before the tiers, at 0, 70 and 85 percent, and at the occupancy on the books now](/img/revenue/tier-simulator.png)
+
+Under the tiers, **Try the tiers** shows what they do to a price. Nothing
+is saved.
+
+1. Pick a room type and the dates (up to 31 days).
+2. Click **Show prices**.
+
+Each date shows the price before the tiers, the price at 0% and at each
+tier's occupancy, and the price at the occupancy on the books now. A date
+marked `*` has a price typed in the Rate calendar: the tiers leave it alone.
 
 The same page holds **Overbooking allowance**: how far above capacity
 unassigned bookings may sell. `0` never oversells.

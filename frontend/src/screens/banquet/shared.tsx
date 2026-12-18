@@ -3,8 +3,8 @@
     the diary and the catalogue all reuse. */
 
 import type { ReactNode } from "react"
-import type { FunctionStatus } from "../../lib/api"
-import { cur, fmtAmount, locale } from "../../lib/money"
+import type { BanquetPackage, FunctionStatus } from "../../lib/api"
+import { chargesTax, cur, fmtAmount, locale } from "../../lib/money"
 import { t as translate, useUILanguage, uiDateLocale } from "../../lib/i18n"
 
 export const inr = (n: unknown) => cur() + fmtAmount(n || 0)
@@ -294,4 +294,21 @@ export function ErrorNote({ error }: { error: string | null }) {
 
 export function Empty({ children }: { children: ReactNode }) {
   return <p className="py-10 text-center text-sm text-zinc-400">{children}</p>
+}
+
+/** Per guest, plus the flat part - the way a package is quoted aloud. */
+export function PackagePrice({ p }: { p: BanquetPackage }) {
+  useUILanguage()
+  return (
+    <p className="text-sm tabular-nums">
+      {p.per_pax > 0 && translate("{v} per guest", { v: inr(p.per_pax) })}
+      {p.per_pax > 0 && p.flat > 0 && " + "}
+      {p.flat > 0 && translate("{v} flat", { v: inr(p.flat) })}
+      {chargesTax() && (
+        <span className="ml-1 text-xs text-zinc-400">
+          {p.rates_include_tax ? translate("incl. tax") : translate("+ tax")}
+        </span>
+      )}
+    </p>
+  )
 }

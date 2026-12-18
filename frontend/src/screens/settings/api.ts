@@ -75,6 +75,8 @@ export interface RoleInfo {
   assignable: boolean
   /** the hotel's own role, created in Desk */
   custom?: boolean
+  /** holds Guest: View Contact; without it guest phone and email are masked */
+  sees_contact?: boolean
 }
 
 export interface StaffRow {
@@ -106,6 +108,14 @@ export interface StaffInput {
 
 export const staffRoles = () => call<RoleInfo[]>("kamra.staff.staff_roles")
 
+export const cloneRole = (source: string, roleName: string, viewContact: boolean) =>
+  call<{ ok: boolean; role: string }>("kamra.staff.clone_role", {
+    property: getCurrentProperty(),
+    source,
+    role_name: roleName,
+    view_contact: viewContact ? 1 : 0,
+  })
+
 export const listStaff = () =>
   call<StaffRow[]>("kamra.staff.list_staff", { property: getCurrentProperty() })
 
@@ -123,3 +133,17 @@ export const saveStaff = (s: StaffInput) =>
 
 export const resetCashierPin = (user: string) =>
   call("kamra.api.reset_cashier_pin", { user })
+
+export type TwoStepStatus = {
+  enabled: boolean
+  roles: { role: string; label: string; on: boolean; suggested: boolean }[]
+  can_send_email: boolean
+  can_change: boolean
+}
+
+export const twoStepStatus = () => call<TwoStepStatus>("kamra.security.two_step_status")
+
+export const setTwoStep = (enabled: boolean, roles: string[]) =>
+  call<TwoStepStatus>("kamra.security.set_two_step", { enabled: enabled ? 1 : 0, roles: JSON.stringify(roles) })
+
+export const resetTwoStep = (user: string) => call("kamra.security.reset_two_step", { user })

@@ -51,7 +51,7 @@ def _error_message(resp) -> str:
 		try:
 			return "; ".join(json.loads(m).get("message", "") for m in json.loads(msgs))
 		except (ValueError, AttributeError):
-			pass
+			pass  # unreadable messages: use the exception text
 	return (body.get("exception") or f"HTTP {resp.status_code}").split(":", 1)[-1].strip()
 
 

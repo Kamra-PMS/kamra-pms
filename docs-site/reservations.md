@@ -107,6 +107,67 @@ up, open the booking and click **Promote to a room**: Kamra gives it the
 first free room of the type and confirms it. A waitlisted stay nobody
 promotes is removed by the night audit two days after its departure date.
 
+## Hold a room for an enquiry
+
+![The New booking window for room 204 with Hold as enquiry and the hold length of 24 hours next to it](/img/reservations/hold-as-enquiry.png)
+
+A guest asks about dates but is not ready to book. You can keep the room
+for them for a while without confirming.
+
+1. Fill in **New booking** as usual.
+2. Next to **Hold as enquiry**, type how many hours to keep the room. The
+   box starts at the default from **Settings → Front Desk → Holds & selling**
+   (24 hours).
+3. Click **Hold as enquiry**.
+
+The stay is saved with the status Held and takes its room, so nobody else
+can sell it. It shows on the tape chart as a dashed amber bar with the time
+left. The reservation shows the same countdown.
+
+
+![The reservation of a held stay: Enquiry hold with the time left, and the Confirm booking and Release hold buttons](/img/reservations/held-stay.png)
+
+Open the reservation to finish it:
+
+- **Confirm booking** makes it a normal booking. If the price changed since
+  you held it, Kamra shows both prices. Click **Confirm at today's price**
+  or **Confirm at the held price**.
+- **Release hold** cancels it with no fee and puts the room back on sale.
+
+If nobody confirms or releases it, Kamra releases the hold when the time
+runs out, the same way as a cancel. The room goes back on sale and your
+channels get the new availability.
+
+## Save an enquiry without holding the room
+
+A guest asks about a room but you don't want to block it for them. Save
+the enquiry instead: Kamra keeps their details, the room stays on sale,
+and whoever books it is asked first.
+
+1. Fill in **New booking** with the guest's name, phone, dates and room
+   type. To ask about one room, open New booking from that room on the
+   Tape Chart.
+2. Click **Save as enquiry (room stays on sale)**.
+
+When someone books a room an enquiry asked for, New booking shows a
+yellow warning with the guest's name, phone and dates, and **Confirm
+booking** waits until they tick **Book it anyway**. Kamra warns when:
+
+- the booking is for the exact room the enquiry asked for, or
+- the room type has no more free rooms than enquiries waiting for it.
+
+Whatever books the room (the desk, the booking page, a channel, a room
+move), the enquiry changes to **Room given away**, with who got the room,
+so you know to call the guest.
+
+Find enquiries under **Front Desk → Enquiries**:
+
+- **Book** opens New booking filled in from the enquiry. Once you confirm,
+  the enquiry shows **Booked** with the reservation.
+- **Drop** closes it, with a reason if you give one.
+- An enquiry whose arrival date has passed closes as **Expired** the next
+  morning.
+
 ## Find a booking
 
 - **Front Desk → Reservations** lists every booking. Search by reference,
@@ -159,10 +220,23 @@ Only confirmed and checked-in bookings can be changed.
 top, with each stay as a bar. Use it to see who is in which room and to
 move stays around.
 
-To book a free room, click an empty cell on today or a later date.
-**New booking** opens with that room type, room and date filled in, and
-the booking is kept on that room (it shows **Room** and the number). If
-you change the room type, Kamra picks the room for you instead.
+Pick how many days you see with the buttons at the top: **Day**,
+**Week**, **10 days**, **14 days** or **Month** (30 days), or **Hourly**
+for one day hour by hour. Kamra remembers your choice on this device.
+
+To book a free room, click an empty cell on today or a later date and
+pick **New booking**. It opens with that room type, room and date filled
+in, and the booking is kept on that room (it shows **Room** and the
+number). If you change the room type, Kamra picks the room for you
+instead.
+
+To take the room out of sale from the same cell, pick **Block room**.
+Choose why (repairs, house use, owner stay, VIP hold or other), check the
+**From** date and the **Back on** date, add a note and click **Block
+room**. The block shows on the tape with a lock and in **Room Blocks**.
+You only see **Block room** if your role can manage room blocks.
+
+![The menu on an empty tape chart cell for room 204: New booking and Block room](/img/reservations/tape-cell-menu.png)
 
 ![The tape chart for two weeks: rooms grouped by type, guest bars, and the position row with rooms sold per day](/img/reservations/tape-chart.png)
 
@@ -194,6 +268,30 @@ With a mouse you can also drag:
 Drag does not work with touch. On a tablet, tap the bar and use the
 buttons. Kamra checks every change on the server: a room that is taken,
 or a date change that overlaps another booking, is refused.
+
+When the room you pick or drop on is taken, the room picker says so and
+shows **Free instead:** with the rooms that are free for those dates:
+rooms of the same type first, then other types. Click one to pick it,
+check the price and click **Move to** the room.
+
+![The Change room window after a drop on a booked room: Room 201 is booked for these dates, and Free instead lists 204, 205 and rooms of other types](/img/reservations/free-rooms.png)
+
+### Stays waiting for a room
+
+![The tape chart with the view buttons Day to Hourly and the Waiting for a room list open: two stays with no room and an enquiry hold](/img/reservations/tape-waiting.png)
+
+Click **Waiting for a room** at the top of the tape chart. A list opens
+beside the chart with every stay in the dates you see that still needs
+the desk:
+
+- confirmed stays with no room yet,
+- enquiry holds (**Held**),
+- stays waiting for payment (**Pending Payment**).
+
+Drag a stay from the list onto a room's row, or click **Assign room**.
+The room picker opens; pick the room, check the price and click **Move
+to** the room. **Open reservation** opens the booking. Kamra remembers
+whether the list is open.
 
 ![The panel that opens from a tape chart bar: the stay's room and dates, the Move room, Change dates and Check out buttons, and arrival and departure times](/img/reservations/tape-bar.png)
 
@@ -265,11 +363,15 @@ the folio; see [Billing](/billing).
 3. Read the line at the top. It tells you how many days are left before
    arrival and whether the cancellation is free or what fee applies.
 4. Pick a **Reason** and add a note if you like.
-5. To let the guest off the fee, tick **Waive the fee (logged - manager's
-   call)**.
+5. Pick what to charge:
+   - **Charge per policy**: the fee the line at the top names (or free).
+   - **Charge one night**: the booked rate of the first night, inside or
+     outside the free window. Use it when the guest agreed to it.
+   - **Charge nothing (logged - manager's call)**: no fee. The waiver is
+     on the record.
 6. Click **Confirm cancellation**.
 
-![Cancelling a booking on its arrival day: inside the 2-day window, so the first night will be charged, with the reason, note and waive option](/img/reservations/cancel-preview.png)
+![Cancelling a booking three days before arrival: the free-cancellation line, the reason and note, and the choices Charge per policy, Charge one night and Charge nothing](/img/reservations/cancel-fee-choice.png)
 
 Kamra gives a cancellation number (CXL-…) and posts any fee to the folio.
 Click **Print / share the confirmation letter** for a letter to send the
@@ -447,6 +549,7 @@ lock on the tape chart. Set **Status** to Released to put it back on sale.
 | No-show charge | Settings → Stay policies | First Night | Posted by the night audit when a guest doesn't come. |
 | Deposit expected at booking | Settings → Stay policies | 0% | Quoted in the booking window and shown in the Deposit box. |
 | Hold unconfirmed bookings for | Settings → Front Desk → Holds & selling | 120 min | How long a Held or Pending Payment booking keeps its room before it is released. |
+| Hold desk enquiries for | Settings → Front Desk → Holds & selling | 24 hours | The starting length of a hold made with **Hold as enquiry**. The desk can change it for each hold. |
 | Sell message | Settings → Front Desk → Holds & selling | - | Shown at the top of the booking window as a reminder of what to offer. |
 | Release non-guaranteed arrivals at | Settings → Front Desk → Night audit & no-shows | Blank (never) | At this time, today's arrivals with no payment or deposit (not OTA or company bookings, not flagged late) are cancelled with no fee. |
 

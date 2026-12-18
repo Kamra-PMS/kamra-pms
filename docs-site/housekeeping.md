@@ -61,7 +61,8 @@ from **Task deadlines**.
    **Ready** button only appears while at least one room is **Ready**.
 4. Use **All Floors** / **Floor 1** … to show one floor.
 
-The board reloads every 30 seconds. Press **Refresh** to reload now.
+The board updates by itself when someone changes a room or a task. Press
+**Refresh** to reload now.
 
 For one room's whole story (who stayed, who cleaned it and when, tickets,
 the next weeks) and per-room numbers, open [Rooms](/rooms).
@@ -75,11 +76,31 @@ the next weeks) and per-room numbers, open [Rooms](/rooms).
 ![A room's menu on the Housekeeping Board with the Mark options and, below them, the list to assign the room's task to a housekeeper](/img/housekeeping/room-board-menu.png)
 
 **Ready** means the room passed its inspection, for hotels that inspect
-every checkout clean (see [Settings](#settings)). Attendants only see
+every checkout clean (see [Settings](#settings)). Those hotels use
+**Clean** for "cleaned, waiting for the supervisor" and **Ready** for
+"passed, sell it", so **Mark Inspected** is not offered there. Attendants only see
 **Mark Clean** and **Mark Dirty**. Passing a room (**Inspected** or
 **Ready**) or taking it **Out of Order** is for a supervisor, the front
 desk or a Hotel Admin. Kamra checks this on the server too, and logs every
 change.
+
+## Change many rooms at once
+
+![The Housekeeping Board in select mode: three rooms ticked, and the bar with Select all, Clear selection, the Mark buttons, Assign open tasks to and Clear assignment](/img/housekeeping/bulk-select.png)
+
+1. On the Housekeeping Board, press **Select rooms**.
+2. Tap each room you want. Press **Select all** to pick every room the
+   board shows now (after your filters), or **Select floor** above a floor.
+3. Pick **Mark Clean**, **Mark Dirty** or another **Mark** button to set
+   every selected room to that status.
+4. Supervisors can also pick a housekeeper in **Assign open tasks to…**, or
+   press **Clear assignment** to put the rooms' open tasks back in the pool.
+5. Press **Done** when you finish.
+
+Each room follows the same rules as one room at a time. If a room is
+refused (for example an attendant marking a room **Inspected**, or a room
+with no open task to assign), the board lists that room and the reason.
+The other rooms still change, and the refused rooms stay selected.
 
 ## Work from the phone app
 
@@ -108,6 +129,39 @@ arriving today, then checkout cleans, then by priority (**Urgent**,
   one),
 - the guest's requests from the booking, and any task note,
 - **overdue** once the task is past its deadline.
+
+### Get a ring when a room needs a check
+
+When the front desk asks for a room check before check-out, phones can ring
+so the room is taken quickly. Turn it on under **Settings → Housekeeping →
+Check-out → Alert housekeeping phones for room checks** (it works together
+with **Require a room check before check-out**). It needs an `https`
+address, and the server's `scheduler_tick_interval` set to 60: Frappe's
+default tick is 4 minutes, so the rings would come that far apart.
+
+Each phone turns it on once. On **My Tasks** or **Available**, press
+**Turn on alerts** in the amber bar and allow notifications. The bar then
+reads **This phone rings for room checks.** On an iPhone, add the app to
+the Home Screen and open it from there first, or the browser can't ring.
+
+- Every phone with alerts on rings when the check is asked for. A room
+  given to one attendant rings only their phone, right away, and that ring
+  counts as one of the 10. Only people who may do housekeeping at that
+  property ring.
+- The alert names only the room number, because it can show on a locked
+  phone. Tapping it opens the app on **Available**, where you take the room.
+- It rings again once a minute until someone takes the room, 10 times at
+  most. Taking the room, or the guest checking out, stops it.
+- After the 10th ring with no answer, the front desk gets a notification
+  (**No answer from housekeeping**). Giving the room to someone, or
+  clearing its assignment, doesn't give the 10 rings back and doesn't clear
+  that notice. Only an attendant declining the room does: it goes back to
+  everyone with a fresh 10.
+
+The front desk sees the same on the check-out screen: **Phone alert 3 of
+10 sent**, or **No housekeeping phone has alerts on. Please call
+housekeeping.** when nobody has turned them on. After an unanswered round,
+**Alert again** starts a fresh ten rings.
 
 ### Take a room from the pool
 
@@ -145,6 +199,28 @@ When a clean is done, the room turns **Clean** on every screen. If the
 clean finishes after its deadline, the task is marked as a missed
 deadline. If a guest is arriving today in that room, the front desk gets
 a WhatsApp message that the room is ready.
+
+### Tick the cleaning checklist
+
+![A checkout clean of room 205 on the phone app, with a five-step checklist, two steps ticked and Done greyed out](/img/housekeeping/hk-checklist.png)
+
+When the property has a checklist for the clean, the card shows it under
+**Checklist**. Tick each step as you do it. **Done ✓** stays greyed out
+until every step is ticked. An **Inspection** card shows the same list,
+with the steps the housekeeper ticked, so the supervisor checks against it.
+
+To set up the lists, open **Housekeeping → Cleaning Checklists** and press
+**New**. Pick the **Clean** (Checkout Clean, Stayover Clean or Deep Clean)
+and a **Room type**, and type the **Steps**, one per line. Leave **Room
+type** blank for a list that every room type without its own list uses.
+Only a Housekeeping Supervisor or Hotel Admin can change the lists.
+
+![The Cleaning Checklists screen: a checkout clean list for every room type, one for the Suite and a stayover clean list](/img/housekeeping/cleaning-checklists.png)
+
+To have every checkout clean checked by a supervisor, turn on **Inspect
+after every checkout clean** in **Settings → Housekeeping**. A finished
+clean then waits for an **Inspection**: the room shows **Clean** with an
+open inspection task, and turns **Ready** only when a supervisor passes it.
 
 ### Pass an inspection
 
@@ -380,8 +456,9 @@ Report** (see [Billing](/billing)).
   sets a room back to **Clean**: passing it marks the room **Inspected**,
   or **Ready** when inspections are on.
 - Photos and videos on a task can be up to 25 MB each.
-- The phone app and the Housekeeping Board update by themselves every 20 and 30
-  seconds; tap **Refresh** after a change made on another device.
+- The phone app updates by itself every 20 seconds. The Housekeeping Board
+  updates as soon as a room or task changes, or every minute when the live
+  connection is down; tap **Refresh** to reload now.
 - A laundry pickup request needs a checked-in guest in the room. A guest
   can't request a second pickup while one is still waiting.
 

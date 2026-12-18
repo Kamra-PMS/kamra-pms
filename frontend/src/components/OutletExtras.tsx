@@ -7,6 +7,7 @@ import { t, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import ImageField from "./ImageField"
 import OutletWaiters from "./OutletWaiters"
+import GuestOrderingQr from "./GuestOrderingQr"
 import { Switch } from "./ui/switch"
 
 type Design = "Stacked" | "Columns"
@@ -210,6 +211,7 @@ export default function OutletExtras({ row, reload }: { row: Row; reload: () => 
       )}
       {error && <p className="text-xs text-rose-600">{t(error)}</p>}
       <OutletWaiters row={row} reload={reload} />
+      <GuestOrderingQr row={row} />
     </div>
   )
 }

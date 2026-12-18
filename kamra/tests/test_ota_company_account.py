@@ -181,6 +181,21 @@ class TestOtaCompanyAccount(IntegrationTestCase):
 		self.assertEqual(flow["billing"]["payer"], "Company")
 		self.assertEqual(self.accounts_like(self.ota), [])
 
+	def test_the_account_is_flagged_as_an_agent_in_receivables(self):
+		from kamra.receivables import ar_accounts, save_ar_account
+		co = self.account("Agent Co " + frappe.generate_hash(length=6))
+		self.assertFalse(frappe.db.get_value("Corporate Account", co, "travel_agent"))
+		checkin.bill_room_to_ota_account(self.book(), company=co)
+		self.assertEqual(frappe.db.get_value("Corporate Account", co, "travel_agent"), 1)
+		account = _ar_account(self.prop, co)
+		row = next(r for r in ar_accounts(self.prop)["accounts"] if r["company"] == co)
+		self.assertEqual(row["travel_agent"], 1)
+		# the desk can take it off again; leaving it out keeps it
+		save_ar_account(self.prop, co, account=account)
+		self.assertEqual(frappe.db.get_value("Corporate Account", co, "travel_agent"), 1)
+		save_ar_account(self.prop, co, account=account, travel_agent=0)
+		self.assertEqual(frappe.db.get_value("Corporate Account", co, "travel_agent"), 0)
+
 	def test_skipping_leaves_the_booking_as_it_was(self):
 		res = self.book()
 		checkin.confirm_billing(res, "OTA prepaid")

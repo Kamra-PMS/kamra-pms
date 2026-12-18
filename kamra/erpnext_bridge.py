@@ -24,6 +24,7 @@ from frappe import _
 from frappe.utils import flt, getdate
 
 from kamra.authz import assert_property_access, require_roles
+from kamra.ledger import calc_digits, cent_tol
 
 LEDGERS = ("Guest", "Deposit", "AR", "Package")
 
@@ -73,9 +74,13 @@ def _day_rows(prop: str, date: str) -> list[dict]:
 		""", (prop, date), as_dict=True)
 
 
-def journal_lines(rows: list[dict], accounts: dict[str, str]) -> tuple[list[dict], list[str]]:
+def journal_lines(rows: list[dict], accounts: dict[str, str],
+                  digits: int = 2) -> tuple[list[dict], list[str]]:
 	"""Net debit (+) / credit (-) per ERPNext account for the day's ledger
-	rows, and the keys the account map is missing."""
+	rows, and the keys the account map is missing. `digits`: the decimals of
+	the property's money (kamra.ledger.calc_digits), cents unless the currency
+	has more."""
+	tol = cent_tol(0.005, digits)
 	net: dict[str, float] = {}
 	missing: set[str] = set()
 
@@ -88,20 +93,21 @@ def journal_lines(rows: list[dict], accounts: dict[str, str]) -> tuple[list[dict
 
 	for r in rows:
 		amount = flt(r["debit"]) - flt(r["credit"])
-		if abs(amount) < 0.005:
+		if abs(amount) < tol:
 			continue
 		book(r["ledger"], amount)
 		tax = 0.0
 		if flt(r.get("charge_total")) and flt(r.get("charge_tax")):
-			tax = flt(amount * flt(r["charge_tax"]) / flt(r["charge_total"]), 2)
+			tax = flt(amount * flt(r["charge_tax"]) / flt(r["charge_total"]), digits)
 		gl, code = r.get("gl_code"), r.get("transaction_code")
 		# the GL code the line was posted with, else its transaction code
 		key = gl if (gl in accounts or (gl and code not in accounts)) else code
 		book(key, -(amount - tax))
 		if tax:
 			book("Tax", -tax)
-	lines = [{"account": a, "debit": flt(v, 2) if v > 0 else 0, "credit": flt(-v, 2) if v < 0 else 0}
-	         for a, v in sorted(net.items()) if abs(v) >= 0.005]
+	lines = [{"account": a, "debit": flt(v, digits) if v > 0 else 0,
+	          "credit": flt(-v, digits) if v < 0 else 0}
+	         for a, v in sorted(net.items()) if abs(v) >= tol]
 	return lines, sorted(missing)
 
 
@@ -132,7 +138,7 @@ def _post_journal(prop: str, kind: str, ref: str, posting_date, lines: list[dict
 	je = _submit_journal({"doctype": "Journal Entry", "voucher_type": "Journal Entry",
 	                      "company": company, "posting_date": str(posting_date),
 	                      "user_remark": remark[:500], "accounts": rows})
-	total = flt(sum(ln["debit"] for ln in lines), 2)
+	total = flt(sum(ln["debit"] for ln in lines), calc_digits(prop))
 	if log:
 		frappe.db.set_value("ERPNext Sync Log", name, {
 			"status": "Posted", "journal_entry": je, "total": total})
@@ -170,11 +176,12 @@ def preview_daily_journal(property: str, business_date: str):
 	"""The journal entry a closed business date would post, and the account
 	map keys it still needs. Works without ERPNext."""
 	assert_property_access(property)
+	d = calc_digits(property)
 	lines, missing = journal_lines(_day_rows(property, str(getdate(business_date))),
-	                               account_map(property))
+	                               account_map(property), d)
 	return {"business_date": str(getdate(business_date)), "lines": lines, "missing": missing,
-	        "debit": flt(sum(ln["debit"] for ln in lines), 2),
-	        "credit": flt(sum(ln["credit"] for ln in lines), 2)}
+	        "debit": flt(sum(ln["debit"] for ln in lines), d),
+	        "credit": flt(sum(ln["credit"] for ln in lines), d)}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -191,7 +198,8 @@ def _post_day(property: str, business_date: str) -> dict:
 	if not erpnext_installed():
 		frappe.throw(_("ERPNext is not installed on this site."))
 	date = _closed_date(property, business_date)
-	lines, missing = journal_lines(_day_rows(property, date), account_map(property))
+	lines, missing = journal_lines(_day_rows(property, date), account_map(property),
+	                               calc_digits(property))
 	if missing:
 		frappe.throw(_("Map these in Settings, Finance, ERPNext books first: {0}").format(
 			", ".join(missing)))
@@ -200,9 +208,10 @@ def _post_day(property: str, business_date: str) -> dict:
 	out = _post_journal(property, "Business Date", f"{property} {date}", date, lines,
 	                    f"Kamra night audit {property} {date}")
 	if out["status"] == "posted":
+		from kamra.localization import amount_text
 		from kamra.savings import log_action
 		log_action("erpnext_gl_posted", "Property", property, property,
-		           rationale=f"{date} → ERPNext {out['journal_entry']} ({out['total']:,.2f})")
+		           rationale=f"{date} → ERPNext {out['journal_entry']} ({amount_text(property, out['total'])})")
 	return {**out, "business_date": date}
 
 
@@ -277,11 +286,12 @@ def sync_vendor_bill(bill: str) -> list[dict]:
 	creditors = accounts["Creditors"]
 	party = ("Supplier", supplier, creditors)
 	out = []
-	lines = [{"account": accounts[expense], "debit": flt(doc.amount, 2), "credit": 0},
-	         {"account": creditors, "debit": 0, "credit": flt(doc.total, 2)}]
+	d = calc_digits(prop)
+	lines = [{"account": accounts[expense], "debit": flt(doc.amount, d), "credit": 0},
+	         {"account": creditors, "debit": 0, "credit": flt(doc.total, d)}]
 	if flt(doc.tax_amount):
 		lines.insert(1, {"account": accounts["Purchase Tax"],
-		                 "debit": flt(doc.tax_amount, 2), "credit": 0})
+		                 "debit": flt(doc.tax_amount, d), "credit": 0})
 	out.append(_post_journal(prop, "Supplier Bill", doc.name, doc.bill_date, lines,
 	                         f"Kamra supplier bill {doc.name} {doc.bill_number or ''}".strip(),
 	                         party))
@@ -292,8 +302,8 @@ def sync_vendor_bill(bill: str) -> list[dict]:
 				f"Pay:{p.mode} or Bank"))
 		out.append(_post_journal(
 			prop, "Supplier Payment", p.name, p.payment_date,
-			[{"account": creditors, "debit": flt(p.amount, 2), "credit": 0},
-			 {"account": accounts[bank_key], "debit": 0, "credit": flt(p.amount, 2)}],
+			[{"account": creditors, "debit": flt(p.amount, d), "credit": 0},
+			 {"account": accounts[bank_key], "debit": 0, "credit": flt(p.amount, d)}],
 			f"Kamra payment on {doc.name} by {p.mode} {p.reference or ''}".strip(), party))
 	return out
 

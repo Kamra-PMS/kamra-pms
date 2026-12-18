@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hmac
 import json
+from urllib.parse import unquote
 
 import frappe
 from werkzeug.wrappers import Response
@@ -28,7 +29,7 @@ from kamra.mcp_oauth import (
 )
 from kamra.mcp_access import (
 	access_refusal,
-	mcp_level,
+	grant_level,
 	permitted_tools,
 	property_policy,
 	tool_refusal,
@@ -256,7 +257,7 @@ def _api_key(request):
 
 	from kamra.authz import restricted_properties
 	allowed = restricted_properties(user)
-	wanted = (request.headers.get("X-Kamra-Property") or "").strip()
+	wanted = unquote((request.headers.get("X-Kamra-Property") or "").strip()).strip()
 	if wanted:
 		if (allowed is not None and wanted not in allowed) or \
 				not frappe.db.exists("Property", wanted):
@@ -339,7 +340,7 @@ def _dispatch_method(method: str, params: dict, grant) -> dict:
 		return {}
 	if method == "tools/list":
 		tools = permitted_tools(allowed_tools(property=grant.property),
-		                        mcp_level(grant.user), property_policy(grant.property))
+		                        grant_level(grant), property_policy(grant.property))
 		return {"tools": mcp_tool_list(tools)}
 	if method == "tools/call":
 		return _tools_call(params, grant)
@@ -355,7 +356,7 @@ def _tools_call(params: dict, grant) -> dict:
 			"content": [{"type": "text", "text": f"Unknown tool: {name}"}],
 			"isError": True,
 		}
-	refused = tool_refusal(spec, mcp_level(grant.user), property_policy(grant.property))
+	refused = tool_refusal(spec, grant_level(grant), property_policy(grant.property))
 	if refused:
 		return {"content": [{"type": "text", "text": refused}], "isError": True}
 	try:

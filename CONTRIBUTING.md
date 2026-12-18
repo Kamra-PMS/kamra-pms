@@ -71,9 +71,10 @@ You **do** need to:
   `nosemgrep` comment on the same line. The install check also flags a
   comment or docstring line that *starts* with either call, so word those
   differently.
-- **Commit the rebuilt frontend** (`kamra/public/frontend`) when you change
-  the UI, and re-run `docs-site/gen_api.py` and `docs-site/gen_mcp_tools.py`
-  when you change an endpoint or an MCP tool.
+- **Send source only.** Do not commit the built frontend
+  (`kamra/public/frontend`); the release rebuilds it once for everyone, and CI
+  refuses a pull request that changes it. Do re-run `docs-site/gen_api.py` and
+  `docs-site/gen_mcp_tools.py` when you change an endpoint or an MCP tool.
 - **Add a patch in `kamra/patches.txt`** when a fix changes how new records
   are written and old records need the same correction. The patch must be
   safe to run twice.
@@ -151,8 +152,9 @@ A pack is a plain module:
 
 - **Required:** `calculate_room_tax`, `fnb_tax_rate`, `tax_rate_options`,
   `invoice_context` and `locale`.
-- **Optional:** `service_code_for`, `tax_split` and `amount_in_words` for
-  invoice printing; constants such as `ID_TYPES`, `PAYMENT_MODES`,
+- **Optional:** `service_code_for`, `tax_split`, `tax_parts` and
+  `amount_in_words` for invoice printing; `long_stay_exempt` for a room tax
+  a long stay does not pay; constants such as `ID_TYPES`, `PAYMENT_MODES`,
   `DEFAULT_CURRENCY`, `NOTICE_LANGUAGES`, `ADULT_AGE` and `MINOR_IDS`.
 - **Country-only integrations:** `PAYMENT_GATEWAYS` plus `payment_provider`,
   `tax_return_rows`, `verify_tax_id` and `verify_guest_id`. If a pack leaves

@@ -123,3 +123,18 @@ Room {0} is not in this hotel.,ರೂಮ್ {0} ಈ ಹೋಟೆಲ್‌ನಲ�
 A ticket can only be linked to one in the same hotel.,ಟಿಕೆಟ್ ಅನ್ನು ಅದೇ ಹೋಟೆಲ್‌ನ ಟಿಕೆಟ್‌ಗೆ ಮಾತ್ರ ಲಿಂಕ್ ಮಾಡಬಹುದು.
 This hotel does not sell day-use stays. Book at least one night.,ಈ ಹೋಟೆಲ್ ಡೇ-ಯೂಸ್ ವಾಸ್ತವ್ಯಗಳನ್ನು ಮಾರುವುದಿಲ್ಲ. ಕನಿಷ್ಠ ಒಂದು ರಾತ್ರಿ ಬುಕ್ ಮಾಡಿ.
 Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,ಈ ಪ್ರಾಪರ್ಟಿಯ ಇ-ಇನ್‌ವಾಯ್ಸಿಂಗ್ ಆನ್ ಆಗಿರುವಾಗ ಮೆನು ಬೆಲೆಗಳಲ್ಲಿ ತೆರಿಗೆ ಅಥವಾ ಲೆವಿಯನ್ನು ಸೇರಿಸಲಾಗದು: ಇ-ಇನ್‌ವಾಯ್ಸ್ ಪ್ರತಿ ಸಾಲಿನ ಮೇಲೆ ತೆರಿಗೆಯನ್ನು ಸೇರಿಸುತ್ತದೆ.
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.","{0} ತನ್ನಲ್ಲಿರುವ ದರಗಳನ್ನು Kamra ಓದಲು ಬಿಡುವುದಿಲ್ಲ, ಆದ್ದರಿಂದ ಸಮಾನತೆ ಪರಿಶೀಲಿಸಲಾಗದು."
+{0} did not answer the rate check: {1},{0} ದರ ಪರಿಶೀಲನೆಗೆ ಉತ್ತರಿಸಲಿಲ್ಲ: {1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,{0} Kamra ನಿಂದ ಆಸ್ತಿಯ ವಿಷಯವನ್ನು ಸ್ವೀಕರಿಸುವುದಿಲ್ಲ. ಫೋಟೋಗಳು ಮತ್ತು ವಿವರಣೆಗಳನ್ನು {0} ನಲ್ಲೇ ನವೀಕರಿಸಿ.
+Private file: make it public so the channel manager can fetch it.,ಖಾಸಗಿ ಫೈಲ್: ಚಾನೆಲ್ ಮ್ಯಾನೇಜರ್ ಪಡೆಯಲು ಇದನ್ನು ಸಾರ್ವಜನಿಕಗೊಳಿಸಿ.
+{0} did not answer the content push: {1},{0} ವಿಷಯ ಕಳುಹಿಸುವಿಕೆಗೆ ಉತ್ತರಿಸಲಿಲ್ಲ: {1}
+Thank you for staying at {0},{0} ನಲ್ಲಿ ತಂಗಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು
+Thank you for staying with us at {0}. We hope you enjoyed your stay and would love to welcome you again.,"{0} ನಲ್ಲಿ ನಮ್ಮೊಂದಿಗೆ ತಂಗಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ನಿಮ್ಮ ವಾಸ್ತವ್ಯ ಚೆನ್ನಾಗಿತ್ತು ಎಂದು ಆಶಿಸುತ್ತೇವೆ, ಮತ್ತೆ ನಿಮ್ಮನ್ನು ಸ್ವಾಗತಿಸಲು ಸಂತೋಷಪಡುತ್ತೇವೆ."
+Thank you for coming back to {0},{0} ಗೆ ಮತ್ತೆ ಬಂದಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು
+"Thank you for coming back to {0}. It is always a pleasure to have you with us, and we look forward to your next visit.","{0} ಗೆ ಮತ್ತೆ ಬಂದಿದ್ದಕ್ಕೆ ಧನ್ಯವಾದಗಳು. ನೀವು ನಮ್ಮೊಂದಿಗಿರುವುದು ಯಾವಾಗಲೂ ಸಂತೋಷ, ನಿಮ್ಮ ಮುಂದಿನ ಭೇಟಿಗಾಗಿ ಎದುರು ನೋಡುತ್ತೇವೆ."
+We would love to see you again at {0},{0} ನಲ್ಲಿ ನಿಮ್ಮನ್ನು ಮತ್ತೆ ನೋಡಲು ಇಷ್ಟಪಡುತ್ತೇವೆ
+It has been a while since your stay at {0}. We would love to welcome you back.,{0} ನಲ್ಲಿ ನೀವು ತಂಗಿ ಸ್ವಲ್ಪ ಸಮಯವಾಯಿತು. ಮತ್ತೆ ನಿಮ್ಮನ್ನು ಸ್ವಾಗತಿಸಲು ಇಷ್ಟಪಡುತ್ತೇವೆ.
+We miss you at {0},{0} ನಲ್ಲಿ ನಿಮ್ಮನ್ನು ನೆನಪಿಸಿಕೊಳ್ಳುತ್ತೇವೆ
+"It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.","{0} ಗೆ ನಿಮ್ಮ ಕೊನೆಯ ಭೇಟಿಯಿಂದ ಸ್ವಲ್ಪ ಸಮಯವಾಯಿತು. ನೀವು ನಮ್ಮ ಮರಳಿ ಬರುವ ಅತಿಥಿಗಳಲ್ಲಿ ಒಬ್ಬರು, ಶೀಘ್ರದಲ್ಲೇ ನಿಮ್ಮನ್ನು ಮತ್ತೆ ಸ್ವಾಗತಿಸಲು ಇಷ್ಟಪಡುತ್ತೇವೆ."
+"Hello {0},","ನಮಸ್ಕಾರ {0},"
+You get this because you agreed to hear from {0}. Reply to this email to stop.,{0} ನಿಂದ ಸಂದೇಶ ಪಡೆಯಲು ನೀವು ಒಪ್ಪಿದ್ದರಿಂದ ಇದು ನಿಮಗೆ ಬಂದಿದೆ. ನಿಲ್ಲಿಸಲು ಈ ಇಮೇಲ್‌ಗೆ ಉತ್ತರಿಸಿ.

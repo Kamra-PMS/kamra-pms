@@ -21,6 +21,9 @@ class Folio(Document):
 	def validate(self):
 		self.guard_client_edit()
 		self.guard_closed()
+		from kamra import tax_exempt
+		tax_exempt.guard(self)
+		tax_exempt.bill_new_lines(self)
 		self.stamp_payment_currency()
 		from kamra.ledger import stamp_gl_codes
 		stamp_gl_codes(self)
@@ -49,12 +52,11 @@ class Folio(Document):
 		from kamra.authz import generic_edit
 		if not generic_edit():
 			return
-		old = None if self.is_new() else self.get_doc_before_save()
-		changed = any(_rows(self, t) != _rows(old, t) for t in ("charges", "payments"))
-		if old:
-			# `or 0`: 100 from a client and 100.0 from the database are the same
-			changed = changed or any(
-				(self.get(f) or 0) != (old.get(f) or 0) for f in _MONEY_FIELDS)
+		# a new bill is held to a blank one: no closed or invoiced bill out of thin air
+		old = (None if self.is_new() else self.get_doc_before_save()) or frappe.new_doc("Folio")
+		# `or 0`: 100 from a client and 100.0 from the database are the same
+		changed = any(_rows(self, t) != _rows(old, t) for t in ("charges", "payments")) \
+			or any((self.get(f) or 0) != (old.get(f) or 0) for f in _MONEY_FIELDS)
 		if changed:
 			frappe.throw(_("Charges and payments are posted from the bill's own screen, "
 			               "not by editing the record."), frappe.PermissionError)

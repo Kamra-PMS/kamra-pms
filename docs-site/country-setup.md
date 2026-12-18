@@ -12,7 +12,7 @@ create the property selects its *localization pack*, and the pack decides:
 | Invoices | the invoice title and, where the law requires it, e-invoicing (Saudi Arabia: ZATCA) |
 
 Packs today: **Brazil, China (payment methods only), Germany, India, Indonesia, Malaysia, Nicaragua,
-Philippines, Saudi Arabia, Thailand and the United Arab Emirates**. Any
+Philippines, Saudi Arabia, Singapore, Thailand, the United Arab Emirates, the United States and Vietnam**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
 Germany charges 7% MwSt on short-term lodging and 19% on food, drink and
 other guest services. Invoices use MwSt wording and the USt-IdNr. The pack
@@ -42,13 +42,33 @@ issued.
 | UAE | Emirates ID, Passport, GCC ID, Driving License | Cash, Card, Bank Transfer |
 | Indonesia | KTP, Passport, KITAS, Driving License | Cash, Card, QRIS, Bank Transfer |
 | Thailand | Thai ID Card, Passport, Driving License | Cash, Card, Bank Transfer |
+| Singapore | NRIC, FIN, Passport | Cash, Card (incl. NETS), Bank Transfer (incl. PayNow) |
 | Malaysia | MyKad, Passport, Driving License | Cash, Card, Bank Transfer |
+| Vietnam | CCCD, Passport | Cash, Card, Bank Transfer (incl. VietQR) |
 | Philippines | PhilSys National ID, Passport, Driver's License, UMID, SSS, PRC, PhilHealth, Postal ID, Senior Citizen ID, PWD ID, ACR I-Card | Cash, Card (incl. GCash and Maya), Bank Transfer |
 | China | Passport, National ID, Driving License | Cash, Card, Alipay, WeChat Pay, Bank Transfer |
 | Brazil | CPF, RG, Passport, Driving License (CNH) | Cash, Card, Bank Transfer |
 | Germany | Personalausweis, Passport, Residence Permit, Driving License | Cash, Card, Bank Transfer |
 | Nicaragua | National ID, Passport, Residence Card, Driving License | Cash, Card, Bank Transfer |
+| United States | Driver's License, State ID, Passport | Cash, Card, Bank Transfer |
 | Other | Passport, National ID, Driving License | Cash, Card, Bank Transfer |
+
+## Philippines: VAT
+
+Rooms, food and drink and guest services carry 12% VAT on the price before
+VAT. A room type with no tax percent of its own uses 12%. The invoice shows
+VAT and your TIN: type it in *Settings → Property → Tax registration
+number*.
+
+- Not VAT-registered: type **3** in *Room Types → Tax %* for the 3%
+  percentage tax. Do not hand out Kamra's bill as a VAT invoice.
+- A service charge is not VAT. If you charge one, set it as the room levy.
+  It is part of gross sales, so leave **Tax applies to the levy** on.
+- A city fee charged to guests goes in the room levy and prints as its own
+  line (see *Room levy* below). Kamra does not add one by default.
+- Senior citizens and persons with disability: post the 20% discount and a
+  0% VAT line by hand, and write the OSCA or PWD ID number on the bill.
+- Kamra's print is not a BIR-accredited invoice (CAS, POS or EIS).
 
 ## Integrations each pack brings
 
@@ -60,7 +80,7 @@ buttons are hidden and the API refuses the call.
 | --- | --- | --- | --- |
 | India | Razorpay, Cashfree | GSTR-1 (`gstr1_rows`) | Form C for foreign nationals (named in the privacy notice) |
 | Saudi Arabia | - | - | ZATCA e-invoicing (below); Shomoos guest registration (named in the privacy notice) |
-| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Thailand, UAE, Other | - | - | - |
+| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Singapore, Thailand, UAE, United States, Vietnam, Other | - | - | - |
 
 ### India: payment links
 
@@ -87,11 +107,30 @@ every quote and posted as its own line with each room night, so the invoice
 shows it and the ledger books it apart from room revenue. Saudi Arabia and
 the UAE pre-fill the name *Municipality fee*. Germany pre-fills *City tax*
 (the municipal overnight levy: Übernachtungssteuer, Beherbergungssteuer or
-Kurtaxe). Set the rate your city charges. The Philippines pack does not
+Kurtaxe). Set the rate your city charges. Singapore pre-fills *Service charge* at
+10%, with GST applied to it (see below). The Philippines pack does not
 name a local levy.
 City business tax is paid by the hotel, not added to the guest's rate. If
 a city ordinance charges guests a fee, type its name and percent here, or
 post a flat fee as a charge.
+
+### Singapore: service charge and GST
+
+A new Singapore property starts with a 10% **Service charge** as its room
+levy, and **Tax applies to the levy** on. Each room night then bills the
+room, the service charge as its own line, and 9% GST on both: a 100 room
+bills 10 service charge and 9.90 GST, 119.90 in all.
+
+- No service charge: set **Levy** to 0 in *Settings → Finance → Fees &
+  levies*. IRAS then expects prices shown with GST: turn on **Displayed
+  rates include tax** in *Settings → Finance → Room tax*.
+- Service charge on meals and extras posted to the room too: turn off
+  **Levy applies to room only**. Restaurant and banquet bills keep their own
+  service charge.
+- The bill is titled *Tax Invoice* and shows your GST registration number.
+  Type it in *Settings → Property → Tax registration number*.
+- Not GST-registered: type 0 in *Room Types → Tax %* and leave the GST
+  registration number blank.
 
 ### City tax as a fixed amount
 
@@ -112,6 +151,31 @@ Set **Levy is charged** to *Per person per night* or *Per night* and type the
   nights again. Not possible once the folio is invoiced: post an allowance.
   With **Levy applies to room only** off, an exempt stay's extras carry no
   levy either, and lifting the exemption posts theirs too.
+
+## United States: sales and lodging taxes
+
+US hotel taxes depend on the address: the state, the county and the city
+each set their own. Kamra does not guess them. A new US property charges no
+tax until you type its rates.
+
+Open *Settings → Finance → United States taxes* and fill in what applies:
+
+- **Sales tax on rooms**: the state plus local sales tax, only where your
+  state taxes room rentals (New York does; Texas and California do not).
+- **State lodging tax**, **County lodging tax**, **City lodging tax**: the
+  hotel, occupancy or tourism taxes. Leave a box at 0 when there is none.
+- **Sales tax on food and drink**: the rate for restaurant meals.
+- **No room tax on a stay of at least**: the long-stay (permanent resident)
+  exemption. 30 nights by default, as in Texas. New York State uses 90.
+  Type 0 to turn it off.
+
+The room rate is taxed at the total of the room taxes. The invoice prints
+each tax as its own line, so the guest sees state, county and city apart.
+A stay booked for the long-stay length or more has no room tax on any
+night. A stay that only gets that long when it is extended keeps the tax
+already posted: correct it with an allowance where your state refunds it.
+A flat fee per night (such as New York City's unit fee) goes in the room
+levy as a fixed amount per night. The invoice prints the property's EIN.
 
 ## Saudi Arabia: ZATCA e-invoicing
 
@@ -157,6 +221,24 @@ compliance and production CSIDs), XAdES signing, the QR's Phase 2 tags
 (hash, signature, public key), and calling ZATCA's **reporting**
 (simplified) and **clearance** (standard) APIs. Until then records stay
 *Generated*.
+
+## Vietnam: VAT
+
+Rooms, food and drink and guest services carry VAT. The standard rate is
+10%. Decree 174/2025/ND-CP cuts it to 8% until 31 December 2026, and hotels
+and restaurants qualify. A room type with no tax percent of its own uses 8%
+until that date and 10% from 1 January 2027.
+
+- The rate is picked on the day a stay is priced, not the night it covers.
+  A booking made in 2026 for nights in 2027 is priced at 8%. In late
+  December, type **10** in *Room Types → Tax %* so those bookings get 10%.
+- If the government extends the cut, type **8** in *Room Types → Tax %*.
+- The invoice shows VAT (Thuế GTGT) and your tax code (Mã số thuế). Type it
+  in *Settings → Property → Tax registration number*.
+- Kamra's invoice is not the legal VAT e-invoice (hóa đơn giá trị gia
+  tăng). Issue that through your e-invoice provider.
+- Kamra does not register foreign guests' temporary residence with the
+  local police. Do that as you do today.
 
 ## Guest self check-in in Arabic
 

@@ -1,6 +1,6 @@
 """Connected apps: connect an add-on in one step.
 
-1. IT opens Marketplace and enters the app's address. Core fetches
+1. An admin (IT, or a Hotel Admin for their own properties) opens Marketplace and enters the app's address. Core fetches
    `<address>/kamra-app.json`, checks its signature against the trusted
    publisher keys (or IT has allowed unsigned, self-hosted apps) and shows
    the scopes the app asks for.
@@ -16,7 +16,10 @@ The service account is for background reads only. Anything a person does
 in the app goes through core's MCP OAuth 2.1 (kamra/mcp_oauth.py) with that
 person's own token, so it runs as the signed-in staff member with their
 roles. Disconnect revokes the service account, the redirect address, the
-staff tokens issued through it and the tile."""
+staff tokens issued through it and the tile.
+
+Marketplace also lists apps from a signed catalog (catalog()): one JSON
+file, checked against the same trusted keys, never accepted unsigned."""
 
 from __future__ import annotations
 
@@ -33,7 +36,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import add_to_date, get_url, now_datetime
 
 from kamra import service_accounts as sa
-from kamra.authz import ADMIN, require_it_admin, require_roles
+from kamra.authz import ADMIN, require_it_admin, require_roles, restricted_properties
 from kamra.mcp_oauth import hash_token
 
 MANIFEST = "kamra-app.json"
@@ -41,6 +44,12 @@ MANIFEST = "kamra-app.json"
 # whether IT accepts unsigned manifests (self-hosted apps)
 KEYS_KEY = "kamra_app_signing_keys"
 UNSIGNED_KEY = "kamra_trust_unsigned_apps"
+# the app catalog Marketplace lists: one signed JSON file, checked against
+# the same trusted keys (never "allow unsigned": it is someone else's list)
+CATALOG_KEY = "kamra_app_catalog_url"
+DEFAULT_CATALOG_URL = "https://kamrapms.com/kamra-apps.json"
+CATALOG_CACHE = "kamra_app_catalog"
+CATALOG_TTL = 6 * 3600
 CODE_TTL_MINUTES = 10
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I
 APP_ID = re.compile(r"^[a-z0-9][a-z0-9-]{1,62}$")
@@ -99,11 +108,15 @@ def signed_by_trusted_key(manifest: dict) -> bool:
 # --- the manifest -------------------------------------------------------------------
 
 
+def _is_https(url: str) -> bool:
+	parsed = urlparse(url)
+	return bool(parsed.scheme == "https" and parsed.hostname and not parsed.username
+	            and not parsed.password and "#" not in url and len(url) <= 500)
+
+
 def _https(url, what: str) -> str:
 	url = str(url or "").strip()
-	parsed = urlparse(url)
-	if (parsed.scheme != "https" or not parsed.hostname or parsed.username
-			or parsed.password or "#" in url or len(url) > 500):
+	if not _is_https(url):
 		frappe.throw(_("{0}: use a full https:// address.").format(what))
 	return url
 
@@ -169,6 +182,10 @@ def read_manifest(app_url: str) -> frappe._dict:
 	roles = m.get("roles") or []
 	if not isinstance(roles, list):
 		frappe.throw(_("The manifest's roles must be a list."))
+	from kamra.approval_hook import KINDS
+	approvals = m.get("approvals") or []
+	if not isinstance(approvals, list) or any(a not in KINDS for a in approvals):
+		frappe.throw(_("The manifest's approvals must be a list of: {0}").format(", ".join(KINDS)))
 	signed = signed_by_trusted_key(m)
 	if not signed and not unsigned_allowed():
 		frappe.throw(_("This app's manifest is not signed by a trusted publisher. "
@@ -184,6 +201,49 @@ def read_manifest(app_url: str) -> frappe._dict:
 		switcher=m.get("switcher", True) is not False,
 		raw=m,
 	)
+
+
+# --- the catalog ----------------------------------------------------------------------
+
+
+def _catalog_address() -> str:
+	return frappe.db.get_default(CATALOG_KEY) or DEFAULT_CATALOG_URL
+
+
+def _read_catalog() -> list[dict]:
+	"""The signed catalog's apps, or [] when there is no trusted key, it
+	can't be fetched, or its signature is missing or wrong."""
+	if not trusted_keys():
+		return []  # nothing could verify it: don't call out at all
+	try:
+		data = json.loads(_download(_catalog_address()))
+	except (frappe.ValidationError, ValueError):
+		frappe.clear_messages()  # an unreachable catalog is not the page's error
+		return []
+	if not isinstance(data, dict) or not signed_by_trusted_key(data):
+		return []
+	out = []
+	for e in data.get("apps") or []:
+		if not isinstance(e, dict):
+			continue
+		url, icon = str(e.get("url") or "").strip(), str(e.get("icon") or "").strip()
+		app_id, name = str(e.get("id") or ""), str(e.get("name") or "").strip()[:80]
+		# https only: a javascript: or http address never becomes a link
+		if not (APP_ID.match(app_id) and name and _is_https(url)):
+			continue
+		out.append({"app_id": app_id, "name": name, "url": url,
+		            "icon": icon if _is_https(icon) else "",
+		            "blurb": str(e.get("blurb") or "").strip()[:300]})
+	return out
+
+
+def catalog() -> list[dict]:
+	"""Marketplace's app catalog, cached for 6 hours."""
+	apps = frappe.cache().get_value(CATALOG_CACHE)
+	if apps is None:
+		apps = _read_catalog()
+		frappe.cache().set_value(CATALOG_CACHE, apps, expires_in_sec=CATALOG_TTL)
+	return apps
 
 
 # --- pairing codes ------------------------------------------------------------------
@@ -216,14 +276,14 @@ def _code_reply(doc, code: str, pair_url: str = "") -> dict:
 
 
 def _allow_redirect(uri: str):
-	from kamra.mcp_access import extra_redirect_uris, set_extra_redirect_uris
+	from kamra.mcp_access import _set_extra_redirect_uris as set_extra_redirect_uris, extra_redirect_uris
 	current = extra_redirect_uris()
 	if uri not in current:
 		set_extra_redirect_uris([*current, uri])
 
 
 def _drop_redirect(uri: str, app_id: str):
-	from kamra.mcp_access import extra_redirect_uris, set_extra_redirect_uris
+	from kamra.mcp_access import _set_extra_redirect_uris as set_extra_redirect_uris, extra_redirect_uris
 	shared = frappe.db.exists("Kamra App", {"redirect_uri": uri, "name": ["!=", app_id],
 	                                        "status": ["in", ["Pending", "Paired"]]})
 	current = extra_redirect_uris()
@@ -245,16 +305,34 @@ def _log(action: str, app: str | None, rationale: str, rejected: bool = False,
 	           approval_status="Rejected" if rejected else "Executed")
 
 
-# --- IT: connect, new code, disconnect, trust -----------------------------------------
+# --- admins: connect, new code, disconnect; IT: trust ---------------------------------
+# A Hotel Admin manages apps like IT does, but only within their own
+# properties: an app reaching a property they can't open is not theirs to
+# grant, re-pair or disconnect. Which publishers to trust stays with IT.
 
 
 def _properties() -> list[dict]:
-	return frappe.get_all("Property", filters={"disabled": 0},
+	allowed = restricted_properties()
+	filters = {"disabled": 0}
+	if allowed is not None:
+		filters["name"] = ("in", list(allowed) or [""])
+	return frappe.get_all("Property", filters=filters,
 	                      fields=["name", "property_name"], order_by="property_name asc")
 
 
+def _within_reach(properties) -> bool:
+	allowed = restricted_properties()
+	return allowed is None or set(sa._parse(properties)) <= allowed
+
+
+def _assert_within_reach(properties) -> None:
+	if not _within_reach(properties):
+		frappe.throw(_("This app reaches a property you don't manage. Ask IT."),
+		             frappe.PermissionError)
+
+
 @frappe.whitelist()
-@require_it_admin
+@require_roles(*ADMIN)
 def preview(app_url: str) -> dict:
 	"""The consent step: what the app is and what it asks for."""
 	m = read_manifest(app_url)
@@ -270,11 +348,12 @@ def preview(app_url: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_it_admin
+@require_roles(*ADMIN)
 def connect(app_url: str, scopes: str | list, properties: str | list) -> dict:
 	"""Approve an app: a service account with exactly these scopes and
 	properties, a registry entry, its redirect address, and a one-time
 	pairing code (shown once)."""
+	_assert_within_reach(properties)
 	m = read_manifest(app_url)  # fetched again: never trust the browser's copy
 	scopes = sa._parse(scopes)
 	extra = [s for s in scopes if s not in m.scopes]
@@ -285,7 +364,7 @@ def connect(app_url: str, scopes: str | list, properties: str | list) -> dict:
 		frappe.throw(_("{0} is already connected. Disconnect it first.").format(m.name))
 
 	# the secret is issued once, at pairing; this one is never shown
-	acct = sa.create_service_account(m.name, scopes, properties)
+	acct = sa._create_service_account(m.name, scopes, properties)
 	if m.redirect_uri:
 		_allow_redirect(m.redirect_uri)
 	code = _new_code()
@@ -313,10 +392,11 @@ def connect(app_url: str, scopes: str | list, properties: str | list) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_it_admin
+@require_roles(*ADMIN)
 def new_pairing_code(app_id: str) -> dict:
 	"""A fresh code for an app that has not paired yet; the old one stops."""
 	doc = frappe.get_doc("Kamra App", app_id)
+	_assert_within_reach(doc.properties)
 	if doc.status != "Pending":
 		frappe.throw(_("{0} is not waiting to pair.").format(doc.app_name))
 	code = _new_code()
@@ -327,13 +407,14 @@ def new_pairing_code(app_id: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_it_admin
+@require_roles(*ADMIN)
 def disconnect(app_id: str) -> dict:
 	"""Off at once: the service account is revoked, the redirect address and
 	the staff tokens issued through it go, and the tile disappears."""
 	doc = frappe.get_doc("Kamra App", app_id)
+	_assert_within_reach(doc.properties)
 	if doc.service_account:
-		sa.revoke_service_account(doc.service_account)
+		sa._revoke_service_account(doc.service_account)
 	if doc.redirect_uri:
 		_drop_redirect(doc.redirect_uri, doc.name)
 	doc.db_set({"status": "Disconnected", "code_hash": None, "code_expires": None})
@@ -342,7 +423,7 @@ def disconnect(app_id: str) -> dict:
 
 
 @frappe.whitelist()
-@require_it_admin
+@require_roles(*ADMIN)
 def list_apps() -> dict:
 	rows = frappe.get_all(
 		"Kamra App",
@@ -352,15 +433,22 @@ def list_apps() -> dict:
 	for r in rows:
 		for f in ("scopes", "properties", "roles"):
 			r[f] = sa._parse(r[f])
+	rows = [r for r in rows if _within_reach(r["properties"])]
 	return {"apps": rows, "unsigned_allowed": unsigned_allowed(),
-	        "trusted_keys": len(trusted_keys())}
+	        "trusted_keys": len(trusted_keys()), "catalog": catalog()}
 
 
 @frappe.whitelist(methods=["POST"])
 @require_it_admin
-def set_trust(unsigned: int | str | None = None, keys: str | list | None = None) -> dict:
-	"""IT: allow unsigned (self-hosted) apps, and/or replace the list of
-	trusted publisher keys (base64 Ed25519 public keys)."""
+def set_trust(unsigned: int | str | None = None, keys: str | list | None = None,
+              catalog_url: str | None = None) -> dict:
+	"""IT: allow unsigned (self-hosted) apps, replace the list of trusted
+	publisher keys (base64 Ed25519 public keys), and/or point Marketplace at
+	another signed catalog ("" for the default)."""
+	frappe.cache().delete_value(CATALOG_CACHE)
+	if catalog_url is not None:
+		frappe.db.set_default(CATALOG_KEY, _https(catalog_url, _("Catalog address"))
+		                      if catalog_url.strip() else "")
 	if unsigned is not None:
 		frappe.db.set_default(UNSIGNED_KEY, "1" if str(unsigned) in ("1", "true", "True") else "0")
 	if keys is not None:

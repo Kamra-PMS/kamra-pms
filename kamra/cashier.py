@@ -25,6 +25,15 @@ def _agent_bypass() -> bool:
 	return is_agent_identity()
 
 
+def _till_owner() -> str:
+	"""Whose till a payment goes on: the signed-in user's own. An agent
+	identity working for a person (authz.act_as) takes that person's till;
+	working for nobody, its own. Never another cashier's."""
+	if _agent_bypass():
+		return frappe.flags.kamra_on_behalf_of or frappe.session.user
+	return frappe.session.user
+
+
 def _cashier_for_user(property: str, user: str | None = None) -> str | None:
 	user = user or frappe.session.user
 	name = frappe.db.get_value(
@@ -100,8 +109,7 @@ def till_state(property: str) -> dict[str, Any]:
 	"""What a money screen needs to know about the caller's till: is one
 	needed, is it open, and can this user open it here (open_session)."""
 	required = tills_required(property)
-	session = None if _agent_bypass() else _pick_session(
-		_open_session_names(property, frappe.session.user))
+	session = _pick_session(_open_session_names(property, _till_owner()))
 	return {
 		"property": property,
 		"required": required,
@@ -115,26 +123,21 @@ def till_state(property: str) -> dict[str, Any]:
 
 def require_open_session(property: str, outlet: str | None = None,
                          till_only: bool = False) -> str | None:
-	"""Return open session name, or None when agents bypass. Throws otherwise.
+	"""The caller's own open till (_till_owner), the newest when several,
+	or None for a payment taken off-till. Throws when a till is needed.
 
 	`outlet`: which till to take when the user holds several.
 	A property that does not use tills (use_cashier_tills off) records
 	payments without one: None comes back instead of a refusal, unless
 	`till_only` (a paid-out, drop, petty cash or exchange, which only make
-	sense against a till)."""
-	if _agent_bypass():
-		# Prefer an open session if one exists; else None (txn still recorded
-		# without session when agents act).
-		sess = frappe.db.get_value(
-			"Cashier Session",
-			{"property": property, "status": "Open"},
-			"name",
-			order_by="opened_at desc",
-		)
-		return sess
-	sess = _pick_session(_open_session_names(property, frappe.session.user), outlet)
+	sense against a till). An agent identity (Administrator, the Kamra
+	Agent) is not held to the till rule for payments: with no till of its
+	own, or of the person it acts for, the payment is recorded off-till and
+	still counts in collections (cash_summary_v2). It never lands on
+	another cashier's till."""
+	sess = _pick_session(_open_session_names(property, _till_owner()), outlet)
 	if not sess:
-		if not till_only and not tills_required(property):
+		if not till_only and (_agent_bypass() or not tills_required(property)):
 			return None
 		frappe.throw(
 			"NO_OPEN_SESSION: open your till under Finance → Cashier first.",
@@ -235,14 +238,10 @@ def record_cashier_txn(
 	if not outlet and pos_order:
 		outlet = frappe.db.get_value("POS Order", pos_order, "outlet")
 	if not sess:
-		try:
-			sess = require_open_session(property, outlet)
-		except Exception:
-			if _agent_bypass():
-				sess = None
-			else:
-				raise
+		sess = require_open_session(property, outlet)
 	if not sess:
+		# off-till: nothing goes in a till's journal; the payment's own
+		# record (folio payment, POS bill) is what collections counts
 		return None
 	bd = get_business_date(property)
 	from kamra.card_network import clean as clean_card
@@ -375,19 +374,12 @@ def open_session(property: str, opening_float: float | None = None,
 def current_session(property: str, cashier_terminal: str | None = None):
 	"""Caller's open session, or null. With several open, the newest unless
 	`cashier_terminal` names one."""
-	user = frappe.session.user
+	user = _till_owner()
 	names = _open_session_names(property, user)
 	if cashier_terminal:
 		names = [n for n in names
 		         if frappe.db.get_value("Cashier Session", n, "cashier_terminal") == cashier_terminal]
 	name = names[0] if names else None
-	if not name and _agent_bypass():
-		name = frappe.db.get_value(
-			"Cashier Session",
-			{"property": property, "status": "Open"},
-			"name",
-			order_by="opened_at desc",
-		)
 	if not name:
 		return {
 			"open": False,
@@ -458,6 +450,13 @@ def close_session(session: str, counted_cash: float | None = None,
 	doc.save(ignore_permissions=True)
 	from kamra.webhooks import emit_session_closed
 	emit_session_closed(doc)
+	if doc.variance_status == "Needs Review":
+		from kamra.approval_hook import handler, tell
+		app = handler(doc.property, "cash_variance")
+		if app:
+			tell("approval.requested", app, doc.property, "cash_variance", doc.name, {
+				"user": doc.user, "closed_by": doc.closed_by, "variance": float(doc.variance or 0),
+				"business_date": str(doc.get("business_date") or "") or None})
 
 	# Derive a Shift Handover row so ops history stays consistent.
 	try:
@@ -508,6 +507,7 @@ def _sync_shift_handover(sess) -> None:
 		{"property": sess.property, "shift_date": shift_date, "shift": slot},
 		"name",
 	)
+	from kamra.localization import amount_text
 	payload = {
 		"opening_cash": float(sess.opening_float or 0),
 		"cash_collected": float(sess.system_cash or 0),
@@ -517,7 +517,7 @@ def _sync_shift_handover(sess) -> None:
 		"handed_over_to": sess.user,
 		"handover_notes": (
 			f"Auto from cashier session {sess.name}; variance "
-			f"{float(sess.variance or 0):,.2f}"
+			f"{amount_text(sess.property, sess.variance)}"
 			+ (f"; {sess.close_notes}" if sess.close_notes else "")
 		)[:500],
 	}
@@ -813,76 +813,135 @@ def session_report(session: str):
 	return d
 
 
-def _card_networks(property: str, date, to) -> list[dict]:
-	"""Card money received, split by card network. Card payments taken without
-	a network (older records, or a caller that sends none) count as "Not recorded"."""
-	rows = frappe.db.sql(
-		"""
-		SELECT COALESCE(NULLIF(card_network, ''), 'Not recorded') AS network,
-		       COUNT(*) AS txns, COALESCE(SUM(amount), 0) AS total
-		FROM `tabCashier Transaction`
-		WHERE property = %(property)s AND business_date BETWEEN %(date)s AND %(to)s
-		  AND mode = 'Card' AND kind NOT IN ('Paid Out', 'Drop', 'Petty Cash')
-		GROUP BY network ORDER BY total DESC
-		""",
-		{"property": property, "date": date, "to": to}, as_dict=True,
-	)
-	return [{"network": r.network, "txns": int(r.txns), "total": float(r.total)} for r in rows]
+# Collections: what the hotel believes came into its account, read from where
+# each kind of money is recorded, whether or not a till was open. Every
+# branch gives (source, mode, card_network, at_till, txns, total).
+#
+# Counted: folio payments in every mode (advances, deposits, settlements),
+# refunds and voids netted (negative rows); money taken at a till that is not
+# on a folio (POS bills, desk receipts); POS bills and refunds taken with no
+# till; banquet receipts (refunds negative); city ledger (company) payments,
+# reversals netted; recreation desk receipts (memberships, paid visits) taken
+# with no till, dated by the calendar day they were taken (no business date
+# on those records; a till row, when there is one, carries it instead).
+# Not counted, so nothing is counted twice: a folio moved to the city ledger
+# (Company Credit; the company's payment counts when it comes), a banquet
+# receipt carried onto the function's bill (counted from the receipt), an
+# opening deposit brought over at go-live, currency exchange at the till, and
+# transfers between ledgers or folios (advance applied, charge transfers and
+# routing), which write ledger legs and never a payment row.
+_COLLECTIONS_SQL = """
+SELECT 'folio' AS source, fp.mode, NULLIF(fp.card_network, '') AS card_network,
+       EXISTS(SELECT 1 FROM `tabFolio Ledger Entry` fle
+              WHERE fle.source_doctype = 'Folio Payment' AND fle.source_name = fp.name
+                AND IFNULL(fle.session, '') != '') AS at_till,
+       1 AS txns, fp.amount AS total
+FROM `tabFolio Payment` fp
+JOIN `tabFolio` f ON f.name = fp.parent AND fp.parenttype = 'Folio'
+WHERE f.property = %(property)s AND fp.posting_date BETWEEN %(date)s AND %(to)s
+  AND IFNULL(fp.mode, '') != 'Company Credit'
+  AND IFNULL(fp.idempotency_key, '') NOT LIKE 'banquet:%%'
+  AND IFNULL(fp.reference, '') NOT LIKE 'opening-deposit:%%'
+UNION ALL
+SELECT 'till', ct.mode, NULLIF(ct.card_network, ''), 1, 1, ct.amount
+FROM `tabCashier Transaction` ct
+WHERE ct.property = %(property)s AND ct.business_date BETWEEN %(date)s AND %(to)s
+  AND ct.kind IN ('Payment', 'Refund') AND IFNULL(ct.folio, '') = ''
+UNION ALL
+SELECT 'pos', po.payment_mode, NULLIF(po.card_network, ''), 0, 1, po.paid_amount
+FROM `tabPOS Order` po
+WHERE po.property = %(property)s AND po.business_date BETWEEN %(date)s AND %(to)s
+  AND po.paid = 1 AND IFNULL(po.posted_to_folio, 0) = 0 AND IFNULL(po.nc, 0) = 0
+  AND NOT EXISTS (SELECT 1 FROM `tabCashier Transaction` ct
+                  WHERE ct.pos_order = po.name AND ct.kind = 'Payment')
+UNION ALL
+SELECT 'pos', pr.mode, NULLIF(pr.card_network, ''), 0, 1, -pr.amount
+FROM `tabPOS Refund` pr
+WHERE pr.property = %(property)s AND pr.business_date BETWEEN %(date)s AND %(to)s
+  AND IFNULL(pr.cashier_session, '') = ''
+UNION ALL
+SELECT 'banquet', br.mode, NULL, 0, 1,
+       CASE WHEN br.kind = 'Refund' THEN -br.amount ELSE br.amount END
+FROM `tabBanquet Receipt` br
+JOIN `tabVenue Booking` vb ON vb.name = br.parent AND br.parenttype = 'Venue Booking'
+WHERE vb.property = %(property)s AND br.receipt_date BETWEEN %(date)s AND %(to)s
+UNION ALL
+SELECT 'city_ledger', SUBSTRING_INDEX(COALESCE(orig.notes, cle.notes, ''), ' · ', 1),
+       NULL, 0, 1, cle.credit - cle.debit
+FROM `tabCity Ledger Entry` cle
+LEFT JOIN `tabCity Ledger Entry` orig ON orig.name = cle.reverses
+WHERE cle.property = %(property)s AND cle.posting_date BETWEEN %(date)s AND %(to)s
+  AND cle.kind = 'Payment' AND IFNULL(cle.folio, '') = ''
+UNION ALL
+SELECT 'recreation', rm.payment_mode, NULL, 0, 1, rm.amount
+FROM `tabRecreation Membership` rm
+WHERE rm.property = %(property)s AND DATE(rm.creation) BETWEEN %(date)s AND %(to)s
+  AND rm.paid = 1 AND IFNULL(rm.company, '') = '' AND rm.amount > 0
+  AND NOT EXISTS (SELECT 1 FROM `tabCashier Transaction` ct
+                  WHERE ct.property = rm.property AND ct.kind = 'Payment'
+                    AND ct.reference = CONCAT('Membership ', rm.name))
+UNION ALL
+SELECT 'recreation', IFNULL(rv.paid_by, 'Cash'), NULL, 0, 1, rv.amount
+FROM `tabRecreation Visit` rv
+WHERE rv.property = %(property)s AND DATE(rv.started_at) BETWEEN %(date)s AND %(to)s
+  AND rv.payment_mode = 'Cash' AND rv.amount > 0
+  AND NOT EXISTS (SELECT 1 FROM `tabCashier Transaction` ct
+                  WHERE ct.property = rv.property AND ct.kind = 'Payment'
+                    AND ct.reference = CONCAT('Recreation ', rv.name))
+"""
+
+COLLECTION_SOURCES = ("folio", "till", "pos", "banquet", "city_ledger", "recreation")
+
+
+def collections(property: str, date, to) -> dict[str, Any]:
+	"""Money in for a business date range, by mode, by source, and taken at
+	a till against not at a till. See _COLLECTIONS_SQL for what counts."""
+	rows = frappe.db.sql(_COLLECTIONS_SQL,
+	                     {"property": property, "date": date, "to": to}, as_dict=True)
+	by_mode: dict[str, dict] = {}
+	networks: dict[str, dict] = {}
+	by_source = dict.fromkeys(COLLECTION_SOURCES, 0.0)
+	at_till = not_at_till = 0.0
+	for r in rows:
+		m = r.mode or "Other"
+		amt = float(r.total or 0)
+		slot = by_mode.setdefault(m, {"mode": m, "txns": 0, "total": 0.0,
+		                              "at_till": 0.0, "not_at_till": 0.0})
+		slot["txns"] += int(r.txns or 0)
+		slot["total"] += amt
+		slot["at_till" if r.at_till else "not_at_till"] += amt
+		by_source[r.source] += amt
+		if r.at_till:
+			at_till += amt
+		else:
+			not_at_till += amt
+		if m == "Card":
+			n = r.card_network or "Not recorded"
+			net = networks.setdefault(n, {"network": n, "txns": 0, "total": 0.0})
+			net["txns"] += int(r.txns or 0)
+			net["total"] += amt
+	modes = sorted(by_mode.values(), key=lambda x: -x["total"])
+	return {
+		"modes": modes,
+		"grand_total": float(sum(m["total"] for m in modes)),
+		"card_networks": sorted(networks.values(), key=lambda x: -x["total"]),
+		"at_till": at_till,
+		"not_at_till": not_at_till,
+		"by_source": by_source,
+	}
 
 
 @frappe.whitelist()
 @require_perm("Cashier Session", "view_cash_summary")
 def cash_summary_v2(property: str, date: str | None = None,
                     to_date: str | None = None):
-	"""Unified FO + POS cash for a business date, or date..to_date
-	(replaces folio-only summary)."""
+	"""Collections for a business date, or date..to_date: every receipt,
+	whether or not a till was open (collections()). `at_till` and
+	`not_at_till` split the total so the till reconciliation stays visible;
+	each mode carries the same split."""
 	date = date or get_business_date(property)
 	to = _range_end(date, to_date)
-	# Prefer cashier transactions when sessions exist for the day
-	rows = frappe.db.sql(
-		"""
-		SELECT mode, kind, COUNT(*) AS txns, COALESCE(SUM(amount), 0) AS total
-		FROM `tabCashier Transaction`
-		WHERE property = %(property)s AND business_date BETWEEN %(date)s AND %(to)s
-		GROUP BY mode, kind
-		ORDER BY total DESC
-		""",
-		{"property": property, "date": date, "to": to}, as_dict=True,
-	)
-	if rows:
-		by_mode: dict[str, dict] = {}
-		for r in rows:
-			if r.kind in ("Paid Out", "Drop", "Petty Cash"):
-				continue
-			m = r.mode or "Other"
-			slot = by_mode.setdefault(m, {"mode": m, "txns": 0, "total": 0.0})
-			slot["txns"] += int(r.txns or 0)
-			slot["total"] += float(r.total or 0)
-		modes = sorted(by_mode.values(), key=lambda x: -x["total"])
-		return {
-			"date": date,
-			"modes": modes,
-			"grand_total": float(sum(m["total"] for m in modes)),
-			"card_networks": _card_networks(property, date, to),
-			"source": "cashier",
-		}
-	# Fallback: folio payments (legacy) — inline to avoid circular import
-	folio_rows = frappe.db.sql(
-		"""
-		SELECT fp.mode, COUNT(*) AS txns, COALESCE(SUM(fp.amount), 0) AS total
-		FROM `tabFolio Payment` fp
-		JOIN `tabFolio` f ON fp.parent = f.name
-		WHERE f.property = %(property)s AND fp.posting_date BETWEEN %(date)s AND %(to)s
-		GROUP BY fp.mode ORDER BY total DESC
-		""",
-		{"property": property, "date": date, "to": to}, as_dict=True,
-	)
-	return {
-		"date": date,
-		"modes": folio_rows,
-		"grand_total": float(sum(r.total for r in folio_rows)),
-		"source": "folio",
-	}
+	return {"date": date, **collections(property, date, to), "source": "collections"}
 
 
 @frappe.whitelist()
@@ -1209,7 +1268,11 @@ def approve_variance(session: str, note: str | None = None):
 	assert_property_access(doc.property)
 	if doc.variance_status != "Needs Review":
 		frappe.throw("This till has nothing waiting for review.")
-	if doc.user == frappe.session.user and "Hotel Admin" not in frappe.get_roles() \
+	from kamra.approval_hook import handler, is_app, refuse, tell
+	app = handler(doc.property, "cash_variance")
+	if app and not is_app(app):
+		refuse(app)
+	if not app and doc.user == frappe.session.user and "Hotel Admin" not in frappe.get_roles() \
 	   and frappe.session.user != "Administrator":
 		frappe.throw("Someone other than the cashier has to approve the variance.")
 	doc.variance_status = "Approved"
@@ -1217,4 +1280,7 @@ def approve_variance(session: str, note: str | None = None):
 	if note:
 		doc.close_notes = ((doc.close_notes or "") + f" | Review: {note.strip()}")[:500]
 	doc.save(ignore_permissions=True)
+	if app:
+		tell("approval.decided", app, doc.property, "cash_variance", doc.name,
+		     {"status": "Approved", "decided_by": app.user, "decision_note": note or None})
 	return {"ok": True}

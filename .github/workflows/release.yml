@@ -146,7 +146,9 @@ jobs:
     name: Deploy demo.kamrapms.com
     needs: docker
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 14-18 min normally; 45 leaves room for a cold build cache after the
+    # pre-deploy prune without cancelling a healthy deploy halfway
+    timeout-minutes: 45
     steps:
       - name: Resolve tag
         id: tag

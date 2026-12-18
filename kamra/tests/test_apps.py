@@ -40,13 +40,15 @@ class AppPairingTestCase(IntegrationTestCase):
 		_property(HOME)
 		_property(OTHER)
 		self.defaults = {k: frappe.db.get_default(k)
-		                 for k in (apps.KEYS_KEY, apps.UNSIGNED_KEY)}
+		                 for k in (apps.KEYS_KEY, apps.UNSIGNED_KEY, apps.CATALOG_KEY)}
+		frappe.cache().delete_value(apps.CATALOG_CACHE)
 		frappe.db.set_default(apps.UNSIGNED_KEY, "1")
 		self.manifest = _manifest()
 
 	def tearDown(self):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture teardown
 		frappe.local.cache.pop("kamra_service_accounts", None)
+		frappe.cache().delete_value(apps.CATALOG_CACHE)
 		frappe.db.rollback()
 		for key, value in self.defaults.items():
 			frappe.db.set_default(key, value or "")
@@ -161,6 +163,41 @@ class AppPairingTestCase(IntegrationTestCase):
 		                                        "service_account"), account)
 		self.assertTrue(again["code"])
 
+	def _hotel_admin(self, *properties):
+		user = "test-app-gm@example.test"
+		if not frappe.db.exists("User", user):
+			frappe.get_doc({"doctype": "User", "email": user, "first_name": "GM",
+			                "send_welcome_email": 0,
+			                "roles": [{"role": "Hotel Admin"}]}).insert(ignore_permissions=True)
+		frappe.db.delete("User Permission", {"user": user, "allow": "Property"})
+		for p in properties:
+			frappe.get_doc({"doctype": "User Permission", "user": user, "allow": "Property",
+			                "for_value": p}).insert(ignore_permissions=True)
+		frappe.set_user(user)  # nosemgrep: frappe-setuser -- a Hotel Admin managing apps
+		return user
+
+	def test_a_hotel_admin_connects_apps_for_their_own_properties_only(self):
+		self._hotel_admin(HOME)
+		with patch.object(apps, "_download", self._download):
+			self.assertEqual([p["name"] for p in apps.preview(URL)["properties"]], [HOME])
+		with self.assertRaises(frappe.PermissionError):
+			self._connect(properties=(HOME, OTHER))
+		self.assertTrue(self._connect(properties=(HOME,))["code"])
+		self.assertIn("test-reports", [a["app_id"] for a in apps.list_apps()["apps"]])
+		apps.disconnect("test-reports")
+		# trusting publishers stays with IT
+		with self.assertRaises(frappe.PermissionError):
+			apps.set_trust(unsigned=0)
+
+	def test_a_hotel_admin_cannot_touch_an_app_reaching_another_property(self):
+		self._connect(properties=(HOME, OTHER))   # IT connected it for both
+		self._hotel_admin(HOME)
+		self.assertNotIn("test-reports", [a["app_id"] for a in apps.list_apps()["apps"]])
+		with self.assertRaises(frappe.PermissionError):
+			apps.disconnect("test-reports")
+		with self.assertRaises(frappe.PermissionError):
+			apps.new_pairing_code("test-reports")
+
 	def test_tile_follows_roles(self):
 		self._pair(self._connect()["code"])
 		user = "test-app-hk@example.test"
@@ -189,3 +226,63 @@ class AppPairingTestCase(IntegrationTestCase):
 		self.assertEqual(p["timezone"], "Asia/Dubai")
 		for key in ("currency", "language", "checkin_time", "checkout_time", "address"):
 			self.assertIn(key, p)
+
+	def test_the_catalog_signing_script_signs_what_kamra_checks(self):
+		from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+		from cryptography.hazmat.primitives.serialization import (
+			Encoding, NoEncryption, PrivateFormat, PublicFormat)
+
+		from kamra.scripts.sign_catalog import sign
+		key = Ed25519PrivateKey.generate()
+		raw = key.private_bytes(Encoding.Raw, PrivateFormat.Raw, NoEncryption())
+		public = base64.b64encode(key.public_key().public_bytes(
+			Encoding.Raw, PublicFormat.Raw)).decode()
+		signed = sign({"apps": [{"id": "test-reports", "name": "Test Reports", "url": URL}]}, raw)
+		apps.set_trust(keys=[public])
+		self.assertTrue(apps.signed_by_trusted_key(signed))
+		signed["apps"][0]["url"] = "https://elsewhere.example.test"
+		self.assertFalse(apps.signed_by_trusted_key(signed))
+
+	def test_catalog_is_signed(self):
+		from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+		from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+		fetched = []
+
+		def download(url):
+			fetched.append(url)
+			return json.dumps(self.catalog).encode()
+
+		key = Ed25519PrivateKey.generate()
+		self.catalog = {"apps": [
+			{"id": "test-reports", "name": "Test Reports", "url": URL, "blurb": "Night reports"},
+			{"id": "evil", "name": "Evil", "url": "javascript:alert(1)"},
+			{"id": "plain", "name": "Plain", "url": "http://plain.example.test"},
+		]}
+		self.catalog["signature"] = base64.b64encode(
+			key.sign(apps.canonical(self.catalog))).decode()
+		with patch.object(apps, "_download", download):
+			# no trusted key: nothing can verify it, so it is not even fetched
+			apps.set_trust(keys=[])
+			self.assertEqual(apps.list_apps()["catalog"], [])
+			self.assertEqual(fetched, [])
+			pub = key.public_key().public_bytes(Encoding.Raw, PublicFormat.Raw)
+			apps.set_trust(keys=[base64.b64encode(pub).decode()],
+			               catalog_url="https://catalog.example.test/apps.json")
+			got = apps.list_apps()["catalog"]
+			self.assertEqual(fetched, ["https://catalog.example.test/apps.json"])
+			# only the https entry survives; javascript: and http are dropped
+			self.assertEqual([a["app_id"] for a in got], ["test-reports"])
+			self.assertEqual(got[0]["blurb"], "Night reports")
+			# cached: no second fetch
+			apps.list_apps()
+			self.assertEqual(len(fetched), 1)
+			# a tampered catalog is refused, even with unsigned apps allowed
+			self.catalog["apps"][0]["url"] = "https://elsewhere.example.test"
+			apps.set_trust(unsigned=1)
+			self.assertEqual(apps.list_apps()["catalog"], [])
+			del self.catalog["signature"]
+			apps.set_trust(unsigned=1)
+			self.assertEqual(apps.list_apps()["catalog"], [])
+		self.assertRaises(frappe.ValidationError, apps.set_trust,
+		                  catalog_url="javascript:alert(1)")

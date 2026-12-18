@@ -43,6 +43,7 @@ export default function BanquetDocument() {
   const { name = "", kind = "quote" } = useParams()
   const [doc, setDoc] = useState<Doc | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [issuing, setIssuing] = useState(false)
 
   const [card, setCard] = useState<MenuCard | null>(null)
   const isCard = kind === MENU_CARD
@@ -103,6 +104,20 @@ export default function BanquetDocument() {
               }
             >{translate("Menu card")}</Link>
           ))}
+          {kind === "invoice" && !doc.header.is_final && (
+            <Button
+              variant="outline"
+              disabled={issuing}
+              onClick={() => {
+                setIssuing(true)
+                banquet
+                  .generateInvoice(name)
+                  .then(setDoc)
+                  .catch((e) => setError(serverError(e)))
+                  .finally(() => setIssuing(false))
+              }}
+            >{translate("Issue invoice")}</Button>
+          )}
           <Button onClick={() => window.print()}>
             <Printer className="size-4" />{translate("Print")}</Button>
         </div>
@@ -746,8 +761,14 @@ function Totals({ doc }: { doc: Doc }) {
       <div className="w-72 space-y-1">
         <Amt k="Subtotal" v={t.subtotal} />
         {t.discount > 0 && <Amt k="Discount" v={-t.discount} />}
+        {t.service_charge > 0 && (
+          <Amt
+            k={translate("Service charge {v0}%", { v0: String(t.service_charge_percent) })}
+            v={t.service_charge}
+          />
+        )}
         {Number(t.tax) !== 0 && <Amt k="Taxable" v={t.taxable} />}
-        {Number(t.tax) !== 0 && t.tax_summary.map((s) => (
+        {Number(t.tax) !== 0 && t.tax_summary.filter((s) => Number(s.tax) !== 0).map((s) => (
           <Amt
             key={s.gst_rate}
             k={`${taxLabel()} @ ${s.gst_rate}%`}

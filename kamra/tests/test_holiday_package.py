@@ -8,11 +8,11 @@ import frappe
 from frappe.utils import add_days, getdate
 
 from kamra import pricing, rates
-from kamra.tests.audit_fixtures import PROP_A, TODAY, AuditTestCase, make_property, make_room_type
+from kamra.tests.audit_fixtures import PROP_A, PROP_B, TODAY, AuditTestCase, make_property, make_room_type
 
 
 class HolidayPackageTestCase(AuditTestCase):
-	properties = (PROP_A,)
+	properties = (PROP_A, PROP_B)
 
 	def setUp(self):
 		super().setUp()
@@ -331,3 +331,64 @@ class HolidayPackageTestCase(AuditTestCase):
 		self.assertEqual(n["package"]["ota_rate"], 1300.0)
 		self.assertEqual(n["package"]["package_nights"], 3)
 		self.assertEqual(n["package"]["extra_night_price"], 500.0)
+
+	def test_mcp_list_and_update_holiday_package(self):
+		"""list_holiday_packages & update_holiday_package persist changes, tolerate spelling, and isolate properties."""
+		from kamra import api, assistant
+		from kamra.mcp_tools import BY_NAME, IDEMPOTENT
+
+		for tool in ("list_holiday_packages", "update_holiday_package"):
+			self.assertIn(tool, BY_NAME)
+			self.assertIn(tool, assistant.EXTRA_TOOLS)
+		self.assertFalse(BY_NAME["list_holiday_packages"].mutating)
+		self.assertTrue(BY_NAME["update_holiday_package"].mutating)
+		self.assertIn("update_holiday_package", IDEMPOTENT)
+
+		pkg = self.make_package(
+			package_name="Revellion",
+			package_nights=3,
+			price_2_pax=1850,
+			price_3_pax=2500,
+			price_4_pax=3000,
+		)
+
+		listed = api.list_holiday_packages(PROP_A)
+		self.assertTrue(any(p["name"] == pkg.name for p in listed["packages"]))
+
+		# Update using common spelling variant "Pacote Reveillon"
+		res = api.update_holiday_package(
+			PROP_A,
+			package="Pacote Reveillon",
+			package_nights=3,
+			price_2_pax=2100,
+			price_3_pax=2800,
+			price_4_pax=3500,
+			reason="Reajuste de pacote pelo gestor",
+		)
+		self.assertTrue(res["updated"])
+		self.assertEqual(res["package"], pkg.name)
+		self.assertEqual(res["after"]["price_2_pax"], 2100.0)
+		self.assertEqual(res["after"]["price_3_pax"], 2800.0)
+		self.assertEqual(res["after"]["price_4_pax"], 3500.0)
+
+		pkg.reload()
+		self.assertEqual(float(pkg.price_2_pax), 2100.0)
+		self.assertEqual(float(pkg.price_3_pax), 2800.0)
+		self.assertEqual(float(pkg.price_4_pax), 3500.0)
+
+		# Validation refusals
+		with self.assertRaises(frappe.ValidationError):
+			api.update_holiday_package(PROP_A, package=pkg.name)
+		with self.assertRaises(frappe.ValidationError):
+			api.update_holiday_package(PROP_A, package=pkg.name, price_2_pax=-10)
+		with self.assertRaises(frappe.ValidationError):
+			api.update_holiday_package(PROP_A, package=pkg.name, package_nights=0)
+
+		# Cross-property isolation: PROP_A cannot mutate PROP_B's package by ID
+		make_property(PROP_B, business_date=TODAY)
+		rt_b = make_room_type(PROP_B, "STD", base_price=200)
+		pkg_b = self.make_package(property=PROP_B, room_type=rt_b, package_name="Carnaval B")
+		with self.assertRaises(frappe.PermissionError):
+			api.update_holiday_package(PROP_A, package=pkg_b.name, price_2_pax=999)
+		pkg_b.reload()
+		self.assertEqual(float(pkg_b.price_2_pax), 1850.0)

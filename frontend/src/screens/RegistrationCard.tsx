@@ -9,6 +9,7 @@ import { chargesTax, cur, locale, taxLabel, useLocale, fmtAmount } from "../lib/
 import { serverError } from "../lib/resource"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
+import { useCashierAuth } from "../lib/cashierAuth"
 import RoomChangeDialog from "../components/RoomChangeDialog"
 
 
@@ -60,6 +61,7 @@ interface Grc {
     check_in_date: string
     actual_check_in?: string | null
     actual_check_out?: string | null
+    checked_in_at?: string | null
     check_out_date: string
     planned_check_in_time?: string | null
     planned_check_out_time?: string | null
@@ -362,16 +364,26 @@ function ActualTimeRow(props: {
   reservation: string
   field: "actual_check_in" | "actual_check_out"
   value?: string | null
+  /** when Check-in was pressed: an arrival before it needs a reason and the PIN */
+  checkedInAt?: string | null
   onSaved: () => void
 }) {
   useUILanguage()
+  const { ensureUnlocked } = useCashierAuth()
   const [editing, setEditing] = useState(false)
   const [val, setVal] = useState("")
+  const [reason, setReason] = useState("")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const shown = props.value
     ? props.value.replace("T", " ").slice(0, 16)
     : "-"
+  const pressed = props.checkedInAt ? toDatetimeLocalValue(props.checkedInAt) : null
+  // both are "YYYY-MM-DDTHH:MM", so they compare as strings
+  const early = props.field === "actual_check_in" && !!pressed && !!val && val.slice(0, 16) < pressed
+  const earlyHint = pressed
+    ? translate("Earlier than the check-in ({at}): why? Needs your PIN.", { at: pressed.replace("T", " ") })
+    : ""
   return (
     <div className="flex flex-wrap items-center gap-2 border-b border-zinc-200 py-1.5 text-sm">
       <span className="w-40 shrink-0 text-zinc-500">{translate(props.label)}</span>
@@ -389,12 +401,13 @@ function ActualTimeRow(props: {
           <Button
             variant="outline"
             className="!px-2 !py-1 text-xs"
-            disabled={busy || !val}
+            disabled={busy || !val || (early && !reason.trim())}
             onClick={async () => {
               if (!val) return
               setBusy(true)
               setError(null)
               try {
+                if (early) await ensureUnlocked({ always: true })
                 // datetime-local is "YYYY-MM-DDTHH:MM" (sometimes with
                 // seconds). Frappe wants "YYYY-MM-DD HH:MM:SS".
                 const local = val.replace("T", " ")
@@ -404,6 +417,7 @@ function ActualTimeRow(props: {
                 await call("kamra.api.set_actual_times", {
                   reservation: props.reservation,
                   [props.field]: payload,
+                  ...(early ? { reason: reason.trim() } : {}),
                 })
                 setEditing(false)
                 props.onSaved()
@@ -426,6 +440,15 @@ function ActualTimeRow(props: {
           >
             ✕
           </button>
+          {early && (
+            <input
+              className="basis-full rounded-lg border border-zinc-300 px-2 py-1 text-sm"
+              value={reason}
+              onChange={(e) => setReason(e.target.value)}
+              placeholder={earlyHint}
+              aria-label={earlyHint}
+            />
+          )}
           {error && (
             <span className="basis-full text-right text-xs text-rose-600">
               {translate(error)}
@@ -440,6 +463,7 @@ function ActualTimeRow(props: {
             className="ms-auto text-xs font-medium text-brand-700 hover:underline print:hidden"
             onClick={() => {
               setVal(toDatetimeLocalValue(props.value))
+              setReason("")
               setError(null)
               setEditing(true)
             }}
@@ -707,7 +731,8 @@ export default function RegistrationCard() {
               <Row label={t("Check-in")} value={`${r.check_in_date} (${(r.planned_check_in_time || d.property.checkin_time).slice(0, 5)})`} />
               <Row label={t("Check-out")} value={`${r.check_out_date} (${(r.planned_check_out_time || d.property.checkout_time).slice(0, 5)})`} />
               <ActualTimeRow label={t("Actual check-in")} reservation={r.name}
-                field="actual_check_in" value={r.actual_check_in} onSaved={load} />
+                field="actual_check_in" value={r.actual_check_in}
+                checkedInAt={r.checked_in_at} onSaved={load} />
               <ActualTimeRow label={t("Actual check-out")} reservation={r.name}
                 field="actual_check_out" value={r.actual_check_out} onSaved={load} />
               <Row label={t("Nights")} value={String(r.nights)} />

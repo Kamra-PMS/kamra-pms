@@ -1,0 +1,74 @@
+name: App submission
+description: List your app or integration in the Kamra Marketplace
+labels: ["app-submission"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read [Submit an app](https://kamrapms.com/docs/submit-an-app) first. We review the manifest, the scopes it asks for and how it handles hotel and guest data. Nothing is listed until a maintainer approves it.
+  - type: input
+    id: name
+    attributes:
+      label: App name
+    validations:
+      required: true
+  - type: input
+    id: address
+    attributes:
+      label: App address
+      description: The https address Kamra reads `kamra-app.json` from, e.g. https://reports.example.com
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What it does for a hotel
+      description: Two or three sentences a hotel owner would understand.
+    validations:
+      required: true
+  - type: textarea
+    id: scopes
+    attributes:
+      label: Scopes and why
+      description: Each scope your manifest asks for, and what the app does with it. Ask for the fewest you need.
+    validations:
+      required: true
+  - type: textarea
+    id: data
+    attributes:
+      label: Hotel and guest data
+      description: What you store, where (country, provider), for how long, and how a hotel deletes it when they disconnect.
+    validations:
+      required: true
+  - type: input
+    id: publisher
+    attributes:
+      label: Publisher and support contact
+      description: Company or person, and a support address or page hotels can use.
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Source code (if open)
+  - type: dropdown
+    id: pricing
+    attributes:
+      label: Pricing
+      options:
+        - Free
+        - Paid, hotels pay the publisher
+        - Free and paid plans
+    validations:
+      required: true
+  - type: checkboxes
+    id: terms
+    attributes:
+      label: Before you submit
+      options:
+        - label: My manifest is reachable over https and lists only the scopes this app uses.
+          required: true
+        - label: Disconnecting the app in Kamra stops it working at once, and I delete the hotel's data on request.
+          required: true
+        - label: I tested pairing against a Kamra site (nightly or my own).
+          required: true

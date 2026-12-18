@@ -37,10 +37,18 @@ interface AppRow {
   roles: string[]
   signed: number
 }
+interface CatalogApp {
+  app_id: string
+  name: string
+  url: string
+  icon?: string
+  blurb?: string
+}
 interface Registry {
   apps: AppRow[]
   unsigned_allowed: boolean
   trusted_keys: number
+  catalog: CatalogApp[]
 }
 
 function CopyCode({ value }: { value: string }) {
@@ -67,7 +75,7 @@ const toggle = (list: string[], value: string) =>
 /** Marketplace, Connected apps (IT only): read an app's signed manifest,
  *  consent to its scopes and properties, hand over a one-time pairing code,
  *  and disconnect. */
-export default function ConnectApp() {
+export default function ConnectApp({ canTrust = false }: { canTrust?: boolean }) {
   const { t } = useT()
   const [reg, setReg] = useState<Registry | null>(null)
   const [url, setUrl] = useState("")
@@ -98,9 +106,10 @@ export default function ConnectApp() {
     }
   }
 
-  async function check() {
+  async function check(address = url) {
     setCode(null)
-    const p = await run(() => call<Preview>("kamra.apps.preview", { app_url: url.trim() }))
+    setUrl(address)
+    const p = await run(() => call<Preview>("kamra.apps.preview", { app_url: address.trim() }))
     if (!p) return
     setPreview(p)
     setScopes(p.scopes.map((s) => s.scope))
@@ -119,6 +128,7 @@ export default function ConnectApp() {
   }
 
   const apps = (reg?.apps ?? []).filter((a) => a.status !== "Disconnected")
+  const statusOf = (id: string) => apps.find((a) => a.app_id === id)?.status
 
   return (
     <section className="space-y-3">
@@ -149,12 +159,12 @@ export default function ConnectApp() {
             value={url}
             onChange={(e) => setUrl(e.target.value)}
           />
-          <Button disabled={busy || !url.trim()} onClick={check}>
+          <Button disabled={busy || !url.trim()} onClick={() => check()}>
             <PlugZap className="size-4" aria-hidden />
             {t("Connect")}
           </Button>
         </div>
-        <label className="flex items-center gap-2 text-xs text-zinc-500">
+        {canTrust ? <label className="flex items-center gap-2 text-xs text-zinc-500">
           <input
             type="checkbox"
             checked={!!reg?.unsigned_allowed}
@@ -164,7 +174,7 @@ export default function ConnectApp() {
             }
           />
           {t("Allow unsigned apps (self-hosted apps you run yourself)")}
-        </label>
+        </label> : null}
 
         {preview && (
           <div className="space-y-3 rounded-lg bg-zinc-50 p-3">
@@ -239,6 +249,34 @@ export default function ConnectApp() {
               <Button variant="ghost" onClick={() => setPreview(null)}>
                 {t("Cancel")}
               </Button>
+            </div>
+          </div>
+        )}
+
+        {!!reg?.catalog.length && (
+          <div className="space-y-2 border-t border-zinc-100 pt-3">
+            <p className="text-xs font-medium text-zinc-600">{t("From the signed app catalog")}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {reg.catalog.map((c) => (
+                <div key={c.app_id} className="flex items-start gap-3 rounded-lg border border-zinc-200 p-3">
+                  <span className="flex size-9 shrink-0 items-center justify-center rounded-md border border-zinc-200 bg-white text-zinc-600">
+                    <ConnectedAppIcon src={c.icon} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-sm font-semibold text-zinc-800">{c.name}</div>
+                    {c.blurb && <p className="text-xs text-zinc-500">{c.blurb}</p>}
+                  </div>
+                  {statusOf(c.app_id) ? (
+                    <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
+                      {statusOf(c.app_id) === "Paired" ? t("Connected") : t("Waiting to pair")}
+                    </span>
+                  ) : (
+                    <Button variant="outline" disabled={busy} onClick={() => check(c.url)}>
+                      {t("Connect")}
+                    </Button>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         )}

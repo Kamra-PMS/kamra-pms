@@ -20,10 +20,11 @@ from decimal import Decimal
 
 import frappe
 from frappe import _
-from frappe.utils import add_days, date_diff, nowdate
+from frappe.utils import add_days, cint, date_diff, nowdate
 
 from kamra.authz import require_perm
 from kamra.channels import provider_for
+from kamra.pricing import price_cache
 
 
 # The sites a booking can arrive from. Channel managers spell them their own
@@ -78,7 +79,7 @@ def _connections(property: str | None = None, only_active=True):
 def _mappings(connection: str) -> list[dict]:
 	return frappe.get_all(
 		"Channel Room Mapping", filters={"connection": connection},
-		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan"])
+		fields=["room_type", "external_room_id", "external_rate_id", "rate_plan", "occupancies"])
 
 
 def _sellable_by_night(property: str, room_type: str, check_in,
@@ -105,8 +106,9 @@ def _sellable_by_night(property: str, room_type: str, check_in,
 	return [0 if night in locked else n for night, n in zip(nights, left)]
 
 
-def ari_snapshot(property: str, connection: str, days: int = 90, start=None,
-                 with_rates: bool = True) -> list[dict]:
+@price_cache
+def ari_snapshot(property: str, connection: str | None, days: int = 90, start=None,
+                 with_rates: bool = True, mappings: list | None = None) -> list[dict]:
 	"""Availability + rate per mapped room type per day, in the seam's
 	normalized shape. Availability comes from the same engine the
 	double-booking guard uses; the rate is the pricing engine's one-night
@@ -120,7 +122,8 @@ def ari_snapshot(property: str, connection: str, days: int = 90, start=None,
 	from kamra.kamra.doctype.reservation.reservation import villa_locked_nights
 	from kamra.siu.availability import capacity_by_night, has_active_sius
 
-	mappings = _mappings(connection)
+	if mappings is None:
+		mappings = _mappings(connection)
 	if not with_rates:
 		seen = set()
 		mappings = [m for m in mappings
@@ -180,7 +183,60 @@ def ari_snapshot(property: str, connection: str, days: int = 90, start=None,
 			                    "rate": rate(m.room_type, d, d2)})
 		out.append(row)
 	_apply_villa_lockout(out, meta)
+	if connection:  # a channel push, not an iCal feed
+		_apply_channel_terms(out, connection)
 	return out
+
+
+def channel_price(rate, mapping):
+	"""`rate` with the mapping's channel markup on top: a percent of the rate
+	or an amount per night, to 2 decimals. Only what goes to a channel is
+	marked up; the desk and the booking page sell the plain price. No price
+	(None or 0) stays as it is."""
+	from decimal import ROUND_HALF_UP
+	value = Decimal(str(mapping.get("markup_value") or 0))
+	if not rate or not value or not mapping.get("markup_type"):
+		return rate
+	r = Decimal(str(rate))
+	r += r * value / 100 if mapping.get("markup_type") == "Percent" else value
+	return r.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+def channel_terms(connection: str) -> list:
+	"""Each mapping of a connection with its channel terms (markup, cap)."""
+	return frappe.get_all(
+		"Channel Room Mapping", filters={"connection": connection},
+		fields=["room_type", "external_room_id", "external_rate_id",
+		        "markup_type", "markup_value", "max_rooms"])
+
+
+def _apply_channel_terms(rows: list[dict], connection: str) -> None:
+	"""Push-side channel terms (mutates `rows`), after the villa lockout:
+	  - the room type's rooms kept for direct sales (Room Type
+	    channel_hold_back) come off what the channel may sell
+	  - then the smallest "most rooms for sale" (max_rooms) of the mappings
+	    on that provider room caps it: availability = min(left, cap)
+	  - the row's rate gets its mapping's markup (channel_price)."""
+	terms = channel_terms(connection)
+	caps: dict[str, int] = {}
+	for t in terms:
+		if int(t.max_rooms or 0) > 0:
+			key = str(t.external_room_id)
+			caps[key] = min(caps.get(key, t.max_rooms), t.max_rooms)
+	by_key = {(t.room_type, str(t.external_room_id), str(t.external_rate_id or "")): t
+	          for t in terms}
+	held: dict[str, int] = {}
+	for row in rows:
+		rt = row["room_type"]
+		if rt not in held:
+			held[rt] = int(frappe.db.get_value("Room Type", rt, "channel_hold_back") or 0)
+		cap = caps.get(str(row["external_room_id"]))
+		m = by_key.get((rt, str(row["external_room_id"]), str(row.get("external_rate_id") or "")))
+		for day in row["days"]:
+			left = max(0, int(day["available"]) - held[rt])
+			day["available"] = left if cap is None else min(left, cap)
+			if m and day.get("rate"):
+				day["rate"] = float(channel_price(day["rate"], m))
 
 
 def _one_night_rate(property: str, room_type: str, d, d2) -> float:
@@ -188,7 +244,8 @@ def _one_night_rate(property: str, room_type: str, d, d2) -> float:
 	night cannot be quoted - availability still goes out for that day."""
 	from kamra.pricing import quote, rates_include_levy
 	try:
-		q = quote(property, room_type, str(d), str(d2), 2, 0, check_restrictions=False)
+		q = quote(property, room_type, str(d), str(d2), 2, 0, check_restrictions=False,
+		          booking_window=False)
 		night = q["nightly"][0]
 		rate = float(night["rate"])
 		if rates_include_levy(property):
@@ -246,6 +303,62 @@ def _apply_villa_lockout(rows: list[dict], meta: dict) -> None:
 			for rt in member_rts:
 				if rt in by_rt:
 					by_rt[rt]["days"][i]["available"] = 0
+
+
+@frappe.whitelist()
+@require_perm("Channel Manager Connection", "view_channels")
+def sync_issues(property: str, days: int = 7) -> dict:
+	"""Read-only: per connection, what did not reach the channel manager
+	(errors) and what went out only in part, is still retrying or is paused
+	(warnings), over the last `days` days (1-30). Errors: a failed last push,
+	outbox rows that gave up, the connection's Error Log titles. Warnings: no
+	room mappings, changes the provider rejected in part, rows waiting to
+	retry, kinds paused by the provider's rate limit."""
+	from kamra.channel_ari import _ARI_PAUSE, KINDS, _now
+
+	days = max(1, min(cint(days) or 7, 30))
+	since = frappe.utils.add_to_date(frappe.utils.now_datetime(), days=-days)
+	row_fields = ["date_from", "date_to", "kinds", "attempts", "detail", "modified"]
+
+	def outbox(**filters):
+		return frappe.get_all("Channel ARI Outbox", filters={**filters, "modified": (">=", since)},
+		                      fields=row_fields, order_by="modified desc", limit=50)
+
+	def row(kind, r):
+		return {"kind": kind, "at": str(r.modified), "detail": r.detail or "",
+		        "date_from": str(r.date_from or ""), "date_to": str(r.date_to or ""),
+		        "kinds": r.kinds, "attempts": cint(r.attempts)}
+
+	out = []
+	for name in _connections(property, only_active=False):
+		c = frappe.get_doc("Channel Manager Connection", name)
+		errors, warnings = [], []
+		if (c.last_push_status or "").startswith("FAILED"):
+			errors.append({"kind": "last_push", "at": str(c.last_push or ""), "detail": c.last_push_status})
+		errors += [row("outbox_failed", r) for r in outbox(connection=name, status="Failed")]
+		# titles only: some messages are tracebacks
+		errors += [{"kind": "error_log", "at": str(e.creation), "detail": e.method}
+		           for e in frappe.get_all(
+		               "Error Log", filters={"creation": (">=", since)},
+		               or_filters=[["method", "like", f"% {name}"], ["method", "like", f"% {name} / %"]],
+		               fields=["method", "creation"], order_by="creation desc", limit=20)]
+		if c.active and not _mappings(name):
+			warnings.append({"kind": "no_mappings", "detail": "No room types are mapped yet."})
+		warnings += [row("rejected", r) for r in outbox(connection=name, status="Sent",
+		                                                detail=("like", "Rejected:%"))]
+		warnings += [row("retrying", r) for r in outbox(connection=name, status="Pending",
+		                                                attempts=(">", 0))]
+		for kind in KINDS:
+			until = frappe.cache.get_value(_ARI_PAUSE.format(connection=name, kind=kind))
+			if until and float(until) > _now():
+				warnings.append({"kind": "paused", "detail": f"{kind} paused by the provider's rate limit",
+				                 "seconds": int(float(until) - _now()) + 1})
+		out.append({"connection": name, "provider": c.provider, "active": bool(c.active),
+		            "last_push": str(c.last_push or ""), "last_push_status": c.last_push_status or "",
+		            "errors": errors, "warnings": warnings})
+	return {"days": days, "connections": out,
+	        "errors": sum(len(c["errors"]) for c in out),
+	        "warnings": sum(len(c["warnings"]) for c in out)}
 
 
 @frappe.whitelist()
@@ -373,6 +486,9 @@ def webhook(connection: str | None = None, **kwargs):
 		payload = dict(kwargs)
 
 	provider = provider_for(conn.provider)
+	from kamra.guest_inbox import route_webhook
+	if route_webhook(conn, provider, payload):  # a guest message or review (#537)
+		return {"ok": True, "results": [], "queued": True}
 	events = provider.parse_webhook(conn, payload)
 	if not events and hasattr(provider, "booking_feed"):
 		# the notice only names a revision: nothing in it is trusted, the
@@ -969,7 +1085,9 @@ def _import_rate_plan_mappings(conn, details: dict, index: dict, dry_run: int) -
 				warn("fixed_amount", plan.name, _("Rate plan {0} adds a fixed amount: on the channels it applies every "
 				                                  "night, on direct bookings once per stay.").format(plan.rate_plan_name))
 			row = {"room_type": match, "external_room_id": room_id, "external_rate_id": rate_id,
-			       "rate_plan": plan.name if plan else None}
+			       "rate_plan": plan.name if plan else None,
+			       # several: each gets its own price (channel_ari._night_rates)
+			       "occupancies": ",".join(str(o) for o in rp.get("occupancies") or []) or None}
 			existing = frappe.db.get_value("Channel Room Mapping",
 			                               {"connection": conn.name, "external_rate_id": rate_id}, "name")
 			if dry_run:
@@ -1005,3 +1123,141 @@ def connection_status(property: str):
 			               f"?connection={c.name}",
 		})
 	return out
+
+
+# ---------------------------------------------------------------------------
+# Rate parity and content push (#559)
+# ---------------------------------------------------------------------------
+
+PARITY_MAX_DAYS = 90
+
+
+@frappe.whitelist()
+@require_perm("Channel Manager Connection", "view_channels")
+def rate_parity(connection: str, date_from: str | None = None, days: int | None = None) -> dict:
+	"""Rate parity: the rate the channel manager holds for each mapped rate
+	plan and day (what it sends on to the OTAs) against the rate Kamra last
+	sent it (Channel ARI State). A break is a day whose two rates differ, or
+	that Kamra sent and the channel manager does not have. Days Kamra sent no
+	rate for (stop-sell, never sent) are not compared. `days` defaults to 30,
+	at most 90, from `date_from` (default today).
+
+	{"supported": False, "detail"} when the provider gives no way to read
+	the rates back."""
+	from frappe.utils import getdate
+
+	from kamra.channel_ari import _canon, _load_sent
+	conn = frappe.get_doc("Channel Manager Connection", connection)
+	provider = provider_for(conn.provider)
+	out = {"connection": conn.name, "provider": conn.provider, "breaks": [], "checked": 0}
+	if not hasattr(provider, "fetch_rates"):
+		return dict(out, supported=False, detail=_(
+			"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.").format(conn.provider))
+	days = min(max(int(days or 30), 1), PARITY_MAX_DAYS)
+	start = getdate(date_from or nowdate())
+	end = add_days(start, days - 1)
+	try:
+		held = provider.fetch_rates(conn, str(start), str(end))
+	except Exception as exc:
+		frappe.throw(_("{0} did not answer the rate check: {1}").format(
+			conn.provider, getattr(exc, "detail", None) or str(exc)[:200]))
+	sent = _load_sent(conn.name, "restrictions")
+	for m in _mappings(conn.name):
+		rate_id = str(m.external_rate_id or "")
+		if not rate_id:
+			continue
+		for i in range(days):
+			d = str(add_days(start, i))
+			ours = ((sent.get(rate_id) or {}).get(d) or {}).get("rate")
+			if ours is None:
+				continue
+			out["checked"] += 1
+			theirs = (held.get(rate_id) or {}).get(d)
+			if theirs is not None and _canon(Decimal(str(theirs))) == _canon(Decimal(str(ours))):
+				continue
+			out["breaks"].append({
+				"room_type": m.room_type, "rate_plan": m.rate_plan, "external_rate_id": rate_id,
+				"date": d, "kamra_rate": float(ours),
+				"channel_rate": None if theirs is None else float(theirs)})
+	out["breaks"].sort(key=lambda b: (b["date"], b["room_type"], b["external_rate_id"]))
+	return dict(out, supported=True, date_from=str(start), date_to=str(end))
+
+
+def _photo(url: str | None, caption: str | None = None) -> dict | None:
+	if not url:
+		return None
+	return {"url": frappe.utils.get_url(url) if url.startswith("/") else url, "caption": caption,
+	        "private": url.startswith("/private/")}
+
+
+def _split_list(text: str | None) -> list[str]:
+	return [a.strip() for a in re.split(r"[,\n]", text or "") if a.strip()]
+
+
+def channel_content(conn) -> dict:
+	"""What Kamra sends a channel manager as content: the property's
+	description (booking page text), photos (hero image, then the gallery)
+	and amenities, and the same for each room type mapped on this connection
+	(description, main image then media images, amenities)."""
+	from frappe.utils import strip_html
+	prop = frappe.get_doc("Property", conn.property)
+	content = {"property": {
+		"description": strip_html(prop.get("showcase_description") or "").strip(),
+		"photos": [p for p in [_photo(prop.get("hero_image"))]
+		           + [_photo(g.url, g.caption) for g in prop.get("gallery") or []] if p],
+		"amenities": _split_list(prop.get("property_amenities")),
+	}, "room_types": []}
+	seen = set()
+	for m in _mappings(conn.name):
+		if not m.external_room_id or m.external_room_id in seen:
+			continue
+		seen.add(m.external_room_id)
+		rt = frappe.get_doc("Room Type", m.room_type)
+		content["room_types"].append({
+			"room_type": rt.name, "external_room_id": m.external_room_id,
+			"description": strip_html(rt.description or "").strip(),
+			"photos": [p for p in [_photo(rt.image)]
+			           + [_photo(x.url, x.caption) for x in rt.get("media") or [] if x.media_type == "Image"] if p],
+			"amenities": _split_list(rt.amenities),
+		})
+	return content
+
+
+@frappe.whitelist()
+@require_perm("Channel Manager Connection", "sync_channels")
+def push_content(connection: str) -> dict:
+	"""Send the property's and each mapped room type's description, photos
+	and amenities to the channel manager, and report per item what it
+	accepted: {"supported", "report": [{target, item, status: accepted |
+	rejected, detail}], "accepted", "rejected"}. Photos stored as private
+	files are left out (the channel manager cannot fetch them) and reported.
+	A provider without a content API answers supported False."""
+	conn = frappe.get_doc("Channel Manager Connection", connection)
+	if not conn.active:
+		frappe.throw(_("This connection is not active."))
+	provider = provider_for(conn.provider)
+	out = {"connection": conn.name, "provider": conn.provider, "report": [], "accepted": 0, "rejected": 0}
+	if not hasattr(provider, "push_content"):
+		return dict(out, supported=False, detail=_(
+			"{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.").format(
+			conn.provider))
+	content = channel_content(conn)
+	report = []
+	for target, block in [("property", content["property"])] + [
+			(r["room_type"], r) for r in content["room_types"]]:
+		private = [p for p in block["photos"] if p["private"]]
+		block["photos"] = [p for p in block["photos"] if not p["private"]]
+		report += [{"target": target, "item": "photos", "status": "rejected", "url": p["url"],
+		            "detail": _("Private file: make it public so the channel manager can fetch it.")}
+		           for p in private]
+	try:
+		report = provider.push_content(conn, content) + report
+	except Exception as exc:
+		frappe.throw(_("{0} did not answer the content push: {1}").format(
+			conn.provider, getattr(exc, "detail", None) or str(exc)[:200]))
+	accepted = sum(1 for r in report if r["status"] == "accepted")
+	from kamra.savings import log_action
+	log_action("channel.content_push", "Channel Manager Connection", conn.name, conn.property,
+	           rationale=f"{conn.provider}: {accepted} accepted, {len(report) - accepted} rejected",
+	           channel="API")
+	return dict(out, supported=True, report=report, accepted=accepted, rejected=len(report) - accepted)
