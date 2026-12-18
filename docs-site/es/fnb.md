@@ -145,6 +145,8 @@ el pedido. Filtre por zona (Salón principal, Patio…) o busque una mesa.
    **Atendido por** (el mesero, o el jefe de sala) y **Cajero** (quien
    cobró o cerró la cuenta), con su nombre.
 
+![La ventana Liquidar de la mesa T7: efectivo, tarjeta, UPI y transferencia bancaria, Cargo a la habitación del huésped, y Facturar a una empresa con Northwind Analytics elegida](/img/fnb/settle-bill-to-company.png)
+
 - Los **cargos a habitación** necesitan un huésped con entrada registrada
   en esa habitación. Una habitación sin nadie alojado se rechaza: cobre
   la cuenta como cliente de paso. La cuenta se carga al folio del huésped
