@@ -15,3 +15,8 @@ class Season(Document):
 		if pct and not 25 <= pct <= 100:
 			frappe.throw(_("Advance % at booking is between 25 and 100. Leave it "
 			               "empty to use the property's usual deposit."))
+		if self.get("rate_plan"):
+			plan = frappe.db.get_value("Rate Plan", self.rate_plan, ["property", "own_prices"], as_dict=True)
+			if not plan or plan.property != self.property or not plan.own_prices:
+				frappe.throw(_("A season can price only a rate plan of this property that keeps "
+				               "its own nightly prices."))
