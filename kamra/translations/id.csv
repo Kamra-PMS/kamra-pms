@@ -2843,3 +2843,14 @@ Count the room's items to finish a room check.,Hitung barang kamar untuk menyele
 You are not allowed to check out without a room check.,Anda tidak diizinkan check-out tanpa pemeriksaan kamar.
 Write why the room is not being checked.,Tulis alasan kamar tidak diperiksa.
 No room check is needed for this stay.,Masa menginap ini tidak memerlukan pemeriksaan kamar.
+Alert housekeeping phones for room checks,Kirim notifikasi ke HP housekeeping untuk pemeriksaan kamar
+"Phones that turned alerts on in the housekeeping app ring once a minute until someone takes the room, 10 times at most, then the front desk is told. Needs an https address, and scheduler_tick_interval set to 60 on the server: Frappe's default repeats every 4 minutes.","HP yang sudah mengaktifkan notifikasi di aplikasi housekeeping berbunyi sekali semenit sampai ada yang mengambil kamarnya, paling banyak 10 kali, lalu front desk diberi tahu. Perlu alamat https, dan scheduler_tick_interval diatur ke 60 di server: bawaan Frappe mengulang setiap 4 menit."
+Kamra does not know this phone's alert service.,Kamra tidak mengenal layanan notifikasi HP ini.
+This phone's alert keys could not be read.,Kunci notifikasi HP ini tidak bisa dibaca.
+Room {0} needs a check,Kamar {0} perlu diperiksa
+A guest is checking out. Open Housekeeping and take the room.,Ada tamu yang akan check-out. Buka Housekeeping dan ambil kamarnya.
+The booking source can only be changed before check-in. This booking is {0}.,Sumber pemesanan hanya bisa diubah sebelum check-in. Booking ini {0}.
+"This booking came in through your channel manager, so its source cannot be changed here.","Booking ini masuk lewat channel manager, jadi sumbernya tidak bisa diubah di sini."
+That is already how this booking is recorded.,Booking ini memang sudah tercatat seperti itu.
+Booking source changed from {0} to {1}.,Sumber pemesanan diubah dari {0} menjadi {1}.
+Direct,Langsung
