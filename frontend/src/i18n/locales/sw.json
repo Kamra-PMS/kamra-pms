@@ -7915,5 +7915,6 @@
   "Sign in with {name}": "Ingia kwa {name}",
   "Password sign-in is turned off on this site.": "Kuingia kwa nenosiri kumezimwa kwenye tovuti hii.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Kuingia kwa nenosiri kumezimwa na hakuna njia nyingine ya kuingia iliyowekwa. Muulize msimamizi wako.",
-  "Other ways to sign in": "Njia nyingine za kuingia"
+  "Other ways to sign in": "Njia nyingine za kuingia",
+  "Two-step verification is done by your provider, not by Kamra.": "Uthibitishaji wa hatua mbili hufanywa na mtoa huduma wako, si Kamra."
 }

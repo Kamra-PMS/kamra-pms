@@ -7977,5 +7977,6 @@
   "Sign in with {name}": "Iniciar sesión con {name}",
   "Password sign-in is turned off on this site.": "El inicio de sesión con contraseña está desactivado en este sitio.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "El inicio de sesión con contraseña está desactivado y no hay otra forma de entrar configurada. Pregunte a su administrador.",
-  "Other ways to sign in": "Otras formas de iniciar sesión"
+  "Other ways to sign in": "Otras formas de iniciar sesión",
+  "Two-step verification is done by your provider, not by Kamra.": "La verificación en dos pasos la hace su proveedor, no Kamra."
 }

@@ -6189,6 +6189,7 @@ Sign & complete check-in,Sign & complete check-in,وقّع وأكمل تسجيل
 Sign here,Sign here,وقّع هنا,Firme aquí,Assine aqui,在此签名,components/SignaturePad.tsx,,translated
 Sign in,Sign in,تسجيل الدخول,Iniciar sesión,Entrar,登录,screens/Login.tsx,,translated
 Sign in with {name},Sign in with {name},تسجيل الدخول باستخدام {name},Iniciar sesión con {name},Entrar com {name},使用 {name} 登录,screens/Login.tsx,name,translated
+"Two-step verification is done by your provider, not by Kamra.","Two-step verification is done by your provider, not by Kamra.",التحقق بخطوتين يتم لدى مزوّد تسجيل الدخول لديك، وليس في Kamra.,"La verificación en dos pasos la hace su proveedor, no Kamra.","A verificação em duas etapas é feita pelo seu provedor, não pelo Kamra.",两步验证由您的登录服务商完成，而不是 Kamra。,screens/Login.tsx,,translated
 Sign out,Sign out,تسجيل الخروج,Cerrar sesión,Sair,退出登录,AppShell.tsx; screens/HkApp.tsx,,translated
 sign the printed card,sign the printed card,وقّع على البطاقة المطبوعة,firmar la ficha impresa,assinar o cartão impresso,在打印卡上签名,screens/RegistrationCard.tsx,,translated
 Sign-in failed,Sign-in failed,فشل تسجيل الدخول,Error al iniciar sesión,Falha no login,登录失败,screens/Agents.tsx,,translated
