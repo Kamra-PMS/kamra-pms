@@ -4753,34 +4753,41 @@ def set_guest_blacklist(guest: str, blacklisted: int, reason: str):
 	        "blacklist_reason": reason if flag else None}
 
 
-_GUEST_LINKS = [  # every doctype that points at a Guest
-	("Reservation", "guest"), ("Folio", "guest"),
-	("Service Ticket", "guest"), ("Lost And Found Item", "guest"),
-	("Security Deposit", "guest"), ("Loyalty Point Entry", "guest"),
-	("Venue Booking", "customer"),  # banquet uses customer, not guest
-	("WhatsApp Message", "guest"),
-]
-
-
 @frappe.whitelist()
 @require_perm("Guest", "configure", scope={"source": "Guest", "target": "Guest"})
 def merge_guests(source: str, target: str):
-	"""Merge a duplicate profile into the surviving one: every linked
-	document is repointed, missing contact fields are copied over, and
-	the duplicate is deleted. Money is untouched - folios keep their
+	"""Merge a duplicate profile into the surviving one: every record, log
+	entry and file that hangs from it is repointed, missing details are copied
+	over, and the duplicate is deleted. Money is untouched - folios keep their
 	lines and totals."""
+	from frappe.model.rename_doc import (
+		get_link_fields,
+		rename_dynamic_links,
+		update_attachments,
+		update_link_field_values,
+	)
+
 	if source == target:
 		frappe.throw("Pick two different profiles to merge.")
+	# every field that points at a Guest, custom fields included: the delete
+	# below refuses a profile anything still names, so no hand-kept list
+	links = get_link_fields("Guest")
+	tables = [(f["parent"], f["fieldname"]) for f in links if not f["issingle"]]
 	# the merge repoints both guests' records chain-wide, so a property-limited
 	# caller may merge only guests with no records at another property (the
 	# scope check above passes on one shared property)
 	from kamra.authz import restricted_properties
 	allowed = restricted_properties()
 	if allowed is not None:
+		guests = ("in", [source, target])
+		named = [(doctype, {field: guests}) for doctype, field in tables]
+		named.append(("Agent Action Log",
+		              {"reference_doctype": "Guest", "reference_name": guests}))
 		props = set()
-		for dt in ("Reservation", "Folio"):
-			props |= set(frappe.get_all(dt, filters={"guest": ("in", [source, target])},
-			                            pluck="property", distinct=True))
+		for doctype, filters in named:
+			if frappe.get_meta(doctype).has_field("property"):
+				props |= set(frappe.get_all(doctype, filters=filters,
+				                            pluck="property", distinct=True))
 		if props - allowed - {None, ""}:
 			frappe.throw(_("One of these guests also has records at a property you "
 			               "don't manage. Ask an admin with access to every property "
@@ -4789,17 +4796,17 @@ def merge_guests(source: str, target: str):
 	dst = frappe.get_doc("Guest", target)
 
 	moved = {}
-	for doctype, field in _GUEST_LINKS:
-		if not frappe.db.exists("DocType", doctype):
-			continue
-		if not frappe.get_meta(doctype).has_field(field):
-			continue
-		rows = frappe.get_all(doctype, filters={field: source}, pluck="name")
-		for name in rows:
-			frappe.db.set_value(doctype, name, field, target,
-			                    update_modified=False)
+	for doctype, field in tables:
+		rows = frappe.db.count(doctype, {field: source})
 		if rows:
-			moved[doctype] = len(rows)
+			moved[doctype] = moved.get(doctype, 0) + rows
+	# the same three steps Frappe's own merge takes
+	update_link_field_values(links, source, target, "Guest")
+	# a dynamic-link map kept from before this guest had a log entry would miss
+	# it (Frappe 16.50 keeps one for the whole process), so build it afresh
+	frappe.local.dynamic_link_map = None
+	rename_dynamic_links("Guest", source, target)  # activity log, comments
+	update_attachments("Guest", source, target)  # ID scans and photos
 	# denormalized guest_name on stays and bills follows the survivor
 	for doctype in ("Reservation", "Folio"):
 		frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; interpolated text is a constant or whitelisted identifier, not user input
@@ -4808,7 +4815,8 @@ def merge_guests(source: str, target: str):
 
 	# fill the survivor's blanks from the duplicate; strictest flags win
 	for field in ("phone", "email", "id_type", "id_number", "nationality",
-	              "address_line", "city", "guest_notes"):
+	              "address_line", "city", "guest_notes",
+	              "id_file", "address_proof_file", "photo", "visa_file"):
 		if not dst.get(field) and src.get(field):
 			dst.set(field, src.get(field))
 	if src.vip:
@@ -4817,6 +4825,12 @@ def merge_guests(source: str, target: str):
 		dst.blacklisted = 1
 		dst.blacklist_reason = dst.blacklist_reason or src.blacklist_reason
 	dst.save(ignore_permissions=True)
+	# a later opt-out on the duplicate stands; a merge never turns consent on
+	if (dst.marketing_consent and not src.marketing_consent and src.marketing_consent_date
+			and (not dst.marketing_consent_date
+			     or src.marketing_consent_date > dst.marketing_consent_date)):
+		from kamra.privacy import set_marketing_consent
+		set_marketing_consent(target, 0, src.marketing_consent_source or "Desk")
 	frappe.delete_doc("Guest", source, ignore_permissions=True)
 
 	from kamra.savings import log_action
@@ -4962,6 +4976,79 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 	return {"ok": True, "guest": new, "guest_name": now.full_name,
 	        "new_profile": frappe.db.count("Guest") > profiles_before, "moved": moved,
 	        "removed_occupants": len(left)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "handle_stays")
+def change_booking_source(reservation: str, booked_via: str | None = None,
+                          ota_ref: str | None = None, reason: str | None = None) -> dict:
+	"""The booking was keyed in under the wrong site, or as direct when it came
+	through one: correct where it came from, before check-in.
+
+	Pass `booked_via` (the booking site) and its `ota_ref`, or neither for a
+	direct booking. Only the source, the site, its reference and the site's
+	commission change. The price, the bill and who pays stay as they were
+	(`company` in the answer lets the desk check who pays).
+
+	Refused from check-in on, for a booking the channel manager brought in (its
+	changes and cancellations are matched on what it sent), and for a reference
+	another booking already holds. The change is commented on the booking and
+	logged."""
+	from kamra.channel_manager import (canonical_channel, channel_commission_pcts,
+	                                   set_ota_commission)
+	from kamra.crs import assert_property_access
+	from kamra.no_show import is_ota_booking
+	from kamra.savings import log_action
+
+	res = frappe.get_doc("Reservation", reservation)
+	assert_property_access(res.property)
+	if res.status in _GUEST_CHANGE_CLOSED:
+		frappe.throw(_("The booking source can only be changed before check-in. This booking is {0}.")
+		             .format(_(res.status)))
+	if frappe.db.exists("Agent Action Log", {"action_type": "channel.booking",
+			"reference_doctype": "Reservation", "reference_name": res.name}):
+		frappe.throw(_("This booking came in through your channel manager, so its source "
+		               "cannot be changed here."))
+
+	via = canonical_channel(booked_via)
+	ref = ((ota_ref or "").strip() or None) if via else None
+	source, channel = res.source, res.channel or None
+	if via:
+		source, channel = "OTA", via
+	elif is_ota_booking(res):
+		# direct after all. A phone or walk-in booking keeps saying so
+		source, channel = ("Manual" if res.source == "OTA" else res.source), None
+	if (source, channel, ref) == (res.source, res.channel or None, res.ota_ref or None):
+		frappe.throw(_("That is already how this booking is recorded."))
+	if ref and ref != res.ota_ref:
+		_refuse_taken_ota_ref(res.property, ref, res.group_booking)
+
+	def who(site, where_from, number):
+		label = site or (_("Direct") if where_from == "Manual" else _(where_from))
+		return f"{label} ({number})" if number else label
+	was = who(res.channel, res.source, res.ota_ref)
+
+	# a travel agent's commission is their own; a site's goes with the site
+	site_changed = channel != (res.channel or None) and not res.travel_agent
+	res.source, res.channel, res.ota_ref = source, channel, ref
+	if site_changed:
+		res.commission_amount = 0
+	res.flags.keep_price = True  # where it came from is not what was sold
+	res.save()
+	if site_changed and channel:
+		set_ota_commission(res, channel_commission_pcts().get(channel))
+
+	text = _("Booking source changed from {0} to {1}.").format(was, who(channel, source, ref))
+	note = (reason or "").strip()
+	res.add_comment("Comment", text + (f" {_('Reason')}: {note}" if note else ""))
+	log_action("change_booking_source", "Reservation", res.name, res.property,
+	           rationale=f"{was} -> {who(channel, source, ref)}" + (f"; {note}" if note else ""))
+	others = frappe.db.count("Reservation", {
+		"group_booking": res.group_booking, "name": ("!=", res.name),
+		"status": ("!=", "Cancelled")}) if res.group_booking else 0
+	return {"source": res.source, "channel": res.channel, "ota_ref": res.ota_ref,
+	        "commission_amount": float(res.commission_amount or 0),
+	        "company": res.company, "other_rooms": others}
 
 
 @frappe.whitelist()
@@ -5607,6 +5694,7 @@ def reservation_detail(reservation: str):
 		"hold_seconds_left": _hold_seconds_left(res),
 		"source": res.source,
 		"channel": res.channel,
+		"ota_ref": res.get("ota_ref"),
 		"booking_type": res.booking_type,
 		"property": res.property,
 		"check_in_date": res.check_in_date,

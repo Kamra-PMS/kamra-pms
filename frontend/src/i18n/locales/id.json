@@ -8307,5 +8307,11 @@
   "Kamra does not know this phone's alert service.": "Kamra tidak mengenal layanan notifikasi HP ini.",
   "This phone's alert keys could not be read.": "Kunci notifikasi HP ini tidak bisa dibaca.",
   "Room {0} needs a check": "Kamar {0} perlu diperiksa",
-  "A guest is checking out. Open Housekeeping and take the room.": "Ada tamu yang akan check-out. Buka Housekeeping dan ambil kamarnya."
+  "A guest is checking out. Open Housekeeping and take the room.": "Ada tamu yang akan check-out. Buka Housekeeping dan ambil kamarnya.",
+  "Change source": "Ubah sumber",
+  "Booking source changed. The price and the bill are the same.": "Sumber pemesanan sudah diubah. Harga dan tagihan tetap sama.",
+  "This booking is billed to a company. Check who pays.": "Booking ini ditagihkan ke perusahaan. Periksa siapa yang membayar.",
+  "The price, the bill and who pays stay the same.": "Harga, tagihan, dan siapa yang membayar tetap sama.",
+  "The other room in this group keeps its own source.": "Kamar lain dalam grup ini tetap memakai sumbernya sendiri.",
+  "The other {n} rooms in this group keep their own source.": "{n} kamar lain dalam grup ini tetap memakai sumbernya masing-masing."
 }

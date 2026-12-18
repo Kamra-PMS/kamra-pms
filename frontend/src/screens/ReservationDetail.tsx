@@ -46,8 +46,10 @@ import CheckInDialog from "../components/CheckInDialog"
 import StayInstructions from "../components/StayInstructions"
 import StayRates from "../components/StayRates"
 import ChangeGuestDialog from "../components/ChangeGuestDialog"
+import ChangeSourceDialog from "../components/ChangeSourceDialog"
 import HoldCountdown from "../components/HoldCountdown"
 import { useAuth } from "../lib/auth"
+import { stayRatesVersion } from "../lib/nightPrices"
 import { cur, fmtAmount } from "../lib/money"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
 
@@ -207,6 +209,7 @@ export default function ReservationDetail({
   const [reverseKeys, setReverseKeys] = useState<string | null>(null)
   const [changingRoom, setChangingRoom] = useState(false)
   const [changingGuest, setChangingGuest] = useState(false)
+  const [changingSource, setChangingSource] = useState(false)
   const { allowed } = useAuth()
   const [declineReason, setDeclineReason] = useState("")
 
@@ -339,6 +342,15 @@ export default function ReservationDetail({
         )}
         {d.source && <Badge>{translate(d.source)}</Badge>}
         {d.channel && <Badge>{translate(d.channel)}</Badge>}
+        {/* before check-in only, like Change guest */}
+        {!["Checked In", "Checked Out", "Cancelled", "No Show"].includes(d.status) &&
+          allowed("Reservation", "handle_stays", ["Front Desk", "Hotel Admin"]) && (
+            <button
+              type="button"
+              className="text-xs font-medium text-brand-700 hover:underline"
+              onClick={() => setChangingSource(true)}
+            >{translate("Change source")}</button>
+          )}
         {d.guest?.vip === 1 && (
           <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-semibold text-amber-800">
             <Star className="size-3" /> VIP
@@ -525,7 +537,7 @@ export default function ReservationDetail({
               <Field label={translate("Pre-check-in")} value={d.precheckin_status} />
             )}
           </dl>
-          <StayRates reservation={name} onSaved={() => { refresh(); reload() }} />
+          <StayRates reservation={name} version={stayRatesVersion(d)} onSaved={() => { refresh(); reload() }} />
           {d.booked_check_out_date && (
             <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
               {translate("Left early: booked to {date}.", { date: d.booked_check_out_date })}
@@ -903,6 +915,21 @@ export default function ReservationDetail({
             setCheckingOut(false)
             onClose()
             navigate("/", { state: { checkout: resName } })
+          }}
+        />
+      )}
+      {changingSource && (
+        <ChangeSourceDialog
+          reservation={d.name}
+          property={d.property}
+          source={d.source}
+          channel={d.channel}
+          otaRef={d.ota_ref}
+          onClose={() => setChangingSource(false)}
+          onDone={() => {
+            setChangingSource(false)
+            refresh()
+            reload()
           }}
         />
       )}

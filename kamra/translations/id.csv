@@ -2849,3 +2849,8 @@ Kamra does not know this phone's alert service.,Kamra tidak mengenal layanan not
 This phone's alert keys could not be read.,Kunci notifikasi HP ini tidak bisa dibaca.
 Room {0} needs a check,Kamar {0} perlu diperiksa
 A guest is checking out. Open Housekeeping and take the room.,Ada tamu yang akan check-out. Buka Housekeeping dan ambil kamarnya.
+The booking source can only be changed before check-in. This booking is {0}.,Sumber pemesanan hanya bisa diubah sebelum check-in. Booking ini {0}.
+"This booking came in through your channel manager, so its source cannot be changed here.","Booking ini masuk lewat channel manager, jadi sumbernya tidak bisa diubah di sini."
+That is already how this booking is recorded.,Booking ini memang sudah tercatat seperti itu.
+Booking source changed from {0} to {1}.,Sumber pemesanan diubah dari {0} menjadi {1}.
+Direct,Langsung
