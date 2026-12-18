@@ -8369,6 +8369,7 @@ account it opened instead of failing.
 | `restricted_reason` | no | `None` |
 | `account` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `travel_agent` | no | `None` |
 
 ### `kamra.receivables.create_ar_invoice`
 

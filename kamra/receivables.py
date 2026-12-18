@@ -73,7 +73,7 @@ def ar_accounts(property: str):
 		"Corporate Account",
 		filters={"name": ("in", [r["company"] for r in rows] or [""])},
 		fields=["name", "company_name", "contact_name", "contact_email",
-		        "contact_phone", "gstin"])}
+		        "contact_phone", "gstin", "travel_agent"])}
 	for r in rows:
 		e, c = extra.get(r["name"]) or {}, contacts.get(r["company"]) or {}
 		r.update({
@@ -82,6 +82,7 @@ def ar_accounts(property: str):
 			"contact_email": c.get("contact_email"),
 			"contact_phone": c.get("contact_phone"),
 			"tax_id": c.get("gstin"),
+			"travel_agent": int(c.get("travel_agent") or 0),
 			"restricted": int(e.get("restricted") or 0),
 			"restricted_reason": e.get("restricted_reason"),
 			"billing_address": e.get("billing_address"),
@@ -166,7 +167,8 @@ def save_ar_account(property: str, company: str | None = None,
                     use_default_credit_days: int | None = None,
                     credit_days: int | None = None, billing_address: str | None = None,
                     restricted: int | None = None, restricted_reason: str | None = None,
-                    account: str | None = None, idempotency_key: str | None = None):
+                    account: str | None = None, idempotency_key: str | None = None,
+                    travel_agent: int | None = None):
 	"""Open a company's AR account at a property, or edit it (`account`).
 	One open account per company per property - checkout bills into it.
 	The account number is the company's reference on statements and must
@@ -244,6 +246,10 @@ def save_ar_account(property: str, company: str | None = None,
 	doc.save(ignore_permissions=True)
 	if not frappe.db.get_value("Corporate Account", company, "credit_allowed"):
 		frappe.db.set_value("Corporate Account", company, "credit_allowed", 1)
+	if travel_agent is not None:
+		# the flag lives on the company, so every property's AR shows it alike
+		frappe.db.set_value("Corporate Account", company, "travel_agent",
+		                    1 if int(travel_agent) else 0)
 	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("save_ar_account", "City Ledger Account", doc.name, property,
