@@ -28,7 +28,7 @@ from frappe import _
 from frappe.core.utils import html_to_plain_text
 from frappe.utils import cint, escape_html, getdate, nowdate, parse_addr, validate_email_address
 
-from kamra.authz import require_perm
+from kamra.authz import IT_ADMIN, require_perm
 from kamra.settings import clear_cache, read_kv, write_kv
 
 KEY = "guest_email_account"
@@ -155,8 +155,14 @@ def save_mailbox(property: str, email_id: str, imap_host: str, password: str | N
 	if not imap_host:
 		frappe.throw(_("Enter the IMAP server, e.g. imap.gmail.com."))
 	same = frappe.db.get_value("Email Account", {"email_id": email_id})
-	if same and property_of(same) not in (None, property):
+	owner = property_of(same)
+	if same and owner not in (None, property):
 		frappe.throw(_("{0} is already the guest mailbox of another property.").format(email_id))
+	# a mailbox set up outside Kamra (the site's own sending account, say) is
+	# IT's: only IT may turn it into a guest mailbox and change its servers
+	if same and owner is None and not set(IT_ADMIN) & set(frappe.get_roles()):
+		frappe.throw(_("{0} is already set up on this site. Ask IT to connect it, "
+		               "or use another address.").format(email_id), frappe.PermissionError)
 	name = account_of(property) or same
 	doc = frappe.get_doc("Email Account", name) if name else frappe.new_doc("Email Account")
 	if doc.is_new():

@@ -73,6 +73,19 @@ class TestGuestEmailInbox(AuditTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			ge.save_mailbox(PROP_B, "desk-a@ut-mail.example", "imap.ut-mail.example", password="x")
 
+	def test_a_mailbox_set_up_outside_kamra_stays_with_it(self):
+		site = "site-mail@ut-mail.example"
+		frappe.db.delete("Email Account", {"email_id": site})
+		frappe.get_doc({"doctype": "Email Account", "email_account_name": site, "email_id": site,
+		                "enable_incoming": 0, "enable_outgoing": 0, "awaiting_password": 1,
+		                }).insert(ignore_permissions=True)
+		gm = "ut.email.gm@test.local"
+		ensure_user(gm, ["Hotel Admin"])
+		frappe.set_user(gm)  # nosemgrep: frappe-setuser -- the user under test
+		with self.assertRaises(frappe.PermissionError):
+			ge.save_mailbox(PROP_A, site, "imap.evil.example", password="x")
+		self.assertIsNone(frappe.db.get_value("Email Account", site, "email_server"))
+
 	def test_sender_is_linked_to_the_right_stay(self):
 		past = self.stay(-20, -18, "Checked Out")
 		upcoming = self.stay(10, 12)
