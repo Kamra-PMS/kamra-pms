@@ -276,14 +276,14 @@ def _code_reply(doc, code: str, pair_url: str = "") -> dict:
 
 
 def _allow_redirect(uri: str):
-	from kamra.mcp_access import extra_redirect_uris, set_extra_redirect_uris
+	from kamra.mcp_access import _set_extra_redirect_uris as set_extra_redirect_uris, extra_redirect_uris
 	current = extra_redirect_uris()
 	if uri not in current:
 		set_extra_redirect_uris([*current, uri])
 
 
 def _drop_redirect(uri: str, app_id: str):
-	from kamra.mcp_access import extra_redirect_uris, set_extra_redirect_uris
+	from kamra.mcp_access import _set_extra_redirect_uris as set_extra_redirect_uris, extra_redirect_uris
 	shared = frappe.db.exists("Kamra App", {"redirect_uri": uri, "name": ["!=", app_id],
 	                                        "status": ["in", ["Pending", "Paired"]]})
 	current = extra_redirect_uris()
@@ -364,7 +364,7 @@ def connect(app_url: str, scopes: str | list, properties: str | list) -> dict:
 		frappe.throw(_("{0} is already connected. Disconnect it first.").format(m.name))
 
 	# the secret is issued once, at pairing; this one is never shown
-	acct = sa.create_service_account(m.name, scopes, properties)
+	acct = sa._create_service_account(m.name, scopes, properties)
 	if m.redirect_uri:
 		_allow_redirect(m.redirect_uri)
 	code = _new_code()
@@ -414,7 +414,7 @@ def disconnect(app_id: str) -> dict:
 	doc = frappe.get_doc("Kamra App", app_id)
 	_assert_within_reach(doc.properties)
 	if doc.service_account:
-		sa.revoke_service_account(doc.service_account)
+		sa._revoke_service_account(doc.service_account)
 	if doc.redirect_uri:
 		_drop_redirect(doc.redirect_uri, doc.name)
 	doc.db_set({"status": "Disconnected", "code_hash": None, "code_expires": None})
