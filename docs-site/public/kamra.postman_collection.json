@@ -5650,6 +5650,43 @@
      }
     },
     {
+     "name": "change_waitlist_room_type",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.change_waitlist_room_type",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.change_waitlist_room_type"
+       ]
+      },
+      "description": "Move a waitlisted stay to another room type (an upgrade, or a type that\nhas rooms) before it is promoted. keep_rate=1 holds the rates it was\nbooked at, such as an OTA's contracted price; keep_rate=0 prices it\nagain for the new type. Only a Waitlist stay: a confirmed one moves\nthrough Move room, which checks the price with the desk first. (#974)",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"room_type\": \"Your Property-DLX\",\n  \"keep_rate\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "waitlist_ready",
      "request": {
       "method": "POST",
