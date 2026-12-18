@@ -169,6 +169,8 @@ def save_mailbox(property: str, email_id: str, imap_host: str, password: str | N
 		"enable_outgoing": 1, "smtp_server": (smtp_host or "").strip() or imap_host,
 		"smtp_port": str(smtp_port), "use_ssl_for_outgoing": int(smtp_port == 465),
 		"use_tls": int(smtp_port != 465), "always_use_account_email_id_as_sender": 1,
+		# guests live in Guest: no Frappe Contact copy of every sender
+		"create_contact": 0,
 	})
 	if not doc.imap_folder:
 		doc.append("imap_folder", {"folder_name": "INBOX"})
