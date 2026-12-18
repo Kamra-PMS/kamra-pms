@@ -1,0 +1,63 @@
+name: Security gate
+
+# No release while a known vulnerability is open. Fails when this repo has
+# any of:
+#   - an open Dependabot alert
+#   - an open code scanning alert (CodeQL, Semgrep)
+#   - a security advisory still in triage, or a draft one with no patched
+#     version (accepted but not fixed)
+# A draft advisory that names its patched version is fixed and only waits to
+# be published, so it doesn't block.
+#
+# Runs on every PR into main (early warning) and is called by
+# release-please.yml before it can tag, and by release.yml before anything is
+# published.
+#
+# The workflow token can't read Dependabot alerts or advisories, so this needs
+# the repo secret SECURITY_GATE_TOKEN: a fine-grained token on this repo with
+# read access to "Dependabot alerts", "Code scanning alerts" and
+# "Repository security advisories". Without it the gate fails closed.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+    secrets:
+      SECURITY_GATE_TOKEN:
+        required: false
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: No open vulnerabilities
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check open alerts and advisories
+        env:
+          GH_TOKEN: ${{ secrets.SECURITY_GATE_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::error::SECURITY_GATE_TOKEN is not set, so open vulnerabilities can't be checked. Refusing to release."
+            exit 1
+          fi
+
+          dependabot=$(gh api --paginate "repos/$REPO/dependabot/alerts?state=open&per_page=100" \
+            --jq '.[] | "Dependabot #\(.number) \(.security_advisory.severity): \(.dependency.package.name) in \(.dependency.manifest_path)"')
+          scanning=$(gh api --paginate "repos/$REPO/code-scanning/alerts?state=open&per_page=100" \
+            --jq '.[] | "Code scanning #\(.number) \(.rule.security_severity_level // .rule.severity): \(.rule.id) at \(.most_recent_instance.location.path)"')
+          advisories=$(gh api --paginate "repos/$REPO/security-advisories?per_page=100" \
+            --jq '.[] | select(.state == "triage" or (.state == "draft" and ([.vulnerabilities[]?.patched_versions // ""] | map(select(. != "")) | length == 0)))
+                      | "Advisory \(.ghsa_id) (\(.state)) \(.severity): \(.summary)"')
+
+          open=$(printf '%s\n%s\n%s\n' "$dependabot" "$scanning" "$advisories" | sed '/^$/d')
+          if [ -n "$open" ]; then
+            echo "Open security issues - fix these before releasing:"
+            echo "$open" | while read -r line; do echo "::error::$line"; done
+            exit 1
+          fi
+          echo "No open vulnerabilities."
