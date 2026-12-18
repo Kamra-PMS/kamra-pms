@@ -155,6 +155,7 @@ The property's country picks its pack. The pack decides tax, invoice wording, ID
 | Philippines | VAT 12%, TIN, peso. Senior citizen and PWD discount is calculated in the pack and posted by hand |
 | Brazil | ISS, BRL, CNPJ / CPF, NFS-e reference |
 | Nicaragua | IVA 15%, NIO |
+| Samoa | VAGST 15%, WST, TIN |
 | China | Alipay and WeChat Pay, CNY. Flat tax rate from property settings |
 | Anywhere else | One flat rate from property settings |
 

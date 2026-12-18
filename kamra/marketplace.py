@@ -190,6 +190,9 @@ def registry(property: str):
 				        "15% IVA, Córdoba, hotel invoice wording in "
 				        "Spanish and English. INTUR levy as a folio line.",
 				        detail="Included"),
+				_module("Samoa",
+				        "15% VAGST, TIN on the invoice, tala.",
+				        detail="Included"),
 				_module("Germany",
 				        "7% MwSt on lodging / 19% on F&B and services, "
 				        "USt-IdNr., Euro. City tax as a folio line. "
