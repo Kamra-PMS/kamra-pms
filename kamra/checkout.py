@@ -114,7 +114,7 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 	                they are now, not as this request first read them, and
 	                hold those rows until it ends. For check_out, which would
 	                otherwise miss a room leaving at the same moment."""
-	from kamra.ledger import company_payer_of, round_cents, settle_tolerance
+	from kamra.ledger import calc_digits, company_payer_of, round_to, settle_tolerance
 
 	res = frappe.db.get_value(
 		"Reservation", reservation, ["property", "status", "group_booking"],
@@ -133,6 +133,7 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 		"Group Booking", res.group_booking,
 		["group_name", "master_reservation", "company"], as_dict=True)
 	eps = max(EPS, settle_tolerance(res.property))
+	digits = calc_digits(res.property)
 	owed = 0.0
 	to_city_ledger: list[tuple[str, str, float]] = []
 	folios = []
@@ -147,7 +148,7 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 			f.update(frappe.db.get_value(
 				"Folio", f.name, ["balance", "status", "invoice_number"],
 				as_dict=True, for_update=True))
-		balance = round_cents(f.balance)
+		balance = round_to(f.balance, digits)
 		if balance <= eps:
 			continue
 		payer = company_payer_of(f)
@@ -159,7 +160,7 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 	if not folios:
 		return None
 	return {"group_booking": res.group_booking, "group_name": group.group_name,
-	        "owed": round_cents(owed), "to_city_ledger": to_city_ledger,
+	        "owed": round_to(owed, digits), "to_city_ledger": to_city_ledger,
 	        "folios": folios, "can_override": can_release_unpaid_group() if owed else False}
 
 
@@ -877,7 +878,7 @@ def _checkout_context(reservation: str) -> dict:
 		"group_bill": ({"group_booking": group["group_booking"],
 		                "group_name": group["group_name"], "owed": group_owed,
 		                "to_city_ledger": round(sum(
-			                b for _f, _c, b in group["to_city_ledger"]), 2),
+			                b for _f, _c, b in group["to_city_ledger"]), digits),
 		                "folios": [g["name"] for g in group["folios"]],
 		                "can_override": group["can_override"]}
 		               if group else None),
