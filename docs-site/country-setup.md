@@ -12,7 +12,7 @@ create the property selects its *localization pack*, and the pack decides:
 | Invoices | the invoice title and, where the law requires it, e-invoicing (Saudi Arabia: ZATCA) |
 
 Packs today: **Brazil, China (payment methods only), Germany, India, Indonesia, Malaysia, Nicaragua,
-Philippines, Saudi Arabia, Singapore, Thailand, the United Arab Emirates, the United States and Vietnam**. Any
+Philippines, Samoa, Saudi Arabia, Singapore, Thailand, the United Arab Emirates, the United States and Vietnam**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
 Germany charges 7% MwSt on short-term lodging and 19% on food, drink and
 other guest services. Invoices use MwSt wording and the USt-IdNr. The pack
@@ -50,6 +50,7 @@ issued.
 | Brazil | CPF, RG, Passport, Driving License (CNH) | Cash, Card, Bank Transfer |
 | Germany | Personalausweis, Passport, Residence Permit, Driving License | Cash, Card, Bank Transfer |
 | Nicaragua | National ID, Passport, Residence Card, Driving License | Cash, Card, Bank Transfer |
+| Samoa | Passport, National ID, Driving License | Cash, Card, Bank Transfer |
 | United States | Driver's License, State ID, Passport | Cash, Card, Bank Transfer |
 | Other | Passport, National ID, Driving License | Cash, Card, Bank Transfer |
 
@@ -70,6 +71,18 @@ number*.
   0% VAT line by hand, and write the OSCA or PWD ID number on the bill.
 - Kamra's print is not a BIR-accredited invoice (CAS, POS or EIS).
 
+## Samoa: VAGST
+
+Rooms, food and drink and guest services carry 15% VAGST, the rate the
+Ministry for Revenue sets. A room type with no tax percent of its own uses
+15%. Prices are in tala (WST), shown as SAT$. The invoice shows VAGST and
+your TIN: type it in *Settings → Property → Tax registration number*.
+
+- Kamra's invoice is not a TIMS (TaxCore) fiscal invoice. If your business
+  is in a TIMS group, issue that through your accredited POS or E-SDC.
+- Kamra adds no hotel or tourism levy. If one applies to you, set it as the
+  room levy and it prints as its own line (see *Room levy* below).
+
 ## Integrations each pack brings
 
 Some integrations only make sense in one country, so they come with that
@@ -80,7 +93,7 @@ buttons are hidden and the API refuses the call.
 | --- | --- | --- | --- |
 | India | Razorpay, Cashfree | GSTR-1 (`gstr1_rows`) | Form C for foreign nationals (named in the privacy notice) |
 | Saudi Arabia | - | - | ZATCA e-invoicing (below); Shomoos guest registration (named in the privacy notice) |
-| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Singapore, Thailand, UAE, United States, Vietnam, Other | - | - | - |
+| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Samoa, Singapore, Thailand, UAE, United States, Vietnam, Other | - | - | - |
 
 ### India: payment links
 

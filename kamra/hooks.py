@@ -158,6 +158,7 @@ kamra_localization = {
 	"Nicaragua": "kamra.localization.nicaragua",
 	"Germany": "kamra.localization.germany",
 	"Philippines": "kamra.localization.philippines",
+	"Samoa": "kamra.localization.samoa",
 	"China": "kamra.localization.china",
 }
 
