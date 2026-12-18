@@ -380,10 +380,10 @@ def _ar_key(row: dict) -> str:
 
 
 def _normalize_opening(property: str, csv_text: str):
-	digits = _digits(property)
 	"""Parse and match every row. Returns (headers, mapping, items, issues,
 	dayfirst). In-house and deposit rows are summed per stay - two lines
 	for one guest are one balance."""
+	digits = _digits(property)
 	headers, raw = _parse_csv(csv_text)
 	mapping = _map_headers(headers, OPENING_SYNONYMS)
 	missing = [f for f in ("type", "amount") if f not in mapping]
