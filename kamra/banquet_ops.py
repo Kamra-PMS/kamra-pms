@@ -221,8 +221,9 @@ def _quote_total_rows(payload: dict) -> str:
 	if tax:
 		label = (payload.get("header") or {}).get("tax_label") or "Tax"
 		rows.append(("Taxable", t.get("taxable")))
+		# a rate that charged nothing (an exempt line beside taxed ones) is a row of 0.00
 		rows += [(f"{label} @ {s['gst_rate']:g}%", s["tax"])
-		         for s in t.get("tax_summary") or []]
+		         for s in t.get("tax_summary") or [] if float(s.get("tax") or 0)]
 	rule = " style='border-top:1px solid #d4d4d8'"  # sets them off from the lines
 	return "".join(
 		f"<tr{rule if name == 'Subtotal' else ''}>"

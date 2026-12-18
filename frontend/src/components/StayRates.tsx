@@ -65,7 +65,17 @@ const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${cur()}${fmtA
  *  what the save will bill) and the Save button carries that total. Nights
  *  already on the bill are closed; every night the desk does not change keeps
  *  the price it was booked at. Shown only to a Revenue Manager or Hotel Admin. */
-export default function StayRates({ reservation, onSaved }: { reservation: string; onSaved?: () => void }) {
+export default function StayRates({
+  reservation,
+  version,
+  onSaved,
+}: {
+  reservation: string
+  /** changes when the booking's nights may have changed (see stayRatesVersion):
+   *  the box then reads the booking again */
+  version?: string
+  onSaved?: () => void
+}) {
   const { t } = useT()
   const [data, setData] = useState<StayRatesData | null>(null)
   const [expanded, setExpanded] = useState(false)
@@ -81,16 +91,22 @@ export default function StayRates({ reservation, onSaved }: { reservation: strin
   const [busy, setBusy] = useState(false)
   const inputs = useRef<Record<string, HTMLInputElement | null>>({})
 
+  // only the newest read may land: an older answer arriving late is dropped
+  const latestLoad = useRef(0)
   const load = useCallback(async () => {
+    const mine = ++latestLoad.current
     try {
-      setData(await call<StayRatesData>("kamra.api.stay_rates", { reservation }))
+      const next = await call<StayRatesData>("kamra.api.stay_rates", { reservation })
+      if (mine !== latestLoad.current) return
+      setData(next)
       setTyped({})
       setDrafts({})
       setPreview(null)
     } catch (e) {
-      setLoadError(serverError(e))
+      if (mine === latestLoad.current) setLoadError(serverError(e))
     }
-  }, [reservation])
+    // `version` is not read in here: a new one means the booking changed, so it is read again
+  }, [reservation, version])
   useEffect(() => {
     void load()
   }, [load])

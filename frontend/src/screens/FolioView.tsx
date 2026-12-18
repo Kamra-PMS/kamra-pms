@@ -46,6 +46,8 @@ interface InvoiceData {
   levy_combined?: boolean
   /** the property quotes its rates with tax in them */
   rates_include_tax?: boolean
+  /** payments with what each moves with; null move_group stays put */
+  payments?: { row: string; amount: number; payment_kind: string | null; move_group: string | null; deposit_of?: string | null }[]
   folio: {
     name: string
     property?: string
@@ -223,6 +225,10 @@ interface SiblingFolio {
   bill_to_name?: string | null
   /** the company a Company or Group bill goes to */
   company?: string | null
+  /** an open bill of another room of the group (listed for the group's bill) */
+  other_room?: 1
+  room_number?: string | null
+  guest_name?: string | null
 }
 
 /** A distinct label per folio. Extras get numbered when there's more than
@@ -313,6 +319,10 @@ export default function FolioView() {
     tax_inclusive: null as boolean | null,
   })
   const [selected, setSelected] = useState<Set<string>>(new Set())
+  // ticked money, by move_group: a payment and its refunds go together
+  const [selectedPay, setSelectedPay] = useState<Set<string>>(new Set())
+  const [otherRooms, setOtherRooms] = useState<SiblingFolio[]>([])
+  const [otherRoom, setOtherRoom] = useState("")
   const [voidFor, setVoidFor] = useState<string | null>(null)
   const [voidReason, setVoidReason] = useState("")
   const [partVal, setPartVal] = useState("")
@@ -386,14 +396,27 @@ export default function FolioView() {
           return d.stay.reservation
             ? call<SiblingFolio[]>("kamra.api.reservation_folios", {
                 reservation: d.stay.reservation,
+                // from the group's bill, anything can go to any room's bill
+                group_rooms: d.folio.folio_type === "Group" ? 1 : 0,
               })
             : []
         })
-        .then((s) => s && setSiblings(s))
+        .then((s) => {
+          if (!s) return
+          setSiblings(s.filter((x) => !x.other_room))
+          setOtherRooms(s.filter((x) => x.other_room))
+        })
         .catch((e) => setError(serverError(e)))
   }, [name])
 
   useEffect(load, [load])
+  // ticks belong to the bill they were made on
+  useEffect(() => {
+    setSelected(new Set())
+    setSelectedPay(new Set())
+    setOtherRoom("")
+    setPartVal("")
+  }, [name])
   useEffect(() => {
     call<{ name: string; description: string }[]>("kamra.ledger.list_reason_codes", { category: "Adjust" })
       .then(setAdjustCodes).catch(() => {})
@@ -501,6 +524,16 @@ export default function FolioView() {
   const taxed = Number(folio.tax_total) !== 0 ||
     folio.charges.some((c) => Number(c.gst_rate) !== 0 || Number(c.gst_amount) !== 0)
   const open = folio.status === "Open"
+  const moveGroup = new Map((data.payments ?? []).map((p) => [p.row, p.move_group]))
+  // whose security deposit a line is, when this bill isn't theirs
+  const depositOf = new Map((data.payments ?? []).map((p) => [p.row, p.deposit_of]))
+  const pickedPay = (data.payments ?? []).filter((p) => !!p.move_group && selectedPay.has(p.move_group))
+  const clearTicks = () => {
+    setSelected(new Set())
+    setSelectedPay(new Set())
+    setOtherRoom("")
+    setPartVal("")
+  }
   // one levy total: its lines leave the list, and so do the tax and total
   // columns, which would no longer add up without them
   const levyTotals = data.levy_combined ? data.levy_total ?? null : null
@@ -1055,10 +1088,11 @@ export default function FolioView() {
             const editable = open && !combined
             return (
               <>
-                {editable && selected.size > 0 && (() => {
+                {open && (selected.size > 0 || pickedPay.length > 0) && (() => {
                   const sel = folio.charges.filter((c) => selected.has(c.name))
                   const selTotal = sel.reduce((s, c) => s + (c.total || 0), 0)
-                  const one = sel.length === 1 ? sel[0] : null
+                  const one = sel.length === 1 && !pickedPay.length ? sel[0] : null
+                  const payTotal = pickedPay.reduce((s, p) => s + (p.amount || 0), 0)
                   // an extra and its levy move and split together, so what
                   // goes includes the lines that share a ticked line's key
                   const links = new Set(sel.map((c) => c.levy_link).filter(Boolean))
@@ -1080,59 +1114,54 @@ export default function FolioView() {
                       ? ((one.total || 0) * num) / 100
                       : num * (1 + (one.gst_rate || 0) / 100))
                       + (goingTotal - (one.total || 0)) * (isPct ? num / 100 : num / one.amount)
-                  const moveTo = (to: string) =>
-                    act(async () => {
-                      if (one && partOk) {
-                        await call("kamra.api.split_folio_charge", {
-                          from_folio: folio.name,
-                          charge_row: one.name,
-                          to_folio: to,
-                          percent: isPct ? num : null,
-                          amount: isPct ? null : num,
-                        })
-                      } else {
-                        await call("kamra.api.transfer_folio_charges", {
-                          from_folio: folio.name,
-                          charge_rows: [...selected],
-                          to_folio: to,
-                        })
-                      }
-                      setSelected(new Set())
-                      setPartVal("")
-                    })
+                  const send = async (to: string) => {
+                    if (one && partOk) {
+                      await call("kamra.api.split_folio_charge", {
+                        from_folio: folio.name,
+                        charge_row: one.name,
+                        to_folio: to,
+                        percent: isPct ? num : null,
+                        amount: isPct ? null : num,
+                      })
+                    } else {
+                      await call("kamra.api.transfer_folio_charges", withPin({
+                        from_folio: folio.name,
+                        charge_rows: [...selected],
+                        payment_rows: pickedPay.map((p) => p.row),
+                        to_folio: to,
+                      }))
+                    }
+                    clearTicks()
+                  }
+                  const moveTo = (to: string) => act(() => send(to))
                   const moveToNew = (type: "Extra" | "Company") =>
                     act(async () => {
                       const r = await call<{ folio: string }>(
                         "kamra.api.split_folio",
                         { reservation: data.stay.reservation, folio_type: type },
                       )
-                      if (one && partOk) {
-                        await call("kamra.api.split_folio_charge", {
-                          from_folio: folio.name,
-                          charge_row: one.name,
-                          to_folio: r.folio,
-                          percent: isPct ? num : null,
-                          amount: isPct ? null : num,
-                        })
-                      } else {
-                        await call("kamra.api.transfer_folio_charges", {
-                          from_folio: folio.name,
-                          charge_rows: [...selected],
-                          to_folio: r.folio,
-                        })
-                      }
-                      setSelected(new Set())
-                      setPartVal("")
+                      await send(r.folio)
                     })
                   return (
-                    <div className="mb-3 rounded-xl border border-brand-200 bg-brand-50/40 p-3 text-sm print:hidden">
+                    /* stays in view while payments further down are ticked */
+                    <div className="sticky top-[4.5rem] z-10 mb-3 rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm shadow-sm print:hidden">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-medium">
-                          {tn(sel.length, "{n} line · {cur}{amount} selected", "{n} lines · {cur}{amount} selected", {
-                            cur: cur(),
-                            amount: inr(selTotal),
-                          })}
-                        </span>
+                        {sel.length > 0 && (
+                          <span className="font-medium">
+                            {tn(sel.length, "{n} line · {cur}{amount} selected", "{n} lines · {cur}{amount} selected", {
+                              cur: cur(),
+                              amount: inr(selTotal),
+                            })}
+                          </span>
+                        )}
+                        {pickedPay.length > 0 && (
+                          <span className="font-medium">
+                            {tn(pickedPay.length, "{n} payment · {cur}{amount} selected", "{n} payments · {cur}{amount} selected", {
+                              cur: cur(),
+                              amount: inr(payTotal),
+                            })}
+                          </span>
+                        )}
                         {one && (
                           <span className="inline-flex items-center gap-1.5 text-xs text-zinc-600">
                             <span>· {t("move only")}</span>
@@ -1150,14 +1179,16 @@ export default function FolioView() {
                         )}
                         <button
                           className="ml-auto text-xs text-zinc-400 hover:text-zinc-700"
-                          onClick={() => {
-                            setSelected(new Set())
-                            setPartVal("")
-                          }}
+                          onClick={clearTicks}
                         >
                           {t("Clear")}
                         </button>
                       </div>
+                      {pickedPay.some((p) => p.payment_kind === "Security Deposit") && (
+                        <p className="mt-1.5 text-xs text-amber-700">
+                          {t("A security deposit stays a deposit on the other bill. Refund it, or keep it for damage, before its room checks out. On another room's bill it becomes that room's deposit.")}
+                        </p>
+                      )}
                       {partBad && (
                         <p className="mt-1.5 text-xs text-rose-600">
                           {t("Enter 1-99%, or a {cur} amount under the line's {cur}{amount} (before {tax}).", {
@@ -1169,7 +1200,9 @@ export default function FolioView() {
                       )}
                       <div className="mt-2 flex flex-wrap items-center gap-1.5">
                         <span className="text-xs text-zinc-500">
-                          {t("Send {cur}{amount} to", { cur: cur(), amount: inr(movedTotal) })}
+                          {pickedPay.length
+                            ? t("Send to")
+                            : t("Send {cur}{amount} to", { cur: cur(), amount: inr(movedTotal) })}
                         </span>
                         {targets.map((s) => (
                           <button
@@ -1206,6 +1239,32 @@ export default function FolioView() {
                         >
                           {t("+ New Extra folio")}
                         </button>
+                        {otherRooms.length > 0 && (
+                          <span className="inline-flex items-center gap-1">
+                            <select
+                              className="rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-xs"
+                              aria-label={t("Another room's bill")}
+                              value={otherRoom}
+                              onChange={(e) => setOtherRoom(e.target.value)}
+                            >
+                              <option value="">{t("Another room's bill…")}</option>
+                              {otherRooms.map((r) => (
+                                <option key={r.name} value={r.name}>
+                                  {[r.room_number, r.guest_name, r.folio_type !== "Guest" && t(r.folio_type)]
+                                    .filter(Boolean).join(" · ")}
+                                  {` · ${t("owes {cur}{amount}", { cur: cur(), amount: inr(r.balance) })}`}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              className="rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-xs font-medium hover:border-brand-400 disabled:opacity-50"
+                              disabled={busy || partBad || !otherRoom}
+                              onClick={() => moveTo(otherRoom)}
+                            >
+                              {t("Send")}
+                            </button>
+                          </span>
+                        )}
                       </div>
                     </div>
                   )
@@ -1508,8 +1567,35 @@ export default function FolioView() {
               </h3>
               <ul className="divide-y divide-zinc-100">
                 {folio.payments.map((p, i) => (
-                  <li key={i} className="flex justify-between py-1.5">
-                    <span>
+                  <li key={i} className="flex justify-between gap-2 py-1.5">
+                    {open && (() => {
+                      const group = moveGroup.get(p.name)
+                      const ticked = !!group && selectedPay.has(group)
+                      // a refund of a payment here goes with it: no box of its own
+                      const follows = !!p.refund_of
+                      return (
+                        <span className="w-4 shrink-0 print:hidden">
+                          {group && (!follows || ticked) && (
+                            <input
+                              type="checkbox"
+                              className="size-3.5 accent-brand-600"
+                              aria-label={t("Select payment")}
+                              checked={ticked}
+                              disabled={follows}
+                              onChange={(e) =>
+                                setSelectedPay((prev) => {
+                                  const next = new Set(prev)
+                                  if (e.target.checked) next.add(group)
+                                  else next.delete(group)
+                                  return next
+                                })
+                              }
+                            />
+                          )}
+                        </span>
+                      )
+                    })()}
+                    <span className="mr-auto">
                       {p.posting_date} · {translate(p.mode)}
                       {p.payment_kind && p.payment_kind !== "Payment" && (
                         <span className={"ml-1.5 rounded px-1.5 py-0.5 text-[10px] font-semibold " +
@@ -1518,6 +1604,9 @@ export default function FolioView() {
                               : "bg-sky-50 text-sky-700")}>
                           {t(p.payment_kind)}
                         </span>
+                      )}
+                      {depositOf.get(p.name) && (
+                        <span className="ml-1.5 text-violet-700">{depositOf.get(p.name)}</span>
                       )}
                       {p.reference && (
                         <span className="text-zinc-400"> · {p.reference}</span>

@@ -84,6 +84,20 @@ export function RoomItemsCheck({ reservation, onCharged, skipReason, onSkipReaso
               : <Button onClick={ask}>{t("Request room check")}</Button>}
           </span>
         </div>
+        {data.request?.alerts && (
+          <p>
+            {data.request.alerts.unanswered
+              ? t("Nobody has answered {of} phone alerts. Please call housekeeping.", { of: data.request.alerts.of })
+              : data.request.alerts.phones === 0
+                ? t("No housekeeping phone has alerts on. Please call housekeeping.")
+                : data.request.alerts.sent === 0
+                  ? t("Ringing housekeeping phones…")
+                  : t("Phone alert {sent} of {of} sent.", { sent: data.request.alerts.sent, of: data.request.alerts.of })}
+            {data.request.alerts.unanswered && (
+              <button className="ml-2 font-medium underline" onClick={ask}>{t("Alert again")}</button>
+            )}
+          </p>
+        )}
         {data.can_skip && (skipReason === null ? (
           <button className="underline" onClick={() => onSkipReason("")}>
             {t("Check out without a room check")}

@@ -14,7 +14,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice, parsePercent, raisedPrice, cellsBetween, tapped } = mod
+const { splitRoomTotal, parsePrice, typedNights, isOverride, maxPriceDigits, nightLabel, nightInMessage, samePrice, parsePercent, raisedPrice, cellsBetween, tapped, stayRatesVersion } = mod
 
 const sum = (xs, d) => Math.round(xs.reduce((a, b) => a + b, 0) * 10 ** d)
 
@@ -108,5 +108,33 @@ assert.deepEqual(tapped(["a"], "a", false), [])
 // picking several: a tap adds or takes that night and leaves the rest
 assert.deepEqual(tapped(["a"], "b", true), ["a", "b"])
 assert.deepEqual(tapped(["a", "b"], "a", true), ["b"])
+
+// the nightly price box of a saved booking reloads when the booking itself moves
+// (extend / shorten, status, room type, plans, guests, confirmed rates, total)
+// and never for what does not change its nights (a payment, a note, the ID scan)
+const stay = {
+  status: "Confirmed", check_in_date: "2026-12-18", check_out_date: "2026-12-19", room_type: "STD",
+  meal_plan: null, rate_plan: null, adults: 2, children: 0, amount_after_tax: 742975,
+  night_rates: [{ date: "2026-12-18", rate: 742975, demand_premium_pct: 0 }],
+}
+const v0 = stayRatesVersion(stay)
+assert.equal(stayRatesVersion({ ...stay }), v0)
+const extended = {
+  ...stay, check_out_date: "2026-12-20", amount_after_tax: 1485950,
+  night_rates: [...stay.night_rates, { date: "2026-12-19", rate: 742975, demand_premium_pct: 0 }],
+}
+assert.notEqual(stayRatesVersion(extended), v0)
+// either date alone, even when the total and the rates have not caught up yet
+assert.notEqual(stayRatesVersion({ ...stay, check_out_date: "2026-12-20" }), v0)
+assert.notEqual(stayRatesVersion({ ...stay, check_in_date: "2026-12-17" }), v0)
+for (const change of [{ status: "Checked In" }, { status: "Cancelled" }, { room_type: "DLX" }, { meal_plan: "CP" },
+  { rate_plan: "BAR" }, { adults: 3 }, { children: 1 }, { amount_after_tax: 800000 },
+  { night_rates: [{ date: "2026-12-18", rate: 700000, demand_premium_pct: 0 }] }]) {
+  assert.notEqual(stayRatesVersion({ ...stay, ...change }), v0, JSON.stringify(change))
+}
+// a booking sent without the rates reads the same as one with an empty list
+assert.equal(stayRatesVersion({ ...stay, night_rates: undefined }), stayRatesVersion({ ...stay, night_rates: [] }))
+// what does not touch the nights is no reason to reload (and wipe what the desk typed)
+assert.equal(stayRatesVersion({ ...stay, special_requests: "quiet room", advance_paid: 100000, late_arrival: 1, eta: "21:00" }), v0)
 
 console.log("night-prices-check: ok")

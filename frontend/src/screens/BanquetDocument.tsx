@@ -768,7 +768,7 @@ function Totals({ doc }: { doc: Doc }) {
           />
         )}
         {Number(t.tax) !== 0 && <Amt k="Taxable" v={t.taxable} />}
-        {Number(t.tax) !== 0 && t.tax_summary.map((s) => (
+        {Number(t.tax) !== 0 && t.tax_summary.filter((s) => Number(s.tax) !== 0).map((s) => (
           <Amt
             key={s.gst_rate}
             k={`${taxLabel()} @ ${s.gst_rate}%`}

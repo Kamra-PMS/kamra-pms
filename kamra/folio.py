@@ -1500,15 +1500,18 @@ def transfer_charges(from_folio: str, charge_rows: list, to_folio: str):
 
 
 def move_charges(src, dst, charge_rows: list, reservation: str | None = None,
-                 key: str | None = None):
+                 key: str | None = None, with_payments: set | None = None):
 	"""Take charge lines off one open folio and put them on another, ledger
 	and all. Callers decide whose bill a line may move to: transfer_charges
 	keeps it within a stay or group, pos.move_room_bill to the right room.
-	`reservation` re-points the lines at another stay."""
+	`reservation` re-points the lines at another stay. `with_payments` are
+	payment rows that just made the same move: their card surcharges may go,
+	and stay tied to them."""
 	if "Closed" in (src.status, dst.status):
 		frappe.throw("Both folios must be open to transfer charges.")
-	from kamra.card_surcharge import refuse_loose
+	from kamra.card_surcharge import KEY_PREFIX, refuse_loose
 	from kamra.ledger import ledger_charges, reverse_ledger_for_charge
+	paid_by = {KEY_PREFIX + p for p in with_payments or ()}
 	moved = []
 	voided = voided_rows(src)
 	# an extra and its levy stay on one bill
@@ -1519,7 +1522,9 @@ def move_charges(src, dst, charge_rows: list, reservation: str | None = None,
 			frappe.throw(f"Charge {charge_row} not found on {src.name}.")
 		if row.get("reversal_of") or voided.get(row.name):
 			frappe.throw("A voided line and its reversal stay on the folio they were posted to.")
-		refuse_loose(row)
+		goes_with_payment = row.get("idempotency_key") in paid_by
+		if not goes_with_payment:
+			refuse_loose(row)
 		if row.get("is_alcohol") and dst.folio_type in ("Company", "Group"):
 			frappe.throw("Alcohol cannot be billed to a company folio.")
 		dst.append("charges", {
@@ -1539,7 +1544,7 @@ def move_charges(src, dst, charge_rows: list, reservation: str | None = None,
 			# the line keeps the codes it was posted with
 			"transaction_code": row.get("transaction_code"),
 			"gl_code": row.get("gl_code"),
-			"idempotency_key": key,
+			"idempotency_key": row.idempotency_key if goes_with_payment else key,
 			"levy_link": row.get("levy_link"),
 		})
 		moved.append(dst.charges[-1])
@@ -1850,6 +1855,14 @@ def close_folio(folio_name: str) -> str:
 		frappe.throw(frappe._(
 			"Cannot close the folio: {0}{1:,.2f} is owed back to the guest. "
 			"Issue the refund first.").format(symbol, -balance))
+	from kamra.deposit import kept_on
+	kept = kept_on(folio.name)
+	if kept:
+		from kamra.checkout import group_bill_text
+		frappe.throw(frappe._(
+			"Cannot close the folio: a security deposit of {0} is still held on it. "
+			"Refund it, keep it for damage, or move it to the room's bill first.").format(
+			group_bill_text(folio.property, kept)))
 	from frappe.model.naming import make_autoname
 
 	# decided before it closes, and kept: nothing that happens to the stay
