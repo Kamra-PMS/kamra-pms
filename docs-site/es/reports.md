@@ -55,6 +55,8 @@ de cada hotel.
 
 ![El panel de cartera: alojamientos, ocupación, llegadas, alojados, ingresos y cobros de tres alojamientos, y la tabla Por alojamiento](/img/reports/portfolio.png)
 
+![Rendimiento del grupo: ocupación, ADR, RevPAR e ingresos de habitaciones de cada alojamiento y del grupo, con el año pasado bajo cada cifra](/img/reports/group-performance.png)
+
 ## Crear un informe personalizado
 
 Abra **Informes → Informes personalizados**. Un informe se crea a partir de
