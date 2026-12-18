@@ -42,6 +42,12 @@ class HousekeepingTask(Document):
 
 	def on_update(self):
 		previous = self.get_doc_before_save()
+		if (self.task_type == "Room Check" and previous and self.assigned_to_user
+				and self.assignment_status == "Assigned" and self.has_value_changed("assigned_to_user")):
+			# handed to someone: their phone rings now. The count of alerts and the
+			# desk's "no answer" stay as they are; only a decline starts fresh (hk_reject_task)
+			from kamra import room_alerts
+			room_alerts.assigned(self.name, self.property)
 		old_status = previous.status if previous else None
 		if self.status == old_status:
 			return

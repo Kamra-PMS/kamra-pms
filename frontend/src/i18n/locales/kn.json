@@ -8007,5 +8007,8 @@
   "0 = off. When the desk records a card payment and ticks Card issued overseas, Kamra adds this percent of the amount as a Card Surcharge line on the bill and charges the card the amount plus the surcharge. Voiding the payment removes it; a refund leaves it, as the bank keeps its fee.": "0 = ಆಫ್. ಡೆಸ್ಕ್ ಕಾರ್ಡ್ ಪಾವತಿಯನ್ನು ದಾಖಲಿಸಿ ವಿದೇಶದಲ್ಲಿ ನೀಡಿದ ಕಾರ್ಡ್ ಎಂದು ಗುರುತಿಸಿದರೆ, Kamra ಮೊತ್ತದ ಈ ಶೇಕಡಾವನ್ನು ಬಿಲ್‌ನಲ್ಲಿ ಪ್ರತ್ಯೇಕ ಕಾರ್ಡ್ ಹೆಚ್ಚುವರಿ ಶುಲ್ಕದ ಸಾಲಾಗಿ ಸೇರಿಸಿ, ಮೊತ್ತ ಮತ್ತು ಹೆಚ್ಚುವರಿ ಶುಲ್ಕವನ್ನು ಕಾರ್ಡ್‌ನಿಂದ ವಸೂಲಿ ಮಾಡುತ್ತದೆ. ಪಾವತಿಯನ್ನು ರದ್ದುಗೊಳಿಸಿದರೆ ಅದೂ ತೆಗೆಯಲ್ಪಡುತ್ತದೆ; ಹಣ ಹಿಂತಿರುಗಿಸಿದಾಗ ಅದು ಉಳಿಯುತ್ತದೆ, ಏಕೆಂದರೆ ಬ್ಯಾಂಕ್ ತನ್ನ ಶುಲ್ಕವನ್ನು ಇಟ್ಟುಕೊಳ್ಳುತ್ತದೆ.",
   "Card issued overseas (+{pct}% surcharge)": "ವಿದೇಶದಲ್ಲಿ ನೀಡಿದ ಕಾರ್ಡ್ (+{pct}% ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ)",
   "Surcharge {s} + tax {x}. Charge the card {total}.": "ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ {s} + ತೆರಿಗೆ {x}. ಕಾರ್ಡ್‌ನಿಂದ {total} ವಸೂಲಿ ಮಾಡಿ.",
-  "Surcharge {s}. Charge the card {total}.": "ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ {s}. ಕಾರ್ಡ್‌ನಿಂದ {total} ವಸೂಲಿ ಮಾಡಿ."
+  "Surcharge {s}. Charge the card {total}.": "ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ {s}. ಕಾರ್ಡ್‌ನಿಂದ {total} ವಸೂಲಿ ಮಾಡಿ.",
+  "Under maintenance": "ನಿರ್ವಹಣೆಯಲ್ಲಿದೆ",
+  "Guest arrival": "ಅತಿಥಿ ಆಗಮನ",
+  "Awaiting inspection": "ತಪಾಸಣೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ"
 }

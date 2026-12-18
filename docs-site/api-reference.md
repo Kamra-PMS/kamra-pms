@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **681 endpoints**, generated from the source
+the UI and the AI use. **682 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1388,9 +1388,9 @@ either way and lands in the activity log with the before/after.
 
 **GET/POST** · permission: `Guest: configure` · default roles: `System Manager`, `Hotel Admin`
 
-Merge a duplicate profile into the surviving one: every linked
-document is repointed, missing contact fields are copied over, and
-the duplicate is deleted. Money is untouched - folios keep their
+Merge a duplicate profile into the surviving one: every record, log
+entry and file that hangs from it is repointed, missing details are copied
+over, and the duplicate is deleted. Money is untouched - folios keep their
 lines and totals.
 
 | Param | Required | Default |
@@ -1433,6 +1433,30 @@ booking and logged.
 | `phone` | no | `None` |
 | `reason` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
+
+### `kamra.api.change_booking_source`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+The booking was keyed in under the wrong site, or as direct when it came
+through one: correct where it came from, before check-in.
+
+Pass `booked_via` (the booking site) and its `ota_ref`, or neither for a
+direct booking. Only the source, the site, its reference and the site's
+commission change. The price, the bill and who pays stay as they were
+(`company` in the answer lets the desk check who pays).
+
+Refused from check-in on, for a booking the channel manager brought in (its
+changes and cancellations are matched on what it sent), and for a reference
+another booking already holds. The change is commented on the booking and
+logged.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `booked_via` | no | `None` |
+| `ota_ref` | no | `None` |
+| `reason` | no | `None` |
 
 ### `kamra.api.anonymize_guest`
 
@@ -9234,7 +9258,9 @@ after the list was last saved.
 
 Every room of the property as a tile: housekeeping status, who is in
 it, who arrives or leaves today, whether it is out of service, and its
-open housekeeping task. One call, a fixed number of queries.
+open housekeeping task. One call, a fixed number of queries. "Today" is
+the hotel's business date, as on In House, so the two agree until the
+night audit rolls it.
 
 | Param | Required | Default |
 | --- | --- | --- |

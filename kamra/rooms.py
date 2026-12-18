@@ -20,6 +20,7 @@ from frappe.utils import add_days, cint, date_diff, get_datetime, getdate, nowda
 from kamra.api import HK_SUPERVISOR, _is_room_supervisor, _stay_balances
 from kamra.authz import ADMIN, assert_property_access, require_perm
 from kamra.floors import floors_for
+from kamra.turnover import requires_inspection
 
 # who may look at rooms: the desk, housekeeping supervisors, night audit,
 # revenue, and the agent. Admins always pass.
@@ -79,9 +80,12 @@ def _room_or_404(room: str) -> dict:
 def rooms_board(property: str):
 	"""Every room of the property as a tile: housekeeping status, who is in
 	it, who arrives or leaves today, whether it is out of service, and its
-	open housekeeping task. One call, a fixed number of queries."""
+	open housekeeping task. One call, a fixed number of queries. "Today" is
+	the hotel's business date, as on In House, so the two agree until the
+	night audit rolls it."""
 	assert_property_access(property)
-	today = getdate(nowdate())
+	from kamra.business_date import get_business_date
+	today = getdate(get_business_date(property))
 	rooms = frappe.get_all(
 		"Room", filters={"property": property},
 		fields=["name", "room_number", "room_type", "floor",
@@ -156,6 +160,8 @@ def rooms_board(property: str):
 		# the Floor master's order (name, sort_order); rooms[].floor is unchanged
 		"floors": floors_for(property),
 		"can": _permissions(),
+		# inspections on: only a Ready room is sellable, Inspected is not used
+		"requires_inspection": requires_inspection(property),
 	}
 
 
@@ -249,6 +255,7 @@ def room_detail(room: str):
 		"blocks": blocks,
 		"tasks": tasks,
 		"can": can,
+		"requires_inspection": requires_inspection(r.property),
 	}
 
 
