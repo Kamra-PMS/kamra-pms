@@ -9859,7 +9859,7 @@ replaced, so the next call with the old key fails to sign in.
 
 ### `kamra.apps.preview`
 
-**GET/POST** · roles: `System Manager`, `Administrator`
+**GET/POST**
 
 The consent step: what the app is and what it asks for.
 
@@ -9869,7 +9869,7 @@ The consent step: what the app is and what it asks for.
 
 ### `kamra.apps.connect`
 
-**POST** · roles: `System Manager`, `Administrator`
+**POST**
 
 Approve an app: a service account with exactly these scopes and
 properties, a registry entry, its redirect address, and a one-time
@@ -9883,7 +9883,7 @@ pairing code (shown once).
 
 ### `kamra.apps.new_pairing_code`
 
-**POST** · roles: `System Manager`, `Administrator`
+**POST**
 
 A fresh code for an app that has not paired yet; the old one stops.
 
@@ -9893,7 +9893,7 @@ A fresh code for an app that has not paired yet; the old one stops.
 
 ### `kamra.apps.disconnect`
 
-**POST** · roles: `System Manager`, `Administrator`
+**POST**
 
 Off at once: the service account is revoked, the redirect address and
 the staff tokens issued through it go, and the tile disappears.
@@ -9904,7 +9904,7 @@ the staff tokens issued through it go, and the tile disappears.
 
 ### `kamra.apps.list_apps`
 
-**GET/POST** · roles: `System Manager`, `Administrator`
+**GET/POST**
 
 ### `kamra.apps.set_trust`
 

@@ -75,7 +75,7 @@ const toggle = (list: string[], value: string) =>
 /** Marketplace, Connected apps (IT only): read an app's signed manifest,
  *  consent to its scopes and properties, hand over a one-time pairing code,
  *  and disconnect. */
-export default function ConnectApp() {
+export default function ConnectApp({ canTrust = false }: { canTrust?: boolean }) {
   const { t } = useT()
   const [reg, setReg] = useState<Registry | null>(null)
   const [url, setUrl] = useState("")
@@ -164,7 +164,7 @@ export default function ConnectApp() {
             {t("Connect")}
           </Button>
         </div>
-        <label className="flex items-center gap-2 text-xs text-zinc-500">
+        {canTrust ? <label className="flex items-center gap-2 text-xs text-zinc-500">
           <input
             type="checkbox"
             checked={!!reg?.unsigned_allowed}
@@ -174,7 +174,7 @@ export default function ConnectApp() {
             }
           />
           {t("Allow unsigned apps (self-hosted apps you run yourself)")}
-        </label>
+        </label> : null}
 
         {preview && (
           <div className="space-y-3 rounded-lg bg-zinc-50 p-3">
