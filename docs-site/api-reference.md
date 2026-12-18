@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **694 endpoints**, generated from the source
+the UI and the AI use. **695 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -2580,6 +2580,22 @@ dates. Assigns the first free room; the overlap guard validates it.
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+
+### `kamra.api.change_waitlist_room_type`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Move a waitlisted stay to another room type (an upgrade, or a type that
+has rooms) before it is promoted. keep_rate=1 holds the rates it was
+booked at, such as an OTA's contracted price; keep_rate=0 prices it
+again for the new type. Only a Waitlist stay: a confirmed one moves
+through Move room, which checks the price with the desk first. (#974)
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `room_type` | yes |  |
+| `keep_rate` | no | `1` |
 
 ### `kamra.api.waitlist_ready`
 

@@ -89,6 +89,10 @@ por el saldo y lo copia, listo para pegarlo al huésped (o a quien reservó,
 si la reserva indica contactar a esa persona). Cuando el huésped paga, el
 pago se registra solo en el folio.
 
+![La barra de acciones del folio con el recuadro de importe del enlace de pago en 500 junto a Copiar enlace](/img/billing/payment-link-amount.png)
+
+![La lista de pagos con un pago en efectivo que se anula: el motivo escrito, el supervisor elegido y el botón Anular pago](/img/billing/void-payment.png)
+
 **Reembolsar dinero.** En la salida no lo necesita: el paso **Pago** de la hoja de salida
 calcula el reembolso, sugiere el modo por el que entró el dinero
 y devuelve el depósito de garantía retenido con el reembolso propio del
