@@ -187,9 +187,10 @@ def create_vendor_bill(property: str, vendor: str, bill_date: str, amount: float
 		"amount": amount, "tax_rate": rate,
 		"status": "Awaiting Approval", "entered_by": frappe.session.user,
 	}).insert(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("vendor_bill_entered", "Vendor Bill", doc.name, property,
-	           rationale=f"{v.vendor_name} {number or ''} {doc.total:,.2f} due {due}")
+	           rationale=f"{v.vendor_name} {number or ''} {amount_text(property, doc.total)} due {due}")
 	from kamra.approval_hook import handler, tell
 	app = handler(property, "vendor_bill")
 	if app:
@@ -221,9 +222,10 @@ def approve_vendor_bill(bill: str):
 	doc.approved_by = frappe.session.user
 	doc.approved_on = now_datetime()
 	doc.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("vendor_bill_approved", "Vendor Bill", doc.name, doc.property,
-	           rationale=f"{doc.vendor_name} {doc.total:,.2f}")
+	           rationale=f"{doc.vendor_name} {amount_text(doc.property, doc.total)}")
 	from kamra.erpnext_bridge import after_vendor_bill_change
 	after_vendor_bill_change(doc.name)
 	if app:
@@ -247,8 +249,9 @@ def pay_vendor_bill(bill: str, amount: float, mode: str = "Bank Transfer",
 	if amount <= 0:
 		frappe.throw(_("The amount must be more than zero."))
 	if amount > flt(doc.outstanding) + cent_tol(0.005, d):
+		from kamra.localization import amount_text
 		frappe.throw(_("Bill {0} only has {1} left to pay.").format(
-			doc.name, f"{flt(doc.outstanding):,.{d}f}"))
+			doc.name, amount_text(doc.property, doc.outstanding)))
 	paid_on = getdate(payment_date or nowdate())
 	if paid_on > getdate(nowdate()) or paid_on < getdate(doc.bill_date):
 		frappe.throw(_("The payment date must be between the bill date and today."))
@@ -261,9 +264,10 @@ def pay_vendor_bill(bill: str, amount: float, mode: str = "Bank Transfer",
 		"paid_by": frappe.session.user,
 	})
 	doc.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("vendor_bill_paid", "Vendor Bill", doc.name, doc.property,
-	           rationale=f"{doc.vendor_name} paid {amount:,.2f} by {mode}")
+	           rationale=f"{doc.vendor_name} paid {amount_text(doc.property, amount)} by {mode}")
 	from kamra.erpnext_bridge import after_vendor_bill_change
 	after_vendor_bill_change(doc.name)
 	return _bill_row(doc)

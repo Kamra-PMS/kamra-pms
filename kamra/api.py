@@ -6114,7 +6114,7 @@ def check_in(reservation: str, room: str | None = None,
 				frappe.throw(_("This booking has a fixed price, so the extra night(s) "
 				               "can't be priced here. Book them as a separate stay, or "
 				               "have the price changed first."))
-			_require_price_confirmation(preview, confirm_price)
+			_require_price_confirmation(preview, confirm_price, doc.property)
 		if cint(doc.get("is_day_use")):
 			_day_use_slot_open(doc)
 		assert_ready(doc, room=room)
@@ -6739,7 +6739,7 @@ def _assert_settled(doc, credit_override_reason: str | None = None,
 		return []
 	from kamra.checkout import settlement_position
 	from kamra.folio import post_remaining_nights
-	from kamra.localization import pack_for
+	from kamra.localization import amount_digits, pack_for
 
 	post_remaining_nights(doc)
 	symbol = pack_for(doc.property).locale(
@@ -6750,12 +6750,14 @@ def _assert_settled(doc, credit_override_reason: str | None = None,
 	owed, refund = position["owed"], position["refund_due"]
 	to_city_ledger = [(f, c) for f, c, _b in position["to_city_ledger"]]
 	if owed:
-		frappe.throw(_("Cannot check out: {0}{1:,.2f} is still owed. Collect payment "
-		               "or transfer it to the city ledger before departure.").format(symbol, owed),
+		frappe.throw(_("Cannot check out: {0}{1:,.{digits}f} is still owed. Collect payment "
+		               "or transfer it to the city ledger before departure.").format(
+			symbol, owed, digits=amount_digits(doc.property, owed)),
 		             title=_("Settle before check-out"))
 	if refund:
-		frappe.throw(_("Cannot check out: the guest is owed {0}{1:,.2f}. Issue the "
-		               "refund before departure.").format(symbol, refund),
+		frappe.throw(_("Cannot check out: the guest is owed {0}{1:,.{digits}f}. Issue the "
+		               "refund before departure.").format(
+			symbol, refund, digits=amount_digits(doc.property, refund)),
 		             title=_("Settle before check-out"))
 	from kamra.deposit import held_on
 	for place in held_on(doc.name):
@@ -6816,9 +6818,10 @@ def _assert_group_bill_released(doc, group: dict, reason: str | None) -> None:
 		             frappe.PermissionError)
 	from kamra.savings import log_action
 	user = frappe.session.user
+	from kamra.localization import amount_text
 	log_action("group_bill_override", "Reservation", doc.name, doc.property,
 	           rationale=f"{group['group_name']}: {doc.guest_name} left as the last room "
-	                     f"with {owed:,.2f} unpaid on the group bill "
+	                     f"with {amount_text(doc.property, owed)} unpaid on the group bill "
 	                     f"({', '.join(g['name'] for g in group['folios'])}). "
 	                     f"Overridden by {user}: {reason[:300]}",
 	           approver=user, channel=agent_channel() or "Desk",
@@ -8078,7 +8081,7 @@ def move_reservation(reservation: str, new_room: str,
 	old_amount = float(doc.amount_after_tax or 0)
 	new_type = frappe.db.get_value("Room", new_room, "room_type")
 	_require_price_confirmation(
-		_move_price(doc, new_type, rate_mode, agreed_rate), confirm_price)
+		_move_price(doc, new_type, rate_mode, agreed_rate), confirm_price, doc.property)
 	doc.room = new_room
 	if rate_mode == "source":
 		# keep what the guest pays: re-key the lock so the save keeps the rates
@@ -8107,13 +8110,14 @@ def move_reservation(reservation: str, new_room: str,
 		# so does a room check the desk asked for before check-out
 		from kamra.room_assets import follow_room_move
 		follow_room_move(doc)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	note = f"{old_room} → {new_room}"
 	if new_type and new_type != old_type:
 		note += f" · {old_type} → {new_type}"
 	if abs(float(doc.amount_after_tax or 0) - old_amount) >= 0.01:
-		note += (f" · re-priced {old_amount:,.2f} → "
-		         f"{float(doc.amount_after_tax or 0):,.2f} (confirmed)")
+		note += (f" · re-priced {amount_text(doc.property, old_amount)} → "
+		         f"{amount_text(doc.property, doc.amount_after_tax)} (confirmed)")
 	if rate_mode != "destination":
 		note += f" · rate: {rate_mode}"
 	if rate_mode == "custom":
@@ -8659,13 +8663,14 @@ def _charged_nights_summary(hold: dict) -> dict:
 	}
 
 
-def _require_price_confirmation(preview: dict, confirm_price) -> None:
+def _require_price_confirmation(preview: dict, confirm_price, property: str | None = None) -> None:
 	if preview["needs_confirmation"] and not cint(confirm_price):
+		from kamra.localization import amount_text
 		frappe.throw(
 			_("This change re-prices the stay from {0} to {1}. Show the guest "
 			  "the new price, then confirm it (confirm_price=1).").format(
-				f"{preview['current_amount']:,.2f}",
-				f"{preview['new_amount']:,.2f}"),
+				amount_text(property, preview["current_amount"]),
+				amount_text(property, preview["new_amount"])),
 			exc=PriceConfirmationRequired, title=_("Confirm the new price"))
 
 
@@ -8843,13 +8848,14 @@ def _amend_dates(doc, check_in_date: str, check_out_date: str,
 	old_amount = float(doc.amount_after_tax or 0)
 	_require_price_confirmation(
 		_reprice_preview(doc, check_in_date=check_in_date,
-		                 check_out_date=check_out_date), confirm_price)
+		                 check_out_date=check_out_date), confirm_price, doc.property)
 	doc.save()
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("amend_stay", "Reservation", doc.name, doc.property,
 	           rationale=f"{old} → {check_in_date}→{check_out_date}; "
-	                     f"total {old_amount:,.2f} → "
-	                     f"{float(doc.amount_after_tax or 0):,.2f}"
+	                     f"total {amount_text(doc.property, old_amount)} → "
+	                     f"{amount_text(doc.property, doc.amount_after_tax)}"
 	                     + (" (new price confirmed)" if cint(confirm_price) else "")
 	                     + (f"; {note}" if note else ""))
 	return {"ok": True, "nights": doc.nights,
@@ -9004,13 +9010,15 @@ def correct_charged_nights(reservation: str, reason: str | None = None,
 	doc.rate_lock_key = None  # re-quote, so the save runs the correction
 	# Finance has no write on Reservation; the gate is this endpoint
 	doc.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("correct_charged_nights", "Reservation", doc.name, doc.property,
 	           rationale=f"{reason.strip()}; approved by {approver}; "
-	                     + ", ".join(f"{n['date']} {n['charged']:,.2f} to {n['new']:,.2f}"
+	                     + ", ".join(f"{n['date']} {amount_text(doc.property, n['charged'])} to "
+	                                 f"{amount_text(doc.property, n['new'])}"
 	                                 for n in corrected)
-	                     + f"; total {summary['current_amount']:,.2f} to "
-	                       f"{float(doc.amount_after_tax or 0):,.2f}")
+	                     + f"; total {amount_text(doc.property, summary['current_amount'])} to "
+	                       f"{amount_text(doc.property, doc.amount_after_tax)}")
 	return {**summary, "ok": True, "amount_after_tax": doc.amount_after_tax}
 
 

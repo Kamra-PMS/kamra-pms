@@ -1266,12 +1266,13 @@ def _post_company_payment(acc, amount: float, mode: str, reference: str | None,
 		"withheld": [{"folio": h["folio"], "tax": h["tax"], "amount": h["amount"]}
 		             for h in withheld or []],
 		"account_balance": round(float(acc.balance), d)})
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("city_ledger_settle", "City Ledger Account", acc.name,
 	           acc.property,
-	           rationale=f"{acc.company} paid {amount:,.2f} by {mode}"
+	           rationale=f"{acc.company} paid {amount_text(acc.property, amount)} by {mode}"
 	                     + (f" on {received}" if received != bd else "")
-	                     + f"; applied {applied_total:,.2f} to {len(plan)} folio(s)"
+	                     + f"; applied {amount_text(acc.property, applied_total)} to {len(plan)} folio(s)"
 	                     + (f"; {note}" if note else ""))
 	return {
 		"account": acc.name,
@@ -1301,9 +1302,10 @@ def _request_company_payment(acc, amount: float, mode: str, reference: str | Non
 		"requested_by": frappe.session.user, "requested_on": now_datetime(),
 		"channel": agent_channel() or "API",
 	}).insert(ignore_permissions=True)
+	from kamra.localization import amount_text
 	log_action("city_ledger_payment_requested", "City Ledger Account", acc.name,
 	           acc.property, approval_status="Pending",
-	           rationale=f"{acc.company} paid {amount:,.2f} by {mode} (as reported, "
+	           rationale=f"{acc.company} paid {amount_text(acc.property, amount)} by {mode} (as reported, "
 	                     f"{req.name}); waits for Finance to confirm")
 	return _request_result(req)
 
@@ -1385,9 +1387,10 @@ def decide_city_ledger_payment(request: str, approve: int = 1, note: str = "",
 			frappe.throw(frappe._("Say why the payment is rejected - it goes on the record."))
 		req.status = "Rejected"
 		out = {"account": req.account}
+		from kamra.localization import amount_text
 		log_action("city_ledger_payment_rejected", "City Ledger Account", req.account,
 		           req.property, approver=me, approval_status="Rejected",
-		           rationale=f"Rejected {req.name} ({float(req.amount):,.2f}): {note}")
+		           rationale=f"Rejected {req.name} ({amount_text(req.property, req.amount)}): {note}")
 	req.update({"decided_by": me, "decided_on": now_datetime(), "decision_note": note or None})
 	req.flags.kamra_decision = True
 	req.save(ignore_permissions=True)
@@ -1465,9 +1468,10 @@ def reverse_city_ledger_payment(payment: str, reason: str | None = None,
 		"reopened": reopened,
 		"unapplied_removed": round(amount - sum(r["amount"] for r in reopened), d),
 		"account_balance": round(float(balance), d)})
+	from kamra.localization import amount_text
 	log_action("city_ledger_payment_reversed", "City Ledger Account", acc.name,
 	           acc.property,
-	           rationale=f"Reversed {acc.company}'s payment {payment} of {amount:,.2f}: {why}")
+	           rationale=f"Reversed {acc.company}'s payment {payment} of {amount_text(acc.property, amount)}: {why}")
 	return {"account": acc.name, "payment": payment, "reversal": rev.name,
 	        "amount": amount, "reopened": reopened, "balance": balance,
 	        "unapplied_removed": round(amount - sum(r["amount"] for r in reopened), d)}
