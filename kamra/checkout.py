@@ -121,6 +121,10 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 		as_dict=True)
 	if not res or not res.group_booking or res.status != "Checked In":
 		return None
+	if for_update:
+		# the property before any stay's row, as every booking save (#985)
+		from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
+		lock_property_for_inventory(res.property)
 	# a locking read goes one row at a time, by name: nothing indexes
 	# group_booking, so locking on it would hold every stay and every bill
 	for other in frappe.get_all("Reservation", filters={
@@ -980,7 +984,10 @@ def apply_early_departure(reservation: str, reason: str,
 	report. `fee` other than the property's policy is Finance's or a Hotel
 	Admin's call (kamra.credit.can_override), never an agent's."""
 	# locked: two clicks at once must not shorten and charge twice; the
-	# second waits, then finds the stay already shortened and stops
+	# second waits, then finds the stay already shortened and stops. The
+	# property first, in the order every booking save takes them (#985)
+	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
+	lock_property_for_inventory(frappe.db.get_value("Reservation", reservation, "property"))
 	res = frappe.get_doc("Reservation", reservation, for_update=True)
 	plan = early_departure_plan(res)
 	if not plan:
