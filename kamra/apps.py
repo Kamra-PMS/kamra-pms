@@ -276,14 +276,14 @@ def _code_reply(doc, code: str, pair_url: str = "") -> dict:
 
 
 def _allow_redirect(uri: str):
-	from kamra.mcp_access import extra_redirect_uris, set_extra_redirect_uris
+	from kamra.mcp_access import _set_extra_redirect_uris as set_extra_redirect_uris, extra_redirect_uris
 	current = extra_redirect_uris()
 	if uri not in current:
 		set_extra_redirect_uris([*current, uri])
 
 
 def _drop_redirect(uri: str, app_id: str):
-	from kamra.mcp_access import extra_redirect_uris, set_extra_redirect_uris
+	from kamra.mcp_access import _set_extra_redirect_uris as set_extra_redirect_uris, extra_redirect_uris
 	shared = frappe.db.exists("Kamra App", {"redirect_uri": uri, "name": ["!=", app_id],
 	                                        "status": ["in", ["Pending", "Paired"]]})
 	current = extra_redirect_uris()
