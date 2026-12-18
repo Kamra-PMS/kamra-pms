@@ -143,6 +143,10 @@ jobs:
         run: npm run waiting:check
         working-directory: frontend
 
+      - name: Check group deposit and settlement payment references
+        run: npm run group-payment:check
+        working-directory: frontend
+
   contract:
     # Fails a PR that breaks what connected apps rely on (MCP tools, REST
     # methods, scopes, webhooks). No bench: the contract is read from source.
