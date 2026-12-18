@@ -4748,34 +4748,41 @@ def set_guest_blacklist(guest: str, blacklisted: int, reason: str):
 	        "blacklist_reason": reason if flag else None}
 
 
-_GUEST_LINKS = [  # every doctype that points at a Guest
-	("Reservation", "guest"), ("Folio", "guest"),
-	("Service Ticket", "guest"), ("Lost And Found Item", "guest"),
-	("Security Deposit", "guest"), ("Loyalty Point Entry", "guest"),
-	("Venue Booking", "customer"),  # banquet uses customer, not guest
-	("WhatsApp Message", "guest"),
-]
-
-
 @frappe.whitelist()
 @require_perm("Guest", "configure", scope={"source": "Guest", "target": "Guest"})
 def merge_guests(source: str, target: str):
-	"""Merge a duplicate profile into the surviving one: every linked
-	document is repointed, missing contact fields are copied over, and
-	the duplicate is deleted. Money is untouched - folios keep their
+	"""Merge a duplicate profile into the surviving one: every record, log
+	entry and file that hangs from it is repointed, missing details are copied
+	over, and the duplicate is deleted. Money is untouched - folios keep their
 	lines and totals."""
+	from frappe.model.rename_doc import (
+		get_link_fields,
+		rename_dynamic_links,
+		update_attachments,
+		update_link_field_values,
+	)
+
 	if source == target:
 		frappe.throw("Pick two different profiles to merge.")
+	# every field that points at a Guest, custom fields included: the delete
+	# below refuses a profile anything still names, so no hand-kept list
+	links = get_link_fields("Guest")
+	tables = [(f["parent"], f["fieldname"]) for f in links if not f["issingle"]]
 	# the merge repoints both guests' records chain-wide, so a property-limited
 	# caller may merge only guests with no records at another property (the
 	# scope check above passes on one shared property)
 	from kamra.authz import restricted_properties
 	allowed = restricted_properties()
 	if allowed is not None:
+		guests = ("in", [source, target])
+		named = [(doctype, {field: guests}) for doctype, field in tables]
+		named.append(("Agent Action Log",
+		              {"reference_doctype": "Guest", "reference_name": guests}))
 		props = set()
-		for dt in ("Reservation", "Folio"):
-			props |= set(frappe.get_all(dt, filters={"guest": ("in", [source, target])},
-			                            pluck="property", distinct=True))
+		for doctype, filters in named:
+			if frappe.get_meta(doctype).has_field("property"):
+				props |= set(frappe.get_all(doctype, filters=filters,
+				                            pluck="property", distinct=True))
 		if props - allowed - {None, ""}:
 			frappe.throw(_("One of these guests also has records at a property you "
 			               "don't manage. Ask an admin with access to every property "
@@ -4784,17 +4791,17 @@ def merge_guests(source: str, target: str):
 	dst = frappe.get_doc("Guest", target)
 
 	moved = {}
-	for doctype, field in _GUEST_LINKS:
-		if not frappe.db.exists("DocType", doctype):
-			continue
-		if not frappe.get_meta(doctype).has_field(field):
-			continue
-		rows = frappe.get_all(doctype, filters={field: source}, pluck="name")
-		for name in rows:
-			frappe.db.set_value(doctype, name, field, target,
-			                    update_modified=False)
+	for doctype, field in tables:
+		rows = frappe.db.count(doctype, {field: source})
 		if rows:
-			moved[doctype] = len(rows)
+			moved[doctype] = moved.get(doctype, 0) + rows
+	# the same three steps Frappe's own merge takes
+	update_link_field_values(links, source, target, "Guest")
+	# a dynamic-link map kept from before this guest had a log entry would miss
+	# it (Frappe 16.50 keeps one for the whole process), so build it afresh
+	frappe.local.dynamic_link_map = None
+	rename_dynamic_links("Guest", source, target)  # activity log, comments
+	update_attachments("Guest", source, target)  # ID scans and photos
 	# denormalized guest_name on stays and bills follows the survivor
 	for doctype in ("Reservation", "Folio"):
 		frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; interpolated text is a constant or whitelisted identifier, not user input
@@ -4803,7 +4810,8 @@ def merge_guests(source: str, target: str):
 
 	# fill the survivor's blanks from the duplicate; strictest flags win
 	for field in ("phone", "email", "id_type", "id_number", "nationality",
-	              "address_line", "city", "guest_notes"):
+	              "address_line", "city", "guest_notes",
+	              "id_file", "address_proof_file", "photo", "visa_file"):
 		if not dst.get(field) and src.get(field):
 			dst.set(field, src.get(field))
 	if src.vip:
@@ -4812,6 +4820,12 @@ def merge_guests(source: str, target: str):
 		dst.blacklisted = 1
 		dst.blacklist_reason = dst.blacklist_reason or src.blacklist_reason
 	dst.save(ignore_permissions=True)
+	# a later opt-out on the duplicate stands; a merge never turns consent on
+	if (dst.marketing_consent and not src.marketing_consent and src.marketing_consent_date
+			and (not dst.marketing_consent_date
+			     or src.marketing_consent_date > dst.marketing_consent_date)):
+		from kamra.privacy import set_marketing_consent
+		set_marketing_consent(target, 0, src.marketing_consent_source or "Desk")
 	frappe.delete_doc("Guest", source, ignore_permissions=True)
 
 	from kamra.savings import log_action

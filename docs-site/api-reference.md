@@ -1377,9 +1377,9 @@ either way and lands in the activity log with the before/after.
 
 **GET/POST** · permission: `Guest: configure` · default roles: `System Manager`, `Hotel Admin`
 
-Merge a duplicate profile into the surviving one: every linked
-document is repointed, missing contact fields are copied over, and
-the duplicate is deleted. Money is untouched - folios keep their
+Merge a duplicate profile into the surviving one: every record, log
+entry and file that hangs from it is repointed, missing details are copied
+over, and the duplicate is deleted. Money is untouched - folios keep their
 lines and totals.
 
 | Param | Required | Default |

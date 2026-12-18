@@ -3315,7 +3315,7 @@
         "kamra.api.merge_guests"
        ]
       },
-      "description": "Merge a duplicate profile into the surviving one: every linked\ndocument is repointed, missing contact fields are copied over, and\nthe duplicate is deleted. Money is untouched - folios keep their\nlines and totals.",
+      "description": "Merge a duplicate profile into the surviving one: every record, log\nentry and file that hangs from it is repointed, missing details are copied\nover, and the duplicate is deleted. Money is untouched - folios keep their\nlines and totals.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"source\": \"<source>\",\n  \"target\": \"<target>\"\n}",
