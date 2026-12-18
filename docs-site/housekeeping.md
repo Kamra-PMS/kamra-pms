@@ -143,14 +143,18 @@ reads **This phone rings for room checks.** On an iPhone, add the app to
 the Home Screen and open it from there first, or the browser can't ring.
 
 - Every phone with alerts on rings when the check is asked for. A room
-  given to one attendant rings only their phone. Only people who may do
-  housekeeping at that property ring.
+  given to one attendant rings only their phone, right away, and that ring
+  counts as one of the 10. Only people who may do housekeeping at that
+  property ring.
 - The alert names only the room number, because it can show on a locked
   phone. Tapping it opens the app on **Available**, where you take the room.
 - It rings again once a minute until someone takes the room, 10 times at
   most. Taking the room, or the guest checking out, stops it.
 - After the 10th ring with no answer, the front desk gets a notification
-  (**No answer from housekeeping**).
+  (**No answer from housekeeping**). Giving the room to someone, or
+  clearing its assignment, doesn't give the 10 rings back and doesn't clear
+  that notice. Only an attendant declining the room does: it goes back to
+  everyone with a fresh 10.
 
 The front desk sees the same on the check-out screen: **Phone alert 3 of
 10 sent**, or **No housekeeping phone has alerts on. Please call

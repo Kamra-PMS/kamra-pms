@@ -4907,9 +4907,13 @@ def t_room_check_alerts():
 		text = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
 		push.subscribe("https://fcm.googleapis.com/fcm/send/eval", text(key), text(b"0123456789abcdef"))
 		posted = []
+
+		def run_now(method, **kw):
+			if method == "kamra.room_alerts.ring":
+				room_alerts.ring(**{k: v for k, v in kw.items() if k in ("task", "skip_gap")})
+
 		with patch.object(push, "_post", lambda url, data, headers: posted.append(url) or 201), \
-				patch.object(frappe, "enqueue", lambda method, **kw: room_alerts.ring(kw["task"])
-				             if method == "kamra.room_alerts.ring" else None):
+				patch.object(frappe, "enqueue", run_now):
 			task = ra.request_room_check(res.name)["task"]
 			assert len(posted) == 1, posted
 			api.hk_claim_task(task)

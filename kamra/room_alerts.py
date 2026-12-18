@@ -71,12 +71,22 @@ def start(task: str) -> None:
 	frappe.enqueue("kamra.room_alerts.ring", queue="short", task=task, enqueue_after_commit=True)
 
 
-def ring(task: str) -> None:
-	"""One alert for one room check, if one is due."""
+def assigned(task: str, property: str) -> None:
+	"""A room check was handed to one person: ring them now, not at the next
+	timer run. It is one more try on the same count (the ten are not given
+	back), and nothing rings once the ten are used up."""
+	if enabled(property):
+		frappe.enqueue("kamra.room_alerts.ring", queue="short", task=task, skip_gap=True,
+		               enqueue_after_commit=True)
+
+
+def ring(task: str, skip_gap: bool = False) -> None:
+	"""One alert for one room check, if one is due. skip_gap: ring even though
+	the last one was seconds ago (the room was just given to someone)."""
 	t = frappe.db.get_value(TASK, task, FIELDS, as_dict=True, for_update=True)
 	if not t or not _waiting(t):
 		return
-	if t.last_alert_at and t.last_alert_at > add_to_date(now_datetime(), seconds=-GAP_SECONDS):
+	if not skip_gap and t.last_alert_at and t.last_alert_at > add_to_date(now_datetime(), seconds=-GAP_SECONDS):
 		return
 	if cint(t.alerts_sent) >= MAX_ALERTS:
 		_give_up(t)

@@ -214,7 +214,7 @@ class TestRoomAlerts(RoomAssetsTestCase):
 
 		def run_now(method, **kwargs):
 			if method == "kamra.room_alerts.ring":
-				room_alerts.ring(kwargs["task"])
+				room_alerts.ring(**{k: v for k, v in kwargs.items() if k in ("task", "skip_gap")})
 
 		self._stack.enter_context(patch.object(frappe, "enqueue", run_now))
 		self.hk = ensure_user("ut-push-hk@example.test", ["Housekeeping"])
@@ -332,13 +332,102 @@ class TestRoomAlerts(RoomAssetsTestCase):
 		api.hk_assign_task(task, self.hk)
 		self.a_minute_later(task)
 		self.assertEqual(self.service.to(), [self.phone.endpoint])
-		self.assertEqual(self.state()["sent"], 1)
+		self.assertEqual(self.state()["sent"], 3)  # asked 1, given to them 2, a minute later 3
+
+	def test_a_room_given_to_someone_rings_them_at_once(self):
+		task = self.ask()
+		self.service.sent.clear()
+		api.hk_assign_task(task, self.hk)  # the last ring was a moment ago, and no timer run has come
+		self.assertEqual(self.service.to(), [self.phone.endpoint])
+		self.assertEqual(self.state()["sent"], 2)
+
+	def test_a_room_given_to_someone_keeps_the_count(self):
+		task = self.ask()
+		self.a_minute_later(task)
+		self.a_minute_later(task)
+		self.assertEqual(self.state()["sent"], 3)
+		api.hk_assign_task(task, self.hk)
+		self.assertEqual(self.state()["sent"], 4)  # one more try for them, not back to nothing
+
+	def test_giving_it_to_another_person_rings_the_new_one_and_counts_it(self):
+		task = self.ask()
+		api.hk_assign_task(task, self.hk)
+		self.service.sent.clear()
+		api.hk_assign_task(task, self.hk2)
+		self.assertEqual(self.service.to(), [self.phone2.endpoint])
+		self.assertEqual(self.state()["sent"], 3)
+
+	def test_a_room_given_to_someone_after_giving_up_does_not_start_over(self):
+		task = self.ask()
+		for _ in range(10):
+			self.a_minute_later(task)
+		self.assertEqual(self.state(), {"sent": 10, "of": 10, "phones": 2, "unanswered": True})
+		self.service.sent.clear()
+		api.hk_assign_task(task, self.hk)
+		self.a_minute_later(task)
+		self.assertEqual(self.service.sent, [])
+		self.assertEqual(self.state(), {"sent": 10, "of": 10, "phones": 1, "unanswered": True})
+		self.assertEqual(len(self.told()), 1)  # the desk is not told a second time
+
+	def test_a_room_given_to_someone_when_the_ten_are_used_tells_the_desk_and_rings_no_one(self):
+		task = self.ask()
+		for _ in range(9):
+			self.a_minute_later(task)
+		self.assertEqual(self.state()["sent"], 10)
+		self.assertEqual(self.told(), [])
+		self.service.sent.clear()
+		api.hk_assign_task(task, self.hk)
+		self.assertEqual(self.service.sent, [])
+		self.assertEqual(self.state()["sent"], 10)
+		self.assertTrue(self.state()["unanswered"])
+		self.assertEqual(len(self.told()), 1)
+
+	def test_a_room_given_to_someone_with_the_alerts_off_sends_nothing(self):
+		task = self.ask()
+		save_settings(PROP_A, "housekeeping", {"hk_room_check_alerts": 0})
+		self.service.sent.clear()
+		api.hk_assign_task(task, self.hk)
+		self.assertEqual(self.service.sent, [])
+
+	def test_a_supervisor_clearing_the_assignment_keeps_the_count(self):
+		task = self.ask()
+		self.a_minute_later(task)
+		api.hk_assign_task(task, self.hk)
+		self.assertEqual(self.state()["sent"], 3)
+		api._hk_unassign_task(task)
+		self.assertEqual(self.state()["sent"], 3)
+		self.a_minute_later(task)
+		self.assertEqual(self.service.to(), self.both())  # back in the pool: everyone is rung again
+		self.assertEqual(self.state()["sent"], 4)
 
 	def test_turning_it_down_rings_everyone_again(self):
 		task = self.ask()
 		with as_user(self.hk):
 			api.hk_claim_task(task)
 			api.hk_reject_task(task, "busy")
+		self.a_minute_later(task)
+		self.assertEqual(self.service.to(), self.both())
+
+	def test_turning_it_down_after_giving_up_starts_a_fresh_ten(self):
+		task = self.ask()
+		for _ in range(10):
+			self.a_minute_later(task)
+		self.assertTrue(self.state()["unanswered"])
+		with as_user(self.hk):
+			api.hk_claim_task(task)
+			api.hk_reject_task(task, "busy")
+		self.assertEqual(self.state(), {"sent": 0, "of": 10, "phones": 2, "unanswered": False})
+		self.a_minute_later(task)
+		self.assertEqual(self.service.to(), self.both())
+		self.assertEqual(self.state()["sent"], 1)
+
+	def test_turning_down_a_room_given_to_you_starts_a_fresh_ten(self):
+		task = self.ask()
+		self.a_minute_later(task)
+		api.hk_assign_task(task, self.hk)
+		with as_user(self.hk):
+			api.hk_reject_task(task, "busy")
+		self.assertEqual(self.state()["sent"], 0)
 		self.a_minute_later(task)
 		self.assertEqual(self.service.to(), self.both())
 

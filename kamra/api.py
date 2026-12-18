@@ -1863,6 +1863,11 @@ def hk_reject_task(task: str, reason: str = ""):
 	doc.assignment_status = "Unassigned"
 	doc.reject_reason = f"{who}: {reason}" if reason else who
 	doc.save()
+	if doc.task_type == "Room Check":
+		# back in the pool for everyone: a fresh ten alerts. Handing the room to someone,
+		# or a supervisor clearing the assignment, never does this.
+		from kamra import room_alerts
+		room_alerts.reset(doc.name)
 	from kamra.savings import log_action
 	log_action("hk_reject", "Housekeeping Task", doc.name, doc.property,
 	           rationale=f"{who} declined {doc.task_type} {doc.room}: {reason}")
