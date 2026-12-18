@@ -20,8 +20,15 @@ uses; change the numbering plan in `kamra-outside` to your country's, and the em
    (Developers). Asterisk's reports sign in with it.
 2. Put the files below on the Asterisk server, with the ARI user's password in `ari_local.conf` and Kamra's address and
    key in `kamra.env` and `kamra.header` (none of them in version control).
-3. In Kamra, **Phones → Phone system**: Asterisk, its ARI address (`http://<asterisk>:8088/ari`), user `kamra` and the
-   password; **Test connection**, then **Phones → Extensions → Make room extensions** and **Resync all**.
+3. On a Kamra server at the hotel, with Asterisk on its network, allow the private address once:
+   `bench --site <site> set-config kamra_pbx_allow_private 1` ([Phone systems](/integrations#phone-systems-pbx)).
+4. In Kamra, as IT (System Manager), **Phones → Phone system**: Asterisk, its ARI address (`http://<asterisk>:8088/ari`),
+   user `kamra` and the password; **Test connection**, then **Phones → Extensions → Make room extensions** and
+   **Resync all**. The phone options are optional: codecs, media, NAT and WebRTC options, one `option=value` a line
+   (`allow`, `disallow`, `webrtc`, `dtls_auto_generate_cert`, `media_encryption`, `direct_media`, `rtp_symmetric`,
+   `force_rport`, `rewrite_contact`, `ice_support`, `use_avpf`, `rtcp_mux`, `bundle`, `dtmf_mode`,
+   `media_use_received_transport`, `timers`, `language`, `tone_zone`, `max_audio_streams`, `max_video_streams`).
+   Kamra sets the context itself.
 
 ## `ari.conf`
 
@@ -77,7 +84,7 @@ servername = ENVI Al Sifah
 
 ## The dial plan, `extensions.conf`
 
-The Phone System's endpoint options put every extension Kamra makes in the context `kamra-phones`.
+Kamra puts every extension it makes in the context `kamra-phones`; no phone option can change it.
 
 ```ini
 ; ENVI Al Sifah's dial plan (README.md). Kamra runs the phones (its Phones screens; the Kamra repository's kamra/pbx.py):
@@ -113,7 +120,7 @@ exten => 600,1,Answer()
 exten => _9XX,1,Dial(PJSIP/${EXTEN},30)
  same => n,Hangup()
 
-; --- Kamra's phones: every extension Kamra makes calls from here (the Phone System's endpoint options) ----------------------
+; --- Kamra's phones: every extension Kamra makes calls from here (Kamra sets this context on each) ----------------------
 [kamra-phones]
 exten => _X!,1,Set(__CALLER=${CALLERID(num)})
  same => n,GotoIf($[${REGEX("^(${GLOBAL(KAMRA_EMERGENCY)})$" ${EXTEN})}]?kamra-emergency,${EXTEN},1)

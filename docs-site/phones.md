@@ -11,6 +11,8 @@ check-in, a room move or a check-out reaches the room's phone by itself.
 2. **Connect the phone system** in **Phones → Phone system**: pick it (Kamra ships **Asterisk (ARI)**; other phone
    systems plug in the same way, see [Phone systems](/integrations#phone-systems-pbx)), give its address, user and
    password, and press **Test connection**. For Asterisk, [Asterisk for Kamra](/phones-asterisk) has the files it needs.
+   The address and the phone options are IT's (System Manager): Kamra's server connects to that address, and the options
+   reach every phone.
 3. **Make the extensions** in **Phones → Extensions**: **Make room extensions** gives every room a phone number, its room
    number. Add staff and departments (reception, room service, housekeeping) with **Add extension**. A department
    rings its members all at once or one after another, and any room may always call it.
@@ -78,5 +80,9 @@ someone presses **Acknowledge**. **Phones → Emergency calls** keeps the record
 | Call rates | | yes | yes |
 | Emergency calls and their alert | yes | | yes |
 | Extensions and the phone system (change) | | | yes |
+
+The phone system's address and phone options are changed by IT (System Manager) alone. A full number is stored once:
+those who may charge or waive a call read it, in the Phones app and in Frappe's own lists and API; everyone else sees it
+with its last four digits hidden.
 
 A hotel changes these in Role Permission Manager, as for the rest of Kamra ([Roles and access](/roles-and-access)).

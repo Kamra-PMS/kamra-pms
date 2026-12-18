@@ -25164,7 +25164,7 @@
         "kamra.phones.save_phone_system"
        ]
       },
-      "description": "The property's phone system: which connector, its address and login.\nA blank password keeps the one stored.",
+      "description": "The property's phone system: which connector, its address and login.\nA blank password keeps the one stored. The address and the phone\noptions are IT's (System Manager): Kamra connects there from its own\nserver, and the options reach every phone.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"values\": \"<values>\"\n}",
@@ -25354,7 +25354,7 @@
         "kamra.pbx_api.emergency"
        ]
       },
-      "description": "An emergency number was dialled. The phone system has already put\nthe call through; this tells the staff, with the room and guest.",
+      "description": "An emergency number was dialled. The phone system has already put\nthe call through; this tells the staff, with the room and guest. A\nreport sent again is the same alert: keyed by the call id (linkedid),\nelse by the extension, number and the phone system's own start time;\nwith neither, the same extension and number within two minutes is\nthe same call.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"extension\": \"<extension>\",\n  \"number\": \"<number>\"\n}",

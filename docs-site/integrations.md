@@ -511,7 +511,17 @@ kamra_pbx_adapters = {"acme": "acme_kamra.pbx.AcmeAdapter"}
 
 Pick it under **Phones → Phone system**. The rules are the door lock's: the adapter is called after Kamra has
 decided and never changes a stay; it gets only what a phone needs; its credentials stay on the encrypted Phone System
-record; a failure comes back as `PbxResult(ok=False, message=...)` and never stops a check-in.
+record; a failure comes back as `PbxResult(ok=False, message=...)` and never stops a check-in. An adapter may refuse
+settings it can't use safely with a classmethod `check_system(system)` that calls `frappe.throw`; it runs when the Phone
+System is saved.
+
+**The phone system's address** is set by IT (System Manager) alone, as are the phone options, since Kamra's server
+connects to that address. It is `http://` or `https://` with no login, `?` or `#` in it, and Kamra refuses this
+server itself (loopback), link-local and cloud metadata addresses, when the address is saved and again at every
+connect, so a name that later resolves elsewhere is refused too. An error reply is shown by its status alone. A
+private address (`10.x`, `172.16-31.x`, `192.168.x`, `fc00::/7`) is refused too, unless the server is the hotel's own and
+says so: `"kamra_pbx_allow_private": 1` in `site_config.json` (`bench --site <site> set-config kamra_pbx_allow_private 1`),
+the usual case, since a hotel's phone system is on its own network. Never set it on a server that runs other hotels.
 
 **In from the phone system**: an API key for a user with only the **PBX Integrator** role and access to the property.
 
@@ -519,7 +529,7 @@ record; a failure comes back as `PbxResult(ok=False, message=...)` and never sto
 | --- | --- |
 | `kamra.pbx_api.call_finished` | A finished call: `linkedid` (its own id, one record per call), `extension`, `number`, `answered_seconds`, `started_at`. An answered outside call from a room with a stay is priced from the call rates and posted to the stay as **Telephone**; a repeat posts nothing. |
 | `kamra.pbx_api.wakeup_result` | One wake-up attempt: `wakeup`, `result` (`answered`, `busy`, `no_answer`, `failed`). |
-| `kamra.pbx_api.emergency` | An emergency number was dialled: `extension`, `number`. The desk is alerted with the room and guest. |
+| `kamra.pbx_api.emergency` | An emergency number was dialled: `extension`, `number`, and `linkedid` or `started_at` (the phone system's own time of the call), which a retry sends again. The desk is alerted with the room and guest, once: a report sent again is the same alert, and with neither id nor time, the same extension and number within two minutes is the same call. |
 | `kamra.pbx_api.set_dnd` | Do not disturb set or cleared at a room's phone. |
 | `kamra.pbx_api.resync_request` | The phone system has started: Kamra gives it every room and department again. |
 

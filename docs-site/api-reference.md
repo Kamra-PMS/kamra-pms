@@ -10199,7 +10199,9 @@ which signs every device of the extension out). Logged.
 **POST** · permission: `Phone Extension: manage_phones` · default roles: `System Manager`, `Hotel Admin`
 
 The property's phone system: which connector, its address and login.
-A blank password keeps the one stored.
+A blank password keeps the one stored. The address and the phone
+options are IT's (System Manager): Kamra connects there from its own
+server, and the options reach every phone.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -10267,7 +10269,11 @@ One wake-up attempt: answered, busy, no_answer or failed.
 **POST** · permission: `Phone Call: report_events` · default roles: `System Manager`, `PBX Integrator`
 
 An emergency number was dialled. The phone system has already put
-the call through; this tells the staff, with the room and guest.
+the call through; this tells the staff, with the room and guest. A
+report sent again is the same alert: keyed by the call id (linkedid),
+else by the extension, number and the phone system's own start time;
+with neither, the same extension and number within two minutes is
+the same call.
 
 | Param | Required | Default |
 | --- | --- | --- |
