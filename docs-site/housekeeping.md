@@ -76,7 +76,9 @@ the next weeks) and per-room numbers, open [Rooms](/rooms).
 ![A room's menu on the Housekeeping Board with the Mark options and, below them, the list to assign the room's task to a housekeeper](/img/housekeeping/room-board-menu.png)
 
 **Ready** means the room passed its inspection, for hotels that inspect
-every checkout clean (see [Settings](#settings)). Attendants only see
+every checkout clean (see [Settings](#settings)). Those hotels use
+**Clean** for "cleaned, waiting for the supervisor" and **Ready** for
+"passed, sell it", so **Mark Inspected** is not offered there. Attendants only see
 **Mark Clean** and **Mark Dirty**. Passing a room (**Inspected** or
 **Ready**) or taking it **Out of Order** is for a supervisor, the front
 desk or a Hotel Admin. Kamra checks this on the server too, and logs every
@@ -127,6 +129,39 @@ arriving today, then checkout cleans, then by priority (**Urgent**,
   one),
 - the guest's requests from the booking, and any task note,
 - **overdue** once the task is past its deadline.
+
+### Get a ring when a room needs a check
+
+When the front desk asks for a room check before check-out, phones can ring
+so the room is taken quickly. Turn it on under **Settings → Housekeeping →
+Check-out → Alert housekeeping phones for room checks** (it works together
+with **Require a room check before check-out**). It needs an `https`
+address, and the server's `scheduler_tick_interval` set to 60: Frappe's
+default tick is 4 minutes, so the rings would come that far apart.
+
+Each phone turns it on once. On **My Tasks** or **Available**, press
+**Turn on alerts** in the amber bar and allow notifications. The bar then
+reads **This phone rings for room checks.** On an iPhone, add the app to
+the Home Screen and open it from there first, or the browser can't ring.
+
+- Every phone with alerts on rings when the check is asked for. A room
+  given to one attendant rings only their phone, right away, and that ring
+  counts as one of the 10. Only people who may do housekeeping at that
+  property ring.
+- The alert names only the room number, because it can show on a locked
+  phone. Tapping it opens the app on **Available**, where you take the room.
+- It rings again once a minute until someone takes the room, 10 times at
+  most. Taking the room, or the guest checking out, stops it.
+- After the 10th ring with no answer, the front desk gets a notification
+  (**No answer from housekeeping**). Giving the room to someone, or
+  clearing its assignment, doesn't give the 10 rings back and doesn't clear
+  that notice. Only an attendant declining the room does: it goes back to
+  everyone with a fresh 10.
+
+The front desk sees the same on the check-out screen: **Phone alert 3 of
+10 sent**, or **No housekeeping phone has alerts on. Please call
+housekeeping.** when nobody has turned them on. After an unanswered round,
+**Alert again** starts a fresh ten rings.
 
 ### Take a room from the pool
 

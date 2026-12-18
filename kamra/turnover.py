@@ -53,6 +53,12 @@ def ensure_default_profile(property: str, *, str_defaults: bool = False) -> str 
 	return doc.name
 
 
+def requires_inspection(property: str) -> bool:
+	"""Does every checkout clean wait for a supervisor's inspection? Then a
+	room is sellable only once it is Ready, and Inspected is not used."""
+	return bool((get_turnover_profile(property) or {}).get("requires_inspection"))
+
+
 def on_checkout_clean_done(task) -> None:
 	"""After Checkout Clean Done: spawn Inspection when profile requires it."""
 	if not task.room or task.task_type != "Checkout Clean":

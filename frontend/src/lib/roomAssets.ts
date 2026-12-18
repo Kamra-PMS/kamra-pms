@@ -91,7 +91,13 @@ export interface StayAssetCheck {
   room_number?: string | null
   /** the property wants the room counted before this guest leaves */
   required?: boolean
-  request?: { task: string; status: "Waiting" | "Taken"; by: string | null } | null
+  request?: {
+    task: string
+    status: "Waiting" | "Taken"
+    by: string | null
+    /** phone alerts, when the property has them on and nobody has taken it */
+    alerts?: { sent: number; of: number; phones: number; unanswered: boolean } | null
+  } | null
   can_skip?: boolean
   count?: {
     name: string

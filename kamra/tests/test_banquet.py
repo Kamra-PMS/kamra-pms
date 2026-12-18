@@ -1738,6 +1738,19 @@ class TestPostToTheBill(BanquetTestCase):
 		self._assert_agrees(fn, folio)
 		self.assertEqual(self._bill(folio).payments_total, 35000)
 
+	def test_money_moved_off_the_bill_is_not_copied_again(self):
+		from kamra import payment_moves
+
+		fn = self._sold()
+		folio, other = self._folio(fn), self._folio(fn)
+		bq.record_receipt(fn, 40000, mode="UPI")
+		bq.post_to_folio(fn, folio)
+		src, dst = self._bill(folio), self._bill(other)
+		payment_moves.move(src, dst, list(src.payments))
+		bq.record_receipt(fn, 5000, mode="UPI")
+		self.assertEqual(self._bill(folio).payments_total, 5000)
+		self.assertEqual(self._bill(other).payments_total, 40000)
+
 	def test_a_returned_deposit_does_not_undo_the_advance(self):
 		fn = self._sold()
 		bq.record_receipt(fn, 50000, mode="UPI")
