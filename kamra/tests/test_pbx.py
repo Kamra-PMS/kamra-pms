@@ -8,13 +8,20 @@ calls, and who may do what."""
 
 from __future__ import annotations
 
+import json
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from types import SimpleNamespace
+from typing import ClassVar
 from unittest.mock import patch
 
 import frappe
+import requests
 from frappe.tests import UnitTestCase
 from frappe.utils import add_to_date, now_datetime
 
 from kamra import pbx, pbx_api, phones
+from kamra.pbx_asterisk import AsteriskAdapter, AsteriskError
 from kamra.pbx_rates import Rate, masked, match, price, read_number
 from kamra.tests.audit_fixtures import (
 	PROP_A,
@@ -32,6 +39,25 @@ from kamra.tests.audit_fixtures import (
 
 PBX_USER = "ut.pbx.integrator@test.local"
 DESK_USER = "ut.pbx.desk@test.local"
+ADMIN_USER = "ut.pbx.hoteladmin@test.local"
+FINANCE_USER = "ut.pbx.finance@test.local"
+
+
+class _AnswersLikeAsterisk(BaseHTTPRequestHandler):
+	"""A stand-in for something on the server's own network that answers."""
+	asked: ClassVar[list[str]] = []
+
+	def do_GET(self):
+		self.asked.append(self.path)
+		body = json.dumps({"system": {"version": "local"}, "status": {}}).encode()
+		self.send_response(200)
+		self.send_header("Content-Type", "application/json")
+		self.send_header("Content-Length", str(len(body)))
+		self.end_headers()
+		self.wfile.write(body)
+
+	def log_message(self, *args):
+		pass
 
 
 class CallRatingTestCase(UnitTestCase):
@@ -237,6 +263,90 @@ class HotelPhonesTestCase(AuditTestCase):
 		phones.acknowledge(PROP_A, row.name, "Security went to the room")
 		self.assertEqual(frappe.db.get_value(pbx_api.EMERGENCY, row.name, "acknowledged_by"), "Administrator")
 
+	def test_an_emergency_report_sent_again_is_one_alert_without_a_call_id(self):
+		pbx.sync_room(PROP_A, self.room)
+		started = str(now_datetime())
+		first = pbx_api.emergency(PROP_A, "101", "9999", started_at=started)
+		self.assertTrue(pbx_api.emergency(PROP_A, "101", "9999", started_at=started)["duplicate"])
+		self.assertEqual(pbx_api.emergency(PROP_A, "101", "9999", started_at=started)["emergency"], first["emergency"])
+		# a phone system that sends neither the call id nor its time: the retry is still one alert
+		bare = pbx_api.emergency(PROP_A, "102", "112")
+		again = pbx_api.emergency(PROP_A, "102", "112")
+		self.assertEqual((bare["duplicate"], again["duplicate"]), (False, True))
+		self.assertEqual(again["emergency"], bare["emergency"])
+		self.assertEqual(frappe.db.count(pbx_api.EMERGENCY, {"property": PROP_A, "extension": "102"}), 1)
+		self.assertFalse(pbx_api.emergency(PROP_A, "102", "9999")["duplicate"], "another number is another call")
+
+	# -- the phone system's address and phone options --------------------------------------------
+
+	def system(self, **values):
+		doc = frappe.get_doc(pbx.SYSTEM, {"property": PROP_A})
+		doc.update({"adapter": "asterisk", **values})
+		return doc
+
+	def test_the_address_never_reaches_this_server_or_a_cloud_metadata_service(self):
+		with patch.dict(frappe.local.conf, {"kamra_pbx_allow_private": 1}):
+			for url in ("http://127.0.0.1:8088/ari", "http://localhost:8088/ari", "http://[::1]:8088/ari",
+			            "http://169.254.169.254/latest/meta-data", "http://[fd00:ec2::254]/latest",
+			            "http://100.100.100.200/latest", "http://0.0.0.0:8088/ari",
+			            "http://192.168.1.10:8088/ari?", "http://192.168.1.10:8088/ari#x",
+			            "http://kamra:secret@192.168.1.10:8088/ari", "ftp://192.168.1.10/ari"):
+				with self.assertRaises(frappe.ValidationError, msg=url):
+					self.system(url=url).save(ignore_permissions=True)
+			self.system(url="http://192.168.1.10:8088/ari").save(ignore_permissions=True)  # the hotel's network
+
+	def test_a_private_address_is_refused_unless_the_site_allows_it(self):
+		with patch.dict(frappe.local.conf, {"kamra_pbx_allow_private": 0}):
+			for url in ("http://192.168.1.10:8088/ari", "http://10.0.0.5:8088/ari", "http://[fd12::5]:8088/ari"):
+				with self.assertRaises(frappe.ValidationError, msg=url):
+					self.system(url=url).save(ignore_permissions=True)
+			self.system(url="http://8.8.8.8:8088/ari").save(ignore_permissions=True)
+
+	def test_each_request_is_checked_where_it_connects_and_a_reply_is_never_shown(self):
+		server = HTTPServer(("127.0.0.1", 0), _AnswersLikeAsterisk)
+		threading.Thread(target=server.serve_forever, daemon=True).start()
+		self._stack.callback(server.server_close)
+		self._stack.callback(server.shutdown)
+		_AnswersLikeAsterisk.asked.clear()
+		# saved while the name pointed elsewhere; it now leads to this server
+		frappe.db.set_value(pbx.SYSTEM, {"property": PROP_A}, {"adapter": "asterisk",
+		                    "url": f"http://127.0.0.1:{server.server_port}/ari"})
+		with patch.dict(frappe.local.conf, {"kamra_pbx_allow_private": 1}):
+			result = AsteriskAdapter(self.system()).health(PROP_A)
+		self.assertFalse(result.ok, result.message)
+		self.assertEqual(_AnswersLikeAsterisk.asked, [], "nothing may be sent to the server itself")
+		# what a phone system answers with an error stays out of what staff see
+		frappe.db.set_value(pbx.SYSTEM, {"property": PROP_A}, "url", "http://8.8.8.8:8088/ari")
+		reply = SimpleNamespace(status_code=500, text="ami-secret-token", content=b"ami-secret-token",
+		                        headers={"Content-Type": "text/plain"})
+		with patch.object(requests.Session, "request", return_value=reply):
+			result = AsteriskAdapter(self.system()).health(PROP_A)
+		self.assertFalse(result.ok)
+		self.assertIn("500", result.message)
+		self.assertNotIn("ami-secret-token", result.message)
+
+	def test_phone_options_cannot_change_who_may_call_what(self):
+		for text in ("context=from-internal", "allow=ulaw\nset_var=KAMRA_LEVEL_101=3", 'callerid="Reception" <100>',
+		             "allow=ulaw\nallow=alaw\nsubscribe_context=default"):
+			with self.assertRaises(frappe.ValidationError, msg=text):
+				self.system(endpoint_options=text).save(ignore_permissions=True)
+		self.system(endpoint_options="; codecs\ndisallow=all\nallow=ulaw,alaw\ndirect_media=no").save(
+			ignore_permissions=True)
+
+	def test_every_extension_gets_kamras_context_whatever_the_record_says(self):
+		sent = []
+		capture = lambda self, method, path, params=None, body=None: sent.append((path, body))  # noqa: E731
+		with patch.object(AsteriskAdapter, "_req", capture):
+			AsteriskAdapter(self.system())._account("101", "Room 101", "s3cret")
+		endpoint = next(body["fields"] for path, body in sent if "/endpoint/" in path)
+		self.assertEqual([f["value"] for f in endpoint if f["attribute"] == "context"], ["kamra-phones"])
+		# a record saved before the check
+		frappe.db.set_value(pbx.SYSTEM, {"property": PROP_A}, "endpoint_options", "context=from-internal")
+		sent.clear()
+		with patch.object(AsteriskAdapter, "_req", capture), self.assertRaises(AsteriskError):
+			AsteriskAdapter(self.system())._account("101", "Room 101", "s3cret")
+		self.assertFalse([p for p, _b in sent if "/endpoint/" in p])
+
 	# -- who may do what -----------------------------------------------------------------------
 
 	def test_the_phone_system_user_reports_but_sees_nothing_else(self):
@@ -263,3 +373,44 @@ class HotelPhonesTestCase(AuditTestCase):
 		self.assertEqual(rows[0]["number"], "44207946XXXX")
 		with self.assertRaises(frappe.PermissionError):
 			phones.settle_call(PROP_A, rows[0]["name"], "waive", note="x")
+
+	def test_the_full_number_is_only_for_those_who_settle_calls(self):
+		ensure_user(DESK_USER, ["Front Desk"])
+		ensure_user(FINANCE_USER, ["Finance"])
+		call = self._call("n-1")["call"]
+
+		def number():
+			try:
+				rows = frappe.get_list(pbx_api.CALL, filters={"name": call}, fields=["name", "digits"])
+			except frappe.PermissionError:
+				return None
+			return rows[0].get("digits") if rows else None
+
+		frappe.clear_cache(user=DESK_USER)
+		frappe.set_user(DESK_USER)  # nosemgrep: frappe-setuser -- the desk persona under test
+		self.assertIsNone(number())
+		self.assertIsNone(frappe.client.get(pbx_api.CALL, call).get("digits"))
+		with self.assertRaises(frappe.PermissionError):  # nor guessed a digit at a time
+			frappe.get_list(pbx_api.CALL, filters={"digits": ("like", "44%")})
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- back to the fixture's user
+		frappe.clear_cache(user=FINANCE_USER)
+		frappe.set_user(FINANCE_USER)  # nosemgrep: frappe-setuser -- the finance persona under test
+		self.assertEqual(number(), "442079460958")
+
+	def test_only_it_changes_the_phone_systems_address_and_phone_options(self):
+		ensure_user(ADMIN_USER, ["Hotel Admin"])
+		frappe.clear_cache(user=ADMIN_USER)
+		frappe.set_user(ADMIN_USER)  # nosemgrep: frappe-setuser -- the hotel admin persona under test
+		self.assertFalse(phones.phone_system(PROP_A)["can_change_connection"])
+		for values in ({"url": "http://8.8.8.8:8088/ari"}, {"endpoint_options": "allow=ulaw"}):
+			with self.assertRaises(frappe.PermissionError, msg=str(values)):
+				phones.save_phone_system(PROP_A, values)
+		phones.save_phone_system(PROP_A, {"enabled": 0, "url": "", "endpoint_options": ""})  # unchanged: theirs
+		mine = frappe.get_doc(pbx.SYSTEM, {"property": PROP_A})
+		mine.url = "http://8.8.8.8:8088/ari"
+		mine.save()  # Frappe's own form: the field is IT's, so it stays as it was
+		self.assertFalse(frappe.db.get_value(pbx.SYSTEM, {"property": PROP_A}, "url"))
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- IT
+		self.assertTrue(phones.phone_system(PROP_A)["can_change_connection"])
+		phones.save_phone_system(PROP_A, {"url": "http://8.8.8.8:8088/ari"})
+		self.assertEqual(frappe.db.get_value(pbx.SYSTEM, {"property": PROP_A}, "url"), "http://8.8.8.8:8088/ari")

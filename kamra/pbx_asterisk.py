@@ -4,8 +4,9 @@ REST interface - on the hotel's own network.
 What Kamra gives Asterisk:
     - a room or staff extension: PJSIP auth, aor and endpoint objects through
       ARI's dynamic configuration (`/asterisk/config/dynamic/res_pjsip/...`),
-      kept in Asterisk's own database so they survive a restart; the
-      endpoint's fixed options come from the Phone System record;
+      kept in Asterisk's own database so they survive a restart; every
+      endpoint is in Kamra's context (kamra-phones), and the Phone System
+      record adds media options from an allow-list (ENDPOINT_OPTION_KEYS);
     - what the dialplan decides with: global variables KAMRA_LEVEL_<ext>
       (call permission 0-3), KAMRA_DND_<ext> (1/0), KAMRA_GROUP_<ext> (rooms
       of one booking share it; "staff" for staff), KAMRA_DEPT_<ext> (a
@@ -24,24 +25,69 @@ from __future__ import annotations
 
 import re
 
+import frappe
 import requests
 
-from kamra.pbx import ExtensionLine, PbxAdapter, PbxResult, PropertyLine, RoomLine, WakeupRing
+from kamra.pbx import (
+	ExtensionLine,
+	PbxAdapter,
+	PbxResult,
+	PropertyLine,
+	RoomLine,
+	WakeupRing,
+	private_allowed,
+	url_problem,
+)
 
 TIMEOUT = 10
+# the dialplan context of every extension Kamra makes: its call permission
+# levels, emergency numbers and departments are there, so it is never a
+# hotel's option
+CONTEXT = "kamra-phones"
 DEFAULT_ENDPOINT_OPTIONS = (
-	"context=kamra-phones\n"
 	"disallow=all\n"
 	"allow=opus,ulaw,alaw\n"
 	"webrtc=yes\n"
 	"dtls_auto_generate_cert=yes"
 )
+# the PJSIP endpoint options a hotel may set: codecs, media, NAT, WebRTC and
+# the phone's language. Not the context, caller ID, auth, set_var, groups or
+# anything else that changes who may call what.
+ENDPOINT_OPTION_KEYS = frozenset({
+	"allow", "disallow", "webrtc", "dtls_auto_generate_cert", "media_encryption", "direct_media",
+	"rtp_symmetric", "force_rport", "rewrite_contact", "ice_support", "use_avpf", "rtcp_mux", "bundle",
+	"dtmf_mode", "media_use_received_transport", "timers", "language", "tone_zone",
+	"max_audio_streams", "max_video_streams",
+})
+OPTION_VALUE_RE = re.compile(r"^[A-Za-z0-9_.,:-]{1,100}$")
 # what an extension number may be: ARI resource names and dialplan variable names use it as is
 EXTENSION_RE = re.compile(r"^[0-9]{1,10}$")
 
 
 class AsteriskError(Exception):
-	pass
+	def __init__(self, message: str, status: int | None = None):
+		super().__init__(message)
+		self.status = status
+
+
+def endpoint_options(text: str | None) -> list[tuple[str, str]]:
+	"""The endpoint options every extension gets: Kamra's context, then the
+	Phone System's options (one key=value a line, ; for a comment), or the
+	defaults when it has none. An option outside ENDPOINT_OPTION_KEYS
+	raises AsteriskError."""
+	out = [("context", CONTEXT)]
+	for row in (text or DEFAULT_ENDPOINT_OPTIONS).splitlines():
+		row = row.strip()
+		if not row or row.startswith(";"):
+			continue
+		key, _sep, value = (part.strip() for part in row.partition("="))
+		if key not in ENDPOINT_OPTION_KEYS:
+			raise AsteriskError(f"phone option {key!r} is not one Kamra sets; allowed: "
+			                    + ", ".join(sorted(ENDPOINT_OPTION_KEYS)))
+		if not OPTION_VALUE_RE.match(value):
+			raise AsteriskError(f"phone option {key}: {value!r} is not a value Kamra sets")
+		out.append((key, value))
+	return out
 
 
 class AsteriskAdapter(PbxAdapter):
@@ -50,10 +96,19 @@ class AsteriskAdapter(PbxAdapter):
 
 	# --- transport -------------------------------------------------------------------------------
 
+	@classmethod
+	def check_system(cls, system) -> None:
+		try:
+			endpoint_options(system.endpoint_options)
+		except AsteriskError as exc:
+			frappe.throw(str(exc))
+
 	def _base(self) -> str:
 		url = (self.system.url if self.system else "") or ""
-		if not url.startswith(("http://", "https://")):
+		if not url:
 			raise AsteriskError("The Phone System has no ARI address (http://<asterisk>:8088/ari).")
+		if problem := url_problem(url, resolve=False):
+			raise AsteriskError(problem)
 		return url.rstrip("/")
 
 	def _auth(self):
@@ -62,13 +117,23 @@ class AsteriskAdapter(PbxAdapter):
 		return (user, password)
 
 	def _req(self, method: str, path: str, params: dict | None = None, body: dict | None = None):
+		"""One ARI call. Each connect is checked like the address (an internal
+		address is refused even after DNS changes), redirects are not
+		followed, and a refusal says its status alone: what came back is
+		never shown, in the test or in the last error."""
+		from kamra.webhooks import _guarded_adapter
+		url = self._base() + path
 		try:
-			r = requests.request(method, self._base() + path, params=params, json=body, auth=self._auth(),
-			                     timeout=TIMEOUT)
+			with requests.Session() as s:
+				guard = _guarded_adapter(private_ok=private_allowed())
+				s.mount("http://", guard)
+				s.mount("https://", guard)
+				r = s.request(method, url, params=params, json=body, auth=self._auth(), timeout=TIMEOUT,
+				              allow_redirects=False)
 		except requests.RequestException as exc:
 			raise AsteriskError(f"Asterisk did not answer: {exc.__class__.__name__}") from exc
-		if r.status_code >= 400:
-			raise AsteriskError(f"Asterisk refused {method} {path.split('?')[0]}: {r.status_code} {r.text[:200]}")
+		if r.status_code >= 300:
+			raise AsteriskError(f"Asterisk refused {method} {path.split('?')[0]}: {r.status_code}", r.status_code)
 		return r.json() if r.content and "json" in r.headers.get("Content-Type", "") else None
 
 	def _var(self, name: str, value) -> None:
@@ -78,24 +143,16 @@ class AsteriskAdapter(PbxAdapter):
 		self._req("PUT", f"/asterisk/config/dynamic/res_pjsip/{kind}/{ext}",
 		          body={"fields": [{"attribute": a, "value": v} for a, v in fields]})
 
-	def _endpoint_options(self) -> list[tuple[str, str]]:
-		text = (self.system.endpoint_options if self.system else "") or DEFAULT_ENDPOINT_OPTIONS
-		out = []
-		for row in text.splitlines():
-			if "=" in row and not row.strip().startswith(";"):
-				k, v = row.split("=", 1)
-				out.append((k.strip(), v.strip()))
-		return out
-
 	def _account(self, ext: str, name: str, secret: str) -> None:
 		"""The extension's SIP account: auth, aor, endpoint. Without a secret
 		the account is left as it is (made by hand on the phone system)."""
 		if not secret:
 			return
+		options = endpoint_options(self.system.endpoint_options if self.system else "")
 		self._object("auth", ext, [("auth_type", "userpass"), ("username", ext), ("password", secret)])
 		self._object("aor", ext, [("max_contacts", "5"), ("remove_existing", "yes"), ("qualify_frequency", "30")])
 		shown = name.replace('"', "'")
-		self._object("endpoint", ext, [*self._endpoint_options(), ("auth", ext), ("aors", ext),
+		self._object("endpoint", ext, [*options, ("auth", ext), ("aors", ext),
 		                               ("callerid", f'"{shown}" <{ext}>')])
 
 	def _run(self, what: str, fn) -> PbxResult:
@@ -145,7 +202,7 @@ class AsteriskAdapter(PbxAdapter):
 				try:
 					self._req("DELETE", f"/asterisk/config/dynamic/res_pjsip/{kind}/{extension}")
 				except AsteriskError as exc:
-					if " 404 " not in str(exc):
+					if exc.status != 404:
 						raise
 			for var in ("LEVEL", "DND", "GROUP", "MWI", "NAME", "DEPT", "DEPT_ORDER"):
 				self._var(f"KAMRA_{var}_{extension}", "")

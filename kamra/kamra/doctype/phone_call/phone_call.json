@@ -103,7 +103,8 @@
    "fieldtype": "Data",
    "label": "Number",
    "read_only": 1,
-   "length": 40
+   "length": 40,
+   "permlevel": 1
   },
   {
    "fieldname": "zone",
@@ -185,7 +186,7 @@
  ],
  "grid_page_length": 50,
  "links": [],
- "modified": "2026-12-16 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Phone Call",
@@ -233,6 +234,21 @@
   {
    "role": "PBX Integrator",
    "report_events": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "permlevel": 1,
+   "read": 1
+  },
+  {
+   "role": "Finance",
+   "permlevel": 1,
+   "read": 1
   }
  ],
  "row_format": "Dynamic",

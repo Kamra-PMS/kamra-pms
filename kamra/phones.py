@@ -21,7 +21,7 @@ from frappe import _
 from frappe.utils import cint, flt, get_datetime
 
 from kamra import pbx
-from kamra.authz import act_as, require_perm
+from kamra.authz import IT_ADMIN, act_as, require_perm
 from kamra.pbx_api import CALL, EMERGENCY, post_call, price_call
 from kamra.pbx_rates import ZONES, masked
 
@@ -503,6 +503,12 @@ def acknowledge(property: str, emergency_call: str, note: str = "") -> dict:
 # --- the connection ------------------------------------------------------------------------------
 
 SYSTEM_FIELDS = ("adapter", "enabled", "url", "username", "endpoint_options")
+# where Kamra connects and what every phone is given: IT's (permlevel 1)
+IT_FIELDS = ("url", "endpoint_options")
+
+
+def _is_it() -> bool:
+	return bool(set(IT_ADMIN) & set(frappe.get_roles()))
 
 
 @frappe.whitelist()
@@ -513,17 +519,22 @@ def phone_system(property: str) -> dict:
 	adapters = [{"key": k, "label": c.label} for k, c in pbx.registered_adapters().items()]
 	values = {k: doc.get(k) for k in (*SYSTEM_FIELDS, "last_sync_at", "last_sync_ok", "last_error")} if doc else {}
 	values["has_password"] = bool(doc and doc.get_password("password", raise_exception=False))
-	return {"system": values, "adapters": adapters, "exists": bool(doc)}
+	return {"system": values, "adapters": adapters, "exists": bool(doc), "can_change_connection": _is_it()}
 
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Phone Extension", "manage_phones")
 def save_phone_system(property: str, values) -> dict:
 	"""The property's phone system: which connector, its address and login.
-	A blank password keeps the one stored."""
+	A blank password keeps the one stored. The address and the phone
+	options are IT's (System Manager): Kamra connects there from its own
+	server, and the options reach every phone."""
 	values = frappe.parse_json(values) or {}
 	name = frappe.db.get_value(pbx.SYSTEM, {"property": property}, "name")
 	doc = frappe.get_doc(pbx.SYSTEM, name) if name else frappe.get_doc({"doctype": pbx.SYSTEM, "property": property})
+	if not _is_it() and any(k in values and (values[k] or "") != (doc.get(k) or "") for k in IT_FIELDS):
+		frappe.throw(_("Only IT (System Manager) can change the phone system's address and phone options."),
+		             frappe.PermissionError)
 	adapter = values.get("adapter", doc.adapter or pbx.DEFAULT_ADAPTER)
 	if adapter not in pbx.registered_adapters():
 		frappe.throw(_("Unknown phone system: {0}.").format(adapter))

@@ -116,17 +116,33 @@ def verify(secret: str, timestamp: str | int, body: bytes | str, signature: str,
 	return hmac.compare_digest(sign(secret, timestamp, body), signature or "")
 
 
-def _ip_blocked(addr: str) -> bool:
+# Cloud metadata services (AWS, GCP and Azure at 169.254.169.254, AWS's
+# IPv6 one, Azure's host agent, Alibaba, Oracle): refused even where a
+# private address is allowed
+METADATA = frozenset(ipaddress.ip_address(a) for a in (
+	"169.254.169.254", "fd00:ec2::254", "168.63.129.16", "100.100.100.200", "192.0.0.192"))
+# what private_ok lets through: the private ranges a device on the
+# hotel's own network has
+PRIVATE = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"))
+
+
+def _ip_blocked(addr: str, private_ok: bool = False) -> bool:
 	"""Anything that isn't a plain public unicast address: private ranges,
 	loopback, link-local (cloud metadata at 169.254.169.254), CGNAT,
-	multicast, reserved, unspecified - and IPv4 hidden inside IPv6."""
+	multicast, reserved, unspecified - and IPv4 hidden inside IPv6.
+	private_ok lets the private ranges through (a device on the hotel's own
+	network); loopback, link-local and cloud metadata stay refused."""
 	try:
 		ip = ipaddress.ip_address(addr.split("%", 1)[0])
 	except ValueError:
 		return True
 	if ip.version == 6 and ip.ipv4_mapped:
 		ip = ip.ipv4_mapped
-	return (not ip.is_global) or ip.is_multicast
+	if ip in METADATA or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified:
+		return True
+	if private_ok and any(ip in net for net in PRIVATE):
+		return False
+	return not ip.is_global
 
 
 def _allow_http() -> bool:
@@ -139,12 +155,13 @@ def _allow_private() -> bool:
 	return bool(cint(frappe.conf.get("kamra_webhooks_allow_private")))
 
 
-def _guarded_adapter():
+def _guarded_adapter(private_ok: bool = False):
 	"""A requests adapter that checks the address it actually connected to
-	against the same blocklist, before anything is sent. validate_target_url
-	looked at one DNS answer; the connect resolves again, so a short-TTL
-	host could rebind to an internal address in between. TLS still checks
-	the certificate against the hostname."""
+	against the same blocklist (_ip_blocked, with private_ok), before
+	anything is sent. validate_target_url looked at one DNS answer; the
+	connect resolves again, so a short-TTL host could rebind to an internal
+	address in between. TLS still checks the certificate against the
+	hostname."""
 	from requests.adapters import HTTPAdapter
 	from urllib3.connection import HTTPConnection, HTTPSConnection
 	from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
@@ -153,7 +170,7 @@ def _guarded_adapter():
 	class Checked:
 		def _new_conn(self):
 			sock = super()._new_conn()
-			if _ip_blocked(sock.getpeername()[0]):
+			if _ip_blocked(sock.getpeername()[0], private_ok):
 				sock.close()
 				raise NewConnectionError(
 					self, "Refused: the host resolved to a private or internal address.")

@@ -31,6 +31,7 @@ interface Data {
   system: System
   adapters: { key: string; label: string }[]
   exists: boolean
+  can_change_connection: boolean
 }
 
 export default function PhoneSystem() {
@@ -79,6 +80,8 @@ function SystemForm({ data, onChanged }: { data: Data; onChanged: () => void }) 
   const [notice, setNotice] = useState<{ text: string; tone?: "amber" } | null>(null)
 
   const connects = adapter !== "none"
+  // the address and the phone options are IT's (System Manager)
+  const itOnly = !data.can_change_connection
   const dirty =
     adapter !== (saved.adapter ?? "none") ||
     enabled !== (data.exists ? !!saved.enabled : true) ||
@@ -150,8 +153,15 @@ function SystemForm({ data, onChanged }: { data: Data; onChanged: () => void }) 
               <SwitchRow label={t("Connected")} hint={t("When off, Kamra keeps the records and sends nothing to the phone system.")}>
                 <Switch on={enabled} label={t("Connected")} onToggle={() => setEnabled(!enabled)} />
               </SwitchRow>
-              <Field label={t("Address")} hint={t("For Asterisk, the ARI address, for example http://192.168.1.10:8088/ari.")}>
-                <input className={inputCls} value={url} onChange={(e) => setUrl(e.target.value)} />
+              <Field
+                label={t("Address")}
+                hint={
+                  itOnly
+                    ? t("Only IT (System Manager) can change the address.")
+                    : t("For Asterisk, the ARI address, for example http://192.168.1.10:8088/ari.")
+                }
+              >
+                <input className={inputCls} value={url} disabled={itOnly} onChange={(e) => setUrl(e.target.value)} />
               </Field>
               <div className="grid gap-3 sm:grid-cols-2">
                 <Field label={t("User")}>
@@ -172,12 +182,17 @@ function SystemForm({ data, onChanged }: { data: Data; onChanged: () => void }) 
               </div>
               <Field
                 label={t("Phone options")}
-                hint={t("One option per line, for example context=kamra-phones. Empty uses the connector's own defaults.")}
+                hint={
+                  itOnly
+                    ? t("Only IT (System Manager) can change the phone options.")
+                    : t("One option per line, for example allow=opus,ulaw. Kamra sets the context itself. Empty uses the connector's own defaults.")
+                }
               >
                 <textarea
                   className={`${inputCls} font-mono text-xs`}
                   rows={5}
                   value={options}
+                  disabled={itOnly}
                   onChange={(e) => setOptions(e.target.value)}
                 />
               </Field>

@@ -19,7 +19,7 @@ import hashlib
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, get_datetime
+from frappe.utils import add_to_date, cint, flt, get_datetime
 
 from kamra import pbx
 from kamra.authz import act_as, require_perm
@@ -195,8 +195,22 @@ def wakeup_result(property: str, wakeup: str, result: str, note: str = "") -> di
 def emergency(property: str, extension: str, number: str, linkedid: str | None = None,
               started_at: str | None = None) -> dict:
 	"""An emergency number was dialled. The phone system has already put
-	the call through; this tells the staff, with the room and guest."""
-	key = str(linkedid or "").strip() or f"{extension}-{started_at or frappe.utils.now()}"
+	the call through; this tells the staff, with the room and guest. A
+	report sent again is the same alert: keyed by the call id (linkedid),
+	else by the extension, number and the phone system's own start time;
+	with neither, the same extension and number within two minutes is
+	the same call."""
+	key = str(linkedid or "").strip()
+	if not key and started_at:
+		key = f"{extension}-{number}-{started_at}"
+	if not key:
+		since = add_to_date(_now(property), minutes=-2)
+		recent = frappe.db.get_value(EMERGENCY, {"property": property, "extension": str(extension or "")[:20],
+		                                         "number": str(number or "")[:20], "started_at": (">=", since)},
+		                             "name")
+		if recent:
+			return {"ok": True, "duplicate": True, "emergency": recent}
+		key = f"{extension}-{number}-{frappe.generate_hash(length=12)}"
 	name = _name("PE-", property, key)
 	if frappe.db.exists(EMERGENCY, name):
 		return {"ok": True, "duplicate": True, "emergency": name}

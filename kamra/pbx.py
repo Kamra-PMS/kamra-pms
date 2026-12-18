@@ -34,10 +34,13 @@ the room while a stay is in it.
 
 from __future__ import annotations
 
+import socket
 from abc import ABC, abstractmethod
 from dataclasses import dataclass, field
+from urllib.parse import urlsplit
 
 import frappe
+from frappe import _
 from frappe.utils import add_to_date, cint, get_datetime, getdate
 
 DEFAULT_ADAPTER = "none"
@@ -154,6 +157,11 @@ class PbxAdapter(ABC):
 		lost what Kamra gave it, and Kamra gives it everything again."""
 		return ""
 
+	@classmethod  # noqa: B027 - optional for a connector
+	def check_system(cls, system) -> None:
+		"""Optional: called when the property's Phone System is saved;
+		frappe.throw for a setting this connector can't use safely."""
+
 
 class NoneAdapter(PbxAdapter):
 	"""No phone system connected: Kamra keeps the records and sends nothing."""
@@ -191,6 +199,52 @@ def registered_adapters() -> dict[str, type[PbxAdapter]]:
 		if isinstance(cls, type) and issubclass(cls, PbxAdapter):
 			out[key] = cls
 	return out
+
+
+def private_allowed() -> bool:
+	"""Site config kamra_pbx_allow_private: the phone system is on this
+	server's own network, as on a server at the hotel. Without it, as on a
+	cloud server, a private address is refused like an internal one."""
+	return bool(cint(frappe.conf.get("kamra_pbx_allow_private")))
+
+
+def url_problem(url: str, resolve: bool = True) -> str | None:
+	"""Why the phone system's address can't be used, or None. It is http(s)
+	with no login, ? or # in it (the connector adds the path), and its host
+	is not this server, link-local or a cloud metadata service, nor private
+	unless private_allowed(). resolve=False checks the form alone; every
+	connect is checked again (kamra.webhooks._guarded_adapter), since DNS
+	can change."""
+	from kamra.webhooks import _ip_blocked
+	url = (url or "").strip()
+	try:
+		parts = urlsplit(url)
+		port = parts.port
+	except ValueError:
+		return _("The phone system's address is not a valid URL.")
+	if parts.scheme not in ("http", "https") or not parts.hostname:
+		return _("The phone system's address starts with http:// or https:// and names a host.")
+	if parts.username or parts.password:
+		return _("Put the phone system's user and password in their own fields, not in the address.")
+	if "?" in url or "#" in url:
+		return _("The phone system's address can't have a ? or # in it.")
+	if not resolve:
+		return None
+	try:
+		infos = socket.getaddrinfo(parts.hostname, port or (443 if parts.scheme == "https" else 80),
+		                           proto=socket.IPPROTO_TCP)
+	except (socket.gaierror, UnicodeError):
+		return _("The phone system's host {0} can't be found.").format(parts.hostname)
+	addrs = {info[4][0] for info in infos}
+	if not addrs:
+		return _("The phone system's host {0} can't be found.").format(parts.hostname)
+	if any(_ip_blocked(a, private_ok=True) for a in addrs):
+		return _("Kamra doesn't call that address: it is this server, link-local, a cloud metadata service or "
+		         "reserved.")
+	if any(_ip_blocked(a, private_allowed()) for a in addrs):
+		return _("The phone system's address is on a private network. On a server at the hotel, site config "
+		         "kamra_pbx_allow_private set to 1 allows it.")
+	return None
 
 
 def system_for(property: str | None):

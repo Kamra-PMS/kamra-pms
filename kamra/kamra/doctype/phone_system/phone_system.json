@@ -58,7 +58,8 @@
    "fieldname": "url",
    "fieldtype": "Data",
    "label": "Address",
-   "description": "For Asterisk, its ARI address, e.g. http://asterisk:8088/ari"
+   "description": "For Asterisk, its ARI address, e.g. http://asterisk:8088/ari. IT only.",
+   "permlevel": 1
   },
   {
    "fieldname": "username",
@@ -75,7 +76,8 @@
    "fieldname": "endpoint_options",
    "fieldtype": "Small Text",
    "label": "Endpoint options",
-   "description": "Asterisk: the PJSIP endpoint options every extension gets, one attribute=value a line. Blank: WebRTC phones in context kamra-phones."
+   "description": "Asterisk: options every extension gets (codecs, media, NAT, WebRTC), one option=value a line, from Kamra's allow-list; Kamra sets the context (kamra-phones) itself. Blank: WebRTC phones. IT only.",
+   "permlevel": 1
   },
   {
    "fieldname": "sb_state",
@@ -113,7 +115,7 @@
  ],
  "grid_page_length": 50,
  "links": [],
- "modified": "2026-12-16 12:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Phone System",
@@ -134,6 +136,17 @@
    "print": 1,
    "write": 1,
    "create": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "permlevel": 1,
+   "read": 1
   }
  ],
  "row_format": "Dynamic",
