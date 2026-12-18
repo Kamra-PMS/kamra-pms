@@ -202,8 +202,6 @@ def send_outbound(
 	here — HeyKoala's SDK / Meta's Graph API get wired in the provider
 	adapters when we land each integration.
 	"""
-	import requests
-
 	conn = frappe.get_all(
 		"Channel Provider Connection",
 		filters={"property": property, "channel": channel, "active": 1},
@@ -238,8 +236,9 @@ def send_outbound(
 		"Channel Provider Connection", c["name"]
 	).get_password("credentials", raise_exception=False)
 
+	from kamra.webhooks import safe_post
 	try:
-		res = requests.post(
+		res = safe_post(
 			url,
 			json={
 				"channel": channel,

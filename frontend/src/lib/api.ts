@@ -151,10 +151,32 @@ export function serverError(e: unknown): string {
   return translate("Something unexpected went wrong. Try again - if it keeps happening, let your admin know.")
 }
 
-export async function login(usr: string, pwd: string) {
-  await doFetch("/api/method/login", {
+/** The password was right but two-step sign-in is on: no session yet.
+ *  `firstTime` means the authenticator set-up link was just emailed. */
+export type CodeStep = { tmpId: string; firstTime: boolean; mailFailed: boolean }
+
+/** Signs in, or returns the code step when the site asks for one. */
+export async function login(usr: string, pwd: string): Promise<CodeStep | null> {
+  const res = await doFetch("/api/method/login", {
     method: "POST",
     body: JSON.stringify({ usr, pwd }),
+  })
+  if (res?.verification && res?.tmp_id) {
+    return {
+      tmpId: String(res.tmp_id),
+      firstTime: res.verification.method !== "OTP App" || !res.verification.setup,
+      mailFailed: res.verification.token_delivery === false,
+    }
+  }
+  announceSessionChange()
+  return null
+}
+
+/** Second step: the 6-digit code from the authenticator app. */
+export async function loginWithCode(tmpId: string, otp: string) {
+  await doFetch("/api/method/login", {
+    method: "POST",
+    body: JSON.stringify({ tmp_id: tmpId, otp }),
   })
   announceSessionChange()
 }
@@ -1929,7 +1951,8 @@ export const banquet = {
 export interface ChatMsg {
   role: "user" | "assistant"
   content: string
-  actions?: { tool: string; ok: boolean }[]
+  /** pending: proposed, runs only when the user presses Confirm */
+  actions?: { tool: string; ok: boolean; pending?: boolean }[]
   /** Stays and quotes the turn touched (kamra.assistant._turn_cards). */
   cards?: import("../components/AgentCards").AgentCard[]
   /** Tap answers under a guided question (components/AgentGuide). */

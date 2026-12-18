@@ -132,7 +132,7 @@ class ChannexAriAdapterTestCase(UnitTestCase):
 		self.assertEqual(out["wait"], 0)
 
 	def test_429_and_the_ratelimit_header(self):
-		with patch("requests.request", return_value=_Response(
+		with patch("kamra.webhooks.safe_request", return_value=_Response(
 				429, {"errors": {"code": "too_many", "details": {"retry_after": 30}}}, {"Retry-After": "30"})):
 			with self.assertRaises(channex.ChannexRateLimited) as ctx:
 				channex.push_ari_changes(_conn(), "restrictions", [
@@ -145,11 +145,11 @@ class ChannexAriAdapterTestCase(UnitTestCase):
 
 	def test_send_returns_lowercase_headers_and_a_network_error_is_status_0(self):
 		import requests
-		with patch("requests.request", return_value=_Response(200, {"data": []}, {"RateLimit": '"a";r=1;t=5'})):
+		with patch("kamra.webhooks.safe_request", return_value=_Response(200, {"data": []}, {"RateLimit": '"a";r=1;t=5'})):
 			body, headers = channex._send(_conn(), "GET", "room_types")
 		self.assertEqual(body, {"data": []})
 		self.assertEqual(headers, {"ratelimit": '"a";r=1;t=5'})
-		with patch("requests.request", side_effect=requests.Timeout("slow")):
+		with patch("kamra.webhooks.safe_request", side_effect=requests.Timeout("slow")):
 			with self.assertRaises(channex.ChannexError) as ctx:
 				channex._send(_conn(), "GET", "room_types")
 		self.assertEqual(ctx.exception.status, 0)

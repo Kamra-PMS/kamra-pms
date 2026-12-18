@@ -1,5 +1,5 @@
 """Guest reviews and channel messages (#537): read from Channex (faked at
-requests.request), linked to the stay, answered back through the channel;
+webhooks.safe_request), linked to the stay, answered back through the channel;
 a reply draft never sends itself."""
 
 from unittest.mock import patch
@@ -84,7 +84,7 @@ class GuestInboxTestCase(IntegrationTestCase):
 		self.api = FakeChannex(self.pid, self.ref)
 
 	def pull(self):
-		with patch("requests.request", self.api), patch.object(frappe.db, "commit"):
+		with patch("kamra.webhooks.safe_request", self.api), patch.object(frappe.db, "commit"):
 			return gi.pull_inbox(self.conn.name)
 
 	def review(self, **kw):
@@ -102,7 +102,7 @@ class GuestInboxTestCase(IntegrationTestCase):
 		self.assertEqual((rev.reservation, rev.guest, rev.score, rev.reply_status),
 		                 (self.stay, self.guest, 9.2, "Not replied"))
 		calls = len(self.api.calls)
-		with patch("requests.request", self.api):
+		with patch("kamra.webhooks.safe_request", self.api):
 			out = gi.draft_review_reply(rev.name, "formal")
 		self.assertEqual(len(self.api.calls), calls, "a draft must not call the channel")
 		self.assertFalse(out["sent"])
@@ -110,7 +110,7 @@ class GuestInboxTestCase(IntegrationTestCase):
 		for words in ("the cleanliness", "our team", "the food", "Garden Room", "2 nights", "delighted"):
 			self.assertIn(words, out["draft"])
 		self.assertEqual(frappe.db.get_value("Guest Review", rev.name, "reply_status"), "Draft")
-		with patch("requests.request", self.api):
+		with patch("kamra.webhooks.safe_request", self.api):
 			gi.send_review_reply(rev.name, "Thank you, Amina!")
 		self.assertEqual(self.api.calls[-1], ("POST", "reviews/rv-1/reply", {"reply": {"reply": "Thank you, Amina!"}}))
 		rev.reload()
@@ -130,7 +130,7 @@ class GuestInboxTestCase(IntegrationTestCase):
 		name = frappe.db.get_value("Guest Review", {"connection": self.conn.name})
 		with patch("frappe.get_roles", return_value=["Kamra Agent"]), \
 		     patch.object(frappe.session, "user", "agent@test.local"), \
-		     patch("requests.request", self.api), self.assertRaises(frappe.PermissionError):
+		     patch("kamra.webhooks.safe_request", self.api), self.assertRaises(frappe.PermissionError):
 			gi.send_review_reply.__wrapped__(name, "Thanks")
 
 	def test_messages_thread_under_the_stay_and_replies_go_back(self):
@@ -141,7 +141,7 @@ class GuestInboxTestCase(IntegrationTestCase):
 		msgs = gi.reservation_messages(reservation=self.stay)
 		self.assertEqual([(m["direction"], m["content"]) for m in msgs], [("Inbound", "Can we check in early?")])
 		self.assertEqual(gi.message_threads(self.property)[0]["reservation"], self.stay)
-		with patch("requests.request", self.api):
+		with patch("kamra.webhooks.safe_request", self.api):
 			gi.send_reservation_message(text="Yes, from noon.", reservation=self.stay)
 		self.assertEqual(self.api.calls[-1][:2], ("POST", "message_threads/th-1/messages"))
 		self.pull()  # our own message comes back from the channel: stored once
@@ -155,7 +155,7 @@ class GuestInboxTestCase(IntegrationTestCase):
 		with patch("frappe.enqueue") as enqueue:
 			self.assertTrue(gi.route_webhook(self.conn, channex, payload))
 		self.assertEqual(enqueue.call_args.args[0], "kamra.guest_inbox.apply_inbox_event")
-		with patch("requests.request", self.api):
+		with patch("kamra.webhooks.safe_request", self.api):
 			gi.apply_inbox_event(self.conn.name, payload)
 		self.assertEqual(frappe.db.get_value("OTA Message", {"external_id": "m-9"}, "reservation"), self.stay)
 		# through the connection's webhook: no booking pull is queued

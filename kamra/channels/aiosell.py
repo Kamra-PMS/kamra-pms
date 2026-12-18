@@ -64,10 +64,11 @@ def _base(conn) -> str:
 def _post(conn, path: str, payload, user: str, pwd: str):
 	"""POST JSON with Basic auth. Returns (ok, body). ok is true only when
 	both the HTTP status and AioSell's own `success` flag are good."""
-	import requests
 	from requests.auth import HTTPBasicAuth
 
-	res = requests.post(f"{_base(conn)}/{path}", json=payload,
+	from kamra.webhooks import safe_post
+
+	res = safe_post(f"{_base(conn)}/{path}", json=payload,
 	                    auth=HTTPBasicAuth(user, pwd),
 	                    headers={"Content-Type": "application/json"},
 	                    timeout=20)
@@ -156,14 +157,15 @@ def push_ari(conn, snapshot) -> tuple[bool, str]:
 def fetch_property_details(conn) -> dict:
 	"""GET /property_details - the hotel_id, room_id and rateplan_id codes to
 	map Kamra's room types onto. Call this first, once per property."""
-	import requests
 	from requests.auth import HTTPBasicAuth
+
+	from kamra.webhooks import safe_request
 
 	creds, reason = _creds(conn)
 	if not creds:
 		frappe.throw(reason)
 	user, pwd, pms, hotel = creds
-	res = requests.get(f"{_base(conn)}/property_details/{hotel}",
+	res = safe_request("GET", f"{_base(conn)}/property_details/{hotel}",
 	                   params={"partnerId": pms},
 	                   auth=HTTPBasicAuth(user, pwd), timeout=20)
 	res.raise_for_status()

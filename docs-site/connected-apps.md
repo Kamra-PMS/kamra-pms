@@ -330,7 +330,12 @@ removes the app's redirect address, revokes the staff sign-in tokens issued
 through it, and removes the tile. Connecting again creates a new service
 account and a new code.
 
-### IT endpoints
+### Admin endpoints
+
+IT and Hotel Admins call these. A Hotel Admin who is limited to some
+properties can only grant an app those properties, and only sees,
+re-pairs or disconnects apps that reach no other property.
+`set_trust` (unsigned apps, publisher keys, the catalog address) is IT only.
 
 | Endpoint | What |
 | --- | --- |

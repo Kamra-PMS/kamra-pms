@@ -46,6 +46,7 @@ type AccountRow = {
   unapplied_credit: number
   restricted: number
   restricted_reason?: string
+  travel_agent?: number
   unbilled?: number
   last_payment_date?: string | null
   last_payment?: number | null
@@ -59,6 +60,8 @@ const QUEUES = {
   over_limit: { label: "Over credit limit", test: (r: AccountRow) => overLimit(r) },
   unbilled: { label: "In house, not billed", test: (r: AccountRow) => (r.unbilled ?? 0) > 0.005 },
   ahead: { label: "Paid ahead", test: (r: AccountRow) => r.unapplied_credit > 0.005 },
+  // OTAs and travel agencies hold money the guest already paid them
+  agents: { label: "OTAs and travel agents", test: (r: AccountRow) => !!r.travel_agent },
 } as const
 type Queue = keyof typeof QUEUES
 
@@ -145,6 +148,7 @@ type Account = {
   billing_address?: string | null
   restricted: boolean
   restricted_reason?: string | null
+  travel_agent?: number
   balance: number
   in_house: number
   available_credit: number | null
@@ -274,7 +278,7 @@ function AccountList() {
       {notice ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p> : null}
       <WithheldTax />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label={translate("Show")}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label={translate("Show")}>
         {(Object.keys(QUEUES) as Queue[]).map((k) => {
           const { n, amount } = tally(k)
           const on = queue === k
@@ -342,6 +346,7 @@ function AccountList() {
                 <Link className="font-medium hover:underline" to={`/receivables/${encodeURIComponent(r.name)}`}
                   onClick={(e) => e.stopPropagation()}>{r.company_name}</Link>
                 {r.restricted ? <span className="ms-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">{translate("Restricted")}</span> : null}
+                {r.travel_agent ? <span className="ms-2 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">{translate("OTA / agent")}</span> : null}
                 {overLimit(r) ? <span className="ms-2 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">{translate("Over limit")}</span> : null}
                 <span className="block font-mono text-[11px] text-zinc-400">{[r.account_number, r.contact_name].filter(Boolean).join(" · ")}</span>
               </div>) },
@@ -1005,6 +1010,7 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
   const [address, setAddress] = useState(a?.billing_address ?? "")
   const [restricted, setRestricted] = useState(!!a?.restricted)
   const [reason, setReason] = useState(a?.restricted_reason ?? "")
+  const [agent, setAgent] = useState(!!a?.travel_agent)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -1033,6 +1039,7 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
         billing_address: address.trim() || undefined,
         restricted: restricted ? 1 : 0,
         restricted_reason: restricted ? reason.trim() : undefined,
+        travel_agent: agent ? 1 : 0,
       })
       props.onSaved(out.account)
     } catch (e) {
@@ -1092,6 +1099,12 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
             </label>
           ) : null}
         </div>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" className="mt-1" checked={agent} onChange={(e) => setAgent(e.target.checked)} />
+          <span>{translate("OTA or travel agency")}
+            <span className="block text-xs text-zinc-400">{translate("The guest paid it already: what it owes here is that money, still to be paid out to the hotel.")}</span>
+          </span>
+        </label>
         <label className="block">
           <span className="mb-1 block text-zinc-500">{translate("Billing address")}</span>
           <textarea className={field} rows={3} value={address} onChange={(e) => setAddress(e.target.value)} />

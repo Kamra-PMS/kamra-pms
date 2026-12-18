@@ -52,8 +52,8 @@ ROLES = (
 	 "Their own units only: occupancy, bookings and revenue. Guest contact stays off unless an admin turns it on."),
 )
 ROLE_NAMES = tuple(r for r, _l, _d in ROLES)
-_NOT_CUSTOM = (*ROLE_NAMES, "Administrator", "Guest", "All", "Desk User", "Kamra Agent",
-               "MCP Read", "MCP Manage")
+_NOT_CUSTOM = (*ROLE_NAMES, "Administrator", "Guest", "All", "Desk User", "Script Manager",
+               "Kamra Agent", "Kamra Service Account", "MCP Read", "MCP Manage")
 
 
 def custom_roles() -> list[str]:
@@ -75,6 +75,21 @@ def role_names() -> tuple:
 	"""Built-in roles, then the hotel's own (see custom_roles)."""
 	return ROLE_NAMES + tuple(custom_roles())
 IT_ONLY = ("System Manager",)
+
+
+def new_role_name(raw: str | None) -> str:
+	"""A name for a hotel's own role, or a refusal. Plain letters, numbers,
+	spaces, & and -, and never a Frappe or Kamra role name in any case:
+	some are created only when first needed (Kamra Service Account) and
+	endpoints trust them by name."""
+	name = " ".join((raw or "").split())
+	if not 2 <= len(name) <= 60 or not all(c.isascii() and (c.isalnum() or c in " &-") for c in name):
+		frappe.throw(_("Use 2 to 60 letters, numbers and spaces for the role name."))
+	# ponytail: every Role name in memory, fine for a few hundred roles
+	taken = {r.lower() for r in (*_NOT_CUSTOM, *frappe.get_all("Role", pluck="name"))}
+	if name.lower() in taken:
+		frappe.throw(_("A role called {0} already exists.").format(name))
+	return name
 NEVER_LISTED = ("Administrator", "Guest")
 
 
@@ -333,17 +348,14 @@ def clone_role(property: str, source: str, role_name: str, view_contact=1) -> di
 	from kamra.guest_contact import PERM
 	if source not in role_names() or (source in IT_ONLY and not _caller_is_it()):
 		frappe.throw(_("{0} can't be copied.").format(source), frappe.PermissionError)
-	name = (role_name or "").strip()
-	if not name:
-		frappe.throw(_("Give the new role a name."))
-	if frappe.db.exists("Role", name):
-		frappe.throw(_("A role called {0} already exists.").format(name))
+	name = new_role_name(role_name)
 	see = cint(view_contact)
 	kamra_dts = set(frappe.get_all("DocType", filters={"module": "Kamra"}, pluck="name"))
 	rows = [p for p in get_all_perms(source) if p.parent in kamra_dts]
-	frappe.get_doc({"doctype": "Role", "role_name": name,
-	                "desk_access": frappe.db.get_value("Role", source, "desk_access")}
-	               ).insert(ignore_permissions=True)
+	# two-step follows the source too: a copy must not be a way around it
+	desk, two_step = frappe.db.get_value("Role", source, ["desk_access", "two_factor_auth"])
+	frappe.get_doc({"doctype": "Role", "role_name": name, "desk_access": desk,
+	                "two_factor_auth": two_step}).insert(ignore_permissions=True)
 	if see and not any(p.parent == PERM[0] and not cint(p.permlevel) for p in rows):
 		rows.append(frappe._dict(parent=PERM[0], permlevel=0, select=1))
 	for p in rows:

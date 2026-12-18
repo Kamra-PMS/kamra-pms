@@ -1797,6 +1797,8 @@ def city_ledger_account(account: str):
 		"account": acc.name,
 		"company": acc.company,
 		"account_number": acc.account_number,
+		"travel_agent": int(frappe.db.get_value("Corporate Account", acc.company,
+		                                        "travel_agent") or 0),
 		"credit_limit": acc.credit_limit,
 		"account_credit_days": int(acc.get("credit_days") or 0),
 		"use_default_credit_days": bool(acc.get("use_default_credit_days")),

@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **718 endpoints**, generated from the source
+the UI and the AI use. **725 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -7311,6 +7311,101 @@ from (its thread, or the booking when the guest has not written yet).
 | `property` | no | `None` |
 
 
+## Guest email inbox (the property's own mailbox)
+
+> A hotel admin connects the mailbox (mailbox, save_mailbox, test_mailbox, disconnect_mailbox); the password is never returned. Emails are read and answered with the guest inbox rights.
+
+### `kamra.guest_email.mailbox`
+
+**GET/POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+The property's guest mailbox: address, servers, on/off, when mail last
+came in and the last fetch error. The password is never returned.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_email.save_mailbox`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Connect (or change) the property's guest mailbox. Frappe tests the IMAP
+and SMTP login on save and refuses one that fails. A blank password keeps
+the stored one; SMTP host blank means the IMAP host.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `email_id` | yes |  |
+| `imap_host` | yes |  |
+| `password` | no | `None` |
+| `imap_port` | no | `993` |
+| `imap_ssl` | no | `1` |
+| `smtp_host` | no | `None` |
+| `smtp_port` | no | `587` |
+| `enabled` | no | `1` |
+
+### `kamra.guest_email.test_mailbox`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Log in to the mailbox's IMAP and SMTP servers now: ok, or the error.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_email.disconnect_mailbox`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Stop reading the mailbox for this property. The Email Account is kept
+(with incoming off), since it may also send other mail; emails already
+in Kamra stay.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_email.email_threads`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+One row per stay (or per unknown sender) with guest email in the
+property's mailbox: guest, subject, the last email as text, and when.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_email.email_messages`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+A conversation's emails, oldest first, as plain text.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `reservation` | no | `None` |
+| `address` | no | `None` |
+
+### `kamra.guest_email.send_email_reply`
+
+**POST** · permission: `OTA Message: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Reply to the guest from the property's mailbox. Recorded as a sent
+Communication on the stay (or the address's thread).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `text` | yes |  |
+| `reservation` | no | `None` |
+| `address` | no | `None` |
+
+
 ## Dashboards
 
 ### `kamra.dashboards.property_dashboard`
@@ -8369,6 +8464,7 @@ account it opened instead of failing.
 | `restricted_reason` | no | `None` |
 | `account` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `travel_agent` | no | `None` |
 
 ### `kamra.receivables.create_ar_invoice`
 
@@ -10360,7 +10456,7 @@ replaced, so the next call with the old key fails to sign in.
 
 ### `kamra.apps.preview`
 
-**GET/POST** · roles: `System Manager`, `Administrator`
+**GET/POST**
 
 The consent step: what the app is and what it asks for.
 
@@ -10370,7 +10466,7 @@ The consent step: what the app is and what it asks for.
 
 ### `kamra.apps.connect`
 
-**POST** · roles: `System Manager`, `Administrator`
+**POST**
 
 Approve an app: a service account with exactly these scopes and
 properties, a registry entry, its redirect address, and a one-time
@@ -10384,7 +10480,7 @@ pairing code (shown once).
 
 ### `kamra.apps.new_pairing_code`
 
-**POST** · roles: `System Manager`, `Administrator`
+**POST**
 
 A fresh code for an app that has not paired yet; the old one stops.
 
@@ -10394,7 +10490,7 @@ A fresh code for an app that has not paired yet; the old one stops.
 
 ### `kamra.apps.disconnect`
 
-**POST** · roles: `System Manager`, `Administrator`
+**POST**
 
 Off at once: the service account is revoked, the redirect address and
 the staff tokens issued through it go, and the tile disappears.
@@ -10405,7 +10501,7 @@ the staff tokens issued through it go, and the tile disappears.
 
 ### `kamra.apps.list_apps`
 
-**GET/POST** · roles: `System Manager`, `Administrator`
+**GET/POST**
 
 ### `kamra.apps.set_trust`
 

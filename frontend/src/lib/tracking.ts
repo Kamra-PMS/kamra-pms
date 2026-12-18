@@ -24,6 +24,9 @@ function gtag(..._args: unknown[]) {
 /** Load the property's trackers; the returned function silences them again. */
 export function startTrackers(ga4?: string | null, pixel?: string | null) {
   const w = window as Win
+  // the boot page marks a signed-in session (kamra/www/kamra.py): no trackers,
+  // no conversions, whatever the consent banner or auth state says
+  if (w.kamra_signed_in) return () => {}
   active = { ga4, pixel }
   if (ga4) {
     w[`ga-disable-${ga4}`] = false
@@ -63,7 +66,7 @@ export function startTrackers(ga4?: string | null, pixel?: string | null) {
 const PIXEL_EVENTS = { search: "Search", begin_checkout: "InitiateCheckout", purchase: "Purchase" }
 
 export function trackEvent(name: keyof typeof PIXEL_EVENTS, payload: Record<string, unknown>) {
-  if (!active) return
+  if (!active || (window as Win).kamra_signed_in) return
   try {
     if (active.ga4) gtag("event", name, { ...payload, send_to: active.ga4 })
     if (active.pixel) (window as Win).fbq?.("trackSingle", active.pixel, PIXEL_EVENTS[name], payload)
