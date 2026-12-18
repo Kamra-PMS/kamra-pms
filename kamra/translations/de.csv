@@ -418,8 +418,8 @@ Instruction must be for one of: {0}.,Die Anweisung muss zu einem von diesen geh�
 This stay is {0} - no new instructions.,Dieser Aufenthalt ist {0} – keine neuen Anweisungen.
 Check-out must be today (day use) or later ({0}).,Der Check-out muss heute (Tagesnutzung) oder später erfolgen ({0}).
 Room {0} is not a {1} room here.,Einheit {0} ist hier keine Einheit vom Typ {1}.
-"Cannot check out: {0}{1:,.2f} is still owed. Collect payment or transfer it to the city ledger before departure.","Check-out nicht möglich: {0}{1:,.2f} sind noch offen. Vor der Abreise die Zahlung einziehen oder auf das City Ledger übertragen."
-"Cannot check out: the guest is owed {0}{1:,.2f}. Issue the refund before departure.","Check-out nicht möglich: Dem Gast stehen {0}{1:,.2f} zu. Vor der Abreise die Erstattung vornehmen."
+"Cannot check out: {0}{1:,.{digits}f} is still owed. Collect payment or transfer it to the city ledger before departure.","Check-out nicht möglich: {0}{1:,.{digits}f} sind noch offen. Vor der Abreise die Zahlung einziehen oder auf das City Ledger übertragen."
+"Cannot check out: the guest is owed {0}{1:,.{digits}f}. Issue the refund before departure.","Check-out nicht möglich: Dem Gast stehen {0}{1:,.{digits}f} zu. Vor der Abreise die Erstattung vornehmen."
 "The room has been given to {0} since the checkout, so it can't be undone. Move that stay first, or make a new booking.","Die Einheit wurde seit dem Check-out an {0} vergeben, daher lässt er sich nicht rückgängig machen. Zuerst diesen Aufenthalt verlegen oder eine neue Buchung anlegen."
 Leaving early,Frühe Abreise
 Room {0} not found.,Einheit {0} nicht gefunden.
@@ -659,14 +659,14 @@ Only Finance or a Hotel Admin can override a credit block.,Nur die Finanzabteilu
 Company credit,Firmenkredit
 The credit limit can't be negative.,Das Kreditlimit darf nicht negativ sein.
 Credit days must be between 0 and 365.,Die Kredittage müssen zwischen 0 und 365 liegen.
-"Over the credit limit by {0}{1:,.2f} (limit {0}{2:,.2f}, owed and billed with this {0}{3:,.2f}).","Kreditlimit um {0}{1:,.2f} überschritten (Limit {0}{2:,.2f}, offen und berechnet mit diesem Vorgang {0}{3:,.2f})."
+"Over the credit limit by {0}{1:,.{digits}f} (limit {0}{2:,.{digits}f}, owed and billed with this {0}{3:,.{digits}f}).","Kreditlimit um {0}{1:,.{digits}f} überschritten (Limit {0}{2:,.{digits}f}, offen und berechnet mit diesem Vorgang {0}{3:,.{digits}f})."
 The account is restricted{0}.,Das Konto ist eingeschränkt{0}.
 {0}: {1} - {2} Credit control blocks this {3}. Finance or a Hotel Admin can override it with a reason.,{0}: {1} - {2} Die Kreditkontrolle sperrt diesen Vorgang {3}. Die Finanzabteilung oder Hotel-Admin kann ihn mit Begründung übersteuern.
 billing,Abrechnung
 {0}: an AI agent can't override a credit block. {1} Ask Finance or a Hotel Admin.,{0}: Ein KI-Agent kann eine Kreditsperre nicht übersteuern. {1} Die Finanzabteilung oder Hotel-Admin fragen.
 Unknown company {0}.,Unbekannte Firma {0}.
-"{0}{1:,.2f} overdue by more than {2} days (oldest due {3}).","{0}{1:,.2f} seit mehr als {2} Tagen überfällig (ältester fällig am {3})."
-"{0}{1:,.2f} overdue (oldest due {2}).","{0}{1:,.2f} überfällig (ältester fällig am {2})."
+"{0}{1:,.{digits}f} overdue by more than {2} days (oldest due {3}).","{0}{1:,.{digits}f} seit mehr als {2} Tagen überfällig (ältester fällig am {3})."
+"{0}{1:,.{digits}f} overdue (oldest due {2}).","{0}{1:,.{digits}f} überfällig (ältester fällig am {2})."
 Add at least one stay to the itinerary.,Mindestens einen Aufenthalt zur Reiseroute hinzufügen.
 Itinerary not found.,Reiseroute nicht gefunden.
 Nothing to cancel: no leg of this itinerary is confirmed.,Nichts zu stornieren: Kein Abschnitt dieser Reiseroute ist bestätigt.
@@ -717,8 +717,8 @@ Nothing is held to refund.,Es wird nichts zur Erstattung gehalten.
 No guest folio for this stay.,Kein Gästekonto für diesen Aufenthalt.
 Applied to the bill at check-out,Beim Check-out auf die Rechnung angerechnet
 A security deposit can't be taken on a {0} booking.,Bei einer {0}-Buchung kann keine Kaution erhoben werden.
-"Only {0:,.2f} of the deposit is still held.","Nur {0:,.2f} der Kaution werden noch gehalten."
-"The guest folio only has {0:,.2f} in credit. Settle the bill or withhold against it before refunding the deposit.","Das Gästekonto hat nur {0:,.2f} Guthaben. Vor der Erstattung der Kaution die Rechnung begleichen oder dagegen einbehalten."
+"Only {0:,.{digits}f} of the deposit is still held.","Nur {0:,.{digits}f} der Kaution werden noch gehalten."
+"The guest folio only has {0:,.{digits}f} in credit. Settle the bill or withhold against it before refunding the deposit.","Das Gästekonto hat nur {0:,.{digits}f} Guthaben. Vor der Erstattung der Kaution die Rechnung begleichen oder dagegen einbehalten."
 Separate bills open once the guests are checked in.,"Getrennte Rechnungen werden geöffnet, sobald die Gäste eingecheckt sind."
 Add the other guests' names to the stay first.,Zuerst die Namen der anderen Gäste zum Aufenthalt hinzufügen.
 Pick the other guests' bills to share with.,"Die Rechnungen der anderen Gäste wählen, mit denen geteilt wird."
@@ -726,12 +726,12 @@ Pick the charges to share.,Die zu teilenden Posten wählen.
 Give each other bill a share above 0%; together under 100%.,Jeder anderen Rechnung einen Anteil über 0 % geben; zusammen unter 100 %.
 Only charges above zero can be shared.,Nur Posten über null können geteilt werden.
 Give a reason for acknowledging the blocking checks.,Einen Grund für die Bestätigung der blockierenden Prüfungen angeben.
-"Cannot close the folio: {0}{1:,.2f} is owed back to the guest. Issue the refund first.","Das Gästekonto kann nicht geschlossen werden: {0}{1:,.2f} sind dem Gast zurückzuzahlen. Zuerst die Erstattung vornehmen."
+"Cannot close the folio: {0}{1:,.{digits}f} is owed back to the guest. Issue the refund first.","Das Gästekonto kann nicht geschlossen werden: {0}{1:,.{digits}f} sind dem Gast zurückzuzahlen. Zuerst die Erstattung vornehmen."
 Night audit can only close the current business date ({0}).,Die Nachtprüfung kann nur den aktuellen Geschäftstag schließen ({0}).
 Business date {0} is already ahead of today ({1}). Night audit for it can run once that day has started.,"Der Geschäftstag {0} liegt bereits vor dem heutigen Datum ({1}). Die Nachtprüfung dafür kann laufen, sobald dieser Tag begonnen hat."
 Night audit pre-checks,Vorprüfungen der Nachtprüfung
 Charge {0} is not on {1}.,Der Posten {0} gehört nicht zu {1}.
-"Cannot close the folio: {0}{1:,.2f} is still owed. Collect payment, or move the company's share to the city ledger, first.","Das Gästekonto kann nicht geschlossen werden: {0}{1:,.2f} sind noch offen. Zuerst die Zahlung einziehen oder den Anteil der Firma auf das City Ledger verschieben."
+"Cannot close the folio: {0}{1:,.{digits}f} is still owed. Collect payment, or move the company's share to the city ledger, first.","Das Gästekonto kann nicht geschlossen werden: {0}{1:,.{digits}f} sind noch offen. Zuerst die Zahlung einziehen oder den Anteil der Firma auf das City Ledger verschieben."
 "Night audit is blocked: {0}. Resolve them, or acknowledge each with a reason to run anyway.","Die Nachtprüfung ist blockiert: {0}. Beheben oder jede mit Begründung bestätigen, um trotzdem zu laufen."
 The guest folio is already closed.,Das Gästekonto ist bereits geschlossen.
 Set up at least one room type first.,Zuerst mindestens einen Einheitentyp anlegen.

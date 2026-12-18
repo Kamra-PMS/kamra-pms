@@ -357,10 +357,10 @@ Cancelled By,Dibatalkan oleh
 Cancelled On,Dibatalkan pada
 Cancelling {0} · arrival {1}.,Membatalkan {0} · kedatangan {1}.
 Cannot book more than 10 rooms in a single transaction.,Tidak bisa booking lebih dari 10 kamar dalam satu transaksi.
-"Cannot check out: the guest is owed {0}{1:,.2f}. Issue the refund before departure.","Tidak bisa check-out: masih ada {0}{1:,.2f} yang harus dikembalikan ke tamu. Lakukan refund sebelum keberangkatan."
-"Cannot check out: {0}{1:,.2f} is still owed. Collect payment or transfer it to the city ledger before departure.","Tidak bisa check-out: {0}{1:,.2f} masih belum dibayar. Terima pembayaran atau pindahkan ke city ledger sebelum keberangkatan."
-"Cannot close the folio: {0}{1:,.2f} is owed back to the guest. Issue the refund first.","Folio tidak bisa ditutup: {0}{1:,.2f} harus dikembalikan ke tamu. Lakukan refund dulu."
-"Cannot close the folio: {0}{1:,.2f} is still owed. Collect payment, or move the company's share to the city ledger, first.","Folio tidak bisa ditutup: {0}{1:,.2f} masih belum dibayar. Terima pembayaran, atau pindahkan bagian perusahaan ke city ledger, lebih dulu."
+"Cannot check out: the guest is owed {0}{1:,.{digits}f}. Issue the refund before departure.","Tidak bisa check-out: masih ada {0}{1:,.{digits}f} yang harus dikembalikan ke tamu. Lakukan refund sebelum keberangkatan."
+"Cannot check out: {0}{1:,.{digits}f} is still owed. Collect payment or transfer it to the city ledger before departure.","Tidak bisa check-out: {0}{1:,.{digits}f} masih belum dibayar. Terima pembayaran atau pindahkan ke city ledger sebelum keberangkatan."
+"Cannot close the folio: {0}{1:,.{digits}f} is owed back to the guest. Issue the refund first.","Folio tidak bisa ditutup: {0}{1:,.{digits}f} harus dikembalikan ke tamu. Lakukan refund dulu."
+"Cannot close the folio: {0}{1:,.{digits}f} is still owed. Collect payment, or move the company's share to the city ledger, first.","Folio tidak bisa ditutup: {0}{1:,.{digits}f} masih belum dibayar. Terima pembayaran, atau pindahkan bagian perusahaan ke city ledger, lebih dulu."
 Cannot move reservation from {0} to {1}.,Tidak dapat mengubah status reservasi dari {0} ke {1}.
 Cannot release access yet. Failed gates: {0},Akses belum bisa diberikan. Syarat yang belum terpenuhi: {0}
 Cannot search more than 10 rooms.,Tidak bisa mencari lebih dari 10 kamar.
@@ -1409,7 +1409,7 @@ Only available while the payment gateway is in test mode.,Hanya tersedia saat pa
 Only charges above zero can be shared.,Hanya biaya di atas nol yang bisa dibagi.
 "Only deliveries, stock takes and wastage can be cancelled.","Hanya penerimaan barang, stok opname, dan bahan terbuang yang bisa dibatalkan."
 "Only deliveries, stock takes, wastage and production batches can be cancelled.","Hanya penerimaan barang, stok opname, bahan terbuang, dan batch produksi yang bisa dibatalkan."
-"Only {0:,.2f} of the deposit is still held.","Dari deposit hanya {0:,.2f} yang masih ditahan."
+"Only {0:,.{digits}f} of the deposit is still held.","Dari deposit hanya {0:,.{digits}f} yang masih ditahan."
 Only {0} is due back to the guest - can't refund more than that.,Hanya {0} yang harus dikembalikan ke tamu - tidak bisa refund lebih dari itu.
 Only {0} of this payment is left to refund.,Dari pembayaran ini hanya tersisa {0} yang bisa di-refund.
 Only {0} of {1} left to refund.,Hanya tersisa {0} dari {1} yang bisa di-refund.
@@ -1448,7 +1448,7 @@ Outlet {0} is not at this property.,Outlet {0} tidak ada di properti ini.
 Outside this service account's scope: {0},Di luar cakupan akun layanan ini: {0}
 Outstanding,Belum dibayar
 Over room capacity,Melebihi kapasitas kamar
-"Over the credit limit by {0}{1:,.2f} (limit {0}{2:,.2f}, owed and billed with this {0}{3:,.2f}).","Melebihi limit kredit sebesar {0}{1:,.2f} (limit {0}{2:,.2f}, terutang dan ditagih termasuk ini {0}{3:,.2f})."
+"Over the credit limit by {0}{1:,.{digits}f} (limit {0}{2:,.{digits}f}, owed and billed with this {0}{3:,.{digits}f}).","Melebihi limit kredit sebesar {0}{1:,.{digits}f} (limit {0}{2:,.{digits}f}, terutang dan ditagih termasuk ini {0}{3:,.{digits}f})."
 Over-capacity Reason,Alasan melebihi kapasitas
 Overbooking Allowance %,Toleransi overbooking %
 Overbooking limit,Batas overbooking
@@ -2245,7 +2245,7 @@ The guest can only be changed before check-in. This booking is {0}.,Tamu hanya b
 "The guest checked in online. Review what they sent, then confirm.","Tamu sudah check-in online. Tinjau data yang dikirim, lalu konfirmasi."
 The guest folio is already closed.,Folio tamu sudah ditutup.
 The guest folio is closed - withhold before closing it.,Folio tamu sudah ditutup - lakukan penahanan sebelum menutupnya.
-"The guest folio only has {0:,.2f} in credit. Settle the bill or withhold against it before refunding the deposit.","Folio tamu hanya memiliki saldo kredit sebesar {0:,.2f}. Lunasi bill atau tahan sebagian uang jaminan untuk menutup saldo tersebut sebelum mengembalikan deposit."
+"The guest folio only has {0:,.{digits}f} in credit. Settle the bill or withhold against it before refunding the deposit.","Folio tamu hanya memiliki saldo kredit sebesar {0:,.{digits}f}. Lunasi bill atau tahan sebagian uang jaminan untuk menutup saldo tersebut sebelum mengembalikan deposit."
 The guest has no open folio to take these charges.,Tamu tidak punya folio terbuka untuk menampung biaya ini.
 The guest is already in house. Use Room move to change rooms.,Tamu sudah in-house. Gunakan Pindah kamar untuk ganti kamar.
 "The guest is still in house, so their bill stays open for tonight's charges. To invoice what is paid so far, use Settle & continue stay.","Tamu masih in-house, jadi bill-nya tetap terbuka untuk biaya malam ini. Untuk membuat invoice atas yang sudah dibayar sejauh ini, gunakan Lunasi & lanjutkan penginapan."
@@ -2820,8 +2820,8 @@ vs previous period,vs periode sebelumnya
 {0}: {1} takes at most {2} choices.,{0}: {1} maksimal {2} pilihan.
 {0}: {1} takes one choice only.,{0}: {1} hanya boleh satu pilihan.
 "{0}{1:,.2f} is owed back on folio {2}, which is already invoiced ({3}). A refund needs the invoice cancelled first: open the folio.","{0}{1:,.2f} harus dikembalikan pada folio {2}, yang sudah dibuatkan invoice ({3}). Untuk refund, invoice harus dibatalkan dulu: buka folionya."
-"{0}{1:,.2f} overdue (oldest due {2}).","{0}{1:,.2f} lewat jatuh tempo (jatuh tempo tertua {2})."
-"{0}{1:,.2f} overdue by more than {2} days (oldest due {3}).","{0}{1:,.2f} lewat jatuh tempo lebih dari {2} hari (jatuh tempo tertua {3})."
+"{0}{1:,.{digits}f} overdue (oldest due {2}).","{0}{1:,.{digits}f} lewat jatuh tempo (jatuh tempo tertua {2})."
+"{0}{1:,.{digits}f} overdue by more than {2} days (oldest due {3}).","{0}{1:,.{digits}f} lewat jatuh tempo lebih dari {2} hari (jatuh tempo tertua {3})."
 Credit control blocks {0}. {1} Carry on with the check-in without the account and take no money for the room. Finance or a Hotel Admin can bill the room to it later with Change company on the bill.,Kontrol kredit memblokir {0}. {1} Lanjutkan check-in tanpa akun ini dan jangan terima uang untuk kamar. Keuangan atau Hotel Admin bisa menagihkan kamar ke akun ini nanti lewat Ganti perusahaan di tagihan.
 "{0} does not let Kamra read back the rates it holds, so parity cannot be checked.","{0} tidak mengizinkan Kamra membaca tarif yang disimpannya, jadi paritas tidak bisa diperiksa."
 {0} did not answer the rate check: {1},{0} tidak menjawab pemeriksaan tarif: {1}
@@ -2843,3 +2843,24 @@ Count the room's items to finish a room check.,Hitung barang kamar untuk menyele
 You are not allowed to check out without a room check.,Anda tidak diizinkan check-out tanpa pemeriksaan kamar.
 Write why the room is not being checked.,Tulis alasan kamar tidak diperiksa.
 No room check is needed for this stay.,Masa menginap ini tidak memerlukan pemeriksaan kamar.
+An AI agent can't move payments. Ask the front desk.,Agen AI tidak dapat memindahkan pembayaran. Minta bantuan front desk.
+Payments move only between the bills of one stay or group.,Pembayaran hanya bisa dipindahkan antar tagihan dalam satu masa menginap atau grup.
+Both folios must be open to move payments.,Kedua folio harus masih terbuka untuk memindahkan pembayaran.
+Payment {0} not found on {1}.,Pembayaran {0} tidak ditemukan di {1}.
+A voided or reversed payment stays on the bill it was posted to.,Pembayaran yang dibatalkan atau dikembalikan tetap di tagihan tempat ia diposting.
+{0} already carries another company's account. Move this to a different bill.,{0} sudah memuat akun perusahaan lain. Pindahkan ke tagihan lain.
+{0} held on this bill is a security deposit. Give it back from that stay's deposit.,"{0} yang ada di tagihan ini adalah uang jaminan. Kembalikan lewat uang jaminan masa menginap tersebut."
+"Cannot check out: {0} of the security deposit is still held on {1}. Refund it, or keep it for damage, before departure.","Tidak bisa check-out: {0} uang jaminan masih ditahan di {1}. Kembalikan, atau potong untuk kerusakan, sebelum tamu berangkat."
+"Cannot close the folio: a security deposit of {0} is still held on it. Refund it, keep it for damage, or move it to the room's bill first.","Folio tidak bisa ditutup: uang jaminan {0} masih ditahan di dalamnya. Kembalikan, potong untuk kerusakan, atau pindahkan dulu ke tagihan kamar."
+"{0} of the security deposit is still held on {1}. Refund it, or keep it for damage, before check-out.","{0} uang jaminan masih ditahan di {1}. Kembalikan, atau potong untuk kerusakan, sebelum check-out."
+Alert housekeeping phones for room checks,Kirim notifikasi ke HP housekeeping untuk pemeriksaan kamar
+"Phones that turned alerts on in the housekeeping app ring once a minute until someone takes the room, 10 times at most, then the front desk is told. Needs an https address, and scheduler_tick_interval set to 60 on the server: Frappe's default repeats every 4 minutes.","HP yang sudah mengaktifkan notifikasi di aplikasi housekeeping berbunyi sekali semenit sampai ada yang mengambil kamarnya, paling banyak 10 kali, lalu front desk diberi tahu. Perlu alamat https, dan scheduler_tick_interval diatur ke 60 di server: bawaan Frappe mengulang setiap 4 menit."
+Kamra does not know this phone's alert service.,Kamra tidak mengenal layanan notifikasi HP ini.
+This phone's alert keys could not be read.,Kunci notifikasi HP ini tidak bisa dibaca.
+Room {0} needs a check,Kamar {0} perlu diperiksa
+A guest is checking out. Open Housekeeping and take the room.,Ada tamu yang akan check-out. Buka Housekeeping dan ambil kamarnya.
+The booking source can only be changed before check-in. This booking is {0}.,Sumber pemesanan hanya bisa diubah sebelum check-in. Booking ini {0}.
+"This booking came in through your channel manager, so its source cannot be changed here.","Booking ini masuk lewat channel manager, jadi sumbernya tidak bisa diubah di sini."
+That is already how this booking is recorded.,Booking ini memang sudah tercatat seperti itu.
+Booking source changed from {0} to {1}.,Sumber pemesanan diubah dari {0} menjadi {1}.
+Direct,Langsung

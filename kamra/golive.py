@@ -36,6 +36,7 @@ from frappe import _
 from frappe.utils import add_days, flt, getdate, now_datetime
 
 from kamra.authz import require_perm, require_roles
+from kamra.ledger import cent_tol
 from kamra.migrate import (
 	_detect_dayfirst,
 	_map_headers,
@@ -105,12 +106,19 @@ def _yes(v: str, default: bool) -> bool:
 	return n in ("y", "yes", "true", "1", "allowed", "credit", "on")
 
 
-def _money(v) -> float:
-	return round(flt(v), 2)
+def _money(v, digits: int = 2) -> float:
+	return round(flt(v), digits)
 
 
-def _same(a, b) -> bool:
-	return abs(flt(a) - flt(b)) < 0.005
+def _same(a, b, digits: int = 2) -> bool:
+	return abs(flt(a) - flt(b)) < cent_tol(0.005, digits)
+
+
+def _digits(property: str | None) -> int:
+	"""Decimals the file's amounts are kept to: the hotel's (kamra.ledger.calc_digits),
+	so a dinar hotel's 12.345 is not cut to 12.35 on its way in."""
+	from kamra.ledger import calc_digits
+	return calc_digits(property)
 
 
 def _business_date(property: str) -> str:
@@ -145,7 +153,7 @@ COMPANY_SYNONYMS = {
 }
 
 
-def _normalize_companies(csv_text: str):
+def _normalize_companies(csv_text: str, property: str | None = None):
 	headers, raw = _parse_csv(csv_text)
 	mapping = _map_headers(headers, COMPANY_SYNONYMS)
 	if "company_name" not in mapping:
@@ -194,7 +202,7 @@ def _normalize_companies(csv_text: str):
 			"contact_email": get("contact_email") or None,
 			# a credit limit implies the company is on credit
 			"credit_allowed": _yes(get("credit_allowed"), bool(limit)),
-			"credit_limit": _money(limit or 0),
+			"credit_limit": _money(limit or 0, _digits(property)),
 			# blank = the property's default payment terms
 			"credit_days": days,
 			"account_number": get("account_number") or None,
@@ -226,7 +234,7 @@ def _account(property: str, company: str) -> str | None:
 def preview_companies(property: str, csv_text: str):
 	"""Dry run of the companies file: column mapping, which companies are
 	new and which already exist (they are updated, never duplicated)."""
-	headers, mapping, rows, issues = _normalize_companies(csv_text)
+	headers, mapping, rows, issues = _normalize_companies(csv_text, property)
 	existing = sum(1 for r in rows if _find_company(r["company_name"]))
 	return {
 		"headers": headers, "mapping": mapping,
@@ -246,7 +254,7 @@ def run_companies(property: str, csv_text: str):
 	property with the credit limit."""
 	from kamra.ledger import _ar_account
 	_lock(property)
-	_h, _m, rows, issues = _normalize_companies(csv_text)
+	_h, _m, rows, issues = _normalize_companies(csv_text, property)
 	created = updated = 0
 	errors = list(issues)
 	for i, row in enumerate(rows, start=1):
@@ -375,6 +383,7 @@ def _normalize_opening(property: str, csv_text: str):
 	"""Parse and match every row. Returns (headers, mapping, items, issues,
 	dayfirst). In-house and deposit rows are summed per stay - two lines
 	for one guest are one balance."""
+	digits = _digits(property)
 	headers, raw = _parse_csv(csv_text)
 	mapping = _map_headers(headers, OPENING_SYNONYMS)
 	missing = [f for f in ("type", "amount") if f not in mapping]
@@ -445,14 +454,14 @@ def _normalize_opening(property: str, csv_text: str):
 			if not problems:
 				key = (cat, res)
 				if key in stays:
-					stays[key]["amount"] = _money(stays[key]["amount"] + amount)
+					stays[key]["amount"] = _money(stays[key]["amount"] + amount, digits)
 					stays[key]["rows"].append(i)
 				else:
 					stays[key] = {
 						"category": cat, "reservation": res,
 						"guest_name": frappe.db.get_value(
 							"Reservation", res, "guest_name"),
-						"amount": _money(amount), "mode": row.get("mode"),
+						"amount": _money(amount, digits), "mode": row.get("mode"),
 						"rows": [i]}
 					items.append(stays[key])
 		elif not problems and cat == "ar":
@@ -469,14 +478,14 @@ def _normalize_opening(property: str, csv_text: str):
 			if amount == 0:
 				problems.append("a city ledger line needs an amount")
 			if not problems:
-				row.update({"company": company, "amount": _money(amount)})
+				row.update({"company": company, "amount": _money(amount, digits)})
 				items.append({
 					"category": "ar", "company": company,
 					"guest_name": row["guest_name"],
 					"invoice_no": row["invoice_no"],
 					"invoice_date": row["invoice_date"],
 					"check_in": row["check_in"], "check_out": row["check_out"],
-					"room_type": row["room_type"], "amount": _money(amount),
+					"room_type": row["room_type"], "amount": _money(amount, digits),
 					"key": _ar_key(row), "rows": [i]})
 		if problems:
 			issues.append({"row": i, "type": get("type"), "who": who,
@@ -509,13 +518,13 @@ def _opening_lines(reservation: str) -> list:
 		     AND f.reservation = %s""", reservation, as_dict=True)
 
 
-def _summary(items: list, issues: list) -> list[dict]:
+def _summary(items: list, issues: list, digits: int = 2) -> list[dict]:
 	out = []
 	for cat, label in LABELS.items():
 		mine = [i for i in items if i["category"] == cat]
 		out.append({
 			"category": cat, "label": label, "count": len(mine),
-			"total": _money(sum(i["amount"] for i in mine)),
+			"total": _money(sum(i["amount"] for i in mine), digits),
 			"already_posted": sum(1 for i in mine if i["posted"]),
 		})
 	return out
@@ -535,7 +544,7 @@ def preview_opening(property: str, csv_text: str):
 		"date_format": "day-first (DD/MM)" if dayfirst else "month-first (MM/DD)",
 		"business_date": _business_date(property),
 		"ok": len(items), "skipped": len(issues),
-		"categories": _summary(items, issues),
+		"categories": _summary(items, issues, _digits(property)),
 		"issues": issues[:50],
 		"sample": [{k: v for k, v in i.items() if k != "key"}
 		           for i in items[:15]],
@@ -729,15 +738,16 @@ def run_opening(property: str, csv_text: str):
 				               "error": str(e)[:200]})
 	finally:
 		frappe.flags.kamra_mute_webhooks = was_muted
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("import_opening_balances", "Property", property, property,
 	           minutes_saved=sum(posted.values()),
 	           rationale="Go-live opening balances: " + ", ".join(
-	               f"{posted[c]} {LABELS[c].lower()} ({totals[c]:,.2f})"
+	               f"{posted[c]} {LABELS[c].lower()} ({amount_text(property, totals[c])})"
 	               for c in LABELS) + f"; {already} already posted",
 	           channel="API")
 	return {"business_date": bd, "posted": posted,
-	        "totals": {c: _money(v) for c, v in totals.items()},
+	        "totals": {c: _money(v, _digits(property)) for c, v in totals.items()},
 	        "already_posted": already, "errors": errors}
 
 
@@ -750,7 +760,7 @@ def _kamra_in_house(property: str) -> dict:
 		   WHERE f.property = %s AND f.folio_type = 'Guest'
 		     AND fc.charge_type = 'Opening Balance'
 		   GROUP BY f.reservation""", property, as_dict=True)
-	return {r.reservation: _money(r.amount) for r in rows}
+	return {r.reservation: _money(r.amount, _digits(property)) for r in rows}
 
 
 def _kamra_deposits(property: str) -> dict:
@@ -760,7 +770,7 @@ def _kamra_deposits(property: str) -> dict:
 		   WHERE f.property = %s AND fp.reference LIKE %s
 		   GROUP BY f.reservation""",
 		(property, DEPOSIT_REF + "%"), as_dict=True)
-	return {r.reservation: _money(r.amount) for r in rows}
+	return {r.reservation: _money(r.amount, _digits(property)) for r in rows}
 
 
 def _kamra_ar(property: str) -> dict:
@@ -774,7 +784,7 @@ def _kamra_ar(property: str) -> dict:
 			   WHERE r.property = %s AND r.idempotency_key LIKE %s
 			   GROUP BY r.idempotency_key, r.company""",
 			(property, AR_KEY + "%"), as_dict=True):
-		out[r.k] = (r.company, _money(r.amount))
+		out[r.k] = (r.company, _money(r.amount, _digits(property)))
 	for r in frappe.db.sql(
 			"""SELECT c.reference AS k, a.company, SUM(c.credit) AS amount
 			   FROM `tabCity Ledger Entry` c
@@ -782,30 +792,33 @@ def _kamra_ar(property: str) -> dict:
 			   WHERE c.property = %s AND c.kind = 'Payment' AND c.reference LIKE %s
 			   GROUP BY c.reference, a.company""",
 			(property, AR_KEY + "%"), as_dict=True):
-		out[r.k] = (r.company, -_money(r.amount))
+		out[r.k] = (r.company, -_money(r.amount, _digits(property)))
 	return out
 
 
 def _compare(cat: str, label: str, file_map: dict, kamra_map: dict,
-             name_of) -> dict:
+             name_of, property: str | None = None) -> dict:
 	"""file_map / kamra_map: key -> amount."""
+	from kamra.localization import amount_text
+	digits = _digits(property)
 	problems = []
 	for k, amt in file_map.items():
 		if k not in kamra_map:
-			problems.append(f"{name_of(k)}: {amt:,.2f} in the file, not in Kamra")
-		elif not _same(kamra_map[k], amt):
-			problems.append(f"{name_of(k)}: file {amt:,.2f}, "
-			                f"Kamra {kamra_map[k]:,.2f}")
+			problems.append(f"{name_of(k)}: {amount_text(property, amt)} in the file, not in Kamra")
+		elif not _same(kamra_map[k], amt, digits):
+			problems.append(f"{name_of(k)}: file {amount_text(property, amt)}, "
+			                f"Kamra {amount_text(property, kamra_map[k])}")
 	for k, amt in kamra_map.items():
 		if k not in file_map:
-			problems.append(f"{name_of(k)}: {amt:,.2f} in Kamra, not in the file")
-	ft, kt = _money(sum(file_map.values())), _money(sum(kamra_map.values()))
+			problems.append(f"{name_of(k)}: {amount_text(property, amt)} in Kamra, not in the file")
+	ft = _money(sum(file_map.values()), digits)
+	kt = _money(sum(kamra_map.values()), digits)
 	return {
 		"category": cat, "label": label,
 		"file_count": len(file_map), "file_total": ft,
 		"kamra_count": len(kamra_map), "kamra_total": kt,
 		"matched": not problems and len(file_map) == len(kamra_map)
-		           and _same(ft, kt),
+		           and _same(ft, kt, digits),
 		"problems": problems[:50],
 	}
 
@@ -823,7 +836,9 @@ def reconcile(property: str, opening_csv: str | None = None,
 	"""Counts and totals in each go-live file against what is now in Kamra,
 	per category. `ready` is true only when every category matches and no
 	row of any file was left out - the gate before the hotel goes live."""
+	from kamra.localization import amount_text
 	categories, blockers = [], []
+	d = _digits(property)
 
 	if bookings_csv and bookings_csv.strip():
 		from kamra.migrate import _normalize, import_key
@@ -847,7 +862,7 @@ def reconcile(property: str, opening_csv: str | None = None,
 			"matched": not problems, "problems": problems[:50]})
 
 	if companies_csv and companies_csv.strip():
-		_h, _m, rows, issues = _normalize_companies(companies_csv)
+		_h, _m, rows, issues = _normalize_companies(companies_csv, property)
 		problems, found = [], 0
 		for r in rows:
 			name = _find_company(r["company_name"])
@@ -863,9 +878,9 @@ def reconcile(property: str, opening_csv: str | None = None,
 				acc = _account(property, name)
 				limit = frappe.db.get_value("City Ledger Account", acc,
 				                            "credit_limit") if acc else None
-				if acc is None or not _same(limit, r["credit_limit"]):
+				if acc is None or not _same(limit, r["credit_limit"], d):
 					problems.append(f"{name}: credit limit "
-					                f"{r['credit_limit']:,.2f} not set")
+					                f"{amount_text(property, r['credit_limit'])} not set")
 				terms = frappe.db.get_value(
 					"City Ledger Account", acc,
 					["credit_days", "use_default_credit_days"],
@@ -880,7 +895,7 @@ def reconcile(property: str, opening_csv: str | None = None,
 		categories.append({
 			"category": "companies", "label": "Companies",
 			"file_count": len(rows) + len(issues),
-			"file_total": _money(sum(r["credit_limit"] for r in rows)),
+			"file_total": _money(sum(r["credit_limit"] for r in rows), d),
 			"kamra_count": found, "kamra_total": None,
 			"matched": not problems, "problems": problems[:50]})
 
@@ -891,10 +906,10 @@ def reconcile(property: str, opening_csv: str | None = None,
 			        if i["category"] == cat}
 		categories.append(_compare("in_house", LABELS["in_house"],
 		                           by("in_house"), _kamra_in_house(property),
-		                           _guest))
+		                           _guest, property))
 		categories.append(_compare("deposit", LABELS["deposit"],
 		                           by("deposit"), _kamra_deposits(property),
-		                           _guest))
+		                           _guest, property))
 		ar_file = {i["key"]: i for i in items if i["category"] == "ar"}
 		kamra_ar = _kamra_ar(property)
 		names = {**{k: v[0] for k, v in kamra_ar.items()},
@@ -903,7 +918,7 @@ def reconcile(property: str, opening_csv: str | None = None,
 		ar = _compare("ar", LABELS["ar"],
 		              {k: i["amount"] for k, i in ar_file.items()},
 		              {k: v[1] for k, v in kamra_ar.items()},
-		              lambda k: names.get(k, k))
+		              lambda k: names.get(k, k), property)
 		# the per-company view a finance team ties to the old AR report
 		companies: dict = {}
 		for i in ar_file.values():
@@ -915,12 +930,12 @@ def reconcile(property: str, opening_csv: str | None = None,
 			                               "file": 0.0, "kamra": 0.0})
 			companies[company]["kamra"] += amt
 		ar["by_company"] = [{
-			**c, "file": _money(c["file"]), "kamra": _money(c["kamra"]),
+			**c, "file": _money(c["file"], d), "kamra": _money(c["kamra"], d),
 			"balance": _money(frappe.db.sql(
 				"""SELECT COALESCE(SUM(debit - credit), 0)
 				   FROM `tabCity Ledger Entry` WHERE account = %s""",
-				_account(property, c["company"]) or "")[0][0]),
-			"matched": _same(c["file"], c["kamra"]),
+				_account(property, c["company"]) or "")[0][0], d),
+			"matched": _same(c["file"], c["kamra"], d),
 		} for c in sorted(companies.values(), key=lambda c: c["company"])]
 		categories.append(ar)
 		if issues:

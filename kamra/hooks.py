@@ -54,7 +54,9 @@ scheduler_events = {
 		              "kamra.statements.run_payment_reminders",
 		              "kamra.guest_outreach.run_guest_outreach",
 		              # recreation members whose membership ends soon (#877)
-		              "kamra.recreation.send_expiry_notices"],
+		              "kamra.recreation.send_expiry_notices",
+		              # room enquiries whose arrival date has passed
+		              "kamra.enquiries.expire_past_enquiries"],
 		# every 15 min - escalate overdue housekeeping tasks up the ladder;
 		# also release expired Held / Pending Payment reservations (ADR-006)
 		# and, past the property's release time, today's non-guaranteed
@@ -113,7 +115,10 @@ scheduler_events = {
 		"35 5 * * *": ["kamra.telemetry.send_heartbeat"],
 		# every minute - outbound webhook retries that are due (backoff), and
 		# the ARI outbox: what waited for its batch window, pause or retry
+		# room checks still ringing housekeeping phones (off unless a property
+		# turns it on; a scheduler_tick_interval of 60 makes "every minute" true)
 		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes",
+		              "kamra.room_alerts.ring_due",
 		              # wake-up calls that are due, at each property's clock (kamra.pbx)
 		              "kamra.pbx.run_due_wakeups"],
 		# every 5 min - unacknowledged OTA bookings, in case a webhook was lost
@@ -326,7 +331,7 @@ _PROPERTY_SCOPED = (
 	"Petty Cash Voucher", "POS Order", "POS Outlet", "POS Refund", "POS Table Reservation",
 	"Print Job",
 	"Proforma Folio", "Property Setting", "Rate Guardrail", "Rate Plan", "Rate Restriction",
-	"Recreation Booking", "Recreation Customer", "Recreation Facility",
+	"Recreation Booking", "Recreation Customer", "Recreation Facility", "Room Enquiry",
 	"Recreation Membership", "Recreation Plan", "Recreation Therapist",
 	"Recreation Treatment", "Recreation Visit",
 	"Reservation",
@@ -369,7 +374,7 @@ doc_events = {
 		"after_insert": "kamra.realtime.notify",
 		"on_trash": "kamra.realtime.notify",
 	}
-	for doctype in ("Reservation", "Folio", "Room", "Housekeeping Task",
+	for doctype in ("Reservation", "Folio", "Room", "Room Block", "Housekeeping Task",
 	                "Venue Booking", "Group Booking", "POS Order",
 	                "Service Ticket", "Laundry Order", "Agent Action Log",
 	                "Phone Extension", "Wake-up Call", "Phone Call", "Phone Emergency Call")
@@ -406,6 +411,12 @@ for _event, _fn in (("on_update", "end_sessions_if_disabled"), ("on_trash", "end
 del _user, _event, _fn, _current
 # a masked guest phone or email saved back keeps the stored one
 doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
+# a phone signed up for alerts must not stop its user being deleted
+# (added to the User hooks, never assigned: the session guard lives there too)
+_user = doc_events.setdefault("User", {})
+_current = _user.get("on_trash") or []
+_user["on_trash"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.push.forget_user"]
+del _user, _current
 
 # A reservation booked/modified/cancelled moves availability, so fan the new
 # numbers out to the channel manager (Pipeline 1). Runs alongside the realtime
@@ -417,11 +428,14 @@ doc_events["Reservation"] = {
 	"after_insert": ["kamra.realtime.notify",
 	                 "kamra.channel_manager.on_reservation_change",
 	                 "kamra.webhooks.on_reservation_insert",
-	                 "kamra.notifications.on_reservation_insert"],
+	                 "kamra.notifications.on_reservation_insert",
+	                 # an open enquiry for the room it took: Room given away
+	                 "kamra.enquiries.on_reservation_change"],
 	"on_update": ["kamra.realtime.notify",
 	              "kamra.channel_manager.on_reservation_change",
 	              "kamra.webhooks.on_reservation_update",
 	              "kamra.notifications.on_reservation_update",
+	              "kamra.enquiries.on_reservation_change",
 	              # a stay arriving, leaving or moving reaches the room's phone (kamra.pbx)
 	              "kamra.pbx.on_reservation_update"],
 	"on_trash": "kamra.realtime.notify",

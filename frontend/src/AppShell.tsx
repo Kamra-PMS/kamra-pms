@@ -80,6 +80,10 @@ export interface BookingInitial {
   adults?: number
   children?: number
   walkIn?: boolean
+  /** nights asked for (an enquiry being booked) */
+  nights?: number
+  /** booking this Room Enquiry: linked to the booking once it is saved */
+  enquiry?: string
 }
 
 export interface ShellContext {
