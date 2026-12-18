@@ -26,6 +26,29 @@ export type AgentCard =
       total?: number
       deposit?: number
     }
+  /** A money or booking change the agent proposed (kamra.assistant.CONFIRM_TOOLS):
+   *  nothing runs until the user presses Confirm. */
+  | {
+      type: "confirm"
+      token: string
+      tool: string
+      args: Record<string, unknown>
+      /** saved with the conversation, so a reload shows it instead of the button */
+      outcome?: "done" | "cancelled"
+      result?: string
+    }
+
+export type ConfirmOutcome = { token: string; outcome: "done" | "cancelled"; result?: string }
+
+/** One line a person (and the model, in later turns) can read from a tool result. */
+export function resultText(result: unknown): string {
+  if (!result || typeof result !== "object") return String(result ?? "")
+  const r = result as Record<string, unknown>
+  const keys = ["message", "reservation", "name", "folio", "status", "amount_text", "amount",
+    "balance_due_text", "balance_due"]
+  const parts = keys.filter((k) => r[k] != null && typeof r[k] !== "object").map((k) => `${k}: ${r[k]}`)
+  return (parts.length ? parts.join(", ") : JSON.stringify(result)).slice(0, 300)
+}
 
 const money = (n: number) =>
   `${cur()}${Number(n || 0).toLocaleString(moneyLocale(), { maximumFractionDigits: 0 })}`
@@ -259,13 +282,86 @@ function QuoteCard({ card }: { card: Extract<AgentCard, { type: "quote" }> }) {
   )
 }
 
-export default function AgentCards({ cards }: { cards: AgentCard[] }) {
+/** The agent's proposed action, shown as it will run. Confirm sends only the
+ *  server's one-time token; the tool and arguments were fixed when it was issued. */
+function ConfirmCard({ card, onOutcome }: {
+  card: Extract<AgentCard, { type: "confirm" }>
+  onOutcome?: (o: ConfirmOutcome) => void
+}) {
+  const { t } = useT()
+  const [state, setState] = useState<"ready" | "busy" | "done" | "cancelled">(card.outcome ?? "ready")
+  const [result, setResult] = useState(card.result ?? "")
+  const [error, setError] = useState<string | null>(null)
+
+  async function confirm() {
+    setState("busy")
+    setError(null)
+    try {
+      const res = await call<{ result: unknown; already_done?: boolean }>(
+        "kamra.assistant.confirm_action", { token: card.token })
+      const text = (res.already_done ? translate("Already done earlier") + " - " : "") + resultText(res.result)
+      setResult(text)
+      setState("done")
+      onOutcome?.({ token: card.token, outcome: "done", result: text })
+    } catch (e) {
+      setError(serverError(e))
+      setState("ready")
+    }
+  }
+
+  function cancel() {
+    setState("cancelled")
+    onOutcome?.({ token: card.token, outcome: "cancelled" })
+  }
+
+  return (
+    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 shadow-sm">
+      <div className="text-sm font-semibold text-zinc-900">{card.tool.replace(/_/g, " ")}</div>
+      <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-zinc-600">
+        {Object.entries(card.args || {}).map(([k, v]) => (
+          <div key={k} className="contents">
+            <dt className="text-zinc-500">{k.replace(/_/g, " ")}</dt>
+            <dd className="break-words font-medium text-zinc-800">
+              {typeof v === "object" ? JSON.stringify(v) : String(v)}
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {error && <p className="mt-2 text-xs text-rose-700">{translate(error)}</p>}
+      <div className="mt-3 flex flex-wrap items-center gap-1.5">
+        {state === "done" ? (
+          <span className="text-xs font-medium text-emerald-700">
+            {t("Done")}{result ? `: ${result}` : ""}
+          </span>
+        ) : state === "cancelled" ? (
+          <span className="text-xs text-zinc-500">{t("Not done")}</span>
+        ) : (
+          <>
+            <Button className="px-2.5 py-1 text-xs" disabled={state === "busy"} onClick={confirm}>
+              {t("Confirm")}
+            </Button>
+            <Button variant="ghost" className="px-2.5 py-1 text-xs" disabled={state === "busy"} onClick={cancel}>
+              {t("Cancel")}
+            </Button>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+export default function AgentCards({ cards, onOutcome }: {
+  cards: AgentCard[]
+  onOutcome?: (o: ConfirmOutcome) => void
+}) {
   if (!cards.length) return null
   return (
     <div className="grid gap-2">
       {cards.map((c, i) =>
         c.type === "stay" ? (
           <StayCard key={c.reservation} reservation={c.reservation} />
+        ) : c.type === "confirm" ? (
+          <ConfirmCard key={c.token} card={c} onOutcome={onOutcome} />
         ) : (
           <QuoteCard key={`q${i}`} card={c} />
         ),

@@ -4,6 +4,10 @@ from frappe.model.document import Document
 
 class ChannelProviderConnection(Document):
 	def validate(self):
+		if self.outbound_send_url and (self.is_new() or self.has_value_changed("outbound_send_url")):
+			# messages and the stored credentials are posted there: public https only
+			from kamra.webhooks import validate_target_url
+			self.outbound_send_url = validate_target_url(self.outbound_send_url)
 		# Enforce one active connection per (property, channel). Two live voice
 		# lines on the same property would confuse inbound routing.
 		if self.active:

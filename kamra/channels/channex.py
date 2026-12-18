@@ -58,10 +58,12 @@ def _send(conn, method: str, path: str, *, params: dict | None = None,
 	else; a timeout or a dropped connection is ChannexError(0, ...)."""
 	import requests
 
+	from kamra.webhooks import safe_request
+
 	key = conn.get_password("api_key", raise_exception=False)
 	base = (conn.endpoint or DEFAULT_ENDPOINT).rstrip("/")
 	try:
-		res = requests.request(
+		res = safe_request(
 			method, f"{base}/{path}", params=params, json=payload,
 			headers={"user-api-key": key or ""}, timeout=20)
 	except (requests.Timeout, requests.ConnectionError) as exc:

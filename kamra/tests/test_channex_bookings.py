@@ -1,5 +1,5 @@
 """Channex bookings (#813): the webhook only names a revision, so Kamra reads
-the feed, saves, then acknowledges. Channex is faked at requests.request."""
+the feed, saves, then acknowledges. Channex is faked at webhooks.safe_request."""
 
 from unittest.mock import patch
 
@@ -88,7 +88,7 @@ class ChannexBookingsTestCase(IntegrationTestCase):
 		def worker_rollback(*args, **kwargs):
 			return rollback(*args, **kwargs) if args or kwargs else rollback(save_point=sp)
 
-		with patch("requests.request", self.api), \
+		with patch("kamra.webhooks.safe_request", self.api), \
 		     patch.object(frappe.db, "commit", side_effect=commit), \
 		     patch.object(frappe.db, "rollback", side_effect=worker_rollback):
 			cm.pull_bookings(self.conn.name)

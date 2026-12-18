@@ -20,7 +20,7 @@ def push_ari(conn, snapshot) -> tuple[bool, str]:
 		return False, ("STAAH partner credentials pending - join their "
 		               "connectivity partner program, then set the API key "
 		               "and endpoint on this connection.")
-	import requests
+	from kamra.webhooks import safe_post
 
 	# SU API: one XML document per room/rate with date-range updates
 	key = conn.get_password("api_key", raise_exception=False)
@@ -36,7 +36,7 @@ def push_ari(conn, snapshot) -> tuple[bool, str]:
 	xml = ("<?xml version=\"1.0\"?><AvailRateUpdateRQ>"
 	       + "".join(parts) + "</AvailRateUpdateRQ>")
 	try:
-		res = requests.post(
+		res = safe_post(
 			conn.endpoint or DEFAULT_ENDPOINT, data=xml,
 			headers={"Content-Type": "application/xml",
 			         "Authorization": f"Bearer {key or ''}"}, timeout=25)
