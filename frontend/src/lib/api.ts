@@ -159,7 +159,17 @@ export async function login(usr: string, pwd: string) {
   announceSessionChange()
 }
 
+/** A signed-out phone must stop ringing (kamra.push). Never blocks sign out. */
+async function stopPhoneAlerts() {
+  const reg = await navigator.serviceWorker?.getRegistration("/kamra")
+  const sub = await reg?.pushManager?.getSubscription()
+  if (!sub) return
+  await call("kamra.push.unsubscribe", { endpoint: sub.endpoint }).catch(() => undefined)
+  await sub.unsubscribe()
+}
+
 export async function logout() {
+  await stopPhoneAlerts().catch(() => undefined)
   await doFetch("/api/method/logout", { method: "POST" })
   const store = offlineStore()
   if (store) offline.clearAll(store)

@@ -4906,6 +4906,49 @@ def t_room_check_before_checkout():
 		frappe.clear_cache()
 
 
+@check("room check: a switched-on phone is alerted at once, and no more once someone takes the room")
+def t_room_check_alerts():
+	import base64
+	from unittest.mock import patch
+
+	from cryptography.hazmat.primitives.asymmetric import ec
+	from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+	from kamra import api, push, room_alerts
+	from kamra import room_assets as ra
+	from kamra.settings import save_settings
+	res = _res(_guest("Eval Room Alert", "+91 70000 00989"), "2036-11-20", "2036-11-22", ROOM)
+	res.status = "Checked In"
+	res.save(ignore_permissions=True)
+	frappe.db.savepoint("room_alerts")
+	try:
+		ra.save_asset_item(res.property, "Eval Alert Towel", "Bathroom", quantity=2, rooms=[res.room])
+		save_settings(res.property, "housekeeping",
+		              {"hk_room_check_before_checkout": 1, "hk_room_check_alerts": 1})
+		frappe.db.delete(push.DOCTYPE)
+		key = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+			Encoding.X962, PublicFormat.UncompressedPoint)
+		text = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+		push.subscribe("https://fcm.googleapis.com/fcm/send/eval", text(key), text(b"0123456789abcdef"))
+		posted = []
+
+		def run_now(method, **kw):
+			if method == "kamra.room_alerts.ring":
+				room_alerts.ring(**{k: v for k, v in kw.items() if k in ("task", "skip_gap")})
+
+		with patch.object(push, "_post", lambda url, data, headers: posted.append(url) or 201), \
+				patch.object(frappe, "enqueue", run_now):
+			task = ra.request_room_check(res.name)["task"]
+			assert len(posted) == 1, posted
+			api.hk_claim_task(task)
+			frappe.db.set_value("Housekeeping Task", task, "last_alert_at", None, update_modified=False)
+			room_alerts.ring(task)
+			assert len(posted) == 1, "a taken room must not ring"
+	finally:
+		frappe.db.rollback(save_point="room_alerts")
+		frappe.clear_cache()
+
+
 @check("checkout: the last room of a group can't leave while the group bill is owed, whatever an agent says; paid, it can")
 def t_group_bill_blocks_last_checkout():
 	from kamra import api
@@ -14485,7 +14528,7 @@ def execute():
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld,
-		           t_capacity_roomless_stays, t_room_check_before_checkout,
+		           t_capacity_roomless_stays, t_room_check_before_checkout, t_room_check_alerts,
 		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,

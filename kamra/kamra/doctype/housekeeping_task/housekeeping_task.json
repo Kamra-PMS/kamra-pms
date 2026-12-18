@@ -26,7 +26,10 @@
   "clean_task",
   "inspection_result",
   "fail_reason",
-  "checklist_done"
+  "checklist_done",
+  "alerts_sent",
+  "last_alert_at",
+  "alerts_unanswered"
  ],
  "fields": [
   {
@@ -163,12 +166,32 @@
    "hidden": 1,
    "label": "Checklist ticked",
    "no_copy": 1
+  },
+  {
+     "fieldname": "alerts_sent",
+     "fieldtype": "Int",
+     "label": "Phone Alerts Sent",
+     "read_only": 1,
+     "default": "0"
+  },
+  {
+     "fieldname": "last_alert_at",
+     "fieldtype": "Datetime",
+     "label": "Last Phone Alert",
+     "read_only": 1
+  },
+  {
+     "fieldname": "alerts_unanswered",
+     "fieldtype": "Check",
+     "label": "Alerts Unanswered",
+     "read_only": 1,
+     "default": "0"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-14 21:00:00.000000",
+ "modified": "2026-12-14 23:50:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Housekeeping Task",
