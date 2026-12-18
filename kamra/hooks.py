@@ -449,6 +449,14 @@ for _event in ("after_insert", "on_update"):
 		"kamra.owners.on_room_change"]
 del _room, _event, _current
 
+# a guest email fetched into a property's mailbox is tied to the guest and
+# their stay (kamra.guest_email)
+_comm = doc_events.setdefault("Communication", {})
+_current = _comm.get("before_insert") or []
+_comm["before_insert"] = ([_current] if isinstance(_current, str) else list(_current)) + [
+	"kamra.guest_email.link_inbound"]
+del _comm, _current
+
 # Scheduled Tasks
 # ---------------
 
