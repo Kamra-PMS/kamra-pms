@@ -364,7 +364,7 @@ def connect(app_url: str, scopes: str | list, properties: str | list) -> dict:
 		frappe.throw(_("{0} is already connected. Disconnect it first.").format(m.name))
 
 	# the secret is issued once, at pairing; this one is never shown
-	acct = sa.create_service_account(m.name, scopes, properties)
+	acct = sa._create_service_account(m.name, scopes, properties)
 	if m.redirect_uri:
 		_allow_redirect(m.redirect_uri)
 	code = _new_code()
@@ -414,7 +414,7 @@ def disconnect(app_id: str) -> dict:
 	doc = frappe.get_doc("Kamra App", app_id)
 	_assert_within_reach(doc.properties)
 	if doc.service_account:
-		sa.revoke_service_account(doc.service_account)
+		sa._revoke_service_account(doc.service_account)
 	if doc.redirect_uri:
 		_drop_redirect(doc.redirect_uri, doc.name)
 	doc.db_set({"status": "Disconnected", "code_hash": None, "code_expires": None})
