@@ -4052,7 +4052,8 @@ Only items that matter for the modules this property runs.
 
 Every room type's rate for each of the next `days` dates, with what
 moved it. A room type's own days are read with the same functions the
-quote uses; nothing here sets a price.
+quote uses; nothing here sets a price. `rate_plan`: the own nightly
+prices of that plan (one listed in `own_price_plans`) instead.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4061,6 +4062,7 @@ quote uses; nothing here sets a price.
 | `days` | no | `14` |
 | `adults` | no | `2` |
 | `children` | no | `0` |
+| `rate_plan` | no | `None` |
 
 ### `kamra.rates.rate_options`
 
@@ -4093,7 +4095,9 @@ Percent season, taken from its BAR. At most 400 nights, from the business
 date up to 500 days ahead, inside the Rate Guardrails (and, for a price, the
 hurdle minimum). Every night is checked before any is written. `applies`
 says whether that season is the one pricing the night: a hotel season of the
-same room type with a higher priority still wins.
+same room type with a higher priority still wins. `rate_plan`: a plan
+that keeps its own nightly prices; the price is that plan's, not the room
+type's.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4101,19 +4105,21 @@ same room type with a higher priority still wins.
 | `nights` | yes |  |
 | `price` | no | `None` |
 | `percent` | no | `None` |
+| `rate_plan` | no | `None` |
 
 ### `kamra.rates.clear_night_prices`
 
 **POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
 
 Take nights back to what the room type's price and the hotel's own
-seasons say: removes the Seasons set_night_prices made, and only those.
-`cleared` counts the nights.
+seasons say: removes the Seasons set_night_prices made, and only those
+(of `rate_plan`'s own prices when given). `cleared` counts the nights.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
 | `nights` | yes |  |
+| `rate_plan` | no | `None` |
 
 ### `kamra.rates.bulk_update`
 
