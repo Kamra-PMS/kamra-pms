@@ -8031,5 +8031,6 @@
   "Sign in with {name}": "{name} ಮೂಲಕ ಸೈನ್ ಇನ್ ಮಾಡಿ",
   "Password sign-in is turned off on this site.": "ಈ ಸೈಟ್‌ನಲ್ಲಿ ಪಾಸ್‌ವರ್ಡ್ ಸೈನ್ ಇನ್ ಆಫ್ ಆಗಿದೆ.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "ಪಾಸ್‌ವರ್ಡ್ ಸೈನ್ ಇನ್ ಆಫ್ ಆಗಿದೆ ಮತ್ತು ಬೇರೆ ಯಾವುದೇ ವಿಧಾನ ಹೊಂದಿಸಿಲ್ಲ. ನಿಮ್ಮ ನಿರ್ವಾಹಕರನ್ನು ಕೇಳಿ.",
-  "Other ways to sign in": "ಸೈನ್ ಇನ್ ಮಾಡುವ ಇತರ ವಿಧಾನಗಳು"
+  "Other ways to sign in": "ಸೈನ್ ಇನ್ ಮಾಡುವ ಇತರ ವಿಧಾನಗಳು",
+  "Two-step verification is done by your provider, not by Kamra.": "ಎರಡು ಹಂತದ ಪರಿಶೀಲನೆಯನ್ನು ನಿಮ್ಮ ಪ್ರೊವೈಡರ್ ಮಾಡುತ್ತಾರೆ, Kamra ಅಲ್ಲ."
 }

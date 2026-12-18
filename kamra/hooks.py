@@ -410,6 +410,11 @@ _user = doc_events.setdefault("User", {})
 _current = _user.get("on_trash") or []
 _user["on_trash"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.push.forget_user"]
 del _user, _current
+# a sign-in key never lets a stranger make an account (added, never assigned)
+_key = doc_events.setdefault("Social Login Key", {})
+_current = _key.get("validate") or []
+_key["validate"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.sso.no_sign_ups"]
+del _key, _current
 
 # A reservation booked/modified/cancelled moves availability, so fan the new
 # numbers out to the channel manager (Pipeline 1). Runs alongside the realtime
@@ -520,6 +525,11 @@ override_whitelisted_methods = {
 	"frappe.core.doctype.file.file.zip_files": "kamra.authz.zip_files",
 	"frappe.core.doctype.user.user.update_password": "kamra.sso.update_password",
 	"frappe.core.doctype.user.user.reset_password": "kamra.sso.reset_password",
+	# the way back from a sign-in provider: each held to Kamra's rules (kamra.sso)
+	**{f"frappe.integrations.oauth2_logins.{_name}": f"kamra.sso.{_name}"
+	   for _name in ("login_via_google", "login_via_github", "login_via_facebook",
+	                 "login_via_frappe", "login_via_office365", "login_via_salesforce",
+	                 "login_via_fairlogin", "login_via_keycloak", "custom")},
 }
 #
 # each overriding function accepts a `data` argument;

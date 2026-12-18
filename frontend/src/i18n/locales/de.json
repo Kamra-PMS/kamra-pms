@@ -7920,5 +7920,6 @@
   "Sign in with {name}": "Mit {name} anmelden",
   "Password sign-in is turned off on this site.": "Die Anmeldung mit Passwort ist auf dieser Website deaktiviert.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Die Anmeldung mit Passwort ist deaktiviert und kein anderer Anmeldeweg ist eingerichtet. Wenden Sie sich an Ihren Administrator.",
-  "Other ways to sign in": "Andere Anmeldemöglichkeiten"
+  "Other ways to sign in": "Andere Anmeldemöglichkeiten",
+  "Two-step verification is done by your provider, not by Kamra.": "Die Bestätigung in zwei Schritten übernimmt Ihr Anbieter, nicht Kamra."
 }

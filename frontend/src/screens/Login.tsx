@@ -252,6 +252,11 @@ export default function Login(props: {
               {t("Sign in with {name}", { name: p.label })}
             </a>
           ))}
+          {signIn.providers.length > 0 && (
+            <p className="text-center text-xs text-[#6f7a71]">
+              {t("Two-step verification is done by your provider, not by Kamra.")}
+            </p>
+          )}
           {signIn.providers.length > 0 && signIn.password_login && (
             <div className="flex items-center gap-3 text-xs text-[#6f7a71]">
               <span className="h-px flex-1 bg-[#E2E8F0]" />

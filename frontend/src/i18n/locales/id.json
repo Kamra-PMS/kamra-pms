@@ -8325,5 +8325,6 @@
   "Sign in with {name}": "Masuk dengan {name}",
   "Password sign-in is turned off on this site.": "Masuk dengan kata sandi dimatikan di situs ini.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Masuk dengan kata sandi dimatikan dan belum ada cara masuk lain yang diatur. Hubungi administrator Anda.",
-  "Other ways to sign in": "Cara masuk lainnya"
+  "Other ways to sign in": "Cara masuk lainnya",
+  "Two-step verification is done by your provider, not by Kamra.": "Verifikasi dua langkah dilakukan oleh penyedia Anda, bukan oleh Kamra."
 }

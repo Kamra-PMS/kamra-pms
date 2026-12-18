@@ -7972,5 +7972,6 @@
   "Sign in with {name}": "Entrar com {name}",
   "Password sign-in is turned off on this site.": "A entrada com senha está desativada neste site.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "A entrada com senha está desativada e não há outra forma de entrar configurada. Fale com o seu administrador.",
-  "Other ways to sign in": "Outras formas de entrar"
+  "Other ways to sign in": "Outras formas de entrar",
+  "Two-step verification is done by your provider, not by Kamra.": "A verificação em duas etapas é feita pelo seu provedor, não pelo Kamra."
 }

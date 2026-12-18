@@ -1779,5 +1779,6 @@
   "Sign in with {name}": "Mag-sign in gamit ang {name}",
   "Password sign-in is turned off on this site.": "Naka-off sa site na ito ang pag-sign in gamit ang password.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Naka-off ang pag-sign in gamit ang password at walang ibang paraan ng pag-sign in na naka-set up. Magtanong sa iyong administrator.",
-  "Other ways to sign in": "Iba pang paraan ng pag-sign in"
+  "Other ways to sign in": "Iba pang paraan ng pag-sign in",
+  "Two-step verification is done by your provider, not by Kamra.": "Ang two-step verification ay ginagawa ng iyong provider, hindi ng Kamra."
 }

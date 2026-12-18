@@ -8098,5 +8098,6 @@
   "Sign in with {name}": "เข้าสู่ระบบด้วย {name}",
   "Password sign-in is turned off on this site.": "ไซต์นี้ปิดการเข้าสู่ระบบด้วยรหัสผ่านแล้ว",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "ปิดการเข้าสู่ระบบด้วยรหัสผ่านแล้ว และยังไม่ได้ตั้งค่าวิธีอื่น โปรดติดต่อผู้ดูแลระบบ",
-  "Other ways to sign in": "วิธีเข้าสู่ระบบอื่น"
+  "Other ways to sign in": "วิธีเข้าสู่ระบบอื่น",
+  "Two-step verification is done by your provider, not by Kamra.": "การยืนยันตัวตนสองขั้นตอนทำโดยผู้ให้บริการของคุณ ไม่ใช่ Kamra"
 }

@@ -7934,5 +7934,6 @@
   "Sign in with {name}": "تسجيل الدخول باستخدام {name}",
   "Password sign-in is turned off on this site.": "تسجيل الدخول بكلمة المرور متوقف على هذا الموقع.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "تسجيل الدخول بكلمة المرور متوقف ولم تُعدّ طريقة أخرى للدخول. راجع مسؤول النظام.",
-  "Other ways to sign in": "طرق أخرى لتسجيل الدخول"
+  "Other ways to sign in": "طرق أخرى لتسجيل الدخول",
+  "Two-step verification is done by your provider, not by Kamra.": "التحقق بخطوتين يتم لدى مزوّد تسجيل الدخول لديك، وليس في Kamra."
 }

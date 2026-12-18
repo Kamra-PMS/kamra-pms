@@ -15,6 +15,18 @@ whoever runs the site: you need the **System Manager** role.
 - Roles and properties still come from **Settings → Staff & access**. The
   provider does not set them.
 
+Kamra lets a person in only when all of these hold:
+
+- They started the sign-in with a button on Kamra's own sign-in screen, in
+  the same browser. A link made by someone else, or a sign-in that took more
+  than ten minutes, is refused. This also means the provider buttons on
+  Frappe's own `/login` page do not work.
+- The provider says the email address is confirmed. A Microsoft key has no
+  such claim, so Kamra checks that the person is in the tenant named in the
+  key instead.
+- A Kamra account with that email address already exists. Signing in never
+  makes an account, whatever **Sign ups** says on the key.
+
 ## Before you start
 
 1. Add each person on **Settings → Staff & access**, with the email address
@@ -23,15 +35,18 @@ whoever runs the site: you need the **System Manager** role.
 3. Only connect a provider that proves people own their email address, such
    as your company's own directory or Google. Accounts are matched by email
    alone, so a provider that lets people type any address would let a
-   stranger in as one of your staff.
+   stranger in as one of your staff. Kamra refuses a sign-in when the
+   provider does not say the address is confirmed (`email_verified` or
+   `verified_email`). A provider that never says it, such as another Frappe
+   site used as the provider, cannot be used.
 
 ## Connect a provider
 
 1. In Frappe Desk, open **Social Login Key** and add one.
 2. Choose the **Social Login Provider** and fill in the values below.
 3. Paste the **Client ID** and **Client Secret** that the provider gave you.
-4. Open **Configuration** and set **Sign ups** to **Deny**, so only people
-   who already have an account can get in.
+4. Open **Configuration**. **Sign ups** is always saved as **Deny**: only
+   people who already have an account can get in.
 5. Tick **Enable Social Login** and save.
 6. At the provider, register the redirect address: your site address
    followed by the **Redirect URL** in the key.
@@ -72,6 +87,12 @@ it. Register a single-tenant app at Microsoft, then fill in:
 | API Endpoint | `https://graph.microsoft.com/oidc/userinfo` |
 | Redirect URL | `/api/method/frappe.integrations.oauth2_logins.custom/microsoft` |
 | Auth URL Data | `{"response_type": "code", "scope": "openid email profile"}` |
+
+Replace `YOUR-TENANT-ID` with the **Directory (tenant) ID** from the app's
+overview page at Microsoft. Kamra does not offer a Microsoft key whose
+addresses say `common`, `organizations` or `consumers` instead: those let
+people from any company, or with a personal account, sign in. Each sign-in
+must also come from your tenant.
 
 Each person needs an email address on their Microsoft account.
 
@@ -139,8 +160,10 @@ ways to sign in**, which opens Frappe's `/login` page.
 
 ## Good to know
 
-- Kamra does not ask for its own two-factor code after a provider sign-in.
-  Turn on two-step verification at the provider.
+- Kamra does not ask for its own two-factor code after a provider sign-in,
+  even where two-factor sign-in is turned on for the site. The provider's own
+  checks apply instead, so turn on two-step verification at the provider.
+  The sign-in screen says so under the provider buttons.
 - Switching someone off at the provider stops new sign-ins through it. It
   does not end a session that is already open. Switch them off on
   **Settings → Staff & access** too: that signs them out and stops their
@@ -152,8 +175,16 @@ ways to sign in**, which opens Frappe's `/login` page.
   provider: check the **Client Secret** first. Microsoft shows a **Secret
   ID** and a **Value** side by side, and only the **Value** works. The Value
   is shown once, so if you did not copy it, create a new secret.
-- **Signup is Disabled:** no staff member has the email the provider sent
-  back. Add that email on **Settings → Staff & access**.
+- **No Kamra account matches this email address:** no staff member has the
+  email the provider sent back. Add that email on **Settings → Staff &
+  access**.
+- **Your sign-in provider has not confirmed this email address:** the
+  provider did not say the address is confirmed. Confirm it there, or use a
+  provider that does.
+- **This sign-in was not started in this browser:** the person came back from
+  the provider in a different browser, took more than ten minutes, or used
+  the button on Frappe's `/login` page. Start again from Kamra's sign-in
+  screen.
 - **A redirect error at the provider**, such as `redirect_uri_mismatch` at
   Google or `AADSTS50011` at Microsoft: the redirect address you registered
   must match your site address plus the **Redirect URL** exactly, including

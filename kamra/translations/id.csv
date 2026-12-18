@@ -2864,3 +2864,10 @@ The booking source can only be changed before check-in. This booking is {0}.,Sum
 That is already how this booking is recorded.,Booking ini memang sudah tercatat seperti itu.
 Booking source changed from {0} to {1}.,Sumber pemesanan diubah dari {0} menjadi {1}.
 Direct,Langsung
+Sign-in refused,Masuk ditolak
+That sign-in option is not available.,Pilihan masuk itu tidak tersedia.
+"This sign-in was not started in this browser, or it has run out of time. Please start again from Kamra's sign-in screen.","Proses masuk ini tidak dimulai di browser ini, atau waktunya sudah habis. Silakan mulai lagi dari layar masuk Kamra."
+"Your sign-in provider has not confirmed this email address, so Kamra cannot sign you in with it.","Penyedia masuk Anda belum mengonfirmasi alamat email ini, sehingga Kamra tidak bisa memasukkan Anda dengan alamat tersebut."
+This account does not belong to the organization this Kamra site is set up for.,Akun ini bukan bagian dari organisasi yang diatur untuk situs Kamra ini.
+No Kamra account matches this email address. Ask your administrator to add you.,Tidak ada akun Kamra yang cocok dengan alamat email ini. Minta administrator Anda menambahkan Anda.
+Password sign-in is turned off on this site.,Masuk dengan kata sandi dimatikan di situs ini.
