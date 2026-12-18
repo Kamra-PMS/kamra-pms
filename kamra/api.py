@@ -1091,6 +1091,7 @@ def _pack_tax_label(property: str) -> str:
 def _stay_money(res):
 	"""The GRC's money line: what the stay owes and what's been taken -
 	advances and held deposits called out separately."""
+	from kamra.deposit import held_on
 	folio = frappe.db.get_value(
 		"Folio", {"reservation": res.name, "folio_type": "Guest"},
 		["name", "grand_total", "payments_total", "balance"], as_dict=True)
@@ -1108,7 +1109,8 @@ def _stay_money(res):
 		"paid_total": float(folio.payments_total or 0),
 		"balance": float(folio.balance or 0),
 		"advance": ksum("Advance"),
-		"deposit_held": ksum("Security Deposit") + ksum("Refund"),
+		"deposit_held": ksum("Security Deposit") + ksum("Refund") + sum(
+			x.amount for x in held_on(res.name) if x.folio != folio.name),
 		"refunded": -ksum("Refund"),
 	}
 
@@ -2454,7 +2456,8 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
                           ledger: str | None = None,
                           refund_of: str | None = None,
                           idempotency_key: str | None = None,
-                          supervisor: str | None = None):
+                          supervisor: str | None = None,
+                          deposit_reservation: str | None = None):
 	"""The one refund writer (folio row, till, ledger). Not whitelisted:
 	ledger lets a security-deposit refund release the Deposit ledger -
 	callers that pass it have already checked the deposit's balance.
@@ -2494,6 +2497,17 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 				money_text(doc.property, doc.balance)))
 		frappe.throw(_("Only {0} is due back to the guest - can't refund more than that.").format(
 			money_text(doc.property, -float(doc.balance))))
+	# a deposit moved here from a room is that room's, not this bill's to give back
+	if not ledger:
+		from kamra.deposit import kept_on
+		kept = kept_on(doc.name)
+		from kamra.checkout import group_bill_text
+		from kamra.ledger import home_digits
+		# half the smallest unit, so three-decimal currencies give nothing extra
+		slack = 0.5 * 10 ** -max(home_digits(doc.property), 2)
+		if kept and float(amount) > -float(doc.balance or 0) - kept + slack:
+			frappe.throw(_("{0} held on this bill is a security deposit. Give it back "
+			               "from that stay's deposit.").format(group_bill_text(doc.property, kept)))
 	# a security deposit release (ledger set) gives back money held for
 	# this stay; every other cash refund is capped per cashier
 	if mode in ("Cash", "Foreign Cash") and not ledger:
@@ -2541,6 +2555,7 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 		"currency": currency,
 		"refund_of": refund_of,
 		"idempotency_key": idempotency_key,
+		"deposit_reservation": deposit_reservation,
 	})
 	from kamra.folio import _recalculate
 	_recalculate(doc)
@@ -3300,20 +3315,29 @@ def transfer_folio_charge(from_folio: str, charge_row: str, to_folio: str):
 
 @frappe.whitelist()
 @require_perm("Folio", "bill")
-def transfer_folio_charges(from_folio: str, charge_rows, to_folio: str | None = None,
+def transfer_folio_charges(from_folio: str, charge_rows=None, to_folio: str | None = None,
                            to_company: int = 0, to_reservation: str | None = None,
                            reason: str | None = None,
-                           idempotency_key: str | None = None):
-	"""Move charge lines off one open folio, ledger and all. Give one target:
-	to_folio (another folio of the same stay or group), to_company=1 (the
-	stay's Company folio, opened if needed) or to_reservation (the open Guest
-	folio of another in-house stay here; Finance or Hotel Admin, with a
-	reason). A retry with the same idempotency_key returns the first move."""
-	if isinstance(charge_rows, str):
-		charge_rows = frappe.parse_json(charge_rows)
-	charge_rows = list(dict.fromkeys(charge_rows or []))
-	if not charge_rows:
+                           idempotency_key: str | None = None,
+                           payment_rows=None, pin: str | None = None):
+	"""Move charge lines and payments off one open folio, ledger and all. Give
+	one target: to_folio (another folio of the same stay or group), to_company=1
+	(the stay's Company folio, opened if needed) or to_reservation (the open
+	Guest folio of another in-house stay here; Finance or Hotel Admin, with a
+	reason; charge lines only). payment_rows are Folio Payment row names; each
+	takes with it the rows that belong to it, like its refunds. All move or
+	none. A retry with the same idempotency_key returns the first move."""
+	charge_rows, payment_rows = (
+		list(dict.fromkeys((frappe.parse_json(v) if isinstance(v, str) else v) or []))
+		for v in (charge_rows, payment_rows))
+	if not charge_rows and not payment_rows:
 		frappe.throw(_("Pick the charges to move."))
+	if payment_rows:
+		from kamra.credit import _is_agent
+		if _is_agent():
+			frappe.throw(_("An AI agent can't move payments. Ask the front desk."),
+			             frappe.PermissionError)
+		_pin_guard(from_folio, pin)
 	key = (idempotency_key or "").strip() or None
 	frappe.db.get_value("Folio", from_folio, "name", for_update=True)
 	if key:
@@ -3324,6 +3348,8 @@ def transfer_folio_charges(from_folio: str, charge_rows, to_folio: str | None = 
 			        "to_folio": done[0]}
 	if sum((bool(to_folio), bool(cint(to_company)), bool(to_reservation))) != 1:
 		frappe.throw(_("Give one target: to_folio, to_company or to_reservation."))
+	from kamra import payment_moves
+	from kamra.card_surcharge import surcharge_rows
 	from kamra.folio import _assert_same_stay, move_charges, open_company_folio
 	src = frappe.get_doc("Folio", from_folio)
 	new_res = None
@@ -3337,6 +3363,8 @@ def transfer_folio_charges(from_folio: str, charge_rows, to_folio: str | None = 
 			               "change_stay_company first."))
 		dst = frappe.get_doc("Folio", open_company_folio(res))
 	else:
+		if payment_rows:
+			frappe.throw(_("Payments move only between the bills of one stay or group."))
 		if not (set(frappe.get_roles()) & {"Finance", "Hotel Admin", "System Manager"}) \
 				and frappe.session.user != "Administrator":
 			frappe.throw(_("Moving charges to another stay needs Finance or "
@@ -3357,14 +3385,47 @@ def transfer_folio_charges(from_folio: str, charge_rows, to_folio: str | None = 
 			frappe.throw(_("That stay has no open guest folio."))
 		dst = frappe.get_doc("Folio", target)
 		new_res = res.name
+	if key and payment_rows and frappe.db.count("Folio Payment", {
+			"parent": dst.name, "name": ("in", payment_rows)}) == len(payment_rows) \
+			and not any(c.name in charge_rows for c in src.charges):
+		return {"ok": True, "idempotent_replay": 1, "moved": 0, "to_folio": dst.name}
 	if dst.name == src.name:
 		frappe.throw(_("Pick a different folio to move the charges to."))
-	moved = move_charges(src, dst, charge_rows, reservation=new_res, key=key)
+	frappe.db.get_value("Folio", dst.name, "name", for_update=True)
+	payments, moved = [], []
+	# a savepoint: a refused line must not leave the money half moved
+	frappe.db.savepoint("move_bill_items")
+	try:
+		if payment_rows:
+			if "Closed" in (src.status, dst.status):
+				frappe.throw(_("Both folios must be open to move payments."))
+			payments = payment_moves.expand(src, payment_rows)
+			# an overseas card's surcharge line goes with its payment, and the
+			# damage a deposit paid goes with the deposit
+			charge_rows += [c.name for p in payments for c in surcharge_rows(src, p.name)
+			                if c.name not in charge_rows]
+			charge_rows += [c.name for c in payment_moves.damage_lines(src, payments)
+			                if c.name not in charge_rows]
+			payment_moves.move(src, dst, payments)
+			src, dst = (frappe.get_doc("Folio", n) for n in (src.name, dst.name))
+		if charge_rows:
+			moved = move_charges(src, dst, charge_rows, reservation=new_res, key=key,
+			                     with_payments={p.name for p in payments})
+	except Exception:
+		frappe.db.rollback(save_point="move_bill_items")
+		raise
+	from kamra.checkout import group_bill_text
 	from kamra.savings import log_action
-	log_action("transfer_charges", "Folio", dst.name, src.property,
-	           rationale=f"Moved {len(moved)} charges {src.name} → {dst.name}"
+	what = [f"{len(moved)} charges"] if moved else []
+	if payments:
+		total = sum(flt(p.amount) for p in payments)
+		what.append(f"{len(payments)} payments ({group_bill_text(src.property, total)})")
+	log_action("transfer_charges" if moved else "transfer_payments", "Folio", dst.name,
+	           src.property,
+	           rationale=f"Moved {' and '.join(what)} {src.name} → {dst.name}"
 	                     + (f": {reason.strip()}" if (reason or "").strip() else ""))
-	return {"ok": True, "moved": len(moved), "to_folio": dst.name}
+	return {"ok": True, "moved": len(moved), "payments_moved": len(payments),
+	        "to_folio": dst.name}
 
 
 @frappe.whitelist()
@@ -3556,10 +3617,13 @@ _FOLIO_LIST_FIELDS = ["name", "folio_type", "status", "invoice_number",
 
 @frappe.whitelist()
 @require_perm("Folio", "bill")
-def reservation_folios(reservation: str):
+def reservation_folios(reservation: str, group_rooms: int = 0):
 	"""All folios of a stay (guest + splits) with balances - plus the
 	group master folio when the stay belongs to a group, so charges can
-	be moved between a guest's bill and the company's consolidated one."""
+	be moved between a guest's bill and the company's consolidated one.
+	group_rooms=1 adds the open folios of the group's other rooms, each
+	marked other_room with its room_number and guest_name, so the group's
+	bill can send lines and payments to any room."""
 	rows = frappe.get_all(
 		"Folio",
 		filters={"reservation": reservation},
@@ -3583,7 +3647,28 @@ def reservation_folios(reservation: str):
 			r["company"] = stay_company
 		elif r.folio_type == "Group":
 			r["company"] = group_company or stay_company
+	if group and cint(group_rooms):
+		rows += _other_room_folios(group, reservation)
 	return rows
+
+
+def _other_room_folios(group_booking: str, reservation: str) -> list:
+	rooms = {r.name: r for r in frappe.get_all(
+		"Reservation", fields=["name", "guest_name", "room"],
+		filters={"group_booking": group_booking, "name": ("!=", reservation)})}
+	if not rooms:
+		return []
+	numbers = dict(frappe.get_all(
+		"Room", filters={"name": ("in", [r.room for r in rooms.values() if r.room])},
+		fields=["name", "room_number"], as_list=True))
+	rows = frappe.get_all(
+		"Folio", fields=_FOLIO_LIST_FIELDS + ["reservation"],
+		filters={"reservation": ("in", list(rooms)), "status": "Open",
+		         "folio_type": ("!=", "Group")})
+	for r in rows:
+		stay = rooms[r.pop("reservation")]
+		r.update(other_room=1, room_number=numbers.get(stay.room), guest_name=stay.guest_name)
+	return sorted(rows, key=lambda r: (r.room_number or "", r.name))
 
 
 @frappe.whitelist()
@@ -4328,6 +4413,22 @@ def cancel_invoice(folio: str, reason: str, pin: str | None = None):
 	return out
 
 
+def _deposit_labels(doc) -> dict:
+	"""{reservation: "room · guest"} for the deposit lines on this bill that
+	belong to a stay whose own guest bill this isn't."""
+	stays = {p.get("deposit_reservation") for p in doc.payments} - {None, ""}
+	if (doc.folio_type or "Guest") == "Guest":
+		stays.discard(doc.reservation)
+	out = {}
+	for stay in stays:
+		res = frappe.db.get_value("Reservation", stay, ["room", "guest_name"], as_dict=True)
+		if not res:
+			continue
+		number = res.room and frappe.db.get_value("Room", res.room, "room_number")
+		out[stay] = " · ".join(x for x in (number, res.guest_name) if x)
+	return out
+
+
 @frappe.whitelist()
 @require_perm("Folio", "bill")
 def folio_invoice(folio: str):
@@ -4350,7 +4451,10 @@ def folio_invoice(folio: str):
 	  is_alcohol, auto_posted
 	- `payments`: row, posting_date, payment_kind, mode, amount (refunds
 	  negative), reference, currency, fx_amount, exchange_rate,
-	  transaction_code, gl_code, refund_of (the payment a refund is against)
+	  transaction_code, gl_code, refund_of (the payment a refund is against),
+	  move_group (payments sharing one move to another bill together; null
+	  for one that stays), deposit_of (the room and guest a security deposit
+	  line belongs to, when this bill isn't theirs; else null)
 	- `statement`: lines and payments in date order: date, row, kind
 	  (Charge or the payment kind), charge_type, description, reference,
 	  method, transaction_code, gl_code, charges, credits, tax, balance
@@ -4426,8 +4530,13 @@ def folio_invoice(folio: str):
 	# what the tax authority requires ON the bill (ZATCA: QR + Arabic title)
 	statutory = loc.invoice_print_block(
 		pack, "Folio", doc.name, doc.invoice_number) if settled else None
+	from kamra import payment_moves
+	moves_with = payment_moves.groups(doc)
+	deposit_of = _deposit_labels(doc)
 	payments = [{
 		"row": p.name, "posting_date": str(p.posting_date),
+		"move_group": moves_with[p.name],
+		"deposit_of": deposit_of.get(p.get("deposit_reservation")),
 		"payment_kind": p.payment_kind, "mode": p.mode,
 		"amount": p.amount, "reference": p.reference,
 		"currency": p.currency, "fx_amount": p.get("fx_amount"),
@@ -6637,6 +6746,14 @@ def _assert_settled(doc, credit_override_reason: str | None = None,
 		frappe.throw(_("Cannot check out: the guest is owed {0}{1:,.2f}. Issue the "
 		               "refund before departure.").format(symbol, refund),
 		             title=_("Settle before check-out"))
+	from kamra.deposit import held_on
+	for place in held_on(doc.name):
+		if not place.own:
+			from kamra.checkout import group_bill_text
+			frappe.throw(_("Cannot check out: {0} of the security deposit is still held "
+			               "on {1}. Refund it, or keep it for damage, before departure.")
+			             .format(group_bill_text(doc.property, place.amount), place.folio),
+			             title=_("Settle before check-out"))
 	if position["group_bill"] and position["group_bill"]["owed"]:
 		_assert_group_bill_released(doc, position["group_bill"],
 		                            group_bill_override_reason)
@@ -6745,8 +6862,10 @@ def _reverse_check_in_blocker(doc) -> str | None:
 	               or frappe.db.exists("Folio Payment", {"parent": ("in", folios)})):
 		return _("A charge or payment is on the bill: void it, or check the guest out.")
 	# an authorization holds the deposit with no payment on the bill
+	from kamra.deposit import held_on  # money can be on another bill, part used
 	if frappe.db.exists("Security Deposit", {"reservation": doc.name,
-	                                         "status": ("in", ("Collected", "Held"))}):
+	                                         "status": ("in", ("Collected", "Held"))}) \
+			or held_on(doc.name):
 		return _("A security deposit is held for this stay: release or refund it "
 		         "first, or check the guest out.")
 	return None
@@ -11581,9 +11700,15 @@ def pending_deposit_refunds(property: str):
 		if not folio_name:
 			continue
 
+		# the stay's own lines, and its deposit lines wherever they were moved
 		payments = frappe.get_all(
 			"Folio Payment",
-			filters={"parent": folio_name, "parenttype": "Folio"},
+			filters={"parent": folio_name, "parenttype": "Folio",
+			         "deposit_reservation": ("is", "not set")},
+			fields=["payment_kind", "amount"]
+		) + frappe.get_all(
+			"Folio Payment",
+			filters={"parenttype": "Folio", "deposit_reservation": res.name},
 			fields=["payment_kind", "amount"]
 		)
 

@@ -2843,6 +2843,16 @@ Count the room's items to finish a room check.,Hitung barang kamar untuk menyele
 You are not allowed to check out without a room check.,Anda tidak diizinkan check-out tanpa pemeriksaan kamar.
 Write why the room is not being checked.,Tulis alasan kamar tidak diperiksa.
 No room check is needed for this stay.,Masa menginap ini tidak memerlukan pemeriksaan kamar.
+An AI agent can't move payments. Ask the front desk.,Agen AI tidak dapat memindahkan pembayaran. Minta bantuan front desk.
+Payments move only between the bills of one stay or group.,Pembayaran hanya bisa dipindahkan antar tagihan dalam satu masa menginap atau grup.
+Both folios must be open to move payments.,Kedua folio harus masih terbuka untuk memindahkan pembayaran.
+Payment {0} not found on {1}.,Pembayaran {0} tidak ditemukan di {1}.
+A voided or reversed payment stays on the bill it was posted to.,Pembayaran yang dibatalkan atau dikembalikan tetap di tagihan tempat ia diposting.
+{0} already carries another company's account. Move this to a different bill.,{0} sudah memuat akun perusahaan lain. Pindahkan ke tagihan lain.
+{0} held on this bill is a security deposit. Give it back from that stay's deposit.,"{0} yang ada di tagihan ini adalah uang jaminan. Kembalikan lewat uang jaminan masa menginap tersebut."
+"Cannot check out: {0} of the security deposit is still held on {1}. Refund it, or keep it for damage, before departure.","Tidak bisa check-out: {0} uang jaminan masih ditahan di {1}. Kembalikan, atau potong untuk kerusakan, sebelum tamu berangkat."
+"Cannot close the folio: a security deposit of {0} is still held on it. Refund it, keep it for damage, or move it to the room's bill first.","Folio tidak bisa ditutup: uang jaminan {0} masih ditahan di dalamnya. Kembalikan, potong untuk kerusakan, atau pindahkan dulu ke tagihan kamar."
+"{0} of the security deposit is still held on {1}. Refund it, or keep it for damage, before check-out.","{0} uang jaminan masih ditahan di {1}. Kembalikan, atau potong untuk kerusakan, sebelum check-out."
 Alert housekeeping phones for room checks,Kirim notifikasi ke HP housekeeping untuk pemeriksaan kamar
 "Phones that turned alerts on in the housekeeping app ring once a minute until someone takes the room, 10 times at most, then the front desk is told. Needs an https address, and scheduler_tick_interval set to 60 on the server: Frappe's default repeats every 4 minutes.","HP yang sudah mengaktifkan notifikasi di aplikasi housekeeping berbunyi sekali semenit sampai ada yang mengambil kamarnya, paling banyak 10 kali, lalu front desk diberi tahu. Perlu alamat https, dan scheduler_tick_interval diatur ke 60 di server: bawaan Frappe mengulang setiap 4 menit."
 Kamra does not know this phone's alert service.,Kamra tidak mengenal layanan notifikasi HP ini.
