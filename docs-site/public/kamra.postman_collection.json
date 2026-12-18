@@ -22519,7 +22519,7 @@
         "kamra.rooms.rooms_board"
        ]
       },
-      "description": "Every room of the property as a tile: housekeeping status, who is in\nit, who arrives or leaves today, whether it is out of service, and its\nopen housekeeping task. One call, a fixed number of queries.",
+      "description": "Every room of the property as a tile: housekeeping status, who is in\nit, who arrives or leaves today, whether it is out of service, and its\nopen housekeeping task. One call, a fixed number of queries. \"Today\" is\nthe hotel's business date, as on In House, so the two agree until the\nnight audit rolls it.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\"\n}",

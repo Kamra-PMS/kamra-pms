@@ -7177,7 +7177,8 @@ def room_board(property: str):
 		                                      tasks.values() if t.assigned_to_user}))},
 		fields=["name", "full_name"])} if tasks else {}
 	# a room held out of service today (Room Blocks), as the Room Board shows it
-	today = getdate(nowdate())
+	from kamra.business_date import get_business_date
+	today = getdate(get_business_date(property))
 	blocks = {}
 	for b in frappe.get_all(
 			"Room Block",
@@ -7208,8 +7209,10 @@ def room_board(property: str):
 	room_types = [{"name": t.name, "room_type_name": t.room_type_name} for t in frappe.get_all(
 		"Room Type", filters={"property": property}, fields=["name", "room_type_name"],
 		order_by="room_type_name asc")]
+	from kamra.turnover import requires_inspection
 	return {"rooms": rooms, "can_supervise": _is_room_supervisor(),
-	        "floors": floors_for(property), "room_types": room_types}
+	        "floors": floors_for(property), "room_types": room_types,
+	        "requires_inspection": requires_inspection(property)}
 
 
 @frappe.whitelist()

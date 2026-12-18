@@ -59,6 +59,8 @@ export interface RoomsBoard {
   /** the Floor master's order (older servers omit it) */
   floors?: { name: string; sort_order: number }[]
   can: RoomPermissions
+  /** every checkout clean waits for an inspection: only Ready is sellable */
+  requires_inspection?: boolean
 }
 
 export const getRoomsBoard = () =>
@@ -138,6 +140,8 @@ export interface RoomDetail {
     notes: string | null
   }[]
   can: RoomPermissions
+  /** every checkout clean waits for an inspection: Inspected is not used */
+  requires_inspection?: boolean
 }
 
 export const getRoomDetail = (room: string) =>

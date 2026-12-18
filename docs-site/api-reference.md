@@ -9247,7 +9247,9 @@ after the list was last saved.
 
 Every room of the property as a tile: housekeeping status, who is in
 it, who arrives or leaves today, whether it is out of service, and its
-open housekeeping task. One call, a fixed number of queries.
+open housekeeping task. One call, a fixed number of queries. "Today" is
+the hotel's business date, as on In House, so the two agree until the
+night audit rolls it.
 
 | Param | Required | Default |
 | --- | --- | --- |
