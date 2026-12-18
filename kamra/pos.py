@@ -1378,10 +1378,24 @@ def acknowledge_void(order: str, item_row: str):
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("POS Order", "take_orders")
-def deliver_order(order: str):
+def deliver_order(order: str, room_confirmed: int = 0):
 	"""Order served - moves to Delivered, which posts it to the room folio
-	(controller) when there's a linked stay."""
+	(controller) when there's a linked stay.
+
+	A guest QR order flagged room_unverified posts to the room only with
+	room_confirmed=1 from a staff member (not an agent): they called the room."""
 	doc = frappe.get_doc("POS Order", order)
+	if doc.room_unverified and cint(room_confirmed):
+		from kamra.authz import is_agent_identity
+		if is_agent_identity() or getattr(frappe.flags, "kamra_agent_call", False):
+			frappe.throw(_("Only staff who called the room can confirm a room order."),
+			             frappe.PermissionError)
+		doc.room_unverified = 0
+		from kamra.savings import log_action
+		log_action("pos_room_order_confirmed", "POS Order", doc.name, doc.property,
+		           rationale=f"{frappe.session.user} confirmed the unverified QR room "
+		                     f"order for {doc.room} with the room before charging it",
+		           channel=_channel())
 	doc.status = "Delivered"
 	doc.save(ignore_permissions=True)
 	_flag_cleaning_if_freed(doc)

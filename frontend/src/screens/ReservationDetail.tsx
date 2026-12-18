@@ -150,6 +150,15 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
         <Field label={translate("Pre-check-in")} value={d.precheckin_status} />
         <Field label={translate("ID captured by")} value={d.id_document_source} />
       </dl>
+      {d.precheckin_details ? (
+        <dl className="mb-3 grid grid-cols-2 gap-3">
+          <Field label={translate("ID type")} value={d.precheckin_details.id_type} />
+          <Field label={translate("ID number")} value={d.precheckin_details.id_number} />
+          <Field label={translate("Nationality")} value={d.precheckin_details.nationality} />
+          <Field label={translate("City")} value={d.precheckin_details.city} />
+          <Field label={translate("Address")} value={d.precheckin_details.address_line} />
+        </dl>
+      ) : null}
 
       {img ? (
         <img src={img} alt={translate("Guest ID document")}

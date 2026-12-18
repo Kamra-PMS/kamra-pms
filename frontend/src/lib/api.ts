@@ -170,10 +170,19 @@ async function stopPhoneAlerts() {
 
 export async function logout() {
   await stopPhoneAlerts().catch(() => undefined)
-  await doFetch("/api/method/logout", { method: "POST" })
+  try {
+    await doFetch("/api/method/logout", { method: "POST" })
+  } finally {
+    // even when the logout call fails, nothing of this user stays on a shared PC
+    clearOfflineCache()
+  }
+  announceSessionChange()
+}
+
+/** Drop every offline copy and queued write (sign-out, or a session found gone). */
+export function clearOfflineCache() {
   const store = offlineStore()
   if (store) offline.clearAll(store)
-  announceSessionChange()
 }
 
 /** Ask Frappe to email a reset link. Same reply whether the account exists. */
@@ -2067,6 +2076,11 @@ export interface ReservationDetail {
   id_document_discarded: 0 | 1
   precheckin_verified_by: string | null
   precheckin_verified_on: string | null
+  /** typed at self check-in on a stay booked on a matched profile (kept off the profile) */
+  precheckin_details: {
+    id_type?: string; id_number?: string; nationality?: string | null
+    address_line?: string | null; city?: string | null
+  } | null
   actions: {
     can_check_in: boolean
     can_check_out: boolean

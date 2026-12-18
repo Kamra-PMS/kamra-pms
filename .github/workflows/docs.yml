@@ -152,6 +152,7 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
           FREEZE: ${{ steps.ver.outputs.freeze }}
           VER: ${{ steps.ver.outputs.version }}
         run: |
@@ -164,9 +165,14 @@ jobs:
           printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/docs_key"
           eval "$(ssh-agent -s)"
           ssh-add "$HOME/.ssh/docs_key"
-          mkdir -p ~/.ssh
-          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
-          RSYNC_SSH="ssh -i $HOME/.ssh/docs_key -o IdentitiesOnly=yes"
+          # the host key is pinned (secret DEPLOY_KNOWN_HOSTS, `ssh-keyscan -H
+          # host` checked by hand once): a spoofed host gets nothing
+          if [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::error::Add the DEPLOY_KNOWN_HOSTS secret (the deploy host's known_hosts lines)."
+            exit 1
+          fi
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
+          RSYNC_SSH="ssh -i $HOME/.ssh/docs_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           DEST="${DEPLOY_USER}@${DEPLOY_HOST}:/var/www/kamrapms.com/docs/"
 
           # Latest at /docs/, but never wipe archived /docs/v*/ trees
