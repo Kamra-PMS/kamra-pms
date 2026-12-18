@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react"
-import { Inbox, Send, Star } from "lucide-react"
+import { Inbox, Mail, Send, Star } from "lucide-react"
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
@@ -8,11 +8,16 @@ import { cn } from "../lib/utils"
 import { t, useT, uiDateLocale } from "../lib/i18n"
 
 /* Guest reviews and booking-channel messages (#537), read and answered
-   through the channel manager. Review replies start as drafts: nothing
-   goes out until a person presses "Approve and send". */
+   through the channel manager, and guest emails from the property's own
+   mailbox (kamra.guest_email), answered from that mailbox. Review replies
+   start as drafts: nothing goes out until a person presses "Approve and
+   send". Guest text is always rendered as text, never as HTML. */
 
 interface Support { connection: string; provider: string; active: number; reviews: boolean; messages: boolean; error: string | null }
 interface Thread {
+  medium?: "Email"
+  address?: string | null
+  subject?: string
   reservation: string | null
   thread_id: string | null
   guest_name: string
@@ -22,7 +27,17 @@ interface Thread {
   last_direction: "Inbound" | "Outbound"
   last_at: string
 }
-interface Msg { name: string; direction: "Inbound" | "Outbound"; sender: string; status: string; content: string; error: string | null; sent_at: string }
+interface Msg {
+  name: string
+  direction: "Inbound" | "Outbound"
+  sender: string
+  status: string
+  content: string
+  error: string | null
+  sent_at: string
+  subject?: string
+  has_attachment?: boolean
+}
 interface Review {
   name: string
   source: string
@@ -76,7 +91,7 @@ export default function GuestInbox() {
           <h1 className="text-xl font-semibold tracking-tight">{t("Channel inbox")}</h1>
         </div>
         <p className="text-sm text-zinc-500">
-          {t("Guest messages and reviews from the booking channels. Replies go back through your channel manager.")}
+          {t("Guest messages and reviews from the booking channels and your email inbox. Replies go back the way the guest wrote.")}
         </p>
       </header>
 
@@ -115,15 +130,25 @@ function Messages({ property }: { property: string }) {
   const [error, setError] = useState<string | null>(null)
 
   const loadThreads = useCallback(() => {
-    call<Thread[]>("kamra.guest_inbox.message_threads", { property })
-      .then((rows) => { setThreads(rows); setActive((a) => a ?? rows[0] ?? null) })
+    Promise.all([
+      call<Thread[]>("kamra.guest_inbox.message_threads", { property }),
+      call<Thread[]>("kamra.guest_email.email_threads", { property }),
+    ])
+      .then(([ota, email]) => {
+        const rows = [...ota, ...email].sort((a, b) => b.last_at.localeCompare(a.last_at))
+        setThreads(rows)
+        setActive((a) => a ?? rows[0] ?? null)
+      })
       .catch((e) => setError(serverError(e)))
   }, [property])
   const loadThread = useCallback(() => {
     if (!active) return
-    call<Msg[]>("kamra.guest_inbox.reservation_messages",
-      active.reservation ? { reservation: active.reservation } : { thread_id: active.thread_id, property })
-      .then(setMsgs).catch((e) => setError(serverError(e)))
+    const req = active.medium === "Email"
+      ? call<Msg[]>("kamra.guest_email.email_messages", active.reservation
+        ? { property, reservation: active.reservation } : { property, address: active.address })
+      : call<Msg[]>("kamra.guest_inbox.reservation_messages",
+        active.reservation ? { reservation: active.reservation } : { thread_id: active.thread_id, property })
+    req.then(setMsgs).catch((e) => setError(serverError(e)))
   }, [active, property])
   useEffect(loadThreads, [loadThreads])
   useEffect(loadThread, [loadThread])
@@ -133,9 +158,14 @@ function Messages({ property }: { property: string }) {
     setBusy(true)
     setError(null)
     try {
-      await call("kamra.guest_inbox.send_reservation_message", active.reservation
-        ? { reservation: active.reservation, text: text.trim() }
-        : { thread_id: active.thread_id, property, text: text.trim() })
+      if (active.medium === "Email")
+        await call("kamra.guest_email.send_email_reply", active.reservation
+          ? { property, reservation: active.reservation, text: text.trim() }
+          : { property, address: active.address, text: text.trim() })
+      else
+        await call("kamra.guest_inbox.send_reservation_message", active.reservation
+          ? { reservation: active.reservation, text: text.trim() }
+          : { thread_id: active.thread_id, property, text: text.trim() })
       setText("")
     } catch (e) {
       setError(serverError(e))
@@ -146,7 +176,7 @@ function Messages({ property }: { property: string }) {
   }
 
   if (threads.length === 0) return <p className="text-sm text-zinc-500">{t("No guest messages yet.")}</p>
-  const key = (th: Thread) => th.reservation || th.thread_id || ""
+  const key = (th: Thread) => `${th.medium ?? "OTA"}:${th.reservation || th.thread_id || th.address || ""}`
   return (
     <div className="grid gap-4 lg:grid-cols-3">
       <ul className="max-h-[70vh] divide-y divide-zinc-100 overflow-y-auto rounded-2xl border border-zinc-200 bg-white">
@@ -158,7 +188,12 @@ function Messages({ property }: { property: string }) {
                 <span className="truncate text-sm font-semibold text-zinc-800">{th.guest_name || t("Guest")}</span>
                 <span className="shrink-0 text-[11px] text-zinc-400">{fmtTime(th.last_at)}</span>
               </div>
-              <p className="text-[11px] text-zinc-400">{th.channel}{th.reservation ? ` · ${th.reservation}` : ""}</p>
+              <p className="flex items-center gap-1 text-[11px] text-zinc-400">
+                {th.medium === "Email" && <Mail className="size-3" aria-hidden />}
+                {th.medium === "Email" ? t("Email") : th.channel}{th.reservation ? ` · ${th.reservation}` : ""}
+                {th.medium === "Email" && !th.reservation && ` · ${th.address ?? ""}`}
+              </p>
+              {th.subject && <p className="truncate text-xs text-zinc-600">{th.subject}</p>}
               <p className="mt-0.5 truncate text-xs text-zinc-500">
                 {th.last_direction === "Outbound" && `${t("You")}: `}{th.last_message}
               </p>
@@ -170,6 +205,9 @@ function Messages({ property }: { property: string }) {
         {active && (
           <div className="flex items-center gap-2 border-b border-zinc-100 px-4 py-3">
             <p className="text-sm font-semibold text-zinc-800">{active.guest_name || t("Guest")}</p>
+            <span className="rounded-full bg-zinc-100 px-2 py-0.5 text-[11px] text-zinc-600">
+              {active.medium === "Email" ? t("Email") : t("Booking channel")}
+            </span>
             <span className="ml-auto"><StayLink reservation={active.reservation} /></span>
           </div>
         )}
@@ -177,7 +215,11 @@ function Messages({ property }: { property: string }) {
           {msgs.map((m) => (
             <div key={m.name} className={cn("max-w-[78%] rounded-2xl px-3.5 py-2 text-sm shadow-sm",
               m.direction === "Outbound" ? "ml-auto rounded-br-md bg-brand-600 text-white" : "rounded-bl-md border border-zinc-200 bg-white text-zinc-800")}>
-              <p className="whitespace-pre-wrap">{m.content}</p>
+              {m.subject && active?.medium === "Email" && <p className="mb-1 text-xs font-semibold">{m.subject}</p>}
+              <p className="whitespace-pre-wrap break-words">{m.content}</p>
+              {m.has_attachment && (
+                <p className="mt-1 text-[11px] italic opacity-80">{t("This email has attachments. They are not shown here yet.")}</p>
+              )}
               <p className={cn("mt-1 text-right text-[10px]", m.direction === "Outbound" ? "text-brand-100" : "text-zinc-400")}>
                 {fmtTime(m.sent_at)}{m.status === "Failed" && ` · ${t("Failed")}`}
               </p>

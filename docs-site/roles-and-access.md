@@ -153,6 +153,45 @@ Kamra never overwrites your changes.
 | Finance Manager | Finance, Night Auditor |
 | General Manager | Hotel Admin, Finance |
 
+## Ask for a code at sign-in
+
+Two-step sign-in asks for a 6-digit code from an authenticator app (Google
+Authenticator, Microsoft Authenticator, Authy or 1Password) after the
+password. A stolen password alone then opens nothing.
+
+To switch it on, an IT administrator goes to **Settings → Staff & access**
+and uses **Switch on** on the **Two-step sign-in** card, then ticks the roles
+that need a code. Housekeeping, unit owners and the POS integration are left
+unticked to start with.
+
+Before you switch it on:
+
+- Outgoing email must work. Kamra refuses to switch it on otherwise, because
+  each person's set-up link arrives by email.
+- Every staff email must be a real mailbox that person can open.
+
+What each person sees:
+
+1. At their next sign-in they enter the password as usual.
+2. The first time, Kamra emails a link. They open it, scan the QR code with
+   the authenticator app, and enter the code the app shows.
+3. After that, every sign-in asks for the current code from the app.
+
+If someone loses or changes their phone, a Hotel Admin presses the phone
+button on their row in **Staff & access**. Their next sign-in emails a new
+set-up link. Only IT can reset an IT administrator.
+
+Limits:
+
+- The code is asked at every sign-in. There is no "remember this device".
+- There are no printed backup codes. A lost phone needs a reset.
+- The built-in `Administrator` account is never asked for a code. Keep its
+  password long and in a safe place: it is the way back in. If the set-up
+  emails stop arriving, sign in as Administrator and switch two-step off on
+  **Staff & access** until outgoing email works again.
+- API keys, connected apps and AI clients do not use the password form, so
+  they are not affected.
+
 ## Limit someone to one property
 
 A chain gives each person the hotels they work at:

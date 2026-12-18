@@ -28,6 +28,7 @@ export const FEATURES: FeatureEntry[] = [
   { label: "Move a guest to another room", to: "/", where: "Front Desk · Today", keywords: ["room change", "upgrade", "downgrade", "swap room"] },
   { label: "Extend a stay", to: "/reservations", where: "Front Desk · Reservations", keywords: ["late checkout", "change dates", "amend"] },
   { label: "Cancel a booking", to: "/reservations", where: "Front Desk · Reservations", keywords: ["no show", "cancellation fee", "waive fee"] },
+  { label: "Room enquiries", to: "/enquiries", where: "Front Desk · Enquiries", keywords: ["enquiry", "inquiry", "lead", "call back"] },
   { label: "Block a room", to: "/room-blocks", where: "Front Desk · Room Blocks", keywords: ["maintenance", "out of order", "hold"] },
   { label: "Assign housekeeping", to: "/housekeeping", where: "Housekeeping", keywords: ["clean room", "turndown", "attendant", "dirty"] },
   { label: "Lost and found", to: "/lost-found", where: "Housekeeping", keywords: ["lost item", "found item"] },

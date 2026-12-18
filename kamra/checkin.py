@@ -959,6 +959,7 @@ def bill_room_to_ota_account(reservation: str, company: str | None = None, creat
 			  "the room to it later with Change company on the bill.").format(
 				name, " ".join(blocked.reasons)),
 			CreditBlocked, title=_("Company credit"))
+	frappe.db.set_value("Corporate Account", company, "travel_agent", 1)
 	res.reload()
 	record_step(res, "billing_check", "done", payer="Company",
 	            note=_("Room billed to {0}").format(name))

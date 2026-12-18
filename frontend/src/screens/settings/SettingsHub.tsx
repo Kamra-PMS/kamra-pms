@@ -17,6 +17,7 @@ import {
   Languages,
   LayoutGrid,
   ListTodo,
+  Mail,
   Palette,
   ScrollText,
   Search,
@@ -51,10 +52,12 @@ import {
   TIMEZONES,
   ZatcaCard,
 } from "./cards"
+import { EmailInboxPage } from "./EmailInboxPage"
 import { LanguagesPage } from "./LanguagesPage"
 import { McpAccessPage } from "./McpAccessPage"
 import { ModulePage, Switch, type OptionSources } from "./ModulePage"
 import { UsageReportingPage } from "./UsageReportingPage"
+import { RolesPage } from "./RolesPage"
 import { WebhooksPage } from "./WebhooksPage"
 
 
@@ -92,6 +95,9 @@ const CUSTOM_PAGES: CustomPage[] = [
   { id: "staff", title: "Staff & access", group: "access", icon: Users,
     description: "Who can sign in, what each person can do and which properties they reach.",
     keywords: "users people invite roles permissions deactivate cashier pin reset team employees matrix rights" },
+  { id: "roles", title: "Roles & permissions", group: "access", icon: ShieldCheck,
+    description: "What each role may do, and your own roles.",
+    keywords: "role permission rbac rights matrix concierge custom role approve void who can agent ai" },
   { id: "modules", title: "Modules", group: "access", icon: ToggleRight,
     description: "Switch off the parts of Kamra this property doesn't run.",
     keywords: "apps enable disable switch off restaurant banquets events housekeeping" },
@@ -104,6 +110,9 @@ const CUSTOM_PAGES: CustomPage[] = [
   { id: "claude", title: "AI access (MCP)", group: "access", icon: LayoutGrid,
     description: "Who may connect Claude or another AI client, what it may do here, and the live connections.",
     keywords: "mcp claude chatgpt n8n desktop connector oauth agent ai access read manage permissions roles block tools disconnect" },
+  { id: "email", title: "Email inbox", group: "integrations", icon: Mail,
+    description: "Connect the hotel's mailbox so guest emails land in the Guest inbox, linked to the guest and their stay.",
+    keywords: "email mailbox imap smtp gmail outlook reservations inbox guest reply chatwoot" },
   { id: "webhooks", title: "Webhooks", group: "integrations", icon: Webhook,
     description: "Send bookings, check-ins, folio postings and the night audit to another system as signed events.",
     keywords: "webhook integration events api door lock pos crm data warehouse signature delivery log resend" },
@@ -523,8 +532,7 @@ function CustomPageBody({
     case "staff":
       return <StaffPage />
     case "roles":
-      // Roles live in Desk (Role Permission Manager); assignment is on Staff & access.
-      return <Navigate to="/settings/staff" replace />
+      return <RolesPage />
     case "modules":
       return <ModulesPage modules={schema.modules} canToggle={schema.is_admin} onChanged={onModulesChanged} />
     case "payments":
@@ -538,6 +546,8 @@ function CustomPageBody({
           <AgentAccessCard />
         </div>
       )
+    case "email":
+      return <EmailInboxPage property={property} />
     case "webhooks":
       return <WebhooksPage property={property} />
     case "usage":

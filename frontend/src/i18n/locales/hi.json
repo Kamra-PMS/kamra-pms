@@ -7914,5 +7914,22 @@
   "To order to your room, open this menu from your stay page, or ask the staff.": "अपने कमरे में ऑर्डर करने के लिए, यह मेन्यू अपने स्टे पेज से खोलें, या स्टाफ़ से पूछें।",
   "Under maintenance": "रखरखाव में",
   "Guest arrival": "अतिथि आगमन",
-  "Awaiting inspection": "निरीक्षण की प्रतीक्षा में"
+  "Awaiting inspection": "निरीक्षण की प्रतीक्षा में",
+  "Room {n} has an enquiry for these dates": "इन तारीखों के लिए कमरा {n} की पूछताछ है",
+  "Enquiries are waiting for the last rooms of this type": "इस प्रकार के आखिरी कमरों के लिए पूछताछ बाकी है",
+  "Book it anyway (call the guest to say the room is gone)": "फिर भी बुक करें (अतिथि को फ़ोन करके बताएं कि कमरा चला गया)",
+  "Booked, but the enquiry was not closed: {v0}": "बुक हो गया, लेकिन पूछताछ बंद नहीं हुई: {v0}",
+  "Enquiry saved · {ref}": "पूछताछ सहेजी गई · {ref}",
+  "{guest} · {dates}. The room stays on sale: whoever books it is warned first, and the enquiry shows Room given away. Find it under Front Desk → Enquiries.": "{guest} · {dates}. कमरा बिक्री पर रहता है: जो भी इसे बुक करेगा उसे पहले चेतावनी मिलेगी, और पूछताछ में कमरा दे दिया गया दिखेगा. इसे फ्रंट डेस्क → पूछताछ में देखें.",
+  "Keep the guest's details without holding the room. Whoever books the room is warned first.": "कमरा रोके बिना अतिथि का विवरण रखें. जो भी कमरा बुक करेगा उसे पहले चेतावनी मिलेगी.",
+  "Save as enquiry (room stays on sale)": "पूछताछ के रूप में सहेजें (कमरा बिक्री पर रहेगा)",
+  "Guests who asked about a room but have not booked. The room is not held: whoever books it is warned first.": "वे अतिथि जिन्होंने कमरे के बारे में पूछा पर बुक नहीं किया. कमरा रोका नहीं गया है: जो भी इसे बुक करेगा उसे पहले चेतावनी मिलेगी.",
+  "Room given away": "कमरा दे दिया गया",
+  "No enquiries here. Save one from New booking with Save as enquiry.": "यहाँ कोई पूछताछ नहीं. नई बुकिंग में पूछताछ के रूप में सहेजें से एक सहेजें.",
+  "Room given to {guest} ({ref}{room}). Call the guest to offer another room or dates.": "कमरा {guest} को दिया गया ({ref}{room}). अतिथि को फ़ोन करके दूसरा कमरा या तारीखें दें.",
+  "Booked as {ref}": "{ref} के रूप में बुक हुआ",
+  "Drop": "हटाएं",
+  "Why (optional): booked elsewhere, no answer…": "कारण (वैकल्पिक): कहीं और बुक किया, जवाब नहीं…",
+  "Drop enquiry": "पूछताछ हटाएं",
+  "Room enquiries": "कमरा पूछताछ"
 }
