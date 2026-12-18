@@ -17,17 +17,41 @@ list and the phone app instead.
 Each tile shows:
 
 - the **room number** (large) and the **room type**;
-- its colour: green **Clean**, blue **Inspected**, amber **Dirty**, red
-  **Out of service**, dark green when someone is staying in it;
+- one colour for what the room is today, so the desk sees what it can sell
+  at a glance:
+
+  | Colour | Status | Meaning |
+  | --- | --- | --- |
+  | Green | **Vacant** | Clean (or inspected, or ready) and free: it can be sold now. |
+  | Red | **Occupied** | A guest is staying in it. |
+  | Yellow | **Dirty** | It needs cleaning before anyone can check in. |
+  | Brown | **Under maintenance** | Held out of service (a room block) or marked **Out of Order**. |
+  | Purple | **Guest arrival** | Kept for a guest arriving today: do not sell it to a walk-in. |
+
+  With **Inspect after every checkout clean** on (**Settings →
+  Housekeeping**), a sixth colour, light yellow **Awaiting inspection**,
+  marks a room that is **Clean** but not yet passed by a supervisor: only
+  a **Ready** room is green. **Mark Inspected** is not offered then, as
+  passing an inspection makes the room Ready.
+
+  A room is one of these, in this order: a guest in it, then out of
+  service, then held for an arrival, then dirty, then awaiting
+  inspection, else vacant. Under the
+  status the tile shows the housekeeping state where it adds something,
+  for example **Dirty** on a room held for an arrival;
 - the guest's **surname** when it is occupied, or the arriving guest's;
-- **Arr** when a guest with this room arrives today, **Dep** when the guest
-  in it leaves today, and a lock when the room is held out of service.
+- **Dep** when the guest in it leaves today, and **Arr** when a guest
+  arrives today in a room that is still occupied.
+
+"Today" is the hotel's business date, the same as on **In House**: until
+the night audit runs, the board still shows that day's arrivals and blocks.
 
 Narrow the board with the search box (room number or guest name), the
-**Floor** and **Room type** lists, and the chips: **Ready to sell**,
-**Dirty**, **Occupied**, **Arriving today**, **Departing today**, **Out of
-service** and **Open task**. Each chip shows how many rooms match. The
-board refreshes itself every 30 seconds.
+**Floor** and **Room type** lists, and the chips: **Ready to sell** (the
+green rooms), **Dirty**, **Occupied**, **Arriving today**, **Departing
+today**, **Out of service** and **Open task**. Each chip shows how many
+rooms match. The board updates by itself when a booking, a room, a task or
+a room block changes, and reloads every minute as well.
 
 ## Open a room
 

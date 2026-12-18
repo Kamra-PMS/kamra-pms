@@ -392,6 +392,11 @@ MODULES: tuple[Module, ...] = (
 				  hint="The front desk asks housekeeping to count the room's items from the check-out screen, "
 				       "and the guest cannot be checked out until the count is saved. Only rooms on the "
 				       "Room Assets sheet are asked for. Automatic check-out waits for the count too."),
+				S("hk_room_check_alerts", "Alert housekeeping phones for room checks", "check", 0,
+				  hint="Phones that turned alerts on in the housekeeping app ring once a minute until "
+				       "someone takes the room, 10 times at most, then the front desk is told. Needs an "
+				       "https address, and scheduler_tick_interval set to 60 on the server: Frappe's "
+				       "default repeats every 4 minutes."),
 			)),
 			Section("sla", "Task deadlines", "How long a housekeeping task may stay open before it is overdue and escalates.", (
 				S("hk_sla_urgent", "Urgent", "number", 20, min=1, max=1440, unit="min", hint=SLA_HINT),

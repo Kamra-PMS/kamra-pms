@@ -2251,10 +2251,10 @@
         "kamra.api.transfer_folio_charges"
        ]
       },
-      "description": "Move charge lines off one open folio, ledger and all. Give one target:\nto_folio (another folio of the same stay or group), to_company=1 (the\nstay's Company folio, opened if needed) or to_reservation (the open Guest\nfolio of another in-house stay here; Finance or Hotel Admin, with a\nreason). A retry with the same idempotency_key returns the first move.",
+      "description": "Move charge lines and payments off one open folio, ledger and all. Give\none target: to_folio (another folio of the same stay or group), to_company=1\n(the stay's Company folio, opened if needed) or to_reservation (the open\nGuest folio of another in-house stay here; Finance or Hotel Admin, with a\nreason; charge lines only). payment_rows are Folio Payment row names; each\ntakes with it the rows that belong to it, like its refunds. All move or\nnone. A retry with the same idempotency_key returns the first move.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"from_folio\": \"<from_folio>\",\n  \"charge_rows\": \"<charge_rows>\",\n  \"to_company\": 0\n}",
+       "raw": "{\n  \"from_folio\": \"<from_folio>\",\n  \"to_company\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -2436,10 +2436,10 @@
         "kamra.api.reservation_folios"
        ]
       },
-      "description": "All folios of a stay (guest + splits) with balances - plus the\ngroup master folio when the stay belongs to a group, so charges can\nbe moved between a guest's bill and the company's consolidated one.",
+      "description": "All folios of a stay (guest + splits) with balances - plus the\ngroup master folio when the stay belongs to a group, so charges can\nbe moved between a guest's bill and the company's consolidated one.\ngroup_rooms=1 adds the open folios of the group's other rooms, each\nmarked other_room with its room_number and guest_name, so the group's\nbill can send lines and payments to any room.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"group_rooms\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -3065,7 +3065,7 @@
         "kamra.api.folio_invoice"
        ]
       },
-      "description": "Everything the bill needs to print itself.\n\nA tax invoice is a legal document, not a screenshot of a table: the\nservice code belongs on each LINE (a room night, a restaurant cover\nand a laundry bag are three different supplies), the tax has to be\nnamed the way the country names it, the total has to appear in words,\nand the guest wants a summary by what they bought before they read\nforty lines. All of that is assembled here so every surface that\nprints a bill - the folio screen, a PDF, an email - agrees.\n\nStatement fields (stable for integrations):\n\n- `lines`: each charge line: row, posting_date, stay_date,\n  charge_type, description, qty, rate, amount (pre-tax), gst_rate,\n  gst_amount, total, service_code, transaction_code, gl_code (as\n  posted), corrects_row (a correction's original line), reservation,\n  is_alcohol, auto_posted\n- `payments`: row, posting_date, payment_kind, mode, amount (refunds\n  negative), reference, currency, fx_amount, exchange_rate,\n  transaction_code, gl_code, refund_of (the payment a refund is against)\n- `statement`: lines and payments in date order: date, row, kind\n  (Charge or the payment kind), charge_type, description, reference,\n  method, transaction_code, gl_code, charges, credits, tax, balance\n  (running)\n- `tax_summary`: per rate, taxable, total_tax and the country's parts\n- `levy_total`: null where the bill carries no levy, else rows (the levy\n  lines), totals (label, percent, amount, on) and subtotal\n- `levy_combined`: this person reads bills with each levy as one total\n- `allocations`: company payments that cleared this bill: payment,\n  account, posting_date, reference, amount\n- `folio`, `bill_to`, `guest`, `stay`, `property`, `document`",
+      "description": "Everything the bill needs to print itself.\n\nA tax invoice is a legal document, not a screenshot of a table: the\nservice code belongs on each LINE (a room night, a restaurant cover\nand a laundry bag are three different supplies), the tax has to be\nnamed the way the country names it, the total has to appear in words,\nand the guest wants a summary by what they bought before they read\nforty lines. All of that is assembled here so every surface that\nprints a bill - the folio screen, a PDF, an email - agrees.\n\nStatement fields (stable for integrations):\n\n- `lines`: each charge line: row, posting_date, stay_date,\n  charge_type, description, qty, rate, amount (pre-tax), gst_rate,\n  gst_amount, total, service_code, transaction_code, gl_code (as\n  posted), corrects_row (a correction's original line), reservation,\n  is_alcohol, auto_posted\n- `payments`: row, posting_date, payment_kind, mode, amount (refunds\n  negative), reference, currency, fx_amount, exchange_rate,\n  transaction_code, gl_code, refund_of (the payment a refund is against),\n  move_group (payments sharing one move to another bill together; null\n  for one that stays), deposit_of (the room and guest a security deposit\n  line belongs to, when this bill isn't theirs; else null)\n- `statement`: lines and payments in date order: date, row, kind\n  (Charge or the payment kind), charge_type, description, reference,\n  method, transaction_code, gl_code, charges, credits, tax, balance\n  (running)\n- `tax_summary`: per rate, taxable, total_tax and the country's parts\n- `levy_total`: null where the bill carries no levy, else rows (the levy\n  lines), totals (label, percent, amount, on) and subtotal\n- `levy_combined`: this person reads bills with each levy as one total\n- `allocations`: company payments that cleared this bill: payment,\n  account, posting_date, reference, amount\n- `folio`, `bill_to`, `guest`, `stay`, `property`, `document`",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"folio\": \"FOLIO-2026-00001\"\n}",
@@ -3315,7 +3315,7 @@
         "kamra.api.merge_guests"
        ]
       },
-      "description": "Merge a duplicate profile into the surviving one: every linked\ndocument is repointed, missing contact fields are copied over, and\nthe duplicate is deleted. Money is untouched - folios keep their\nlines and totals.",
+      "description": "Merge a duplicate profile into the surviving one: every record, log\nentry and file that hangs from it is repointed, missing details are copied\nover, and the duplicate is deleted. Money is untouched - folios keep their\nlines and totals.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"source\": \"<source>\",\n  \"target\": \"<target>\"\n}",
@@ -3356,6 +3356,43 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"guest\": \"G-00001\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "change_booking_source",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.change_booking_source",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.change_booking_source"
+       ]
+      },
+      "description": "The booking was keyed in under the wrong site, or as direct when it came\nthrough one: correct where it came from, before check-in.\n\nPass `booked_via` (the booking site) and its `ota_ref`, or neither for a\ndirect booking. Only the source, the site, its reference and the site's\ncommission change. The price, the bill and who pays stay as they were\n(`company` in the answer lets the desk check who pays).\n\nRefused from check-in on, for a booking the channel manager brought in (its\nchanges and cancellations are matched on what it sent), and for a reference\nanother booking already holds. The change is commented on the booking and\nlogged.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -22482,7 +22519,7 @@
         "kamra.rooms.rooms_board"
        ]
       },
-      "description": "Every room of the property as a tile: housekeeping status, who is in\nit, who arrives or leaves today, whether it is out of service, and its\nopen housekeeping task. One call, a fixed number of queries.",
+      "description": "Every room of the property as a tile: housekeeping status, who is in\nit, who arrives or leaves today, whether it is out of service, and its\nopen housekeeping task. One call, a fixed number of queries. \"Today\" is\nthe hotel's business date, as on In House, so the two agree until the\nnight audit rolls it.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\"\n}",

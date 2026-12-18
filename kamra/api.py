@@ -1091,6 +1091,7 @@ def _pack_tax_label(property: str) -> str:
 def _stay_money(res):
 	"""The GRC's money line: what the stay owes and what's been taken -
 	advances and held deposits called out separately."""
+	from kamra.deposit import held_on
 	folio = frappe.db.get_value(
 		"Folio", {"reservation": res.name, "folio_type": "Guest"},
 		["name", "grand_total", "payments_total", "balance"], as_dict=True)
@@ -1108,7 +1109,8 @@ def _stay_money(res):
 		"paid_total": float(folio.payments_total or 0),
 		"balance": float(folio.balance or 0),
 		"advance": ksum("Advance"),
-		"deposit_held": ksum("Security Deposit") + ksum("Refund"),
+		"deposit_held": ksum("Security Deposit") + ksum("Refund") + sum(
+			x.amount for x in held_on(res.name) if x.folio != folio.name),
 		"refunded": -ksum("Refund"),
 	}
 
@@ -1863,6 +1865,11 @@ def hk_reject_task(task: str, reason: str = ""):
 	doc.assignment_status = "Unassigned"
 	doc.reject_reason = f"{who}: {reason}" if reason else who
 	doc.save()
+	if doc.task_type == "Room Check":
+		# back in the pool for everyone: a fresh ten alerts. Handing the room to someone,
+		# or a supervisor clearing the assignment, never does this.
+		from kamra import room_alerts
+		room_alerts.reset(doc.name)
 	from kamra.savings import log_action
 	log_action("hk_reject", "Housekeeping Task", doc.name, doc.property,
 	           rationale=f"{who} declined {doc.task_type} {doc.room}: {reason}")
@@ -2216,7 +2223,14 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	card_network, card_last4 = clean_card(mode, card_network, card_last4)
 	from kamra.business_date import get_business_date
 	from kamra.cashier import record_cashier_txn, require_open_session
-	from kamra.ledger import fx_to_home, home_currency, payment_rate, round_cents
+	from kamra.ledger import (
+		calc_digits,
+		currency_digits,
+		fx_to_home,
+		home_currency,
+		payment_rate,
+		round_to,
+	)
 	bd = get_business_date(doc.property)
 	# Property currency — never leave Folio Payment on the INR schema default (#341)
 	currency_home = home_currency(doc.property)
@@ -2234,9 +2248,12 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 			frappe.throw("Take a security deposit in the hotel's currency: "
 			             "it is refunded in that currency.")
 		r = payment_rate(doc.property, currency)
-		fx = {"currency": r["currency"], "fx_amount": round_cents(amount),
+		# the foreign money keeps its own currency's decimals (cents at least),
+		# the home amount the hotel's
+		fx_digits = max(2, currency_digits(r["currency"]))
+		fx = {"currency": r["currency"], "fx_amount": round_to(amount, fx_digits),
 		      "exchange_rate": r["rate"]}
-		amount = fx_to_home(fx["fx_amount"], r["rate"])
+		amount = fx_to_home(fx["fx_amount"], r["rate"], calc_digits(doc.property))
 		if amount <= 0:
 			frappe.throw("Amount must be positive.")
 	currency = currency_home
@@ -2275,7 +2292,7 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	if surcharge_row:
 		from kamra.card_surcharge import link_to_payment
 		link_to_payment(surcharge_row, pay.name)
-	fx_note = (f"{fx['currency']} {fx['fx_amount']:,.2f} @ {fx['exchange_rate']}"
+	fx_note = (f"{fx['currency']} {fx['fx_amount']:,.{fx_digits}f} @ {fx['exchange_rate']}"
 	           if fx else None)
 	record_cashier_txn(
 		doc.property, "Payment", mode, float(amount),
@@ -2398,15 +2415,16 @@ def refund_folio_payment(folio: str, amount: float | None = None,
 			               "deposit (refund_deposit), not from the bill."))
 		# an overseas card's surcharge stays while it stands: the bank keeps its fee
 		from kamra.card_surcharge import standing
-		from kamra.ledger import round_cents
-		left = round_cents(float(pay.amount) - standing(doc, payment_row) + sum(
+		from kamra.ledger import calc_digits, cent_tol, round_to
+		d = calc_digits(doc.property)
+		left = round_to(float(pay.amount) - standing(doc, payment_row) + sum(
 			float(p.amount or 0) for p in doc.payments
-			if p.get("refund_of") == payment_row))
+			if p.get("refund_of") == payment_row), d)
 		if left <= 0:
 			frappe.throw(_("This payment is already refunded in full."))
 		if amount in (None, ""):
 			amount = left
-		if float(amount) > left + 0.005:
+		if float(amount) > left + cent_tol(0.005, d):
 			from kamra.localization import money_text
 			frappe.throw(_("Only {0} of this payment is left to refund.").format(
 				money_text(doc.property, left)))
@@ -2449,7 +2467,8 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
                           ledger: str | None = None,
                           refund_of: str | None = None,
                           idempotency_key: str | None = None,
-                          supervisor: str | None = None):
+                          supervisor: str | None = None,
+                          deposit_reservation: str | None = None):
 	"""The one refund writer (folio row, till, ledger). Not whitelisted:
 	ledger lets a security-deposit refund release the Deposit ledger -
 	callers that pass it have already checked the deposit's balance.
@@ -2489,6 +2508,17 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 				money_text(doc.property, doc.balance)))
 		frappe.throw(_("Only {0} is due back to the guest - can't refund more than that.").format(
 			money_text(doc.property, -float(doc.balance))))
+	# a deposit moved here from a room is that room's, not this bill's to give back
+	if not ledger:
+		from kamra.deposit import kept_on
+		kept = kept_on(doc.name)
+		from kamra.checkout import group_bill_text
+		from kamra.ledger import home_digits
+		# half the smallest unit, so three-decimal currencies give nothing extra
+		slack = 0.5 * 10 ** -max(home_digits(doc.property), 2)
+		if kept and float(amount) > -float(doc.balance or 0) - kept + slack:
+			frappe.throw(_("{0} held on this bill is a security deposit. Give it back "
+			               "from that stay's deposit.").format(group_bill_text(doc.property, kept)))
 	# a security deposit release (ledger set) gives back money held for
 	# this stay; every other cash refund is capped per cashier
 	if mode in ("Cash", "Foreign Cash") and not ledger:
@@ -2536,6 +2566,7 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 		"currency": currency,
 		"refund_of": refund_of,
 		"idempotency_key": idempotency_key,
+		"deposit_reservation": deposit_reservation,
 	})
 	from kamra.folio import _recalculate
 	_recalculate(doc)
@@ -3295,20 +3326,29 @@ def transfer_folio_charge(from_folio: str, charge_row: str, to_folio: str):
 
 @frappe.whitelist()
 @require_perm("Folio", "bill")
-def transfer_folio_charges(from_folio: str, charge_rows, to_folio: str | None = None,
+def transfer_folio_charges(from_folio: str, charge_rows=None, to_folio: str | None = None,
                            to_company: int = 0, to_reservation: str | None = None,
                            reason: str | None = None,
-                           idempotency_key: str | None = None):
-	"""Move charge lines off one open folio, ledger and all. Give one target:
-	to_folio (another folio of the same stay or group), to_company=1 (the
-	stay's Company folio, opened if needed) or to_reservation (the open Guest
-	folio of another in-house stay here; Finance or Hotel Admin, with a
-	reason). A retry with the same idempotency_key returns the first move."""
-	if isinstance(charge_rows, str):
-		charge_rows = frappe.parse_json(charge_rows)
-	charge_rows = list(dict.fromkeys(charge_rows or []))
-	if not charge_rows:
+                           idempotency_key: str | None = None,
+                           payment_rows=None, pin: str | None = None):
+	"""Move charge lines and payments off one open folio, ledger and all. Give
+	one target: to_folio (another folio of the same stay or group), to_company=1
+	(the stay's Company folio, opened if needed) or to_reservation (the open
+	Guest folio of another in-house stay here; Finance or Hotel Admin, with a
+	reason; charge lines only). payment_rows are Folio Payment row names; each
+	takes with it the rows that belong to it, like its refunds. All move or
+	none. A retry with the same idempotency_key returns the first move."""
+	charge_rows, payment_rows = (
+		list(dict.fromkeys((frappe.parse_json(v) if isinstance(v, str) else v) or []))
+		for v in (charge_rows, payment_rows))
+	if not charge_rows and not payment_rows:
 		frappe.throw(_("Pick the charges to move."))
+	if payment_rows:
+		from kamra.credit import _is_agent
+		if _is_agent():
+			frappe.throw(_("An AI agent can't move payments. Ask the front desk."),
+			             frappe.PermissionError)
+		_pin_guard(from_folio, pin)
 	key = (idempotency_key or "").strip() or None
 	frappe.db.get_value("Folio", from_folio, "name", for_update=True)
 	if key:
@@ -3319,6 +3359,8 @@ def transfer_folio_charges(from_folio: str, charge_rows, to_folio: str | None = 
 			        "to_folio": done[0]}
 	if sum((bool(to_folio), bool(cint(to_company)), bool(to_reservation))) != 1:
 		frappe.throw(_("Give one target: to_folio, to_company or to_reservation."))
+	from kamra import payment_moves
+	from kamra.card_surcharge import surcharge_rows
 	from kamra.folio import _assert_same_stay, move_charges, open_company_folio
 	src = frappe.get_doc("Folio", from_folio)
 	new_res = None
@@ -3332,6 +3374,8 @@ def transfer_folio_charges(from_folio: str, charge_rows, to_folio: str | None = 
 			               "change_stay_company first."))
 		dst = frappe.get_doc("Folio", open_company_folio(res))
 	else:
+		if payment_rows:
+			frappe.throw(_("Payments move only between the bills of one stay or group."))
 		if not (set(frappe.get_roles()) & {"Finance", "Hotel Admin", "System Manager"}) \
 				and frappe.session.user != "Administrator":
 			frappe.throw(_("Moving charges to another stay needs Finance or "
@@ -3352,14 +3396,47 @@ def transfer_folio_charges(from_folio: str, charge_rows, to_folio: str | None = 
 			frappe.throw(_("That stay has no open guest folio."))
 		dst = frappe.get_doc("Folio", target)
 		new_res = res.name
+	if key and payment_rows and frappe.db.count("Folio Payment", {
+			"parent": dst.name, "name": ("in", payment_rows)}) == len(payment_rows) \
+			and not any(c.name in charge_rows for c in src.charges):
+		return {"ok": True, "idempotent_replay": 1, "moved": 0, "to_folio": dst.name}
 	if dst.name == src.name:
 		frappe.throw(_("Pick a different folio to move the charges to."))
-	moved = move_charges(src, dst, charge_rows, reservation=new_res, key=key)
+	frappe.db.get_value("Folio", dst.name, "name", for_update=True)
+	payments, moved = [], []
+	# a savepoint: a refused line must not leave the money half moved
+	frappe.db.savepoint("move_bill_items")
+	try:
+		if payment_rows:
+			if "Closed" in (src.status, dst.status):
+				frappe.throw(_("Both folios must be open to move payments."))
+			payments = payment_moves.expand(src, payment_rows)
+			# an overseas card's surcharge line goes with its payment, and the
+			# damage a deposit paid goes with the deposit
+			charge_rows += [c.name for p in payments for c in surcharge_rows(src, p.name)
+			                if c.name not in charge_rows]
+			charge_rows += [c.name for c in payment_moves.damage_lines(src, payments)
+			                if c.name not in charge_rows]
+			payment_moves.move(src, dst, payments)
+			src, dst = (frappe.get_doc("Folio", n) for n in (src.name, dst.name))
+		if charge_rows:
+			moved = move_charges(src, dst, charge_rows, reservation=new_res, key=key,
+			                     with_payments={p.name for p in payments})
+	except Exception:
+		frappe.db.rollback(save_point="move_bill_items")
+		raise
+	from kamra.checkout import group_bill_text
 	from kamra.savings import log_action
-	log_action("transfer_charges", "Folio", dst.name, src.property,
-	           rationale=f"Moved {len(moved)} charges {src.name} → {dst.name}"
+	what = [f"{len(moved)} charges"] if moved else []
+	if payments:
+		total = sum(flt(p.amount) for p in payments)
+		what.append(f"{len(payments)} payments ({group_bill_text(src.property, total)})")
+	log_action("transfer_charges" if moved else "transfer_payments", "Folio", dst.name,
+	           src.property,
+	           rationale=f"Moved {' and '.join(what)} {src.name} → {dst.name}"
 	                     + (f": {reason.strip()}" if (reason or "").strip() else ""))
-	return {"ok": True, "moved": len(moved), "to_folio": dst.name}
+	return {"ok": True, "moved": len(moved), "payments_moved": len(payments),
+	        "to_folio": dst.name}
 
 
 @frappe.whitelist()
@@ -3551,10 +3628,13 @@ _FOLIO_LIST_FIELDS = ["name", "folio_type", "status", "invoice_number",
 
 @frappe.whitelist()
 @require_perm("Folio", "bill")
-def reservation_folios(reservation: str):
+def reservation_folios(reservation: str, group_rooms: int = 0):
 	"""All folios of a stay (guest + splits) with balances - plus the
 	group master folio when the stay belongs to a group, so charges can
-	be moved between a guest's bill and the company's consolidated one."""
+	be moved between a guest's bill and the company's consolidated one.
+	group_rooms=1 adds the open folios of the group's other rooms, each
+	marked other_room with its room_number and guest_name, so the group's
+	bill can send lines and payments to any room."""
 	rows = frappe.get_all(
 		"Folio",
 		filters={"reservation": reservation},
@@ -3578,7 +3658,28 @@ def reservation_folios(reservation: str):
 			r["company"] = stay_company
 		elif r.folio_type == "Group":
 			r["company"] = group_company or stay_company
+	if group and cint(group_rooms):
+		rows += _other_room_folios(group, reservation)
 	return rows
+
+
+def _other_room_folios(group_booking: str, reservation: str) -> list:
+	rooms = {r.name: r for r in frappe.get_all(
+		"Reservation", fields=["name", "guest_name", "room"],
+		filters={"group_booking": group_booking, "name": ("!=", reservation)})}
+	if not rooms:
+		return []
+	numbers = dict(frappe.get_all(
+		"Room", filters={"name": ("in", [r.room for r in rooms.values() if r.room])},
+		fields=["name", "room_number"], as_list=True))
+	rows = frappe.get_all(
+		"Folio", fields=_FOLIO_LIST_FIELDS + ["reservation"],
+		filters={"reservation": ("in", list(rooms)), "status": "Open",
+		         "folio_type": ("!=", "Group")})
+	for r in rows:
+		stay = rooms[r.pop("reservation")]
+		r.update(other_room=1, room_number=numbers.get(stay.room), guest_name=stay.guest_name)
+	return sorted(rows, key=lambda r: (r.room_number or "", r.name))
 
 
 @frappe.whitelist()
@@ -4323,6 +4424,22 @@ def cancel_invoice(folio: str, reason: str, pin: str | None = None):
 	return out
 
 
+def _deposit_labels(doc) -> dict:
+	"""{reservation: "room · guest"} for the deposit lines on this bill that
+	belong to a stay whose own guest bill this isn't."""
+	stays = {p.get("deposit_reservation") for p in doc.payments} - {None, ""}
+	if (doc.folio_type or "Guest") == "Guest":
+		stays.discard(doc.reservation)
+	out = {}
+	for stay in stays:
+		res = frappe.db.get_value("Reservation", stay, ["room", "guest_name"], as_dict=True)
+		if not res:
+			continue
+		number = res.room and frappe.db.get_value("Room", res.room, "room_number")
+		out[stay] = " · ".join(x for x in (number, res.guest_name) if x)
+	return out
+
+
 @frappe.whitelist()
 @require_perm("Folio", "bill")
 def folio_invoice(folio: str):
@@ -4345,7 +4462,10 @@ def folio_invoice(folio: str):
 	  is_alcohol, auto_posted
 	- `payments`: row, posting_date, payment_kind, mode, amount (refunds
 	  negative), reference, currency, fx_amount, exchange_rate,
-	  transaction_code, gl_code, refund_of (the payment a refund is against)
+	  transaction_code, gl_code, refund_of (the payment a refund is against),
+	  move_group (payments sharing one move to another bill together; null
+	  for one that stays), deposit_of (the room and guest a security deposit
+	  line belongs to, when this bill isn't theirs; else null)
 	- `statement`: lines and payments in date order: date, row, kind
 	  (Charge or the payment kind), charge_type, description, reference,
 	  method, transaction_code, gl_code, charges, credits, tax, balance
@@ -4421,8 +4541,13 @@ def folio_invoice(folio: str):
 	# what the tax authority requires ON the bill (ZATCA: QR + Arabic title)
 	statutory = loc.invoice_print_block(
 		pack, "Folio", doc.name, doc.invoice_number) if settled else None
+	from kamra import payment_moves
+	moves_with = payment_moves.groups(doc)
+	deposit_of = _deposit_labels(doc)
 	payments = [{
 		"row": p.name, "posting_date": str(p.posting_date),
+		"move_group": moves_with[p.name],
+		"deposit_of": deposit_of.get(p.get("deposit_reservation")),
 		"payment_kind": p.payment_kind, "mode": p.mode,
 		"amount": p.amount, "reference": p.reference,
 		"currency": p.currency, "fx_amount": p.get("fx_amount"),
@@ -4748,34 +4873,41 @@ def set_guest_blacklist(guest: str, blacklisted: int, reason: str):
 	        "blacklist_reason": reason if flag else None}
 
 
-_GUEST_LINKS = [  # every doctype that points at a Guest
-	("Reservation", "guest"), ("Folio", "guest"),
-	("Service Ticket", "guest"), ("Lost And Found Item", "guest"),
-	("Security Deposit", "guest"), ("Loyalty Point Entry", "guest"),
-	("Venue Booking", "customer"),  # banquet uses customer, not guest
-	("WhatsApp Message", "guest"),
-]
-
-
 @frappe.whitelist()
 @require_perm("Guest", "configure", scope={"source": "Guest", "target": "Guest"})
 def merge_guests(source: str, target: str):
-	"""Merge a duplicate profile into the surviving one: every linked
-	document is repointed, missing contact fields are copied over, and
-	the duplicate is deleted. Money is untouched - folios keep their
+	"""Merge a duplicate profile into the surviving one: every record, log
+	entry and file that hangs from it is repointed, missing details are copied
+	over, and the duplicate is deleted. Money is untouched - folios keep their
 	lines and totals."""
+	from frappe.model.rename_doc import (
+		get_link_fields,
+		rename_dynamic_links,
+		update_attachments,
+		update_link_field_values,
+	)
+
 	if source == target:
 		frappe.throw("Pick two different profiles to merge.")
+	# every field that points at a Guest, custom fields included: the delete
+	# below refuses a profile anything still names, so no hand-kept list
+	links = get_link_fields("Guest")
+	tables = [(f["parent"], f["fieldname"]) for f in links if not f["issingle"]]
 	# the merge repoints both guests' records chain-wide, so a property-limited
 	# caller may merge only guests with no records at another property (the
 	# scope check above passes on one shared property)
 	from kamra.authz import restricted_properties
 	allowed = restricted_properties()
 	if allowed is not None:
+		guests = ("in", [source, target])
+		named = [(doctype, {field: guests}) for doctype, field in tables]
+		named.append(("Agent Action Log",
+		              {"reference_doctype": "Guest", "reference_name": guests}))
 		props = set()
-		for dt in ("Reservation", "Folio"):
-			props |= set(frappe.get_all(dt, filters={"guest": ("in", [source, target])},
-			                            pluck="property", distinct=True))
+		for doctype, filters in named:
+			if frappe.get_meta(doctype).has_field("property"):
+				props |= set(frappe.get_all(doctype, filters=filters,
+				                            pluck="property", distinct=True))
 		if props - allowed - {None, ""}:
 			frappe.throw(_("One of these guests also has records at a property you "
 			               "don't manage. Ask an admin with access to every property "
@@ -4784,17 +4916,17 @@ def merge_guests(source: str, target: str):
 	dst = frappe.get_doc("Guest", target)
 
 	moved = {}
-	for doctype, field in _GUEST_LINKS:
-		if not frappe.db.exists("DocType", doctype):
-			continue
-		if not frappe.get_meta(doctype).has_field(field):
-			continue
-		rows = frappe.get_all(doctype, filters={field: source}, pluck="name")
-		for name in rows:
-			frappe.db.set_value(doctype, name, field, target,
-			                    update_modified=False)
+	for doctype, field in tables:
+		rows = frappe.db.count(doctype, {field: source})
 		if rows:
-			moved[doctype] = len(rows)
+			moved[doctype] = moved.get(doctype, 0) + rows
+	# the same three steps Frappe's own merge takes
+	update_link_field_values(links, source, target, "Guest")
+	# a dynamic-link map kept from before this guest had a log entry would miss
+	# it (Frappe 16.50 keeps one for the whole process), so build it afresh
+	frappe.local.dynamic_link_map = None
+	rename_dynamic_links("Guest", source, target)  # activity log, comments
+	update_attachments("Guest", source, target)  # ID scans and photos
 	# denormalized guest_name on stays and bills follows the survivor
 	for doctype in ("Reservation", "Folio"):
 		frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; interpolated text is a constant or whitelisted identifier, not user input
@@ -4803,7 +4935,8 @@ def merge_guests(source: str, target: str):
 
 	# fill the survivor's blanks from the duplicate; strictest flags win
 	for field in ("phone", "email", "id_type", "id_number", "nationality",
-	              "address_line", "city", "guest_notes"):
+	              "address_line", "city", "guest_notes",
+	              "id_file", "address_proof_file", "photo", "visa_file"):
 		if not dst.get(field) and src.get(field):
 			dst.set(field, src.get(field))
 	if src.vip:
@@ -4812,6 +4945,12 @@ def merge_guests(source: str, target: str):
 		dst.blacklisted = 1
 		dst.blacklist_reason = dst.blacklist_reason or src.blacklist_reason
 	dst.save(ignore_permissions=True)
+	# a later opt-out on the duplicate stands; a merge never turns consent on
+	if (dst.marketing_consent and not src.marketing_consent and src.marketing_consent_date
+			and (not dst.marketing_consent_date
+			     or src.marketing_consent_date > dst.marketing_consent_date)):
+		from kamra.privacy import set_marketing_consent
+		set_marketing_consent(target, 0, src.marketing_consent_source or "Desk")
 	frappe.delete_doc("Guest", source, ignore_permissions=True)
 
 	from kamra.savings import log_action
@@ -4957,6 +5096,79 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 	return {"ok": True, "guest": new, "guest_name": now.full_name,
 	        "new_profile": frappe.db.count("Guest") > profiles_before, "moved": moved,
 	        "removed_occupants": len(left)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "handle_stays")
+def change_booking_source(reservation: str, booked_via: str | None = None,
+                          ota_ref: str | None = None, reason: str | None = None) -> dict:
+	"""The booking was keyed in under the wrong site, or as direct when it came
+	through one: correct where it came from, before check-in.
+
+	Pass `booked_via` (the booking site) and its `ota_ref`, or neither for a
+	direct booking. Only the source, the site, its reference and the site's
+	commission change. The price, the bill and who pays stay as they were
+	(`company` in the answer lets the desk check who pays).
+
+	Refused from check-in on, for a booking the channel manager brought in (its
+	changes and cancellations are matched on what it sent), and for a reference
+	another booking already holds. The change is commented on the booking and
+	logged."""
+	from kamra.channel_manager import (canonical_channel, channel_commission_pcts,
+	                                   set_ota_commission)
+	from kamra.crs import assert_property_access
+	from kamra.no_show import is_ota_booking
+	from kamra.savings import log_action
+
+	res = frappe.get_doc("Reservation", reservation)
+	assert_property_access(res.property)
+	if res.status in _GUEST_CHANGE_CLOSED:
+		frappe.throw(_("The booking source can only be changed before check-in. This booking is {0}.")
+		             .format(_(res.status)))
+	if frappe.db.exists("Agent Action Log", {"action_type": "channel.booking",
+			"reference_doctype": "Reservation", "reference_name": res.name}):
+		frappe.throw(_("This booking came in through your channel manager, so its source "
+		               "cannot be changed here."))
+
+	via = canonical_channel(booked_via)
+	ref = ((ota_ref or "").strip() or None) if via else None
+	source, channel = res.source, res.channel or None
+	if via:
+		source, channel = "OTA", via
+	elif is_ota_booking(res):
+		# direct after all. A phone or walk-in booking keeps saying so
+		source, channel = ("Manual" if res.source == "OTA" else res.source), None
+	if (source, channel, ref) == (res.source, res.channel or None, res.ota_ref or None):
+		frappe.throw(_("That is already how this booking is recorded."))
+	if ref and ref != res.ota_ref:
+		_refuse_taken_ota_ref(res.property, ref, res.group_booking)
+
+	def who(site, where_from, number):
+		label = site or (_("Direct") if where_from == "Manual" else _(where_from))
+		return f"{label} ({number})" if number else label
+	was = who(res.channel, res.source, res.ota_ref)
+
+	# a travel agent's commission is their own; a site's goes with the site
+	site_changed = channel != (res.channel or None) and not res.travel_agent
+	res.source, res.channel, res.ota_ref = source, channel, ref
+	if site_changed:
+		res.commission_amount = 0
+	res.flags.keep_price = True  # where it came from is not what was sold
+	res.save()
+	if site_changed and channel:
+		set_ota_commission(res, channel_commission_pcts().get(channel))
+
+	text = _("Booking source changed from {0} to {1}.").format(was, who(channel, source, ref))
+	note = (reason or "").strip()
+	res.add_comment("Comment", text + (f" {_('Reason')}: {note}" if note else ""))
+	log_action("change_booking_source", "Reservation", res.name, res.property,
+	           rationale=f"{was} -> {who(channel, source, ref)}" + (f"; {note}" if note else ""))
+	others = frappe.db.count("Reservation", {
+		"group_booking": res.group_booking, "name": ("!=", res.name),
+		"status": ("!=", "Cancelled")}) if res.group_booking else 0
+	return {"source": res.source, "channel": res.channel, "ota_ref": res.ota_ref,
+	        "commission_amount": float(res.commission_amount or 0),
+	        "company": res.company, "other_rooms": others}
 
 
 @frappe.whitelist()
@@ -5602,6 +5814,7 @@ def reservation_detail(reservation: str):
 		"hold_seconds_left": _hold_seconds_left(res),
 		"source": res.source,
 		"channel": res.channel,
+		"ota_ref": res.get("ota_ref"),
 		"booking_type": res.booking_type,
 		"property": res.property,
 		"check_in_date": res.check_in_date,
@@ -6544,6 +6757,14 @@ def _assert_settled(doc, credit_override_reason: str | None = None,
 		frappe.throw(_("Cannot check out: the guest is owed {0}{1:,.2f}. Issue the "
 		               "refund before departure.").format(symbol, refund),
 		             title=_("Settle before check-out"))
+	from kamra.deposit import held_on
+	for place in held_on(doc.name):
+		if not place.own:
+			from kamra.checkout import group_bill_text
+			frappe.throw(_("Cannot check out: {0} of the security deposit is still held "
+			               "on {1}. Refund it, or keep it for damage, before departure.")
+			             .format(group_bill_text(doc.property, place.amount), place.folio),
+			             title=_("Settle before check-out"))
 	if position["group_bill"] and position["group_bill"]["owed"]:
 		_assert_group_bill_released(doc, position["group_bill"],
 		                            group_bill_override_reason)
@@ -6652,8 +6873,10 @@ def _reverse_check_in_blocker(doc) -> str | None:
 	               or frappe.db.exists("Folio Payment", {"parent": ("in", folios)})):
 		return _("A charge or payment is on the bill: void it, or check the guest out.")
 	# an authorization holds the deposit with no payment on the bill
+	from kamra.deposit import held_on  # money can be on another bill, part used
 	if frappe.db.exists("Security Deposit", {"reservation": doc.name,
-	                                         "status": ("in", ("Collected", "Held"))}):
+	                                         "status": ("in", ("Collected", "Held"))}) \
+			or held_on(doc.name):
 		return _("A security deposit is held for this stay: release or refund it "
 		         "first, or check the guest out.")
 	return None
@@ -7084,7 +7307,8 @@ def room_board(property: str):
 		                                      tasks.values() if t.assigned_to_user}))},
 		fields=["name", "full_name"])} if tasks else {}
 	# a room held out of service today (Room Blocks), as the Room Board shows it
-	today = getdate(nowdate())
+	from kamra.business_date import get_business_date
+	today = getdate(get_business_date(property))
 	blocks = {}
 	for b in frappe.get_all(
 			"Room Block",
@@ -7115,8 +7339,10 @@ def room_board(property: str):
 	room_types = [{"name": t.name, "room_type_name": t.room_type_name} for t in frappe.get_all(
 		"Room Type", filters={"property": property}, fields=["name", "room_type_name"],
 		order_by="room_type_name asc")]
+	from kamra.turnover import requires_inspection
 	return {"rooms": rooms, "can_supervise": _is_room_supervisor(),
-	        "floors": floors_for(property), "room_types": room_types}
+	        "floors": floors_for(property), "room_types": room_types,
+	        "requires_inspection": requires_inspection(property)}
 
 
 @frappe.whitelist()
@@ -11485,9 +11711,15 @@ def pending_deposit_refunds(property: str):
 		if not folio_name:
 			continue
 
+		# the stay's own lines, and its deposit lines wherever they were moved
 		payments = frappe.get_all(
 			"Folio Payment",
-			filters={"parent": folio_name, "parenttype": "Folio"},
+			filters={"parent": folio_name, "parenttype": "Folio",
+			         "deposit_reservation": ("is", "not set")},
+			fields=["payment_kind", "amount"]
+		) + frappe.get_all(
+			"Folio Payment",
+			filters={"parenttype": "Folio", "deposit_reservation": res.name},
 			fields=["payment_kind", "amount"]
 		)
 

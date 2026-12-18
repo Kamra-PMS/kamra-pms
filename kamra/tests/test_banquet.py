@@ -1588,6 +1588,18 @@ class TestPrintedTotals(BanquetTestCase):
 			"GST @ 10%": money(1935000),
 		})
 
+	def test_a_zero_rate_line_beside_taxed_ones_adds_no_row_of_nothing(self):
+		"""An exempt line has its own 0% bucket on the invoice's tax table, where
+		its taxable amount belongs, but a "GST @ 0%" row of 0.00 under the lines
+		of the quote says nothing."""
+		fn = self._function(self.HALL, ("Menu", 100, 150000, 0, {"tax_exempt": 1}), service=0)
+		doc = bq.banquet_document(fn, "quote")
+		self.assertEqual({s["gst_rate"] for s in doc["totals"]["tax_summary"]}, {0, 10})
+		rows = self._emailed(fn)
+		self.assertIn("GST @ 10%", rows)
+		self.assertNotIn("GST @ 0%", rows)
+		self.assertEqual(rows["Taxable"], frappe.format_value(float(doc["totals"]["taxable"]), "Currency"))
+
 	def test_an_emailed_quote_with_nothing_to_add_is_left_as_it_was(self):
 		fn = self._function(("Menu", 100, 1000, 0, {"tax_exempt": 1}), service=0)
 		self.assertEqual(self._emailed(fn), {})
@@ -1725,6 +1737,19 @@ class TestPostToTheBill(BanquetTestCase):
 		bq.record_receipt(fn, 9000, mode="Cash", kind="Security Deposit")
 		self._assert_agrees(fn, folio)
 		self.assertEqual(self._bill(folio).payments_total, 35000)
+
+	def test_money_moved_off_the_bill_is_not_copied_again(self):
+		from kamra import payment_moves
+
+		fn = self._sold()
+		folio, other = self._folio(fn), self._folio(fn)
+		bq.record_receipt(fn, 40000, mode="UPI")
+		bq.post_to_folio(fn, folio)
+		src, dst = self._bill(folio), self._bill(other)
+		payment_moves.move(src, dst, list(src.payments))
+		bq.record_receipt(fn, 5000, mode="UPI")
+		self.assertEqual(self._bill(folio).payments_total, 5000)
+		self.assertEqual(self._bill(other).payments_total, 40000)
 
 	def test_a_returned_deposit_does_not_undo_the_advance(self):
 		fn = self._sold()
