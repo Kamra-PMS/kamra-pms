@@ -8007,5 +8007,8 @@
   "0 = off. When the desk records a card payment and ticks Card issued overseas, Kamra adds this percent of the amount as a Card Surcharge line on the bill and charges the card the amount plus the surcharge. Voiding the payment removes it; a refund leaves it, as the bank keeps its fee.": "0 = அணைக்கப்பட்டது. மேசை ஒரு கார்டு கட்டணத்தைப் பதிவுசெய்து வெளிநாட்டில் வழங்கப்பட்ட கார்டு என்பதைத் தேர்வுசெய்தால், Kamra தொகையின் இந்த சதவீதத்தை பில்லில் தனி கார்டு கூடுதல் கட்டண வரியாகச் சேர்த்து, தொகையுடன் கூடுதல் கட்டணத்தையும் சேர்த்து கார்டில் வசூலிக்கும். கட்டணத்தை ரத்து செய்தால் அதுவும் நீங்கும்; பணம் திருப்பித் தரும்போது அது அப்படியே இருக்கும், ஏனெனில் வங்கி தன் கட்டணத்தை வைத்துக்கொள்கிறது.",
   "Card issued overseas (+{pct}% surcharge)": "வெளிநாட்டில் வழங்கப்பட்ட கார்டு (+{pct}% கூடுதல் கட்டணம்)",
   "Surcharge {s} + tax {x}. Charge the card {total}.": "கூடுதல் கட்டணம் {s} + வரி {x}. கார்டில் {total} வசூலிக்கவும்.",
-  "Surcharge {s}. Charge the card {total}.": "கூடுதல் கட்டணம் {s}. கார்டில் {total} வசூலிக்கவும்."
+  "Surcharge {s}. Charge the card {total}.": "கூடுதல் கட்டணம் {s}. கார்டில் {total} வசூலிக்கவும்.",
+  "Under maintenance": "பராமரிப்பில் உள்ளது",
+  "Guest arrival": "விருந்தினர் வருகை",
+  "Awaiting inspection": "ஆய்வுக்காகக் காத்திருக்கிறது"
 }
