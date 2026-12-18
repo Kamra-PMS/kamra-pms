@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **682 endpoints**, generated from the source
+the UI and the AI use. **687 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -8369,6 +8369,7 @@ account it opened instead of failing.
 | `restricted_reason` | no | `None` |
 | `account` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `travel_agent` | no | `None` |
 
 ### `kamra.receivables.create_ar_invoice`
 
@@ -9097,6 +9098,92 @@ Switch one module on or off for the property.
 | `property` | yes |  |
 | `module` | yes |  |
 | `enabled` | yes |  |
+
+
+## Room enquiries (keep a guest's details without holding the room)
+
+> New booking reads enquiry_clashes before booking a room someone asked about; any booking that takes it marks the enquiry Room given away.
+
+### `kamra.enquiries.save_enquiry`
+
+**POST** · permission: `Room Enquiry: create` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Keep a guest's enquiry without holding the room. The room stays on
+sale; New booking warns whoever books it (see enquiry_clashes).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `guest_name` | yes |  |
+| `room_type` | yes |  |
+| `check_in_date` | yes |  |
+| `check_out_date` | yes |  |
+| `phone` | no | `None` |
+| `email` | no | `None` |
+| `room` | no | `None` |
+| `adults` | no | `2` |
+| `children` | no | `0` |
+| `source` | no | `'Phone'` |
+| `note` | no | `None` |
+
+### `kamra.enquiries.enquiry_clashes`
+
+**GET/POST** · permission: `Room Enquiry: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`, `Night Auditor`, `Finance`
+
+Open enquiries a booking of this room type (and room, when one is
+picked) for these dates would take the room from. Read before booking:
+the desk may still book, the enquiry is then marked Room given away.
+
+- an enquiry for the picked room clashes;
+- otherwise enquiries of the type clash only when the type has no more
+  rooms free than there are enquiries waiting for it. With no room
+  picked, Kamra may give any free room, so enquiries for a room count too.
+`exclude` leaves out the enquiry being booked itself.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `room_type` | yes |  |
+| `check_in_date` | yes |  |
+| `check_out_date` | yes |  |
+| `room` | no | `None` |
+| `exclude` | no | `None` |
+
+### `kamra.enquiries.list_enquiries`
+
+**GET/POST** · permission: `Room Enquiry: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`, `Night Auditor`, `Finance`
+
+The property's enquiries, soonest arrival first: Open (default), one
+other status, or "all". A given-away one says who got the room.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `status` | no | `OPEN` |
+
+### `kamra.enquiries.drop_enquiry`
+
+**POST** · permission: `Room Enquiry: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+The guest won't book (or can't be reached): close the enquiry.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `enquiry` | yes |  |
+| `reason` | no | `None` |
+
+### `kamra.enquiries.mark_enquiry_booked`
+
+**POST** · permission: `Room Enquiry: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+The guest booked: link the enquiry to their reservation. Called after
+New booking saves a booking opened from the enquiry; booking it may
+already have marked it Room given away to that same reservation.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `enquiry` | yes |  |
+| `reservation` | yes |  |
 
 
 ## Desk extras (turnaways, house accounts, loyalty points, express check-out)

@@ -8010,5 +8010,22 @@
   "Surcharge {s}. Charge the card {total}.": "ಹೆಚ್ಚುವರಿ ಶುಲ್ಕ {s}. ಕಾರ್ಡ್‌ನಿಂದ {total} ವಸೂಲಿ ಮಾಡಿ.",
   "Under maintenance": "ನಿರ್ವಹಣೆಯಲ್ಲಿದೆ",
   "Guest arrival": "ಅತಿಥಿ ಆಗಮನ",
-  "Awaiting inspection": "ತಪಾಸಣೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ"
+  "Awaiting inspection": "ತಪಾಸಣೆಗಾಗಿ ಕಾಯುತ್ತಿದೆ",
+  "Room {n} has an enquiry for these dates": "ಈ ದಿನಾಂಕಗಳಿಗೆ ಕೊಠಡಿ {n}ಗೆ ವಿಚಾರಣೆ ಇದೆ",
+  "Enquiries are waiting for the last rooms of this type": "ಈ ಪ್ರಕಾರದ ಕೊನೆಯ ಕೊಠಡಿಗಳಿಗೆ ವಿಚಾರಣೆಗಳು ಕಾಯುತ್ತಿವೆ",
+  "Book it anyway (call the guest to say the room is gone)": "ಆದರೂ ಬುಕ್ ಮಾಡಿ (ಕೊಠಡಿ ಹೋಗಿದೆ ಎಂದು ಅತಿಥಿಗೆ ಕರೆ ಮಾಡಿ ತಿಳಿಸಿ)",
+  "Booked, but the enquiry was not closed: {v0}": "ಬುಕ್ ಆಗಿದೆ, ಆದರೆ ವಿಚಾರಣೆ ಮುಚ್ಚಿಲ್ಲ: {v0}",
+  "Enquiry saved · {ref}": "ವಿಚಾರಣೆ ಉಳಿಸಲಾಗಿದೆ · {ref}",
+  "{guest} · {dates}. The room stays on sale: whoever books it is warned first, and the enquiry shows Room given away. Find it under Front Desk → Enquiries.": "{guest} · {dates}. ಕೊಠಡಿ ಮಾರಾಟಕ್ಕೆ ಉಳಿಯುತ್ತದೆ: ಯಾರು ಬುಕ್ ಮಾಡಿದರೂ ಮೊದಲು ಎಚ್ಚರಿಕೆ ಸಿಗುತ್ತದೆ, ಮತ್ತು ವಿಚಾರಣೆಯಲ್ಲಿ ಕೊಠಡಿ ನೀಡಲಾಗಿದೆ ಎಂದು ತೋರಿಸುತ್ತದೆ. ಫ್ರಂಟ್ ಡೆಸ್ಕ್ → ವಿಚಾರಣೆಗಳು ಇಲ್ಲಿ ನೋಡಿ.",
+  "Keep the guest's details without holding the room. Whoever books the room is warned first.": "ಕೊಠಡಿಯನ್ನು ತಡೆಯದೆ ಅತಿಥಿಯ ವಿವರಗಳನ್ನು ಇಟ್ಟುಕೊಳ್ಳಿ. ಯಾರು ಕೊಠಡಿ ಬುಕ್ ಮಾಡಿದರೂ ಮೊದಲು ಎಚ್ಚರಿಕೆ ಸಿಗುತ್ತದೆ.",
+  "Save as enquiry (room stays on sale)": "ವಿಚಾರಣೆಯಾಗಿ ಉಳಿಸಿ (ಕೊಠಡಿ ಮಾರಾಟಕ್ಕೆ ಉಳಿಯುತ್ತದೆ)",
+  "Guests who asked about a room but have not booked. The room is not held: whoever books it is warned first.": "ಕೊಠಡಿಯ ಬಗ್ಗೆ ಕೇಳಿ ಇನ್ನೂ ಬುಕ್ ಮಾಡದ ಅತಿಥಿಗಳು. ಕೊಠಡಿಯನ್ನು ತಡೆದಿಲ್ಲ: ಯಾರು ಬುಕ್ ಮಾಡಿದರೂ ಮೊದಲು ಎಚ್ಚರಿಕೆ ಸಿಗುತ್ತದೆ.",
+  "Room given away": "ಕೊಠಡಿ ನೀಡಲಾಗಿದೆ",
+  "No enquiries here. Save one from New booking with Save as enquiry.": "ಇಲ್ಲಿ ವಿಚಾರಣೆಗಳಿಲ್ಲ. ಹೊಸ ಬುಕಿಂಗ್‌ನಲ್ಲಿ ವಿಚಾರಣೆಯಾಗಿ ಉಳಿಸಿ ಮೂಲಕ ಒಂದನ್ನು ಉಳಿಸಿ.",
+  "Room given to {guest} ({ref}{room}). Call the guest to offer another room or dates.": "ಕೊಠಡಿಯನ್ನು {guest}ಗೆ ನೀಡಲಾಗಿದೆ ({ref}{room}). ಅತಿಥಿಗೆ ಕರೆ ಮಾಡಿ ಬೇರೆ ಕೊಠಡಿ ಅಥವಾ ದಿನಾಂಕಗಳನ್ನು ನೀಡಿ.",
+  "Booked as {ref}": "{ref} ಆಗಿ ಬುಕ್ ಆಗಿದೆ",
+  "Drop": "ತೆಗೆದುಹಾಕಿ",
+  "Why (optional): booked elsewhere, no answer…": "ಕಾರಣ (ಐಚ್ಛಿಕ): ಬೇರೆಡೆ ಬುಕ್ ಮಾಡಿದರು, ಉತ್ತರವಿಲ್ಲ…",
+  "Drop enquiry": "ವಿಚಾರಣೆ ತೆಗೆದುಹಾಕಿ",
+  "Room enquiries": "ಕೊಠಡಿ ವಿಚಾರಣೆಗಳು"
 }
