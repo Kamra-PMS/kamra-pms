@@ -14,7 +14,9 @@ import { useCashierAuth } from "../lib/cashierAuth"
 import CheckInDialog from "./CheckInDialog"
 import CheckOutDialog from "./CheckOutDialog"
 import { CardNetworkPicker } from "./CardNetworkPicker"
-import { cardArgs, cardProblem, isCard } from "../lib/cardNetwork"
+import { cardProblem, isCard } from "../lib/cardNetwork"
+import { changeGroupMode, groupPaymentDetails, type GroupPayment } from "../lib/groupPayment"
+import { isCash } from "../lib/splitPayment"
 
 /** One group, in the order the desk works it. A "What to do next" box
  *  follows the group's stage (quotation, before arrival, arrival day, in
@@ -152,6 +154,21 @@ const STATUS_TONE: Record<string, "green" | "amber" | "zinc"> = {
 const inputSm = "rounded-lg border border-zinc-300 px-2 py-1.5 text-sm"
 const sectionTitle = "mb-2 text-xs font-semibold uppercase tracking-wider text-zinc-500"
 
+function PaymentReference({ payment, onChange }: {
+  payment: GroupPayment
+  onChange: (value: string) => void
+}) {
+  if (isCash(payment.mode)) return null
+  const label = payment.mode === "Bank Transfer"
+    ? translate("Bank / transfer reference (optional)")
+    : translate("Reference (optional)")
+  return (
+    <input type="text" className={`${inputSm} w-full max-w-xs`} maxLength={140}
+      aria-label={label} placeholder={label} value={payment.reference ?? ""}
+      onChange={(e) => onChange(e.target.value)} />
+  )
+}
+
 export default function GroupControl({
   row,
   reload,
@@ -168,11 +185,11 @@ export default function GroupControl({
   const [blocks, setBlocks] = useState<BlockDraft[]>([])
   const [cutoff, setCutoff] = useState("")
   const [terms, setTerms] = useState({ attrition_pct: "", deposit_due: "" })
-  const [deposit, setDeposit] = useState<{ amount: string; mode: string; network?: string; last4?: string } | null>(null)
+  const [deposit, setDeposit] = useState<GroupPayment | null>(null)
   // one key per Take deposit press; reused on retry (#550)
   const [depositKey, setDepositKey] = useState(newIdempotencyKey)
   const [pick, setPick] = useState({ room_type: "", guest_name: "", phone: "" })
-  const [settle, setSettle] = useState<{ mode: string; amount: string; cityLedger: boolean; network?: string; last4?: string } | null>(null)
+  const [settle, setSettle] = useState<(GroupPayment & { cityLedger: boolean }) | null>(null)
   const [checkingIn, setCheckingIn] = useState<string | null>(null)
   const [checkingOut, setCheckingOut] = useState<string | null>(null)
   // rooms checked in by the group button that still have steps to finish
@@ -255,12 +272,14 @@ export default function GroupControl({
     })
 
   /** an advance for the whole group, paid into the group bill */
-  const takeDeposit = (amount: number, mode: string, card?: { network?: string; last4?: string }) =>
+  const takeDeposit = (payment: GroupPayment) =>
     act(async () => {
+      const { mode } = payment
+      const amount = Number(payment.amount)
       const { folio } = await call<{ folio: string }>("kamra.api.group_master_folio", { group_booking: name })
       await call("kamra.api.add_folio_payment", {
         folio, mode, amount, kind: "Advance", idempotency_key: depositKey,
-        ...cardArgs(mode, card?.network, card?.last4),
+        ...groupPaymentDetails(payment),
       })
       setDepositKey(newIdempotencyKey())
       setDeposit(null)
@@ -1029,16 +1048,17 @@ export default function GroupControl({
                     <input type="number" aria-label={translate("Deposit amount")} className={`${inputSm} w-28`}
                       value={deposit.amount} onChange={(e) => setDeposit({ ...deposit, amount: e.target.value })} />
                     <select aria-label={translate("Payment mode")} className={inputSm} value={deposit.mode}
-                      onChange={(e) => setDeposit({ ...deposit, mode: e.target.value })}>
+                      onChange={(e) => setDeposit(changeGroupMode(deposit, e.target.value))}>
                       {loc.payment_modes.map((m) => <option key={m} value={m}>{translate(m)}</option>)}
                     </select>
+                    <PaymentReference payment={deposit} onChange={(reference) => setDeposit({ ...deposit, reference })} />
                     {isCard(deposit.mode) && (
                       <div className="basis-full">
                         <CardNetworkPicker network={deposit.network} last4={deposit.last4} onChange={(patch) => setDeposit({ ...deposit, ...patch })} />
                       </div>
                     )}
                     <Button disabled={busy || !(Number(deposit.amount) > 0) || !!cardProblem(deposit.mode, deposit.network, deposit.last4)}
-                      onClick={() => takeDeposit(Number(deposit.amount), deposit.mode, deposit)}>
+                      onClick={() => takeDeposit(deposit)}>
                       {translate("Receive")}
                     </Button>
                     <Button variant="outline" onClick={() => setDeposit(null)}>{translate("Cancel")}</Button>
@@ -1070,18 +1090,19 @@ export default function GroupControl({
                   )}
                   {g.company && (
                     <label className="flex items-center gap-2">
-                      <input type="checkbox" checked={settle.cityLedger} onChange={(e) => setSettle({ ...settle, cityLedger: e.target.checked })} />
+                      <input type="checkbox" checked={settle.cityLedger} onChange={(e) => setSettle({ ...changeGroupMode(settle, settle.mode), cityLedger: e.target.checked })} />
                       {translate("Send to the company account (they pay later)")}
                     </label>
                   )}
                   <div className="flex flex-wrap items-center gap-2">
                     {!settle.cityLedger && (
                       <>
-                        <select className={inputSm} value={settle.mode} onChange={(e) => setSettle({ ...settle, mode: e.target.value })}>
+                        <select aria-label={translate("Payment mode")} className={inputSm} value={settle.mode} onChange={(e) => setSettle(changeGroupMode(settle, e.target.value))}>
                           {loc.payment_modes.map((m) => <option key={m} value={m}>{translate(m)}</option>)}
                         </select>
                         <input type="number" className={`${inputSm} w-32`} value={settle.amount}
                           onChange={(e) => setSettle({ ...settle, amount: e.target.value })} />
+                        <PaymentReference payment={settle} onChange={(reference) => setSettle({ ...settle, reference })} />
                         {isCard(settle.mode) && (
                           <div className="basis-full">
                             <CardNetworkPicker network={settle.network} last4={settle.last4} onChange={(patch) => setSettle({ ...settle, ...patch })} />
@@ -1100,7 +1121,7 @@ export default function GroupControl({
                               mode: settle.cityLedger ? null : settle.mode,
                               amount: settle.cityLedger ? null : Number(settle.amount) || null,
                               to_city_ledger: settle.cityLedger ? 1 : 0,
-                              ...(settle.cityLedger ? {} : cardArgs(settle.mode, settle.network, settle.last4)),
+                              ...(settle.cityLedger ? {} : groupPaymentDetails(settle)),
                             },
                           )
                           setSettle(null)

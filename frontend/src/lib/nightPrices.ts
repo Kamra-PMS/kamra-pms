@@ -45,6 +45,32 @@ export function typedNights(
     .map((d) => ({ date: d, price: typed[d] }))
 }
 
+/** What a saved booking's nights are made of, as the reservation panel holds it. */
+export interface StayFacts {
+  status: string
+  check_in_date: string
+  check_out_date: string
+  room_type: string | null
+  meal_plan: string | null
+  rate_plan: string | null
+  adults: number
+  children: number
+  amount_after_tax: number
+  night_rates?: { date: string; rate: number }[]
+}
+
+/** A token for the nights of a saved booking: it changes when the booking's
+ *  nights, their prices or the rate card's hint beside each one can have
+ *  changed (dates, status, room type, plans, guests, confirmed rates, total),
+ *  and for nothing else. The nightly price box reloads when it changes, so it
+ *  follows an extend or a shorten without a page reload, and a payment or a
+ *  note never wipes what the desk is typing in it. */
+export const stayRatesVersion = (d: StayFacts): string =>
+  JSON.stringify([
+    d.status, d.check_in_date, d.check_out_date, d.room_type, d.meal_plan, d.rate_plan,
+    d.adults, d.children, d.amount_after_tax, (d.night_rates ?? []).map((n) => [n.date, n.rate]),
+  ])
+
 /** A price typed equal to what Kamra would charge is not an override. */
 export const isOverride = (price: number | undefined, rate: number, digits: number) =>
   price !== undefined && toUnits(price, digits) !== toUnits(rate, digits)

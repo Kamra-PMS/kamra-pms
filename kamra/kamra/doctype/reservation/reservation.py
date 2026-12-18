@@ -794,7 +794,7 @@ class Reservation(Document):
 		nights; after a date, room-type or party change, the typed nights
 		still in the stay are kept and Kamra prices the others. With none
 		left the booking goes back to auto pricing."""
-		if self.get("auto_price") or not self.room_type:
+		if self.get("auto_price") or not self.room_type or self.flags.get("keep_price"):
 			return
 		if not any(flt(r.get("hand_price")) > 0 for r in self.get("night_rates") or []):
 			return  # priced by hand as a whole (OTA total, desk amount)
@@ -1091,8 +1091,10 @@ class Reservation(Document):
 			self.voucher_cap = 0
 		inputs = self.quote_inputs()
 		key = self.rate_lock_key_for(inputs)
+		# keep_price: a save that only corrects a record (see change_booking_source)
+		# must not re-price, even when the lock is older than the rate card
 		if (not self.is_new() and self.get("night_rates")
-				and self.get("rate_lock_key") == key
+				and (self.get("rate_lock_key") == key or self.flags.get("keep_price"))
 				and not self.has_value_changed("auto_price")):
 			self._apply_commission()
 			return
