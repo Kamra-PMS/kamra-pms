@@ -944,6 +944,30 @@ def t15():
 		pass  # expected refusal
 
 
+@check("profiles: merge takes the duplicate's log entries, reviews and ID file along")
+def t_guest_merge_moves_everything():
+	from frappe.utils.file_manager import save_file
+
+	from kamra import api, privacy
+	dup = _guest("Eval Twin Dup", "+91 70000 00018")
+	keep = _guest("Eval Twin Keep", "+91 70000 00019")
+	privacy.set_marketing_consent(dup, 1, "Desk")  # leaves a log entry
+	review = frappe.new_doc("Guest Review")
+	review.update({"name": f"EVAL-REV-{frappe.generate_hash(length=6)}", "guest": dup})
+	review.db_insert()
+	scan = save_file(fname=f"eval-id-{dup}.txt", content=b"eval", dt="Guest", dn=dup,
+	                 df="id_file", is_private=1)
+	frappe.db.set_value("Guest", dup, "id_file", scan.file_url)
+
+	api.merge_guests(dup, keep)
+	assert not frappe.db.exists("Guest", dup), "duplicate survived"
+	assert frappe.db.get_value("Guest Review", review.name, "guest") == keep
+	assert not frappe.db.exists(
+		"Agent Action Log", {"reference_doctype": "Guest", "reference_name": dup})
+	assert frappe.db.get_value("Guest", keep, "id_file") == scan.file_url
+	assert frappe.db.get_value("File", scan.name, "attached_to_name") == keep
+
+
 @check("profiles: merge repoints stays & money intact; anonymize keeps books")
 def t16():
 	from kamra import api
@@ -14381,7 +14405,7 @@ def execute():
 	try:
 		RT, ROOM = setup()
 		for fn in (t1, t2, t3, t3b, t3c, t3d, t3f, t3g, t3h, t530, t_occupancy_lead_time, t3i, t3j, t4,
-		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16,
+		           t5, t6, t7, t8, t9, t10, t11, t12, t13, t14, t15, t16, t_guest_merge_moves_everything,
 		           t17, t18, t19, t20, t21, t22, t23, t24, t_crs_search_currency, t_crs_trip_total, t_trip_advance_rounding, t25, t26, t27, t28,
 		           t29, t30, t31, t32, t_calendar_night_price, t_derived_room_early_bird, t33,
 		           t34, t35, t36, t37, t38, t_kitchen_paid_tickets,
