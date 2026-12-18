@@ -118,9 +118,13 @@ scheduler_events = {
 		# room checks still ringing housekeeping phones (off unless a property
 		# turns it on; a scheduler_tick_interval of 60 makes "every minute" true)
 		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes",
-		              "kamra.room_alerts.ring_due"],
+		              "kamra.room_alerts.ring_due",
+		              # wake-up calls that are due, at each property's clock (kamra.pbx)
+		              "kamra.pbx.run_due_wakeups"],
 		# every 5 min - unacknowledged OTA bookings, in case a webhook was lost
 		"*/5 * * * *": ["kamra.channel_manager.pull_all_bookings"],
+		# every 10 min - a phone system that restarted gets every extension again (kamra.pbx)
+		"*/10 * * * *": ["kamra.pbx.reconcile"],
 		# 06:20 - the ARI outbox's nightly sweep: only differences (the day
 		# entering the 500-day horizon, what a trigger missed); never a full
 		# sync on a timer
@@ -322,7 +326,8 @@ _PROPERTY_SCOPED = (
 	"Ingredient", "Ingredient Ledger Entry", "Ingredient Stock", "Kamra Custom Report", "Kamra Notification", "Kitchen Printer",
 	"Laundry Order", "Laundry Rate", "Lost And Found Item", "Loyalty Point Entry", "MCP OAuth Grant",
 	"Meal Plan", "Menu Item", "Menu Modifier Group", "Menu Modifier Option", "Night Audit Log", "Night Audit Run", "Outbound Webhook",
-	"Outbound Webhook Delivery", "Payment Gateway Settings",
+	"Outbound Webhook Delivery", "Payment Gateway Settings", "Phone Call", "Phone Emergency Call", "Phone Extension",
+	"Phone Rate", "Phone System",
 	"Petty Cash Voucher", "POS Order", "POS Outlet", "POS Refund", "POS Table Reservation",
 	"Print Job",
 	"Proforma Folio", "Property Setting", "Rate Guardrail", "Rate Plan", "Rate Restriction",
@@ -333,6 +338,7 @@ _PROPERTY_SCOPED = (
 	"Booking Window Discount", "Long Stay Discount", "Night Occupancy Price", "Revenue Budget", "Room", "Room Block", "Room Discrepancy", "Room Type", "Season", "Stay Message",
 	"Security Deposit", "Sellable Unit", "Service Ticket", "Shift Handover", "SOP Template", "Ticket Event",
 	"Tax Withheld", "Transaction Code", "Turnaway", "Turnover Profile", "Vendor", "Vendor Bill", "Venue", "Venue Booking",
+	"Wake-up Call",
 	"WhatsApp Message", "ZATCA Invoice", "ZATCA Settings",
 )
 
@@ -370,7 +376,8 @@ doc_events = {
 	}
 	for doctype in ("Reservation", "Folio", "Room", "Room Block", "Housekeeping Task",
 	                "Venue Booking", "Group Booking", "POS Order",
-	                "Service Ticket", "Laundry Order", "Agent Action Log")
+	                "Service Ticket", "Laundry Order", "Agent Action Log",
+	                "Phone Extension", "Wake-up Call", "Phone Call", "Phone Emergency Call")
 }
 
 # The notification bell (kamra.notifications): a short line for the module
@@ -428,7 +435,9 @@ doc_events["Reservation"] = {
 	              "kamra.channel_manager.on_reservation_change",
 	              "kamra.webhooks.on_reservation_update",
 	              "kamra.notifications.on_reservation_update",
-	              "kamra.enquiries.on_reservation_change"],
+	              "kamra.enquiries.on_reservation_change",
+	              # a stay arriving, leaving or moving reaches the room's phone (kamra.pbx)
+	              "kamra.pbx.on_reservation_update"],
 	"on_trash": "kamra.realtime.notify",
 }
 
@@ -537,6 +546,9 @@ override_whitelisted_methods = {
 # Door lock connectors (kamra.door_lock). A vendor app adds its own:
 # kamra_door_lock_adapters = {"acme": "acme_kamra.locks.AcmeAdapter"}
 kamra_door_lock_adapters = {"manual": "kamra.door_lock.ManualAdapter"}
+
+# Phone system connectors (kamra.pbx); "none" and "asterisk" are built in. A vendor app adds its own:
+# kamra_pbx_adapters = {"acme": "acme_kamra.pbx.AcmeAdapter"}
 
 # Remote MCP + OAuth live at /mcp and /mcp/oauth/* (not the SPA).
 page_renderer = ["kamra.mcp_http.MCPPageRenderer"]

@@ -21,6 +21,9 @@ from kamra.pricing import price_cache
 # this so a serviced-apartment operator never sees an empty restaurant.
 ALL_MODULES = ("front-desk", "housekeeping", "operations", "fnb", "events",
                "revenue", "finance", "booking-engine", "admin")
+# switched on by a property that uses them, never by the "empty = all" default:
+# hotel phones need a phone system (kamra.pbx)
+OPT_IN_MODULES = ("phones",)
 
 
 @frappe.whitelist()
@@ -39,7 +42,7 @@ def set_enabled_modules(property: str, modules) -> dict:
 	"""Turn parts of the product on or off for one property."""
 	if isinstance(modules, str):
 		modules = [m.strip() for m in modules.split(",")]
-	unknown = [m for m in modules if m and m not in ALL_MODULES]
+	unknown = [m for m in modules if m and m not in ALL_MODULES + OPT_IN_MODULES]
 	if unknown:
 		frappe.throw(_("Unknown module(s): {0}").format(", ".join(unknown)))
 	# Front desk is the product. Admin holds Settings, Rooms and Room

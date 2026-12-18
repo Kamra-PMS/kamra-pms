@@ -24,7 +24,7 @@ const FINANCE = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 // what a direct invoice can bill (kamra.ledger.CHARGE_TYPE_TO_CODE, less
 // the adjustments, the levy and the go-live opening balance)
 const BILLABLE = [
-  "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa",
+  "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa", "Telephone",
   "Early Check-in", "Late Checkout", "Cleaning Fee", "Extra Guests",
   "Pet Charge", "Misc",
 ]
