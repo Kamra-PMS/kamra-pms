@@ -29,6 +29,8 @@ GROUP_MODULE: dict[str, str | None] = {
 	"F&B": "fnb",
 	"Laundry": "fnb",
 	"Channels": "booking-engine",
+	# the built-in engines' recommendations (kamra.engines): any module
+	"Agents": None,
 }
 
 
@@ -529,6 +531,18 @@ TOOLS: tuple[ToolSpec, ...] = (
 		and amounts first. Confirm with the user first.""",
 		{"reservation": _p("string"), "reason": _p("string")},
 		required=("reservation", "reason"),
+		mutating=True,
+	),
+	_t(
+		"request_room_check",
+		"room_assets.request_room_check",
+		"""Ask housekeeping to count a room's items before the guest checks out.
+		It shows on the housekeeping phone as a task; asking again keeps the one
+		task. Use it when checkout_context shows `room_check` or check_out is
+		refused for it, then tell the user and check out once the count is saved.
+		An agent can never skip the check.""",
+		{"reservation": _p("string")},
+		required=("reservation",),
 		mutating=True,
 	),
 	_t(
@@ -2915,6 +2929,46 @@ TOOLS: tuple[ToolSpec, ...] = (
 		required=("reservation",),
 		group="Channels",
 	),
+	_t(
+		"agent_recommendations",
+		"agents_api.decisions",
+		"""What Kamra's built-in engines recommend (room allocation, demand
+		pricing, come-back messages), newest first, each with its reason,
+		confidence, the records it read and its status. By default those
+		waiting for a person (status Pending); status All lists every one. Read-only:
+		show them to the user, then call agent_decide with their answer.""",
+		{"status": _p("string", enum=["All", "Pending", "Executed", "Approved", "Rejected",
+		                              "Reverted", "Superseded", "Failed"]),
+		 "engine": _p("string", enum=["room_allocation", "demand_rate", "winback_draft"]),
+		 "limit": _p("integer")},
+		property=True,
+		group="Agents",
+	),
+	_t(
+		"agent_decision_detail",
+		"agents_api.decision_detail",
+		"""One engine decision: its inputs, the action, the reason, the records
+		it read and what became of it.""",
+		{"decision": _p("string")},
+		required=("decision",),
+		group="Agents",
+	),
+	_t(
+		"agent_decide",
+		"agents_api.decide",
+		"""Approve (approve=1) or reject (approve=0) a pending engine
+		recommendation, as the user asked. Approving carries it out now under
+		the user's own rights, through the same check a person's change gets
+		(a price inside the Rate Guardrails, a room still free); a refusal
+		leaves the decision Failed with the reason. Approving a come-back
+		message sends it to the guest. Only ever on the user's say-so.""",
+		{"decision": _p("string"),
+		 "approve": _p("integer", description="1 = approve and carry out, 0 = reject."),
+		 "note": _p("string", description="Optional reason, kept with a rejection.")},
+		required=("decision",),
+		mutating=True,
+		group="Agents",
+	),
 )
 
 BY_NAME: dict[str, ToolSpec] = {t.name: t for t in TOOLS}
@@ -2951,10 +3005,13 @@ IDEMPOTENT = frozenset({
 	"set_room_hk_status", "hk_bulk_update", "set_room_rate", "save_hurdle_rate", "update_holiday_package", "run_night_audit", "rebuild_audit_pack",
 	"assign_rooms_apply", "open_guest_bills",
 	"create_ar_account", "update_ar_account", "record_ar_payment",
+	"request_room_check",
 	"guest_hold_booking", "guest_confirm_booking",
 })
 # Tools that reach someone outside Kamra (a message to the guest)
-OPEN_WORLD = frozenset({"send_payment_link", "send_deposit_link", "guest_payment_link"})
+OPEN_WORLD = frozenset({"send_payment_link", "send_deposit_link", "guest_payment_link",
+                        # approving a come-back message sends it
+                        "agent_decide"})
 # Writes that record or move money: payments, refunds, deposits, waivers
 MONEY = frozenset({
 	"record_payment", "refund_payment", "record_trip_advance", "record_ar_payment",

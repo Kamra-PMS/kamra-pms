@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **672 endpoints**, generated from the source
+the UI and the AI use. **682 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -924,21 +924,25 @@ charges and no payments - money is never dropped this way.
 
 **GET/POST** · permission: `Folio: bill` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`
 
-Move charge lines off one open folio, ledger and all. Give one target:
-to_folio (another folio of the same stay or group), to_company=1 (the
-stay's Company folio, opened if needed) or to_reservation (the open Guest
-folio of another in-house stay here; Finance or Hotel Admin, with a
-reason). A retry with the same idempotency_key returns the first move.
+Move charge lines and payments off one open folio, ledger and all. Give
+one target: to_folio (another folio of the same stay or group), to_company=1
+(the stay's Company folio, opened if needed) or to_reservation (the open
+Guest folio of another in-house stay here; Finance or Hotel Admin, with a
+reason; charge lines only). payment_rows are Folio Payment row names; each
+takes with it the rows that belong to it, like its refunds. All move or
+none. A retry with the same idempotency_key returns the first move.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `from_folio` | yes |  |
-| `charge_rows` | yes |  |
+| `charge_rows` | no | `None` |
 | `to_folio` | no | `None` |
 | `to_company` | no | `0` |
 | `to_reservation` | no | `None` |
 | `reason` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `payment_rows` | no | `None` |
+| `pin` | no | `None` |
 
 ### `kamra.api.split_folio_charge`
 
@@ -1009,10 +1013,14 @@ why go on the record.
 All folios of a stay (guest + splits) with balances - plus the
 group master folio when the stay belongs to a group, so charges can
 be moved between a guest's bill and the company's consolidated one.
+group_rooms=1 adds the open folios of the group's other rooms, each
+marked other_room with its room_number and guest_name, so the group's
+bill can send lines and payments to any room.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+| `group_rooms` | no | `0` |
 
 ### `kamra.api.group_master_folio`
 
@@ -1280,7 +1288,10 @@ Statement fields (stable for integrations):
   is_alcohol, auto_posted
 - `payments`: row, posting_date, payment_kind, mode, amount (refunds
   negative), reference, currency, fx_amount, exchange_rate,
-  transaction_code, gl_code, refund_of (the payment a refund is against)
+  transaction_code, gl_code, refund_of (the payment a refund is against),
+  move_group (payments sharing one move to another bill together; null
+  for one that stays), deposit_of (the room and guest a security deposit
+  line belongs to, when this bill isn't theirs; else null)
 - `statement`: lines and payments in date order: date, row, kind
   (Charge or the payment kind), charge_type, description, reference,
   method, transaction_code, gl_code, charges, credits, tax, balance
@@ -1378,9 +1389,9 @@ either way and lands in the activity log with the before/after.
 
 **GET/POST** · permission: `Guest: configure` · default roles: `System Manager`, `Hotel Admin`
 
-Merge a duplicate profile into the surviving one: every linked
-document is repointed, missing contact fields are copied over, and
-the duplicate is deleted. Money is untouched - folios keep their
+Merge a duplicate profile into the surviving one: every record, log
+entry and file that hangs from it is repointed, missing details are copied
+over, and the duplicate is deleted. Money is untouched - folios keep their
 lines and totals.
 
 | Param | Required | Default |
@@ -1423,6 +1434,30 @@ booking and logged.
 | `phone` | no | `None` |
 | `reason` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
+
+### `kamra.api.change_booking_source`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+The booking was keyed in under the wrong site, or as direct when it came
+through one: correct where it came from, before check-in.
+
+Pass `booked_via` (the booking site) and its `ota_ref`, or neither for a
+direct booking. Only the source, the site, its reference and the site's
+commission change. The price, the bill and who pays stay as they were
+(`company` in the answer lets the desk check who pays).
+
+Refused from check-in on, for a booking the channel manager brought in (its
+changes and cancellations are matched on what it sent), and for a reference
+another booking already holds. The change is commented on the booking and
+logged.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `booked_via` | no | `None` |
+| `ota_ref` | no | `None` |
+| `reason` | no | `None` |
 
 ### `kamra.api.anonymize_guest`
 
@@ -1871,6 +1906,7 @@ under "All Nights" every booked night is billed as before.
 | `early_reason` | no | `None` |
 | `early_fee` | no | `None` |
 | `group_bill_override_reason` | no | `None` |
+| `room_check_skip_reason` | no | `None` |
 
 ### `kamra.api.early_departure`
 
@@ -4864,6 +4900,29 @@ a count above it, or of an item the room does not hold, is refused.
 | `room` | yes |  |
 | `counts` | yes |  |
 | `task` | no | `None` |
+
+### `kamra.room_assets.request_room_check`
+
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+The front desk asks housekeeping to count the room before check-out.
+It shows on the phone as a task; asking twice keeps the one task.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+
+### `kamra.room_assets.group_room_checks`
+
+**POST** · permission: `Reservation: check_in_out` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`, `Night Auditor`
+
+Ask for a room check on the group's rooms in house (the ones picked on
+the rooming list, or all) before a group check-out.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `group_booking` | yes |  |
+| `reservations` | no | `None` |
 
 ### `kamra.room_assets.stay_asset_check`
 
@@ -8911,6 +8970,92 @@ the attempt worked. IP addresses are left out.
 | `start` | no | `0` |
 | `user` | no | `None` |
 
+### `kamra.agents_api.engine_settings`
+
+**GET/POST** · permission: `Agent Decision: view_decisions` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Finance`, `Kamra Agent`
+
+Every built-in engine with its mode and threshold at this property.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.agents_api.set_engine_mode`
+
+**POST** · permission: `Agent Decision: configure_engines` · default roles: `System Manager`, `Hotel Admin`
+
+Set one engine's mode (off, manual, suggest or autopilot) and its
+confidence threshold (0 to 1) for suggest mode.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `engine` | yes |  |
+| `mode` | yes |  |
+| `threshold` | no | `None` |
+
+### `kamra.agents_api.decisions`
+
+**GET/POST** · permission: `Agent Decision: view_decisions` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Finance`, `Kamra Agent`
+
+The engines' decisions at a property, newest first: by default those
+waiting for a person. status "All" (or empty) lists every status.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `status` | no | `'Pending'` |
+| `engine` | no | `None` |
+| `limit` | no | `50` |
+| `start` | no | `0` |
+
+### `kamra.agents_api.decision_detail`
+
+**GET/POST** · permission: `Agent Decision: view_decisions` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`, `Finance`, `Kamra Agent`
+
+One decision: inputs, the action, the reason, the rows it read, and
+what became of it.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `decision` | yes |  |
+
+### `kamra.agents_api.run_engines`
+
+**POST** · permission: `Agent Decision: decide` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`
+
+Ask the engines that are not off for their recommendations now, and
+let each act as far as its mode allows.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `engine` | no | `None` |
+
+### `kamra.agents_api.decide`
+
+**POST** · permission: `Agent Decision: decide` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`
+
+Approve (carry it out now, under your own rights) or reject
+(approve=0) a pending recommendation.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `decision` | yes |  |
+| `approve` | no | `1` |
+| `note` | no | `''` |
+
+### `kamra.agents_api.reverse_decision`
+
+**POST** · permission: `Agent Decision: decide` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Front Desk`
+
+Undo a carried-out decision, where its action allows it (a night's
+price, put back while nobody has changed it since).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `decision` | yes |  |
+
 
 ## Settings hub (module settings)
 
@@ -9123,7 +9268,9 @@ after the list was last saved.
 
 Every room of the property as a tile: housekeeping status, who is in
 it, who arrives or leaves today, whether it is out of service, and its
-open housekeeping task. One call, a fixed number of queries.
+open housekeeping task. One call, a fixed number of queries. "Today" is
+the hotel's business date, as on In House, so the two agree until the
+night audit rolls it.
 
 | Param | Required | Default |
 | --- | --- | --- |

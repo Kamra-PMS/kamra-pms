@@ -100,6 +100,11 @@ MODULES: tuple[Module, ...] = (
 				S("invoice_footer", "Invoice footer", "textarea", store=P,
 				  hint="Your own lines at the foot of every invoice - e.g. CIN, bank name, account number and IFSC."),
 			)),
+			Section("agent_engines", "Built-in engines", "", (
+				S("agent_engines_paused", "Pause all built-in engines", "check", 0,
+				  hint="On: no engine recommends or acts at this property, whatever its mode. "
+				       "Decisions already made stay as they are."),
+			)),
 		),
 	),
 	Module(
@@ -380,8 +385,19 @@ MODULES: tuple[Module, ...] = (
 	Module(
 		"housekeeping", "Housekeeping", "Task deadlines, room turnover and laundry pricing.",
 		editors=("Hotel Admin", "Housekeeping Supervisor"), toggle=True,
-		related=(("Laundry orders", "/laundry"), ("Room board", "/housekeeping-board")),
+		related=(("Laundry orders", "/laundry"), ("Room board", "/housekeeping-board"), ("Room Assets", "/room-assets")),
 		sections=(
+			Section("checkout", "Check-out", "What the front desk needs from housekeeping before a guest leaves.", (
+				S("hk_room_check_before_checkout", "Require a room check before check-out", "check", 0,
+				  hint="The front desk asks housekeeping to count the room's items from the check-out screen, "
+				       "and the guest cannot be checked out until the count is saved. Only rooms on the "
+				       "Room Assets sheet are asked for. Automatic check-out waits for the count too."),
+				S("hk_room_check_alerts", "Alert housekeeping phones for room checks", "check", 0,
+				  hint="Phones that turned alerts on in the housekeeping app ring once a minute until "
+				       "someone takes the room, 10 times at most, then the front desk is told. Needs an "
+				       "https address, and scheduler_tick_interval set to 60 on the server: Frappe's "
+				       "default repeats every 4 minutes."),
+			)),
 			Section("sla", "Task deadlines", "How long a housekeeping task may stay open before it is overdue and escalates.", (
 				S("hk_sla_urgent", "Urgent", "number", 20, min=1, max=1440, unit="min", hint=SLA_HINT),
 				S("hk_sla_high", "High", "number", 45, min=1, max=1440, unit="min"),

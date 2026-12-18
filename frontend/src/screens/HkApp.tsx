@@ -11,12 +11,14 @@ import {
 } from "../lib/api"
 import { subscribeRealtime } from "../lib/realtime"
 import { Badge } from "../components/ui/badge"
+import { Button } from "../components/ui/button"
 import { cn } from "../lib/utils"
 import { asset } from "../lib/asset"
 import Login from "./Login"
 import HkLaundry from "./HkLaundry"
 import { RoomCount } from "../components/RoomCount"
 import { roomsToCount, type ToCount } from "../lib/roomAssets"
+import { alertStatus, keepAlerts, turnOnAlerts, type AlertState } from "../lib/push"
 import { serverError } from "../lib/resource"
 import { cur, fmtAmount, fmtMoney, loadLocale, moneyDigits, moneyLocale } from "../lib/money"
 import { typedAmount } from "../lib/typedAmount"
@@ -84,7 +86,11 @@ export default function HkApp() {
   const [logErr, setLogErr] = useState<string | null>(null)
   const [data, setData] = useState<{ tasks: HkTask[]; rooms: HkRoom[] } | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
-  const [view, setView] = useState<"mine" | "pool" | "rooms" | "laundry">("mine")
+  // a tapped room check alert opens on the unassigned list
+  const [view, setView] = useState<"mine" | "pool" | "rooms" | "laundry">(
+    new URLSearchParams(window.location.search).get("view") === "pool" ? "pool" : "mine")
+  // room check alerts (kamra.push): null until the property has them on
+  const [alerts, setAlerts] = useState<{ key: string; state: AlertState } | null>(null)
   const [rejecting, setRejecting] = useState<string | null>(null)
   // a supervisor failing an inspection says why (kamra.housekeeping.hk_fail_inspection)
   const [failing, setFailing] = useState<string | null>(null)
@@ -95,7 +101,7 @@ export default function HkApp() {
   const [chargeMsg, setChargeMsg] = useState<string | null>(null)
   // counting a room's items as the guest leaves (kamra.room_assets): today's
   // departures are listed on the Rooms tab, and any room can be tapped
-  const [counting, setCounting] = useState<{ room: string; num: string } | null>(null)
+  const [counting, setCounting] = useState<{ room: string; num: string; task?: string } | null>(null)
   const [toCount, setToCount] = useState<ToCount[]>([])
   const [countMsg, setCountMsg] = useState<{ text: string; missing: boolean } | null>(null)
   const [roomMenu, setRoomMenu] = useState<HkRoom | null>(null)
@@ -144,6 +150,40 @@ export default function HkApp() {
     const t = setInterval(load, 20_000) // safety net
     return () => { unsub(); clearInterval(t) }
   }, [auth, load])
+
+  useEffect(() => {
+    if (auth !== "ok") return
+    alertStatus(getCurrentProperty())
+      .then(async ({ enabled, key }) => {
+        if (enabled) setAlerts({ key, state: await keepAlerts(key) })
+      })
+      .catch(() => undefined) // alerts are extra: the task list works without them
+    const tapped = (e: MessageEvent) => { if (e.data?.show === "available") { setView("pool"); load() } }
+    navigator.serviceWorker?.addEventListener("message", tapped)
+    return () => navigator.serviceWorker?.removeEventListener("message", tapped)
+  }, [auth, load])
+
+  // a room somebody has taken or counted stops showing on this phone
+  useEffect(() => {
+    if (!data) return
+    const waiting = new Set(data.tasks
+      .filter((x) => x.task_type === "Room Check" && x.status === "Pending" && x.assignment_status !== "Accepted")
+      .map((x) => x.name))
+    navigator.serviceWorker?.getRegistration("/kamra")
+      .then((reg) => reg?.getNotifications())
+      .then((shown) => shown?.forEach((n) => { if (!waiting.has(n.tag)) n.close() }))
+      .catch(() => undefined)
+  }, [data])
+
+  async function ring() {
+    if (!alerts) return
+    setNotice(null)
+    try {
+      setAlerts({ key: alerts.key, state: await turnOnAlerts(alerts.key) })
+    } catch (e) {
+      setNotice(serverError(e))
+    }
+  }
 
   // this screen sits outside the app shell, so it loads the property's
   // currency and number format itself (a phone that never opened the desk has none)
@@ -322,6 +362,14 @@ export default function HkApp() {
             </button>
           </div>
         )
+      ) : task.task_type === "Room Check" ? (
+        // the desk is waiting: saving the count finishes the task
+        <button
+          onClick={() => { setCounting({ room: task.room, num: task.room_number, task: task.name }); setCountMsg(null) }}
+          className="mt-3 w-full rounded-xl bg-brand-600 py-3 text-base font-semibold text-white active:bg-brand-700"
+        >
+          {t("Count room items")}
+        </button>
       ) : (
         // accepted/mine: work it
         <>
@@ -492,6 +540,24 @@ export default function HkApp() {
               <X className="size-4" />
             </button>
           </div>
+        )}
+        {alerts && (view === "mine" || view === "pool") && (
+          alerts.state === "on" ? (
+            <p className="mb-3 px-1 text-xs text-zinc-500">{t("This phone rings for room checks.")}</p>
+          ) : (
+            <div className="mb-3 flex items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+              <span className="flex-1">
+                {alerts.state === "denied"
+                  ? t("Alerts are blocked for this site. Allow notifications in the browser's settings.")
+                  : alerts.state === "insecure"
+                    ? t("Phone alerts need an https address.")
+                    : alerts.state === "unsupported"
+                      ? t("This browser can't ring. On an iPhone, add this app to the Home Screen and open it from there.")
+                      : t("Get a ring on this phone when a room needs a check.")}
+              </span>
+              {alerts.state === "off" && <Button onClick={ring}>{t("Turn on alerts")}</Button>}
+            </div>
+          )
         )}
         {view === "mine" && (
           <>
@@ -783,6 +849,7 @@ export default function HkApp() {
             <RoomCount
               big
               room={counting.room}
+              task={counting.task}
               onCancel={() => setCounting(null)}
               onDone={(missing) => {
                 setCountMsg({

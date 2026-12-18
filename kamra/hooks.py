@@ -42,6 +42,9 @@ scheduler_events = {
 			# online exchange rates for the business date (off unless a
 			# property turns on fx_auto_fetch; only fills missing rates)
 			"kamra.ledger.auto_fetch_exchange_rates",
+			# built-in engines (#555): recommend, and act as far as each
+			# property's mode allows (every engine is off until turned on)
+			"kamra.engines.run_all",
 		],
 		# 09:00 - send self check-in links to upcoming arrivals, for properties
 		# that turned the setting on (a plain automation, not an agent)
@@ -110,7 +113,10 @@ scheduler_events = {
 		"35 5 * * *": ["kamra.telemetry.send_heartbeat"],
 		# every minute - outbound webhook retries that are due (backoff), and
 		# the ARI outbox: what waited for its batch window, pause or retry
-		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes"],
+		# room checks still ringing housekeeping phones (off unless a property
+		# turns it on; a scheduler_tick_interval of 60 makes "every minute" true)
+		"* * * * *": ["kamra.webhooks.retry_due", "kamra.channel_ari.enqueue_ari_flushes",
+		              "kamra.room_alerts.ring_due"],
 		# every 5 min - unacknowledged OTA bookings, in case a webhook was lost
 		"*/5 * * * *": ["kamra.channel_manager.pull_all_bookings"],
 		# 06:20 - the ARI outbox's nightly sweep: only differences (the day
@@ -303,7 +309,7 @@ after_migrate = ["kamra.install.after_migrate"]
 # Every Kamra DocType linking a Property fails closed under the opt-in
 # kamra_strict_property_scope site setting; with it off these add nothing.
 _PROPERTY_SCOPED = (
-	"Agent Action Log", "AI Assistant Settings", "Allowance Request", "Banquet Checklist Template",
+	"Agent Action Log", "Agent Decision", "AI Assistant Settings", "Allowance Request", "Banquet Checklist Template",
 	"Banquet Dish", "Banquet Function Task", "Banquet Menu",
 	"Banquet Service Item", "Cancelled Invoice", "Cash Transfer", "Cashier", "Cashier Session", "Cashier Terminal",
 	"Cashier Transaction", "Channel ARI Outbox", "Channel Manager Connection", "Cleaning Checklist",
@@ -360,7 +366,7 @@ doc_events = {
 		"after_insert": "kamra.realtime.notify",
 		"on_trash": "kamra.realtime.notify",
 	}
-	for doctype in ("Reservation", "Folio", "Room", "Housekeeping Task",
+	for doctype in ("Reservation", "Folio", "Room", "Room Block", "Housekeeping Task",
 	                "Venue Booking", "Group Booking", "POS Order",
 	                "Service Ticket", "Laundry Order", "Agent Action Log")
 }
@@ -402,6 +408,12 @@ for _event in ("before_validate", "validate_reset_password"):
 	_current = _user.get(_event) or []
 	_user[_event] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.mcp_oauth.revoke_on_password_change"]
 del _user, _event, _current
+# a phone signed up for alerts must not stop its user being deleted
+# (added to the User hooks, never assigned: the session guard lives there too)
+_user = doc_events.setdefault("User", {})
+_current = _user.get("on_trash") or []
+_user["on_trash"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.push.forget_user"]
+del _user, _current
 
 # A reservation booked/modified/cancelled moves availability, so fan the new
 # numbers out to the channel manager (Pipeline 1). Runs alongside the realtime

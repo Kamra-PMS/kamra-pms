@@ -1,11 +1,17 @@
-"""The activity ledger API - every action anyone took, human or AI.
+"""The activity ledger API - every action anyone took, human or AI - and the
+built-in engines' decisions (kamra.engines, #555).
 
-Kamra has no native agents; this reads the shared audit log (Agent Action Log)
-that records human actions and any connected AI's actions alike."""
+The ledger is the shared audit log (Agent Action Log) that records human
+actions and any connected AI's actions alike. An engine's recommendation is
+an Agent Decision linked to its ledger row; people review them here."""
 
 from __future__ import annotations
 
+import json
+
 import frappe
+from frappe import _
+from frappe.utils import cint
 
 from kamra.authz import require_perm
 
@@ -126,3 +132,143 @@ def staff_sign_ins(property: str, limit: int = 50, start: int = 0,
 		"full_name": r.full_name or r.user, "operation": r.operation,
 		"status": r.status or "Success",
 	} for r in rows]
+
+
+# --------------------------------------------------------------- engines (#555)
+
+_DECISION_FIELDS = ("name", "creation", "property", "engine", "subject", "status", "mode",
+                    "risk", "confidence", "reason", "source_rows", "inputs", "recommendation",
+                    "outcome", "reverse_payload", "action_log", "decided_by", "decided_at")
+_JSON_FIELDS = ("source_rows", "inputs", "recommendation", "outcome")
+# people who decide; an AI's own identity never approves its engines' work
+_HUMAN_ROLES = {"Hotel Admin", "Front Desk", "Revenue Manager", "Finance", "System Manager"}
+
+
+def _decision_row(row: dict) -> dict:
+	from kamra.engines import ENGINES
+
+	out = {k: row.get(k) for k in _DECISION_FIELDS if k != "reverse_payload"}
+	for k in _JSON_FIELDS:
+		try:
+			out[k] = json.loads(row.get(k) or "null")
+		except ValueError:
+			out[k] = None
+	engine = ENGINES.get(row.get("engine"))
+	out["engine_label"] = engine.label if engine else row.get("engine")
+	out["reversible"] = bool(engine and engine.reverse and row.get("reverse_payload")
+	                         and row.get("status") in ("Executed", "Approved"))
+	return out
+
+
+def _refuse_agent_identity() -> None:
+	from kamra.install import AGENT_EMAIL
+
+	roles = set(frappe.get_roles())
+	if frappe.session.user == AGENT_EMAIL or ("Kamra Agent" in roles and not roles & _HUMAN_ROLES):
+		frappe.throw(_("A person decides on an engine's recommendation, not an AI agent."),
+		             frappe.PermissionError)
+
+
+def _refuse_money_without_rates(decision: str) -> None:
+	"""Approving or undoing a price is setting a rate: checked here, so a
+	refusal leaves the decision as it was instead of marking it Failed."""
+	from kamra.rates import _can_set_rates
+
+	if frappe.db.get_value("Agent Decision", decision, "risk") == "money" and not _can_set_rates():
+		frappe.throw(_("Only someone who may set rates decides on a price."), frappe.PermissionError)
+
+
+@frappe.whitelist()
+@require_perm("Agent Decision", "view_decisions")
+def engine_settings(property: str) -> dict:
+	"""Every built-in engine with its mode and threshold at this property."""
+	from kamra.engines import ENGINES, MONEY_FLOOR, act_floor, engine_config
+
+	engines = []
+	for engine in ENGINES.values():
+		cfg = engine_config(property, engine.id)
+		engines.append({"id": engine.id, "label": engine.label, "risk": engine.risk,
+		                "description": engine.description, "reversible": bool(engine.reverse),
+		                **cfg, "acts_from": act_floor(engine, cfg["threshold"])})
+	return {"engines": engines, "money_floor": MONEY_FLOOR,
+	        "can_configure": bool(frappe.has_permission("Agent Decision", "configure_engines",
+	                                                    ignore_share_permissions=True))}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Agent Decision", "configure_engines")
+def set_engine_mode(property: str, engine: str, mode: str, threshold: float | None = None) -> dict:
+	"""Set one engine's mode (off, manual, suggest or autopilot) and its
+	confidence threshold (0 to 1) for suggest mode."""
+	from kamra.engines import set_engine_config
+
+	return set_engine_config(property, engine, mode, threshold)
+
+
+@frappe.whitelist()
+@require_perm("Agent Decision", "view_decisions")
+def decisions(property: str, status: str | None = "Pending", engine: str | None = None,
+              limit: int = 50, start: int = 0) -> list[dict]:
+	"""The engines' decisions at a property, newest first: by default those
+	waiting for a person. status "All" (or empty) lists every status."""
+	filters = {"property": property}
+	if status and status != "All":
+		filters["status"] = status
+	if engine:
+		filters["engine"] = engine
+	rows = frappe.get_all("Agent Decision", filters=filters, fields=list(_DECISION_FIELDS),
+	                      order_by="creation desc", limit_start=cint(start),
+	                      limit_page_length=min(cint(limit) or 50, 200))
+	return [_decision_row(r) for r in rows]
+
+
+@frappe.whitelist()
+@require_perm("Agent Decision", "view_decisions")
+def decision_detail(decision: str) -> dict:
+	"""One decision: inputs, the action, the reason, the rows it read, and
+	what became of it."""
+	row = frappe.db.get_value("Agent Decision", decision, list(_DECISION_FIELDS), as_dict=True)
+	if not row:
+		frappe.throw(_("Decision {0} not found").format(decision), frappe.DoesNotExistError)
+	return _decision_row(row)
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Agent Decision", "decide")
+def run_engines(property: str, engine: str | None = None) -> dict:
+	"""Ask the engines that are not off for their recommendations now, and
+	let each act as far as its mode allows."""
+	from kamra.engines import ENGINES, engine_config, get_engine, run_engine
+
+	_refuse_agent_identity()
+	ids = [get_engine(engine).id] if engine else list(ENGINES)
+	return {i: run_engine(property, i) for i in ids if engine_config(property, i)["mode"] != "off"}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Agent Decision", "decide")
+def decide(decision: str, approve: int = 1, note: str = "") -> dict:
+	"""Approve (carry it out now, under your own rights) or reject
+	(approve=0) a pending recommendation."""
+	from kamra import engines
+
+	_refuse_agent_identity()
+	if cint(approve):
+		_refuse_money_without_rates(decision)
+		engines.execute(decision, approver=frappe.session.user)
+	else:
+		engines.reject(decision, note)
+	return decision_detail(decision)
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Agent Decision", "decide")
+def reverse_decision(decision: str) -> dict:
+	"""Undo a carried-out decision, where its action allows it (a night's
+	price, put back while nobody has changed it since)."""
+	from kamra import engines
+
+	_refuse_agent_identity()
+	_refuse_money_without_rates(decision)
+	engines.reverse(decision)
+	return decision_detail(decision)

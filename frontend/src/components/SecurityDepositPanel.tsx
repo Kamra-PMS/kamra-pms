@@ -29,6 +29,8 @@ export interface SecurityDepositState {
   due: number
   reason: string | null
   folio: string | null
+  /** the bills the held money is on; not own = moved off the guest's bills */
+  held_on?: { folio: string; folio_type: string; amount: number; own: boolean }[]
   folio_credit: number
   history: { kind: "Collected" | "Withheld" | "Refunded"; date: string; amount: number; mode?: string; note?: string }[]
   can_collect: boolean
@@ -95,6 +97,7 @@ export default function SecurityDepositPanel(props: {
   const [collectKey, setCollectKey] = useState(newIdempotencyKey)
 
   const allowed = (m: Mode) => may(PERMS[m][0], PERMS[m][1], GATES[m])
+  const away = (d.held_on ?? []).filter((h) => !h.own)
   const nothingYet = d.status === "None" && d.history.length === 0
   if (nothingYet && !props.canStart) return null
 
@@ -211,7 +214,9 @@ export default function SecurityDepositPanel(props: {
           ? t("Refundable damage deposit - held for the guest, not revenue. Refunded or withheld at check-out.")
           : d.status === "Waived" && d.reason
             ? t("Waived: {reason}", { reason: d.reason })
-            : t("Held on the guest folio as a liability - not revenue.")}
+            : away.length
+              ? away.map((h) => t("{amt} of it is held on bill {folio}.", { amt: fmt(h.amount), folio: h.folio })).join(" ")
+              : t("Held on the guest folio as a liability - not revenue.")}
       </p>
 
       {d.history.length > 0 && (

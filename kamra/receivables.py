@@ -30,6 +30,7 @@ from frappe.utils import now_datetime
 
 from kamra.authz import assert_property_access, require_perm, require_roles
 from kamra.business_date import get_business_date
+from kamra.ledger import calc_digits, cent_tol
 
 
 def _account(account: str):
@@ -86,6 +87,7 @@ def ar_accounts(property: str):
 			"billing_address": e.get("billing_address"),
 		})
 	from kamra.credit import in_house_exposure
+	d = calc_digits(property)
 	last = {r.account: r for r in frappe.db.sql(
 		"""SELECT c.account, c.posting_date, c.credit FROM `tabCity Ledger Entry` c
 		   JOIN (SELECT account, MAX(CONCAT(posting_date, creation)) AS k
@@ -108,8 +110,8 @@ def ar_accounts(property: str):
 		r["last_payment_date"] = str(lp.posting_date) if lp else None
 		r["last_payment"] = float(lp.credit) if lp else None
 		t = totals.get(r["name"])
-		r["total_debit"] = round(float(t.total_debit), 2) if t else 0.0
-		r["total_credit"] = round(float(t.total_credit), 2) if t else 0.0
+		r["total_debit"] = round(float(t.total_debit), d) if t else 0.0
+		r["total_credit"] = round(float(t.total_credit), d) if t else 0.0
 	rows.sort(key=lambda r: (-float(r.get("balance") or 0), r["company_name"]))
 	return {"accounts": rows, "summary": _summary(property, rows)}
 
@@ -120,6 +122,7 @@ def _summary(property: str, rows: list[dict]) -> dict:
 	still owe, and the advances held for guests not yet in."""
 	from frappe.utils import get_first_day
 	bd = get_business_date(property)
+	d = calc_digits(property)
 	received = frappe.db.sql(
 		"""SELECT COALESCE(SUM(credit - debit), 0) FROM `tabCity Ledger Entry`
 		   WHERE property = %s AND kind = 'Payment' AND posting_date >= %s""",
@@ -128,11 +131,11 @@ def _summary(property: str, rows: list[dict]) -> dict:
 		"""SELECT COALESCE(SUM(credit - debit), 0) FROM `tabFolio Ledger Entry`
 		   WHERE property = %s AND ledger = 'Deposit'""", property)[0][0]
 	return {
-		"to_bill": round(sum(r["unbilled"] for r in rows), 2),
-		"billed_pending": round(sum(max(float(r.get("balance") or 0), 0) for r in rows), 2),
-		"overdue": round(sum(float(r.get("overdue") or 0) for r in rows), 2),
-		"received_this_month": round(float(received or 0), 2),
-		"deposits_held": round(float(held or 0), 2),
+		"to_bill": round(sum(r["unbilled"] for r in rows), d),
+		"billed_pending": round(sum(max(float(r.get("balance") or 0), 0) for r in rows), d),
+		"overdue": round(sum(float(r.get("overdue") or 0) for r in rows), d),
+		"received_this_month": round(float(received or 0), d),
+		"deposits_held": round(float(held or 0), d),
 		"guests_owing": guests_owing(property),
 	}
 
@@ -142,14 +145,15 @@ def _summary(property: str, rows: list[dict]) -> dict:
 def guests_owing(property: str) -> list[dict]:
 	"""Guest bills still owed after the stay ended: departed, no-show or
 	cancelled with a balance (a no-show fee, a bill left open)."""
+	d = calc_digits(property)
 	rows = frappe.db.sql(
 		"""SELECT f.name AS folio, f.guest_name, f.balance, r.name AS reservation,
 		          r.status, r.check_in_date, r.check_out_date
 		   FROM `tabFolio` f JOIN `tabReservation` r ON r.name = f.reservation
-		   WHERE f.property = %s AND f.folio_type = 'Guest' AND f.balance > 0.005
+		   WHERE f.property = %s AND f.folio_type = 'Guest' AND f.balance > %s
 		     AND r.status IN ('Checked Out', 'No Show', 'Cancelled')
-		   ORDER BY r.check_in_date""", property, as_dict=True)
-	return [{**r, "balance": round(float(r.balance), 2),
+		   ORDER BY r.check_in_date""", (property, cent_tol(0.005, d)), as_dict=True)
+	return [{**r, "balance": round(float(r.balance), d),
 	         "check_in_date": str(r.check_in_date),
 	         "check_out_date": str(r.check_out_date)} for r in rows]
 
@@ -314,7 +318,7 @@ def create_ar_invoice(account: str, lines, reference: str | None = None,
 			"description": r["description"][:140],
 			"qty": r["qty"],
 			"rate": rate,
-			"amount": round(rate * r["qty"], 2),
+			"amount": round(rate * r["qty"], calc_digits(acc.property)),
 			"gst_rate": _resolve_charge_gst(acc.property, r["charge_type"],
 			                                r["description"], 0, r["gst_rate"]),
 		})
@@ -388,8 +392,9 @@ def transfer_ar_invoice(account: str, folio: str, to_account: str,
 	assert_billable(to_account)
 	item = next((r for r in locked_account_figures(account)["open_items"]
 	             if r["folio"] == folio), None)
-	amount = round(float(item["outstanding"]) if item else 0, 2)
-	if amount <= 0.005:
+	d = calc_digits(src.property)
+	amount = round(float(item["outstanding"]) if item else 0, d)
+	if amount <= cent_tol(0.005, d):
 		frappe.throw(_("Nothing is owed on that bill on this account."))
 	note = (reason or "").strip()[:140]
 	bd = get_business_date(src.property)
@@ -446,10 +451,10 @@ def _write_off_code() -> str:
 def _open_bill(account: str, folio: str) -> dict:
 	"""The bill as it stands now, from a locking read (the caller holds the
 	account)."""
-	from kamra.ledger import locked_account_figures
+	from kamra.ledger import account_digits, locked_account_figures
 	item = next((r for r in locked_account_figures(account)["open_items"]
 	             if r["folio"] == folio), None)
-	if not item or item["outstanding"] <= 0.005:
+	if not item or item["outstanding"] <= cent_tol(0.005, account_digits(account)):
 		frappe.throw(_("Nothing is owed on that bill on this account."))
 	return item
 
@@ -464,8 +469,9 @@ def post_write_off(account: str, folio: str, amount: float, text: str,
 	_lock_account(account)
 	acc = frappe.get_doc("City Ledger Account", account)
 	item = _open_bill(account, folio)
-	amount = round(float(amount), 2)
-	if amount > item["outstanding"] + 0.005:
+	d = calc_digits(acc.property)
+	amount = round(float(amount), d)
+	if amount > item["outstanding"] + cent_tol(0.005, d):
 		frappe.throw(_("The bill owes {0} now - a write-off can't be more.").format(
 			money_text(acc.property, item["outstanding"])))
 	entry = frappe.get_doc({
@@ -513,11 +519,12 @@ def write_off_ar_bill(account: str, folio: str, amount: float,
 	from kamra.localization import money_text
 	_lock_account(account)
 	acc = _account(account)
-	amount = round(abs(flt(amount)), 2)
+	d = calc_digits(acc.property)
+	amount = round(abs(flt(amount)), d)
 	if not amount:
 		frappe.throw(_("Enter the amount to write off."))
 	item = _open_bill(account, folio)
-	if amount > item["outstanding"] + 0.005:
+	if amount > item["outstanding"] + cent_tol(0.005, d):
 		frappe.throw(_("The bill owes {0} - a write-off can't be more.").format(
 			money_text(acc.property, item["outstanding"])))
 	text = _allowance_reason(reason_code, reason)
@@ -591,15 +598,17 @@ def withholding_plan(acc, withholdings) -> list[dict]:
 	taxes = {t["code"]: t for t in property_withholding_taxes(acc.property)}
 	bills = {r["folio"]: r for r in locked_account_figures(acc.name)["open_items"]}
 	out, per_folio = [], {}
+	d = calc_digits(acc.property)
+	tol = cent_tol(0.005, d)
 	for w in withholdings:
 		w = w or {}
-		folio, amt = w.get("folio"), round(float(w.get("amount") or 0), 2)
+		folio, amt = w.get("folio"), round(float(w.get("amount") or 0), d)
 		if not amt:
 			continue
 		if amt < 0:
 			frappe.throw(_("Tax withheld must be a positive amount."))
 		bill = bills.get(folio)
-		if not bill or bill["outstanding"] <= 0.005:
+		if not bill or bill["outstanding"] <= tol:
 			frappe.throw(_("{0} has nothing open on this account.").format(folio))
 		tax = taxes.get(w.get("tax") or (next(iter(taxes)) if len(taxes) == 1 else None))
 		if not tax:
@@ -610,8 +619,8 @@ def withholding_plan(acc, withholdings) -> list[dict]:
 				float(r) for r in tax["rates"]]:
 			frappe.throw(_("{0} is withheld at {1}%.").format(
 				tax["label"], ", ".join(f"{float(r):g}" for r in tax["rates"])))
-		per_folio[folio] = round(per_folio.get(folio, 0.0) + amt, 2)
-		if per_folio[folio] > bill["outstanding"] + 0.005:
+		per_folio[folio] = round(per_folio.get(folio, 0.0) + amt, d)
+		if per_folio[folio] > bill["outstanding"] + tol:
 			frappe.throw(_("Tax withheld on {0} is more than it owes.").format(
 				bill["invoice_number"] or folio))
 		out.append({"folio": folio, "invoice_number": bill["invoice_number"],
@@ -732,10 +741,11 @@ def withheld_tax(property: str, status: str | None = "Awaiting Certificate",
 		        "certificate_number", "certificate_period", "certificate_received_on"],
 		limit_page_length=500)
 	totals: dict[str, float] = {}
+	d = calc_digits(property)
 	for r in rows:
 		r["amount"] = float(r["amount"] or 0)
-		totals[r["tax_label"]] = round(totals.get(r["tax_label"], 0.0) + r["amount"], 2)
+		totals[r["tax_label"]] = round(totals.get(r["tax_label"], 0.0) + r["amount"], d)
 		r["withheld_on"] = str(r["withheld_on"]) if r["withheld_on"] else None
 	return {"rows": rows, "totals": totals,
-	        "total": round(sum(r["amount"] for r in rows), 2),
+	        "total": round(sum(r["amount"] for r in rows), d),
 	        "taxes": property_withholding_taxes(property)}

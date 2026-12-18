@@ -590,7 +590,13 @@ TOOLS = {
 	"check_out": (
 		"check_out",
 		"Check a reservation out. Call checkout_context first and settle what "
-		"it says is owed.",
+		"it says is owed. If it shows room_check, call request_room_check and "
+		"check out once housekeeping has saved the count; you cannot skip it.",
+		{"reservation": {"type": "string"}}, False, True),
+	"request_room_check": (
+		"room_assets.request_room_check",
+		"Ask housekeeping to count the room's items before check-out. Use it "
+		"when checkout_context shows room_check; asking twice keeps one task.",
 		{"reservation": {"type": "string"}}, False, True),
 	"get_folio": (
 		"get_folio",

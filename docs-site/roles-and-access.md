@@ -215,6 +215,9 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | --- | --- | --- | --- |
 | Agent Action Log | View activity (`view_activity`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `agents_api.activity_feed`, `agents_api.activity_detail` |
 | Agent Action Log | View sign ins (`view_sign_ins`) | Finance, Hotel Admin, System Manager | `agents_api.staff_sign_ins` |
+| Agent Decision | Configure engines (`configure_engines`) | Hotel Admin, System Manager | `agents_api.set_engine_mode` |
+| Agent Decision | Decide (`decide`) | Front Desk, Hotel Admin, Revenue Manager, System Manager | `agents_api.run_engines`, `agents_api.decide`, `agents_api.reverse_decision` |
+| Agent Decision | View decisions (`view_decisions`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `agents_api.engine_settings`, `agents_api.decisions`, `agents_api.decision_detail` |
 | Banquet Menu | Delete catalogue (`delete_catalogue`) | Finance, Hotel Admin, System Manager | `banquet.delete_banquet_menu`, `banquet.delete_service_item`, `banquet.delete_package` and 1 more |
 | Banquet Menu | Edit catalogue (`edit_catalogue`) | Finance, Front Desk, Hotel Admin, Revenue Manager, System Manager | `banquet.save_banquet_menu`, `banquet.save_service_item`, `banquet.save_package` and 2 more |
 | Cashier Session | Configure (`configure`) | Hotel Admin, System Manager | `api.reset_cashier_pin` |
@@ -318,8 +321,8 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | Property | View snapshot (`view_snapshot`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Night Auditor, Revenue Manager, System Manager | `api.front_desk_snapshot` |
 | Rate Plan | Configure (`configure`) | Hotel Admin, System Manager | `api.owner_briefing` |
 | Rate Plan | Quote (`quote`) | Front Desk, Hotel Admin, Kamra Agent, System Manager | `api.booking_options`, `api.get_quote` |
-| Rate Plan | Set rates (`set_rates`) | Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `api.set_room_rate`, `rate_sheet.import_rate_sheet`, `rates.set_night_prices` and 3 more |
-| Rate Plan | View rates (`view_rates`) | Front Desk, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `rate_sheet.export_rate_sheet`, `rates.rate_calendar`, `rates.rate_options` |
+| Rate Plan | Set rates (`set_rates`) | Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `api.set_room_rate`, `api.update_holiday_package`, `rate_sheet.import_rate_sheet` and 5 more |
+| Rate Plan | View rates (`view_rates`) | Front Desk, Hotel Admin, Kamra Agent, Revenue Manager, System Manager | `api.list_holiday_packages`, `rate_sheet.export_rate_sheet`, `rates.rate_calendar` and 1 more |
 | Reason Code | View codes (`view_codes`) | F&B Manager, Finance, Front Desk, Hotel Admin, Kamra Agent, System Manager | `ledger.list_reason_codes` |
 | Reservation | Check in out (`check_in_out`) | Front Desk, Hotel Admin, Kamra Agent, Night Auditor, System Manager | `api.checkin_context`, `api.check_in`, `api.check_out` and 5 more |
 | Reservation | Follow instructions (`follow_instructions`) | Front Desk, Hotel Admin, Housekeeping, Housekeeping Supervisor, Kamra Agent, System Manager | `api.stay_instructions`, `api.set_stay_instruction_status` |
@@ -365,6 +368,12 @@ Record access over Desk and REST (standard rights, permission level 0):
 | Agent Action Log | Front Desk | read, report |
 | Agent Action Log | Finance | read, report |
 | Agent Action Log | Kamra Agent | read, report |
+| Agent Decision | System Manager | read, delete, report, export |
+| Agent Decision | Hotel Admin | read, report, export |
+| Agent Decision | Revenue Manager | read, report |
+| Agent Decision | Front Desk | read, report |
+| Agent Decision | Finance | read, report |
+| Agent Decision | Kamra Agent | read |
 | AI Assistant Settings | System Manager | read, write, create, delete, report |
 | AI Assistant Settings | Hotel Admin | read, write, create, delete, report |
 | Allowance Request | System Manager | read, write, create |
