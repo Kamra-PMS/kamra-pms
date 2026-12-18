@@ -2216,7 +2216,14 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	card_network, card_last4 = clean_card(mode, card_network, card_last4)
 	from kamra.business_date import get_business_date
 	from kamra.cashier import record_cashier_txn, require_open_session
-	from kamra.ledger import fx_to_home, home_currency, payment_rate, round_cents
+	from kamra.ledger import (
+		calc_digits,
+		currency_digits,
+		fx_to_home,
+		home_currency,
+		payment_rate,
+		round_to,
+	)
 	bd = get_business_date(doc.property)
 	# Property currency — never leave Folio Payment on the INR schema default (#341)
 	currency_home = home_currency(doc.property)
@@ -2234,9 +2241,12 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 			frappe.throw("Take a security deposit in the hotel's currency: "
 			             "it is refunded in that currency.")
 		r = payment_rate(doc.property, currency)
-		fx = {"currency": r["currency"], "fx_amount": round_cents(amount),
+		# the foreign money keeps its own currency's decimals (cents at least),
+		# the home amount the hotel's
+		fx_digits = max(2, currency_digits(r["currency"]))
+		fx = {"currency": r["currency"], "fx_amount": round_to(amount, fx_digits),
 		      "exchange_rate": r["rate"]}
-		amount = fx_to_home(fx["fx_amount"], r["rate"])
+		amount = fx_to_home(fx["fx_amount"], r["rate"], calc_digits(doc.property))
 		if amount <= 0:
 			frappe.throw("Amount must be positive.")
 	currency = currency_home
@@ -2275,7 +2285,7 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	if surcharge_row:
 		from kamra.card_surcharge import link_to_payment
 		link_to_payment(surcharge_row, pay.name)
-	fx_note = (f"{fx['currency']} {fx['fx_amount']:,.2f} @ {fx['exchange_rate']}"
+	fx_note = (f"{fx['currency']} {fx['fx_amount']:,.{fx_digits}f} @ {fx['exchange_rate']}"
 	           if fx else None)
 	record_cashier_txn(
 		doc.property, "Payment", mode, float(amount),
@@ -2398,15 +2408,16 @@ def refund_folio_payment(folio: str, amount: float | None = None,
 			               "deposit (refund_deposit), not from the bill."))
 		# an overseas card's surcharge stays while it stands: the bank keeps its fee
 		from kamra.card_surcharge import standing
-		from kamra.ledger import round_cents
-		left = round_cents(float(pay.amount) - standing(doc, payment_row) + sum(
+		from kamra.ledger import calc_digits, cent_tol, round_to
+		d = calc_digits(doc.property)
+		left = round_to(float(pay.amount) - standing(doc, payment_row) + sum(
 			float(p.amount or 0) for p in doc.payments
-			if p.get("refund_of") == payment_row))
+			if p.get("refund_of") == payment_row), d)
 		if left <= 0:
 			frappe.throw(_("This payment is already refunded in full."))
 		if amount in (None, ""):
 			amount = left
-		if float(amount) > left + 0.005:
+		if float(amount) > left + cent_tol(0.005, d):
 			from kamra.localization import money_text
 			frappe.throw(_("Only {0} of this payment is left to refund.").format(
 				money_text(doc.property, left)))

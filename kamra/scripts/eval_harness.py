@@ -12324,6 +12324,42 @@ def t_ar_tax_withheld():
 	assert abs(float(frappe.db.get_value("City Ledger Account", acct, "balance")) - owed) < 0.01
 	_assert_company_ar(acct)
 
+@check("money calculations keep the currency's decimals: a dinar hotel's company bill, credit check, supplier bill and foreign cash lose no fil")
+def t_money_calculations_keep_the_decimals():
+	from frappe.utils import add_days, nowdate
+
+	from kamra import credit, ledger, payables
+	was = frappe.db.get_value("Property", P, "currency")
+	frappe.db.set_value("Property", P, "currency", "KWD")
+	frappe.clear_document_cache("Property", P)
+	try:
+		corp = _credit_corp("EVAL Dinar Corp")
+		acct, f, owed = _ar_bill("Eval Dinar Bill", "+91 70000 05795", 22, "L5795", corp, 12.345)
+		assert owed == 12.345, ("the bill moved to the company's account", owed)
+		out = ledger.city_ledger_settle(acct, 5.006)
+		assert out["applied"] == [{"folio": f, "amount": 5.006}], out["applied"]
+		assert out["balance"] == 7.339, out["balance"]
+		view = ledger.city_ledger_account(acct)
+		assert [r["outstanding"] for r in view["open_items"]] == [7.339], view["open_items"]
+		assert ledger.locked_account_figures(acct)["ar_balance"] == 7.339
+		# one fil over the limit is over it: the limit is held to the fil
+		frappe.db.set_value("City Ledger Account", acct, "credit_limit", 14.994)
+		check = credit.check_company_credit(corp, P, 7.656)
+		assert (check["exposure"], check["over_limit_by"]) == (14.995, 0.001), check
+		# the supplier's bill and what is paid on it
+		vendor = payables.save_vendor(P, "Eval Dinar Grocer")["vendor"]
+		bill = payables.create_vendor_bill(P, vendor, add_days(nowdate(), -1), 12.345, tax_rate=5)
+		assert (bill["amount"], bill["tax_amount"], bill["total"]) == (12.345, 0.617, 12.962), bill
+		payables.approve_vendor_bill(bill["name"])
+		part = payables.pay_vendor_bill(bill["name"], 5.006)
+		assert (part["paid"], part["outstanding"]) == (5.006, 7.956), part
+		# foreign cash: the hotel's amount to the fil, the guest's to the foreign cents
+		assert ledger.fx_to_home(100, 0.30825, 3) == 30.825
+		assert ledger.home_to_fx(12.345, 0.30825, 2) == 40.05
+	finally:
+		frappe.db.set_value("Property", P, "currency", was)
+		frappe.clear_document_cache("Property", P)
+
 @check("till close: note-by-note count adds up to the counted cash; session read API and MCP tools return the reconciliation")
 def t_cash_count():
 	from kamra import api, cashier
@@ -14419,7 +14455,7 @@ def execute():
 		           t_ar_reverse_payment, t_ar_agent_payment_confirm, t_ar_received_dispute_aging,
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
 		           t_mcp_correct, t_mcp_refund,
-		           t_ar_tax_withheld,
+		           t_ar_tax_withheld, t_money_calculations_keep_the_decimals,
 		           t_capacity_roomless_stays, t_room_check_before_checkout,
 		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
