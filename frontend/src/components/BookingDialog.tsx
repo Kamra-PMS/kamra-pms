@@ -36,6 +36,8 @@ import { TurnawayLogger, useDeskFeatures } from "./DeskExtras"
 import TillCard, { useTill } from "./TillCard"
 import { CardNetworkPicker } from "./CardNetworkPicker"
 import HoldCountdown from "./HoldCountdown"
+import { EnquiryClashWarning, stayDates, useEnquiryClashes } from "./EnquiryClashWarning"
+import { markEnquiryBooked, saveEnquiry } from "../lib/enquiries"
 import { cardProblem, isCard } from "../lib/cardNetwork"
 
 /** Reservation.market_segment options (same list as the doctype). */
@@ -130,6 +132,10 @@ export function BookingDialog(props: {
     adults?: number
     children?: number
     walkIn?: boolean
+    /** nights asked for (an enquiry being booked) */
+    nights?: number
+    /** booking this Room Enquiry: linked to the booking once it is saved */
+    enquiry?: string
   }
   onClose: () => void
   onBooked: () => void
@@ -145,6 +151,8 @@ export function BookingDialog(props: {
     ref: string
     room: string | null
     waitlist?: boolean
+    /** a room enquiry was saved; the room stays on sale */
+    enquiry?: boolean
     /** an enquiry hold: hours it keeps the room */
     held?: number
     walkIn?: WalkInResult
@@ -172,7 +180,7 @@ export function BookingDialog(props: {
     phone: props.initial.phone ?? "",
     room_type: props.initial.room_type ?? "",
     check_in_date: props.initial.date ?? todayLocal(),
-    nights: props.initial.stays ?? 1,
+    nights: props.initial.nights ?? props.initial.stays ?? 1,
     adults: props.initial.adults ?? 2,
     children: props.initial.children ?? 0,
     meal_plan: "",
@@ -844,6 +852,11 @@ export function BookingDialog(props: {
         ...(hold ? { status: "Held" as const, hold_hours: hours } : {}),
       })
       await addOthers(res.reservation)
+      if (props.initial.enquiry && !hold) {
+        await markEnquiryBooked(props.initial.enquiry, res.reservation).catch((e) =>
+          setError(t("Booked, but the enquiry was not closed: {v0}", { v0: shortErr(e) })),
+        )
+      }
       setDone({ ref: res.reservation, room: res.room, held: hold ? hours : undefined })
       props.onBooked()
       call<{ deposit: DepositState }>("kamra.api.reservation_detail", {
@@ -990,7 +1003,50 @@ export function BookingDialog(props: {
   // taking the walk-in's money needs the operator's till open
   const { till, refresh: refreshTill } = useTill(undefined, walkIn)
   const tillClosed = walkIn && payAmount > 0 && !!till && !till.open
+  // open enquiries this booking would take the room from: ask first
+  const clashRoom = pinnedRoom ? props.initial.room : walkIn ? walk.room || undefined : undefined
+  const clashRoomNumber = clashRoom
+    ? (pinnedRoom ? props.initial.room_number : undefined) ?? clashRoom.split("-").pop()
+    : undefined
+  const clashes = useEnquiryClashes({
+    room_type: form.room_type,
+    check_in_date: form.check_in_date,
+    check_out_date: checkOut,
+    room: clashRoom,
+    exclude: props.initial.enquiry,
+    off: dayUse || badDate,
+  })
+  const [bookAnyway, setBookAnyway] = useState(false)
+  const clashKey = clashes.map((c) => c.name).join(",")
+  useEffect(() => setBookAnyway(false), [clashKey])
+  const clashBlocked = clashes.length > 0 && !bookAnyway
+
+  async function submitEnquiry() {
+    setBusy(true)
+    setError(null)
+    try {
+      const res = await saveEnquiry({
+        guest_name: form.guest_name,
+        phone: form.phone || undefined,
+        room_type: form.room_type,
+        room: pinnedRoom ? props.initial.room : undefined,
+        check_in_date: form.check_in_date,
+        check_out_date: checkOut,
+        adults: Number(form.adults) || 1,
+        children: Number(form.children) || 0,
+        source: viaName ? "Other" : "Phone",
+        note: extra.special_requests || undefined,
+      })
+      setDone({ ref: res.enquiry, room: null, enquiry: true })
+    } catch (e) {
+      setError(shortErr(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const walkInBlocked =
+    clashBlocked ||
     blacklistBlocked ||
     busy ||
     !form.guest_name ||
@@ -1127,6 +1183,16 @@ export function BookingDialog(props: {
                   <HoldCountdown seconds={done.held * 3600} />
                   {". "}
                   {t("Confirm or release it from the reservation. If nobody does, the room goes back on sale when the hold ends.")}
+                </p>
+              </div>
+            ) : done.enquiry ? (
+              <div className="rounded-xl border border-sky-200 bg-sky-50 px-5 py-4 text-sky-900">
+                <p className="text-lg font-semibold">{t("Enquiry saved · {ref}", { ref: done.ref })}</p>
+                <p className="mt-1 text-sm">
+                  {t("{guest} · {dates}. The room stays on sale: whoever books it is warned first, and the enquiry shows Room given away. Find it under Front Desk → Enquiries.", {
+                    guest: form.guest_name,
+                    dates: stayDates(form.check_in_date, checkOut),
+                  })}
                 </p>
               </div>
             ) : done.waitlist ? (
@@ -2751,6 +2817,12 @@ export function BookingDialog(props: {
               </div>
 
               <div className="shrink-0 space-y-2 border-t border-zinc-200 bg-white px-6 py-4 md:px-7">
+                <EnquiryClashWarning
+                  clashes={clashes}
+                  roomNumber={clashRoomNumber}
+                  checked={bookAnyway}
+                  onChange={setBookAnyway}
+                />
                 {walkIn ? (
                   <>
                     {tillClosed && (
@@ -2787,7 +2859,7 @@ export function BookingDialog(props: {
                 <>
                 <Button
                   className="w-full justify-center py-2.5 text-base"
-                  disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason}
+                  disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason || clashBlocked}
                   onClick={() => submit()}
                 >
                   {busy ? t("Booking…") : t("Confirm booking")}
@@ -2815,7 +2887,7 @@ export function BookingDialog(props: {
                     <Button
                       variant="outline"
                       className="flex-1 justify-center border-dashed"
-                      disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason || !(hours > 0)}
+                      disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason || clashBlocked || !(hours > 0)}
                       onClick={() => submit(false, true)}
                       title={t("Keep the room for this guest without confirming. It is released when the hold ends.")}
                     >
@@ -2834,6 +2906,17 @@ export function BookingDialog(props: {
                       {t("hours")}
                     </label>
                   </div>
+                )}
+                {moreRooms.length === 0 && !dayUse && !props.initial.enquiry && (
+                  <Button
+                    variant="outline"
+                    className="w-full justify-center"
+                    disabled={busy || !form.guest_name || !form.phone || !form.room_type || badDate || pastCheckIn || badPhone}
+                    onClick={() => submitEnquiry()}
+                    title={t("Keep the guest's details without holding the room. Whoever books the room is warned first.")}
+                  >
+                    {t("Save as enquiry (room stays on sale)")}
+                  </Button>
                 )}
                 </>
                 )}
