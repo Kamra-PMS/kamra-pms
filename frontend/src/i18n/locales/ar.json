@@ -7930,5 +7930,10 @@
   "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "أعطى الضيف رقم الغرفة واسم العائلة فقط، وليس رابط إقامته. اتصل بالغرفة لتأكيد الطلب قبل قيده على الغرفة.",
   "Room charge needs the guest's stay link": "القيد على الغرفة يتطلب رابط إقامة الضيف",
   "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "إيقاف: يمكن للضيف أيضًا الطلب إلى غرفته برقم الغرفة واسم العائلة. يضع نظام نقاط البيع على هذه الطلبات علامة غير متحقق منها، فيتصل الموظفون بالغرفة قبل قيدها. تشغيل: تأتي طلبات الغرف من رابط إقامة الضيف فقط.",
-  "To order to your room, open this menu from your stay page, or ask the staff.": "للطلب إلى غرفتك، افتح هذه القائمة من صفحة إقامتك، أو اسأل الموظفين."
+  "To order to your room, open this menu from your stay page, or ask the staff.": "للطلب إلى غرفتك، افتح هذه القائمة من صفحة إقامتك، أو اسأل الموظفين.",
+  "Sign in with {name}": "تسجيل الدخول باستخدام {name}",
+  "Password sign-in is turned off on this site.": "تسجيل الدخول بكلمة المرور متوقف على هذا الموقع.",
+  "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "تسجيل الدخول بكلمة المرور متوقف ولم تُعدّ طريقة أخرى للدخول. راجع مسؤول النظام.",
+  "Other ways to sign in": "طرق أخرى لتسجيل الدخول",
+  "Two-step verification is done by your provider, not by Kamra.": "التحقق بخطوتين يتم لدى مزوّد تسجيل الدخول لديك، وليس في Kamra."
 }

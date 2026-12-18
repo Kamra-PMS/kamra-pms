@@ -169,17 +169,20 @@ class TwoStepTestCase(IntegrationTestCase):
 
 	def test_a_reset_link_signs_nobody_in_past_two_step(self):
 		"""Frappe 16's own update_password stops at /login for a two-step
-		user before login_as; Kamra no longer overrides it. This pins that."""
+		user before login_as; two-step adds no override of it. The slot is Frappe's
+		own, or Kamra's single sign-on wrapper, which only refuses when password
+		sign-in is off and otherwise calls Frappe's. Either way, this pins that."""
 		from unittest.mock import MagicMock
 		security.set_two_step(1, ["Front Desk"])
 		key = frappe.get_doc("User", DESK)._reset_password(send_email=False).split("key=")[1]
 		path = "frappe.core.doctype.user.user.update_password"
-		self.assertEqual(frappe.override_whitelisted_method(path), path, "the hook slot is free")
+		served = frappe.override_whitelisted_method(path)  # what a request to `path` runs
+		self.assertIn(served, (path, "kamra.sso.update_password"), "something else took the slot")
 		manager = getattr(frappe.local, "login_manager", None)
 		frappe.set_user("Guest")  # nosemgrep: frappe-setuser -- a reset link is opened signed out
 		frappe.local.login_manager = MagicMock()
 		try:
-			out = frappe.get_attr(path)(new_password="Vx9!quartz-Lantern-42", key=key)
+			out = frappe.get_attr(served)(new_password="Vx9!quartz-Lantern-42", key=key)
 			self.assertEqual(out, "/login")
 			self.assertFalse(frappe.local.login_manager.login_as.called, "a reset link signed someone in")
 		finally:

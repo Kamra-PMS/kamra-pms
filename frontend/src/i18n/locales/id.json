@@ -8321,5 +8321,10 @@
   "This booking is billed to a company. Check who pays.": "Booking ini ditagihkan ke perusahaan. Periksa siapa yang membayar.",
   "The price, the bill and who pays stay the same.": "Harga, tagihan, dan siapa yang membayar tetap sama.",
   "The other room in this group keeps its own source.": "Kamar lain dalam grup ini tetap memakai sumbernya sendiri.",
-  "The other {n} rooms in this group keep their own source.": "{n} kamar lain dalam grup ini tetap memakai sumbernya masing-masing."
+  "The other {n} rooms in this group keep their own source.": "{n} kamar lain dalam grup ini tetap memakai sumbernya masing-masing.",
+  "Sign in with {name}": "Masuk dengan {name}",
+  "Password sign-in is turned off on this site.": "Masuk dengan kata sandi dimatikan di situs ini.",
+  "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Masuk dengan kata sandi dimatikan dan belum ada cara masuk lain yang diatur. Hubungi administrator Anda.",
+  "Other ways to sign in": "Cara masuk lainnya",
+  "Two-step verification is done by your provider, not by Kamra.": "Verifikasi dua langkah dilakukan oleh penyedia Anda, bukan oleh Kamra."
 }
