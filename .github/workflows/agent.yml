@@ -1,0 +1,100 @@
+# The country pack and app submission agent. A maintainer starts it by
+# adding the `agent` label: to a `country-pack` issue (research and build the
+# pack as a draft PR), a `country-pack` pull request (review it), or an
+# `app-submission` issue (review the app). Outsiders can't start it: the
+# action refuses actors without write access. Needs the ANTHROPIC_API_KEY
+# repository secret.
+name: Agent
+
+on:
+  issues:
+    types: [labeled]
+  pull_request_target:
+    types: [labeled]
+
+permissions: {}
+
+jobs:
+  build-country-pack:
+    if: >-
+      github.event_name == 'issues' && github.event.label.name == 'agent' &&
+      contains(github.event.issue.labels.*.name, 'country-pack')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: develop
+          fetch-depth: 0
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Follow .github/agents/country-packs.md, section "On a country-pack issue".
+            Repository: ${{ github.repository }}. Issue: #${{ github.event.issue.number }}.
+            Read the issue with `gh issue view ${{ github.event.issue.number }}`.
+          claude_args: >-
+            --model claude-opus-5-5 --max-turns 120
+            --allowedTools "Read,Write,Edit,Glob,Grep,WebSearch,WebFetch,Bash(git:*),Bash(gh issue view:*),Bash(gh issue comment:*),Bash(gh pr create:*),Bash(gh pr view:*),Bash(python3 -m py_compile:*)"
+
+  review-country-pack-pr:
+    if: >-
+      github.event_name == 'pull_request_target' && github.event.label.name == 'agent' &&
+      contains(github.event.pull_request.labels.*.name, 'country-pack')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    steps:
+      # the base branch only: the contributor's code is read through gh, never checked out or run
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          allow_fork_prs: "true"
+          prompt: |
+            Follow .github/agents/country-packs.md, section "On a country-pack pull request".
+            Repository: ${{ github.repository }}. Pull request: #${{ github.event.pull_request.number }}.
+            Read it with `gh pr view` and `gh pr diff`.
+          claude_args: >-
+            --model claude-sonnet-5-5 --max-turns 60
+            --allowedTools "Read,Glob,Grep,WebSearch,WebFetch,Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*)"
+
+  review-app-submission:
+    if: >-
+      github.event_name == 'issues' && github.event.label.name == 'agent' &&
+      contains(github.event.issue.labels.*.name, 'app-submission')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      issues: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          prompt: |
+            Follow .github/agents/app-review.md.
+            Repository: ${{ github.repository }}. Issue: #${{ github.event.issue.number }}.
+            Read the issue with `gh issue view ${{ github.event.issue.number }}`.
+          claude_args: >-
+            --model claude-sonnet-5-5 --max-turns 40
+            --allowedTools "Read,Glob,Grep,WebFetch,Bash(gh issue view:*),Bash(gh issue comment:*)"

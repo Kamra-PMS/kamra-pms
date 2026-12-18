@@ -130,13 +130,40 @@ def money_text(property: str | None, amount) -> str:
 		value = float(amount or 0)
 	except (TypeError, ValueError):
 		return f"{symbol}{amount}"
-	return f"{'-' if value < 0 else ''}{symbol}{group_digits(abs(value), currency == 'INR')}"
+	number = group_digits(abs(value), currency == "INR", exact_digits(currency, value))
+	return f"{'-' if value < 0 else ''}{symbol}{number}"
 
 
-def group_digits(value: float, lakh: bool = False) -> str:
+def exact_digits(currency: str | None, value: float) -> int:
+	"""Decimals that print `value` in this currency: the currency's own, or
+	two when it carries a fraction the currency doesn't show."""
+	from kamra.ledger import currency_digits
+	digits = currency_digits(currency) if currency else 2
+	if abs(value - round(value, digits)) > 1e-9:
+		digits = max(digits, 2)
+	return digits
+
+
+def amount_digits(property: str, amount) -> int:
+	"""exact_digits for an amount in the property's currency."""
+	from kamra.ledger import home_currency
+	return exact_digits(home_currency(property), float(amount or 0))
+
+
+def amount_text(property: str | None, amount) -> str:
+	"""An amount for server-written text, in the property's own digits and
+	without a symbol: 20,000 for UGX, 20.50 for USD, 12.345 for KWD."""
+	value = float(amount or 0)
+	digits = amount_digits(property, value) if property else 2
+	return f"{value:,.{digits}f}"
+
+
+def group_digits(value: float, lakh: bool = False, digits: int = 2) -> str:
 	"""11025 -> 11,025 and 28360.4 -> 28,360.40; with lakh, 120000 -> 1,20,000
 	as the desk shows rupees."""
-	text = f"{value:,.2f}".removesuffix(".00")
+	text = f"{value:,.{digits}f}"
+	if digits:
+		text = text.removesuffix("." + "0" * digits)
 	if not lakh:
 		return text
 	whole, _, frac = text.replace(",", "").partition(".")
