@@ -78,6 +78,7 @@ const VoidAllowanceReport = lazy(() => import("./screens/VoidAllowanceReport"))
 const AllowanceApprovals = lazy(() => import("./screens/AllowanceApprovals"))
 const TapeChart = lazy(() => import("./screens/TapeChart"))
 const Tickets = lazy(() => import("./screens/Tickets"))
+const Enquiries = lazy(() => import("./screens/Enquiries"))
 const Laundry = lazy(() => import("./screens/Laundry"))
 const Recreation = lazy(() => import("./screens/Recreation"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
@@ -413,6 +414,7 @@ export default function App() {
             element={<ConfiguredScreen config="transactionCodesConfig" />}
           />
           <Route path="tickets" element={<Tickets />} />
+          <Route path="enquiries" element={<Enquiries />} />
           <Route path="laundry" element={<Laundry />} />
           <Route path="recreation" element={<Recreation />} />
           <Route path="unit-owners" element={<UnitOwners />} />

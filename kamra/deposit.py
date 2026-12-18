@@ -249,10 +249,11 @@ def collect_deposit(reservation: str, amount: float, *, mode: str = "Cash",
 	add_folio_payment(folio, mode, amt,
 	                  reference=reference or f"security-deposit:{res.name}",
 	                  pin=pin, kind="Security Deposit", idempotency_key=key)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("collect_security_deposit", "Reservation", res.name,
 	           res.property,
-	           rationale=f"{mode} security deposit {amt:,.2f} held for "
+	           rationale=f"{mode} security deposit {amount_text(res.property, amt)} held for "
 	                     f"{res.guest_name}")
 	res.reload()
 	return deposit_state(res)
@@ -293,8 +294,10 @@ def withhold_deposit(reservation: str, amount: float, reason: str,
 	if not (reason or "").strip():
 		frappe.throw(_("Withholding a deposit needs a reason."))
 	if amt > flt(dep.balance) + 0.009:
-		frappe.throw(_("Only {0:,.2f} of the deposit is still held.")
-		             .format(flt(dep.balance)))
+		from kamra.localization import amount_digits
+		frappe.throw(_("Only {0:,.{digits}f} of the deposit is still held.")
+		             .format(flt(dep.balance),
+		                     digits=amount_digits(res.property, dep.balance)))
 	places = [p for p in held_on(res.name) if p.status != "Closed"]
 	if not places:
 		frappe.throw(_("The guest folio is closed - withhold before closing it."))
@@ -323,9 +326,10 @@ def withhold_deposit(reservation: str, amount: float, reason: str,
 		dep.evidence = evidence
 	dep.status = "Withheld"
 	dep.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("withhold_security_deposit", "Reservation", res.name,
-	           res.property, rationale=f"Withheld {amt:,.2f}: {reason}")
+	           res.property, rationale=f"Withheld {amount_text(res.property, amt)}: {reason}")
 	return deposit_state(res)
 
 
@@ -368,10 +372,11 @@ def apply_held_to_bill(res) -> float:
 		dep.reason, _("Applied to the bill at check-out")]))
 	dep.status = "Withheld"
 	dep.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("apply_security_deposit", "Reservation", res.name,
 	           res.property,
-	           rationale=f"Held deposit {amt:,.2f} applied to the bill at check-out")
+	           rationale=f"Held deposit {amount_text(res.property, amt)} applied to the bill at check-out")
 	return amt
 
 
@@ -386,8 +391,9 @@ def refund_deposit(reservation: str, amount: float | None = None,
 	if amt <= 0:
 		frappe.throw(_("Nothing is held to refund."))
 	if amt > bal + 0.009:
-		frappe.throw(_("Only {0:,.2f} of the deposit is still held.")
-		             .format(bal))
+		from kamra.localization import amount_digits
+		frappe.throw(_("Only {0:,.{digits}f} of the deposit is still held.")
+		             .format(bal, digits=amount_digits(res.property, bal)))
 	places = held_on(res.name)
 	if not places:
 		frappe.throw(_("No guest folio for this stay."))
@@ -403,10 +409,11 @@ def refund_deposit(reservation: str, amount: float | None = None,
 			parts.append((place.folio, part))
 			left = round(left - part, 6)
 	if left > 0.009:
+		from kamra.localization import amount_digits
 		frappe.throw(_(
-			"The guest folio only has {0:,.2f} in credit. Settle the bill "
+			"The guest folio only has {0:,.{digits}f} in credit. Settle the bill "
 			"or withhold against it before refunding the deposit.")
-			.format(amt - left))
+			.format(amt - left, digits=amount_digits(res.property, amt - left)))
 	mode = mode or _last_mode(parts[0][0], res.name) or "Cash"
 	from kamra.localization import pack_for, payment_modes
 	modes = payment_modes(pack_for(res.property))
@@ -426,9 +433,10 @@ def refund_deposit(reservation: str, amount: float | None = None,
 	                  - flt(dep.refunded_amount))
 	_settle_status(dep, res)
 	dep.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("refund_security_deposit", "Reservation", res.name,
-	           res.property, rationale=f"{mode} deposit refund {amt:,.2f}")
+	           res.property, rationale=f"{mode} deposit refund {amount_text(res.property, amt)}")
 	return deposit_state(res)
 
 

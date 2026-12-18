@@ -682,10 +682,11 @@ def record_trip_advance(itinerary: str, amount: float, mode: str = "Cash",
 		record_advance(reservation=leg["reservation"], amount=leg["share"],
 		               mode=mode, reference=ref, pin=pin, idempotency_key=key)
 		for leg in paying])
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("record_trip_advance", "Itinerary", plan["itinerary"],
 	           paying[0]["property"],
-	           rationale=f"{mode} trip advance {plan['amount']:,.2f}: " + ", ".join(
-	               f"{leg['reservation']} {leg['share']:,.2f}" for leg in paying))
+	           rationale=f"{mode} trip advance {amount_text(paying[0]['property'], plan['amount'])}: " + ", ".join(
+	               f"{leg['reservation']} {amount_text(leg['property'], leg['share'])}" for leg in paying))
 	return {"allocation": plan["legs"], "amount": plan["amount"],
 	        **get_itinerary(plan["itinerary"])}

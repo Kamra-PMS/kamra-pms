@@ -54,7 +54,9 @@ scheduler_events = {
 		              "kamra.statements.run_payment_reminders",
 		              "kamra.guest_outreach.run_guest_outreach",
 		              # recreation members whose membership ends soon (#877)
-		              "kamra.recreation.send_expiry_notices"],
+		              "kamra.recreation.send_expiry_notices",
+		              # room enquiries whose arrival date has passed
+		              "kamra.enquiries.expire_past_enquiries"],
 		# every 15 min - escalate overdue housekeeping tasks up the ladder;
 		# also release expired Held / Pending Payment reservations (ADR-006)
 		# and, past the property's release time, today's non-guaranteed
@@ -324,7 +326,7 @@ _PROPERTY_SCOPED = (
 	"Petty Cash Voucher", "POS Order", "POS Outlet", "POS Refund", "POS Table Reservation",
 	"Print Job",
 	"Proforma Folio", "Property Setting", "Rate Guardrail", "Rate Plan", "Rate Restriction",
-	"Recreation Booking", "Recreation Customer", "Recreation Facility",
+	"Recreation Booking", "Recreation Customer", "Recreation Facility", "Room Enquiry",
 	"Recreation Membership", "Recreation Plan", "Recreation Therapist",
 	"Recreation Treatment", "Recreation Visit",
 	"Reservation",
@@ -419,11 +421,14 @@ doc_events["Reservation"] = {
 	"after_insert": ["kamra.realtime.notify",
 	                 "kamra.channel_manager.on_reservation_change",
 	                 "kamra.webhooks.on_reservation_insert",
-	                 "kamra.notifications.on_reservation_insert"],
+	                 "kamra.notifications.on_reservation_insert",
+	                 # an open enquiry for the room it took: Room given away
+	                 "kamra.enquiries.on_reservation_change"],
 	"on_update": ["kamra.realtime.notify",
 	              "kamra.channel_manager.on_reservation_change",
 	              "kamra.webhooks.on_reservation_update",
-	              "kamra.notifications.on_reservation_update"],
+	              "kamra.notifications.on_reservation_update",
+	              "kamra.enquiries.on_reservation_change"],
 	"on_trash": "kamra.realtime.notify",
 }
 
@@ -457,6 +462,14 @@ for _event in ("after_insert", "on_update"):
 	_room[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [
 		"kamra.owners.on_room_change"]
 del _room, _event, _current
+
+# a guest email fetched into a property's mailbox is tied to the guest and
+# their stay (kamra.guest_email)
+_comm = doc_events.setdefault("Communication", {})
+_current = _comm.get("before_insert") or []
+_comm["before_insert"] = ([_current] if isinstance(_current, str) else list(_current)) + [
+	"kamra.guest_email.link_inbound"]
+del _comm, _current
 
 # Scheduled Tasks
 # ---------------

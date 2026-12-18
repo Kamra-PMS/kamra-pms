@@ -8010,5 +8010,22 @@
   "Surcharge {s}. Charge the card {total}.": "கூடுதல் கட்டணம் {s}. கார்டில் {total} வசூலிக்கவும்.",
   "Under maintenance": "பராமரிப்பில் உள்ளது",
   "Guest arrival": "விருந்தினர் வருகை",
-  "Awaiting inspection": "ஆய்வுக்காகக் காத்திருக்கிறது"
+  "Awaiting inspection": "ஆய்வுக்காகக் காத்திருக்கிறது",
+  "Room {n} has an enquiry for these dates": "இந்தத் தேதிகளுக்கு அறை {n}-க்கு ஒரு விசாரணை உள்ளது",
+  "Enquiries are waiting for the last rooms of this type": "இந்த வகையின் கடைசி அறைகளுக்கு விசாரணைகள் காத்திருக்கின்றன",
+  "Book it anyway (call the guest to say the room is gone)": "எப்படியும் புக் செய் (அறை போய்விட்டது என்று விருந்தினரை அழைத்துச் சொல்லவும்)",
+  "Booked, but the enquiry was not closed: {v0}": "புக் ஆனது, ஆனால் விசாரணை மூடப்படவில்லை: {v0}",
+  "Enquiry saved · {ref}": "விசாரணை சேமிக்கப்பட்டது · {ref}",
+  "{guest} · {dates}. The room stays on sale: whoever books it is warned first, and the enquiry shows Room given away. Find it under Front Desk → Enquiries.": "{guest} · {dates}. அறை விற்பனையில் இருக்கும்: யார் புக் செய்தாலும் முதலில் எச்சரிக்கப்படுவார்கள், விசாரணையில் அறை கொடுக்கப்பட்டது என்று காட்டும். முன் மேசை → விசாரணைகள் பகுதியில் பார்க்கவும்.",
+  "Keep the guest's details without holding the room. Whoever books the room is warned first.": "அறையைத் தடுக்காமல் விருந்தினரின் விவரங்களை வைத்துக்கொள்ளவும். யார் அறையை புக் செய்தாலும் முதலில் எச்சரிக்கப்படுவார்கள்.",
+  "Save as enquiry (room stays on sale)": "விசாரணையாகச் சேமி (அறை விற்பனையில் இருக்கும்)",
+  "Guests who asked about a room but have not booked. The room is not held: whoever books it is warned first.": "அறையைப் பற்றிக் கேட்டு, இன்னும் புக் செய்யாத விருந்தினர்கள். அறை தடுக்கப்படவில்லை: யார் புக் செய்தாலும் முதலில் எச்சரிக்கப்படுவார்கள்.",
+  "Room given away": "அறை கொடுக்கப்பட்டது",
+  "No enquiries here. Save one from New booking with Save as enquiry.": "இங்கே விசாரணைகள் இல்லை. புதிய புக்கிங்கில் விசாரணையாகச் சேமி மூலம் ஒன்றைச் சேமிக்கவும்.",
+  "Room given to {guest} ({ref}{room}). Call the guest to offer another room or dates.": "அறை {guest}-க்கு கொடுக்கப்பட்டது ({ref}{room}). விருந்தினரை அழைத்து வேறு அறை அல்லது தேதிகளை வழங்கவும்.",
+  "Booked as {ref}": "{ref} ஆக புக் ஆனது",
+  "Drop": "நீக்கு",
+  "Why (optional): booked elsewhere, no answer…": "காரணம் (விருப்பம்): வேறு இடத்தில் புக் செய்தார், பதில் இல்லை…",
+  "Drop enquiry": "விசாரணையை நீக்கு",
+  "Room enquiries": "அறை விசாரணைகள்"
 }
