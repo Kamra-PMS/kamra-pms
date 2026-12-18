@@ -19,6 +19,7 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from frappe.utils import add_to_date, now_datetime
+from frappe.utils.password import get_decrypted_password
 
 from kamra import api, push, room_alerts
 from kamra import room_assets as ra
@@ -182,10 +183,91 @@ class TestPush(RoomAssetsTestCase):
 		frappe.delete_doc("User", leaver, ignore_permissions=True)
 		self.assertEqual(frappe.db.count(SUB, {"user": leaver}), 0)
 
+	def secrets(self) -> int:
+		"""Phone secrets kept encrypted on this site."""
+		return frappe.db.sql("select count(*) from `__Auth` where doctype=%s", SUB)[0][0]
+
+	def test_the_secret_is_kept_encrypted_and_not_in_the_row(self):
+		phone = Phone("sealed")
+		with as_user(self.hk):
+			phone.subscribe()
+		name = frappe.db.get_value(SUB, {"endpoint": phone.endpoint})
+		self.assertNotEqual(frappe.db.get_value(SUB, name, "auth_secret"), b64(phone.auth))
+		self.assertEqual(get_decrypted_password(SUB, name, "auth_secret"), b64(phone.auth))
+
+	def test_no_secret_is_left_behind_when_a_phone_goes(self):
+		gone, mine, leaver_phone = Phone("gone"), Phone("mine"), Phone("leaver")
+		leaver = ensure_user("ut-push-leaver2@example.test", ["Housekeeping"])
+		with as_user(self.hk):
+			gone.subscribe()
+			mine.subscribe()
+		with as_user(leaver):
+			leaver_phone.subscribe()
+		self.assertEqual(self.secrets(), 3)
+		with as_user(self.hk):
+			push.unsubscribe(mine.endpoint)
+		self.assertEqual(self.secrets(), 2)
+		self.service.answers[gone.endpoint] = 410
+		row = frappe.get_all(SUB, filters={"endpoint": gone.endpoint}, fields=["name", "endpoint", "p256dh"])[0]
+		push.send(row, {"title": "a"})
+		self.assertEqual(self.secrets(), 1)
+		frappe.delete_doc("User", leaver, ignore_permissions=True)
+		self.assertEqual(self.secrets(), 0)
+
+	def test_a_user_keeps_their_five_newest_phones(self):
+		phones, other = [Phone(f"p{i}") for i in range(6)], Phone("other")
+		with as_user(self.hk2):
+			other.subscribe()
+		with as_user(self.hk):
+			for phone in phones:
+				phone.subscribe()
+		self.assertEqual(sorted(frappe.get_all(SUB, filters={"user": self.hk}, pluck="endpoint")),
+		                 sorted(p.endpoint for p in phones[1:]))  # the oldest went
+		self.assertEqual(frappe.get_all(SUB, filters={"user": self.hk2}, pluck="endpoint"), [other.endpoint])
+		self.assertEqual(self.secrets(), 6)  # five and the other person's: the dropped one took its secret along
+
+	def test_a_phone_in_use_is_not_the_one_dropped(self):
+		phones = [Phone(f"q{i}") for i in range(5)]
+		with as_user(self.hk):
+			for phone in phones:
+				phone.subscribe()
+			phones[0].subscribe()  # opened again: now the newest
+			Phone("sixth").subscribe()
+		left = frappe.get_all(SUB, filters={"user": self.hk}, pluck="endpoint")
+		self.assertEqual(len(left), 5)
+		self.assertIn(phones[0].endpoint, left)
+		self.assertNotIn(phones[1].endpoint, left)
+
+	def test_a_phone_signed_in_by_someone_else_is_replaced_not_re_pointed(self):
+		phone = Phone("handed")
+		with as_user(self.hk):
+			phone.subscribe()
+		with as_user(self.hk2):
+			phone.subscribe()
+		row = frappe.db.get_value(SUB, {"endpoint": phone.endpoint}, ["user", "owner"], as_dict=True)
+		self.assertEqual((row.user, row.owner), (self.hk2, self.hk2))  # a new row, not the old one with a new name on it
+		self.assertEqual(frappe.db.count(SUB), 1)
+		self.assertEqual(self.secrets(), 1)
+
+	def test_the_patch_seals_the_secrets_of_phones_saved_before(self):
+		from kamra.patches.v48 import encrypt_push_auth_secrets
+		phone = Phone("old")
+		with as_user(self.hk):
+			phone.subscribe()
+		name = frappe.db.get_value(SUB, {"endpoint": phone.endpoint})
+		# as a phone saved while the secret was a plain field: the value in the row, nothing in __Auth
+		frappe.db.sql("delete from `__Auth` where doctype=%s and name=%s", (SUB, name))
+		frappe.db.sql("update `tabKamra Push Subscription` set auth_secret=%s where name=%s", (b64(phone.auth), name))
+		encrypt_push_auth_secrets.execute()
+		self.assertEqual(get_decrypted_password(SUB, name, "auth_secret"), b64(phone.auth))
+		self.assertNotEqual(frappe.db.get_value(SUB, name, "auth_secret"), b64(phone.auth))
+		encrypt_push_auth_secrets.execute()  # safe to run again
+		self.assertEqual(get_decrypted_password(SUB, name, "auth_secret"), b64(phone.auth))
+
 	def test_send_drops_a_phone_the_service_forgot(self):
 		phone = Phone("gone")
 		phone.subscribe()
-		row = frappe.get_all(SUB, fields=["name", "endpoint", "p256dh", "auth_secret"])[0]
+		row = frappe.get_all(SUB, fields=["name", "endpoint", "p256dh"])[0]
 		self.service.answers[phone.endpoint] = 500
 		self.assertFalse(push.send(row, {"title": "a"}))
 		self.assertEqual(frappe.db.count(SUB), 1)
