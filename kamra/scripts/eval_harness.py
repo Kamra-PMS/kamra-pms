@@ -9743,6 +9743,35 @@ def t_checkout_three_decimals():
 		frappe.clear_document_cache("Property", P)
 
 
+@check("messages: a three-decimal currency keeps its third decimal in refusals and the log")
+def t_money_digits_in_messages():
+	from kamra import api, deposit
+	from kamra import folio as folio_mod
+	from kamra.localization import money_text
+	was = frappe.db.get_value("Property", P, "currency")
+	frappe.db.set_value("Property", P, "currency", "OMR")
+	frappe.clear_document_cache("Property", P)
+	try:
+		assert money_text(P, 1.125).endswith("1.125"), money_text(P, 1.125)
+		res, folio = _settle_stay("EMD3", "+968 9000 0754")
+		api.add_folio_charge(folio, "Laundry", "eval baisa laundry", 1.125, gst_rate=0)
+		owed = float(frappe.db.get_value("Folio", folio, "balance"))
+		try:
+			folio_mod.close_folio(folio)
+			raise AssertionError("closed a bill that is still owed")
+		except frappe.ValidationError as e:
+			assert f"{owed:,.3f} is still owed" in str(e), (owed, str(e))
+		deposit.collect_deposit(res.name, 2.345)
+		try:
+			deposit.refund_deposit(res.name, 50)
+			raise AssertionError("refunded more than is held")
+		except frappe.ValidationError as e:
+			assert "Only 2.345 of the deposit is still held" in str(e), str(e)
+	finally:
+		frappe.db.set_value("Property", P, "currency", was)
+		frappe.clear_document_cache("Property", P)
+
+
 # ── guided check-in (t350-t355) ──────────────────────────────────────────
 
 class _steps_enforced:
@@ -14589,7 +14618,7 @@ def execute():
 		           t331, t332, t_banquet_bill, t333, t334, t335,
 		           t336, t_month_end_bill_terms, t_booking_links_open_the_booking, t225, t226, t227,
 		           t228, t229, t230, t340, t341, t342,
-		           t343, t344, t_checkout_three_decimals,
+		           t343, t344, t_checkout_three_decimals, t_money_digits_in_messages,
 		           t350, t351, t352, t353, t354, t355, t389, t356,
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,

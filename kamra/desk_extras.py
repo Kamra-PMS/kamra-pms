@@ -255,10 +255,11 @@ SEND_VIA = ("email", "whatsapp", "none")
 def _invoice_html(folio) -> str:
 	from kamra.credit import _symbol
 	from kamra.custom_reports import _page_html, _table_html
+	from kamra.localization import amount_text
 	sym = _symbol(folio.property)
 
 	def money(v):
-		return f"{sym}{flt(v):,.2f}"
+		return f"{sym}{amount_text(folio.property, v)}"
 
 	lines = {"columns": [{"id": i, "label": label} for i, label in (
 		("date", "Date"), ("description", "Description"), ("amount", "Amount"),
@@ -290,13 +291,14 @@ def _send_invoices(res, folios: list, send_via: str, email: str | None) -> dict:
 		return {"sent": True, "to": email}
 	if send_via == "whatsapp":
 		from kamra.credit import _symbol
+		from kamra.localization import amount_text
 		from kamra.whatsapp import _conn, send_template
 		conn = _conn(res.property)
 		phone = frappe.db.get_value("Guest", res.guest, "phone")
 		prop_name = frappe.db.get_value("Property", res.property, "property_name") or res.property
 		sent = [send_template(res.property, phone, conn.tpl_invoice,
 		                      [res.guest_name or "Guest", f.invoice_number,
-		                       f"{_symbol(res.property)}{flt(f.grand_total):,.2f}", prop_name],
+		                       f"{_symbol(res.property)}{amount_text(res.property, f.grand_total)}", prop_name],
 		                      guest=res.guest, reservation=res.name) for f in folios]
 		return {"sent": all(s.get("sent") for s in sent), "phone": phone}  # a contact key, so it is masked
 	return {"sent": False}

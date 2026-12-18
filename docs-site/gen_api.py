@@ -102,6 +102,8 @@ MODULES = [
     ("night_audit", "Night audit (End of Day checklist, audit pack)", ""),
     ("agents_api", "Activity ledger", ""),
     ("settings", "Settings hub (module settings)", ""),
+    ("enquiries", "Room enquiries (keep a guest's details without holding the room)",
+     "New booking reads enquiry_clashes before booking a room someone asked about; any booking that takes it marks the enquiry Room given away."),
     ("desk_extras", "Desk extras (turnaways, house accounts, loyalty points, express check-out)",
      "Each is refused while its setting is off (Settings > Front Desk > Desk extras)."),
     ("languages", "UI languages (which languages sign-in, staff and guests are offered)",

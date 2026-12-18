@@ -260,13 +260,13 @@ def send_room_charge_alert(folio: str, reservation: str, amount: float,
 	conn = _conn(f.property)
 	if not (conn and conn.get("tpl_room_charge")):
 		return {"sent": False, "reason": "no_template_configured"}
-	from kamra.localization import pack_for
+	from kamra.localization import amount_text, pack_for
 	symbol = pack_for(f.property).locale(
 		frappe.get_cached_doc("Property", f.property)).get("currency_symbol", "")
 	return send_template(
 		f.property, phone, conn.tpl_room_charge,
-		[res.guest_name or "Guest", f"{symbol}{float(amount):,.2f}",
-		 (description or "")[:120], f"{symbol}{float(f.balance or 0):,.2f}"],
+		[res.guest_name or "Guest", f"{symbol}{amount_text(f.property, amount)}",
+		 (description or "")[:120], f"{symbol}{amount_text(f.property, f.balance)}"],
 		guest=guest, reservation=reservation)
 
 

@@ -74,9 +74,11 @@ export default function Marketplace() {
   const [enquired, setEnquired] = useState<Set<string>>(new Set())
   const navigate = useNavigate()
   const property = getCurrentProperty()
-  // connecting an app creates a service account: IT only, like the server
+  // connecting an app creates a service account: admins, like the server
+  // (a Hotel Admin for their own properties); trusting publishers is IT's
   const { roles } = useAuth()
   const isIT = ["System Manager", "Administrator"].some((r) => roles.includes(r))
+  const isAdmin = isIT || roles.includes("Hotel Admin")
 
   const load = useCallback(() => {
     call<Category[]>("kamra.marketplace.registry", { property })
@@ -101,7 +103,7 @@ export default function Marketplace() {
         </div>
       )}
 
-      {isIT && <ConnectApp />}
+      {isAdmin && <ConnectApp canTrust={isIT} />}
 
       {cats.map((cat) => (
         <section key={cat.category} className="space-y-3">
