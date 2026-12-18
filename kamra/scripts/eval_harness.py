@@ -4949,6 +4949,56 @@ def t_room_check_alerts():
 		frappe.clear_cache()
 
 
+@check("kitchen alert: a sent order rings the kitchen's device, not a housekeeping phone, again while nobody has started it, and never after Start")
+def t_kitchen_order_alerts():
+	import base64
+	from unittest.mock import patch
+
+	from cryptography.hazmat.primitives.asymmetric import ec
+	from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+	from kamra import kitchen_alerts, pos, push
+	from kamra.settings import save_settings
+	outlet = frappe.get_doc({
+		"doctype": "POS Outlet", "property": P, "outlet_name": "Eval Alert Cafe",
+		"outlet_type": "Restaurant", "gst_rate": 5, "kot_mode": "Kitchen presses Start",
+	}).insert(ignore_permissions=True).name
+	dish = frappe.get_doc({
+		"doctype": "Menu Item", "property": P, "outlet": outlet, "item_name": "Eval Alert Soup",
+		"category": "Food", "price": 100, "is_veg": 1, "available": 1, "prep_station": "Kitchen",
+	}).insert(ignore_permissions=True).name
+	frappe.db.savepoint("kitchen_alerts")
+	try:
+		save_settings(P, "fnb", {"pos_kitchen_alerts": 1})
+		frappe.db.delete(push.DOCTYPE)
+		key = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+			Encoding.X962, PublicFormat.UncompressedPoint)
+		text = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+		tablet, phone = ("https://fcm.googleapis.com/fcm/send/eval-kitchen",
+		                 "https://fcm.googleapis.com/fcm/send/eval-rooms")
+		push.kitchen_subscribe(tablet, text(key), text(b"0123456789abcdef"))
+		push.subscribe(phone, text(key), text(b"0123456789abcdef"))
+		posted = []
+
+		def later(order):
+			frappe.db.set_value("POS Order", order, "last_alert_at", None, update_modified=False)
+			kitchen_alerts.ring(order)
+
+		with patch.object(push, "_post", lambda url, data, headers: posted.append(url) or 201), \
+				patch.object(frappe, "enqueue", lambda method, **kw: kitchen_alerts.ring(kw["order"])
+				             if method == "kamra.kitchen_alerts.ring" else None):
+			order = pos.send_order(outlet, [{"menu_item": dish, "qty": 1}], table_no="K1")["order"]
+			assert posted == [tablet], posted
+			later(order)
+			assert posted == [tablet, tablet], "nobody started it, so it rings again"
+			pos.accept_ticket(order)
+			later(order)
+			assert len(posted) == 2, "a started order must not ring"
+	finally:
+		frappe.db.rollback(save_point="kitchen_alerts")
+		frappe.clear_cache()
+
+
 @check("checkout: the last room of a group can't leave while the group bill is owed, whatever an agent says; paid, it can")
 def t_group_bill_blocks_last_checkout():
 	from kamra import api
@@ -14645,7 +14695,7 @@ def execute():
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld, t_money_calculations_keep_the_decimals,
-		           t_capacity_roomless_stays, t_room_check_before_checkout, t_room_check_alerts,
+		           t_capacity_roomless_stays, t_room_check_before_checkout, t_room_check_alerts, t_kitchen_order_alerts,
 		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
