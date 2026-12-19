@@ -124,6 +124,7 @@ The stay is saved with the status Held and takes its room, so nobody else
 can sell it. It shows on the tape chart as a dashed amber bar with the time
 left. The reservation shows the same countdown.
 
+![A held stay on the tape chart: a dashed amber bar on room 204 with the time left](/img/reservations/tape-hold-bar.png)
 
 ![The reservation of a held stay: Enquiry hold with the time left, and the Confirm booking and Release hold buttons](/img/reservations/held-stay.png)
 
