@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Columns3, Download, Plus, Search, Trash2 } from "lucide-react"
+import { Columns3, Download, Plus, Search, Trash2, Check } from "lucide-react"
 import { Sheet } from "./ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
 import {
@@ -32,6 +32,14 @@ import { fmtAmount } from "../lib/money"
 import { fmtUnitCost } from "../lib/stockCost"
 import { formPayload, isLocked } from "../lib/formPayload"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
+import {
+  WEEKDAYS,
+  formatWeekdays,
+  parseWeekdays,
+  serializeWeekdays,
+  weekdayLabel,
+  type WeekdayCode,
+} from "../lib/weekdays"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
 
@@ -118,6 +126,7 @@ export interface FieldSpec {
     | "password"
     | "image"
     | "tags"
+    | "weekdays"
     | "text" // several lines, e.g. one checklist step per line
     // the dish's choice groups (milk, ice, extras) as ticks; the rows live in the `modifier_groups` child table
     | "choice_groups"
@@ -158,7 +167,7 @@ export interface ScreenConfig {
     /** Map a Check field (0/1) to Active / Disabled badges. */
     statusCheck?: boolean
     /** A cost per unit: keeps the decimals a small unit needs. */
-    format?: "unitCost"
+    format?: "unitCost" | "weekdays"
   }[]
   form: FieldSpec[]
   propertyScoped?: boolean
@@ -225,6 +234,53 @@ function TagsInput(props: {
 }
 
 /** A select whose options come from a doctype; allowNew adds a typed value. */
+function WeekdaysInput(props: {
+  value: unknown
+  onChange: (v: string) => void
+  lang: string
+  t: (s: string) => string
+}) {
+  const selected = parseWeekdays(props.value)
+  const toggle = (code: WeekdayCode) => {
+    const next = selected.includes(code)
+      ? selected.filter((c) => c !== code)
+      : [...selected, code]
+    props.onChange(serializeWeekdays(next))
+  }
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap gap-1.5">
+        {WEEKDAYS.map((code) => {
+          const active = selected.includes(code)
+          return (
+            <label
+              key={code}
+              title={weekdayLabel(code, props.lang, "long")}
+              className={`inline-flex cursor-pointer select-none items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition ${
+                active
+                  ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
+                  : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={active}
+                onChange={() => toggle(code)}
+              />
+              {active && <Check className="size-3 shrink-0" aria-hidden />}
+              <span>{weekdayLabel(code, props.lang, "short")}</span>
+            </label>
+          )
+        })}
+      </div>
+      {selected.length === 0 && (
+        <p className="text-[11px] text-zinc-400">{props.t("Every day")}</p>
+      )}
+    </div>
+  )
+}
+
 function SourceSelect(props: {
   spec: FieldSpec
   value: unknown
@@ -295,7 +351,7 @@ function FieldInput(props: {
   draft?: Record<string, unknown>
   recordName?: string
 }) {
-  useUILanguage()
+  const lang = useUILanguage()
   const { spec, value, onChange, t, canBackdate } = props
   const masterOpts =
     (spec.optionsFrom && props.masterOptions[spec.optionsFrom]) ||
@@ -313,6 +369,15 @@ function FieldInput(props: {
           value={value}
           onChange={(v) => onChange(v)}
           options={masterOpts}
+          t={t}
+        />
+      )
+    case "weekdays":
+      return (
+        <WeekdaysInput
+          value={value}
+          onChange={(v) => onChange(v)}
+          lang={lang}
           t={t}
         />
       )
@@ -949,6 +1014,8 @@ export function ResourceScreen({
                         </Badge>
                       ) : c.format === "unitCost" && typeof row[c.field] === "number" ? (
                         fmtUnitCost(row[c.field])
+                      ) : c.format === "weekdays" ? (
+                        formatWeekdays(row[c.field], lang, t("Every day"))
                       ) : (
                         cellValue(row[c.field], t)
                       )}
