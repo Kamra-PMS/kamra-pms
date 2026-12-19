@@ -19,16 +19,9 @@ DAYS = 35
 
 
 def replay():
-	real = seed_history.PROPERTY
-	try:
-		for n, prop in enumerate(("Kamra Demo Palace", "Kamra Lakeside Villa", "Kamra Beach Homestay")):
-			seed_history.PROPERTY = prop
-			# booking keys carry this number and must not repeat across properties
-			seed_history.History._seq = n * 100_000
-			seed_history.execute(DAYS)
-	finally:
-		seed_history.PROPERTY = real
-		seed_history.History._seq = 0
+	for n, prop in enumerate(("Kamra Demo Palace", "Kamra Lakeside Villa", "Kamra Beach Homestay")):
+		# booking keys carry this number and must not repeat across properties
+		seed_history.execute(DAYS, prop, seq=n * 100_000)
 
 
 replay()
