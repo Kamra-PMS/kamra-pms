@@ -452,7 +452,8 @@ def _window_rows(key, day, load) -> list:
 
 
 SEASON_FIELDS = ["name", "season_name", "adjustment_type", "adjustment_value",
-                 "days_of_week", "room_type", "rate_plan", "priority", "start_date", "end_date"]
+                 "extra_adult_price", "child_price", "days_of_week",
+                 "room_type", "rate_plan", "priority", "start_date", "end_date"]
 
 
 def own_price_plan(rate_plan: str | None) -> str | None:
@@ -589,6 +590,46 @@ def seasoned_rate(season, rt, adults: int, children: int, date=None,
 		        else _dec(season.adjustment_value))
 		return (room + _extra_adult_charge(rt, adults)
 		        + _child_charge(rt, adults, int(children or 0)))
+
+	def _season_val(field: str) -> Decimal:
+		if not season:
+			return Decimal(0)
+		raw = season.get(field) if hasattr(season, "get") else getattr(season, field, 0)
+		return max(Decimal(0), _dec(raw))
+
+	season_extra_adult = Decimal(0) if "extra_adult_price" in set_here else _season_val("extra_adult_price")
+	season_child = _season_val("child_price")
+	if season_extra_adult > 0 or season_child > 0:
+		adults_n = max(1, int(adults or 1))
+		children_n = int(children or 0)
+		overrides_zero: dict = {}
+		if season_extra_adult > 0:
+			overrides_zero["extra_adult_price"] = 0
+		if season_child > 0:
+			overrides_zero["child_price"] = 0
+		rt_base = with_night_occupancy(rt, overrides_zero)
+		base_total = apply_season(
+			season,
+			occupancy_rate(rt_base, adults_n, children_n, date,
+			               allow_small_group=allow_small_group),
+		)
+		counts_children = bool(rt.get("children_within_base_occupancy"))
+		guests = adults_n + children_n if counts_children else adults_n
+		small_priced = allow_small_group and _small_group_rate(rt, guests, date) is not None
+		if season_extra_adult > 0 and not small_priced and not (adults_n == 1 and rt.get("single_occupancy_price")):
+			base_total += _extra_adult_charge(
+				with_night_occupancy(rt, {"extra_adult_price": season_extra_adult}),
+				adults_n,
+			)
+		if season_child > 0 and not (small_priced and counts_children):
+			base_total += _child_charge(
+				with_night_occupancy(rt, {"child_price": season_child}),
+				adults_n,
+				children_n,
+				priced_per_head=small_priced,
+			)
+		return base_total
+
 	return apply_season(season, occupancy_rate(rt, adults, children, date,
 	                                           allow_small_group=allow_small_group))
 
