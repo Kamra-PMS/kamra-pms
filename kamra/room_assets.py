@@ -730,7 +730,8 @@ def follow_room_move(res) -> None:
 	the new room, for anyone to take, or closes when that room has nothing to
 	count."""
 	if not room_check_required(res):
-		return close_room_checks(res.name)
+		close_room_checks(res.name)
+		return
 	for name in _open_checks(res.name):
 		if frappe.db.get_value("Housekeeping Task", name, "room") != res.room:
 			doc = frappe.get_doc("Housekeeping Task", name)

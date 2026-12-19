@@ -13,7 +13,7 @@ import frappe
 
 from kamra import api, cashier, deposit
 from kamra import folio as folio_mod
-from kamra.localization import amount_digits, exact_digits, money_text
+from kamra.localization import exact_digits, money_text
 from kamra.tests.audit_fixtures import (
 	TODAY,
 	AuditTestCase,

@@ -13,7 +13,6 @@ decimals a calculation keeps: never fewer than 2, the currency's own above.
 from __future__ import annotations
 
 import json
-from unittest.mock import patch
 
 import frappe
 
