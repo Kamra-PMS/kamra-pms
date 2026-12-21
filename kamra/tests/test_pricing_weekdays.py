@@ -95,6 +95,12 @@ class PricingWeekdaysTests(unittest.TestCase):
 		self.assertEqual(pricing.canonical_days_of_week("todos"), "")
 		self.assertEqual(pricing.canonical_days_of_week(""), "")
 
+	def test_a_range_or_unknown_day_is_refused_not_cut_short(self):
+		for bad in ("mon-fri", "fri, sat-sun", "Funday"):
+			with self.subTest(bad), self.assertRaises(Exception):
+				pricing.canonical_days_of_week(bad)
+		self.assertEqual(pricing.canonical_days_of_week("segunda-feira, weekend"), "mon, sat, sun")
+
 	def test_apply_season_percent_amount_and_absolute_without_name_error(self):
 		pct = types.SimpleNamespace(adjustment_type="Percent", adjustment_value=50)
 		amt = types.SimpleNamespace(adjustment_type="Amount", adjustment_value=80)
