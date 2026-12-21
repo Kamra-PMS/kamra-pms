@@ -8,6 +8,8 @@ no LLM ever computes money. Resolution order per night:
 """
 
 import functools
+import re
+import unicodedata
 from decimal import Decimal
 
 import frappe
@@ -257,26 +259,91 @@ def demand_adjust(property: str, room_type: str, date, rate: Decimal,
 	return rate, tier
 
 
+_CANONICAL_DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+_WEEKDAY_ALIASES = {
+	"mon": "mon", "monday": "mon", "lun": "mon", "lunes": "mon",
+	"seg": "mon", "segunda": "mon", "segunda-feira": "mon", "segunda feira": "mon", "2a": "mon",
+	"tue": "tue", "tues": "tue", "tuesday": "tue", "mar": "tue", "martes": "tue",
+	"ter": "tue", "terca": "tue", "terca-feira": "tue", "terca feira": "tue", "3a": "tue",
+	"wed": "wed", "wednesday": "wed", "mie": "wed", "mier": "wed", "miercoles": "wed",
+	"qua": "wed", "quarta": "wed", "quarta-feira": "wed", "quarta feira": "wed", "4a": "wed",
+	"thu": "thu", "thur": "thu", "thurs": "thu", "thursday": "thu", "jue": "thu", "jueves": "thu",
+	"qui": "thu", "quinta": "thu", "quinta-feira": "thu", "quinta feira": "thu", "5a": "thu",
+	"fri": "fri", "friday": "fri", "vie": "fri", "viernes": "fri",
+	"sex": "fri", "sexta": "fri", "sexta-feira": "fri", "sexta feira": "fri", "6a": "fri",
+	"sat": "sat", "saturday": "sat", "sab": "sat", "sabado": "sat",
+	"sun": "sun", "sunday": "sun", "dom": "sun", "domingo": "sun",
+}
+_WEEKEND_ALIASES = {"weekend", "weekends", "fin de semana", "fines de semana", "fim de semana", "fds"}
+_WEEKDAY_GROUP_ALIASES = {
+	"weekday", "weekdays", "entre semana", "dia de semana", "dias de semana",
+	"dias uteis", "dia util", "dias habiles", "dia habil",
+}
+_ALL_DAYS_ALIASES = {"all", "every day", "everyday", "todos", "todas", "todos los dias", "todos os dias", "*"}
+
+
+def _strip_accents(value: str) -> str:
+	return unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode("ascii")
+
+
+def _resolve_days_set(days_of_week: str | None) -> set[str] | None:
+	"""Parse a day list into canonical 3-letter English abbreviations, or None when it covers every day."""
+	if not days_of_week or not str(days_of_week).strip():
+		return None
+	tokens = [t for t in re.split(r"[,;/|]+", str(days_of_week)) if t.strip()]
+	if not tokens:
+		return None
+	matched: set[str] = set()
+	for raw_tok in tokens:
+		tok = " ".join(_strip_accents(raw_tok).strip().lower().split())
+		if not tok:
+			continue
+		if tok in _ALL_DAYS_ALIASES:
+			return None
+		if tok in _WEEKEND_ALIASES:
+			matched.update(("sat", "sun"))
+		elif tok in _WEEKDAY_GROUP_ALIASES:
+			matched.update(("mon", "tue", "wed", "thu", "fri"))
+		elif tok in _WEEKDAY_ALIASES:
+			matched.add(_WEEKDAY_ALIASES[tok])
+		elif "-" not in tok and len(tok) >= 3 and tok[:3] in _WEEKDAY_ALIASES:
+			matched.add(_WEEKDAY_ALIASES[tok[:3]])
+		else:
+			matched.add(tok[:3])
+	if not matched or all(d in matched for d in _CANONICAL_DAYS):
+		return None
+	return matched
+
+
+def canonical_days_of_week(days_of_week: str | None) -> str:
+	"""Normalize a day-of-week selector (EN/ES/PT/shorthands) into canonical 'mon, tue' or '' (every day)."""
+	for raw in re.split(r"[,;/|]+", str(days_of_week or "")):
+		tok = " ".join(_strip_accents(raw).lower().split())
+		# "mon-fri" would be saved as Monday alone, by its first three letters
+		if tok and not (tok in _ALL_DAYS_ALIASES or tok in _WEEKEND_ALIASES
+		                or tok in _WEEKDAY_GROUP_ALIASES or tok in _WEEKDAY_ALIASES
+		                or ("-" not in tok and tok[:3] in _WEEKDAY_ALIASES)):
+			frappe.throw(f"Days of week: '{raw.strip()}' is not a day. List each day, "
+			             "for example 'mon, tue, wed'.")
+	resolved = _resolve_days_set(days_of_week)
+	return ", ".join(d for d in _CANONICAL_DAYS if d in resolved) if resolved else ""
+
+
 def days_cover(days_of_week: str | None, day_abbr: str) -> bool:
 	"""Does a comma-separated day list cover this weekday?
 
 	A blank list runs every day; otherwise the weekday has to be listed, with
-	the weekend/weekday shorthands expanded. Shared by seasons, rate
-	guardrails and small-group pricing so all three read a day list the same
-	way - note that "weekend" means Sat+Sun, so a property whose weekend is
-	Fri+Sat spells the days out.
+	the weekend/weekday shorthands and EN/ES/PT names expanded. Shared by
+	seasons, rate guardrails and small-group pricing so all three read a day
+	list the same way - note that "weekend" means Sat+Sun, so a property
+	whose weekend is Fri+Sat spells the days out.
 	"""
-	if not days_of_week:
+	resolved = _resolve_days_set(days_of_week)
+	if resolved is None:
 		return True
-	normalized_days = set()
-	for d in (x.strip().lower() for x in str(days_of_week).split(",")):
-		if d in ("weekend", "weekends"):
-			normalized_days.update(["sat", "sun"])
-		elif d in ("weekday", "weekdays"):
-			normalized_days.update(["mon", "tue", "wed", "thu", "fri"])
-		else:
-			normalized_days.add(d[:3])
-	return day_abbr in normalized_days
+	day_key = _strip_accents(str(day_abbr or "")).strip().lower()
+	day_key = _WEEKDAY_ALIASES.get(day_key, day_key[:3])
+	return day_key in resolved
 
 
 def rail_for_day(guardrails, room_type: str | None, day_abbr: str):

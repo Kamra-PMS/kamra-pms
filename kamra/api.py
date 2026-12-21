@@ -13,6 +13,7 @@ from frappe import _
 from frappe.utils import add_days, cint, flt, formatdate, get_datetime, getdate, now_datetime, nowdate
 
 from kamra.authz import act_as, assert_property_access, require_it_admin, require_perm, require_roles
+from kamra.csrf import session_csrf_token
 from kamra.day_use import hhmm
 from kamra.install import AGENT_EMAIL
 from kamra.pricing import price_cache
@@ -60,7 +61,7 @@ def csrf_token():
 	same origin."""
 	if frappe.session.user == "Guest":
 		return None
-	return frappe.sessions.get_csrf_token()
+	return session_csrf_token()
 
 
 @frappe.whitelist(allow_guest=True)
@@ -607,6 +608,179 @@ def list_holiday_packages(property: str, include_disabled: int | bool = False):
 		"property": property,
 		"count": len(rows),
 		"packages": [_serialize_holiday_package(r) for r in rows],
+	}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Rate Plan", "set_rates")
+def create_holiday_package(
+	property: str,
+	package_name: str,
+	start_date: str,
+	end_date: str,
+	price_2_pax: float,
+	package_nights: int | None = None,
+	room_type: str | None = None,
+	price_1_pax: float | None = None,
+	price_3_pax: float | None = None,
+	price_4_pax: float | None = None,
+	price_5_pax: float | None = None,
+	extra_adult_price: float | None = None,
+	child_price: float | None = None,
+	extra_night_percent: float | None = None,
+	extra_night_price: float | None = None,
+	ota_strategy: str | None = None,
+	ota_daily_rate: float | None = None,
+	advance_percent: float | None = None,
+	non_refundable: int | bool | None = None,
+	inclusions: str | None = None,
+	priority: int | None = None,
+	disabled: int | bool | None = None,
+	allow_duplicate_name: int | bool | None = False,
+	reason: str = "",
+):
+	"""Create a new Holiday Package for a property (e.g. Semana Santa, Carnaval, Reveillon)."""
+	from frappe.utils import getdate
+
+	def _parse_bool(val, default: int) -> int:
+		if val is None or val == "":
+			return default
+		if isinstance(val, str):
+			return 1 if val.strip().lower() in ("1", "true", "yes", "sim", "si") else 0
+		return 1 if bool(val) else 0
+
+	pkg_name = str(package_name or "").strip()
+	sd_raw = str(start_date or "").strip()
+	ed_raw = str(end_date or "").strip()
+	if not pkg_name:
+		frappe.throw("Holiday Package name is required.")
+	if not sd_raw or not ed_raw:
+		frappe.throw("Both start_date and end_date (YYYY-MM-DD) are required.")
+
+	sd = getdate(sd_raw)
+	ed = getdate(ed_raw)
+	if sd > ed:
+		frappe.throw("Start Date cannot be after End Date.")
+
+	if price_2_pax is None or price_2_pax == "" or float(price_2_pax) <= 0:
+		frappe.throw("Package Rate 2 Pax (Base) must be greater than zero.")
+
+	nights = int(package_nights) if (package_nights is not None and package_nights != "") else max(1, (ed - sd).days + 1)
+	if nights < 1:
+		frappe.throw("Package Nights must be at least 1.")
+
+	resolved_rt = _normalize_optional_room_type(property, room_type)
+
+	existing_rows = frappe.get_all(
+		"Holiday Package",
+		filters={"property": property, "disabled": 0},
+		fields=[
+			"name", "package_name", "property", "room_type", "start_date", "end_date",
+			"package_nights", "minimum_nights", "price_1_pax", "price_2_pax",
+			"price_3_pax", "price_4_pax", "price_5_pax", "extra_adult_price",
+			"child_price", "extra_night_percent", "extra_night_price",
+			"ota_strategy", "ota_daily_rate", "advance_percent",
+			"non_refundable", "inclusions", "priority", "disabled",
+		],
+		order_by="start_date asc, priority desc",
+	)
+	target_norm = _norm_package_text(pkg_name)
+	same_name_rows = [
+		row for row in existing_rows
+		if _norm_package_text(row.get("package_name") or "") == target_norm
+	]
+	for row in same_name_rows:
+		if (
+			(row.get("room_type") or None) == (resolved_rt or None)
+			and str(row.get("start_date") or "") == str(sd)
+			and str(row.get("end_date") or "") == str(ed)
+		):
+			frappe.throw(
+				f"Holiday Package '{pkg_name}' ({row['name']}) already exists for {sd}..{ed}. "
+				"Use update_holiday_package to modify it."
+			)
+
+	if same_name_rows and not _parse_bool(allow_duplicate_name, 0):
+		return {
+			"created": False,
+			"conflict": True,
+			"conflict_type": "duplicate_package_name",
+			"package_name": pkg_name,
+			"property": property,
+			"existing_packages": [_serialize_holiday_package(r) for r in same_name_rows],
+			"message": (
+				f"Active Holiday Package(s) named '{pkg_name}' already exist for '{property}' "
+				f"({', '.join(r['name'] for r in same_name_rows)}). "
+				"Ask the user whether to edit an existing package (update_holiday_package with its ID) "
+				"or create a new one anyway (create_holiday_package with allow_duplicate_name=true)."
+			),
+		}
+
+	strategy = str(ota_strategy).strip() if (ota_strategy is not None and str(ota_strategy).strip()) else "Markup"
+	if strategy not in ("Markup", "Stop Sell", "None"):
+		frappe.throw(f"Invalid ota_strategy '{strategy}'. Must be one of: Markup, Stop Sell, None.")
+
+	ext_pct = float(extra_night_percent) if (extra_night_percent is not None and extra_night_percent != "") else 100.0
+	adv_pct = float(advance_percent) if (advance_percent is not None and advance_percent != "") else 50.0
+	if ext_pct < 0:
+		frappe.throw("extra_night_percent cannot be negative.")
+	if adv_pct < 0 or adv_pct > 100:
+		frappe.throw("advance_percent must be between 0 and 100.")
+
+	doc_fields: dict = {
+		"doctype": "Holiday Package",
+		"property": property,
+		"package_name": pkg_name,
+		"start_date": str(sd),
+		"end_date": str(ed),
+		"package_nights": nights,
+		"minimum_nights": nights,
+		"price_2_pax": float(price_2_pax),
+		"ota_strategy": strategy,
+		"extra_night_percent": ext_pct,
+		"advance_percent": adv_pct,
+		"non_refundable": _parse_bool(non_refundable, 1),
+		"priority": int(priority) if (priority is not None and priority != "") else 20,
+		"disabled": _parse_bool(disabled, 0),
+	}
+	if resolved_rt:
+		doc_fields["room_type"] = resolved_rt
+	for opt_num_field, opt_val in (
+		("price_1_pax", price_1_pax),
+		("price_3_pax", price_3_pax),
+		("price_4_pax", price_4_pax),
+		("price_5_pax", price_5_pax),
+		("extra_adult_price", extra_adult_price),
+		("child_price", child_price),
+		("extra_night_price", extra_night_price),
+		("ota_daily_rate", ota_daily_rate),
+	):
+		if opt_val is not None and opt_val != "":
+			num_val = float(opt_val)
+			if num_val < 0:
+				frappe.throw(f"{opt_num_field} cannot be negative.")
+			doc_fields[opt_num_field] = num_val
+	if inclusions is not None and str(inclusions).strip():
+		doc_fields["inclusions"] = str(inclusions).strip()
+
+	doc = frappe.get_doc(doc_fields)
+	doc.insert(ignore_permissions=True)
+
+	from kamra.savings import log_action
+	log_action(
+		"create_holiday_package",
+		"Holiday Package",
+		doc.name,
+		property,
+		minutes_saved=10,
+		rationale=(reason or "").strip() or f"Created package {doc.package_name} ({doc.start_date}..{doc.end_date})",
+	)
+	return {
+		"created": True,
+		"package": doc.name,
+		"package_name": doc.package_name,
+		"property": property,
+		"details": _serialize_holiday_package(doc.as_dict()),
 	}
 
 

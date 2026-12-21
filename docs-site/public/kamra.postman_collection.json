@@ -303,6 +303,43 @@
      }
     },
     {
+     "name": "create_holiday_package",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.create_holiday_package",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.create_holiday_package"
+       ]
+      },
+      "description": "Create a new Holiday Package for a property (e.g. Semana Santa, Carnaval, Reveillon).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"package_name\": \"<package_name>\",\n  \"start_date\": \"2026-08-01\",\n  \"end_date\": \"2026-08-31\",\n  \"price_2_pax\": \"<price_2_pax>\",\n  \"room_type\": \"Your Property-DLX\",\n  \"allow_duplicate_name\": false,\n  \"reason\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "update_holiday_package",
      "request": {
       "method": "POST",
