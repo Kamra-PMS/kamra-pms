@@ -774,6 +774,7 @@ def _plan_free_night_rate(reservation, date) -> Decimal:
 	"""One night before the rate plan - the per-night step of pricing.quote."""
 	from kamra.pricing import (
 		active_season,
+		own_price_plan,
 		room_net_rate,
 		seasoned_rate,
 		small_group_allows_stay,
@@ -781,7 +782,8 @@ def _plan_free_night_rate(reservation, date) -> Decimal:
 
 	rt = frappe.get_doc("Room Type", reservation.room_type)
 	rate = seasoned_rate(
-		active_season(reservation.property, date, reservation.room_type),
+		active_season(reservation.property, date, reservation.room_type,
+		              own_price_plan(reservation.get("rate_plan"))),
 		rt, reservation.adults, reservation.children, date,
 		allow_small_group=small_group_allows_stay(
 			rt, reservation.check_in_date, reservation.check_out_date))
@@ -872,6 +874,7 @@ def _nightly_gst(reservation, date) -> float:
 		return float(locked.gst_rate or 0)
 	from kamra.pricing import (
 		active_season,
+		own_price_plan,
 		room_net_rate,
 		seasoned_rate,
 		small_group_allows_stay,
@@ -879,7 +882,8 @@ def _nightly_gst(reservation, date) -> float:
 
 	rt = frappe.get_doc("Room Type", reservation.room_type)
 	gross = seasoned_rate(
-		active_season(reservation.property, date, reservation.room_type),
+		active_season(reservation.property, date, reservation.room_type,
+		              own_price_plan(reservation.get("rate_plan"))),
 		rt, reservation.adults, reservation.children, date,
 		allow_small_group=small_group_allows_stay(
 			rt, reservation.check_in_date, reservation.check_out_date))

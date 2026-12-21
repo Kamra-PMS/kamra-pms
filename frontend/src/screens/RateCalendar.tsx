@@ -48,6 +48,8 @@ interface Calendar {
   levy_inclusive?: boolean
   /** the hotel charges a room levy that its prices do not hold */
   levy_on_top?: boolean
+  /** rate plans that keep their own nightly prices, priced here one at a time */
+  own_price_plans?: { name: string; label: string }[]
   room_types: {
     room_type: string
     code: string
@@ -84,6 +86,8 @@ export default function RateCalendar() {
   const { t } = useT()
   const [from, setFrom] = useState<string | undefined>(undefined)
   const [days, setDays] = useState(14)
+  // "" the room types' prices; else a rate plan with its own nightly prices
+  const [plan, setPlan] = useState("")
   const [data, setData] = useState<Calendar | null>(null)
   const [err, setErr] = useState<string | null>(null)
   // the picked nights, as "room type|date"
@@ -106,16 +110,18 @@ export default function RateCalendar() {
   const pointer = useRef("mouse")
 
   const load = useCallback(() => {
-    call<Calendar>("kamra.rates.rate_calendar", { property: getCurrentProperty(), from_date: from, days })
+    call<Calendar>("kamra.rates.rate_calendar", {
+      property: getCurrentProperty(), from_date: from, days, ...(plan ? { rate_plan: plan } : {}),
+    })
       .then((d) => {
         setData(d)
         setErr(null)
       })
       .catch((e) => setErr(serverError(e)))
-  }, [from, days])
+  }, [from, days, plan])
   useEffect(load, [load])
 
-  useEffect(() => setSel([]), [from, days])
+  useEffect(() => setSel([]), [from, days, plan])
   useEffect(() => {
     const stop = () => {
       drag.current = null
@@ -291,6 +297,7 @@ export default function RateCalendar() {
         property: getCurrentProperty(),
         nights: (clear ? setHere : chosen).map((c) => ({ room_type: c.type.room_type, date: c.night.date })),
         ...(clear ? {} : mode === "price" ? { price: typed } : { percent }),
+        ...(plan ? { rate_plan: plan } : {}),
       },
     )
       .then((r) => {
@@ -515,6 +522,19 @@ export default function RateCalendar() {
           <Button variant="outline" aria-label={t("Later")} onClick={() => setFrom(shift(data?.from ?? "", days))} disabled={!data}>
             <ChevronRight className="size-4" aria-hidden />
           </Button>
+          {(data?.own_price_plans?.length ?? 0) > 0 && (
+            <select
+              className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
+              value={plan}
+              onChange={(e) => setPlan(e.target.value)}
+              aria-label={t("Prices of")}
+            >
+              <option value="">{t("Room types")}</option>
+              {data?.own_price_plans?.map((p) => (
+                <option key={p.name} value={p.name}>{p.label}</option>
+              ))}
+            </select>
+          )}
           <select
             className="rounded-lg border border-zinc-300 bg-white px-2 py-1.5 text-sm"
             value={days}

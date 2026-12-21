@@ -11,6 +11,7 @@
   "property",
   "season_name",
   "room_type",
+  "rate_plan",
   "start_date",
   "end_date",
   "column_break_a",
@@ -47,6 +48,13 @@
    "in_list_view": 1,
    "label": "Room Type",
    "options": "Room Type"
+  },
+  {
+   "description": "Only for a rate plan with its own nightly prices: this season prices that plan and not the room type. Blank: the room type's price.",
+   "fieldname": "rate_plan",
+   "fieldtype": "Link",
+   "label": "Rate Plan",
+   "options": "Rate Plan"
   },
   {
    "fieldname": "start_date",
@@ -145,7 +153,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-29 23:00:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Season",

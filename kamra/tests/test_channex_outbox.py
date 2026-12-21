@@ -240,8 +240,9 @@ class _AriFixture:
 				"room_number": f"{code}-{i + 1}"}).insert(ignore_permissions=True)
 		return rt
 
-	def season(self, room_type, start: int, end: int | None = None, value=150, kind="Absolute"):
-		return frappe.get_doc({"doctype": "Season", "property": self.property,
+	def season(self, room_type, start: int, end: int | None = None, value=150, kind="Absolute",
+	           rate_plan=None):
+		return frappe.get_doc({"doctype": "Season", "property": self.property, "rate_plan": rate_plan,
 			"season_name": f"S {start}-{end}", "room_type": room_type, "start_date": day(start),
 			"end_date": day(start if end is None else end), "adjustment_type": kind,
 			"adjustment_value": value, "priority": 10}).insert(ignore_permissions=True)
@@ -340,6 +341,12 @@ class _AriWorkerMixin(_AriFixture):
 		self.ari._remember(self.conn.name, "restrictions",
 		                   self.ari.restriction_cells(self.conn, day(0), end))
 
+	def own_bb(self):
+		"""BB keeps its own nightly prices (as Channex's certification
+		property has it): a BAR change no longer moves it."""
+		frappe.db.set_value("Rate Plan", self.bb, "own_prices", 1)
+		self.baseline(self.BASELINE_DAYS)
+
 	def tick(self, seconds: float):
 		self.clock[0] += seconds
 
@@ -382,24 +389,25 @@ class _AriWorkerMixin(_AriFixture):
 class ChannexAriFlushTestCase(_AriWorkerMixin, IntegrationTestCase):
 	def test_cert_02_single_date_single_rate(self):
 		"""Case 2: one rate, one day, one plan, set in the UI -> the call goes
-		out alone: 1 POST restrictions with that day (Twin's BAR and BB), no
-		availability."""
+		out alone: 1 POST restrictions with that day for Twin BAR only (BB
+		keeps its own prices), no availability."""
+		self.own_bb()
 		self.season(self.twin, 5, value=150)
 		out = self.flush()
 		self.assertEqual(self.fake.posts("availability"), [])
 		self.assertEqual(self.fake.posts("restrictions"), [[
-			{"property_id": "cx-test", "rate_plan_id": "rp-twin-bar", "date": day(5), "rate": "150.00"},
-			{"property_id": "cx-test", "rate_plan_id": "rp-twin-bb", "date": day(5), "rate": "170.00"}]])
-		self.assertEqual(out["restrictions"]["sent"], 2)
+			{"property_id": "cx-test", "rate_plan_id": "rp-twin-bar", "date": day(5), "rate": "150.00"}]])
+		self.assertEqual(out["restrictions"]["sent"], 1)
 		self.assertEqual({r.status for r in self.rows()}, {"Sent"})
 		self.assertEqual(self.rows()[0].task_ids, "task-1")
-		self.assertEqual(self.sent("restrictions", "rp-twin-bb")[day(5)]["rate"], "170.00")
+		self.assertEqual(self.sent("restrictions", "rp-twin-bb")[day(5)]["rate"], "100.00")
 		self.assertTrue(frappe.db.get_value("Channel Manager Connection", self.conn.name,
 		                                    "last_push_status").startswith("OK"))
 
 	def test_cert_03_three_rates_one_call(self):
 		"""Case 3: three rates on different days and room types, saved within
 		20 s, with a 30 s batch window -> 1 call carrying the three days."""
+		self.own_bb()
 		self.conn.db_set("ari_batch_seconds", 30)
 		self.season(self.twin, 3)
 		self.tick(10)
@@ -415,25 +423,24 @@ class ChannexAriFlushTestCase(_AriWorkerMixin, IntegrationTestCase):
 		posts = self.fake.posts("restrictions")
 		self.assertEqual(len(posts), 1)
 		self.assertEqual(sorted((v["rate_plan_id"], v["date"]) for v in posts[0]), sorted([
-			("rp-twin-bar", day(3)), ("rp-twin-bb", day(3)), ("rp-double-bar", day(8)),
-			("rp-double-bb", day(8)), ("rp-twin-bar", day(12)), ("rp-twin-bb", day(12))]))
+			("rp-twin-bar", day(3)), ("rp-double-bar", day(8)), ("rp-twin-bar", day(12))]))
 
 	def test_cert_04_ranges_one_call(self):
 		"""Case 4: three ranges (10, 7 and 20 days) on several plans -> 1 call
-		of range changes (BAR and BB of each), none of a single day."""
+		of range changes, one per plan priced, none of a single day. Double
+		B&B has its own price (111) over a range that holds Double BAR's."""
+		self.own_bb()
 		self.season(self.twin, 2, 11, value=241)
-		self.season(self.double, 5, 11, value=312.66)
-		self.season(self.double, 15, 34, value=111)
+		self.season(self.double, 15, 21, value=312.66)
+		self.season(self.double, 5, 24, value=111, rate_plan=self.bb)
 		self.flush()
 		posts = self.fake.posts("restrictions")
 		self.assertEqual(len(posts), 1)
 		self.assertTrue(all("date_from" in v and "date" not in v for v in posts[0]), posts[0])
 		self.assertEqual(sorted((v["rate_plan_id"], v["date_from"], v["date_to"], v["rate"]) for v in posts[0]),
-		                 sorted([("rp-twin-bar", day(2), day(11), "241.00"), ("rp-twin-bb", day(2), day(11), "261.00"),
-		                         ("rp-double-bar", day(5), day(11), "312.66"),
-		                         ("rp-double-bb", day(5), day(11), "332.66"),
-		                         ("rp-double-bar", day(15), day(34), "111.00"),
-		                         ("rp-double-bb", day(15), day(34), "131.00")]))
+		                 sorted([("rp-twin-bar", day(2), day(11), "241.00"),
+		                         ("rp-double-bar", day(15), day(21), "312.66"),
+		                         ("rp-double-bb", day(5), day(24), "111.00")]))
 
 	def test_cert_09_booking_lowers_availability(self):
 		"""Case 9: a booking on Twin one day and another on Double another day

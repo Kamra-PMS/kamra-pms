@@ -1318,7 +1318,10 @@ def record_advance(reservation: str, amount: float, mode: str = "Cash",
 	Pass idempotency_key (one per "Take advance" press): a retry with the
 	same key returns the first result instead of posting again."""
 	# one advance at a time per booking: the lock serializes a double
-	# submit, so advance_paid and the key check below see the first post
+	# submit, so advance_paid and the key check below see the first post.
+	# The property first, in the order every booking save takes them (#985)
+	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
+	lock_property_for_inventory(frappe.db.get_value("Reservation", reservation, "property"))
 	frappe.db.get_value("Reservation", reservation, "name", for_update=True)
 	key = (idempotency_key or "").strip() or None
 	if key:
@@ -10067,6 +10070,40 @@ def promote_waitlist(reservation: str):
 	           rationale="Promoted from waitlist"
 	           + (f" into {doc.room}" if doc.room else ""))
 	return {"ok": True, "reservation": doc.name, "room": doc.room}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "handle_stays")
+def change_waitlist_room_type(reservation: str, room_type: str, keep_rate: int = 1):
+	"""Move a waitlisted stay to another room type (an upgrade, or a type that
+	has rooms) before it is promoted. keep_rate=1 holds the rates it was
+	booked at, such as an OTA's contracted price; keep_rate=0 prices it
+	again for the new type. Only a Waitlist stay: a confirmed one moves
+	through Move room, which checks the price with the desk first. (#974)"""
+	from kamra.authz import assert_property_access
+	from kamra.savings import log_action
+	doc = frappe.get_doc("Reservation", reservation)
+	assert_property_access(doc.property)
+	if doc.status != "Waitlist":
+		frappe.throw(_("Only a waitlisted reservation can change its room type here."))
+	rt = frappe.db.get_value("Room Type", room_type, ["property", "disabled"], as_dict=True)
+	if not rt or rt.property != doc.property or cint(rt.disabled):
+		frappe.throw(_("Room type {0} is not an active room type of this property.")
+		             .format(room_type))
+	old = doc.room_type
+	if old == room_type:
+		return {"ok": True, "reservation": doc.name, "room_type": old}
+	doc.room_type = room_type
+	doc.room = None  # a room of the old type no longer fits
+	if cint(keep_rate) and doc.get("auto_price"):
+		# lock the booked rates to the new type, so later saves keep them too
+		doc.rate_lock_key = doc.rate_lock_key_for(doc.quote_inputs())
+	doc.save()
+	log_action("waitlist_room_type", "Reservation", doc.name, doc.property,
+	           rationale=f"Room type {old} -> {room_type}, "
+	                     + ("rate kept" if cint(keep_rate) else "priced again"))
+	return {"ok": True, "reservation": doc.name, "room_type": doc.room_type,
+	        "amount_after_tax": doc.amount_after_tax}
 
 
 @frappe.whitelist()

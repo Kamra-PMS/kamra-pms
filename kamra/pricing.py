@@ -389,11 +389,24 @@ def _window_rows(key, day, load) -> list:
 
 
 SEASON_FIELDS = ["name", "season_name", "adjustment_type", "adjustment_value",
-                 "days_of_week", "room_type", "priority", "start_date", "end_date"]
+                 "days_of_week", "room_type", "rate_plan", "priority", "start_date", "end_date"]
 
 
-def active_season(property: str, date, room_type: str | None = None):
+def own_price_plan(rate_plan: str | None) -> str | None:
+	"""`rate_plan` when it keeps its own nightly prices (Rate Plan
+	own_prices), else None: a plan that follows the room type's price."""
+	if rate_plan and frappe.db.get_value("Rate Plan", rate_plan, "own_prices"):
+		return rate_plan
+	return None
+
+
+def active_season(property: str, date, room_type: str | None = None,
+                  rate_plan: str | None = None):
 	"""The season that prices `date` for this room type, or None.
+
+	`rate_plan` (own_price_plan) reads only that plan's own seasons; without
+	it only the seasons of no plan count, so a plan's own prices never move
+	the room type's.
 
 	A season that names a room type moves only that room type's rate; one
 	with the field left blank is house-wide - "blank = all", as the Seasons
@@ -412,6 +425,7 @@ def active_season(property: str, date, room_type: str | None = None):
 				"start_date": ("<=", date),
 				"end_date": (">=", date),
 				"room_type": ("in", [room_type, "", None]),
+				"rate_plan": rate_plan or ("is", "not set"),
 			},
 			fields=SEASON_FIELDS,
 			order_by="priority desc",
@@ -424,7 +438,8 @@ def active_season(property: str, date, room_type: str | None = None):
 			                   "start_date": ("<=", hi), "end_date": (">=", lo)},
 			fields=SEASON_FIELDS, order_by="priority desc"))
 			if getdate(s.start_date) <= day <= getdate(s.end_date)
-			and (s.room_type or None) in (room_type or None, None)]
+			and (s.room_type or None) in (room_type or None, None)
+			and (s.rate_plan or None) == (rate_plan or None)]
 	if not seasons:
 		return None
 
@@ -469,11 +484,12 @@ def is_final_price(season) -> bool:
 	return is_calendar_season(season) and season.adjustment_type == "Absolute"
 
 
-def is_calendar_night(property: str, date, room_type: str | None = None) -> bool:
+def is_calendar_night(property: str, date, room_type: str | None = None,
+                      rate_plan: str | None = None) -> bool:
 	"""Is this night priced by the Rate calendar? Only when its Season is the
 	one that prices it (a hotel's own season with a higher priority for the
 	room type wins, as it does over any other season)."""
-	return is_calendar_season(active_season(property, date, room_type))
+	return is_calendar_season(active_season(property, date, room_type, rate_plan))
 
 
 def seasoned_rate(season, rt, adults: int, children: int, date=None,
@@ -1234,6 +1250,8 @@ def apply_rate_plan(rate_plan: str | None, room_total: Decimal) -> Decimal:
 	if not rate_plan:
 		return room_total
 	rp = frappe.get_doc("Rate Plan", rate_plan)
+	if rp.get("own_prices"):
+		return room_total  # its nights are already its own prices (active_season)
 	v = _dec(rp.modifier_value)
 	if rp.modifier_type == "Percent":
 		return room_total * (Decimal(1) + v / Decimal(100))
@@ -1418,6 +1436,8 @@ def quote(
 	nightly = []
 	room_total = Decimal(0)
 	room_tax = Decimal(0)
+	# a plan with its own nightly prices reads its own seasons, not the room type's
+	own_plan = None if agreed_rate else own_price_plan(rate_plan)
 	# Guests above the room's capacity, at the price agreed on this booking:
 	# gathered per night so each night is taxed at its own rate.
 	night_over_cap = _dec(over_capacity_charge)
@@ -1562,7 +1582,7 @@ def quote(
 		# a day-use stay bills one "night" on the check-in date
 		for i in range(max(nights, 1)):
 			date = add_days(check_in_date, i)
-			season = active_season(property, date, room_type)
+			season = active_season(property, date, room_type, own_plan)
 			rate = seasoned_rate(season, rt, adults, children, date,
 			                     allow_small_group=small_ok)
 			# demand pricing: when the house fills past a hurdle tier, the

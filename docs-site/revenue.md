@@ -282,6 +282,24 @@ when no other plan is picked. The form then shows **Company rate: …** in
 **Rate plan**. The plan is saved on the booking, so a later change to the
 company's contract doesn't re-price it.
 
+### A rate plan with its own nightly prices
+
+By default a rate plan follows the room type's price: a season or a
+price typed in the Rate calendar moves every plan, each by its modifier.
+To give a plan prices of its own (a B&B rate set by hand, say), tick
+**Own nightly prices** on the plan. Then:
+
+- In the **Rate calendar**, pick the plan in the list next to the days
+  shown and type its nights' prices, as you do for a room type.
+- A night you have not priced sells at the room type's standard price.
+- The modifier no longer applies, and a room type's season does not move
+  the plan.
+- The quote, the booking page and the channel manager read the same
+  price. Channex gets only the plan whose price changed.
+
+A hotel season can also price such a plan: fill **Rate Plan** on the
+season.
+
 ## Set stay restrictions
 
 A stay restriction limits which stays can be booked on a rate plan, room
