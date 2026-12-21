@@ -14364,20 +14364,20 @@ def t_mcp_hurdle_rates():
 				frappe.delete_doc("Hurdle Rate", hname, force=True, ignore_permissions=True)
 
 
-@check("MCP holiday packages: list and update rates/nights by name or ID")
+@check("MCP holiday packages: create, duplicate guard, list and update rates/nights")
 def t_mcp_holiday_packages():
 	from kamra.mcp_tools import BY_NAME, IDEMPOTENT, call_tool
 
 	list_spec = BY_NAME["list_holiday_packages"]
+	create_spec = BY_NAME["create_holiday_package"]
 	upd_spec = BY_NAME["update_holiday_package"]
-	assert not list_spec.mutating and upd_spec.mutating
+	assert not list_spec.mutating and create_spec.mutating and upd_spec.mutating
 	assert "update_holiday_package" in IDEMPOTENT
+	assert "create_holiday_package" not in IDEMPOTENT
 
-	pkg_name = None
+	created_names: list[str] = []
 	try:
-		pkg = frappe.get_doc({
-			"doctype": "Holiday Package",
-			"property": P,
+		created = call_tool(create_spec, {
 			"package_name": "Eval Revellion 2036",
 			"room_type": RT,
 			"start_date": "2036-12-30",
@@ -14385,15 +14385,55 @@ def t_mcp_holiday_packages():
 			"package_nights": 3,
 			"price_2_pax": 2000,
 			"price_3_pax": 2600,
-			"disabled": 0,
-		}).insert(ignore_permissions=True)
-		pkg_name = pkg.name
+			"reason": "eval package create",
+		}, P)
+		assert created["created"] and created["package"], created
+		pkg_name = created["package"]
+		created_names.append(pkg_name)
+
+		# Same name with different dates returns conflict unless allow_duplicate_name=True
+		conflict = call_tool(create_spec, {
+			"package_name": "Eval Revellion 2036",
+			"room_type": RT,
+			"start_date": "2037-01-10",
+			"end_date": "2037-01-12",
+			"price_2_pax": 2100,
+		}, P)
+		assert not conflict["created"] and conflict["conflict"], conflict
+		assert conflict["conflict_type"] == "duplicate_package_name", conflict
+
+		created_dup = call_tool(create_spec, {
+			"package_name": "Eval Revellion 2036",
+			"room_type": RT,
+			"start_date": "2037-01-10",
+			"end_date": "2037-01-12",
+			"price_2_pax": 2100,
+			"allow_duplicate_name": True,
+		}, P)
+		assert created_dup["created"] and created_dup["package"] != pkg_name, created_dup
+		created_names.append(created_dup["package"])
+
+		# Exact duplicate is refused even with allow_duplicate_name=True
+		_refused(call_tool, create_spec, {
+			"package_name": "Eval Revellion 2036",
+			"room_type": RT,
+			"start_date": "2036-12-30",
+			"end_date": "2037-01-01",
+			"price_2_pax": 2000,
+			"allow_duplicate_name": True,
+		}, P)
+		_refused(call_tool, create_spec, {
+			"package_name": "Eval Invalid Price",
+			"start_date": "2037-02-01",
+			"end_date": "2037-02-03",
+			"price_2_pax": 0,
+		}, P)
 
 		listed = call_tool(list_spec, {}, P)
 		assert any(p["name"] == pkg_name for p in listed["packages"]), listed
 
 		res = call_tool(upd_spec, {
-			"package": "Eval Reveillon 2036",
+			"package": pkg_name,
 			"price_2_pax": 2400,
 			"price_3_pax": 3100,
 			"reason": "eval package rate update",
@@ -14404,8 +14444,9 @@ def t_mcp_holiday_packages():
 		_refused(call_tool, upd_spec, {"package": pkg_name}, P)
 		_refused(call_tool, upd_spec, {"package": pkg_name, "price_2_pax": -5}, P)
 	finally:
-		if pkg_name and frappe.db.exists("Holiday Package", pkg_name):
-			frappe.delete_doc("Holiday Package", pkg_name, force=True, ignore_permissions=True)
+		for name in created_names:
+			if name and frappe.db.exists("Holiday Package", name):
+				frappe.delete_doc("Holiday Package", name, force=True, ignore_permissions=True)
 
 
 # --- desk extras: house accounts and loyalty points (#535) ---

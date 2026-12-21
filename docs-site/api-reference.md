@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **695 endpoints**, generated from the source
+the UI and the AI use. **696 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -130,6 +130,39 @@ List Holiday Packages configured for a property (rates by occupancy, dates, nigh
 | --- | --- | --- |
 | `property` | yes |  |
 | `include_disabled` | no | `False` |
+
+### `kamra.api.create_holiday_package`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Create a new Holiday Package for a property (e.g. Semana Santa, Carnaval, Reveillon).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `package_name` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
+| `price_2_pax` | yes |  |
+| `package_nights` | no | `None` |
+| `room_type` | no | `None` |
+| `price_1_pax` | no | `None` |
+| `price_3_pax` | no | `None` |
+| `price_4_pax` | no | `None` |
+| `price_5_pax` | no | `None` |
+| `extra_adult_price` | no | `None` |
+| `child_price` | no | `None` |
+| `extra_night_percent` | no | `None` |
+| `extra_night_price` | no | `None` |
+| `ota_strategy` | no | `None` |
+| `ota_daily_rate` | no | `None` |
+| `advance_percent` | no | `None` |
+| `non_refundable` | no | `None` |
+| `inclusions` | no | `None` |
+| `priority` | no | `None` |
+| `disabled` | no | `None` |
+| `allow_duplicate_name` | no | `False` |
+| `reason` | no | `''` |
 
 ### `kamra.api.update_holiday_package`
 
