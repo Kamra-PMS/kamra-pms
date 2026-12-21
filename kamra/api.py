@@ -13,6 +13,7 @@ from frappe import _
 from frappe.utils import add_days, cint, flt, formatdate, get_datetime, getdate, now_datetime, nowdate
 
 from kamra.authz import act_as, assert_property_access, require_it_admin, require_perm, require_roles
+from kamra.csrf import session_csrf_token
 from kamra.day_use import hhmm
 from kamra.install import AGENT_EMAIL
 from kamra.pricing import price_cache
@@ -60,7 +61,7 @@ def csrf_token():
 	same origin."""
 	if frappe.session.user == "Guest":
 		return None
-	return frappe.sessions.get_csrf_token()
+	return session_csrf_token()
 
 
 @frappe.whitelist(allow_guest=True)

@@ -14590,6 +14590,38 @@ def t_move_payments():
 	assert frappe.db.get_value("Folio", extra, "status") == "Closed"
 
 
+@check("a sign-in's second request takes the CSRF token the first one saved")
+def t_csrf_token_saved_by_another_request():
+	from unittest.mock import patch
+
+	import frappe.sessions
+
+	from kamra import api
+	sid = "eval-csrf-first-requests"
+	frappe.db.sql(
+		"insert into `tabSessions` (sid, user, lastupdate, sessiondata, status)"
+		" values (%s, 'Administrator', now(), %s, 'Active')",
+		(sid, '{"csrf_token": "eval-saved"}'))
+
+	def refused_until_it_has_one():
+		# the database refuses this request's save: the other one got in first
+		if not frappe.session.data.csrf_token:
+			raise frappe.QueryDeadlockError("Record has changed since last read")
+		return frappe.session.data.csrf_token
+
+	real = frappe.local.session
+	frappe.local.session = frappe._dict(user="Administrator", sid=sid, data=frappe._dict())
+	try:
+		# a real rollback would take the harness's own records with it
+		with patch.object(frappe.sessions, "get_csrf_token", refused_until_it_has_one), \
+				patch.object(frappe.db, "rollback", lambda *a, **k: None):
+			token = api.csrf_token()
+		assert token == "eval-saved", token
+	finally:
+		frappe.local.session = real
+		frappe.db.sql("delete from `tabSessions` where sid = %s", sid)
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -14667,7 +14699,7 @@ def execute():
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
-		           t_move_payments):
+		           t_move_payments, t_csrf_token_saved_by_another_request):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
