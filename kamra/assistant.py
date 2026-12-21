@@ -309,6 +309,21 @@ EXTRA_TOOLS = {
 		"list_holiday_packages",
 		"List all Holiday Packages (e.g. Reveillon, Carnaval, Pascoa) with IDs, dates, package_nights, and tiered rates (price_1_pax..price_5_pax).",
 		{"include_disabled": {"type": "boolean"}}, True, False),
+	"create_holiday_package": (
+		"create_holiday_package",
+		"Create a new Holiday Package (e.g. Semana Santa, Carnaval, Reveillon) with package_name, start_date, end_date, price_2_pax (base), package_nights, and optional tiered occupancy rates. If a package with the same name already exists, ask the user whether to edit it (update_holiday_package) or create a new one (allow_duplicate_name=true).",
+		{"package_name": {"type": "string"}, "start_date": {"type": "string"},
+		 "end_date": {"type": "string"}, "price_2_pax": {"type": "number"},
+		 "package_nights": {"type": "integer"}, "room_type": {"type": "string"},
+		 "price_1_pax": {"type": "number"}, "price_3_pax": {"type": "number"},
+		 "price_4_pax": {"type": "number"}, "price_5_pax": {"type": "number"},
+		 "extra_adult_price": {"type": "number"}, "child_price": {"type": "number"},
+		 "extra_night_percent": {"type": "number"}, "extra_night_price": {"type": "number"},
+		 "ota_strategy": {"type": "string"}, "ota_daily_rate": {"type": "number"},
+		 "advance_percent": {"type": "number"}, "non_refundable": {"type": "boolean"},
+		 "inclusions": {"type": "string"}, "priority": {"type": "integer"},
+		 "disabled": {"type": "boolean"}, "allow_duplicate_name": {"type": "boolean"},
+		 "reason": {"type": "string"}}, True, True),
 	"update_holiday_package": (
 		"update_holiday_package",
 		"Update an existing Holiday Package's rates (price_1_pax..price_5_pax, extra_adult_price, child_price), package_nights, dates, or terms. Always report the exact updated values returned.",
@@ -1104,7 +1119,7 @@ CONFIRM_TOOLS = frozenset({
 	"create_booking", "create_group_booking", "create_group_block", "pickup_group_room",
 	"promote_waitlist",
 	# prices and rate rules the whole property sells at
-	"update_holiday_package", "save_hurdle_rate", "delete_hurdle_rate",
+	"create_holiday_package", "update_holiday_package", "save_hurdle_rate", "delete_hurdle_rate",
 	# banquet lines (a chargeable=0 line still changes what the event bills)
 	"banquet_add_menu", "banquet_add_service",
 })

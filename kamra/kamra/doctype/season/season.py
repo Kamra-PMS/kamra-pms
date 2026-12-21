@@ -8,6 +8,10 @@ from frappe.model.document import Document
 
 class Season(Document):
 	def validate(self):
+		if self.get("days_of_week"):
+			from kamra.pricing import canonical_days_of_week
+			self.days_of_week = canonical_days_of_week(self.days_of_week)
+
 		# the advance is a share of the bill, from 25% to all of it: over
 		# 100% would charge more than the stay costs (the booking page takes
 		# it online). Empty or 0 means the property's usual deposit %.

@@ -172,18 +172,18 @@ def simulated_past():
 # -- entry -------------------------------------------------------------------
 
 
-def execute(days: int = DAYS) -> dict:
-	if not frappe.db.exists("Property", PROPERTY):
-		print(f"seed_history: no '{PROPERTY}' here, nothing to do.")
+def execute(days: int = DAYS, prop: str = PROPERTY, seq: int = 0) -> dict:
+	if not frappe.db.exists("Property", prop):
+		print(f"seed_history: no '{prop}' here, nothing to do.")
 		return {"skipped": "no demo property"}
-	if frappe.db.exists("Night Audit Run", {"property": PROPERTY}):
+	if frappe.db.exists("Night Audit Run", {"property": prop}):
 		print("seed_history: history already present, skipping.")
 		return {"skipped": "history already present"}
 	started = time.monotonic()
 	user = frappe.session.user
 	try:
 		with simulated_past():
-			stats = History(int(days)).run()
+			stats = History(int(days), prop, seq).run()
 	finally:
 		frappe.set_user(user)  # nosemgrep: frappe-setuser -- seed script restores the caller after replaying staff actions
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- seed script runs outside the request cycle
@@ -202,14 +202,20 @@ def after_reset():
 		end_rebuild()
 
 
-def _instant_modes() -> list[str]:
+def _instant_modes(prop: str = PROPERTY) -> list[str]:
 	"""The demo country's instant modes (a wallet / instant transfer)."""
 	from kamra.localization import instant_payment_modes, pack_for
-	return instant_payment_modes(pack_for(PROPERTY))
+	return instant_payment_modes(pack_for(prop))
 
 
 class History:
-	def __init__(self, days: int):
+	# the property replayed, and the last booking key used (each property
+	# gets its own range so keys don't repeat across properties)
+	prop: str = PROPERTY
+	_seq: int = 0
+
+	def __init__(self, days: int, prop: str = PROPERTY, seq: int = 0):
+		self.prop, self._seq = prop, seq
 		self.rng = random.Random(SEED)
 		self.today = nowdate()
 		self.start = add_days(self.today, -days)
@@ -217,7 +223,7 @@ class History:
 		self.stats: dict[str, int] = {}
 		self.guests: list[tuple[str, str]] = []
 		self.rooms = frappe.get_all(
-			"Room", filters={"property": PROPERTY},
+			"Room", filters={"property": self.prop},
 			fields=["name", "room_type", "room_number"], order_by="room_number")
 		self.rooms_by_type: dict[str, list[str]] = {}
 		for r in self.rooms:
@@ -225,7 +231,7 @@ class History:
 		self.busy: dict[str, set[str]] = {r.name: set() for r in self.rooms}
 		self.companies: list[str] = []
 		self.pay_after: dict[str, int] = {}
-		self.outlets = frappe.get_all("POS Outlet", filters={"property": PROPERTY}, pluck="name")
+		self.outlets = frappe.get_all("POS Outlet", filters={"property": self.prop}, pluck="name")
 		self.menu = {
 			o: frappe.get_all("Menu Item", filters={"outlet": o, "available": 1}, pluck="name")
 			for o in self.outlets
@@ -265,7 +271,7 @@ class History:
 		self._mark_existing_stays()
 		self._companies()
 		self._guest_pool()
-		frappe.db.set_value("Property", PROPERTY, "business_date", self.start,
+		frappe.db.set_value("Property", self.prop, "business_date", self.start,
 		                    update_modified=False)
 		# the group first: its rooms are promised before walk-in demand fills them
 		self._plan_group()
@@ -295,7 +301,7 @@ class History:
 		rooms out of order."""
 		for r in frappe.get_all(
 				"Reservation",
-				filters={"property": PROPERTY, "room": ("is", "set"),
+				filters={"property": self.prop, "room": ("is", "set"),
 				         "status": ("in", ["Confirmed", "Checked In"])},
 				fields=["room", "check_in_date", "check_out_date", "status"]):
 			end = r.check_out_date
@@ -303,12 +309,12 @@ class History:
 				end = add_days(self.today, 1)
 			self._hold(r.room, r.check_in_date, end)
 		for b in frappe.get_all(
-				"Room Block", filters={"property": PROPERTY},
+				"Room Block", filters={"property": self.prop},
 				fields=["room", "from_date", "to_date", "block_status"]):
 			if (b.block_status or "") != "Released" and b.from_date and b.to_date:
 				self._hold(b.room, b.from_date, add_days(b.to_date, 1))
 		for room in frappe.get_all(
-				"Room", filters={"property": PROPERTY, "housekeeping_status": "Out of Order"},
+				"Room", filters={"property": self.prop, "housekeeping_status": "Out of Order"},
 				pluck="name"):
 			self._hold(room, self.start, add_days(self.today, 1))
 
@@ -322,9 +328,9 @@ class History:
 					"contact_name": "Accounts desk", "credit_allowed": 1,
 				}).insert(ignore_permissions=True)
 			acc = frappe.db.get_value("Corporate Account", {"company_name": name})
-			if not frappe.db.exists("City Ledger Account", {"property": PROPERTY, "company": acc}):
+			if not frappe.db.exists("City Ledger Account", {"property": self.prop, "company": acc}):
 				frappe.get_doc({
-					"doctype": "City Ledger Account", "property": PROPERTY, "company": acc,
+					"doctype": "City Ledger Account", "property": self.prop, "company": acc,
 					"account_number": f"AR-{name[:20]}", "credit_limit": 0, "balance": 0,
 					"use_default_credit_days": 0, "credit_days": credit_days,
 				}).insert(ignore_permissions=True)
@@ -398,7 +404,7 @@ class History:
 		# a few regulars come back
 		guest = self.rng.choice(self.guests[:25] if self.rng.random() < 0.2 else self.guests)
 		suite = rt.endswith("STE")
-		self._seq = getattr(self, "_seq", 0) + 1
+		self._seq += 1
 		return {
 			"id": self._seq,
 			"arrive": arrive, "depart": depart, "room_type": rt, "room": room,
@@ -432,8 +438,8 @@ class History:
 
 	def _plan_functions(self) -> list[dict]:
 		venues = {v.venue_name: v.name for v in frappe.get_all(
-			"Venue", filters={"property": PROPERTY}, fields=["name", "venue_name"])}
-		menus = frappe.get_all("Banquet Menu", filters={"property": PROPERTY}, pluck="name")
+			"Venue", filters={"property": self.prop}, fields=["name", "venue_name"])}
+		menus = frappe.get_all("Banquet Menu", filters={"property": self.prop}, pluck="name")
 		out = []
 		for customer, kind, venue, pax, ago in FUNCTIONS:
 			event = add_days(self.today, -ago)
@@ -520,7 +526,7 @@ class History:
 
 	def _open_till(self) -> str:
 		from kamra.cashier import open_session
-		return open_session(PROPERTY, opening_float=5000)["name"]
+		return open_session(self.prop, opening_float=5000)["name"]
 
 	def _close_till(self, sess: str | None) -> None:
 		if not sess:
@@ -540,7 +546,7 @@ class History:
 		else:
 			out = self.attempt(
 				"bookings", create_booking,
-				property=PROPERTY, room_type=s["room_type"],
+				property=self.prop, room_type=s["room_type"],
 				check_in_date=s["arrive"], check_out_date=s["depart"],
 				guest_name=name, phone=phone, adults=s["adults"],
 				company=s["company"],
@@ -572,7 +578,7 @@ class History:
 
 	def _check_out(self, s: dict) -> None:
 		from kamra.api import add_folio_payment, check_out, close_folio
-		inst = _instant_modes()
+		inst = _instant_modes(self.prop)
 		modes = ["Card", *inst, "Cash", *inst, "Card"]
 		for f in self._folios(s):
 			if f.folio_type == "Company" or float(f.balance or 0) <= 0:
@@ -591,7 +597,7 @@ class History:
 		from kamra.api import create_group_block
 		g = self.group
 		out = self.attempt(
-			"group_blocks", create_group_block, PROPERTY, g["name"], g["arrive"], g["depart"],
+			"group_blocks", create_group_block, self.prop, g["name"], g["arrive"], g["depart"],
 			[{"room_type": g["room_type"], "rooms_blocked": 4}], company=g["company"],
 			cutoff_date=add_days(g["arrive"], -3), attendees=4)
 		if out:
@@ -603,7 +609,7 @@ class History:
 		from kamra.api import hk_claim_task, hk_log_item, hk_update_task
 		tasks = frappe.get_all(
 			"Housekeeping Task",
-			filters={"property": PROPERTY, "status": ("in", ["Pending", "In Progress"]),
+			filters={"property": self.prop, "status": ("in", ["Pending", "In Progress"]),
 			         "task_type": "Checkout Clean"},
 			fields=["name", "room", "status"])
 		for i, t in enumerate(tasks):
@@ -614,12 +620,12 @@ class History:
 			at(day, 11, 45 + 8 * i)
 			self.attempt("hk_done", hk_update_task, t.name, "Done")
 			if self.rng.random() < 0.05:
-				self.attempt("lost_found", hk_log_item, PROPERTY, self.rng.choice(FOUND),
+				self.attempt("lost_found", hk_log_item, self.prop, self.rng.choice(FOUND),
 				             room=t.room)
 
 	def _laundry_collect(self, day: str) -> None:
 		from kamra.laundry import collect_laundry
-		rates = frappe.get_all("Laundry Rate", filters={"property": PROPERTY},
+		rates = frappe.get_all("Laundry Rate", filters={"property": self.prop},
 		                       pluck="item_name")
 		items = [i for i in LAUNDRY_ITEMS if i in rates] or rates[:3]
 		if not items:
@@ -629,7 +635,7 @@ class History:
 					and self.rng.random() < 0.12:
 				lines = [{"item_name": n, "qty": self.rng.randint(1, 3)}
 				         for n in self.rng.sample(items, min(2, len(items)))]
-				out = self.attempt("laundry_orders", collect_laundry, PROPERTY,
+				out = self.attempt("laundry_orders", collect_laundry, self.prop,
 				                   room=s["room"], items=lines)
 				# collect_laundry finds the stay by room, which can be today's
 				# in-house guest (see _pos): bill the bag to this past stay
@@ -639,7 +645,7 @@ class History:
 	def _laundry_deliver(self) -> None:
 		from kamra.laundry import deliver_laundry, laundry_status, return_items
 		for o in frappe.get_all("Laundry Order",
-		                        filters={"property": PROPERTY, "status": "Collected"},
+		                        filters={"property": self.prop, "status": "Collected"},
 		                        pluck="name"):
 			laundry_status(o, "In Process")
 			laundry_status(o, "Ready")
@@ -663,7 +669,7 @@ class History:
 				break
 			s = self.rng.choice(in_house)
 			subject, category, priority = self.rng.choice(TICKETS)
-			out = self.attempt("tickets", create_ticket, PROPERTY, subject, category,
+			out = self.attempt("tickets", create_ticket, self.prop, subject, category,
 			                   priority=priority, room=s["room"], reservation=s["res"])
 			if out:
 				name = out.get("name") or out.get("ticket")
@@ -719,7 +725,7 @@ class History:
 					self.attempt("pos_room_charges", deliver_order, name)
 				else:
 					self.attempt("pos_paid", pay_order, name,
-					             self.rng.choice(["Card", *_instant_modes(), "Cash", "Card"]))
+					             self.rng.choice(["Card", *_instant_modes(self.prop), "Cash", "Card"]))
 
 	# -- money in from companies ---------------------------------------------
 
@@ -730,7 +736,7 @@ class History:
 			return
 		from kamra.ledger import city_ledger_open_folios, city_ledger_settle
 		for acc in frappe.get_all("City Ledger Account",
-		                          filters={"property": PROPERTY, "disabled": 0},
+		                          filters={"property": self.prop, "disabled": 0},
 		                          fields=["name", "company"]):
 			wait = self.pay_after.get(acc.company, 30)
 			if wait is None:
@@ -752,7 +758,7 @@ class History:
 		for f in self.functions:
 			if f["enquire"] == day and not f["doc"]:
 				out = self.attempt(
-					"banquet_enquiries", banquet.create_enquiry, PROPERTY, f["venue"],
+					"banquet_enquiries", banquet.create_enquiry, self.prop, f["venue"],
 					f["event"], f["customer"], event_type=f["type"], attendees=f["pax"],
 					customer_phone=f"+91 98{self.rng.randint(10000000, 99999999)}",
 					source="Phone", session="Evening")
@@ -792,10 +798,10 @@ class History:
 				("upsell_offer", 5, "Offered a suite upgrade at check-in", "WhatsApp"),
 		], 2):
 			at(day, self.rng.randint(9, 21), self.rng.randint(0, 59))
-			self.attempt("agent_actions", log_action, action_type=action, property=PROPERTY,
+			self.attempt("agent_actions", log_action, action_type=action, property=self.prop,
 			             minutes_saved=minutes, rationale=why, agent_name="Kamra Agent",
 			             channel=channel)
 
 	def _night_audit(self) -> None:
 		from kamra.folio import run_night_audit
-		run_night_audit(PROPERTY, mode="scheduled")
+		run_night_audit(self.prop, mode="scheduled")
