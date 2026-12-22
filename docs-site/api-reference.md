@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **696 endpoints**, generated from the source
+the UI and the AI use. **697 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1466,6 +1466,25 @@ booking and logged.
 | `phone` | no | `None` |
 | `reason` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
+
+### `kamra.api.update_guest_name`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Correct or update a guest's name in place on an existing profile.
+
+Unlike ``change_booking_guest`` (which transfers a booking to a different
+person before check-in), this edits the same Guest record without creating
+a duplicate profile, wiping pre-check-in links/ID scans/companions, or
+requiring check-in not to have happened. Linked reservations, folios and
+other records caching ``guest_name`` are synced automatically.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `guest_name` | yes |  |
+| `reservation` | no | `None` |
+| `guest` | no | `None` |
+| `reason` | no | `None` |
 
 ### `kamra.api.change_booking_source`
 

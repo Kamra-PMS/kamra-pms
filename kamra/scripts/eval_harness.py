@@ -13004,6 +13004,37 @@ def t_change_booking_guest():
 		frappe.db.set_value("Reservation", res.name, "status", "Confirmed")
 
 
+@check("a guest's name can be edited in place before and after check-in, syncing linked stays and folios without creating a new profile")
+def t_update_guest_name():
+	from kamra.api import create_booking, update_guest_name
+	out = create_booking(P, RT, "2033-11-10", "2033-11-12", "Eval Typo Guest", phone="+91 70000 00645")
+	res = frappe.get_doc("Reservation", out["reservation"])
+	guest_id = res.guest
+	profiles_before = frappe.db.count("Guest")
+	try:
+		upd = update_guest_name("Eval Renamed Guest", reservation=res.name, reason="typo")
+		res.reload()
+		assert upd["ok"] and upd["changed"] is True, upd
+		assert upd["guest"] == guest_id, (upd, guest_id)
+		assert frappe.db.count("Guest") == profiles_before
+		assert res.guest_name == "Eval Renamed Guest", res.guest_name
+		assert frappe.db.get_value("Guest", guest_id, "full_name") == "Eval Renamed Guest"
+		assert frappe.db.exists("Agent Action Log", {
+			"reference_name": res.name, "action_type": "update_guest_name"})
+
+		same = update_guest_name("Eval Renamed Guest", reservation=res.name)
+		assert same["ok"] and same["changed"] is False, same
+
+		frappe.db.set_value("Reservation", res.name, "status", "Checked In")
+		after = update_guest_name("Eval CheckedIn Name", reservation=res.name)
+		res.reload()
+		assert after["ok"] and after["changed"] is True, after
+		assert res.guest_name == "Eval CheckedIn Name", res.guest_name
+		assert frappe.db.get_value("Guest", guest_id, "full_name") == "Eval CheckedIn Name"
+	finally:
+		frappe.db.set_value("Reservation", res.name, "status", "Confirmed")
+
+
 @check("a booking's source is corrected before check-in: the site's commission follows, the price never moves")
 def t_change_booking_source():
 	from frappe.utils import flt
@@ -14722,7 +14753,7 @@ def execute():
 		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
-		           t_night_prices_saved_stay, t_change_booking_guest,
+		           t_night_prices_saved_stay, t_change_booking_guest, t_update_guest_name,
 		           t_change_booking_source,
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,

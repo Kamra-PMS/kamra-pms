@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **200 governed tools** on the hosted MCP
+Kamra exposes **201 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -29,7 +29,7 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 | Kind | Tools |
 | --- | --- |
 | Read | 99 |
-| Write | 74 |
+| Write | 75 |
 | Sensitive write | 27 |
 
 ## Front desk
@@ -463,6 +463,18 @@ Load this before talking to a returning guest.
 
 Endpoint: `kamra.api.guest_journey`.
 Classification: **Read**.
+
+### `update_guest_name(guest_name, reservation, guest, reason)`
+
+Correct or update a guest's name in place on an existing profile or
+reservation (works before and after check-in; keeps pre-check-in links,
+ID scans and stay history, and syncs linked reservations and folios).
+Use change_booking_guest only when transferring a booking to a different
+person.
+
+Endpoint: `kamra.api.update_guest_name`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
 
 ### `update_occupants(reservation, occupants)`
 

@@ -22,6 +22,7 @@ import { useAuth } from "../lib/auth"
 import { serverError, updateResource } from "../lib/resource"
 import type { ShellContext } from "../AppShell"
 import EditableNationality from "../components/EditableNationality"
+import EditableGuestName from "../components/EditableGuestName"
 import GuestDocuments, { GuestAvatar, type GuestDocs } from "../components/GuestDocuments"
 import { LoyaltyPoints } from "../components/DeskExtras"
 
@@ -423,7 +424,12 @@ export default function GuestJourney() {
             <GuestAvatar guestId={guest.name} has={!!data.documents?.photo} initial={guest.full_name?.slice(0, 1) ?? "G"} />
             <div className="min-w-0 flex-1">
               <h1 className="flex flex-wrap items-center gap-2 text-xl font-semibold">
-                {guest.full_name}
+                <EditableGuestName
+                  value={guest.full_name}
+                  guestId={guest.name}
+                  editable={allowed("Reservation", "handle_stays", ["Front Desk", "Hotel Admin"])}
+                  onSaved={() => load()}
+                />
                 {Boolean(guest.vip) && (
                   <Star
                     className="size-4 fill-amber-400 text-amber-400"

@@ -5277,6 +5277,109 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Reservation", "handle_stays")
+def update_guest_name(guest_name: str, reservation: str | None = None,
+                      guest: str | None = None, reason: str | None = None) -> dict:
+	"""Correct or update a guest's name in place on an existing profile.
+
+	Unlike ``change_booking_guest`` (which transfers a booking to a different
+	person before check-in), this edits the same Guest record without creating
+	a duplicate profile, wiping pre-check-in links/ID scans/companions, or
+	requiring check-in not to have happened. Linked reservations, folios and
+	other records caching ``guest_name`` are synced automatically.
+	"""
+	from kamra.authz import can_see_guest
+	from kamra.crs import assert_property_access
+	from kamra.kamra.doctype.guest.guest import sync_guest_name
+	from kamra.savings import log_action
+
+	cleaned = " ".join((guest_name or "").split())
+	if not cleaned:
+		frappe.throw(_("Guest name cannot be empty."))
+	if not reservation and not guest:
+		frappe.throw(_("Provide a reservation or a guest profile."))
+
+	res = None
+	guest_id = None
+	prop = None
+	try:
+		if reservation:
+			res = frappe.get_doc("Reservation", reservation)
+			assert_property_access(res.property)
+			if not res.guest:
+				frappe.throw(_("This reservation has no linked guest profile."))
+			if guest and guest != res.guest:
+				frappe.throw(_("Guest {0} does not match reservation {1}.").format(guest, reservation))
+			guest_id = res.guest
+			prop = res.property
+		else:
+			if not frappe.db.exists("Guest", guest):
+				frappe.throw(_("Guest {0} was not found.").format(guest))
+			if not can_see_guest(guest):
+				frappe.throw(_("You do not have access to this guest profile."), frappe.PermissionError)
+			guest_id = guest
+			prop = frappe.db.get_value(
+				"Reservation", {"guest": guest_id}, "property", order_by="modified desc"
+			)
+
+		guest_doc = frappe.get_doc("Guest", guest_id)
+		previous_name = (guest_doc.full_name or "").strip()
+		if previous_name == cleaned:
+			synced = sync_guest_name(guest_doc.name, cleaned)
+			return {
+				"ok": True,
+				"guest": guest_doc.name,
+				"guest_name": cleaned,
+				"previous_name": previous_name,
+				"changed": False,
+				"synced": synced,
+			}
+
+		parts = cleaned.split(" ", 1)
+		guest_doc.first_name = parts[0]
+		guest_doc.last_name = parts[1] if len(parts) > 1 else ""
+		guest_doc.full_name = cleaned
+		guest_doc.flags.skip_guest_name_sync = True
+		guest_doc.save(ignore_permissions=True)
+
+		synced = sync_guest_name(guest_doc.name, cleaned)
+
+		note = (reason or "").strip()
+		comment_text = _("Guest name updated from {0} to {1}.").format(previous_name or "-", cleaned)
+		if note:
+			comment_text += f" {_('Reason')}: {note}"
+		guest_doc.add_comment("Comment", comment_text)
+		if res is not None:
+			res.add_comment("Comment", comment_text)
+
+		log_action(
+			"update_guest_name",
+			"Reservation" if res is not None else "Guest",
+			res.name if res is not None else guest_doc.name,
+			prop,
+			rationale=f"{previous_name or '-'} -> {cleaned}"
+			+ (f"; {note}" if note else "")
+			+ ("; synced " + ", ".join(f"{k}x{v}" for k, v in synced.items()) if synced else ""),
+		)
+		return {
+			"ok": True,
+			"guest": guest_doc.name,
+			"guest_name": guest_doc.full_name,
+			"previous_name": previous_name,
+			"changed": True,
+			"synced": synced,
+		}
+	except (frappe.ValidationError, frappe.PermissionError):
+		raise
+	except Exception:
+		frappe.log_error(
+			title="Kamra: update_guest_name failed",
+			message=f"reservation={reservation!r}, guest={guest_id or guest!r}, property={prop!r}",
+		)
+		raise
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "handle_stays")
 def change_booking_source(reservation: str, booked_via: str | None = None,
                           ota_ref: str | None = None, reason: str | None = None) -> dict:
 	"""The booking was keyed in under the wrong site, or as direct when it came

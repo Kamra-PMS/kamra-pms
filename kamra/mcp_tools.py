@@ -696,6 +696,23 @@ TOOLS: tuple[ToolSpec, ...] = (
 		required=("guest",),
 	),
 	_t(
+		"update_guest_name",
+		"api.update_guest_name",
+		"""Correct or update a guest's name in place on an existing profile or
+		reservation (works before and after check-in; keeps pre-check-in links,
+		ID scans and stay history, and syncs linked reservations and folios).
+		Use change_booking_guest only when transferring a booking to a different
+		person.""",
+		{
+			"guest_name": _p("string"),
+			"reservation": _p("string"),
+			"guest": _p("string"),
+			"reason": _p("string"),
+		},
+		required=("guest_name",),
+		mutating=True,
+	),
+	_t(
 		"create_ticket",
 		"api.create_ticket",
 		"""Log a guest request / issue as a tracked ticket. Categories:
@@ -3046,7 +3063,7 @@ IDEMPOTENT = frozenset({
 	"assign_rooms_apply", "open_guest_bills",
 	"create_ar_account", "update_ar_account", "record_ar_payment",
 	"request_room_check",
-	"guest_hold_booking", "guest_confirm_booking",
+	"guest_hold_booking", "guest_confirm_booking", "update_guest_name",
 })
 # Tools that reach someone outside Kamra (a message to the guest)
 OPEN_WORLD = frozenset({"send_payment_link", "send_deposit_link", "guest_payment_link",
