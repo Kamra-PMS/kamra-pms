@@ -2501,6 +2501,8 @@ refused.
 | `check_out_time` | no | `None` |
 | `night_prices` | no | `None` |
 | `levy_exempt` | no | `0` |
+| `agreed_rate` | no | `None` |
+| `override_package` | no | `0` |
 
 ### `kamra.api.create_booking`
 
@@ -2592,6 +2594,9 @@ total or group block rate with typed nights is refused.
 | `marketing_consent` | no | `0` |
 | `market_segment` | no | `None` |
 | `night_prices` | no | `None` |
+| `agreed_rate` | no | `None` |
+| `override_package` | no | `0` |
+| `package_override_reason` | no | `None` |
 
 ### `kamra.api.waitlist`
 

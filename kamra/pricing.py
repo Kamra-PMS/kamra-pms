@@ -987,7 +987,8 @@ def room_displayed_rate(property: str, net, gst, *,
 
 
 def stay_season_rules(property: str, check_in, check_out,
-                      room_type: str | None = None) -> dict:
+                      room_type: str | None = None,
+                      ignore_holiday_package: bool = False) -> dict:
 	"""The strictest season rules a stay runs into.
 
 	Peak dates carry more than a price: New Year wants a two-night minimum,
@@ -1033,7 +1034,7 @@ def stay_season_rules(property: str, check_in, check_out,
 			if s.is_holiday and not holiday:
 				holiday = s.season_name
 
-	pkg = active_holiday_package(property, check_in, check_out, room_type)
+	pkg = None if ignore_holiday_package else active_holiday_package(property, check_in, check_out, room_type)
 	if pkg:
 		pkg_nights = int(getattr(pkg, "package_nights", None) or getattr(pkg, "minimum_nights", None) or 1)
 		if pkg_nights > min_nights:
@@ -1458,6 +1459,7 @@ def quote(
 	voucher_cap: float = 0,
 	booked_on=None,
 	booking_window: bool = True,
+	override_package: bool = False,
 ) -> dict:
 	"""`voucher_cap` is this stay's share of a flat voucher that one booking
 	spreads over several rooms; 0 means the whole voucher. A percentage
@@ -1491,8 +1493,10 @@ def quote(
 	bed_levy = reading["levy_on_extras"]
 	small_ok = small_group_allows_stay(rt, check_in_date, check_out_date)
 	# holiday dates can charge a small party the house rate, as a weekend does
-	stay_rules = stay_season_rules(property, check_in_date, check_out_date,
-	                               room_type)
+	stay_rules = stay_season_rules(
+		property, check_in_date, check_out_date, room_type,
+		ignore_holiday_package=bool(agreed_rate or override_package),
+	)
 	if stay_rules["no_small_group"]:
 		small_ok = False
 
@@ -1529,7 +1533,8 @@ def quote(
 	los_floor = Decimal(0)
 	day_use_meta = None
 
-	pkg = None if agreed_rate else active_holiday_package(property, check_in_date, check_out_date, room_type)
+	raw_pkg = active_holiday_package(property, check_in_date, check_out_date, room_type)
+	pkg = None if (agreed_rate or override_package) else raw_pkg
 
 	# Nights the desk priced by hand. Anything that would also move the room
 	# price is refused rather than quietly dropped or stacked on the typed
@@ -1992,6 +1997,8 @@ def quote(
 		"package": {
 			"name": pkg.name,
 			"package_name": pkg.package_name,
+			"start_date": str(pkg.start_date),
+			"end_date": str(pkg.end_date),
 			"package_nights": pkg_nights,
 			"extra_night_percent": pct_extra if "pct_extra" in locals() else float(getattr(pkg, "extra_night_percent", 0) or 100),
 			"extra_night_price": float(extra_night_rate if "extra_night_rate" in locals() else (getattr(pkg, "extra_night_price", 0) or 0)),
@@ -2000,6 +2007,16 @@ def quote(
 			"ota_strategy": pkg.ota_strategy,
 			"ota_daily_rate": float(pkg.ota_daily_rate or 0)
 		} if pkg else None,
+		"holiday_package_rule": {
+			"name": raw_pkg.name,
+			"package_name": raw_pkg.package_name,
+			"start_date": str(raw_pkg.start_date),
+			"end_date": str(raw_pkg.end_date),
+			"package_nights": int(getattr(raw_pkg, "package_nights", None) or getattr(raw_pkg, "minimum_nights", None) or 1),
+			"requires_override": bool(
+				not day_use and nights < int(getattr(raw_pkg, "package_nights", None) or getattr(raw_pkg, "minimum_nights", None) or 1)
+			),
+		} if raw_pkg else None,
 		"rate_plan": rate_plan or None,
 		"amount_before_tax": float(total_base),
 		"tax_percent": round(effective_pct, 2),
