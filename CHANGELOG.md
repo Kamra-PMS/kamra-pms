@@ -64,6 +64,21 @@ upgrade-breaking changes (removed doctypes / API contracts).
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
 
+## [2.8.12](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.11...v2.8.12) (2026-12-21)
+
+
+### Features
+
+* **mcp,packages:** add create_holiday_package tool with duplicate name guard ([#1011](https://github.com/Kamra-PMS/kamra-pms/issues/1011)) ([ea12ddd](https://github.com/Kamra-PMS/kamra-pms/commit/ea12ddda1c7f5ff78ac71afcb6ba2050173da355))
+
+
+### Bug Fixes
+
+* **auth:** no 500 on /kamra when two requests make a new session's CSRF token ([#1014](https://github.com/Kamra-PMS/kamra-pms/issues/1014)) ([bd50b2a](https://github.com/Kamra-PMS/kamra-pms/commit/bd50b2a1a1840a37159065baac03f32d7de6b139))
+* **channex:** send one changed restriction on its own ([#1012](https://github.com/Kamra-PMS/kamra-pms/issues/1012)) ([593ca4a](https://github.com/Kamra-PMS/kamra-pms/commit/593ca4af14fe3f7965ded2756731e15c6e0e0334))
+* **pricing:** add multilingual weekday checkbox selector and normalize days_of_week ([#1009](https://github.com/Kamra-PMS/kamra-pms/issues/1009)) ([062630a](https://github.com/Kamra-PMS/kamra-pms/commit/062630a38a7f9e9559951bba0a230d9d981ea6aa))
+* **pricing:** refuse a day range on a season instead of saving Monday alone ([06349ce](https://github.com/Kamra-PMS/kamra-pms/commit/06349ce12d831cd2e75bb10400877023e934388e))
+
 ## [2.8.11](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.10...v2.8.11) (2026-12-18)
 
 
