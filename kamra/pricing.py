@@ -317,12 +317,16 @@ def _resolve_days_set(days_of_week: str | None) -> set[str] | None:
 
 def canonical_days_of_week(days_of_week: str | None) -> str:
 	"""Normalize a day-of-week selector (EN/ES/PT/shorthands) into canonical 'mon, tue' or '' (every day)."""
+	for raw in re.split(r"[,;/|]+", str(days_of_week or "")):
+		tok = " ".join(_strip_accents(raw).lower().split())
+		# "mon-fri" would be saved as Monday alone, by its first three letters
+		if tok and not (tok in _ALL_DAYS_ALIASES or tok in _WEEKEND_ALIASES
+		                or tok in _WEEKDAY_GROUP_ALIASES or tok in _WEEKDAY_ALIASES
+		                or ("-" not in tok and tok[:3] in _WEEKDAY_ALIASES)):
+			frappe.throw(f"Days of week: '{raw.strip()}' is not a day. List each day, "
+			             "for example 'mon, tue, wed'.")
 	resolved = _resolve_days_set(days_of_week)
-	if not resolved:
-		return ""
-	ordered = [d for d in _CANONICAL_DAYS if d in resolved]
-	extras = sorted(d for d in resolved if d not in _CANONICAL_DAYS)
-	return ", ".join([*ordered, *extras])
+	return ", ".join(d for d in _CANONICAL_DAYS if d in resolved) if resolved else ""
 
 
 def days_cover(days_of_week: str | None, day_abbr: str) -> bool:
