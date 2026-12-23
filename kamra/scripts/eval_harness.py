@@ -4999,6 +4999,37 @@ def t_kitchen_order_alerts():
 		frappe.clear_cache()
 
 
+@check("push: a person keeps their five newest phones, and each phone's secret is kept encrypted and goes with it")
+def t_push_subscription_limits():
+	import base64
+
+	from cryptography.hazmat.primitives.asymmetric import ec
+	from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+	from frappe.utils.password import get_decrypted_password
+
+	from kamra import push
+	frappe.db.savepoint("push_limits")
+	try:
+		text = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+		key = text(ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+			Encoding.X962, PublicFormat.UncompressedPoint))
+		secret = text(b"0123456789abcdef")
+		frappe.db.delete(push.DOCTYPE)
+		urls = [f"https://fcm.googleapis.com/fcm/send/eval-limit-{i}" for i in range(push.MAX_PER_USER + 1)]
+		for url in urls:
+			push.subscribe(url, key, secret)
+		left = set(frappe.get_all(push.DOCTYPE, filters={"user": frappe.session.user}, pluck="endpoint"))
+		assert left == set(urls[1:]), left
+		name = frappe.db.get_value(push.DOCTYPE, {"endpoint": urls[-1]})
+		assert frappe.db.get_value(push.DOCTYPE, name, "auth_secret") != secret, "the secret sits in the row"
+		assert get_decrypted_password(push.DOCTYPE, name, "auth_secret") == secret
+		kept = frappe.db.sql("select count(*) from `__Auth` where doctype=%s", push.DOCTYPE)[0][0]
+		assert kept == push.MAX_PER_USER, f"{kept} secrets for {push.MAX_PER_USER} phones"
+	finally:
+		frappe.db.rollback(save_point="push_limits")
+		frappe.clear_cache()
+
+
 @check("checkout: the last room of a group can't leave while the group bill is owed, whatever an agent says; paid, it can")
 def t_group_bill_blocks_last_checkout():
 	from kamra import api
@@ -14837,7 +14868,7 @@ def execute():
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld, t_money_calculations_keep_the_decimals,
-		           t_capacity_roomless_stays, t_room_check_before_checkout, t_room_check_alerts, t_kitchen_order_alerts,
+		           t_capacity_roomless_stays, t_room_check_before_checkout, t_room_check_alerts, t_kitchen_order_alerts, t_push_subscription_limits,
 		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
