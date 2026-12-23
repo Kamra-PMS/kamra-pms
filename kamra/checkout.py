@@ -59,7 +59,7 @@ def settlement_position(reservation: str, for_update: bool = False) -> dict:
 
 	for_update      passed on to group_bill_position (check_out only)
 	"""
-	from kamra.ledger import company_payer_of, home_digits, settle_tolerance
+	from kamra.ledger import company_payer_of, home_digits, payable_balance, settle_tolerance
 
 	# never fewer than 2: a bill not rounded to a whole unit (round_bill_total off)
 	# keeps its fraction in a no-decimal currency, and check-out must ask for it
@@ -78,7 +78,7 @@ def settlement_position(reservation: str, for_update: bool = False) -> dict:
 			# a main room's group bill stays open past its own departure and
 			# is settled with the group (settle_group_bill), not this stay
 			continue
-		balance = round(flt(f.balance), digits)
+		balance = round(payable_balance(f.property, f.balance), digits)
 		eps = _settled_within(f.property)
 		payer = company_payer_of(f) if balance > eps else None
 		if payer:
@@ -121,7 +121,8 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 	                they are now, not as this request first read them, and
 	                hold those rows until it ends. For check_out, which would
 	                otherwise miss a room leaving at the same moment."""
-	from kamra.ledger import calc_digits, company_payer_of, round_to, settle_tolerance
+	from kamra.ledger import (
+		calc_digits, company_payer_of, payable_balance, round_to, settle_tolerance)
 
 	res = frappe.db.get_value(
 		"Reservation", reservation, ["property", "status", "group_booking"],
@@ -159,7 +160,7 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 			f.update(frappe.db.get_value(
 				"Folio", f.name, ["balance", "status", "invoice_number"],
 				as_dict=True, for_update=True))
-		balance = round_to(f.balance, digits)
+		balance = round_to(payable_balance(f.property, f.balance), digits)
 		if balance <= eps:
 			continue
 		payer = company_payer_of(f)

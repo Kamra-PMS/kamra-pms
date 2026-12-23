@@ -3954,7 +3954,7 @@ def settle_group_bill(group_booking: str, mode: str | None = None,
 	credit, move the balance to the city ledger. The bill closes (and is
 	invoiced) once nothing is left on it. Allowed while rooms are still in
 	house: the reply warns, and their later charges open a new group bill."""
-	from kamra.ledger import calc_digits
+	from kamra.ledger import calc_digits, payable_balance
 	gb = frappe.get_doc("Group Booking", group_booking)
 	from kamra.authz import assert_property_access
 	assert_property_access(gb.property)
@@ -3964,7 +3964,8 @@ def settle_group_bill(group_booking: str, mode: str | None = None,
 	if not folio:
 		frappe.throw(_("This group has no open group bill."))
 	digits = calc_digits(gb.property)
-	balance = round(flt(frappe.db.get_value("Folio", folio, "balance")), digits)
+	balance = round(payable_balance(
+		gb.property, frappe.db.get_value("Folio", folio, "balance")), digits)
 	if int(to_city_ledger or 0):
 		if not gb.company:
 			frappe.throw(_("Only a company group can go to the city ledger."))
@@ -3977,7 +3978,8 @@ def settle_group_bill(group_booking: str, mode: str | None = None,
 		add_folio_payment(folio, mode, flt(amount) or balance,
 		                  reference=reference, pin=pin,
 		                  card_network=card_network, card_last4=card_last4)
-	balance = round(flt(frappe.db.get_value("Folio", folio, "balance")), digits)
+	balance = round(payable_balance(
+		gb.property, frappe.db.get_value("Folio", folio, "balance")), digits)
 	out = {"folio": folio, "balance": balance, "closed": False}
 	from kamra.ledger import settle_tolerance
 	if abs(balance) <= settle_tolerance(gb.property):

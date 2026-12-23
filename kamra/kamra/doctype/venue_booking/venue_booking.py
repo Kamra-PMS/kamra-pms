@@ -382,9 +382,10 @@ class VenueBooking(Document):
 				     if r.kind == "Security Deposit"), Decimal(0))
 				- Decimal(str(self.deposit_refunded or 0))
 				- Decimal(str(self.damage_amount or 0)))
-		self.balance_due = float(
+		from kamra.ledger import payable_balance
+		self.balance_due = payable_balance(self.property, float(
 			Decimal(str(self.grand_total))
-			- Decimal(str(self.advance_received or 0)))
+			- Decimal(str(self.advance_received or 0))))
 
 	def kept_from_deposit(self) -> float:
 		"""How much of the security deposit the close-out kept for damage."""

@@ -66,7 +66,8 @@ def _recalculate(folio):
 	folio.rounding_adjustment = float(adj)
 	folio.grand_total = float(raw + adj)
 	folio.payments_total = float(paid)
-	folio.balance = float(raw + adj - paid)
+	from kamra.ledger import payable_balance
+	folio.balance = payable_balance(folio.get("property"), raw + adj - paid)
 
 
 def open_folio(reservation) -> str:
