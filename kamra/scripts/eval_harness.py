@@ -9906,6 +9906,28 @@ def t_recreation_visit_tax():
 		frappe.clear_document_cache("Property", P)
 
 
+@check("recreation: a walk-in pays the tax on services a guest's bill adds to the same visit")
+def t_recreation_walk_in_tax():
+	from kamra import recreation
+	saved = frappe.db.get_value("Property", P, ["country", "gst_rate_low"], as_dict=True)
+	frappe.db.set_value("Property", P, {"country": "Oman", "gst_rate_low": 5})
+	frappe.clear_document_cache("Property", P)
+	try:
+		gym = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": P, "facility_name": "Eval Walk-in Gym",
+			"category": "Gym", "capacity": 5, "access": "Paid", "price": 200, "status": "Open",
+		}).insert(ignore_permissions=True)
+		who = recreation.register_customer(P, "Eval Walk-in")["name"]
+		walk = recreation.check_in(gym.name, customer=who)
+		paid = {k: walk.get(k) for k in ("payment_mode", "amount", "tax")}
+		assert paid == {"payment_mode": "Cash", "amount": 200, "tax": 10}, walk
+		receipt = recreation.receipt(walk["name"])
+		assert (receipt["tax"], receipt["total"]) == (10, 210), receipt
+	finally:
+		frappe.db.set_value("Property", P, dict(saved))
+		frappe.clear_document_cache("Property", P)
+
+
 @check("messages: a three-decimal currency keeps its third decimal in refusals and the log")
 def t_money_digits_in_messages():
 	from kamra import api, deposit
@@ -14888,7 +14910,7 @@ def execute():
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
-		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
+		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
 		           t_move_payments, t_csrf_token_saved_by_another_request):
 			fn()

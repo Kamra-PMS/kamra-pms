@@ -250,6 +250,32 @@ class RecreationPhaseTwoTest(RecreationBase):
 		                  for r in rows],
 		                 [("Misc", 200, 5, 10, 210), ("Spa", 1500, 5, 75, 1575)])
 
+	def test_a_walk_in_pays_what_a_guest_is_billed(self):
+		# the same gym visit: a guest's bill adds the services tax (5%) and,
+		# where extras carry it, the levy (10%, taxed too); a walk-in pays that
+		# same total at the desk, into the till
+		frappe.db.set_value("Property", PROP_A, {"country": "Oman", "gst_rate_low": 5,
+		                                         "room_levy_percent": 10, "levy_room_only": 0})
+		frappe.clear_document_cache("Property", PROP_A)
+		self.gym.db_set("capacity", 5)
+		recreation.check_in(self.gym.name, reservation=self.stay.name)
+		billed = sum(r.total for r in frappe.get_all(
+			"Folio Charge", fields=["total"],
+			filters={"reservation": self.stay.name, "description": ["like", "%UT Gym access"]}))
+		self.assertEqual(billed, 231)
+		taken = []
+		with patch("kamra.cashier.tills_required", return_value=True), \
+				patch("kamra.cashier.record_cashier_txn",
+				      side_effect=lambda *a, **k: taken.append(a[3])):
+			walk = recreation.check_in(self.gym.name, customer=self.customer("UT Walk-in"))
+		self.assertEqual(taken, [231])
+		self.assertEqual((walk["amount"], walk["tax"]), (200, 31))
+		self.assertEqual(frappe.db.get_value("Recreation Visit", walk["name"], "tax"), 31)
+		receipt = recreation.receipt(walk["name"])
+		self.assertEqual((receipt["amount"], receipt["tax"], receipt["total"]), (200, 31, 231))
+		# the reports keep the amount before tax, as for the guest's visit
+		self.assertEqual(recreation.revenue(PROP_A)["cash"], 200)
+
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
 			"doctype": "Recreation Facility", "property": PROP_A,
