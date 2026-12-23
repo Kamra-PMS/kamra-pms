@@ -140,6 +140,44 @@ class TestDinarSettle(AuditTestCase):
 		out = banquet.record_receipt(function.name, DOWN, mode="Cash")
 		self.assertEqual(out["balance_due"], 0)
 
+	def test_check_out_shows_a_half_fil_as_it_is_billed(self):
+		"""A company is previewed and billed the figure a guest would be asked
+		for: 11.511 on 11.5115."""
+		account, folio = self.company_folio()
+		res = frappe.db.get_value("Folio", folio, "reservation")
+		frappe.db.set_value("Reservation", res, "company", "UT Fils Co")
+		frappe.db.set_value("Folio", folio, "folio_type", "Company")
+		((name, _company, previewed),) = settlement_position(res)["to_city_ledger"]
+		self.assertEqual((name, previewed), (folio, DOWN))
+		ledger.city_ledger_transfer(folio, "UT Fils Co")
+		(bill,) = ledger.city_ledger_open_folios(account)
+		self.assertEqual(bill["outstanding"], previewed)
+
+	def test_the_guest_is_asked_for_the_total_shown(self):
+		res = self.stay()
+		folio = guest_folio(res.name) or folio_mod.open_folio(
+			frappe.get_doc("Reservation", res.name))
+		api.add_folio_charge(folio, "Misc", "UT bill", NET, gst_rate=TAX)
+		ctx = checkout_context(res.name)
+		(row,) = ctx["folios"]
+		self.assertEqual(row["balance"], row["grand_total"])
+		self.assertEqual([c["amount"] for c in ctx["collect"]], [row["grand_total"]])
+
+	def test_a_companys_group_bill_is_the_figure_a_guest_would_pay(self):
+		account, _folio = self.company_folio()
+		frappe.db.set_value("Reservation", {"property": PROP_A}, "status", "Checked Out")
+		gb, folio = self.group_bill()
+		gb.db_set("company", "UT Fils Co")
+		last = frappe.db.get_value("Reservation", {
+			"group_booking": gb.name, "name": ("!=", gb.master_reservation)})
+		frappe.db.set_value("Reservation", gb.master_reservation, "status", "Checked Out")
+		((name, _company, previewed),) = settlement_position(last)["to_city_ledger"]
+		balance = float(frappe.db.get_value("Folio", folio, "balance"))
+		self.assertEqual((name, previewed), (folio, round(balance, 3)))  # as a guest
+		ledger.city_ledger_transfer(folio, "UT Fils Co")
+		(bill,) = [r for r in ledger.city_ledger_open_folios(account) if r["folio"] == folio]
+		self.assertEqual(bill["outstanding"], previewed)
+
 	def group_bill(self):
 		gb = frappe.get_doc({
 			"doctype": "Group Booking", "property": PROP_A,

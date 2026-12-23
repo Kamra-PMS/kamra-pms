@@ -695,9 +695,9 @@ def transfer_to_city_ledger(folio: str, company: str | None = None,
 		frappe.throw(frappe._("This bill changed while it was being moved to the "
 		                      "company's account. Try again."))
 	if d > 2:
-		# billed in fils the company can pay; the folio keeps the half fil, which
-		# is under what counts as owed
-		balance = round_to(balance, d)
+		# billed in fils the company can pay, rounded as a guest's figure is so
+		# check-out previews what gets billed; the half fil left is nothing owed
+		balance = round(balance, d)
 	company = _transfer_company(doc, company)
 	if not company:
 		frappe.throw("A company is required for city ledger transfer.")

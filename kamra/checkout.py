@@ -160,7 +160,9 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 			f.update(frappe.db.get_value(
 				"Folio", f.name, ["balance", "status", "invoice_number"],
 				as_dict=True, for_update=True))
-		balance = round_to(payable_balance(f.property, f.balance), digits)
+		# a dinar's figure is rounded as the guest's side and the transfer do
+		balance = (round if digits > 2 else round_to)(
+			payable_balance(f.property, f.balance), digits)
 		if balance <= eps:
 			continue
 		payer = company_payer_of(f)
