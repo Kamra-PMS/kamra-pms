@@ -13,7 +13,7 @@ import UnsentDialog from "./pos/UnsentDialog"
 import { billReady, settleStep, unsentItems } from "../lib/unsentItems"
 import {
   browserStore, countWaiting, newLineKey, notYetSent, putBack, readAllWaiting, readWaiting, saveWaiting,
-  waitingOrder, billWithWaiting, withStored, type Waiting,
+  waitingOrder, billWithWaiting, serverRound, withStored, type Waiting,
 } from "../lib/waitingItems"
 import WaitingBadge from "./pos/WaitingBadge"
 import OrderHistory from "./pos/OrderHistory"
@@ -31,7 +31,7 @@ import { printThermal, kotHtml, billHtml, PRINT_DIALOG_EVENT, type BillData, typ
 import { useFloorFullscreen } from "../lib/kiosk"
 import { Button } from "../components/ui/button"
 import { cn } from "../lib/utils"
-import { cur, fmtAmount, moneyDigits, useLocale } from "../lib/money"
+import { calcDigits, cur, fmtAmount, moneyDigits, useLocale } from "../lib/money"
 import { addUp } from "../lib/addUp"
 import { includesCharges, menuBill } from "../lib/posPrices"
 import { stockNotice } from "../lib/stockNotice"
@@ -732,7 +732,7 @@ export default function POS() {
   const levyAmt = selected && detail ? Number(detail.levy_amount || 0)
     : cut ? cut.levy
     : Number(outletDoc?.levy_percent) > 0 && newSubtotal - disc > 0
-      ? Math.round((newSubtotal - disc) * Number(outletDoc?.levy_percent)) / 100 : 0
+      ? serverRound((newSubtotal - disc) * Number(outletDoc?.levy_percent) / 100, calcDigits()) : 0
   const levyLabel = (selected && detail ? detail.levy_label || outletDoc?.levy_label : outletDoc?.levy_label) || t("Service charge")
   const levyTaxed = (selected && detail ? detail.levy_taxable : outletDoc?.levy_taxable) !== 0
   const billed = selected && detail ? Number(detail.order_total || 0) - levyAmt : cut ? cut.base : newSubtotal - disc
@@ -761,7 +761,7 @@ export default function POS() {
         ...waitingLines],
       Number(counting.menu_discount || 0))
     : null
-  const pending = inclusive ?? (counting ? billWithWaiting(counting, waitingLines, outletDoc ?? {}) : null)
+  const pending = inclusive ?? (counting ? billWithWaiting(counting, waitingLines, outletDoc ?? {}, calcDigits()) : null)
   const shown = pending ?? { levy: levyAmt, tax: gstAmt, total: grand }
   // the figures as printed on the bill: the lines add up to the subtotal, and a Rounding row
   // appears only when the printed pieces still miss the printed total (see lib/addUp.ts)
