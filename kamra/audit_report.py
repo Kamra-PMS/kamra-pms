@@ -74,6 +74,8 @@ def departments(property: str, start, end) -> list[dict]:
 	banquets, then each minor department (laundry, spa, taxi...) on its own
 	line. Same figures as the night audit report, which sums the minor ones
 	as "other"."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	p = _period(property, "", start, end, 0)
 	outlets = sum(o["total"] for o in p["outlets"])
 	rows = [("Rooms", p["room_revenue"])]
@@ -88,12 +90,14 @@ def departments(property: str, start, end) -> list[dict]:
 		GROUP BY fc.charge_type ORDER BY fc.charge_type""",
 		{"p": property, "s": start, "e": end, "skip": FOLIO_SKIP, "fnb": FNB_TYPES})
 	rows.append(("Discounts and allowances", p["allowances"]))
-	return [{"department": frappe._(name), "amount": round(flt(amt), 2)}
-	        for name, amt in rows if name == "Rooms" or round(flt(amt), 2)]
+	return [{"department": frappe._(name), "amount": round(flt(amt), digits)}
+	        for name, amt in rows if name == "Rooms" or round(flt(amt), digits)]
 
 
 def _outlets(property: str, start, end) -> list[dict]:
 	"""Each outlet's food and beverage sales (before tax, after discount)."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	rows = frappe.db.sql(
 		"""
 		SELECT o.outlet, o.name AS bill, o.subtotal, o.discount_amount, o.paid,
@@ -136,7 +140,7 @@ def _outlets(property: str, start, end) -> list[dict]:
 		o["name"] = names.get(o["outlet"]) or o["outlet"]
 		o["total"] = o["food"] + o["beverage"]
 		for k in ("food", "beverage", "to_rooms", "total"):
-			o[k] = round(o[k], 2)
+			o[k] = round(o[k], digits)
 	return sorted(out.values(), key=lambda o: o["name"])
 
 
@@ -190,6 +194,8 @@ def _banquets(property: str, start, end) -> dict:
 
 
 def _period(property: str, label: str, start, end, total_rooms: int) -> dict:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	f = _folio(property, start, end)
 	outlets = _outlets(property, start, end)
 	banq = _banquets(property, start, end)
@@ -209,15 +215,17 @@ def _period(property: str, label: str, start, end, total_rooms: int) -> dict:
 		"room_revenue": f["rooms"],
 		"adr": round(f["rooms"] / nights, 0) if nights else 0,
 		"revpar": round(f["rooms"] / available, 0) if available else 0,
-		"food": round(food, 2), "beverage": round(bev, 2),
+		"food": round(food, digits), "beverage": round(bev, digits),
 		"banquets": banq["total"], "meal_plan_minibar": f["meal_plan_minibar"],
 		"other": f["other"], "allowances": f["allowances"],
-		"total_revenue": round(total, 2),
+		"total_revenue": round(total, digits),
 		"outlets": outlets, "banquet": banq,
 	}
 
 
 def _balances(property: str, d) -> list[dict]:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.ledger import ledger_balances as guarded
 	from kamra.night_audit import _raw
 	# the report's own role check has run; the ledger endpoint's is narrower
@@ -230,10 +238,10 @@ def _balances(property: str, d) -> list[dict]:
 	before["AR"], after["AR"] = _city_ledger(property, add_days(d, -1)), _city_ledger(property, d)
 	return [{
 		"ledger": key, "label": label,
-		"brought_forward": round(before[key]["balance"], 2),
-		"debit": round(after[key]["debit"] - before[key]["debit"], 2),
-		"credit": round(after[key]["credit"] - before[key]["credit"], 2),
-		"carried_forward": round(after[key]["balance"], 2),
+		"brought_forward": round(before[key]["balance"], digits),
+		"debit": round(after[key]["debit"] - before[key]["debit"], digits),
+		"credit": round(after[key]["credit"] - before[key]["credit"], digits),
+		"carried_forward": round(after[key]["balance"], digits),
 	} for key, label in LEDGERS]
 
 

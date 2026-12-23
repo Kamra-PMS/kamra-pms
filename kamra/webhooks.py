@@ -403,8 +403,9 @@ def emit_night_audit_closed(property: str, result: dict) -> list[str]:
 	             for k in keys})
 
 
-def _money(v) -> float:
-	return round(float(v or 0), 2)
+def _money(v, property: str | None) -> float:
+	from kamra.ledger import calc_digits
+	return round(float(v or 0), calc_digits(property))
 
 
 def _currency(property: str):
@@ -420,10 +421,10 @@ def emit_charge_voided(folio, removed: dict, reason: str) -> list[str]:
 		           "posting_date": _s(removed.get("posting_date")),
 		           "charge_type": removed.get("charge_type"),
 		           "description": removed.get("description"),
-		           "amount": _money(removed.get("amount")),
+		           "amount": _money(removed.get("amount"), folio.get("property")),
 		           "tax_rate": float(removed.get("gst_rate") or 0)},
 		"reason": reason, "currency": _currency(folio.property),
-		"balance": _money(folio.get("balance")),
+		"balance": _money(folio.get("balance"), folio.get("property")),
 	})
 
 
@@ -436,10 +437,10 @@ def emit_discount_applied(folio: str, amount, gst_rate, reason: str, serial: str
 	                                         "balance"], as_dict=True)
 	return emit("folio.discount_applied", f.property, {
 		"folio": folio, "folio_type": f.folio_type, "reservation": f.reservation,
-		"amount": _money(amount), "tax_rate": float(gst_rate or 0),
+		"amount": _money(amount, f.property), "tax_rate": float(gst_rate or 0),
 		"reason": reason, "serial": serial, "approved_by": approved_by,
 		"allowance_request": allowance_request,
-		"currency": _currency(f.property), "balance": _money(f.balance),
+		"currency": _currency(f.property), "balance": _money(f.balance, f.property),
 	})
 
 
@@ -451,10 +452,10 @@ def _payment(folio, row) -> dict:
 		"payment": {"row": row.get("name"), "kind": row.get("payment_kind"),
 		            "mode": row.get("mode"),
 		            "posting_date": _s(row.get("posting_date")),
-		            "amount": _money(abs(float(row.get("amount") or 0))),
+		            "amount": _money(abs(float(row.get("amount") or 0)), folio.get("property")),
 		            "reference": row.get("reference")},
 		"currency": _currency(folio.property),
-		"balance": _money(folio.get("balance")),
+		"balance": _money(folio.get("balance"), folio.get("property")),
 	}
 
 
@@ -475,7 +476,7 @@ def emit_approval(event: str, req) -> list[str]:
 		"approval": req.name,
 		"type": "write_off" if req.get("kind") == "Write Off" else "allowance", "status": req.status,
 		"folio": req.folio, "reservation": req.get("reservation"),
-		"amount": _money(req.amount), "tax_rate": float(req.get("gst_rate") or 0),
+		"amount": _money(req.amount, req.get("property")), "tax_rate": float(req.get("gst_rate") or 0),
 		"reason": req.get("reason"), "reason_code": req.get("reason_code"),
 		"requested_by": req.get("requested_by"), "channel": req.get("channel"),
 		"decided_by": req.get("decided_by"),
@@ -495,10 +496,10 @@ def emit_session_closed(sess) -> list[str]:
 		"session": sess.name, "business_date": _s(sess.get("business_date")),
 		"user": sess.get("user"), "closed_by": sess.get("closed_by"),
 		"opened_at": _s(sess.get("opened_at")), "closed_at": _s(sess.get("closed_at")),
-		"opening_float": _money(sess.get("opening_float")),
-		"expected_cash": _money(sess.get("expected_cash")),
-		"counted_cash": _money(sess.get("counted_cash")),
-		"variance": _money(sess.get("variance")),
+		"opening_float": _money(sess.get("opening_float"), sess.get("property")),
+		"expected_cash": _money(sess.get("expected_cash"), sess.get("property")),
+		"counted_cash": _money(sess.get("counted_cash"), sess.get("property")),
+		"variance": _money(sess.get("variance"), sess.get("property")),
 		"variance_status": sess.get("variance_status") or None,
 		"currency": _currency(sess.property),
 	})

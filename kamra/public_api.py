@@ -1778,10 +1778,12 @@ def _public_replay(property, key, check_in_date, check_out_date, guest_name,
 	total = sum(flt(r.amount_after_tax) for r in found)
 	due = sum(flt(r.advance_due) for r in found)
 	above = [cint(r.over_capacity_guests) for r in found if cint(r.over_capacity_guests) > 0]
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	out = {
 		"reservation": found[0].name,
-		"amount_after_tax": round(total, 2),
-		"advance_due": round(due, 2),
+		"amount_after_tax": round(total, digits),
+		"advance_due": round(due, digits),
 		"balance_at_hotel": advance_amount(property, max(0.0, total - due)),
 		"payment_policy": found[0].payment_policy,
 		"pay_at_hotel": due <= 0,
@@ -2002,6 +2004,8 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 
 			res_names = [r["reservation"] for r in created_list]
 			gb_status = "Confirmed" if overall_status == "Confirmed" else "Open"
+			from kamra.ledger import calc_digits
+			digits = calc_digits(property)
 			gb = frappe.get_doc({
 				"doctype": "Group Booking",
 				"property": property,
@@ -2009,7 +2013,7 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 				"check_in_date": check_in_date,
 				"check_out_date": check_out_date,
 				"status": gb_status,
-				"deposit_due": round(total_advance_due, 2),
+				"deposit_due": round(total_advance_due, digits),
 				"master_reservation": res_names[0],
 				"master_pays": "Room only",
 				"notes": f"Website multi-room booking ({len(res_names)} rooms): {', '.join(res_names)}" + (f"\n{special_requests}" if special_requests else ""),
@@ -2038,9 +2042,9 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 				"reservation": res_names[0],
 				"reservations": res_names,
 				"group_booking": gb.name,
-				"amount_after_tax": round(total_amount, 2),
-				"advance_due": round(total_advance_due, 2),
-				"balance_at_hotel": round(max(0.0, total_amount - total_advance_due), 2),
+				"amount_after_tax": round(total_amount, digits),
+				"advance_due": round(total_advance_due, digits),
+				"balance_at_hotel": round(max(0.0, total_amount - total_advance_due), digits),
 				"payment_policy": policy,
 				"pay_at_hotel": total_advance_due <= 0,
 				"status": overall_status,

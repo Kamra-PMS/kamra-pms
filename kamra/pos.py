@@ -293,6 +293,8 @@ def move_room_bill(order: str, room: str, reason: str, pin: str | None = None):
 	if not reason:
 		frappe.throw(_("Say why the bill is moving."))
 	doc = frappe.get_doc("POS Order", order)
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(doc.property)
 	require_cashier_pin(doc.property, pin)
 	if not doc.posted_to_folio or not doc.reservation:
 		frappe.throw(_("This bill is not on a room yet. Use Charge to room instead."))
@@ -312,7 +314,7 @@ def move_room_bill(order: str, room: str, reason: str, pin: str | None = None):
 	# when the outlet has a levy, the levy line: together they are the total.
 	expected = 2 if float(doc.levy_amount or 0) > 0 else 1
 	if len(rows) != expected or abs(sum(float(r.amount or 0) for r in rows)
-	                                - float(doc.order_total or 0)) > 0.009:
+	                                - float(doc.order_total or 0)) > cent_tol(0.009, digits):
 		frappe.throw(_("This bill was split or changed on the folio, so it can't be "
 		              "moved in one go. Move its lines from the folio instead."))
 	row = rows[0]
@@ -1730,7 +1732,7 @@ def _cancel_company_bill(doc, reason, reason_code, supervisor, supervisor_pin) -
 	issue_credit_note.__wrapped__(bill["folio"], total,
 	                              f"POS bill {doc.name} cancelled: {text}")
 	live = [it for it in doc.items if not it.voided]
-	value = _value(live)
+	value = _value(live, doc.property)
 	_void_lines(doc, live, text, approver)
 	doc.levy_amount = 0
 	doc.status = "Cancelled"
@@ -1853,8 +1855,9 @@ def _void_lines(doc, lines, reason: str, approver: str | None):
 			it.void_approved_by = approver
 
 
-def _value(lines) -> float:
-	return round(sum(float(it.qty or 0) * float(it.rate or 0) for it in lines), 2)
+def _value(lines, property: str) -> float:
+	from kamra.ledger import calc_digits
+	return round(sum(float(it.qty or 0) * float(it.rate or 0) for it in lines), calc_digits(property))
 
 
 def _void_app(doc, lines, reason: str, reason_code: str | None, approve, cancel: bool):
@@ -1877,7 +1880,7 @@ def _void_app(doc, lines, reason: str, reason_code: str | None, approve, cancel:
 			doc.cancel_reason, doc.cancelled_by = text, user
 		doc.save(ignore_permissions=True)
 		tell("approval.requested", app, doc.property, "pos_void", doc.name, {
-			"cancel": cancel, "reason": text, "requested_by": user, "value": _value(lines),
+			"cancel": cancel, "reason": text, "requested_by": user, "value": _value(lines, doc.property),
 			"lines": [{"row": it.name, "item_name": it.item_name, "qty": float(it.qty or 0)}
 			          for it in lines]})
 		from kamra.savings import log_action
@@ -1929,7 +1932,7 @@ def cancel_order(order: str, reason: str = "", reason_code: str | None = None,
 	approver = (app.user if app else _approve_kitchen_void(doc, supervisor, supervisor_pin)) \
 		if sent else None
 	live = [it for it in doc.items if not it.voided]
-	value = _value(live)
+	value = _value(live, doc.property)
 	_void_lines(doc, live, text, approver)
 	doc.status = "Cancelled"
 	doc.cancel_reason = text
@@ -1992,7 +1995,7 @@ def void_item(order: str, item_row: str, reason: str = "",
 	from kamra.savings import log_action
 	log_action("pos_void_item", "POS Order", doc.name, doc.property,
 	           rationale=(f"{_label(doc.as_dict())}: voided {target.item_name} "
-	                      f"x{float(target.qty or 0):g}, value {amount_text(doc.property, _value([target]))}"
+	                      f"x{float(target.qty or 0):g}, value {amount_text(doc.property, _value([target], doc.property))}"
 	                      f"{' (already in the kitchen)' if was_sent else ''}. Reason: {text}"),
 	           approver=approver, channel=_channel())
 	return {"ok": True, "order_total": doc.order_total,
@@ -2104,6 +2107,8 @@ def orders_list(outlet: str, date: str | None = None, to_date: str | None = None
 	match, not only the page, so nothing is hidden by paging.
 	Looking at today also brings in bills still open from earlier days
 	(`carried`), so a forgotten order cannot hide. Only this outlet's bills."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(frappe.db.get_value("POS Outlet", outlet, "property"))
 	from frappe.utils import getdate, nowdate
 	prop = frappe.db.get_value("POS Outlet", outlet, "property")
 	today = getdate(nowdate())
@@ -2183,12 +2188,12 @@ def orders_list(outlet: str, date: str | None = None, to_date: str | None = None
 			totals["refunds"] += back
 			totals["by_mode"][r.mode] = totals["by_mode"].get(r.mode, 0.0) - back
 			totals["by_type"][bill_type] = totals["by_type"].get(bill_type, 0.0) - back
-		totals["refunds"] = round(totals["refunds"], 2)
-		totals["net"] = round(totals["sales"] - totals["refunds"], 2)
-	totals["sales"] = round(totals["sales"], 2)
-	totals["cancelled"] = round(totals["cancelled"], 2)
-	totals["by_mode"] = {k: round(v, 2) for k, v in totals["by_mode"].items()}
-	totals["by_type"] = {k: round(v, 2) for k, v in totals["by_type"].items()}
+		totals["refunds"] = round(totals["refunds"], digits)
+		totals["net"] = round(totals["sales"] - totals["refunds"], digits)
+	totals["sales"] = round(totals["sales"], digits)
+	totals["cancelled"] = round(totals["cancelled"], digits)
+	totals["by_mode"] = {k: round(v, digits) for k, v in totals["by_mode"].items()}
+	totals["by_type"] = {k: round(v, digits) for k, v in totals["by_type"].items()}
 
 	window = shown[skip:skip + page]
 	names = [r.name for r, _, _ in window]
@@ -2221,7 +2226,7 @@ def orders_list(outlet: str, date: str | None = None, to_date: str | None = None
 			"who": r.customer_name or stay_names.get(r.reservation) or None,
 			"guest": r.guest,
 			# a cancelled bill's lines are all voided: show what it was worth
-			"amount": round(c.get("voided_value", 0.0), 2) if st == "cancelled"
+			"amount": round(c.get("voided_value", 0.0), digits) if st == "cancelled"
 			          else float(r.order_total or 0),
 			"items": c.get("live", 0), "voided": c.get("voided", 0),
 			"kot_no": r.kot_no, "payment_mode": r.payment_mode,
@@ -2253,6 +2258,8 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 	who cancelled it. Same search and state filters as the orders list;
 	`mode` keeps one payment mode (Cash, Card, ...) or Room. A phone number is masked
 	except to a supervisor, as on the till. Returns {filename, csv, rows}."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(frappe.db.get_value("POS Outlet", outlet, "property"))
 	import csv
 	import io
 
@@ -2349,7 +2356,7 @@ def orders_export(outlet: str, date: str | None = None, to_date: str | None = No
 				b.customer_name or stays.get(b.reservation) or "",
 				_shown_phone(b.customer_phone) or "", "refund", x.mode,
 				frappe.db.count("POS Refund Line", {"parent": x.name}), 0.0,
-				-round(_before_tax(x), 2), "", "", "", "", "",
+				-round(_before_tax(x), digits), "", "", "", "", "",
 				_full_name(x.refunded_by) or ""])
 	return {"filename": f"orders-{outlet_name}-{start}_{end}.csv".replace(" ", "-"),
 	        "csv": "\ufeff" + buf.getvalue(), "rows": n}
@@ -2556,6 +2563,8 @@ def guest_panel(outlet: str, order: str | None = None, guest: str | None = None,
 def _outlet_history(outlet: str, order: str | None, g, stay) -> dict:
 	"""This guest's bills at this outlet: by profile, by the stay, or by the
 	phone a takeaway was taken on."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(frappe.db.get_value("POS Outlet", outlet, "property"))
 	or_filters = []
 	if g:
 		or_filters.append(["guest", "=", g.name])
@@ -2591,7 +2600,7 @@ def _outlet_history(outlet: str, order: str | None, g, stay) -> dict:
 	return {
 		"visits": len({str(r.creation)[:10] for r in rows}),
 		"bills": len(rows),
-		"spend": round(spend, 2),
+		"spend": round(spend, digits),
 		"last_visit": str(rows[0].creation)[:10] if rows else None,
 		"orders": [{
 			"name": r.name, "time": str(r.creation), "amount": float(r.order_total or 0),
@@ -2662,6 +2671,7 @@ def bill_data(order: str):
 	digits = calc_digits(doc.property)
 	return {
 		"tax_label": tax_label,
+		"money_digits": digits,
 		# no tax lines on a bill that carries no tax (a 0% outlet, a hotel in
 		# a country without hotel tax); both printers print what is here
 		"tax_parts": [
@@ -2710,6 +2720,8 @@ def outlet_dashboard(outlet: str, date: str | None = None,
 	"""One shift at a glance: what the outlet sold, what's still open, the
 	exceptions that need a manager's eye (NC, voids, cancellations), and how
 	fast the kitchen is turning tickets. Defaults to today."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(frappe.db.get_value("POS Outlet", outlet, "property"))
 	assert_record_access("POS Outlet", outlet)
 	from kamra.business_date import report_range_end
 
@@ -2830,14 +2842,14 @@ def outlet_dashboard(outlet: str, date: str | None = None,
 
 	return {
 		"outlet": outlet, "date": str(day), "to_date": end[:10],
-		"gross_sales": round(gross, 2),
+		"gross_sales": round(gross, digits),
 		"bills": len(sold),
 		"covers": covers,
-		"avg_bill": round(gross / len(sold), 2) if sold else 0,
+		"avg_bill": round(gross / len(sold), digits) if sold else 0,
 		"by_order_type": by_order_type,
 		"by_tender": by_tender,
-		"refunds": {"count": len(given_back), "amount": round(refunded, 2)},
-		"net_sales": round(gross - refunded, 2),
+		"refunds": {"count": len(given_back), "amount": round(refunded, digits)},
+		"net_sales": round(gross - refunded, digits),
 		"open_bills": [{
 			"name": o.name, "label": _label(o), "status": o.status,
 			"order_type": o.order_type, "order_total": o.order_total,
@@ -2847,7 +2859,7 @@ def outlet_dashboard(outlet: str, date: str | None = None,
 			"count": len(nc_bills),
 			# an NC bill's order_total is forced to zero; what it *cost* the
 			# house is the subtotal it would have billed
-			"value": round(sum(float(o.subtotal or 0) for o in nc_bills), 2),
+			"value": round(sum(float(o.subtotal or 0) for o in nc_bills), digits),
 			"bills": [{
 				"name": o.name, "label": _label(o), "subtotal": o.subtotal,
 				"authorized_by": o.nc_authorized_by, "note": o.nc_note,
@@ -2857,7 +2869,7 @@ def outlet_dashboard(outlet: str, date: str | None = None,
 		"cancellations": [{
 			"name": o.name, "label": _label(o),
 			# cancelled bills void their lines; before that they kept a total
-			"order_total": round(cancelled_value.get(o.name) or float(o.order_total or 0), 2),
+			"order_total": round(cancelled_value.get(o.name) or float(o.order_total or 0), digits),
 			"reason": cancel_reason(o),
 		} for o in cancelled],
 		"top_items": top_items,

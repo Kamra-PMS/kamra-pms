@@ -278,6 +278,8 @@ class VenueBooking(Document):
 		self.hall_waived = 1 if waived else 0
 
 	def _totals(self):
+		from kamra.ledger import calc_digits
+		digits = calc_digits(self.property)
 		chargeable = [r for r in self.items if r.chargeable]
 		subtotal = sum((Decimal(str(r.amount or 0)) for r in chargeable),
 		               Decimal(0))
@@ -329,7 +331,7 @@ class VenueBooking(Document):
 			base = sum((Decimal(str(r.net_amount or 0))
 			            for r in chargeable
 			            if r.item_type in SERVICE_CHARGE_TYPES), Decimal(0))
-			service = (base * pct / 100).quantize(Decimal("0.01"))
+			service = (base * pct / 100).quantize(Decimal(1).scaleb(-digits))
 			# it carries the rate of what it's charged on (F&B, not 18%)
 			rates = {float(r.gst_rate or 0) for r in chargeable
 			         if r.item_type in SERVICE_CHARGE_TYPES}
@@ -397,8 +399,10 @@ class VenueBooking(Document):
 		today = getdate(nowdate())
 		for term in self.payment_terms:
 			if term.percent and not term.amount:
+				from kamra.ledger import calc_digits
 				term.amount = round(
-					float(self.grand_total or 0) * float(term.percent) / 100, 2)
+					float(self.grand_total or 0) * float(term.percent) / 100,
+					calc_digits(self.property))
 			if term.status == "Pending" and term.due_date \
 					and getdate(term.due_date) < today:
 				term.status = "Overdue"

@@ -141,6 +141,8 @@ def earn_for_stay(res) -> int:
 	"""At check-out: points on what the guest's own bills charged before tax
 	(company and group bills excluded; a points credit on the bill lowers it,
 	so redeemed points earn nothing). Once per stay. Never stops a check-out."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(res.property)
 	try:
 		if not is_on(res.property, "loyalty") or not res.guest or _stay_earned(res.name):
 			return 0
@@ -151,7 +153,7 @@ def earn_for_stay(res) -> int:
 		points = int(round(spend * flt(get_setting(res.property, "loyalty_points_per_unit")), 6))
 		if points <= 0:
 			return 0
-		_entry(res.property, res.guest, "Earn", points, amount=round(spend, 2),
+		_entry(res.property, res.guest, "Earn", points, amount=round(spend, digits),
 		       reservation=res.name, reason=_("Stay {0}").format(res.name))
 		return points
 	except Exception:

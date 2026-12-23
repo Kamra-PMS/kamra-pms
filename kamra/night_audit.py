@@ -140,6 +140,8 @@ def _iso(v) -> str | None:
 
 def _stay_cols(res, bd: str | None = None) -> dict:
 	"""The columns Opera's arrival / departure lists show for a stay."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(res.property)
 	from kamra.folio import locked_night
 	rate = None
 	night = locked_night(res, bd or res.check_in_date)
@@ -156,7 +158,7 @@ def _stay_cols(res, bd: str | None = None) -> dict:
 		"rate_plan": (res.get("rate_plan") or "").split("-")[-1] or None,
 		"rate": rate,
 		"room": _room_no(res.room),
-		"folio": f.get("name"), "balance": flt(f.get("balance"), 2),
+		"folio": f.get("name"), "balance": flt(f.get("balance"), digits),
 		"adults": cint(res.adults), "children": cint(res.children),
 		"source": res.get("channel") or res.get("source"),
 		"company": res.get("company"),
@@ -199,6 +201,8 @@ def check_open_tills(property: str, bd: str) -> dict:
 
 
 def check_open_pos_bills(property: str, bd: str) -> dict:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	open_rows = frappe.get_all(
 		"POS Order",
 		filters={"property": property, "status": ("in", OPEN_POS)},
@@ -243,7 +247,7 @@ def check_open_pos_bills(property: str, bd: str) -> dict:
 		_severity(property, "open_pos_bills"), items,
 		"Settle each bill at its outlet: take payment, charge it to an "
 		"in-house room, mark it NC or cancel it.", "/pos",
-		amount=round(sum(i["amount"] for i in items), 2))
+		amount=round(sum(i["amount"] for i in items), digits))
 
 
 def check_departures_due(property: str, bd: str) -> dict:
@@ -312,6 +316,7 @@ def check_arrivals_pending(property: str, bd: str, run_at=None) -> dict:
 		         "check_in_date": ("<=", bd)},
 		order_by="check_in_date asc, name asc", pluck="name",
 		limit_page_length=0)
+	from kamra.ledger import calc_digits
 	items = []
 	counts = {"no_show": 0, "hold": 0, "defer": 0}
 	for name in names:
@@ -321,7 +326,7 @@ def check_arrivals_pending(property: str, bd: str, run_at=None) -> dict:
 		fee = 0.0
 		if o.outcome == "no_show":
 			if o.fee == "charge":
-				fee = flt(policy_fee(res, pol.charge), 2)
+				fee = flt(policy_fee(res, pol.charge), calc_digits(res.property))
 				label = f"No show - {pol.charge.lower()} fee"
 			elif o.fee == "waived":
 				label = f"No show - fee waived ({o.reason})"
@@ -358,6 +363,8 @@ def _expected_night(res, bd: str) -> tuple[float | None, str]:
 
 
 def check_rate_variance(property: str, bd: str) -> dict:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.folio import STANDS_ON_ITS_DATE
 	tol = flt(_setting(property, "na_rate_variance_tolerance"))
 	rows = frappe.db.sql(
@@ -380,14 +387,14 @@ def check_rate_variance(property: str, bd: str) -> dict:
 		expected, basis = _expected_night(res, bd)
 		if expected is None:
 			continue
-		posted = flt(r.posted, 2)
-		diff = round(posted - expected, 2)
+		posted = flt(r.posted, digits)
+		diff = round(posted - expected, digits)
 		if abs(diff) <= tol:
 			continue
 		items.append({
 			"reservation": res.name, "guest_name": res.guest_name,
 			"room": _room_no(res.room), "folio": r.folio,
-			"posted": posted, "expected": round(expected, 2),
+			"posted": posted, "expected": round(expected, digits),
 			"difference": diff, "basis": basis, "lines": cint(r.n_lines),
 			"manual": not cint(r.all_auto),
 		})
@@ -399,6 +406,8 @@ def check_rate_variance(property: str, bd: str) -> dict:
 
 
 def check_pos_room_postings(property: str, bd: str) -> dict:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.folio import STANDS_ON_ITS_DATE
 	rows = frappe.db.sql(
 		"""
@@ -448,10 +457,12 @@ def check_pos_room_postings(property: str, bd: str) -> dict:
 		"Eyeball each bill against the room and guest. A bill on the wrong "
 		"room is moved with a folio transfer, not re-posted.", "/pos-dashboard",
 		mismatches=mismatches,
-		amount=round(sum(i["total"] for i in items), 2))
+		amount=round(sum(i["total"] for i in items), digits))
 
 
 def check_high_balance(property: str) -> dict:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	threshold = flt(_setting(property, "na_high_balance_threshold"))
 	items = []
 	if threshold > 0:
@@ -469,7 +480,7 @@ def check_high_balance(property: str) -> dict:
 			"folio": r.name, "folio_type": r.folio_type,
 			"reservation": r.reservation, "guest_name": r.guest_name,
 			"room": _room_no(r.room), "check_out_date": _iso(r.check_out_date),
-			"balance": flt(r.balance, 2),
+			"balance": flt(r.balance, digits),
 		} for r in rows]
 	return _check(
 		"high_balance", "High balances in house", "warn", items,
@@ -479,6 +490,8 @@ def check_high_balance(property: str) -> dict:
 
 
 def check_credit_limit(property: str) -> dict:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.ledger import company_payer_of
 	accounts = frappe.get_all(
 		"City Ledger Account",
@@ -504,10 +517,10 @@ def check_credit_limit(property: str) -> dict:
 		for a in accounts:
 			ar = flt(frappe.db.sql(
 				"""SELECT COALESCE(SUM(debit - credit), 0)
-				   FROM `tabCity Ledger Entry` WHERE account = %s""", a.name)[0][0], 2)
+				   FROM `tabCity Ledger Entry` WHERE account = %s""", a.name)[0][0], digits)
 			mine = by_company.get(a.company) or []
-			in_house = round(sum(max(flt(f.balance), 0) for f in mine), 2)
-			exposure = round(ar + in_house, 2)
+			in_house = round(sum(max(flt(f.balance), 0) for f in mine), digits)
+			exposure = round(ar + in_house, digits)
 			if exposure <= flt(a.credit_limit):
 				continue
 			items.append({
@@ -515,10 +528,10 @@ def check_credit_limit(property: str) -> dict:
 				"account_number": a.account_number,
 				"credit_limit": flt(a.credit_limit), "ar_balance": ar,
 				"in_house": in_house, "exposure": exposure,
-				"over_by": round(exposure - flt(a.credit_limit), 2),
+				"over_by": round(exposure - flt(a.credit_limit), digits),
 				"folios": [{"folio": f.name, "reservation": f.reservation,
 				            "guest_name": f.guest_name, "room": _room_no(f.room),
-				            "balance": flt(f.balance, 2)} for f in mine],
+				            "balance": flt(f.balance, digits)} for f in mine],
 			})
 	return _check(
 		"credit_limit", "Companies over their credit limit", "warn", items,
@@ -529,6 +542,8 @@ def check_credit_limit(property: str) -> dict:
 def check_overdue_ar(property: str) -> dict:
 	"""Companies with city ledger bills past their due date (invoice date +
 	credit days), by company - what to chase before billing them more."""
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(property)
 	from kamra.ledger import _account_position
 	items = []
 	for a in frappe.get_all(
@@ -537,7 +552,7 @@ def check_overdue_ar(property: str) -> dict:
 			fields=["name", "company", "account_number", "credit_limit"],
 			limit_page_length=0):
 		pos = _account_position(a.name)
-		if pos["overdue"] <= 0.005:
+		if pos["overdue"] <= cent_tol(0.005, digits):
 			continue
 		items.append({
 			"account": a.name, "company": a.company,
@@ -547,14 +562,14 @@ def check_overdue_ar(property: str) -> dict:
 			"d31_60": pos["d31_60"], "d61_90": pos["d61_90"],
 			"d90p": pos["d90p"],
 			"oldest_due_date": pos["oldest_overdue_due_date"],
-			"balance": round(pos["open_balance"] - pos["unapplied_credit"], 2),
+			"balance": round(pos["open_balance"] - pos["unapplied_credit"], digits),
 		})
 	items.sort(key=lambda r: -r["overdue"])
 	return _check(
 		"overdue_ar", "Companies with overdue bills", "warn", items,
 		"Chase the company for payment. Credit control (Settings, Finance) can "
 		"warn or block more billing to a company with overdue bills.", "/ledgers",
-		total=round(sum(r["overdue"] for r in items), 2))
+		total=round(sum(r["overdue"] for r in items), digits))
 
 
 def check_room_status(property: str) -> dict:
@@ -598,6 +613,8 @@ def check_room_status(property: str) -> dict:
 
 
 def check_departed_balances(property: str) -> dict:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	rows = frappe.db.sql(
 		"""
 		SELECT f.name, f.folio_type, f.balance, f.reservation,
@@ -612,7 +629,7 @@ def check_departed_balances(property: str) -> dict:
 		"folio": r.name, "folio_type": r.folio_type,
 		"reservation": r.reservation, "guest_name": r.guest_name,
 		"room": _room_no(r.room), "check_out_date": _iso(r.check_out_date),
-		"balance": flt(r.balance, 2),
+		"balance": flt(r.balance, digits),
 	} for r in rows]
 	return _check(
 		"departed_balances", "Balances on departed stays", "warn", items,
@@ -629,11 +646,13 @@ def _in_house_names(property: str, bd: str) -> list[str]:
 
 
 def check_zero_rate(property: str, bd: str) -> dict:
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(property)
 	items = []
 	for name in _in_house_names(property, bd):
 		res = frappe.get_doc("Reservation", name)
 		expected, basis = _expected_night(res, bd)
-		if expected is None or expected > 0.009:
+		if expected is None or expected > cent_tol(0.009, digits):
 			continue
 		items.append({**_stay_cols(res, bd), "rate": 0.0, "basis": basis})
 	return _check(
@@ -1417,6 +1436,8 @@ def _section(pack: dict, key: str, fn):
 
 
 def _in_house(property: str, bd: str) -> list[dict]:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.folio import locked_night
 	rows = frappe.get_all(
 		"Reservation",
@@ -1437,7 +1458,7 @@ def _in_house(property: str, bd: str) -> list[dict]:
 			"adults": cint(res.adults), "children": cint(res.children),
 			"rate": flt(locked.rate) if locked is not None else None,
 			"company": res.company, "folio": f.get("name"),
-			"balance": flt(f.get("balance"), 2),
+			"balance": flt(f.get("balance"), digits),
 		})
 	return out
 
@@ -1583,6 +1604,8 @@ def journal_by_cashier(property: str, bd: str) -> dict:
 	auditor's key report: time, room, guest, transaction code,
 	description, debit, credit and the cashier who posted it, grouped by
 	cashier and transaction code with subtotals."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	rows = frappe.db.sql(
 		"""
 		SELECT fle.name, fle.business_date, fle.posted_at, fle.folio,
@@ -1611,7 +1634,7 @@ def journal_by_cashier(property: str, bd: str) -> dict:
 			"transaction_code": r.transaction_code,
 			"code_description": r.code_description,
 			"description": r.description,
-			"debit": flt(r.debit, 2), "credit": flt(r.credit, 2),
+			"debit": flt(r.debit, digits), "credit": flt(r.credit, digits),
 			"cashier": cashier,
 		}
 		lines.append(line)
@@ -1620,17 +1643,19 @@ def journal_by_cashier(property: str, bd: str) -> dict:
 			"description": r.code_description or "", "entries": 0,
 			"debit": 0.0, "credit": 0.0})
 		g["entries"] += 1
-		g["debit"] = round(g["debit"] + line["debit"], 2)
-		g["credit"] = round(g["credit"] + line["credit"], 2)
+		g["debit"] = round(g["debit"] + line["debit"], digits)
+		g["credit"] = round(g["credit"] + line["credit"], digits)
 	return {
 		"business_date": bd, "lines": lines,
 		"subtotals": list(groups.values()),
-		"total_debit": round(sum(x["debit"] for x in lines), 2),
-		"total_credit": round(sum(x["credit"] for x in lines), 2),
+		"total_debit": round(sum(x["debit"] for x in lines), digits),
+		"total_credit": round(sum(x["credit"] for x in lines), digits),
 	}
 
 
 def _deposit_ledger(property: str, bd: str) -> dict:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	rows = frappe.db.sql(
 		"""
 		SELECT fle.folio, SUM(fle.debit) AS debit, SUM(fle.credit) AS credit,
@@ -1647,10 +1672,10 @@ def _deposit_ledger(property: str, bd: str) -> dict:
 		"folio": r.folio, "reservation": r.reservation,
 		"guest_name": r.guest_name, "room": _room_no(r.room),
 		"status": r.status, "check_in_date": _iso(r.check_in_date),
-		"balance": round(flt(r.debit) - flt(r.credit), 2),
+		"balance": round(flt(r.debit) - flt(r.credit), digits),
 	} for r in rows]
 	return {"items": items,
-	        "total": round(sum(i["balance"] for i in items), 2)}
+	        "total": round(sum(i["balance"] for i in items), digits)}
 
 
 def _cancellations(property: str, bd: str) -> list[dict]:
@@ -1945,9 +1970,11 @@ def no_show_preview(reservation: str):
 	res, _bd = _no_show_target(reservation)
 	pol = no_show.policy(res.property)
 	d = no_show.fee_decision(res, pol)
-	fee = flt(policy_fee(res, pol.charge), 2) if d.fee == "charge" else 0.0
-	fee_total = flt(fee * (1 + flt(_room_gst(res)) / 100), 2) if fee else 0.0
-	one_night = flt(policy_fee(res, "First Night"), 2)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(res.property)
+	fee = flt(policy_fee(res, pol.charge), digits) if d.fee == "charge" else 0.0
+	fee_total = flt(fee * (1 + flt(_room_gst(res)) / 100), digits) if fee else 0.0
+	one_night = flt(policy_fee(res, "First Night"), digits)
 	balance = flt(frappe.db.get_value(
 		"Folio", {"reservation": res.name, "folio_type": "Guest",
 		          "status": ("!=", "Closed")}, "balance") or 0)
@@ -1955,7 +1982,7 @@ def no_show_preview(reservation: str):
 		"""SELECT COALESCE(SUM(fp.amount), 0) FROM `tabFolio Payment` fp
 		   JOIN `tabFolio` f ON fp.parent = f.name
 		   WHERE f.reservation = %s AND f.folio_type = 'Guest'""",
-		res.name)[0][0] or 0, 2)
+		res.name)[0][0] or 0, digits)
 	return {
 		"reservation": res.name, "guest_name": res.guest_name,
 		"check_in_date": str(res.check_in_date),
@@ -1963,10 +1990,10 @@ def no_show_preview(reservation: str):
 		"fee_amount": fee, "fee_total": fee_total,
 		# "Charge one night" / "Keep first night": the booked first night
 		"one_night_amount": one_night,
-		"one_night_total": flt(one_night * (1 + flt(_room_gst(res)) / 100), 2),
+		"one_night_total": flt(one_night * (1 + flt(_room_gst(res)) / 100), digits),
 		"balance": balance,
 		"paid": paid,
-		"credit_after": flt(max(0.0, -(balance + fee_total)), 2),
+		"credit_after": flt(max(0.0, -(balance + fee_total)), digits),
 		"credit_default": _credit_default(res.property),
 	}
 
@@ -2035,6 +2062,8 @@ def settle_no_show_credit(reservation: str, action: str, reason: str,
 def no_show_credits(property: str) -> list[dict]:
 	"""No Shows whose guest folio still holds money for the guest - a refund
 	or a forfeit decision for the morning (audit pack)."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	rows = frappe.db.sql(
 		"""SELECT r.name, r.guest_name, r.check_in_date, -f.balance AS credit
 		   FROM `tabReservation` r
@@ -2045,7 +2074,7 @@ def no_show_credits(property: str) -> list[dict]:
 		(property, MAX_ITEMS), as_dict=True)
 	default = _credit_default(property)
 	return [{"reservation": r.name, "guest_name": r.guest_name,
-	         "check_in_date": str(r.check_in_date), "credit": flt(r.credit, 2),
+	         "check_in_date": str(r.check_in_date), "credit": flt(r.credit, digits),
 	         "default": default} for r in rows]
 
 

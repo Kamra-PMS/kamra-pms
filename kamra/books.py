@@ -38,18 +38,21 @@ BANQUET_HELD = "(status = 'Completed' OR (status = 'Confirmed' AND event_date <=
 BILL_COUNTS = "status IN ('Approved', 'Part Paid', 'Paid')"
 
 
-def _r(x) -> float:
-	return round(flt(x), 2)
+def _r(x, digits: int) -> float:
+	"""Books figures keep the currency's own decimals."""
+	return round(flt(x), digits)
 
 
 def till_cash(property: str) -> float:
 	"""Cash in the property's open tills right now (opening float + cash
 	taken - paid outs, drops and petty cash)."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.cashier import _recompute_session_totals
 	names = frappe.get_all("Cashier Session",
 	                       filters={"property": property, "status": "Open"}, pluck="name")
 	return _r(sum(_recompute_session_totals(n, persist=False)["expected_cash"]
-	              for n in names))
+	              for n in names), digits)
 
 
 # ── next days of cash ───────────────────────────────────────────────────────
@@ -72,6 +75,9 @@ def cash_forecast(property: str, days: int = 5, opening: float | None = None):
 	Anything already overdue is counted today. `opening` is
 	the cash and bank to start from; without it, the cash in open tills.
 	Read-only."""
+	from kamra.ledger import cent_tol
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.api import _DEPOSIT_STATUSES, _deposit_state, _stay_balances
 	from kamra.ledger import _account_position, _netted
 
@@ -83,9 +89,9 @@ def cash_forecast(property: str, days: int = 5, opening: float | None = None):
 	items: list[dict] = []
 
 	def add(kind, when, label, amount, ref=None, draft=False):
-		if flt(amount) > 0.005:
+		if flt(amount) > cent_tol(0.005, digits):
 			items.append({"kind": kind, "date": str(max(getdate(when), today)),
-			              "label": label, "amount": _r(amount), "reference": ref,
+			              "label": label, "amount": _r(amount, digits), "reference": ref,
 			              "overdue": getdate(when) < today, "draft": draft})
 
 	# company bills, money paid ahead netted off the oldest
@@ -152,47 +158,49 @@ def cash_forecast(property: str, days: int = 5, opening: float | None = None):
 		    draft=b.status == "Awaiting Approval")
 
 	source = "tills" if opening in (None, "") else "entered"
-	position = till_cash(property) if source == "tills" else _r(opening)
+	position = till_cash(property) if source == "tills" else _r(opening, digits)
 	start = position
 	IN = ("company_bills", "departures", "deposits")
 	out_days = []
 	for i in range(days):
 		d = str(add_days(today, i))
 		todays = sorted((x for x in items if x["date"] == d), key=lambda x: -x["amount"])
-		sums = {k: _r(sum(x["amount"] for x in todays if x["kind"] == k))
+		sums = {k: _r(sum(x["amount"] for x in todays if x["kind"] == k), digits)
 		        for k in IN + ("vendor_bills",)}
-		money_in = _r(sum(sums[k] for k in IN))
+		money_in = _r(sum(sums[k] for k in IN), digits)
 		money_out = sums["vendor_bills"]
-		position = _r(position + money_in - money_out)
+		position = _r(position + money_in - money_out, digits)
 		out_days.append({"date": d, **sums, "money_in": money_in,
-		                 "money_out": money_out, "net": _r(money_in - money_out),
+		                 "money_out": money_out, "net": _r(money_in - money_out, digits),
 		                 "closing": position, "items": todays})
 	weeks = []
 	for i in range(0, days, 7):
 		wk = out_days[i:i + 7]
-		money_in = _r(sum(d["money_in"] for d in wk))
-		money_out = _r(sum(d["money_out"] for d in wk))
+		money_in = _r(sum(d["money_in"] for d in wk), digits)
+		money_out = _r(sum(d["money_out"] for d in wk), digits)
 		weeks.append({"from_date": wk[0]["date"], "to_date": wk[-1]["date"],
 		              "money_in": money_in, "money_out": money_out,
-		              "net": _r(money_in - money_out), "closing": wk[-1]["closing"]})
+		              "net": _r(money_in - money_out, digits), "closing": wk[-1]["closing"]})
 	return {
 		"from_date": str(today), "to_date": str(end),
 		"opening": start, "opening_source": source,
 		"days": out_days, "weeks": weeks,
-		"money_in": _r(sum(d["money_in"] for d in out_days)),
-		"money_out": _r(sum(d["money_out"] for d in out_days)),
+		"money_in": _r(sum(d["money_in"] for d in out_days), digits),
+		"money_out": _r(sum(d["money_out"] for d in out_days), digits),
 		"closing": position,
 		"overdue_in": _r(sum(x["amount"] for x in items
-		                     if x["overdue"] and x["kind"] in IN)),
+		                     if x["overdue"] and x["kind"] in IN), digits),
 		"overdue_out": _r(sum(x["amount"] for x in items
-		                      if x["overdue"] and x["kind"] == "vendor_bills")),
-		"draft_out": _r(sum(x["amount"] for x in items if x["draft"])),
+		                      if x["overdue"] and x["kind"] == "vendor_bills"), digits),
+		"draft_out": _r(sum(x["amount"] for x in items if x["draft"]), digits),
 	}
 
 
 # ── management P&L ──────────────────────────────────────────────────────────
 
 def _revenue(property: str, start, end) -> dict:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.ledger import CHARGE_TYPE_TO_CODE
 	rows = frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; the interpolated text is a module constant
 		f"""
@@ -234,12 +242,14 @@ def _revenue(property: str, start, end) -> dict:
 		                     WHERE fc.parent = cn.folio AND fc.charge_type = 'Allowance'
 		                       AND fc.description LIKE CONCAT('Credit note ', cn.credit_note_number, ':%%'))""",
 		{"p": property, "s": start, "e": end})[0][0])
-	return {k: _r(v) for k, v in rev.items()}
+	return {k: _r(v, digits) for k, v in rev.items()}
 
 
 def tax_collected(property: str, start, end) -> float:
 	"""Tax on guest bills (folio charges) plus banquets billed outside a
 	folio. Tax on restaurant bills paid at the outlet is not split out."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	folio = frappe.db.sql(
 		"""SELECT COALESCE(SUM(fc.gst_amount), 0)
 		   FROM `tabFolio Charge` fc JOIN `tabFolio` f ON fc.parent = f.name
@@ -251,7 +261,7 @@ def tax_collected(property: str, start, end) -> float:
 		   WHERE property = %(p)s AND event_date BETWEEN %(s)s AND %(e)s
 		     AND {BANQUET_HELD} AND IFNULL(posted_to_folio, 0) = 0""",
 		{"p": property, "s": start, "e": end, "t": nowdate()})[0][0]
-	return _r(flt(folio) + flt(banquet))
+	return _r(flt(folio) + flt(banquet), digits)
 
 
 def _bills_in(property: str, start, end):
@@ -283,6 +293,8 @@ def profit_and_loss(property: str, from_date: str, to_date: str):
 	cash by category, cash paid out from the tills). Credit notes on
 	closed bills count under allowances. Not statutory accounts: payroll, depreciation and anything
 	paid outside Kamra are not in it."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	start, end = _dates(from_date, to_date)
 	rev = _revenue(property, start, end)
 	bills = _bills_in(property, start, end)
@@ -301,36 +313,40 @@ def profit_and_loss(property: str, from_date: str, to_date: str):
 		{"p": property, "s": start, "e": end})[0]
 	revenue = [{"key": k, "amount": rev[k]}
 	           for k in ("rooms", "fnb", "banquets", "other", "allowances")]
-	revenue_total = _r(sum(rev.values()))
+	revenue_total = _r(sum(rev.values()), digits)
 	expense_total = _r(sum(flt(b.amount) for b in bills) + sum(flt(p.amount) for p in petty)
-	                   + flt(paid_out[0]))
+	                   + flt(paid_out[0]), digits)
 	return {
 		"from_date": str(start), "to_date": str(end),
 		"revenue": revenue, "revenue_total": revenue_total,
-		"supplier_bills": [{"category": b.category, "amount": _r(b.amount),
+		"supplier_bills": [{"category": b.category, "amount": _r(b.amount, digits),
 		                    "count": int(b.bills)} for b in bills],
-		"petty_cash": [{"category": p.category, "amount": _r(p.amount),
+		"petty_cash": [{"category": p.category, "amount": _r(p.amount, digits),
 		                "count": int(p.vouchers)} for p in petty],
-		"paid_outs": {"amount": _r(paid_out[0]), "count": int(paid_out[1])},
+		"paid_outs": {"amount": _r(paid_out[0], digits), "count": int(paid_out[1])},
 		"expense_total": expense_total,
-		"net": _r(revenue_total - expense_total),
+		"net": _r(revenue_total - expense_total, digits),
 		"tax_collected": tax_collected(property, start, end),
-		"tax_on_bills": _r(sum(flt(b.tax) for b in bills)),
+		"tax_on_bills": _r(sum(flt(b.tax) for b in bills), digits),
 	}
 
 
 # ── balance sheet ───────────────────────────────────────────────────────────
 
 def _ledger(property: str, ledger: str, as_of) -> float:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	return _r(frappe.db.sql(
 		"""SELECT COALESCE(SUM(debit - credit), 0) FROM `tabFolio Ledger Entry`
 		   WHERE property = %s AND ledger = %s AND business_date <= %s""",
-		(property, ledger, as_of))[0][0])
+		(property, ledger, as_of))[0][0], digits)
 
 
 def payables_at(property: str, as_of) -> float:
 	"""Supplier bills dated on or before `as_of` less what was paid on
 	them by then."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	billed = frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; the interpolated text is a module constant
 		f"""SELECT COALESCE(SUM(total), 0) FROM `tabVendor Bill`
 		   WHERE property = %s AND {BILL_COUNTS} AND bill_date <= %s""",
@@ -341,7 +357,7 @@ def payables_at(property: str, as_of) -> float:
 		   WHERE b.property = %s AND b.{BILL_COUNTS}
 		     AND b.bill_date <= %s AND p.payment_date <= %s""",
 		(property, as_of, as_of))[0][0]
-	return _r(flt(billed) - flt(paid))
+	return _r(flt(billed) - flt(paid), digits)
 
 
 @frappe.whitelist()
@@ -353,6 +369,8 @@ def balance_sheet(property: str, as_of: str | None = None):
 	collected this month is shown for reference, not in the totals: Kamra
 	does not record tax paid to the government. Not a full balance sheet:
 	the bank, fixed assets, loans and equity are not in Kamra."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	today = getdate(nowdate())
 	d = getdate(as_of) if as_of else today
 	if d > today:
@@ -360,25 +378,25 @@ def balance_sheet(property: str, as_of: str | None = None):
 	cash = till_cash(property) if d == today else None
 	city = _r(frappe.db.sql(
 		"""SELECT COALESCE(SUM(debit - credit), 0) FROM `tabCity Ledger Entry`
-		   WHERE property = %s AND posting_date <= %s""", (property, d))[0][0])
+		   WHERE property = %s AND posting_date <= %s""", (property, d))[0][0], digits)
 	assets = [
 		{"key": "cash_in_tills", "amount": cash},
 		{"key": "guest_ledger", "amount": _ledger(property, "Guest", d)},
 		{"key": "city_ledger", "amount": city},
 	]
 	liabilities = [
-		{"key": "advance_deposits", "amount": _r(-_ledger(property, "Deposit", d))},
+		{"key": "advance_deposits", "amount": _r(-_ledger(property, "Deposit", d), digits)},
 		{"key": "payables", "amount": payables_at(property, d)},
 	]
 	month = get_first_day(d)
-	assets_total = _r(sum(flt(a["amount"]) for a in assets))
-	liabilities_total = _r(sum(flt(x["amount"]) for x in liabilities))
+	assets_total = _r(sum(flt(a["amount"]) for a in assets), digits)
+	liabilities_total = _r(sum(flt(x["amount"]) for x in liabilities), digits)
 	return {
 		"as_of": str(d),
 		"assets": assets, "assets_total": assets_total,
 		"liabilities": liabilities, "liabilities_total": liabilities_total,
-		"net": _r(assets_total - liabilities_total),
+		"net": _r(assets_total - liabilities_total, digits),
 		"tax_month_from": str(month),
 		"tax_collected_month": tax_collected(property, month, d),
-		"tax_on_bills_month": _r(sum(flt(b.tax) for b in _bills_in(property, month, d))),
+		"tax_on_bills_month": _r(sum(flt(b.tax) for b in _bills_in(property, month, d)), digits),
 	}

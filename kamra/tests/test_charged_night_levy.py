@@ -486,8 +486,9 @@ class ChargedNightLevyTestCase(AuditTestCase):
 					self.price(old)
 					name = self.stay()
 					self.reprice(name, new)
-					# on top, room and levy are whole cents, as the night audit posts them
-					want = new if included else round(new, 2) * 1.1 + round(new / 10, 2) * 1.1
+					# on top, the room keeps the currency's decimals and the levy is
+					# whole cents, as the night audit posts them
+					want = new if included else new * 1.1 + round(new / 10, 2) * 1.1
 					self.assert_nights_cost(name, want, places=places)
 					self.assert_booked_is_billed(name, places=2)
 					frappe.db.set_value("Reservation", name, "status", "Checked Out")

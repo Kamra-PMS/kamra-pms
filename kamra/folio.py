@@ -724,10 +724,12 @@ def _day_use_room_charge(reservation, date) -> tuple[float, float, str] | None:
 	if not plan:
 		return None
 	elapsed, planned = reservation_slot_hours(reservation)
+	from kamra.ledger import calc_digits
 	units = billable_units(
 		elapsed, plan,
 		overstay=overstay_rule(reservation.property),
 		planned_hours=planned,
+		digits=calc_digits(reservation.property),
 	)
 	if units["full_day"]:
 		# Overstay past planned ETD under "Full day": one card night.
@@ -1593,7 +1595,8 @@ def split_charge(from_folio: str, charge_row: str, to_folio: str,
 	for levy in levies:
 		base = Decimal(str(levy.amount))
 		six = _finer_than_money(doc.property, levy.amount)
-		step = Decimal("0.000001" if six else "0.01")
+		from kamra.ledger import calc_digits
+		step = Decimal(1).scaleb(-(6 if six else calc_digits(doc.property)))
 		if base <= step:
 			continue  # too small to cut: it stays with the part that is kept
 		share = (base * moved / (moved + kept)).quantize(step)
@@ -1607,7 +1610,7 @@ def split_charge(from_folio: str, charge_row: str, to_folio: str,
 def _split_line(from_folio: str, charge_row: str, to_folio: str,
                 percent=None, amount=None, credit: bool = False,
                 link: str | None = None,
-                places: Decimal = Decimal("0.01")) -> dict:
+                places: Decimal | None = None) -> dict:
 	"""Cut one line (see split_charge); `link` keys the part that leaves."""
 	src = frappe.get_doc("Folio", from_folio)
 	dst = frappe.get_doc("Folio", to_folio)
@@ -1626,6 +1629,9 @@ def _split_line(from_folio: str, charge_row: str, to_folio: str,
 	base *= sign  # work on the line's size; the sign goes back on below
 	if base <= 0 or (credit and row.charge_type != "Allowance"):
 		frappe.throw("Only positive charge lines can be split.")
+	if places is None:
+		from kamra.ledger import calc_digits
+		places = Decimal(1).scaleb(-calc_digits(src.property))
 	if percent:
 		part = (base * Decimal(str(percent)) / 100).quantize(places)
 	elif amount:
@@ -1750,7 +1756,9 @@ def share_charges(from_folio: str, charge_rows: list, to_folios: list,
 			frappe.throw(frappe._("Only charges above zero can be shared."))
 		left = bases[row]
 		for target, pct in zip(to_folios, shares):
-			part = (bases[row] * pct / 100).quantize(Decimal("0.01"))
+			from kamra.ledger import calc_digits
+			digits = calc_digits(src.property)
+			part = (bases[row] * pct / 100).quantize(Decimal(1).scaleb(-digits))
 			# a line too small to cut for everyone (0.02 three ways): skip
 			# the parts that would round to nothing or take all of it
 			if 0 < part < left:
@@ -1767,8 +1775,9 @@ def percent_fee(reservation, pct: float) -> float:
 	neither one night nor the whole stay, so it cannot be said with a fee
 	basis. Pre-tax; GST rides on the folio line.
 	"""
+	from kamra.ledger import calc_digits
 	return round(float(reservation.amount_before_tax or 0)
-	             * float(pct) / 100.0, 2)
+	             * float(pct) / 100.0, calc_digits(reservation.property))
 
 
 def policy_fee(reservation, basis: str, pct: float | None = None) -> float:

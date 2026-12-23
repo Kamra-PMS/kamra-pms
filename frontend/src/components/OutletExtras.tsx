@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react"
+import { calcDigits } from "../lib/money"
 import { Check } from "lucide-react"
 
 import { listResource, serverError, updateResource, type Row } from "../lib/resource"
@@ -28,7 +29,7 @@ const SAMPLE_ITEMS = [
   { item_name: "Apple Pie", qty: 3, rate: 7, amount: 21 },
 ]
 const sampleFmt = (n: number) =>
-  n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+  n.toLocaleString("en-US", { minimumFractionDigits: calcDigits(), maximumFractionDigits: calcDigits() })
 
 function sampleBill(design: Design, bits: Bits): BillData {
   return {

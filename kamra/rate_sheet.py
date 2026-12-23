@@ -101,6 +101,8 @@ def _calendar(property: str, room_type: str, day: str) -> tuple[str | None, floa
 def export_rate_sheet(property: str, from_date: str | None = None, days: int = 31):
 	"""The Rate calendar from `from_date` (today) for `days` nights (at most
 	92), every room type, as an .xlsx to change and import again."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from openpyxl import Workbook
 	from openpyxl.styles import Font, PatternFill
 
@@ -132,7 +134,7 @@ def export_rate_sheet(property: str, from_date: str | None = None, days: int = 3
 			                      small_ok=small_group_allows_stay(doc, day, add_days(day, 1)))
 			kind, value = _calendar(property, rt.name, str(day))
 			held = _day(rules, str(day))
-			ws.append([doc.room_type_code, doc.room_type_name, day, round(night["rate"], 2),
+			ws.append([doc.room_type_code, doc.room_type_name, day, round(night["rate"], digits),
 			           value if kind == "Absolute" else None, value if kind == "Percent" else None,
 			           *[("Yes" if held[f] else None) if k == "flag" else (held[f] or None)
 			             for f, _c, k in restrictions]])

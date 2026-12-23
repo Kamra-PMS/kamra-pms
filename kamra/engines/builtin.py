@@ -78,6 +78,8 @@ def _rate_for_night(
 	"""One step up for a filling night, one down for an empty one close in,
 	held inside the night's rail. Nights already priced by a person or by a
 	rule (a season, a typed price, a hurdle tier, a package) are left alone."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.localization import money_text
 	from kamra.pricing import rail_for_day
 
@@ -98,7 +100,7 @@ def _rate_for_night(
 		target = max(target, flt(rail.floor_price))
 		if flt(rail.ceiling_price):
 			target = min(target, flt(rail.ceiling_price))
-	target = round(target, 2)
+	target = round(target, digits)
 	if abs(target - current) < 0.01 * current:
 		return None  # the rail leaves no room to move
 	closeness = 1 - days_out / RATE_HORIZON
@@ -164,6 +166,8 @@ def rate_apply(property: str, action: dict) -> dict:
 def rate_reverse(property: str, payload: dict) -> dict:
 	"""Take the night back to its own price - only while it still carries the
 	engine's price: a price someone typed since is theirs."""
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(property)
 	from kamra.rates import _calendar_seasons, clear_night_prices
 
 	found = _calendar_seasons(property, payload["room_type"], payload["date"])
@@ -173,7 +177,7 @@ def rate_reverse(property: str, payload: dict) -> dict:
 	if (
 		not held
 		or held.adjustment_type != "Absolute"
-		or abs(flt(held.adjustment_value) - flt(payload["price"])) > 0.005
+		or abs(flt(held.adjustment_value) - flt(payload["price"])) > cent_tol(0.005, digits)
 	):
 		frappe.throw(_("The price of this night was changed after the engine set it; it is left as it is."))
 	night = {"room_type": payload["room_type"], "date": payload["date"]}

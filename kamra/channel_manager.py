@@ -63,7 +63,9 @@ def set_ota_commission(doc, pct) -> None:
 		return
 	base = (float(doc.amount_before_tax or 0)
 	        or sum(float(n.rate or 0) for n in doc.night_rates))
-	doc.db_set("commission_amount", round(base * float(pct) / 100, 2))
+	from kamra.ledger import calc_digits
+	doc.db_set("commission_amount",
+	           round(base * float(pct) / 100, calc_digits(doc.property)))
 
 
 def _connections(property: str | None = None, only_active=True):
@@ -814,8 +816,11 @@ def lock_channel_rates(doc, total_after_tax, nightly=None) -> None:
 	scale = total / sum(weights)
 	# the room rate keeps the decimals the property's own bookings keep
 	digits = room_rate_digits(doc.property)
+	from kamra.ledger import calc_digits
+	money = calc_digits(doc.property)
 	for i, (d, w) in enumerate(zip(dates, weights, strict=True)):
-		gross = round(total - running, 2) if i == nights - 1 else round(w * scale, 2)
+		gross = (round(total - running, money) if i == nights - 1
+		         else round(w * scale, money))
 		running += gross
 		# the OTA's total is the guest's price
 		pre, gst = split_held_night(doc.property, rt, gross, doc.get("levy_exempt"))
