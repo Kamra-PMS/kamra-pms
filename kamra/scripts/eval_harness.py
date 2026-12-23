@@ -9831,6 +9831,53 @@ def t_till_three_decimals():
 		frappe.clear_document_cache("Property", P)
 
 
+@check("levy: a three-decimal currency keeps the third decimal of an extra's levy and of a restaurant's service charge")
+def t_levy_three_decimals():
+	from kamra import api, pos
+	fields = ["currency", "room_levy_percent", "room_levy_basis", "levy_room_only",
+	          "rates_include_levy", "rates_include_tax"]
+	saved = frappe.db.get_value("Property", P, fields, as_dict=True)
+
+	def hotel(currency):
+		frappe.db.set_value("Property", P, {
+			"currency": currency, "room_levy_percent": 17,
+			"room_levy_basis": "Percent of room rate", "levy_room_only": 0,
+			"rates_include_levy": 0, "rates_include_tax": 0})
+		frappe.clear_document_cache("Property", P)
+
+	def levies(number, phone, outlet, item):
+		"""(the levy on a 0.700 extra, the levy on a 0.700 restaurant bill)"""
+		_res, folio = _settle_stay(number, phone)
+		api.add_folio_charge(folio, "Misc", "eval soft drink", 0.7, gst_rate=0, levy=1)
+		extra = next(c.amount for c in frappe.get_doc("Folio", folio).charges
+		             if c.charge_type == "Room Levy")
+		order = pos.create_order(outlet, [{"menu_item": item, "qty": 1}],
+		                         table_no=number)["order"]
+		return extra, frappe.db.get_value("POS Order", order, "levy_amount")
+
+	try:
+		hotel("OMR")
+		outlet = frappe.get_doc({
+			"doctype": "POS Outlet", "property": P, "outlet_name": "Eval Levy Cafe",
+			"outlet_type": "Restaurant", "gst_rate": 5, "levy_label": "Service charge",
+			"levy_percent": 17, "levy_taxable": 1}).insert(ignore_permissions=True).name
+		item = frappe.get_doc({
+			"doctype": "Menu Item", "property": P, "outlet": outlet,
+			"item_name": "Eval Soft Drink", "category": "Drinks", "price": 0.7,
+			"is_veg": 1, "available": 1, "prep_station": "Bar",
+		}).insert(ignore_permissions=True).name
+		# 17% of 0.700 is 0.119: a thousandth less than 0.12
+		got = levies("ELV3", "+968 9000 0791", outlet, item)
+		assert got == (0.119, 0.119), got
+		# a two-decimal currency is worked to the cent, as before
+		hotel("INR")
+		got = levies("ELV2", "+91 70000 00791", outlet, item)
+		assert got == (0.12, 0.12), got
+	finally:
+		frappe.db.set_value("Property", P, dict(saved))
+		frappe.clear_document_cache("Property", P)
+
+
 @check("recreation: a visit charged to a room carries the property's tax on services")
 def t_recreation_visit_tax():
 	from kamra import recreation
@@ -14801,7 +14848,7 @@ def execute():
 		           t331, t332, t_banquet_bill, t333, t334, t335,
 		           t336, t_month_end_bill_terms, t_booking_links_open_the_booking, t225, t226, t227,
 		           t228, t229, t230, t340, t341, t342,
-		           t343, t344, t_checkout_three_decimals, t_till_three_decimals, t_money_digits_in_messages,
+		           t343, t344, t_checkout_three_decimals, t_levy_three_decimals, t_till_three_decimals, t_money_digits_in_messages,
 		           t350, t351, t352, t353, t354, t355, t389, t356,
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,

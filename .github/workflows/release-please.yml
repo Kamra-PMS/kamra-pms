@@ -23,7 +23,14 @@ permissions:
   pull-requests: write
 
 jobs:
+  # No tag, Release or image while a known vulnerability is open; the Release
+  # PR also stops updating until it is fixed.
+  security:
+    uses: ./.github/workflows/security-gate.yml
+    secrets: inherit
+
   release-please:
+    needs: security
     runs-on: ubuntu-latest
     outputs:
       release_created: ${{ steps.rp.outputs.release_created }}
