@@ -4949,6 +4949,56 @@ def t_room_check_alerts():
 		frappe.clear_cache()
 
 
+@check("kitchen alert: a sent order rings the kitchen's device, not a housekeeping phone, again while nobody has started it, and never after Start")
+def t_kitchen_order_alerts():
+	import base64
+	from unittest.mock import patch
+
+	from cryptography.hazmat.primitives.asymmetric import ec
+	from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
+
+	from kamra import kitchen_alerts, pos, push
+	from kamra.settings import save_settings
+	outlet = frappe.get_doc({
+		"doctype": "POS Outlet", "property": P, "outlet_name": "Eval Alert Cafe",
+		"outlet_type": "Restaurant", "gst_rate": 5, "kot_mode": "Kitchen presses Start",
+	}).insert(ignore_permissions=True).name
+	dish = frappe.get_doc({
+		"doctype": "Menu Item", "property": P, "outlet": outlet, "item_name": "Eval Alert Soup",
+		"category": "Food", "price": 100, "is_veg": 1, "available": 1, "prep_station": "Kitchen",
+	}).insert(ignore_permissions=True).name
+	frappe.db.savepoint("kitchen_alerts")
+	try:
+		save_settings(P, "fnb", {"pos_kitchen_alerts": 1})
+		frappe.db.delete(push.DOCTYPE)
+		key = ec.generate_private_key(ec.SECP256R1()).public_key().public_bytes(
+			Encoding.X962, PublicFormat.UncompressedPoint)
+		text = lambda raw: base64.urlsafe_b64encode(raw).rstrip(b"=").decode()
+		tablet, phone = ("https://fcm.googleapis.com/fcm/send/eval-kitchen",
+		                 "https://fcm.googleapis.com/fcm/send/eval-rooms")
+		push.kitchen_subscribe(tablet, text(key), text(b"0123456789abcdef"))
+		push.subscribe(phone, text(key), text(b"0123456789abcdef"))
+		posted = []
+
+		def later(order):
+			frappe.db.set_value("POS Order", order, "last_alert_at", None, update_modified=False)
+			kitchen_alerts.ring(order)
+
+		with patch.object(push, "_post", lambda url, data, headers: posted.append(url) or 201), \
+				patch.object(frappe, "enqueue", lambda method, **kw: kitchen_alerts.ring(kw["order"])
+				             if method == "kamra.kitchen_alerts.ring" else None):
+			order = pos.send_order(outlet, [{"menu_item": dish, "qty": 1}], table_no="K1")["order"]
+			assert posted == [tablet], posted
+			later(order)
+			assert posted == [tablet, tablet], "nobody started it, so it rings again"
+			pos.accept_ticket(order)
+			later(order)
+			assert len(posted) == 2, "a started order must not ring"
+	finally:
+		frappe.db.rollback(save_point="kitchen_alerts")
+		frappe.clear_cache()
+
+
 @check("checkout: the last room of a group can't leave while the group bill is owed, whatever an agent says; paid, it can")
 def t_group_bill_blocks_last_checkout():
 	from kamra import api
@@ -9753,6 +9803,28 @@ def t_checkout_three_decimals():
 		assert abs(left) < 0.0005, ("left on the bill after paying what check-out asked", owed, left)
 	finally:
 		frappe.db.set_value("Property", P, "currency", was)
+		frappe.clear_document_cache("Property", P)
+
+
+@check("recreation: a visit charged to a room carries the property's tax on services")
+def t_recreation_visit_tax():
+	from kamra import recreation
+	saved = frappe.db.get_value("Property", P, ["country", "gst_rate_low"], as_dict=True)
+	# no pack for Oman: its one flat rate is the property's
+	frappe.db.set_value("Property", P, {"country": "Oman", "gst_rate_low": 5})
+	frappe.clear_document_cache("Property", P)
+	try:
+		res, folio = _settle_stay("ERV1", "+968 9000 0792")
+		gym = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": P, "facility_name": "Eval Gym",
+			"category": "Gym", "capacity": 5, "access": "Paid", "price": 200, "status": "Open",
+		}).insert(ignore_permissions=True)
+		assert recreation.check_in(gym.name, reservation=res.name)["payment_mode"] == "Folio"
+		row = frappe.db.get_value("Folio Charge", {"parent": folio, "charge_type": "Misc"},
+		                          ["amount", "gst_rate", "total"], as_dict=True)
+		assert (row.amount, row.gst_rate, row.total) == (200, 5, 210), row
+	finally:
+		frappe.db.set_value("Property", P, dict(saved))
 		frappe.clear_document_cache("Property", P)
 
 
@@ -14753,7 +14825,7 @@ def execute():
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld, t_money_calculations_keep_the_decimals,
-		           t_capacity_roomless_stays, t_room_check_before_checkout, t_room_check_alerts,
+		           t_capacity_roomless_stays, t_room_check_before_checkout, t_room_check_alerts, t_kitchen_order_alerts,
 		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
@@ -14773,7 +14845,7 @@ def execute():
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
-		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
+		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
 		           t_move_payments, t_csrf_token_saved_by_another_request):
 			fn()

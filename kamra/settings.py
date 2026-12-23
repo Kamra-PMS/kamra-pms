@@ -497,6 +497,12 @@ MODULES: tuple[Module, ...] = (
 				  hint="On: sending an order prints the KOT and shows it on the kitchen display as "
 				       "started, so nobody presses Start. Off: the kitchen presses Start and each till "
 				       "chooses whether to print. An outlet can override this on its own record."),
+				S("pos_kitchen_alerts", "Alert kitchen devices for new orders", "check", 0,
+				  hint="Devices that turned alerts on from the Kitchen screen ring when an order is "
+				       "sent, then once a minute until someone taps Start, 10 times at most, then F&B "
+				       "is told. With auto KOT there is no Start to tap, so each order rings once. "
+				       "Needs an https address, and scheduler_tick_interval set to 60 on the server: "
+				       "Frappe's default repeats every 4 minutes."),
 				S("pos_print_void_slips", "Print void slips in the kitchen", "check", 1,
 				  hint="A line voided or an order cancelled after its KOT was sent prints a VOID "
 				       "slip on the kitchen printer that had it, so the cook stops."),

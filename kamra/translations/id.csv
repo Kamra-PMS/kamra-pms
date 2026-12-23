@@ -2864,3 +2864,11 @@ The booking source can only be changed before check-in. This booking is {0}.,Sum
 That is already how this booking is recorded.,Booking ini memang sudah tercatat seperti itu.
 Booking source changed from {0} to {1}.,Sumber pemesanan diubah dari {0} menjadi {1}.
 Direct,Langsung
+Alert kitchen devices for new orders,Kirim notifikasi ke perangkat dapur untuk pesanan baru
+"Devices that turned alerts on from the Kitchen screen ring when an order is sent, then once a minute until someone taps Start, 10 times at most, then F&B is told. With auto KOT there is no Start to tap, so each order rings once. Needs an https address, and scheduler_tick_interval set to 60 on the server: Frappe's default repeats every 4 minutes.","Perangkat yang sudah mengaktifkan notifikasi dari layar Dapur berbunyi saat pesanan dikirim, lalu sekali semenit sampai ada yang mengetuk Mulai, paling banyak 10 kali, lalu F&B diberi tahu. Dengan KOT otomatis tidak ada tombol Mulai, jadi setiap pesanan berbunyi sekali. Perlu alamat https, dan scheduler_tick_interval diatur ke 60 di server: bawaan Frappe mengulang setiap 4 menit."
+New order: {0},Pesanan baru: {0}
+Table {0},Meja {0}
+Takeaway,Bawa pulang
+Delivery,Pengiriman
+Open the kitchen screen and tap Start.,Buka layar Dapur dan ketuk Mulai.
+Open the kitchen screen.,Buka layar Dapur.

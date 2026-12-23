@@ -1,4 +1,4 @@
-"""Web push: a notification that reaches a phone with the screen off.
+"""Web push: a notification that reaches a phone or tablet with the screen off.
 
 Standard web push, with no new library: the message is encrypted for the one
 phone (RFC 8291) and signed with the site's own key (VAPID, RFC 8292) using
@@ -24,11 +24,14 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from frappe import _
+from frappe.utils import cint
 from frappe.utils.password import get_encryption_key
 
-from kamra.authz import require_perm
+from kamra.authz import require_perm, restricted_properties
 
 DOCTYPE = "Kamra Push Subscription"
+# what a browser can ring for, each a tick on its one row
+ROOMS, KITCHEN = "for_rooms", "for_kitchen"
 # Chrome and Android, Firefox, Safari and iPhone, Edge. A site can add more
 # with kamra_push_hosts in its config.
 HOSTS = ("fcm.googleapis.com", "push.services.mozilla.com", "push.apple.com",
@@ -159,6 +162,44 @@ def forget_user(doc, method=None) -> None:
 	frappe.db.delete(DOCTYPE, {"user": doc.name})
 
 
+def _may(user: str, property: str, perm: tuple) -> bool:
+	if not cint(frappe.db.get_value("User", user, "enabled")):
+		return False
+	allowed = restricted_properties(user)  # None: not limited to any
+	if allowed is not None and property not in allowed:
+		return False
+	return frappe.has_permission(*perm, user=user, ignore_share_permissions=True)
+
+
+def devices(kind: str, property: str, perm: tuple, user: str | None = None) -> list:
+	"""Browsers to ring for `kind`: turned on for it by someone who holds
+	`perm` (doctype, permission type) at this property; only `user`'s if given."""
+	subs = frappe.get_all(DOCTYPE, filters={kind: 1, **({"user": user} if user else {})},
+	                      fields=["name", "user", "endpoint", "p256dh", "auth_secret"], limit_page_length=0)
+	may = {who: _may(who, property, perm) for who in {s.user for s in subs}}
+	return [s for s in subs if may[s.user]]
+
+
+def _save(endpoint: str, p256dh: str, auth: str, kind: str | None = None):
+	"""The one row for this browser: whoever is signed in on it now, with
+	`kind` added to what it rings for."""
+	if not allowed_endpoint(endpoint):
+		frappe.throw(_("Kamra does not know this phone's alert service."))
+	if not _readable(p256dh, auth):
+		frappe.throw(_("This phone's alert keys could not be read."))
+	name = _name(endpoint)
+	if frappe.db.exists(DOCTYPE, name):
+		doc = frappe.get_doc(DOCTYPE, name)
+	else:
+		# the fields' defaults are for rows made before the kitchen had alerts
+		doc = frappe.new_doc(DOCTYPE).update({ROOMS: 0, KITCHEN: 0})
+	doc.update({"user": frappe.session.user, "endpoint": endpoint, "p256dh": p256dh, "auth_secret": auth})
+	if kind:
+		doc.set(kind, 1)
+	doc.save(ignore_permissions=True)
+	return doc
+
+
 @frappe.whitelist()
 @require_perm("Housekeeping Task", "do_housekeeping")
 def status(property: str) -> dict:
@@ -170,21 +211,40 @@ def status(property: str) -> dict:
 @frappe.whitelist(methods=["POST"])
 @require_perm("Housekeeping Task", "do_housekeeping")
 def subscribe(endpoint: str, p256dh: str, auth: str) -> dict:
-	"""This phone wants alerts, for whoever is signed in on it now."""
-	if not allowed_endpoint(endpoint):
-		frappe.throw(_("Kamra does not know this phone's alert service."))
-	if not _readable(p256dh, auth):
-		frappe.throw(_("This phone's alert keys could not be read."))
-	name = _name(endpoint)
-	doc = frappe.get_doc(DOCTYPE, name) if frappe.db.exists(DOCTYPE, name) else frappe.new_doc(DOCTYPE)
-	doc.update({"user": frappe.session.user, "endpoint": endpoint, "p256dh": p256dh, "auth_secret": auth})
-	doc.save(ignore_permissions=True)
+	"""This phone wants room check alerts, for whoever is signed in on it now."""
+	_save(endpoint, p256dh, auth, ROOMS)
+	return {"ok": True}
+
+
+@frappe.whitelist()
+@require_perm("POS Order", "take_orders")
+def kitchen_status(property: str) -> dict:
+	"""Whether this property alerts the kitchen, and the key to subscribe with."""
+	from kamra import kitchen_alerts
+	return {"enabled": kitchen_alerts.enabled(property), "key": public_key()}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("POS Order", "take_orders")
+def kitchen_subscribe(endpoint: str, p256dh: str, auth: str) -> dict:
+	"""This device wants new-order alerts, for whoever is signed in on it now."""
+	_save(endpoint, p256dh, auth, KITCHEN)
 	return {"ok": True}
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm("Housekeeping Task", "do_housekeeping")
+def keep(endpoint: str, p256dh: str, auth: str) -> dict:
+	"""A browser with alerts already on says who is signed in on it now, and
+	learns what it rings for. Turns nothing on."""
+	if not (frappe.has_permission("Housekeeping Task", "do_housekeeping")
+	        or frappe.has_permission("POS Order", "take_orders")):
+		frappe.throw(_("Not permitted"), frappe.PermissionError)
+	doc = _save(endpoint, p256dh, auth) if frappe.db.exists(DOCTYPE, _name(endpoint)) else None
+	return {"rooms": bool(doc and doc.for_rooms), "kitchen": bool(doc and doc.for_kitchen)}
+
+
+@frappe.whitelist(methods=["POST"])
 def unsubscribe(endpoint: str) -> dict:
-	"""This phone wants no more. Only your own."""
+	"""This browser wants no alerts at all any more. Only your own."""
 	frappe.db.delete(DOCTYPE, {"name": _name(endpoint), "user": frappe.session.user})
 	return {"ok": True}
