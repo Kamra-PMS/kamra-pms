@@ -149,7 +149,8 @@ class POSOrder(Document):
 				self, self.menu_total, base, charges.gst_rate, percent, charges.levy_taxable)
 			self.levy_amount = flt(total - base, pos_prices.TOTAL_DIGITS)
 		else:
-			self.levy_amount = round(base * percent / 100, 2)
+			from kamra.ledger import calc_digits
+			self.levy_amount = round(base * percent / 100, calc_digits(self.property))
 		return self.levy_amount
 
 	def stamp_cashier(self):

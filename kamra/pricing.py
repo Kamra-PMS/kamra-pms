@@ -315,6 +315,30 @@ def _resolve_days_set(days_of_week: str | None) -> set[str] | None:
 	return matched
 
 
+def expand_day_ranges(days_of_week: str | None) -> str | None:
+	"""Rewrite day ranges as day lists: "mon-fri" -> "mon, tue, wed, thu, fri",
+	"fri-mon" wraps through the weekend. Returns None when a token is
+	neither a known day name nor a range of two. Used to repair lists saved
+	before ranges were refused (#1024)."""
+	out = []
+	for raw in re.split(r"[,;/|]+", str(days_of_week or "")):
+		tok = " ".join(_strip_accents(raw).lower().split())
+		if not tok or tok in _ALL_DAYS_ALIASES or tok in _WEEKEND_ALIASES \
+				or tok in _WEEKDAY_GROUP_ALIASES or tok in _WEEKDAY_ALIASES:
+			out.append(raw.strip())
+			continue
+		# try each hyphen as the split, so "segunda-feira-sexta-feira" works
+		ends = next(((_WEEKDAY_ALIASES[a], _WEEKDAY_ALIASES[b])
+		             for i, ch in enumerate(tok) if ch == "-"
+		             for a, b in [(tok[:i].strip(), tok[i + 1:].strip())]
+		             if a in _WEEKDAY_ALIASES and b in _WEEKDAY_ALIASES), None)
+		if not ends:
+			return None
+		i, j = _CANONICAL_DAYS.index(ends[0]), _CANONICAL_DAYS.index(ends[1])
+		out += [_CANONICAL_DAYS[(i + k) % 7] for k in range((j - i) % 7 + 1)]
+	return ", ".join(t for t in out if t)
+
+
 def canonical_days_of_week(days_of_week: str | None) -> str:
 	"""Normalize a day-of-week selector (EN/ES/PT/shorthands) into canonical 'mon, tue' or '' (every day)."""
 	for raw in re.split(r"[,;/|]+", str(days_of_week or "")):
@@ -950,8 +974,10 @@ def meal_night_net(property: str, plan, adults, children,
 def levy_digits(property: str) -> int:
 	"""Decimals a posted levy line keeps: 6 only when the levy sits inside the
 	displayed price, where it has to add back to that price exactly. Otherwise
-	it is a charge on top of the price, in whole cents."""
-	return 6 if rates_include_levy(property) else 2
+	it is a charge on top of the price, in the decimals a calculation keeps for
+	the currency (kamra.ledger.calc_digits): cents, or thousandths for a dinar."""
+	from kamra.ledger import calc_digits
+	return 6 if rates_include_levy(property) else calc_digits(property)
 
 
 def room_net_rate(property: str, room_type_doc, displayed, over_cap=0, *,
