@@ -86,10 +86,11 @@ money goes in your till like any payment, and a **receipt** opens to
 print. It is a receipt, not a tax invoice.
 
 A guest comes in free (tick **Complimentary**) or on the folio at the
-session price. A customer's membership is used when it opens this
-facility: a plan for this facility before an every-facility plan, and
-the one ending soonest first. A plan with a visit limit stops covering
-once it is used up, and a frozen membership covers nothing.
+session price, with the tax on services added, as for laundry. A
+customer's membership is used when it opens this facility: a plan for
+this facility before an every-facility plan, and the one ending soonest
+first. A plan with a visit limit stops covering once it is used up, and
+a frozen membership covers nothing.
 
 **Inside now** lists who is in. Press **Check out** when they leave.
 
