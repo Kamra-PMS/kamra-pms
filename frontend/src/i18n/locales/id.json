@@ -8321,5 +8321,7 @@
   "This booking is billed to a company. Check who pays.": "Booking ini ditagihkan ke perusahaan. Periksa siapa yang membayar.",
   "The price, the bill and who pays stay the same.": "Harga, tagihan, dan siapa yang membayar tetap sama.",
   "The other room in this group keeps its own source.": "Kamar lain dalam grup ini tetap memakai sumbernya sendiri.",
-  "The other {n} rooms in this group keep their own source.": "{n} kamar lain dalam grup ini tetap memakai sumbernya masing-masing."
+  "The other {n} rooms in this group keep their own source.": "{n} kamar lain dalam grup ini tetap memakai sumbernya masing-masing.",
+  "This device rings for new orders.": "Perangkat ini berbunyi saat ada pesanan baru.",
+  "Get a ring on this device when a new order comes in.": "Buat perangkat ini berbunyi saat ada pesanan baru."
 }

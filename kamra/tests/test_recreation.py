@@ -232,6 +232,24 @@ class RecreationPhaseTwoTest(RecreationBase):
 		self.assertEqual(frappe.db.get_value("Recreation Booking", first["name"], "status"),
 		                 "Completed")
 
+	def test_a_visit_charged_to_a_room_carries_the_services_tax(self):
+		# Oman has no pack: the property's one flat rate (5%) is its services rate,
+		# as for laundry and a taxi
+		frappe.db.set_value("Property", PROP_A, {"country": "Oman", "gst_rate_low": 5})
+		frappe.clear_document_cache("Property", PROP_A)
+		room, massage, ana = self.spa()
+		recreation.check_in(self.gym.name, reservation=self.stay.name)
+		booked = recreation.book(room.name, f"{d(1)} 10:00:00", reservation=self.stay.name,
+		                         treatment=massage, therapist=ana)
+		recreation.arrive(booked["name"])
+		rows = frappe.get_all(
+			"Folio Charge", fields=["charge_type", "amount", "gst_rate", "gst_amount", "total"],
+			filters={"reservation": self.stay.name, "charge_type": ["in", ["Misc", "Spa"]]},
+			order_by="charge_type")
+		self.assertEqual([(r.charge_type, r.amount, r.gst_rate, r.gst_amount, r.total)
+		                  for r in rows],
+		                 [("Misc", 200, 5, 10, 210), ("Spa", 1500, 5, 75, 1575)])
+
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
 			"doctype": "Recreation Facility", "property": PROP_A,
