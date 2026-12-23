@@ -201,7 +201,7 @@ def _unbilled_stay_money(res) -> tuple[float, float] | None:
 	after = _checkout_projection([res.name]).get(res.name)
 	if not after:
 		return None
-	held = flt(deposit_state(res).get("held"))
+	held = flt(sum(p["amount"] for p in deposit_state(res)["held_on"] if p["own"]))
 	return flt(after.paid) - held, max(0.0, flt(flt(after.due) + held, 6))
 
 
@@ -959,6 +959,7 @@ def bill_room_to_ota_account(reservation: str, company: str | None = None, creat
 			  "the room to it later with Change company on the bill.").format(
 				name, " ".join(blocked.reasons)),
 			CreditBlocked, title=_("Company credit"))
+	frappe.db.set_value("Corporate Account", company, "travel_agent", 1)
 	res.reload()
 	record_step(res, "billing_check", "done", payer="Company",
 	            note=_("Room billed to {0}").format(name))

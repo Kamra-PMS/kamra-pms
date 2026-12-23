@@ -1,5 +1,5 @@
 """Guest inbox (#537) parts that need no tables: the Channex wire format
-(faked at requests.request) and the draft rules."""
+(faked at webhooks.safe_request) and the draft rules."""
 
 import unittest
 from unittest.mock import patch
@@ -25,18 +25,18 @@ class GuestInboxRulesTest(unittest.TestCase):
 	def test_reviews_are_read_for_this_property_only(self):
 		self.api.reviews = [{"id": "rv-1", "ota": "AirBNB", "ota_reservation_id": "REF-1", "overall_score": 8,
 		                     "content": "Lovely", "guest_name": "Ana", "is_replied": True, "reply": "Thanks"}]
-		with patch("requests.request", self.api):
+		with patch("kamra.webhooks.safe_request", self.api):
 			out = channex.fetch_reviews(self.conn)
 		self.assertEqual(out, [{"external_id": "rv-1", "source": "AirBNB", "score": 8, "content": "Lovely",
 		                        "guest_name": "Ana", "received_at": None, "reply": "Thanks", "replied": True,
 		                        "ota_reservation_id": "REF-1", "booking_id": "bk-1"}])
 		self.conn.external_property_id = "someone-else"
-		with patch("requests.request", self.api):
+		with patch("kamra.webhooks.safe_request", self.api):
 			self.assertEqual(channex.fetch_reviews(self.conn), [])
 
 	def test_reply_and_message_bodies(self):
 		self.api.messages["th-1"] = []
-		with patch("requests.request", self.api):
+		with patch("kamra.webhooks.safe_request", self.api):
 			channex.reply_review(self.conn, "rv-1", "Thank you")
 			sent = channex.send_message(self.conn, "Hello", thread_id="th-1")
 			self.assertEqual(channex.booking_reference(self.conn, "bk-1"), "REF-1")
@@ -46,7 +46,7 @@ class GuestInboxRulesTest(unittest.TestCase):
 
 	def test_known_threads_are_not_read_again(self):
 		self.api.messages["th-1"] = [{"id": "m-1", "message": "Hi", "sender": "guest"}]
-		with patch("requests.request", self.api):
+		with patch("kamra.webhooks.safe_request", self.api):
 			self.assertEqual(len(channex.fetch_messages(self.conn)), 1)
 			self.assertEqual(channex.fetch_messages(self.conn, {"th-1": 1}), [])
 

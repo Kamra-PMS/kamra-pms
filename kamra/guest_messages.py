@@ -263,11 +263,12 @@ def invoice_html(folio: str) -> str:
 	"""A closed bill as a page to attach: lines, payments and the total."""
 	from kamra.credit import _symbol
 	from kamra.custom_reports import _page_html, _table_html
+	from kamra.localization import amount_text
 	f = frappe.get_doc("Folio", folio)
 	sym = _symbol(f.property)
 
 	def money(v):
-		return f"{sym}{float(v or 0):,.2f}"
+		return f"{sym}{amount_text(f.property, v)}"
 	lines = {"columns": [{"id": i, "label": label} for i, label in (
 		("date", "Date"), ("description", "Description"), ("amount", "Amount"),
 		("tax", "Tax"), ("total", "Total"))],

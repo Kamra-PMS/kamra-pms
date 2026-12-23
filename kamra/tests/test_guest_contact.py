@@ -155,6 +155,24 @@ class TestGuestContact(AuditTestCase):
 		body = _api(DESK, "frappe.client.get", doctype="Guest", name=self.guest).get_data(as_text=True)
 		self.assertIn(PHONE, body)
 
+	def test_alias_filter_and_print_are_refused(self):
+		# `phone as p` comes back under a key the mask can't read, a filter
+		# answers digit by digit, and a print view is HTML: all refused
+		for kwargs in ({"fields": json.dumps(["name", "phone as p", "email as e"])},
+		               {"fields": json.dumps(["name"]),
+		                "filters": json.dumps([["phone", "like", "+9198%"]])}):
+			r = _api(MASKED, "frappe.desk.reportview.get", doctype="Guest", **kwargs)
+			self.assertEqual(r.status_code, 403, kwargs)
+			self.assertNotIn(PHONE, r.get_data(as_text=True))
+		r = _api(MASKED, "frappe.www.printview.get_html_and_style", doc="Guest", name=self.guest)
+		self.assertEqual(r.status_code, 403)
+		self.assertNotIn(PHONE.replace(" ", ""), r.get_data(as_text=True).replace(" ", ""))
+		# a role that sees contact keeps every one of these
+		r = _api(DESK, "frappe.desk.reportview.get", doctype="Guest",
+		         fields=json.dumps(["name", "phone as p"]), filters=json.dumps({"name": self.guest}))
+		self.assertEqual(r.status_code, 200)
+		self.assertIn(PHONE, r.get_data(as_text=True))
+
 	def test_kamra_endpoint_and_mcp_are_masked(self):
 		body = _api(MASKED, "kamra.api.reservation_detail", reservation=self.res).get_data(as_text=True)
 		self.assertIn("Asha", body)

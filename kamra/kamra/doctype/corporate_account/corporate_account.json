@@ -20,6 +20,7 @@
   "negotiated_rate_plan",
   "column_break_b",
   "credit_allowed",
+  "travel_agent",
   "disabled",
   "sb_billing_rules",
   "billing_rules"
@@ -102,6 +103,13 @@
   },
   {
    "default": "0",
+   "description": "An OTA or travel agency: what it owes is money the guest already paid it, still to be paid out to the hotel",
+   "fieldname": "travel_agent",
+   "fieldtype": "Check",
+   "label": "OTA or travel agency"
+  },
+  {
+   "default": "0",
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
@@ -122,7 +130,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-12 12:00:00.000000",
+ "modified": "2026-12-17 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Corporate Account",

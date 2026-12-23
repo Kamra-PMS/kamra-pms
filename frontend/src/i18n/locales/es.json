@@ -7963,5 +7963,15 @@
   "Membership ending: WhatsApp": "Fin de membresía: WhatsApp",
   "Send it this far ahead": "Enviarlo con esta antelación",
   "Membership ending: subject": "Fin de membresía: asunto",
-  "Membership ending: text": "Fin de membresía: texto"
+  "Membership ending: text": "Fin de membresía: texto",
+  "Room charge not verified": "Cargo a la habitación no verificado",
+  "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "El huésped solo dio un número de habitación y un apellido, no su enlace de estancia. Llame a la habitación para confirmar el pedido antes de cargarlo a la habitación.",
+  "Room charge needs the guest's stay link": "El cargo a la habitación requiere el enlace de estancia del huésped",
+  "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "Desactivado: un huésped también puede pedir a su habitación con el número de habitación y el apellido. El TPV marca esos pedidos como no verificados, para que el personal llame a la habitación antes de cargarlos. Activado: los pedidos a la habitación solo llegan desde el enlace de estancia del huésped.",
+  "To order to your room, open this menu from your stay page, or ask the staff.": "Para pedir a su habitación, abra este menú desde su página de estancia o pregunte al personal.",
+  "Small-group days": "Días para grupos pequeños",
+  "Days of week": "Días de la semana",
+  "Leave unchecked for every day": "Dejar sin marcar para todos los días",
+  "Leave unchecked for every day. Add another restriction for other days": "Dejar sin marcar para todos los días. Agregue otra restricción para otros días",
+  "Leave unchecked for every day. Lets a weekend floor sit above the midweek one": "Dejar sin marcar para todos los días. Permite fijar un mínimo más alto los fines de semana"
 }

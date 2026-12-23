@@ -64,6 +64,8 @@ segundos.
 - **Huéspedes alojados** muestra a todos los que se alojan, su saldo y cuándo
   se van. Pulse una fila para ver la ficha de registro.
 
+![Los recuadros Nuevas reservas, Cancelaciones y No presentados de la pantalla Hoy](/img/front-desk/today-booking-tiles.png)
+
 ![La lista de llegadas: cada huésped con etiquetas de origen y pago, la habitación, las noches y el número de personas, los accesos directos a la ficha de registro y al enlace de registro, y un botón Registrar entrada](/img/front-desk/arrivals.png)
 
 ## Ver a todos los huéspedes alojados

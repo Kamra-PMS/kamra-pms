@@ -8,6 +8,8 @@ import { cardArgs, cardProblem } from "./cardNetwork"
 export type PayLine = {
   id: string; mode: string; amount: string; reference: string; key: string
   network?: string; last4?: string
+  // a card issued overseas: the server adds the property's card surcharge
+  overseas?: boolean
 }
 
 export const SPLIT_EPS = 0.009
@@ -54,6 +56,7 @@ export type PaymentRow = {
   idempotency_key: string
   card_network?: string
   card_last4?: string
+  overseas_card?: 1
 }
 
 // Share the lines across the folios that owe, in order, splitting a line where
@@ -72,6 +75,7 @@ export function allocate(lines: PayLine[], owed: { folio: string; amount: number
           folio: need[f].folio, mode: line.mode, amount: take, kind: "Payment",
           reference: line.reference.trim() || undefined,
           ...cardArgs(line.mode, line.network, line.last4),
+          ...(line.overseas && line.mode === "Card" ? { overseas_card: 1 as const } : {}),
           idempotency_key: `${line.key}:${need[f].folio}`,
         })
       }

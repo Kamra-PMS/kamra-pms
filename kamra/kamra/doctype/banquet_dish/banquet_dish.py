@@ -5,4 +5,7 @@ from frappe.model.document import Document
 
 
 class BanquetDish(Document):
-	pass
+	def validate(self):
+		# the recipe costs the dish from these ingredients: this property's only
+		from kamra.inventory import check_recipe
+		check_recipe(self)

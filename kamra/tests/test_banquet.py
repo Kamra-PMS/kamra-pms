@@ -5,6 +5,7 @@ tests for this module alone - one behaviour per test, named for the rule
 it defends, so a failure says what broke rather than that something did.
 """
 
+import re
 from unittest.mock import patch
 
 import frappe
@@ -448,6 +449,18 @@ class TestIssuingTheIndent(BanquetTestCase):
 		self.assertEqual(
 			[(m.reason, m.qty_change, m.balance_after, m.reference_doctype) for m in moves],
 			[("Consumed", -40, 10, "Venue Booking")])
+
+	def test_named_rows_take_no_ingredient_of_another_property(self):
+		other = "UT Indent Other Hotel"
+		if not frappe.db.exists("Property", other):
+			frappe.get_doc({"doctype": "Property", "property_name": other}).insert(
+				ignore_permissions=True)
+		theirs = frappe.get_doc({
+			"doctype": "Ingredient", "property": other, "ingredient_name": "UT Their Saffron",
+			"uom": "g", "cost_per_unit": 5000}).insert(ignore_permissions=True).name
+		with self.assertRaisesRegex(frappe.ValidationError, "another property"):
+			bq.issue_indent(self.fn, self.store, [{"ingredient": theirs, "qty": 1}])
+		self.assertEqual(self.taken(), [])
 
 	def test_a_second_issue_takes_nothing(self):
 		bq.issue_indent(self.fn, self.store)
@@ -1440,6 +1453,158 @@ class TestDocumentCompliance(BanquetTestCase):
 			bq.generate_invoice(fn)
 
 
+class TestPrintedTotals(BanquetTestCase):
+	"""What is printed or emailed adds up to the total it states. The service
+	charge sits on the function, not on any line, so it and its tax have to be
+	carried into the documents by name."""
+
+	HALL = ("Venue Rental", 1, 5000000, 10)
+	FOOD = ("Menu", 100, 150000, 10)
+
+	def _function(self, *lines, service=10, discount=0):
+		"""A function holding exactly these (type, qty, rate, tax %, extra) lines."""
+		fn = enquiry(self.f, customer_email="guest@example.com")
+		doc = self.sheet(fn)
+		doc.items = []
+		for n, (item_type, qty, rate, gst, *extra) in enumerate(lines):
+			doc.append("items", {
+				"item_type": item_type, "item_name": f"{item_type} {n}",
+				"qty": qty, "uom": "Unit", "rate": rate, "gst_rate": gst,
+				"chargeable": 1, **(extra[0] if extra else {})})
+		doc.service_charge_percent = service
+		doc.discount_amount = discount
+		doc.save(ignore_permissions=True)
+		return fn
+
+	def _assert_adds_up(self, doc, digits=2):
+		t = doc["totals"]
+		step = 10 ** -digits / 2
+		# line amounts + service charge = taxable; taxable + tax = total
+		self.assertAlmostEqual(
+			sum(l["net_amount"] for l in doc["lines"]) + t["service_charge"],
+			t["taxable"], delta=step)
+		self.assertAlmostEqual(t["taxable"] + t["tax"], t["grand_total"], delta=step)
+		for rows, tax_key in ((t["tax_summary"], "tax"), (doc["tax_breakup"], "total_tax")):
+			self.assertAlmostEqual(sum(r["taxable"] for r in rows), t["taxable"], delta=step)
+			self.assertAlmostEqual(sum(r[tax_key] for r in rows), t["tax"], delta=step)
+		for r in doc["tax_breakup"]:
+			self.assertAlmostEqual(
+				sum(p["amount"] for p in r["parts"]), r["total_tax"], delta=step)
+
+	def test_the_service_charge_and_its_tax_are_on_the_paper(self):
+		fn = self._function(self.HALL, self.FOOD)
+		for kind in ("quote", "contract", "invoice"):
+			with self.subTest(kind=kind):
+				if kind == "invoice":
+					bq.set_status(fn, "Confirmed")
+				doc = bq.banquet_document(fn, kind)
+				t = doc["totals"]
+				self.assertEqual((t["service_charge"], t["service_charge_percent"]),
+				                 (1500000, 10))
+				self.assertEqual(t["tax_summary"],
+				                 [{"gst_rate": 10, "taxable": 21500000, "tax": 2150000}])
+				self.assertEqual(
+					[(r["rate"], r["taxable"], r["total_tax"]) for r in doc["tax_breakup"]],
+					[(10, 21500000, 2150000)])
+				self.assertEqual(t["grand_total"], 23650000)
+				self._assert_adds_up(doc)
+
+	def test_the_service_charge_is_taxed_at_the_food_rate_not_the_av_rate(self):
+		fn = self._function(("Menu", 100, 1000, 5), ("Audio Visual", 1, 40000, 18))
+		doc = bq.banquet_document(fn, "quote")
+		self.assertEqual(
+			[(r["rate"], r["taxable"]) for r in doc["tax_breakup"]],
+			[(5, 110000), (18, 40000)])
+		self._assert_adds_up(doc)
+
+	def test_no_service_charge_leaves_the_tax_as_the_lines_state_it(self):
+		# nothing set, and a percentage with no food or staff to charge it on
+		for lines, service in (((self.HALL, self.FOOD), 0), ((self.HALL,), 10)):
+			with self.subTest(service=service):
+				doc = bq.banquet_document(
+					self._function(*lines, service=service), "quote")
+				self.assertEqual(doc["totals"]["service_charge"], 0)
+				self.assertEqual(
+					doc["totals"]["tax_summary"][0]["taxable"],
+					sum(l["net_amount"] for l in doc["lines"]))
+				self._assert_adds_up(doc)
+
+	def test_it_adds_up_with_a_discount_and_tax_inclusive_lines_in_any_currency(self):
+		cases = {
+			# currency: (decimals, hall, plate, discount)
+			"IDR": (0, 5500000, 165000, 500000),
+			"INR": (2, 55000.50, 1155.75, 2500.25),
+			"KWD": (3, 550.125, 11.555, 25.005),
+		}
+		before = frappe.db.get_value("Property", PROPERTY, "currency")
+		self.addCleanup(frappe.clear_document_cache, "Property", PROPERTY)
+		self.addCleanup(frappe.db.set_value, "Property", PROPERTY, "currency", before)
+		for currency, (digits, hall, plate, discount) in cases.items():
+			for inclusive in (0, 1):
+				with self.subTest(currency=currency, inclusive=inclusive):
+					frappe.db.set_value("Property", PROPERTY, "currency", currency)
+					frappe.clear_document_cache("Property", PROPERTY)
+					fn = self._function(
+						("Venue Rental", 1, hall, 18),
+						("Menu", 100, plate, 5, {"rates_include_tax": inclusive}),
+						discount=discount)
+					doc = bq.banquet_document(fn, "quote")
+					self.assertGreater(doc["totals"]["service_charge"], 0)
+					self._assert_adds_up(doc, digits)
+
+	def test_an_exempt_function_still_states_its_service_charge(self):
+		fn = self._function(("Menu", 100, 1000, 0, {"tax_exempt": 1}))
+		doc = bq.banquet_document(fn, "quote")
+		self.assertEqual(
+			(doc["totals"]["service_charge"], doc["totals"]["tax"]), (10000, 0))
+		self.assertEqual([(r["rate"], r["taxable"]) for r in doc["tax_breakup"]],
+		                 [(0, 110000)])
+		self._assert_adds_up(doc)
+
+	# ── the emailed quotation ────────────────────────────────────────────
+
+	def _emailed(self, fn):
+		"""(label -> amount) of the rows under the lines in the quote's email."""
+		from kamra import banquet_ops as ops
+
+		bq.generate_quote(fn)
+		with patch("frappe.utils.pdf.get_pdf", return_value=b"%PDF-1.4"), \
+				patch("frappe.sendmail") as mail:
+			ops.send_quotation(fn, channels=["email"])
+		return dict(re.findall(
+			r"<tr[^>]*><td colspan='2'>([^<]*)</td><td[^>]*>([^<]*)</td></tr>",
+			mail.call_args.kwargs["message"]))
+
+	def test_the_emailed_quote_shows_what_stands_between_lines_and_total(self):
+		def money(value):
+			return frappe.format_value(float(value), "Currency")
+
+		rows = self._emailed(self._function(self.HALL, self.FOOD, discount=2000000))
+		self.assertEqual(rows, {
+			"Subtotal": money(20000000),
+			"Discount": money(-2000000),
+			"Service charge (10%)": money(1350000),
+			"Taxable": money(19350000),
+			"GST @ 10%": money(1935000),
+		})
+
+	def test_a_zero_rate_line_beside_taxed_ones_adds_no_row_of_nothing(self):
+		"""An exempt line has its own 0% bucket on the invoice's tax table, where
+		its taxable amount belongs, but a "GST @ 0%" row of 0.00 under the lines
+		of the quote says nothing."""
+		fn = self._function(self.HALL, ("Menu", 100, 150000, 0, {"tax_exempt": 1}), service=0)
+		doc = bq.banquet_document(fn, "quote")
+		self.assertEqual({s["gst_rate"] for s in doc["totals"]["tax_summary"]}, {0, 10})
+		rows = self._emailed(fn)
+		self.assertIn("GST @ 10%", rows)
+		self.assertNotIn("GST @ 0%", rows)
+		self.assertEqual(rows["Taxable"], frappe.format_value(float(doc["totals"]["taxable"]), "Currency"))
+
+	def test_an_emailed_quote_with_nothing_to_add_is_left_as_it_was(self):
+		fn = self._function(("Menu", 100, 1000, 0, {"tax_exempt": 1}), service=0)
+		self.assertEqual(self._emailed(fn), {})
+
+
 class TestModuleGate(BanquetTestCase):
 	"""A property runs only the parts of Kamra it bought - but two of them
 	can't be given up, or the site becomes unadministrable."""
@@ -1531,6 +1696,14 @@ class TestPostToTheBill(BanquetTestCase):
 					   WHERE folio = %s AND ledger = 'Guest'""", folio)[0][0]
 				self.assertAlmostEqual(ledger, self._bill(folio).balance, places=2)
 
+	def test_an_invoiced_function_is_not_billed_again_on_a_folio(self):
+		fn = self._sold()
+		bq.generate_invoice(fn)
+		folio = self._folio(fn)
+		with self.assertRaises(frappe.ValidationError):
+			bq.post_to_folio(fn, folio)
+		self.assertFalse(self.sheet(fn).posted_to_folio)
+
 	def test_the_bill_keeps_the_functions_own_tax_rates(self):
 		fn = self._sold()
 		line = next(r for r in self.sheet(fn).items if r.item_type == "Menu")
@@ -1564,6 +1737,19 @@ class TestPostToTheBill(BanquetTestCase):
 		bq.record_receipt(fn, 9000, mode="Cash", kind="Security Deposit")
 		self._assert_agrees(fn, folio)
 		self.assertEqual(self._bill(folio).payments_total, 35000)
+
+	def test_money_moved_off_the_bill_is_not_copied_again(self):
+		from kamra import payment_moves
+
+		fn = self._sold()
+		folio, other = self._folio(fn), self._folio(fn)
+		bq.record_receipt(fn, 40000, mode="UPI")
+		bq.post_to_folio(fn, folio)
+		src, dst = self._bill(folio), self._bill(other)
+		payment_moves.move(src, dst, list(src.payments))
+		bq.record_receipt(fn, 5000, mode="UPI")
+		self.assertEqual(self._bill(folio).payments_total, 5000)
+		self.assertEqual(self._bill(other).payments_total, 40000)
 
 	def test_a_returned_deposit_does_not_undo_the_advance(self):
 		fn = self._sold()
@@ -1880,3 +2066,82 @@ class TestSignedContract(BanquetTestCase):
 	def test_a_contract_cannot_be_signed_tomorrow(self):
 		with self.assertRaises(frappe.ValidationError):
 			bq.record_contract(enquiry(self.f), signed_on=add_days(nowdate(), 1))
+
+
+# ══ recipes keep to their own property's ingredients ═════════════════════
+
+class TestForeignIngredients(BanquetTestCase):
+	"""A new line can't use another property's ingredient; a line saved before
+	that rule existed doesn't stop the dish from saving, and the v48 patch
+	moves it to the same-named ingredient at home."""
+
+	def setUp(self):
+		super().setUp()
+		self.other = "UT Recipe Other Hotel"
+		if not frappe.db.exists("Property", self.other):
+			frappe.get_doc({"doctype": "Property", "property_name": self.other}).insert(
+				ignore_permissions=True)
+		self.tag = frappe.generate_hash(length=6)
+
+	def ingredient(self, prop, name):
+		return frappe.get_doc({"doctype": "Ingredient", "property": prop, "ingredient_name": name,
+		                       "uom": "g", "cost_per_unit": 10}).insert(ignore_permissions=True).name
+
+	def old_dish(self, *foreign):
+		"""A dish saved before the rule, its lines at another property's ingredients."""
+		name = bq.save_dish(PROPERTY, f"UT Old Dish {self.tag}",
+		                    recipe=[{"ingredient": self.f["onion"], "qty": 1}] * len(foreign))["name"]
+		rows = frappe.get_all("Menu Item Ingredient", pluck="name", order_by="idx",
+		                      filters={"parent": name, "parenttype": "Banquet Dish"})
+		for row, ing in zip(rows, foreign, strict=True):
+			frappe.db.set_value("Menu Item Ingredient", row, "ingredient", ing)
+		return name
+
+	def test_an_old_dish_with_a_foreign_line_still_saves_and_recosts(self):
+		dish = self.old_dish(self.ingredient(self.other, f"UT Their Salt {self.tag}"))
+		doc = frappe.get_doc("Banquet Dish", dish)
+		doc.description = "edited elsewhere"
+		doc.save(ignore_permissions=True)
+		frappe.db.set_value("Banquet Dish", dish, "cost_per_portion", 0)
+		self.assertTrue(bq.recost_dishes(PROPERTY)["ok"])
+		self.assertTrue(frappe.db.get_value("Banquet Dish", dish, "cost_per_portion"))
+
+	def test_a_new_foreign_line_is_refused(self):
+		theirs = self.ingredient(self.other, f"UT Their Salt {self.tag}")
+		dish = self.old_dish(self.ingredient(self.other, f"UT Their Pepper {self.tag}"))
+		doc = frappe.get_doc("Banquet Dish", dish)
+		doc.append("recipe", {"ingredient": theirs, "qty": 1})
+		with self.assertRaisesRegex(frappe.ValidationError, "another property"):
+			doc.save(ignore_permissions=True)
+		doc.reload()
+		doc.recipe[0].ingredient = theirs  # an old line switched to another foreign one
+		with self.assertRaisesRegex(frappe.ValidationError, "another property"):
+			doc.save(ignore_permissions=True)
+		# the endpoint is strict for every line it is sent, old ones too
+		with self.assertRaisesRegex(frappe.ValidationError, "another property"):
+			bq.save_dish(PROPERTY, "UT Edited", name=dish,
+			             recipe=[{"ingredient": doc.recipe[0].ingredient, "qty": 1}])
+
+	def test_the_patch_moves_a_same_named_line_and_lists_the_rest(self):
+		from kamra.patches.v48.remap_foreign_recipe_ingredients import execute
+		ours = self.ingredient(PROPERTY, f"UT Basil {self.tag}")
+		twin = self.ingredient(self.other, f"  ut BASIL {self.tag} ")
+		lone = self.ingredient(self.other, f"UT Saffron {self.tag}")
+		dish = self.old_dish(twin, lone)
+		execute()
+		execute()  # twice is harmless
+		self.assertEqual(frappe.get_all("Menu Item Ingredient", pluck="ingredient", order_by="idx",
+		                                filters={"parent": dish, "parenttype": "Banquet Dish"}),
+		                 [ours, lone])
+		log = frappe.get_last_doc("Error Log", filters={"method": ["like", "Recipe lines using another%"]})
+		self.assertIn(f"Banquet Dish {dish} ({PROPERTY}): {lone}", log.error)
+		self.assertNotIn(twin, log.error)
+
+	def test_the_patch_recosts_a_dish_whose_line_moved(self):
+		from kamra.patches.v48.remap_foreign_recipe_ingredients import execute
+		ours = self.ingredient(PROPERTY, f"UT Thyme {self.tag}")
+		frappe.db.set_value("Ingredient", ours, "cost_per_unit", 37)
+		dish = self.old_dish(self.ingredient(self.other, f"UT Thyme {self.tag}"))
+		frappe.db.set_value("Banquet Dish", dish, "cost_per_portion", 10)  # priced off theirs
+		execute()
+		self.assertEqual(frappe.db.get_value("Banquet Dish", dish, "cost_per_portion"), 37)

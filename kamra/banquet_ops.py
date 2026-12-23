@@ -204,6 +204,35 @@ def on_function_confirmed(doc) -> dict:
 	return {"tasks_created": len(tasks), "task_names": tasks, "deposit_rules": rules}
 
 
+def _quote_total_rows(payload: dict) -> str:
+	"""The rows between the quote's lines and its total, as on the printed
+	quotation. Empty when the lines already are the total."""
+	t = payload.get("totals") or {}
+	discount, service, tax = (float(t.get(key) or 0)
+	                          for key in ("discount", "service_charge", "tax"))
+	if not (discount or service or tax):
+		return ""
+	rows = [("Subtotal", t.get("subtotal"))]
+	if discount:
+		rows.append(("Discount", -discount))
+	if service:
+		pct = float(t.get("service_charge_percent") or 0)
+		rows.append((f"Service charge ({pct:g}%)", service))
+	if tax:
+		label = (payload.get("header") or {}).get("tax_label") or "Tax"
+		rows.append(("Taxable", t.get("taxable")))
+		# a rate that charged nothing (an exempt line beside taxed ones) is a row of 0.00
+		rows += [(f"{label} @ {s['gst_rate']:g}%", s["tax"])
+		         for s in t.get("tax_summary") or [] if float(s.get("tax") or 0)]
+	rule = " style='border-top:1px solid #d4d4d8'"  # sets them off from the lines
+	return "".join(
+		f"<tr{rule if name == 'Subtotal' else ''}>"
+		f"<td colspan='2'>{frappe.utils.escape_html(name)}</td>"
+		f"<td style='text-align:right'>"
+		f"{frappe.format_value(float(value or 0), 'Currency')}</td></tr>"
+		for name, value in rows)
+
+
 def _quote_html(doc, payload: dict) -> str:
 	"""Simple HTML body for the quotation email."""
 	prop = payload.get("property") or {}
@@ -236,7 +265,7 @@ def _quote_html(doc, payload: dict) -> str:
 	      <th>Item</th><th style="text-align:right">Qty</th>
 	      <th style="text-align:right">Amount</th>
 	    </tr></thead>
-	    <tbody>{rows}</tbody>
+	    <tbody>{rows}{_quote_total_rows(payload)}</tbody>
 	  </table>
 	  <p><strong>Total:
 	     {frappe.format_value(float(doc.grand_total or 0), 'Currency')}</strong>
@@ -742,9 +771,10 @@ def send_payment_link(function: str, term: str, channels: str | list | None = No
 			sent.append("whatsapp")
 		except Exception:
 			frappe.log_error(title="Banquet: payment link WhatsApp failed")
+	from kamra.localization import amount_text
 	log_action("banquet_payment_link", "Venue Booking", doc.name, doc.property,
 	           minutes_saved=4, rationale=f"{row.milestone} link {link['currency']} "
-	                                       f"{link['amount']:,.2f} sent via {', '.join(sent) or 'none'}")
+	                                       f"{amount_text(doc.property, link['amount'])} sent via {', '.join(sent) or 'none'}")
 	return {**link, "sent": sent}
 
 
@@ -770,9 +800,10 @@ def settle_term_link(ref: str, link_id: str, amount: float) -> bool:
 	doc.save(ignore_permissions=True)
 	from kamra.banquet import copy_to_bill
 	copy_to_bill(doc, ignore_permissions=True)
+	from kamra.localization import amount_text
 	log_action("banquet_receipt", "Venue Booking", doc.name, doc.property,
 	           agent_name="Payments", channel="API",
-	           rationale=f"{amount:,.2f} received by payment link for {doc.customer_name}")
+	           rationale=f"{amount_text(doc.property, amount)} received by payment link for {doc.customer_name}")
 	return True
 
 

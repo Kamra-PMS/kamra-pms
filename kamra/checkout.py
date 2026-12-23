@@ -114,13 +114,17 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 	                they are now, not as this request first read them, and
 	                hold those rows until it ends. For check_out, which would
 	                otherwise miss a room leaving at the same moment."""
-	from kamra.ledger import company_payer_of, round_cents, settle_tolerance
+	from kamra.ledger import calc_digits, company_payer_of, round_to, settle_tolerance
 
 	res = frappe.db.get_value(
 		"Reservation", reservation, ["property", "status", "group_booking"],
 		as_dict=True)
 	if not res or not res.group_booking or res.status != "Checked In":
 		return None
+	if for_update:
+		# the property before any stay's row, as every booking save (#985)
+		from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
+		lock_property_for_inventory(res.property)
 	# a locking read goes one row at a time, by name: nothing indexes
 	# group_booking, so locking on it would hold every stay and every bill
 	for other in frappe.get_all("Reservation", filters={
@@ -133,6 +137,7 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 		"Group Booking", res.group_booking,
 		["group_name", "master_reservation", "company"], as_dict=True)
 	eps = max(EPS, settle_tolerance(res.property))
+	digits = calc_digits(res.property)
 	owed = 0.0
 	to_city_ledger: list[tuple[str, str, float]] = []
 	folios = []
@@ -147,7 +152,7 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 			f.update(frappe.db.get_value(
 				"Folio", f.name, ["balance", "status", "invoice_number"],
 				as_dict=True, for_update=True))
-		balance = round_cents(f.balance)
+		balance = round_to(f.balance, digits)
 		if balance <= eps:
 			continue
 		payer = company_payer_of(f)
@@ -159,7 +164,7 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 	if not folios:
 		return None
 	return {"group_booking": res.group_booking, "group_name": group.group_name,
-	        "owed": round_cents(owed), "to_city_ledger": to_city_ledger,
+	        "owed": round_to(owed, digits), "to_city_ledger": to_city_ledger,
 	        "folios": folios, "can_override": can_release_unpaid_group() if owed else False}
 
 
@@ -450,6 +455,11 @@ def _late_checkout(res, prop, folio_rows) -> dict | None:
 	        "tax_rate": flt(room_rate[0].gst_rate) if room_rate else 0.0}
 
 
+def _room_check(res) -> dict | None:
+	from kamra.room_assets import pending_room_check
+	return pending_room_check(res)
+
+
 def checkout_context(reservation: str) -> dict:
 	"""checkout_context below, tried a second time when another request
 	deadlocked it (the database then drops the whole transaction, savepoint
@@ -626,6 +636,8 @@ def _checkout_context(reservation: str) -> dict:
 	refunds: list[dict] = []
 	held = flt(deposit.get("held"))
 	dep_folio = deposit.get("folio")
+	places = deposit.get("held_on") or []
+	own_held = {p["folio"]: p["amount"] for p in places if p["own"]}
 	for f in own:
 		if f["side"] != "guest":
 			continue
@@ -645,8 +657,8 @@ def _checkout_context(reservation: str) -> dict:
 						symbol, due, f["folio"], f["invoice_number"] or "", digits=digits)})
 				continue
 			from_deposit = 0.0
-			if f["folio"] == dep_folio and held > EPS:
-				from_deposit = round(min(held, due), digits)
+			if own_held.get(f["folio"], 0) > EPS:
+				from_deposit = round(min(own_held[f["folio"]], due), digits)
 				refunds.append({
 					"kind": "deposit", "folio": f["folio"],
 					"folio_type": f["folio_type"], "amount": from_deposit,
@@ -681,6 +693,22 @@ def _checkout_context(reservation: str) -> dict:
 			collect.append({"folio": g["name"], "folio_type": "Group",
 			                "amount": g["balance"], "invoiced": g["status"] == "Closed",
 			                "group_bill": True})
+
+	# held on a bill that isn't the stay's own: it paid nothing there, so it
+	# is refunded or kept for damage before the guest leaves
+	for p in places:
+		if p["own"] or not in_house:
+			continue
+		refunds.append({
+			"kind": "deposit", "folio": p["folio"], "folio_type": p["folio_type"],
+			"amount": p["amount"], "source": "security_deposit",
+			"mode": _deposit_mode(p["folio"], modes) or _fallback_mode(modes)})
+		blockers.append({
+			"code": "deposit_held", "step": "settle", "folio": p["folio"],
+			"amount": p["amount"],
+			"message": _("{0} of the security deposit is still held on {1}. Refund it, "
+			             "or keep it for damage, before check-out.")
+			.format(group_bill_text(res.property, p["amount"]), p["folio"])})
 
 	if held > EPS and in_house and not any(r["kind"] == "deposit" for r in refunds):
 		notices.append({
@@ -810,6 +838,7 @@ def _checkout_context(reservation: str) -> dict:
 			"vip": frappe.db.get_value("Guest", res.guest, "vip") if res.guest else 0,
 		},
 		"room": room,
+		"room_check": _room_check(res),
 		"currency_symbol": symbol,
 		"payment_modes": modes,
 		"pin_required": needs_pin,
@@ -853,7 +882,7 @@ def _checkout_context(reservation: str) -> dict:
 		"group_bill": ({"group_booking": group["group_booking"],
 		                "group_name": group["group_name"], "owed": group_owed,
 		                "to_city_ledger": round(sum(
-			                b for _f, _c, b in group["to_city_ledger"]), 2),
+			                b for _f, _c, b in group["to_city_ledger"]), digits),
 		                "folios": [g["name"] for g in group["folios"]],
 		                "can_override": group["can_override"]}
 		               if group else None),
@@ -955,7 +984,10 @@ def apply_early_departure(reservation: str, reason: str,
 	report. `fee` other than the property's policy is Finance's or a Hotel
 	Admin's call (kamra.credit.can_override), never an agent's."""
 	# locked: two clicks at once must not shorten and charge twice; the
-	# second waits, then finds the stay already shortened and stops
+	# second waits, then finds the stay already shortened and stops. The
+	# property first, in the order every booking save takes them (#985)
+	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
+	lock_property_for_inventory(frappe.db.get_value("Reservation", reservation, "property"))
 	res = frappe.get_doc("Reservation", reservation, for_update=True)
 	plan = early_departure_plan(res)
 	if not plan:

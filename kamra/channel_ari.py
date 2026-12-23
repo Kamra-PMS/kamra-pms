@@ -34,6 +34,7 @@ from frappe import _
 from frappe.utils import add_days, date_diff, getdate, nowdate
 
 from kamra.authz import require_roles
+from kamra.pricing import price_cache
 
 ARI_HORIZON_DAYS = 500  # the full sync and the nightly sweep
 ARI_MAX_DAYS = 730  # a user's change is sent whole up to here
@@ -144,6 +145,7 @@ def _night_rates(property: str, mapping, d):
 	return None if any(r["rate"] is None for r in rates) else rates
 
 
+@price_cache
 def restriction_cells(conn, date_from, date_to) -> dict[str, dict[str, dict]]:
 	"""{external_rate_id: {"YYYY-MM-DD": {"rate": Decimal, "stop_sell": False}}}
 	for each mapping with a provider rate plan id, priced by _plan_night_rate;
@@ -190,9 +192,16 @@ def _canon(value):
 	return value
 
 
+# a price is sent on its own; the restrictions of a day go all together
+_PRICE_FIELDS = ("rate", "rates", "availability")
+
+
 def diff_cells(cells: dict, sent: dict) -> dict:
 	"""Only the fields whose value differs from `sent` (same shape); a day
-	with no change does not appear, nor an id with no changed day."""
+	with no change does not appear, nor an id with no changed day. One changed
+	restriction of a day (min / max stay, CTA, CTD, stop-sell...) goes alone
+	(Channex certification cases 5 and 6); when several changed, all of that
+	day's restrictions go together (case 7)."""
 	out: dict[str, dict[str, dict]] = {}
 	for ext_id, days in cells.items():
 		known = sent.get(ext_id) or {}
@@ -200,6 +209,8 @@ def diff_cells(cells: dict, sent: dict) -> dict:
 			before = known.get(d) or {}
 			changed = {f: v for f, v in values.items()
 			           if f not in before or _canon(before[f]) != _canon(v)}
+			if sum(f not in _PRICE_FIELDS for f in changed) > 1:
+				changed.update({f: v for f, v in values.items() if f not in _PRICE_FIELDS})
 			if changed:
 				out.setdefault(ext_id, {})[d] = changed
 	return out

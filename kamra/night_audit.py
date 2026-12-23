@@ -763,6 +763,8 @@ def _void_and_allowance_spikes(property: str, bd: str) -> list[dict]:
 
 def _cash_variance_outliers(property: str, bd: str) -> list[dict]:
 	from frappe.utils import add_days
+
+	from kamra.localization import amount_text
 	rows = frappe.get_all(
 		"Cashier Session",
 		filters={"property": property, "status": "Closed",
@@ -783,8 +785,8 @@ def _cash_variance_outliers(property: str, bd: str) -> list[dict]:
 			if hit:
 				items.append({
 					"kind": "cash_variance", "who": r.user, "value": flt(r.variance),
-					"reason": f"Till over/short by {flt(r.variance):,.2f}; {whose} usual "
-					          f"is {hit[0]:,.2f} (sd {hit[1]:,.2f}).",
+					"reason": f"Till over/short by {amount_text(property, r.variance)}; {whose} usual "
+					          f"is {amount_text(property, hit[0])} (sd {amount_text(property, hit[1])}).",
 					"sources": [{"doctype": "Cashier Session", "name": r.name}]})
 				break
 	return items
@@ -798,6 +800,7 @@ def _rate_outliers(property: str, bd: str) -> list[dict]:
 	from frappe.utils import add_days
 
 	from kamra.folio import STANDS_ON_ITS_DATE
+	from kamra.localization import amount_text
 	rows = frappe.db.sql(
 		"""SELECT fc.name, fc.parent AS folio, fc.posting_date, fc.amount,
 		          r.room_type, r.name AS reservation
@@ -826,9 +829,9 @@ def _rate_outliers(property: str, bd: str) -> list[dict]:
 			continue
 		items.append({
 			"kind": "rate", "who": r.reservation, "value": flt(r.amount),
-			"reason": f"Room night posted at {flt(r.amount):,.2f}; "
+			"reason": f"Room night posted at {amount_text(property, r.amount)}; "
 			          f"{(r.room_type or '').split('-')[-1]} usually posts "
-			          f"{mean:,.2f} (sd {sd:,.2f}).",
+			          f"{amount_text(property, mean)} (sd {amount_text(property, sd)}).",
 			"sources": [{"doctype": "Folio", "name": r.folio},
 			            {"doctype": "Reservation", "name": r.reservation}]})
 	return items

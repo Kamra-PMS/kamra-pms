@@ -213,6 +213,11 @@ export default function RoomAssets() {
               ? t("How many of each item every room has. Change a number, add items, or tap a room to count it.")
               : t("How many of each item every room has. Only an admin changes this list. Tap a room to check it after the guest leaves.")}
           </p>
+          {data.can_edit && (
+            <a className="text-sm font-medium text-brand-700 underline" href="/kamra/settings/housekeeping">
+              {t("Require a room check before check-out")}
+            </a>
+          )}
         </div>
         <div className="flex flex-wrap gap-2">
           {data.can_edit && (

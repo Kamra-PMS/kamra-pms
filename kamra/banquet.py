@@ -1606,6 +1606,8 @@ def banquet_document(function: str, kind: str = "quote"):
 	complimentary = [line(r) for r in doc.items if not r.chargeable]
 	totals = {
 		"subtotal": doc.subtotal, "discount": doc.discount_amount,
+		"service_charge": doc.service_charge,
+		"service_charge_percent": doc.service_charge_percent,
 		"taxable": doc.taxable_amount, "tax": doc.tax_amount,
 		"grand_total": doc.grand_total,
 		"complimentary_value": doc.non_chargeable_value,
@@ -1653,37 +1655,34 @@ def banquet_document(function: str, kind: str = "quote"):
 
 
 def _tax_summary(doc):
-	"""GST grouped by rate - what the invoice has to show line by rate."""
+	"""GST grouped by rate - what the invoice has to show line by rate. The
+	service charge sits on the function rather than on a line, and is taxed at
+	the rate of what it was charged on, so it is added to that rate."""
+	taxed = [(float(r.gst_rate or 0), float(r.net_amount or 0),
+	          float(r.gst_amount or 0)) for r in doc.items if r.chargeable]
+	service, service_rate = _service_charge_on(doc, doc.items)
+	if service:
+		taxed.append((service_rate, service, service * service_rate / 100))
+
 	buckets: dict[float, dict] = {}
-	for r in doc.items:
-		if not r.chargeable:
-			continue
-		rate = float(r.gst_rate or 0)
+	for rate, taxable, tax in taxed:
 		b = buckets.setdefault(rate, {"gst_rate": rate, "taxable": 0.0,
 		                              "tax": 0.0})
-		b["taxable"] += float(r.net_amount or 0)
-		b["tax"] += float(r.gst_amount or 0)
+		b["taxable"] += taxable
+		b["tax"] += tax
 	return [buckets[k] for k in sorted(buckets)]
 
 
 def _tax_breakup(doc, split):
 	"""Tax by rate, split into the parts the invoice has to name - CGST and
 	SGST here, a single VAT line elsewhere. The country pack decides."""
-	buckets: dict = {}
-	for r in doc.items:
-		if not r.chargeable:
-			continue
-		rate = float(r.gst_rate or 0)
-		b = buckets.setdefault(rate, {"rate": rate, "taxable": 0.0, "tax": 0.0})
-		b["taxable"] += float(r.net_amount or 0)
-		b["tax"] += float(r.gst_amount or 0)
 	return [{
-		"rate": k, "taxable": v["taxable"], "total_tax": v["tax"],
+		"rate": b["gst_rate"], "taxable": b["taxable"], "total_tax": b["tax"],
 		"parts": [{"label": label.upper(),
-		           "rate": round(k * float(share), 4),
-		           "amount": v["tax"] * float(share)}
+		           "rate": round(b["gst_rate"] * float(share), 4),
+		           "amount": b["tax"] * float(share)}
 		          for label, share in split],
-	} for k, v in sorted(buckets.items())]
+	} for b in _tax_summary(doc)]
 
 
 def _menu_detail(doc):
@@ -1811,7 +1810,8 @@ def generate_invoice(function: str):
 	The number is assigned once and never moves - re-printing an invoice
 	must give the same document, because the customer's books and ours
 	have to agree on what it was called."""
-	doc = _fn(function)
+	# locked, so two calls at once can't both take a number (a gap in the series)
+	doc = frappe.get_doc("Venue Booking", function, for_update=True)
 	if doc.status not in ("Confirmed", "Completed"):
 		frappe.throw(_("Invoice a confirmed function, not a {0} one.")
 		             .format(doc.status))
@@ -1862,6 +1862,10 @@ def post_to_folio(function: str, folio: str | None = None):
 	if doc.posted_to_folio:
 		frappe.throw(_("This function has already been billed to {0}.")
 		             .format(doc.folio))
+	if doc.invoice_number:
+		# its own tax invoice is out: the bill's invoice would be a second one
+		frappe.throw(_("This function already has invoice {0}. Settle it on that "
+		              "invoice, not on a bill.").format(doc.invoice_number))
 	if doc.status not in ("Confirmed", "Completed"):
 		frappe.throw(_("Bill a confirmed function, not a {0} one.")
 		             .format(doc.status))
@@ -2061,10 +2065,13 @@ def follow_to_bill(doc, ignore_permissions: bool = False) -> list[dict]:
 				float(doc.advance_received or 0),
 				float(doc.grand_total or 0) - service * (1 + rate / 100)
 				- sum(float(r.total or 0) for r in held)))
-	carried = sum(float(p.amount or 0) for p in folio.payments
-	              if (p.idempotency_key or "").startswith(prefix))
+	# on whichever bill it sits now: money carried over can be moved on
+	copied = frappe.get_all(
+		"Folio Payment", fields=["idempotency_key", "amount"],
+		filters={"parenttype": "Folio", "idempotency_key": ("like", f"{prefix}%")})
+	carried = sum(float(p.amount or 0) for p in copied)
 
-	have = {p.idempotency_key for p in folio.payments}
+	have = {p.idempotency_key for p in copied}
 	added = []
 	for part, date, mode, amount, kind, reference, received_by in money:
 		key = _bill_key(doc, part)
@@ -2632,8 +2639,12 @@ def save_dish(property: str, dish_name: str, recipe=None,
 		if field in kw and kw[field] is not None:
 			doc.set(field, kw[field])
 	if recipe is not None:
+		from kamra.inventory import check_ingredients
+		rows = _rows(recipe)
+		# strict for what the caller sends, old rows included
+		check_ingredients(property, [r["ingredient"] for r in rows if r.get("ingredient")])
 		doc.set("recipe", [])
-		for r in _rows(recipe):
+		for r in rows:
 			if not r.get("ingredient") or float(r.get("qty") or 0) <= 0:
 				continue
 			doc.append("recipe", {"ingredient": r["ingredient"],
@@ -3000,7 +3011,7 @@ def issue_indent(function: str, outlet: str, rows=None):
 	and a bigger headcount takes the difference. A smaller one puts nothing
 	back; a stock take does that. Rows named by the caller are issued as given.
 	"""
-	from kamra.inventory import _apply_move, check_outlet
+	from kamra.inventory import _apply_move, check_ingredients, check_outlet
 
 	# One issue at a time per function, and everything read after the lock. The
 	# transaction this request has been reading in ends first: its snapshot
@@ -3015,6 +3026,7 @@ def issue_indent(function: str, outlet: str, rows=None):
 	if rows:
 		wanted = [(r["ingredient"], float(r.get("required") or r.get("qty") or 0))
 		          for r in _rows(rows)]
+		check_ingredients(doc.property, [ing for ing, _qty in wanted])
 	else:
 		wanted = [(r["ingredient"], r["to_issue"])
 		          for r in kitchen_indent(function)["ingredients"]]

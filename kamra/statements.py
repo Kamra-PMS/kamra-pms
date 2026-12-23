@@ -58,25 +58,27 @@ def statement(account: str) -> dict:
 	return st
 
 
-def _money(v) -> str:
-	return f"{flt(v):,.2f}"
+def _money(property: str | None, v) -> str:
+	"""A figure of a statement in the property's own digits."""
+	from kamra.localization import amount_text
+	return amount_text(property, v)
 
 
-def _bills_paid(p: dict, lang: str) -> str:
+def _bills_paid(p: dict, lang: str, property: str | None = None) -> str:
 	"""Each bill a payment cleared, plus anything kept as unapplied credit."""
 	from kamra.custom_reports import _tr
 	parts = [f"{a.get('invoice_number') or a['folio']}"
 	         + (f" ({a['guest_name']})" if a.get("guest_name") else "")
-	         + f" {_money(a['amount'])}" for a in p.get("applied") or []]
+	         + f" {_money(property, a['amount'])}" for a in p.get("applied") or []]
 	if flt(p.get("unapplied")) > 0.005:
-		parts.append(_tr("Unapplied credit", lang) + f" {_money(p['unapplied'])}")
+		parts.append(_tr("Unapplied credit", lang) + f" {_money(property, p['unapplied'])}")
 	return "; ".join(parts)
 
 
 def statement_html(st: dict, lang: str = "en") -> str:
 	from kamra.custom_reports import _kpi_html, _page_html, _table_html, _tr
 	sym = st.get("currency_symbol") or ""
-	kpis = [{"label": label, "value": f"{sym}{_money(st[f])}"} for f, label in (
+	kpis = [{"label": label, "value": f"{sym}{_money(st['property'], st[f])}"} for f, label in (
 		("balance", "Balance due"), ("overdue", "Overdue"),
 		("not_due", "Not due"), ("unapplied_credit", "Unapplied credit"))]
 	bills = {
@@ -90,17 +92,17 @@ def statement_html(st: dict, lang: str = "en") -> str:
 			"guest": r.get("guest_name") or "",
 			"invoice_date": r["invoice_date"], "due_date": r["due_date"],
 			"days_overdue": r.get("days_overdue") or "",
-			"billed": _money(r["billed"]), "paid": _money(r["paid"]),
-			"outstanding": _money(r["outstanding"]),
+			"billed": _money(st["property"], r["billed"]), "paid": _money(st["property"], r["paid"]),
+			"outstanding": _money(st["property"], r["outstanding"]),
 		} for r in st["open_items"]],
 	}
 	bills["rows"].append({"invoice": _tr("Total", lang),
-	                      "outstanding": _money(st["open_balance"])})
+	                      "outstanding": _money(st["property"], st["open_balance"])})
 	aging = {
 		"columns": [{"id": i, "label": label} for i, label in (
 			("not_due", "Not due"), ("d1_30", "1 to 30"), ("d31_60", "31 to 60"),
 			("d61_90", "61 to 90"), ("d90p", "90+"), ("overdue", "Overdue"))],
-		"rows": [{k: _money(st[k]) for k in
+		"rows": [{k: _money(st["property"], st[k]) for k in
 		          ("not_due", "d1_30", "d31_60", "d61_90", "d90p", "overdue")}],
 	}
 	payments = {
@@ -108,8 +110,8 @@ def statement_html(st: dict, lang: str = "en") -> str:
 			("posting_date", "Date"), ("reference", "Reference"),
 			("bills", "Bills paid"), ("amount", "Amount"))],
 		"rows": [{"posting_date": str(p.posting_date), "reference": p.reference or "",
-		          "bills": _bills_paid(p, lang),
-		          "amount": _money(p.credit)} for p in st["payments"]],
+		          "bills": _bills_paid(p, lang, st["property"]),
+		          "amount": _money(st["property"], p.credit)} for p in st["payments"]],
 	}
 	esc = frappe.utils.escape_html
 	body = (_kpi_html(kpis, lang)
@@ -177,7 +179,7 @@ def email_company_statement(account: str, recipients: str | None = None,
 	lang = lang or "en"
 	_send(st, emails, _tr("Statement of account from {0}", lang).format(
 		st["property_name"]), [_tr("Balance due: {0}", lang).format(
-			f"{st['currency_symbol']}{_money(st['balance'])}")], lang)
+			f"{st['currency_symbol']}{_money(st['property'], st['balance'])}")], lang)
 	from kamra.savings import log_action
 	log_action("company_statement_emailed", "City Ledger Account", account,
 	           st["property"], rationale=f"{st['company']}: statement to {', '.join(emails)}")
@@ -327,25 +329,25 @@ def monthly_bill(account: str, month: str) -> dict:
 def monthly_bill_html(mb: dict, lang: str = "en") -> str:
 	from kamra.custom_reports import _kpi_html, _page_html, _table_html, _tr
 	sym = mb.get("currency_symbol") or ""
-	kpis = [{"label": label, "value": f"{sym}{_money(mb[f])}"} for f, label in (
+	kpis = [{"label": label, "value": f"{sym}{_money(mb['property'], mb[f])}"} for f, label in (
 		("opening", "Brought forward"), ("billed", "Billed this month"),
 		("paid", "Paid this month"), ("closing", "Balance due"))]
 	bills = {
 		"columns": [{"id": i, "label": label} for i, label in (
 			("date", "Date"), ("invoice", "Invoice"), ("guest", "Guest"),
 			("taxable", "Taxable value"), ("tax", "Tax"), ("amount", "Amount"))],
-		"rows": [{**b, "taxable": "" if b["taxable"] is None else _money(b["taxable"]),
-		          "tax": "" if b["tax"] is None else _money(b["tax"]),
+		"rows": [{**b, "taxable": "" if b["taxable"] is None else _money(mb["property"], b["taxable"]),
+		          "tax": "" if b["tax"] is None else _money(mb["property"], b["tax"]),
 		          "invoice": b["invoice"] if b["kind"] == "Invoice"
 		          else f"{_tr(b['kind'], lang)} {b['invoice']}".strip(),
-		          "amount": _money(b["amount"])} for b in mb["bills"]],
+		          "amount": _money(mb["property"], b["amount"])} for b in mb["bills"]],
 	}
-	bills["rows"].append({"invoice": _tr("Total", lang), "taxable": _money(mb["taxable"]),
-	                      "tax": _money(mb["tax"]), "amount": _money(mb["billed"])})
+	bills["rows"].append({"invoice": _tr("Total", lang), "taxable": _money(mb["property"], mb["taxable"]),
+	                      "tax": _money(mb["property"], mb["tax"]), "amount": _money(mb["property"], mb["billed"])})
 	payments = {
 		"columns": [{"id": i, "label": label} for i, label in (
 			("date", "Date"), ("reference", "Reference"), ("amount", "Amount"))],
-		"rows": [{**p, "amount": _money(p["amount"])} for p in mb["payments"]],
+		"rows": [{**p, "amount": _money(mb["property"], p["amount"])} for p in mb["payments"]],
 	}
 	esc = frappe.utils.escape_html
 	body = ""
@@ -399,7 +401,7 @@ def email_monthly_bill(account: str, month: str, recipients: str | None = None,
 	paras = "".join(f"<p>{esc(x)}</p>" for x in [
 		_tr("Dear {0},", lang).format(mb["company"]),
 		_tr("Your bill for {0} is attached: {1} billed, {2} due.", lang).format(
-			mb["month"], f"{sym}{_money(mb['billed'])}", f"{sym}{_money(mb['closing'])}"),
+			mb["month"], f"{sym}{_money(mb['property'], mb['billed'])}", f"{sym}{_money(mb['property'], mb['closing'])}"),
 		mb["property_name"]])
 	frappe.sendmail(
 		recipients=emails,
@@ -422,8 +424,8 @@ def _reminded(folio: str, stage: str, company: str) -> bool:
 		"reference_name": folio, "rationale": ["like", f"{company}:%"]}))
 
 
-def _line(r: dict, amount: float, stage: str, late: int, sym: str) -> str:
-	inv, amt = r.get("invoice_number") or r["folio"], f"{sym}{_money(amount)}"
+def _line(r: dict, amount: float, stage: str, late: int, sym: str, property: str | None = None) -> str:
+	inv, amt = r.get("invoice_number") or r["folio"], f"{sym}{_money(property, amount)}"
 	if stage == "pre":
 		return _("Invoice {0} for {1} is due on {2}.").format(inv, amt, r["due_date"])
 	if stage == "due":
@@ -458,12 +460,12 @@ def send_property_reminders(property: str) -> dict:
 			continue
 		_send(st, [st["contact_email"]],
 		      _("Payment reminder from {0}").format(st["property_name"]),
-		      [_line(r, a, s, late, st["currency_symbol"]) for r, a, s, late in due])
+		      [_line(r, a, s, late, st["currency_symbol"], property) for r, a, s, late in due])
 		for r, amount, stage, _late in due:
 			log_action(LOG_PREFIX + stage, "Folio", r["folio"], property,
 			           rationale=f"{st['company']}: {stage} reminder to "
 			                     f"{st['contact_email']}, due {r['due_date']}, "
-			                     f"{_money(amount)} owed")
+			                     f"{_money(property, amount)} owed")
 			sent.append({"company": st["company"], "folio": r["folio"],
 			             "stage": stage, "amount": amount})
 	if sent or no_email:

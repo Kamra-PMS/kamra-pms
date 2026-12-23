@@ -157,6 +157,14 @@ in their room gives their room number and last name, and Kamra checks that
 they are checked in. A checked-in guest also sees **Order food and drinks**
 on their online check-in page, which orders to their room without typing.
 
+Anyone who knows a room number and the guest's last name could type them,
+so an order sent that way is marked **Room charge not verified** in the
+POS. Call the room to confirm it before you charge it to the room. An order
+sent from the guest's stay page is verified and has no mark. To take room
+orders only from the stay page, switch on **Room charge needs the guest's
+stay link** under **Guest QR ordering** for the outlet. It is off by
+default; table orders are not affected.
+
 ![The guest's order page on a phone for table T4: the menu by section and Your order with two dishes and Send order](/img/fnb/guest-order-page.png)
 
 The order shows in the POS under **Open, not sent to kitchen**, marked
@@ -421,7 +429,11 @@ on**).
 2. Press **Start** when the kitchen starts cooking. The ticket shows
    **WAITING** until then, and the cook's clock runs from the moment the
    order was sent. Another round on the same ticket waits for its own
-   **Start**.
+   **Start**. If nobody presses **Start** within 10 minutes, the card
+   flashes and the screen sounds a two-tone alarm for about six seconds,
+   once per ticket (and once more for a later round). Tickets already late
+   when you open the screen don't ring. It follows the same **Sound on**
+   switch: turning sound off stops an alarm that is playing.
 3. Press **Mark ready** on each dish, or **All ready** for the ticket. The
    POS tile turns **Ready** so the captain knows to pick it up.
 4. On the till, the dish shows **Ready at the pass**. The waiter taps

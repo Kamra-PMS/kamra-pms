@@ -125,6 +125,31 @@ line. The desk can then pick it when it records or refunds a payment. It
 counts as **Other** (not cash) in the till, and its name shows in the
 payment's reference.
 
+**A surcharge on cards issued overseas.** Banks charge more for a card
+issued abroad. To pass that on, set **Overseas card surcharge** (a percent)
+under **Settings → Finance → Payment methods**, and **Tax on the card
+surcharge** if your accountant says it is taxed. Then, when you record a
+card payment (on the bill or in the check-out sheet), tick **Card issued
+overseas** (it shows on a payment against the bill, not on an advance or
+a security deposit). Kamra shows the surcharge and what to charge the card,
+for example *Bill gets ₹10,000. Surcharge ₹300 + tax ₹54. Key ₹10,354 into
+the card machine* for ₹10,000 at 3% and 18% tax. A tax-exempt bill carries
+the surcharge with no tax, and each figure is rounded to your currency's
+decimals. Put that total through the card machine and press **Record**:
+
+- the surcharge goes on the bill as its own **Card Surcharge** line, so it
+  shows on the folio and the invoice,
+- the payment is recorded for the total, which is what the card machine
+  and the till show,
+- the balance falls by the ₹10,000 that went against the bill.
+
+Each part payment carries its own surcharge. Voiding the payment voids its
+surcharge too. A refund gives the money back but leaves the surcharge, as
+the bank keeps its fee: refunding that payment offers only the amount that
+went against the bill. The desk can't type a Card Surcharge line by hand,
+nor void, move or split one on its own: void or refund its payment instead.
+With the percent at 0 the tick box does not show.
+
 Every payment also goes into your till session, so the
 [shift report](#count-the-drawer-and-close-the-till) and the ledgers include it.
 
@@ -334,7 +359,8 @@ A stay can have more than one folio: the **Guest** folio, a **Company**
 folio, **Extra** folios and, for groups, a **Group** folio. They show as
 tabs above the bill, each with its balance.
 
-1. Tick the lines to move, or press **Move** on a line.
+1. Tick the lines to move, or press **Move** on a line. Payments have tick
+   boxes too: tick them on their own or together with lines.
 2. To move only part of a single line, type a percent (`30%`) or an
    amount before tax (`1500`) in the box next to **move only**.
 3. Under **Send … to**, pick the folio, or **+ New Company folio** /
@@ -345,6 +371,24 @@ tabs above the bill, each with its balance.
 **Split folio** in the action bar adds an empty folio to the stay (a
 Company folio first, then Extra folios). An empty Company or Extra folio
 can be deleted with the **×** on its tab.
+
+On the **Group** folio you can also send lines and payments to another
+room: pick its folio under **Another room's bill…** and press **Send**.
+
+When you move a payment:
+
+- Only the folio changes. The payment keeps its date, method and reference,
+  and the till and the day's collections stay the same. The folio it left
+  shows the amount as owed again, unless its charges moved too.
+- A refund moves with its payment. A card surcharge moves with its card
+  payment.
+- A security deposit stays a security deposit, still held for its stay. All
+  of that stay's deposit money moves together, with any damage it already
+  paid. See [A deposit on another folio](#a-deposit-on-another-folio).
+- If the folio was billed to a company account, the company's open bill
+  moves too. The amount the company owes stays the same.
+- A voided payment and its void stay where they were posted.
+- Where the hotel uses cashier PINs, you are asked for yours.
 
 ## Give each guest in a room their own bill
 
@@ -617,6 +661,22 @@ deposit** (0 means none is asked for).
 
 A deposit taken from the folio's **Record a payment** form (kind
 **Security Deposit**) shows up in the same panel.
+
+### A deposit on another folio
+
+A deposit moved off a room's folio, to the Group folio for example, stays
+that room's deposit. The line there is marked **Security Deposit** with the
+room and guest, and the room's deposit panel says which folio holds it.
+
+- **Withhold for damage** posts the damage charge to the folio holding the
+  deposit.
+- **Refund deposit** gives it back in full, even while that folio still has
+  money owing: the deposit never paid it.
+- The room can't check out until the deposit is refunded or withheld. The
+  check-out sheet lists it under the refunds.
+- A folio holding another room's deposit can't be closed, and that folio's
+  own **Refund money** can't give the deposit back.
+- Moved onto another room's folio, it becomes that room's deposit.
 
 **Booking deposits** (an advance before arrival) are taken from the
 **Deposit** panel on the booking: see [Reservations](/reservations). The

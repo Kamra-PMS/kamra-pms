@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **195 governed tools** on the hosted MCP
+Kamra exposes **200 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -28,9 +28,9 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 
 | Kind | Tools |
 | --- | --- |
-| Read | 97 |
-| Write | 72 |
-| Sensitive write | 26 |
+| Read | 99 |
+| Write | 74 |
+| Sensitive write | 27 |
 
 ## Front desk
 
@@ -322,6 +322,18 @@ and amounts first. Confirm with the user first.
 
 Endpoint: `kamra.api.early_departure`.
 Classification: **Sensitive write**.
+Mutating - logged to the activity ledger.
+
+### `request_room_check(reservation)`
+
+Ask housekeeping to count a room's items before the guest checks out.
+It shows on the housekeeping phone as a task; asking again keeps the one
+task. Use it when checkout_context shows `room_check` or check_out is
+refused for it, then tell the user and check out once the count is saved.
+An agent can never skip the check.
+
+Endpoint: `kamra.room_assets.request_room_check`.
+Classification: **Write**.
 Mutating - logged to the activity ledger.
 
 ### `checkout_context(reservation)`
@@ -731,7 +743,7 @@ balances - plus the group master when the stay is on a block.
 Endpoint: `kamra.api.reservation_folios`.
 Classification: **Read**.
 
-### `record_payment(folio, mode, amount, reference, kind, currency, idempotency_key, card_network, card_last4)`
+### `record_payment(folio, mode, amount, reference, kind, currency, idempotency_key, card_network, card_last4, overseas_card)`
 
 Record money received on a folio. mode: one of the
 property's payment modes, or Payment Link. kind: Payment
@@ -1297,6 +1309,20 @@ price_5_pax, extra_adult_price, child_price).
 
 Endpoint: `kamra.api.list_holiday_packages`.
 Classification: **Read**.
+
+### `create_holiday_package(package_name, start_date, end_date, price_2_pax, package_nights, room_type, price_1_pax, price_3_pax, price_4_pax, price_5_pax, extra_adult_price, child_price, extra_night_percent, extra_night_price, ota_strategy, ota_daily_rate, advance_percent, non_refundable, inclusions, priority, disabled, allow_duplicate_name, reason)`
+
+Create a new Holiday Package (e.g. Semana Santa, Carnaval, Reveillon)
+for this property with date range, duration (package_nights), and
+tiered occupancy pricing (price_2_pax required as base rate). If an active
+package with the same name already exists and allow_duplicate_name is
+false, returns conflict: true with existing_packages without creating so
+the caller can ask the user whether to edit (update_holiday_package) or
+create a new one (allow_duplicate_name=true). Rejects exact duplicates.
+
+Endpoint: `kamra.api.create_holiday_package`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
 
 ### `update_holiday_package(package, package_nights, price_1_pax, price_2_pax, price_3_pax, price_4_pax, price_5_pax, extra_adult_price, child_price, extra_night_percent, extra_night_price, ota_daily_rate, advance_percent, start_date, end_date, inclusions, disabled, reason)`
 
@@ -2064,3 +2090,37 @@ this connection made.
 
 Endpoint: `kamra.guest_booking.status`.
 Classification: **Read**.
+
+## Agents
+
+### `agent_recommendations(status, engine, limit)`
+
+What Kamra's built-in engines recommend (room allocation, demand
+pricing, come-back messages), newest first, each with its reason,
+confidence, the records it read and its status. By default those
+waiting for a person (status Pending); status All lists every one. Read-only:
+show them to the user, then call agent_decide with their answer.
+
+Endpoint: `kamra.agents_api.decisions`.
+Classification: **Read**.
+
+### `agent_decision_detail(decision)`
+
+One engine decision: its inputs, the action, the reason, the records
+it read and what became of it.
+
+Endpoint: `kamra.agents_api.decision_detail`.
+Classification: **Read**.
+
+### `agent_decide(decision, approve, note)`
+
+Approve (approve=1) or reject (approve=0) a pending engine
+recommendation, as the user asked. Approving carries it out now under
+the user's own rights, through the same check a person's change gets
+(a price inside the Rate Guardrails, a room still free); a refusal
+leaves the decision Failed with the reason. Approving a come-back
+message sends it to the guest. Only ever on the user's say-so.
+
+Endpoint: `kamra.agents_api.decide`.
+Classification: **Sensitive write**.
+Mutating - logged to the activity ledger.

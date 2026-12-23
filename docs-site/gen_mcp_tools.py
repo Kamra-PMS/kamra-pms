@@ -94,7 +94,10 @@ def main() -> None:
 		"Laundry",
 		"Onboarding",
 		"Channels",
+		"Agents",
 	]
+	# a group missing above still gets its section, after the others
+	order += sorted(set(groups) - set(order))
 	for group in order:
 		specs = groups.get(group) or []
 		if not specs:

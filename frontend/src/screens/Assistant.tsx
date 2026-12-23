@@ -33,7 +33,7 @@ import { agentFailureText, fold, isBasketClear, isBasketClose, spokenHitsChoice 
 import { cn } from "../lib/utils"
 import { cur, moneyLocale } from "../lib/money"
 import { Markdown } from "../lib/markdown"
-import AgentCards, { type AgentCard } from "../components/AgentCards"
+import AgentCards, { type AgentCard, type ConfirmOutcome } from "../components/AgentCards"
 import {
   flows,
   menuChoices,
@@ -479,7 +479,7 @@ export default function Assistant() {
 
     let content = ""
     let streamError = ""
-    const actions: { tool: string; ok: boolean }[] = []
+    const actions: { tool: string; ok: boolean; pending?: boolean }[] = []
     const cards: AgentCard[] = []
     try {
       let convId = activeId
@@ -525,7 +525,7 @@ export default function Assistant() {
             content += d.text
             patch((m) => ({ ...m, content }))
           } else if (event === "action") {
-            actions.push({ tool: d.tool, ok: d.ok })
+            actions.push({ tool: d.tool, ok: d.ok, pending: !!d.pending })
             patch((m) => ({ ...m, actions: [...actions] }))
           } else if (event === "card") {
             cards.push(d as AgentCard)
@@ -544,7 +544,7 @@ export default function Assistant() {
         if (guided) {
           setAll(msgsRef.current.filter((_, i) => i !== aIdx && i !== aIdx - 1))
           setFlow(guided)
-        } else if (!content) {
+        } else if (!content && !cards.some((c) => c.type === "confirm")) {
           setAll(msgsRef.current.filter((_, i) => i !== aIdx))
         }
         return
@@ -574,6 +574,26 @@ export default function Assistant() {
     } finally {
       setBusy(false)
     }
+  }
+
+  /** A Confirm card was pressed: keep its outcome on the card, and on success
+   *  add a turn saying what ran, so the model knows in later turns. Saved at
+   *  once, so a reload shows the outcome instead of the button. */
+  function confirmed(at: number, o: ConfirmOutcome) {
+    let tool = ""
+    const next: ChatMsg[] = msgsRef.current.map((m, i) =>
+      i !== at ? m : {
+        ...m,
+        cards: (m.cards ?? []).map((c) => {
+          if (c.type !== "confirm" || c.token !== o.token) return c
+          tool = c.tool
+          return { ...c, outcome: o.outcome, result: o.result }
+        }),
+      })
+    if (o.outcome === "done")
+      next.push({ role: "assistant", content: `Confirmed: ${toolLabel(tool)} → ${o.result ?? "done"}` })
+    setAll(next)
+    if (activeId) void saveConversation(activeId, next).catch(() => {})
   }
 
   function setQty(item: string, qty: number) {
@@ -755,13 +775,17 @@ export default function Assistant() {
                             key={j}
                             className={cn(
                               "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]",
-                              a.ok
-                                ? "bg-emerald-100 text-emerald-700"
-                                : "bg-rose-100 text-rose-700",
+                              a.pending
+                                ? "bg-amber-100 text-amber-800"
+                                : a.ok
+                                  ? "bg-emerald-100 text-emerald-700"
+                                  : "bg-rose-100 text-rose-700",
                             )}
                           >
                             <Wrench className="size-3" />
-                            {translate(toolLabel(a.tool))}
+                            {a.pending
+                              ? translate("To confirm: {action}", { action: translate(toolLabel(a.tool)) })
+                              : translate(toolLabel(a.tool))}
                           </span>
                         ))}
                       </div>
@@ -779,7 +803,7 @@ export default function Assistant() {
             </div>
             {m.role === "assistant" && m.cards && m.cards.length > 0 && (
               <div className="ms-9 max-w-[75%]">
-                <AgentCards cards={m.cards} />
+                <AgentCards cards={m.cards} onOutcome={(o) => confirmed(i, o)} />
               </div>
             )}
             {m.role === "assistant" && choices.length > 0 && (

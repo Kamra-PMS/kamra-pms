@@ -115,6 +115,10 @@ def auto_check_out_for_property(property: str, now: datetime | None = None) -> l
 			check_out(name)
 		except Exception as e:
 			frappe.db.rollback(save_point="auto_stay")  # this stay only
+			# waiting for its room check: ask housekeeping, as the desk would
+			from kamra.room_assets import ask_if_waiting
+			if ask_if_waiting(name):
+				frappe.db.commit()  # nosemgrep: frappe-manual-commit -- scheduler job: the request stands on its own
 			# an open balance or bill: staff settle it. Flag once, not every tick.
 			if not frappe.db.exists("Agent Action Log", {
 					"action_type": "auto_check_out_skipped",

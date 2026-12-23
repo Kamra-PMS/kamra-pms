@@ -766,6 +766,7 @@ def order_detail(order: str):
 		"served_by": _served_by(doc), "cashier": _full_name(doc.settled_by),
 		"name": doc.name, "outlet": doc.outlet, "status": doc.status,
 		"source": doc.source, "room": doc.room, "table_no": doc.table_no,
+		"room_unverified": doc.room_unverified,
 		"order_type": doc.order_type, "kot_no": doc.kot_no,
 		"guests": doc.guests, "customer_name": doc.customer_name,
 		"customer_phone": doc.customer_phone,
@@ -1416,15 +1417,10 @@ def pay_order(order: str, mode: str, pin: str | None = None,
 		frappe.throw(_("This is an NC (complimentary) bill - close it with "
 		              "Deliver, there is nothing to collect."))
 	prop = doc.property
-	from kamra.authz import is_agent_identity, require_cashier_pin
+	from kamra.authz import require_cashier_pin
 	require_cashier_pin(prop, pin)
 	from kamra.cashier import record_cashier_txn, require_open_session
-	sess = None
-	try:
-		sess = require_open_session(prop, doc.outlet)
-	except Exception:
-		if not is_agent_identity():
-			raise
+	sess = require_open_session(prop, doc.outlet)
 	from kamra.card_network import clean as clean_card
 	card_network, card_last4 = clean_card(mode, card_network, card_last4)
 	doc.paid = 1
@@ -1649,10 +1645,11 @@ def bill_to_company(order: str, account: str, pin: str | None = None,
 	except Exception:
 		frappe.db.rollback(save_point="pos_company_bill")
 		raise
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("pos_bill_to_company", "POS Order", doc.name, doc.property,
 	           rationale=f"{acc.company}: invoice {invoice} for "
-	                     f"{folio.grand_total:,.2f} ({folio.name})",
+	                     f"{amount_text(doc.property, folio.grand_total)} ({folio.name})",
 	           approver=approver, channel=_channel())
 	return {"ok": True, "order": doc.name, "status": "Delivered",
 	        "folio": folio.name, "invoice_number": invoice,
@@ -1700,7 +1697,13 @@ def _cancel_company_bill(doc, reason, reason_code, supervisor, supervisor_pin) -
 	and a credit note takes the whole bill off the account. Refused once
 	the company has paid any of it or the bill was changed on the account:
 	then Finance corrects it on Receivables."""
-	from kamra.ledger import _lock_account, issue_credit_note, locked_account_figures
+	from kamra.ledger import (
+		_lock_account,
+		calc_digits,
+		cent_tol,
+		issue_credit_note,
+		locked_account_figures,
+	)
 	from kamra.pos_refunds import lock_bill
 
 	lock_bill(doc.name)
@@ -1717,8 +1720,9 @@ def _cancel_company_bill(doc, reason, reason_code, supervisor, supervisor_pin) -
 	_lock_account(bill["account"])
 	item = next((r for r in locked_account_figures(bill["account"])["open_items"]
 	             if r["folio"] == bill["folio"]), None)
-	total = round(flt(bill["total"]), 2)
-	if not item or item["paid"] > 0.005 or abs(item["outstanding"] - total) > 0.01:
+	d = calc_digits(doc.property)
+	total = round(flt(bill["total"]), d)
+	if not item or item["paid"] > cent_tol(0.005, d) or abs(item["outstanding"] - total) > cent_tol(0.01, d):
 		frappe.throw(_("The company has paid part of this bill, or it was changed "
 		              "on the company's account. Finance corrects it in Receivables."))
 	# the folio's own credit note: an AR credit on the account the bill is on
@@ -1735,11 +1739,12 @@ def _cancel_company_bill(doc, reason, reason_code, supervisor, supervisor_pin) -
 	doc.cancel_approved_by = approver
 	doc.notes = (f"{doc.notes}\n" if doc.notes else "") + f"Cancelled: {text}"
 	doc.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("pos_cancel_order", "POS Order", doc.name, doc.property,
 	           rationale=(f"{_label(doc.as_dict())}: company bill to "
 	                      f"{bill['company']} cancelled, credit note for "
-	                      f"{total:,.2f} on {bill['invoice_number']}. Reason: {text}"),
+	                      f"{amount_text(doc.property, total)} on {bill['invoice_number']}. Reason: {text}"),
 	           approver=approver, channel=_channel(),
 	           before_snapshot={"status": "company", "value": value, "total": total},
 	           after_snapshot={"status": "Cancelled"})
@@ -1938,10 +1943,11 @@ def cancel_order(order: str, reason: str = "", reason_code: str | None = None,
 		void_slip(doc, sent)
 		# food reached the table: it needs clearing before the next party
 		_flag_cleaning_if_freed(doc)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("pos_cancel_order", "POS Order", doc.name, doc.property,
 	           rationale=(f"{_label(doc.as_dict())}: cancelled "
-	                      f"{len(live)} line(s), value {value:.2f}"
+	                      f"{len(live)} line(s), value {amount_text(doc.property, value)}"
 	                      f"{f', {len(sent)} already in the kitchen' if sent else ', nothing sent to the kitchen'}"
 	                      f". Reason: {text}"),
 	           approver=approver, channel=_channel(),
@@ -1981,10 +1987,11 @@ def void_item(order: str, item_row: str, reason: str = "",
 	if was_sent:
 		from kamra.printing import void_slip
 		void_slip(doc, [target])
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("pos_void_item", "POS Order", doc.name, doc.property,
 	           rationale=(f"{_label(doc.as_dict())}: voided {target.item_name} "
-	                      f"x{float(target.qty or 0):g}, value {_value([target]):.2f}"
+	                      f"x{float(target.qty or 0):g}, value {amount_text(doc.property, _value([target]))}"
 	                      f"{' (already in the kitchen)' if was_sent else ''}. Reason: {text}"),
 	           approver=approver, channel=_channel())
 	return {"ok": True, "order_total": doc.order_total,

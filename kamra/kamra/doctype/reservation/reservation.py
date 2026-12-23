@@ -16,6 +16,25 @@ class InventoryRefused(frappe.ValidationError):
 # fallback, so the two can never drift apart.
 NON_VILLA_SQL = "(rt.room_category != 'Villa' OR rt.room_category IS NULL)"
 
+# The price and what was paid: set by the pricing engine and Kamra's own
+# endpoints (set_stay_total, amend_stay, payments), never by a plain edit.
+_MONEY_FIELDS = ("auto_price", "amount_before_tax", "tax_amount", "amount_after_tax",
+                 "advance_paid", "advance_due", "agreed_rate", "discount_amount",
+                 "voucher_cap", "commission_amount", "cancellation_fee",
+                 "exempt_tax_amount", "levy_exempt", "over_capacity_charge",
+                 "rate_lock_key", "price_kept_for")
+_MONEY_ROWS = {"night_rates": ("stay_date", "rate", "gst_rate", "meal_amount",
+                               "hand_price", "demand_premium_pct"),
+               "addons": ("experience", "qty", "rate", "amount", "gst_rate",
+                          "levy_percent", "posted")}
+
+
+def _money_rows(doc, table) -> list[tuple]:
+	return [tuple(str(r.get(f)) if f == "stay_date" else
+	              (round(flt(r.get(f)), 6) if f != "experience" else r.get(f))
+	              for f in _MONEY_ROWS[table])
+	        for r in doc.get(table) or []]
+
 
 def _nights_between(check_in, check_out) -> list[str]:
 	"""The stay's nights as YYYY-MM-DD."""
@@ -122,8 +141,17 @@ def villa_lockout_bookings(property: str, room_type: str | None, check_in,
 	A property with no villa type never matches (the join finds nothing)."""
 	if not room_type:
 		return []
-	side = NON_VILLA_SQL if is_entire_place(room_type) \
-		else "rt.room_category = 'Villa'"
+	villa = is_entire_place(room_type)
+	if not villa and not frappe.db.sql(
+			"""SELECT name FROM `tabRoom Type` WHERE property = %s
+			   AND room_category = 'Villa' LIMIT 1"""
+			+ (" LOCK IN SHARE MODE" if for_update else ""), property):
+		# no whole villa here to lock a room out: skip the scan (and, on the
+		# write path, its lock on every live stay of the property) (#984).
+		# A current read when locking, so a villa type added since this
+		# transaction began is still seen
+		return []
+	side = NON_VILLA_SQL if villa else "rt.room_category = 'Villa'"
 	return frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- interpolated text is module constants (_LIVE_SQL, NON_VILLA_SQL) or a fixed clause; every value is bound
 		f"""
 		SELECT r.name, r.check_in_date, r.check_out_date FROM `tabReservation` r
@@ -397,7 +425,17 @@ class Reservation(Document):
 		return (str(old.check_in_date), str(old.check_out_date), old.room_type) \
 			!= (str(self.check_in_date), str(self.check_out_date), self.room_type)
 
+	def load_doc_before_save(self, *, raise_exception: bool = False):
+		# Frappe locks this booking's row here, before validate() locks the
+		# property. A new booking takes the property first, then reservation
+		# rows: the opposite order, a deadlock when both run at once. Take the
+		# property first on every save, as booking does. (#985)
+		if not self.is_new() and self.property:
+			lock_property_for_inventory(self.property)
+		return super().load_doc_before_save(raise_exception=raise_exception)
+
 	def validate(self):
+		self.guard_client_edit()
 		# Before any other inventory lock, so villa vs room and category
 		# capacity take this row in the same order as booking and accept.
 		if self.property:
@@ -432,6 +470,23 @@ class Reservation(Document):
 		tax_exempt.guard(self)
 		tax_exempt.stay_totals(self)
 		self.stamp_room_assignment()
+
+	def guard_client_edit(self):
+		"""A plain edit (Desk, /api/resource, frappe.client) may not set the
+		stay's price or what was paid: that would mark a booking paid or price
+		it at 1 with no rate right, reason or log. Notes, contacts and the
+		like stay editable; the price goes through Kamra's endpoints."""
+		from kamra.authz import generic_edit
+		# money_correction: kamra.api.correct_stay_money, which checked the rate right
+		if self.flags.money_correction or not generic_edit():
+			return
+		old = (None if self.is_new() else self.get_doc_before_save()) \
+			or frappe.new_doc("Reservation")
+		# `or 0`: 100 from a client and 100.0 from the database are the same
+		if any((self.get(f) or 0) != (old.get(f) or 0) for f in _MONEY_FIELDS) \
+				or any(_money_rows(self, t) != _money_rows(old, t) for t in _MONEY_ROWS):
+			frappe.throw(_("A booking's price and payments are changed from the booking's "
+			               "own screen, not by editing the record."), frappe.PermissionError)
 
 	def stamp_room_assignment(self):
 		"""Who put the guest in this room, and when. Every writer that
@@ -757,7 +812,7 @@ class Reservation(Document):
 		nights; after a date, room-type or party change, the typed nights
 		still in the stay are kept and Kamra prices the others. With none
 		left the booking goes back to auto pricing."""
-		if self.get("auto_price") or not self.room_type:
+		if self.get("auto_price") or not self.room_type or self.flags.get("keep_price"):
 			return
 		if not any(flt(r.get("hand_price")) > 0 for r in self.get("night_rates") or []):
 			return  # priced by hand as a whole (OTA total, desk amount)
@@ -1054,8 +1109,10 @@ class Reservation(Document):
 			self.voucher_cap = 0
 		inputs = self.quote_inputs()
 		key = self.rate_lock_key_for(inputs)
+		# keep_price: a save that only corrects a record (see change_booking_source)
+		# must not re-price, even when the lock is older than the rate card
 		if (not self.is_new() and self.get("night_rates")
-				and self.get("rate_lock_key") == key
+				and (self.get("rate_lock_key") == key or self.flags.get("keep_price"))
 				and not self.has_value_changed("auto_price")):
 			self._apply_commission()
 			return
@@ -1698,3 +1755,11 @@ class Reservation(Document):
 			minutes_saved=minutes_saved if self.source == "AI Agent" else 0,
 			rationale=f"Reservation {self.name} moved to {self.status}",
 		)
+
+
+def on_doctype_update():
+	"""Indexes for the locking reads in validate(): without them each
+	FOR UPDATE scans, and locks, every reservation. (#984)"""
+	frappe.db.add_index("Reservation", ["room_type", "status", "check_in_date"])
+	frappe.db.add_index("Reservation", ["room", "status", "check_in_date"])
+	frappe.db.add_index("Reservation", ["property", "status", "check_in_date"])

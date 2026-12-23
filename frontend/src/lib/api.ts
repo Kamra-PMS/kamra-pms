@@ -151,15 +151,47 @@ export function serverError(e: unknown): string {
   return translate("Something unexpected went wrong. Try again - if it keeps happening, let your admin know.")
 }
 
-export async function login(usr: string, pwd: string) {
-  await doFetch("/api/method/login", {
+/** The password was right but two-step sign-in is on: no session yet.
+ *  `firstTime` means the authenticator set-up link was just emailed. */
+export type CodeStep = { tmpId: string; firstTime: boolean; mailFailed: boolean }
+
+/** Signs in, or returns the code step when the site asks for one. */
+export async function login(usr: string, pwd: string): Promise<CodeStep | null> {
+  const res = await doFetch("/api/method/login", {
     method: "POST",
     body: JSON.stringify({ usr, pwd }),
+  })
+  if (res?.verification && res?.tmp_id) {
+    return {
+      tmpId: String(res.tmp_id),
+      firstTime: res.verification.method !== "OTP App" || !res.verification.setup,
+      mailFailed: res.verification.token_delivery === false,
+    }
+  }
+  announceSessionChange()
+  return null
+}
+
+/** Second step: the 6-digit code from the authenticator app. */
+export async function loginWithCode(tmpId: string, otp: string) {
+  await doFetch("/api/method/login", {
+    method: "POST",
+    body: JSON.stringify({ tmp_id: tmpId, otp }),
   })
   announceSessionChange()
 }
 
+/** A signed-out phone must stop ringing (kamra.push). Never blocks sign out. */
+async function stopPhoneAlerts() {
+  const reg = await navigator.serviceWorker?.getRegistration("/kamra")
+  const sub = await reg?.pushManager?.getSubscription()
+  if (!sub) return
+  await call("kamra.push.unsubscribe", { endpoint: sub.endpoint }).catch(() => undefined)
+  await sub.unsubscribe()
+}
+
 export async function logout() {
+  await stopPhoneAlerts().catch(() => undefined)
   await doFetch("/api/method/logout", { method: "POST" })
   const store = offlineStore()
   if (store) offline.clearAll(store)
@@ -599,6 +631,16 @@ export interface PropertyRow {
 export const myProperties = () =>
   call<PropertyRow[]>("kamra.api.my_properties")
 
+/** The desk's shell takes one of the user's hotels as it loads. A screen
+ *  outside it has to do the same, or a device that has only opened that screen
+ *  keeps asking for the demo hotel. Keeps the hotel already held when the user
+ *  may open it, else takes their first. */
+export const pickOwnProperty = () =>
+  myProperties().then((mine) => {
+    if (mine.length && !mine.some((p) => p.name === getCurrentProperty()))
+      setCurrentProperty(mine[0].name)
+  })
+
 export const getSnapshot = (date?: string) =>
   call<Snapshot>("kamra.api.front_desk_snapshot", {
     property: getCurrentProperty(),
@@ -753,6 +795,14 @@ export const promoteWaitlist = (reservation: string) =>
   call<{ ok: boolean; reservation: string; room: string }>(
     "kamra.api.promote_waitlist",
     { reservation },
+  )
+
+export const changeWaitlistRoomType = (
+  reservation: string, room_type: string, keep_rate: boolean,
+) =>
+  call<{ ok: boolean; room_type: string; amount_after_tax?: number }>(
+    "kamra.api.change_waitlist_room_type",
+    { reservation, room_type, keep_rate: keep_rate ? 1 : 0 },
   )
 
 // --- Banquets: the function business, enquiry → event order → bill ---
@@ -1188,6 +1238,8 @@ export interface BanquetDocument {
   totals: {
     subtotal: number
     discount: number
+    service_charge: number
+    service_charge_percent: number
     taxable: number
     tax: number
     grand_total: number
@@ -1907,7 +1959,8 @@ export const banquet = {
 export interface ChatMsg {
   role: "user" | "assistant"
   content: string
-  actions?: { tool: string; ok: boolean }[]
+  /** pending: proposed, runs only when the user presses Confirm */
+  actions?: { tool: string; ok: boolean; pending?: boolean }[]
   /** Stays and quotes the turn touched (kamra.assistant._turn_cards). */
   cards?: import("../components/AgentCards").AgentCard[]
   /** Tap answers under a guided question (components/AgentGuide). */
@@ -1963,6 +2016,7 @@ export interface ReservationDetail {
   hold_seconds_left: number | null
   source: string | null
   channel: string | null
+  ota_ref?: string | null
   booking_type: string | null
   property: string
   check_in_date: string

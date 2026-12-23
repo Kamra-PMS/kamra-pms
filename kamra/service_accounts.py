@@ -352,6 +352,12 @@ def list_service_accounts() -> list[dict]:
 @require_it_admin
 def create_service_account(account_name: str, scopes: str | list, properties: str | list) -> dict:
 	"""A new service account. The secret is shown once, here."""
+	return _create_service_account(account_name, scopes, properties)
+
+
+def _create_service_account(account_name: str, scopes, properties) -> dict:
+	"""No access check: IT's endpoint above, or kamra.apps.connect, which
+	checks the caller manages every property first."""
 	account_name = (account_name or "").strip()
 	if not account_name:
 		frappe.throw(_("Name the connected app."))
@@ -406,6 +412,11 @@ def rotate_service_account_key(account: str) -> dict:
 def revoke_service_account(account: str) -> dict:
 	"""Stop the account at once: its user is disabled and its secret
 	replaced, so the next call with the old key fails to sign in."""
+	return _revoke_service_account(account)
+
+
+def _revoke_service_account(account: str) -> dict:
+	"""No access check: IT's endpoint above, or kamra.apps.disconnect."""
 	doc = frappe.get_doc("Kamra Service Account", account)
 	if doc.enabled:
 		_new_secret(doc.user)  # the old secret no longer matches

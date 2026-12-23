@@ -29,10 +29,12 @@ export const checkOutWithCredit = (
   reservation: string,
   credit_override_reason?: string,
   group_bill_override_reason?: string,
+  room_check_skip_reason?: string,
 ) =>
   call<CheckOutResult>("kamra.api.check_out", {
     reservation,
     ...(credit_override_reason ? { credit_override_reason } : {}),
     ...(group_bill_override_reason ? { group_bill_override_reason } : {}),
+    ...(room_check_skip_reason ? { room_check_skip_reason } : {}),
   })
 

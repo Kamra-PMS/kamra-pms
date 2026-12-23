@@ -7,8 +7,11 @@ link from their stay page), sees the outlet's menu and sends an order.
 The order lands in the POS as a bill nobody has sent to the kitchen yet
 (status Placed, source QR). Staff check it and accept it, which is the
 normal KOT send; or they cancel it with a reason. The page takes no
-payment. A room order needs a checked-in stay, proved by room number and
-last name or by the guest's own stay link (precheckin_token).
+payment. A room order needs a checked-in stay, proved by the guest's own
+stay link (precheckin_token) or by room number and last name. A room
+number and last name can be learned by anyone, so such an order is flagged
+`room_unverified` and the POS asks staff to confirm it with the room before
+charging it; an outlet can refuse them (`qr_room_needs_stay_link`).
 
 The QR links carry the outlet's `guest_order_code`, a random code set when
 staff turn QR ordering on and cleared when they turn it off, so outlet
@@ -74,6 +77,7 @@ def guest_ordering_sheet(outlet: str):
 	url = _url(doc.guest_order_code)
 	return {
 		"enabled": True, "outlet_name": doc.outlet_name,
+		"room_needs_stay_link": doc.qr_room_needs_stay_link,
 		"url": url, "qr": qr_svg_data_uri(url),
 		"tables": [{"table": t, "url": _url(doc.guest_order_code, t),
 		            "qr": qr_svg_data_uri(_url(doc.guest_order_code, t))}
@@ -114,6 +118,7 @@ def guest_menu(code: str):
 		"outlet_name": outlet.outlet_name,
 		"property_name": frappe.db.get_value("Property", outlet.property, "property_name"),
 		"tables": _tables(outlet.tables),
+		"room_needs_stay_link": outlet.qr_room_needs_stay_link,
 		"categories": menu["categories"],
 		"modifier_groups": menu["modifier_groups"],
 		"ui_locale": _public_locale(outlet.property),
@@ -152,14 +157,18 @@ def _stay_for(property: str, room_number: str | None, last_name: str | None,
 	if not room_number or not last:
 		frappe.throw(_("Give your room number and last name."))
 	room = frappe.db.get_value("Room", {"property": property, "room_number": room_number})
+	match = None
 	for r in frappe.get_all("Reservation", filters={
 			"property": property, "room": room or "-", "status": "Checked In"},
 			fields=["name", "guest", "guest_name"]):
 		names = {(r.guest_name or "").split(" ")[-1].casefold(),
 		         (frappe.db.get_value("Guest", r.guest, "last_name") or "").casefold()}
 		if last in names:
-			return room, r.name
-	frappe.throw(nope)
+			match = r.name
+			break
+	if not match:
+		frappe.throw(nope)
+	return room, match
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])
@@ -188,6 +197,9 @@ def place_guest_order(code: str, items, table: str | None = None,
 		if table not in _tables(outlet.tables):
 			frappe.throw(_("That table is not at {0}.").format(outlet.outlet_name))
 	else:
+		if not token and outlet.qr_room_needs_stay_link:
+			frappe.throw(_("Room orders here are taken from your stay link only. "
+			               "Open the menu from your stay page, or ask the staff."))
 		room, reservation = _stay_for(outlet.property, room_number, last_name, token)
 	with act_as(AGENT_EMAIL):
 		doc = _build_order(
@@ -196,11 +208,14 @@ def place_guest_order(code: str, items, table: str | None = None,
 			notes=(notes or "").strip()[:300] or None,
 			order_type="Dine In" if table else "Room Service",
 			allergy_note=(allergy_note or "").strip()[:140] or None)
+		# room number + last name prove nothing a stranger can't learn
+		doc.room_unverified = 1 if room and not token else 0
 		doc.insert(ignore_permissions=True)
 	from kamra.savings import log_action
 	log_action("guest_qr_order", "POS Order", doc.name, outlet.property,
 	           rationale=f"Guest QR order at {outlet.outlet_name} for "
-	                     f"{f'table {table}' if table else doc.room}, waiting for staff",
+	                     f"{f'table {table}' if table else doc.room}"
+	                     f"{' (room charge not verified)' if doc.room_unverified else ''}, waiting for staff",
 	           agent_name="Guest Self-Service", channel="API")
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the guest's order before answering a public caller
 	return {"ok": True, "order": doc.name, "order_total": doc.order_total}

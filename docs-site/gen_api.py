@@ -38,6 +38,8 @@ APP = os.path.join(HERE, "..", "kamra")
 # module -> (Postman folder, note)
 MODULES = [
     ("api", "Core (front desk, folios, guests, rooms)", ""),
+    ("card_surcharge", "Card surcharge (overseas cards)",
+     "The quote shown on the payment form. The payment itself (add_folio_payment with overseas_card) works the surcharge out again."),
     ("booking_requests", "Request to Book (accept / decline)", ""),
     ("pos", "Restaurant POS & kitchen", ""),
     ("pos_refunds", "POS refunds (money back on a paid outlet bill)",
@@ -73,6 +75,8 @@ MODULES = [
      "Only a service account with the guest.booking scope may call these; it sees only the bookings it made."),
     ("guest_inbox", "Guest reviews and channel messages (through the channel manager)",
      "Channex only today. A review reply is drafted by draft_review_reply and sent only by send_review_reply, which the Kamra Agent may not call."),
+    ("guest_email", "Guest email inbox (the property's own mailbox)",
+     "A hotel admin connects the mailbox (mailbox, save_mailbox, test_mailbox, disconnect_mailbox); the password is never returned. Emails are read and answered with the guest inbox rights."),
     ("dashboards", "Dashboards", ""),
     ("reports", "Reports", ""),
     ("audit_report", "Night audit report (day, MTD, YTD)", "Read only. Food and beverage come from the restaurant bills; the year starts where the country pack says."),
@@ -98,6 +102,8 @@ MODULES = [
     ("night_audit", "Night audit (End of Day checklist, audit pack)", ""),
     ("agents_api", "Activity ledger", ""),
     ("settings", "Settings hub (module settings)", ""),
+    ("enquiries", "Room enquiries (keep a guest's details without holding the room)",
+     "New booking reads enquiry_clashes before booking a room someone asked about; any booking that takes it marks the enquiry Room given away."),
     ("desk_extras", "Desk extras (turnaways, house accounts, loyalty points, express check-out)",
      "Each is refused while its setting is off (Settings > Front Desk > Desk extras)."),
     ("languages", "UI languages (which languages sign-in, staff and guests are offered)",

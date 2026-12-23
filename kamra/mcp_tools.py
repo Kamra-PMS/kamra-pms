@@ -29,6 +29,8 @@ GROUP_MODULE: dict[str, str | None] = {
 	"F&B": "fnb",
 	"Laundry": "fnb",
 	"Channels": "booking-engine",
+	# the built-in engines' recommendations (kamra.engines): any module
+	"Agents": None,
 }
 
 
@@ -532,6 +534,18 @@ TOOLS: tuple[ToolSpec, ...] = (
 		mutating=True,
 	),
 	_t(
+		"request_room_check",
+		"room_assets.request_room_check",
+		"""Ask housekeeping to count a room's items before the guest checks out.
+		It shows on the housekeeping phone as a task; asking again keeps the one
+		task. Use it when checkout_context shows `room_check` or check_out is
+		refused for it, then tell the user and check out once the count is saved.
+		An agent can never skip the check.""",
+		{"reservation": _p("string")},
+		required=("reservation",),
+		mutating=True,
+	),
+	_t(
 		"checkout_context",
 		"api.checkout_context",
 		"""Read-only: what stands between a stay and check-out, without
@@ -907,6 +921,11 @@ TOOLS: tuple[ToolSpec, ...] = (
 			"idempotency_key": PAYMENT_KEY_PARAM,
 			"card_network": CARD_NETWORK_PARAM,
 			"card_last4": CARD_LAST4_PARAM,
+			"overseas_card": _p("integer", description="Optional: 1 when staff say "
+			                    "the card was issued overseas (Card mode, kind Payment). The "
+			                    "PMS adds the property's card surcharge as its own "
+			                    "line and records amount + surcharge. Never work the "
+			                    "surcharge out yourself."),
 		},
 		required=("folio", "mode", "amount"),
 		mutating=True,
@@ -1297,6 +1316,46 @@ TOOLS: tuple[ToolSpec, ...] = (
 		},
 		property=True,
 		mutating=False,
+		group="Revenue",
+	),
+	_t(
+		"create_holiday_package",
+		"api.create_holiday_package",
+		"""Create a new Holiday Package (e.g. Semana Santa, Carnaval, Reveillon)
+		for this property with date range, duration (package_nights), and
+		tiered occupancy pricing (price_2_pax required as base rate). If an active
+		package with the same name already exists and allow_duplicate_name is
+		false, returns conflict: true with existing_packages without creating so
+		the caller can ask the user whether to edit (update_holiday_package) or
+		create a new one (allow_duplicate_name=true). Rejects exact duplicates.""",
+		{
+			"package_name": _p("string", description="Holiday Package name (e.g. Semana Santa, Carnaval, Reveillon)."),
+			"start_date": _p("string", description="First night covered by the package (YYYY-MM-DD)."),
+			"end_date": _p("string", description="Last night covered by the package inclusive (YYYY-MM-DD)."),
+			"price_2_pax": _p("number", description="Package total price for 2 guests (Double / Base). Required."),
+			"package_nights": _p("integer", description="Number of nights included in the package (defaults to inclusive date span)."),
+			"room_type": _p("string", description="Optional Room Type code or name (blank applies to all room types)."),
+			"price_1_pax": _p("number", description="Package total price for 1 guest (Single)."),
+			"price_3_pax": _p("number", description="Package total price for 3 guests (Triple)."),
+			"price_4_pax": _p("number", description="Package total price for 4 guests (Quadruple)."),
+			"price_5_pax": _p("number", description="Package total price for 5 guests (Quintuple)."),
+			"extra_adult_price": _p("number", description="Extra adult package rate."),
+			"child_price": _p("number", description="Child package rate."),
+			"extra_night_percent": _p("number", description="Extra night rate percentage (default 100)."),
+			"extra_night_price": _p("number", description="Fixed override for extra night rate."),
+			"ota_strategy": _p("string", description="OTA strategy: Markup (default), Stop Sell, or None."),
+			"ota_daily_rate": _p("number", description="Nightly rate pushed to OTAs."),
+			"advance_percent": _p("number", description="Advance deposit percentage (0-100, default 50)."),
+			"non_refundable": _p("boolean", description="Non-refundable package (default true)."),
+			"inclusions": _p("string", description="Package inclusions text."),
+			"priority": _p("integer", description="Priority when overlapping seasons/packages (default 20)."),
+			"disabled": _p("boolean", description="Create disabled (default false)."),
+			"allow_duplicate_name": _p("boolean", description="Set true only after explicit confirmation to create a new package despite an existing active package with the same name (default false)."),
+			"reason": _p("string", description="Reason for the audit log."),
+		},
+		required=("package_name", "start_date", "end_date", "price_2_pax"),
+		property=True,
+		mutating=True,
 		group="Revenue",
 	),
 	_t(
@@ -2910,6 +2969,46 @@ TOOLS: tuple[ToolSpec, ...] = (
 		required=("reservation",),
 		group="Channels",
 	),
+	_t(
+		"agent_recommendations",
+		"agents_api.decisions",
+		"""What Kamra's built-in engines recommend (room allocation, demand
+		pricing, come-back messages), newest first, each with its reason,
+		confidence, the records it read and its status. By default those
+		waiting for a person (status Pending); status All lists every one. Read-only:
+		show them to the user, then call agent_decide with their answer.""",
+		{"status": _p("string", enum=["All", "Pending", "Executed", "Approved", "Rejected",
+		                              "Reverted", "Superseded", "Failed"]),
+		 "engine": _p("string", enum=["room_allocation", "demand_rate", "winback_draft"]),
+		 "limit": _p("integer")},
+		property=True,
+		group="Agents",
+	),
+	_t(
+		"agent_decision_detail",
+		"agents_api.decision_detail",
+		"""One engine decision: its inputs, the action, the reason, the records
+		it read and what became of it.""",
+		{"decision": _p("string")},
+		required=("decision",),
+		group="Agents",
+	),
+	_t(
+		"agent_decide",
+		"agents_api.decide",
+		"""Approve (approve=1) or reject (approve=0) a pending engine
+		recommendation, as the user asked. Approving carries it out now under
+		the user's own rights, through the same check a person's change gets
+		(a price inside the Rate Guardrails, a room still free); a refusal
+		leaves the decision Failed with the reason. Approving a come-back
+		message sends it to the guest. Only ever on the user's say-so.""",
+		{"decision": _p("string"),
+		 "approve": _p("integer", description="1 = approve and carry out, 0 = reject."),
+		 "note": _p("string", description="Optional reason, kept with a rejection.")},
+		required=("decision",),
+		mutating=True,
+		group="Agents",
+	),
 )
 
 BY_NAME: dict[str, ToolSpec] = {t.name: t for t in TOOLS}
@@ -2946,10 +3045,13 @@ IDEMPOTENT = frozenset({
 	"set_room_hk_status", "hk_bulk_update", "set_room_rate", "save_hurdle_rate", "update_holiday_package", "run_night_audit", "rebuild_audit_pack",
 	"assign_rooms_apply", "open_guest_bills",
 	"create_ar_account", "update_ar_account", "record_ar_payment",
+	"request_room_check",
 	"guest_hold_booking", "guest_confirm_booking",
 })
 # Tools that reach someone outside Kamra (a message to the guest)
-OPEN_WORLD = frozenset({"send_payment_link", "send_deposit_link", "guest_payment_link"})
+OPEN_WORLD = frozenset({"send_payment_link", "send_deposit_link", "guest_payment_link",
+                        # approving a come-back message sends it
+                        "agent_decide"})
 # Writes that record or move money: payments, refunds, deposits, waivers
 MONEY = frozenset({
 	"record_payment", "refund_payment", "record_trip_advance", "record_ar_payment",

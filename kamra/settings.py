@@ -100,6 +100,11 @@ MODULES: tuple[Module, ...] = (
 				S("invoice_footer", "Invoice footer", "textarea", store=P,
 				  hint="Your own lines at the foot of every invoice - e.g. CIN, bank name, account number and IFSC."),
 			)),
+			Section("agent_engines", "Built-in engines", "", (
+				S("agent_engines_paused", "Pause all built-in engines", "check", 0,
+				  hint="On: no engine recommends or acts at this property, whatever its mode. "
+				       "Decisions already made stay as they are."),
+			)),
 		),
 	),
 	Module(
@@ -380,8 +385,19 @@ MODULES: tuple[Module, ...] = (
 	Module(
 		"housekeeping", "Housekeeping", "Task deadlines, room turnover and laundry pricing.",
 		editors=("Hotel Admin", "Housekeeping Supervisor"), toggle=True,
-		related=(("Laundry orders", "/laundry"), ("Room board", "/housekeeping-board")),
+		related=(("Laundry orders", "/laundry"), ("Room board", "/housekeeping-board"), ("Room Assets", "/room-assets")),
 		sections=(
+			Section("checkout", "Check-out", "What the front desk needs from housekeeping before a guest leaves.", (
+				S("hk_room_check_before_checkout", "Require a room check before check-out", "check", 0,
+				  hint="The front desk asks housekeeping to count the room's items from the check-out screen, "
+				       "and the guest cannot be checked out until the count is saved. Only rooms on the "
+				       "Room Assets sheet are asked for. Automatic check-out waits for the count too."),
+				S("hk_room_check_alerts", "Alert housekeeping phones for room checks", "check", 0,
+				  hint="Phones that turned alerts on in the housekeeping app ring once a minute until "
+				       "someone takes the room, 10 times at most, then the front desk is told. Needs an "
+				       "https address, and scheduler_tick_interval set to 60 on the server: Frappe's "
+				       "default repeats every 4 minutes."),
+			)),
 			Section("sla", "Task deadlines", "How long a housekeeping task may stay open before it is overdue and escalates.", (
 				S("hk_sla_urgent", "Urgent", "number", 20, min=1, max=1440, unit="min", hint=SLA_HINT),
 				S("hk_sla_high", "High", "number", 45, min=1, max=1440, unit="min"),
@@ -406,6 +422,12 @@ MODULES: tuple[Module, ...] = (
 				S("hk_quality_report", "Inspection pass rate and turn time", "check", 1,
 				  hint="Supervisors can fail an inspection with a reason. The board shows the pass "
 				       "rate and turn time by attendant and room type."),
+			)),
+			Section("bookings", "Bookings", "", (
+				# read by kamra.authz (property_query_conditions, property_has_permission)
+				S("hk_sees_bookings", "Housekeeping can see bookings (for room prep)", "check", 1,
+				  hint="Housekeeping can list and open this property's bookings to get rooms ready. "
+				       "ID scans, signatures, key cards and the self check-in link stay hidden either way."),
 			)),
 			Section("laundry", "Laundry", "", (
 				S("laundry_express_multiplier", "Express price", "number", 1.5, min=1, max=5, unit="x regular",
@@ -535,6 +557,13 @@ MODULES: tuple[Module, ...] = (
 				  hint="One per line, for example Alipay via Lakala. The desk can pick them when it "
 				       "records or refunds a payment. They count as Other (not cash) in the till, "
 				       "and the name stays on the payment."),
+				S("card_surcharge_percent", "Overseas card surcharge", "number", 0, min=0, max=10, unit="%",
+				  hint="0 = off. When the desk records a card payment and ticks Card issued overseas, "
+				       "Kamra adds this percent of the amount as a Card Surcharge line on the bill, with "
+				       "the tax set below, and charges the card the amount plus the surcharge and its "
+				       "tax. Voiding the payment removes it; a refund leaves it, as the bank keeps its fee."),
+				S("card_surcharge_tax_rate", "Tax on the card surcharge", "number", 0, min=0, max=100, unit="%",
+				  hint="0 = no tax. Ask your accountant which rate applies."),
 			)),
 			Section("us_tax", "United States taxes",
 			        "Rates vary by state, county and city: type the ones that apply at this address. "
@@ -723,12 +752,6 @@ MODULES: tuple[Module, ...] = (
 			        "Only when more than one property has a live booking page: guests search all of them by place, dates and guests.", (
 				S("location_search_radius", "Guests can search by distance", "check", 0,
 				  hint="Adds a 5, 10, 25 or 50 km choice to the search on /book. Off: guests search by place name only."),
-				S("place_lookup", "Place lookup", "select", "None", options=("None", "Photon", "Nominatim"),
-				  hint="None: a place matches a property's name, city, state or address. Photon or Nominatim: "
-				       "your own server finds the place on the map, so distances work from any town."),
-				S("place_lookup_url", "Place lookup address",
-				  hint="The search address of your own server, for example https://photon.example.com/api "
-				       "or https://nominatim.example.com/search. It must be a public https:// address."),
 			)),
 			Section("payment", "Guest payment", "", (
 				S("booking_payment_mode", "Guests pay", "select", "Pay at hotel", P,
@@ -1044,9 +1067,6 @@ def save_settings(property: str, module: str, changes) -> dict:
 		if not owner or owner[0].id != module:
 			frappe.throw(_("{0} isn't a setting on this page.").format(key))
 		clean[key] = _validate(owner[1], val)
-	if clean.get("place_lookup_url"):
-		from kamra.public_api import check_place_lookup_url
-		clean["place_lookup_url"] = check_place_lookup_url(clean["place_lookup_url"])
 	# The name is the property's ID (the doctype is named from this field), so
 	# Frappe puts a plain edit back on every save. Rename it instead, last.
 	new_name = clean.pop("property_name", None)
