@@ -18,7 +18,7 @@ own GST rate, and tax falls back to the rate for that kind of item rather
 than whatever a caller happened to pass.
 """
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 from frappe import _
@@ -346,7 +346,13 @@ class VenueBooking(Document):
 		self.subtotal = float(subtotal)
 		self.taxable_amount = float(taxable_base + service)
 		self.tax_amount = float(tax)
-		self.grand_total = float(taxable_base + service + tax)
+		total = taxable_base + service + tax
+		from kamra.ledger import home_digits
+		digits = home_digits(self.property)
+		if digits > 2:
+			# whole fils, as a folio: what is printed is what can be paid
+			total = total.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
+		self.grand_total = float(total)
 		self.non_chargeable_value = float(sum(
 			(Decimal(str(r.qty or 0)) * Decimal(str(r.rate or 0))
 			 for r in self.items if not r.chargeable), Decimal(0)))

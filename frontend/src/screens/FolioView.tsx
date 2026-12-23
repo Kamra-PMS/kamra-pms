@@ -14,7 +14,8 @@ import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
 import { LevyNote, LevySwitch, LevyTotalLines, RoundingLine, type LevyTotals } from "../components/BillLevyTotal"
 import TaxExemptControl from "../components/TaxExemptControl"
-import { loadLocale, sellsAlcohol, taxRates, fmtAmount, moneyEps } from "../lib/money"
+import { loadLocale, sellsAlcohol, taxRates, fmtAmount, moneyDigits, moneyEps } from "../lib/money"
+import { billRounding } from "../lib/addUp"
 import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { useAuth } from "../lib/auth"
@@ -1498,7 +1499,7 @@ export default function FolioView() {
                   {taxLabel()}: <span className="text-zinc-900">{cur()}{inr(folio.tax_total)}</span>
                 </p>
               )}
-              <RoundingLine rounding={Number(folio.rounding_adjustment ?? 0)} />
+              <RoundingLine rounding={billRounding(folio, moneyDigits())} />
               {Boolean(folio.tax_exempt) && (
                 <p className="font-medium text-zinc-700">
                   {t("Tax exempt: {reason}", { reason: folio.tax_exempt_reason ?? "" })}

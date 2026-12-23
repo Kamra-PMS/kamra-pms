@@ -2629,7 +2629,7 @@ def _bill_tax(doc, payable: bool = True) -> tuple[float, float]:
 	include the tax, both are the ones the bill was priced with (a cancelled
 	bill reads like any other). `payable` rounds what the guest pays to the
 	currency's unit, where the property rounds bill totals."""
-	from kamra.ledger import calc_digits, home_digits, rounding_for, rounding_on
+	from kamra.ledger import calc_digits, home_digits, rounding_for, totals_in_units
 	included = bool(doc.get("prices_include_tax") and not doc.nc
 	                and doc.get("status") != "Cancelled")
 	if included:
@@ -2642,7 +2642,7 @@ def _bill_tax(doc, payable: bool = True) -> tuple[float, float]:
 	# the guest pays a whole number of the currency's unit; the POS tax line
 	# carries that rounding (a separate POS rounding line is a later step).
 	# 2-decimal currencies with 2-decimal items come out as before.
-	if not payable or not rounding_on(doc.property):
+	if not payable or not totals_in_units(doc.property):
 		return rate, tax if included else round(tax, calc_digits(doc.property))
 	total = Decimal(str(doc.order_total or 0))
 	tax += float(rounding_for(doc.property, total + Decimal(str(tax))))
