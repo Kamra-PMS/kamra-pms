@@ -7973,5 +7973,6 @@
   "Days of week": "Dias da semana",
   "Leave unchecked for every day": "Deixe desmarcado para todos os dias",
   "Leave unchecked for every day. Add another restriction for other days": "Deixe desmarcado para todos os dias. Adicione outra restrição para outros dias",
-  "Leave unchecked for every day. Lets a weekend floor sit above the midweek one": "Deixe desmarcado para todos os dias. Permite definir um mínimo maior para fins de semana"
+  "Leave unchecked for every day. Lets a weekend floor sit above the midweek one": "Deixe desmarcado para todos os dias. Permite definir um mínimo maior para fins de semana",
+  "Optional override for this season. Blank or 0 = use room type price": "Substituição opcional para esta temporada. Em branco ou 0 = usar o preço do tipo de quarto"
 }

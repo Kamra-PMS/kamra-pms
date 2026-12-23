@@ -488,6 +488,37 @@ So the bar and room service can auto-accept while the main restaurant's
 pass still starts each ticket by hand. A second round on the same bill
 prints its own KOT but doesn't reset the first one's start time.
 
+## Ring a device for new orders
+
+The kitchen display chimes only while it is open on a screen. To ring a
+phone or tablet that is asleep or showing something else, turn on
+**Settings → F&B → Kitchen orders (KOT) → Alert kitchen devices for new
+orders**. It needs an `https` address, and the server's
+`scheduler_tick_interval` set to 60: Frappe's default tick is 4 minutes, so
+the rings would come that far apart.
+
+Each device turns it on once: open **F&B → Kitchen Display**, press **Turn
+on alerts** in the amber bar and allow notifications. The bar then reads
+**This device rings for new orders.** On an iPhone, add the app to the Home
+Screen and open it from there first, or the browser can't ring.
+
+- The device rings when an order is sent to the kitchen, then once a minute
+  while a dish still waits for **Start**, 10 times at most. A later round on
+  the same bill starts its own ten.
+- With **Auto-accept and print KOT** on there is no **Start** to press, so
+  each order rings once.
+- The alert names the table, room or order type, the KOT number and the
+  outlet, never a guest's name, because it can show on a locked screen.
+  Tapping it opens the Kitchen Display.
+- Only people who are allowed to take orders at that property ring. An order
+  that is cancelled or refunded in full stops ringing.
+- Pressing **Start** stops the rings. If nobody has by the 10th, F&B gets a
+  notification (**Nobody has started the kitchen order**).
+
+This works beside the screen's own alarm above: the phone rings in the first
+ten minutes wherever it is, and the open screen sounds its alarm and
+flashes the card at 10 minutes.
+
 ## Kitchen printers
 
 Without kitchen printers, a KOT prints on the till that sent it. Set up

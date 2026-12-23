@@ -563,13 +563,17 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 	if mode == "Folio":
 		from kamra.api import _post_folio_charge
 		from kamra.folio import open_folio
+		from kamra.localization import pack_for, services_tax_rate
 		res_doc = frappe.get_doc("Reservation", reservation)
 		folio = open_folio(res_doc)
 		label = (frappe.db.get_value("Recreation Treatment", treatment, "treatment_name")
 		         if treatment else f"{fac.facility_name} access")
+		# a visit is a taxable guest service, at the country pack's services rate
+		# like laundry (kamra.laundry) and a taxi; never the 0% a bare charge gets
 		_post_folio_charge(
-			folio, _charge_type(fac.category), label, amount, reservation=res_doc.name,
-			levy=1)
+			folio, _charge_type(fac.category), label, amount,
+			gst_rate=services_tax_rate(pack_for(fac.property), fac.property),
+			reservation=res_doc.name, levy=1)
 	if membership:
 		# one statement: family members checking in at once must both count
 		frappe.db.sql("update `tabRecreation Membership` set visits_used = ifnull(visits_used, 0) + 1"
