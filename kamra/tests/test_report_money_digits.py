@@ -125,6 +125,35 @@ class ReportDigitsBase:
 		set_ota_commission(doc, 10)
 		self.same(frappe.db.get_value("Reservation", res.name, "commission_amount"))
 
+	# five thousandths: five fils to a dinar, half a cent (nothing) to a dollar
+
+	def test_a_few_fils_left_after_check_out_are_flagged(self):
+		res, folio = self.stay()
+		frappe.db.set_value("Folio", folio, "balance", 0.005)
+		frappe.db.set_value("Reservation", res.name, "status", "Checked Out")
+		found = night_audit.check_departed_balances(PROP)["items"]
+		self.assertEqual(len(found), 1 if self.digits > 2 else 0)
+
+	def test_a_few_fils_of_advance_show_in_the_deposit_ledger(self):
+		res = make_reservation(PROP, self.rt, d(0), d(1), status="Confirmed")
+		folio = folio_mod.open_folio(res)
+		api.add_folio_payment(folio, "Cash", 0.005, kind="Advance")
+		found = night_audit._deposit_ledger(PROP, TODAY)["items"]
+		self.assertEqual(len(found), 1 if self.digits > 2 else 0)
+
+	def test_a_no_show_credit_of_a_few_fils_is_raised(self):
+		res, folio = self.stay()
+		frappe.db.set_value("Reservation", res.name, "status", "No Show")
+		frappe.db.set_value("Folio", folio, "balance", -0.005)
+		found = night_audit.no_show_credits(PROP)
+		self.assertEqual(len(found), 1 if self.digits > 2 else 0)
+
+	def test_a_playbook_asked_for_without_the_digits_uses_the_propertys(self):
+		out = sop.get_sop(PROP, "deposit", {"deposit": {
+			"expected": self.owed, "due": self.owed, "paid": 0, "can_take": True}})
+		tips = " ".join(s["tip"] for s in out["steps"])
+		self.assertIn(self.text, tips)
+
 	def test_the_desk_playbook_writes_the_exact_amount(self):
 		self.assertEqual(sop.format_money("", self.owed, self.digits), self.text)
 

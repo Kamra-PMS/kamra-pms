@@ -613,7 +613,7 @@ def check_room_status(property: str) -> dict:
 
 
 def check_departed_balances(property: str) -> dict:
-	from kamra.ledger import calc_digits
+	from kamra.ledger import calc_digits, cent_tol
 	digits = calc_digits(property)
 	rows = frappe.db.sql(
 		"""
@@ -622,9 +622,9 @@ def check_departed_balances(property: str) -> dict:
 		FROM `tabFolio` f
 		JOIN `tabReservation` r ON r.name = f.reservation
 		WHERE f.property = %(p)s AND f.status = 'Open'
-		  AND r.status = 'Checked Out' AND ABS(f.balance) > 0.009
+		  AND r.status = 'Checked Out' AND ABS(f.balance) > %(least)s
 		ORDER BY r.check_out_date DESC
-		""", {"p": property}, as_dict=True)
+		""", {"p": property, "least": cent_tol(0.009, digits)}, as_dict=True)
 	items = [{
 		"folio": r.name, "folio_type": r.folio_type,
 		"reservation": r.reservation, "guest_name": r.guest_name,
@@ -1654,7 +1654,7 @@ def journal_by_cashier(property: str, bd: str) -> dict:
 
 
 def _deposit_ledger(property: str, bd: str) -> dict:
-	from kamra.ledger import calc_digits
+	from kamra.ledger import calc_digits, cent_tol
 	digits = calc_digits(property)
 	rows = frappe.db.sql(
 		"""
@@ -1666,8 +1666,8 @@ def _deposit_ledger(property: str, bd: str) -> dict:
 		WHERE fle.property = %(p)s AND fle.ledger = 'Deposit'
 		  AND fle.business_date <= %(d)s
 		GROUP BY fle.folio
-		HAVING ABS(SUM(fle.debit) - SUM(fle.credit)) > 0.009
-		""", {"p": property, "d": bd}, as_dict=True)
+		HAVING ABS(SUM(fle.debit) - SUM(fle.credit)) > %(least)s
+		""", {"p": property, "d": bd, "least": cent_tol(0.009, digits)}, as_dict=True)
 	items = [{
 		"folio": r.folio, "reservation": r.reservation,
 		"guest_name": r.guest_name, "room": _room_no(r.room),
@@ -2062,16 +2062,16 @@ def settle_no_show_credit(reservation: str, action: str, reason: str,
 def no_show_credits(property: str) -> list[dict]:
 	"""No Shows whose guest folio still holds money for the guest - a refund
 	or a forfeit decision for the morning (audit pack)."""
-	from kamra.ledger import calc_digits
+	from kamra.ledger import calc_digits, cent_tol
 	digits = calc_digits(property)
 	rows = frappe.db.sql(
 		"""SELECT r.name, r.guest_name, r.check_in_date, -f.balance AS credit
 		   FROM `tabReservation` r
 		   JOIN `tabFolio` f ON f.reservation = r.name AND f.folio_type = 'Guest'
 		   WHERE r.property = %s AND r.status = 'No Show'
-		     AND f.status != 'Closed' AND f.balance < -0.01
+		     AND f.status != 'Closed' AND f.balance < -%s
 		   ORDER BY r.check_in_date, r.name LIMIT %s""",
-		(property, MAX_ITEMS), as_dict=True)
+		(property, cent_tol(0.01, digits), MAX_ITEMS), as_dict=True)
 	default = _credit_default(property)
 	return [{"reservation": r.name, "guest_name": r.guest_name,
 	         "check_in_date": str(r.check_in_date), "credit": flt(r.credit, digits),

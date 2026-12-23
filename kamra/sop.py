@@ -1181,6 +1181,10 @@ def get_sop(property: str, key: str, context=None):
 	if isinstance(context, str):
 		context = frappe.parse_json(context) if context else {}
 	context = context or {}
+	# check-in and check-out send the digits; a caller without them (cancel,
+	# walk-in, deposit, early/late) gets the property's, not two decimals
+	from kamra.ledger import calc_digits
+	context.setdefault("money_digits", calc_digits(property))
 	meta, steps = _template_steps(property, (key or "").strip().lower())
 	if not meta:
 		return {"key": key, "title": None, "steps": [], "next_tip": None}
