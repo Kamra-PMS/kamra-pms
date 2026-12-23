@@ -14,7 +14,7 @@ import {
 } from "lucide-react"
 import { call } from "../../lib/api"
 import { serverError } from "../../lib/resource"
-import { cur, locale, moneyLocale, fmtAmount } from "../../lib/money"
+import { cur, locale, moneyLocale, fmtAmount, moneyEps } from "../../lib/money"
 import { useT, t as translate, uiDateLocale } from "../../lib/i18n"
 import { cn } from "../../lib/utils"
 import { downloadCsv } from "../../lib/csv"
@@ -210,7 +210,7 @@ export function StateBadge({ state, className }: { state: ListState; className?:
 
 export function RefundBadge({ paid, refunded }: { paid?: number; refunded?: number }) {
   const { t } = useT()
-  const how = refundBadge(Number(paid ?? 0), Number(refunded ?? 0))
+  const how = refundBadge(Number(paid ?? 0), Number(refunded ?? 0), moneyEps(0.005))
   if (!how) return null
   return (
     <span className="rounded-full bg-orange-100 px-1.5 py-0.5 text-[10px] font-semibold text-orange-800">

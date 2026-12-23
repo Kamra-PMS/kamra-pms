@@ -2,7 +2,7 @@
 // Pure helpers, so the dialog stays small: totals, what is wrong, and how the
 // lines are shared across the folios that owe money.
 
-import { cardArgs, cardProblem } from "./cardNetwork"
+import { cardArgs, cardProblem, isCash } from "./cardNetwork"
 import { moneyEps, toMoney } from "./money"
 
 // network / last4 apply to a Card line only: the card type from the machine slip.
@@ -15,8 +15,7 @@ export type PayLine = {
 
 export const MAX_LINES = 20
 
-// Cash is the only mode that can be taken without a reference.
-export const isCash = (mode: string): boolean => mode === "Cash"
+export { isCash }
 
 export const lineAmount = (l: PayLine): number => {
   const n = Number(l.amount)
