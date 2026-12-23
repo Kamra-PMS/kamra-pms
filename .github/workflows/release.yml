@@ -35,8 +35,14 @@ permissions:
   packages: write
 
 jobs:
+  security:
+    # nothing is published while a known vulnerability is open
+    uses: ./.github/workflows/security-gate.yml
+    secrets: inherit
+
   github-release:
     name: Publish GitHub Release
+    needs: security
     # Only for hand-pushed tags; release-please already created the Release.
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -60,6 +66,7 @@ jobs:
 
   docker:
     name: Publish Docker image
+    needs: security
     runs-on: ubuntu-latest
     steps:
       - name: Resolve tag
@@ -130,6 +137,7 @@ jobs:
 
   docs-snapshot:
     name: Freeze the docs for this release
+    needs: security
     # A Release made with GITHUB_TOKEN never fires docs.yml's `release`
     # trigger; workflow_dispatch is the one event that token may start.
     runs-on: ubuntu-latest
