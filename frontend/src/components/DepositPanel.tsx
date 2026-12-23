@@ -8,7 +8,7 @@ import { Check, Copy, Link2, MessageCircle } from "lucide-react"
 import { call, newIdempotencyKey } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
-import { cur, useLocale, fmtAmount } from "../lib/money"
+import { cur, useLocale, fmtAmount, moneyStep } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "./ui/button"
 import { CardNetworkPicker } from "./CardNetworkPicker"
@@ -215,7 +215,7 @@ export default function DepositPanel(props: {
             <input
               type="number"
               min={0}
-              step="0.01"
+              step={moneyStep()}
               inputMode="decimal"
               className={inputCls}
               value={amount}

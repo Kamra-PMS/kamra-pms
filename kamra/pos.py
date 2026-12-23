@@ -1433,7 +1433,8 @@ def pay_order(order: str, mode: str, pin: str | None = None,
 	# the till takes what the guest paid: the bill with its tax. Kept on the
 	# bill too: it is the most a refund can give back, whatever rates change
 	tax = _bill_tax(doc)[1]
-	paid = round(float(doc.order_total or 0) + tax, 2)
+	from kamra.ledger import calc_digits
+	paid = round(float(doc.order_total or 0) + tax, calc_digits(doc.property))
 	doc.db_set({"paid_amount": paid, "paid_tax": tax})
 	record_cashier_txn(
 		prop, "Payment", mode, paid,
@@ -2615,7 +2616,7 @@ def _bill_tax(doc, payable: bool = True) -> tuple[float, float]:
 	include the tax, both are the ones the bill was priced with (a cancelled
 	bill reads like any other). `payable` rounds what the guest pays to the
 	currency's unit, where the property rounds bill totals."""
-	from kamra.ledger import home_digits, rounding_for, rounding_on
+	from kamra.ledger import calc_digits, home_digits, rounding_for, rounding_on
 	included = bool(doc.get("prices_include_tax") and not doc.nc
 	                and doc.get("status") != "Cancelled")
 	if included:
@@ -2629,7 +2630,7 @@ def _bill_tax(doc, payable: bool = True) -> tuple[float, float]:
 	# carries that rounding (a separate POS rounding line is a later step).
 	# 2-decimal currencies with 2-decimal items come out as before.
 	if not payable or not rounding_on(doc.property):
-		return rate, tax if included else round(tax, 2)
+		return rate, tax if included else round(tax, calc_digits(doc.property))
 	total = Decimal(str(doc.order_total or 0))
 	tax += float(rounding_for(doc.property, total + Decimal(str(tax))))
 	# a total before tax cut out of a menu price has 6+ decimals: so must the
@@ -2657,13 +2658,15 @@ def bill_data(order: str):
 	prop_doc = frappe.get_cached_doc("Property", doc.property)
 	tax_label = pack.locale(prop_doc).get("tax_label") or "Tax"
 	split = loc.tax_split(pack, prop_doc, None)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	return {
 		"tax_label": tax_label,
 		# no tax lines on a bill that carries no tax (a 0% outlet, a hotel in
 		# a country without hotel tax); both printers print what is here
 		"tax_parts": [
 			{"label": label.upper(), "rate": round(gst_rate * float(share), 4),
-			 "amount": round(gst_amount * float(share), 2)}
+			 "amount": round(gst_amount * float(share), digits)}
 			for label, share in split] if gst_amount else [],
 		"statutory": loc.invoice_print_block(pack, "POS Order", doc.name)
 		             if doc.paid else None,
@@ -2687,8 +2690,8 @@ def bill_data(order: str):
 			for it in doc.items if not it.voided],
 		"subtotal": doc.subtotal, "discount_amount": doc.discount_amount,
 		"taxable": taxable, "gst_rate": gst_rate,
-		"cgst": round(gst_amount / 2, 2), "sgst": round(gst_amount / 2, 2),
-		"grand_total": round(float(doc.order_total or 0) + gst_amount, 2),
+		"cgst": round(gst_amount / 2, digits), "sgst": round(gst_amount / 2, digits),
+		"grand_total": round(float(doc.order_total or 0) + gst_amount, digits),
 		# the outlet's levy as charged on this bill (None when there is none)
 		"levy": {"label": doc.levy_label or "", "percent": doc.levy_percent,
 		         "amount": doc.levy_amount} if float(doc.levy_amount or 0) else None,

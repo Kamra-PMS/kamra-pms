@@ -147,6 +147,19 @@ export function moneyDigits(currency = cache.currency) {
   }
   return 2
 }
+
+/** Decimals an amount is added up and paid in: the currency's own where it
+ *  has more than two (a dinar's fils), else two. As the server's calc_digits. */
+export const calcDigits = () => Math.max(2, moneyDigits())
+/** An amount without floating-point noise, to calcDigits(). */
+export const toMoney = (n: number) => {
+  const f = 10 ** calcDigits()
+  return Math.round(n * f) / f
+}
+/** A "close enough" written for cents, a tenth of it for a dinar. */
+export const moneyEps = (cents = 0.009) => (calcDigits() > 2 ? cents / 10 : cents)
+/** The step of a typed amount: 0.01, or 0.001 for a dinar. */
+export const moneyStep = () => (calcDigits() > 2 ? "0.001" : "0.01")
 /** An amount with the currency's normal decimals, always the same count
  *  (2,27,255.40, never 2,27,255.4), so a column of figures lines up. Pass the
  *  currency code of an amount that is not in the property's own currency (a stay

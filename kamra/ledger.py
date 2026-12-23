@@ -2571,7 +2571,12 @@ def settle_tolerance(property: str | None) -> float:
 	"""How little counts as settled: a cent (as before) for currencies with
 	cents, half the smallest unit for the rest. One figure for close,
 	check-out and the group bill instead of 0.009 / 0.01 in each."""
-	digits = home_digits(property) if rounding_on(property) else 2
+	# a dinar's fils is money whether or not bill totals are rounded: less than
+	# half of one is settled, a whole one is still owed
+	own = home_digits(property)
+	if own > 2:
+		return 0.5 * 10 ** -own
+	digits = own if rounding_on(property) else 2
 	return 0.01 if digits >= 2 else 0.5 * 10 ** -digits
 
 

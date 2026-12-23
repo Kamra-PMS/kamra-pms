@@ -1,3 +1,4 @@
+import { moneyEps } from "./money"
 /* Pure helpers of the POS refund screens: what the refund window asks the
    server for, a bill's refund badge, and the printed slip. */
 
@@ -6,7 +7,7 @@ export type RefundKind = "whole" | "items" | "amount"
 /** Partly or fully refunded, for a badge; null when nothing went back. */
 export function refundBadge(paid: number, refunded: number): "partly" | "full" | null {
   if (!(refunded > 0)) return null
-  return paid > 0 && refunded >= paid - 0.005 ? "full" : "partly"
+  return paid > 0 && refunded >= paid - moneyEps(0.005) ? "full" : "partly"
 }
 
 /** The parameters for refund_quote / refund_bill from what is typed, or null

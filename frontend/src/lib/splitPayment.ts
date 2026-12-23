@@ -3,6 +3,7 @@
 // lines are shared across the folios that owe money.
 
 import { cardArgs, cardProblem } from "./cardNetwork"
+import { moneyEps, toMoney } from "./money"
 
 // network / last4 apply to a Card line only: the card type from the machine slip.
 export type PayLine = {
@@ -12,13 +13,10 @@ export type PayLine = {
   overseas?: boolean
 }
 
-export const SPLIT_EPS = 0.009
 export const MAX_LINES = 20
 
 // Cash is the only mode that can be taken without a reference.
 export const isCash = (mode: string): boolean => mode === "Cash"
-
-const cents = (n: number): number => Math.round(n * 100) / 100
 
 export const lineAmount = (l: PayLine): number => {
   const n = Number(l.amount)
@@ -26,8 +24,8 @@ export const lineAmount = (l: PayLine): number => {
 }
 
 export function splitTotals(lines: PayLine[], due: number) {
-  const entered = cents(lines.reduce((s, l) => s + lineAmount(l), 0))
-  return { entered, left: cents(due - entered) }
+  const entered = toMoney(lines.reduce((s, l) => s + lineAmount(l), 0))
+  return { entered, left: toMoney(due - entered) }
 }
 
 // The first thing that stops the cashier collecting, or null when the lines
@@ -42,8 +40,8 @@ export function splitProblem(lines: PayLine[], due: number, msg: (s: string) => 
     if (card) return msg(card)
   }
   const { left } = splitTotals(lines, due)
-  if (left > SPLIT_EPS) return msg("The lines do not cover the balance yet.")
-  if (left < -SPLIT_EPS) return msg("The lines add up to more than the balance.")
+  if (left > moneyEps()) return msg("The lines do not cover the balance yet.")
+  if (left < -moneyEps()) return msg("The lines add up to more than the balance.")
   return null
 }
 
@@ -64,12 +62,12 @@ export type PaymentRow = {
 // line's key plus the folio) so a retry never pays twice.
 export function allocate(lines: PayLine[], owed: { folio: string; amount: number }[]): PaymentRow[] {
   const rows: PaymentRow[] = []
-  const need = owed.map((o) => ({ folio: o.folio, left: cents(o.amount) }))
+  const need = owed.map((o) => ({ folio: o.folio, left: toMoney(o.amount) }))
   let f = 0
   for (const line of lines) {
-    let todo = cents(lineAmount(line))
-    while (todo > SPLIT_EPS && f < need.length) {
-      const take = cents(Math.min(todo, need[f].left))
+    let todo = toMoney(lineAmount(line))
+    while (todo > moneyEps() && f < need.length) {
+      const take = toMoney(Math.min(todo, need[f].left))
       if (take > 0) {
         rows.push({
           folio: need[f].folio, mode: line.mode, amount: take, kind: "Payment",
@@ -79,9 +77,9 @@ export function allocate(lines: PayLine[], owed: { folio: string; amount: number
           idempotency_key: `${line.key}:${need[f].folio}`,
         })
       }
-      todo = cents(todo - take)
-      need[f].left = cents(need[f].left - take)
-      if (need[f].left <= SPLIT_EPS) f += 1
+      todo = toMoney(todo - take)
+      need[f].left = toMoney(need[f].left - take)
+      if (need[f].left <= moneyEps()) f += 1
     }
   }
   return rows

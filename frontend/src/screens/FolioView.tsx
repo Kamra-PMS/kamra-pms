@@ -14,7 +14,7 @@ import { pickedRate } from "../lib/pickedRate"
 import ChangeCompany from "../components/ChangeCompany"
 import { LevyNote, LevySwitch, LevyTotalLines, RoundingLine, type LevyTotals } from "../components/BillLevyTotal"
 import TaxExemptControl from "../components/TaxExemptControl"
-import { loadLocale, sellsAlcohol, taxRates, fmtAmount } from "../lib/money"
+import { loadLocale, sellsAlcohol, taxRates, fmtAmount, moneyEps } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useCashierAuth } from "../lib/cashierAuth"
 import { useAuth } from "../lib/auth"
@@ -610,7 +610,7 @@ export default function FolioView() {
               <input className={`${inputCls} w-28`} type="number" min={0} max={folio.balance} step="any"
                 aria-label={t("Amount")} value={linkAmount} onChange={(e) => setLinkAmount(e.target.value)} />
               <Button variant="outline"
-                disabled={busy || !(Number(linkAmount) > 0) || Number(linkAmount) > folio.balance + 0.005}
+                disabled={busy || !(Number(linkAmount) > 0) || Number(linkAmount) > folio.balance + moneyEps(0.005)}
                 onClick={() =>
                   act(async () => {
                     const r = await call<{ url: string }>(

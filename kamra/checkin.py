@@ -240,7 +240,8 @@ def _billing(res) -> dict:
 	elif payer == "OTA prepaid":
 		balance = 0.0
 	else:
-		balance = max(0.0, round(total - paid, 2))
+		from kamra.ledger import calc_digits
+		balance = max(0.0, round(total - paid, calc_digits(res.property)))
 	# a company's stay too: what the company pays is not the guest's to pay
 	if payer in ("Guest", "OTA, guest pays here", "Company"):
 		paid, balance = _unbilled_stay_money(res) or (paid, balance)
