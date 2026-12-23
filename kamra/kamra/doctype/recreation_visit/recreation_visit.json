@@ -18,6 +18,7 @@
   "ended_at",
   "payment_mode",
   "amount",
+  "tax",
   "paid_by"
  ],
  "fields": [
@@ -114,6 +115,14 @@
    "default": "0"
   },
   {
+   "fieldname": "tax",
+   "fieldtype": "Currency",
+   "label": "Tax",
+   "default": "0",
+   "read_only": 1,
+   "description": "What a walk-in paid on top of the amount: the tax on services, and the levy where extras carry one. A guest's bill adds its own."
+  },
+  {
    "fieldname": "paid_by",
    "fieldtype": "Data",
    "label": "Paid By",
@@ -121,7 +130,7 @@
   }
  ],
  "links": [],
- "modified": "2026-11-23 12:00:00.000000",
+ "modified": "2026-12-23 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Recreation Visit",

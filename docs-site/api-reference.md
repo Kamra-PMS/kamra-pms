@@ -6233,7 +6233,9 @@ A member's or an in-house guest's pass: the code and its QR (data URI).
 **GET/POST** · roles: `Finance`
 
 A walk-in's or a membership's receipt: the record's number is the
-receipt number. An operational receipt, not a tax invoice.
+receipt number. An operational receipt, not a tax invoice. `amount` is
+the price, `tax` what a walk-in paid on top of it (the tax on services,
+and the levy where extras carry one), `total` what was taken.
 
 | Param | Required | Default |
 | --- | --- | --- |

@@ -81,9 +81,12 @@ Kamra checks them before they come in and shows:
   or complimentary on a paid facility.
 
 Press **Admit** to let them in. **Admit** stays off while there is a red
-reason. A customer who pays picks how (**Cash**, **Card**, ...). The
-money goes in your till like any payment, and a **receipt** opens to
-print. It is a receipt, not a tax invoice.
+reason. A customer who pays picks how (**Cash**, **Card**, ...). They
+pay the session price with the tax on services added (and your levy,
+where extras carry it): the same total a guest's bill shows for the same
+session. The money goes in your till like any payment, and a **receipt**
+opens to print, with the price, the tax and the total. It is a receipt,
+not a tax invoice.
 
 A guest comes in free (tick **Complimentary**) or on the folio at the
 session price, with the tax on services added, as for laundry. A
@@ -263,5 +266,6 @@ membership reports list every plan that opens the facility.
 
 - Recreation money from outside customers is an operational receipt in
   the till, not a room folio and not a tax invoice. A guest's paid access
-  and treatments are on their bill.
+  and treatments are on their bill. The reports count a session at its
+  price before tax, whether it was paid at the desk or on a bill.
 - Registering a customer does not create a stay.
