@@ -351,7 +351,8 @@ def _normalize_optional_room_type(property: str, room_type: str | None) -> str |
 	if cleaned in _ALL_ROOM_TYPES_ALIASES:
 		return None
 	from kamra.booking_refs import resolve_room_type
-	return resolve_room_type(property, room_type)
+	# settings (hurdle rates, packages) may still name a disabled type
+	return resolve_room_type(property, room_type, allow_disabled=True)
 
 
 @frappe.whitelist()
@@ -4741,6 +4742,7 @@ def folio_invoice(folio: str):
 		head["lines"] += 1
 
 	settled = bool(doc.invoice_number)
+	is_frozen = settled or doc.status == "Closed"
 	# what the tax authority requires ON the bill (ZATCA: QR + Arabic title)
 	statutory = loc.invoice_print_block(
 		pack, "Folio", doc.name, doc.invoice_number) if settled else None
@@ -4799,7 +4801,7 @@ def folio_invoice(folio: str):
 			"tax_id_label": _loc_ctx["tax_id_label"],
 			"tax_note": loc.invoice_tax_note(pack),
 		},
-		"guest": _invoice_guest(res) if res else {"name": doc.guest_name},
+		"guest": _invoice_guest(res, frozen_name=doc.guest_name if is_frozen else None) if res else {"name": doc.guest_name},
 		"stay": {"reservation": None, "company": bill_company} if not res else {
 			"reservation": res.name,
 			"check_in": str(res.check_in_date),
@@ -4896,7 +4898,7 @@ def _folio_allocations(folio: str) -> list[dict]:
 	        for n, a in by_payment.items() if n in cle and abs(a) > cent_tol(0.005, digits)]
 
 
-def _invoice_guest(res) -> dict:
+def _invoice_guest(res, frozen_name: str | None = None) -> dict:
 	"""Who the bill is addressed to, as the guest register knows them -
 	nationality included, because a foreign guest's invoice needs it and
 	so does the police report."""
@@ -4906,7 +4908,7 @@ def _invoice_guest(res) -> dict:
 		 "city", "id_type", "id_number"], as_dict=True) or {}
 	return {
 		"guest_id": res.guest,
-		"name": g.get("full_name") or res.guest_name,
+		"name": frozen_name or g.get("full_name") or res.guest_name,
 		"phone": g.get("phone"), "email": g.get("email"),
 		"nationality": g.get("nationality"),
 		"address": ", ".join(filter(None, [g.get("address_line"), g.get("city")])),  # nosemgrep: frappe-no-functional-code -- drops empty address parts
@@ -5302,6 +5304,122 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 	return {"ok": True, "guest": new, "guest_name": now.full_name,
 	        "new_profile": frappe.db.count("Guest") > profiles_before, "moved": moved,
 	        "removed_occupants": len(left)}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Guest", "handle_guests")
+def update_guest_name(guest_name: str, reservation: str | None = None,
+                      guest: str | None = None, reason: str | None = None) -> dict:
+	"""Correct or update a guest's name in place on an existing profile.
+
+	Unlike ``change_booking_guest`` (which transfers a booking to a different
+	person before check-in), this edits the same Guest record without creating
+	a duplicate profile, wiping pre-check-in links/ID scans/companions, or
+	requiring check-in not to have happened. Open linked reservations, open
+	un-invoiced folios and other active records caching ``guest_name`` are
+	synced within the reservation's property (or the caller's accessible
+	properties on the guest-only path); closed or invoiced folios and past
+	stays are left untouched.
+	"""
+	from kamra.authz import can_see_guest
+	from kamra.crs import assert_property_access
+	from kamra.kamra.doctype.guest.guest import sync_guest_name, validate_guest_name
+	from kamra.savings import log_action
+
+	cleaned = validate_guest_name(guest_name)
+	if not reservation and not guest:
+		frappe.throw(_("Provide a reservation or a guest profile."))
+
+	res = None
+	guest_id = None
+	prop = None
+	sync_properties = None
+	try:
+		if reservation:
+			res = frappe.get_doc("Reservation", reservation)
+			assert_property_access(res.property)
+			if not res.guest:
+				frappe.throw(_("This reservation has no linked guest profile."))
+			if guest and guest != res.guest:
+				frappe.throw(_("Guest {0} does not match reservation {1}.").format(guest, reservation))
+			guest_id = res.guest
+			prop = res.property
+			sync_properties = {res.property} if res.property else None
+		else:
+			if not frappe.db.exists("Guest", guest):
+				frappe.throw(_("Guest {0} was not found.").format(guest))
+			if not can_see_guest(guest):
+				frappe.throw(_("You do not have access to this guest profile."), frappe.PermissionError)
+			guest_id = guest
+			prop = frappe.db.get_value(
+				"Reservation", {"guest": guest_id}, "property", order_by="modified desc"
+			)
+
+		guest_doc = frappe.get_doc("Guest", guest_id)
+		previous_name = (guest_doc.full_name or "").strip()
+		if previous_name == cleaned:
+			synced = sync_guest_name(
+				guest_doc.name,
+				cleaned,
+				properties=sync_properties,
+				previous_name=previous_name,
+			)
+			return {
+				"ok": True,
+				"guest": guest_doc.name,
+				"guest_name": cleaned,
+				"previous_name": previous_name,
+				"changed": False,
+				"synced": synced,
+			}
+
+		parts = cleaned.split(" ", 1)
+		guest_doc.first_name = parts[0]
+		guest_doc.last_name = parts[1] if len(parts) > 1 else ""
+		guest_doc.full_name = cleaned
+		guest_doc.flags.skip_guest_name_sync = True
+		guest_doc.save(ignore_permissions=True)
+
+		synced = sync_guest_name(
+			guest_doc.name,
+			cleaned,
+			properties=sync_properties,
+			previous_name=previous_name,
+		)
+
+		note = (reason or "").strip()
+		comment_text = _("Guest name updated from {0} to {1}.").format(previous_name or "-", cleaned)
+		if note:
+			comment_text += f" {_('Reason')}: {note}"
+		guest_doc.add_comment("Comment", comment_text)
+		if res is not None:
+			res.add_comment("Comment", comment_text)
+
+		log_action(
+			"update_guest_name",
+			"Reservation" if res is not None else "Guest",
+			res.name if res is not None else guest_doc.name,
+			prop,
+			rationale=f"{previous_name or '-'} -> {cleaned}"
+			+ (f"; {note}" if note else "")
+			+ ("; synced " + ", ".join(f"{k}x{v}" for k, v in synced.items()) if synced else ""),
+		)
+		return {
+			"ok": True,
+			"guest": guest_doc.name,
+			"guest_name": guest_doc.full_name,
+			"previous_name": previous_name,
+			"changed": True,
+			"synced": synced,
+		}
+	except (frappe.ValidationError, frappe.PermissionError):
+		raise
+	except Exception:
+		frappe.log_error(
+			title="Kamra: update_guest_name failed",
+			message=f"reservation={reservation!r}, guest={guest_id or guest!r}, property={prop!r}",
+		)
+		raise
 
 
 @frappe.whitelist(methods=["POST"])

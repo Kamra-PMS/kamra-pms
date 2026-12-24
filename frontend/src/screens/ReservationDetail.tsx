@@ -47,6 +47,7 @@ import CheckInDialog from "../components/CheckInDialog"
 import StayInstructions from "../components/StayInstructions"
 import StayRates from "../components/StayRates"
 import ChangeGuestDialog from "../components/ChangeGuestDialog"
+import EditableGuestName from "../components/EditableGuestName"
 import ChangeSourceDialog from "../components/ChangeSourceDialog"
 import HoldCountdown from "../components/HoldCountdown"
 import { useAuth } from "../lib/auth"
@@ -619,7 +620,21 @@ export default function ReservationDetail({
         >
           {d.guest ? (
             <dl className="grid grid-cols-2 gap-3">
-              <Field label={translate("Name")} value={d.guest.full_name} />
+              <Field
+                label={translate("Name")}
+                value={
+                  <EditableGuestName
+                    value={d.guest.full_name}
+                    guestId={d.guest.name}
+                    reservation={d.name}
+                    editable={allowed("Guest", "handle_guests", ["Front Desk", "Hotel Admin"])}
+                    onSaved={() => {
+                      refresh()
+                      reload()
+                    }}
+                  />
+                }
+              />
               <Field label={translate("Phone")} value={d.guest.phone} />
               {d.guest.email && <Field label={translate("Email")} value={d.guest.email} />}
               <Field

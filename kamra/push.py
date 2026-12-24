@@ -25,11 +25,13 @@ from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 from cryptography.hazmat.primitives.serialization import Encoding, PublicFormat
 from frappe import _
 from frappe.utils import cint
-from frappe.utils.password import get_encryption_key
+from frappe.utils.password import delete_all_passwords_for, get_decrypted_password, get_encryption_key
 
 from kamra.authz import require_perm, restricted_properties
 
 DOCTYPE = "Kamra Push Subscription"
+# a person's newest browsers; turning alerts on for one more turns off the one used longest ago
+MAX_PER_USER = 5
 # what a browser can ring for, each a tick on its one row
 ROOMS, KITCHEN = "for_rooms", "for_kitchen"
 # Chrome and Android, Firefox, Safari and iPhone, Edge. A site can add more
@@ -131,13 +133,14 @@ def send(sub: dict, message: dict, topic: str | None = None) -> bool:
 		if topic:
 			# an unreachable phone gets the newest one only, not a pile
 			headers["Topic"] = _b64(hashlib.sha256(topic.encode()).digest())[:32]
-		body = encrypt(json.dumps(message).encode(), sub["p256dh"], sub["auth_secret"])
+		secret = get_decrypted_password(DOCTYPE, sub["name"], "auth_secret")
+		body = encrypt(json.dumps(message).encode(), sub["p256dh"], secret)
 		status = _post(sub["endpoint"], body, headers)
 	except Exception:
 		frappe.log_error(title="Phone alert not sent")
 		return False
 	if status in (404, 410):
-		frappe.db.delete(DOCTYPE, {"name": sub["name"]})
+		_drop({"name": sub["name"]})
 		return False
 	if status >= 300:
 		frappe.log_error(title=f"Phone alert refused by the push service ({status})")
@@ -157,9 +160,25 @@ def _readable(p256dh: str, auth: str) -> bool:
 		return False
 
 
+def _drop(filters: dict) -> None:
+	"""Take phones out, and the secrets kept for them."""
+	for name in frappe.get_all(DOCTYPE, filters=filters, pluck="name", limit_page_length=0):
+		delete_all_passwords_for(DOCTYPE, name)
+		frappe.db.delete(DOCTYPE, {"name": name})
+
+
+def _keep_newest(user: str) -> None:
+	"""A person's MAX_PER_USER newest browsers stay (every kind of alert counts);
+	opening the app on one makes it the newest again."""
+	names = frappe.get_all(DOCTYPE, filters={"user": user}, pluck="name",
+	                       order_by="modified desc, creation desc", limit_page_length=0)
+	if len(names) > MAX_PER_USER:
+		_drop({"name": ("in", names[MAX_PER_USER:])})
+
+
 def forget_user(doc, method=None) -> None:
 	"""A deleted account's phones go with it, or their link would refuse the delete."""
-	frappe.db.delete(DOCTYPE, {"user": doc.name})
+	_drop({"user": doc.name})
 
 
 def _may(user: str, property: str, perm: tuple) -> bool:
@@ -175,28 +194,33 @@ def devices(kind: str, property: str, perm: tuple, user: str | None = None) -> l
 	"""Browsers to ring for `kind`: turned on for it by someone who holds
 	`perm` (doctype, permission type) at this property; only `user`'s if given."""
 	subs = frappe.get_all(DOCTYPE, filters={kind: 1, **({"user": user} if user else {})},
-	                      fields=["name", "user", "endpoint", "p256dh", "auth_secret"], limit_page_length=0)
+	                      fields=["name", "user", "endpoint", "p256dh"], limit_page_length=0)
 	may = {who: _may(who, property, perm) for who in {s.user for s in subs}}
 	return [s for s in subs if may[s.user]]
 
 
 def _save(endpoint: str, p256dh: str, auth: str, kind: str | None = None):
 	"""The one row for this browser: whoever is signed in on it now, with
-	`kind` added to what it rings for."""
+	`kind` added to what it rings for. Turning a kind on for a browser that was
+	someone else's replaces their row, so nothing they chose carries over;
+	`keep` (no kind) only moves it to whoever signed in, with its choices."""
 	if not allowed_endpoint(endpoint):
 		frappe.throw(_("Kamra does not know this phone's alert service."))
 	if not _readable(p256dh, auth):
 		frappe.throw(_("This phone's alert keys could not be read."))
 	name = _name(endpoint)
-	if frappe.db.exists(DOCTYPE, name):
-		doc = frappe.get_doc(DOCTYPE, name)
-	else:
+	doc = frappe.get_doc(DOCTYPE, name) if frappe.db.exists(DOCTYPE, name) else None
+	if doc and kind and doc.user != frappe.session.user:
+		_drop({"name": name})
+		doc = None
+	if doc is None:
 		# the fields' defaults are for rows made before the kitchen had alerts
 		doc = frappe.new_doc(DOCTYPE).update({ROOMS: 0, KITCHEN: 0})
 	doc.update({"user": frappe.session.user, "endpoint": endpoint, "p256dh": p256dh, "auth_secret": auth})
 	if kind:
 		doc.set(kind, 1)
 	doc.save(ignore_permissions=True)
+	_keep_newest(frappe.session.user)
 	return doc
 
 
@@ -246,5 +270,5 @@ def keep(endpoint: str, p256dh: str, auth: str) -> dict:
 @frappe.whitelist(methods=["POST"])
 def unsubscribe(endpoint: str) -> dict:
 	"""This browser wants no alerts at all any more. Only your own."""
-	frappe.db.delete(DOCTYPE, {"name": _name(endpoint), "user": frappe.session.user})
+	_drop({"name": _name(endpoint), "user": frappe.session.user})
 	return {"ok": True}

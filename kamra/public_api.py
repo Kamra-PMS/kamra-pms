@@ -1770,7 +1770,7 @@ def _public_replay(property, key, check_in_date, check_out_date, guest_name,
 		frappe.throw(_("This booking was already made with a different number of rooms."))
 	for r in found:
 		wanted = (rooms[keys.index(r.idempotency_key)]["room_type"]
-		          if rooms else resolve_room_type(property, room_type))
+		          if rooms else resolve_room_type(property, room_type, allow_disabled=True))
 		_assert_key_matches(
 			r.name, r.idempotency_key, wanted, check_in_date, check_out_date,
 			guest=None, guest_name=guest_name, phone=phone)
