@@ -161,7 +161,7 @@ export type CopyChanges = Record<string, Record<string, { old: unknown; new: unk
 export const copySettingsGroups = () => call<CopyGroup[]>("kamra.settings.copy_settings_groups")
 
 export const copyPropertySettings = (targets: string[] | "all", fields: string[], dryRun: boolean) =>
-  call<{ dry_run: boolean; source: string; changes: CopyChanges }>(
+  call<{ dry_run: boolean; source: string; changes: CopyChanges; skipped?: Record<string, string[]> }>(
     "kamra.settings.copy_property_settings",
     { source: getCurrentProperty(), targets, fields, dry_run: dryRun ? 1 : 0 },
   )

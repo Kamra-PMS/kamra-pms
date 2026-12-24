@@ -1195,6 +1195,16 @@ def _shown(v):
 	return v if v is None or isinstance(v, (int, float, str)) else str(v)
 
 
+def _copied_value(field, value):
+	"""Front desk and admin stay on whatever the source runs, as in
+	set_enabled_modules: without admin nobody could switch it back on.
+	Empty means every module, so it stays empty."""
+	if field != "enabled_modules" or not (value or "").strip():
+		return value
+	picked = {m.strip() for m in value.split(",") if m.strip()}
+	return ",".join(sorted(picked | {"front-desk", "admin"}))
+
+
 @frappe.whitelist()
 @require_perm("Property", "edit_settings")
 def copy_settings_groups() -> list:
@@ -1240,15 +1250,22 @@ def copy_property_settings(source: str, targets, fields=None, dry_run=1) -> dict
 
 	src = frappe.get_doc("Property", source)
 	dry = str(dry_run).lower() not in ("0", "false")
-	out = {}
+	money = {f.fieldname for f in frappe.get_meta("Property").fields
+	         if f.fieldtype == "Currency"}
+	out, skipped = {}, {}
 	for t in targets:
 		doc = frappe.get_doc("Property", t)
-		diff = {k: {"old": _shown(doc.get(k)), "new": _shown(src.get(k))}
-		        for k in keys if _shown(doc.get(k)) != _shown(src.get(k))}
+		# an amount means a different sum in another currency: leave it
+		other_currency = (doc.currency or "") != (src.currency or "")
+		skipped[t] = [k for k in keys if other_currency and k in money]
+		wanted = {k: _copied_value(k, src.get(k)) for k in keys
+		          if k not in skipped[t]}
+		diff = {k: {"old": _shown(doc.get(k)), "new": _shown(v)}
+		        for k, v in wanted.items() if _shown(doc.get(k)) != _shown(v)}
 		out[t] = diff
 		if dry or not diff:
 			continue
-		doc.update({k: src.get(k) for k in diff})
+		doc.update({k: wanted[k] for k in diff})
 		doc.save()  # write permission checked again, validation and version history run
 		clear_cache(t)
 		from kamra.savings import log_action
@@ -1256,4 +1273,5 @@ def copy_property_settings(source: str, targets, fields=None, dry_run=1) -> dict
 		           rationale=f"Settings copied from {source}: {', '.join(diff)}",
 		           before_snapshot={k: v["old"] for k, v in diff.items()},
 		           after_snapshot={k: v["new"] for k, v in diff.items()})
-	return {"dry_run": dry, "source": source, "changes": out}
+	return {"dry_run": dry, "source": source, "changes": out,
+	        "skipped": {t: k for t, k in skipped.items() if k}}

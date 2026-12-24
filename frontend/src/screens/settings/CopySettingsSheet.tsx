@@ -17,6 +17,7 @@ export function CopySettingsSheet({ onClose }: { onClose: () => void }) {
   const [targets, setTargets] = useState<Set<string>>(new Set())
   const [fields, setFields] = useState<Set<string>>(new Set())
   const [preview, setPreview] = useState<CopyChanges | null>(null)
+  const [skipped, setSkipped] = useState<Record<string, string[]>>({})
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [done, setDone] = useState(false)
@@ -43,6 +44,7 @@ export function CopySettingsSheet({ onClose }: { onClose: () => void }) {
     try {
       const res = await copyPropertySettings([...targets], [...fields], dryRun)
       setPreview(res.changes)
+      setSkipped(res.skipped ?? {})
       setDone(!dryRun)
     } catch (e) {
       setError(serverError(e))
@@ -121,6 +123,13 @@ export function CopySettingsSheet({ onClose }: { onClose: () => void }) {
             {Object.entries(preview).map(([prop, diff]) => (
               <div key={prop} className="mb-3">
                 <div className="font-medium">{prop}</div>
+                {skipped[prop]?.length ? (
+                  <p className="text-amber-700">
+                    {t("Other currency, amounts not copied: {fields}", {
+                      fields: skipped[prop].map((k) => t(labels[k] ?? k)).join(", "),
+                    })}
+                  </p>
+                ) : null}
                 {Object.keys(diff).length === 0 ? (
                   <p className="text-zinc-500">{t("Already the same")}</p>
                 ) : (

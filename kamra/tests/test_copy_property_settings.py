@@ -80,3 +80,18 @@ class CopyPropertySettingsTestCase(AuditTestCase):
 			self.copy(dry_run=0)
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test persona
 		self.assertEqual(frappe.db.get_value("Property", DST, "minimum_nights"), 1)
+
+	def test_copied_modules_keep_front_desk_and_admin(self):
+		frappe.db.set_value("Property", SRC, "enabled_modules", "pos,housekeeping")
+		self.copy(fields=["enabled_modules"], dry_run=0)
+		mods = set(frappe.db.get_value("Property", DST, "enabled_modules").split(","))
+		self.assertEqual(mods, {"admin", "front-desk", "housekeeping", "pos"})
+
+	def test_amounts_are_not_copied_to_another_currency(self):
+		frappe.db.set_value("Property", SRC, {"currency": "USD", "cleaning_fee": 40})
+		frappe.db.set_value("Property", DST, {"currency": "EUR", "cleaning_fee": 0})
+		out = self.copy(fields=["cleaning_fee", "minimum_nights"], dry_run=0)
+		self.assertEqual(out["skipped"][DST], ["cleaning_fee"])
+		row = frappe.db.get_value("Property", DST, ["cleaning_fee", "minimum_nights"],
+		                          as_dict=True)
+		self.assertEqual((row.cleaning_fee, row.minimum_nights), (0, 3))
