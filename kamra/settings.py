@@ -1145,3 +1145,115 @@ def set_module_enabled(property: str, module: str, enabled) -> dict:
 	log_action("module_enabled" if on else "module_disabled", "Property", property,
 	           property=property, rationale=f"{mod.title} switched {'on' if on else 'off'}")
 	return res
+
+
+# --- copy settings to other properties (#1013) -----------------------------
+# An explicit allowlist of Property fields that can sensibly be the same at
+# several properties. A field not listed here is never copied, so a new
+# Property field stays put until someone adds it on purpose. Identity,
+# address, contact, tax IDs, images, page slug, tracking IDs, door/access
+# text, MCP access and the business date are left out by design.
+# ponytail: Property fields only; Property Setting (kv) rows, the turnover
+# profile and child tables (cancellation tiers, FAQs) are a follow-up.
+COPY_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
+	("times", "Check-in & check-out", (
+		"checkin_time", "checkout_time", "auto_check_in", "auto_check_out",
+		"auto_send_checkin_links", "require_precheckin_for_access",
+		"non_guaranteed_release_time", "hourly_view_start", "hourly_view_end")),
+	("stay", "Minimum stay & booking mode", (
+		"minimum_nights", "booking_mode", "hold_minutes", "overbooking_pct",
+		"whole_price_follows_dates")),
+	("fees", "Deposits & fees", (
+		"security_deposit_amount", "deposit_pct", "cleaning_fee",
+		"cleaning_fee_taxable", "registration_fee", "default_company_billing")),
+	("tax", "Taxes & city tax", (
+		"gst_mode", "gst_slab_threshold", "gst_rate_low", "gst_rate_high",
+		"rates_include_tax", "room_levy_label", "room_levy_percent",
+		"room_levy_basis", "room_levy_amount", "room_levy_max_nights",
+		"room_levy_children_exempt", "room_levy_child_exempt_age",
+		"room_levy_taxable", "rates_include_levy", "levy_room_only")),
+	("cancellation", "Cancellation & no-show", (
+		"free_cancel_days", "cancellation_fee", "no_show_charge", "no_show_timing",
+		"protect_late_arrivals", "waive_no_show_fee_for_ota",
+		"no_show_credit_default")),
+	("payment", "Booking payment", ("booking_payment_mode", "advance_percent")),
+	("house_rules", "House rules, pets, children & extra beds", (
+		"house_rules", "pets_policy", "pets_allowed", "pet_charge",
+		"pet_charge_basis", "children_policy", "extra_bed_policy")),
+	("booking_engine", "Booking engine", (
+		"booking_engine_enabled", "booking_language", "brand_accent", "sell_message")),
+	("modules", "Modules", ("enabled_modules",)),
+	("cashier", "Cashier", ("require_cashier_pin", "petty_cash_float")),
+	("privacy", "Data retention", (
+		"id_retention", "guest_retention_months", "message_retention_days")),
+)
+COPY_FIELDS = {f: g for g, _label, fields in COPY_GROUPS for f in fields}
+
+
+def _shown(v):
+	"""A value as JSON can carry it (Time fields come back as timedelta)."""
+	return v if v is None or isinstance(v, (int, float, str)) else str(v)
+
+
+@frappe.whitelist()
+@require_perm("Property", "edit_settings")
+def copy_settings_groups() -> list:
+	"""The groups and fields copy_property_settings may copy, with labels."""
+	meta = frappe.get_meta("Property")
+	return [{"id": g, "label": label,
+	         "fields": [{"key": f, "label": meta.get_label(f)} for f in fields]}
+	        for g, label, fields in COPY_GROUPS]
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Property", "edit_settings")
+def copy_property_settings(source: str, targets, fields=None, dry_run=1) -> dict:
+	"""Copy allowlisted Property fields (all of them, or `fields`) from
+	`source` to each of `targets` (a list, or "all" = every property the
+	user may write). dry_run=1 returns, per target, field: old -> new for
+	the fields that would change and writes nothing; dry_run=0 saves each
+	target through the controller and logs the change."""
+	assert_property_access(source)
+	if not frappe.db.exists("Property", source) or not frappe.has_permission(
+			"Property", "read", doc=source):
+		frappe.throw(_("You can't read {0}.").format(source), frappe.PermissionError)
+	if isinstance(fields, str):
+		fields = json.loads(fields) if fields.strip() else None
+	keys = list(fields) if fields else list(COPY_FIELDS)
+	bad = [k for k in keys if k not in COPY_FIELDS]
+	if bad:
+		frappe.throw(_("These fields can't be copied: {0}").format(", ".join(bad)))
+	if targets == "all":
+		targets = [p for p in frappe.get_list("Property", filters={"disabled": 0},
+		                                     pluck="name")
+		           if frappe.has_permission("Property", "write", doc=p)]
+	elif isinstance(targets, str):
+		targets = json.loads(targets)
+	targets = [t for t in dict.fromkeys(targets or []) if t != source]
+	if not targets:
+		frappe.throw(_("Pick at least one other property."))
+	for t in targets:
+		assert_property_access(t)
+		if not frappe.db.exists("Property", t) or not frappe.has_permission(
+				"Property", "write", doc=t):
+			frappe.throw(_("You can't change {0}.").format(t), frappe.PermissionError)
+
+	src = frappe.get_doc("Property", source)
+	dry = str(dry_run).lower() not in ("0", "false")
+	out = {}
+	for t in targets:
+		doc = frappe.get_doc("Property", t)
+		diff = {k: {"old": _shown(doc.get(k)), "new": _shown(src.get(k))}
+		        for k in keys if _shown(doc.get(k)) != _shown(src.get(k))}
+		out[t] = diff
+		if dry or not diff:
+			continue
+		doc.update({k: src.get(k) for k in diff})
+		doc.save()  # write permission checked again, validation and version history run
+		clear_cache(t)
+		from kamra.savings import log_action
+		log_action("settings_changed", "Property", t, property=t,
+		           rationale=f"Settings copied from {source}: {', '.join(diff)}",
+		           before_snapshot={k: v["old"] for k, v in diff.items()},
+		           after_snapshot={k: v["new"] for k, v in diff.items()})
+	return {"dry_run": dry, "source": source, "changes": out}
