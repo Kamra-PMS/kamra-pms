@@ -1275,6 +1275,7 @@ def _live_stay(token: str):
 def _guest_bill(res) -> dict:
 	"""What the guest has paid and has left to pay. When a company or a group
 	pays the stay, only the guest's own bill is theirs to see and pay."""
+	from kamra.ledger import calc_digits
 	from kamra.checkin import _billing
 	with act_as(GUEST_AGENT):
 		b = _billing(res)
@@ -1282,7 +1283,7 @@ def _guest_bill(res) -> dict:
 	if b["payer"] not in ("Guest", "OTA, guest pays here"):
 		due = flt(frappe.db.get_value(
 			"Folio", {"reservation": res.name, "folio_type": "Guest"}, "balance"))
-	return {"paid": flt(b["advance_paid"]), "balance_due": max(0.0, flt(due, 2))}
+	return {"paid": flt(b["advance_paid"]), "balance_due": max(0.0, flt(due, calc_digits(res.property)))}
 
 
 def _can_pay_online(property: str) -> bool:
@@ -1331,11 +1332,12 @@ def guest_pay(token: str, amount: float = 0):
 	"""A gateway payment link for the balance, or a part of it. The money
 	posts to the folio when the gateway reports it paid (the payment-link
 	webhook), never on the page's word."""
+	from kamra.ledger import calc_digits
 	from kamra.folio import open_folio
 	from kamra.payments import create_payment_link
 	res = _live_stay(token)
 	due = _guest_bill(res)["balance_due"]
-	amount = flt(amount, 2) or due
+	amount = flt(amount, calc_digits(res.property)) or due
 	if due <= 0:
 		frappe.throw(_("Nothing is due on your bill."))
 	if amount <= 0 or amount > due:
@@ -1768,7 +1770,7 @@ def _public_replay(property, key, check_in_date, check_out_date, guest_name,
 		frappe.throw(_("This booking was already made with a different number of rooms."))
 	for r in found:
 		wanted = (rooms[keys.index(r.idempotency_key)]["room_type"]
-		          if rooms else resolve_room_type(property, room_type))
+		          if rooms else resolve_room_type(property, room_type, allow_disabled=True))
 		_assert_key_matches(
 			r.name, r.idempotency_key, wanted, check_in_date, check_out_date,
 			guest=None, guest_name=guest_name, phone=phone)

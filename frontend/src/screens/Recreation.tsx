@@ -254,7 +254,7 @@ interface MembershipRow extends MemberInfo {
 }
 interface Verdict {
   who: string; kind: "guest" | "customer" | null; room: string | null; membership: string | null
-  mode: string; amount: number; inside: number; capacity: number; problems: string[]
+  mode: string; amount: number; tax: number; rounding: number; inside: number; capacity: number; problems: string[]
   customer: string | null; reservation: string | null; facility_name: string; memberships: MembershipRow[]
 }
 type Pick = { customer?: string; reservation?: string; code?: string }
@@ -357,7 +357,8 @@ function FacilityDesk({ property, desk, admin, reload, onError, onReceipt }: {
             )}
             <p>
               {t("Comes in on: {v0}", { v0: t(verdict.mode) })}
-              {verdict.amount ? ` · ${fmtMoney(verdict.amount)}` : ""}
+              {/* a walk-in pays the tax on top; a guest's bill adds its own */}
+              {verdict.amount ? ` · ${fmtMoney(verdict.amount + verdict.tax + verdict.rounding)}` : ""}
             </p>
             {verdict.problems.map((p) => <p key={p} className="text-red-700">{p}</p>)}
             {verdict.kind === "guest" && (
@@ -1208,7 +1209,8 @@ function Figure({ label, value }: { label: string; value: string }) {
 }
 
 interface ReceiptData {
-  number: string; who: string; item: string; date: string; amount: number; paid_by: string; note: string
+  number: string; who: string; item: string; date: string; amount: number; tax: number; rounding: number; total: number
+  paid_by: string; note: string
   property: { property_name?: string; address?: string; city?: string }
 }
 
@@ -1225,6 +1227,13 @@ function Receipt({ name, onClose }: { name: string; onClose: () => void }) {
       <div className="mt-2 flex justify-between"><span>{t("Receipt")} {r.number}</span><span>{r.date}</span></div>
       <div className="mt-1">{r.who}</div>
       <div className="mt-1 flex justify-between"><span>{r.item}</span><b className="tabular-nums">{fmtMoney(r.amount)}</b></div>
+      {r.tax ? (
+        <>
+          <div className="flex justify-between"><span>{t("Tax")}</span><span className="tabular-nums">{fmtMoney(r.tax)}</span></div>
+          {r.rounding ? <div className="flex justify-between"><span>{t("Rounding")}</span><span className="tabular-nums">{fmtMoney(r.rounding)}</span></div> : null}
+          <div className="flex justify-between"><span>{t("Total")}</span><b className="tabular-nums">{fmtMoney(r.total)}</b></div>
+        </>
+      ) : null}
       <div className="text-zinc-500">{t("Paid by {v0}", { v0: t(r.paid_by) })}</div>
       <p className="mt-2 text-xs text-zinc-500">{r.note}</p>
       <div className="mt-3 flex gap-3 print:hidden">

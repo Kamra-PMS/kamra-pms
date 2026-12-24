@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **696 endpoints**, generated from the source
+the UI and the AI use. **697 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1466,6 +1466,28 @@ booking and logged.
 | `phone` | no | `None` |
 | `reason` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
+
+### `kamra.api.update_guest_name`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Correct or update a guest's name in place on an existing profile.
+
+Unlike ``change_booking_guest`` (which transfers a booking to a different
+person before check-in), this edits the same Guest record without creating
+a duplicate profile, wiping pre-check-in links/ID scans/companions, or
+requiring check-in not to have happened. Open linked reservations, open
+un-invoiced folios and other active records caching ``guest_name`` are
+synced within the reservation's property (or the caller's accessible
+properties on the guest-only path); closed or invoiced folios and past
+stays are left untouched.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `guest_name` | yes |  |
+| `reservation` | no | `None` |
+| `guest` | no | `None` |
+| `reason` | no | `None` |
 
 ### `kamra.api.change_booking_source`
 
@@ -6238,7 +6260,10 @@ A member's or an in-house guest's pass: the code and its QR (data URI).
 **GET/POST** · roles: `Finance`
 
 A walk-in's or a membership's receipt: the record's number is the
-receipt number. An operational receipt, not a tax invoice.
+receipt number. An operational receipt, not a tax invoice. `amount` is
+the price, `tax` what a walk-in paid on top of it (the tax on services,
+and the levy where extras carry one), `rounding` the bill's rounding line,
+`total` what was taken.
 
 | Param | Required | Default |
 | --- | --- | --- |

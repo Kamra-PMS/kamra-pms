@@ -9,6 +9,7 @@ import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { subscribeRealtime } from "../lib/realtime"
 import { Button } from "../components/ui/button"
+import { KitchenAlerts } from "../components/KitchenAlerts"
 import { cn } from "../lib/utils"
 import { cur } from "../lib/money"
 import { useFloorFullscreen } from "../lib/kiosk"
@@ -755,6 +756,8 @@ export default function Kitchen() {
           <button onClick={load} aria-label={t("Refresh")}><RefreshCw className="size-5 text-zinc-400" /></button>
         </div>
       </div>
+
+      <KitchenAlerts started={orders.filter((o) => !needsStart(o)).map((o) => o.name)} />
 
       {error && (
         <div role="alert" className="flex shrink-0 items-center justify-between gap-3 rounded-lg border border-rose-300 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-800">

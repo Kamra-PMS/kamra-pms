@@ -178,6 +178,8 @@ export const seasonsConfig: ScreenConfig = {
     { field: "end_date", label: "End date (inclusive)", type: "date", required: true },
     { field: "adjustment_type", label: "Adjustment", type: "select", options: ["Percent", "Amount", "Absolute"] },
     { field: "adjustment_value", label: "Value (20 = +20%)", type: "float" },
+    { field: "extra_adult_price", label: "Extra adult / night", type: "currency", hint: "Optional override for this season. Blank or 0 = use room type price" },
+    { field: "child_price", label: "Extra child / night", type: "currency", hint: "Optional override for this season. Blank or 0 = use room type price" },
     { field: "days_of_week", label: "Days of week", type: "weekdays", hint: "Leave unchecked for every day" },
     { field: "priority", label: "Priority", type: "int" },
     { field: "minimum_nights", label: "Minimum nights", type: "int", hint: "Shortest stay allowed on these dates. 0 = no minimum" },

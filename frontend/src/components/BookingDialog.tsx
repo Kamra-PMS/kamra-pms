@@ -20,7 +20,7 @@ import { pickDefaultRoomType } from "../lib/bookingDefaults"
 import { freeCounts, saleState, sellableRooms, type RoomSales } from "../lib/roomsToSell"
 import { Button } from "./ui/button"
 import { TimeSelect } from "./TimeSelect"
-import { cur, useLocale, fmtAmount } from "../lib/money"
+import { cur, useLocale, fmtAmount, moneyStep, toMoney } from "../lib/money"
 import { isPhoneComplete } from "../lib/phone"
 import { nightsBetween, parseDate, shiftDate } from "../lib/stay"
 import { typedNights, type NightPrice } from "../lib/nightPrices"
@@ -1033,7 +1033,7 @@ export function BookingDialog(props: {
     if (walkIn && !amountTouched)
       setWalk((w) => ({
         ...w,
-        pay_amount: grandTotal > 0 ? String(Math.round(grandTotal * 100) / 100) : "",
+        pay_amount: grandTotal > 0 ? String(toMoney(grandTotal)) : "",
       }))
   }, [walkIn, amountTouched, grandTotal])
 
@@ -2101,7 +2101,7 @@ export function BookingDialog(props: {
                         <input
                           type="number"
                           min={0}
-                          step="0.01"
+                          step={moneyStep()}
                           inputMode="decimal"
                           className={inputCls}
                           value={walk.pay_amount}

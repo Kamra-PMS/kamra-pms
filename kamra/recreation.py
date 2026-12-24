@@ -6,7 +6,8 @@ as complimentary. A membership covers an external customer for a day,
 week, month or year, with an optional visit limit. Walk-in cash is
 recorded on the visit. It is an operational receipt, not a tax invoice
 and not a room folio - registering a recreation customer does not create
-a stay.
+a stay. A walk-in pays the tax (and levy) a guest's bill adds to the same
+visit, on top of the price.
 
 Then (#877): an overview of today, a check-in desk that verifies before
 it admits, bookings that are Pending, Confirmed, Checked In, Completed,
@@ -101,6 +102,39 @@ def _state(row) -> str:
 
 def _charge_type(category: str) -> str:
 	return "Spa" if category in SPA_CHARGE else "Misc"
+
+
+def _visit_charge(fac, treatment=None) -> tuple[str, str, float]:
+	"""A paid visit's charge type, label and tax rate. A visit is a taxable
+	guest service, at the country pack's services rate like laundry
+	(kamra.laundry) and a taxi; never the 0% a bare charge gets."""
+	from kamra.localization import pack_for, services_tax_rate
+	label = (frappe.db.get_value("Recreation Treatment", treatment, "treatment_name")
+	         if treatment else f"{fac.facility_name} access")
+	return (_charge_type(fac.category), label,
+	        services_tax_rate(pack_for(fac.property), fac.property))
+
+
+def _walk_in_tax(fac, price: float, treatment=None) -> tuple[float, float]:
+	"""(tax, rounding): what a walk-in pays on top of `price`. The tax is the
+	lines the same visit puts on a guest's bill (the tax on services, and the
+	levy where extras carry one), added up on an unsaved bill as a bill adds
+	them; the rounding is the bill's own rounding line, kept apart so the
+	receipt's tax is the tax. So a walk-in pays what an in-house guest is billed."""
+	from kamra.api import _resolve_charge_gst
+	from kamra.folio import _recalculate, add_extra_lines
+	from kamra.ledger import calc_digits
+	charge_type, label, rate = _visit_charge(fac, treatment)
+	bill = frappe.get_doc({"doctype": "Folio", "property": fac.property, "folio_type": "House"})
+	add_extra_lines(bill, {
+		"posting_date": nowdate(), "charge_type": charge_type, "description": label,
+		"qty": 1, "rate": price, "amount": price,
+		"gst_rate": _resolve_charge_gst(fac.property, charge_type, label, 0, rate),
+	}, levy=1)
+	_recalculate(bill)
+	digits = calc_digits(fac.property)
+	rounding = flt(bill.get("rounding_adjustment"), digits)
+	return flt(bill.grand_total - rounding - price, digits), rounding
 
 
 def plan_facilities(plan: str) -> list[str]:
@@ -480,12 +514,14 @@ def check_in(facility: str, reservation: str | None = None,
 def _assess(fac, reservation=None, customer=None, complimentary=0, booking=None) -> dict:
 	"""Whether this person may come into this facility now, and how they
 	pay. `problems` lists every reason to turn them away; empty means
-	check_in lets them in."""
+	check_in lets them in. `tax` and `rounding` are what a walk-in pays on
+	top of `amount`; a guest's bill adds its own."""
 	price = flt(booking.price) if booking else flt(fac.price)
 	treatment = booking.treatment if booking else None
 	inside = _inside(fac.name)
 	out = {"who": "", "kind": None, "guest": None, "room": None, "membership": None,
-	       "mode": "Complimentary", "amount": 0.0, "inside": inside,
+	       "mode": "Complimentary", "amount": 0.0, "tax": 0.0, "rounding": 0.0,
+	       "inside": inside,
 	       "capacity": int(fac.capacity or 1), "problems": []}
 	problems = out["problems"]
 	if not _open_now(fac):
@@ -524,6 +560,8 @@ def _assess(fac, reservation=None, customer=None, complimentary=0, booking=None)
 		pass
 	else:
 		out.update(mode="Folio" if reservation else "Cash", amount=price)
+		if not reservation:
+			out["tax"], out["rounding"] = _walk_in_tax(fac, price, treatment)
 	return out
 
 
@@ -537,7 +575,7 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 	if check["problems"]:
 		frappe.throw(check["problems"][0])
 	who, guest, membership = check["who"], check["guest"], check["membership"]
-	mode, amount = check["mode"], check["amount"]
+	mode, amount, tax, rounding = check["mode"], check["amount"], check["tax"], check["rounding"]
 	visit = frappe.get_doc({
 		"doctype": "Recreation Visit",
 		"property": fac.property,
@@ -552,11 +590,15 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		"started_at": now_datetime(),
 		"payment_mode": mode,
 		"amount": amount,
+		"tax": tax,
+		"rounding": rounding,
 		"booking": booking.name if booking else None,
 	}).insert()
 	if mode == "Cash":
+		from kamra.ledger import calc_digits
 		frappe.db.set_value("Recreation Visit", visit.name, "paid_by", pay_by)
-		_take(fac.property, amount, pay_by, f"Recreation {visit.name}")
+		_take(fac.property, flt(amount + tax + rounding, calc_digits(fac.property)), pay_by,
+		      f"Recreation {visit.name}")
 	if booking:
 		frappe.db.set_value("Recreation Booking", booking.name,
 		                    {"status": "Checked In", "visit": visit.name})
@@ -565,16 +607,15 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		from kamra.folio import open_folio
 		res_doc = frappe.get_doc("Reservation", reservation)
 		folio = open_folio(res_doc)
-		label = (frappe.db.get_value("Recreation Treatment", treatment, "treatment_name")
-		         if treatment else f"{fac.facility_name} access")
-		_post_folio_charge(
-			folio, _charge_type(fac.category), label, amount, reservation=res_doc.name,
-			levy=1)
+		charge_type, label, rate = _visit_charge(fac, treatment)
+		_post_folio_charge(folio, charge_type, label, amount, gst_rate=rate,
+		                   reservation=res_doc.name, levy=1)
 	if membership:
 		# one statement: family members checking in at once must both count
 		frappe.db.sql("update `tabRecreation Membership` set visits_used = ifnull(visits_used, 0) + 1"
 		              " where name = %s", membership)
-	return {"name": visit.name, "payment_mode": mode, "amount": amount, "who": who,
+	return {"name": visit.name, "payment_mode": mode, "amount": amount, "tax": tax,
+	        "rounding": rounding, "who": who,
 	        "receipt": visit.name if mode == "Cash" else None}
 
 
@@ -1029,8 +1070,12 @@ def check_in_by_pass(facility: str, code: str, complimentary: int = 0) -> dict:
 @require_roles(*DESK, "Finance")
 def receipt(name: str) -> dict:
 	"""A walk-in's or a membership's receipt: the record's number is the
-	receipt number. An operational receipt, not a tax invoice."""
+	receipt number. An operational receipt, not a tax invoice. `amount` is
+	the price, `tax` what a walk-in paid on top of it (the tax on services,
+	and the levy where extras carry one), `rounding` the bill's rounding line,
+	`total` what was taken."""
 	from kamra.authz import assert_property_access
+	from kamra.ledger import calc_digits
 	doctype = "Recreation Membership" if frappe.db.exists("Recreation Membership", name) \
 		else "Recreation Visit"
 	doc = frappe.get_doc(doctype, name)
@@ -1043,14 +1088,16 @@ def receipt(name: str) -> dict:
 			tr = frappe.db.get_value("Recreation Booking", doc.booking, "treatment")
 			item = frappe.db.get_value("Recreation Treatment", tr, "treatment_name") if tr else item
 		row = {"who": doc.who, "item": item, "date": str(doc.started_at)[:16],
-		       "amount": flt(doc.amount), "paid_by": doc.get("paid_by") or "Cash"}
+		       "amount": flt(doc.amount), "tax": flt(doc.get("tax")),
+		       "rounding": flt(doc.get("rounding")), "paid_by": doc.get("paid_by") or "Cash"}
 	else:
 		if not doc.paid:
 			frappe.throw(_("This membership is not paid yet."))
 		row = {"who": doc.customer_name,
 		       "item": f"{doc.plan_name} ({doc.starts_on} - {doc.ends_on})",
-		       "date": str(doc.creation)[:16], "amount": flt(doc.amount),
-		       "paid_by": doc.get("payment_mode") or "Cash"}
+		       "date": str(doc.creation)[:16], "amount": flt(doc.amount), "tax": 0.0,
+		       "rounding": 0.0, "paid_by": doc.get("payment_mode") or "Cash"}
+	row["total"] = flt(row["amount"] + row["tax"] + row["rounding"], calc_digits(doc.property))
 	prop = frappe.db.get_value("Property", doc.property,
 	                           ["property_name", "address_line", "city"], as_dict=True) or {}
 	# receipt UI wants `address`; Property stores it as address_line
@@ -1156,10 +1203,12 @@ def membership_ledger(customer: str) -> dict:
 	for v in frappe.get_all(
 			"Recreation Visit", filters={"customer": customer},
 			fields=["name", "facility_name", "membership", "payment_mode", "amount",
-			        "started_at"], order_by="started_at asc"):
+			        "tax", "rounding", "started_at"], order_by="started_at asc"):
+		# a walk-in paid the tax on top; a guest's visit is on their bill
+		paid = flt(v.amount) + flt(v.tax) + flt(v.rounding)
 		row = {"at": str(v.started_at), "kind": "Visit", "ref": v.name,
-		       "detail": v.facility_name, "charged": flt(v.amount),
-		       "paid": flt(v.amount) if v.payment_mode == "Cash" else 0.0}
+		       "detail": v.facility_name, "charged": paid,
+		       "paid": paid if v.payment_mode == "Cash" else 0.0}
 		if v.membership:
 			used[v.membership] = used.get(v.membership, 0) + 1
 			row["membership"] = v.membership

@@ -285,6 +285,17 @@ class ChannexAriCellsTestCase(_AriFixture, IntegrationTestCase):
 		self.assertEqual(channel_ari.diff_cells({"rt9": {day(1): {"availability": 3}}}, sent),
 		                 {"rt9": {day(1): {"availability": 3}}})
 
+	def test_one_changed_restriction_goes_alone_several_go_whole(self):
+		from kamra import channel_ari
+		before = {"rate": "100.00", "stop_sell": False, "min_stay_arrival": 2, "max_stay": 0}
+		def sent_for(**new):
+			values = {**before, "rate": Decimal("100.00"), **new}
+			return channel_ari.diff_cells({"rp1": {day(1): values}}, {"rp1": {day(1): before}})["rp1"][day(1)]
+		self.assertEqual(sent_for(stop_sell=True), {"stop_sell": True})  # case 5
+		self.assertEqual(sent_for(min_stay_arrival=3), {"min_stay_arrival": 3})  # case 6
+		self.assertEqual(sent_for(min_stay_arrival=1, max_stay=5),  # case 7
+		                 {"stop_sell": False, "min_stay_arrival": 1, "max_stay": 5})
+
 	def test_a_season_prices_both_plans_of_its_room_type(self):
 		from kamra import channel_ari
 		self.season(self.double, 3, value=150, kind="Absolute")
