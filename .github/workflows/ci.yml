@@ -234,9 +234,10 @@ jobs:
         run: |
           pip install frappe-bench
           # pinned to a stable release tag, not the version-16 branch tip;
-          # v16.50.0 is the first v16 release fixed for CVE-2026-137550
+          # v16.55.0 is Kamra's floor: the CVE-2026-137550 fix (16.50.0) and the
+          # on_social_login hook single sign-on needs (#531)
           bench init --skip-redis-config-generation --skip-assets \
-            --frappe-branch v16.50.0 frappe-bench
+            --frappe-branch v16.55.0 frappe-bench
           cd frappe-bench
           bench set-config -g db_host 127.0.0.1
           bench set-config -g redis_cache redis://127.0.0.1:6379

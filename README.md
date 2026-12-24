@@ -237,7 +237,7 @@ Issues and PRs are welcome. Branch from `develop`, use [Conventional Commits](ht
 ### Quickstart (development)
 
 ```bash
-bench init --frappe-branch v16.50.0 frappe-bench && cd frappe-bench
+bench init --frappe-branch v16.55.0 frappe-bench && cd frappe-bench
 bench get-app payments --branch version-16
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms
 bench new-site kamra.localhost --admin-password admin
