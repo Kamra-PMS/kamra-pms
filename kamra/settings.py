@@ -436,6 +436,43 @@ MODULES: tuple[Module, ...] = (
 		),
 	),
 	Module(
+		"phones", "Phones", "Calls from rooms, wake-up calls, call charges and emergency numbers.",
+		editors=("Hotel Admin",), toggle=True,
+		related=(("Phone board", "/phones"), ("Call rates", "/phones/rates"), ("Phone system", "/phones/system")),
+		sections=(
+			Section("phone_calls", "Calls from rooms", "What a guest's phone may do. Reception can change a "
+			        "stay's call permission on the Phone board.", (
+				S("phone_default_permission", "A stay's call permission", "select", "International",
+				  options=("Internal only", "Local", "National", "International"),
+				  hint="Given at check-in. A room with no guest is always internal only: reception, the hotel's "
+				       "departments and the emergency numbers."),
+				S("phone_room_to_room", "Calls between rooms", "select", "Same booking",
+				  options=("Same booking", "Allow", "Deny"),
+				  hint="Same booking: rooms of one booking or group can call each other."),
+				S("phone_caller_name", "Name a room's calls show", "select", "Guest name",
+				  options=("Guest name", "Room number")),
+				S("phone_emergency_numbers", "Emergency numbers",
+				  hint="Comma-separated, for example 9999, 112. They always work from every phone, and reception "
+				       "is alerted with the room at the same moment."),
+			)),
+			Section("phone_wakeups", "Wake-up calls", "How a wake-up call rings and what happens when it isn't "
+			        "answered: after the last attempt the front desk is told.", (
+				S("phone_wakeup_ring_seconds", "Ring for", "number", 30, min=10, max=120, unit="s"),
+				S("phone_wakeup_attempts", "Attempts", "number", 3, min=1, max=5),
+				S("phone_wakeup_retry_minutes", "Between attempts", "number", 5, min=1, max=30, unit="min"),
+			)),
+			Section("phone_charges", "Call charges", "Outside calls of a stay are priced from the call rates and "
+			        "posted to the guest's bill as Telephone.", (
+				S("phone_tax_rate", "Tax on calls", "number", 0, min=0, max=100, unit="%",
+				  hint="One of the country's tax rates."),
+				S("phone_closed_bill", "A charge whose bill is already closed", "select", "Duty manager decides",
+				  options=("Duty manager decides", "Waive"),
+				  hint="Duty manager decides: it waits under Calls and charges to be charged to an extra bill or "
+				       "waived, with the reason."),
+			)),
+		),
+	),
+	Module(
 		"operations", "Operations", "Guest request deadlines.",
 		editors=("Hotel Admin",), toggle=True,
 		related=(("Channels", "/channels"), ("SLA report", "/ops-sla")),

@@ -1,0 +1,234 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:WU-{YYYY}-{#####}",
+ "creation": "2026-12-16 12:00:00.000000",
+ "description": "A wake-up call for a stay, at the property's own time.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "reservation",
+  "guest_name",
+  "room",
+  "extension",
+  "cb_a",
+  "wake_at",
+  "repeat",
+  "status",
+  "source",
+  "note",
+  "sb_attempts",
+  "attempts",
+  "max_attempts",
+  "retry_minutes",
+  "next_attempt_at",
+  "last_attempt_at",
+  "result_note",
+  "cb_b",
+  "alert",
+  "handled_by",
+  "handled_at",
+  "handled_note"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "reservation",
+   "fieldtype": "Link",
+   "label": "Stay",
+   "options": "Reservation",
+   "reqd": 1,
+   "in_list_view": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "guest_name",
+   "fieldtype": "Data",
+   "label": "Guest",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "room",
+   "fieldtype": "Link",
+   "label": "Room",
+   "options": "Room",
+   "read_only": 1
+  },
+  {
+   "fieldname": "extension",
+   "fieldtype": "Data",
+   "label": "Extension",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "wake_at",
+   "fieldtype": "Datetime",
+   "label": "Wake at",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "repeat",
+   "fieldtype": "Select",
+   "label": "Repeat",
+   "options": "Once\nDaily until check-out",
+   "default": "Once"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Pending\nCalling\nAnswered\nNo answer\nBusy\nFailed\nCancelled",
+   "default": "Pending",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Set by",
+   "options": "Desk\nGuest\nPhone\nAPI",
+   "default": "Desk"
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  },
+  {
+   "fieldname": "sb_attempts",
+   "fieldtype": "Section Break",
+   "label": "Attempts"
+  },
+  {
+   "fieldname": "attempts",
+   "fieldtype": "Int",
+   "label": "Attempts made",
+   "read_only": 1
+  },
+  {
+   "fieldname": "max_attempts",
+   "fieldtype": "Int",
+   "label": "Attempts allowed",
+   "default": "3"
+  },
+  {
+   "fieldname": "retry_minutes",
+   "fieldtype": "Int",
+   "label": "Minutes between attempts",
+   "default": "5"
+  },
+  {
+   "fieldname": "next_attempt_at",
+   "fieldtype": "Datetime",
+   "label": "Next attempt",
+   "search_index": 1
+  },
+  {
+   "fieldname": "last_attempt_at",
+   "fieldtype": "Datetime",
+   "label": "Last attempt",
+   "read_only": 1
+  },
+  {
+   "fieldname": "result_note",
+   "fieldtype": "Small Text",
+   "label": "Result",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_b",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "alert",
+   "fieldtype": "Check",
+   "label": "Needs attention",
+   "read_only": 1,
+   "description": "Not answered after the last attempt, until someone marks it handled."
+  },
+  {
+   "fieldname": "handled_by",
+   "fieldtype": "Link",
+   "label": "Handled by",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "handled_at",
+   "fieldtype": "Datetime",
+   "label": "Handled at",
+   "read_only": 1
+  },
+  {
+   "fieldname": "handled_note",
+   "fieldtype": "Small Text",
+   "label": "How it was handled",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "links": [],
+ "modified": "2026-12-16 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Wake-up Call",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Night Auditor",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "reservation,guest_name",
+ "title_field": "guest_name",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

@@ -25,6 +25,8 @@ CHARGE_TYPE_TO_CODE = {
 	"Laundry": ("3000", "Laundry", "Other", "Laundry"),
 	"Spa": ("3100", "Spa", "Other", "Spa"),
 	"Taxi": ("3200", "Taxi", "Other", "Taxi"),
+	# outside calls from a guest's room, priced by the phone module (kamra.pbx_api)
+	"Telephone": ("3300", "Telephone", "Other", "Telephone"),
 	"Early Check-in": ("1200", "Early Check-in", "Rooms", "Early Check-in"),
 	"Late Checkout": ("1210", "Late Checkout", "Rooms", "Late Checkout"),
 	# the charge for booked nights a guest leaving early did not use: earned

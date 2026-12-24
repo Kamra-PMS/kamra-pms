@@ -28,6 +28,8 @@ MODULE_ROLES = {
 	"events": {"Front Desk", "Revenue Manager"},
 	"finance": {"Finance", "Front Desk", "Night Auditor"},
 	"revenue": {"Revenue Manager"},
+	# hotel phones: missed wake-up calls, emergency calls, call charges waiting (kamra.pbx)
+	"phones": {"Front Desk", "Night Auditor"},
 }
 
 STAFF = ("Front Desk", "Night Auditor", "Housekeeping", "Housekeeping Supervisor",
