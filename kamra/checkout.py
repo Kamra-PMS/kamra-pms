@@ -59,7 +59,8 @@ def settlement_position(reservation: str, for_update: bool = False) -> dict:
 
 	for_update      passed on to group_bill_position (check_out only)
 	"""
-	from kamra.ledger import company_payer_of, home_digits, payable_balance, settle_tolerance
+	from kamra.ledger import (
+		company_payer_of, home_digits, payable_balance, round_to, settle_tolerance)
 
 	# never fewer than 2: a bill not rounded to a whole unit (round_bill_total off)
 	# keeps its fraction in a no-decimal currency, and check-out must ask for it
@@ -78,7 +79,8 @@ def settlement_position(reservation: str, for_update: bool = False) -> dict:
 			# a main room's group bill stays open past its own departure and
 			# is settled with the group (settle_group_bill), not this stay
 			continue
-		balance = round(payable_balance(f.property, f.balance), digits)
+		# half up, as the city ledger transfer bills it (round() takes 11.5115 down)
+		balance = round_to(payable_balance(f.property, f.balance), digits)
 		eps = _settled_within(f.property)
 		payer = company_payer_of(f) if balance > eps else None
 		if payer:
@@ -91,7 +93,7 @@ def settlement_position(reservation: str, for_update: bool = False) -> dict:
 	group = group_bill_position(reservation, for_update=for_update)
 	if group:
 		to_city_ledger.extend(group["to_city_ledger"])
-	return {"owed": round(owed, digits), "refund_due": round(refund, digits),
+	return {"owed": round_to(owed, digits), "refund_due": round_to(refund, digits),
 	        "to_city_ledger": to_city_ledger, "folios": folios,
 	        "group_bill": group}
 

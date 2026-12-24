@@ -119,6 +119,18 @@ class TestDinarSettle(AuditTestCase):
 		self.assertEqual([b for b in ledger.city_ledger_open_folios(account)
 		                  if b["outstanding"] > 0], [])
 
+	def test_a_company_bill_kept_from_before_the_upgrade_is_previewed_as_billed(self):
+		# a folio saved while totals could sit on half a fil: 11.5115
+		account, folio = self.company_folio()
+		res = frappe.db.get_value("Folio", folio, "reservation")
+		frappe.db.set_value("Reservation", res, "company", "UT Fils Co")
+		frappe.db.set_value("Folio", folio, "folio_type", "Company")
+		frappe.db.set_value("Folio", folio, "balance", DUE - HALF)
+		((_name, _company, previewed),) = settlement_position(res)["to_city_ledger"]
+		ledger.city_ledger_transfer(folio, "UT Fils Co")
+		(bill,) = ledger.city_ledger_open_folios(account)
+		self.assertEqual(previewed, bill["outstanding"])
+
 	def test_the_till_asks_for_the_fils_its_screen_shows(self):
 		outlet = frappe.get_doc({
 			"doctype": "POS Outlet", "property": PROP_A, "gst_rate": TAX,
