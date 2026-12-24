@@ -11848,7 +11848,7 @@ def t_samoa_pack():
 		assert q["room_levy"] == 0, q
 		assert pack.fnb_tax_rate(prop.name) == pack.services_tax_rate(prop.name) == 15
 		loc = pack.locale(prop)
-		assert (loc["currency"], loc["currency_symbol"]) == ("WST", "SAT$"), loc
+		assert (loc["currency"], loc["currency_symbol"]) == ("WST", "WST "), loc
 		ctx = pack.invoice_context(prop)
 		assert (ctx["tax_label"], ctx["tax_id_label"]) == ("VAGST", "TIN"), ctx
 

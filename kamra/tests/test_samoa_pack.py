@@ -59,7 +59,7 @@ class TestSamoaPack(unittest.TestCase):
 
 	def test_locale(self):
 		loc = samoa.locale(frappe._dict(name=None))
-		self.assertEqual((loc["currency"], loc["currency_symbol"]), ("WST", "SAT$"))
+		self.assertEqual((loc["currency"], loc["currency_symbol"]), ("WST", "WST "))
 		self.assertEqual(loc["tax_rates"], [0, 15])
 		self.assertEqual(samoa.locale({"currency": "NZD"})["currency_symbol"], "NZD ")
 

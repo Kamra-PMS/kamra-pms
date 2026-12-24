@@ -75,8 +75,8 @@ number*.
 
 Rooms, food and drink and guest services carry 15% VAGST, the rate the
 Ministry for Revenue sets. A room type with no tax percent of its own uses
-15%. Prices are in tala (WST), shown as SAT$. The invoice shows VAGST and
-your TIN: type it in *Settings → Property → Tax registration number*.
+15%. Prices are in tala, shown with the ISO code: WST 250.00. The invoice
+shows VAGST and your TIN: type it in *Settings → Property → Tax registration number*.
 
 - Kamra's invoice is not a TIMS (TaxCore) fiscal invoice. If your business
   is in a TIMS group, issue that through your accredited POS or E-SDC.

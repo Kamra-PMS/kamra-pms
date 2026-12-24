@@ -80,9 +80,9 @@ def invoice_context(prop_doc) -> dict:
 def locale(prop_doc) -> dict:
 	currency = prop_doc.get("currency") or DEFAULT_CURRENCY
 	return {
-		# the Ministry for Revenue writes tala amounts as SAT$; a property
-		# billing in another currency shows that currency's code
-		"currency_symbol": "SAT$" if currency == DEFAULT_CURRENCY else f"{currency} ",
+		# the ISO code, not a bare $, so tala never reads as USD, NZD or AUD
+		# (Kamra puts the symbol before the amount: WST 250.00)
+		"currency_symbol": f"{currency} ",
 		"locale": "en-WS",
 		"currency": currency,
 		"tax_label": "VAGST",
