@@ -14815,7 +14815,7 @@
         "kamra.recreation.receipt"
        ]
       },
-      "description": "A walk-in's or a membership's receipt: the record's number is the\nreceipt number. An operational receipt, not a tax invoice. `amount` is\nthe price, `tax` what a walk-in paid on top of it (the tax on services,\nand the levy where extras carry one), `total` what was taken.",
+      "description": "A walk-in's or a membership's receipt: the record's number is the\nreceipt number. An operational receipt, not a tax invoice. `amount` is\nthe price, `tax` what a walk-in paid on top of it (the tax on services,\nand the levy where extras carry one), `rounding` the bill's rounding line,\n`total` what was taken.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"name\": \"<name>\"\n}",
