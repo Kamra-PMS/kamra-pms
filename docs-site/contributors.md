@@ -40,12 +40,12 @@ desk, or disclosed a security problem responsibly.
 
 ## Fix a translation
 
-Each language has a reviewer who knows how a front desk talks. Tag them on a translation PR: German [@andreasnewuser](https://github.com/andreasnewuser), Simplified Chinese [@baiyu0616a](https://github.com/baiyu0616a), Swahili [@CymonMachera](https://github.com/CymonMachera), Portuguese [@SandroG1977](https://github.com/SandroG1977), Spanish [@diegolweb](https://github.com/diegolweb) and [@ernestoruiz89](https://github.com/ernestoruiz89), Indonesian [@kentrick22](https://github.com/kentrick22). Thai needs one; say hello on an issue if that's you.
+Each language has a reviewer who knows how a front desk talks. Tag them on a translation PR: German [@andreasnewuser](https://github.com/andreasnewuser), Simplified Chinese [@baiyu0616a](https://github.com/baiyu0616a), Swahili [@CymonMachera](https://github.com/CymonMachera), Portuguese [@SandroG1977](https://github.com/SandroG1977), Spanish [@diegolweb](https://github.com/diegolweb) and [@ernestoruiz89](https://github.com/ernestoruiz89), Indonesian [@kentrick22](https://github.com/kentrick22). Thai and Lao need one; say hello on an issue if that's you.
 
 All screen text lives in one file per language in the repository:
 `frontend/src/i18n/locales/ar.json` (Arabic), `de.json` (German),
 `es.json` (Spanish), `pt.json` (Portuguese), `id.json` (Indonesian),
-`fil.json` (Filipino), `vi.json` (Vietnamese), `sw.json` (Swahili), `hi.json` (Hindi), `ta.json` (Tamil), `kn.json` (Kannada), `th.json` (Thai) and `zh-CN.json` (Simplified Chinese). Each line is `"English": "translation"`. Change
+`fil.json` (Filipino), `vi.json` (Vietnamese), `sw.json` (Swahili), `hi.json` (Hindi), `ta.json` (Tamil), `kn.json` (Kannada), `th.json` (Thai), `lo.json` (Lao) and `zh-CN.json` (Simplified Chinese). Each line is `"English": "translation"`. Change
 the translation on the right, keep any `{placeholder}` exactly as it is,
 and open a pull request (GitHub's pencil icon on the file does this for
 you). Messages from the server live in `kamra/translations/<lang>.csv`.
