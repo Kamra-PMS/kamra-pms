@@ -90,6 +90,31 @@ class TestKitchenDevices(AuditTestCase):
 			push.keep(*tablet.keys())
 		self.assertEqual(frappe.get_all(SUB, pluck="user"), [self.both])
 
+	def test_a_device_turned_on_by_someone_else_does_not_carry_their_choice_over(self):
+		with as_user(self.cook):
+			tablet = Device("tablet").kitchen()
+		with as_user(self.both):
+			tablet.rooms()
+		self.assertEqual(self.kinds(tablet), (1, 0))  # only what the new person turned on
+		self.assertEqual(frappe.get_all(SUB, pluck="user"), [self.both])
+
+	def test_keep_carries_the_choice_to_whoever_signed_in(self):
+		with as_user(self.cook):
+			tablet = Device("tablet").kitchen()
+		with as_user(self.both):
+			self.assertEqual(push.keep(*tablet.keys()), {"rooms": False, "kitchen": True})
+		self.assertEqual(self.kinds(tablet), (0, 1))
+		self.assertEqual(frappe.get_all(SUB, pluck="user"), [self.both])
+
+	def test_the_five_newest_count_every_kind(self):
+		with as_user(self.both):
+			tablets = [Device(f"d{i}").kitchen() for i in range(3)]
+			for i in range(3):
+				Device(f"r{i}").rooms()
+		self.assertEqual(frappe.db.count(SUB, {"user": self.both}), 5)
+		self.assertIsNone(self.kinds(tablets[0]))
+		self.assertEqual(self.kinds(tablets[1]), (0, 1))
+
 	def test_each_kind_needs_its_own_right(self):
 		with as_user(self.maid):
 			for call in (lambda: Device("x").kitchen(), lambda: push.kitchen_status(PROP_A)):

@@ -696,6 +696,10 @@ def transfer_to_city_ledger(folio: str, company: str | None = None,
 	if abs(locked - balance) > cent_tol(0.005, d):
 		frappe.throw(frappe._("This bill changed while it was being moved to the "
 		                      "company's account. Try again."))
+	if d > 2:
+		# billed in fils the company can pay, also for a bill kept from before
+		# totals were whole fils; the half fil left is nothing owed
+		balance = round_to(balance, d)
 	company = _transfer_company(doc, company)
 	if not company:
 		frappe.throw("A company is required for city ledger transfer.")
@@ -2541,13 +2545,21 @@ def rounding_on(property: str | None) -> bool:
 	return bool(property and int(get_setting(property, "round_bill_total")))
 
 
+def totals_in_units(property: str | None) -> bool:
+	"""Whether a bill's total is rounded to the currency's smallest unit: the
+	property's switch, and always for a currency finer than cents. Tax can leave
+	a dinar total on half a fil (11.5115), which nobody can pay and which the
+	screens would print as one figure while check-out asked for another."""
+	return bool(property) and (rounding_on(property) or home_digits(property) > 2)
+
+
 def rounding_for(property: str | None, raw) -> Decimal:
 	"""What to add to a bill's raw total (charges plus tax) so it is a whole
 	number of the currency's smallest unit: nearest, half up. Zero when the
-	property switched "Round bills" off. The line sits outside the tax base,
+	property switched "Round bills" off (totals_in_units). The line sits outside the tax base,
 	so it never changes tax; it is posted to its own code (ROUNDING_CODE)."""
 	raw = _money(raw)
-	if not rounding_on(property):
+	if not totals_in_units(property):
 		return Decimal(0)
 	unit = Decimal(1).scaleb(-home_digits(property))
 	# to 4 decimals first: rates stored to 6 decimals leave a half at x.4999999
@@ -2571,10 +2583,26 @@ def rounding_slack(property: str) -> float:
 
 def settle_tolerance(property: str | None) -> float:
 	"""How little counts as settled: a cent (as before) for currencies with
-	cents, half the smallest unit for the rest. One figure for close,
+	cents, under a fil for a dinar, half the unit of a whole-money currency. One figure for close,
 	check-out and the group bill instead of 0.009 / 0.01 in each."""
-	digits = home_digits(property) if rounding_on(property) else 2
+	# a dinar's fils is money whether or not bill totals are rounded: a whole one
+	# is still owed. Unrounded tax can leave half a fil (10.010 at 15% is
+	# 11.5115), which no payment can match, so anything under a fil is settled
+	own = home_digits(property)
+	if own > 2:
+		return cent_tol(0.009, own)
+	digits = own if rounding_on(property) else 2
 	return 0.01 if digits >= 2 else 0.5 * 10 ** -digits
+
+
+def payable_balance(property: str | None, balance) -> float:
+	"""A folio balance as money can settle it. On a dinar bill anything under a
+	fil is nothing: it can be neither paid nor given back, and rounding it up
+	to a fil first asked for one more, then offered it back."""
+	balance = float(balance or 0)
+	if calc_digits(property) > 2 and abs(balance) <= settle_tolerance(property):
+		return 0.0
+	return balance
 
 
 def sync_rounding_ledger(folio_doc) -> None:

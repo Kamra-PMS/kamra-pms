@@ -598,6 +598,21 @@ TOOLS = {
 		"guest_search",
 		"Find a guest profile by name or phone (returning guests, VIPs).",
 		{"q": {"type": "string"}}, False, False),
+	"update_guest_name": (
+		"update_guest_name",
+		"Correct or update a guest's name in place on an existing reservation or guest profile "
+		"(works before and after check-in, syncs open linked stays and open folios while leaving "
+		"closed/invoiced folios and past stays intact). Pass reservation or guest, "
+		"plus the corrected guest_name.",
+		{
+			"guest_name": {"type": "string"},
+			"reservation": {"type": "string"},
+			"guest": {"type": "string"},
+			"reason": {"type": "string"},
+		},
+		False,
+		True,
+	),
 	"check_in": (
 		"check_in",
 		"Check a reservation in (optionally into a specific room).",

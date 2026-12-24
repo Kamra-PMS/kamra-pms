@@ -11,7 +11,7 @@ const code = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { addUp, toUnits } = mod
+const { addUp, toUnits, billRounding } = mod
 
 const units = (n, d) => Math.round(n * 10 ** d)
 const sum = (xs) => xs.reduce((a, b) => a + b, 0)
@@ -120,5 +120,16 @@ for (const digits of [0, 2, 3]) {
   }
 }
 assert.ok(withRounding > 0, "the generated bills exercise the Rounding line")
+
+// a folio's Rounding row is what the printed rows above it leave over: a dinar's
+// half fil already shows in the tax line, so no extra 0.001 is printed
+const folio = (charges_total, tax_total, rounding_adjustment, grand_total) =>
+  ({ charges_total, tax_total, rounding_adjustment, grand_total })
+assert.equal(billRounding(folio(10.01, 1.5015, 0.0005, 11.512), 3), 0)
+assert.equal(billRounding(folio(10.01, 1.5014, 0.0006, 11.512), 3), 0.001)
+assert.equal(billRounding(folio(100000, 11000.4, -0.4, 111000), 0), 0)
+assert.equal(billRounding(folio(100000, 10999.6, 0.4, 111000), 0), 0)
+assert.equal(billRounding(folio(55, 0, 0, 55), 2), 0)
+assert.equal(billRounding(folio(10.01, 1.5015, 0, 11.5115), 2), 0, "nothing was rounded: no row")
 
 console.log("addup-check: ok")
