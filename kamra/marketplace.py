@@ -166,6 +166,9 @@ def registry(property: str):
 				_module("Thailand",
 				        "7% VAT, Thai tax invoice labels, Baht.",
 				        detail="Included"),
+				_module("Laos",
+				        "10% VAT, TIN on the invoice, kip.",
+				        detail="Included"),
 				_module("Malaysia",
 				        "SST 8% rooms / 6% F&B, SST registration no., "
 				        "Ringgit. Tourism Tax as folio line.",
