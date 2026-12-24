@@ -537,6 +537,23 @@ company disputes. The bill stays on the account, in aging and on the
 statement, marked Disputed, but gets no payment reminders and does not
 count towards the overdue credit block. **Clear dispute** ends it.
 
+**Which company to chase first** (API and AI agents): the
+`receivables_chase_order` tool (`kamra.receivables.chase_order`) lists the
+companies with overdue bills, highest score first. The score is an amount
+in the property's currency, and its parts add up:
+
+| Part | What it adds |
+| --- | --- |
+| Overdue | the overdue bills that are not disputed |
+| Days late | 1% of a bill for each day it is late, up to 90 days |
+| Credit limit | up to 50% of the overdue amount, by how much of the limit is used; nothing when no limit is set |
+| Payment history | 1% of the overdue amount for each day the company usually pays late, up to 50 days |
+
+4,000 that is 100 days late with the credit limit used up scores 4,000 +
+3,600 + 2,000 = 9,600. Payment history counts from 5 paid bills; before
+that the reason says *not enough history*. Disputed bills are listed apart.
+It only reads: no reminder is sent.
+
 **Write off a bill as bad debt** (Finance and Hotel Admin): when a
 company will not pay, press **Write off** on the open bill, enter the
 amount (up to what it still owes) and pick a reason (an Adjust reason

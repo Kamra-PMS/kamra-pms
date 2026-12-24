@@ -274,7 +274,7 @@ Generated from the code by `docs-site/gen_permissions.py`.
 | City Ledger Account | Manage accounts (`manage_accounts`) | Finance, Hotel Admin, System Manager | `receivables.save_ar_account`, `receivables.transfer_ar_invoice` |
 | City Ledger Account | Send statements (`send_statements`) | Finance, Hotel Admin, System Manager | `statements.company_statement`, `statements.email_company_statement`, `statements.email_monthly_bill` |
 | City Ledger Account | Settle account (`settle_account`) | Finance, Hotel Admin, Kamra Agent, System Manager | `ledger.city_ledger_settle`, `receivables.create_ar_invoice` |
-| City Ledger Account | View account (`view_account`) | Finance, Front Desk, Hotel Admin, Kamra Agent, System Manager | `ledger.city_ledger_account`, `receivables.ar_accounts`, `receivables.ar_invoice` |
+| City Ledger Account | View account (`view_account`) | Finance, Front Desk, Hotel Admin, Kamra Agent, System Manager | `ledger.city_ledger_account`, `receivables.ar_accounts`, `receivables.chase_order` and 1 more |
 | City Ledger Entry | View financials (`view_financials`) | Finance, Hotel Admin, Kamra Agent, System Manager | `books.cash_forecast`, `books.profit_and_loss`, `books.balance_sheet` and 2 more |
 | City Ledger Entry | View ledgers (`view_ledgers`) | Finance, Front Desk, Hotel Admin, Kamra Agent, Night Auditor, System Manager | `ledger.ledger_balances`, `ledger.journal_by_transaction_code`, `ledger.city_ledger_aging` and 1 more |
 | Copilot Conversation | Ask agent (`ask_agent`) | Finance, Front Desk, Hotel Admin, Night Auditor, Revenue Manager, System Manager | `assistant.ask`, `assistant.ask_stream` |

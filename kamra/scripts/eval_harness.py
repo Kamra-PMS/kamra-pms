@@ -12683,6 +12683,169 @@ def t_ar_received_dispute_aging():
 
 
 
+def _chase_property(name, currency):
+	return frappe.get_doc({"doctype": "Property", "property_name": name, "city": "Testville",
+	                       "currency": currency}).insert(ignore_permissions=True).name
+
+
+def _chase_bill(prop, corp, amount, due):
+	"""A bill of `amount` on the company's account at `prop`, due on `due`.
+	Returns (account, folio)."""
+	from kamra.ledger import _ar_account
+	from kamra.receivables import create_ar_invoice
+	acct = _ar_account(prop, corp)
+	out = create_ar_invoice(acct, [{"charge_type": "Misc", "description": "eval chase",
+	                                "amount": amount, "gst_rate": 0}])
+	assert float(out["total"]) == amount, out
+	frappe.db.set_value("City Ledger Entry",
+	                    {"account": acct, "folio": out["folio"], "kind": "Invoice"},
+	                    "due_date", due)
+	return acct, out["folio"]
+
+
+@check("receivables: chase order ranks overdue companies by a score that adds up, disputed bills apart (#557)")
+def t_ar_chase_order():
+	from kamra.business_date import get_business_date
+	from kamra.ledger import city_ledger_aging, set_city_ledger_dispute
+	from kamra.mcp_tools import BY_NAME, allowed_tools, call_tool
+	from kamra.receivables import chase_order
+	prop = _chase_property("EVAL Chase Hotel", "USD")
+	bd = get_business_date(prop)
+	accts = {}
+	for name, amount, days_late, limit in (
+			("Alder", 10000, -20, 50000), ("Birch", 4000, 100, 4000),
+			("Cedar", 5000, 10, 20000), ("Dune", 6000, 120, 20000)):
+		accts[name], folio = _chase_bill(prop, _credit_corp(f"EVAL Chase {name}"), amount,
+		                                 str(add_days(bd, -days_late)))
+		frappe.db.set_value("City Ledger Account", accts[name], "credit_limit", limit)
+		if name == "Dune":
+			set_city_ledger_dispute(accts[name], folio, 1, "rate not as contracted")
+	written = [frappe.db.count(dt, {"property": prop})
+	           for dt in ("City Ledger Entry", "Agent Action Log", "Agent Decision")]
+	out = chase_order(prop)
+	# Birch 4,000 + 90% (100 days, counted to 90) + 50% x 4,000/4,000 of the limit
+	# Cedar 5,000 + 10% (10 days) + 50% x 5,000/20,000 of the limit
+	assert [(r["rank"], r["account"], r["score"]) for r in out["ranked"]] == \
+		[(1, accts["Birch"], 9600), (2, accts["Cedar"], 6125)], out
+	assert out["ranked"][0]["parts"] == {"overdue": 4000, "days_late": 3600,
+	                                     "credit_limit": 2000, "payment_history": 0}, out
+	for part in ("4,000 overdue", "up to 100 days late", "100% of the credit limit used",
+	             "not enough history (0 of 5 paid bills)"):
+		assert part in out["ranked"][0]["reason"], out["ranked"][0]["reason"]
+	assert [(r["account"], r["disputed"], r["days_late"]) for r in out["disputed"]] == \
+		[(accts["Dune"], 6000, 120)], out
+	assert (out["currency"], out["as_of"]) == ("USD", str(bd)), out
+	# every overdue amount in aging is either ranked or in dispute
+	aged = city_ledger_aging(prop)["totals"]["overdue"]
+	assert aged == 15000 == sum(r["overdue"] for r in out["ranked"]) + \
+		sum(r["disputed_overdue"] for r in out["disputed"]), (aged, out)
+	# it only reads
+	assert written == [frappe.db.count(dt, {"property": prop})
+	                   for dt in ("City Ledger Entry", "Agent Action Log", "Agent Decision")]
+	# the MCP tool is the same call, for whoever may open the accounts
+	spec = BY_NAME["receivables_chase_order"]
+	assert not spec.mutating and call_tool(spec, {}, prop)["ranked"] == out["ranked"]
+	for user, sees in (("hk@kamra.local", False), (FD, True)):
+		with _as_user(user):
+			assert (spec.name in {t.name for t in allowed_tools(property=P)}) == sees, user
+			if not sees:
+				_refused(chase_order, prop, exc=frappe.PermissionError)
+
+
+@check("receivables: chase order counts real payments as history, money paid ahead, and one property's currency (#557)")
+def t_ar_chase_order_history():
+	from kamra.business_date import get_business_date
+	from kamra.ledger import _ar_account, city_ledger_settle, reverse_city_ledger_payment
+	from kamra.receivables import (
+		chase_order,
+		post_write_off,
+		property_withholding_taxes,
+		transfer_ar_invoice,
+	)
+	prop = _chase_property("EVAL Chase History Hotel", "USD")
+	bd = get_business_date(prop)
+
+	def day(n):
+		return str(add_days(bd, n))
+
+	def pay(acct, folio, amount, received, tax=0):
+		return city_ledger_settle(acct, amount, "Bank Transfer", "EVAL-557",
+		                          allocations=[{"folio": folio, "amount": amount}],
+		                          received_on=received, withholdings=[
+		                              {"folio": folio, "amount": tax, "tax": tax_code}] if tax else None,
+		                          )["payment"]
+
+	tax_code = property_withholding_taxes(prop)[0]["code"]
+
+	corp = _credit_corp("EVAL Chase Echo")
+	# five bills paid 20 days late, the first less 2 of tax the company
+	# withheld (still a paid bill), but the fifth payment bounced
+	for i in range(5):
+		acct, folio = _chase_bill(prop, corp, 100, day(-30))
+		last = pay(acct, folio, 100 if i else 98, day(-10), tax=0 if i else 2)
+	reverse_city_ledger_payment(last, "returned unpaid", reason_code="REV-BOUNCE")
+	# part paid, then written off: not a bill the company paid
+	acct, off = _chase_bill(prop, corp, 100, day(-30))
+	pay(acct, off, 40, day(-10))
+	post_write_off(acct, off, 60, "eval: gave up")
+	# part paid, then the rest moved to another company: not one either
+	acct, moved = _chase_bill(prop, corp, 100, day(-30))
+	pay(acct, moved, 40, day(-10))
+	transfer_ar_invoice(acct, moved, _ar_account(prop, _credit_corp("EVAL Chase Heath")))
+	row = chase_order(prop)["ranked"][0]
+	# the bounced bill is owed again, 30 days late: 100 + 30, no limit set
+	assert (row["score"], row["paid_bills"], row["enough_history"]) == (130, 4, False), row
+	assert "4 of 5 paid bills" in row["reason"] and "no credit limit set" in row["reason"], row
+	# paid again, it is the fifth paid bill; 500 of a 1,500 bill is paid
+	pay(acct, folio, 100, day(-10))
+	acct, folio = _chase_bill(prop, corp, 1500, day(-10))
+	pay(acct, folio, 500, day(0))
+	row = chase_order(prop)["ranked"][0]
+	# 1,000 + 10% for 10 days late + 20% for usually paying 20 days late
+	assert (row["score"], row["overdue"], row["paid_bills"], row["usual_days_late"]) == \
+		(1300, 1000, 5, 20), row
+	assert "usually pays 20 days late" in row["reason"], row
+
+	# a bill from before due dates were kept: due on invoice date + the terms
+	acct, folio = _chase_bill(prop, _credit_corp("EVAL Chase Fern"), 700, None)
+	frappe.db.set_value("City Ledger Account", acct,
+	                    {"use_default_credit_days": 0, "credit_days": 30})
+	frappe.db.set_value("City Ledger Entry", {"account": acct, "folio": folio},
+	                    "invoice_date", day(-40))
+	row = next(r for r in chase_order(prop)["ranked"] if r["account"] == acct)
+	assert (row["days_late"], row["score"]) == (10, 770), row  # 700 + 10%
+
+	# paid 1,000 for a bill of 800: nothing to chase, and the 200 left over
+	# comes off the next bill (300 owed + 10%)
+	golf = _credit_corp("EVAL Chase Gorse")
+	acct, folio = _chase_bill(prop, golf, 800, day(-10))
+	paid = city_ledger_settle(acct, 1000)
+	assert paid["unapplied"] == 200, paid
+	assert acct not in {r["account"] for r in chase_order(prop)["ranked"]}
+	_chase_bill(prop, golf, 500, day(-10))
+	row = next(r for r in chase_order(prop)["ranked"] if r["account"] == acct)
+	assert (row["overdue"], row["score"]) == (300, 330), row
+	# the same when the money is on the account but on no bill yet: 200 paid
+	# ahead comes off the older of the two bills (800 - 200 + 10%)
+	gale = _credit_corp("EVAL Chase Gale")
+	acct, _older = _chase_bill(prop, gale, 800, day(-10))
+	_acct, newer = _chase_bill(prop, gale, 500, day(-10))
+	assert city_ledger_settle(acct, 700, allocations=[{"folio": newer, "amount": 500}])["unapplied"] == 200
+	row = next(r for r in chase_order(prop)["ranked"] if r["account"] == acct)
+	assert (row["overdue"], row["score"]) == (600, 660), row
+
+	# the same company at another hotel, in another currency: its own list
+	before = chase_order(prop)
+	other = _chase_property("EVAL Chase Riyadh Hotel", "SAR")
+	acct, _f = _chase_bill(other, corp, 9000, day(-10))
+	there = chase_order(other)
+	assert there["currency"] == "SAR" and before["currency"] == "USD", there
+	# no history at this hotel: what it paid at the other one is not counted
+	assert [(r["account"], r["score"], r["paid_bills"]) for r in there["ranked"]] == \
+		[(acct, 9900, 0)], there
+	assert chase_order(prop) == before
+
+
 def _gl(code, gl):
 	frappe.db.set_value("Transaction Code", code, "gl_code", gl)
 
@@ -15098,6 +15261,7 @@ def execute():
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,
 		           t_ar_reverse_payment, t_ar_agent_payment_confirm, t_ar_received_dispute_aging,
+		           t_ar_chase_order, t_ar_chase_order_history,
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld, t_money_calculations_keep_the_decimals,

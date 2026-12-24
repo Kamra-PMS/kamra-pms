@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **201 governed tools** on the hosted MCP
+Kamra exposes **202 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -28,7 +28,7 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 
 | Kind | Tools |
 | --- | --- |
-| Read | 99 |
+| Read | 100 |
 | Write | 75 |
 | Sensitive write | 27 |
 
@@ -1000,6 +1000,19 @@ whether it is restricted. Use the `name` it returns as `account` for
 ar_account_detail and create_ar_invoice. Read-only.
 
 Endpoint: `kamra.receivables.ar_accounts`.
+Classification: **Read**.
+
+### `receivables_chase_order()`
+
+Which company to chase first for overdue bills at this property.
+`ranked` lists the companies highest score first, with the parts that
+add up to the score (overdue amount, days late, credit limit used,
+payment history) and a one-sentence `reason`. Bills in dispute are
+never ranked: they are under `disputed`. `enough_history` false means
+the company has paid too few bills to judge how it pays: say so, don't
+guess. Read-only: it sends no reminder.
+
+Endpoint: `kamra.receivables.chase_order`.
 Classification: **Read**.
 
 ### `ar_account_detail(account)`

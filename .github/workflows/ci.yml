@@ -66,6 +66,8 @@ jobs:
         run: python3 -m unittest kamra.tests.test_update_guest_name
       - name: Closed holiday package override keeps payment terms
         run: python3 -m unittest kamra.tests.test_package_override
+      - name: The score of the receivables chase order
+        run: python3 -m unittest kamra.tests.test_chase_order_score
       - run: npm run build
         working-directory: frontend
       - name: Verify production serve base

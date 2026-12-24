@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **728 endpoints**, generated from the source
+the UI and the AI use. **729 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -8506,6 +8506,23 @@ this stay.
 Every AR account at the property with its contact and position - the
 receivables list. Aging and balance come from city_ledger_aging so the
 two screens always agree.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.receivables.chase_order`
+
+**GET/POST** · permission: `City Ledger Account: view_account` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Kamra Agent`
+
+Which company to chase first: the companies with overdue bills at the
+property, ranked by a score in the property's currency. The score is the
+overdue amount plus a part for days late, for how much of the credit limit
+is used and for how late the company usually pays (kamra.chase_order has
+the rules); each row carries the parts and a one-sentence reason. Disputed
+bills are not ranked: they are listed under `disputed`. Payment history
+counts from 5 paid bills; `enough_history` says whether it did. Reads
+only: nothing is sent or changed.
 
 | Param | Required | Default |
 | --- | --- | --- |

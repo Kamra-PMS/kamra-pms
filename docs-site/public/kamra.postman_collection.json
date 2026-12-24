@@ -20525,6 +20525,43 @@
      }
     },
     {
+     "name": "chase_order",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.receivables.chase_order",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.receivables.chase_order"
+       ]
+      },
+      "description": "Which company to chase first: the companies with overdue bills at the\nproperty, ranked by a score in the property's currency. The score is the\noverdue amount plus a part for days late, for how much of the credit limit\nis used and for how late the company usually pays (kamra.chase_order has\nthe rules); each row carries the parts and a one-sentence reason. Disputed\nbills are not ranked: they are listed under `disputed`. Payment history\ncounts from 5 paid bills; `enough_history` says whether it did. Reads\nonly: nothing is sent or changed.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "guests_owing",
      "request": {
       "method": "POST",

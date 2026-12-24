@@ -1536,6 +1536,20 @@ TOOLS: tuple[ToolSpec, ...] = (
 		group="Billing",
 	),
 	_t(
+		"receivables_chase_order",
+		"receivables.chase_order",
+		"""Which company to chase first for overdue bills at this property.
+		`ranked` lists the companies highest score first, with the parts that
+		add up to the score (overdue amount, days late, credit limit used,
+		payment history) and a one-sentence `reason`. Bills in dispute are
+		never ranked: they are under `disputed`. `enough_history` false means
+		the company has paid too few bills to judge how it pays: say so, don't
+		guess. Read-only: it sends no reminder.""",
+		{},
+		property=True,
+		group="Billing",
+	),
+	_t(
 		"ar_account_detail",
 		"ledger.city_ledger_account",
 		"""One company account: balance, aging by due date, credit available

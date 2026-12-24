@@ -117,6 +117,101 @@ def ar_accounts(property: str):
 	return {"accounts": rows, "summary": _summary(property, rows)}
 
 
+def _paid_days_late(account: str, bills: list[dict], digits: int) -> list[int]:
+	"""How many days late each bill the company paid in full was cleared
+	(early is negative), latest payment first. A bill in dispute, written off
+	or moved to another company says nothing about how this one pays."""
+	from frappe.utils import date_diff
+	paid_on = dict(frappe.db.sql(
+		"""SELECT e.folio, MAX(COALESCE(c.received_on, c.posting_date))
+		   FROM `tabFolio Ledger Entry` e
+		   JOIN `tabCity Ledger Entry` c ON c.name = e.source_name
+		   WHERE e.source_doctype = 'City Ledger Entry' AND c.account = %s AND e.credit > 0
+		     AND NOT EXISTS (SELECT 1 FROM `tabCity Ledger Entry` r WHERE r.reverses = c.name)
+		   GROUP BY e.folio""", account))
+	# an Adjustment takes a bill off the account, unless it is tax withheld
+	# from a payment
+	taken_off = set(frappe.db.sql_list(
+		"""SELECT c.folio FROM `tabCity Ledger Entry` c
+		   WHERE c.account = %s AND IFNULL(c.folio, '') != ''
+		     AND (c.kind = 'Write Off' OR (c.kind = 'Adjustment' AND c.credit > 0
+		          AND NOT EXISTS (SELECT 1 FROM `tabTax Withheld` w WHERE w.entry = c.name)))""",
+		account))
+	tol = cent_tol(0.005, digits)
+	paid = [(paid_on[r["folio"]], r) for r in bills
+	        if r["folio"] in paid_on and abs(r["outstanding"]) <= tol
+	        and not r["disputed"] and r["folio"] not in taken_off]
+	paid.sort(key=lambda p: (str(p[0]), p[1]["folio"]), reverse=True)
+	return [date_diff(day, r["due_date"]) for day, r in paid]
+
+
+def _chase_reason(property: str, row: dict) -> str:
+	"""One sentence that says why the company is where it is in the list."""
+	from kamra.chase_order import MIN_PAID_BILLS
+	from kamra.localization import money_text
+	if row["limit_used_percent"] is None:
+		limit = _("no credit limit set")
+	else:
+		limit = _("{0}% of the credit limit used").format(f"{row['limit_used_percent']:g}")
+	if not row["enough_history"]:
+		history = _("not enough history ({0} of {1} paid bills)").format(
+			row["paid_bills"], MIN_PAID_BILLS)
+	elif row["usual_days_late"]:
+		history = _("usually pays {0} days late").format(f"{row['usual_days_late']:g}")
+	else:
+		history = _("usually pays on time")
+	late = _("1 day late") if row["days_late"] == 1 else _("up to {0} days late").format(row["days_late"])
+	return _("{0} overdue, {1}; {2}; {3}.").format(
+		money_text(property, row["overdue"]), late, limit, history)
+
+
+@frappe.whitelist()
+@require_perm("City Ledger Account", "view_account")
+def chase_order(property: str):
+	"""Which company to chase first: the companies with overdue bills at the
+	property, ranked by a score in the property's currency. The score is the
+	overdue amount plus a part for days late, for how much of the credit limit
+	is used and for how late the company usually pays (kamra.chase_order has
+	the rules); each row carries the parts and a one-sentence reason. Disputed
+	bills are not ranked: they are listed under `disputed`. Payment history
+	counts from 5 paid bills; `enough_history` says whether it did. Reads
+	only: nothing is sent or changed."""
+	assert_property_access(property)
+	from kamra.chase_order import Account, Bill, rank_accounts
+	from kamra.credit import in_house_exposure
+	from kamra.ledger import _account_position, _netted, aging_date, days_overdue, home_currency
+	d = calc_digits(property)
+	today = aging_date(property)
+	currency = home_currency(property)
+	accounts = []
+	for a in frappe.get_all(
+			"City Ledger Account", filters={"property": property, "disabled": 0},
+			fields=["name", "company", "credit_limit"], limit_page_length=0):
+		pos = _account_position(a.name)
+		# aging's own figures: money paid ahead comes off the oldest bills
+		bills = [Bill(amt, days_overdue(r, today), bool(r["disputed"]))
+		         for r, amt in _netted(pos["open_items"], pos["unapplied_credit"], d)]
+		if not any(b.disputed or b.days_late > 0 for b in bills):
+			continue
+		accounts.append(Account(
+			name=a.name, company=a.company, currency=currency, bills=bills,
+			# on an account 0 means no limit (kamra.credit)
+			credit_limit=float(a.credit_limit or 0) or None,
+			# counted as kamra.credit does: billed and owed, plus stays in house
+			exposure=round(pos["total_debit"] - pos["total_credit"]
+			               + in_house_exposure(a.company, property), d),
+			paid_days_late=_paid_days_late(a.name, pos["open_items"], d)))
+	out = rank_accounts(accounts, d)
+	names = dict(frappe.get_all(
+		"Corporate Account", filters={"name": ("in", [a.company for a in accounts] or [""])},
+		fields=["name", "company_name"], as_list=True))
+	for r in out["ranked"] + out["disputed"]:
+		r["company_name"] = names.get(r["company"]) or r["company"]
+	for r in out["ranked"]:
+		r["reason"] = _chase_reason(property, r)
+	return {"property": property, "currency": currency, "as_of": str(today), **out}
+
+
 def _summary(property: str, rows: list[dict]) -> dict:
 	"""The finance team's top line: what is still to bill, what is billed and
 	pending (and overdue), what came in this month, what guests who left
