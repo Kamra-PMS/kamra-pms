@@ -66,7 +66,8 @@ def _recalculate(folio):
 	folio.rounding_adjustment = float(adj)
 	folio.grand_total = float(raw + adj)
 	folio.payments_total = float(paid)
-	folio.balance = float(raw + adj - paid)
+	from kamra.ledger import payable_balance
+	folio.balance = payable_balance(folio.get("property"), raw + adj - paid)
 
 
 def open_folio(reservation) -> str:
@@ -2041,11 +2042,12 @@ def part_settle(folio_name: str) -> dict:
 	invoice number and open a fresh one so the stay keeps running - the
 	long-stay pattern (guests settling every N days without checking out).
 	The room stays occupied; only the bill closes."""
+	from kamra.ledger import calc_digits
 	folio = frappe.get_doc("Folio", folio_name)
 	if folio.status == "Closed":
 		frappe.throw("This folio is already settled.")
 	_recalculate(folio)
-	if round(folio.balance or 0, 2) != 0:
+	if round(folio.balance or 0, calc_digits(folio.property)) != 0:
 		frappe.throw("Settle the balance first - an interim invoice needs "
 		             "the folio fully paid.")
 	if not folio.charges:
@@ -2170,10 +2172,12 @@ def no_show_credit(reservation: str) -> float:
 	"""What a No Show's open guest folio holds for the guest after the fee:
 	the advance paid beyond it. 0 when the folio is settled, owes, or does
 	not exist."""
+	from kamra.ledger import calc_digits
 	row = frappe.db.get_value(
 		"Folio", {"reservation": reservation, "folio_type": "Guest",
 		          "status": ("!=", "Closed")}, "balance")
-	return round(max(0.0, -float(row or 0)), 2)
+	prop = frappe.db.get_value("Reservation", reservation, "property")
+	return round(max(0.0, -float(row or 0)), calc_digits(prop))
 
 
 def settle_no_show_credit(res, action: str, reason: str, mode: str | None = None,
@@ -2184,6 +2188,7 @@ def settle_no_show_credit(res, action: str, reason: str, mode: str | None = None
 	Deposit ledger for the Guest ledger, as post_policy_fee does, so the
 	refund or the forfeit charge clears the Guest ledger and nothing is left
 	shown as held."""
+	from kamra.ledger import calc_digits
 	if res.status != "No Show":
 		frappe.throw(frappe._("Only a No Show's credit is settled here (this one is {0}).")
 		             .format(res.status))
@@ -2211,7 +2216,8 @@ def settle_no_show_credit(res, action: str, reason: str, mode: str | None = None
 		gst = Decimal(str(_room_gst(res)))
 		# pre-tax so that amount + tax is the credit; what rounding leaves
 		# (under a cent) is inside close_folio's tolerance
-		pre = (Decimal(str(credit)) * 100 / (100 + gst)).quantize(Decimal("0.01"))
+		pre = (Decimal(str(credit)) * 100 / (100 + gst)).quantize(
+			Decimal(1).scaleb(-calc_digits(res.property)))
 		# the reason stays out of the description: words in it must not
 		# re-tax the line (_resolve_charge_gst reads the description)
 		_post_folio_charge(folio, "Misc", NO_SHOW_FORFEIT, float(pre),

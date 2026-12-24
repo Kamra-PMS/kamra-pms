@@ -1695,6 +1695,7 @@ def confirm_pending_reservation(reservation: str, reprice: int | None = None):
 def folio_payment_link(folio: str, amount: float | None = None):
 	"""A link for the folio's balance, or for part of it (a deposit, one
 	night): amount must be more than zero and no more than the balance."""
+	from kamra.ledger import calc_digits, cent_tol
 	from kamra.payments import create_payment_link
 	if amount in (None, ""):
 		return create_payment_link(folio)
@@ -1705,9 +1706,9 @@ def folio_payment_link(folio: str, amount: float | None = None):
 	balance = float(frappe.db.get_value("Folio", folio, "balance") or 0)
 	if not (math.isfinite(amount) and amount > 0):
 		frappe.throw(_("The link amount must be more than zero."))
-	if amount > balance + 0.005:
+	prop = frappe.db.get_value("Folio", folio, "property")
+	if amount > balance + cent_tol(0.005, calc_digits(prop)):
 		from kamra.localization import money_text
-		prop = frappe.db.get_value("Folio", folio, "property")
 		frappe.throw(_("The link can't ask for more than the balance of {0}.").format(
 			money_text(prop, max(balance, 0))))
 	return create_payment_link(folio, amount=amount)
@@ -2621,6 +2622,7 @@ def _check_cash_refund_limit(property: str, amount: float,
 	"""A Cash refund above the caller's limit (their Cashier record, else the
 	property's max_cash_refund setting) needs a supervisor: the caller, or
 	one who approves on the spot with their own PIN."""
+	from kamra.ledger import calc_digits, cent_tol
 	from kamra.authz import is_supervisor, verify_supervisor
 	from kamra.cashier import _cashier_for_user
 	from kamra.settings import get_setting
@@ -2628,7 +2630,7 @@ def _check_cash_refund_limit(property: str, amount: float,
 	limit = flt(frappe.db.get_value("Cashier", cashier, "max_cash_refund")
 	            if cashier else get_setting(property, "max_cash_refund"))
 	# ponytail: 0 means no limit, like the other money limits in Settings
-	if not limit or float(amount) <= limit + 0.005 or is_supervisor():
+	if not limit or float(amount) <= limit + cent_tol(0.005, calc_digits(property)) or is_supervisor():
 		return
 	if not supervisor:
 		from kamra.localization import money_text
@@ -2653,6 +2655,7 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 
 	A pre-arrival Advance still sitting in Deposit is refunded there too
 	(#343), not onto Guest, and Reservation.advance_paid is reduced."""
+	from kamra.ledger import calc_digits, cent_tol
 	if float(amount) <= 0:
 		frappe.throw("Refund amount must be positive.")
 	if not (reason or "").strip() and not reason_code:
@@ -2679,7 +2682,8 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 	# money goes back only when the guest is in credit; a guest who still
 	# owes settles first. A security deposit release (ledger set) has its
 	# own balance check in kamra.deposit.
-	if not ledger and float(amount) > -float(doc.balance or 0) + 0.005:
+	if not ledger and float(amount) > -float(doc.balance or 0) + cent_tol(
+			0.005, calc_digits(doc.property)):
 		from kamra.localization import money_text
 		if float(doc.balance or 0) >= 0:
 			frappe.throw(_("The guest owes {0} - nothing is due back to refund.").format(
@@ -2768,7 +2772,7 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 			"Reservation", doc.reservation, "advance_paid") or 0)
 		frappe.db.set_value(
 			"Reservation", doc.reservation, "advance_paid",
-			max(0.0, round(paid - float(amount), 2)))
+			max(0.0, round(paid - float(amount), calc_digits(doc.property))))
 	if ledger != "Deposit":  # a deposit refund logs itself (kamra.deposit)
 		from kamra.localization import money_text
 		from kamra.savings import log_action
@@ -2852,6 +2856,7 @@ def void_folio_payment(folio: str, payment_row: str, reason: str = "",
 	refund_of, reference "VOID: reason"), so the folio, the till and the
 	ledger net to zero. A supervisor approves; the reason is required and
 	logged. After night audit, or for money a gateway captured, refund it."""
+	from kamra.ledger import calc_digits, cent_tol
 	from kamra.business_date import get_business_date
 	from kamra.localization import money_text
 	why = (reason or "").strip()
@@ -2882,7 +2887,8 @@ def void_folio_payment(folio: str, payment_row: str, reason: str = "",
 	# an advance still held as a deposit comes out of Deposit; one already
 	# applied to the stay (checked in) comes out of the guest's ledger
 	ledger = "Deposit" if pay.payment_kind == "Advance" and \
-		_advance_held(doc.name, pay.name) >= amount - 0.005 else "Guest"
+		_advance_held(doc.name, pay.name) >= amount - cent_tol(
+			0.005, calc_digits(doc.property)) else "Guest"
 	from kamra.cashier import record_cashier_txn, require_open_session
 	# the caller's own till; None is an off-till payment (an agent identity
 	# with no till, or a property without tills), counted by collections
@@ -2914,7 +2920,7 @@ def void_folio_payment(folio: str, payment_row: str, reason: str = "",
 	if pay.payment_kind == "Advance" and doc.reservation and ledger == "Deposit":
 		paid = float(frappe.db.get_value("Reservation", doc.reservation, "advance_paid") or 0)
 		frappe.db.set_value("Reservation", doc.reservation, "advance_paid",
-		                    max(0.0, round(paid - amount, 2)))
+		                    max(0.0, round(paid - amount, calc_digits(doc.property))))
 	# an overseas card's surcharge goes with its payment
 	from kamra.card_surcharge import void_with_payment
 	if void_with_payment(doc.name, pay.name, why):
@@ -3944,6 +3950,7 @@ def settle_group_bill(group_booking: str, mode: str | None = None,
 	credit, move the balance to the city ledger. The bill closes (and is
 	invoiced) once nothing is left on it. Allowed while rooms are still in
 	house: the reply warns, and their later charges open a new group bill."""
+	from kamra.ledger import calc_digits, payable_balance
 	gb = frappe.get_doc("Group Booking", group_booking)
 	from kamra.authz import assert_property_access
 	assert_property_access(gb.property)
@@ -3952,7 +3959,9 @@ def settle_group_bill(group_booking: str, mode: str | None = None,
 		          "status": "Open"})
 	if not folio:
 		frappe.throw(_("This group has no open group bill."))
-	balance = round(flt(frappe.db.get_value("Folio", folio, "balance")), 2)
+	digits = calc_digits(gb.property)
+	balance = round(payable_balance(
+		gb.property, frappe.db.get_value("Folio", folio, "balance")), digits)
 	if int(to_city_ledger or 0):
 		if not gb.company:
 			frappe.throw(_("Only a company group can go to the city ledger."))
@@ -3965,7 +3974,8 @@ def settle_group_bill(group_booking: str, mode: str | None = None,
 		add_folio_payment(folio, mode, flt(amount) or balance,
 		                  reference=reference, pin=pin,
 		                  card_network=card_network, card_last4=card_last4)
-	balance = round(flt(frappe.db.get_value("Folio", folio, "balance")), 2)
+	balance = round(payable_balance(
+		gb.property, frappe.db.get_value("Folio", folio, "balance")), digits)
 	out = {"folio": folio, "balance": balance, "closed": False}
 	from kamra.ledger import settle_tolerance
 	if abs(balance) <= settle_tolerance(gb.property):
@@ -4030,13 +4040,14 @@ def post_allowance(folio: str, amount: float, reason: str = "",
 	with their own PIN (`pin`) whatever the property's cashier PIN setting.
 	AI agents can ask, never approve. Every allowance that posts gets a
 	voucher serial (allowance_voucher)."""
+	from kamra.ledger import calc_digits
 	from kamra.localization import money_text
 	_pin_guard(folio, pin)
 	doc = frappe.get_doc("Folio", folio)
 	if doc.status == "Closed":
 		frappe.throw(_("This folio is settled - pass the allowance on the "
 		               "guest's open folio, or cancel the invoice first."))
-	amount = round(abs(flt(amount)), 2)
+	amount = round(abs(flt(amount)), calc_digits(doc.property))
 	if not amount:
 		frappe.throw(_("Allowance amount is required."))
 	text = _allowance_reason(reason_code, reason)

@@ -594,7 +594,7 @@ MODULES: tuple[Module, ...] = (
 				S("round_bill_total", "Round the bill total", "check", 1,
 				  hint="On: a Rounding line (nearest, half up) is added to the bill so the total is payable. "
 				       "It sits outside the tax, which never changes, and posts to the Rounding transaction "
-				       "code. Off: the bill keeps every decimal. Closed invoices never change."),
+				       "code. Off: the bill keeps every decimal, except that a three-decimal currency is still rounded to the fil. Closed invoices never change."),
 			)),
 			Section("fees", "Fees & levies", "", (
 				S("room_levy_label", "Levy name", store=P, hint="Municipality fee, city or tourism tax."),

@@ -24,3 +24,6 @@ export function cardArgs(mode: string, network?: string, last4?: string): { card
   const l = (last4 ?? "").trim()
   return l ? { card_network: network, card_last4: l } : { card_network: network }
 }
+
+// Cash is the only mode that can be taken without a reference.
+export const isCash = (mode: string): boolean => mode === "Cash"

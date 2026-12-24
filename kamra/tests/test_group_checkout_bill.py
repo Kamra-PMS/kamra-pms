@@ -290,7 +290,7 @@ class GroupCheckoutBillTestCase(AuditTestCase):
 		self.threshold("USD", below=0.004, above=10.5)
 
 	def test_dinars_with_three_decimals(self):
-		self.threshold("KWD", below=0.004, above=0.016)
+		self.threshold("KWD", below=0.0004, above=0.001)
 
 	def collected_in(self, currency):
 		"""The amount the refusal asks for, as written in its text."""
