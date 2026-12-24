@@ -7,12 +7,15 @@
     Every app is open and included - Kamra is fully open source. */
 
 import {
+  AlarmClock,
   BadgePercent,
   Share2,
   Network,
   Inbox,
   MessageCircle,
+  Phone,
   PhoneCall,
+  PhoneOutgoing,
   BedDouble,
   Briefcase,
   Building2,
@@ -42,6 +45,7 @@ import {
   ScrollText,
   Settings as SettingsIcon,
   Shirt,
+  Siren,
   Smartphone,
   Sparkles,
   Store,
@@ -99,6 +103,8 @@ export interface AppNavItem {
   roles?: string[] // per-item gate on top of the app's gate (fallback when `perm` is set)
   /** [doctype, permission type] that shows this item (Role Permission Manager) */
   perm?: [string, string]
+  /** Active only on its own path, not on the paths under it (an app's home page whose other pages share its prefix). */
+  end?: boolean
   /** Sidebar section label within an app (e.g. Cashier / Billing / Books). */
   group?: string
   /** Other words search (Ctrl/Cmd+K) finds this page by. */
@@ -239,6 +245,39 @@ export const APPS: AppDef[] = [
         roles: ["Hotel Admin", "System Manager", "Administrator"] },
     ],
     extraPrefixes: ["/ops-sla"],
+  },
+  {
+    id: "phones",
+    name: "Phones",
+    icon: Phone,
+    tint: APP_TILE,
+    description: "Room phones, wake-up calls, call charges and emergency calls.",
+    roles: ["Front Desk", "Night Auditor", "Finance", "Hotel Admin", "System Manager", "Administrator"],
+    items: [
+      { to: "/phones", label: "Phone board", icon: LayoutGrid, perm: ["Phone Extension", "view_phones"], end: true,
+        roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Room phones", "Do not disturb", "DND", "Message waiting", "Call permission", "Telephone"] },
+      { to: "/phones/wakeups", label: "Wake-up calls", icon: AlarmClock, perm: ["Phone Extension", "view_phones"],
+        roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Alarm", "Wake up", "Wakeup", "Morning call"] },
+      { to: "/phones/calls", label: "Calls and charges", icon: PhoneOutgoing, perm: ["Phone Call", "view_calls"],
+        roles: ["Front Desk", "Night Auditor", "Finance", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Call log", "Call charges", "Telephone charges", "Call accounting", "Waive"] },
+      { to: "/phones/rates", label: "Call rates", icon: Tags, perm: ["Phone Rate", "manage_rates"],
+        roles: ["Finance", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Phone rates", "Call prices", "Tariff", "Test a number"] },
+      { to: "/phones/extensions", label: "Extensions", icon: Hash, perm: ["Phone Extension", "view_phones"],
+        roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Phone numbers", "Departments", "SIP", "Room extensions"] },
+      { to: "/phones/emergency", label: "Emergency calls", icon: Siren, perm: ["Phone Emergency Call", "view_emergencies"],
+        roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["Emergency", "Emergency number", "Alert", "Acknowledge"] },
+      { to: "/phones/system", label: "Phone system", icon: Network, perm: ["Phone Extension", "manage_phones"],
+        roles: ["Hotel Admin", "System Manager", "Administrator"],
+        keywords: ["PBX", "Asterisk", "Connection", "Resync", "Test connection"] },
+      { to: "/settings/phones", label: "Settings", icon: SettingsIcon,
+        roles: ["Hotel Admin", "System Manager", "Administrator"] },
+    ],
   },
   {
     id: "fnb",
