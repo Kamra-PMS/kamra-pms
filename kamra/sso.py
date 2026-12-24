@@ -55,7 +55,8 @@ def _icon(row) -> str:
 # Microsoft's email claim is not checked by anyone. One named tenant is.
 
 MICROSOFT_HOSTS = ("login.microsoftonline.com", "login.microsoft.com", "login.windows.net")
-ANY_TENANT = ("common", "organizations", "consumers")
+# the last is the tenant every personal Microsoft account belongs to, named by ID
+ANY_TENANT = ("common", "organizations", "consumers", "9188040d-6c67-4c5b-b112-36a304b66dad")
 GUID = re.compile(r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}")
 
 
@@ -175,7 +176,9 @@ def _check_person(row, info: dict) -> None:
 		if not _confirmed(info):
 			raise Refused(_("Your sign-in provider has not confirmed this email address, "
 			                "so Kamra cannot sign you in with it."))
-	elif GUID.fullmatch(tenant) and str(info.get("tid") or "").lower() != tenant:
+	# Microsoft's userinfo address (the guide's setup) sends no `tid`: there the
+	# key's own tenant address is what keeps other tenants out; an ID token says it
+	elif GUID.fullmatch(tenant) and "tid" in info and str(info["tid"] or "").lower() != tenant:
 		raise Refused(_("This account does not belong to the organization this Kamra site is set up for."))
 	if not (email and frappe.db.exists("User", email)):
 		raise Refused(_("No Kamra account matches this email address. Ask your administrator to add you."))

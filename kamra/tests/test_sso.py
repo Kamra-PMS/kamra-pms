@@ -324,7 +324,8 @@ class SsoTestCase(IntegrationTestCase):
 	def test_a_microsoft_key_for_any_tenant_is_not_offered_and_signs_nobody_in(self):
 		from kamra import sso
 		_staff()
-		for tenant in ("common", "organizations", "consumers"):
+		for tenant in ("common", "organizations", "consumers",
+		               "9188040d-6c67-4c5b-b112-36a304b66dad"):
 			with self.subTest(tenant=tenant):
 				self._microsoft(tenant)
 				self.assertEqual(sso.options()["providers"], [])
@@ -351,6 +352,11 @@ class SsoTestCase(IntegrationTestCase):
 			state, cookie = self._click("work_account")
 			self._come_back("work_account", state, cookie, {**who, "tid": tid})
 			self._refused()
+		# Microsoft's userinfo address sends no `tid`: the tenant's own address vouches
+		del who["tid"]
+		state, cookie = self._click("work_account")
+		self._come_back("work_account", state, cookie, who)
+		frappe.local.login_manager.login_as.assert_called_once_with(EMAIL)
 
 	# --- the attempt belongs to the browser that started it ---------------------
 
