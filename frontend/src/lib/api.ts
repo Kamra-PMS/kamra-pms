@@ -611,6 +611,15 @@ export interface Quote {
   amount_after_tax: number
   /** the desk books inside a cut-off or past the max advance with this warning */
   restriction_warning?: string | null
+  /** closed holiday package covering these dates, even while overridden by a manager */
+  holiday_package_rule?: {
+    name: string
+    package_name: string
+    start_date: string
+    end_date: string
+    package_nights: number
+    requires_override: boolean
+  } | null
   /** what cancelling would cost, judged from today by the same rules as
    * cancellation_preview - free_until is never in the past */
   cancellation?: CancellationOutlook
@@ -702,6 +711,10 @@ export interface QuoteParams {
   levy_exempt?: number
   /** nights the desk priced by hand; the rest are priced by Kamra */
   night_prices?: NightPrice[]
+  /** Revenue Manager / Hotel Admin only: agreed nightly rate overriding card/package */
+  agreed_rate?: number
+  /** Revenue Manager / Hotel Admin only: override a closed holiday package */
+  override_package?: number | boolean
   /** a day-use slot (HH:MM): an Hourly or Block plan prices these hours */
   check_in_time?: string
   check_out_time?: string
@@ -771,6 +784,8 @@ export const createBooking = (
     blacklist_override_reason?: string
     /** Finance / Hotel Admin only: book past a company credit block (logged) */
     credit_override_reason?: string
+    /** Revenue Manager / Hotel Admin only: reason logged when overriding a closed holiday package */
+    package_override_reason?: string
     booked_via?: string
     ota_ref?: string
     ota_total?: number

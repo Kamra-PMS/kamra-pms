@@ -1164,7 +1164,7 @@ export const transactionCodesConfig: ScreenConfig = {
       hint: "Alcohol never bills a Company folio." },
     { field: "charge_type", label: "Legacy charge type", type: "select",
       options: [
-        "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi",
+        "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi", "Telephone",
         "Early Check-in", "Late Checkout", "Early Departure", "Cleaning Fee", "Extra Guests",
         "Pet Charge", "Room Levy", "Discount", "Stolen / Damaged Items", "Card Surcharge", "Misc", "Allowance", "Opening Balance",
       ],

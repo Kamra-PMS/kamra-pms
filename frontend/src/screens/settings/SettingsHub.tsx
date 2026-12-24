@@ -19,6 +19,7 @@ import {
   ListTodo,
   Mail,
   Palette,
+  Phone,
   ScrollText,
   Search,
   ShieldCheck,
@@ -77,6 +78,7 @@ const MODULE_ICON: Record<string, LucideIcon> = {
   revenue: BarChart3,
   finance: Landmark,
   "booking-engine": Globe,
+  phones: Phone,
 }
 
 interface CustomPage {

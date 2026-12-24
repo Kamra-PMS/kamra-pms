@@ -118,6 +118,7 @@ SAC_CODES = {
 	"Laundry": "999712",           # washing, cleaning and dyeing
 	"Spa": "999722",               # physical well-being incl. health club
 	"Taxi": "996412",              # taxi services
+	"Telephone": "998412",         # fixed telephony services
 	"Misc": "999799",              # other services n.e.c.
 	"Stolen / Damaged Items": "999799",  # recovery for room items taken or broken
 	"Card Surcharge": "999799",   # the bank's fee on an overseas card, passed on

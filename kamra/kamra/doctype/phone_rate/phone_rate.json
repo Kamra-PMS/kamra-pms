@@ -1,0 +1,195 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "hash",
+ "creation": "2026-12-16 12:00:00.000000",
+ "description": "A price rule for outside calls: which numbers it covers and what a call costs.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "label",
+  "enabled",
+  "priority",
+  "sb_match",
+  "prefix",
+  "zone",
+  "line",
+  "cb_match",
+  "min_length",
+  "max_length",
+  "sb_price",
+  "connection_fee",
+  "initial_seconds",
+  "initial_cost",
+  "cb_price",
+  "step_seconds",
+  "step_price",
+  "minimum_charge"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "read_only": 1,
+   "in_standard_filter": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "label",
+   "fieldtype": "Data",
+   "label": "Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "priority",
+   "fieldtype": "Int",
+   "label": "Priority",
+   "description": "Breaks a tie between equally specific rates; higher wins."
+  },
+  {
+   "fieldname": "sb_match",
+   "fieldtype": "Section Break",
+   "label": "Numbers it covers"
+  },
+  {
+   "fieldname": "prefix",
+   "fieldtype": "Data",
+   "label": "Prefix",
+   "in_list_view": 1,
+   "description": "Digits the number starts with, in the international form without + (968 Oman, 44 the UK). Blank: any."
+  },
+  {
+   "fieldname": "zone",
+   "fieldtype": "Select",
+   "label": "Zone",
+   "options": "\nFixed\nMobile\nToll-free\nPremium\nOther national\nInternational\nUnknown",
+   "in_list_view": 1,
+   "description": "Blank: any."
+  },
+  {
+   "fieldname": "line",
+   "fieldtype": "Data",
+   "label": "Line",
+   "description": "Only calls out on this line (as the phone system names it). Blank: any."
+  },
+  {
+   "fieldname": "cb_match",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "min_length",
+   "fieldtype": "Int",
+   "label": "Shortest number"
+  },
+  {
+   "fieldname": "max_length",
+   "fieldtype": "Int",
+   "label": "Longest number"
+  },
+  {
+   "fieldname": "sb_price",
+   "fieldtype": "Section Break",
+   "label": "Price of an answered call"
+  },
+  {
+   "fieldname": "connection_fee",
+   "fieldtype": "Currency",
+   "label": "Connection fee"
+  },
+  {
+   "fieldname": "initial_seconds",
+   "fieldtype": "Int",
+   "label": "First period (seconds)"
+  },
+  {
+   "fieldname": "initial_cost",
+   "fieldtype": "Currency",
+   "label": "First period price"
+  },
+  {
+   "fieldname": "cb_price",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "step_seconds",
+   "fieldtype": "Int",
+   "label": "Then charge every (seconds)",
+   "default": "60"
+  },
+  {
+   "fieldname": "step_price",
+   "fieldtype": "Currency",
+   "label": "Price per step",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "minimum_charge",
+   "fieldtype": "Currency",
+   "label": "Minimum charge"
+  }
+ ],
+ "grid_page_length": 50,
+ "links": [],
+ "modified": "2026-12-16 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Phone Rate",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "manage_rates": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "manage_rates": 1
+  },
+  {
+   "role": "Finance",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "manage_rates": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "report": 1,
+   "print": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "search_fields": "label,prefix,zone",
+ "title_field": "label",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

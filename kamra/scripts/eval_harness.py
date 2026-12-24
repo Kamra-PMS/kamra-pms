@@ -10170,6 +10170,41 @@ def t352():
 	assert _in_house_stay(P, room, None)[1] == res.name
 
 
+@check("hotel phones: an answered outside call is priced from the rates and posted once to the stay as "
+       "Telephone; an emergency call is logged with the room")
+def t_hotel_phones():
+	from kamra import pbx, pbx_api
+	from kamra.api import check_in
+	room = _ci_room("GPH1")
+	res = _ci_stay("Eval Phones", "+91 70048 39001", room=room)
+	check_in(res.name)
+	made = []  # the phone records this check makes, removed again so later checks see no phone system
+	try:
+		if not frappe.db.exists("Phone System", {"property": P}):
+			made.append(frappe.get_doc({"doctype": "Phone System", "property": P, "adapter": "none",
+			                            "enabled": 1}).insert(ignore_permissions=True))
+		made.append(frappe.get_doc({"doctype": "Phone Extension", "property": P, "extension": "7391", "kind": "Room",
+		                            "room": room, "enabled": 1}).insert(ignore_permissions=True))
+		made.append(frappe.get_doc({"doctype": "Phone Rate", "property": P, "label": "Eval international", "enabled": 1,
+		                            "zone": "International", "step_seconds": 60, "step_price": 2}).insert(
+			ignore_permissions=True))
+		pbx.sync_room(P, room)
+		started = str(frappe.utils.now_datetime())
+		out = pbx_api.call_finished(P, "eval-call-1", "7391", "+442079460958", answered_seconds=61, started_at=started)
+		assert (out["status"], out["amount"], out["reservation"]) == ("Posted", 4, res.name), out
+		assert pbx_api.call_finished(P, "eval-call-1", "7391", "+442079460958", answered_seconds=61)["duplicate"]
+		lines = frappe.get_all("Folio Charge", filters={"reservation": res.name, "charge_type": "Telephone"},
+		                       pluck="amount")
+		assert [float(x) for x in lines] == [4.0], lines
+		e = pbx_api.emergency(P, "7391", "112", linkedid="eval-e-1")
+		assert frappe.db.get_value("Phone Emergency Call", e["emergency"], ["room", "reservation"]) == (room, res.name)
+	finally:
+		for doctype in ("Phone Call", "Phone Emergency Call"):
+			frappe.db.delete(doctype, {"property": P, "extension": "7391"})
+		for doc in reversed(made):
+			frappe.delete_doc(doc.doctype, doc.name, ignore_permissions=True, force=True)
+
+
 @check("guided check-in: property SOP sets what is required; GRC default follows the pack; deposit step when a policy is set")
 def t353():
 	from kamra import checkin as ci
@@ -14678,6 +14713,39 @@ def t_mcp_holiday_packages():
 
 		_refused(call_tool, upd_spec, {"package": pkg_name}, P)
 		_refused(call_tool, upd_spec, {"package": pkg_name, "price_2_pax": -5}, P)
+
+		# Manager override for a shorter stay inside a closed holiday package
+		from kamra import api as kamra_api
+		short_q = kamra_api.get_quote(P, RT, "2036-12-30", "2037-01-01", adults=2)
+		assert short_q.get("holiday_package_rule") and short_q["holiday_package_rule"]["requires_override"], short_q
+		_refused(kamra_api.create_booking, P, RT, "2036-12-30", "2037-01-01", "Eval Short Blocked", adults=2)
+		_refused(kamra_api.create_booking, P, RT, "2036-12-30", "2037-01-01", "Eval Short No Rate", adults=2, override_package=1)
+		_refused(kamra_api.create_booking, P, RT, "2036-12-30", "2037-01-01", "Eval Short No Reason",
+		         adults=2, agreed_rate=300, override_package=1, contains="reason")
+		_refused(kamra_api.create_booking, P, RT, "2036-12-30", "2037-01-01", "Eval Short Rate Only",
+		         adults=2, agreed_rate=300)
+		with _as_user("frontdesk@kamra.local"):
+			_refused(kamra_api.create_booking, P, RT, "2036-12-30", "2037-01-01", "Eval Short Front Desk",
+			         adults=2, agreed_rate=300, override_package=1, package_override_reason="x",
+			         exc=frappe.PermissionError)
+		ov_res = kamra_api.create_booking(
+			P, RT, "2036-12-30", "2037-01-01", "Eval Short Manager Override",
+			adults=2, agreed_rate=300, override_package=1,
+			package_override_reason="Last-minute cancellation slot",
+		)
+		ov_name = ov_res.get("reservation")
+		try:
+			assert ov_name and float(ov_res.get("amount_after_tax") or 0) > 0, ov_res
+			ov_doc = frappe.get_doc("Reservation", ov_name)
+			assert float(ov_doc.agreed_rate or 0) == 300.0
+			assert ov_doc.package_override
+			# the exception is stored: a later save (check-in, room move) still passes
+			ov_doc.add_comment("Comment", "eval re-save")
+			ov_doc.save(ignore_permissions=True)
+			assert frappe.db.exists("Agent Action Log", {"action_type": "package_override", "reference_name": ov_name})
+		finally:
+			if ov_name and frappe.db.exists("Reservation", ov_name):
+				frappe.delete_doc("Reservation", ov_name, force=True, ignore_permissions=True)
 	finally:
 		for name in created_names:
 			if name and frappe.db.exists("Holiday Package", name):
@@ -14973,7 +15041,7 @@ def execute():
 		           t336, t_month_end_bill_terms, t_booking_links_open_the_booking, t225, t226, t227,
 		           t228, t229, t230, t340, t341, t342,
 		           t343, t344, t_checkout_three_decimals, t_levy_three_decimals, t_till_three_decimals, t_money_digits_in_messages,
-		           t350, t351, t352, t353, t354, t355, t389, t356,
+		           t350, t351, t352, t_hotel_phones, t353, t354, t355, t389, t356,
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
