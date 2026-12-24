@@ -153,9 +153,9 @@ export default function HkApp() {
 
   useEffect(() => {
     if (auth !== "ok") return
-    alertStatus(getCurrentProperty())
+    alertStatus(getCurrentProperty(), "rooms")
       .then(async ({ enabled, key }) => {
-        if (enabled) setAlerts({ key, state: await keepAlerts(key) })
+        if (enabled) setAlerts({ key, state: await keepAlerts(key, "rooms") })
       })
       .catch(() => undefined) // alerts are extra: the task list works without them
     const tapped = (e: MessageEvent) => { if (e.data?.show === "available") { setView("pool"); load() } }
@@ -171,7 +171,8 @@ export default function HkApp() {
       .map((x) => x.name))
     navigator.serviceWorker?.getRegistration("/kamra")
       .then((reg) => reg?.getNotifications())
-      .then((shown) => shown?.forEach((n) => { if (!waiting.has(n.tag)) n.close() }))
+      // only room checks: the same device may also ring for kitchen orders
+      .then((shown) => shown?.forEach((n) => { if (n.data?.url === "/kamra/hk" && !waiting.has(n.tag)) n.close() }))
       .catch(() => undefined)
   }, [data])
 
@@ -179,7 +180,7 @@ export default function HkApp() {
     if (!alerts) return
     setNotice(null)
     try {
-      setAlerts({ key: alerts.key, state: await turnOnAlerts(alerts.key) })
+      setAlerts({ key: alerts.key, state: await turnOnAlerts(alerts.key, "rooms") })
     } catch (e) {
       setNotice(serverError(e))
     }

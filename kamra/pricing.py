@@ -8,6 +8,8 @@ no LLM ever computes money. Resolution order per night:
 """
 
 import functools
+import re
+import unicodedata
 from decimal import Decimal
 
 import frappe
@@ -257,26 +259,115 @@ def demand_adjust(property: str, room_type: str, date, rate: Decimal,
 	return rate, tier
 
 
+_CANONICAL_DAYS = ("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+_WEEKDAY_ALIASES = {
+	"mon": "mon", "monday": "mon", "lun": "mon", "lunes": "mon",
+	"seg": "mon", "segunda": "mon", "segunda-feira": "mon", "segunda feira": "mon", "2a": "mon",
+	"tue": "tue", "tues": "tue", "tuesday": "tue", "mar": "tue", "martes": "tue",
+	"ter": "tue", "terca": "tue", "terca-feira": "tue", "terca feira": "tue", "3a": "tue",
+	"wed": "wed", "wednesday": "wed", "mie": "wed", "mier": "wed", "miercoles": "wed",
+	"qua": "wed", "quarta": "wed", "quarta-feira": "wed", "quarta feira": "wed", "4a": "wed",
+	"thu": "thu", "thur": "thu", "thurs": "thu", "thursday": "thu", "jue": "thu", "jueves": "thu",
+	"qui": "thu", "quinta": "thu", "quinta-feira": "thu", "quinta feira": "thu", "5a": "thu",
+	"fri": "fri", "friday": "fri", "vie": "fri", "viernes": "fri",
+	"sex": "fri", "sexta": "fri", "sexta-feira": "fri", "sexta feira": "fri", "6a": "fri",
+	"sat": "sat", "saturday": "sat", "sab": "sat", "sabado": "sat",
+	"sun": "sun", "sunday": "sun", "dom": "sun", "domingo": "sun",
+}
+_WEEKEND_ALIASES = {"weekend", "weekends", "fin de semana", "fines de semana", "fim de semana", "fds"}
+_WEEKDAY_GROUP_ALIASES = {
+	"weekday", "weekdays", "entre semana", "dia de semana", "dias de semana",
+	"dias uteis", "dia util", "dias habiles", "dia habil",
+}
+_ALL_DAYS_ALIASES = {"all", "every day", "everyday", "todos", "todas", "todos los dias", "todos os dias", "*"}
+
+
+def _strip_accents(value: str) -> str:
+	return unicodedata.normalize("NFKD", str(value or "")).encode("ascii", "ignore").decode("ascii")
+
+
+def _resolve_days_set(days_of_week: str | None) -> set[str] | None:
+	"""Parse a day list into canonical 3-letter English abbreviations, or None when it covers every day."""
+	if not days_of_week or not str(days_of_week).strip():
+		return None
+	tokens = [t for t in re.split(r"[,;/|]+", str(days_of_week)) if t.strip()]
+	if not tokens:
+		return None
+	matched: set[str] = set()
+	for raw_tok in tokens:
+		tok = " ".join(_strip_accents(raw_tok).strip().lower().split())
+		if not tok:
+			continue
+		if tok in _ALL_DAYS_ALIASES:
+			return None
+		if tok in _WEEKEND_ALIASES:
+			matched.update(("sat", "sun"))
+		elif tok in _WEEKDAY_GROUP_ALIASES:
+			matched.update(("mon", "tue", "wed", "thu", "fri"))
+		elif tok in _WEEKDAY_ALIASES:
+			matched.add(_WEEKDAY_ALIASES[tok])
+		elif "-" not in tok and len(tok) >= 3 and tok[:3] in _WEEKDAY_ALIASES:
+			matched.add(_WEEKDAY_ALIASES[tok[:3]])
+		else:
+			matched.add(tok[:3])
+	if not matched or all(d in matched for d in _CANONICAL_DAYS):
+		return None
+	return matched
+
+
+def expand_day_ranges(days_of_week: str | None) -> str | None:
+	"""Rewrite day ranges as day lists: "mon-fri" -> "mon, tue, wed, thu, fri",
+	"fri-mon" wraps through the weekend. Returns None when a token is
+	neither a known day name nor a range of two. Used to repair lists saved
+	before ranges were refused (#1024)."""
+	out = []
+	for raw in re.split(r"[,;/|]+", str(days_of_week or "")):
+		tok = " ".join(_strip_accents(raw).lower().split())
+		if not tok or tok in _ALL_DAYS_ALIASES or tok in _WEEKEND_ALIASES \
+				or tok in _WEEKDAY_GROUP_ALIASES or tok in _WEEKDAY_ALIASES:
+			out.append(raw.strip())
+			continue
+		# try each hyphen as the split, so "segunda-feira-sexta-feira" works
+		ends = next(((_WEEKDAY_ALIASES[a], _WEEKDAY_ALIASES[b])
+		             for i, ch in enumerate(tok) if ch == "-"
+		             for a, b in [(tok[:i].strip(), tok[i + 1:].strip())]
+		             if a in _WEEKDAY_ALIASES and b in _WEEKDAY_ALIASES), None)
+		if not ends:
+			return None
+		i, j = _CANONICAL_DAYS.index(ends[0]), _CANONICAL_DAYS.index(ends[1])
+		out += [_CANONICAL_DAYS[(i + k) % 7] for k in range((j - i) % 7 + 1)]
+	return ", ".join(t for t in out if t)
+
+
+def canonical_days_of_week(days_of_week: str | None) -> str:
+	"""Normalize a day-of-week selector (EN/ES/PT/shorthands) into canonical 'mon, tue' or '' (every day)."""
+	for raw in re.split(r"[,;/|]+", str(days_of_week or "")):
+		tok = " ".join(_strip_accents(raw).lower().split())
+		# "mon-fri" would be saved as Monday alone, by its first three letters
+		if tok and not (tok in _ALL_DAYS_ALIASES or tok in _WEEKEND_ALIASES
+		                or tok in _WEEKDAY_GROUP_ALIASES or tok in _WEEKDAY_ALIASES
+		                or ("-" not in tok and tok[:3] in _WEEKDAY_ALIASES)):
+			frappe.throw(f"Days of week: '{raw.strip()}' is not a day. List each day, "
+			             "for example 'mon, tue, wed'.")
+	resolved = _resolve_days_set(days_of_week)
+	return ", ".join(d for d in _CANONICAL_DAYS if d in resolved) if resolved else ""
+
+
 def days_cover(days_of_week: str | None, day_abbr: str) -> bool:
 	"""Does a comma-separated day list cover this weekday?
 
 	A blank list runs every day; otherwise the weekday has to be listed, with
-	the weekend/weekday shorthands expanded. Shared by seasons, rate
-	guardrails and small-group pricing so all three read a day list the same
-	way - note that "weekend" means Sat+Sun, so a property whose weekend is
-	Fri+Sat spells the days out.
+	the weekend/weekday shorthands and EN/ES/PT names expanded. Shared by
+	seasons, rate guardrails and small-group pricing so all three read a day
+	list the same way - note that "weekend" means Sat+Sun, so a property
+	whose weekend is Fri+Sat spells the days out.
 	"""
-	if not days_of_week:
+	resolved = _resolve_days_set(days_of_week)
+	if resolved is None:
 		return True
-	normalized_days = set()
-	for d in (x.strip().lower() for x in str(days_of_week).split(",")):
-		if d in ("weekend", "weekends"):
-			normalized_days.update(["sat", "sun"])
-		elif d in ("weekday", "weekdays"):
-			normalized_days.update(["mon", "tue", "wed", "thu", "fri"])
-		else:
-			normalized_days.add(d[:3])
-	return day_abbr in normalized_days
+	day_key = _strip_accents(str(day_abbr or "")).strip().lower()
+	day_key = _WEEKDAY_ALIASES.get(day_key, day_key[:3])
+	return day_key in resolved
 
 
 def rail_for_day(guardrails, room_type: str | None, day_abbr: str):
@@ -389,11 +480,25 @@ def _window_rows(key, day, load) -> list:
 
 
 SEASON_FIELDS = ["name", "season_name", "adjustment_type", "adjustment_value",
-                 "days_of_week", "room_type", "priority", "start_date", "end_date"]
+                 "extra_adult_price", "child_price", "days_of_week",
+                 "room_type", "rate_plan", "priority", "start_date", "end_date"]
 
 
-def active_season(property: str, date, room_type: str | None = None):
+def own_price_plan(rate_plan: str | None) -> str | None:
+	"""`rate_plan` when it keeps its own nightly prices (Rate Plan
+	own_prices), else None: a plan that follows the room type's price."""
+	if rate_plan and frappe.db.get_value("Rate Plan", rate_plan, "own_prices"):
+		return rate_plan
+	return None
+
+
+def active_season(property: str, date, room_type: str | None = None,
+                  rate_plan: str | None = None):
 	"""The season that prices `date` for this room type, or None.
+
+	`rate_plan` (own_price_plan) reads only that plan's own seasons; without
+	it only the seasons of no plan count, so a plan's own prices never move
+	the room type's.
 
 	A season that names a room type moves only that room type's rate; one
 	with the field left blank is house-wide - "blank = all", as the Seasons
@@ -412,6 +517,7 @@ def active_season(property: str, date, room_type: str | None = None):
 				"start_date": ("<=", date),
 				"end_date": (">=", date),
 				"room_type": ("in", [room_type, "", None]),
+				"rate_plan": rate_plan or ("is", "not set"),
 			},
 			fields=SEASON_FIELDS,
 			order_by="priority desc",
@@ -424,7 +530,8 @@ def active_season(property: str, date, room_type: str | None = None):
 			                   "start_date": ("<=", hi), "end_date": (">=", lo)},
 			fields=SEASON_FIELDS, order_by="priority desc"))
 			if getdate(s.start_date) <= day <= getdate(s.end_date)
-			and (s.room_type or None) in (room_type or None, None)]
+			and (s.room_type or None) in (room_type or None, None)
+			and (s.rate_plan or None) == (rate_plan or None)]
 	if not seasons:
 		return None
 
@@ -469,11 +576,12 @@ def is_final_price(season) -> bool:
 	return is_calendar_season(season) and season.adjustment_type == "Absolute"
 
 
-def is_calendar_night(property: str, date, room_type: str | None = None) -> bool:
+def is_calendar_night(property: str, date, room_type: str | None = None,
+                      rate_plan: str | None = None) -> bool:
 	"""Is this night priced by the Rate calendar? Only when its Season is the
 	one that prices it (a hotel's own season with a higher priority for the
 	room type wins, as it does over any other season)."""
-	return is_calendar_season(active_season(property, date, room_type))
+	return is_calendar_season(active_season(property, date, room_type, rate_plan))
 
 
 def seasoned_rate(season, rt, adults: int, children: int, date=None,
@@ -510,6 +618,46 @@ def seasoned_rate(season, rt, adults: int, children: int, date=None,
 		        else _dec(season.adjustment_value))
 		return (room + _extra_adult_charge(rt, adults)
 		        + _child_charge(rt, adults, int(children or 0)))
+
+	def _season_val(field: str) -> Decimal:
+		if not season:
+			return Decimal(0)
+		raw = season.get(field) if hasattr(season, "get") else getattr(season, field, 0)
+		return max(Decimal(0), _dec(raw))
+
+	season_extra_adult = Decimal(0) if "extra_adult_price" in set_here else _season_val("extra_adult_price")
+	season_child = _season_val("child_price")
+	if season_extra_adult > 0 or season_child > 0:
+		adults_n = max(1, int(adults or 1))
+		children_n = int(children or 0)
+		overrides_zero: dict = {}
+		if season_extra_adult > 0:
+			overrides_zero["extra_adult_price"] = 0
+		if season_child > 0:
+			overrides_zero["child_price"] = 0
+		rt_base = with_night_occupancy(rt, overrides_zero)
+		base_total = apply_season(
+			season,
+			occupancy_rate(rt_base, adults_n, children_n, date,
+			               allow_small_group=allow_small_group),
+		)
+		counts_children = bool(rt.get("children_within_base_occupancy"))
+		guests = adults_n + children_n if counts_children else adults_n
+		small_priced = allow_small_group and _small_group_rate(rt, guests, date) is not None
+		if season_extra_adult > 0 and not small_priced and not (adults_n == 1 and rt.get("single_occupancy_price")):
+			base_total += _extra_adult_charge(
+				with_night_occupancy(rt, {"extra_adult_price": season_extra_adult}),
+				adults_n,
+			)
+		if season_child > 0 and not (small_priced and counts_children):
+			base_total += _child_charge(
+				with_night_occupancy(rt, {"child_price": season_child}),
+				adults_n,
+				children_n,
+				priced_per_head=small_priced,
+			)
+		return base_total
+
 	return apply_season(season, occupancy_rate(rt, adults, children, date,
 	                                           allow_small_group=allow_small_group))
 
@@ -826,8 +974,10 @@ def meal_night_net(property: str, plan, adults, children,
 def levy_digits(property: str) -> int:
 	"""Decimals a posted levy line keeps: 6 only when the levy sits inside the
 	displayed price, where it has to add back to that price exactly. Otherwise
-	it is a charge on top of the price, in whole cents."""
-	return 6 if rates_include_levy(property) else 2
+	it is a charge on top of the price, in the decimals a calculation keeps for
+	the currency (kamra.ledger.calc_digits): cents, or thousandths for a dinar."""
+	from kamra.ledger import calc_digits
+	return 6 if rates_include_levy(property) else calc_digits(property)
 
 
 def room_net_rate(property: str, room_type_doc, displayed, over_cap=0, *,
@@ -1234,6 +1384,8 @@ def apply_rate_plan(rate_plan: str | None, room_total: Decimal) -> Decimal:
 	if not rate_plan:
 		return room_total
 	rp = frappe.get_doc("Rate Plan", rate_plan)
+	if rp.get("own_prices"):
+		return room_total  # its nights are already its own prices (active_season)
 	v = _dec(rp.modifier_value)
 	if rp.modifier_type == "Percent":
 		return room_total * (Decimal(1) + v / Decimal(100))
@@ -1418,6 +1570,8 @@ def quote(
 	nightly = []
 	room_total = Decimal(0)
 	room_tax = Decimal(0)
+	# a plan with its own nightly prices reads its own seasons, not the room type's
+	own_plan = None if agreed_rate else own_price_plan(rate_plan)
 	# Guests above the room's capacity, at the price agreed on this booking:
 	# gathered per night so each night is taxed at its own rate.
 	night_over_cap = _dec(over_capacity_charge)
@@ -1562,7 +1716,7 @@ def quote(
 		# a day-use stay bills one "night" on the check-in date
 		for i in range(max(nights, 1)):
 			date = add_days(check_in_date, i)
-			season = active_season(property, date, room_type)
+			season = active_season(property, date, room_type, own_plan)
 			rate = seasoned_rate(season, rt, adults, children, date,
 			                     allow_small_group=small_ok)
 			# demand pricing: when the house fills past a hurdle tier, the

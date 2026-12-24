@@ -7,7 +7,7 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { DataTable } from "../components/ui/data-table"
 import { Sheet } from "../components/ui/sheet"
-import { fmtMoney, loadLocale, taxLabel, useLocale } from "../lib/money"
+import { fmtMoney, loadLocale, taxLabel, useLocale, moneyEps, moneyStep, toMoney } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
 import CityLedgerPayment from "./CityLedgerPayment"
@@ -46,6 +46,7 @@ type AccountRow = {
   unapplied_credit: number
   restricted: number
   restricted_reason?: string
+  travel_agent?: number
   unbilled?: number
   last_payment_date?: string | null
   last_payment?: number | null
@@ -55,10 +56,12 @@ type AccountRow = {
 // the work queues on top of the list: each is a filter over the same rows
 const QUEUES = {
   all: { label: "All accounts", test: (_r: AccountRow) => true },
-  overdue: { label: "Overdue", test: (r: AccountRow) => r.overdue > 0.005 },
+  overdue: { label: "Overdue", test: (r: AccountRow) => r.overdue > moneyEps(0.005) },
   over_limit: { label: "Over credit limit", test: (r: AccountRow) => overLimit(r) },
-  unbilled: { label: "In house, not billed", test: (r: AccountRow) => (r.unbilled ?? 0) > 0.005 },
-  ahead: { label: "Paid ahead", test: (r: AccountRow) => r.unapplied_credit > 0.005 },
+  unbilled: { label: "In house, not billed", test: (r: AccountRow) => (r.unbilled ?? 0) > moneyEps(0.005) },
+  ahead: { label: "Paid ahead", test: (r: AccountRow) => r.unapplied_credit > moneyEps(0.005) },
+  // OTAs and travel agencies hold money the guest already paid them
+  agents: { label: "OTAs and travel agents", test: (r: AccountRow) => !!r.travel_agent },
 } as const
 type Queue = keyof typeof QUEUES
 
@@ -145,6 +148,7 @@ type Account = {
   billing_address?: string | null
   restricted: boolean
   restricted_reason?: string | null
+  travel_agent?: number
   balance: number
   in_house: number
   available_credit: number | null
@@ -274,7 +278,7 @@ function AccountList() {
       {notice ? <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{notice}</p> : null}
       <WithheldTax />
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5" role="group" aria-label={translate("Show")}>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label={translate("Show")}>
         {(Object.keys(QUEUES) as Queue[]).map((k) => {
           const { n, amount } = tally(k)
           const on = queue === k
@@ -342,6 +346,7 @@ function AccountList() {
                 <Link className="font-medium hover:underline" to={`/receivables/${encodeURIComponent(r.name)}`}
                   onClick={(e) => e.stopPropagation()}>{r.company_name}</Link>
                 {r.restricted ? <span className="ms-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">{translate("Restricted")}</span> : null}
+                {r.travel_agent ? <span className="ms-2 rounded bg-sky-50 px-1.5 py-0.5 text-[10px] font-medium text-sky-800">{translate("OTA / agent")}</span> : null}
                 {overLimit(r) ? <span className="ms-2 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-medium text-rose-700">{translate("Over limit")}</span> : null}
                 <span className="block font-mono text-[11px] text-zinc-400">{[r.account_number, r.contact_name].filter(Boolean).join(" · ")}</span>
               </div>) },
@@ -560,7 +565,7 @@ function AccountPage({ account }: { account: string }) {
               ) : <span>{it.due_date || "-"}</span> },
               { key: "billed", label: translate("Debit"), align: "right", render: (it) => fmtMoney(it.billed) },
               { key: "paid", label: translate("Credit"), align: "right", render: (it) => it.paid ? fmtMoney(it.paid) : "-" },
-              { key: "outstanding", label: translate("Total Balance"), align: "right", render: (it) => it.outstanding > 0.005
+              { key: "outstanding", label: translate("Total Balance"), align: "right", render: (it) => it.outstanding > moneyEps(0.005)
                 ? <span className="font-medium">{fmtMoney(it.outstanding)}</span>
                 : <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">{translate("Paid")}</span> },
               { key: "actions", label: "", noSort: true, align: "right", render: (it) => (
@@ -568,7 +573,7 @@ function AccountPage({ account }: { account: string }) {
                   <Button variant="outline" onClick={() => setSheet({ view: it.folio })}>{translate("View")}</Button>
                   {isFinance ? (
                     <>
-                      {it.outstanding > 0.005 ? (
+                      {it.outstanding > moneyEps(0.005) ? (
                         <>
                           <Button variant="outline" onClick={() => setSheet({ transfer: it })}>{translate("Transfer")}</Button>
                           <Button variant="outline" onClick={() => setSheet({ action: { kind: "writeoff", item: it } })}>
@@ -768,7 +773,7 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
   const needsNote = (a.kind === "dispute" && !clearing) || a.kind === "reject"
   const woAmount = Number(amount)
   const ready = !busy && (!needsNote || note.trim()) && (!askPin || pinOptional || pin) && (a.kind !== "reverse" || code)
-    && (a.kind !== "writeoff" || (woAmount > 0 && woAmount <= a.item.outstanding + 0.005 && (code || note.trim())))
+    && (a.kind !== "writeoff" || (woAmount > 0 && woAmount <= a.item.outstanding + moneyEps(0.005) && (code || note.trim())))
 
   const submit = async () => {
     setBusy(true)
@@ -827,7 +832,7 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
             <p className="text-zinc-600">{translate("The amount comes off the bill and the account as bad debt. Above the approval line a manager approves it first.")}</p>
             <label className="block">
               <span className="mb-1 block text-zinc-500">{translate("Amount")}</span>
-              <input type="number" min="0" step="0.01" max={a.item.outstanding} className={field}
+              <input type="number" min="0" step={moneyStep()} max={a.item.outstanding} className={field}
                 value={amount} onChange={(e) => setAmount(e.target.value)} />
             </label>
           </>
@@ -886,7 +891,7 @@ function AgingBar({ acc }: { acc: Account }) {
     { k: "90+ late", v: acc.d90p, cls: "bg-rose-800" },
   ]
   const total = parts.reduce((a, p) => a + Math.max(0, p.v), 0)
-  if (total < 0.005) return null
+  if (total < moneyEps(0.005)) return null
   return (
     <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2">
       <div className="text-xs text-zinc-500">{translate("Age of what is owed")}</div>
@@ -1005,6 +1010,7 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
   const [address, setAddress] = useState(a?.billing_address ?? "")
   const [restricted, setRestricted] = useState(!!a?.restricted)
   const [reason, setReason] = useState(a?.restricted_reason ?? "")
+  const [agent, setAgent] = useState(!!a?.travel_agent)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
 
@@ -1033,6 +1039,7 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
         billing_address: address.trim() || undefined,
         restricted: restricted ? 1 : 0,
         restricted_reason: restricted ? reason.trim() : undefined,
+        travel_agent: agent ? 1 : 0,
       })
       props.onSaved(out.account)
     } catch (e) {
@@ -1077,7 +1084,7 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
         </label>
         <label className="block">
           <span className="mb-1 block text-zinc-500">{translate("Credit limit")}</span>
-          <input className={field} type="number" min="0" step="0.01" inputMode="decimal" value={limit}
+          <input className={field} type="number" min="0" step={moneyStep()} inputMode="decimal" value={limit}
             placeholder={translate("0 = no limit")} onChange={(e) => setLimit(e.target.value)} />
         </label>
         <div>
@@ -1092,6 +1099,12 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
             </label>
           ) : null}
         </div>
+        <label className="flex items-start gap-2">
+          <input type="checkbox" className="mt-1" checked={agent} onChange={(e) => setAgent(e.target.checked)} />
+          <span>{translate("OTA or travel agency")}
+            <span className="block text-xs text-zinc-400">{translate("The guest paid it already: what it owes here is that money, still to be paid out to the hotel.")}</span>
+          </span>
+        </label>
         <label className="block">
           <span className="mb-1 block text-zinc-500">{translate("Billing address")}</span>
           <textarea className={field} rows={3} value={address} onChange={(e) => setAddress(e.target.value)} />
@@ -1150,7 +1163,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
       ? Number(loc.fnb_tax_rate) : null
   }
   const rateOf = (l: Line) => fnbRate(l) ?? l.gst_rate
-  const net = (l: Line) => Math.round((Number(l.amount) || 0) * (Number(l.qty) || 0) * 100) / 100
+  const net = (l: Line) => toMoney((Number(l.amount) || 0) * (Number(l.qty) || 0))
   const subtotal = lines.reduce((s, l) => s + net(l), 0)
   const tax = lines.reduce((s, l) => s + Math.round(net(l) * rateOf(l)) / 100, 0)
 
@@ -1249,7 +1262,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
                         onChange={(e) => set(i, { description: e.target.value })} />
                     </td>
                     <td className="py-2 pr-2">
-                      <input className={`${field} text-right`} type="number" min="0" step="0.01" inputMode="decimal"
+                      <input className={`${field} text-right`} type="number" min="0" step={moneyStep()} inputMode="decimal"
                         value={l.amount} onChange={(e) => set(i, { amount: e.target.value })} />
                     </td>
                     <td className="py-2 pr-2">

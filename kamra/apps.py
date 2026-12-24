@@ -1,6 +1,6 @@
 """Connected apps: connect an add-on in one step.
 
-1. IT opens Marketplace and enters the app's address. Core fetches
+1. An admin (IT, or a Hotel Admin for their own properties) opens Marketplace and enters the app's address. Core fetches
    `<address>/kamra-app.json`, checks its signature against the trusted
    publisher keys (or IT has allowed unsigned, self-hosted apps) and shows
    the scopes the app asks for.
@@ -36,7 +36,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import add_to_date, get_url, now_datetime
 
 from kamra import service_accounts as sa
-from kamra.authz import ADMIN, require_it_admin, require_roles
+from kamra.authz import ADMIN, require_it_admin, require_roles, restricted_properties
 from kamra.mcp_oauth import hash_token
 
 MANIFEST = "kamra-app.json"
@@ -276,14 +276,14 @@ def _code_reply(doc, code: str, pair_url: str = "") -> dict:
 
 
 def _allow_redirect(uri: str):
-	from kamra.mcp_access import extra_redirect_uris, set_extra_redirect_uris
+	from kamra.mcp_access import _set_extra_redirect_uris as set_extra_redirect_uris, extra_redirect_uris
 	current = extra_redirect_uris()
 	if uri not in current:
 		set_extra_redirect_uris([*current, uri])
 
 
 def _drop_redirect(uri: str, app_id: str):
-	from kamra.mcp_access import extra_redirect_uris, set_extra_redirect_uris
+	from kamra.mcp_access import _set_extra_redirect_uris as set_extra_redirect_uris, extra_redirect_uris
 	shared = frappe.db.exists("Kamra App", {"redirect_uri": uri, "name": ["!=", app_id],
 	                                        "status": ["in", ["Pending", "Paired"]]})
 	current = extra_redirect_uris()
@@ -305,16 +305,34 @@ def _log(action: str, app: str | None, rationale: str, rejected: bool = False,
 	           approval_status="Rejected" if rejected else "Executed")
 
 
-# --- IT: connect, new code, disconnect, trust -----------------------------------------
+# --- admins: connect, new code, disconnect; IT: trust ---------------------------------
+# A Hotel Admin manages apps like IT does, but only within their own
+# properties: an app reaching a property they can't open is not theirs to
+# grant, re-pair or disconnect. Which publishers to trust stays with IT.
 
 
 def _properties() -> list[dict]:
-	return frappe.get_all("Property", filters={"disabled": 0},
+	allowed = restricted_properties()
+	filters = {"disabled": 0}
+	if allowed is not None:
+		filters["name"] = ("in", list(allowed) or [""])
+	return frappe.get_all("Property", filters=filters,
 	                      fields=["name", "property_name"], order_by="property_name asc")
 
 
+def _within_reach(properties) -> bool:
+	allowed = restricted_properties()
+	return allowed is None or set(sa._parse(properties)) <= allowed
+
+
+def _assert_within_reach(properties) -> None:
+	if not _within_reach(properties):
+		frappe.throw(_("This app reaches a property you don't manage. Ask IT."),
+		             frappe.PermissionError)
+
+
 @frappe.whitelist()
-@require_it_admin
+@require_roles(*ADMIN)
 def preview(app_url: str) -> dict:
 	"""The consent step: what the app is and what it asks for."""
 	m = read_manifest(app_url)
@@ -330,11 +348,12 @@ def preview(app_url: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_it_admin
+@require_roles(*ADMIN)
 def connect(app_url: str, scopes: str | list, properties: str | list) -> dict:
 	"""Approve an app: a service account with exactly these scopes and
 	properties, a registry entry, its redirect address, and a one-time
 	pairing code (shown once)."""
+	_assert_within_reach(properties)
 	m = read_manifest(app_url)  # fetched again: never trust the browser's copy
 	scopes = sa._parse(scopes)
 	extra = [s for s in scopes if s not in m.scopes]
@@ -345,7 +364,7 @@ def connect(app_url: str, scopes: str | list, properties: str | list) -> dict:
 		frappe.throw(_("{0} is already connected. Disconnect it first.").format(m.name))
 
 	# the secret is issued once, at pairing; this one is never shown
-	acct = sa.create_service_account(m.name, scopes, properties)
+	acct = sa._create_service_account(m.name, scopes, properties)
 	if m.redirect_uri:
 		_allow_redirect(m.redirect_uri)
 	code = _new_code()
@@ -373,10 +392,11 @@ def connect(app_url: str, scopes: str | list, properties: str | list) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_it_admin
+@require_roles(*ADMIN)
 def new_pairing_code(app_id: str) -> dict:
 	"""A fresh code for an app that has not paired yet; the old one stops."""
 	doc = frappe.get_doc("Kamra App", app_id)
+	_assert_within_reach(doc.properties)
 	if doc.status != "Pending":
 		frappe.throw(_("{0} is not waiting to pair.").format(doc.app_name))
 	code = _new_code()
@@ -387,13 +407,14 @@ def new_pairing_code(app_id: str) -> dict:
 
 
 @frappe.whitelist(methods=["POST"])
-@require_it_admin
+@require_roles(*ADMIN)
 def disconnect(app_id: str) -> dict:
 	"""Off at once: the service account is revoked, the redirect address and
 	the staff tokens issued through it go, and the tile disappears."""
 	doc = frappe.get_doc("Kamra App", app_id)
+	_assert_within_reach(doc.properties)
 	if doc.service_account:
-		sa.revoke_service_account(doc.service_account)
+		sa._revoke_service_account(doc.service_account)
 	if doc.redirect_uri:
 		_drop_redirect(doc.redirect_uri, doc.name)
 	doc.db_set({"status": "Disconnected", "code_hash": None, "code_expires": None})
@@ -402,7 +423,7 @@ def disconnect(app_id: str) -> dict:
 
 
 @frappe.whitelist()
-@require_it_admin
+@require_roles(*ADMIN)
 def list_apps() -> dict:
 	rows = frappe.get_all(
 		"Kamra App",
@@ -412,6 +433,7 @@ def list_apps() -> dict:
 	for r in rows:
 		for f in ("scopes", "properties", "roles"):
 			r[f] = sa._parse(r[f])
+	rows = [r for r in rows if _within_reach(r["properties"])]
 	return {"apps": rows, "unsigned_allowed": unsigned_allowed(),
 	        "trusted_keys": len(trusted_keys()), "catalog": catalog()}
 

@@ -1983,6 +1983,7 @@
   "Edit": "Editar",
   "Edit {v0}": "Editar {v0}",
   "Edit menu package": "Editar pacote de menu",
+  "Edit name": "Editar nome",
   "Edit report": "Editar relatório",
   "Edit service": "Editar serviço",
   "Edit targets": "Editar alvos",
@@ -7968,5 +7969,11 @@
   "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "O hóspede informou apenas o número do quarto e o sobrenome, não o link da estadia. Ligue para o quarto para confirmar o pedido antes de lançá-lo no quarto.",
   "Room charge needs the guest's stay link": "A cobrança no quarto exige o link da estadia do hóspede",
   "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "Desligado: o hóspede também pode pedir para o quarto com o número do quarto e o sobrenome. O PDV marca esses pedidos como não verificados, para que a equipe ligue para o quarto antes de cobrar. Ligado: pedidos para o quarto só chegam pelo link da estadia do hóspede.",
-  "To order to your room, open this menu from your stay page, or ask the staff.": "Para pedir para o seu quarto, abra este menu pela página da sua estadia ou fale com a equipe."
+  "To order to your room, open this menu from your stay page, or ask the staff.": "Para pedir para o seu quarto, abra este menu pela página da sua estadia ou fale com a equipe.",
+  "Small-group days": "Dias para grupos pequenos",
+  "Days of week": "Dias da semana",
+  "Leave unchecked for every day": "Deixe desmarcado para todos os dias",
+  "Leave unchecked for every day. Add another restriction for other days": "Deixe desmarcado para todos os dias. Adicione outra restrição para outros dias",
+  "Leave unchecked for every day. Lets a weekend floor sit above the midweek one": "Deixe desmarcado para todos os dias. Permite definir um mínimo maior para fins de semana",
+  "Optional override for this season. Blank or 0 = use room type price": "Substituição opcional para esta temporada. Em branco ou 0 = usar o preço do tipo de quarto"
 }

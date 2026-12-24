@@ -102,16 +102,22 @@ def _guest_folio(res, create: bool = False) -> str | None:
 	return open_folio(res)
 
 
+def _nil(property: str) -> float:
+	"""Below this, no money is left: under a cent, or under a fil for a dinar."""
+	from kamra.ledger import calc_digits, cent_tol
+	return cent_tol(0.009, calc_digits(property))
+
+
 def _held_status(res) -> str:
 	return "Held" if res.status == "Checked In" else "Collected"
 
 
 def _settle_status(dep, res) -> None:
 	"""Status after a withhold or refund: open while money is still held."""
-	if flt(dep.balance) > 0.009:
+	if flt(dep.balance) > _nil(res.property):
 		dep.status = "Withheld" if flt(dep.withheld_amount) > 0 \
 			else _held_status(res)
-	elif flt(dep.collected_amount) <= 0.009:
+	elif flt(dep.collected_amount) <= _nil(res.property):
 		dep.status = "Required"  # all of it has gone to another stay
 	elif flt(dep.refunded_amount) > 0:
 		dep.status = "Refunded"
@@ -140,7 +146,7 @@ def held_on(reservation: str) -> list:
 		"Security Deposit", {"reservation": reservation}, ["name", "balance"],
 		as_dict=True) if _has_doctype() else None
 	left = flt(dep.balance) if dep else 0.0
-	if left <= 0.009:
+	if left <= _nil(frappe.db.get_value("Reservation", reservation, "property")):
 		return []
 	guest = frappe.db.get_value(
 		"Folio", {"reservation": reservation, "folio_type": "Guest"}, "name")
@@ -165,10 +171,10 @@ def held_on(reservation: str) -> list:
 	places = []
 	for folio, net in nets.items():
 		amount = min(net - _used_on(folio, dep.name), left)
-		if amount > 0.009:
+		if amount > _nil(frappe.db.get_value("Reservation", reservation, "property")):
 			left -= amount
 			places.append(place(folio, amount))
-	if left > 0.009 and guest:
+	if left > _nil(frappe.db.get_value("Reservation", reservation, "property")) and guest:
 		places.insert(0, place(guest, left))
 	return places
 
@@ -249,10 +255,11 @@ def collect_deposit(reservation: str, amount: float, *, mode: str = "Cash",
 	add_folio_payment(folio, mode, amt,
 	                  reference=reference or f"security-deposit:{res.name}",
 	                  pin=pin, kind="Security Deposit", idempotency_key=key)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("collect_security_deposit", "Reservation", res.name,
 	           res.property,
-	           rationale=f"{mode} security deposit {amt:,.2f} held for "
+	           rationale=f"{mode} security deposit {amount_text(res.property, amt)} held for "
 	                     f"{res.guest_name}")
 	res.reload()
 	return deposit_state(res)
@@ -292,9 +299,11 @@ def withhold_deposit(reservation: str, amount: float, reason: str,
 		frappe.throw(_("Enter the amount to withhold."))
 	if not (reason or "").strip():
 		frappe.throw(_("Withholding a deposit needs a reason."))
-	if amt > flt(dep.balance) + 0.009:
-		frappe.throw(_("Only {0:,.2f} of the deposit is still held.")
-		             .format(flt(dep.balance)))
+	if amt > flt(dep.balance) + _nil(res.property):
+		from kamra.localization import amount_digits
+		frappe.throw(_("Only {0:,.{digits}f} of the deposit is still held.")
+		             .format(flt(dep.balance),
+		                     digits=amount_digits(res.property, dep.balance)))
 	places = [p for p in held_on(res.name) if p.status != "Closed"]
 	if not places:
 		frappe.throw(_("The guest folio is closed - withhold before closing it."))
@@ -314,7 +323,7 @@ def withhold_deposit(reservation: str, amount: float, reason: str,
 		_transfer_to_guest(res, place.folio, dep, part,
 		                   f"Deposit applied to damage: {reason}")
 		left = round(left - part, 6)
-	if left > 0.009:
+	if left > _nil(res.property):
 		frappe.throw(_("The guest folio is closed - withhold before closing it."))
 
 	dep.withheld_amount = flt(dep.withheld_amount) + amt
@@ -323,9 +332,10 @@ def withhold_deposit(reservation: str, amount: float, reason: str,
 		dep.evidence = evidence
 	dep.status = "Withheld"
 	dep.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("withhold_security_deposit", "Reservation", res.name,
-	           res.property, rationale=f"Withheld {amt:,.2f}: {reason}")
+	           res.property, rationale=f"Withheld {amount_text(res.property, amt)}: {reason}")
 	return deposit_state(res)
 
 
@@ -358,7 +368,7 @@ def apply_held_to_bill(res) -> float:
 	dep = frappe.get_doc("Security Deposit", name)
 	own = [p for p in held_on(res.name) if p.own]
 	amt = round(sum(p.amount for p in own), 6)
-	if amt <= 0.009:
+	if amt <= _nil(res.property):
 		return 0.0
 	for place in own:
 		_transfer_to_guest(res, place.folio, dep, place.amount,
@@ -368,10 +378,11 @@ def apply_held_to_bill(res) -> float:
 		dep.reason, _("Applied to the bill at check-out")]))
 	dep.status = "Withheld"
 	dep.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("apply_security_deposit", "Reservation", res.name,
 	           res.property,
-	           rationale=f"Held deposit {amt:,.2f} applied to the bill at check-out")
+	           rationale=f"Held deposit {amount_text(res.property, amt)} applied to the bill at check-out")
 	return amt
 
 
@@ -385,9 +396,10 @@ def refund_deposit(reservation: str, amount: float | None = None,
 	amt = flt(amount) if amount not in (None, "", 0, "0") else bal
 	if amt <= 0:
 		frappe.throw(_("Nothing is held to refund."))
-	if amt > bal + 0.009:
-		frappe.throw(_("Only {0:,.2f} of the deposit is still held.")
-		             .format(bal))
+	if amt > bal + _nil(res.property):
+		from kamra.localization import amount_digits
+		frappe.throw(_("Only {0:,.{digits}f} of the deposit is still held.")
+		             .format(bal, digits=amount_digits(res.property, bal)))
 	places = held_on(res.name)
 	if not places:
 		frappe.throw(_("No guest folio for this stay."))
@@ -402,11 +414,12 @@ def refund_deposit(reservation: str, amount: float | None = None,
 		if part > 0:
 			parts.append((place.folio, part))
 			left = round(left - part, 6)
-	if left > 0.009:
+	if left > _nil(res.property):
+		from kamra.localization import amount_digits
 		frappe.throw(_(
-			"The guest folio only has {0:,.2f} in credit. Settle the bill "
+			"The guest folio only has {0:,.{digits}f} in credit. Settle the bill "
 			"or withhold against it before refunding the deposit.")
-			.format(amt - left))
+			.format(amt - left, digits=amount_digits(res.property, amt - left)))
 	mode = mode or _last_mode(parts[0][0], res.name) or "Cash"
 	from kamra.localization import pack_for, payment_modes
 	modes = payment_modes(pack_for(res.property))
@@ -426,9 +439,10 @@ def refund_deposit(reservation: str, amount: float | None = None,
 	                  - flt(dep.refunded_amount))
 	_settle_status(dep, res)
 	dep.save(ignore_permissions=True)
+	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("refund_security_deposit", "Reservation", res.name,
-	           res.property, rationale=f"{mode} deposit refund {amt:,.2f}")
+	           res.property, rationale=f"{mode} deposit refund {amount_text(res.property, amt)}")
 	return deposit_state(res)
 
 
@@ -444,6 +458,7 @@ def _last_mode(folio: str, reservation: str | None = None) -> str | None:
 def deposit_state(res) -> dict:
 	"""What the deposit panel shows: the policy, what is held, what came
 	out, and which actions are open right now."""
+	from kamra.ledger import calc_digits
 	if isinstance(res, str):
 		res = frappe.get_doc("Reservation", res)
 	policy = _policy_amount(res.property)
@@ -501,7 +516,8 @@ def deposit_state(res) -> dict:
 		"withheld": flt(row.withheld_amount) if row else 0.0,
 		"refunded": flt(row.refunded_amount) if row else 0.0,
 		"held": held,
-		"due": max(0.0, round(required - collected, 2))
+		"due": max(0.0, round(required - collected,
+		                      calc_digits(res.property)))
 			if status not in ("Waived", "Refunded") else 0.0,
 		"reason": row.reason if row else None,
 		# the bill the money is on; the guest folio while nothing is held
@@ -521,14 +537,15 @@ def deposit_state(res) -> dict:
 		"can_refund": held > 0 and any(p.status != "Closed" for p in places),
 		# check-out refuses while the guest is owed money: a held deposit
 		# has to be withheld or refunded first
-		"blocks_checkout": res.status == "Checked In" and held > 0.009 and (
+		"blocks_checkout": res.status == "Checked In" and held > _nil(res.property) and (
 			any(not p.own for p in places)
-			or (folio_open and -flt(folio.balance) > 0.009)),
+			or (folio_open and -flt(folio.balance) > _nil(res.property))),
 	}
 
 
 def deposit_satisfied(reservation: str) -> bool:
 	"""True when deposit policy is met (none required, waived, or collected)."""
+	from kamra.ledger import calc_digits, cent_tol
 	required = _policy_amount(
 		frappe.db.get_value("Reservation", reservation, "property"))
 	if required <= 0:
@@ -545,4 +562,6 @@ def deposit_satisfied(reservation: str) -> bool:
 		return False
 	if row.status == "Waived":
 		return True
-	return flt(row.collected_amount) + 0.01 >= flt(row.required_amount)
+	prop = frappe.db.get_value("Reservation", reservation, "property")
+	return flt(row.collected_amount) + cent_tol(0.01, calc_digits(prop)) >= flt(
+		row.required_amount)

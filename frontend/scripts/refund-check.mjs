@@ -21,6 +21,9 @@ assert.equal(refundBadge(72600, 0), null)
 assert.equal(refundBadge(72600, 30250), "partly")
 assert.equal(refundBadge(72600, 72600), "full")
 assert.equal(refundBadge(100, 99.999), "full", "a rounding hair is not a part refund")
+// a dinar's screen passes a tenth of the tolerance: 4 fils short is a part refund
+assert.equal(refundBadge(12.345, 12.341, 0.0005), "partly")
+assert.equal(refundBadge(12.345, 12.345, 0.0005), "full")
 assert.equal(refundBadge(0, 50), "partly", "no record of what was paid: never claim it is all back")
 
 // the whole bill: only the back-to-stock ticks go with it

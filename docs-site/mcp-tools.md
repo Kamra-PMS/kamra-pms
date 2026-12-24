@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **199 governed tools** on the hosted MCP
+Kamra exposes **201 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -29,7 +29,7 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 | Kind | Tools |
 | --- | --- |
 | Read | 99 |
-| Write | 73 |
+| Write | 75 |
 | Sensitive write | 27 |
 
 ## Front desk
@@ -463,6 +463,19 @@ Load this before talking to a returning guest.
 
 Endpoint: `kamra.api.guest_journey`.
 Classification: **Read**.
+
+### `update_guest_name(guest_name, reservation, guest, reason)`
+
+Correct or update a guest's name in place on an existing profile or
+reservation (works before and after check-in; keeps pre-check-in links,
+ID scans and stay history, and syncs open linked stays and open folios
+while leaving closed/invoiced folios and past stays intact).
+Use change_booking_guest only when transferring a booking to a different
+person.
+
+Endpoint: `kamra.api.update_guest_name`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
 
 ### `update_occupants(reservation, occupants)`
 
@@ -1309,6 +1322,20 @@ price_5_pax, extra_adult_price, child_price).
 
 Endpoint: `kamra.api.list_holiday_packages`.
 Classification: **Read**.
+
+### `create_holiday_package(package_name, start_date, end_date, price_2_pax, package_nights, room_type, price_1_pax, price_3_pax, price_4_pax, price_5_pax, extra_adult_price, child_price, extra_night_percent, extra_night_price, ota_strategy, ota_daily_rate, advance_percent, non_refundable, inclusions, priority, disabled, allow_duplicate_name, reason)`
+
+Create a new Holiday Package (e.g. Semana Santa, Carnaval, Reveillon)
+for this property with date range, duration (package_nights), and
+tiered occupancy pricing (price_2_pax required as base rate). If an active
+package with the same name already exists and allow_duplicate_name is
+false, returns conflict: true with existing_packages without creating so
+the caller can ask the user whether to edit (update_holiday_package) or
+create a new one (allow_duplicate_name=true). Rejects exact duplicates.
+
+Endpoint: `kamra.api.create_holiday_package`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
 
 ### `update_holiday_package(package, package_nights, price_1_pax, price_2_pax, price_3_pax, price_4_pax, price_5_pax, extra_adult_price, child_price, extra_night_percent, extra_night_price, ota_daily_rate, advance_percent, start_date, end_date, inclusions, disabled, reason)`
 

@@ -205,7 +205,9 @@ def _recompute_session_totals(session: str, persist: bool = True) -> dict[str, f
 	expected = opening + cash - paid_outs - drops - petty
 	fresh = dict(zip(_TOTAL_FIELDS, (cash, card, upi, other, paid_outs, drops,
 	                                 petty, expected)))
-	if persist and any(abs(float(sess.get(k) or 0) - v) > 0.004
+	from kamra.ledger import calc_digits, cent_tol
+	moved = cent_tol(0.004, calc_digits(sess.property))
+	if persist and any(abs(float(sess.get(k) or 0) - v) > moved
 	                   for k, v in fresh.items()):
 		sess.update(fresh)
 		sess.save(ignore_permissions=True)
@@ -425,10 +427,12 @@ def close_session(session: str, counted_cash: float | None = None,
 	require_cashier_pin(doc.property, pin)
 	count = cash_count_rows(doc.property, cash_count)
 	if count:
-		total = round(sum(r["amount"] for r in count), 2)
+		from kamra.ledger import calc_digits, cent_tol
+		digits = calc_digits(doc.property)
+		total = round(sum(r["amount"] for r in count), digits)
 		if counted_cash in (None, ""):
 			counted_cash = total
-		elif abs(float(counted_cash) - total) > 0.005:
+		elif abs(float(counted_cash) - total) > cent_tol(0.005, digits):
 			from kamra.localization import money_text
 			frappe.throw(frappe._("The count by note adds up to {0}, not {1}.").format(
 				money_text(doc.property, total), money_text(doc.property, counted_cash)))
@@ -491,7 +495,9 @@ def cash_count_rows(property: str, raw) -> list[dict]:
 			frappe.throw(frappe._("{0} is not a note or coin here. Count in: {1}.").format(
 				f"{value:g}", ", ".join(f"{v:g}" for v in allowed)))
 		counts[value] = counts.get(value, 0) + int(n)
-	return [{"value": v, "count": c, "amount": round(v * c, 2)}
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
+	return [{"value": v, "count": c, "amount": round(v * c, digits)}
 	        for v, c in sorted(counts.items(), reverse=True) if c]
 
 
@@ -507,6 +513,7 @@ def _sync_shift_handover(sess) -> None:
 		{"property": sess.property, "shift_date": shift_date, "shift": slot},
 		"name",
 	)
+	from kamra.localization import amount_text
 	payload = {
 		"opening_cash": float(sess.opening_float or 0),
 		"cash_collected": float(sess.system_cash or 0),
@@ -516,7 +523,7 @@ def _sync_shift_handover(sess) -> None:
 		"handed_over_to": sess.user,
 		"handover_notes": (
 			f"Auto from cashier session {sess.name}; variance "
-			f"{float(sess.variance or 0):,.2f}"
+			f"{amount_text(sess.property, sess.variance)}"
 			+ (f"; {sess.close_notes}" if sess.close_notes else "")
 		)[:500],
 	}
@@ -785,16 +792,18 @@ def session_report(session: str):
 	closed = d.get("status") == "Closed"
 	cash = methods.setdefault("Cash", {"mode": "Cash", "receipts": 0.0,
 	                                   "refunds": 0.0, "net": 0.0})
+	from kamra.ledger import calc_digits
+	digits = calc_digits(d["property"])
 	for m in methods.values():
 		for k in ("receipts", "refunds", "net"):
-			m[k] = round(m[k], 2)
+			m[k] = round(m[k], digits)
 		# only the cash drawer is counted; other methods are as the system has them
 		m["system"] = m["net"]
 		m["counted"] = m["variance"] = None
-	cash["system"] = round(float(d["totals"]["expected_cash"]), 2)
+	cash["system"] = round(float(d["totals"]["expected_cash"]), digits)
 	if closed:
 		cash["counted"] = float(d.get("counted_cash") or 0)
-		cash["variance"] = round(cash["counted"] - cash["system"], 2)
+		cash["variance"] = round(cash["counted"] - cash["system"], digits)
 
 	def person(user):
 		return {"user": user, "full_name": frappe.db.get_value(
@@ -880,7 +889,8 @@ WHERE rm.property = %(property)s AND DATE(rm.creation) BETWEEN %(date)s AND %(to
                   WHERE ct.property = rm.property AND ct.kind = 'Payment'
                     AND ct.reference = CONCAT('Membership ', rm.name))
 UNION ALL
-SELECT 'recreation', IFNULL(rv.paid_by, 'Cash'), NULL, 0, 1, rv.amount
+SELECT 'recreation', IFNULL(rv.paid_by, 'Cash'), NULL, 0, 1,
+       rv.amount + IFNULL(rv.tax, 0) + IFNULL(rv.rounding, 0)
 FROM `tabRecreation Visit` rv
 WHERE rv.property = %(property)s AND DATE(rv.started_at) BETWEEN %(date)s AND %(to)s
   AND rv.payment_mode = 'Cash' AND rv.amount > 0

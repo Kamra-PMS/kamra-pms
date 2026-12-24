@@ -82,6 +82,8 @@ la habitación queda libre al momento para un huésped sin reserva previa: los c
 reciben la nueva disponibilidad y las demás pantallas de recepción abiertas se
 actualizan.
 
+![La ventana Marcar como no presentado: Anular todas las noches restantes o Conservar la primera noche, y luego Cobrar según la política, Cobrar una noche o No cobrar nada](/img/night-audit/no-show-choices.png)
+
 ### Cuando el huésped pagó más que el cargo
 
 Si el anticipo es mayor que el cargo por no presentación, el resto queda como

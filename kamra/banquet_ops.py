@@ -689,7 +689,8 @@ def create_term_link(doc, row) -> dict:
 	from kamra.payments import _settings
 	if row.status == "Received":
 		frappe.throw(_("{0} is already received.").format(row.milestone))
-	amount = round(float(row.amount or 0), 2)
+	from kamra.ledger import calc_digits
+	amount = round(float(row.amount or 0), calc_digits(doc.property))
 	if amount <= 0:
 		frappe.throw(_("{0} has no amount to pay.").format(row.milestone))
 	pack = loc.pack_for(doc.property)
@@ -771,9 +772,10 @@ def send_payment_link(function: str, term: str, channels: str | list | None = No
 			sent.append("whatsapp")
 		except Exception:
 			frappe.log_error(title="Banquet: payment link WhatsApp failed")
+	from kamra.localization import amount_text
 	log_action("banquet_payment_link", "Venue Booking", doc.name, doc.property,
 	           minutes_saved=4, rationale=f"{row.milestone} link {link['currency']} "
-	                                       f"{link['amount']:,.2f} sent via {', '.join(sent) or 'none'}")
+	                                       f"{amount_text(doc.property, link['amount'])} sent via {', '.join(sent) or 'none'}")
 	return {**link, "sent": sent}
 
 
@@ -799,9 +801,10 @@ def settle_term_link(ref: str, link_id: str, amount: float) -> bool:
 	doc.save(ignore_permissions=True)
 	from kamra.banquet import copy_to_bill
 	copy_to_bill(doc, ignore_permissions=True)
+	from kamra.localization import amount_text
 	log_action("banquet_receipt", "Venue Booking", doc.name, doc.property,
 	           agent_name="Payments", channel="API",
-	           rationale=f"{amount:,.2f} received by payment link for {doc.customer_name}")
+	           rationale=f"{amount_text(doc.property, amount)} received by payment link for {doc.customer_name}")
 	return True
 
 

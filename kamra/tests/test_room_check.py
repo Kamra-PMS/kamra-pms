@@ -123,8 +123,17 @@ class TestRoomCheck(RoomAssetsTestCase):
 
 	def test_copilot_check_out_is_held(self):
 		self.on()
+		# the copilot only proposes a check-out; staff press Confirm, and that
+		# press is held by the room check too
+		frappe.local.kamra_chat_confirms = []
+		try:
+			out = assistant._run_tool("check_out", {"reservation": self.res}, PROP_A)
+			self.assertEqual(out["status"], "awaiting_confirmation")
+			token = frappe.local.kamra_chat_confirms[0]["token"]
+		finally:
+			del frappe.local.kamra_chat_confirms
 		with self.assertRaisesRegex(frappe.ValidationError, "checked the room"):
-			assistant._run_tool("check_out", {"reservation": self.res}, PROP_A)
+			assistant.confirm_action(token)
 		self.assertEqual(self.status(), "Checked In")
 
 	def test_mcp_check_out_is_held(self):

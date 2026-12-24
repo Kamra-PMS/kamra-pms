@@ -240,7 +240,8 @@ def _billing(res) -> dict:
 	elif payer == "OTA prepaid":
 		balance = 0.0
 	else:
-		balance = max(0.0, round(total - paid, 2))
+		from kamra.ledger import calc_digits
+		balance = max(0.0, round(total - paid, calc_digits(res.property)))
 	# a company's stay too: what the company pays is not the guest's to pay
 	if payer in ("Guest", "OTA, guest pays here", "Company"):
 		paid, balance = _unbilled_stay_money(res) or (paid, balance)
@@ -959,6 +960,7 @@ def bill_room_to_ota_account(reservation: str, company: str | None = None, creat
 			  "the room to it later with Change company on the bill.").format(
 				name, " ".join(blocked.reasons)),
 			CreditBlocked, title=_("Company credit"))
+	frappe.db.set_value("Corporate Account", company, "travel_agent", 1)
 	res.reload()
 	record_step(res, "billing_check", "done", payer="Company",
 	            note=_("Room billed to {0}").format(name))

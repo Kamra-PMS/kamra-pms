@@ -6,7 +6,7 @@ but an AI agent (MCP or the in-app copilot) talks the way staff do:
 arguments through here, so the desk, REST, MCP and the copilot share one
 resolver and one set of rules:
 
-1. an exact ID that belongs to this property;
+1. an exact ID that belongs to this property and is not disabled;
 2. else an exact code (case-insensitive) at this property;
 3. else an exact display name (case-insensitive) at this property.
 
@@ -49,12 +49,14 @@ def _describe(rows: list[dict]) -> str:
 
 
 def resolve(doctype: str, property: str, value: str | None,
-            *, required: bool = False) -> str | None:
+            *, required: bool = False, allow_disabled: bool = False) -> str | None:
 	"""Return the record ID for ``value`` at ``property``, or refuse.
 
 	Empty values return None (an optional meal / rate plan) unless
 	``required``. Raises frappe.ValidationError with the valid options when
-	the value is unknown or ambiguous.
+	the value is unknown or ambiguous. A disabled record is off sale, so it
+	is refused like an unknown one; ``allow_disabled`` lets a caller that
+	looks up an existing stay or setting still name it by its exact ID.
 	"""
 	label, code_f, name_f = _KINDS[doctype]
 	raw = str(value or "").strip()
@@ -63,10 +65,11 @@ def resolve(doctype: str, property: str, value: str | None,
 			frappe.throw(f"A {label} is required.", frappe.ValidationError)
 		return None
 
-	# 1. exact ID, scoped to the property (an ID stays valid even if the
-	#    record was disabled later - the desk may be editing an old stay)
-	owner = frappe.db.get_value(doctype, raw, "property")
-	if owner == property:
+	# 1. exact ID, scoped to the property. A disabled ID is refused: the
+	#    public book() reaches here, and a withdrawn type must not sell.
+	found = frappe.db.get_value(doctype, raw, ["property", "disabled"], as_dict=True)
+	owner = found.property if found else None
+	if owner == property and (allow_disabled or not found.disabled):
 		return raw
 
 	rows = _options(doctype, property, code_f, name_f)
@@ -83,7 +86,9 @@ def resolve(doctype: str, property: str, value: str | None,
 				frappe.ValidationError,
 			)
 
-	if owner:
+	if owner == property:
+		problem = f'{label.capitalize()} "{raw}" is disabled at {property}.'
+	elif owner:
 		problem = f'{label.capitalize()} "{raw}" belongs to another property, not {property}.'
 	else:
 		problem = f'Unknown {label} "{raw}" at {property}.'
@@ -95,8 +100,8 @@ def resolve(doctype: str, property: str, value: str | None,
 	return None  # unreachable: frappe.throw raises
 
 
-def resolve_room_type(property: str, value: str | None) -> str:
-	return resolve("Room Type", property, value, required=True)
+def resolve_room_type(property: str, value: str | None, *, allow_disabled: bool = False) -> str:
+	return resolve("Room Type", property, value, required=True, allow_disabled=allow_disabled)
 
 
 def resolve_meal_plan(property: str, value: str | None) -> str | None:

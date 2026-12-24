@@ -14,6 +14,7 @@
   "column_break_a",
   "modifier_type",
   "modifier_value",
+  "own_prices",
   "cancellation_policy",
   "is_default",
   "disabled",
@@ -55,13 +56,22 @@
    "fieldname": "modifier_type",
    "fieldtype": "Select",
    "label": "Modifier Type",
-   "options": "Percent\nAmount\nAbsolute"
+   "options": "Percent\nAmount\nAbsolute",
+   "depends_on": "eval:!doc.own_prices"
   },
   {
    "description": "-10 = 10% off; 0 = base rate (BAR)",
    "fieldname": "modifier_value",
    "fieldtype": "Float",
-   "label": "Modifier Value"
+   "label": "Modifier Value",
+   "depends_on": "eval:!doc.own_prices"
+  },
+  {
+   "default": "0",
+   "description": "Off: the plan follows the room type's price, moved by the modifier. On: the plan keeps its own nightly prices, set in the Rate calendar for this plan; a night without one sells at the room type's standard price. A channel manager then gets only the plan whose price changed.",
+   "fieldname": "own_prices",
+   "fieldtype": "Check",
+   "label": "Own nightly prices"
   },
   {
    "fieldname": "cancellation_policy",
@@ -127,7 +137,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-30 12:32:21.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Rate Plan",

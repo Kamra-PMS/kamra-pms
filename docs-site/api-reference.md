@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **682 endpoints**, generated from the source
+the UI and the AI use. **697 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -130,6 +130,39 @@ List Holiday Packages configured for a property (rates by occupancy, dates, nigh
 | --- | --- | --- |
 | `property` | yes |  |
 | `include_disabled` | no | `False` |
+
+### `kamra.api.create_holiday_package`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Create a new Holiday Package for a property (e.g. Semana Santa, Carnaval, Reveillon).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `package_name` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
+| `price_2_pax` | yes |  |
+| `package_nights` | no | `None` |
+| `room_type` | no | `None` |
+| `price_1_pax` | no | `None` |
+| `price_3_pax` | no | `None` |
+| `price_4_pax` | no | `None` |
+| `price_5_pax` | no | `None` |
+| `extra_adult_price` | no | `None` |
+| `child_price` | no | `None` |
+| `extra_night_percent` | no | `None` |
+| `extra_night_price` | no | `None` |
+| `ota_strategy` | no | `None` |
+| `ota_daily_rate` | no | `None` |
+| `advance_percent` | no | `None` |
+| `non_refundable` | no | `None` |
+| `inclusions` | no | `None` |
+| `priority` | no | `None` |
+| `disabled` | no | `None` |
+| `allow_duplicate_name` | no | `False` |
+| `reason` | no | `''` |
 
 ### `kamra.api.update_holiday_package`
 
@@ -1435,6 +1468,28 @@ booking and logged.
 | `reason` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
 
+### `kamra.api.update_guest_name`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Correct or update a guest's name in place on an existing profile.
+
+Unlike ``change_booking_guest`` (which transfers a booking to a different
+person before check-in), this edits the same Guest record without creating
+a duplicate profile, wiping pre-check-in links/ID scans/companions, or
+requiring check-in not to have happened. Open linked reservations, open
+un-invoiced folios and other active records caching ``guest_name`` are
+synced within the reservation's property (or the caller's accessible
+properties on the guest-only path); closed or invoiced folios and past
+stays are left untouched.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `guest_name` | yes |  |
+| `reservation` | no | `None` |
+| `guest` | no | `None` |
+| `reason` | no | `None` |
+
 ### `kamra.api.change_booking_source`
 
 **POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
@@ -2581,6 +2636,22 @@ dates. Assigns the first free room; the overlap guard validates it.
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+
+### `kamra.api.change_waitlist_room_type`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Move a waitlisted stay to another room type (an upgrade, or a type that
+has rooms) before it is promoted. keep_rate=1 holds the rates it was
+booked at, such as an OTA's contracted price; keep_rate=0 prices it
+again for the new type. Only a Waitlist stay: a confirmed one moves
+through Move room, which checks the price with the desk first. (#974)
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `room_type` | yes |  |
+| `keep_rate` | no | `1` |
 
 ### `kamra.api.waitlist_ready`
 
@@ -4046,7 +4117,8 @@ Only items that matter for the modules this property runs.
 
 Every room type's rate for each of the next `days` dates, with what
 moved it. A room type's own days are read with the same functions the
-quote uses; nothing here sets a price.
+quote uses; nothing here sets a price. `rate_plan`: the own nightly
+prices of that plan (one listed in `own_price_plans`) instead.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4055,6 +4127,7 @@ quote uses; nothing here sets a price.
 | `days` | no | `14` |
 | `adults` | no | `2` |
 | `children` | no | `0` |
+| `rate_plan` | no | `None` |
 
 ### `kamra.rates.rate_options`
 
@@ -4087,7 +4160,9 @@ Percent season, taken from its BAR. At most 400 nights, from the business
 date up to 500 days ahead, inside the Rate Guardrails (and, for a price, the
 hurdle minimum). Every night is checked before any is written. `applies`
 says whether that season is the one pricing the night: a hotel season of the
-same room type with a higher priority still wins.
+same room type with a higher priority still wins. `rate_plan`: a plan
+that keeps its own nightly prices; the price is that plan's, not the room
+type's.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4095,19 +4170,21 @@ same room type with a higher priority still wins.
 | `nights` | yes |  |
 | `price` | no | `None` |
 | `percent` | no | `None` |
+| `rate_plan` | no | `None` |
 
 ### `kamra.rates.clear_night_prices`
 
 **POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
 
 Take nights back to what the room type's price and the hotel's own
-seasons say: removes the Seasons set_night_prices made, and only those.
-`cleared` counts the nights.
+seasons say: removes the Seasons set_night_prices made, and only those
+(of `rate_plan`'s own prices when given). `cleared` counts the nights.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
 | `nights` | yes |  |
+| `rate_plan` | no | `None` |
 
 ### `kamra.rates.bulk_update`
 
@@ -6188,7 +6265,10 @@ A member's or an in-house guest's pass: the code and its QR (data URI).
 **GET/POST** · roles: `Finance`
 
 A walk-in's or a membership's receipt: the record's number is the
-receipt number. An operational receipt, not a tax invoice.
+receipt number. An operational receipt, not a tax invoice. `amount` is
+the price, `tax` what a walk-in paid on top of it (the tax on services,
+and the levy where extras carry one), `rounding` the bill's rounding line,
+`total` what was taken.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -7321,6 +7401,101 @@ from (its thread, or the booking when the guest has not written yet).
 | `property` | no | `None` |
 
 
+## Guest email inbox (the property's own mailbox)
+
+> A hotel admin connects the mailbox (mailbox, save_mailbox, test_mailbox, disconnect_mailbox); the password is never returned. Emails are read and answered with the guest inbox rights.
+
+### `kamra.guest_email.mailbox`
+
+**GET/POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+The property's guest mailbox: address, servers, on/off, when mail last
+came in and the last fetch error. The password is never returned.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_email.save_mailbox`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Connect (or change) the property's guest mailbox. Frappe tests the IMAP
+and SMTP login on save and refuses one that fails. A blank password keeps
+the stored one; SMTP host blank means the IMAP host.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `email_id` | yes |  |
+| `imap_host` | yes |  |
+| `password` | no | `None` |
+| `imap_port` | no | `993` |
+| `imap_ssl` | no | `1` |
+| `smtp_host` | no | `None` |
+| `smtp_port` | no | `587` |
+| `enabled` | no | `1` |
+
+### `kamra.guest_email.test_mailbox`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Log in to the mailbox's IMAP and SMTP servers now: ok, or the error.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_email.disconnect_mailbox`
+
+**POST** · permission: `Property: configure` · default roles: `System Manager`, `Hotel Admin`
+
+Stop reading the mailbox for this property. The Email Account is kept
+(with incoming off), since it may also send other mail; emails already
+in Kamra stay.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_email.email_threads`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+One row per stay (or per unknown sender) with guest email in the
+property's mailbox: guest, subject, the last email as text, and when.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.guest_email.email_messages`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+A conversation's emails, oldest first, as plain text.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `reservation` | no | `None` |
+| `address` | no | `None` |
+
+### `kamra.guest_email.send_email_reply`
+
+**POST** · permission: `OTA Message: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Reply to the guest from the property's mailbox. Recorded as a sent
+Communication on the stay (or the address's thread).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `text` | yes |  |
+| `reservation` | no | `None` |
+| `address` | no | `None` |
+
+
 ## Dashboards
 
 ### `kamra.dashboards.property_dashboard`
@@ -8379,6 +8554,7 @@ account it opened instead of failing.
 | `restricted_reason` | no | `None` |
 | `account` | no | `None` |
 | `idempotency_key` | no | `None` |
+| `travel_agent` | no | `None` |
 
 ### `kamra.receivables.create_ar_invoice`
 
@@ -9107,6 +9283,92 @@ Switch one module on or off for the property.
 | `property` | yes |  |
 | `module` | yes |  |
 | `enabled` | yes |  |
+
+
+## Room enquiries (keep a guest's details without holding the room)
+
+> New booking reads enquiry_clashes before booking a room someone asked about; any booking that takes it marks the enquiry Room given away.
+
+### `kamra.enquiries.save_enquiry`
+
+**POST** · permission: `Room Enquiry: create` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+Keep a guest's enquiry without holding the room. The room stays on
+sale; New booking warns whoever books it (see enquiry_clashes).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `guest_name` | yes |  |
+| `room_type` | yes |  |
+| `check_in_date` | yes |  |
+| `check_out_date` | yes |  |
+| `phone` | no | `None` |
+| `email` | no | `None` |
+| `room` | no | `None` |
+| `adults` | no | `2` |
+| `children` | no | `0` |
+| `source` | no | `'Phone'` |
+| `note` | no | `None` |
+
+### `kamra.enquiries.enquiry_clashes`
+
+**GET/POST** · permission: `Room Enquiry: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`, `Night Auditor`, `Finance`
+
+Open enquiries a booking of this room type (and room, when one is
+picked) for these dates would take the room from. Read before booking:
+the desk may still book, the enquiry is then marked Room given away.
+
+- an enquiry for the picked room clashes;
+- otherwise enquiries of the type clash only when the type has no more
+  rooms free than there are enquiries waiting for it. With no room
+  picked, Kamra may give any free room, so enquiries for a room count too.
+`exclude` leaves out the enquiry being booked itself.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `room_type` | yes |  |
+| `check_in_date` | yes |  |
+| `check_out_date` | yes |  |
+| `room` | no | `None` |
+| `exclude` | no | `None` |
+
+### `kamra.enquiries.list_enquiries`
+
+**GET/POST** · permission: `Room Enquiry: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`, `Night Auditor`, `Finance`
+
+The property's enquiries, soonest arrival first: Open (default), one
+other status, or "all". A given-away one says who got the room.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `status` | no | `OPEN` |
+
+### `kamra.enquiries.drop_enquiry`
+
+**POST** · permission: `Room Enquiry: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+The guest won't book (or can't be reached): close the enquiry.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `enquiry` | yes |  |
+| `reason` | no | `None` |
+
+### `kamra.enquiries.mark_enquiry_booked`
+
+**POST** · permission: `Room Enquiry: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Revenue Manager`, `Kamra Agent`
+
+The guest booked: link the enquiry to their reservation. Called after
+New booking saves a booking opened from the enquiry; booking it may
+already have marked it Room given away to that same reservation.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `enquiry` | yes |  |
+| `reservation` | yes |  |
 
 
 ## Desk extras (turnaways, house accounts, loyalty points, express check-out)
@@ -9906,7 +10168,7 @@ replaced, so the next call with the old key fails to sign in.
 
 ### `kamra.apps.preview`
 
-**GET/POST** · roles: `System Manager`, `Administrator`
+**GET/POST**
 
 The consent step: what the app is and what it asks for.
 
@@ -9916,7 +10178,7 @@ The consent step: what the app is and what it asks for.
 
 ### `kamra.apps.connect`
 
-**POST** · roles: `System Manager`, `Administrator`
+**POST**
 
 Approve an app: a service account with exactly these scopes and
 properties, a registry entry, its redirect address, and a one-time
@@ -9930,7 +10192,7 @@ pairing code (shown once).
 
 ### `kamra.apps.new_pairing_code`
 
-**POST** · roles: `System Manager`, `Administrator`
+**POST**
 
 A fresh code for an app that has not paired yet; the old one stops.
 
@@ -9940,7 +10202,7 @@ A fresh code for an app that has not paired yet; the old one stops.
 
 ### `kamra.apps.disconnect`
 
-**POST** · roles: `System Manager`, `Administrator`
+**POST**
 
 Off at once: the service account is revoked, the redirect address and
 the staff tokens issued through it go, and the tile disappears.
@@ -9951,7 +10213,7 @@ the staff tokens issued through it go, and the tile disappears.
 
 ### `kamra.apps.list_apps`
 
-**GET/POST** · roles: `System Manager`, `Administrator`
+**GET/POST**
 
 ### `kamra.apps.set_trust`
 

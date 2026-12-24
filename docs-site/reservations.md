@@ -124,6 +124,7 @@ The stay is saved with the status Held and takes its room, so nobody else
 can sell it. It shows on the tape chart as a dashed amber bar with the time
 left. The reservation shows the same countdown.
 
+![A held stay on the tape chart: a dashed amber bar on room 204 with the time left](/img/reservations/tape-hold-bar.png)
 
 ![The reservation of a held stay: Enquiry hold with the time left, and the Confirm booking and Release hold buttons](/img/reservations/held-stay.png)
 
@@ -137,6 +138,36 @@ Open the reservation to finish it:
 If nobody confirms or releases it, Kamra releases the hold when the time
 runs out, the same way as a cancel. The room goes back on sale and your
 channels get the new availability.
+
+## Save an enquiry without holding the room
+
+A guest asks about a room but you don't want to block it for them. Save
+the enquiry instead: Kamra keeps their details, the room stays on sale,
+and whoever books it is asked first.
+
+1. Fill in **New booking** with the guest's name, phone, dates and room
+   type. To ask about one room, open New booking from that room on the
+   Tape Chart.
+2. Click **Save as enquiry (room stays on sale)**.
+
+When someone books a room an enquiry asked for, New booking shows a
+yellow warning with the guest's name, phone and dates, and **Confirm
+booking** waits until they tick **Book it anyway**. Kamra warns when:
+
+- the booking is for the exact room the enquiry asked for, or
+- the room type has no more free rooms than enquiries waiting for it.
+
+Whatever books the room (the desk, the booking page, a channel, a room
+move), the enquiry changes to **Room given away**, with who got the room,
+so you know to call the guest.
+
+Find enquiries under **Front Desk → Enquiries**:
+
+- **Book** opens New booking filled in from the enquiry. Once you confirm,
+  the enquiry shows **Booked** with the reservation.
+- **Drop** closes it, with a reason if you give one.
+- An enquiry whose arrival date has passed closes as **Expired** the next
+  morning.
 
 ## Find a booking
 
