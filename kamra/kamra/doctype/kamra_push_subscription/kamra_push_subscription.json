@@ -1,14 +1,16 @@
 {
  "actions": [],
  "creation": "2026-12-14 23:50:00.000000",
- "description": "A phone that turned room check alerts on in the housekeeping app: where the push service reaches it and the keys to write to it.",
+ "description": "A browser that turned alerts on (room checks in the housekeeping app, new orders on the Kitchen screen): where the push service reaches it, the keys to write to it, and what it rings for.",
  "doctype": "DocType",
  "engine": "InnoDB",
  "field_order": [
   "user",
   "endpoint",
   "p256dh",
-  "auth_secret"
+  "auth_secret",
+  "for_rooms",
+  "for_kitchen"
  ],
  "fields": [
   {
@@ -34,15 +36,29 @@
   },
   {
    "fieldname": "auth_secret",
-   "fieldtype": "Data",
+   "fieldtype": "Password",
    "label": "Auth Secret",
    "reqd": 1
+  },
+  {
+   "default": "1",
+   "fieldname": "for_rooms",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Room Checks"
+  },
+  {
+   "default": "0",
+   "fieldname": "for_kitchen",
+   "fieldtype": "Check",
+   "in_list_view": 1,
+   "label": "Kitchen Orders"
   }
  ],
  "in_create": 1,
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-12-14 23:50:00.000000",
+ "modified": "2026-12-18 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Kamra Push Subscription",

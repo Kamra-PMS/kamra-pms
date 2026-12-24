@@ -397,12 +397,12 @@ class TestLevyOnQuotedExtras(BillCase):
 		levies = {r.description: flt(r.amount)
 		          for r in self.lines(res, parent=folio, charge_type="Room Levy")}
 		self.assertEqual([levies[f"Service charge 10% · {name}"]
-		                  for name in ("Dinner on the roof", "Typed")], [1.23, 1.23])
+		                  for name in ("Dinner on the roof", "Typed")], [1.234, 1.234])
 		charge = self.lines(res, parent=folio, description="Typed")[0]
 		correct_folio_charge(folio, charge.name, "More", amount=18.125)
 		self.assertEqual(max(flt(r.amount) for r in self.lines(
 			res, parent=folio, charge_type="Room Levy") if r.description.endswith("Typed")
-			and flt(r.amount) > 1.5), 1.81)
+			and flt(r.amount) > 1.5), 1.812)
 
 
 class StayCase(BillCase):

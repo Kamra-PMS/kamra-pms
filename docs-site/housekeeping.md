@@ -143,6 +143,11 @@ Each phone turns it on once. On **My Tasks** or **Available**, press
 **Turn on alerts** in the amber bar and allow notifications. The bar then
 reads **This phone rings for room checks.** On an iPhone, add the app to
 the Home Screen and open it from there first, or the browser can't ring.
+Each person can have alerts on for their 5 most recently used phones or
+devices (room checks and kitchen orders together). Turning them on for a
+sixth turns off the one used longest ago. A phone that was someone else's
+becomes yours when you turn alerts on, and starts with only what you turned
+on.
 
 - Every phone with alerts on rings when the check is asked for. A room
   given to one attendant rings only their phone, right away, and that ring

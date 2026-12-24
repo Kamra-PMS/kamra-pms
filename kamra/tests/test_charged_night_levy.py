@@ -471,7 +471,7 @@ class ChargedNightLevyTestCase(AuditTestCase):
 							self.assertAlmostEqual(after[extra] / before[extra],
 							                       after[guest] / before[guest], places=2)
 						folio_mod.post_remaining_nights(frappe.get_doc("Reservation", name))
-						# on top, a 3-decimal currency is posted in whole cents
+						# on top, the levy is rounded a night at a time, to the currency's decimals
 						self.assertAlmostEqual(float(frappe.db.get_value(
 							"Reservation", name, "amount_after_tax")), self.billed(name), delta=0.01)
 
@@ -486,8 +486,10 @@ class ChargedNightLevyTestCase(AuditTestCase):
 					self.price(old)
 					name = self.stay()
 					self.reprice(name, new)
-					# on top, room and levy are whole cents, as the night audit posts them
-					want = new if included else round(new, 2) * 1.1 + round(new / 10, 2) * 1.1
+					# on top, the room is billed in cents and its levy in the currency's own
+					# decimals, as the night audit posts them
+					rate = round(new, 2)
+					want = new if included else (rate + round(rate / 10, places)) * 1.1
 					self.assert_nights_cost(name, want, places=places)
 					self.assert_booked_is_billed(name, places=2)
 					frappe.db.set_value("Reservation", name, "status", "Checked Out")

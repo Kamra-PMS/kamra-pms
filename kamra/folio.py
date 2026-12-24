@@ -830,23 +830,26 @@ def _finer_than_money(property: str, *amounts) -> bool:
 	"""Whether a levy worked from these amounts has to keep 6 decimals: one of
 	them is already finer than the currency's money (cents at least), as a price
 	with the levy taken out of it is. Otherwise the levy is a charge on top,
-	rounded to cents as the room levy is."""
-	from kamra.ledger import currency_digits, home_currency
-	digits = max(2, currency_digits(home_currency(property)))
+	rounded to that money as the room levy is."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	return any(abs(float(a) - round(float(a), digits)) > 1e-9 for a in amounts)
 
 
 def levy_line(property: str, line: dict, six_decimals: bool,
               percent: float | None = None, stay: str | None = None) -> dict | None:
 	"""The levy line that goes with an extra's charge line, or None when there
-	is no levy to add. Gives both the key that keeps them together. Whole cents,
-	unless the levy sat inside the price and has to add back to it exactly.
+	is no levy to add. Gives both the key that keeps them together. In the
+	currency's own decimals (cents at least, kamra.ledger.calc_digits), unless
+	the levy sat inside the price and has to add back to it exactly.
 	A stay exempt from the levy (`stay`, or the line's reservation) gets no
 	line, only the key, so lifting the exemption can post it."""
+	from kamra.ledger import calc_digits
 	from kamra.pricing import levy_extras_percent, levy_is_taxed
 	prop = frappe.get_cached_doc("Property", property)
 	pct = float((levy_extras_percent(prop) if percent is None else percent) or 0)
-	amount = round(float(line["amount"]) * pct / 100, 6 if six_decimals else 2)
+	amount = round(float(line["amount"]) * pct / 100,
+	               6 if six_decimals else calc_digits(property))
 	if not amount:
 		return None
 	line["levy_link"] = frappe.generate_hash(length=12)
@@ -994,9 +997,11 @@ def repost_levy(folio_name: str, levy, old, new) -> None:
 	voided: the levy again, on the new amount at the percentage it was posted
 	at, whatever the settings are now."""
 	from kamra.business_date import get_business_date
+	from kamra.ledger import calc_digits
 	from kamra.pricing import levy_is_taxed
 	folio = frappe.get_doc("Folio", folio_name)
-	digits = 6 if _finer_than_money(folio.property, levy.amount, new.amount) else 2
+	digits = (6 if _finer_than_money(folio.property, levy.amount, new.amount)
+	          else calc_digits(folio.property))
 	pct = float(frappe.get_cached_value(
 		"Property", folio.property, "room_levy_percent") or 0)
 	if abs(round(float(old.amount) * pct / 100, digits) - float(levy.amount)) < 1e-9:
@@ -1139,6 +1144,7 @@ def _post_room_levy(folios, reservation, date, night_rate):
 	ledger books it apart from room revenue."""
 	from frappe.utils import date_diff
 
+	from kamra.ledger import calc_digits
 	from kamra.pricing import fixed_levy_night, levy_digits, levy_is_percent, levy_people
 	if reservation.get("levy_exempt"):
 		return  # quoted without it, a % levy as much as a fixed one
@@ -1148,8 +1154,8 @@ def _post_room_levy(folios, reservation, date, night_rate):
 		pct = float(prop.get("room_levy_percent") or 0)
 		if not pct or not night_rate:
 			return
-		# whole cents, unless the levy is inside the displayed price: then it has
-		# to add back to that price exactly
+		# the currency's own decimals, unless the levy is inside the displayed
+		# price: then it has to add back to that price exactly
 		levy = round(float(night_rate) * pct / 100, levy_digits(reservation.property))
 		desc = f"{label} {pct:g}%"
 	else:
@@ -1159,7 +1165,8 @@ def _post_room_levy(folios, reservation, date, night_rate):
 		children = reservation.billable_children()  # as the quote counts them
 		free = reservation.levy_free_children()  # over the exempt age only
 		levy = round(float(fixed_levy_night(
-			prop, reservation.adults, children, False, reservation.room_type, free)), 2)
+			prop, reservation.adults, children, False, reservation.room_type, free)),
+			calc_digits(reservation.property))
 		desc = label
 		if prop.get("room_levy_basis") == "Per person per night":
 			desc = f"{label} × {levy_people(prop, reservation.adults, children, free)}"

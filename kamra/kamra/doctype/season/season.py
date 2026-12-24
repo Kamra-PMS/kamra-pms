@@ -12,6 +12,10 @@ class Season(Document):
 			from kamra.pricing import canonical_days_of_week
 			self.days_of_week = canonical_days_of_week(self.days_of_week)
 
+		from frappe.utils import flt
+		if flt(self.get("extra_adult_price")) < 0 or flt(self.get("child_price")) < 0:
+			frappe.throw(_("Extra adult and extra child prices cannot be negative."))
+
 		# the advance is a share of the bill, from 25% to all of it: over
 		# 100% would charge more than the stay costs (the booking page takes
 		# it online). Empty or 0 means the property's usual deposit %.

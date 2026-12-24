@@ -351,7 +351,8 @@ def _normalize_optional_room_type(property: str, room_type: str | None) -> str |
 	if cleaned in _ALL_ROOM_TYPES_ALIASES:
 		return None
 	from kamra.booking_refs import resolve_room_type
-	return resolve_room_type(property, room_type)
+	# settings (hurdle rates, packages) may still name a disabled type
+	return resolve_room_type(property, room_type, allow_disabled=True)
 
 
 @frappe.whitelist()

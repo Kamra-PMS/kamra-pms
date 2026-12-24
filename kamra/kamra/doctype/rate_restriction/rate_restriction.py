@@ -9,6 +9,9 @@ from frappe.utils import cint, getdate
 
 class RateRestriction(Document):
 	def validate(self):
+		if self.get("days_of_week"):
+			from kamra.pricing import canonical_days_of_week
+			self.days_of_week = canonical_days_of_week(self.days_of_week)
 		if getdate(self.end_date) < getdate(self.start_date):
 			frappe.throw(_("The end date is before the start date."))
 		if min(cint(self.min_nights), cint(self.max_nights), cint(self.cut_off_hours),
