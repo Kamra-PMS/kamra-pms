@@ -85,8 +85,9 @@ reason. A customer who pays picks how (**Cash**, **Card**, ...). They
 pay the session price with the tax on services added (and your levy,
 where extras carry it): the same total a guest's bill shows for the same
 session. The money goes in your till like any payment, and a **receipt**
-opens to print, with the price, the tax and the total. It is a receipt,
-not a tax invoice.
+opens to print, with the price, the tax and the total (and the
+rounding, when you round bill totals). It is a receipt, not a tax
+invoice.
 
 A guest comes in free (tick **Complimentary**) or on the folio at the
 session price, with the tax on services added, as for laundry. A

@@ -175,7 +175,8 @@ class RecreationPhaseTwoTest(RecreationBase):
 		                                     "renewed_from"), sold["name"])
 		ledger = recreation.membership_ledger(who)
 		self.assertEqual([e["kind"] for e in ledger["entries"]].count("Renewal"), 1)
-		self.assertEqual(ledger["paid"], 900 + 900 + 200)
+		# two months of the plan, and the gym walk-in's 200 with its tax on top
+		self.assertEqual(ledger["paid"], 900 + 900 + 200 + 36)
 
 	def test_expiry_marks_lapsed_memberships(self):
 		who = self.customer()
