@@ -198,6 +198,31 @@ export async function logout() {
   announceSessionChange()
 }
 
+export type SignInOptions = {
+  password_login: boolean
+  providers: { name: string; label: string; icon: string }[]
+  /** LDAP or email link: only Frappe's /login page has these. */
+  other_ways: boolean
+}
+
+let signIn: Promise<SignInOptions> | null = null
+
+/** What the sign-in screen offers, asked once per page load. If the question
+ *  fails, the password form is shown and it is asked again next time. */
+export function signInOptions(): Promise<SignInOptions> {
+  signIn ??= call<SignInOptions>("kamra.sso.options").catch(() => {
+    signIn = null
+    return { password_login: true, providers: [], other_ways: false }
+  })
+  return signIn
+}
+
+/** A full-page link: the provider takes the browser away and sends it back. */
+export function ssoStartUrl(provider: string, returnTo: string): string {
+  const q = new URLSearchParams({ provider, redirect_to: returnTo })
+  return `/api/method/kamra.sso.start?${q}`
+}
+
 /** Ask Frappe to email a reset link. Same reply whether the account exists. */
 export async function requestPasswordReset(user: string) {
   await doFetch("/api/method/frappe.core.doctype.user.user.reset_password", {

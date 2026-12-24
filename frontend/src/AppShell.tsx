@@ -38,6 +38,7 @@ import {
   myProperties,
   setCurrentProperty,
   type PropertyRow,
+  signInOptions,
 } from "./lib/api"
 import { asset } from "./lib/asset"
 import { useAuth } from "./lib/auth"
@@ -137,6 +138,10 @@ function AccountMenu({
   const [open, setOpen] = useState(false)
   const { status: pinStatus, refresh: refreshPinStatus } = useCashierAuth()
   const [settingPin, setSettingPin] = useState(false)
+  const [passwords, setPasswords] = useState(true)
+  useEffect(() => {
+    signInOptions().then((o) => setPasswords(o.password_login))
+  }, [])
   const [dark, setDark] = useState(() =>
     document.documentElement.classList.contains("dark"),
   )
@@ -231,15 +236,17 @@ function AccountMenu({
             <SettingsIcon className="size-4 shrink-0 text-zinc-500" aria-hidden />
             {t("Settings")}
           </button>
-          <button
-            type="button"
-            role="menuitem"
-            className={itemCls}
-            onClick={() => go("/update-password")}
-          >
-            <KeyRound className="size-4 shrink-0 text-zinc-500" aria-hidden />
-            {t("Change password")}
-          </button>
+          {passwords && (
+            <button
+              type="button"
+              role="menuitem"
+              className={itemCls}
+              onClick={() => go("/update-password")}
+            >
+              <KeyRound className="size-4 shrink-0 text-zinc-500" aria-hidden />
+              {t("Change password")}
+            </button>
+          )}
           {pinStatus?.approves && (
             <button
               type="button"

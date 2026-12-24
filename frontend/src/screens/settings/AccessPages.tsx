@@ -5,7 +5,7 @@ import { Badge } from "../../components/ui/badge"
 import { Button } from "../../components/ui/button"
 import { Card } from "../../components/ui/card"
 import { Sheet } from "../../components/ui/sheet"
-import { myProperties, type PropertyRow } from "../../lib/api"
+import { myProperties, signInOptions, type PropertyRow } from "../../lib/api"
 import { APPS } from "../../lib/apps"
 import { useT, t as translate, uiDateLocale } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
@@ -412,7 +412,12 @@ function StaffSheet({
   })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [passwords, setPasswords] = useState(true)
   const all = f.properties === null
+
+  useEffect(() => {
+    signInOptions().then((o) => setPasswords(o.password_login))
+  }, [])
 
   const toggleRole = (r: string) =>
     setF((s) => ({ ...s, roles: s.roles.includes(r) ? s.roles.filter((x) => x !== r) : [...s.roles, r] }))
@@ -587,7 +592,7 @@ function StaffSheet({
               <span className="block text-xs text-zinc-500">{t("Deactivated staff can't sign in. Their history stays.")}</span>
             </span>
           </label>
-        ) : (
+        ) : passwords && (
           <label className="flex items-start gap-3 rounded-lg border border-zinc-200 px-3 py-2.5">
             <input
               type="checkbox"

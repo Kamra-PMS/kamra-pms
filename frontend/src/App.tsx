@@ -163,6 +163,7 @@ function LoginPage() {
   if (status === "authed") return <Navigate to={from} replace />
   return (
     <Login
+      returnTo={toFullPath(from)}
       onSuccess={async () => {
         if (import.meta.env.PROD) {
           window.location.assign(toFullPath(from))
