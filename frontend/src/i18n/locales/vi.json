@@ -7911,5 +7911,10 @@
   "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "Khách chỉ cung cấp số phòng và họ, không phải liên kết lưu trú. Hãy gọi lên phòng để xác nhận đơn trước khi tính tiền vào phòng.",
   "Room charge needs the guest's stay link": "Tính tiền vào phòng cần liên kết lưu trú của khách",
   "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "Tắt: khách cũng có thể đặt món về phòng bằng số phòng và họ. POS đánh dấu các đơn đó là chưa xác minh, để nhân viên gọi lên phòng trước khi tính tiền. Bật: đơn về phòng chỉ đến từ liên kết lưu trú của khách.",
-  "To order to your room, open this menu from your stay page, or ask the staff.": "Để đặt món về phòng, hãy mở thực đơn này từ trang lưu trú của bạn, hoặc hỏi nhân viên."
+  "To order to your room, open this menu from your stay page, or ask the staff.": "Để đặt món về phòng, hãy mở thực đơn này từ trang lưu trú của bạn, hoặc hỏi nhân viên.",
+  "Sign in with {name}": "Đăng nhập bằng {name}",
+  "Password sign-in is turned off on this site.": "Trang này đã tắt đăng nhập bằng mật khẩu.",
+  "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Đăng nhập bằng mật khẩu đã tắt và chưa thiết lập cách đăng nhập nào khác. Hãy hỏi quản trị viên.",
+  "Other ways to sign in": "Cách đăng nhập khác",
+  "Two-step verification is done by your provider, not by Kamra.": "Xác minh hai bước do nhà cung cấp của bạn thực hiện, không phải Kamra."
 }

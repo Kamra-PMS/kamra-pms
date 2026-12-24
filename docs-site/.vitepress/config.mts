@@ -70,6 +70,7 @@ const SIDEBAR: { text: ReturnType<typeof L>; collapsed?: boolean; items: [Return
       [L("Room Board", "Panel de habitaciones", "لوحة الغرف"), "rooms"],
       [L("Unit owners", "Propietarios de unidades", "ملاك الوحدات"), "unit-owners"],
       [L("Housekeeping", "Limpieza", "التدبير المنزلي"), "housekeeping"],
+      [L("Phones", "Teléfonos", "الهواتف"), "phones"],
       [L("Guest requests", "Solicitudes de huéspedes", "طلبات النزلاء"), "operations"],
       [L("F&B: POS & kitchen", "Alimentos y bebidas: POS y cocina", "الأغذية والمشروبات: نقطة البيع والمطبخ"), "fnb"],
       [L("Banquets & groups", "Banquetes y grupos", "الحفلات والمجموعات"), "banquets"],
@@ -78,6 +79,7 @@ const SIDEBAR: { text: ReturnType<typeof L>; collapsed?: boolean; items: [Return
       [L("Booking engine", "Motor de reservas", "محرك الحجز"), "booking-engine"],
       [L("Settings & staff", "Configuración y personal", "الإعدادات والموظفون"), "settings"],
       [L("Roles and access", "Roles y acceso", "الأدوار والوصول"), "roles-and-access"],
+      [L("Single sign-on", "Inicio de sesión único", "تسجيل الدخول الموحد"), "single-sign-on"],
     ],
   },
   {

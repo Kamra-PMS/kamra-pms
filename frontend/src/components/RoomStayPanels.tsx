@@ -28,7 +28,7 @@ const CATEGORIES = [
 ]
 const PRIORITIES = ["Low", "Medium", "High", "Urgent"]
 const CHARGE_TYPES = [
-  "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi",
+  "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi", "Telephone",
   "Early Check-in", "Late Checkout", "Pet Charge", "Stolen / Damaged Items", "Misc",
 ]
 

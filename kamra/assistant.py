@@ -828,6 +828,7 @@ REPLY_LANGS = {
 	"vi-VN": "Vietnamese", "vi": "Vietnamese",
 	"sw-TZ": "Swahili",
 	"th-TH": "Thai", "th": "Thai",
+	"lo-LA": "Lao", "lo": "Lao",
 }
 
 

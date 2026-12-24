@@ -27,6 +27,7 @@ a call arrives:
 | [Channel manager (OTAs)](#channel-manager) | both | Channex, STAAH, AioSell adapters | Revenue → Channel Manager |
 | [Payment links](#payments) | both | Gateway API out, gateway webhook in | Settings → Payments |
 | [Door locks](#door-locks) | out | Adapter interface (bring a connector) | Settings → Front Desk |
+| [Phone systems (PBX)](#phone-systems-pbx) | both | Adapter interface out (Asterisk built in), `kamra.pbx_api.*` in | Phones → Phone system |
 | [Accounting export](#accounting-export) | out | Closed invoices with tax columns | Finance → Accounting Export |
 | [ERPNext / Frappe HR](/self-hosting/erpnext-hr) | both | Same site, same database | - |
 
@@ -474,6 +475,63 @@ A connector must follow these rules:
 If you'd rather not run code inside Kamra, build the connector as
 middleware outside it instead. Subscribe it to the `guest.checked_in` and
 `guest.checked_out` webhooks.
+
+## Phone systems (PBX)
+
+Kamra runs a hotel's phones the way a PMS does with a hotel phone system: Kamra decides, the phone system obeys and
+reports back. Staff work in the **Phones** app: the Phone board, wake-up calls, calls and charges, call rates,
+extensions and emergency calls. The meanings follow the PMS-to-PBX practice most hotel phone systems speak: a stay's
+call permission (internal only, local, national, international), do not disturb, message waiting, wake-up results and
+charges posted to the stay.
+
+**Out to the phone system** goes through an adapter, `kamra/pbx.py`. Kamra ships `none` and `asterisk`
+(`kamra/pbx_asterisk.py`, over ARI; the Asterisk files a hotel needs are on [Asterisk for Kamra](/phones-asterisk)).
+Another phone system plugs in the way a door lock does:
+
+```python
+from kamra.pbx import PbxAdapter, PbxResult, RoomLine, ExtensionLine, WakeupRing
+
+class AcmeAdapter(PbxAdapter):
+    key = "acme"
+    label = "Acme PBX"
+
+    def apply_room(self, line: RoomLine) -> PbxResult:
+        # line.extension, line.display_name, line.level (0-3), line.dnd, line.reset (a new stay)
+        ...
+        return PbxResult(True, self.key)
+
+    def apply_extension(self, line: ExtensionLine) -> PbxResult: ...   # staff and departments
+    def ring_wakeup(self, ring: WakeupRing) -> PbxResult: ...          # one attempt; the result comes back in
+```
+
+```python
+# your app's hooks.py
+kamra_pbx_adapters = {"acme": "acme_kamra.pbx.AcmeAdapter"}
+```
+
+Pick it under **Phones → Phone system**. The rules are the door lock's: the adapter is called after Kamra has
+decided and never changes a stay; it gets only what a phone needs; its credentials stay on the encrypted Phone System
+record; a failure comes back as `PbxResult(ok=False, message=...)` and never stops a check-in. An adapter may refuse
+settings it can't use safely with a classmethod `check_system(system)` that calls `frappe.throw`; it runs when the Phone
+System is saved.
+
+**The phone system's address** is set by IT (System Manager) alone, as are the phone options, since Kamra's server
+connects to that address. It is `http://` or `https://` with no login, `?` or `#` in it, and Kamra refuses this
+server itself (loopback), link-local and cloud metadata addresses, when the address is saved and again at every
+connect, so a name that later resolves elsewhere is refused too. An error reply is shown by its status alone. A
+private address (`10.x`, `172.16-31.x`, `192.168.x`, `fc00::/7`) is refused too, unless the server is the hotel's own and
+says so: `"kamra_pbx_allow_private": 1` in `site_config.json` (`bench --site <site> set-config kamra_pbx_allow_private 1`),
+the usual case, since a hotel's phone system is on its own network. Never set it on a server that runs other hotels.
+
+**In from the phone system**: an API key for a user with only the **PBX Integrator** role and access to the property.
+
+| Call | What the phone system reports |
+| --- | --- |
+| `kamra.pbx_api.call_finished` | A finished call: `linkedid` (its own id, one record per call), `extension`, `number`, `answered_seconds`, `started_at`. An answered outside call from a room with a stay is priced from the call rates and posted to the stay as **Telephone**; a repeat posts nothing. |
+| `kamra.pbx_api.wakeup_result` | One wake-up attempt: `wakeup`, `result` (`answered`, `busy`, `no_answer`, `failed`). |
+| `kamra.pbx_api.emergency` | An emergency number was dialled: `extension`, `number`, and `linkedid` or `started_at` (the phone system's own time of the call), which a retry sends again. The desk is alerted with the room and guest, once: a report sent again is the same alert, and with neither id nor time, the same extension and number within two minutes is the same call. |
+| `kamra.pbx_api.set_dnd` | Do not disturb set or cleared at a room's phone. |
+| `kamra.pbx_api.resync_request` | The phone system has started: Kamra gives it every room and department again. |
 
 ## Accounting export
 
