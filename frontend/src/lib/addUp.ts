@@ -69,3 +69,16 @@ export function addUp(input: AddUpInput): AddUpFigures {
     rounding: back(rounding),
   }
 }
+
+/** The Rounding row of a folio: what its printed Charges and Tax rows leave of
+ *  its printed total. 0 where the server rounded nothing. */
+export function billRounding(
+  folio: { charges_total?: number; tax_total?: number; rounding_adjustment?: number; grand_total?: number },
+  digits: number,
+): number {
+  if (!Number(folio.rounding_adjustment ?? 0)) return 0
+  return addUp({
+    digits, lines: [Number(folio.charges_total ?? 0)], taxes: [Number(folio.tax_total ?? 0)],
+    total: Number(folio.grand_total ?? 0),
+  }).rounding
+}

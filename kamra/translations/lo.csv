@@ -1,0 +1,125 @@
+"Marketing consent is changed from the guest profile, the booking page or a STOP / START reply.","ການຍິນຍອມຮັບຂ່າວສານການຕະຫຼາດປ່ຽນໄດ້ຈາກໂປຣໄຟລ໌ແຂກ, ໜ້າການຈອງ ຫຼື ການຕອບກັບ STOP / START."
+Stolen / Damaged Items,ສິ່ງຂອງຖືກລັກ / ເສຍຫາຍ
+This guest has no phone number on file.,ແຂກຄົນນີ້ບໍ່ມີເບີໂທລະສັບໃນລະບົບ.
+This guest has not agreed to marketing messages.,ແຂກຄົນນີ້ບໍ່ໄດ້ຍິນຍອມຮັບຂໍ້ຄວາມການຕະຫຼາດ.
+You will get offers from {0} on WhatsApp. Reply STOP at any time to opt out.,ທ່ານຈະໄດ້ຮັບຂໍ້ສະເໜີຈາກ {0} ທາງ WhatsApp. ຕອບກັບ STOP ໄດ້ທຸກເວລາເພື່ອຍົກເລີກ.
+You will no longer get offers from {0}. Booking and stay messages continue. Reply START to opt in again.,ທ່ານຈະບໍ່ໄດ້ຮັບຂໍ້ສະເໜີຈາກ {0} ອີກ. ຂໍ້ຄວາມກ່ຽວກັບການຈອງ ແລະ ການເຂົ້າພັກຍັງສົ່ງຕໍ່ໄປ. ຕອບກັບ START ເພື່ອຮັບອີກຄັ້ງ.
+AI Provider,ຜູ້ໃຫ້ບໍລິການ AI
+"Your AI provider will act as {0}, within your role. Prices, taxes and availability stay in Kamra. Every action is recorded under your name in the Activity log.","ຜູ້ໃຫ້ບໍລິການ AI ຂອງທ່ານຈະເຮັດວຽກແທນ {0} ພາຍໃນບົດບາດຂອງທ່ານ. ລາຄາ, ພາສີ ແລະ ຫ້ອງວ່າງຍັງຢູ່ໃນ Kamra. ທຸກການກະທຳຈະຖືກບັນທຶກໃນຊື່ຂອງທ່ານໃນບັນທຶກກິດຈະກຳ."
+{0} bill from {1},ບິນ {0} ຈາກ {1}
+{0} to {1},{0} ເຖິງ {1}
+Billed this month,ເກັບເງິນເດືອນນີ້
+Bills this month,ບິນເດືອນນີ້
+Brought forward,ຍອດຍົກມາ
+"Each bill above is a tax invoice of its own; this is a summary of the month, not a tax invoice. Taxable value and tax show where the whole invoice is on this account.","ແຕ່ລະບິນຂ້າງເທິງເປັນໃບເກັບເງິນອາກອນຂອງມັນເອງ; ນີ້ແມ່ນສະຫຼຸບຂອງເດືອນ, ບໍ່ແມ່ນໃບເກັບເງິນອາກອນ. ມູນຄ່າທີ່ຕ້ອງເສຍພາສີ ແລະ ພາສີ ຈະສະແດງເມື່ອໃບແຈ້ງໜີ້ທັງໝົດຢູ່ໃນບັນຊີນີ້."
+Monthly bill,ບິນປະຈຳເດືອນ
+No such account.,ບໍ່ມີບັນຊີນີ້.
+Paid this month,ຈ່າຍແລ້ວເດືອນນີ້
+Payments this month,ການຊຳລະເງິນເດືອນນີ້
+"Pick a month, like 2026-10.","ເລືອກເດືອນ, ເຊັ່ນ 2026-10."
+Taxable value,ມູນຄ່າທີ່ຕ້ອງເສຍພາສີ
+"Your bill for {0} is attached: {1} billed, {2} due.","ບິນຂອງທ່ານສຳລັບ {0} ຢູ່ໃນໄຟລ໌ແນບ: ເກັບເງິນ {1}, ຄ້າງຈ່າຍ {2}."
+Balance due,ຍອດຄ້າງຈ່າຍ
+Your AI key is out of credit. Top it up with your provider or change the key in Settings > AI assistant.,ກະແຈ AI ຂອງທ່ານໝົດເຄຣດິດແລ້ວ. ເຕີມເງິນກັບຜູ້ໃຫ້ບໍລິການ ຫຼື ປ່ຽນກະແຈໃນ ການຕັ້ງຄ່າ > ຜູ້ຊ່ວຍ AI.
+Sells alcohol,ຂາຍເຄື່ອງດື່ມມີແອວກໍຮໍ
+"Off for a dry property: every alcohol field, tick box and label is hidden, in every language. Nothing posted before changes.","ປິດສຳລັບທີ່ພັກທີ່ບໍ່ຂາຍເຫຼົ້າ: ທຸກຊ່ອງ, ກ່ອງໝາຍ ແລະ ປ້າຍກ່ຽວກັບເຄື່ອງດື່ມມີແອວກໍຮໍຈະຖືກເຊື່ອງ ໃນທຸກພາສາ. ສິ່ງທີ່ລົງບັນຊີໄປແລ້ວບໍ່ປ່ຽນແປງ."
+Extend unchecked-out departures one night,ຕໍ່ການເຂົ້າພັກທີ່ຍັງບໍ່ເຊັກເອົາອີກໜຶ່ງຄືນ
+"On: a guest still Checked In past their departure date is extended by one night when the audit runs, and that night is posted like any other. A stay that can't be extended (the room is booked) stays on the checklist.","ເປີດ: ແຂກທີ່ຍັງເຊັກອິນຢູ່ຫຼັງວັນອອກ ຈະຖືກຕໍ່ອີກໜຶ່ງຄືນເມື່ອກວດສອບທ້າຍວັນ, ແລະ ຄືນນັ້ນຈະຖືກລົງບັນຊີຄືກັບຄືນອື່ນ. ການເຂົ້າພັກທີ່ຕໍ່ບໍ່ໄດ້ (ຫ້ອງຖືກຈອງແລ້ວ) ຈະຍັງຢູ່ໃນລາຍການກວດ."
+The guest owes {0} - nothing is due back to refund.,ແຂກຍັງຄ້າງຈ່າຍ {0} - ບໍ່ມີເງິນຕ້ອງຄືນ.
+Only {0} is due back to the guest - can't refund more than that.,ຕ້ອງຄືນເງິນໃຫ້ແຂກພຽງ {0} - ຄືນເງິນເກີນນັ້ນບໍ່ໄດ້.
+Room type code {0} is already used at this property.,ລະຫັດປະເພດຫ້ອງ {0} ຖືກໃຊ້ແລ້ວໃນທີ່ພັກນີ້.
+There are no room nights on this bill yet. A discount comes off posted nights: give it after night audit or at check-out.,ບິນນີ້ຍັງບໍ່ມີຄ່າຫ້ອງລາຍຄືນ. ສ່ວນຫຼຸດຈະຫັກຈາກຄືນທີ່ລົງບັນຊີແລ້ວ: ໃຫ້ຫຼັງກວດສອບທ້າຍວັນ ຫຼື ຕອນເຊັກເອົາ.
+Enter a discount above zero.,ໃສ່ສ່ວນຫຼຸດທີ່ຫຼາຍກວ່າສູນ.
+A discount can't be more than 100%.,ສ່ວນຫຼຸດເກີນ 100% ບໍ່ໄດ້.
+The discount is more than the room nights on the bill ({0}).,ສ່ວນຫຼຸດຫຼາຍກວ່າຄ່າຫ້ອງລາຍຄືນໃນບິນ ({0}).
+"This folio is settled - give the discount on the guest's open folio, or cancel the invoice first.","ໂຟລິໂອນີ້ຊຳລະແລ້ວ - ໃຫ້ສ່ວນຫຼຸດໃນໂຟລິໂອທີ່ຍັງເປີດຢູ່ຂອງແຂກ, ຫຼື ຍົກເລີກໃບແຈ້ງໜີ້ກ່ອນ."
+"Pick a percent or an amount, per night or for the stay.","ເລືອກເປັນເປີເຊັນ ຫຼື ຈຳນວນເງິນ, ຕໍ່ຄືນ ຫຼື ສຳລັບທັງການເຂົ້າພັກ."
+Promo code {0} is already on this stay.,ລະຫັດໂປຣໂມຊັນ {0} ມີຢູ່ໃນການເຂົ້າພັກນີ້ແລ້ວ.
+Discount {0}%,ສ່ວນຫຼຸດ {0}%
+Discount {0} per night,ສ່ວນຫຼຸດ {0} ຕໍ່ຄືນ
+A discount needs a reason - it goes on the record.,ສ່ວນຫຼຸດຕ້ອງມີເຫດຜົນ - ມັນຈະຖືກບັນທຶກໄວ້.
+Monthly,ລາຍເດືອນ
+Revenue by department,ລາຍຮັບຕາມພະແນກ
+Department,ພະແນກ
+"Rooms, each outlet, banquets and each minor department (laundry, spa, taxi...), as on the night audit report.","ຫ້ອງພັກ, ແຕ່ລະຈຸດຂາຍ, ງານລ້ຽງ ແລະ ແຕ່ລະພະແນກຍ່ອຍ (ຊັກລີດ, ສະປາ, ແທັກຊີ...), ຄືກັບໃນລາຍງານກວດສອບທ້າຍວັນ."
+Food and beverage on folios,ອາຫານ ແລະ ເຄື່ອງດື່ມໃນໂຟລິໂອ
+Meal plans and minibar,ແຜນອາຫານ ແລະ ມິນິບາ
+Banquets,ງານລ້ຽງ
+Misc,ອື່ນໆ
+Early Check-in,ເຊັກອິນກ່ອນເວລາ
+Late Checkout,ເຊັກເອົາຊ້າ
+Early Departure,ອອກກ່ອນກຳນົດ
+Cleaning Fee,ຄ່າທຳຄວາມສະອາດ
+Extra Guests,ແຂກເພີ່ມ
+Pet Charge,ຄ່າສັດລ້ຽງ
+Bills paid,ບິນທີ່ຈ່າຍແລ້ວ
+{0} bill(s) for this stay are not on the guest's bill yet: {1}. Post them to the room or settle them before check-out.,ບິນ {0} ໃບສຳລັບການເຂົ້າພັກນີ້ຍັງບໍ່ຢູ່ໃນບິນຂອງແຂກ: {1}. ລົງບັນຊີເຂົ້າຫ້ອງ ຫຼື ຊຳລະກ່ອນເຊັກເອົາ.
+Bills still open,ບິນທີ່ຍັງເປີດຢູ່
+Use Check out to check a guest out: it makes sure every bill is cleared first.,ໃຊ້ ເຊັກເອົາ ເພື່ອເຊັກເອົາແຂກ: ມັນຈະກວດໃຫ້ແນ່ໃຈວ່າທຸກບິນຖືກຊຳລະກ່ອນ.
+Check out,ເຊັກເອົາ
+Discounts and allowances,ສ່ວນຫຼຸດ ແລະ ການປັບລົດ
+A price cannot be below zero.,ລາຄາຕ່ຳກວ່າສູນບໍ່ໄດ້.
+{0} has no buying unit.,{0} ບໍ່ມີຫົວໜ່ວຍຊື້.
+A buying unit must hold more than zero {0}.,ຫົວໜ່ວຍຊື້ຕ້ອງບັນຈຸ {0} ຫຼາຍກວ່າສູນ.
+The buying unit of {0} changed. Close the window and open it again.,ຫົວໜ່ວຍຊື້ຂອງ {0} ປ່ຽນແລ້ວ. ປິດໜ້າຕ່າງ ແລ້ວເປີດໃໝ່.
+The unit of {0} changed. Close the window and open it again.,ຫົວໜ່ວຍຂອງ {0} ປ່ຽນແລ້ວ. ປິດໜ້າຕ່າງ ແລ້ວເປີດໃໝ່.
+Give a buying unit both a name and how many {0} it holds.,ໃສ່ທັງຊື່ ແລະ ຈຳນວນ {0} ທີ່ຫົວໜ່ວຍຊື້ບັນຈຸ.
+"{0} already has stock history or is on a recipe, so its unit stays {1}.","{0} ມີປະຫວັດສະຕັອກ ຫຼື ຢູ່ໃນສູດອາຫານແລ້ວ, ສະນັ້ນຫົວໜ່ວຍຂອງມັນຍັງເປັນ {1}."
+Pick a date and time.,ເລືອກວັນທີ ແລະ ເວລາ.
+A stock entry cannot be dated in the future.,ລາຍການສະຕັອກລົງວັນທີໃນອະນາຄົດບໍ່ໄດ້.
+A reason is required to cancel.,ຕ້ອງມີເຫດຜົນເພື່ອຍົກເລີກ.
+Stock entry not found.,ບໍ່ພົບລາຍການສະຕັອກ.
+This entry is already cancelled.,ລາຍການນີ້ຖືກຍົກເລີກແລ້ວ.
+"Only deliveries, stock takes and wastage can be cancelled.","ຍົກເລີກໄດ້ສະເພາະການຮັບເຄື່ອງ, ການນັບສະຕັອກ ແລະ ຂອງເສຍ."
+{0} tracks its own stock: its recipe is that one item. Stop tracking to change it.,{0} ຕິດຕາມສະຕັອກຂອງມັນເອງ: ສູດອາຫານຂອງມັນແມ່ນລາຍການນັ້ນລາຍການດຽວ. ຢຸດການຕິດຕາມເພື່ອປ່ຽນ.
+{0} has a recipe. Delete the recipe first.,{0} ມີສູດອາຫານ. ລຶບສູດອາຫານກ່ອນ.
+{0} already tracks its own stock.,{0} ຕິດຕາມສະຕັອກຂອງມັນເອງຢູ່ແລ້ວ.
+An ingredient called {0} already exists. Pick it instead.,ມີສ່ວນປະກອບຊື່ {0} ຢູ່ແລ້ວ. ເລືອກອັນນັ້ນແທນ.
+Tracking stock also needs the right to manage stock.,ການຕິດຕາມສະຕັອກຕ້ອງມີສິດຈັດການສະຕັອກນຳ.
+Approved by,ອະນຸມັດໂດຍ
+Given back as,ຄືນເປັນ
+POS refunds,ການຄືນເງິນ POS
+Refund,ຄືນເງິນ
+Refunded,ຄືນເງິນແລ້ວ
+Refunded by,ຄືນເງິນໂດຍ
+"Payment details are set by the till, not by editing the bill.","ລາຍລະອຽດການຊຳລະເງິນຖືກກຳນົດໂດຍເຄື່ອງເກັບເງິນ, ບໍ່ແມ່ນໂດຍການແກ້ໄຂບິນ."
+"Refunds are made at the till, and are never edited or deleted.","ການຄືນເງິນເຮັດທີ່ເຄື່ອງເກັບເງິນ, ແລະ ບໍ່ສາມາດແກ້ໄຂ ຫຼື ລຶບໄດ້."
+"This bill has a refund, so its payment mode can't change.","ບິນນີ້ມີການຄືນເງິນ, ສະນັ້ນປ່ຽນວິທີຊຳລະເງິນບໍ່ໄດ້."
+Correct this on the room's bill at the desk.,ແກ້ໄຂອັນນີ້ໃນບິນຂອງຫ້ອງທີ່ແຜນຕ້ອນຮັບ.
+Only a bill paid at the outlet can be refunded.,ຄືນເງິນໄດ້ສະເພາະບິນທີ່ຈ່າຍຢູ່ຈຸດຂາຍ.
+"This bill has no payment record, so it can't be refunded here.","ບິນນີ້ບໍ່ມີບັນທຶກການຊຳລະເງິນ, ສະນັ້ນຄືນເງິນຢູ່ນີ້ບໍ່ໄດ້."
+Nothing is left to refund on this bill.,ບໍ່ມີຫຍັງເຫຼືອໃຫ້ຄືນເງິນໃນບິນນີ້.
+The amount must be above zero.,ຈຳນວນເງິນຕ້ອງຫຼາຍກວ່າສູນ.
+You can refund up to {0}.,ທ່ານຄືນເງິນໄດ້ສູງສຸດ {0}.
+That line is not on this bill.,ລາຍການນັ້ນບໍ່ຢູ່ໃນບິນນີ້.
+Pick at least one item.,ເລືອກຢ່າງໜ້ອຍໜຶ່ງລາຍການ.
+Only {0} of {1} left to refund.,ເຫຼືອໃຫ້ຄືນເງິນພຽງ {0} ຈາກ {1}.
+"Refund the whole bill, chosen items, or an amount.","ຄືນເງິນທັງບິນ, ລາຍການທີ່ເລືອກ, ຫຼື ເປັນຈຳນວນເງິນ."
+{0} can't go back to stock.,{0} ກັບຄືນສະຕັອກບໍ່ໄດ້.
+Pick a refund reason.,ເລືອກເຫດຜົນການຄືນເງິນ.
+Say why in the note.,ບອກເຫດຜົນໃນໝາຍເຫດ.
+An AI agent can never refund.,AI agent ຄືນເງິນບໍ່ໄດ້ເດັດຂາດ.
+Try again from the refund window.,ລອງໃໝ່ຈາກໜ້າຕ່າງຄືນເງິນ.
+Money goes back as {0}.,ເງິນຈະຄືນເປັນ {0}.
+The amount to give back has changed: it is now {0}. Check it and refund again.,ຈຳນວນເງິນທີ່ຕ້ອງຄືນປ່ຽນແລ້ວ: ຕອນນີ້ແມ່ນ {0}. ກວດສອບ ແລ້ວຄືນເງິນອີກຄັ້ງ.
+This attempt already refunded {0}. Close the window to see it.,ການລອງຄັ້ງນີ້ຄືນເງິນ {0} ແລ້ວ. ປິດໜ້າຕ່າງເພື່ອເບິ່ງ.
+"{0} already has stock history, so ""Made here"" stays as it is.","{0} ມີປະຫວັດສະຕັອກແລ້ວ, ສະນັ້ນ ""ເຮັດຢູ່ນີ້"" ຍັງຄືເກົ່າ."
+"Say how much one batch makes, above zero.","ບອກວ່າໜຶ່ງຊຸດເຮັດໄດ້ເທົ່າໃດ, ຫຼາຍກວ່າສູນ."
+Something made here needs at least one ingredient in its recipe.,ສິ່ງທີ່ເຮັດຢູ່ນີ້ຕ້ອງມີສ່ວນປະກອບຢ່າງໜ້ອຍໜຶ່ງຢ່າງໃນສູດອາຫານ.
+"{0} is used to make {1}, so it cannot be made here itself.","{0} ຖືກໃຊ້ເຮັດ {1}, ສະນັ້ນມັນເອງເຮັດຢູ່ນີ້ບໍ່ໄດ້."
+{0} cannot be made from itself.,{0} ເຮັດຈາກຕົວມັນເອງບໍ່ໄດ້.
+{0} is made here too. Use only bought ingredients.,{0} ກໍເຮັດຢູ່ນີ້ຄືກັນ. ໃຊ້ສະເພາະສ່ວນປະກອບທີ່ຊື້ມາ.
+{0} recipe(s) use this ingredient. Deactivate it instead.,ມີສູດອາຫານ {0} ສູດທີ່ໃຊ້ສ່ວນປະກອບນີ້. ປິດການໃຊ້ງານມັນແທນ.
+{0} (in {1}),{0} (ໃນ {1})
+"{0} is made here. Record it with Produce, not as a delivery.","{0} ເຮັດຢູ່ນີ້. ບັນທຶກດ້ວຍ ຜະລິດ, ບໍ່ແມ່ນເປັນການຮັບເຄື່ອງ."
+"Say how much was made, above zero.","ບອກວ່າເຮັດໄດ້ເທົ່າໃດ, ຫຼາຍກວ່າສູນ."
+{0} is not made here.,{0} ບໍ່ໄດ້ເຮັດຢູ່ນີ້.
+The recipe of {0} just changed. Try again.,ສູດອາຫານຂອງ {0} ຫາກໍປ່ຽນ. ລອງໃໝ່.
+{0} is made here itself. Take it out of the recipe of {1}.,{0} ເຮັດຢູ່ນີ້ເອງ. ເອົາມັນອອກຈາກສູດອາຫານຂອງ {1}.
+That is too little to take anything from stock.,ໜ້ອຍເກີນໄປທີ່ຈະຕັດອອກຈາກສະຕັອກ.
+"Only deliveries, stock takes, wastage and production batches can be cancelled.","ຍົກເລີກໄດ້ສະເພາະການຮັບເຄື່ອງ, ການນັບສະຕັອກ, ຂອງເສຍ ແລະ ຊຸດການຜະລິດ."
+A stock entry cannot be dated before {0}.,ລາຍການສະຕັອກລົງວັນທີກ່ອນ {0} ບໍ່ໄດ້.
+Room {0} is not in this hotel.,ຫ້ອງ {0} ບໍ່ຢູ່ໃນໂຮງແຮມນີ້.
+A ticket can only be linked to one in the same hotel.,ປີ້ເຊື່ອມໄດ້ສະເພາະກັບປີ້ໃນໂຮງແຮມດຽວກັນ.
+This hotel does not sell day-use stays. Book at least one night.,ໂຮງແຮມນີ້ບໍ່ຂາຍການພັກແບບລາຍວັນ. ຈອງຢ່າງໜ້ອຍໜຶ່ງຄືນ.
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,ລາຄາເມນູລວມພາສີ ຫຼື ຄ່າທຳນຽມບໍ່ໄດ້ ໃນຂະນະທີ່ໃບແຈ້ງໜີ້ເອເລັກໂຕຣນິກຂອງທີ່ພັກນີ້ເປີດຢູ່: ໃບແຈ້ງໜີ້ເອເລັກໂຕຣນິກຈະບວກພາສີເທິງແຕ່ລະລາຍການ.
