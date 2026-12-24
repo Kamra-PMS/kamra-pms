@@ -19,6 +19,7 @@
   "payment_mode",
   "amount",
   "tax",
+  "rounding",
   "paid_by"
  ],
  "fields": [
@@ -121,6 +122,14 @@
    "default": "0",
    "read_only": 1,
    "description": "What a walk-in paid on top of the amount: the tax on services, and the levy where extras carry one. A guest's bill adds its own."
+  },
+  {
+   "fieldname": "rounding",
+   "fieldtype": "Currency",
+   "label": "Rounding",
+   "default": "0",
+   "read_only": 1,
+   "description": "The bill rounding a walk-in paid on top of the amount and tax, when the property rounds bill totals."
   },
   {
    "fieldname": "paid_by",

@@ -276,6 +276,40 @@ class RecreationPhaseTwoTest(RecreationBase):
 		# the reports keep the amount before tax, as for the guest's visit
 		self.assertEqual(recreation.revenue(PROP_A)["cash"], 200)
 
+	def test_without_tills_the_walk_in_tax_is_still_counted(self):
+		# with no till the visit is the only record of the money: collections
+		# and the customer's statement must count what was taken, not the price
+		from kamra.cashier import collections
+		frappe.db.set_value("Property", PROP_A, {"country": "Oman", "gst_rate_low": 5,
+		                                         "room_levy_percent": 10, "levy_room_only": 0})
+		frappe.clear_document_cache("Property", PROP_A)
+		self.gym.db_set("capacity", 5)
+		who = self.customer("UT No Till")
+		with patch("kamra.cashier.tills_required", return_value=False):
+			walk = recreation.check_in(self.gym.name, customer=who)
+		self.assertEqual((walk["amount"], walk["tax"]), (200, 31))
+		self.assertEqual(collections(PROP_A, TODAY, TODAY)["by_source"]["recreation"], 231)
+		self.assertEqual(recreation.membership_ledger(who)["paid"], 231)
+
+	def test_bill_rounding_is_not_counted_as_tax(self):
+		# rupiah, bills rounded: 199 at 5% is 208.95, paid as 209; the tax is 9.95
+		from kamra import settings
+		frappe.db.set_value("Property", PROP_A, {"country": "Oman", "gst_rate_low": 5,
+		                                         "currency": "IDR"})
+		frappe.clear_document_cache("Property", PROP_A)
+		self.addCleanup(settings.clear_cache, PROP_A)
+		settings.save_settings(PROP_A, "finance", {"round_bill_total": 1})
+		self.gym.db_set({"capacity": 5, "price": 199})
+		taken = []
+		with patch("kamra.cashier.tills_required", return_value=True), \
+				patch("kamra.cashier.record_cashier_txn",
+				      side_effect=lambda *a, **k: taken.append(a[3])):
+			walk = recreation.check_in(self.gym.name, customer=self.customer("UT Rupiah"))
+		self.assertEqual(taken, [209])
+		self.assertEqual((walk["tax"], walk["rounding"]), (9.95, 0.05))
+		receipt = recreation.receipt(walk["name"])
+		self.assertEqual((receipt["tax"], receipt["rounding"], receipt["total"]), (9.95, 0.05, 209))
+
 	def test_pool_sessions_fill_to_capacity(self):
 		pool = frappe.get_doc({
 			"doctype": "Recreation Facility", "property": PROP_A,
