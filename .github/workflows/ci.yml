@@ -64,6 +64,8 @@ jobs:
         working-directory: frontend
       - name: Guest name editing
         run: python3 -m unittest kamra.tests.test_update_guest_name
+      - name: Closed holiday package override keeps payment terms
+        run: python3 -m unittest kamra.tests.test_package_override
       - run: npm run build
         working-directory: frontend
       - name: Verify production serve base

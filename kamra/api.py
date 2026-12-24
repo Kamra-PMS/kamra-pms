@@ -9477,7 +9477,9 @@ def get_quote(property: str, room_type: str, check_in_date: str,
               company: str | None = None,
               check_in_time: str | None = None,
               check_out_time: str | None = None,
-              night_prices=None, levy_exempt: int = 0):
+              night_prices=None, levy_exempt: int = 0,
+              agreed_rate: float | None = None,
+              override_package: int | bool = 0):
 	"""Price a stay. With a company and no rate plan, the company's
 	negotiated plan applies - the same plan create_booking stores.
 	check_in_time / check_out_time price an hourly or block day-use plan.
@@ -9496,6 +9498,25 @@ def get_quote(property: str, room_type: str, check_in_date: str,
 	room_type = resolve_room_type(property, room_type)
 	meal_plan = resolve_meal_plan(property, meal_plan)
 	rate_plan = resolve_rate_plan(property, rate_plan)
+	override_pkg_flag = (
+		override_package.strip().lower() in ("1", "true", "yes", "sim", "si")
+		if isinstance(override_package, str)
+		else bool(override_package)
+	)
+	agreed_val = None
+	if agreed_rate not in (None, ""):
+		try:
+			agreed_val = float(agreed_rate)
+		except (TypeError, ValueError):
+			frappe.throw(_("agreed_rate must be a valid positive number."))
+		if agreed_val < 0:
+			frappe.throw(_("agreed_rate cannot be negative."))
+	if (agreed_val is not None and agreed_val > 0) or override_pkg_flag:
+		if not _can_set_rate():
+			frappe.throw(
+				_("Only a Revenue Manager or Hotel Admin can override a closed holiday package or set an agreed nightly rate."),
+				frappe.PermissionError,
+			)
 	typed = _check_night_prices(
 		property, room_type, check_in_date, check_out_date, night_prices,
 		voucher_code=voucher_code, rate_plan=rate_plan, company=company)
@@ -9507,7 +9528,9 @@ def get_quote(property: str, room_type: str, check_in_date: str,
 	          check_in_time=check_in_time or None,
 	          check_out_time=check_out_time or None,
 	          night_prices=[{"date": d, "price": str(p)} for d, p in typed.items()],
-	          levy_exempt=bool(int(levy_exempt or 0)))
+	          levy_exempt=bool(int(levy_exempt or 0)),
+	          agreed_rate=agreed_val if (agreed_val and agreed_val > 0) else None,
+	          override_package=override_pkg_flag)
 	if isinstance(q, dict):
 		q["cancellation"] = cancellation_outlook(
 			property, room_type, check_in_date, check_out_date)
@@ -9953,7 +9976,10 @@ def create_booking(property: str, room_type: str, check_in_date: str,
                    ota_commission_pct: float | None = None,
                    marketing_consent: int = 0,
                    market_segment: str | None = None,
-                   night_prices=None):
+                   night_prices=None,
+                   agreed_rate: float | None = None,
+                   override_package: int | bool = 0,
+                   package_override_reason: str | None = None):
 	"""One-call booking: attach to an existing guest profile when given,
 	else reuse a profile whose phone and full name both match (a
 	blacklisted phone always resolves to its profile) / create one.
@@ -10182,6 +10208,40 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 		from kamra.group_blocks import group_rate
 		doc.agreed_rate = group_rate(doc.group_booking, doc.room_type)
 
+	override_pkg_flag = (
+		override_package.strip().lower() in ("1", "true", "yes", "sim", "si")
+		if isinstance(override_package, str)
+		else bool(override_package)
+	)
+	agreed_val = None
+	if agreed_rate not in (None, ""):
+		try:
+			agreed_val = float(agreed_rate)
+		except (TypeError, ValueError):
+			frappe.throw(_("agreed_rate must be a valid positive number."))
+		if agreed_val < 0:
+			frappe.throw(_("agreed_rate cannot be negative."))
+	if (agreed_val is not None and agreed_val > 0) or override_pkg_flag:
+		if not _can_set_rate():
+			frappe.throw(
+				_("Only a Revenue Manager or Hotel Admin can override a closed holiday package or set an agreed nightly rate."),
+				frappe.PermissionError,
+			)
+	if agreed_val and not override_pkg_flag:
+		# the rate is only taken as part of the logged package override
+		frappe.throw(_("agreed_rate is only accepted with override_package."))
+	package_override_reason = (package_override_reason or "").strip()
+	if override_pkg_flag and not package_override_reason:
+		frappe.throw(_("A reason is required to override a closed holiday package."))
+	if agreed_val is not None and agreed_val > 0 and not via and not doc.get("group_booking"):
+		if typed:
+			frappe.throw(_("agreed_rate cannot be combined with night_prices."))
+		doc.agreed_rate = agreed_val
+	if override_pkg_flag:
+		if flt(doc.get("agreed_rate")) <= 0 and not typed:
+			frappe.throw(_("Overriding a closed holiday package requires a positive nightly rate (agreed_rate or night_prices)."))
+		doc.package_override = 1
+
 	# Booking a party above the room's capacity is a decision someone makes
 	# by arrangement; the reason is what records who agreed it, and the
 	# reservation refuses without one.
@@ -10304,6 +10364,24 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 		_record_night_prices(doc, typed)
 
 	from kamra.savings import log_action
+	if override_pkg_flag:
+		reason_txt = package_override_reason
+		rate_summary = (
+			f"agreed nightly rate {float(doc.agreed_rate):,.2f}"
+			if flt(doc.get("agreed_rate")) > 0
+			else "custom nightly prices"
+		)
+		audit_note = f"Closed holiday package overridden ({rate_summary}). Reason: {reason_txt}"
+		doc.add_comment("Comment", audit_note)
+		log_action(
+			action_type="package_override",
+			reference_doctype="Reservation",
+			reference_name=doc.name,
+			property=property,
+			minutes_saved=0,
+			rationale=audit_note,
+			channel=channel or ("API" if source == "AI Agent" else "Desk"),
+		)
 	log_action(
 		action_type="create_reservation",
 		reference_doctype="Reservation",

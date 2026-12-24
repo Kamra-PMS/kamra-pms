@@ -7975,5 +7975,11 @@
   "Leave unchecked for every day": "Dejar sin marcar para todos los días",
   "Leave unchecked for every day. Add another restriction for other days": "Dejar sin marcar para todos los días. Agregue otra restricción para otros días",
   "Leave unchecked for every day. Lets a weekend floor sit above the midweek one": "Dejar sin marcar para todos los días. Permite fijar un mínimo más alto los fines de semana",
+  "Closed holiday package active: {name} ({nights} nights, {from} to {to}).": "Paquete cerrado activo: {name} ({nights} noches, del {from} al {to}).",
+  "Only a Revenue Manager or Hotel Admin can override a closed holiday package.": "Solo un Revenue Manager o Hotel Admin puede autorizar una excepción fuera de un paquete cerrado.",
+  "Override closed holiday package (manager exception)": "Autorizar reserva fuera del paquete cerrado (excepción de gerencia)",
+  "Agreed nightly rate": "Tarifa diaria acordada",
+  "Reason for package exception (required)": "Motivo de la excepción del paquete (obligatorio)",
+  "Enter a positive nightly rate and reason to override the package.": "Ingresá una tarifa diaria mayor a cero y un motivo para autorizar la excepción.",
   "Optional override for this season. Blank or 0 = use room type price": "Anulación opcional para esta temporada. En blanco o 0 = usar precio del tipo de habitación"
 }

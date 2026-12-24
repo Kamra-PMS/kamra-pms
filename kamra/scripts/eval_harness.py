@@ -14678,6 +14678,39 @@ def t_mcp_holiday_packages():
 
 		_refused(call_tool, upd_spec, {"package": pkg_name}, P)
 		_refused(call_tool, upd_spec, {"package": pkg_name, "price_2_pax": -5}, P)
+
+		# Manager override for a shorter stay inside a closed holiday package
+		from kamra import api as kamra_api
+		short_q = kamra_api.get_quote(P, RT, "2036-12-30", "2037-01-01", adults=2)
+		assert short_q.get("holiday_package_rule") and short_q["holiday_package_rule"]["requires_override"], short_q
+		_refused(kamra_api.create_booking, P, RT, "2036-12-30", "2037-01-01", "Eval Short Blocked", adults=2)
+		_refused(kamra_api.create_booking, P, RT, "2036-12-30", "2037-01-01", "Eval Short No Rate", adults=2, override_package=1)
+		_refused(kamra_api.create_booking, P, RT, "2036-12-30", "2037-01-01", "Eval Short No Reason",
+		         adults=2, agreed_rate=300, override_package=1, contains="reason")
+		_refused(kamra_api.create_booking, P, RT, "2036-12-30", "2037-01-01", "Eval Short Rate Only",
+		         adults=2, agreed_rate=300)
+		with _as_user("frontdesk@kamra.local"):
+			_refused(kamra_api.create_booking, P, RT, "2036-12-30", "2037-01-01", "Eval Short Front Desk",
+			         adults=2, agreed_rate=300, override_package=1, package_override_reason="x",
+			         exc=frappe.PermissionError)
+		ov_res = kamra_api.create_booking(
+			P, RT, "2036-12-30", "2037-01-01", "Eval Short Manager Override",
+			adults=2, agreed_rate=300, override_package=1,
+			package_override_reason="Last-minute cancellation slot",
+		)
+		ov_name = ov_res.get("reservation")
+		try:
+			assert ov_name and float(ov_res.get("amount_after_tax") or 0) > 0, ov_res
+			ov_doc = frappe.get_doc("Reservation", ov_name)
+			assert float(ov_doc.agreed_rate or 0) == 300.0
+			assert ov_doc.package_override
+			# the exception is stored: a later save (check-in, room move) still passes
+			ov_doc.add_comment("Comment", "eval re-save")
+			ov_doc.save(ignore_permissions=True)
+			assert frappe.db.exists("Agent Action Log", {"action_type": "package_override", "reference_name": ov_name})
+		finally:
+			if ov_name and frappe.db.exists("Reservation", ov_name):
+				frappe.delete_doc("Reservation", ov_name, force=True, ignore_permissions=True)
 	finally:
 		for name in created_names:
 			if name and frappe.db.exists("Holiday Package", name):
