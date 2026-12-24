@@ -1,5 +1,5 @@
 import { cardArgs } from "./cardNetwork"
-import { isCash } from "./splitPayment"
+import { isCash } from "./cardNetwork"
 
 export type GroupPayment = {
   amount: string

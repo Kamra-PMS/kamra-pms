@@ -7,6 +7,8 @@ from html import escape
 import frappe
 from frappe.utils import get_url, strip_html
 
+from kamra.csrf import session_csrf_token
+
 # The SPA owns its own routing; never cache the boot shell.
 no_cache = 1
 
@@ -44,7 +46,7 @@ def get_context(context):
 	# (guest calls are exempt); a staff session that opens one fetches it on
 	# its first refused POST (api.ts refreshCsrfToken).
 	if not booking:
-		boot = f'window.csrf_token = "{frappe.sessions.get_csrf_token()}"; ' + boot
+		boot = f'window.csrf_token = "{session_csrf_token()}"; ' + boot
 	elif frappe.session.user != "Guest":
 		# a signed-in session never loads the hotel's trackers (lib/tracking.ts):
 		# they could read this origin's API as that user, and staff testing the

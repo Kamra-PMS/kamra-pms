@@ -192,9 +192,16 @@ def _canon(value):
 	return value
 
 
+# a price is sent on its own; the restrictions of a day go all together
+_PRICE_FIELDS = ("rate", "rates", "availability")
+
+
 def diff_cells(cells: dict, sent: dict) -> dict:
 	"""Only the fields whose value differs from `sent` (same shape); a day
-	with no change does not appear, nor an id with no changed day."""
+	with no change does not appear, nor an id with no changed day. One changed
+	restriction of a day (min / max stay, CTA, CTD, stop-sell...) goes alone
+	(Channex certification cases 5 and 6); when several changed, all of that
+	day's restrictions go together (case 7)."""
 	out: dict[str, dict[str, dict]] = {}
 	for ext_id, days in cells.items():
 		known = sent.get(ext_id) or {}
@@ -202,6 +209,8 @@ def diff_cells(cells: dict, sent: dict) -> dict:
 			before = known.get(d) or {}
 			changed = {f: v for f, v in values.items()
 			           if f not in before or _canon(before[f]) != _canon(v)}
+			if sum(f not in _PRICE_FIELDS for f in changed) > 1:
+				changed.update({f: v for f, v in values.items() if f not in _PRICE_FIELDS})
 			if changed:
 				out.setdefault(ext_id, {})[d] = changed
 	return out

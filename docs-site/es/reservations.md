@@ -161,6 +161,8 @@ Para reservar una habitación libre, pulse una celda vacía de hoy o de una fech
 la reserva se mantiene en esa habitación (muestra **Habitación** y el número). Si
 cambia el tipo de habitación, Kamra elige la habitación por usted.
 
+![El menú de una celda vacía del calendario de ocupación para la habitación 204: Nueva reserva y Bloquear habitación](/img/reservations/tape-cell-menu.png)
+
 ![El calendario de ocupación de dos semanas: habitaciones agrupadas por tipo, barras de huéspedes y la fila de posición con las habitaciones vendidas cada día](/img/reservations/tape-chart.png)
 
 1. Pulse (o toque) la barra de un huésped. Se abre un panel con la habitación, las fechas
@@ -191,6 +193,8 @@ Con un ratón también puede arrastrar:
 Arrastrar no funciona en pantallas táctiles. En una tableta, toque la barra y use los
 botones. Kamra comprueba cada cambio en el servidor: se rechaza una habitación ocupada,
 o un cambio de fechas que se solapa con otra reserva.
+
+![La ventana Cambiar de habitación tras soltar en una habitación reservada: la habitación 201 está reservada en estas fechas, y Libres en su lugar muestra 204, 205 y habitaciones de otros tipos](/img/reservations/free-rooms.png)
 
 ![El panel que se abre desde una barra del calendario de ocupación: la habitación y las fechas de la estancia, los botones Cambiar de habitación, Cambiar fechas y Registrar salida, y las horas de llegada y salida](/img/reservations/tape-bar.png)
 
@@ -252,6 +256,8 @@ folio; consulte [Facturación](/es/billing).
 6. Pulse **Confirmar cancelación**.
 
 ![Cancelar una reserva el día de llegada: dentro del plazo de 1 día, así que se cobrará la primera noche (₹2,800), con el motivo, la nota y la opción de eximir el cargo](/img/reservations/cancel-preview.png)
+
+![Cancelar una reserva tres días antes de la llegada: la línea de cancelación gratuita, el motivo y la nota, y las opciones Cobrar según la política, Cobrar una noche y No cobrar nada](/img/reservations/cancel-fee-choice.png)
 
 Kamra da un número de cancelación (CXL-…) y carga cualquier cargo al folio.
 Pulse **Imprima o comparta la carta de confirmación** para obtener una carta que enviar al

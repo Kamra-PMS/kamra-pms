@@ -392,3 +392,85 @@ class HolidayPackageTestCase(AuditTestCase):
 			api.update_holiday_package(PROP_A, package=pkg_b.name, price_2_pax=999)
 		pkg_b.reload()
 		self.assertEqual(float(pkg_b.price_2_pax), 1850.0)
+
+	def test_mcp_create_holiday_package_and_duplicate_guard(self):
+		"""create_holiday_package persists a package, guards duplicate names, and rejects exact duplicates."""
+		from kamra import api, assistant
+		from kamra.mcp_tools import BY_NAME
+
+		self.assertIn("create_holiday_package", BY_NAME)
+		self.assertIn("create_holiday_package", assistant.EXTRA_TOOLS)
+		self.assertIn("create_holiday_package", assistant.CONFIRM_TOOLS)
+		self.assertTrue(BY_NAME["create_holiday_package"].mutating)
+
+		sd = add_days(TODAY, 60)
+		ed = add_days(TODAY, 62)
+		res = api.create_holiday_package(
+			PROP_A,
+			package_name="Semana Santa",
+			start_date=sd,
+			end_date=ed,
+			price_2_pax=1200,
+			price_3_pax=1500,
+			price_4_pax=1800,
+			inclusions="Breakfast included",
+			reason="Created via MCP tool",
+		)
+		self.assertTrue(res["created"])
+		self.assertEqual(res["package_name"], "Semana Santa")
+		self.assertEqual(res["details"]["package_nights"], 3)
+		self.assertEqual(res["details"]["price_2_pax"], 1200.0)
+		self.assertEqual(res["details"]["price_3_pax"], 1500.0)
+		self.assertEqual(res["details"]["price_4_pax"], 1800.0)
+
+		listed = api.list_holiday_packages(PROP_A)
+		self.assertTrue(any(p["name"] == res["package"] for p in listed["packages"]))
+
+		# Same name with different dates returns conflict unless allow_duplicate_name=True
+		sd2 = add_days(ed, 10)
+		ed2 = add_days(ed, 12)
+		conflict = api.create_holiday_package(
+			PROP_A,
+			package_name="Semana Santa",
+			start_date=sd2,
+			end_date=ed2,
+			price_2_pax=1400,
+		)
+		self.assertFalse(conflict["created"])
+		self.assertTrue(conflict["conflict"])
+		self.assertEqual(conflict["conflict_type"], "duplicate_package_name")
+		self.assertTrue(any(p["name"] == res["package"] for p in conflict["existing_packages"]))
+
+		# Explicit confirmation creates a distinct second package
+		res2 = api.create_holiday_package(
+			PROP_A,
+			package_name="Semana Santa",
+			start_date=sd2,
+			end_date=ed2,
+			price_2_pax=1400,
+			allow_duplicate_name=True,
+		)
+		self.assertTrue(res2["created"])
+		self.assertNotEqual(res2["package"], res["package"])
+
+		# Exact duplicate (same name + room_type + start_date + end_date) still throws
+		with self.assertRaises(frappe.ValidationError):
+			api.create_holiday_package(
+				PROP_A,
+				package_name="Semana Santa",
+				start_date=sd,
+				end_date=ed,
+				price_2_pax=1200,
+				allow_duplicate_name=True,
+			)
+
+		# Negative optional rate is refused
+		with self.assertRaises(frappe.ValidationError):
+			api.create_holiday_package(
+				PROP_A,
+				package_name="Invalid Negative",
+				start_date=add_days(ed2, 5),
+				end_date=add_days(ed2, 7),
+				price_2_pax=1000,
+				price_3_pax=-50,
+			)

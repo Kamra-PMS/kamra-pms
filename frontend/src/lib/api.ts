@@ -797,6 +797,14 @@ export const promoteWaitlist = (reservation: string) =>
     { reservation },
   )
 
+export const changeWaitlistRoomType = (
+  reservation: string, room_type: string, keep_rate: boolean,
+) =>
+  call<{ ok: boolean; room_type: string; amount_after_tax?: number }>(
+    "kamra.api.change_waitlist_room_type",
+    { reservation, room_type, keep_rate: keep_rate ? 1 : 0 },
+  )
+
 // --- Banquets: the function business, enquiry → event order → bill ---
 
 export type FunctionStatus =

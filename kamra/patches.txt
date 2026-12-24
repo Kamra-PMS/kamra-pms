@@ -46,3 +46,5 @@ kamra.patches.v48.recreation_booking_statuses
 kamra.patches.v48.housekeeping_custom_perms_without_bookings
 kamra.patches.v48.remap_foreign_recipe_ingredients
 kamra.patches.v48.money_writes_out_of_custom_docperms
+kamra.patches.v48.encrypt_push_auth_secrets
+kamra.patches.v48.expand_saved_day_ranges

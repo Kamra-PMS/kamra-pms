@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **694 endpoints**, generated from the source
+the UI and the AI use. **697 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -130,6 +130,39 @@ List Holiday Packages configured for a property (rates by occupancy, dates, nigh
 | --- | --- | --- |
 | `property` | yes |  |
 | `include_disabled` | no | `False` |
+
+### `kamra.api.create_holiday_package`
+
+**POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
+
+Create a new Holiday Package for a property (e.g. Semana Santa, Carnaval, Reveillon).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `package_name` | yes |  |
+| `start_date` | yes |  |
+| `end_date` | yes |  |
+| `price_2_pax` | yes |  |
+| `package_nights` | no | `None` |
+| `room_type` | no | `None` |
+| `price_1_pax` | no | `None` |
+| `price_3_pax` | no | `None` |
+| `price_4_pax` | no | `None` |
+| `price_5_pax` | no | `None` |
+| `extra_adult_price` | no | `None` |
+| `child_price` | no | `None` |
+| `extra_night_percent` | no | `None` |
+| `extra_night_price` | no | `None` |
+| `ota_strategy` | no | `None` |
+| `ota_daily_rate` | no | `None` |
+| `advance_percent` | no | `None` |
+| `non_refundable` | no | `None` |
+| `inclusions` | no | `None` |
+| `priority` | no | `None` |
+| `disabled` | no | `None` |
+| `allow_duplicate_name` | no | `False` |
+| `reason` | no | `''` |
 
 ### `kamra.api.update_holiday_package`
 
@@ -1434,6 +1467,28 @@ booking and logged.
 | `reason` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
 
+### `kamra.api.update_guest_name`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Correct or update a guest's name in place on an existing profile.
+
+Unlike ``change_booking_guest`` (which transfers a booking to a different
+person before check-in), this edits the same Guest record without creating
+a duplicate profile, wiping pre-check-in links/ID scans/companions, or
+requiring check-in not to have happened. Open linked reservations, open
+un-invoiced folios and other active records caching ``guest_name`` are
+synced within the reservation's property (or the caller's accessible
+properties on the guest-only path); closed or invoiced folios and past
+stays are left untouched.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `guest_name` | yes |  |
+| `reservation` | no | `None` |
+| `guest` | no | `None` |
+| `reason` | no | `None` |
+
 ### `kamra.api.change_booking_source`
 
 **POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
@@ -2580,6 +2635,22 @@ dates. Assigns the first free room; the overlap guard validates it.
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+
+### `kamra.api.change_waitlist_room_type`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Move a waitlisted stay to another room type (an upgrade, or a type that
+has rooms) before it is promoted. keep_rate=1 holds the rates it was
+booked at, such as an OTA's contracted price; keep_rate=0 prices it
+again for the new type. Only a Waitlist stay: a confirmed one moves
+through Move room, which checks the price with the desk first. (#974)
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `room_type` | yes |  |
+| `keep_rate` | no | `1` |
 
 ### `kamra.api.waitlist_ready`
 
@@ -4036,7 +4107,8 @@ Only items that matter for the modules this property runs.
 
 Every room type's rate for each of the next `days` dates, with what
 moved it. A room type's own days are read with the same functions the
-quote uses; nothing here sets a price.
+quote uses; nothing here sets a price. `rate_plan`: the own nightly
+prices of that plan (one listed in `own_price_plans`) instead.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4045,6 +4117,7 @@ quote uses; nothing here sets a price.
 | `days` | no | `14` |
 | `adults` | no | `2` |
 | `children` | no | `0` |
+| `rate_plan` | no | `None` |
 
 ### `kamra.rates.rate_options`
 
@@ -4077,7 +4150,9 @@ Percent season, taken from its BAR. At most 400 nights, from the business
 date up to 500 days ahead, inside the Rate Guardrails (and, for a price, the
 hurdle minimum). Every night is checked before any is written. `applies`
 says whether that season is the one pricing the night: a hotel season of the
-same room type with a higher priority still wins.
+same room type with a higher priority still wins. `rate_plan`: a plan
+that keeps its own nightly prices; the price is that plan's, not the room
+type's.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4085,19 +4160,21 @@ same room type with a higher priority still wins.
 | `nights` | yes |  |
 | `price` | no | `None` |
 | `percent` | no | `None` |
+| `rate_plan` | no | `None` |
 
 ### `kamra.rates.clear_night_prices`
 
 **POST** · permission: `Rate Plan: set_rates` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`, `Kamra Agent`
 
 Take nights back to what the room type's price and the hotel's own
-seasons say: removes the Seasons set_night_prices made, and only those.
-`cleared` counts the nights.
+seasons say: removes the Seasons set_night_prices made, and only those
+(of `rate_plan`'s own prices when given). `cleared` counts the nights.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |
 | `nights` | yes |  |
+| `rate_plan` | no | `None` |
 
 ### `kamra.rates.bulk_update`
 
@@ -6178,7 +6255,10 @@ A member's or an in-house guest's pass: the code and its QR (data URI).
 **GET/POST** · roles: `Finance`
 
 A walk-in's or a membership's receipt: the record's number is the
-receipt number. An operational receipt, not a tax invoice.
+receipt number. An operational receipt, not a tax invoice. `amount` is
+the price, `tax` what a walk-in paid on top of it (the tax on services,
+and the levy where extras carry one), `rounding` the bill's rounding line,
+`total` what was taken.
 
 | Param | Required | Default |
 | --- | --- | --- |

@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react"
 import { useSearchParams } from "react-router-dom"
-import { Columns3, Download, Plus, Search, Trash2 } from "lucide-react"
+import { Columns3, Download, Plus, Search, Trash2, Check } from "lucide-react"
 import { Sheet } from "./ui/sheet"
 import { call, getCurrentProperty } from "../lib/api"
 import {
@@ -32,6 +32,14 @@ import { fmtAmount } from "../lib/money"
 import { fmtUnitCost } from "../lib/stockCost"
 import { formPayload, isLocked } from "../lib/formPayload"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
+import {
+  WEEKDAYS,
+  formatWeekdays,
+  parseWeekdays,
+  serializeWeekdays,
+  weekdayLabel,
+  type WeekdayCode,
+} from "../lib/weekdays"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
 
@@ -118,6 +126,7 @@ export interface FieldSpec {
     | "password"
     | "image"
     | "tags"
+    | "weekdays"
     | "text" // several lines, e.g. one checklist step per line
     // the dish's choice groups (milk, ice, extras) as ticks; the rows live in the `modifier_groups` child table
     | "choice_groups"
@@ -158,7 +167,7 @@ export interface ScreenConfig {
     /** Map a Check field (0/1) to Active / Disabled badges. */
     statusCheck?: boolean
     /** A cost per unit: keeps the decimals a small unit needs. */
-    format?: "unitCost"
+    format?: "unitCost" | "weekdays"
   }[]
   form: FieldSpec[]
   propertyScoped?: boolean
@@ -225,6 +234,53 @@ function TagsInput(props: {
 }
 
 /** A select whose options come from a doctype; allowNew adds a typed value. */
+function WeekdaysInput(props: {
+  value: unknown
+  onChange: (v: string) => void
+  lang: string
+  t: (s: string) => string
+}) {
+  const selected = parseWeekdays(props.value)
+  const toggle = (code: WeekdayCode) => {
+    const next = selected.includes(code)
+      ? selected.filter((c) => c !== code)
+      : [...selected, code]
+    props.onChange(serializeWeekdays(next))
+  }
+  return (
+    <div className="space-y-1.5">
+      <div className="flex flex-wrap gap-1.5">
+        {WEEKDAYS.map((code) => {
+          const active = selected.includes(code)
+          return (
+            <label
+              key={code}
+              title={weekdayLabel(code, props.lang, "long")}
+              className={`inline-flex cursor-pointer select-none items-center gap-1 rounded-lg border px-2.5 py-1 text-xs transition ${
+                active
+                  ? "border-brand-600 bg-brand-50 font-semibold text-brand-700"
+                  : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300"
+              }`}
+            >
+              <input
+                type="checkbox"
+                className="sr-only"
+                checked={active}
+                onChange={() => toggle(code)}
+              />
+              {active && <Check className="size-3 shrink-0" aria-hidden />}
+              <span>{weekdayLabel(code, props.lang, "short")}</span>
+            </label>
+          )
+        })}
+      </div>
+      {selected.length === 0 && (
+        <p className="text-[11px] text-zinc-400">{props.t("Every day")}</p>
+      )}
+    </div>
+  )
+}
+
 function SourceSelect(props: {
   spec: FieldSpec
   value: unknown
@@ -281,11 +337,33 @@ function SourceSelect(props: {
 }
 const NEW = "__new__"
 
+/** A link's record ID is not always readable (a Room Type is "PROPERTY-CODE"):
+ * what its dropdown and table cells show instead. ponytail: Room Type only;
+ * add a doctype here when another one's ID is a code. */
+const LINK_LABELS: Record<string, { fields: string[]; label: (x: Row) => string }> = {
+  "Room Type": {
+    fields: ["property", "room_type_name", "room_type_code"],
+    label: (x) => (x.room_type_name ? `${x.room_type_name} (${x.room_type_code})` : String(x.name)),
+  },
+}
+
+/** The options of a link, labelled; the property is named only when the list
+ * holds records of more than one. */
+function linkOpts(doctype: string, rows: Row[]): Opt[] {
+  const l = LINK_LABELS[doctype]
+  if (!l) return rows.map((x) => ({ value: String(x.name), label: String(x.name) }))
+  const many = new Set(rows.map((x) => x.property)).size > 1
+  return rows.map((x) => ({
+    value: String(x.name),
+    label: (many && x.property ? `${x.property} - ` : "") + l.label(x),
+  }))
+}
+
 function FieldInput(props: {
   spec: FieldSpec
   value: unknown
   onChange: (v: unknown) => void
-  linkOptions: Record<string, string[]>
+  linkOptions: Record<string, Opt[]>
   masterOptions: Partial<Record<MenuMasterKey, string[]>>
   /** Translate display labels; API values stay English. */
   t: (s: string) => string
@@ -295,7 +373,7 @@ function FieldInput(props: {
   draft?: Record<string, unknown>
   recordName?: string
 }) {
-  useUILanguage()
+  const lang = useUILanguage()
   const { spec, value, onChange, t, canBackdate } = props
   const masterOpts =
     (spec.optionsFrom && props.masterOptions[spec.optionsFrom]) ||
@@ -313,6 +391,15 @@ function FieldInput(props: {
           value={value}
           onChange={(v) => onChange(v)}
           options={masterOpts}
+          t={t}
+        />
+      )
+    case "weekdays":
+      return (
+        <WeekdaysInput
+          value={value}
+          onChange={(v) => onChange(v)}
+          lang={lang}
           t={t}
         />
       )
@@ -344,8 +431,8 @@ function FieldInput(props: {
         >
           <option value="">-</option>
           {(props.linkOptions[spec.linkDoctype ?? ""] ?? []).map((o) => (
-            <option key={o} value={o}>
-              {o}
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </select>
@@ -508,7 +595,7 @@ export function ResourceScreen({
   const [loaded, setLoaded] = useState<Record<string, unknown> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [linkOptions, setLinkOptions] = useState<Record<string, string[]>>({})
+  const [linkOptions, setLinkOptions] = useState<Record<string, Opt[]>>({})
   const [masterOptions, setMasterOptions] = useState<
     Partial<Record<MenuMasterKey, string[]>>
   >({})
@@ -534,6 +621,12 @@ export function ResourceScreen({
     })
   }
   const visibleCols = config.columns.filter((c) => !hiddenCols.has(c.field))
+  // a column showing a link field reads like its dropdown; a value not in the
+  // loaded options (another property's) stays as stored
+  const linkLabel = (field: string, v: unknown): string | undefined => {
+    const dt = config.form.find((f) => f.field === field && f.type === "link")?.linkDoctype
+    return dt && v ? linkOptions[dt]?.find((o) => o.value === v)?.label : undefined
+  }
   const [debounced, setDebounced] = useState("")
   // a link from another screen (a Today tile) can open the list filtered:
   // ?status=Cancelled&from=&to= (the date filter), ?on=<field>:<date> (one
@@ -662,7 +755,7 @@ export function ResourceScreen({
     const links = config.form.filter((f) => f.type === "link" && f.linkDoctype)
     links.forEach((f) => {
       listResource(f.linkDoctype!, {
-        fields: ["name"],
+        fields: ["name", ...(LINK_LABELS[f.linkDoctype!]?.fields ?? [])],
         filters: f.linkPropertyScoped
           ? [["property", "=", getCurrentProperty()]]
           : undefined,
@@ -671,7 +764,7 @@ export function ResourceScreen({
       }).then((r) =>
         setLinkOptions((prev) => ({
           ...prev,
-          [f.linkDoctype!]: r.map((x) => x.name),
+          [f.linkDoctype!]: linkOpts(f.linkDoctype!, r),
         })),
       )
     })
@@ -949,8 +1042,10 @@ export function ResourceScreen({
                         </Badge>
                       ) : c.format === "unitCost" && typeof row[c.field] === "number" ? (
                         fmtUnitCost(row[c.field])
+                      ) : c.format === "weekdays" ? (
+                        formatWeekdays(row[c.field], lang, t("Every day"))
                       ) : (
-                        cellValue(row[c.field], t)
+                        linkLabel(c.field, row[c.field]) ?? cellValue(row[c.field], t)
                       )}
                     </td>
                   ))}
