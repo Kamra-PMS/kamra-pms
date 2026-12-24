@@ -8734,7 +8734,7 @@ def t316():
 	assert services_tax_rate(pack_for_country("India"), P) == 18.0
 	for country in ("India", "Saudi Arabia", "United Arab Emirates", "Malaysia",
 	                "Thailand", "Indonesia", "Brazil", "Nicaragua", "Germany",
-	                "Philippines"):
+	                "Philippines", "Laos"):
 		# no property: the pack's statutory default (P is an Indian hotel
 		# whose 5% room types would otherwise steer the VAT packs)
 		pack = pack_for_country(country)
@@ -11850,6 +11850,53 @@ def t_nicaragua_pack():
 		frappe.db.rollback(save_point=sp)
 		frappe.clear_document_cache("Property", "EVAL Nicaragua Hotel")
 
+
+
+@check("Laos pack: VAT 10%, kip, TIN and Region list entry")
+def t_laos_pack():
+	from kamra.api import _apply_country_defaults
+	from kamra.localization import pack_for, supported_countries
+	from kamra.pricing import quote
+
+	sp = "laos_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Laos Hotel", "country": "Lao Peoples Democratic Republic",
+		          "city": "Vientiane", "rates_include_tax": 0, "room_levy_percent": 0}
+		_apply_country_defaults(values)
+		assert values["currency"] == "LAK", values
+		assert values["timezone"] == "Asia/Vientiane", values
+		assert values["gst_rate_low"] == 10, values
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 500000, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		pack = pack_for(prop.name)
+		assert pack.__name__ == "kamra.localization.laos", pack.__name__
+		assert "Lao Peoples Democratic Republic" in {row["country"] for row in supported_countries()}
+		q = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == 10, q
+		assert round(q["tax_amount"], 2) == 50000, q
+		assert round(q["amount_after_tax"], 2) == 550000, q
+		assert q["room_levy"] == 0, q
+		assert pack.fnb_tax_rate(prop.name) == pack.services_tax_rate(prop.name) == 10
+		loc = pack.locale(prop)
+		assert (loc["currency"], loc["currency_symbol"]) == ("LAK", "₭"), loc
+		ctx = pack.invoice_context(prop)
+		assert (ctx["tax_label"], ctx["tax_id_label"]) == ("VAT", "TIN"), ctx
+
+		# tax-inclusive rates: VAT is 10/110 of the gross
+		frappe.db.set_value("Property", prop.name, "rates_include_tax", 1)
+		frappe.clear_document_cache("Property", prop.name)
+		gross = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert round(gross["amount_after_tax"], 2) == 500000, gross
+		assert round(gross["tax_amount"], 2) == 45454.55, gross
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Laos Hotel")
 
 @check("Singapore pack: 10% service charge then 9% GST on both, Tax Invoice, posted and invoiced")
 def t_singapore_pack():
@@ -15045,7 +15092,7 @@ def execute():
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
-		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack,
+		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_laos_pack,
 		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill, t_house_account_535, t_loyalty_redeem_535,
 		           t_singapore_pack, t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
