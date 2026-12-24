@@ -544,6 +544,16 @@ class UpdateGuestNameTests(unittest.TestCase):
 		self.assertEqual(frozen_inv["name"], "Ana Silv")
 		self.assertEqual(open_inv["name"], "John Smith")
 
+	def test_a_saved_bill_keeps_its_stored_guest_name(self):
+		# Frappe fetches guest.full_name again on every save unless the field is
+		# fetch_if_empty: re-saving a closed bill would print the new name
+		import json
+		meta = json.loads((pathlib.Path(__file__).resolve().parents[1]
+		                   / "kamra/doctype/folio/folio.json").read_text())
+		field = next(f for f in meta["fields"] if f["fieldname"] == "guest_name")
+		self.assertEqual(field.get("fetch_from"), "guest.full_name")
+		self.assertTrue(field.get("fetch_if_empty"))
+
 	def test_multi_property_scoping_reservation_path(self):
 		self._seed_property_b()
 		out = self.env.update_guest_name("Ana Updated", reservation="RES-001")

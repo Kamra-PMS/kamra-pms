@@ -56,6 +56,8 @@ jobs:
         working-directory: frontend
       - name: UI language fallback rules
         run: python3 -m unittest kamra.tests.test_ui_language_logic
+      - name: Guest name editing
+        run: python3 -m unittest kamra.tests.test_update_guest_name
       - run: npm run build
         working-directory: frontend
       - name: Verify production serve base
