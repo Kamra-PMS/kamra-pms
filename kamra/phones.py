@@ -272,6 +272,8 @@ def settle_call(property: str, phone_call: str, action: str, note: str = "") -> 
 	the stay's open bill, or to an extra bill on the stay when the guest has
 	left - or waive it. Either way with the decision's reason."""
 	_same_property(CALL, phone_call, property)
+	# one settle at a time: a second click waits here, then finds it posted
+	frappe.db.get_value(CALL, phone_call, "name", for_update=True)
 	call = frappe.get_doc(CALL, phone_call)
 	if call.status not in ("Waiting", "Failed"):
 		frappe.throw(_("This call is {0}; only a waiting or failed call can be settled.").format(_(call.status)))
