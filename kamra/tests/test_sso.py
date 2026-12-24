@@ -358,6 +358,19 @@ class SsoTestCase(IntegrationTestCase):
 		self._come_back("work_account", state, cookie, who)
 		frappe.local.login_manager.login_as.assert_called_once_with(EMAIL)
 
+	def test_an_it_account_is_not_signed_in_with_a_microsoft_work_account(self):
+		# the tenant's own admins set the address, so it can't stand in for IT's two-step
+		it = "sso-it@example.com"
+		if not frappe.db.exists("User", it):
+			frappe.get_doc({"doctype": "User", "email": it, "first_name": "Sso IT",
+			                "send_welcome_email": 0,
+			                "roles": [{"role": "System Manager"}]}).insert(ignore_permissions=True)
+		mine = "11111111-2222-3333-4444-555555555555"
+		self._microsoft(mine)
+		state, cookie = self._click("work_account")
+		self._come_back("work_account", state, cookie, {"email": it, "sub": "s-it", "tid": mine})
+		self._refused()
+
 	# --- the attempt belongs to the browser that started it ---------------------
 
 	def test_start_gives_the_browser_a_cookie_for_this_attempt_only(self):

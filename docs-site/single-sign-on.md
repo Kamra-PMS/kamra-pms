@@ -94,7 +94,7 @@ addresses say `common`, `organizations` or `consumers` instead: those let
 people from any company, or with a personal account, sign in. Each sign-in
 must also come from your tenant.
 
-Each person needs an email address on their Microsoft account.
+Each person needs an email address on their Microsoft account. IT accounts (System Manager) can't sign in with a Microsoft work account, because anyone who manages users in your Microsoft tenant can change an address there. They keep signing in with their password and two-step check.
 
 ### Keycloak
 

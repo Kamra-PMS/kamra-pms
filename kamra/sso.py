@@ -169,6 +169,9 @@ def _confirmed(info: dict) -> bool:
 	return bool(says) and all(v is True for v in says)
 
 
+IT_ROLES = {"System Manager", "Administrator"}
+
+
 def _check_person(row, info: dict) -> None:
 	email = (oauth.get_email(info) or "").strip().lower()
 	tenant = _tenant(row)
@@ -182,6 +185,11 @@ def _check_person(row, info: dict) -> None:
 		raise Refused(_("This account does not belong to the organization this Kamra site is set up for."))
 	if not (email and frappe.db.exists("User", email)):
 		raise Refused(_("No Kamra account matches this email address. Ask your administrator to add you."))
+	# a Microsoft address is whatever the tenant's own admins typed in, so it
+	# can't be the only thing standing in front of an IT account
+	if tenant is not None and IT_ROLES & set(frappe.get_roles(email)):
+		raise Refused(_("IT accounts sign in with their password and two-step check, "
+		                "not with a Microsoft work account."))
 
 
 def _keep_to_kamra(state: str) -> None:
