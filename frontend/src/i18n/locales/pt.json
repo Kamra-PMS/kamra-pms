@@ -1983,6 +1983,7 @@
   "Edit": "Editar",
   "Edit {v0}": "Editar {v0}",
   "Edit menu package": "Editar pacote de menu",
+  "Edit name": "Editar nome",
   "Edit report": "Editar relatório",
   "Edit service": "Editar serviço",
   "Edit targets": "Editar alvos",
@@ -7978,5 +7979,6 @@
   "Password sign-in is turned off on this site.": "A entrada com senha está desativada neste site.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "A entrada com senha está desativada e não há outra forma de entrar configurada. Fale com o seu administrador.",
   "Other ways to sign in": "Outras formas de entrar",
-  "Two-step verification is done by your provider, not by Kamra.": "A verificação em duas etapas é feita pelo seu provedor, não pelo Kamra."
+  "Two-step verification is done by your provider, not by Kamra.": "A verificação em duas etapas é feita pelo seu provedor, não pelo Kamra.",
+  "Optional override for this season. Blank or 0 = use room type price": "Substituição opcional para esta temporada. Em branco ou 0 = usar o preço do tipo de quarto"
 }

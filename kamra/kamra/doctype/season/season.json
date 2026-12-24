@@ -17,6 +17,8 @@
   "column_break_a",
   "adjustment_type",
   "adjustment_value",
+  "extra_adult_price",
+  "child_price",
   "priority",
   "minimum_nights",
   "non_refundable",
@@ -92,6 +94,18 @@
    "label": "Adjustment Value"
   },
   {
+   "description": "Override extra adult nightly price for this season. Blank or 0 = use room type price.",
+   "fieldname": "extra_adult_price",
+   "fieldtype": "Currency",
+   "label": "Extra Adult / Night"
+  },
+  {
+   "description": "Override extra child nightly price for this season. Blank or 0 = use room type price.",
+   "fieldname": "child_price",
+   "fieldtype": "Currency",
+   "label": "Extra Child / Night"
+  },
+  {
    "default": "0",
    "description": "Higher wins when seasons overlap",
    "fieldname": "priority",
@@ -153,7 +167,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-18 12:00:00.000000",
+ "modified": "2026-12-19 16:30:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Season",

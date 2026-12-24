@@ -28,6 +28,13 @@ from frappe import _
 from frappe.utils import flt, getdate, nowdate
 
 EPS = 0.009
+
+
+def _settled_within(property: str) -> float:
+	"""How much may be left on a bill that counts as settled."""
+	from kamra.ledger import calc_digits, settle_tolerance
+	tol = settle_tolerance(property)
+	return tol if calc_digits(property) > 2 else max(EPS, tol)
 OPEN_POS_STATUSES = ("Placed", "Confirmed", "Preparing")
 OPEN_LAUNDRY_STATUSES = ("Requested", "Collected", "In Process", "Ready")
 
@@ -52,7 +59,8 @@ def settlement_position(reservation: str, for_update: bool = False) -> dict:
 
 	for_update      passed on to group_bill_position (check_out only)
 	"""
-	from kamra.ledger import company_payer_of, home_digits, settle_tolerance
+	from kamra.ledger import (
+		company_payer_of, home_digits, payable_balance, round_to, settle_tolerance)
 
 	# never fewer than 2: a bill not rounded to a whole unit (round_bill_total off)
 	# keeps its fraction in a no-decimal currency, and check-out must ask for it
@@ -71,8 +79,9 @@ def settlement_position(reservation: str, for_update: bool = False) -> dict:
 			# a main room's group bill stays open past its own departure and
 			# is settled with the group (settle_group_bill), not this stay
 			continue
-		balance = round(flt(f.balance), digits)
-		eps = max(EPS, settle_tolerance(f.property))
+		# half up, as the city ledger transfer bills it (round() takes 11.5115 down)
+		balance = round_to(payable_balance(f.property, f.balance), digits)
+		eps = _settled_within(f.property)
 		payer = company_payer_of(f) if balance > eps else None
 		if payer:
 			to_city_ledger.append((f.name, payer, balance))
@@ -84,7 +93,7 @@ def settlement_position(reservation: str, for_update: bool = False) -> dict:
 	group = group_bill_position(reservation, for_update=for_update)
 	if group:
 		to_city_ledger.extend(group["to_city_ledger"])
-	return {"owed": round(owed, digits), "refund_due": round(refund, digits),
+	return {"owed": round_to(owed, digits), "refund_due": round_to(refund, digits),
 	        "to_city_ledger": to_city_ledger, "folios": folios,
 	        "group_bill": group}
 
@@ -114,7 +123,8 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 	                they are now, not as this request first read them, and
 	                hold those rows until it ends. For check_out, which would
 	                otherwise miss a room leaving at the same moment."""
-	from kamra.ledger import calc_digits, company_payer_of, round_to, settle_tolerance
+	from kamra.ledger import (
+		calc_digits, company_payer_of, payable_balance, round_to, settle_tolerance)
 
 	res = frappe.db.get_value(
 		"Reservation", reservation, ["property", "status", "group_booking"],
@@ -136,7 +146,7 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 	group = frappe.db.get_value(
 		"Group Booking", res.group_booking,
 		["group_name", "master_reservation", "company"], as_dict=True)
-	eps = max(EPS, settle_tolerance(res.property))
+	eps = _settled_within(res.property)
 	digits = calc_digits(res.property)
 	owed = 0.0
 	to_city_ledger: list[tuple[str, str, float]] = []
@@ -152,7 +162,7 @@ def group_bill_position(reservation: str, for_update: bool = False) -> dict | No
 			f.update(frappe.db.get_value(
 				"Folio", f.name, ["balance", "status", "invoice_number"],
 				as_dict=True, for_update=True))
-		balance = round_to(f.balance, digits)
+		balance = round_to(payable_balance(f.property, f.balance), digits)
 		if balance <= eps:
 			continue
 		payer = company_payer_of(f)
@@ -487,6 +497,7 @@ def _checkout_context(reservation: str) -> dict:
 	from kamra.sop import group_for_charge
 
 	res = frappe.get_doc("Reservation", reservation)
+	eps = _settled_within(res.property)
 	assert_property_access(res.property)
 	prop = frappe.get_cached_doc("Property", res.property)
 	symbol = pack_for(res.property).locale(prop).get("currency_symbol", "")
@@ -641,11 +652,11 @@ def _checkout_context(reservation: str) -> dict:
 	for f in own:
 		if f["side"] != "guest":
 			continue
-		if f["balance"] > EPS:
+		if f["balance"] > eps:
 			collect.append({"folio": f["folio"], "folio_type": f["folio_type"],
 			                "amount": f["balance"],
 			                "invoiced": f["status"] == "Closed"})
-		elif f["balance"] < -EPS:
+		elif f["balance"] < -eps:
 			due = -f["balance"]
 			if f["status"] == "Closed":
 				blockers.append({
@@ -657,7 +668,7 @@ def _checkout_context(reservation: str) -> dict:
 						symbol, due, f["folio"], f["invoice_number"] or "", digits=digits)})
 				continue
 			from_deposit = 0.0
-			if own_held.get(f["folio"], 0) > EPS:
+			if own_held.get(f["folio"], 0) > eps:
 				from_deposit = round(min(own_held[f["folio"]], due), digits)
 				refunds.append({
 					"kind": "deposit", "folio": f["folio"],
@@ -666,16 +677,16 @@ def _checkout_context(reservation: str) -> dict:
 					"mode": _deposit_mode(f["folio"], modes) or f["main_mode"]
 					or _fallback_mode(modes)})
 			rest = round(due - from_deposit, digits)
-			if rest > EPS:
+			if rest > eps:
 				avail = round(f["refundable"] - from_deposit, digits)
 				amount = round(min(rest, max(avail, 0.0)), digits)
-				if amount > EPS:
+				if amount > eps:
 					refunds.append({
 						"kind": "folio", "folio": f["folio"],
 						"folio_type": f["folio_type"], "amount": amount,
 						"source": "overpayment",
 						"mode": f["main_mode"] or _fallback_mode(modes)})
-				if rest - amount > EPS:
+				if rest - amount > eps:
 					blockers.append({
 						"code": "refund_exceeds_collected", "step": "settle",
 						"folio": f["folio"],
@@ -710,7 +721,7 @@ def _checkout_context(reservation: str) -> dict:
 			             "or keep it for damage, before check-out.")
 			.format(group_bill_text(res.property, p["amount"]), p["folio"])})
 
-	if held > EPS and in_house and not any(r["kind"] == "deposit" for r in refunds):
+	if held > eps and in_house and not any(r["kind"] == "deposit" for r in refunds):
 		notices.append({
 			"code": "deposit_applied",
 			"message": _("The security deposit of {0}{1:,.{digits}f} still held counts "
@@ -757,7 +768,7 @@ def _checkout_context(reservation: str) -> dict:
 
 	owed, refund_due = pos["owed"], pos["refund_due"]
 	group_owed = group["owed"] if group else 0.0
-	settled = owed <= EPS and refund_due <= EPS and group_owed <= EPS
+	settled = owed <= eps and refund_due <= eps and group_owed <= eps
 	hard = [b for b in blockers if b["code"] != "credit_blocked"]
 	credit_stuck = bool(credit and credit["blocked"] and not credit["can_override"])
 	city_total = round(sum(b for _f, _c, b in pos["to_city_ledger"]), digits)
@@ -774,15 +785,15 @@ def _checkout_context(reservation: str) -> dict:
 		as_dict=True) if res.room else None
 	for b in blockers:
 		b.setdefault("amount", 0)
-	if owed > EPS:
+	if owed > eps:
 		blockers.append({"code": "owed", "step": "settle", "amount": owed,
 		                 "message": _("Collect {0}{1:,.{digits}f} before departure.")
 		                 .format(symbol, owed, digits=digits)})
-	if refund_due > EPS:
+	if refund_due > eps:
 		blockers.append({"code": "refund", "step": "settle", "amount": refund_due,
 		                 "message": _("Refund {0}{1:,.{digits}f} before departure.")
 		                 .format(symbol, refund_due, digits=digits)})
-	if group_owed > EPS:
+	if group_owed > eps:
 		# not in `hard`: a manager may let the group leave (check_out's
 		# group_bill_override_reason), so the screen asks for the reason
 		blockers.append({
@@ -818,8 +829,8 @@ def _checkout_context(reservation: str) -> dict:
 		"company": res.company,
 		"company_name": company_name,
 		"rules": billing_rules,
-		"explained": will_post > EPS or pending_not_on_folio > EPS
-		             or bool(res.company) or city_total > EPS,
+		"explained": will_post > eps or pending_not_on_folio > eps
+		             or bool(res.company) or city_total > eps,
 	}
 
 	return {
@@ -894,8 +905,8 @@ def _checkout_context(reservation: str) -> dict:
 			# the same, if a manager lets the group leave without paying its bill:
 			# no money changes hands, so a closed till is no obstacle then
 			"can_checkout_if_group_released": bool(
-				in_house and group_owed > EPS and group["can_override"]
-				and owed <= EPS and refund_due <= EPS and not credit_stuck
+				in_house and group_owed > eps and group["can_override"]
+				and owed <= eps and refund_due <= eps and not credit_stuck
 				and not [b for b in hard if not (
 					b["code"] == "till_closed" and not refunds
 					and all(c.get("group_bill") for c in collect))]),
@@ -903,8 +914,8 @@ def _checkout_context(reservation: str) -> dict:
 			"can_collect": bool(collect),
 			"can_refund": bool(refunds),
 			"can_city_ledger": bool(pos["to_city_ledger"]),
-			"can_refund_deposit": held > EPS and bool(dep_folio),
-			"can_withhold_deposit": held > EPS and in_house,
+			"can_refund_deposit": held > eps and bool(dep_folio),
+			"can_withhold_deposit": held > eps and in_house,
 		},
 	}
 

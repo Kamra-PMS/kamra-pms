@@ -337,11 +337,33 @@ function SourceSelect(props: {
 }
 const NEW = "__new__"
 
+/** A link's record ID is not always readable (a Room Type is "PROPERTY-CODE"):
+ * what its dropdown and table cells show instead. ponytail: Room Type only;
+ * add a doctype here when another one's ID is a code. */
+const LINK_LABELS: Record<string, { fields: string[]; label: (x: Row) => string }> = {
+  "Room Type": {
+    fields: ["property", "room_type_name", "room_type_code"],
+    label: (x) => (x.room_type_name ? `${x.room_type_name} (${x.room_type_code})` : String(x.name)),
+  },
+}
+
+/** The options of a link, labelled; the property is named only when the list
+ * holds records of more than one. */
+function linkOpts(doctype: string, rows: Row[]): Opt[] {
+  const l = LINK_LABELS[doctype]
+  if (!l) return rows.map((x) => ({ value: String(x.name), label: String(x.name) }))
+  const many = new Set(rows.map((x) => x.property)).size > 1
+  return rows.map((x) => ({
+    value: String(x.name),
+    label: (many && x.property ? `${x.property} - ` : "") + l.label(x),
+  }))
+}
+
 function FieldInput(props: {
   spec: FieldSpec
   value: unknown
   onChange: (v: unknown) => void
-  linkOptions: Record<string, string[]>
+  linkOptions: Record<string, Opt[]>
   masterOptions: Partial<Record<MenuMasterKey, string[]>>
   /** Translate display labels; API values stay English. */
   t: (s: string) => string
@@ -409,8 +431,8 @@ function FieldInput(props: {
         >
           <option value="">-</option>
           {(props.linkOptions[spec.linkDoctype ?? ""] ?? []).map((o) => (
-            <option key={o} value={o}>
-              {o}
+            <option key={o.value} value={o.value}>
+              {o.label}
             </option>
           ))}
         </select>
@@ -573,7 +595,7 @@ export function ResourceScreen({
   const [loaded, setLoaded] = useState<Record<string, unknown> | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
-  const [linkOptions, setLinkOptions] = useState<Record<string, string[]>>({})
+  const [linkOptions, setLinkOptions] = useState<Record<string, Opt[]>>({})
   const [masterOptions, setMasterOptions] = useState<
     Partial<Record<MenuMasterKey, string[]>>
   >({})
@@ -599,6 +621,12 @@ export function ResourceScreen({
     })
   }
   const visibleCols = config.columns.filter((c) => !hiddenCols.has(c.field))
+  // a column showing a link field reads like its dropdown; a value not in the
+  // loaded options (another property's) stays as stored
+  const linkLabel = (field: string, v: unknown): string | undefined => {
+    const dt = config.form.find((f) => f.field === field && f.type === "link")?.linkDoctype
+    return dt && v ? linkOptions[dt]?.find((o) => o.value === v)?.label : undefined
+  }
   const [debounced, setDebounced] = useState("")
   // a link from another screen (a Today tile) can open the list filtered:
   // ?status=Cancelled&from=&to= (the date filter), ?on=<field>:<date> (one
@@ -727,7 +755,7 @@ export function ResourceScreen({
     const links = config.form.filter((f) => f.type === "link" && f.linkDoctype)
     links.forEach((f) => {
       listResource(f.linkDoctype!, {
-        fields: ["name"],
+        fields: ["name", ...(LINK_LABELS[f.linkDoctype!]?.fields ?? [])],
         filters: f.linkPropertyScoped
           ? [["property", "=", getCurrentProperty()]]
           : undefined,
@@ -736,7 +764,7 @@ export function ResourceScreen({
       }).then((r) =>
         setLinkOptions((prev) => ({
           ...prev,
-          [f.linkDoctype!]: r.map((x) => x.name),
+          [f.linkDoctype!]: linkOpts(f.linkDoctype!, r),
         })),
       )
     })
@@ -1017,7 +1045,7 @@ export function ResourceScreen({
                       ) : c.format === "weekdays" ? (
                         formatWeekdays(row[c.field], lang, t("Every day"))
                       ) : (
-                        cellValue(row[c.field], t)
+                        linkLabel(c.field, row[c.field]) ?? cellValue(row[c.field], t)
                       )}
                     </td>
                   ))}

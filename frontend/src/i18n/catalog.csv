@@ -7500,3 +7500,5 @@ Ringing housekeeping phones…,Ringing housekeeping phones…,,,,,components/Roo
 "This browser can't ring. On an iPhone, add this app to the Home Screen and open it from there.","This browser can't ring. On an iPhone, add this app to the Home Screen and open it from there.",,,,,screens/HkApp.tsx,,needs_translation
 This phone rings for room checks.,This phone rings for room checks.,,,,,screens/HkApp.tsx,,needs_translation
 Turn on alerts,Turn on alerts,,,,,screens/HkApp.tsx,,needs_translation
+This device rings for new orders.,This device rings for new orders.,,,,,components/KitchenAlerts.tsx,,needs_translation
+Get a ring on this device when a new order comes in.,Get a ring on this device when a new order comes in.,,,,,components/KitchenAlerts.tsx,,needs_translation
