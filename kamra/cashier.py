@@ -889,7 +889,8 @@ WHERE rm.property = %(property)s AND DATE(rm.creation) BETWEEN %(date)s AND %(to
                   WHERE ct.property = rm.property AND ct.kind = 'Payment'
                     AND ct.reference = CONCAT('Membership ', rm.name))
 UNION ALL
-SELECT 'recreation', IFNULL(rv.paid_by, 'Cash'), NULL, 0, 1, rv.amount
+SELECT 'recreation', IFNULL(rv.paid_by, 'Cash'), NULL, 0, 1,
+       rv.amount + IFNULL(rv.tax, 0) + IFNULL(rv.rounding, 0)
 FROM `tabRecreation Visit` rv
 WHERE rv.property = %(property)s AND DATE(rv.started_at) BETWEEN %(date)s AND %(to)s
   AND rv.payment_mode = 'Cash' AND rv.amount > 0
