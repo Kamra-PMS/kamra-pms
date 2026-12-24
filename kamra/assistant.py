@@ -601,7 +601,8 @@ TOOLS = {
 	"update_guest_name": (
 		"update_guest_name",
 		"Correct or update a guest's name in place on an existing reservation or guest profile "
-		"(works before and after check-in, syncs linked stays and folios). Pass reservation or guest, "
+		"(works before and after check-in, syncs open linked stays and open folios while leaving "
+		"closed/invoiced folios and past stays intact). Pass reservation or guest, "
 		"plus the corrected guest_name.",
 		{
 			"guest_name": {"type": "string"},

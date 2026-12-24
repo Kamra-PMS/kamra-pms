@@ -13031,6 +13031,13 @@ def t_update_guest_name():
 		assert after["ok"] and after["changed"] is True, after
 		assert res.guest_name == "Eval CheckedIn Name", res.guest_name
 		assert frappe.db.get_value("Guest", guest_id, "full_name") == "Eval CheckedIn Name"
+
+		for bad in ("Bad\nName", "A" * 141):
+			try:
+				update_guest_name(bad, reservation=res.name)
+				raise AssertionError(f"invalid guest name was accepted: {bad!r}")
+			except frappe.ValidationError:
+				pass
 	finally:
 		frappe.db.set_value("Reservation", res.name, "status", "Confirmed")
 

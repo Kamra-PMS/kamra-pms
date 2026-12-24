@@ -700,7 +700,8 @@ TOOLS: tuple[ToolSpec, ...] = (
 		"api.update_guest_name",
 		"""Correct or update a guest's name in place on an existing profile or
 		reservation (works before and after check-in; keeps pre-check-in links,
-		ID scans and stay history, and syncs linked reservations and folios).
+		ID scans and stay history, and syncs open linked stays and open folios
+		while leaving closed/invoiced folios and past stays intact).
 		Use change_booking_guest only when transferring a booking to a different
 		person.""",
 		{

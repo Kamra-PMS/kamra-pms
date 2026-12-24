@@ -72,6 +72,7 @@ export default function EditableGuestName(props: {
           onChange={(e) => setVal(e.target.value)}
           placeholder={translate("Guest name")}
           aria-label={translate("Guest name")}
+          maxLength={140}
           autoFocus
           autoComplete="off"
           onKeyDown={(e) => {

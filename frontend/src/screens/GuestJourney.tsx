@@ -427,7 +427,7 @@ export default function GuestJourney() {
                 <EditableGuestName
                   value={guest.full_name}
                   guestId={guest.name}
-                  editable={allowed("Reservation", "handle_stays", ["Front Desk", "Hotel Admin"])}
+                  editable={allowed("Guest", "handle_guests", ["Front Desk", "Hotel Admin"])}
                   onSaved={() => load()}
                 />
                 {Boolean(guest.vip) && (

@@ -3426,7 +3426,7 @@
         "kamra.api.update_guest_name"
        ]
       },
-      "description": "Correct or update a guest's name in place on an existing profile.\n\nUnlike ``change_booking_guest`` (which transfers a booking to a different\nperson before check-in), this edits the same Guest record without creating\na duplicate profile, wiping pre-check-in links/ID scans/companions, or\nrequiring check-in not to have happened. Linked reservations, folios and\nother records caching ``guest_name`` are synced automatically.",
+      "description": "Correct or update a guest's name in place on an existing profile.\n\nUnlike ``change_booking_guest`` (which transfers a booking to a different\nperson before check-in), this edits the same Guest record without creating\na duplicate profile, wiping pre-check-in links/ID scans/companions, or\nrequiring check-in not to have happened. Open linked reservations, open\nun-invoiced folios and other active records caching ``guest_name`` are\nsynced within the reservation's property (or the caller's accessible\nproperties on the guest-only path); closed or invoiced folios and past\nstays are left untouched.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"guest_name\": \"A. Guest\",\n  \"reservation\": \"RES-2026-00001\",\n  \"guest\": \"G-00001\"\n}",

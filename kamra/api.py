@@ -4715,6 +4715,7 @@ def folio_invoice(folio: str):
 		head["lines"] += 1
 
 	settled = bool(doc.invoice_number)
+	is_frozen = settled or doc.status == "Closed"
 	# what the tax authority requires ON the bill (ZATCA: QR + Arabic title)
 	statutory = loc.invoice_print_block(
 		pack, "Folio", doc.name, doc.invoice_number) if settled else None
@@ -4773,7 +4774,7 @@ def folio_invoice(folio: str):
 			"tax_id_label": _loc_ctx["tax_id_label"],
 			"tax_note": loc.invoice_tax_note(pack),
 		},
-		"guest": _invoice_guest(res) if res else {"name": doc.guest_name},
+		"guest": _invoice_guest(res, frozen_name=doc.guest_name if is_frozen else None) if res else {"name": doc.guest_name},
 		"stay": {"reservation": None, "company": bill_company} if not res else {
 			"reservation": res.name,
 			"check_in": str(res.check_in_date),
@@ -4867,7 +4868,7 @@ def _folio_allocations(folio: str) -> list[dict]:
 	        for n, a in by_payment.items() if n in cle and abs(a) > 0.005]
 
 
-def _invoice_guest(res) -> dict:
+def _invoice_guest(res, frozen_name: str | None = None) -> dict:
 	"""Who the bill is addressed to, as the guest register knows them -
 	nationality included, because a foreign guest's invoice needs it and
 	so does the police report."""
@@ -4877,7 +4878,7 @@ def _invoice_guest(res) -> dict:
 		 "city", "id_type", "id_number"], as_dict=True) or {}
 	return {
 		"guest_id": res.guest,
-		"name": g.get("full_name") or res.guest_name,
+		"name": frozen_name or g.get("full_name") or res.guest_name,
 		"phone": g.get("phone"), "email": g.get("email"),
 		"nationality": g.get("nationality"),
 		"address": ", ".join(filter(None, [g.get("address_line"), g.get("city")])),  # nosemgrep: frappe-no-functional-code -- drops empty address parts
@@ -5276,7 +5277,7 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 
 
 @frappe.whitelist(methods=["POST"])
-@require_perm("Reservation", "handle_stays")
+@require_perm("Guest", "handle_guests")
 def update_guest_name(guest_name: str, reservation: str | None = None,
                       guest: str | None = None, reason: str | None = None) -> dict:
 	"""Correct or update a guest's name in place on an existing profile.
@@ -5284,23 +5285,25 @@ def update_guest_name(guest_name: str, reservation: str | None = None,
 	Unlike ``change_booking_guest`` (which transfers a booking to a different
 	person before check-in), this edits the same Guest record without creating
 	a duplicate profile, wiping pre-check-in links/ID scans/companions, or
-	requiring check-in not to have happened. Linked reservations, folios and
-	other records caching ``guest_name`` are synced automatically.
+	requiring check-in not to have happened. Open linked reservations, open
+	un-invoiced folios and other active records caching ``guest_name`` are
+	synced within the reservation's property (or the caller's accessible
+	properties on the guest-only path); closed or invoiced folios and past
+	stays are left untouched.
 	"""
 	from kamra.authz import can_see_guest
 	from kamra.crs import assert_property_access
-	from kamra.kamra.doctype.guest.guest import sync_guest_name
+	from kamra.kamra.doctype.guest.guest import sync_guest_name, validate_guest_name
 	from kamra.savings import log_action
 
-	cleaned = " ".join((guest_name or "").split())
-	if not cleaned:
-		frappe.throw(_("Guest name cannot be empty."))
+	cleaned = validate_guest_name(guest_name)
 	if not reservation and not guest:
 		frappe.throw(_("Provide a reservation or a guest profile."))
 
 	res = None
 	guest_id = None
 	prop = None
+	sync_properties = None
 	try:
 		if reservation:
 			res = frappe.get_doc("Reservation", reservation)
@@ -5311,6 +5314,7 @@ def update_guest_name(guest_name: str, reservation: str | None = None,
 				frappe.throw(_("Guest {0} does not match reservation {1}.").format(guest, reservation))
 			guest_id = res.guest
 			prop = res.property
+			sync_properties = {res.property} if res.property else None
 		else:
 			if not frappe.db.exists("Guest", guest):
 				frappe.throw(_("Guest {0} was not found.").format(guest))
@@ -5324,7 +5328,12 @@ def update_guest_name(guest_name: str, reservation: str | None = None,
 		guest_doc = frappe.get_doc("Guest", guest_id)
 		previous_name = (guest_doc.full_name or "").strip()
 		if previous_name == cleaned:
-			synced = sync_guest_name(guest_doc.name, cleaned)
+			synced = sync_guest_name(
+				guest_doc.name,
+				cleaned,
+				properties=sync_properties,
+				previous_name=previous_name,
+			)
 			return {
 				"ok": True,
 				"guest": guest_doc.name,
@@ -5341,7 +5350,12 @@ def update_guest_name(guest_name: str, reservation: str | None = None,
 		guest_doc.flags.skip_guest_name_sync = True
 		guest_doc.save(ignore_permissions=True)
 
-		synced = sync_guest_name(guest_doc.name, cleaned)
+		synced = sync_guest_name(
+			guest_doc.name,
+			cleaned,
+			properties=sync_properties,
+			previous_name=previous_name,
+		)
 
 		note = (reason or "").strip()
 		comment_text = _("Guest name updated from {0} to {1}.").format(previous_name or "-", cleaned)

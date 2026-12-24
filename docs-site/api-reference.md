@@ -1469,15 +1469,18 @@ booking and logged.
 
 ### `kamra.api.update_guest_name`
 
-**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
 Correct or update a guest's name in place on an existing profile.
 
 Unlike ``change_booking_guest`` (which transfers a booking to a different
 person before check-in), this edits the same Guest record without creating
 a duplicate profile, wiping pre-check-in links/ID scans/companions, or
-requiring check-in not to have happened. Linked reservations, folios and
-other records caching ``guest_name`` are synced automatically.
+requiring check-in not to have happened. Open linked reservations, open
+un-invoiced folios and other active records caching ``guest_name`` are
+synced within the reservation's property (or the caller's accessible
+properties on the guest-only path); closed or invoiced folios and past
+stays are left untouched.
 
 | Param | Required | Default |
 | --- | --- | --- |

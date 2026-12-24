@@ -627,7 +627,7 @@ export default function ReservationDetail({
                     value={d.guest.full_name}
                     guestId={d.guest.name}
                     reservation={d.name}
-                    editable={allowed("Reservation", "handle_stays", ["Front Desk", "Hotel Admin"])}
+                    editable={allowed("Guest", "handle_guests", ["Front Desk", "Hotel Admin"])}
                     onSaved={() => {
                       refresh()
                       reload()

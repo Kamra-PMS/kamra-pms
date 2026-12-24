@@ -34,13 +34,15 @@ class _FakeMeta:
 class _FakeDB:
 	def __init__(self):
 		self.doctypes: dict[str, set[str]] = {
-			"Reservation": {"guest", "guest_name", "property"},
-			"Folio": {"guest", "guest_name"},
-			"Service Ticket": {"guest", "guest_name"},
+			"Reservation": {"guest", "guest_name", "property", "status", "itinerary"},
+			"Folio": {"guest", "guest_name", "property", "status", "invoice_number"},
+			"Service Ticket": {"guest", "guest_name", "property", "status"},
 			"Itinerary": {"guest", "guest_name"},
-			"Guest Review": {"guest", "guest_name"},
-			"Laundry Order": {"reservation", "guest_name"},
-			"Guest": {"first_name", "last_name", "full_name"},
+			"Guest Review": {"guest", "guest_name", "property"},
+			"Laundry Order": {"reservation", "guest_name", "property", "status"},
+			"Room Enquiry": {"guest_name", "property", "status", "phone", "email", "booked_as"},
+			"POS Table Reservation": {"guest_name", "property", "status", "phone"},
+			"Guest": {"first_name", "last_name", "full_name", "phone", "email"},
 		}
 		self.records: dict[str, dict[str, dict]] = {dt: {} for dt in self.doctypes}
 		self.set_value_calls: list[tuple] = []
@@ -50,7 +52,7 @@ class _FakeDB:
 			return name in self.doctypes
 		return name in self.records.get(doctype, {})
 
-	def get_all(self, doctype: str, filters=None, pluck=None, order_by=None):
+	def get_all(self, doctype: str, filters=None, fields=None, pluck=None, order_by=None):
 		filters = filters or {}
 		matches = []
 		for row_name, data in self.records.get(doctype, {}).items():
@@ -65,12 +67,23 @@ class _FakeDB:
 					if op == "in" and val not in target:
 						ok = False
 						break
+					if op == "not in" and val in target:
+						ok = False
+						break
 				else:
 					if val != cond:
 						ok = False
 						break
 			if ok:
-				matches.append(row_name if pluck == "name" else dict(data, name=row_name))
+				if pluck == "name":
+					matches.append(row_name)
+				elif fields:
+					item = {f: data.get(f) for f in fields}
+					if "name" in fields:
+						item["name"] = row_name
+					matches.append(_AttrDict(item))
+				else:
+					matches.append(dict(data, name=row_name))
 		return matches
 
 	def set_value(self, doctype: str, name: str, fieldname, value=None, update_modified=True):
@@ -82,10 +95,20 @@ class _FakeDB:
 			row[fieldname] = value
 
 	def get_value(self, doctype: str, filters=None, fieldname=None, as_dict=False, order_by=None):
-		rows = self.get_all(doctype, filters=filters)
-		if not rows:
-			return None
-		row = rows[0]
+		if isinstance(filters, str):
+			data = self.records.get(doctype, {}).get(filters)
+			if data is None:
+				return None
+			row = dict(data, name=filters)
+		else:
+			rows = self.get_all(doctype, filters=filters)
+			if not rows:
+				return None
+			row = rows[0]
+		if isinstance(fieldname, (list, tuple)):
+			if as_dict:
+				return _AttrDict({f: row.get(f) for f in fieldname})
+			return tuple(row.get(f) for f in fieldname)
 		if isinstance(fieldname, str):
 			return row.get(fieldname)
 		if as_dict:
@@ -114,7 +137,6 @@ class _FakeDoc:
 		self.comments.append((comment_type, text))
 
 
-_STUBBED: dict[str, types.ModuleType | None] = {}
 _REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
 _API_PATH = _REPO_ROOT / "kamra" / "api.py"
 _GUEST_PATH = _REPO_ROOT / "kamra" / "kamra" / "doctype" / "guest" / "guest.py"
@@ -129,24 +151,25 @@ def _load_guest_module(fake_frappe):
 	return mod
 
 
-def _load_update_guest_name_func(fake_frappe):
-	"""Extract update_guest_name from kamra/api.py without importing full Frappe app."""
+def _load_api_funcs(fake_frappe, *names: str) -> dict:
+	"""Extract specific functions from kamra/api.py without importing full Frappe app."""
 	source = _API_PATH.read_text(encoding="utf-8")
 	tree = ast.parse(source, filename=str(_API_PATH))
-	func_node = None
+	wanted = set(names)
+	nodes = []
 	for node in tree.body:
-		if isinstance(node, ast.FunctionDef) and node.name == "update_guest_name":
-			func_node = node
-			break
-	assert func_node is not None, "update_guest_name not found in kamra/api.py"
-	func_node.decorator_list = []
-	mod_ast = ast.Module(body=[func_node], type_ignores=[])
+		if isinstance(node, ast.FunctionDef) and node.name in wanted:
+			node.decorator_list = []
+			nodes.append(node)
+	found = {n.name for n in nodes}
+	assert found == wanted, f"Missing functions in api.py: {wanted - found}"
+	mod_ast = ast.Module(body=nodes, type_ignores=[])
 	ns = {
 		"frappe": fake_frappe,
 		"_": fake_frappe._,
 	}
 	exec(compile(mod_ast, str(_API_PATH), "exec"), ns)
-	return ns["update_guest_name"]
+	return {name: ns[name] for name in names}
 
 
 def _build_env():
@@ -154,7 +177,11 @@ def _build_env():
 	docs: dict[tuple[str, str], _FakeDoc] = {}
 	error_logs: list[tuple[str, str]] = []
 	action_logs: list[tuple] = []
-	access_state = {"can_see_guest": True, "property_access_ok": True}
+	access_state = {
+		"can_see_guest": True,
+		"property_access_ok": True,
+		"restricted_properties": None,
+	}
 
 	frappe_mod = types.ModuleType("frappe")
 	frappe_mod._ = lambda s: s
@@ -195,6 +222,7 @@ def _build_env():
 
 	authz_mod = types.ModuleType("kamra.authz")
 	authz_mod.can_see_guest = lambda guest: access_state["can_see_guest"]
+	authz_mod.restricted_properties = lambda user=None: access_state["restricted_properties"]
 
 	crs_mod = types.ModuleType("kamra.crs")
 
@@ -221,7 +249,7 @@ def _build_env():
 		sys.modules[k] = v
 
 	guest_mod = _load_guest_module(frappe_mod)
-	update_fn = _load_update_guest_name_func(frappe_mod)
+	funcs = _load_api_funcs(frappe_mod, "update_guest_name", "_invoice_guest")
 	return types.SimpleNamespace(
 		frappe=frappe_mod,
 		db=db,
@@ -230,7 +258,8 @@ def _build_env():
 		action_logs=action_logs,
 		access_state=access_state,
 		guest_mod=guest_mod,
-		update_guest_name=update_fn,
+		update_guest_name=funcs["update_guest_name"],
+		invoice_guest=funcs["_invoice_guest"],
 		prev=prev,
 	)
 
@@ -244,30 +273,61 @@ class UpdateGuestNameTests(unittest.TestCase):
 			"first_name": "Ana",
 			"last_name": "Silv",
 			"full_name": "Ana Silv",
+			"phone": "+55 11 98765-4321",
+			"email": "ana@example.com",
 		}
 		db.records["Reservation"]["RES-001"] = {
 			"name": "RES-001",
-			"property": "PROP-1",
+			"property": "PROP-A",
 			"guest": "G-001",
 			"guest_name": "Ana Silv",
 			"status": "Confirmed",
+			"itinerary": "ITN-001",
 		}
 		db.records["Reservation"]["RES-002"] = {
 			"name": "RES-002",
-			"property": "PROP-1",
+			"property": "PROP-A",
 			"guest": "G-001",
-			"guest_name": "Ana Silva",  # already up to date
+			"guest_name": "Ana Old",
 			"status": "Checked Out",
 		}
-		db.records["Folio"]["FOL-001"] = {
-			"name": "FOL-001",
+		db.records["Folio"]["FOL-OPEN"] = {
+			"name": "FOL-OPEN",
+			"property": "PROP-A",
 			"guest": "G-001",
 			"guest_name": "Ana Silv",
+			"status": "Open",
+			"invoice_number": "",
 		}
-		db.records["Service Ticket"]["TKT-001"] = {
-			"name": "TKT-001",
+		db.records["Folio"]["FOL-CLOSED"] = {
+			"name": "FOL-CLOSED",
+			"property": "PROP-A",
 			"guest": "G-001",
 			"guest_name": "Ana Silv",
+			"status": "Closed",
+			"invoice_number": "",
+		}
+		db.records["Folio"]["FOL-INVOICED"] = {
+			"name": "FOL-INVOICED",
+			"property": "PROP-A",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "Open",
+			"invoice_number": "INV-001",
+		}
+		db.records["Service Ticket"]["TKT-OPEN"] = {
+			"name": "TKT-OPEN",
+			"property": "PROP-A",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "Open",
+		}
+		db.records["Service Ticket"]["TKT-CLOSED"] = {
+			"name": "TKT-CLOSED",
+			"property": "PROP-A",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "Closed",
 		}
 		db.records["Itinerary"]["ITN-001"] = {
 			"name": "ITN-001",
@@ -276,13 +336,88 @@ class UpdateGuestNameTests(unittest.TestCase):
 		}
 		db.records["Guest Review"]["REV-001"] = {
 			"name": "REV-001",
+			"property": "PROP-A",
 			"guest": "G-001",
 			"guest_name": "Ana Silv",
 		}
-		db.records["Laundry Order"]["LND-001"] = {
-			"name": "LND-001",
+		db.records["Laundry Order"]["LND-OPEN"] = {
+			"name": "LND-OPEN",
+			"property": "PROP-A",
 			"reservation": "RES-001",
 			"guest_name": "Ana Silv",
+			"status": "In Process",
+		}
+		db.records["Laundry Order"]["LND-DONE"] = {
+			"name": "LND-DONE",
+			"property": "PROP-A",
+			"reservation": "RES-001",
+			"guest_name": "Ana Silv",
+			"status": "Delivered",
+		}
+		db.records["Room Enquiry"]["ENQ-BOOKED"] = {
+			"name": "ENQ-BOOKED",
+			"property": "PROP-A",
+			"guest_name": "Ana Silv",
+			"status": "Booked",
+			"booked_as": "RES-001",
+		}
+		db.records["Room Enquiry"]["ENQ-OPEN-PHONE"] = {
+			"name": "ENQ-OPEN-PHONE",
+			"property": "PROP-A",
+			"guest_name": "Ana Silv",
+			"phone": "5511987654321",
+			"email": "",
+			"status": "Open",
+		}
+		db.records["Room Enquiry"]["ENQ-OPEN-EMAIL"] = {
+			"name": "ENQ-OPEN-EMAIL",
+			"property": "PROP-A",
+			"guest_name": "ana silv",
+			"phone": "",
+			"email": "ANA@example.com",
+			"status": "Room given away",
+		}
+		db.records["Room Enquiry"]["ENQ-OTHER-PERSON"] = {
+			"name": "ENQ-OTHER-PERSON",
+			"property": "PROP-A",
+			"guest_name": "Carlos Silv",
+			"phone": "+55 11 98765-4321",
+			"status": "Open",
+		}
+		db.records["Room Enquiry"]["ENQ-DROPPED"] = {
+			"name": "ENQ-DROPPED",
+			"property": "PROP-A",
+			"guest_name": "Ana Silv",
+			"phone": "+55 11 98765-4321",
+			"status": "Dropped",
+		}
+		db.records["POS Table Reservation"]["POS-ACTIVE"] = {
+			"name": "POS-ACTIVE",
+			"property": "PROP-A",
+			"guest_name": "Ana Silv",
+			"phone": "5511987654321",
+			"status": "Booked",
+		}
+		db.records["POS Table Reservation"]["POS-SEATED"] = {
+			"name": "POS-SEATED",
+			"property": "PROP-A",
+			"guest_name": "Ana Silv",
+			"phone": "+55 11 98765-4321",
+			"status": "Seated",
+		}
+		db.records["POS Table Reservation"]["POS-OTHER-PERSON"] = {
+			"name": "POS-OTHER-PERSON",
+			"property": "PROP-A",
+			"guest_name": "Pedro Silv",
+			"phone": "+55 11 98765-4321",
+			"status": "Booked",
+		}
+		db.records["POS Table Reservation"]["POS-CANCELLED"] = {
+			"name": "POS-CANCELLED",
+			"property": "PROP-A",
+			"guest_name": "Ana Silv",
+			"phone": "+55 11 98765-4321",
+			"status": "Cancelled",
 		}
 
 	def tearDown(self):
@@ -293,27 +428,161 @@ class UpdateGuestNameTests(unittest.TestCase):
 				sys.modules[k] = orig
 		sys.modules.pop("kamra.kamra.doctype.guest.guest", None)
 
-	def test_sync_guest_name_updates_all_linked_doctypes_without_touching_modified(self):
-		synced = self.env.guest_mod.sync_guest_name("G-001", "  Ana   Silva ")
+	def _seed_property_b(self):
+		db = self.env.db
+		db.records["Reservation"]["RES-B1"] = {
+			"name": "RES-B1",
+			"property": "PROP-B",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "Confirmed",
+			"itinerary": "ITN-SHARED",
+		}
+		db.records["Reservation"]["RES-A-SHARED"] = {
+			"name": "RES-A-SHARED",
+			"property": "PROP-A",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "Confirmed",
+			"itinerary": "ITN-SHARED",
+		}
+		db.records["Itinerary"]["ITN-SHARED"] = {
+			"name": "ITN-SHARED",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+		}
+		db.records["Folio"]["FOL-B1"] = {
+			"name": "FOL-B1",
+			"property": "PROP-B",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "Open",
+			"invoice_number": "",
+		}
+		db.records["Service Ticket"]["TKT-B1"] = {
+			"name": "TKT-B1",
+			"property": "PROP-B",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "Open",
+		}
+		db.records["Guest Review"]["REV-B1"] = {
+			"name": "REV-B1",
+			"property": "PROP-B",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+		}
+		db.records["Laundry Order"]["LND-B1"] = {
+			"name": "LND-B1",
+			"property": "PROP-B",
+			"reservation": "RES-B1",
+			"guest_name": "Ana Silv",
+			"status": "Requested",
+		}
+		db.records["Room Enquiry"]["ENQ-B1"] = {
+			"name": "ENQ-B1",
+			"property": "PROP-B",
+			"guest_name": "Ana Silv",
+			"phone": "+55 11 98765-4321",
+			"status": "Open",
+		}
+		db.records["POS Table Reservation"]["POS-B1"] = {
+			"name": "POS-B1",
+			"property": "PROP-B",
+			"guest_name": "Ana Silv",
+			"phone": "+55 11 98765-4321",
+			"status": "Booked",
+		}
+
+	def test_sync_guest_name_updates_open_records_only_without_touching_modified(self):
+		synced = self.env.guest_mod.sync_guest_name(
+			"G-001", "  Ana   Silva ", previous_name="Ana Silv"
+		)
 		self.assertEqual(
 			synced,
 			{
 				"Reservation": 1,
 				"Folio": 1,
 				"Service Ticket": 1,
-				"Itinerary": 1,
 				"Guest Review": 1,
+				"Itinerary": 1,
 				"Laundry Order": 1,
+				"Room Enquiry": 3,
+				"POS Table Reservation": 2,
 			},
 		)
 		self.assertEqual(self.env.db.records["Reservation"]["RES-001"]["guest_name"], "Ana Silva")
-		self.assertEqual(self.env.db.records["Folio"]["FOL-001"]["guest_name"], "Ana Silva")
-		self.assertEqual(self.env.db.records["Laundry Order"]["LND-001"]["guest_name"], "Ana Silva")
+		self.assertEqual(self.env.db.records["Reservation"]["RES-002"]["guest_name"], "Ana Old")
+		self.assertEqual(self.env.db.records["Folio"]["FOL-OPEN"]["guest_name"], "Ana Silva")
+		self.assertEqual(self.env.db.records["Folio"]["FOL-CLOSED"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Folio"]["FOL-INVOICED"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Service Ticket"]["TKT-OPEN"]["guest_name"], "Ana Silva")
+		self.assertEqual(self.env.db.records["Service Ticket"]["TKT-CLOSED"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Laundry Order"]["LND-OPEN"]["guest_name"], "Ana Silva")
+		self.assertEqual(self.env.db.records["Laundry Order"]["LND-DONE"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Room Enquiry"]["ENQ-BOOKED"]["guest_name"], "Ana Silva")
+		self.assertEqual(self.env.db.records["Room Enquiry"]["ENQ-OPEN-PHONE"]["guest_name"], "Ana Silva")
+		self.assertEqual(self.env.db.records["Room Enquiry"]["ENQ-OPEN-EMAIL"]["guest_name"], "Ana Silva")
+		self.assertEqual(self.env.db.records["Room Enquiry"]["ENQ-OTHER-PERSON"]["guest_name"], "Carlos Silv")
+		self.assertEqual(self.env.db.records["Room Enquiry"]["ENQ-DROPPED"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["POS Table Reservation"]["POS-ACTIVE"]["guest_name"], "Ana Silva")
+		self.assertEqual(self.env.db.records["POS Table Reservation"]["POS-SEATED"]["guest_name"], "Ana Silva")
+		self.assertEqual(self.env.db.records["POS Table Reservation"]["POS-OTHER-PERSON"]["guest_name"], "Pedro Silv")
+		self.assertEqual(self.env.db.records["POS Table Reservation"]["POS-CANCELLED"]["guest_name"], "Ana Silv")
 		# Every update preserved modified timestamp
 		self.assertTrue(all(call[4] is False for call in self.env.db.set_value_calls))
-		# RES-002 already matched and was skipped
-		updated_res = [c[1] for c in self.env.db.set_value_calls if c[0] == "Reservation"]
-		self.assertEqual(updated_res, ["RES-001"])
+
+	def test_closed_and_invoiced_folios_untouched_and_reprint_uses_frozen_name(self):
+		self.env.update_guest_name("John Smith", reservation="RES-001")
+		self.assertEqual(self.env.db.records["Folio"]["FOL-OPEN"]["guest_name"], "John Smith")
+		self.assertEqual(self.env.db.records["Folio"]["FOL-CLOSED"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Folio"]["FOL-INVOICED"]["guest_name"], "Ana Silv")
+
+		res = _AttrDict(self.env.db.records["Reservation"]["RES-001"])
+		frozen_inv = self.env.invoice_guest(res, frozen_name="Ana Silv")
+		open_inv = self.env.invoice_guest(res, frozen_name=None)
+		self.assertEqual(frozen_inv["name"], "Ana Silv")
+		self.assertEqual(open_inv["name"], "John Smith")
+
+	def test_multi_property_scoping_reservation_path(self):
+		self._seed_property_b()
+		out = self.env.update_guest_name("Ana Updated", reservation="RES-001")
+		self.assertTrue(out["ok"])
+		# PROP-A open records updated
+		self.assertEqual(self.env.db.records["Reservation"]["RES-001"]["guest_name"], "Ana Updated")
+		self.assertEqual(self.env.db.records["Reservation"]["RES-A-SHARED"]["guest_name"], "Ana Updated")
+		self.assertEqual(self.env.db.records["Folio"]["FOL-OPEN"]["guest_name"], "Ana Updated")
+		self.assertEqual(self.env.db.records["Service Ticket"]["TKT-OPEN"]["guest_name"], "Ana Updated")
+		self.assertEqual(self.env.db.records["Laundry Order"]["LND-OPEN"]["guest_name"], "Ana Updated")
+		self.assertEqual(self.env.db.records["Room Enquiry"]["ENQ-OPEN-PHONE"]["guest_name"], "Ana Updated")
+		self.assertEqual(self.env.db.records["POS Table Reservation"]["POS-ACTIVE"]["guest_name"], "Ana Updated")
+		self.assertEqual(self.env.db.records["Itinerary"]["ITN-001"]["guest_name"], "Ana Updated")
+		# PROP-B and cross-property shared itinerary untouched
+		self.assertEqual(self.env.db.records["Reservation"]["RES-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Folio"]["FOL-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Service Ticket"]["TKT-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Guest Review"]["REV-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Laundry Order"]["LND-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Room Enquiry"]["ENQ-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["POS Table Reservation"]["POS-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Itinerary"]["ITN-SHARED"]["guest_name"], "Ana Silv")
+
+	def test_multi_property_scoping_guest_path_restricted_user(self):
+		self._seed_property_b()
+		self.env.access_state["restricted_properties"] = {"PROP-A"}
+		out = self.env.update_guest_name("Ana Scoped", guest="G-001")
+		self.assertTrue(out["ok"])
+		self.assertEqual(self.env.db.records["Reservation"]["RES-001"]["guest_name"], "Ana Scoped")
+		self.assertEqual(self.env.db.records["Folio"]["FOL-OPEN"]["guest_name"], "Ana Scoped")
+		self.assertEqual(self.env.db.records["Itinerary"]["ITN-001"]["guest_name"], "Ana Scoped")
+		self.assertEqual(self.env.db.records["Reservation"]["RES-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Folio"]["FOL-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Service Ticket"]["TKT-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Guest Review"]["REV-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Laundry Order"]["LND-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Room Enquiry"]["ENQ-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["POS Table Reservation"]["POS-B1"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Itinerary"]["ITN-SHARED"]["guest_name"], "Ana Silv")
 
 	def test_guest_on_update_syncs_only_when_changed_and_not_skipped(self):
 		guest = self.env.guest_mod.Guest()
@@ -321,8 +590,10 @@ class UpdateGuestNameTests(unittest.TestCase):
 		guest.full_name = "Ana Silva"
 		guest.flags = types.SimpleNamespace(skip_guest_name_sync=False)
 		guest.has_value_changed = lambda field: field == "full_name"
+		guest.get_doc_before_save = lambda: _AttrDict({"full_name": "Ana Silv"})
 		guest.on_update()
 		self.assertEqual(self.env.db.records["Reservation"]["RES-001"]["guest_name"], "Ana Silva")
+		self.assertEqual(self.env.db.records["POS Table Reservation"]["POS-ACTIVE"]["guest_name"], "Ana Silva")
 
 		self.env.db.set_value_calls.clear()
 		guest.flags.skip_guest_name_sync = True
@@ -334,6 +605,69 @@ class UpdateGuestNameTests(unittest.TestCase):
 		guest.has_value_changed = lambda field: False
 		guest.on_update()
 		self.assertEqual(self.env.db.set_value_calls, [])
+
+	def test_closed_itinerary_and_terminal_statuses_are_untouched(self):
+		db = self.env.db
+		db.records["Reservation"]["RES-001"]["status"] = "Checked Out"
+		db.records["Reservation"]["RES-CANCELLED"] = {
+			"name": "RES-CANCELLED",
+			"property": "PROP-A",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "Cancelled",
+		}
+		db.records["Reservation"]["RES-NOSHOW"] = {
+			"name": "RES-NOSHOW",
+			"property": "PROP-A",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "No Show",
+		}
+		db.records["Service Ticket"]["TKT-RESOLVED"] = {
+			"name": "TKT-RESOLVED",
+			"property": "PROP-A",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "Resolved",
+		}
+		db.records["Service Ticket"]["TKT-CANCELLED"] = {
+			"name": "TKT-CANCELLED",
+			"property": "PROP-A",
+			"guest": "G-001",
+			"guest_name": "Ana Silv",
+			"status": "Cancelled",
+		}
+		db.records["Laundry Order"]["LND-CANCELLED"] = {
+			"name": "LND-CANCELLED",
+			"property": "PROP-A",
+			"reservation": "RES-001",
+			"guest_name": "Ana Silv",
+			"status": "Cancelled",
+		}
+		db.records["Room Enquiry"]["ENQ-EXPIRED"] = {
+			"name": "ENQ-EXPIRED",
+			"property": "PROP-A",
+			"guest_name": "Ana Silv",
+			"phone": "+55 11 98765-4321",
+			"status": "Expired",
+		}
+		db.records["POS Table Reservation"]["POS-NOSHOW"] = {
+			"name": "POS-NOSHOW",
+			"property": "PROP-A",
+			"guest_name": "Ana Silv",
+			"phone": "+55 11 98765-4321",
+			"status": "No Show",
+		}
+		self.env.guest_mod.sync_guest_name("G-001", "Ana New", previous_name="Ana Silv")
+		self.assertEqual(db.records["Reservation"]["RES-001"]["guest_name"], "Ana Silv")
+		self.assertEqual(db.records["Reservation"]["RES-CANCELLED"]["guest_name"], "Ana Silv")
+		self.assertEqual(db.records["Reservation"]["RES-NOSHOW"]["guest_name"], "Ana Silv")
+		self.assertEqual(db.records["Itinerary"]["ITN-001"]["guest_name"], "Ana Silv")
+		self.assertEqual(db.records["Service Ticket"]["TKT-RESOLVED"]["guest_name"], "Ana Silv")
+		self.assertEqual(db.records["Service Ticket"]["TKT-CANCELLED"]["guest_name"], "Ana Silv")
+		self.assertEqual(db.records["Laundry Order"]["LND-CANCELLED"]["guest_name"], "Ana Silv")
+		self.assertEqual(db.records["Room Enquiry"]["ENQ-EXPIRED"]["guest_name"], "Ana Silv")
+		self.assertEqual(db.records["POS Table Reservation"]["POS-NOSHOW"]["guest_name"], "Ana Silv")
 
 	def test_update_guest_name_splits_name_logs_audit_and_works_after_check_in(self):
 		self.env.db.records["Reservation"]["RES-001"]["status"] = "Checked In"
@@ -356,7 +690,7 @@ class UpdateGuestNameTests(unittest.TestCase):
 		self.assertEqual(len(self.env.action_logs), 1)
 		self.assertEqual(self.env.action_logs[0][0][0], "update_guest_name")
 		self.assertEqual(self.env.db.records["Reservation"]["RES-001"]["guest_name"], "Maria da Silva")
-		self.assertEqual(self.env.db.records["Laundry Order"]["LND-001"]["guest_name"], "Maria da Silva")
+		self.assertEqual(self.env.db.records["Laundry Order"]["LND-OPEN"]["guest_name"], "Maria da Silva")
 
 		# Single-word name sets empty last_name
 		single = self.env.update_guest_name("Madonna", guest="G-001")
@@ -365,18 +699,90 @@ class UpdateGuestNameTests(unittest.TestCase):
 		self.assertEqual(guest_doc.last_name, "")
 
 	def test_update_guest_name_is_idempotent(self):
+		self.env.db.records["Reservation"]["RES-STALE-OPEN"] = {
+			"name": "RES-STALE-OPEN",
+			"property": "PROP-A",
+			"guest": "G-001",
+			"guest_name": "Ana Wrong",
+			"status": "Confirmed",
+		}
 		out = self.env.update_guest_name("  Ana   Silv ", reservation="RES-001")
 		self.assertTrue(out["ok"])
 		self.assertFalse(out["changed"])
 		self.assertEqual(self.env.docs[("Guest", "G-001")].saved, 0)
 		self.assertEqual(self.env.docs[("Guest", "G-001")].comments, [])
 		self.assertEqual(self.env.action_logs, [])
-		# Stale RES-002 gets reconciled even on idempotent call
-		self.assertEqual(self.env.db.records["Reservation"]["RES-002"]["guest_name"], "Ana Silv")
+		# Open stale reservation gets reconciled; Checked Out RES-002 stays untouched
+		self.assertEqual(self.env.db.records["Reservation"]["RES-STALE-OPEN"]["guest_name"], "Ana Silv")
+		self.assertEqual(self.env.db.records["Reservation"]["RES-002"]["guest_name"], "Ana Old")
+
+	def test_pos_table_name_truncated_to_100_chars(self):
+		long_name = "Maria " + "S" * 110
+		self.assertEqual(len(long_name), 116)
+		self.env.update_guest_name(long_name, reservation="RES-001")
+		self.assertEqual(
+			self.env.db.records["POS Table Reservation"]["POS-ACTIVE"]["guest_name"],
+			long_name[:100],
+		)
+		self.assertEqual(
+			self.env.db.records["Reservation"]["RES-001"]["guest_name"],
+			long_name,
+		)
+
+	def test_update_guest_name_decorator_requires_guest_handle_guests(self):
+		tree = ast.parse(_API_PATH.read_text(encoding="utf-8"), filename=str(_API_PATH))
+		func_node = next(
+			n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "update_guest_name"
+		)
+		perm_decs = [
+			d
+			for d in func_node.decorator_list
+			if isinstance(d, ast.Call)
+			and isinstance(d.func, ast.Name)
+			and d.func.id == "require_perm"
+		]
+		self.assertEqual(len(perm_decs), 1)
+		args = [ast.literal_eval(a) for a in perm_decs[0].args]
+		self.assertEqual(args, ["Guest", "handle_guests"])
+
+	def test_validate_guest_name_rules_and_unicode_support(self):
+		validate = self.env.guest_mod.validate_guest_name
+		for valid, expected in (
+			("  José   da Silva ", "José da Silva"),
+			("Jean-Luc O'Connor", "Jean-Luc O'Connor"),
+			("O\u2019Brien, Jr.", "O\u2019Brien, Jr."),
+			("أحمد علي", "أحمد علي"),
+			("आदित्य शर्मा", "आदित्य शर्मा"),
+			("田中太郎", "田中太郎"),
+			("A" * 140, "A" * 140),
+		):
+			self.assertEqual(validate(valid), expected)
+
+		for bad in (
+			None,
+			"",
+			"   ",
+			"A" * 141,
+			"Bad\nName",
+			"Bad\rName",
+			"Bad\x00Name",
+			"Bad\u202eName",
+			"<script>alert(1)</script>",
+			"=CMD|' /C calc'!A0",
+			"John; DROP TABLE Guest",
+			"12345",
+			"---",
+		):
+			with self.assertRaises(_ValidationError, msg=f"Should reject {bad!r}"):
+				validate(bad)
 
 	def test_update_guest_name_validation_and_permissions(self):
 		with self.assertRaises(_ValidationError):
 			self.env.update_guest_name("   ", reservation="RES-001")
+		with self.assertRaises(_ValidationError):
+			self.env.update_guest_name("A" * 141, reservation="RES-001")
+		with self.assertRaises(_ValidationError):
+			self.env.update_guest_name("Bad\nName", reservation="RES-001")
 		with self.assertRaises(_ValidationError):
 			self.env.update_guest_name("Valid Name")
 		with self.assertRaises(_ValidationError):
