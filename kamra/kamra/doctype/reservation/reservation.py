@@ -22,7 +22,7 @@ _MONEY_FIELDS = ("auto_price", "amount_before_tax", "tax_amount", "amount_after_
                  "advance_paid", "advance_due", "agreed_rate", "discount_amount",
                  "voucher_cap", "commission_amount", "cancellation_fee",
                  "exempt_tax_amount", "levy_exempt", "over_capacity_charge",
-                 "rate_lock_key", "price_kept_for")
+                 "rate_lock_key", "price_kept_for", "package_override")
 _MONEY_ROWS = {"night_rates": ("stay_date", "rate", "gst_rate", "meal_amount",
                                "hand_price", "demand_premium_pct"),
                "addons": ("experience", "qty", "rate", "amount", "gst_rate",
@@ -532,13 +532,12 @@ class Reservation(Document):
 		# Season that already prices those nights.
 		from kamra.pricing import stay_season_rules
 
-		ignore_pkg = bool(
-			getattr(self.flags, "override_package_min_nights", False)
-			and (flt(self.get("agreed_rate")) > 0 or bool(self.hand_set_prices()))
-		)
+		# package_override is stored, set only by create_booking after the
+		# rate right and a reason (a plain edit can't touch it: _MONEY_FIELDS),
+		# so later saves - check-in, a room move - keep the exception
 		rules = stay_season_rules(self.property, self.check_in_date,
 		                          self.check_out_date, self.room_type,
-		                          ignore_holiday_package=ignore_pkg)
+		                          skip_package_minimum=bool(self.get("package_override")))
 		if rules["minimum_nights"] > nights:
 			frappe.throw(
 				_("{0} needs a stay of at least {1} nights.").format(
@@ -1092,7 +1091,7 @@ class Reservation(Document):
 		return quote(**self.quote_inputs(), extras_carry_levy=carries,
 		             check_voucher_limits=check_voucher_limits,
 		             check_restrictions=False,
-		             override_package=bool(getattr(self.flags, "override_package_min_nights", False)),
+		             override_package=bool(self.get("package_override")),
 		             # early-bird / last-minute count from the day it was booked
 		             booked_on=None if self.is_new() else getdate(self.creation),
 		             exclude_reservation=None if self.is_new() else self.name)

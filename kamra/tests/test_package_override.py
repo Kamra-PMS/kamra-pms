@@ -112,17 +112,20 @@ class PackageOverrideUnitTests(unittest.TestCase):
 	def setUp(self):
 		self.frappe._fake_seasons = []
 
-	def test_stay_season_rules_enforces_package_by_default_and_skips_when_ignored(self):
+	def test_stay_season_rules_enforces_package_by_default_and_skips_minimum_when_overridden(self):
 		rules = self.pricing.stay_season_rules("Test Hotel", "2026-12-30", "2027-01-01", "Test Hotel-std")
 		self.assertEqual(rules["minimum_nights"], 3)
 		self.assertEqual(rules["package"], "New Year Package")
 
 		overridden = self.pricing.stay_season_rules(
 			"Test Hotel", "2026-12-30", "2027-01-01", "Test Hotel-std",
-			ignore_holiday_package=True,
+			skip_package_minimum=True,
 		)
 		self.assertEqual(overridden["minimum_nights"], 0)
-		self.assertIsNone(overridden["package"])
+		# only the minimum stay is skipped: the package's payment terms hold
+		self.assertEqual(overridden["package"], "New Year Package")
+		self.assertTrue(overridden["non_refundable"])
+		self.assertEqual(overridden["advance_percent"], 50.0)
 
 	def test_stay_season_rules_preserves_season_minimum_nights_when_package_ignored(self):
 		self.frappe._fake_seasons = [
@@ -141,7 +144,7 @@ class PackageOverrideUnitTests(unittest.TestCase):
 		]
 		rules = self.pricing.stay_season_rules(
 			"Test Hotel", "2026-12-30", "2027-01-01", "Test Hotel-std",
-			ignore_holiday_package=True,
+			skip_package_minimum=True,
 		)
 		self.assertEqual(rules["minimum_nights"], 2)
 		self.assertEqual(rules["season"], "Peak Season")

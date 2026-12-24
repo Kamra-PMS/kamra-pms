@@ -10227,6 +10227,12 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 				_("Only a Revenue Manager or Hotel Admin can override a closed holiday package or set an agreed nightly rate."),
 				frappe.PermissionError,
 			)
+	if agreed_val and not override_pkg_flag:
+		# the rate is only taken as part of the logged package override
+		frappe.throw(_("agreed_rate is only accepted with override_package."))
+	package_override_reason = (package_override_reason or "").strip()
+	if override_pkg_flag and not package_override_reason:
+		frappe.throw(_("A reason is required to override a closed holiday package."))
 	if agreed_val is not None and agreed_val > 0 and not via and not doc.get("group_booking"):
 		if typed:
 			frappe.throw(_("agreed_rate cannot be combined with night_prices."))
@@ -10234,7 +10240,7 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	if override_pkg_flag:
 		if flt(doc.get("agreed_rate")) <= 0 and not typed:
 			frappe.throw(_("Overriding a closed holiday package requires a positive nightly rate (agreed_rate or night_prices)."))
-		doc.flags.override_package_min_nights = True
+		doc.package_override = 1
 
 	# Booking a party above the room's capacity is a decision someone makes
 	# by arrangement; the reason is what records who agreed it, and the
@@ -10352,8 +10358,6 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 			payload.pop("name", None)
 			payload["guest"] = guest
 			doc = frappe.get_doc(payload)
-			if override_pkg_flag:
-				doc.flags.override_package_min_nights = True
 	if via:
 		set_ota_commission(doc, ota_commission_pct)
 	if typed:
@@ -10361,7 +10365,7 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 
 	from kamra.savings import log_action
 	if override_pkg_flag:
-		reason_txt = (package_override_reason or "").strip() or "Manager package override"
+		reason_txt = package_override_reason
 		rate_summary = (
 			f"agreed nightly rate {float(doc.agreed_rate):,.2f}"
 			if flt(doc.get("agreed_rate")) > 0

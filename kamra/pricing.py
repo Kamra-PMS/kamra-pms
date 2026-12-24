@@ -1059,13 +1059,16 @@ def room_displayed_rate(property: str, net, gst, *,
 
 def stay_season_rules(property: str, check_in, check_out,
                       room_type: str | None = None,
-                      ignore_holiday_package: bool = False) -> dict:
+                      skip_package_minimum: bool = False) -> dict:
 	"""The strictest season rules a stay runs into.
 
 	Peak dates carry more than a price: New Year wants a two-night minimum,
 	December wants no refunds. Those live on the Season that already prices
 	the date, so one record covers the whole rule rather than a separate
 	calendar nobody remembers to update.
+
+	skip_package_minimum: a manager-overridden booking drops only the
+	holiday package's minimum stay; its payment terms still apply.
 
 	Returns the longest minimum stay any covered night asks for, whether any
 	of them is non-refundable or wants full payment on booking, whether one
@@ -1105,10 +1108,10 @@ def stay_season_rules(property: str, check_in, check_out,
 			if s.is_holiday and not holiday:
 				holiday = s.season_name
 
-	pkg = None if ignore_holiday_package else active_holiday_package(property, check_in, check_out, room_type)
+	pkg = active_holiday_package(property, check_in, check_out, room_type)
 	if pkg:
 		pkg_nights = int(getattr(pkg, "package_nights", None) or getattr(pkg, "minimum_nights", None) or 1)
-		if pkg_nights > min_nights:
+		if pkg_nights > min_nights and not skip_package_minimum:
 			min_nights, named = pkg_nights, pkg.package_name
 		if pkg.non_refundable:
 			non_refundable = True
@@ -1566,7 +1569,7 @@ def quote(
 	# holiday dates can charge a small party the house rate, as a weekend does
 	stay_rules = stay_season_rules(
 		property, check_in_date, check_out_date, room_type,
-		ignore_holiday_package=bool(agreed_rate or override_package),
+		skip_package_minimum=bool(override_package),
 	)
 	if stay_rules["no_small_group"]:
 		small_ok = False
