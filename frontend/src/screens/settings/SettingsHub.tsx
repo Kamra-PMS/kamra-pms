@@ -53,6 +53,7 @@ import {
   TIMEZONES,
   ZatcaCard,
 } from "./cards"
+import { CopySettingsSheet } from "./CopySettingsSheet"
 import { EmailInboxPage } from "./EmailInboxPage"
 import { LanguagesPage } from "./LanguagesPage"
 import { McpAccessPage } from "./McpAccessPage"
@@ -172,6 +173,7 @@ export default function SettingsHub() {
   const [q, setQ] = useState("")
   const [searchOpen, setSearchOpen] = useState(false)
   const [toggleBusy, setToggleBusy] = useState(false)
+  const [copyOpen, setCopyOpen] = useState(false)
   const searchRef = useRef<HTMLInputElement>(null)
 
   const load = useCallback(() => {
@@ -281,6 +283,16 @@ export default function SettingsHub() {
         {/* the menu scrolls on its own; the settings page scrolls with the window */}
         <div className="lg:sticky lg:top-20 lg:flex lg:max-h-[calc(100dvh-6rem)] lg:flex-col">
           <h1 className="mb-3 text-xl font-semibold tracking-tight">{t("Settings")}</h1>
+          {schema.is_admin && (
+            <button
+              type="button"
+              onClick={() => setCopyOpen(true)}
+              className="mb-3 text-start text-sm text-brand-600 hover:underline"
+            >
+              {t("Copy settings to other properties")}
+            </button>
+          )}
+          {copyOpen && <CopySettingsSheet onClose={() => setCopyOpen(false)} />}
           <div className="relative mb-4">
             <Search className="pointer-events-none absolute start-3 top-1/2 size-4 -translate-y-1/2 text-zinc-400" aria-hidden />
             <input
