@@ -15013,6 +15013,51 @@ def t_csrf_token_saved_by_another_request():
 		frappe.db.sql("delete from `tabSessions` where sid = %s", sid)
 
 
+@check("a guest made at the same moment as another booking's is made again, not a 500 (#1043)")
+def t_guest_series_race_retried():
+	from unittest.mock import patch
+
+	from kamra import api
+	tries = []
+
+	def lost_the_number_once():
+		tries.append(1)
+		if len(tries) == 1:
+			raise frappe.QueryDeadlockError("Record has changed since last read in table 'tabSeries'")
+		return "GUEST-OK"
+
+	# a real rollback would take the harness's own records with it
+	with patch.object(frappe.db, "rollback", lambda *a, **k: None), \
+			patch("kamra.kamra.doctype.reservation.reservation.lock_property_for_inventory") as lock:
+		assert api._retry_series_race("Any", lost_the_number_once) == "GUEST-OK"
+		assert len(tries) == 2 and lock.call_count == 1, (tries, lock.call_count)
+		tries.clear()
+		try:
+			api._retry_series_race("Any", lambda: (_ for _ in ()).throw(frappe.QueryDeadlockError("1020")))
+			raise AssertionError("three lost races in a row must still fail")
+		except frappe.QueryDeadlockError:
+			pass
+
+
+@check("log_action does not hide error 1020: the action it logs was rolled back with it (#1043)")
+def t_log_action_raises_lost_transaction():
+	from unittest.mock import patch
+
+	from kamra import savings
+
+	def lost(*a, **k):
+		raise frappe.QueryDeadlockError("Record has changed since last read")
+
+	with patch.object(savings, "_report_failure") as reported, \
+			patch("frappe.model.document.Document.insert", lost):
+		try:
+			savings.log_action("eval_1043", rationale="x")
+			raise AssertionError("log_action swallowed a lost transaction")
+		except frappe.QueryDeadlockError:
+			pass
+	assert not reported.called
+
+
 @check("password sign-in turned off: no reset link is made and none signs anyone in")
 def t_password_login_off():
 	from unittest.mock import MagicMock

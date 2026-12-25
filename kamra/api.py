@@ -9739,6 +9739,22 @@ def _blacklisted_by_phone(phone: str | None, property: str | None = None) -> lis
 		fields=["name", "full_name"], order_by="creation asc")
 
 
+def _retry_series_race(property: str, make):
+	"""make(), on a fresh transaction again when a booking at the same moment
+	took the next number of a naming series first (MariaDB error 1020, #344,
+	#1043). The error has already rolled the whole transaction back, so the
+	inventory lock is taken again before the next try."""
+	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
+	for attempt in (1, 2, 3):
+		try:
+			return make()
+		except frappe.QueryDeadlockError:
+			frappe.db.rollback()
+			if attempt == 3:
+				raise
+			lock_property_for_inventory(property)
+
+
 def _guest_for_booking(guest_name: str, phone: str | None, property: str,
                        override_reason: str | None = None) -> str:
 	"""The profile a typed name and number book under. A blacklisted number
@@ -10166,7 +10182,8 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	else:
 		# a phone already on another profile never replaces the typed name,
 		# but a blacklisted profile's number still meets its blacklist
-		guest = _guest_for_booking(guest_name, phone, property, blacklist_override_reason)
+		guest = _retry_series_race(property, lambda: _guest_for_booking(
+			guest_name, phone, property, blacklist_override_reason))
 	_blacklist_gate(guest, property, blacklist_override_reason)
 	if guest_category:
 		frappe.db.set_value("Guest", guest, "guest_category", guest_category)
@@ -10409,9 +10426,12 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 			frappe.db.rollback()
 			if attempt == 3:
 				raise
+			# the rollback let go of the inventory lock
+			lock_property_for_inventory(property)
 			# Guest may have been created in the rolled-back transaction
 			if not frappe.db.exists("Guest", guest):
-				guest = _guest_for_row(guest_name, phone, property)
+				guest = _retry_series_race(
+					property, lambda: _guest_for_row(guest_name, phone, property))
 			payload = doc.as_dict()
 			payload.pop("name", None)
 			payload["guest"] = guest
