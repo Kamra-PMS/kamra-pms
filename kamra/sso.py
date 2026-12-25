@@ -201,14 +201,20 @@ def _keep_to_kamra(state: str) -> None:
 
 
 def _sign_in(provider: str | None, code: str, state: str, id_token: bool, decoder) -> None:
+	from kamra import sso_groups  # it needs Refused from here
 	try:
 		row = next((r for r in _ready_keys() if r.name == provider), None)
 		if not row:
 			raise Refused(_("That sign-in option is not available."))
 		_check_browser(state)
+		# Microsoft's userinfo address never sends groups; the ID token does
+		id_token = id_token or (_tenant(row) is not None and sso_groups.decides(provider))
 		info = oauth.get_info_via_oauth(provider, code, decoder, id_token=id_token)
 		_check_person(row, info)
+		# before Frappe writes anything; its on_social_login hook gives the access
+		sso_groups.access_for(provider, oauth.get_email(info).strip().lower(), info)
 		_keep_to_kamra(state)
+		oauth.login_oauth_user(info, provider=provider, state=state)
 	except Refused as refused:
 		oauth.consume_oauth_state(state)
 		frappe.local.cookie_manager.delete_cookie(COOKIE)
@@ -216,7 +222,6 @@ def _sign_in(provider: str | None, code: str, state: str, id_token: bool, decode
 		                           indicator_color="red")
 		return
 	frappe.local.cookie_manager.delete_cookie(COOKIE)
-	oauth.login_oauth_user(info, provider=provider, state=state)
 
 
 def _callback(provider: str | None, *, id_token: bool = False, decoder=decoder_compat):

@@ -2879,3 +2879,12 @@ Takeaway,Bawa pulang
 Delivery,Pengiriman
 Open the kitchen screen and tap Start.,Buka layar Dapur dan ketuk Mulai.
 Open the kitchen screen.,Buka layar Dapur.
+"Google does not send a person's groups when they sign in, so they can't decide roles here.","Google tidak mengirim grup seseorang saat masuk, jadi grup tidak bisa menentukan peran di sini."
+Fill in what the groups are sent as.,Isi nama yang dipakai penyedia untuk mengirim grup.
+"Add at least one group, or nobody could sign in.","Tambahkan setidaknya satu grup, atau tidak ada yang bisa masuk."
+Row {0}: fill in the group.,Baris {0}: isi grupnya.
+Row {0}: a group can't give the role {1}. Choose one of: {2}.,Baris {0}: grup tidak bisa memberikan peran {1}. Pilih salah satu: {2}.
+"Row {0}: choose a property, or tick All properties.","Baris {0}: pilih properti, atau centang Semua properti."
+You are in too many groups for your sign-in provider to send them. Ask your administrator to use app roles instead.,Anda berada di terlalu banyak grup sehingga penyedia masuk tidak bisa mengirimnya. Minta administrator memakai app roles sebagai gantinya.
+"Your sign-in provider did not send any groups for you, so Kamra cannot tell what you may do. Ask your administrator.","Penyedia masuk Anda tidak mengirim grup apa pun untuk Anda, sehingga Kamra tidak tahu apa yang boleh Anda lakukan. Hubungi administrator Anda."
+None of your groups give access to Kamra. Ask your administrator.,Tidak ada grup Anda yang memberi akses ke Kamra. Hubungi administrator Anda.
