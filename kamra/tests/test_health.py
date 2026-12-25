@@ -8,7 +8,9 @@ in tearDown.
 from __future__ import annotations
 
 import json
+import tempfile
 from collections import namedtuple
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 from urllib.error import URLError
 
@@ -234,3 +236,30 @@ class HealthTestCase(AuditTestCase):
 				health.system_health()
 			frappe.set_user("ut.health.admin@test.local")  # nosemgrep: frappe-setuser -- persona
 			self.assertIn("checks", health.system_health())
+
+	# backups ----------------------------------------------------------------
+
+	def test_backups_are_listed_newest_first_with_the_server_command(self):
+		with tempfile.TemporaryDirectory() as d:
+			for name in ("20310101_030000-x-database.sql.gz", "20310102_030000-x-database.sql.gz",
+			             "20310102_030000-x-files.tar", "notes.txt", "odd-database.sql.gz"):
+				Path(d, name).write_bytes(b"x")
+			with patch("kamra.health.frappe.get_site_path", return_value=d), \
+			     patch.dict(frappe.local.conf, {"kamra_allowed_modules": None}):
+				out = health.list_site_backups()
+		self.assertEqual([b["taken_on"] for b in out["backups"]],
+		                 ["2031-01-02 03:00:00", "2031-01-01 03:00:00"])
+		self.assertEqual([b["with_files"] for b in out["backups"]], [True, False])
+		self.assertIn("restore-bench.sh", out["restore_bench"])
+
+	def test_kamra_cloud_sites_do_not_get_server_commands(self):
+		with patch.dict(frappe.local.conf, {"kamra_allowed_modules": "front-desk"}):
+			self.assertEqual(health.list_site_backups(), {"cloud": True, "backups": []})
+
+	def test_only_admins_see_the_backups(self):
+		ensure_user("ut.health.desk@test.local", ["Front Desk"])
+		frappe.set_user("ut.health.desk@test.local")  # nosemgrep: frappe-setuser -- persona
+		with self.assertRaises(frappe.PermissionError):
+			health.list_site_backups()
+		with self.assertRaises(frappe.PermissionError):
+			health.take_site_backup()

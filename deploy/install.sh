@@ -27,6 +27,8 @@
 #   install.sh            install (safe to re-run; reuses DB password + site)
 #   install.sh update     backup (bench backup --with-files; abort on failure),
 #                         pull the new image (or rebuild), recreate, migrate
+#   install.sh restore    choose a backup and go back to it (backs up the site as
+#                         it is now first, and puts that back if it fails)
 #   install.sh build      build the image only (Packer snapshots that need a
 #                         custom build); later install/update stay in build mode
 #   install.sh pull       pull + pin the image only (Packer / 1-Click snapshots);
@@ -52,8 +54,8 @@ fi
 
 MODE="${1:-install}"
 case "$MODE" in
-  install|update|build|pull) ;;
-  *) echo "usage: install.sh [install|update|build|pull]" >&2; exit 2 ;;
+  install|update|restore|build|pull) ;;
+  *) echo "usage: install.sh [install|update|restore [backup]|build|pull]" >&2; exit 2 ;;
 esac
 
 # How a fresh install gets its image when nothing else says: build | pull.
@@ -438,6 +440,21 @@ if [ "$MODE" = pull ]; then
   write_image_state
   install_self
   green "Pulled ${KAMRA_IMAGE}:${KAMRA_PINNED}. First boot: ${INSTALL_DIR}/install.sh"
+  exit 0
+fi
+
+# --- restore: go back to a backup (the work is in deploy/restore-bench.sh) -----
+if [ "$MODE" = restore ]; then
+  [ -f "$ENVFILE" ] || die "no ${ENVFILE} — run install first"
+  SITE_NAME=$(sed -n 's/^FRAPPE_SITE_NAME_HEADER=//p' "$ENVFILE" | head -1)
+  KAMRA_DB_ROOT_PASSWORD=$(sed -n 's/^DB_PASSWORD=//p' "$ENVFILE" | head -1)
+  export KAMRA_DB_ROOT_PASSWORD
+  checkout_frappe_docker
+  wait_for_backend
+  compose exec -T backend test -f apps/kamra/deploy/restore-bench.sh \
+    || die "this Kamra version has no restore script yet. Update first: sudo ${INSTALL_DIR}/install.sh update"
+  compose exec -e KAMRA_DB_ROOT_PASSWORD backend \
+    bash apps/kamra/deploy/restore-bench.sh "$SITE_NAME" ${2:+"$2"}
   exit 0
 fi
 
