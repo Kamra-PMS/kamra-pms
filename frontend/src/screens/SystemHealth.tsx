@@ -12,6 +12,7 @@ import { call } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "../components/ui/button"
+import { Backups } from "../components/Backups"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 
 
@@ -235,6 +236,8 @@ export default function SystemHealth() {
               })}
             </CardContent>
           </Card>
+
+          <Backups />
 
           {data.managed_updates ? (
             <Card>
