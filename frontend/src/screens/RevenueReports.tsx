@@ -135,7 +135,7 @@ function BudgetVsActual() {
           </div>
         )}
         {data && (
-          <table className="w-full text-sm">
+          <table className="w-full text-sm max-sm:block max-sm:overflow-x-auto">
             <thead>
               <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                 <th className="py-2 pr-3">{translate("Metric")}</th>
@@ -299,7 +299,7 @@ function Contribution() {
           <p className="py-6 text-center text-sm text-zinc-400">{translate("No bookings in this window.")}</p>
         )}
         {data && data.rows.length > 0 && (
-          <table className="w-full text-sm">
+          <table className="w-full text-sm max-sm:block max-sm:overflow-x-auto">
             <thead>
               <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                 <th className="py-2 pr-3">{translate(BY_OPTIONS.find((o) => o.key === by)?.label.replace("By ", ""))}</th>
@@ -378,7 +378,7 @@ function PickupCard() {
       <CardContent>
         {error && <p className="text-sm text-rose-700">{translate(error)}</p>}
         {data && (
-          <table className="w-full text-sm">
+          <table className="w-full text-sm max-sm:block max-sm:overflow-x-auto">
             <thead>
               <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                 <th className="py-2 pr-3">{translate("Booked")}</th>
@@ -460,7 +460,7 @@ function BookingWindowCard() {
         {data && data.bookings > 0 && (
           <>
             <p className="mb-2 text-sm text-zinc-600">{translate("On average, guests book {n} days ahead.", { n: String(data.average_lead_days) })}</p>
-            <table className="w-full text-sm">
+            <table className="w-full text-sm max-sm:block max-sm:overflow-x-auto">
               <thead>
                 <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                   <th className="py-2 pr-3">{translate("Booked ahead")}</th>
