@@ -13,7 +13,7 @@ property allows.
 | Cancellation risk | Flags stays in the next 14 days likely to cancel (35% or more), from lead time, channel, deposit, guest history and stay length. | Advice | - |
 | Overbooking level | Per night, the rooms it is safe to sell over capacity, from the stays on the books and how often stays like them cancel or don't turn up. Never more than the property's overbooking allowance. | Advice | - |
 | Group pickup | Each group block's expected final pickup, from how much of their blocks past groups used, and the rooms to release before the cutoff. | Advice | - |
-| Receivables chase order | Overdue company bills ranked 0-100: amount overdue (40), age (30), credit limit used (15) and payment habit (15). | Advice | - |
+| Receivables chase order | Overdue company bills ranked 0-100: amount overdue (40), age (30), credit limit used (15) and payment habit (15). Disputed bills don't count as overdue, and a reversed payment doesn't count as a payment. | Advice | - |
 
 The four advisors never act on their own, whatever the mode: each
 recommendation waits for a person, and approving it records that someone

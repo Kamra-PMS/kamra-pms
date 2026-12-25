@@ -317,10 +317,11 @@ AGE_DAYS = {"d1_30": 15, "d31_60": 45, "d61_90": 75, "d90p": 120}
 
 
 def chase_plan(property: str) -> dict:
-	from kamra.ledger import _account_position
+	from kamra.ledger import _account_position, _age_buckets, _netted, calc_digits
 	from kamra.localization import money_text
 
 	today = getdate(get_business_date(property))
+	digits = calc_digits(property)
 	accounts = []
 	for a in frappe.get_all("City Ledger Account", filters={"property": property, "disabled": 0},
 	                        fields=["name", "company", "credit_limit"]):
@@ -328,22 +329,33 @@ def chase_plan(property: str) -> dict:
 		balance = flt(pos["open_balance"]) - flt(pos["unapplied_credit"])
 		if balance <= 0:
 			continue
-		accounts.append((a, pos, balance))
-	largest = max([flt(p["overdue"]) for _a, p, _b in accounts] or [0])
+		# a disputed bill is not chased, as for payment reminders and the overdue
+		# credit block; it is still owed, so it stays in the balance and credit used
+		late = _age_buckets(
+			[{**r, "outstanding": amt} for r, amt in _netted(pos["open_items"], pos["unapplied_credit"], digits)
+			 if not r.get("disputed")], 0, today, digits)
+		accounts.append((a, late, flt(pos["disputed"]), balance))
+	largest = max([flt(late["overdue"]) for _a, late, _d, _b in accounts] or [0])
+	# a reversed payment (a bounced cheque) and its reversal are not payments
 	paid = {r.account: r for r in frappe.db.sql(
 		"""SELECT account, MAX(posting_date) AS last, COUNT(*) AS n FROM `tabCity Ledger Entry`
-		   WHERE property = %s AND kind = 'Payment' AND posting_date >= %s GROUP BY account""",
-		(property, add_days(today, -HISTORY_DAYS)), as_dict=True)}
+		   WHERE property = %(property)s AND kind = 'Payment' AND posting_date >= %(since)s
+		     AND credit > 0
+		     AND name NOT IN (SELECT reverses FROM `tabCity Ledger Entry`
+		                      WHERE property = %(property)s AND IFNULL(reverses, '') != '')
+		   GROUP BY account""",
+		{"property": property, "since": add_days(today, -HISTORY_DAYS)}, as_dict=True)}
 	out = []
-	for a, pos, balance in accounts:
-		overdue = flt(pos["overdue"])
-		aged = sum(flt(pos[k]) * d for k, d in AGE_DAYS.items()) / overdue if overdue else 0
+	for a, late, disputed, balance in accounts:
+		overdue = flt(late["overdue"])
+		aged = sum(flt(late[k]) * d for k, d in AGE_DAYS.items()) / overdue if overdue else 0
 		used = balance / flt(a.credit_limit) if flt(a.credit_limit) else None
 		p = paid.get(a.name)
 		since = (today - getdate(p.last)).days if p else None
 		parts = chase_points(overdue, largest, aged, used, since)
 		out.append({
 			"account": a.name, "company": a.company, "balance": balance, "overdue": overdue,
+			"disputed": disputed,
 			"average_days_overdue": round(aged), "credit_limit": flt(a.credit_limit),
 			"credit_used": round(used, 2) if used is not None else None,
 			"payments_last_year": cint(p.n) if p else 0, "days_since_payment": since,
@@ -355,7 +367,9 @@ def chase_plan(property: str) -> dict:
 				_("{0}% of its credit limit").format(round(used * 100)) if used is not None
 				else _("no credit limit"),
 				_("last paid {0} days ago").format(since) if since is not None
-				else _("no payment in the last year")),
+				else _("no payment in the last year"))
+			+ (" " + _("{0} in dispute, not counted as overdue.").format(money_text(property, disputed))
+			   if disputed else ""),
 		})
 	out.sort(key=lambda x: (-x["score"], -x["overdue"]))
 	return {"accounts": out, "calibration": {
