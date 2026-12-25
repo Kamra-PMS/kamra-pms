@@ -9,6 +9,10 @@ asks for and pair it with a one-time code. See
 [Connected apps](/connected-apps#connect-an-app-in-one-step-for-app-authors)
 for the manifest (`kamra-app.json`), pairing and signing.
 
+A **plugin** is different: a Frappe app installed on the site, such as a
+WhatsApp or SMS gateway. See [Write a messaging plugin](/write-a-messaging-plugin).
+Submit it with the same form, and choose *Plugin (Frappe app)*.
+
 ## Before you submit
 
 1. Publish `kamra-app.json` at your app's https address.
