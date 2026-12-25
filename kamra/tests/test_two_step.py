@@ -67,7 +67,7 @@ class TwoStepTestCase(IntegrationTestCase):
 		frappe.db.set_value("Role", {"two_factor_auth": 1}, "two_factor_auth", 0)
 		frappe.clear_cache()
 		self.sent = patch("frappe.twofactor.send_token_via_email", return_value=True)
-		self.sent.start()
+		self.sent_mock = self.sent.start()
 		# Frappe commits when it first makes a person's secret: keep the test inside its rollback
 		self.commit = patch.object(frappe.db, "commit", lambda *a, **k: None)
 		self.commit.start()
@@ -107,6 +107,31 @@ class TwoStepTestCase(IntegrationTestCase):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser
 		self.assertFalse(security.set_two_step(0)["enabled"])
 		self.assertEqual(_login(usr=DESK, pwd=PWD)[0], DESK)
+
+	def test_the_code_can_come_by_email(self):
+		from kamra import sso
+		out = security.set_two_step(1, ["Front Desk"], method="Email")
+		self.assertEqual(out["method"], "Email")
+		self.assertTrue(sso.options()["code_by_email"])
+
+		user, res = _login(usr=DESK, pwd=PWD)
+		self.assertIsNone(user, "a password alone signed in")
+		self.assertEqual(res["verification"]["method"], "Email")
+		with self.assertRaises(frappe.AuthenticationError):
+			_login(tmp_id=res["tmp_id"], otp="000000")
+
+		_u, res = _login(usr=DESK, pwd=PWD)
+		_who, token, secret, _issuer = self.sent_mock.call_args.args[:4]
+		code = pyotp.HOTP(secret).at(int(token))                      # the code in that email
+		self.assertEqual(_login(tmp_id=res["tmp_id"], otp=code)[0], DESK)
+		with self.assertRaises(Exception):                            # one use only
+			_login(tmp_id=res["tmp_id"], otp=code)
+
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser
+		with self.assertRaises(frappe.ValidationError):
+			security.set_two_step(1, ["Front Desk"], method="SMS")    # not offered
+		security.set_two_step(1, ["Front Desk"])
+		self.assertFalse(sso.options()["code_by_email"])              # app again: no email code
 
 	def test_it_cannot_be_switched_on_without_email(self):
 		self.mail.stop()

@@ -1,4 +1,5 @@
-"""Two-step sign-in: a password, then a code from an authenticator app.
+"""Two-step sign-in: a password, then a code from an authenticator app, or
+a fresh code by email at every sign-in (the hotel picks).
 
 Frappe does the hard part (frappe/twofactor.py): a secret per user, the
 codes, the lockout after wrong ones, and the first QR code, which goes to
@@ -31,6 +32,19 @@ from kamra.staff import IT_ONLY, ROLES, role_names
 # POS Integrator is a service account; Owner portal users sign in rarely and
 # have no desk to keep a phone at: a hotel can still switch either on.
 DEFAULT_OFF = ("POS Integrator", "Owner", "Housekeeping")
+# Email: nothing to install, a new 6-digit code each sign-in. Weaker than an
+# app (a stolen mailbox opens both), but it stops a guessed or reused password.
+METHODS = ("OTP App", "Email")
+
+
+def _method() -> str:
+	m = frappe.db.get_single_value("System Settings", "two_factor_method")
+	return m if m in METHODS else "OTP App"
+
+
+def code_by_email() -> bool:
+	"""Whether the code step sends a code by email (for the sign-in screen)."""
+	return _is_on() and _method() == "Email"
 
 
 def _is_on() -> bool:
@@ -67,6 +81,7 @@ def two_step_status() -> dict:
 	roles_on = set(_roles_on()) if on else set()
 	return {
 		"enabled": on,
+		"method": _method(),
 		"roles": [{"role": r, "label": labels.get(r, r), "on": r in roles_on,
 		           "suggested": r not in DEFAULT_OFF} for r in role_names()],
 		"can_send_email": _can_send(),
@@ -76,25 +91,27 @@ def two_step_status() -> dict:
 
 @frappe.whitelist(methods=["POST"])
 @require_it_admin
-def set_two_step(enabled, roles=None) -> dict:
+def set_two_step(enabled, roles=None, method: str = "OTP App") -> dict:
 	"""Switch two-step sign-in on for these roles (and off for every other
-	Kamra role), or off altogether."""
+	Kamra role), or off altogether. method: "OTP App" or "Email"."""
 	enabled = bool(cint(enabled))
 	if isinstance(roles, str):
 		roles = json.loads(roles or "[]")
 	names = role_names()
 	roles = [r for r in (roles or []) if r in names]
+	if method not in METHODS:
+		frappe.throw("Choose an authenticator app or email.")
 	if enabled and not roles:
 		frappe.throw("Choose at least one role.")
 	if enabled and not _can_send():
-		frappe.throw("Set up outgoing email first. Each person's first set-up link arrives by email, "
+		frappe.throw("Set up outgoing email first. The set-up link or the sign-in code arrives by email, "
 		             "so without it nobody could sign in.")
-	before = {"enabled": _is_on(), "roles": _roles_on()}
+	before = {"enabled": _is_on(), "roles": _roles_on(), "method": _method()}
 
 	settings = frappe.get_doc("System Settings")
 	settings.enable_two_factor_auth = 1 if enabled else 0
 	if enabled:
-		settings.two_factor_method = "OTP App"
+		settings.two_factor_method = method
 		settings.otp_issuer_name = (frappe.db.get_value("Property", {}, "property_name", order_by="creation asc")
 		                            or "Kamra")[:60]
 	settings.flags.ignore_mandatory = True
@@ -111,7 +128,7 @@ def set_two_step(enabled, roles=None) -> dict:
 	from kamra.savings import log_action
 	log_action("set_two_step", "System Settings", "System Settings", None,
 	           rationale=f"Two-step sign-in {'on' if enabled else 'off'} by {frappe.session.user}",
-	           before_snapshot=before, after_snapshot={"enabled": enabled, "roles": roles})
+	           before_snapshot=before, after_snapshot={"enabled": enabled, "roles": roles, "method": method})
 	return two_step_status()
 
 
