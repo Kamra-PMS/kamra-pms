@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { Fragment, useCallback, useEffect, useState } from "react"
 import { Check, ConciergeBell, Sparkles, Wallet } from "lucide-react"
 import { call } from "../lib/api"
 import { Button } from "../components/ui/button"
@@ -27,6 +27,9 @@ interface StayInfo {
   can_pay: boolean
   addons: Addon[]
   booked_addons: { description: string; qty: number; amount: number }[]
+  /** upcoming times of add-ons that run as sessions, with places left */
+  sessions?: { name: string; experience: string; starts_at: string; meeting_point: string | null; left: number }[]
+  booked_sessions?: { name: string; experience_name: string; starts_at: string; adults: number; children: number }[]
   request_kinds: string[]
   requests: { subject: string; status: string }[]
 }
@@ -52,6 +55,7 @@ export function GuestSelfServiceCard({ token }: Readonly<{ token: string }>) {
   const [kind, setKind] = useState("")
   const [note, setNote] = useState("")
   const [busy, setBusy] = useState("")
+  const [party, setParty] = useState<Record<string, { adults: number; children: number }>>({})
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
 
   const load = useCallback(() => {
@@ -108,6 +112,16 @@ export function GuestSelfServiceCard({ token }: Readonly<{ token: string }>) {
           <dt className="text-zinc-500">{translate("Left to pay")}</dt>
           <dd className="text-right font-semibold tabular-nums">{money(info.balance_due)}</dd>
         </dl>
+        {(info.booked_sessions ?? []).length > 0 && (
+          <ul className="mt-2 space-y-0.5 text-xs text-zinc-500">
+            {(info.booked_sessions ?? []).map((b) => (
+              <li key={b.name}>
+                {b.experience_name} · {b.starts_at.slice(0, 16).replace("T", " ")} ·{" "}
+                {translate("{adults} adults, {children} children", { adults: b.adults, children: b.children })}
+              </li>
+            ))}
+          </ul>
+        )}
         {info.booked_addons.length > 0 && (
           <ul className="mt-2 space-y-0.5 text-xs text-zinc-500">
             {info.booked_addons.map((a, i) => (
@@ -143,7 +157,8 @@ export function GuestSelfServiceCard({ token }: Readonly<{ token: string }>) {
           </p>
           <ul className="mt-2 divide-y divide-zinc-100">
             {info.addons.map((a) => (
-              <li key={a.name} className="flex items-center gap-3 py-2">
+              <Fragment key={a.name}>
+              <li className="flex items-center gap-3 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="text-sm font-medium">{a.experience_name}</p>
                   <p className="text-xs text-zinc-500">
@@ -153,12 +168,52 @@ export function GuestSelfServiceCard({ token }: Readonly<{ token: string }>) {
                   </p>
                   {a.description && <p className="mt-0.5 text-xs text-zinc-400">{a.description}</p>}
                 </div>
-                <Button variant="ghost" disabled={!!busy}
-                  onClick={() => run("addon", () => call("kamra.public_api.guest_add_addon",
-                    { token, experience: a.name, qty: 1 }), "Added to your bill.")}>
-                  {translate("Add")}
-                </Button>
+                {!(info.sessions ?? []).some((x) => x.experience === a.name) && (
+                  <Button variant="ghost" disabled={!!busy}
+                    onClick={() => run("addon", () => call("kamra.public_api.guest_add_addon",
+                      { token, experience: a.name, qty: 1 }), "Added to your bill.")}>
+                    {translate("Add")}
+                  </Button>
+                )}
               </li>
+              {(info.sessions ?? []).some((x) => x.experience === a.name) && (() => {
+                const p = party[a.name] ?? { adults: 1, children: 0 }
+                const pick = (k: "adults" | "children", v: number) => setParty({ ...party, [a.name]: { ...p, [k]: v } })
+                return (
+                  <li className="space-y-2 pb-3">
+                    <div className="flex flex-wrap gap-3 text-xs text-zinc-600">
+                      <label className="flex items-center gap-1">{translate("Adults")}
+                        <select className="rounded border border-zinc-300 px-1 py-0.5" value={p.adults}
+                          onChange={(e) => pick("adults", Number(e.target.value))}>
+                          {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </label>
+                      <label className="flex items-center gap-1">{translate("Children")}
+                        <select className="rounded border border-zinc-300 px-1 py-0.5" value={p.children}
+                          onChange={(e) => pick("children", Number(e.target.value))}>
+                          {[0, 1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n}</option>)}
+                        </select>
+                      </label>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {(info.sessions ?? []).filter((x) => x.experience === a.name).slice(0, 8).map((x) => (
+                        <button key={x.name} type="button"
+                          className="rounded-lg border border-zinc-300 px-2.5 py-1.5 text-left text-xs disabled:opacity-50"
+                          disabled={!!busy || p.adults + p.children < 1 || p.adults + p.children > x.left}
+                          onClick={() => run("session", () => call("kamra.public_api.guest_book_session",
+                            { token, session: x.name, ...p }), translate("Booked. It goes on your bill when you join."))}>
+                          <span className="block font-medium">{x.starts_at.slice(0, 16).replace("T", " ")}</span>
+                          <span className="block text-zinc-500">
+                            {translate("{left} places left", { left: x.left })}
+                            {x.meeting_point ? ` · ${x.meeting_point}` : ""}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  </li>
+                )
+              })()}
+              </Fragment>
             ))}
           </ul>
         </section>

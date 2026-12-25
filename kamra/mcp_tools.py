@@ -1323,6 +1323,33 @@ TOOLS: tuple[ToolSpec, ...] = (
 		group="Revenue",
 	),
 	_t(
+		"experience_sessions",
+		"experiences.schedule",
+		"""Experience sessions (tours, excursions, classes, transfers) from day
+		(YYYY-MM-DD, default today) for days days (7 for a week), with places
+		taken and left. Use before book_experience.""",
+		{"day": _p("string"), "days": _p("integer"),
+		 "experience": _p("string", description="Optional Experience id to list one only.")},
+		property=True,
+	),
+	_t(
+		"book_experience",
+		"experiences.book",
+		"""Book places on an experience session. For a hotel guest pass their
+		reservation: it is charged to the room when they turn up. For a walk-in
+		pass who (and phone). Refused when the session has too few places left.""",
+		{
+			"session": _p("string", description="Experience Session id from experience_sessions."),
+			"adults": _p("integer"),
+			"children": _p("integer"),
+			"reservation": _p("string", description="The hotel guest's reservation id."),
+			"who": _p("string", description="A walk-in's name."),
+			"phone": _p("string"),
+		},
+		required=("session",),
+		mutating=True,
+	),
+	_t(
 		"list_holiday_packages",
 		"api.list_holiday_packages",
 		"""List all Holiday Packages (closed holiday packages like Reveillon,

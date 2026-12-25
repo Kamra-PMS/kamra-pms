@@ -9953,6 +9953,29 @@ def t_recreation_walk_in_tax():
 		frappe.clear_document_cache("Property", P)
 
 
+@check("experiences: a session refuses more people than its places, children pay the child price, the room is charged at check-in")
+def t_experience_sessions():
+	from kamra import experiences
+	from kamra.public_api import _public_addons
+	tour = frappe.get_doc({
+		"doctype": "Experience", "property": P, "experience_name": "Eval Reef Tour",
+		"category": "Tour", "price": 100, "gst_rate": 0, "posts_as": "Charge",
+		"show_on_booking_page": 1, "capacity_default": 3, "child_price": 40,
+	}).insert(ignore_permissions=True)
+	# no sessions yet: still a plain add-on, as before
+	assert tour.name in {a["name"] for a in _public_addons(P)}
+	res, folio = _in_house("Eval Experience Guest", "+91 70000 08770", "2037-02-01",
+	                       "2037-02-03", _ledger_room("EXP1"))
+	session = experiences.save_session(P, tour.name, "2037-02-02 09:00:00")["sessions"][0]
+	b = experiences.book(session, adults=2, children=1, reservation=res.name)
+	assert (b["amount"], b["payment"]) == (240, "Charge to room"), b
+	_refused(experiences.book, session, adults=1, who="Eval Walk-in", contains="places")
+	experiences.check_in(b["name"])
+	posted = frappe.get_all("Folio Charge", filters={"parent": folio, "description": ["like", "Eval Reef Tour%"]},
+	                        pluck="amount")
+	assert [float(x) for x in posted] == [240], posted
+
+
 @check("messages: a three-decimal currency keeps its third decimal in refusals and the log")
 def t_money_digits_in_messages():
 	from kamra import api, deposit
@@ -15204,7 +15227,8 @@ def execute():
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
-		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_sign_in_groups):
+		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_sign_in_groups,
+		           t_experience_sessions):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

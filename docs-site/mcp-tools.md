@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **205 governed tools** on the hosted MCP
+Kamra exposes **207 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -28,8 +28,8 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 
 | Kind | Tools |
 | --- | --- |
-| Read | 103 |
-| Write | 75 |
+| Read | 104 |
+| Write | 76 |
 | Sensitive write | 27 |
 
 ## Front desk
@@ -488,6 +488,25 @@ one added while the stay is checked in arrived now. Set left_at
 when a guest leaves before the room checks out.
 
 Endpoint: `kamra.api.update_occupants`.
+Classification: **Write**.
+Mutating - logged to the activity ledger.
+
+### `experience_sessions(day, days, experience)`
+
+Experience sessions (tours, excursions, classes, transfers) from day
+(YYYY-MM-DD, default today) for days days (7 for a week), with places
+taken and left. Use before book_experience.
+
+Endpoint: `kamra.experiences.schedule`.
+Classification: **Read**.
+
+### `book_experience(session, adults, children, reservation, who, phone)`
+
+Book places on an experience session. For a hotel guest pass their
+reservation: it is charged to the room when they turn up. For a walk-in
+pass who (and phone). Refused when the session has too few places left.
+
+Endpoint: `kamra.experiences.book`.
 Classification: **Write**.
 Mutating - logged to the activity ledger.
 
