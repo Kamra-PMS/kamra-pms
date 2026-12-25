@@ -118,8 +118,9 @@ def _other_ways() -> bool:
 @rate_limit(limit=1200, seconds=60 * 60)  # a whole hotel can share one address
 def options() -> dict:
 	"""What the sign-in screens may offer. Names only, never keys."""
+	from kamra.security import code_by_email
 	return {"password_login": not password_login_off(), "providers": _providers(),
-	        "other_ways": _other_ways()}
+	        "other_ways": _other_ways(), "code_by_email": code_by_email()}
 
 
 def _return_path(redirect_to: str | None) -> str:
