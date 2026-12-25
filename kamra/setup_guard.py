@@ -23,6 +23,11 @@ def close_frappe_setup_wizard():
 		                    "is_setup_complete", 1)
 	if not frappe.db.get_single_value("System Settings", "setup_complete"):
 		frappe.db.set_single_value("System Settings", "setup_complete", 1)
+	# Desk's home stays "setup-wizard" until that wizard finishes. With setup marked
+	# done, the wizard page sends you back to /desk and the two reload forever.
+	if frappe.db.get_default("desktop:home_page") == "setup-wizard":
+		frappe.db.set_default("desktop:home_page", "workspace")
+		frappe.cache.delete_key("bootinfo")
 	frappe.clear_cache(doctype="System Settings")
 
 
