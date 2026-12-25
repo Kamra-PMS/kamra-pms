@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **201 governed tools** on the hosted MCP
+Kamra exposes **205 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -28,7 +28,7 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 
 | Kind | Tools |
 | --- | --- |
-| Read | 99 |
+| Read | 103 |
 | Write | 75 |
 | Sensitive write | 27 |
 
@@ -1239,6 +1239,15 @@ Endpoint: `kamra.custom_reports.email_custom_report`.
 Classification: **Write**.
 Mutating - logged to the activity ledger.
 
+### `receivables_chase_order()`
+
+Company bills in the order to chase them: a 0-100 score out of amount
+overdue (40), age (30), credit limit used (15) and payment habit (15),
+with each part and a one-line reason. Read-only.
+
+Endpoint: `kamra.revenue_advice.receivables_chase`.
+Classification: **Read**.
+
 ## Revenue
 
 ### `set_room_rate(room_type, start_date, end_date, rate, days_of_week, reason)`
@@ -1356,6 +1365,26 @@ over all rooms. Rooms already sold, not a forecast. Quote the
 figures as returned - never estimate or round them yourself.
 
 Endpoint: `kamra.api.occupancy_on_books`.
+Classification: **Read**.
+
+### `cancellation_risk(days)`
+
+Stays due to arrive in the next `days` (default 30), most likely to
+cancel first: each with its chance, the factors behind it (lead time,
+channel, deposit, returning guest, stay length) and their effect, and
+whether the rates come from the property's own history. Read-only.
+
+Endpoint: `kamra.revenue_advice.cancellation_risk`.
+Classification: **Read**.
+
+### `overbooking_levels(days)`
+
+Per night for the next `days` (default 30): rooms, stays on the books,
+how many may cancel or not turn up, the rooms safe to sell over
+capacity and the property's overbooking limit. Advice only: nothing
+changes. Read-only.
+
+Endpoint: `kamra.revenue_advice.overbooking_levels`.
 Classification: **Read**.
 
 ## Briefings
@@ -1548,6 +1577,15 @@ the group's dates against the held inventory.
 Endpoint: `kamra.api.pickup_group_room`.
 Classification: **Write**.
 Mutating - logged to the activity ledger.
+
+### `group_pickup_forecast()`
+
+Each confirmed group block still to arrive: rooms blocked and picked
+up, expected final pickup from past groups, and the rooms to release
+before the cutoff. Read-only.
+
+Endpoint: `kamra.revenue_advice.group_pickup`.
+Classification: **Read**.
 
 ## Banquets
 
@@ -2109,7 +2147,8 @@ Classification: **Read**.
 ### `agent_recommendations(status, engine, limit)`
 
 What Kamra's built-in engines recommend (room allocation, demand
-pricing, come-back messages), newest first, each with its reason,
+pricing, come-back messages, cancellation risk, overbooking level,
+group pickup, receivables chase order), newest first, each with its reason,
 confidence, the records it read and its status. By default those
 waiting for a person (status Pending); status All lists every one. Read-only:
 show them to the user, then call agent_decide with their answer.
