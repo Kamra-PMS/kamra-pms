@@ -46,6 +46,10 @@ export function langDef(code: string): LangDef {
 // engine default, else the browser's. Not stored, so a later default applies.
 let guestDefault: Lang | null = null
 
+// The staff app's language on a device where nobody has picked one: the
+// site's own language, set at sign-up. Not stored, like guestDefault.
+let siteDefault: Lang | null = null
+
 export const getLang = (): Lang => {
   let raw: string | null = null
   try {
@@ -53,7 +57,7 @@ export const getLang = (): Lang => {
   } catch {
     /* private mode */
   }
-  const fallbacks = key() === "kamra-guest-lang" ? [guestDefault] : []
+  const fallbacks = key() === "kamra-guest-lang" ? [guestDefault] : [siteDefault]
   return effectiveLanguage(raw || null, enabledCodes, known, fallbacks)
 }
 
@@ -71,23 +75,25 @@ export function offeredLangs(): LangDef[] {
   return offeredSnapshot
 }
 
-function storeEnabled(codes: readonly string[]) {
+function storeEnabled(codes: readonly string[], startIn: Lang | null = siteDefault) {
   const next = new Set<string>()
   for (const code of codes) if (known.includes(code)) next.add(code)
   next.add("en")
   const same =
     enabledCodes !== null &&
+    startIn === siteDefault &&
     next.size === enabledCodes.size &&
     [...next].every((code) => enabledCodes?.has(code))
   enabledCodes = next
+  siteDefault = startIn
   return !same
 }
 
 /** Replace the site's enabled set and re-apply the language that is still on.
  * A saved choice that was switched off is kept in storage and comes back if
  * an admin switches that language on again. */
-export function applyEnabledLanguages(codes: readonly string[]) {
-  if (!storeEnabled(codes)) return
+export function applyEnabledLanguages(codes: readonly string[], startIn?: Lang | null) {
+  if (!storeEnabled(codes, startIn)) return
   const code = getLang()
   applyLang(code)
   void import("./locales").then(({ ensureDictionary }) =>
@@ -97,16 +103,20 @@ export function applyEnabledLanguages(codes: readonly string[]) {
   )
 }
 
-async function fetchEnabled(): Promise<string[] | null> {
+async function fetchEnabled(): Promise<{ codes: string[]; startIn: Lang | null } | null> {
   try {
     const res = await fetch("/api/method/kamra.languages.enabled_ui_languages", {
       credentials: "omit",
     })
     if (!res.ok) return null
-    const body = (await res.json()) as { message?: { enabled?: unknown } }
+    const body = (await res.json()) as { message?: { enabled?: unknown; default?: unknown } }
     const enabled = body.message?.enabled
     if (!Array.isArray(enabled)) return null
-    return enabled.filter((code): code is string => typeof code === "string")
+    const startIn = body.message?.default
+    return {
+      codes: enabled.filter((code): code is string => typeof code === "string"),
+      startIn: typeof startIn === "string" ? startIn : null,
+    }
   } catch {
     return null
   }
@@ -167,14 +177,14 @@ export async function initLang() {
     fetched,
     new Promise<null>((resolve) => setTimeout(() => resolve(null), 3000)),
   ])
-  if (first) storeEnabled(first)
+  if (first) storeEnabled(first.codes, first.startIn)
   const code = getLang()
   applyLang(code)
   const { ensureDictionary } = await import("./locales")
   await ensureDictionary(code)
   if (!first) {
-    void fetched.then((codes) => {
-      if (codes) applyEnabledLanguages(codes)
+    void fetched.then((late) => {
+      if (late) applyEnabledLanguages(late.codes, late.startIn)
     })
   }
 }
