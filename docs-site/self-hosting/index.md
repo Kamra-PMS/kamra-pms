@@ -108,6 +108,10 @@ to self-hosting any time; that's the point of open source.
 7. **Security** - `developer_mode 0`, strong admin password, HTTPS only.
 8. **AI (optional)** - [bring your own model](/ai-and-mcp) or Connect Claude
    over MCP; then optionally Connect HeyKoala WhatsApp from Marketplace.
+9. **MariaDB 11.6.2 or later** - turn `innodb_snapshot_isolation` off
+   (`--innodb-snapshot-isolation=OFF`, or `innodb_snapshot_isolation = OFF`
+   under `[mysqld]`). It is on by default from 11.6.2, and two bookings at
+   the same moment then fail with error 1020. The Docker quickstart sets it.
 
 ## Updating (Docker install)
 
