@@ -53,7 +53,7 @@ def odds(base: float, effects: list[float]) -> float:
 	o = base / (1 - base)
 	for e in effects:
 		o *= e
-	return round(o / (1 + o), 3)
+	return min(max(round(o / (1 + o), 3), 0.001), 0.99)  # a score never claims certainty
 
 
 def safe_overbooking(losses: list[float]) -> int:
