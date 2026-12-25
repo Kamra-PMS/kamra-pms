@@ -195,6 +195,6 @@ def enable_default() -> dict:
 		return {"enabled": False, "skipped": "outgoing email not set up"}
 	out = set_two_step(1, [r for r in role_names() if r not in DEFAULT_OFF], method="Email")
 	frappe.db.set_default(DEFAULT_DONE, "1")
-	frappe.db.commit()                               # bench execute: keep it
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- called by bench execute at Cloud set-up and update, which does not commit
 	return out
 
