@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Regression checks for the channel connection panel's dates, with the real translator and the real
- * dictionaries: `node scripts/local-dates-check.mjs`. */
+ * dictionaries, and for the availability calendar's days on both sides of UTC:
+ * `node scripts/local-dates-check.mjs`. */
 import assert from "node:assert/strict"
 import fs from "node:fs"
 import path from "node:path"
@@ -17,7 +18,8 @@ for (const language of ["es", "pt", "ar"]) {
 let language = "en"
 function load(file, imports = {}) {
   const output = ts.transpileModule(fs.readFileSync(path.join(root, file), "utf8"), {
-    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    fileName: file,
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
   }).outputText
   const api = {}
   new Function("require", "exports", output)((name) => {
@@ -79,4 +81,41 @@ assert.match(actions, /moment\(status\.last_push\)/, "Last push goes through mom
 assert.match(actions, /momentParts\(confirmSince/, "The second full sync warning goes through momentParts")
 assert.ok(!actions.includes("went out at {time}"), "The old warning key is gone")
 assert.ok(!/field: "last_full_sync"/.test(source("src/screens/configs.ts")), "The raw last_full_sync field left the form")
-console.log("local dates checks passed: es, pt and en")
+
+// The availability calendar: each column is headed by its own date and the arrows move by 14 days.
+const elements = (node, found = []) => {
+  if (Array.isArray(node)) node.forEach((child) => elements(child, found))
+  else if (node?.props) elements(node.props.children, (found.push(node), found))
+  return found
+}
+const stay = load("src/lib/stay.ts")
+for (const zone of ["America/New_York", "UTC", "Asia/Kolkata"]) {
+  process.env.TZ = zone
+  const states = [{ dates: ["2026-07-18", "2026-07-20"], room_types: [] }, "2026-07-20", false]
+  const moves = []
+  const { CalendarView } = load("src/components/CalendarView.tsx", {
+    react: {
+      useEffect: () => {},
+      useState: () => {
+        const value = states.shift()
+        return [value, (next) => moves.push(typeof next === "function" ? next(value) : next)]
+      },
+    },
+    "react/jsx-runtime": require("react/jsx-runtime"),
+    "lucide-react": {},
+    "../lib/api": {},
+    "./ui/button": { Button: "button" },
+    "./ui/card": {},
+    "../lib/utils": { cn: (...names) => names.filter(Boolean).join(" ") },
+    "../lib/money": { moneyLocale: () => "en-US" },
+    "../lib/i18n": { t: (key) => key, useUILanguage: () => {}, uiDateLocale: (locale) => locale },
+    "../lib/stay": stay,
+  })
+  const page = elements(CalendarView({ refreshKey: 0 }))
+  const heads = page.filter((e) => e.type === "th" && e.key).map((e) => elements(e.props.children).map((d) => d.props.children))
+  assert.deepEqual(heads, [["Sat", 18], ["Mon", 20]], `column heads in ${zone}`)
+  assert.ok(page.some((e) => [e.props.children].flat().includes("Jul 18 - Jul 20, 2026")), `the range in ${zone}`)
+  for (const label of ["Previous 14 days", "Next 14 days"]) page.find((e) => e.props["aria-label"] === label).props.onClick()
+  assert.deepEqual(moves, ["2026-07-06", "2026-08-03"], `the arrows in ${zone}`)
+}
+console.log("local dates checks passed: es, pt and en, and the availability calendar")

@@ -651,7 +651,7 @@ export default function TapeChart() {
             <span key={c.in_res} className="me-3 whitespace-nowrap">
               {t("Room {room} on {date}: out {etd} ({out}) / in {eta} ({in})", {
                 room: c.room_number,
-                date: new Date(c.date).toLocaleDateString(uiDateLocale(moneyLocale()), { day: "numeric", month: "short" }),
+                date: new Date(c.date + "T00:00:00").toLocaleDateString(uiDateLocale(moneyLocale()), { day: "numeric", month: "short" }),
                 etd: c.etd, out: c.out_guest, eta: c.eta, in: c.in_guest,
               })}
             </span>
