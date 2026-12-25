@@ -243,6 +243,92 @@ def winback_apply(property: str, action: dict) -> dict:
 	return {"outcome": {"outreach": name, "status": out["status"]}, "reverse": None}
 
 
+# ------------------------------------------------------ revenue advisors (#557)
+# Advice only: every recommendation waits for a person, and approving it
+# records that they acted on it. The numbers come from kamra.revenue_advice.
+
+
+def advice_noted(property: str, action: dict) -> dict:
+	return {"outcome": {"noted_by": frappe.session.user, **action}, "reverse": None}
+
+
+def cancellation_recommend(property: str) -> list[Recommendation]:
+	from kamra.revenue_advice import HIGH_RISK, cancellation_scores
+
+	return [
+		Recommendation(
+			subject=s["reservation"],
+			confidence=s["risk"],
+			reason=_("{0} ({1}): {2} Ask for a deposit or reconfirm.").format(
+				s["guest_name"] or s["reservation"], s["check_in_date"], s["reason"]),
+			action={"reservation": s["reservation"], "advice": "deposit_or_reconfirm"},
+			source_rows=[source("Reservation", s["reservation"])],
+			inputs={"risk": s["risk"], "factors": s["factors"]},
+			hold=True,
+		)
+		for s in cancellation_scores(property, 14)["stays"]
+		if s["risk"] >= HIGH_RISK
+	]
+
+
+def overbooking_recommend(property: str) -> list[Recommendation]:
+	from kamra.revenue_advice import overbooking_plan
+
+	plan = overbooking_plan(property, 30)
+	conf = 0.8 if plan["calibration"]["calibrated"] else 0.5
+	return [
+		Recommendation(
+			subject=f"{property}:{n['date']}",
+			confidence=conf,
+			reason=n["reason"],
+			action={"date": n["date"], "sell_over": n["advice"]},
+			source_rows=[source("Property", property)],
+			inputs={k: n[k] for k in ("rooms", "on_books", "expected_lost", "safe_over", "limit")},
+			hold=True,
+		)
+		for n in plan["nights"]
+		if n["advice"] > 0
+	]
+
+
+def group_recommend(property: str) -> list[Recommendation]:
+	from kamra.revenue_advice import group_plan
+
+	plan = group_plan(property)
+	conf = 0.75 if plan["calibration"]["calibrated"] else 0.5
+	return [
+		Recommendation(
+			subject=f"{b['group']}:{b['room_type']}",
+			confidence=conf,
+			reason=f"{b['group_name'] or b['group']}: {b['reason']}",
+			action={"group": b["group"], "room_type": b["room_type"], "release": b["release"]},
+			source_rows=[source("Group Booking", b["group"])],
+			inputs={k: b[k] for k in ("blocked", "picked_up", "expected_final", "cutoff_date")},
+			hold=True,
+		)
+		for b in plan["blocks"]
+		if b["release"] > 0
+	]
+
+
+def chase_recommend(property: str) -> list[Recommendation]:
+	from kamra.revenue_advice import chase_plan
+
+	top = [a for a in chase_plan(property)["accounts"] if a["overdue"] > 0][:10]
+	return [
+		Recommendation(
+			subject=a["account"],
+			confidence=round(a["score"] / 100, 2),
+			reason=_("Chase {0} ({1} of 10): {2}").format(a["company"], i + 1, a["reason"]),
+			action={"account": a["account"], "advice": "chase"},
+			source_rows=[source("City Ledger Account", a["account"])],
+			inputs={"score": a["score"], "factors": a["factors"], "overdue": a["overdue"]},
+			hold=True,
+		)
+		for i, a in enumerate(top)
+	]
+
+
 ENGINES: dict[str, Engine] = {
 	e.id: e
 	for e in (
@@ -273,6 +359,41 @@ ENGINES: dict[str, Engine] = {
 			"Always waits for a person to send it.",
 			winback_recommend,
 			winback_apply,
+		),
+		Engine(
+			"cancellation_risk",
+			"Cancellation risk",
+			"ops",
+			"Flags stays in the next 14 days likely to cancel, from lead time, channel, deposit, "
+			"guest history and stay length. Advice only.",
+			cancellation_recommend,
+			advice_noted,
+		),
+		Engine(
+			"overbooking_level",
+			"Overbooking level",
+			"money",
+			"Per night, the rooms it is safe to sell over capacity from cancellation and no-show "
+			"history, never past the property's overbooking allowance. Advice only.",
+			overbooking_recommend,
+			advice_noted,
+		),
+		Engine(
+			"group_pickup",
+			"Group pickup",
+			"ops",
+			"Forecasts each group block's final pickup and the rooms to release before its cutoff. "
+			"Advice only.",
+			group_recommend,
+			advice_noted,
+		),
+		Engine(
+			"receivables_chase",
+			"Receivables chase order",
+			"ops",
+			"Ranks overdue company bills by amount, age, credit used and payment habit. Advice only.",
+			chase_recommend,
+			advice_noted,
 		),
 	)
 }
