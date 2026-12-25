@@ -24,6 +24,7 @@
   "company_folio",
   "voucher",
   "discount",
+  "discount_reason",
   "expiry_notice_sent"
  ],
  "fields": [
@@ -158,6 +159,13 @@
    "read_only": 1
   },
   {
+   "fieldname": "discount_reason",
+   "fieldtype": "Data",
+   "label": "Discount Reason",
+   "read_only": 1,
+   "depends_on": "discount"
+  },
+  {
    "fieldname": "expiry_notice_sent",
    "fieldtype": "Date",
    "label": "Expiry Notice Sent",
@@ -165,7 +173,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-14 12:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Recreation Membership",
@@ -177,7 +185,8 @@
    "delete": 1,
    "read": 1,
    "write": 1,
-   "report": 1
+   "report": 1,
+   "give_discount": 1
   },
   {
    "role": "Hotel Admin",
@@ -185,7 +194,8 @@
    "delete": 1,
    "read": 1,
    "write": 1,
-   "report": 1
+   "report": 1,
+   "give_discount": 1
   },
   {
    "role": "Front Desk",

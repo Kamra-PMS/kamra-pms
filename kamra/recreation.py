@@ -163,9 +163,11 @@ def plans_info(plans) -> dict:
 	                        filters={"parent": ["in", plans], "parenttype": "Recreation Plan"}):
 		extra.setdefault(r.parent, set()).add(r.facility)
 	return {p.name: (cint(p.visit_limit),
-	                 sorted({*extra.get(p.name, ()), *([p.facility] if p.facility else [])}))
+	                 sorted({*extra.get(p.name, ()), *([p.facility] if p.facility else [])}),
+	                 per_person(p))
 	        for p in frappe.get_all("Recreation Plan", filters={"name": ["in", plans]},
-	                                fields=["name", "facility", "visit_limit"])}
+	                                fields=["name", "facility", "visit_limit", "members_allowed",
+	                                        "visit_limit_per"])}
 
 
 def _covering(customer: str, facility, today: str):
@@ -184,14 +186,17 @@ def _covering(customer: str, facility, today: str):
 	best = []
 	for row in rows:
 		plan = frappe.db.get_value(
-			"Recreation Plan", row.plan, ["visit_limit", "property"], as_dict=True)
+			"Recreation Plan", row.plan,
+			["visit_limit", "property", "members_allowed", "visit_limit_per"], as_dict=True)
 		if not plan or plan.property != facility.property:
 			continue
 		opens = plan_facilities(row.plan)
 		if opens and facility.name not in opens:
 			continue
 		limit = int(plan.visit_limit or 0)
-		if limit and int(row.visits_used or 0) >= limit:
+		used = (person_visits(customer, [row.name]).get(row.name, 0) if per_person(plan)
+		        else cint(row.visits_used))
+		if limit and used >= limit:
 			continue
 		best.append((0 if opens else 1, str(row.ends_on), row.name, row))
 	return min(best)[3] if best else None
@@ -221,7 +226,7 @@ def desk(property: str) -> dict:
 	plans = frappe.get_all(
 		"Recreation Plan", filters={"property": property},
 		fields=["name", "plan_name", "facility", "period", "price", "visit_limit",
-		        "members_allowed"],
+		        "members_allowed", "visit_limit_per"],
 		order_by="plan_name asc")
 	for row in plans:
 		row["facilities"] = plan_facilities(row.name)
@@ -270,7 +275,8 @@ def save_facility(property: str, facility_name: str, category: str = "Gym",
 def save_plan(property: str, plan_name: str, period: str = "Month",
               price: float = 0, visit_limit: int = 0,
               facility: str | None = None, name: str | None = None,
-              facilities=None, members_allowed: int = 0) -> dict:
+              facilities=None, members_allowed: int = 0,
+              visit_limit_per: str = "Each person") -> dict:
 	"""`facilities` (a list) is the access the plan gives: those facilities
 	only. Leave it and `facility` blank for every facility."""
 	if period not in PERIODS:
@@ -288,6 +294,7 @@ def save_plan(property: str, plan_name: str, period: str = "Month",
 		"price": max(0, flt(price)),
 		"visit_limit": max(0, cint(visit_limit)),
 		"members_allowed": max(0, cint(members_allowed)),
+		"visit_limit_per": visit_limit_per if visit_limit_per in ("Each person", "Whole family") else "Each person",
 		"facility": None,
 		"facilities": [{"facility": f} for f in picked],
 	}
@@ -337,15 +344,20 @@ def _take(property: str, amount: float, mode: str, reference: str) -> None:
 @require_roles(*DESK, scope={"customer": "Recreation Customer", "plan": "Recreation Plan"})
 def sell_membership(customer: str, plan: str, starts_on: str | None = None,
                     paid: int = 1, mode: str = "Cash", voucher_code: str | None = None,
-                    company: str | None = None, members=None) -> dict:
-	"""`voucher_code` takes a Discount Voucher off the plan's price.
+                    company: str | None = None, members=None, discount: float = 0,
+                    discount_type: str = "Amount", discount_reason: str | None = None) -> dict:
+	"""`voucher_code` takes a Discount Voucher off the plan's price. Or
+	`discount` (an amount, or a percent with `discount_type` Percent) is
+	typed in at the desk, with a `discount_reason`, by staff allowed to
+	give one (Recreation Membership: Give discount).
 	`company` (a Corporate Account, Hotel Admin only) bills the membership
 	to the company's account instead of the desk taking money. `members`
 	(customers) share a family plan's visits with the holder."""
 	if isinstance(members, str):
 		members = frappe.parse_json(members or "[]")
 	return _sell(customer, plan, starts_on, paid, mode, voucher_code=voucher_code,
-	             company=company, members=members)
+	             company=company, members=members,
+	             typed=(flt(discount), discount_type, discount_reason) if flt(discount) else None)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -362,13 +374,18 @@ def renew_membership(membership: str, paid: int = 1, mode: str = "Cash") -> dict
 
 
 def _sell(customer, plan, starts_on, paid, mode, renewed_from=None, voucher_code=None,
-          company=None, members=None) -> dict:
+          company=None, members=None, typed=None) -> dict:
 	plan_doc = frappe.get_doc("Recreation Plan", plan)
 	cust = frappe.get_doc("Recreation Customer", customer)
 	if cust.property != plan_doc.property:
 		frappe.throw(_("That customer is not at this property."))
 	family = _family_rows(plan_doc, customer, members)
 	voucher, discount = _plan_discount(plan_doc.property, voucher_code, flt(plan_doc.price))
+	reason = None
+	if typed:
+		if voucher:
+			frappe.throw(_("Use a voucher or type a discount, not both."))
+		discount, reason = _typed_discount(plan_doc.property, flt(plan_doc.price), *typed)
 	if company:
 		_assert_may_bill_company(company)
 		paid, mode = 1, "Company account"
@@ -391,6 +408,7 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None, voucher_code
 		"members": family,
 		"voucher": voucher,
 		"discount": discount,
+		"discount_reason": reason,
 		"company": company or None,
 	}).insert()
 	if voucher:
@@ -469,8 +487,10 @@ def _memberships(customer: str, facility: str | None = None) -> list[dict]:
 		        "visits_used", "frozen_on", "customer", "customer_name", "company"],
 		order_by="ends_on desc")
 	plans = plans_info(m.plan for m in rows)
+	mine = person_visits(customer, [m.name for m in rows if plans.get(m.plan, (0, [], False))[2]])
 	for m in rows:
-		limit, opens = plans.get(m.plan, (0, []))
+		limit, opens, each = plans.get(m.plan, (0, [], False))
+		used = mine.get(m.name, 0) if each else cint(m.visits_used)
 		for f in opens:
 			if f not in names:
 				names[f] = frappe.db.get_value("Recreation Facility", f, "facility_name")
@@ -478,7 +498,7 @@ def _memberships(customer: str, facility: str | None = None) -> list[dict]:
 			"name": m.name, "plan_name": m.plan_name, "status": m.status,
 			"starts_on": str(m.starts_on), "ends_on": str(m.ends_on),
 			"frozen_on": str(m.frozen_on) if m.frozen_on else None,
-			"visits_left": max(limit - cint(m.visits_used), 0) if limit else None,
+			"visits_left": max(limit - used, 0) if limit else None,
 			"facilities": [names[f] for f in opens],
 			"opens_here": (not opens or facility in opens) if facility else None,
 			**_family_and_company(m, customer),
@@ -1488,7 +1508,8 @@ def free_times(start: datetime, last: datetime, length: timedelta, capacity: int
 
 # ── Family and corporate memberships, transfers, discounts (#877) ────────────
 # A family plan (members_allowed > 1) covers named customers besides the
-# holder. They share one membership: the same dates and one visit count.
+# holder. They share one membership and its dates; the plan's visit limit
+# is each person's or the whole family's (per_person).
 # A corporate membership is billed to a Corporate Account's city ledger
 # like a company's bill from the restaurant. A transfer gives the
 # membership to another customer, manager only, and goes in its history.
@@ -1541,6 +1562,42 @@ def _plan_discount(property: str, code: str | None, price: float) -> tuple[str |
 	v = validate_voucher(property, code, 1)
 	off = price * flt(v.value) / 100 if v.discount_type == "Percent" else flt(v.value)
 	return v.name, round(min(max(off, 0), price), digits)
+
+
+def _typed_discount(property: str, price: float, value: float, kind: str,
+                    reason: str | None) -> tuple[float, str]:
+	"""A discount typed in at the desk, no voucher: (amount off, reason).
+	Only staff with Recreation Membership: Give discount, never an AI
+	agent, and always with a reason; never more than the price."""
+	from kamra.ledger import calc_digits
+	if not frappe.has_permission("Recreation Membership", "give_discount") or frappe.flags.kamra_agent_call:
+		frappe.throw(_("You are not allowed to give a discount."), frappe.PermissionError)
+	reason = (reason or "").strip()
+	if not reason:
+		frappe.throw(_("Say why you are giving the discount."))
+	if value < 0 or kind not in ("Amount", "Percent") or (kind == "Percent" and value > 100):
+		frappe.throw(_("That discount is not valid."))
+	off = price * value / 100 if kind == "Percent" else value
+	if off > price:
+		frappe.throw(_("The discount is more than the price."))
+	return round(off, calc_digits(property)), reason[:140]
+
+
+def per_person(plan) -> bool:
+	"""A family plan (members_allowed > 1) set to count visits for "Each
+	person": each member has the visit limit to themselves. "Whole family"
+	(plans sold before this existed) shares one count."""
+	return cint(plan.members_allowed) > 1 and (plan.visit_limit_per or "Each person") == "Each person"
+
+
+def person_visits(customer: str, memberships: list[str]) -> dict[str, int]:
+	"""membership -> visits `customer` made on it, in one query."""
+	if not memberships:
+		return {}
+	return dict(frappe.db.sql(
+		"""select membership, count(*) from `tabRecreation Visit`
+		   where customer = %s and membership in %s group by membership""",
+		(customer, tuple(memberships))))
 
 
 def _assert_may_bill_company(company: str) -> None:

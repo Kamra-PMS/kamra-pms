@@ -5957,6 +5957,7 @@ only. Leave it and `facility` blank for every facility.
 | `name` | no | `None` |
 | `facilities` | no | `None` |
 | `members_allowed` | no | `0` |
+| `visit_limit_per` | no | `'Each person'` |
 
 ### `kamra.recreation.register_customer`
 
@@ -5975,7 +5976,10 @@ An external customer. This is not a hotel guest and not a stay.
 
 **POST**
 
-`voucher_code` takes a Discount Voucher off the plan's price.
+`voucher_code` takes a Discount Voucher off the plan's price. Or
+`discount` (an amount, or a percent with `discount_type` Percent) is
+typed in at the desk, with a `discount_reason`, by staff allowed to
+give one (Recreation Membership: Give discount).
 `company` (a Corporate Account, Hotel Admin only) bills the membership
 to the company's account instead of the desk taking money. `members`
 (customers) share a family plan's visits with the holder.
@@ -5990,6 +5994,9 @@ to the company's account instead of the desk taking money. `members`
 | `voucher_code` | no | `None` |
 | `company` | no | `None` |
 | `members` | no | `None` |
+| `discount` | no | `0` |
+| `discount_type` | no | `'Amount'` |
+| `discount_reason` | no | `None` |
 
 ### `kamra.recreation.renew_membership`
 

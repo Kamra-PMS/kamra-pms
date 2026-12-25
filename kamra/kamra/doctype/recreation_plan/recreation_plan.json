@@ -11,7 +11,8 @@
   "period",
   "price",
   "visit_limit",
-  "members_allowed"
+  "members_allowed",
+  "visit_limit_per"
  ],
  "fields": [
   {
@@ -69,10 +70,19 @@
    "fieldtype": "Int",
    "label": "People Covered",
    "description": "A family plan: how many people one membership covers, the holder included. 0 or 1: one person."
+  },
+  {
+   "fieldname": "visit_limit_per",
+   "fieldtype": "Select",
+   "label": "Visit Limit Per",
+   "options": "Each person\nWhole family",
+   "default": "Each person",
+   "depends_on": "eval:doc.members_allowed > 1",
+   "description": "On a family plan: each person has the visit limit, or the family shares it."
   }
  ],
  "links": [],
- "modified": "2026-12-14 12:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Recreation Plan",

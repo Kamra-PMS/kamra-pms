@@ -7525,5 +7525,13 @@
   "Children go free": "ເດັກບໍ່ເສຍຄ່າ",
   "Free cancellation (hours before)": "ຍົກເລີກຟຣີ (ຊົ່ວໂມງກ່ອນ)",
   "Late cancellation and no-show fee %": "ຄ່າທຳນຽມຍົກເລີກຊ້າ ແລະ ບໍ່ມາ %",
-  "Hotel's commission % when an outside operator runs it": "ຄ່ານາຍໜ້າຂອງໂຮງແຮມ % ເມື່ອຜູ້ໃຫ້ບໍລິການພາຍນອກເປັນຜູ້ດຳເນີນ"
+  "Hotel's commission % when an outside operator runs it": "ຄ່ານາຍໜ້າຂອງໂຮງແຮມ % ເມື່ອຜູ້ໃຫ້ບໍລິການພາຍນອກເປັນຜູ້ດຳເນີນ",
+  "Discount (optional)": "ສ່ວນຫຼຸດ (ບໍ່ບັງຄັບ)",
+  "Reason for the discount": "ເຫດຜົນຂອງສ່ວນຫຼຸດ",
+  "visits shared by the family": "ຈຳນວນເທື່ອໃຊ້ຮ່ວມກັນທັງຄອບຄົວ",
+  "visits for each person": "ຈຳນວນເທື່ອສຳລັບແຕ່ລະຄົນ",
+  "People covered (2 or more: a family plan)": "ຈຳນວນຄົນທີ່ຄຸ້ມຄອງ (2 ຄົນຂຶ້ນໄປ: ແຜນຄອບຄົວ)",
+  "The visit limit is for": "ຈຳກັດຈຳນວນເທື່ອສຳລັບ",
+  "Each person": "ແຕ່ລະຄົນ",
+  "The whole family, shared": "ທັງຄອບຄົວ, ໃຊ້ຮ່ວມກັນ"
 }
