@@ -8,6 +8,8 @@ AGENT_ROLE = "Kamra Agent"
 STAFF_ROLES = ("Housekeeping Supervisor", "Night Auditor", "F&B Manager",
                # service account of a third-party POS (kamra.pos_interface)
                "POS Integrator",
+               # service account of the hotel's phone system (kamra.pbx_api)
+               "PBX Integrator",
                # a unit owner's login (kamra.owners); desk_access stays off
                "Owner")
 

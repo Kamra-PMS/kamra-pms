@@ -8094,5 +8094,10 @@
   "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "แขกให้เพียงหมายเลขห้องและนามสกุล ไม่ใช่ลิงก์การเข้าพัก โทรไปที่ห้องเพื่อยืนยันคำสั่งก่อนเรียกเก็บเข้าห้อง",
   "Room charge needs the guest's stay link": "การเรียกเก็บเข้าห้องต้องใช้ลิงก์การเข้าพักของแขก",
   "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "ปิด: แขกสามารถสั่งเข้าห้องด้วยหมายเลขห้องและนามสกุลได้ด้วย POS จะทำเครื่องหมายคำสั่งเหล่านั้นว่ายังไม่ได้ยืนยัน เพื่อให้พนักงานโทรไปที่ห้องก่อนเรียกเก็บ เปิด: คำสั่งเข้าห้องมาจากลิงก์การเข้าพักของแขกเท่านั้น",
-  "To order to your room, open this menu from your stay page, or ask the staff.": "หากต้องการสั่งเข้าห้อง ให้เปิดเมนูนี้จากหน้าการเข้าพักของคุณ หรือสอบถามพนักงาน"
+  "To order to your room, open this menu from your stay page, or ask the staff.": "หากต้องการสั่งเข้าห้อง ให้เปิดเมนูนี้จากหน้าการเข้าพักของคุณ หรือสอบถามพนักงาน",
+  "Sign in with {name}": "เข้าสู่ระบบด้วย {name}",
+  "Password sign-in is turned off on this site.": "ไซต์นี้ปิดการเข้าสู่ระบบด้วยรหัสผ่านแล้ว",
+  "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "ปิดการเข้าสู่ระบบด้วยรหัสผ่านแล้ว และยังไม่ได้ตั้งค่าวิธีอื่น โปรดติดต่อผู้ดูแลระบบ",
+  "Other ways to sign in": "วิธีเข้าสู่ระบบอื่น",
+  "Two-step verification is done by your provider, not by Kamra.": "การยืนยันตัวตนสองขั้นตอนทำโดยผู้ให้บริการของคุณ ไม่ใช่ Kamra"
 }

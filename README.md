@@ -112,7 +112,7 @@ Everything below is in the free, open-source app.
 - Kamra Agent, the in-app assistant, with action cards to check in, collect or open a folio.
 - 178 MCP tools for Claude, ChatGPT or any MCP client. See [Run your hotel with AI](#run-your-hotel-with-ai).
 
-The staff UI is in English, German, Spanish, Arabic (right to left), Portuguese (Brazil), Indonesian, Filipino, Vietnamese, Swahili, Hindi, Tamil, Kannada, Thai and Simplified Chinese. Module by module, with screenshots: [Features](https://kamrapms.com/docs/features).
+The staff UI is in English, German, Spanish, Arabic (right to left), Portuguese (Brazil), Indonesian, Filipino, Vietnamese, Swahili, Hindi, Tamil, Kannada, Thai, Lao and Simplified Chinese. Module by module, with screenshots: [Features](https://kamrapms.com/docs/features).
 
 ---
 
@@ -155,6 +155,7 @@ The property's country picks its pack. The pack decides tax, invoice wording, ID
 | Philippines | VAT 12%, TIN, peso. Senior citizen and PWD discount is calculated in the pack and posted by hand |
 | Brazil | ISS, BRL, CNPJ / CPF, NFS-e reference |
 | Nicaragua | IVA 15%, NIO |
+| Laos | VAT 10%, LAK, TIN |
 | China | Alipay and WeChat Pay, CNY. Flat tax rate from property settings |
 | Anywhere else | One flat rate from property settings |
 
@@ -236,7 +237,7 @@ Issues and PRs are welcome. Branch from `develop`, use [Conventional Commits](ht
 ### Quickstart (development)
 
 ```bash
-bench init --frappe-branch v16.50.0 frappe-bench && cd frappe-bench
+bench init --frappe-branch v16.55.0 frappe-bench && cd frappe-bench
 bench get-app payments --branch version-16
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms
 bench new-site kamra.localhost --admin-password admin

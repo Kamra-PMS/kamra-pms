@@ -7916,5 +7916,10 @@
   "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "Der Gast hat nur Zimmernummer und Nachnamen angegeben, nicht seinen Aufenthaltslink. Rufen Sie im Zimmer an und bestätigen Sie die Bestellung, bevor Sie sie aufs Zimmer buchen.",
   "Room charge needs the guest's stay link": "Zimmerbelastung nur über den Aufenthaltslink des Gastes",
   "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "Aus: Ein Gast kann auch mit Zimmernummer und Nachnamen aufs Zimmer bestellen. Die Kasse markiert diese Bestellungen als nicht bestätigt, damit das Personal vor dem Buchen im Zimmer anruft. Ein: Zimmerbestellungen kommen nur über den Aufenthaltslink des Gastes.",
-  "To order to your room, open this menu from your stay page, or ask the staff.": "Um aufs Zimmer zu bestellen, öffnen Sie dieses Menü über Ihre Aufenthaltsseite oder fragen Sie das Personal."
+  "To order to your room, open this menu from your stay page, or ask the staff.": "Um aufs Zimmer zu bestellen, öffnen Sie dieses Menü über Ihre Aufenthaltsseite oder fragen Sie das Personal.",
+  "Sign in with {name}": "Mit {name} anmelden",
+  "Password sign-in is turned off on this site.": "Die Anmeldung mit Passwort ist auf dieser Website deaktiviert.",
+  "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Die Anmeldung mit Passwort ist deaktiviert und kein anderer Anmeldeweg ist eingerichtet. Wenden Sie sich an Ihren Administrator.",
+  "Other ways to sign in": "Andere Anmeldemöglichkeiten",
+  "Two-step verification is done by your provider, not by Kamra.": "Die Bestätigung in zwei Schritten übernimmt Ihr Anbieter, nicht Kamra."
 }

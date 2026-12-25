@@ -64,6 +64,32 @@ upgrade-breaking changes (removed doctypes / API contracts).
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
 
+## [2.8.13](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.12...v2.8.13) (2026-12-24)
+
+
+### Features
+
+* allow editing guest name in place on reservations and profiles ([#1022](https://github.com/Kamra-PMS/kamra-pms/issues/1022)) ([d8b42b5](https://github.com/Kamra-PMS/kamra-pms/commit/d8b42b5b0969bd0d7caffea68be753c7e5b197aa))
+* **auth:** sign in with Google, Microsoft and other providers (part 1 of [#531](https://github.com/Kamra-PMS/kamra-pms/issues/531)) ([#969](https://github.com/Kamra-PMS/kamra-pms/issues/969)) ([f0fa8bf](https://github.com/Kamra-PMS/kamra-pms/commit/f0fa8bfdd4acb8f7d0ef4fa3a0ba1338f28dce89))
+* **booking,packages:** allow manager-privileged override for closed holiday packages ([#1021](https://github.com/Kamra-PMS/kamra-pms/issues/1021)) ([b465020](https://github.com/Kamra-PMS/kamra-pms/commit/b4650209c8cd60617fed6cebc9c4dd66c0668d5f))
+* Laos country pack (VAT 10%, LAK) and Lao (lo) translation ([#1036](https://github.com/Kamra-PMS/kamra-pms/issues/1036)) ([357136c](https://github.com/Kamra-PMS/kamra-pms/commit/357136cde274d81a57168f02571edb610b1f1ba4))
+* **phones:** hotel phones - a PBX seam, an Asterisk connector and the Phones app ([#976](https://github.com/Kamra-PMS/kamra-pms/issues/976)) ([f3adcc8](https://github.com/Kamra-PMS/kamra-pms/commit/f3adcc85dc44b395d250d0b60db9651e123d5bb9))
+* **pos:** ring the kitchen's device for a new order ([#954](https://github.com/Kamra-PMS/kamra-pms/issues/954)) ([436d8a7](https://github.com/Kamra-PMS/kamra-pms/commit/436d8a7ba58d5d1901dcd6203c85631a9c1a36a1))
+* **pricing:** allow Season rules to override extra adult and extra child nightly prices ([#1010](https://github.com/Kamra-PMS/kamra-pms/issues/1010)) ([b9fb4f3](https://github.com/Kamra-PMS/kamra-pms/commit/b9fb4f31c31ce67d104ceecd9fe617fafd31cfd2))
+* **property:** copy settings to other properties ([#1013](https://github.com/Kamra-PMS/kamra-pms/issues/1013)) ([#1032](https://github.com/Kamra-PMS/kamra-pms/issues/1032)) ([9fccb47](https://github.com/Kamra-PMS/kamra-pms/commit/9fccb475b33850d8410b96b2562d40a552ec4314))
+
+
+### Bug Fixes
+
+* **levy:** keep a levy to the currency's own decimals, not always to the cent ([#1026](https://github.com/Kamra-PMS/kamra-pms/issues/1026)) ([21d4d1e](https://github.com/Kamra-PMS/kamra-pms/commit/21d4d1ec452d24335dc6c30927f0bccdf211af3d))
+* **money:** take, refund and check payments in the currency's own decimals ([#1027](https://github.com/Kamra-PMS/kamra-pms/issues/1027)) ([3f420c3](https://github.com/Kamra-PMS/kamra-pms/commit/3f420c36019d8cd1a188e28ea8f201a7aaf8432b))
+* **phones:** settle a waiting call once when two people press Charge together ([#1037](https://github.com/Kamra-PMS/kamra-pms/issues/1037)) ([f0a9e0e](https://github.com/Kamra-PMS/kamra-pms/commit/f0a9e0e3459aeb366f94b41d6dcdd5aa77fecedb))
+* **pricing:** day ranges on guardrails, restrictions and old seasons ([#1024](https://github.com/Kamra-PMS/kamra-pms/issues/1024)) ([#1029](https://github.com/Kamra-PMS/kamra-pms/issues/1029)) ([1f6b59c](https://github.com/Kamra-PMS/kamra-pms/commit/1f6b59c8775cfbbd697d9cd59210c146dcabcc8c))
+* **push:** keep a person's five newest phones, encrypt the auth secret, replace a handed-over phone ([#992](https://github.com/Kamra-PMS/kamra-pms/issues/992)) ([0ec3404](https://github.com/Kamra-PMS/kamra-pms/commit/0ec340433c952c36def9ee445a7a48a1448ce5d4))
+* **recreation:** a walk-in pays the tax a guest's bill adds to the same visit ([#1030](https://github.com/Kamra-PMS/kamra-pms/issues/1030)) ([a19b913](https://github.com/Kamra-PMS/kamra-pms/commit/a19b9130346e45afc7b7fa806264476aa32d2624))
+* **recreation:** charge a spa or gym visit to a room with the tax on services ([#1025](https://github.com/Kamra-PMS/kamra-pms/issues/1025)) ([1d5bf06](https://github.com/Kamra-PMS/kamra-pms/commit/1d5bf06f5021e51c54139cba888ab813d8e00a8d))
+* **ui:** room type dropdowns show the name, not PROPERTY-CODE ([#1007](https://github.com/Kamra-PMS/kamra-pms/issues/1007)) ([#1023](https://github.com/Kamra-PMS/kamra-pms/issues/1023)) ([84612fc](https://github.com/Kamra-PMS/kamra-pms/commit/84612fce8c96e1db2165b34b3597dc4f1176e757))
+
 ## [2.8.12](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.11...v2.8.12) (2026-12-21)
 
 

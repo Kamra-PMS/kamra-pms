@@ -11,7 +11,7 @@ create the property selects its *localization pack*, and the pack decides:
 | Guests | the default nationality, the data-protection authority named in the privacy notice, the languages that notice is offered in (India: Hindi, Kannada, Tamil, Telugu, Malayalam, Marathi, Bengali), and whether a child's ID is kept (by default only for foreign nationals; Saudi Arabia: always, for Shomoos) |
 | Invoices | the invoice title and, where the law requires it, e-invoicing (Saudi Arabia: ZATCA) |
 
-Packs today: **Brazil, China (payment methods only), Germany, India, Indonesia, Malaysia, Nicaragua,
+Packs today: **Brazil, China (payment methods only), Germany, India, Indonesia, Laos, Malaysia, Nicaragua,
 Philippines, Saudi Arabia, Singapore, Thailand, the United Arab Emirates, the United States and Vietnam**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
 Germany charges 7% MwSt on short-term lodging and 19% on food, drink and
@@ -42,6 +42,7 @@ issued.
 | UAE | Emirates ID, Passport, GCC ID, Driving License | Cash, Card, Bank Transfer |
 | Indonesia | KTP, Passport, KITAS, Driving License | Cash, Card, QRIS, Bank Transfer |
 | Thailand | Thai ID Card, Passport, Driving License | Cash, Card, Bank Transfer |
+| Laos | National ID, Passport, Driving License | Cash, Card, Bank Transfer |
 | Singapore | NRIC, FIN, Passport | Cash, Card (incl. NETS), Bank Transfer (incl. PayNow) |
 | Malaysia | MyKad, Passport, Driving License | Cash, Card, Bank Transfer |
 | Vietnam | CCCD, Passport | Cash, Card, Bank Transfer (incl. VietQR) |
@@ -80,7 +81,7 @@ buttons are hidden and the API refuses the call.
 | --- | --- | --- | --- |
 | India | Razorpay, Cashfree | GSTR-1 (`gstr1_rows`) | Form C for foreign nationals (named in the privacy notice) |
 | Saudi Arabia | - | - | ZATCA e-invoicing (below); Shomoos guest registration (named in the privacy notice) |
-| Brazil, China, Germany, Indonesia, Malaysia, Nicaragua, Philippines, Singapore, Thailand, UAE, United States, Vietnam, Other | - | - | - |
+| Brazil, China, Germany, Indonesia, Laos, Malaysia, Nicaragua, Philippines, Singapore, Thailand, UAE, United States, Vietnam, Other | - | - | - |
 
 ### India: payment links
 
@@ -239,6 +240,21 @@ until that date and 10% from 1 January 2027.
   tăng). Issue that through your e-invoice provider.
 - Kamra does not register foreign guests' temporary residence with the
   local police. Do that as you do today.
+
+## Laos: VAT
+
+Rooms, food and drink and guest services carry 10% VAT. Presidential
+Ordinance No. 003/POL of 19 March 2024 raised the rate from 7% back to 10%.
+A room type with no tax percent of its own uses 10%. A property set up
+before this pack at 7% keeps 7% until you change *Settings → Property*.
+
+- Prices are in kip with no decimals, shown as ₭500,000.
+- The invoice shows VAT and your TIN. Type it in *Settings → Property →
+  Tax registration number*.
+- Kamra's invoice is not an official Lao VAT invoice, and Kamra does not
+  report foreign guests' stays to the police or immigration.
+- Kamra adds no tourism or accommodation fee. If one applies to you, set
+  it as the room levy and it prints as its own line (see *Room levy* below).
 
 ## Guest self check-in in Arabic
 

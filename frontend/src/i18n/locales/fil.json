@@ -1775,5 +1775,10 @@
   "The guest gave only a room number and last name, not their stay link. Call the room to confirm the order before you charge it to the room.": "Numero ng kuwarto at apelyido lang ang ibinigay ng bisita, hindi ang kanyang stay link. Tawagan ang kuwarto para kumpirmahin ang order bago ito isingil sa kuwarto.",
   "Room charge needs the guest's stay link": "Kailangan ng stay link ng bisita para sa singil sa kuwarto",
   "Off: a guest can also order to their room with the room number and last name. The POS marks those orders as not verified, so staff call the room before charging them. On: room orders come only from the guest's stay link.": "Naka-off: puwede ring mag-order ang bisita sa kanyang kuwarto gamit ang numero ng kuwarto at apelyido. Mamarkahan ng POS ang mga order na iyon bilang hindi beripikado, kaya tatawagan ng staff ang kuwarto bago ito isingil. Naka-on: sa stay link lang ng bisita manggagaling ang mga order sa kuwarto.",
-  "To order to your room, open this menu from your stay page, or ask the staff.": "Para mag-order sa iyong kuwarto, buksan ang menu na ito mula sa iyong stay page, o magtanong sa staff."
+  "To order to your room, open this menu from your stay page, or ask the staff.": "Para mag-order sa iyong kuwarto, buksan ang menu na ito mula sa iyong stay page, o magtanong sa staff.",
+  "Sign in with {name}": "Mag-sign in gamit ang {name}",
+  "Password sign-in is turned off on this site.": "Naka-off sa site na ito ang pag-sign in gamit ang password.",
+  "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Naka-off ang pag-sign in gamit ang password at walang ibang paraan ng pag-sign in na naka-set up. Magtanong sa iyong administrator.",
+  "Other ways to sign in": "Iba pang paraan ng pag-sign in",
+  "Two-step verification is done by your provider, not by Kamra.": "Ang two-step verification ay ginagawa ng iyong provider, hindi ng Kamra."
 }

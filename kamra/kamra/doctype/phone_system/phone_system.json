@@ -1,0 +1,157 @@
+{
+ "actions": [],
+ "allow_rename": 0,
+ "autoname": "format:PHS-{property}",
+ "creation": "2026-12-16 12:00:00.000000",
+ "description": "A property's phone system (PBX): which connector, its address and login.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "property",
+  "adapter",
+  "enabled",
+  "sb_conn",
+  "url",
+  "username",
+  "password",
+  "endpoint_options",
+  "sb_state",
+  "last_sync_at",
+  "last_sync_ok",
+  "started_at",
+  "cb_state",
+  "last_error"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1,
+   "in_list_view": 1,
+   "set_only_once": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "adapter",
+   "fieldtype": "Data",
+   "label": "Phone system",
+   "reqd": 1,
+   "default": "none",
+   "in_list_view": 1,
+   "description": "The connector: none, asterisk, or one an app registers (kamra_pbx_adapters)."
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Enabled",
+   "default": "1",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sb_conn",
+   "fieldtype": "Section Break",
+   "label": "Connection"
+  },
+  {
+   "fieldname": "url",
+   "fieldtype": "Data",
+   "label": "Address",
+   "description": "For Asterisk, its ARI address, e.g. http://asterisk:8088/ari. IT only.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "username",
+   "fieldtype": "Data",
+   "label": "User"
+  },
+  {
+   "fieldname": "password",
+   "fieldtype": "Password",
+   "label": "Password",
+   "length": 200
+  },
+  {
+   "fieldname": "endpoint_options",
+   "fieldtype": "Small Text",
+   "label": "Endpoint options",
+   "description": "Asterisk: options every extension gets (codecs, media, NAT, WebRTC), one option=value a line, from Kamra's allow-list; Kamra sets the context (kamra-phones) itself. Blank: WebRTC phones. IT only.",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "sb_state",
+   "fieldtype": "Section Break",
+   "label": "State"
+  },
+  {
+   "fieldname": "last_sync_at",
+   "fieldtype": "Datetime",
+   "label": "Last resync",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_sync_ok",
+   "fieldtype": "Check",
+   "label": "Last resync worked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "started_at",
+   "fieldtype": "Data",
+   "label": "Phone system started",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_state",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_error",
+   "fieldtype": "Small Text",
+   "label": "Last error",
+   "read_only": 1
+  }
+ ],
+ "grid_page_length": 50,
+ "links": [],
+ "modified": "2026-12-18 12:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Kamra",
+ "name": "Phone System",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "report": 1,
+   "print": 1,
+   "write": 1,
+   "create": 1
+  },
+  {
+   "role": "System Manager",
+   "permlevel": 1,
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "permlevel": 1,
+   "read": 1
+  }
+ ],
+ "row_format": "Dynamic",
+ "sort_field": "creation",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}
