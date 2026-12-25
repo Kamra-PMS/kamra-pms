@@ -22,6 +22,10 @@ def get_context(context):
 	asset hashes never need to be hard-coded — and inject window.csrf_token so
 	the SPA can POST to whitelisted endpoints once the user is logged in.
 	"""
+	path = frappe.request.path if frappe.request else "/kamra"
+	if path.strip("/") in ("", "index"):
+		_leave_front_page()
+
 	index_path = frappe.get_app_path("kamra", "public", "frontend", "index.html")
 	if not os.path.exists(index_path):
 		frappe.throw(
@@ -36,7 +40,6 @@ def get_context(context):
 	with open(index_path, encoding="utf-8") as f:  # nosemgrep: frappe-security-file-traversal -- serves the app's own built index.html from a fixed app path, not user input
 		html = f.read()
 
-	path = frappe.request.path if frappe.request else "/"
 	booking = bool(_BOOKING.match(path))
 	# The socket.io namespace is the site name, which is not the hostname on
 	# a custom domain - without it live updates silently never arrive.
@@ -61,6 +64,21 @@ def get_context(context):
 	context.spa_html = html
 	context.no_cache = 1
 	return context
+
+
+def _leave_front_page():
+	"""The SPA only draws under /kamra, so the bare address must go somewhere:
+	staff to their desk, guests to the booking page once there are rooms to
+	sell, everyone else to sign-in."""
+	target = "/kamra"
+	if frappe.session.user == "Guest":
+		live = frappe.get_all("Property", {"booking_engine_enabled": 1, "disabled": 0}, pluck="name")
+		if live and frappe.db.exists("Room", {"property": ("in", live)}):
+			target = "/kamra/book"
+	query = frappe.request.query_string.decode("latin-1")  # keeps ad and campaign tags
+	frappe.local.flags.redirect_location = target + (f"?{query}" if query else "")
+	# 302: the answer changes when rooms are added or someone signs in
+	raise frappe.Redirect(302)
 
 
 # Guest booking pages: GA4 and Meta Pixel load here after consent (lib/tracking.ts).
