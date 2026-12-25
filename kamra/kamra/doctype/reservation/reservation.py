@@ -22,7 +22,7 @@ _MONEY_FIELDS = ("auto_price", "amount_before_tax", "tax_amount", "amount_after_
                  "advance_paid", "advance_due", "agreed_rate", "discount_amount",
                  "voucher_cap", "commission_amount", "cancellation_fee",
                  "exempt_tax_amount", "levy_exempt", "over_capacity_charge",
-                 "rate_lock_key", "price_kept_for")
+                 "rate_lock_key", "price_kept_for", "package_override")
 _MONEY_ROWS = {"night_rates": ("stay_date", "rate", "gst_rate", "meal_amount",
                                "hand_price", "demand_premium_pct"),
                "addons": ("experience", "qty", "rate", "amount", "gst_rate",
@@ -44,8 +44,10 @@ def _nights_between(check_in, check_out) -> list[str]:
 
 def _night_basis(doc) -> list[tuple]:
 	"""A booking's locked nights, to tell whether a save brought new ones."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	return sorted((str(getdate(r.stay_date)), round(flt(r.rate), 4),
-	               round(flt(r.gst_rate), 2), round(flt(r.get("hand_price")), 2))
+	               round(flt(r.gst_rate), 2), round(flt(r.get("hand_price")), digits))
 	              for r in doc.get("night_rates") or [])
 
 
@@ -532,8 +534,12 @@ class Reservation(Document):
 		# Season that already prices those nights.
 		from kamra.pricing import stay_season_rules
 
+		# package_override is stored, set only by create_booking after the
+		# rate right and a reason (a plain edit can't touch it: _MONEY_FIELDS),
+		# so later saves - check-in, a room move - keep the exception
 		rules = stay_season_rules(self.property, self.check_in_date,
-		                          self.check_out_date, self.room_type)
+		                          self.check_out_date, self.room_type,
+		                          skip_package_minimum=bool(self.get("package_override")))
 		if rules["minimum_nights"] > nights:
 			frappe.throw(
 				_("{0} needs a stay of at least {1} nights.").format(
@@ -899,6 +905,8 @@ class Reservation(Document):
 		without what the bill adds on top. False for an amount edited apart
 		from its nights, and for a booking whose dates were changed while its
 		total stood still (every stored night still adds up to it)."""
+		from kamra.ledger import calc_digits, cent_tol
+		digits = calc_digits(self.property)
 		total = flt(self.amount_after_tax)
 
 		def span(dates):
@@ -907,7 +915,7 @@ class Reservation(Document):
 			high = sum(sum(self._night_money(r)) for r in rows)
 			if rows:
 				high += sum(self._fixed_levy_money(len(rows), rows[0].gst_rate))
-			return len(rows), low, high, 0.01 * (len(rows) + 1)
+			return len(rows), low, high, cent_tol(0.01, digits) * (len(rows) + 1)
 
 		from kamra.ledger import rounding_slack
 		extra = rounding_slack(self.property)
@@ -987,8 +995,10 @@ class Reservation(Document):
 		an exempt stay."""
 		from kamra.pricing import fixed_levy_night, fixed_levy_nights
 		prop = frappe.get_cached_doc("Property", self.property)
+		from kamra.ledger import calc_digits
+		digits = calc_digits(self.property)
 		one = flt(fixed_levy_night(prop, self.adults, self.children,
-		                           cint(self.get("levy_exempt"))), 2)
+		                           cint(self.get("levy_exempt"))), digits)
 		base = one * fixed_levy_nights(prop, nights)
 		return base, base * flt(gst) / 100 if self._levy_is_taxed() else 0.0
 
@@ -1009,9 +1019,11 @@ class Reservation(Document):
 		"""Put new dates on a whole-price booking (whole_price_change). A save
 		that brings its own total or its own night rows (a channel's modify, an
 		amount changed by hand) is left as it is."""
+		from kamra.ledger import calc_digits, cent_tol
+		digits = calc_digits(self.property)
 		before = self.get_doc_before_save()
 		if not before or before.get("auto_price") \
-				or abs(flt(before.amount_after_tax) - flt(self.amount_after_tax)) >= 0.005 \
+				or abs(flt(before.amount_after_tax) - flt(self.amount_after_tax)) >= cent_tol(0.005, digits) \
 				or _night_basis(before) != _night_basis(self):
 			return
 		change = self.whole_price_change(before.check_in_date, before.check_out_date)
@@ -1087,6 +1099,7 @@ class Reservation(Document):
 		return quote(**self.quote_inputs(), extras_carry_levy=carries,
 		             check_voucher_limits=check_voucher_limits,
 		             check_restrictions=False,
+		             override_package=bool(self.get("package_override")),
 		             # early-bird / last-minute count from the day it was booked
 		             booked_on=None if self.is_new() else getdate(self.creation),
 		             exclude_reservation=None if self.is_new() else self.name)
@@ -1142,11 +1155,12 @@ class Reservation(Document):
 		# get their adjustment lines): the totals follow the same nights
 		d_base, d_tax = self.set_night_rates(q)
 		if d_base or d_tax:
-			self.amount_before_tax = round(flt(self.amount_before_tax) + d_base, 2)
-			self.tax_amount = round(flt(self.tax_amount) + d_tax, 2)
-			from kamra.ledger import booked_total
+			from kamra.ledger import booked_total, calc_digits
+			digits = calc_digits(self.property)
+			self.amount_before_tax = round(flt(self.amount_before_tax) + d_base, digits)
+			self.tax_amount = round(flt(self.tax_amount) + d_tax, digits)
 			self.amount_after_tax = booked_total(self.property, round(
-				flt(self.amount_before_tax) + flt(self.tax_amount), 2))
+				flt(self.amount_before_tax) + flt(self.tax_amount), digits))
 		self.rate_lock_key = key
 		self._apply_commission()
 
@@ -1254,6 +1268,7 @@ class Reservation(Document):
 		Mutates `rows` so each charged night carries what the folio will
 		hold for it. Returns {base, tax} - the change against the quote's
 		totals - plus `lines` to post and `nights` for a preview."""
+		from kamra.ledger import calc_digits, cent_tol
 		out = {"base": 0.0, "tax": 0.0, "lines": [], "nights": [],
 		       "policy": None}
 		if self.is_new() or not rows:
@@ -1391,7 +1406,7 @@ class Reservation(Document):
 				continue
 			new, new_gst = flt(row["rate"]), flt(row["gst_rate"])
 			base, gst = c["base"], c["gst_rate"]
-			changed = abs(new - base) >= 0.01 or (correct and abs(new_gst - gst) >= 0.01)
+			changed = abs(new - base) >= cent_tol(0.01, digits) or (correct and abs(new_gst - gst) >= cent_tol(0.01, digits))
 			action = "kept" if changed else "same"
 			if b:
 				pass  # never corrected or credited: nothing of it is on a folio
@@ -1432,7 +1447,7 @@ class Reservation(Document):
 				out["nights"].append({"date": night, "charged": c["base"],
 				                      "new": round(new, digits), "action": action})
 			row["rate"], row["gst_rate"] = round(base, digits), gst
-		out["base"], out["tax"] = round(out["base"], 2), round(out["tax"], 2)
+		out["base"], out["tax"] = round(out["base"], digits), round(out["tax"], digits)
 		return out
 
 	def _apply_commission(self):

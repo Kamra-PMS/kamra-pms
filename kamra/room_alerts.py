@@ -11,7 +11,6 @@ from frappe import _
 from frappe.utils import add_to_date, cint, now_datetime
 
 from kamra import push
-from kamra.authz import restricted_properties
 from kamra.notifications import record, room_no
 from kamra.settings import get_setting
 
@@ -34,22 +33,10 @@ def _waiting(t) -> bool:
 	        and frappe.db.get_value("Reservation", t.reservation, "status") == "Checked In")
 
 
-def _may_ring(user: str, property: str) -> bool:
-	if not cint(frappe.db.get_value("User", user, "enabled")):
-		return False
-	allowed = restricted_properties(user)  # None: not limited to any
-	if allowed is not None and property not in allowed:
-		return False
-	return frappe.has_permission(TASK, "do_housekeeping", user=user, ignore_share_permissions=True)
-
-
 def phones(t) -> list:
-	"""Phones to ring: turned on by someone who may do housekeeping at this
-	property; only one person's if the room has been given to them."""
-	subs = frappe.get_all(push.DOCTYPE, filters={"user": t.assigned_to_user} if t.assigned_to_user else {},
-	                      fields=["name", "user", "endpoint", "p256dh", "auth_secret"], limit_page_length=0)
-	may = {user: _may_ring(user, t.property) for user in {s.user for s in subs}}
-	return [s for s in subs if may[s.user]]
+	"""Phones to ring: turned on for rooms by someone who may do housekeeping at
+	this property; only one person's if the room has been given to them."""
+	return push.devices(push.ROOMS, t.property, (TASK, "do_housekeeping"), user=t.assigned_to_user)
 
 
 def _message(t, user: str) -> dict:

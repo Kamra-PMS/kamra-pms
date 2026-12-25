@@ -33,6 +33,8 @@ def plan_billing(rate_plan: str | None) -> dict | None:
 	if not rate_plan or not frappe.db.exists("Rate Plan", rate_plan):
 		return None
 	rp = frappe.get_cached_doc("Rate Plan", rate_plan)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(rp.property)
 	basis = (rp.get("billing_basis") or "Nightly").strip()
 	if basis not in ("Hourly", "Block"):
 		return None
@@ -41,7 +43,7 @@ def plan_billing(rate_plan: str | None) -> dict | None:
 	block_hours = flt(rp.get("block_hours") or 3) or 3.0
 	block_rate = flt(rp.get("block_rate"))
 	if basis == "Block" and block_rate <= 0 and hourly > 0:
-		block_rate = round(hourly * block_hours, 2)
+		block_rate = round(hourly * block_hours, digits)
 	if basis == "Hourly" and hourly <= 0:
 		frappe.throw(
 			frappe._("Rate plan {0} is hourly but has no hourly rate.")
@@ -124,7 +126,8 @@ def _as_dt(value, ref: datetime | None = None) -> datetime:
 
 def billable_units(elapsed_hours: float, plan: dict, *,
                    overstay: str = OVERSTAY_NEXT_HOUR,
-                   planned_hours: float | None = None) -> dict:
+                   planned_hours: float | None = None,
+                   digits: int = 2) -> dict:
 	"""How many hours or blocks to bill for an elapsed stay.
 
 	Returns `{units, hours, full_day, unit_rate, amount}` in the plan's
@@ -150,7 +153,7 @@ def billable_units(elapsed_hours: float, plan: dict, *,
 		unit_rate = flt(plan["block_rate"])
 		return {"units": float(blocks), "hours": blocks * block_h,
 		        "full_day": False, "unit_rate": unit_rate,
-		        "amount": round(blocks * unit_rate, 2)}
+		        "amount": round(blocks * unit_rate, digits)}
 
 	# Hourly plan: round elapsed hours per the overstay rule.
 	if overstay == OVERSTAY_NEXT_BLOCK:
@@ -161,7 +164,7 @@ def billable_units(elapsed_hours: float, plan: dict, *,
 		hours = max(math.ceil(hours - 1e-9), math.ceil(min_h - 1e-9))
 	unit_rate = flt(plan["hourly_rate"])
 	return {"units": float(hours), "hours": float(hours), "full_day": False,
-	        "unit_rate": unit_rate, "amount": round(hours * unit_rate, 2)}
+	        "unit_rate": unit_rate, "amount": round(hours * unit_rate, digits)}
 
 
 def quote_day_use_amount(property: str, rate_plan: str | None,
@@ -179,8 +182,10 @@ def quote_day_use_amount(property: str, rate_plan: str | None,
 	else:
 		elapsed = hours_between(check_in_time, check_out_time)
 		planned = elapsed
+	from kamra.ledger import calc_digits
 	units = billable_units(elapsed, plan, overstay=overstay_rule(property),
-	                       planned_hours=planned)
+	                       planned_hours=planned,
+	                       digits=calc_digits(property))
 	if units["full_day"]:
 		amount = float(nightly_fallback)
 		return {**plan, **units, "amount": amount,

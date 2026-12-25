@@ -141,6 +141,8 @@ def earn_for_stay(res) -> int:
 	"""At check-out: points on what the guest's own bills charged before tax
 	(company and group bills excluded; a points credit on the bill lowers it,
 	so redeemed points earn nothing). Once per stay. Never stops a check-out."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(res.property)
 	try:
 		if not is_on(res.property, "loyalty") or not res.guest or _stay_earned(res.name):
 			return 0
@@ -151,7 +153,7 @@ def earn_for_stay(res) -> int:
 		points = int(round(spend * flt(get_setting(res.property, "loyalty_points_per_unit")), 6))
 		if points <= 0:
 			return 0
-		_entry(res.property, res.guest, "Earn", points, amount=round(spend, 2),
+		_entry(res.property, res.guest, "Earn", points, amount=round(spend, digits),
 		       reservation=res.name, reason=_("Stay {0}").format(res.name))
 		return points
 	except Exception:
@@ -194,6 +196,7 @@ def redeem_points(folio: str, points: int, pin: str | None = None) -> dict:
 	posted through the one allowance writer, so the ledger and the activity
 	log record it like any other. It takes nothing off the tax already on the
 	charges. It can't be more than the bill owes."""
+	from kamra.ledger import calc_digits, cent_tol
 	from kamra.api import _pin_guard, _post_allowance
 	_pin_guard(folio, pin)
 	doc = frappe.get_doc("Folio", folio)
@@ -212,12 +215,13 @@ def redeem_points(folio: str, points: int, pin: str | None = None) -> dict:
 	have = points_balance(doc.property, guest)
 	if points > have:
 		frappe.throw(_("The guest has only {0} points.").format(have))
-	amount = round(points * flt(get_setting(doc.property, "loyalty_point_value")), 2)
+	d = calc_digits(doc.property)
+	amount = round(points * flt(get_setting(doc.property, "loyalty_point_value")), d)
 	if amount <= 0:
 		frappe.throw(_("Set the value of a point in Settings first."))
-	if amount > flt(doc.balance) + 0.005:
+	if amount > flt(doc.balance) + cent_tol(0.005, d):
 		frappe.throw(_("{0} points are worth {1}, more than this bill owes ({2}).").format(
-			points, amount, round(flt(doc.balance), 2)))
+			points, amount, round(flt(doc.balance), d)))
 	serial = _post_allowance(doc.name, amount, _("Loyalty points: {0} redeemed").format(points), 0)
 	_entry(doc.property, guest, "Redeem", -points, amount=amount, folio=doc.name,
 	       reservation=doc.reservation, allowance_serial=serial)

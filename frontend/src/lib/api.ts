@@ -192,10 +192,44 @@ async function stopPhoneAlerts() {
 
 export async function logout() {
   await stopPhoneAlerts().catch(() => undefined)
-  await doFetch("/api/method/logout", { method: "POST" })
+  try {
+    await doFetch("/api/method/logout", { method: "POST" })
+  } finally {
+    // even when the logout call fails, nothing of this user stays on a shared PC
+    clearOfflineCache()
+  }
+  announceSessionChange()
+}
+
+/** Drop every offline copy and queued write (sign-out, or a session found gone). */
+export function clearOfflineCache() {
   const store = offlineStore()
   if (store) offline.clearAll(store)
-  announceSessionChange()
+}
+
+export type SignInOptions = {
+  password_login: boolean
+  providers: { name: string; label: string; icon: string }[]
+  /** LDAP or email link: only Frappe's /login page has these. */
+  other_ways: boolean
+}
+
+let signIn: Promise<SignInOptions> | null = null
+
+/** What the sign-in screen offers, asked once per page load. If the question
+ *  fails, the password form is shown and it is asked again next time. */
+export function signInOptions(): Promise<SignInOptions> {
+  signIn ??= call<SignInOptions>("kamra.sso.options").catch(() => {
+    signIn = null
+    return { password_login: true, providers: [], other_ways: false }
+  })
+  return signIn
+}
+
+/** A full-page link: the provider takes the browser away and sends it back. */
+export function ssoStartUrl(provider: string, returnTo: string): string {
+  const q = new URLSearchParams({ provider, redirect_to: returnTo })
+  return `/api/method/kamra.sso.start?${q}`
 }
 
 /** Ask Frappe to email a reset link. Same reply whether the account exists. */
@@ -586,6 +620,15 @@ export interface Quote {
   amount_after_tax: number
   /** the desk books inside a cut-off or past the max advance with this warning */
   restriction_warning?: string | null
+  /** closed holiday package covering these dates, even while overridden by a manager */
+  holiday_package_rule?: {
+    name: string
+    package_name: string
+    start_date: string
+    end_date: string
+    package_nights: number
+    requires_override: boolean
+  } | null
   /** what cancelling would cost, judged from today by the same rules as
    * cancellation_preview - free_until is never in the past */
   cancellation?: CancellationOutlook
@@ -677,6 +720,10 @@ export interface QuoteParams {
   levy_exempt?: number
   /** nights the desk priced by hand; the rest are priced by Kamra */
   night_prices?: NightPrice[]
+  /** Revenue Manager / Hotel Admin only: agreed nightly rate overriding card/package */
+  agreed_rate?: number
+  /** Revenue Manager / Hotel Admin only: override a closed holiday package */
+  override_package?: number | boolean
   /** a day-use slot (HH:MM): an Hourly or Block plan prices these hours */
   check_in_time?: string
   check_out_time?: string
@@ -746,6 +793,8 @@ export const createBooking = (
     blacklist_override_reason?: string
     /** Finance / Hotel Admin only: book past a company credit block (logged) */
     credit_override_reason?: string
+    /** Revenue Manager / Hotel Admin only: reason logged when overriding a closed holiday package */
+    package_override_reason?: string
     booked_via?: string
     ota_ref?: string
     ota_total?: number
@@ -2098,6 +2147,11 @@ export interface ReservationDetail {
   id_document_discarded: 0 | 1
   precheckin_verified_by: string | null
   precheckin_verified_on: string | null
+  /** typed at self check-in on a stay booked on a matched profile (kept off the profile) */
+  precheckin_details: {
+    id_type?: string; id_number?: string; nationality?: string | null
+    address_line?: string | null; city?: string | null
+  } | null
   actions: {
     can_check_in: boolean
     can_check_out: boolean

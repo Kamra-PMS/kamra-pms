@@ -25,11 +25,14 @@ class SetupGuardTestCase(IntegrationTestCase):
 	def test_install_and_migrate_mark_the_wizard_done(self):
 		frappe.db.set_value("Installed Application", {"app_name": "frappe"}, "is_setup_complete", 0)
 		frappe.db.set_single_value("System Settings", "setup_complete", 0)
+		frappe.db.set_default("desktop:home_page", "setup-wizard")
 		self.assertFalse(frappe.is_setup_complete())
 		close_frappe_setup_wizard()
 		close_frappe_setup_wizard()  # a second run changes nothing
 		self.assertTrue(frappe.is_setup_complete())
 		self.assertEqual(frappe.db.get_single_value("System Settings", "setup_complete"), 1)
+		# else /desk and the wizard send the user back and forth forever
+		self.assertEqual(frappe.db.get_default("desktop:home_page"), "workspace")
 
 	def test_staff_cannot_call_the_wizard_writes(self):
 		from kamra import setup_guard

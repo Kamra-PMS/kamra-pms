@@ -70,6 +70,8 @@ class Folio(Document):
 		The one sanctioned way through: kamra.folio.cancel_invoice, which
 		first books the number into the Cancelled Invoice register (the
 		sequence never loses a bill) and sets this flag for its own save."""
+		from kamra.ledger import calc_digits
+		digits = calc_digits(self.property)
 		if getattr(frappe.flags, "kamra_invoice_cancel", False):
 			return
 		if self.is_new():
@@ -82,7 +84,7 @@ class Folio(Document):
 
 		def sig(rows):
 			return [(r.charge_type, str(r.posting_date),
-			         round(float(r.amount or 0), 2),
+			         round(float(r.amount or 0), digits),
 			         float(r.gst_rate or 0)) for r in rows]
 		if sig(self.charges) != sig(old.charges):
 			frappe.throw(_(

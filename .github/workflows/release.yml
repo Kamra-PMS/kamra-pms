@@ -35,8 +35,14 @@ permissions:
   packages: write
 
 jobs:
+  security:
+    # nothing is published while a known vulnerability is open
+    uses: ./.github/workflows/security-gate.yml
+    secrets: inherit
+
   github-release:
     name: Publish GitHub Release
+    needs: security
     # Only for hand-pushed tags; release-please already created the Release.
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
@@ -60,6 +66,7 @@ jobs:
 
   docker:
     name: Publish Docker image
+    needs: security
     runs-on: ubuntu-latest
     steps:
       - name: Resolve tag
@@ -93,6 +100,9 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: frappe/frappe_docker
+          # pinned: a moved upstream branch must not change what we ship.
+          # Bump by hand (git ls-remote https://github.com/frappe/frappe_docker main)
+          ref: 5c39c58db29128e1a0029d0d92dd858cd23f1c67
 
       - name: Write apps.json
         # Same layered build the demo VPS uses; kamra pinned to the release
@@ -100,7 +110,7 @@ jobs:
         run: |
           cat > apps.json <<EOF
           [
-            {"url": "https://github.com/frappe/payments", "branch": "develop"},
+            {"url": "https://github.com/frappe/payments", "branch": "v16.0.2"},
             {"url": "https://github.com/Kamra-PMS/kamra-pms", "branch": "${{ steps.tag.outputs.tag }}"}
           ]
           EOF
@@ -120,16 +130,19 @@ jobs:
           context: .
           file: images/layered/Containerfile
           push: true
+          provenance: true
+          sbom: true
           tags: ${{ steps.tags.outputs.list }}
           build-args: |
             FRAPPE_PATH=https://github.com/frappe/frappe
-            FRAPPE_BRANCH=version-16
+            FRAPPE_BRANCH=v16.66.0
             CACHE_BUST=${{ steps.tag.outputs.tag }}
           secret-files: |
             apps_json=./apps.json
 
   docs-snapshot:
     name: Freeze the docs for this release
+    needs: security
     # A Release made with GITHUB_TOKEN never fires docs.yml's `release`
     # trigger; workflow_dispatch is the one event that token may start.
     runs-on: ubuntu-latest
@@ -159,6 +172,7 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
             echo "Deploy secrets not configured - skipping demo deploy."
@@ -167,25 +181,32 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          # the host key is pinned (secret DEPLOY_KNOWN_HOSTS, `ssh-keyscan -H
+          # host` checked by hand once): a spoofed host gets nothing
+          if [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::error::Add the DEPLOY_KNOWN_HOSTS secret (the deploy host's known_hosts lines)."
+            exit 1
+          fi
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
           # the deploy's docker build is silent for minutes (output goes to a
           # log file on the host) - without keep-alives the idle SSH session
           # gets dropped by the network path ("broken pipe" mid-build)
           printf 'Host *\n  ServerAliveInterval 30\n  ServerAliveCountMax 40\n  ConnectTimeout 30\n  ConnectionAttempts 6\n' >> ~/.ssh/config
           # same pre-deploy self-heal as nightly: prune, and shed running
           # containers' writable layers when the disk is critical
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             "${DEPLOY_USER:-root}@${DEPLOY_HOST}" \
             "df -h / | tail -1; docker system prune -af 2>/dev/null | tail -1; df -h / | tail -1"
           # same asset-tar bound as nightly (see nightly.yml) - idempotent
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             "${DEPLOY_USER:-root}@${DEPLOY_HOST}" \
             "sed -i 's|tar -C /home/frappe/frappe-bench -chf |timeout 300 tar -C /home/frappe/frappe-bench --exclude=node_modules -chf |' ~/kamra-deploy/redeploy.sh || true"
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             "${DEPLOY_USER:-root}@${DEPLOY_HOST}" \
             "bash ~/kamra-deploy/redeploy.sh stable '${{ steps.tag.outputs.tag }}'"
           # refresh the demo's showcase data (idempotent) so new demo
           # content - menu, tables, laundry rates, tickets - shows up
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             "${DEPLOY_USER:-root}@${DEPLOY_HOST}" bash -s <<'SEED'
           cd ~/kamra-deploy/frappe_docker
           docker compose --project-name kamra --env-file kamra.env \

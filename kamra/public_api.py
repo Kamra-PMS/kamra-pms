@@ -896,6 +896,26 @@ def _res_by_token(token: str):
 	return frappe.get_doc("Reservation", name)
 
 
+def _link_owns_profile(res) -> bool:
+	"""Whether this stay's link may read and write its Guest profile.
+
+	A profile is shared by all of a person's stays and reused when a booking
+	page name and phone match it. When it had no email, the booker's typed
+	address went on the stay (booked_by_email) and this link was sent there:
+	it proves the booker owns this stay, not the profile. Such a link works
+	on a stay-only copy (precheckin_details) and never sees or changes the
+	profile."""
+	return not res.get("booked_by_email")
+
+
+def _stay_details(res) -> dict:
+	"""What was typed through a link that does not own the profile."""
+	try:
+		return frappe.parse_json(res.get("precheckin_details") or "{}") or {}
+	except ValueError:
+		return {}
+
+
 @frappe.whitelist(allow_guest=True)
 def precheckin_info(token: str):
 	"""Stay summary for the pre-arrival check-in page."""
@@ -903,7 +923,22 @@ def precheckin_info(token: str):
 	if res.status not in ("Confirmed", "Checked In"):
 		frappe.throw("This booking is no longer active.")
 	prop = frappe.get_doc("Property", res.property)
-	guest = frappe.get_doc("Guest", res.guest)
+	if _link_owns_profile(res):
+		g = frappe.get_doc("Guest", res.guest)
+		guest = {
+			"full_name": g.full_name, "phone": g.phone, "email": g.email,
+			"id_type": g.id_type, "nationality": g.nationality,
+			"has_id_file": bool(g.get("id_file")),
+			"has_address_file": bool(g.get("address_proof_file")),
+		}
+	else:
+		# a matched profile's phone, ID and files are not this link's to see
+		mine = _stay_details(res)
+		guest = {
+			"full_name": res.guest_name, "phone": None, "email": res.booked_by_email,
+			"id_type": mine.get("id_type"), "nationality": mine.get("nationality"),
+			"has_id_file": False, "has_address_file": False,
+		}
 	from kamra.localization import front_desk_vocabulary, pack_for
 	vocab = front_desk_vocabulary(pack_for(res.property))
 	return {
@@ -939,13 +974,7 @@ def precheckin_info(token: str):
 			"status": res.precheckin_status,
 		},
 		"guest": {
-			"full_name": guest.full_name,
-			"phone": guest.phone,
-			"email": guest.email,
-			"id_type": guest.id_type,
-			"has_id_file": bool(guest.get("id_file")),
-			"has_address_file": bool(guest.get("address_proof_file")),
-			"nationality": guest.nationality,
+			**guest,
 			# a boolean, never a URL: Frappe refuses a Guest session any
 			# private file, so the guest cannot see their own scan back and a
 			# read-back endpoint would only be a brute-force oracle for the
@@ -1070,13 +1099,14 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
 	res = _res_by_token(token)
 	if res.status not in ACTIVE_STATUSES:
 		frappe.throw("This booking is no longer active.")
+	owns = _link_owns_profile(res)
 	# the Guest profile is shared by all their stays: identity the desk
 	# verified on any current stay stays locked, not only on this one
-	if res.precheckin_status == "Verified" or frappe.db.exists("Reservation", {
+	if res.precheckin_status == "Verified" or (owns and frappe.db.exists("Reservation", {
 			"guest": res.guest, "precheckin_status": "Verified",
-			"status": ("in", ACTIVE_STATUSES)}):
+			"status": ("in", ACTIVE_STATUSES)})):
 		frappe.throw("Check-in details were already verified by the desk.")
-	if id_type != frappe.db.get_value("Guest", res.guest, "id_type"):
+	if not owns or id_type != frappe.db.get_value("Guest", res.guest, "id_type"):
 		from kamra.localization import validate_id_type
 		validate_id_type(res.property, id_type)
 
@@ -1085,20 +1115,38 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
 	if signed and not int(consent or 0):
 		frappe.throw("Please accept the registration declaration to sign.")
 
-	id_file = _save_id_image(res.guest, id_image) if id_image else None
-	addr_file = (_save_id_image(res.guest, address_image,
-	                            "address_proof_file")
-	             if address_image else None)
-	frappe.db.set_value("Guest", res.guest, {
-		"id_type": id_type,
-		"id_number": id_number.strip(),
-		"email": email or None,
-		"nationality": nationality or None,
-		"address_line": address_line or None,
-		"city": city or None,
-		**({"id_file": id_file} if id_file else {}),
-		**({"address_proof_file": addr_file} if addr_file else {}),
-	})
+	if owns:
+		id_file = _save_id_image(res.guest, id_image) if id_image else None
+		addr_file = (_save_id_image(res.guest, address_image,
+		                            "address_proof_file")
+		             if address_image else None)
+		frappe.db.set_value("Guest", res.guest, {
+			"id_type": id_type,
+			"id_number": id_number.strip(),
+			"email": email or None,
+			"nationality": nationality or None,
+			"address_line": address_line or None,
+			"city": city or None,
+			**({"id_file": id_file} if id_file else {}),
+			**({"address_proof_file": addr_file} if addr_file else {}),
+		})
+	else:
+		# a stay booked on a matched profile: what is typed here stays on
+		# this stay for the desk to check at arrival, and the profile (its
+		# ID, address, files and email) is not touched
+		frappe.db.set_value("Reservation", res.name, "precheckin_details", frappe.as_json({
+			"id_type": id_type,
+			"id_number": id_number.strip()[:40],
+			"nationality": (nationality or "")[:140] or None,
+			"address_line": (address_line or "")[:500] or None,
+			"city": (city or "")[:140] or None,
+		}, indent=None))
+		if id_image:
+			# the stay's own scan slot, as precheckin_upload_id
+			from kamra.id_documents import store_id_document
+			with act_as(GUEST_AGENT):
+				store_id_document(res, id_image, source="Guest")
+		# ponytail: an address proof photo has no stay slot; the desk takes it at arrival
 	frappe.db.set_value("Reservation", res.name, {
 		"precheckin_status": "Submitted",
 		"precheckin_on": frappe.utils.now_datetime(),
@@ -1275,6 +1323,7 @@ def _live_stay(token: str):
 def _guest_bill(res) -> dict:
 	"""What the guest has paid and has left to pay. When a company or a group
 	pays the stay, only the guest's own bill is theirs to see and pay."""
+	from kamra.ledger import calc_digits
 	from kamra.checkin import _billing
 	with act_as(GUEST_AGENT):
 		b = _billing(res)
@@ -1282,7 +1331,7 @@ def _guest_bill(res) -> dict:
 	if b["payer"] not in ("Guest", "OTA, guest pays here"):
 		due = flt(frappe.db.get_value(
 			"Folio", {"reservation": res.name, "folio_type": "Guest"}, "balance"))
-	return {"paid": flt(b["advance_paid"]), "balance_due": max(0.0, flt(due, 2))}
+	return {"paid": flt(b["advance_paid"]), "balance_due": max(0.0, flt(due, calc_digits(res.property)))}
 
 
 def _can_pay_online(property: str) -> bool:
@@ -1331,11 +1380,12 @@ def guest_pay(token: str, amount: float = 0):
 	"""A gateway payment link for the balance, or a part of it. The money
 	posts to the folio when the gateway reports it paid (the payment-link
 	webhook), never on the page's word."""
+	from kamra.ledger import calc_digits
 	from kamra.folio import open_folio
 	from kamra.payments import create_payment_link
 	res = _live_stay(token)
 	due = _guest_bill(res)["balance_due"]
-	amount = flt(amount, 2) or due
+	amount = flt(amount, calc_digits(res.property)) or due
 	if due <= 0:
 		frappe.throw(_("Nothing is due on your bill."))
 	if amount <= 0 or amount > due:
@@ -1653,12 +1703,18 @@ def _book_single_stay(property: str, room_type: str, check_in_date: str,
 				frappe.flags.kamra_status_transition = False
 		frappe.db.set_value("Reservation", result["reservation"], updates)
 		# a profile reused on phone + name is not proof of identity: never
-		# replace its email or record consent on that person's behalf
+		# write an email onto it or record consent on that person's behalf.
+		# Filling a blank email would send that person's next stays, and
+		# their check-in links, to whoever typed a matching name and number.
 		guest_email, created = frappe.db.get_value(
 			"Guest", result["guest"], ["email", "creation"])
 		new_guest = created >= started
-		if email and (new_guest or not guest_email):
+		if email and new_guest:
 			frappe.db.set_value("Guest", result["guest"], "email", email)
+		elif email and not guest_email:
+			# this stay's own messages still reach the address typed for it
+			# (kamra.guest_messages.recipients), and only this stay's
+			frappe.db.set_value("Reservation", result["reservation"], "booked_by_email", email)
 		if cint(marketing_consent) and new_guest:
 			# the guest ticked the (unticked by default) offers box
 			from kamra.privacy import set_marketing_consent
@@ -1768,7 +1824,7 @@ def _public_replay(property, key, check_in_date, check_out_date, guest_name,
 		frappe.throw(_("This booking was already made with a different number of rooms."))
 	for r in found:
 		wanted = (rooms[keys.index(r.idempotency_key)]["room_type"]
-		          if rooms else resolve_room_type(property, room_type))
+		          if rooms else resolve_room_type(property, room_type, allow_disabled=True))
 		_assert_key_matches(
 			r.name, r.idempotency_key, wanted, check_in_date, check_out_date,
 			guest=None, guest_name=guest_name, phone=phone)
@@ -1776,10 +1832,12 @@ def _public_replay(property, key, check_in_date, check_out_date, guest_name,
 	total = sum(flt(r.amount_after_tax) for r in found)
 	due = sum(flt(r.advance_due) for r in found)
 	above = [cint(r.over_capacity_guests) for r in found if cint(r.over_capacity_guests) > 0]
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	out = {
 		"reservation": found[0].name,
-		"amount_after_tax": round(total, 2),
-		"advance_due": round(due, 2),
+		"amount_after_tax": round(total, digits),
+		"advance_due": round(due, digits),
 		"balance_at_hotel": advance_amount(property, max(0.0, total - due)),
 		"payment_policy": found[0].payment_policy,
 		"pay_at_hotel": due <= 0,
@@ -2000,6 +2058,8 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 
 			res_names = [r["reservation"] for r in created_list]
 			gb_status = "Confirmed" if overall_status == "Confirmed" else "Open"
+			from kamra.ledger import calc_digits
+			digits = calc_digits(property)
 			gb = frappe.get_doc({
 				"doctype": "Group Booking",
 				"property": property,
@@ -2007,7 +2067,7 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 				"check_in_date": check_in_date,
 				"check_out_date": check_out_date,
 				"status": gb_status,
-				"deposit_due": round(total_advance_due, 2),
+				"deposit_due": round(total_advance_due, digits),
 				"master_reservation": res_names[0],
 				"master_pays": "Room only",
 				"notes": f"Website multi-room booking ({len(res_names)} rooms): {', '.join(res_names)}" + (f"\n{special_requests}" if special_requests else ""),
@@ -2036,9 +2096,9 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 				"reservation": res_names[0],
 				"reservations": res_names,
 				"group_booking": gb.name,
-				"amount_after_tax": round(total_amount, 2),
-				"advance_due": round(total_advance_due, 2),
-				"balance_at_hotel": round(max(0.0, total_amount - total_advance_due), 2),
+				"amount_after_tax": round(total_amount, digits),
+				"advance_due": round(total_advance_due, digits),
+				"balance_at_hotel": round(max(0.0, total_amount - total_advance_due), digits),
 				"payment_policy": policy,
 				"pay_at_hotel": total_advance_due <= 0,
 				"status": overall_status,
@@ -2081,6 +2141,7 @@ def access_info(token: str):
 
 
 @frappe.whitelist(allow_guest=True)
+@rate_limit(limit=30, seconds=3600)  # no guessing codes from the booking page
 def check_voucher(property: str, code: str, nights: int = 1):
 	"""Live promo-code feedback on the booking page. Never throws - returns
 	{ok, message, discount_type, value} so the guest sees a friendly note."""
@@ -2090,8 +2151,12 @@ def check_voucher(property: str, code: str, nights: int = 1):
 		return {"ok": False, "message": "Enter a code."}
 	try:
 		v = validate_voucher(property, code, int(nights or 1))
-	except Exception as e:
+	except frappe.ValidationError as e:
 		return {"ok": False, "message": str(e)}
+	except Exception:
+		# not a code problem: keep the detail out of a public reply
+		frappe.log_error(title="check_voucher failed")
+		return {"ok": False, "message": "This code can't be checked right now."}
 	from kamra.localization import money_text
 	label = (f"{v.value:g}% off" if v.discount_type == "Percent"
 	         else f"{money_text(property, round(v.value))} off")
@@ -2110,7 +2175,12 @@ def hosting_enquiry(full_name: str, email: str, phone: str = "",
 
 	Leads are System Manager–only and purged after
 	``hosting_enquiry_retention_months`` (default 24) unless status is Won.
+
+	Open only where site config ``kamra_hosting_enquiry`` is set (kamrapms.com):
+	a hotel's own site takes no leads for Kamra.
 	"""
+	if not frappe.conf.get("kamra_hosting_enquiry"):
+		raise frappe.DoesNotExistError("Not found.")
 	if not (full_name or "").strip() or not (email or "").strip():
 		frappe.throw("Name and email are required.")
 	doc = frappe.get_doc({

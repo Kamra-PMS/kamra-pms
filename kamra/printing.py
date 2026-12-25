@@ -321,6 +321,7 @@ def escpos(ticket: dict, width_mm: str = "80 mm") -> bytes:
 
 def _escpos_bill(ticket: dict, cols: int, line, out: list) -> bytes:
 	"""A guest bill as ESC/POS bytes: lines, tax and total."""
+	digits = int(ticket.get("money_digits") or 2)
 	line(ticket.get("property_name") or "", big=True, bold=True, center=True)
 	line(ticket.get("outlet_name") or ticket.get("outlet") or "", center=True)
 	line("BILL" + (" REPRINT" if ticket.get("reprint") else ""), bold=True, center=True)
@@ -333,13 +334,13 @@ def _escpos_bill(ticket: dict, cols: int, line, out: list) -> bytes:
 	line("-" * cols)
 	for it in ticket.get("items") or []:
 		qty = f"{float(it.get('qty') or 0):g}"
-		amt = f"{float(it.get('amount') or 0):.2f}"
+		amt = f"{float(it.get('amount') or 0):.{digits}f}"
 		name = f"{qty} x {it.get('item_name') or ''}"
 		line(f"{name[:max(cols - len(amt) - 1, 4)]:<{cols - len(amt)}}{amt}")
 	line("-" * cols)
 
 	def money(label, value):
-		v = f"{float(value or 0):.2f}"
+		v = f"{float(value or 0):.{digits}f}"
 		line(f"{label:<{cols - len(v)}}{v}")
 	money("Subtotal", ticket.get("subtotal"))
 	if float(ticket.get("discount_amount") or 0):

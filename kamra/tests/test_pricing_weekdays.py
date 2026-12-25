@@ -101,6 +101,16 @@ class PricingWeekdaysTests(unittest.TestCase):
 				pricing.canonical_days_of_week(bad)
 		self.assertEqual(pricing.canonical_days_of_week("segunda-feira, weekend"), "mon, sat, sun")
 
+	def test_saved_day_ranges_expand_to_day_lists(self):
+		self.assertEqual(pricing.expand_day_ranges("mon-fri"), "mon, tue, wed, thu, fri")
+		self.assertEqual(pricing.expand_day_ranges("Fri - Mon"), "fri, sat, sun, mon")
+		self.assertEqual(pricing.expand_day_ranges("lun-vie, dom"), "mon, tue, wed, thu, fri, dom")
+		self.assertEqual(pricing.expand_day_ranges("segunda-feira-quarta-feira"), "mon, tue, wed")
+		self.assertEqual(pricing.expand_day_ranges("sat-sat"), "sat")
+		self.assertIsNone(pricing.expand_day_ranges("mon-funday"))
+		self.assertEqual(pricing.canonical_days_of_week(pricing.expand_day_ranges("fri-mon")),
+		                 "mon, fri, sat, sun")
+
 	def test_apply_season_percent_amount_and_absolute_without_name_error(self):
 		pct = types.SimpleNamespace(adjustment_type="Percent", adjustment_value=50)
 		amt = types.SimpleNamespace(adjustment_type="Amount", adjustment_value=80)

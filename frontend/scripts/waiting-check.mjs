@@ -133,7 +133,13 @@ near(billWithWaiting(saved, [added(1, 50)], {}), { levy: 0, tax: 7.5, total: 157
 near(billWithWaiting({ items: [item(1, 100000)], discount_amount: 0 }, [added(1, 35000)], { ...cafe, gst_rate: 10 }),
   { levy: 13500, tax: 14850, total: 163350 }, "no decimals")
 near(billWithWaiting({ items: [item(1, 1.25)], discount_amount: 0 }, [added(1, 0.005)], cafe),
-  { levy: 0.13 }, "three decimals: the levy is cut to cents, as the server cuts it")
+  { levy: 0.13 }, "two decimals: the levy is cut to cents, as the server cuts it")
+// a dinar's levy keeps the fils, and an exact half fil goes to the even one
+const fils = (rate, percent) => billWithWaiting({ items: [item(1, rate)], discount_amount: 0 }, [],
+  { gst_rate: 0, levy_percent: percent }, 3)
+near(fils(0.7, 17), { levy: 0.119, total: 0.819 }, "a dinar levy keeps the fils")
+near(fils(0.5, 12.5), { levy: 0.062 }, "an exact half fil, even below")
+near(fils(1.5, 12.5), { levy: 0.188 }, "an exact half fil, even above")
 // half a cent goes the server's way: by the figure as the machine holds it, and to the even cent on an exact half
 near(billWithWaiting({ items: [item(3, 14.95)], discount_amount: 10 }, [added(1, 6.95), added(9, 0.55)], cafe),
   { levy: 4.67 }, "just under half a cent")

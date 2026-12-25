@@ -90,12 +90,14 @@ def number_in_words(n: int, indian: bool = True) -> str:
 def amount_in_words(amount, currency: str = "INR", indian: bool = True) -> str:
 	"""The full invoice line: "Rupees Three Thousand Five Hundred Only", or
 	with paise when the amount isn't whole."""
-	value = Decimal(str(amount or 0)).quantize(Decimal("0.01"),
+	from kamra.ledger import currency_digits
+	digits = max(2, currency_digits(currency))
+	value = Decimal(str(amount or 0)).quantize(Decimal(1).scaleb(-digits),
 	                                           rounding=ROUND_HALF_UP)
 	negative = value < 0
 	value = abs(value)
 	whole = int(value)
-	fraction = int((value - whole) * 100)
+	fraction = int((value - whole) * 10 ** digits)
 
 	main, sub = CURRENCY_WORDS.get(
 		(currency or "").upper(), ((currency or "").upper(), None))
@@ -103,7 +105,7 @@ def amount_in_words(amount, currency: str = "INR", indian: bool = True) -> str:
 	if fraction and sub:
 		words += f" and {number_in_words(fraction, indian)} {sub}"
 	elif fraction:
-		words += f" point {fraction:02d}"
+		words += f" point {fraction:0{digits}d}"
 	if negative:
 		words = "Minus " + words
 	return f"{words} Only"

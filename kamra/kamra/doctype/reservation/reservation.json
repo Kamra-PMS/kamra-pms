@@ -31,6 +31,7 @@
   "sb_booker",
   "booked_by_name",
   "booked_by_phone",
+  "booked_by_email",
   "booker_relation",
   "contact_preference",
   "sb_stay",
@@ -80,6 +81,7 @@
   "voucher_cap",
   "auto_price",
   "agreed_rate",
+  "package_override",
   "price_kept_for",
   "sb_notes",
   "special_requests",
@@ -89,6 +91,7 @@
   "precheckin_on",
   "precheckin_signature",
   "precheckin_consent",
+  "precheckin_details",
   "id_document",
   "id_document_source",
   "id_document_on",
@@ -565,6 +568,15 @@
    "read_only": 1
   },
   {
+   "default": "0",
+   "description": "Set by create_booking when a Revenue Manager / Hotel Admin booked inside a closed holiday package with a reason (logged). Skips only the package's minimum stay.",
+   "fieldname": "package_override",
+   "fieldtype": "Check",
+   "label": "Holiday Package Overridden",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "description": "Set by a room move that kept the price: what the stay was sold as then. While only its dates or meals change, the nights already booked keep their room price.",
    "fieldname": "price_kept_for",
    "fieldtype": "Data",
@@ -630,6 +642,13 @@
    "fieldname": "precheckin_consent",
    "fieldtype": "Check",
    "label": "Registration Consent Given",
+   "read_only": 1
+  },
+  {
+   "description": "What the guest typed at self check-in when this stay was booked on a profile matched by name and phone (it has a Booker Email). Kept on the stay, never copied onto the profile: the desk checks it at arrival.",
+   "fieldname": "precheckin_details",
+   "fieldtype": "Small Text",
+   "label": "Self Check-in Details",
    "read_only": 1
   },
   {
@@ -726,6 +745,13 @@
    "fieldname": "booked_by_phone",
    "fieldtype": "Data",
    "label": "Booker Phone"
+  },
+  {
+   "description": "Typed on the booking page when the guest profile it matched had no email. Confirmation and pre-arrival emails for this stay go here; it is never copied onto the profile.",
+   "fieldname": "booked_by_email",
+   "fieldtype": "Data",
+   "label": "Booker Email",
+   "options": "Email"
   },
   {
    "fieldname": "booker_relation",
@@ -1041,7 +1067,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-15 18:00:00.000000",
+ "modified": "2026-12-24 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",

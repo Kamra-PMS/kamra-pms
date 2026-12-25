@@ -33,6 +33,7 @@ const MODULE_NAMES: Record<string, string> = {
   events: "Events",
   finance: "Finance",
   revenue: "Revenue",
+  phones: "Phones",
 }
 
 function ago(age: number): string {

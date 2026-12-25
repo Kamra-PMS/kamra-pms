@@ -80,7 +80,8 @@ export default function CashierTill() {
   const [notes, setNotes] = useState<Record<string, string>>({})
   const counts = Object.entries(notes).filter(([, n]) => Number(n) > 0)
   const noteTotal = counts.length
-    ? Math.round(counts.reduce((sum, [v, n]) => sum + Number(v) * Number(n), 0) * 100) / 100
+    // to the thousandth: a dinar has 1000 fils, and the server checks this sum
+    ? Math.round(counts.reduce((sum, [v, n]) => sum + Number(v) * Number(n), 0) * 1000) / 1000
     : null
   const drawer = noteTotal !== null ? String(noteTotal) : counted
   const [paidOutAmt, setPaidOutAmt] = useState("")

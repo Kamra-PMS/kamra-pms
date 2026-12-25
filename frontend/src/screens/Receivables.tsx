@@ -7,7 +7,7 @@ import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 import { DataTable } from "../components/ui/data-table"
 import { Sheet } from "../components/ui/sheet"
-import { fmtMoney, loadLocale, taxLabel, useLocale } from "../lib/money"
+import { fmtMoney, loadLocale, taxLabel, useLocale, moneyEps, moneyStep, toMoney } from "../lib/money"
 import { useAuth } from "../lib/auth"
 import { downloadCsv } from "../lib/csv"
 import CityLedgerPayment from "./CityLedgerPayment"
@@ -24,7 +24,7 @@ const FINANCE = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 // what a direct invoice can bill (kamra.ledger.CHARGE_TYPE_TO_CODE, less
 // the adjustments, the levy and the go-live opening balance)
 const BILLABLE = [
-  "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa",
+  "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa", "Telephone",
   "Early Check-in", "Late Checkout", "Cleaning Fee", "Extra Guests",
   "Pet Charge", "Misc",
 ]
@@ -56,10 +56,10 @@ type AccountRow = {
 // the work queues on top of the list: each is a filter over the same rows
 const QUEUES = {
   all: { label: "All accounts", test: (_r: AccountRow) => true },
-  overdue: { label: "Overdue", test: (r: AccountRow) => r.overdue > 0.005 },
+  overdue: { label: "Overdue", test: (r: AccountRow) => r.overdue > moneyEps(0.005) },
   over_limit: { label: "Over credit limit", test: (r: AccountRow) => overLimit(r) },
-  unbilled: { label: "In house, not billed", test: (r: AccountRow) => (r.unbilled ?? 0) > 0.005 },
-  ahead: { label: "Paid ahead", test: (r: AccountRow) => r.unapplied_credit > 0.005 },
+  unbilled: { label: "In house, not billed", test: (r: AccountRow) => (r.unbilled ?? 0) > moneyEps(0.005) },
+  ahead: { label: "Paid ahead", test: (r: AccountRow) => r.unapplied_credit > moneyEps(0.005) },
   // OTAs and travel agencies hold money the guest already paid them
   agents: { label: "OTAs and travel agents", test: (r: AccountRow) => !!r.travel_agent },
 } as const
@@ -565,7 +565,7 @@ function AccountPage({ account }: { account: string }) {
               ) : <span>{it.due_date || "-"}</span> },
               { key: "billed", label: translate("Debit"), align: "right", render: (it) => fmtMoney(it.billed) },
               { key: "paid", label: translate("Credit"), align: "right", render: (it) => it.paid ? fmtMoney(it.paid) : "-" },
-              { key: "outstanding", label: translate("Total Balance"), align: "right", render: (it) => it.outstanding > 0.005
+              { key: "outstanding", label: translate("Total Balance"), align: "right", render: (it) => it.outstanding > moneyEps(0.005)
                 ? <span className="font-medium">{fmtMoney(it.outstanding)}</span>
                 : <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-xs font-medium text-emerald-700">{translate("Paid")}</span> },
               { key: "actions", label: "", noSort: true, align: "right", render: (it) => (
@@ -573,7 +573,7 @@ function AccountPage({ account }: { account: string }) {
                   <Button variant="outline" onClick={() => setSheet({ view: it.folio })}>{translate("View")}</Button>
                   {isFinance ? (
                     <>
-                      {it.outstanding > 0.005 ? (
+                      {it.outstanding > moneyEps(0.005) ? (
                         <>
                           <Button variant="outline" onClick={() => setSheet({ transfer: it })}>{translate("Transfer")}</Button>
                           <Button variant="outline" onClick={() => setSheet({ action: { kind: "writeoff", item: it } })}>
@@ -773,7 +773,7 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
   const needsNote = (a.kind === "dispute" && !clearing) || a.kind === "reject"
   const woAmount = Number(amount)
   const ready = !busy && (!needsNote || note.trim()) && (!askPin || pinOptional || pin) && (a.kind !== "reverse" || code)
-    && (a.kind !== "writeoff" || (woAmount > 0 && woAmount <= a.item.outstanding + 0.005 && (code || note.trim())))
+    && (a.kind !== "writeoff" || (woAmount > 0 && woAmount <= a.item.outstanding + moneyEps(0.005) && (code || note.trim())))
 
   const submit = async () => {
     setBusy(true)
@@ -832,7 +832,7 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
             <p className="text-zinc-600">{translate("The amount comes off the bill and the account as bad debt. Above the approval line a manager approves it first.")}</p>
             <label className="block">
               <span className="mb-1 block text-zinc-500">{translate("Amount")}</span>
-              <input type="number" min="0" step="0.01" max={a.item.outstanding} className={field}
+              <input type="number" min="0" step={moneyStep()} max={a.item.outstanding} className={field}
                 value={amount} onChange={(e) => setAmount(e.target.value)} />
             </label>
           </>
@@ -891,7 +891,7 @@ function AgingBar({ acc }: { acc: Account }) {
     { k: "90+ late", v: acc.d90p, cls: "bg-rose-800" },
   ]
   const total = parts.reduce((a, p) => a + Math.max(0, p.v), 0)
-  if (total < 0.005) return null
+  if (total < moneyEps(0.005)) return null
   return (
     <div className="rounded-lg border border-zinc-200 bg-white px-3 py-2">
       <div className="text-xs text-zinc-500">{translate("Age of what is owed")}</div>
@@ -1084,7 +1084,7 @@ function AccountSetup(props: { acc?: Account; onClose: () => void; onSaved: (acc
         </label>
         <label className="block">
           <span className="mb-1 block text-zinc-500">{translate("Credit limit")}</span>
-          <input className={field} type="number" min="0" step="0.01" inputMode="decimal" value={limit}
+          <input className={field} type="number" min="0" step={moneyStep()} inputMode="decimal" value={limit}
             placeholder={translate("0 = no limit")} onChange={(e) => setLimit(e.target.value)} />
         </label>
         <div>
@@ -1163,9 +1163,9 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
       ? Number(loc.fnb_tax_rate) : null
   }
   const rateOf = (l: Line) => fnbRate(l) ?? l.gst_rate
-  const net = (l: Line) => Math.round((Number(l.amount) || 0) * (Number(l.qty) || 0) * 100) / 100
+  const net = (l: Line) => toMoney((Number(l.amount) || 0) * (Number(l.qty) || 0))
   const subtotal = lines.reduce((s, l) => s + net(l), 0)
-  const tax = lines.reduce((s, l) => s + Math.round(net(l) * rateOf(l)) / 100, 0)
+  const tax = lines.reduce((s, l) => s + toMoney(net(l) * rateOf(l) / 100), 0)
 
   const set = (i: number, patch: Partial<Line>) =>
     setLines((cur) => cur.map((l, j) => (j === i ? { ...l, ...patch } : l)))
@@ -1262,7 +1262,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
                         onChange={(e) => set(i, { description: e.target.value })} />
                     </td>
                     <td className="py-2 pr-2">
-                      <input className={`${field} text-right`} type="number" min="0" step="0.01" inputMode="decimal"
+                      <input className={`${field} text-right`} type="number" min="0" step={moneyStep()} inputMode="decimal"
                         value={l.amount} onChange={(e) => set(i, { amount: e.target.value })} />
                     </td>
                     <td className="py-2 pr-2">
@@ -1278,7 +1278,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
                       </select>
                     </td>
                     <td className="py-2 pr-2 pt-3.5 text-right tabular-nums">
-                      {fmtMoney(net(l) + Math.round(net(l) * rateOf(l)) / 100)}
+                      {fmtMoney(net(l) + toMoney(net(l) * rateOf(l) / 100))}
                     </td>
                     <td className="py-2">
                       <Button variant="ghost" aria-label={translate("Remove line")} disabled={lines.length === 1}

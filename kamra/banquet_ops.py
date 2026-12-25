@@ -689,7 +689,8 @@ def create_term_link(doc, row) -> dict:
 	from kamra.payments import _settings
 	if row.status == "Received":
 		frappe.throw(_("{0} is already received.").format(row.milestone))
-	amount = round(float(row.amount or 0), 2)
+	from kamra.ledger import calc_digits
+	amount = round(float(row.amount or 0), calc_digits(doc.property))
 	if amount <= 0:
 		frappe.throw(_("{0} has no amount to pay.").format(row.milestone))
 	pack = loc.pack_for(doc.property)

@@ -439,6 +439,30 @@ def revoke_grants(user: str, property: str | None = None) -> int:
 	return len(rows)
 
 
+def revoke_on_password_change(doc, method=None):
+	"""doc_events on User: a password change or reset ends the user's API
+	secret and every MCP sign-in, so a leaked key or token does not outlive
+	the password it was made under. Neither ever asks for a two-step code.
+
+	Frappe has no event for the password itself, so two of its paths are
+	watched: a User saved with new_password (Desk, staff screens), and
+	update_password (the reset link and the signed-in change), which saves
+	the user and then calls validate_reset_password. That hook also runs
+	when a reset is only asked for (reset_password), on a doc just loaded
+	and never saved, so anyone asking for a reset cannot cut a user off."""
+	if method == "validate_reset_password":
+		if doc.get_doc_before_save() is None:
+			return
+	elif not doc.get("new_password"):
+		return
+	from frappe.utils.password import remove_encrypted_password
+	remove_encrypted_password("User", doc.name, "api_secret")
+	# no commit: it stands or falls with the password change
+	frappe.db.set_value("MCP OAuth Grant", {"user": doc.name, "revoked": 0}, "revoked", 1)
+	# Frappe's own OAuth apps too: their bearer tokens skip two-step the same way
+	frappe.db.set_value("OAuth Bearer Token", {"user": doc.name, "status": "Active"}, "status", "Revoked")
+
+
 @frappe.whitelist()
 @require_perm("Property", "use_settings")
 def connect_info(property: str) -> dict:

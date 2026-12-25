@@ -18,7 +18,7 @@ own GST rate, and tax falls back to the rate for that kind of item rather
 than whatever a caller happened to pass.
 """
 
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 
 import frappe
 from frappe import _
@@ -278,6 +278,8 @@ class VenueBooking(Document):
 		self.hall_waived = 1 if waived else 0
 
 	def _totals(self):
+		from kamra.ledger import calc_digits
+		digits = calc_digits(self.property)
 		chargeable = [r for r in self.items if r.chargeable]
 		subtotal = sum((Decimal(str(r.amount or 0)) for r in chargeable),
 		               Decimal(0))
@@ -329,7 +331,7 @@ class VenueBooking(Document):
 			base = sum((Decimal(str(r.net_amount or 0))
 			            for r in chargeable
 			            if r.item_type in SERVICE_CHARGE_TYPES), Decimal(0))
-			service = (base * pct / 100).quantize(Decimal("0.01"))
+			service = (base * pct / 100).quantize(Decimal(1).scaleb(-digits))
 			# it carries the rate of what it's charged on (F&B, not 18%)
 			rates = {float(r.gst_rate or 0) for r in chargeable
 			         if r.item_type in SERVICE_CHARGE_TYPES}
@@ -344,7 +346,13 @@ class VenueBooking(Document):
 		self.subtotal = float(subtotal)
 		self.taxable_amount = float(taxable_base + service)
 		self.tax_amount = float(tax)
-		self.grand_total = float(taxable_base + service + tax)
+		total = taxable_base + service + tax
+		from kamra.ledger import home_digits
+		digits = home_digits(self.property)
+		if digits > 2:
+			# whole fils, as a folio: what is printed is what can be paid
+			total = total.quantize(Decimal(1).scaleb(-digits), rounding=ROUND_HALF_UP)
+		self.grand_total = float(total)
 		self.non_chargeable_value = float(sum(
 			(Decimal(str(r.qty or 0)) * Decimal(str(r.rate or 0))
 			 for r in self.items if not r.chargeable), Decimal(0)))
@@ -380,9 +388,10 @@ class VenueBooking(Document):
 				     if r.kind == "Security Deposit"), Decimal(0))
 				- Decimal(str(self.deposit_refunded or 0))
 				- Decimal(str(self.damage_amount or 0)))
-		self.balance_due = float(
+		from kamra.ledger import payable_balance
+		self.balance_due = payable_balance(self.property, float(
 			Decimal(str(self.grand_total))
-			- Decimal(str(self.advance_received or 0)))
+			- Decimal(str(self.advance_received or 0))))
 
 	def kept_from_deposit(self) -> float:
 		"""How much of the security deposit the close-out kept for damage."""
@@ -397,8 +406,10 @@ class VenueBooking(Document):
 		today = getdate(nowdate())
 		for term in self.payment_terms:
 			if term.percent and not term.amount:
+				from kamra.ledger import calc_digits
 				term.amount = round(
-					float(self.grand_total or 0) * float(term.percent) / 100, 2)
+					float(self.grand_total or 0) * float(term.percent) / 100,
+					calc_digits(self.property))
 			if term.status == "Pending" and term.due_date \
 					and getdate(term.due_date) < today:
 				term.status = "Overdue"

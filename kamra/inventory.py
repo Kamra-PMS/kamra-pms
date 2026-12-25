@@ -1577,6 +1577,8 @@ def wastage_report(property: str, outlet: str | None = None, days: int = 30):
 	they cost. reason="Wastage" in the ledger stays reserved for stock
 	destroyed outside a sale, so SUM(qty_change) always equals reality.
 	"""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	conds = ["p.property = %(property)s", "i.voided = 1", "i.stock_posted = 1",
 	         "p.creation >= DATE_SUB(NOW(), INTERVAL %(days)s DAY)"]
 	params = {"property": property, "days": int(days or 30)}
@@ -1611,16 +1613,16 @@ def wastage_report(property: str, outlet: str | None = None, days: int = 30):
 				costs[ing] = float(frappe.db.get_value(
 					"Ingredient", ing, "cost_per_unit") or 0)
 			value += per * float(r.qty or 0) * costs[ing]
-		r["value"] = round(value, 2)
+		r["value"] = round(value, digits)
 		total += value
 		key = (r.void_reason or "no reason given").strip()
 		by_reason[key] = by_reason.get(key, 0.0) + value
 	return {
 		"lines": lines,
-		"by_reason": sorted(({"reason": k, "value": round(v, 2)}
+		"by_reason": sorted(({"reason": k, "value": round(v, digits)}
 		                     for k, v in by_reason.items()),
 		                    key=lambda x: -x["value"]),
-		"total_value": round(total, 2),
+		"total_value": round(total, digits),
 	}
 
 

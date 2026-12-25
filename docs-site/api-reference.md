@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **696 endpoints**, generated from the source
+the UI and the AI use. **728 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -456,8 +456,9 @@ set_housekeeping_status applies to Inspected / Ready.
 Attach a completion photo/video (proof of clean) to a housekeeping task.
 
 Uploaded from the housekeeper's phone while the room is being serviced. Stored
-public and attached to the task, so it stays with the record after the task
-closes and drops out of the live queue.
+private and attached to the task, so it stays with the record after the task
+closes and drops out of the live queue; the viewers read it through the
+session (File permission follows the task's, per property).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1466,6 +1467,28 @@ booking and logged.
 | `phone` | no | `None` |
 | `reason` | no | `None` |
 | `blacklist_override_reason` | no | `None` |
+
+### `kamra.api.update_guest_name`
+
+**POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Correct or update a guest's name in place on an existing profile.
+
+Unlike ``change_booking_guest`` (which transfers a booking to a different
+person before check-in), this edits the same Guest record without creating
+a duplicate profile, wiping pre-check-in links/ID scans/companions, or
+requiring check-in not to have happened. Open linked reservations, open
+un-invoiced folios and other active records caching ``guest_name`` are
+synced within the reservation's property (or the caller's accessible
+properties on the guest-only path); closed or invoiced folios and past
+stays are left untouched.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `guest_name` | yes |  |
+| `reservation` | no | `None` |
+| `guest` | no | `None` |
+| `reason` | no | `None` |
 
 ### `kamra.api.change_booking_source`
 
@@ -2501,6 +2524,8 @@ refused.
 | `check_out_time` | no | `None` |
 | `night_prices` | no | `None` |
 | `levy_exempt` | no | `0` |
+| `agreed_rate` | no | `None` |
+| `override_package` | no | `0` |
 
 ### `kamra.api.create_booking`
 
@@ -2592,6 +2617,9 @@ total or group block rate with typed nights is refused.
 | `marketing_consent` | no | `0` |
 | `market_segment` | no | `None` |
 | `night_prices` | no | `None` |
+| `agreed_rate` | no | `None` |
+| `override_package` | no | `0` |
+| `package_override_reason` | no | `None` |
 
 ### `kamra.api.waitlist`
 
@@ -3080,7 +3108,12 @@ agent turns "30 rooms + a 200-pax wedding on Dec 12" into a proposal.
 Personal MCP credentials for connecting Claude (or any MCP client)
 AS YOURSELF. The key acts with exactly your roles - Frappe enforces the
 same gates as the UI, so a front-desk connection can do front-desk
-things and nothing more. Regenerating invalidates the old secret.
+things and nothing more. Regenerating invalidates the old key.
+
+The key works on /mcp only (kamra.mcp_http.connector_key_only_on_mcp):
+it never asks for a two-step code, so on the REST API it would be a way
+round two-step sign-in. It expires after 90 days, and a password change
+or reset clears it (kamra.mcp_oauth.revoke_on_password_change).
 
 Platform-wide / service keys stay on the Developers page (IT admin).
 
@@ -3700,9 +3733,13 @@ it; drop it from the display. The void itself stays on the order.
 Order served - moves to Delivered, which posts it to the room folio
 (controller) when there's a linked stay.
 
+A guest QR order flagged room_unverified posts to the room only with
+room_confirmed=1 from a staff member (not an agent): they called the room.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `order` | yes |  |
+| `room_confirmed` | no | `0` |
 
 ### `kamra.pos.pay_order`
 
@@ -6233,7 +6270,10 @@ A member's or an in-house guest's pass: the code and its QR (data URI).
 **GET/POST** · roles: `Finance`
 
 A walk-in's or a membership's receipt: the record's number is the
-receipt number. An operational receipt, not a tax invoice.
+receipt number. An operational receipt, not a tax invoice. `amount` is
+the price, `tax` what a walk-in paid on top of it (the tax on services,
+and the levy where extras carry one), `rounding` the bill's rounding line,
+`total` what was taken.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -7106,8 +7146,8 @@ one call per kind, through the same cap and retries (kamra.channel_ari).
 
 One URL per connection:
 /api/method/kamra.channel_manager.webhook?connection=CMC-00001
-Authenticated by the connection's webhook secret (X-Webhook-Secret
-header or `secret` in the payload).
+Authenticated by the connection's webhook secret, in the X-Webhook-Secret
+header only: a secret in the URL or body ends up in access logs.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -10081,6 +10121,384 @@ company's. Tax is the hotel's rule for the charge type, not the POS's.
 | `outlet_name` | no | `None` |
 
 
+## Hotel phones (Phone board, wake-up calls, call charges, rates, extensions, emergency calls)
+
+> The desk's side of the phone module. Numbers show partly hidden unless the user may settle calls.
+
+### `kamra.phones.board`
+
+**GET/POST** · permission: `Phone Extension: view_phones` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+Every room with a phone: the stay, permission, do not disturb, message
+waiting, the next wake-up call (and a failed one), whether the room's
+devices are online and on a call, and the last apply's result.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.phones.room_phone`
+
+**GET/POST** · permission: `Phone Extension: view_phones` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+The room panel: the extension and its stay, the stay's wake-up calls
+and this stay's calls.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `room` | yes |  |
+
+### `kamra.phones.set_room_phone`
+
+**POST** · permission: `Phone Extension: handle_room_phones` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+Change a stay's call permission, do not disturb or message waiting,
+and give the phone system the room at once.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `room` | yes |  |
+| `call_permission` | no | `None` |
+| `dnd` | no | `None` |
+| `message_waiting` | no | `None` |
+
+### `kamra.phones.resync_room`
+
+**POST** · permission: `Phone Extension: handle_room_phones` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `room` | yes |  |
+
+### `kamra.phones.resync`
+
+**POST** · permission: `Phone Extension: manage_phones` · default roles: `System Manager`, `Hotel Admin`
+
+Give the phone system everything again.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.phones.wakeups`
+
+**GET/POST** · permission: `Phone Extension: view_phones` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+open: pending and calling, and failed ones nobody has handled; history: the rest.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `view` | no | `'open'` |
+| `limit` | no | `200` |
+
+### `kamra.phones.add_wakeup`
+
+**POST** · permission: `Phone Extension: handle_room_phones` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+Book a wake-up call for a stay at the property's own time.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `reservation` | yes |  |
+| `wake_at` | yes |  |
+| `repeat` | no | `'Once'` |
+| `note` | no | `''` |
+| `source` | no | `'Desk'` |
+
+### `kamra.phones.cancel_wakeup`
+
+**POST** · permission: `Phone Extension: handle_room_phones` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `wakeup` | yes |  |
+
+### `kamra.phones.mark_handled`
+
+**POST** · permission: `Phone Extension: handle_room_phones` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+A missed wake-up call someone has dealt with (called or knocked).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `wakeup` | yes |  |
+| `note` | no | `''` |
+
+### `kamra.phones.calls`
+
+**GET/POST** · permission: `Phone Call: view_calls` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Front Desk`, `Night Auditor`
+
+The call log, newest first. Numbers show their last four digits
+hidden unless the user may settle calls.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `status` | no | `None` |
+| `room` | no | `None` |
+| `date_from` | no | `None` |
+| `date_to` | no | `None` |
+| `limit` | no | `300` |
+
+### `kamra.phones.settle_call`
+
+**POST** · permission: `Phone Call: settle_calls` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+A call left waiting (its bill was closed) or failed: charge it - to
+the stay's open bill, or to an extra bill on the stay when the guest has
+left - or waive it. Either way with the decision's reason.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `phone_call` | yes |  |
+| `action` | yes |  |
+| `note` | no | `''` |
+
+### `kamra.phones.rates`
+
+**GET/POST** · permission: `Phone Rate: manage_rates` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.phones.save_rate`
+
+**POST** · permission: `Phone Rate: manage_rates` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `values` | yes |  |
+| `phone_rate` | no | `None` |
+
+### `kamra.phones.delete_rate`
+
+**POST** · permission: `Phone Rate: manage_rates` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `phone_rate` | yes |  |
+
+### `kamra.phones.test_number`
+
+**GET/POST** · permission: `Phone Rate: manage_rates` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+What a number is (zone, country), which rate it gets and what a call
+of `seconds` answered seconds costs.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `number` | yes |  |
+| `seconds` | no | `60` |
+| `line` | no | `None` |
+
+### `kamra.phones.extensions`
+
+**GET/POST** · permission: `Phone Extension: view_phones` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.phones.save_extension`
+
+**POST** · permission: `Phone Extension: manage_phones` · default roles: `System Manager`, `Hotel Admin`
+
+Make or change an extension. A room or staff extension gets a SIP
+password made by Kamra the first time.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `values` | yes |  |
+| `phone_extension` | no | `None` |
+
+### `kamra.phones.room_extensions`
+
+**POST** · permission: `Phone Extension: manage_phones` · default roles: `System Manager`, `Hotel Admin`
+
+An extension for every room that has none: its number is the room
+number when that is digits only.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.phones.delete_extension`
+
+**POST** · permission: `Phone Extension: manage_phones` · default roles: `System Manager`, `Hotel Admin`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `phone_extension` | yes |  |
+
+### `kamra.phones.extension_secret`
+
+**POST** · permission: `Phone Extension: manage_phones` · default roles: `System Manager`, `Hotel Admin`
+
+The SIP password, to set up a device (a new one first with new=1,
+which signs every device of the extension out). Logged.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `phone_extension` | yes |  |
+| `new` | no | `0` |
+
+### `kamra.phones.emergencies`
+
+**GET/POST** · permission: `Phone Emergency Call: view_emergencies` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `open_only` | no | `0` |
+| `limit` | no | `200` |
+
+### `kamra.phones.acknowledge`
+
+**POST** · permission: `Phone Emergency Call: view_emergencies` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `emergency_call` | yes |  |
+| `note` | no | `''` |
+
+### `kamra.phones.phone_system`
+
+**GET/POST** · permission: `Phone Extension: manage_phones` · default roles: `System Manager`, `Hotel Admin`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.phones.save_phone_system`
+
+**POST** · permission: `Phone Extension: manage_phones` · default roles: `System Manager`, `Hotel Admin`
+
+The property's phone system: which connector, its address and login.
+A blank password keeps the one stored. The address and the phone
+options are IT's (System Manager): Kamra connects there from its own
+server, and the options reach every phone.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `values` | yes |  |
+
+### `kamra.phones.test_phone_system`
+
+**POST** · permission: `Phone Extension: manage_phones` · default roles: `System Manager`, `Hotel Admin`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.phones.stays_in_house`
+
+**GET/POST** · permission: `Phone Extension: view_phones` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Night Auditor`
+
+In-house and arriving stays for the wake-up form's picker.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `query` | no | `''` |
+
+
+## Hotel phones: what the phone system reports (calls, wake-up results, emergency calls, do not disturb)
+
+> For a PBX Integrator service user. A call is keyed by the phone system's call id, so a repeat posts nothing.
+
+### `kamra.pbx_api.call_finished`
+
+**POST** · permission: `Phone Call: report_events` · default roles: `System Manager`, `PBX Integrator`
+
+A finished call. Outgoing answered calls from a room with a stay are
+priced and posted; the rest are recorded only.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `linkedid` | yes |  |
+| `extension` | yes |  |
+| `number` | yes |  |
+| `answered_seconds` | no | `0` |
+| `started_at` | no | `None` |
+| `line` | no | `None` |
+| `direction` | no | `'Outgoing'` |
+| `disposition` | no | `''` |
+
+### `kamra.pbx_api.wakeup_result`
+
+**POST** · permission: `Phone Call: report_events` · default roles: `System Manager`, `PBX Integrator`
+
+One wake-up attempt: answered, busy, no_answer or failed.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `wakeup` | yes |  |
+| `result` | yes |  |
+| `note` | no | `''` |
+
+### `kamra.pbx_api.emergency`
+
+**POST** · permission: `Phone Call: report_events` · default roles: `System Manager`, `PBX Integrator`
+
+An emergency number was dialled. The phone system has already put
+the call through; this tells the staff, with the room and guest. A
+report sent again is the same alert: keyed by the call id (linkedid),
+else by the extension, number and the phone system's own start time;
+with neither, the same extension and number within two minutes is
+the same call.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `extension` | yes |  |
+| `number` | yes |  |
+| `linkedid` | no | `None` |
+| `started_at` | no | `None` |
+
+### `kamra.pbx_api.set_dnd`
+
+**POST** · permission: `Phone Call: report_events` · default roles: `System Manager`, `PBX Integrator`
+
+Do not disturb set (1) or cleared (0) at a room's phone.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `extension` | yes |  |
+| `on` | no | `1` |
+
+### `kamra.pbx_api.resync_request`
+
+**POST** · permission: `Phone Call: report_events` · default roles: `System Manager`, `PBX Integrator`
+
+The phone system has just started and lost what Kamra gave it: queue a
+resync (kamra.pbx.resync) so the rooms, departments and rules are back
+within a minute, without waiting for the ten-minute check.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+
 ## Service accounts (scoped keys for connected apps)
 
 > IT only. A key reaches only its scopes and properties; see Connected apps.
@@ -10561,6 +10979,9 @@ never lost even without SMTP), then a best-effort email to the team.
 
 Leads are System Manager-only and purged after
 ``hosting_enquiry_retention_months`` (default 24) unless status is Won.
+
+Open only where site config ``kamra_hosting_enquiry`` is set (kamrapms.com):
+a hotel's own site takes no leads for Kamra.
 
 | Param | Required | Default |
 | --- | --- | --- |
