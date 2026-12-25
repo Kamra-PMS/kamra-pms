@@ -77,6 +77,16 @@ class HealthTestCase(AuditTestCase):
 		self.assertEqual(out["installed"]["site"], frappe.local.site)
 		self.assertIn("bench", out["upgrade"])
 
+	def test_managed_host_never_asks_the_hotel_to_update(self):
+		with github(_bump(health.KAMRA_VERSION, minor=1)):
+			self.assertTrue(health.update_nag()["available"])
+			self.assertFalse(health.system_health()["managed_updates"])
+			with patch.dict(frappe.local.conf, {"kamra_managed_updates": 1}):
+				self.assertEqual(health.update_nag(), {"available": False, "reason": "managed"})
+				out = health.system_health()
+		self.assertTrue(out["managed_updates"])
+		self.assertEqual(self.by_id(out)["version"]["status"], "passed")
+
 	def test_happy_path_core_checks_pass(self):
 		with github(f"v{health.KAMRA_VERSION}"):
 			checks = self.by_id(health.system_health())

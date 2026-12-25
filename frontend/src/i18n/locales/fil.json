@@ -1780,5 +1780,7 @@
   "Password sign-in is turned off on this site.": "Naka-off sa site na ito ang pag-sign in gamit ang password.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Naka-off ang pag-sign in gamit ang password at walang ibang paraan ng pag-sign in na naka-set up. Magtanong sa iyong administrator.",
   "Other ways to sign in": "Iba pang paraan ng pag-sign in",
-  "Two-step verification is done by your provider, not by Kamra.": "Ang two-step verification ay ginagawa ng iyong provider, hindi ng Kamra."
+  "Two-step verification is done by your provider, not by Kamra.": "Ang two-step verification ay ginagawa ng iyong provider, hindi ng Kamra.",
+  "Check the status of this Kamra site.": "Tingnan ang status ng Kamra site na ito.",
+  "Your host installs Kamra updates for you. There is nothing to do here.": "Ang iyong host ang nag-i-install ng mga update ng Kamra para sa iyo. Wala kang kailangang gawin dito."
 }
