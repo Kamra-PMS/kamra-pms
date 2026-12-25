@@ -49,7 +49,7 @@ export const TOURS: Tour[] = [
   },
 ]
 
-const LATER_KEY = "kamra.tour.later"
+const LATER_KEY = "kamraTourLater"
 
 /** Steps of the first unseen tour this user may use. */
 export function pickTour(tours: Tour[], unseen: string[], allowed: (dt: string, pt: string) => boolean): Tour | null {
