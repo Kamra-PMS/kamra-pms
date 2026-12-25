@@ -573,6 +573,9 @@ kamra_door_lock_adapters = {"manual": "kamra.door_lock.ManualAdapter"}
 # Phone system connectors (kamra.pbx); "none" and "asterisk" are built in. A vendor app adds its own:
 # kamra_pbx_adapters = {"acme": "acme_kamra.pbx.AcmeAdapter"}
 
+# Guest messaging providers (kamra.messaging); "meta" WhatsApp is built in. A gateway app adds its own:
+# kamra_messaging_providers = {"acme": "acme_kamra.messaging.AcmeWhatsApp"}
+
 # Remote MCP + OAuth live at /mcp and /mcp/oauth/* (not the SPA).
 page_renderer = ["kamra.mcp_http.MCPPageRenderer"]
 
