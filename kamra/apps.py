@@ -27,6 +27,7 @@ import base64
 import json
 import re
 import secrets
+from pathlib import Path
 from urllib.parse import urlencode, urlparse
 
 import frappe
@@ -247,9 +248,9 @@ def bundled_catalog() -> list[dict]:
 	repository but not signed, so listed as unverified. Connecting still
 	checks the app's own manifest."""
 	try:
-		path = frappe.get_app_path("kamra", "..", "marketplace", "apps.json")
-		with open(path) as f:
-			return _entries(json.load(f), verified=False)
+		# a fixed file in this app, never a caller's path
+		path = Path(frappe.get_app_path("kamra", "..", "marketplace", "apps.json"))
+		return _entries(json.loads(path.read_text(encoding="utf-8")), verified=False)
 	except (OSError, ValueError):
 		return []
 
