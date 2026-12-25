@@ -187,6 +187,25 @@ allowance and cancelled invoice (see
 The same flash is the first report in each night's
 [audit pack](/night-audit#print-the-audit-pack).
 
+## Forecast occupancy and revenue
+
+**Reports → Forecast** shows the next 14, 30, 60 or 90 nights: rooms already booked, the forecast occupancy with a likely range, and room revenue. With an OpenRouter key, a Mistral AI time-series model makes the forecast from your own history (up to 400 nights of rooms sold and room revenue) and from what is already on the books. It never forecasts below what is already booked.
+
+For the AI forecast, only daily totals leave Kamra: dates, rooms sold, room revenue and rooms booked. No guest names, contact details or reservation numbers are sent.
+
+**Without a key** the forecast still works. Kamra shows a baseline from your own history: rooms already booked are the floor, and the range comes from what the same weekday sold over the last eight weeks and the same night last year. Nothing leaves Kamra. A note above the table says the AI forecast is available and how to turn it on. If the AI forecast cannot be reached, Kamra shows the baseline instead.
+
+**On Kamra Cloud** the AI forecast works without any set-up, on every plan.
+
+**On a self-hosted Kamra** the AI forecast needs an [OpenRouter](https://openrouter.ai/) key. Either:
+
+1. Open **Settings → AI assistant**, choose **OpenRouter** as the provider and paste your key. The forecast uses that key.
+2. Or set the key for the forecast alone: `bench --site your.site set-config kamra_forecast_api_key sk-or-...`
+
+The model is `mistralai/mistral-small-2603`. To use another OpenRouter model, set `kamra_forecast_model`. A forecast is kept for six hours; **Refresh** makes a new one.
+
+The forecast is an estimate, not a promise. Check it against the [pickup report](#see-pickup-and-how-far-ahead-guests-book) before you change prices.
+
 ## Track the month against budget
 
 Open **Reports → Revenue reports**. **Budget vs Actual** compares the
