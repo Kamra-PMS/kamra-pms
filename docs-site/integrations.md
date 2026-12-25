@@ -541,3 +541,21 @@ closed invoice in a date range as rows you can download. The API call is
 pack: CGST/SGST in India, a single tax column in VAT countries. The rows
 are ready for your books, for example Tally, Zoho Books or ERPNext. If ERPNext
 is installed on the same site, see [ERPNext & Frappe HR](/self-hosting/erpnext-hr).
+
+## Asking for an integration
+
+Can't find what you need in **Marketplace**? Search for it, then press
+**Request this integration**. Say what you need, which vendor, why, how
+soon, and whether your hotel would pay for it. If another property on your
+site already asked, press **Me too** instead.
+
+The request goes to the Kamra team at kamrapms.com with your name and
+email, the property name and country, your plan and your Kamra version.
+A copy stays in the Activity log. If kamrapms.com can't be reached, the
+request waits on your site and is sent again every 15 minutes. The card
+then shows how many hotels asked and where it stands: Received, Planned,
+In progress or Available.
+
+To keep requests on your own server, turn off **Send integration requests
+to the Kamra team** in Marketplace. A request then opens a prefilled
+GitHub issue instead, and nothing is sent until you submit it there.

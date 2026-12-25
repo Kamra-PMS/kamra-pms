@@ -22505,6 +22505,71 @@
        }
       }
      }
+    },
+    {
+     "name": "copy_settings_groups",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.settings.copy_settings_groups",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.settings.copy_settings_groups"
+       ]
+      },
+      "description": "The groups and fields copy_property_settings may copy, with labels."
+     }
+    },
+    {
+     "name": "copy_property_settings",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.settings.copy_property_settings",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.settings.copy_property_settings"
+       ]
+      },
+      "description": "Copy allowlisted Property fields (all of them, or `fields`) from\n`source` to each of `targets` (a list, or \"all\" = every property the\nuser may write). dry_run=1 returns, per target, field: old -> new for\nthe fields that would change and writes nothing; dry_run=0 saves each\ntarget through the controller and logs the change.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"source\": \"<source>\",\n  \"targets\": \"<targets>\",\n  \"dry_run\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   },
@@ -26924,6 +26989,72 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"full_name\": \"A. Guest\",\n  \"email\": \"guest@example.com\",\n  \"phone\": \"+91 90000 00000\",\n  \"property_name\": \"\",\n  \"rooms\": 0,\n  \"city\": \"\",\n  \"message\": \"\",\n  \"country\": \"\",\n  \"interest\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "integration_request",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.integration_request",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.integration_request"
+       ]
+      },
+      "description": "The hub side of Marketplace requests (kamra.marketplace): a hotel asks\nfor an integration, votes \"me too\", or asks for Enterprise or a custom\nbuild. One Hosting Enquiry per install and integration, tagged\nintegration-request; a second hotel asking for the same one is a vote.\n\nOpen only where site config ``kamra_hosting_enquiry`` is set, like\nhosting_enquiry.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"integration\": \"<integration>\",\n  \"install_id\": \"<install_id>\",\n  \"full_name\": \"A. Guest\",\n  \"email\": \"guest@example.com\",\n  \"title\": \"\",\n  \"kind\": \"Request\",\n  \"vendor\": \"\",\n  \"why\": \"\",\n  \"urgency\": \"\",\n  \"would_pay\": \"\",\n  \"property_name\": \"\",\n  \"country\": \"\",\n  \"plan\": \"\",\n  \"version\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "integration_status",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.integration_status",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.integration_status"
+       ]
+      },
+      "description": "Votes and status for up to 100 integration keys, for the cards.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"integrations\": \"<integrations>\"\n}",
        "options": {
         "raw": {
          "language": "json"

@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **728 endpoints**, generated from the source
+the UI and the AI use. **732 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -9289,6 +9289,29 @@ Switch one module on or off for the property.
 | `module` | yes |  |
 | `enabled` | yes |  |
 
+### `kamra.settings.copy_settings_groups`
+
+**GET/POST** · permission: `Property: edit_settings` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Housekeeping Supervisor`, `F&B Manager`
+
+The groups and fields copy_property_settings may copy, with labels.
+
+### `kamra.settings.copy_property_settings`
+
+**POST** · permission: `Property: edit_settings` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Housekeeping Supervisor`, `F&B Manager`
+
+Copy allowlisted Property fields (all of them, or `fields`) from
+`source` to each of `targets` (a list, or "all" = every property the
+user may write). dry_run=1 returns, per target, field: old -> new for
+the fields that would change and writes nothing; dry_run=0 saves each
+target through the controller and logs the change.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `source` | yes |  |
+| `targets` | yes |  |
+| `fields` | no | `None` |
+| `dry_run` | no | `1` |
+
 
 ## Room enquiries (keep a guest's details without holding the room)
 
@@ -10994,3 +11017,42 @@ a hotel's own site takes no leads for Kamra.
 | `message` | no | `''` |
 | `country` | no | `''` |
 | `interest` | no | `''` |
+
+### `kamra.public_api.integration_request` <Badge type='tip' text='public' />
+
+**POST**
+
+The hub side of Marketplace requests (kamra.marketplace): a hotel asks
+for an integration, votes "me too", or asks for Enterprise or a custom
+build. One Hosting Enquiry per install and integration, tagged
+integration-request; a second hotel asking for the same one is a vote.
+
+Open only where site config ``kamra_hosting_enquiry`` is set, like
+hosting_enquiry.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `integration` | yes |  |
+| `install_id` | yes |  |
+| `full_name` | yes |  |
+| `email` | yes |  |
+| `title` | no | `''` |
+| `kind` | no | `'Request'` |
+| `vendor` | no | `''` |
+| `why` | no | `''` |
+| `urgency` | no | `''` |
+| `would_pay` | no | `''` |
+| `property_name` | no | `''` |
+| `country` | no | `''` |
+| `plan` | no | `''` |
+| `version` | no | `''` |
+
+### `kamra.public_api.integration_status` <Badge type='tip' text='public' />
+
+**GET/POST**
+
+Votes and status for up to 100 integration keys, for the cards.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `integrations` | yes |  |

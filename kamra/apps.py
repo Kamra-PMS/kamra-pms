@@ -222,6 +222,10 @@ def _read_catalog() -> list[dict]:
 		return []
 	if not isinstance(data, dict) or not signed_by_trusted_key(data):
 		return []
+	return _entries(data)
+
+
+def _entries(data: dict, verified: bool = True) -> list[dict]:
 	out = []
 	for e in data.get("apps") or []:
 		if not isinstance(e, dict):
@@ -233,15 +237,31 @@ def _read_catalog() -> list[dict]:
 			continue
 		out.append({"app_id": app_id, "name": name, "url": url,
 		            "icon": icon if _is_https(icon) else "",
-		            "blurb": str(e.get("blurb") or "").strip()[:300]})
+		            "blurb": str(e.get("blurb") or "").strip()[:300],
+		            "by": str(e.get("by") or "").strip()[:80], "verified": verified})
 	return out
 
 
+def bundled_catalog() -> list[dict]:
+	"""marketplace/apps.json as shipped with this release: reviewed in the
+	repository but not signed, so listed as unverified. Connecting still
+	checks the app's own manifest."""
+	try:
+		path = frappe.get_app_path("kamra", "..", "marketplace", "apps.json")
+		with open(path) as f:
+			return _entries(json.load(f), verified=False)
+	except (OSError, ValueError):
+		return []
+
+
 def catalog() -> list[dict]:
-	"""Marketplace's app catalog, cached for 6 hours."""
+	"""Marketplace's app catalog, cached for 6 hours: the signed catalog,
+	plus bundled apps it doesn't list yet."""
 	apps = frappe.cache().get_value(CATALOG_CACHE)
 	if apps is None:
 		apps = _read_catalog()
+		signed = {a["app_id"] for a in apps}
+		apps += [a for a in bundled_catalog() if a["app_id"] not in signed]
 		frappe.cache().set_value(CATALOG_CACHE, apps, expires_in_sec=CATALOG_TTL)
 	return apps
 
