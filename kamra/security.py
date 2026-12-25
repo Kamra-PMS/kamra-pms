@@ -176,11 +176,25 @@ def reset_two_step(user: str) -> dict:
 	return {"ok": True, "user": user}
 
 
+DEFAULT_DONE = "kamra_two_step_default_done"
+
+
 def enable_default() -> dict:
-	"""Kamra Cloud provisioning: on for every role but DEFAULT_OFF.
-	Skipped, not failed, while the site cannot send email.
+	"""Kamra Cloud, at set-up and at every update: two-step on, codes by email
+	(owner, 25 Dec 2026: hotel staff do not install apps), for every role but
+	DEFAULT_OFF. Once per site: a hotel that later switches it off or picks the
+	app keeps its choice. Skipped, and tried again next time, while the site
+	cannot send email.
 	`bench --site <site> execute kamra.security.enable_default`"""
+	if frappe.db.get_default(DEFAULT_DONE):
+		return {"enabled": _is_on(), "skipped": "already applied once"}
+	if _is_on():                                     # the hotel switched it on itself
+		frappe.db.set_default(DEFAULT_DONE, "1")
+		return two_step_status()
 	if not _can_send():
 		return {"enabled": False, "skipped": "outgoing email not set up"}
-	return set_two_step(1, [r for r in role_names() if r not in DEFAULT_OFF])
+	out = set_two_step(1, [r for r in role_names() if r not in DEFAULT_OFF], method="Email")
+	frappe.db.set_default(DEFAULT_DONE, "1")
+	frappe.db.commit()                               # bench execute: keep it
+	return out
 

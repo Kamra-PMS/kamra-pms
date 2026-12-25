@@ -56,6 +56,7 @@ def _code(user: str) -> str:
 class TwoStepTestCase(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture setup
+		frappe.defaults.clear_default(security.DEFAULT_DONE)        # each test starts before the Cloud default
 		if not frappe.db.exists("Property", {}):
 			frappe.get_doc({"doctype": "Property", "property_name": "TEST Two Step Inn"}).insert(
 				ignore_permissions=True)
@@ -177,9 +178,15 @@ class TwoStepTestCase(IntegrationTestCase):
 		with patch("kamra.security._can_send", return_value=False):
 			self.assertTrue(security.enable_default().get("skipped"))
 		self.assertFalse(security._is_on())
-		on = [r["role"] for r in security.enable_default()["roles"] if r["on"]]
+		out = security.enable_default()
+		on = [r["role"] for r in out["roles"] if r["on"]]
 		self.assertIn("Front Desk", on)
 		self.assertNotIn("Housekeeping", on)
+		self.assertEqual(out["method"], "Email")                     # Cloud: codes by email
+
+		security.set_two_step(0)                                      # the hotel says no
+		self.assertTrue(security.enable_default().get("skipped"))     # an update leaves it off
+		self.assertFalse(security._is_on())
 
 	def test_a_property_limited_admin_resets_only_their_own_staff(self):
 		security.set_two_step(1, ["Front Desk", "Hotel Admin"])
