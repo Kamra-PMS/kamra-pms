@@ -7987,6 +7987,8 @@
   "Reason for package exception (required)": "Motivo de la excepción del paquete (obligatorio)",
   "Enter a positive nightly rate and reason to override the package.": "Ingresá una tarifa diaria mayor a cero y un motivo para autorizar la excepción.",
   "Optional override for this season. Blank or 0 = use room type price": "Anulación opcional para esta temporada. En blanco o 0 = usar precio del tipo de habitación",
+  "Check the status of this Kamra site.": "Compruebe el estado de este sitio de Kamra.",
+  "Your host installs Kamra updates for you. There is nothing to do here.": "Su proveedor de alojamiento instala las actualizaciones de Kamra por usted. No tiene que hacer nada aquí.",
   "Request this integration": "Solicitar esta integración",
   "Open a GitHub issue": "Abrir un issue en GitHub",
   "What do you need?": "¿Qué necesita?",

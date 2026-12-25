@@ -2,7 +2,9 @@
 
 Therapists are refused outside their hours, on a break, on a day off and
 for a treatment they don't give. Packages and add-ons price and time a
-booking. A family membership shares its visits. A corporate membership is
+booking. On a family membership each person has the plan's visit limit
+to themselves. A discount typed at the desk needs the permission and a
+reason. A corporate membership is
 billed to the company's account. A transfer is a manager's and is in the
 history. A voucher takes money off a plan. The expiry notice goes once,
 only where the property turned it on.
@@ -115,25 +117,29 @@ class RecreationSpaMembersTest(RecreationBase):
 
 	# ── memberships ──────────────────────────────────────────────────────────
 
-	def test_a_family_membership_shares_its_visits(self):
+	def test_each_family_member_has_their_own_visit_limit(self):
 		plan = recreation.save_plan(PROP_A, "UT Family", "Month", 3000, visit_limit=2,
 		                            members_allowed=2)["name"]
 		mum, kid, aunt = self.customer("UT Mum"), self.customer("UT Kid"), self.customer("UT Aunt")
 		with self.assertRaisesRegex(frappe.ValidationError, "covers 2 people"):
 			recreation.sell_membership(mum, plan, starts_on=TODAY, members=[kid, aunt])
 		sold = recreation.sell_membership(mum, plan, starts_on=TODAY, members=[kid])
-		for who in (kid, mum):
+		for who in (kid, kid, mum):
 			visit = recreation.check_in(self.gym.name, customer=who)
 			self.assertEqual(visit["payment_mode"], "Membership")
 			recreation.check_out(visit["name"])
-		# two visits shared: the third pays
-		self.assertEqual(recreation.check_in(self.gym.name, customer=kid)["payment_mode"], "Cash")
+		# the kid used their two: their third pays, the mother still has one
+		kid_third = recreation.check_in(self.gym.name, customer=kid)
+		self.assertEqual(kid_third["payment_mode"], "Cash")
+		recreation.check_out(kid_third["name"])
+		self.assertEqual(recreation.membership_ledger(mum)["memberships"][0]["visits_left"], 1)
+		self.assertEqual(recreation.check_in(self.gym.name, customer=mum)["payment_mode"], "Membership")
 		with self.assertRaisesRegex(frappe.ValidationError, "covers 2 people"):
 			recreation.add_family_member(sold["name"], aunt)
 		recreation.remove_family_member(sold["name"], kid)
 		self.assertEqual(recreation.add_family_member(sold["name"], aunt)["members"], ["UT Aunt"])
 		shared = recreation.membership_ledger(aunt)["memberships"][0]
-		self.assertEqual((shared["holder"], shared["visits_left"]), ("UT Mum", 0))
+		self.assertEqual((shared["holder"], shared["visits_left"]), ("UT Mum", 2))
 		actions = [h.action for h in frappe.get_doc("Recreation Membership", sold["name"]).history]
 		self.assertEqual(actions, ["Member removed", "Member added"])
 		# a single plan covers one person
@@ -188,6 +194,60 @@ class RecreationSpaMembersTest(RecreationBase):
 		self.assertEqual(recreation.verify(self.gym.name, customer=old)["mode"], "Cash")
 		with self.assertRaisesRegex(frappe.ValidationError, "already holds"):
 			recreation.transfer_membership(sold["name"], new)
+
+	def test_a_whole_family_plan_shares_one_visit_count(self):
+		plan = recreation.save_plan(PROP_A, "UT Shared", "Month", 3000, visit_limit=2,
+		                            members_allowed=2, visit_limit_per="Whole family")["name"]
+		mum, kid = self.customer("UT Shared Mum"), self.customer("UT Shared Kid")
+		recreation.sell_membership(mum, plan, starts_on=TODAY, members=[kid])
+		for who in (kid, mum):
+			visit = recreation.check_in(self.gym.name, customer=who)
+			self.assertEqual(visit["payment_mode"], "Membership")
+			recreation.check_out(visit["name"])
+		# two visits between them: the third pays, whoever comes
+		self.assertEqual(recreation.check_in(self.gym.name, customer=kid)["payment_mode"], "Cash")
+		self.assertEqual(recreation.membership_ledger(mum)["memberships"][0]["visits_left"], 0)
+
+	def test_the_patch_keeps_family_plans_already_sold_shared(self):
+		from kamra.patches.v49 import family_plans_keep_shared_visits as patch_mod
+		family = recreation.save_plan(PROP_A, "UT Old Family", "Month", 3000, visit_limit=5,
+		                              members_allowed=3)["name"]
+		solo = recreation.save_plan(PROP_A, "UT Old Solo", "Month", 1000, visit_limit=5)["name"]
+		frappe.db.set_default(patch_mod.DONE, "")
+		patch_mod.execute()
+		self.assertEqual(frappe.db.get_value("Recreation Plan", family, "visit_limit_per"), "Whole family")
+		self.assertEqual(frappe.db.get_value("Recreation Plan", solo, "visit_limit_per"), "Each person")
+		# a second run leaves a plan a manager has since switched alone
+		frappe.db.set_value("Recreation Plan", family, "visit_limit_per", "Each person")
+		patch_mod.execute()
+		self.assertEqual(frappe.db.get_value("Recreation Plan", family, "visit_limit_per"), "Each person")
+
+	def test_a_discount_typed_at_the_desk_needs_the_right_and_a_reason(self):
+		from kamra.authz import act_as
+		plan = recreation.save_plan(PROP_A, "UT Typed", "Month", 1000)["name"]
+		with self.assertRaisesRegex(frappe.ValidationError, "why"):
+			recreation.sell_membership(self.customer(), plan, discount=100)
+		sold = recreation.sell_membership(self.customer("UT Typed One"), plan, starts_on=TODAY,
+		                                  discount=15, discount_type="Percent",
+		                                  discount_reason="Long-stay guest's family")
+		self.assertEqual(sold["amount"], 850)
+		m = frappe.db.get_value("Recreation Membership", sold["name"],
+		                        ["voucher", "discount", "discount_reason"], as_dict=True)
+		self.assertEqual((m.voucher, m.discount, m.discount_reason),
+		                 (None, 150, "Long-stay guest's family"))
+		amount = recreation.sell_membership(self.customer("UT Typed Two"), plan, starts_on=TODAY,
+		                                    discount=200, discount_reason="Staff family")
+		self.assertEqual(amount["amount"], 800)
+		with self.assertRaisesRegex(frappe.ValidationError, "more than the price"):
+			recreation.sell_membership(self.customer("UT Typed Three"), plan, discount=1200,
+			                           discount_reason="Too much")
+		# the front desk may sell, but not give a discount
+		desk = ensure_user("ut.rec.typed.desk@example.com", ["Front Desk"])
+		buyer = self.customer("UT Typed Four")
+		with act_as(desk):
+			with self.assertRaises(frappe.PermissionError):
+				recreation.sell_membership(buyer, plan, paid=0, discount=50, discount_reason="Asked nicely")
+			self.assertEqual(recreation.sell_membership(buyer, plan, starts_on=TODAY, paid=0)["amount"], 1000)
 
 	def test_a_voucher_takes_money_off_a_plan(self):
 		frappe.db.delete("Discount Voucher", {"property": PROP_A, "voucher_code": "UTGYM10"})

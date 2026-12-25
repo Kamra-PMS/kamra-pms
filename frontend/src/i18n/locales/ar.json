@@ -7936,6 +7936,8 @@
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "تسجيل الدخول بكلمة المرور متوقف ولم تُعدّ طريقة أخرى للدخول. راجع مسؤول النظام.",
   "Other ways to sign in": "طرق أخرى لتسجيل الدخول",
   "Two-step verification is done by your provider, not by Kamra.": "التحقق بخطوتين يتم لدى مزوّد تسجيل الدخول لديك، وليس في Kamra.",
+  "Check the status of this Kamra site.": "تحقق من حالة موقع كامرا هذا.",
+  "Your host installs Kamra updates for you. There is nothing to do here.": "تقوم الجهة المستضيفة بتثبيت تحديثات كامرا نيابةً عنك. لا يلزمك فعل أي شيء هنا.",
   "Request this integration": "اطلب هذا التكامل",
   "Open a GitHub issue": "افتح بلاغًا على GitHub",
   "What do you need?": "ماذا تحتاج؟",

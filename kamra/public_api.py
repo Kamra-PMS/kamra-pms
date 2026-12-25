@@ -16,6 +16,7 @@ from frappe.utils import cint, date_diff, flt
 
 from kamra.authz import act_as
 from kamra.booking_slugs import resolve_public_slug, slugify
+from kamra.experiences import public_sessions
 from kamra.install import AGENT_EMAIL
 
 
@@ -1364,6 +1365,12 @@ def guest_stay_info(token: str):
 		**bill,
 		"can_pay": _can_pay_online(res.property) and bill["balance_due"] > 0,
 		"addons": _public_addons(res.property),
+		# experiences that run at set times; one with no sessions stays a plain add-on
+		"sessions": public_sessions(res.property),
+		"booked_sessions": frappe.get_all(
+			"Experience Booking", filters={"reservation": res.name, "status": ["in", ["Pending", "Confirmed", "Checked In"]]},
+			fields=["name", "experience_name", "starts_at", "adults", "children", "status"],
+			order_by="starts_at asc"),
 		"booked_addons": [{"description": a.description, "qty": a.qty,
 		                   "amount": flt(a.amount)} for a in res.get("addons") or []],
 		"request_kinds": list(GUEST_REQUESTS),
@@ -1426,6 +1433,22 @@ def guest_add_addon(token: str, experience: str, qty: int = 1):
 	)
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
 	return {"ok": True, **_guest_bill(res)}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=20, seconds=3600)
+def guest_book_session(token: str, session: str, adults: int = 1, children: int = 0):
+	"""The guest books places on an experience session from their stay link.
+	It is charged to their bill when they turn up, like the desk's booking."""
+	from kamra.experiences import book_session
+	res = _live_stay(token)
+	if session not in {s["name"] for s in public_sessions(res.property)}:
+		frappe.throw(_("This session is not available."))
+	with act_as(GUEST_AGENT):
+		doc = book_session(session, min(max(cint(adults), 0), 20), min(max(cint(children), 0), 20),
+		                   reservation=res.name, source="Guest link")
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
+	return {"ok": True, "booking": doc.name, "amount": flt(doc.amount)}
 
 
 @frappe.whitelist(allow_guest=True, methods=["POST"])

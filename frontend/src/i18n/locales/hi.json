@@ -7937,6 +7937,8 @@
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "पासवर्ड से साइन इन बंद है और साइन इन का कोई दूसरा तरीका सेट नहीं है। अपने एडमिनिस्ट्रेटर से पूछें।",
   "Other ways to sign in": "साइन इन के अन्य तरीके",
   "Two-step verification is done by your provider, not by Kamra.": "दो-चरणीय सत्यापन आपका प्रदाता करता है, Kamra नहीं।",
+  "Check the status of this Kamra site.": "इस Kamra साइट की स्थिति देखें।",
+  "Your host installs Kamra updates for you. There is nothing to do here.": "आपका होस्ट आपके लिए Kamra के अपडेट इंस्टॉल करता है। यहाँ आपको कुछ नहीं करना है।",
   "Request this integration": "यह इंटीग्रेशन माँगें",
   "Open a GitHub issue": "GitHub पर issue खोलें",
   "What do you need?": "आपको क्या चाहिए?",

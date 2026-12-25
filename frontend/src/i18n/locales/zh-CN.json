@@ -7938,6 +7938,8 @@
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "密码登录已关闭，且尚未设置其他登录方式。请联系管理员。",
   "Other ways to sign in": "其他登录方式",
   "Two-step verification is done by your provider, not by Kamra.": "两步验证由您的登录服务商完成，而不是 Kamra。",
+  "Check the status of this Kamra site.": "检查本 Kamra 站点的状态。",
+  "Your host installs Kamra updates for you. There is nothing to do here.": "您的托管服务商会为您安装 Kamra 更新，您无需进行任何操作。",
   "Request this integration": "申请此集成",
   "Open a GitHub issue": "在 GitHub 上提交 issue",
   "What do you need?": "您需要什么？",

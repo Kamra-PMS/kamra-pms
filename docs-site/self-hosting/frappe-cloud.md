@@ -7,7 +7,8 @@ you.
 Kamra is **live** on the marketplace:
 [frappecloud.com/marketplace/apps/kamra](https://frappecloud.com/marketplace/apps/kamra).
 Stable builds track the GitHub `main` branch (current release
-[v2.6.20](https://github.com/Kamra-PMS/kamra-pms/releases/tag/v2.6.20)).
+[v2.8.13](https://github.com/Kamra-PMS/kamra-pms/releases/tag/v2.8.13); newer ones are on the
+[releases page](https://github.com/Kamra-PMS/kamra-pms/releases/latest)).
 A shorter get-started page also lives on the product site:
 [kamrapms.com/frappe-cloud](https://kamrapms.com/frappe-cloud/).
 

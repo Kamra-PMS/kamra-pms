@@ -7922,6 +7922,8 @@
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Die Anmeldung mit Passwort ist deaktiviert und kein anderer Anmeldeweg ist eingerichtet. Wenden Sie sich an Ihren Administrator.",
   "Other ways to sign in": "Andere Anmeldemöglichkeiten",
   "Two-step verification is done by your provider, not by Kamra.": "Die Bestätigung in zwei Schritten übernimmt Ihr Anbieter, nicht Kamra.",
+  "Check the status of this Kamra site.": "Prüfen Sie den Status dieser Kamra-Website.",
+  "Your host installs Kamra updates for you. There is nothing to do here.": "Ihr Hosting-Anbieter installiert Kamra-Updates für Sie. Sie müssen hier nichts tun.",
   "Request this integration": "Diese Integration anfragen",
   "Open a GitHub issue": "GitHub-Issue öffnen",
   "What do you need?": "Was brauchen Sie?",

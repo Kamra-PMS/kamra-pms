@@ -89,6 +89,7 @@ const EmergencyCalls = lazy(() => import("./screens/phones/EmergencyCalls"))
 const PhoneSystem = lazy(() => import("./screens/phones/PhoneSystem"))
 const Laundry = lazy(() => import("./screens/Laundry"))
 const Recreation = lazy(() => import("./screens/Recreation"))
+const Experiences = lazy(() => import("./screens/Experiences"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
 const MenuItems = lazy(() => import("./screens/MenuItems"))
 const RoomsSetup = lazy(() => import("./screens/RoomsSetup"))
@@ -434,6 +435,7 @@ export default function App() {
           <Route path="phones/system" element={<PhoneSystem />} />
           <Route path="laundry" element={<Laundry />} />
           <Route path="recreation" element={<Recreation />} />
+          <Route path="experience-desk" element={<Experiences />} />
           <Route path="unit-owners" element={<UnitOwners />} />
           <Route path="housekeeping-board" element={<HousekeepingBoard />} />
           <Route path="cleaning-checklists" element={<ConfiguredScreen config="cleaningChecklistsConfig" />} />

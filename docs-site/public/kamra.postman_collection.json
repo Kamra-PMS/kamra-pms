@@ -13967,7 +13967,7 @@
       "description": "`facilities` (a list) is the access the plan gives: those facilities\nonly. Leave it and `facility` blank for every facility.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"plan_name\": \"<plan_name>\",\n  \"period\": \"Month\",\n  \"price\": 0,\n  \"visit_limit\": 0,\n  \"members_allowed\": 0\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"plan_name\": \"<plan_name>\",\n  \"period\": \"Month\",\n  \"price\": 0,\n  \"visit_limit\": 0,\n  \"members_allowed\": 0,\n  \"visit_limit_per\": \"Each person\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -14038,10 +14038,10 @@
         "kamra.recreation.sell_membership"
        ]
       },
-      "description": "`voucher_code` takes a Discount Voucher off the plan's price.\n`company` (a Corporate Account, Hotel Admin only) bills the membership\nto the company's account instead of the desk taking money. `members`\n(customers) share a family plan's visits with the holder.",
+      "description": "`voucher_code` takes a Discount Voucher off the plan's price. Or\n`discount` (an amount, or a percent with `discount_type` Percent) is\ntyped in at the desk, with a `discount_reason`, by staff allowed to\ngive one (Recreation Membership: Give discount).\n`company` (a Corporate Account, Hotel Admin only) bills the membership\nto the company's account instead of the desk taking money. `members`\n(customers) share a family plan's visits with the holder.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"customer\": \"<customer>\",\n  \"plan\": \"<plan>\",\n  \"paid\": 1,\n  \"mode\": \"Cash\"\n}",
+       "raw": "{\n  \"customer\": \"<customer>\",\n  \"plan\": \"<plan>\",\n  \"paid\": 1,\n  \"mode\": \"Cash\",\n  \"discount\": 0,\n  \"discount_type\": \"Amount\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -15194,6 +15194,497 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"report\": \"<report>\",\n  \"from_date\": \"2026-08-01\",\n  \"to_date\": \"2026-08-31\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Experiences (tours, excursions, classes: sessions, bookings, the operator report)",
+   "item": [
+    {
+     "name": "schedule",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.schedule",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.schedule"
+       ]
+      },
+      "description": "Sessions from `day` for `days` days (7 for a week), with places\ntaken and left.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"days\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "save_session",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.save_session",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.save_session"
+       ]
+      },
+      "description": "Add a session, or change one (`name`). `repeat_days` (0 Monday to 6\nSunday) with `repeat_until` adds the same time on those weekdays up to\nthat date. A session ends an hour after it starts unless `ends_at` says.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"experience\": \"<experience>\",\n  \"starts_at\": \"<starts_at>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "finish_session",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.finish_session",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.finish_session"
+       ]
+      },
+      "description": "The session ran: whoever checked in is Completed, the rest No Show\n(with the fee, as cancel does).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"session\": \"<session>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "book",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.book",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.book"
+       ]
+      },
+      "description": "Book a hotel guest (charged to the room when they come) or a walk-in\n(`pay_now` takes the money now, by `mode`).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"session\": \"<session>\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"reservation\": \"RES-2026-00001\",\n  \"phone\": \"+91 90000 00000\",\n  \"pay_now\": 0,\n  \"mode\": \"Cash\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "confirm",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.confirm",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.confirm"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"booking\": \"<booking>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "pay",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.pay",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.pay"
+       ]
+      },
+      "description": "A walk-in pays: the booking, or after a late cancellation the fee.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"booking\": \"<booking>\",\n  \"mode\": \"Cash\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "check_in",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.check_in",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.check_in"
+       ]
+      },
+      "description": "They came. A hotel guest's booking goes on the room bill now; a\nwalk-in who has not paid pays now, by `mode`.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"booking\": \"<booking>\",\n  \"mode\": \"Cash\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "cancel",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.cancel",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.cancel"
+       ]
+      },
+      "description": "Cancel, free inside the experience's window. Later, or a no-show,\ncosts its fee percent: on the room bill for a hotel guest, kept from a\nwalk-in's payment (the rest refunded) or owed by an unpaid walk-in.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"booking\": \"<booking>\",\n  \"no_show\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "bookings",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.bookings",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.bookings"
+       ]
+      },
+      "description": "",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"days\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "overview",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.overview",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.overview"
+       ]
+      },
+      "description": "Today: sessions, places booked and left, bookings and revenue.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "report",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.experiences.report",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.experiences.report"
+       ]
+      },
+      "description": "Revenue by experience and by operator, and what each operator is\nowed after the hotel keeps its commission.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"from_date\": \"2026-08-01\",\n  \"to_date\": \"2026-08-31\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "What's new tour (which tours a staff user has seen)",
+   "item": [
+    {
+     "name": "unseen_tours",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.whats_new.unseen_tours",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.whats_new.unseen_tours"
+       ]
+      },
+      "description": "Of the tour ids the app offers, the ones this user has not seen.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"tours\": \"<tours>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "tour_done",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.whats_new.tour_done",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.whats_new.tour_done"
+       ]
+      },
+      "description": "Finished or skipped: do not show this tour again, on any device.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"tour\": \"<tour>\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -26824,6 +27315,39 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"token\": \"<token>\",\n  \"experience\": \"<experience>\",\n  \"qty\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "guest_book_session",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.guest_book_session",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.guest_book_session"
+       ]
+      },
+      "description": "The guest books places on an experience session from their stay link.\nIt is charged to their bill when they turn up, like the desk's booking.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"token\": \"<token>\",\n  \"session\": \"<session>\",\n  \"adults\": 2,\n  \"children\": 0\n}",
        "options": {
         "raw": {
          "language": "json"

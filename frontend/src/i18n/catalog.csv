@@ -186,10 +186,58 @@
 ". The margin above is optimistic until they carry a cost: choose the menu's dishes, or put a cost rate on the service in the catalogue.",". The margin above is optimistic until they carry a cost: choose the menu's dishes, or put a cost rate on the service in the catalogue.",. الهامش أعلاه متفائل حتى تُحمَّل عليها تكلفة: اختر أطباق القائمة، أو حدد سعر تكلفة للخدمة في الكتالوج.,. El margen mostrado es provisional hasta registrar esos costos: seleccione los platos del menú o agregue el costo del servicio en el catálogo.,". A margem acima é otimista até que tenham um custo: escolher os pratos do cardápio, ou colocar no catálogo uma taxa de custo do serviço.",。在计入成本前，上方毛利偏乐观：请选择菜单菜品，或在目录中为服务设置成本率。,screens/banquet/Economics.tsx,,translated
 . The secret is shown once - copy it now.,. The secret is shown once - copy it now.,. يظهر السر مرة واحدة فقط: انسخه الآن.,. El secreto se muestra una sola vez: cópielo ahora.,. O segredo é mostrado uma vez - copie-o agora.,。密文仅显示一次 - 请立即复制。,screens/Developers.tsx,,translated
 . There is no separate “create till” form - opening a session starts the shift.,. There is no separate “create till” form - opening a session starts the shift.,". لا يوجد نموذج منفصل لـ ""إنشاء صندوق"": فتح جلسة يبدأ الوردية.",. Al abrir una sesión se inicia el turno; no es necesario crear la caja por separado.,. Não existe um formulário separado de “criar caixa” - abrir uma sessão inicia o turno.,。无需单独「创建钱箱」- 开启班次即开始。,screens/CashierSessions.tsx,,translated
+Add a session,Add a session,,,,,components/WhatsNewTour.tsx,,needs_translation
+Add session,Add session,,,,,screens/Experiences.tsx,,needs_translation
+Added to your bill.,Added to your bill.,تمت الإضافة إلى فاتورتك.,Añadido a tu cuenta.,Adicionado à sua conta.,已添加到您的账单。,,,translated
+Book a guest and charge the room,Book a guest and charge the room,,,,,components/WhatsNewTour.tsx,,needs_translation
+Book {name},Book {name},,,,,screens/Experiences.tsx,name,needs_translation
+Booked. It goes on your bill when you join.,Booked. It goes on your bill when you join.,,,,,screens/GuestSelfServiceCard.tsx,,needs_translation
+Catalogue,Catalogue,,,,,screens/Experiences.tsx,,needs_translation
+Charged to the room bill when they check in to the experience.,Charged to the room bill when they check in to the experience.,,,,,screens/Experiences.tsx,,needs_translation
+Choose,Choose,,,,,screens/Experiences.tsx,,needs_translation
+Experience bookings,Experience bookings,,,,,components/WhatsNewTour.tsx; screens/Experiences.tsx,,needs_translation
+Experience revenue today,Experience revenue today,,,,,screens/Experiences.tsx,,needs_translation
+Fee {amount},Fee {amount},,,,,screens/Experiences.tsx,amount,needs_translation
+Guide,Guide,,,,,screens/Experiences.tsx,,needs_translation
+Hotel guest,Hotel guest,نزيل الفندق,Huésped del hotel,Hóspede do hotel,酒店住客,screens/Experiences.tsx; screens/Recreation.tsx,,translated
+Discount (optional),Discount (optional),,,,,screens/Recreation.tsx,,needs_translation
+Each person,Each person,,,,,screens/Recreation.tsx,,needs_translation
 Last room of the group in house: the group bill is settled with this check-out.,Last room of the group in house: the group bill is settled with this check-out.,,,,,components/CheckOutDialog.tsx,,needs_translation
 Group bill still to pay,Group bill still to pay,,,,,components/CheckOutDialog.tsx,,needs_translation
 "Collect the group bill, or write the reason to let the group leave.","Collect the group bill, or write the reason to let the group leave.",,,,,components/CheckOutDialog.tsx,,needs_translation
 "Collect it below, or ask a Hotel Admin to let the group leave without paying.","Collect it below, or ask a Hotel Admin to let the group leave without paying.",,,,,components/CheckOutDialog.tsx,,needs_translation
+Meeting point,Meeting point,,,,,screens/Experiences.tsx,,needs_translation
+No bookings.,No bookings.,لا حجوزات.,No hay reservas.,Sem reservas.,没有预订。,screens/Experiences.tsx; screens/Recreation.tsx,,translated
+No sessions in this period.,No sessions in this period.,,,,,screens/Experiences.tsx,,needs_translation
+No sessions today. Add them on Schedule.,No sessions today. Add them on Schedule.,,,,,screens/Experiences.tsx,,needs_translation
+Open it there,Open it there,,,,,screens/Experiences.tsx,,needs_translation
+Outside operator,Outside operator,,,,,screens/Experiences.tsx,,needs_translation
+Pays now,Pays now,,,,,screens/Experiences.tsx,,needs_translation
+"Pick an experience, a date and time and the number of places. Tick weekdays to repeat it until a date.","Pick an experience, a date and time and the number of places. Tick weekdays to repeat it until a date.",,,,,components/WhatsNewTour.tsx,,needs_translation
+Places,Places,,,,,screens/Experiences.tsx,,needs_translation
+Places booked,Places booked,,,,,screens/Experiences.tsx,,needs_translation
+Places left,Places left,,,,,screens/Experiences.tsx,,needs_translation
+Press Book on a session. Choose an in-house guest and it goes on their room bill when they check in to the experience. A walk-in pays at the desk.,Press Book on a session. Choose an in-house guest and it goes on their room bill when they check in to the experience. A walk-in pays at the desk.,,,,,components/WhatsNewTour.tsx,,needs_translation
+Refunded {amount},Refunded {amount},,,,,screens/Experiences.tsx,amount,needs_translation
+Repeat on,Repeat on,,,,,screens/Experiences.tsx,,needs_translation
+Sessions today,Sessions today,جلسات اليوم,Sesiones hoy,Sessões hoje,今日场次,screens/Experiences.tsx; screens/Recreation.tsx,,translated
+Show again later,Show again later,,,,,components/WhatsNewTour.tsx,,needs_translation
+Starts,Starts,تبدأ,Empieza,Começa,开始,screens/Experiences.tsx; screens/RecreationReports.tsx,,translated
+Take payment,Take payment,,,,,screens/Experiences.tsx,,needs_translation
+"The Experiences price list is still under Revenue, and also on the Catalogue tab here. An experience with no sessions still sells as an add-on, as before.","The Experiences price list is still under Revenue, and also on the Catalogue tab here. An experience with no sessions still sells as an add-on, as before.",,,,,components/WhatsNewTour.tsx,,needs_translation
+The same price list as Revenue > Experiences.,The same price list as Revenue > Experiences.,,,,,screens/Experiences.tsx,,needs_translation
+"Tours, excursions, classes and transfers that run at set times now have their own screen, next to Recreation. Recreation has not changed.","Tours, excursions, classes and transfers that run at set times now have their own screen, next to Recreation. Recreation has not changed.",,,,,components/WhatsNewTour.tsx,,needs_translation
+"Tours, excursions, classes and transfers that run at set times. A hotel guest's booking goes on their room bill when they turn up. Gym, pool and spa stay in Recreation.","Tours, excursions, classes and transfers that run at set times. A hotel guest's booking goes on their room bill when they turn up. Gym, pool and spa stay in Recreation.",,,,,screens/Experiences.tsx,,needs_translation
+Walk-in (not staying),Walk-in (not staying),,,,,screens/Experiences.tsx,,needs_translation
+What's new: experience bookings,What's new: experience bookings,,,,,components/WhatsNewTour.tsx,,needs_translation
+Your price list is where it was,Your price list is where it was,,,,,components/WhatsNewTour.tsx,,needs_translation
+"{adults} adults, {children} children","{adults} adults, {children} children",,,,,screens/Experiences.tsx; screens/GuestSelfServiceCard.tsx,adults children,needs_translation
+People covered (2 or more: a family plan),People covered (2 or more: a family plan),,,,,screens/Recreation.tsx,,needs_translation
+Reason for the discount,Reason for the discount,,,,,screens/Recreation.tsx,,needs_translation
+The visit limit is for,The visit limit is for,,,,,screens/Recreation.tsx,,needs_translation
+"The whole family, shared","The whole family, shared",,,,,screens/Recreation.tsx,,needs_translation
+visits for each person,visits for each person,,,,,screens/Recreation.tsx,,needs_translation
+visits shared by the family,visits shared by the family,,,,,screens/Recreation.tsx,,needs_translation
 "{guest} is the last room of {group} in house, so the group bill is settled with this check-out. {amount} is still to pay.","{guest} is the last room of {group} in house, so the group bill is settled with this check-out. {amount} is still to pay.",,,,,components/CheckOutDialog.tsx,guest group amount,needs_translation
 {amount} stays open on the group bill: you are letting {group} leave without paying it. This is logged with your name.,{amount} stays open on the group bill: you are letting {group} leave without paying it. This is logged with your name.,,,,,components/CheckOutDialog.tsx,amount group,needs_translation
 Menu prices include tax,Menu prices include tax,أسعار القائمة شاملة الضريبة,Los precios del menú incluyen impuestos,Os preços do menu incluem impostos,菜单价格含税,screens/configs.ts,,translated
@@ -204,6 +252,8 @@ Password sign-in is turned off on this site.,Password sign-in is turned off on t
 Remove room {n},Remove room {n},إزالة الغرفة {n},Quitar la habitación {n},Remover o quarto {n},移除房间 {n},screens/Tickets.tsx,n,translated
 "Same problem in many rooms, like the Wi-Fi on a floor? Add them all: each room gets its own ticket, linked together.","Same problem in many rooms, like the Wi-Fi on a floor? Add them all: each room gets its own ticket, linked together.",نفس المشكلة في عدة غرف، مثل الواي فاي في طابق كامل؟ أضفها كلها: تحصل كل غرفة على تذكرتها، مرتبطة ببعضها.,"¿El mismo problema en varias habitaciones, como el Wi-Fi de una planta? Añádelas todas: cada habitación tiene su propio ticket, vinculados entre sí.","O mesmo problema em vários quartos, como o Wi-Fi de um andar? Adicione todos: cada quarto recebe o seu ticket, vinculados entre si.",多个房间同一问题，比如整层的 Wi-Fi？全部添加：每个房间各有一张工单，彼此关联。,screens/Tickets.tsx,,translated
 Same problem in other rooms,Same problem in other rooms,نفس المشكلة في غرف أخرى,El mismo problema en otras habitaciones,O mesmo problema em outros quartos,其他房间的同一问题,screens/Tickets.tsx,,translated
+{left} of {capacity} places left,{left} of {capacity} places left,,,,,screens/Experiences.tsx,left capacity,needs_translation
+{left} places left,{left} places left,,,,,screens/GuestSelfServiceCard.tsx,left,needs_translation
 …and {n} more,…and {n} more,…و{n} أخرى,…y {n} más,…e mais {n},…另有 {n} 项,screens/RoomsSetup.tsx,n,translated
 …or paste the rows here,…or paste the rows here,…أو الصق الصفوف هنا,…o pegue aquí las filas,…ou cole as linhas aqui,…或在此粘贴行,screens/MenuImport.tsx,,translated
 · in ,· in ,· خلال ,· dentro de ,· em ,· 在 ,screens/BanquetFunction.tsx,,translated

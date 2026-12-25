@@ -327,7 +327,7 @@ _PROPERTY_SCOPED = (
 	"Cashier Transaction", "Channel ARI Outbox", "Channel Manager Connection", "Cleaning Checklist",
 	"Channel Provider Connection", "City Ledger Account", "City Ledger Entry",
 	"Copilot Conversation", "Credit Note", "Discount Voucher", "ERPNext Sync Log", "Exchange Rate",
-	"Exchange Transaction", "Experience", "External POS Charge", "Floor", "Folio", "Folio Ledger Entry",
+	"Exchange Transaction", "Experience", "Experience Booking", "Experience Session", "External POS Charge", "Floor", "Folio", "Folio Ledger Entry",
 	"Folio Reprint", "Group Booking", "Holiday Package", "Housekeeping Task", "Hurdle Rate",
 	"Ingredient", "Ingredient Ledger Entry", "Ingredient Stock", "Kamra Custom Report", "Kamra Notification", "Kitchen Printer",
 	"Laundry Order", "Laundry Rate", "Lost And Found Item", "Loyalty Point Entry", "MCP OAuth Grant",
@@ -429,10 +429,13 @@ _user = doc_events.setdefault("User", {})
 _current = _user.get("on_trash") or []
 _user["on_trash"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.push.forget_user"]
 del _user, _current
+# after a provider sign-in, before the session: its groups decide roles and properties
+on_social_login = ["kamra.sso_groups.apply"]
 # a sign-in key never lets a stranger make an account (added, never assigned)
 _key = doc_events.setdefault("Social Login Key", {})
 _current = _key.get("validate") or []
-_key["validate"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.sso.no_sign_ups"]
+_key["validate"] = ([_current] if isinstance(_current, str) else list(_current)) + [
+	"kamra.sso.no_sign_ups", "kamra.sso_groups.check_key"]
 del _key, _current
 
 # A reservation booked/modified/cancelled moves availability, so fan the new

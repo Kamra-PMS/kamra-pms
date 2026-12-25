@@ -186,7 +186,11 @@ export default function Login(props: {
         >
           <h1 className="text-base font-semibold text-[#1C3F38]">{t("Enter the 6-digit code")}</h1>
           <p className="text-sm text-[#6f7a71]">
-            {step?.mailFailed
+            {signIn?.code_by_email
+              ? step?.mailFailed
+                ? t("We could not email your code. Ask your hotel admin to check the site's email settings.")
+                : t("We emailed you a 6-digit code. Enter it here. Keep this page open.")
+              : step?.mailFailed
               ? t("We could not email your set-up link. Ask your hotel admin to check the site's email settings.")
               : step?.firstTime
               ? t("First time here: we emailed you a link to set up your authenticator app. Open it, scan the QR code, then enter the code the app shows. Keep this page open.")
@@ -222,7 +226,9 @@ export default function Login(props: {
             {busy ? t("Signing in...") : t("Sign in")}
           </Button>
           <p className="text-center text-xs text-[#6f7a71]">
-            {t("Lost your phone? Ask your hotel admin to reset two-step sign-in for you.")}
+            {signIn?.code_by_email
+              ? t("No email? Check spam, or start again for a new code.")
+              : t("Lost your phone? Ask your hotel admin to reset two-step sign-in for you.")}
           </p>
           <button
             type="button"

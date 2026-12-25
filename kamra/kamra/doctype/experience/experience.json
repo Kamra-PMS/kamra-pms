@@ -20,7 +20,15 @@
   "description",
   "image_url",
   "show_on_booking_page",
-  "disabled"
+  "disabled",
+  "sb_sessions",
+  "capacity_default",
+  "child_price",
+  "children_free",
+  "column_break_s",
+  "cancel_hours",
+  "no_show_fee_percent",
+  "operator_commission_percent"
  ],
  "fields": [
   {
@@ -102,12 +110,56 @@
    "fieldname": "disabled",
    "fieldtype": "Check",
    "label": "Disabled"
+  },
+  {
+   "fieldname": "sb_sessions",
+   "fieldtype": "Section Break",
+   "label": "Sessions",
+   "collapsible": 1,
+   "description": "For experiences that run at set times with a number of places. Leave as they are for a plain add-on."
+  },
+  {
+   "fieldname": "capacity_default",
+   "fieldtype": "Int",
+   "label": "Places per Session"
+  },
+  {
+   "fieldname": "child_price",
+   "fieldtype": "Currency",
+   "label": "Child Price",
+   "description": "Price per child. 0 charges the adult price, unless children go free."
+  },
+  {
+   "fieldname": "children_free",
+   "fieldtype": "Check",
+   "label": "Children Go Free"
+  },
+  {
+   "fieldname": "column_break_s",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "cancel_hours",
+   "fieldtype": "Int",
+   "label": "Free Cancellation (hours before)",
+   "description": "Cancelling later than this, or not coming, charges the fee below"
+  },
+  {
+   "fieldname": "no_show_fee_percent",
+   "fieldtype": "Percent",
+   "label": "Late Cancellation and No-show Fee"
+  },
+  {
+   "fieldname": "operator_commission_percent",
+   "fieldtype": "Percent",
+   "label": "Operator Commission",
+   "description": "Share kept by the hotel when an outside operator runs it"
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-12 12:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Experience",

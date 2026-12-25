@@ -212,6 +212,8 @@ export type SignInOptions = {
   providers: { name: string; label: string; icon: string }[]
   /** LDAP or email link: only Frappe's /login page has these. */
   other_ways: boolean
+  /** Two-step sign-in sends a fresh code by email (not an authenticator app). */
+  code_by_email?: boolean
 }
 
 let signIn: Promise<SignInOptions> | null = null
