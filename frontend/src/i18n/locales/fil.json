@@ -1782,5 +1782,13 @@
   "Other ways to sign in": "Iba pang paraan ng pag-sign in",
   "Two-step verification is done by your provider, not by Kamra.": "Ang two-step verification ay ginagawa ng iyong provider, hindi ng Kamra.",
   "Check the status of this Kamra site.": "Tingnan ang status ng Kamra site na ito.",
-  "Your host installs Kamra updates for you. There is nothing to do here.": "Ang iyong host ang nag-i-install ng mga update ng Kamra para sa iyo. Wala kang kailangang gawin dito."
+  "Your host installs Kamra updates for you. There is nothing to do here.": "Ang iyong host ang nag-i-install ng mga update ng Kamra para sa iyo. Wala kang kailangang gawin dito.",
+  "Online check-in asks every guest for full details": "Hinihingi ng online check-in ang buong detalye ng bawat bisita",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Kasarian, petsa ng kapanganakan, nasyonalidad, address, ID at pirma ng bawat taong mananatili. Kapag naka-off, maikling form pa rin.",
+  "Date of birth": "Petsa ng kapanganakan",
+  "First name": "Pangalan",
+  "Same address as the main guest": "Kapareho ng address ng pangunahing bisita",
+  "ID photo (optional)": "Larawan ng ID (opsyonal)",
+  "Signature of {name}": "Pirma ni {name}",
+  "Born {date}": "Ipinanganak {date}"
 }

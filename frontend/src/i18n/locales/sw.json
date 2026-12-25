@@ -7918,5 +7918,13 @@
   "Other ways to sign in": "Njia nyingine za kuingia",
   "Two-step verification is done by your provider, not by Kamra.": "Uthibitishaji wa hatua mbili hufanywa na mtoa huduma wako, si Kamra.",
   "Check the status of this Kamra site.": "Angalia hali ya tovuti hii ya Kamra.",
-  "Your host installs Kamra updates for you. There is nothing to do here.": "Mwenyeji wako anakusakinishia masasisho ya Kamra. Hakuna unachohitaji kufanya hapa."
+  "Your host installs Kamra updates for you. There is nothing to do here.": "Mwenyeji wako anakusakinishia masasisho ya Kamra. Hakuna unachohitaji kufanya hapa.",
+  "Online check-in asks every guest for full details": "Kuingia mtandaoni kunaomba maelezo kamili ya kila mgeni",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Jinsia, tarehe ya kuzaliwa, uraia, anwani, kitambulisho na sahihi ya kila mtu anayekaa. Ikizimwa, fomu fupi inabaki.",
+  "Date of birth": "Tarehe ya kuzaliwa",
+  "First name": "Jina la kwanza",
+  "Same address as the main guest": "Anwani sawa na ya mgeni mkuu",
+  "ID photo (optional)": "Picha ya kitambulisho (si lazima)",
+  "Signature of {name}": "Sahihi ya {name}",
+  "Born {date}": "Alizaliwa {date}"
 }

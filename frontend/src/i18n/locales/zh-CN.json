@@ -7939,5 +7939,13 @@
   "Other ways to sign in": "其他登录方式",
   "Two-step verification is done by your provider, not by Kamra.": "两步验证由您的登录服务商完成，而不是 Kamra。",
   "Check the status of this Kamra site.": "检查本 Kamra 站点的状态。",
-  "Your host installs Kamra updates for you. There is nothing to do here.": "您的托管服务商会为您安装 Kamra 更新，您无需进行任何操作。"
+  "Your host installs Kamra updates for you. There is nothing to do here.": "您的托管服务商会为您安装 Kamra 更新，您无需进行任何操作。",
+  "Online check-in asks every guest for full details": "在线入住向每位客人收集完整信息",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "每位入住者的性别、出生日期、国籍、地址、证件和签名。关闭时保留简短表单。",
+  "Date of birth": "出生日期",
+  "First name": "名",
+  "Same address as the main guest": "与主客人地址相同",
+  "ID photo (optional)": "证件照片（可选）",
+  "Signature of {name}": "{name} 的签名",
+  "Born {date}": "出生于 {date}"
 }

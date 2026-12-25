@@ -186,6 +186,9 @@ MODULES: tuple[Module, ...] = (
 		sections=(
 			Section("arrivals", "Arrivals", "Getting guests checked in before they reach the desk.", (
 				S("require_precheckin_for_access", "Require pre-check-in before access details", "check", 0, P),
+				S("precheckin_full_details", "Online check-in asks every guest for full details", "check", 0,
+				  hint="Gender, date of birth, nationality, address, ID and signature for each person "
+				       "staying. Off keeps the short form."),
 				S("access_instructions", "Access instructions", "textarea", store=P,
 				  hint="Door codes, parking, Wi-Fi. Released only after payment, deposit and (if set) pre-check-in."),
 			)),

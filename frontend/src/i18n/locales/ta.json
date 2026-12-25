@@ -8034,5 +8034,13 @@
   "Other ways to sign in": "உள்நுழைய பிற வழிகள்",
   "Two-step verification is done by your provider, not by Kamra.": "இரண்டு-படி சரிபார்ப்பை உங்கள் வழங்குநர் செய்கிறார், Kamra அல்ல.",
   "Check the status of this Kamra site.": "இந்த Kamra தளத்தின் நிலையைச் சரிபார்க்கவும்.",
-  "Your host installs Kamra updates for you. There is nothing to do here.": "உங்கள் ஹோஸ்ட் உங்களுக்காக Kamra புதுப்பிப்புகளை நிறுவுகிறது. இங்கு நீங்கள் எதுவும் செய்ய வேண்டியதில்லை."
+  "Your host installs Kamra updates for you. There is nothing to do here.": "உங்கள் ஹோஸ்ட் உங்களுக்காக Kamra புதுப்பிப்புகளை நிறுவுகிறது. இங்கு நீங்கள் எதுவும் செய்ய வேண்டியதில்லை.",
+  "Online check-in asks every guest for full details": "ஆன்லைன் செக்-இன் ஒவ்வொரு விருந்தினரிடமும் முழு விவரங்களைக் கேட்கிறது",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "தங்கும் ஒவ்வொருவரின் பாலினம், பிறந்த தேதி, தேசியம், முகவரி, அடையாள அட்டை மற்றும் கையொப்பம். அணைத்தால் சுருக்கப் படிவமே இருக்கும்.",
+  "Date of birth": "பிறந்த தேதி",
+  "First name": "முதல் பெயர்",
+  "Same address as the main guest": "முதன்மை விருந்தினரின் அதே முகவரி",
+  "ID photo (optional)": "அடையாள அட்டைப் படம் (விருப்பம்)",
+  "Signature of {name}": "{name} அவர்களின் கையொப்பம்",
+  "Born {date}": "பிறப்பு {date}"
 }

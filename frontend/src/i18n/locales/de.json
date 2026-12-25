@@ -7923,5 +7923,13 @@
   "Other ways to sign in": "Andere Anmeldemöglichkeiten",
   "Two-step verification is done by your provider, not by Kamra.": "Die Bestätigung in zwei Schritten übernimmt Ihr Anbieter, nicht Kamra.",
   "Check the status of this Kamra site.": "Prüfen Sie den Status dieser Kamra-Website.",
-  "Your host installs Kamra updates for you. There is nothing to do here.": "Ihr Hosting-Anbieter installiert Kamra-Updates für Sie. Sie müssen hier nichts tun."
+  "Your host installs Kamra updates for you. There is nothing to do here.": "Ihr Hosting-Anbieter installiert Kamra-Updates für Sie. Sie müssen hier nichts tun.",
+  "Online check-in asks every guest for full details": "Online-Check-in fragt jeden Gast nach allen Angaben",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Geschlecht, Geburtsdatum, Staatsangehörigkeit, Adresse, Ausweis und Unterschrift für jede Person. Aus: das kurze Formular bleibt.",
+  "Date of birth": "Geburtsdatum",
+  "First name": "Vorname",
+  "Same address as the main guest": "Gleiche Adresse wie der Hauptgast",
+  "ID photo (optional)": "Ausweisfoto (optional)",
+  "Signature of {name}": "Unterschrift von {name}",
+  "Born {date}": "Geboren {date}"
 }

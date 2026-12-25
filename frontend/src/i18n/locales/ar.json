@@ -7937,5 +7937,13 @@
   "Other ways to sign in": "طرق أخرى لتسجيل الدخول",
   "Two-step verification is done by your provider, not by Kamra.": "التحقق بخطوتين يتم لدى مزوّد تسجيل الدخول لديك، وليس في Kamra.",
   "Check the status of this Kamra site.": "تحقق من حالة موقع كامرا هذا.",
-  "Your host installs Kamra updates for you. There is nothing to do here.": "تقوم الجهة المستضيفة بتثبيت تحديثات كامرا نيابةً عنك. لا يلزمك فعل أي شيء هنا."
+  "Your host installs Kamra updates for you. There is nothing to do here.": "تقوم الجهة المستضيفة بتثبيت تحديثات كامرا نيابةً عنك. لا يلزمك فعل أي شيء هنا.",
+  "Online check-in asks every guest for full details": "تسجيل الوصول عبر الإنترنت يطلب البيانات الكاملة من كل ضيف",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "الجنس وتاريخ الميلاد والجنسية والعنوان والهوية والتوقيع لكل شخص مقيم. عند الإيقاف يبقى النموذج المختصر.",
+  "Date of birth": "تاريخ الميلاد",
+  "First name": "الاسم الأول",
+  "Same address as the main guest": "نفس عنوان الضيف الرئيسي",
+  "ID photo (optional)": "صورة الهوية (اختياري)",
+  "Signature of {name}": "توقيع {name}",
+  "Born {date}": "تاريخ الميلاد {date}"
 }

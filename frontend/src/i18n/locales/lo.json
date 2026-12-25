@@ -7525,5 +7525,14 @@
   "Children go free": "ເດັກບໍ່ເສຍຄ່າ",
   "Free cancellation (hours before)": "ຍົກເລີກຟຣີ (ຊົ່ວໂມງກ່ອນ)",
   "Late cancellation and no-show fee %": "ຄ່າທຳນຽມຍົກເລີກຊ້າ ແລະ ບໍ່ມາ %",
-  "Hotel's commission % when an outside operator runs it": "ຄ່ານາຍໜ້າຂອງໂຮງແຮມ % ເມື່ອຜູ້ໃຫ້ບໍລິການພາຍນອກເປັນຜູ້ດຳເນີນ"
+  "Hotel's commission % when an outside operator runs it": "ຄ່ານາຍໜ້າຂອງໂຮງແຮມ % ເມື່ອຜູ້ໃຫ້ບໍລິການພາຍນອກເປັນຜູ້ດຳເນີນ",
+  "Online check-in asks every guest for full details": "ການເຊັກອິນອອນລາຍຂໍຂໍ້ມູນຄົບຖ້ວນຈາກແຂກທຸກຄົນ",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "ເພດ, ວັນເດືອນປີເກີດ, ສັນຊາດ, ທີ່ຢູ່, ບັດປະຈຳຕົວ ແລະ ລາຍເຊັນຂອງທຸກຄົນທີ່ພັກ. ເມື່ອປິດ ຈະໃຊ້ແບບຟອມສັ້ນຄືເກົ່າ.",
+  "Date of birth": "ວັນເດືອນປີເກີດ",
+  "First name": "ຊື່",
+  "Last name": "ນາມສະກຸນ",
+  "Same address as the main guest": "ທີ່ຢູ່ດຽວກັບແຂກຫຼັກ",
+  "ID photo (optional)": "ຮູບບັດປະຈຳຕົວ (ບໍ່ບັງຄັບ)",
+  "Signature of {name}": "ລາຍເຊັນຂອງ {name}",
+  "Born {date}": "ເກີດ {date}"
 }

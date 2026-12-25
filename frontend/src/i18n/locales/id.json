@@ -8330,5 +8330,13 @@
   "This device rings for new orders.": "Perangkat ini berbunyi saat ada pesanan baru.",
   "Get a ring on this device when a new order comes in.": "Buat perangkat ini berbunyi saat ada pesanan baru.",
   "Check the status of this Kamra site.": "Periksa status situs Kamra ini.",
-  "Your host installs Kamra updates for you. There is nothing to do here.": "Penyedia hosting Anda memasang pembaruan Kamra untuk Anda. Tidak ada yang perlu dilakukan di sini."
+  "Your host installs Kamra updates for you. There is nothing to do here.": "Penyedia hosting Anda memasang pembaruan Kamra untuk Anda. Tidak ada yang perlu dilakukan di sini.",
+  "Online check-in asks every guest for full details": "Check-in online meminta data lengkap setiap tamu",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Jenis kelamin, tanggal lahir, kewarganegaraan, alamat, identitas, dan tanda tangan setiap orang yang menginap. Jika mati, formulir singkat tetap dipakai.",
+  "Date of birth": "Tanggal lahir",
+  "First name": "Nama depan",
+  "Same address as the main guest": "Alamat sama dengan tamu utama",
+  "ID photo (optional)": "Foto identitas (opsional)",
+  "Signature of {name}": "Tanda tangan {name}",
+  "Born {date}": "Lahir {date}"
 }

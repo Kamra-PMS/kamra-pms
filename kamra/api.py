@@ -1364,8 +1364,9 @@ def registration_card(reservation: str):
 			"id_file": guest.get("id_file"),
 			"address_proof_file": guest.get("address_proof_file"),
 			"guest_id": guest.name,
-			"address": ", ".join(filter(None, [  # nosemgrep: frappe-no-functional-code -- filter(None, ...) drops empty address parts; equivalent to a comprehension
-				guest.get("address_line"), guest.get("city")])),
+			"gender": guest.get("gender"),
+			"date_of_birth": str(guest.date_of_birth) if guest.get("date_of_birth") else None,
+			"address": _joined_address(guest),
 		},
 		"occupants": [
 			{"row": o.name, "full_name": o.full_name, "age": o.age or None,
@@ -1373,10 +1374,18 @@ def registration_card(reservation: str):
 			 "gender": o.gender, "nationality": o.nationality,
 			 "id_type": o.id_type, "id_number": o.id_number,
 			 "phone": o.phone, "id_file": o.get("id_file"),
+			 "date_of_birth": str(o.date_of_birth) if o.get("date_of_birth") else None,
+			 "address": _joined_address(o), "signature": o.get("signature") or None,
 			 "arrived_at": _dt(o.get("arrived_at")), "left_at": _dt(o.get("left_at"))}
 			for o in (res.get("occupants") or [])
 		],
 	}
+
+
+def _joined_address(doc) -> str:
+	"""A guest's or an occupant's address on one line."""
+	return ", ".join(str(doc.get(k)) for k in ("address_line", "city", "postcode", "country")
+	                 if doc.get(k))
 
 
 @frappe.whitelist()
@@ -3361,7 +3370,6 @@ def update_occupants(reservation: str, occupants):
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.localization import is_minor, minor_id_kept, pack_for, store_id_number, validate_id_type
 	pack = pack_for(doc.property)
-	default_nat = getattr(pack, "DEFAULT_NATIONALITY", "")
 	# scans survive edits even when the client sends stale rows: carry the
 	# stored id_file for any row that comes back without one
 	existing_scans = {o.name: o.get("id_file")
@@ -3372,7 +3380,8 @@ def update_occupants(reservation: str, occupants):
 	               for o in (doc.get("occupants") or [])}
 	existing_photos = {o.name: o.get("photo")
 	                   for o in (doc.get("occupants") or [])}
-	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone")
+	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone",
+	           "date_of_birth", "address_line", "city", "postcode", "country", "signature")
 	existing_rows = {o.name: {k: o.get(k) for k in carried}
 	                 for o in (doc.get("occupants") or [])}
 	# who arrived (or left) when: kept for rows the client sends back without
@@ -3406,7 +3415,8 @@ def update_occupants(reservation: str, occupants):
 			o["id_number"] = prev.get("id_number") or ""
 		if not (o.get("full_name") or "").strip():
 			continue
-		nationality = o.get("nationality") or default_nat
+		# blank until someone says: never the property's own country (#1056)
+		nationality = o.get("nationality") or ""
 		row = {
 			"full_name": o["full_name"].strip(),
 			"age": o.get("age") or None,
@@ -3415,6 +3425,10 @@ def update_occupants(reservation: str, occupants):
 			"id_type": o.get("id_type") or "",
 			"id_number": (o.get("id_number") or "").strip(),
 			"phone": o.get("phone") or "",
+			"date_of_birth": o.get("date_of_birth") or None,
+			**{k: o.get(k) or "" for k in ("address_line", "city", "postcode", "country")},
+			# signed by the guest online: the desk never writes it
+			"signature": prev.get("signature") or None,
 			# an uploaded ID survives a register edit
 			"id_file": o.get("id_file")
 			           or existing_scans.get(o.get("row")) or None,
@@ -6178,7 +6192,12 @@ def reservation_detail(reservation: str):
 		# who is in the room and when each arrived / left (names only here;
 		# IDs stay on the registration card)
 		"occupants": [{"full_name": o.full_name, "arrived_at": _dt(o.get("arrived_at")),
-		               "left_at": _dt(o.get("left_at"))}
+		               "left_at": _dt(o.get("left_at")),
+		               "age": o.age or o.get("guest_stated_age") or None,
+		               "gender": o.gender or None, "nationality": o.nationality or None,
+		               "date_of_birth": str(o.date_of_birth) if o.get("date_of_birth") else None,
+		               "country": o.get("country") or None,
+		               "signed": bool(o.get("signature"))}
 		              for o in (res.get("occupants") or [])],
 		"booked_check_out_date": str(res.get("booked_check_out_date") or "") or None,
 		"early_departure_reason": res.get("early_departure_reason"),

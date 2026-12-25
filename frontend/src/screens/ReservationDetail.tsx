@@ -561,7 +561,17 @@ export default function ReservationDetail({
               <ul className="mt-1 space-y-0.5 text-sm">
                 {(d.occupants ?? []).map((o, i) => (
                   <li key={i} className="flex flex-wrap justify-between gap-x-2">
-                    <span className={o.left_at ? "text-zinc-400 line-through" : ""}>{o.full_name}</span>
+                    <span className={o.left_at ? "text-zinc-400 line-through" : ""}>
+                      {o.full_name}
+                      {/* what the guest gave online or the desk typed; IDs stay on the registration card */}
+                      <span className="block text-xs text-zinc-500 no-underline">
+                        {[o.age != null ? translate("Age") + " " + o.age : null,
+                          o.gender ? translate(o.gender) : null,
+                          o.date_of_birth ? translate("Born {date}", { date: o.date_of_birth }) : null,
+                          o.nationality, o.country, o.signed ? translate("Signed online") : null,
+                        ].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
                     <span className="text-xs tabular-nums text-zinc-500">
                       {o.arrived_at ? translate("Arrived {time}", { time: o.arrived_at.slice(0, 16) }) : ""}
                       {o.left_at ? ` · ${translate("Left {time}", { time: o.left_at.slice(0, 16) })}` : ""}

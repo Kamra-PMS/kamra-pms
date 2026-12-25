@@ -8101,5 +8101,13 @@
   "Other ways to sign in": "วิธีเข้าสู่ระบบอื่น",
   "Two-step verification is done by your provider, not by Kamra.": "การยืนยันตัวตนสองขั้นตอนทำโดยผู้ให้บริการของคุณ ไม่ใช่ Kamra",
   "Check the status of this Kamra site.": "ตรวจสอบสถานะของไซต์ Kamra นี้",
-  "Your host installs Kamra updates for you. There is nothing to do here.": "ผู้ให้บริการโฮสต์ของคุณจะติดตั้งอัปเดต Kamra ให้คุณ คุณไม่ต้องทำอะไรที่นี่"
+  "Your host installs Kamra updates for you. There is nothing to do here.": "ผู้ให้บริการโฮสต์ของคุณจะติดตั้งอัปเดต Kamra ให้คุณ คุณไม่ต้องทำอะไรที่นี่",
+  "Online check-in asks every guest for full details": "เช็กอินออนไลน์ขอข้อมูลครบถ้วนจากแขกทุกคน",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "เพศ วันเกิด สัญชาติ ที่อยู่ บัตรประจำตัว และลายเซ็นของทุกคนที่เข้าพัก ปิดไว้จะใช้แบบฟอร์มสั้นตามเดิม",
+  "Date of birth": "วันเกิด",
+  "First name": "ชื่อ",
+  "Same address as the main guest": "ที่อยู่เดียวกับแขกหลัก",
+  "ID photo (optional)": "รูปบัตรประจำตัว (ไม่บังคับ)",
+  "Signature of {name}": "ลายเซ็นของ {name}",
+  "Born {date}": "เกิด {date}"
 }
