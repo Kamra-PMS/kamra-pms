@@ -14038,10 +14038,10 @@
         "kamra.recreation.sell_membership"
        ]
       },
-      "description": "`voucher_code` takes a Discount Voucher off the plan's price.\n`company` (a Corporate Account, Hotel Admin only) bills the membership\nto the company's account instead of the desk taking money. `members`\n(customers) share a family plan's visits with the holder.",
+      "description": "`voucher_code` takes a Discount Voucher off the plan's price. Or\n`discount` (an amount, or a percent with `discount_type` Percent) is\ntyped in at the desk, with a `discount_reason`, by staff allowed to\ngive one (Recreation Membership: Give discount).\n`company` (a Corporate Account, Hotel Admin only) bills the membership\nto the company's account instead of the desk taking money. `members`\n(customers) share a family plan's visits with the holder.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"customer\": \"<customer>\",\n  \"plan\": \"<plan>\",\n  \"paid\": 1,\n  \"mode\": \"Cash\"\n}",
+       "raw": "{\n  \"customer\": \"<customer>\",\n  \"plan\": \"<plan>\",\n  \"paid\": 1,\n  \"mode\": \"Cash\",\n  \"discount\": 0,\n  \"discount_type\": \"Amount\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -22498,6 +22498,71 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"module\": \"<module>\",\n  \"enabled\": \"<enabled>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "copy_settings_groups",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.settings.copy_settings_groups",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.settings.copy_settings_groups"
+       ]
+      },
+      "description": "The groups and fields copy_property_settings may copy, with labels."
+     }
+    },
+    {
+     "name": "copy_property_settings",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.settings.copy_property_settings",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.settings.copy_property_settings"
+       ]
+      },
+      "description": "Copy allowlisted Property fields (all of them, or `fields`) from\n`source` to each of `targets` (a list, or \"all\" = every property the\nuser may write). dry_run=1 returns, per target, field: old -> new for\nthe fields that would change and writes nothing; dry_run=0 saves each\ntarget through the controller and logs the change.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"source\": \"<source>\",\n  \"targets\": \"<targets>\",\n  \"dry_run\": 1\n}",
        "options": {
         "raw": {
          "language": "json"

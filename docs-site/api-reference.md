@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **728 endpoints**, generated from the source
+the UI and the AI use. **730 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -5975,7 +5975,10 @@ An external customer. This is not a hotel guest and not a stay.
 
 **POST**
 
-`voucher_code` takes a Discount Voucher off the plan's price.
+`voucher_code` takes a Discount Voucher off the plan's price. Or
+`discount` (an amount, or a percent with `discount_type` Percent) is
+typed in at the desk, with a `discount_reason`, by staff allowed to
+give one (Recreation Membership: Give discount).
 `company` (a Corporate Account, Hotel Admin only) bills the membership
 to the company's account instead of the desk taking money. `members`
 (customers) share a family plan's visits with the holder.
@@ -5990,6 +5993,9 @@ to the company's account instead of the desk taking money. `members`
 | `voucher_code` | no | `None` |
 | `company` | no | `None` |
 | `members` | no | `None` |
+| `discount` | no | `0` |
+| `discount_type` | no | `'Amount'` |
+| `discount_reason` | no | `None` |
 
 ### `kamra.recreation.renew_membership`
 
@@ -9288,6 +9294,29 @@ Switch one module on or off for the property.
 | `property` | yes |  |
 | `module` | yes |  |
 | `enabled` | yes |  |
+
+### `kamra.settings.copy_settings_groups`
+
+**GET/POST** · permission: `Property: edit_settings` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Housekeeping Supervisor`, `F&B Manager`
+
+The groups and fields copy_property_settings may copy, with labels.
+
+### `kamra.settings.copy_property_settings`
+
+**POST** · permission: `Property: edit_settings` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Housekeeping Supervisor`, `F&B Manager`
+
+Copy allowlisted Property fields (all of them, or `fields`) from
+`source` to each of `targets` (a list, or "all" = every property the
+user may write). dry_run=1 returns, per target, field: old -> new for
+the fields that would change and writes nothing; dry_run=0 saves each
+target through the controller and logs the change.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `source` | yes |  |
+| `targets` | yes |  |
+| `fields` | no | `None` |
+| `dry_run` | no | `1` |
 
 
 ## Room enquiries (keep a guest's details without holding the room)

@@ -778,6 +778,11 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
   const [newPhone, setNewPhone] = useState("")
   const [newEmail, setNewEmail] = useState("")
   const [voucher, setVoucher] = useState("")
+  const { allowed } = useAuth()
+  const mayDiscount = allowed("Recreation Membership", "give_discount", ADMIN)
+  const [discount, setDiscount] = useState("")
+  const [discountType, setDiscountType] = useState<"Amount" | "Percent">("Amount")
+  const [discountReason, setDiscountReason] = useState("")
   const [family, setFamily] = useState<string[]>([])
   const [company, setCompany] = useState("")
   const [companies, setCompanies] = useState<{ name: string; company_name: string }[]>([])
@@ -838,7 +843,8 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
           <select className={inputCls} value={mode} onChange={(e) => setMode(e.target.value)} aria-label={t("Paid by")} disabled={!!company}>
             {payModes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
           </select>
-          <input className={inputCls} placeholder={t("Voucher code (optional)")} value={voucher} onChange={(e) => setVoucher(e.target.value)} />
+          <input className={inputCls} placeholder={t("Voucher code (optional)")} value={voucher} onChange={(e) => setVoucher(e.target.value)}
+            aria-label={t("Voucher code (optional)")} disabled={!!discount} />
           {admin && companies.length > 0 && (
             <select className={inputCls} value={company} onChange={(e) => setCompany(e.target.value)} aria-label={t("Bill to a company")}>
               <option value="">{t("Customer pays")}</option>
@@ -846,6 +852,23 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
             </select>
           )}
         </div>
+        {mayDiscount && (
+          <div className="grid gap-2 sm:grid-cols-3">
+            <div className="flex gap-2">
+              <input className={inputCls} inputMode="decimal" placeholder={t("Discount (optional)")} aria-label={t("Discount (optional)")}
+                value={discount} disabled={!!voucher} onChange={(e) => setDiscount(e.target.value.replace(/[^\d.]/g, ""))} />
+              <select className={inputCls + " w-auto"} value={discountType} aria-label={t("Discount type")}
+                onChange={(e) => setDiscountType(e.target.value as "Amount" | "Percent")}>
+                <option value="Amount">{t("Amount")}</option>
+                <option value="Percent">%</option>
+              </select>
+            </div>
+            {!!discount && (
+              <input className={inputCls + " sm:col-span-2"} placeholder={t("Reason for the discount")} aria-label={t("Reason for the discount")}
+                value={discountReason} onChange={(e) => setDiscountReason(e.target.value)} />
+            )}
+          </div>
+        )}
         {covers > 1 && (
           <fieldset className="flex flex-wrap gap-3 text-sm">
             <legend className="mb-1 text-zinc-500">{t("Family members (up to {n} besides the holder)", { n: covers - 1 })}</legend>
@@ -858,11 +881,12 @@ function Members({ property, customers, plans, admin, reload, onError, onReceipt
             ))}
           </fieldset>
         )}
-        <button type="button" disabled={busy || !customer || !plan} className={primary}
+        <button type="button" disabled={busy || !customer || !plan || (!!discount && !discountReason.trim())} className={primary}
           onClick={() => void act("sell_membership", {
             customer, plan, paid: 1, mode, voucher_code: voucher || undefined, company: company || undefined,
             members: covers > 1 && family.length ? JSON.stringify(family) : undefined,
-          }).then((ok) => { if (ok) { setVoucher(""); setFamily([]) } })}>
+            ...(discount ? { discount: Number(discount), discount_type: discountType, discount_reason: discountReason } : {}),
+          }).then((ok) => { if (ok) { setVoucher(""); setFamily([]); setDiscount(""); setDiscountReason("") } })}>
           {t("Sell membership")}
         </button>
       </div>

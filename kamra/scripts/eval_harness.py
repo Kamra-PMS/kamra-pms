@@ -9953,6 +9953,29 @@ def t_recreation_walk_in_tax():
 		frappe.clear_document_cache("Property", P)
 
 
+@check("recreation: each family member has the plan's visits, and a typed discount needs a reason")
+def t_recreation_family_visits_and_typed_discount():
+	from kamra import recreation
+	gym = frappe.get_doc({
+		"doctype": "Recreation Facility", "property": P, "facility_name": "Eval Family Gym",
+		"category": "Gym", "capacity": 10, "access": "Paid", "price": 50, "status": "Open",
+	}).insert(ignore_permissions=True)
+	plan = recreation.save_plan(P, "Eval Family Pair", "Month", 400, visit_limit=1, members_allowed=2)["name"]
+	mum = recreation.register_customer(P, "Eval Family Mum")["name"]
+	kid = recreation.register_customer(P, "Eval Family Kid")["name"]
+	_refused(recreation.sell_membership, mum, plan, paid=0, members=[kid], discount=40, contains="why")
+	sold = recreation.sell_membership(mum, plan, paid=0, members=[kid], discount=10,
+	                                  discount_type="Percent", discount_reason="Eval loyalty")
+	assert sold["amount"] == 360, sold
+	for who in (mum, kid):
+		visit = recreation.check_in(gym.name, customer=who)
+		assert visit["payment_mode"] == "Membership", (who, visit)
+		recreation.check_out(visit["name"])
+	again = recreation.check_in(gym.name, customer=kid)
+	assert again["payment_mode"] == "Cash", again
+	recreation.check_out(again["name"])
+
+
 @check("messages: a three-decimal currency keeps its third decimal in refusals and the log")
 def t_money_digits_in_messages():
 	from kamra import api, deposit
@@ -15168,7 +15191,8 @@ def execute():
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
-		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off):
+		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off,
+		           t_recreation_family_visits_and_typed_discount):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

@@ -161,11 +161,17 @@ The fee goes in the till with a receipt.
   comes off the plan's price, and the voucher counts one use. Its dates,
   use limit and active flag apply. A voucher that asks for a minimum of
   more than one night is refused.
+- **Discount** (Hotel Admin, or a role given **Give discount** on
+  Recreation Membership in Role Permission Manager): instead of a
+  voucher, type an amount or a percent off and the reason. The reason is
+  kept on the membership. A discount can't be more than the price, and
+  the AI assistant can't give one.
 - **Family plan:** when the plan covers 2 or more people, tick the
-  family members (customers you have added). They share one membership:
-  the same dates and **one visit count** for everyone. On a 20 visit
-  family plan, the family has 20 visits between them. Any of them can
-  come in on it.
+  family members (customers you have added). They share one membership
+  and its dates, and **each person has the plan's visits**: on a 20
+  visit family plan for 3 people, each of them has 20 visits. Once one
+  of them has used theirs, they pay for the next visit while the others
+  still come in on the membership.
 - **Bill to a company** (Hotel Admin): pick a company that is allowed
   credit. The desk takes no money. The membership goes on the company's
   account like a restaurant bill sent to a company: a bill with the

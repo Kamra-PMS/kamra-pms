@@ -7465,5 +7465,7 @@
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "ການເຂົ້າລະບົບດ້ວຍລະຫັດຜ່ານຖືກປິດໄວ້ ແລະ ຍັງບໍ່ໄດ້ຕັ້ງວິທີເຂົ້າລະບົບອື່ນ. ກະລຸນາຖາມຜູ້ດູແລລະບົບຂອງທ່ານ.",
   "Password sign-in is turned off on this site.": "ການເຂົ້າລະບົບດ້ວຍລະຫັດຜ່ານຖືກປິດໄວ້ໃນເວັບໄຊນີ້.",
   "Sign in with {name}": "ເຂົ້າລະບົບດ້ວຍ {name}",
-  "Two-step verification is done by your provider, not by Kamra.": "ການຢືນຢັນສອງຂັ້ນຕອນແມ່ນເຮັດໂດຍຜູ້ໃຫ້ບໍລິການຂອງທ່ານ, ບໍ່ແມ່ນໂດຍ Kamra."
+  "Two-step verification is done by your provider, not by Kamra.": "ການຢືນຢັນສອງຂັ້ນຕອນແມ່ນເຮັດໂດຍຜູ້ໃຫ້ບໍລິການຂອງທ່ານ, ບໍ່ແມ່ນໂດຍ Kamra.",
+  "Discount (optional)": "ສ່ວນຫຼຸດ (ບໍ່ບັງຄັບ)",
+  "Reason for the discount": "ເຫດຜົນຂອງສ່ວນຫຼຸດ"
 }
