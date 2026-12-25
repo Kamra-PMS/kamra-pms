@@ -1,6 +1,6 @@
 # MCP tool reference
 
-Kamra exposes **201 governed tools** on the hosted MCP
+Kamra exposes **204 governed tools** on the hosted MCP
 endpoint (`/mcp`) and the stdio sidecar (`mcp/kamra_mcp.py`). Every
 call runs as the connected user - **role** permissions apply, tools
 are further filtered by the property's **enabled modules**, prices
@@ -28,7 +28,7 @@ next to the standard annotations (`readOnlyHint`, `destructiveHint`,
 
 | Kind | Tools |
 | --- | --- |
-| Read | 99 |
+| Read | 102 |
 | Write | 75 |
 | Sensitive write | 27 |
 
@@ -1358,6 +1358,29 @@ figures as returned - never estimate or round them yourself.
 Endpoint: `kamra.api.occupancy_on_books`.
 Classification: **Read**.
 
+### `cancellation_risk(days, reservation)`
+
+How likely each confirmed booking is to be cancelled or not show up
+(score 0 to 100), most likely first, with the reason: what happened to
+this property's own past bookings at the same point before arrival, by
+lead time, channel, deposit, guest history and stay length. `calibrated`
+false means too little history and no score: say so, never guess one.
+Read-only.
+
+Endpoint: `kamra.revenue_advice.cancellation_risk`.
+Classification: **Read**.
+
+### `overbooking_level(days, walk_risk)`
+
+How many rooms over capacity each room type can safely sell on each
+coming night (`safe_over`), from the property's own cancellation and
+no-show history, never above its overbooking allowance. `likely_lost` is
+the number before that cap. Advice only: it changes no allowance and no
+availability. Read-only.
+
+Endpoint: `kamra.revenue_advice.overbooking_level`.
+Classification: **Read**.
+
 ## Briefings
 
 ### `owner_briefing(date)`
@@ -1548,6 +1571,17 @@ the group's dates against the held inventory.
 Endpoint: `kamra.api.pickup_group_room`.
 Classification: **Write**.
 Mutating - logged to the activity ledger.
+
+### `group_pickup_forecast(group_booking)`
+
+How much of each confirmed group's block will be picked up by its
+cutoff, from how the property's past groups filled over the same days,
+and how many rooms can go back to sale before then (`release_rooms`).
+For what is picked up now, room by room, use group_pickup_status.
+Releases nothing. Read-only.
+
+Endpoint: `kamra.revenue_advice.group_pickup_forecast`.
+Classification: **Read**.
 
 ## Banquets
 

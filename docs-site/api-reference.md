@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **728 endpoints**, generated from the source
+the UI and the AI use. **731 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -8644,6 +8644,67 @@ still waiting for a certificate, oldest first, with totals per tax.
 | `property` | yes |  |
 | `status` | no | `'Awaiting Certificate'` |
 | `account` | no | `None` |
+
+
+## Advice (cancellation risk, overbooking, group pickup)
+
+> Read-only. Learns from the property's own history and says when there is too little of it.
+
+### `kamra.revenue_advice.cancellation_risk`
+
+**GET/POST** · permission: `Reservation: view_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Kamra Agent`
+
+How likely each confirmed booking is to be cancelled or not show up,
+most likely first: arrivals of the next `days` days (up to 60), or one
+`reservation`. The score (0 to 100) comes from what happened to the
+property's bookings of the last year that stood at the same point before
+arrival, by lead time, channel, deposit, guest history and stay length.
+`calibrated` is false, and the score empty, below 50 such bookings.
+Read-only.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `days` | no | `14` |
+| `reservation` | no | `None` |
+
+### `kamra.revenue_advice.overbooking_level`
+
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+
+How many rooms over capacity each room type can safely sell, for each of
+the next `days` nights (up to 60). `safe_over` is the number of bookings on
+the books that history says will drop out in all but `walk_risk` percent of
+cases (1 to 20), never above the property's overbooking allowance;
+`likely_lost` is the same number before that cap. A short history makes both
+lower: each chance is first cut by one standard error of the property's rate.
+Guests in house, holds, and rooms booked together (a group, an itinerary,
+one guest with several rooms) count as certain to come.
+Advice only: it changes no allowance and no availability. Read-only.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `days` | no | `14` |
+| `walk_risk` | no | `5` |
+
+### `kamra.revenue_advice.group_pickup_forecast`
+
+**GET/POST** · permission: `Property: view_performance` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Kamra Agent`
+
+How much of each confirmed group's block will be picked up by its cutoff,
+and how many rooms can go back to sale before then. For every block still
+held (or one `group_booking`): room nights blocked and picked up, the number
+expected at the cutoff, and `release_rooms`, open on every night of the
+block and not expected to fill. Learns from the property's confirmed groups
+of the last two years, as they stood the same number of days before their
+cutoff; `calibrated` is false, with no forecast, below 5 of them. Releases
+nothing. Read-only.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `group_booking` | no | `None` |
 
 
 ## Accounts payable (vendors, supplier bills, approval, payments)

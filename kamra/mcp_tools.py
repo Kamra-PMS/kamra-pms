@@ -2988,6 +2988,46 @@ TOOLS: tuple[ToolSpec, ...] = (
 		group="Channels",
 	),
 	_t(
+		"cancellation_risk",
+		"revenue_advice.cancellation_risk",
+		"""How likely each confirmed booking is to be cancelled or not show up
+		(score 0 to 100), most likely first, with the reason: what happened to
+		this property's own past bookings at the same point before arrival, by
+		lead time, channel, deposit, guest history and stay length. `calibrated`
+		false means too little history and no score: say so, never guess one.
+		Read-only.""",
+		{"days": _p("integer", description="Arrivals of the next N days (default 14, max 60)."),
+		 "reservation": _p("string", description="Optional: score this booking only.")},
+		property=True,
+		group="Revenue",
+	),
+	_t(
+		"overbooking_level",
+		"revenue_advice.overbooking_level",
+		"""How many rooms over capacity each room type can safely sell on each
+		coming night (`safe_over`), from the property's own cancellation and
+		no-show history, never above its overbooking allowance. `likely_lost` is
+		the number before that cap. Advice only: it changes no allowance and no
+		availability. Read-only.""",
+		{"days": _p("integer", description="Nights from today (default 14, max 60)."),
+		 "walk_risk": _p("number", description="The chance, in percent, of a guest "
+		                 "without a room that the hotel accepts (1 to 20, default 5).")},
+		property=True,
+		group="Revenue",
+	),
+	_t(
+		"group_pickup_forecast",
+		"revenue_advice.group_pickup_forecast",
+		"""How much of each confirmed group's block will be picked up by its
+		cutoff, from how the property's past groups filled over the same days,
+		and how many rooms can go back to sale before then (`release_rooms`).
+		For what is picked up now, room by room, use group_pickup_status.
+		Releases nothing. Read-only.""",
+		{"group_booking": _p("string", description="Optional: this group only.")},
+		property=True,
+		group="Groups",
+	),
+	_t(
 		"agent_recommendations",
 		"agents_api.decisions",
 		"""What Kamra's built-in engines recommend (room allocation, demand

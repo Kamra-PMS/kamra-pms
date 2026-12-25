@@ -13866,6 +13866,48 @@ def t_tax_exempt_stay():
 		frappe.clear_document_cache("Property", "EVAL Tax Exempt Hotel")
 
 
+@check("advice: risk, overbooking level and group forecast read history and write nothing (#557)")
+def t_revenue_advice():
+	from frappe.utils import add_days, getdate
+
+	from kamra import revenue_advice as advice
+	from kamra.business_date import get_business_date
+
+	today = getdate(get_business_date(P))
+	soon = str(add_days(today, 5))
+	res = _res(_guest("Eval Advice", "+91 70000 05571"), soon, str(add_days(today, 6)))
+
+	def past(i, lost):
+		# as an earlier year left it: straight to the table, no booking rules
+		arrival = add_days(today, -10 - i)
+		doc = frappe.get_doc({
+			"doctype": "Reservation", "property": P, "room_type": RT, "source": "Website",
+			"guest": f"EVAL-ADV-{i}-{lost}", "check_in_date": arrival,
+			"check_out_date": add_days(arrival, 1), "status": "Cancelled" if lost else "Checked Out",
+			"cancelled_on": add_days(arrival, -2) if lost else None})
+		doc.name = f"EVAL-ADV-{i}-{lost}"
+		doc.creation = add_days(arrival, -20)
+		doc.db_insert()
+
+	before = frappe.db.count("Reservation", {"property": P})
+	try:
+		for i in range(40):
+			past(i, 0)
+			past(i, 1)
+		row = advice.cancellation_risk(P, reservation=res.name)["bookings"][0]
+		assert row["calibrated"] and row["bookings"] >= 80 and row["score"] > 20, row
+		assert "past bookings were lost" in row["reason"], row
+		night = next(n for n in advice.overbooking_level(P, days=6)["nights"]
+		             if (n["date"], n["room_type"]) == (soon, RT))
+		assert night["on_books"] >= 1 and night["safe_over"] <= night["allowance"], night
+	finally:
+		frappe.db.delete("Reservation", {"name": ("like", "EVAL-ADV-%")})
+		assert frappe.db.count("Reservation", {"property": P}) == before
+		frappe.delete_doc("Reservation", res.name, force=1, ignore_permissions=True)
+	for block in advice.group_pickup_forecast(P)["blocks"]:
+		assert block["reason"] and (block["calibrated"] or not block["release_rooms"]), block
+
+
 @check("night audit: seeded anomalies are flagged with a reason and rows, and wait for history (#558)")
 def t_audit_anomalies():
 	from unittest.mock import patch
@@ -15112,7 +15154,7 @@ def execute():
 		           t_night_prices_refused, t_folio_no_close_in_house,
 		           t_extra_guest_tax_inside, t_rates_include_levy, t_bill_levy_total,
 		           t_charged_night_levy, t_levy_exempt_billed, t_tax_exempt_stay, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,
-		           t_audit_anomalies, t_early_arrival_check_in,
+		           t_audit_anomalies, t_revenue_advice, t_early_arrival_check_in,
 		           t_ota_contact_never_drops_booking, t_card_network, t_card_network_agent_paths,
 		           t_menu_modifiers, t_kitchen_stock_pick_and_level, t_banquet_issue_indent,
 		           t_banquet_indent_outlet_shelf, t_kitchen_stock_foreign_outlet,

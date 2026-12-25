@@ -225,11 +225,11 @@ without F&B never sees POS tools; Front Desk still cannot change rates.
 | Ops | Create, list, and advance service tickets |
 | F&B | Outlets, menu, table map, open / create / fire / pay checks, kitchen queue |
 | Laundry | Board, rates, collect, status, deliver |
-| Revenue | Rate changes inside the owner's floor / ceiling |
+| Revenue | Rate changes inside the owner's floor / ceiling, which bookings may fall through, how far a night can be overbooked |
 | Briefings | Owner briefing, hotel-position briefing - never change the figures |
 | Reports | Manager flash, shift report, voids, SLA, F&B dashboard, wastage, banquet registers, department packs, custom reports (build, run, email). Each follows the user's roles, the same as its screen; see [Who sees which report](/reports#who-sees-which-report) |
 | Night audit | Idempotent end-of-day posting and no-shows |
-| Groups | Draft a block, pickup status, name a guest into the block, group billing |
+| Groups | Draft a block, pickup status and forecast, name a guest into the block, group billing |
 | Banquets | Availability, catalogue, enquiry → quote → event order → close-out |
 | Onboarding | `setup_property`, `import_bookings` - only if the user's role allows |
 

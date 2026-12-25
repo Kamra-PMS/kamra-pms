@@ -585,6 +585,32 @@ this year, for the same dates one year back, and the change in percent.
 - Last year's figures come from posted folio charges, the same numbers as
   the Manager's flash. **n/a** means nothing was sold last year.
 
+## See which bookings may fall through
+
+Kamra can tell you which bookings are likely to be cancelled, how far a night
+can be overbooked and how much of a group's block will fill. It learns only
+from your own past bookings and gives a reason with every number. There is no
+screen for it yet: ask a [connected AI assistant](/ai-and-mcp), or use the API.
+
+| Ask | What you get |
+| --- | --- |
+| **Which bookings may fall through?** | Every confirmed booking arriving in the next 14 days (up to 60) with a score from 0 to 100, the likeliest first. The score looks at how far ahead it was booked, the channel, whether a deposit was paid, the guest's earlier bookings and the number of nights. |
+| **How far can we overbook?** | For each room type and night, the rooms over capacity that are safe: the bookings that should drop out in all but 5% of cases. It never goes above the **Overbooking allowance** in **Settings → Revenue**, so at 0% it is always 0; the number before that limit is shown next to it. |
+| **Will the group fill its block?** | For each block still held, the room nights expected by the cutoff date, and how many rooms can go back to sale before then. |
+
+- A booking is compared with past bookings **at the same point before
+  arrival**. One that arrives in 5 days is held against bookings that were
+  still standing 5 days before their arrival.
+- Kamra says when it has **too little history**: below 50 past bookings at
+  that point, or 5 past groups, you get no score and no forecast.
+- With a **short history** the overbooking number is more careful: the less
+  Kamra has to go by, the lower it is.
+- Guests in house, holds and rooms booked together (a group, an itinerary, one
+  guest with several rooms) count as certain to come when Kamra works out
+  how far to overbook. Rooms booked together fall through together.
+- It is advice. Kamra changes no allowance, releases no room and cancels
+  nothing.
+
 ## Settings
 
 | Setting | Where | Default | What it does |
@@ -649,5 +675,7 @@ the `Rate Restriction` doctype, checked by `pricing.stay_restriction_error`
 inside `quote` and on a reservation save, and sent with ARI by
 `channel_ari.restriction_cells`. Rate changes go through
 `kamra.api.set_room_rate`, which checks guardrails and hurdles. AI agents
-use the `quote`, `booking_options` and `set_room_rate` tools - see
+use the `quote`, `booking_options` and `set_room_rate` tools. The advice on
+cancellations, overbooking and groups is in `kamra/revenue_advice.py`: the
+`cancellation_risk`, `overbooking_level` and `group_pickup_forecast` tools. See
 [MCP tools](/mcp-tools) and the [API reference](/api-reference).

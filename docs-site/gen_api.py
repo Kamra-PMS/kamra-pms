@@ -93,6 +93,8 @@ MODULES = [
      "Only guests who agreed to marketing; one message per guest, kind and stay. Approving a draft sends it."),
     ("receivables", "Accounts receivable (account setup, invoices on an account, transfers)",
      "Bills land on the city ledger above; credit control runs on every new invoice."),
+    ("revenue_advice", "Advice (cancellation risk, overbooking, group pickup)",
+     "Read-only. Learns from the property's own history and says when there is too little of it."),
     ("payables", "Accounts payable (vendors, supplier bills, approval, payments)",
      "Finance and Hotel Admin enter vendors and bills; only Hotel Admin approves and pays."),
     ("erpnext_bridge", "ERPNext bridge (daily journal, supplier bills, HR employee link)",

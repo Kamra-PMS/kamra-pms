@@ -20823,6 +20823,122 @@
    ]
   },
   {
+   "name": "Advice (cancellation risk, overbooking, group pickup)",
+   "item": [
+    {
+     "name": "cancellation_risk",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.revenue_advice.cancellation_risk",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.revenue_advice.cancellation_risk"
+       ]
+      },
+      "description": "How likely each confirmed booking is to be cancelled or not show up,\nmost likely first: arrivals of the next `days` days (up to 60), or one\n`reservation`. The score (0 to 100) comes from what happened to the\nproperty's bookings of the last year that stood at the same point before\narrival, by lead time, channel, deposit, guest history and stay length.\n`calibrated` is false, and the score empty, below 50 such bookings.\nRead-only.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"days\": 14,\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "overbooking_level",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.revenue_advice.overbooking_level",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.revenue_advice.overbooking_level"
+       ]
+      },
+      "description": "How many rooms over capacity each room type can safely sell, for each of\nthe next `days` nights (up to 60). `safe_over` is the number of bookings on\nthe books that history says will drop out in all but `walk_risk` percent of\ncases (1 to 20), never above the property's overbooking allowance;\n`likely_lost` is the same number before that cap. A short history makes both\nlower: each chance is first cut by one standard error of the property's rate.\nGuests in house, holds, and rooms booked together (a group, an itinerary,\none guest with several rooms) count as certain to come.\nAdvice only: it changes no allowance and no availability. Read-only.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"days\": 14,\n  \"walk_risk\": 5\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "group_pickup_forecast",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.revenue_advice.group_pickup_forecast",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.revenue_advice.group_pickup_forecast"
+       ]
+      },
+      "description": "How much of each confirmed group's block will be picked up by its cutoff,\nand how many rooms can go back to sale before then. For every block still\nheld (or one `group_booking`): room nights blocked and picked up, the number\nexpected at the cutoff, and `release_rooms`, open on every night of the\nblock and not expected to fill. Learns from the property's confirmed groups\nof the last two years, as they stood the same number of days before their\ncutoff; `calibrated` is false, with no forecast, below 5 of them. Releases\nnothing. Read-only.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "Accounts payable (vendors, supplier bills, approval, payments)",
    "item": [
     {
