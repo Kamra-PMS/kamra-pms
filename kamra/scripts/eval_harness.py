@@ -15091,6 +15091,42 @@ def t_password_login_off():
 		frappe.clear_cache(doctype="System Settings")
 
 
+@check("sign-in groups decide: they give only the table's roles and properties, and no match gives nothing")
+def t_sign_in_groups():
+	from kamra import sso, sso_groups
+
+	email = "groups.eval@example.com"
+	frappe.get_doc({"doctype": "User", "email": email, "first_name": "Groups", "send_welcome_email": 0,
+	                "roles": [{"role": "Housekeeping"}]}).insert(ignore_permissions=True)
+	key = {
+		"doctype": "Social Login Key", "social_login_provider": "Custom", "provider_name": "Eval Groups",
+		"client_id": "c", "client_secret": "s", "base_url": "https://idp.test", "custom_base_url": 1,
+		"authorize_url": "/authorize", "access_token_url": "/token", "api_endpoint": "/userinfo",
+		"redirect_url": "/api/method/frappe.integrations.oauth2_logins.custom/eval_groups",
+		"kamra_map_groups": 1, "kamra_groups_claim": "groups"}
+	row = {"group": "Desk", "role": "Front Desk", "property": P}
+	for bad in ({**row, "property": None}, {**row, "role": "System Manager"}):
+		try:
+			frappe.get_doc({**key, "kamra_group_access": [bad]}).insert(ignore_permissions=True)
+			raise AssertionError(f"saved a table that leaves the door open: {bad}")
+		except frappe.ValidationError:
+			frappe.clear_messages()
+	name = frappe.get_doc({**key, "kamra_group_access": [row]}).insert(ignore_permissions=True).name
+
+	def holds():
+		return ({r.role for r in frappe.get_doc("User", email).roles},
+		        frappe.get_all("User Permission", filters={"user": email, "allow": "Property"}, pluck="for_value"))
+
+	for claims in ({"groups": ["Choir"]}, {}):
+		try:
+			sso_groups.apply(user=email, provider=name, claims=claims)
+			raise AssertionError(f"let in with {claims}")
+		except sso.Refused:
+			assert holds() == ({"Housekeeping"}, []), holds()
+	sso_groups.apply(user=email, provider=name, claims={"groups": ["Desk", "System Manager"]})
+	assert holds() == ({"Front Desk"}, [P]), holds()
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -15168,7 +15204,7 @@ def execute():
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
-		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off):
+		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_sign_in_groups):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

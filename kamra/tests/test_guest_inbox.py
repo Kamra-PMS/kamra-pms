@@ -171,6 +171,16 @@ class GuestInboxTestCase(IntegrationTestCase):
 		row = [s for s in gi.inbox_support(self.property) if s["connection"] == self.conn.name][0]
 		self.assertTrue(row["reviews"] and row["messages"])
 		self.assertIn("Messages & Reviews", row["error"])
+		self.assertFalse(frappe.get_all("Error Log", filters={"method": f"OTA inbox pull failed: {self.conn.name}"}))
+		with patch("frappe.enqueue") as enqueue:
+			gi.pull_all_inbox()  # tried again tomorrow, not every 15 minutes
+		self.assertNotIn(self.conn.name, [c.kwargs.get("connection") for c in enqueue.call_args_list])
+		frappe.cache.delete_value(gi._no_app_key(self.conn.name))
+
+	def test_a_time_without_an_offset_is_utc(self):
+		with patch("frappe.utils.get_system_timezone", return_value="Asia/Kolkata"):
+			self.assertEqual(str(gi._when("2021-07-28T04:25:15.000000")), "2021-07-28 09:55:15")
+			self.assertEqual(str(gi._when("2021-07-28T04:25:15Z")), "2021-07-28 09:55:15")
 
 	def test_staah_and_aiosell_say_not_supported(self):
 		self.assertFalse(gi._supports("STAAH", "reviews"))

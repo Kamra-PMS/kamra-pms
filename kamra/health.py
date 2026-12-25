@@ -222,8 +222,22 @@ def _timezone_check() -> dict:
 	)
 
 
+def _managed_updates() -> bool:
+	"""The host installs updates (site config `kamra_managed_updates`): a hotel on managed
+	hosting cannot run them, so it is not asked to."""
+	return bool(cint(frappe.conf.get("kamra_managed_updates")))
+
+
 def _version_check(latest: dict) -> dict:
 	installed = KAMRA_VERSION
+	if _managed_updates():
+		return _check(
+			"version",
+			"Version",
+			"passed",
+			f"Installed {installed}. Your host installs updates for you.",
+			link=GITHUB_RELEASES,
+		)
 	tag = latest.get("tag")
 	url = latest.get("url") or GITHUB_RELEASES
 	if not latest.get("ok") or not tag:
@@ -356,6 +370,9 @@ def update_nag():
 	# Shared playground installs are not upgradable by the visitor.
 	if frappe.db.get_default("kamra_demo_mode") == "1":
 		return {"available": False, "reason": "demo"}
+
+	if _managed_updates():
+		return {"available": False, "reason": "managed"}
 
 	latest = _fetch_github_latest()
 	if not _is_behind(latest):
@@ -499,6 +516,7 @@ def system_health(refresh: int = 0):
 			"site": frappe.local.site,
 		},
 		"latest": latest,
+		"managed_updates": _managed_updates(),
 		"upgrade": _upgrade_payload(),
 		"checks": checks,
 	}

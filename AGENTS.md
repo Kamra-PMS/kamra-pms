@@ -18,14 +18,14 @@ Do not add a second writer: no raw SQL updates that skip the API, no client-trus
 | `kamra/mcp_tools.py`, `mcp_http.py`, `mcp_oauth.py` | MCP tool registry and the `/mcp` endpoint |
 | `kamra/assistant.py` | In-app assistant (bring your own OpenAI-compatible key) |
 | `kamra/public_api.py` | Guest endpoints (`allow_guest`): booking page, online check-in, enquiries |
-| `kamra/authz.py` | `@require_roles`, cashier PIN |
+| `kamra/authz.py` | `@require_perm`, `act_as`, cashier PIN |
 | `kamra/localization/` | Country packs: tax, invoice wording, locale |
 | `frontend/src/` | React SPA, served at `/kamra` |
 | `docs-site/` | VitePress docs published at https://kamrapms.com/docs/ |
 
 ## Adding a staff action
 
-1. Whitelist a function in the right module. Put `@require_roles(...)` below `@frappe.whitelist()`.
+1. Whitelist a function in the right module. Put `@require_perm("<DocType>", "<permission>")` below `@frappe.whitelist()`. `require_roles` is legacy: `test_rbac` fails any new use, because a hotel cannot change a fixed role list in Settings.
 2. Money and rooms go through existing helpers (`get_quote`, `post_stay_charge`, the folio ledger, the overlap guard). Never trust a price from the browser.
 3. The frontend calls that function (`frontend/src/lib/api.ts`). Don't fetch doctypes directly in a way that skips Kamra's role checks.
 4. If an agent should be able to do it, add a `ToolSpec` in `kamra/mcp_tools.py`: set `group`, mark writes `mutating=True`, and inject `property` from the grant instead of asking the model.
@@ -37,7 +37,9 @@ Public (`allow_guest`) endpoints must be rate-limited.
 
 - Python touching pricing, folios, availability or roles: run the eval harness in `bench --site <site> console`:
   `from kamra.scripts.eval_harness import execute; execute()`
-- Frontend: `cd frontend && npm run build` must pass (typecheck and build). Commit the build output in `kamra/public/frontend` when shipping UI.
+- Frontend: `cd frontend && npm run build` must pass (typecheck and build). Send source only: do not commit `kamra/public/frontend`. The release rebuilds it, and CI refuses a pull request that changes it.
+- Backend fix: add a check to `kamra/scripts/eval_harness.py` that fails without the fix (see CONTRIBUTING.md), and add a new test module to the list in `.github/workflows/ci.yml`.
+- To run code as another user, use `kamra.authz.act_as(user)`, not a bare `frappe.set_user()`.
 - CI runs Semgrep rules on every PR. Fix findings rather than adding `nosemgrep`, unless the reason is written on the same line.
 
 ## Pull requests

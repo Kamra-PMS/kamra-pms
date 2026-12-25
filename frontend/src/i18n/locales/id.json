@@ -8328,5 +8328,7 @@
   "Other ways to sign in": "Cara masuk lainnya",
   "Two-step verification is done by your provider, not by Kamra.": "Verifikasi dua langkah dilakukan oleh penyedia Anda, bukan oleh Kamra.",
   "This device rings for new orders.": "Perangkat ini berbunyi saat ada pesanan baru.",
-  "Get a ring on this device when a new order comes in.": "Buat perangkat ini berbunyi saat ada pesanan baru."
+  "Get a ring on this device when a new order comes in.": "Buat perangkat ini berbunyi saat ada pesanan baru.",
+  "Check the status of this Kamra site.": "Periksa status situs Kamra ini.",
+  "Your host installs Kamra updates for you. There is nothing to do here.": "Penyedia hosting Anda memasang pembaruan Kamra untuk Anda. Tidak ada yang perlu dilakukan di sini."
 }

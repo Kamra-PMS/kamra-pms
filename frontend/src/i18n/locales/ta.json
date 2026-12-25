@@ -8032,5 +8032,7 @@
   "Password sign-in is turned off on this site.": "இந்தத் தளத்தில் கடவுச்சொல் உள்நுழைவு முடக்கப்பட்டுள்ளது.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "கடவுச்சொல் உள்நுழைவு முடக்கப்பட்டுள்ளது, வேறு உள்நுழைவு வழி அமைக்கப்படவில்லை. உங்கள் நிர்வாகியிடம் கேளுங்கள்.",
   "Other ways to sign in": "உள்நுழைய பிற வழிகள்",
-  "Two-step verification is done by your provider, not by Kamra.": "இரண்டு-படி சரிபார்ப்பை உங்கள் வழங்குநர் செய்கிறார், Kamra அல்ல."
+  "Two-step verification is done by your provider, not by Kamra.": "இரண்டு-படி சரிபார்ப்பை உங்கள் வழங்குநர் செய்கிறார், Kamra அல்ல.",
+  "Check the status of this Kamra site.": "இந்த Kamra தளத்தின் நிலையைச் சரிபார்க்கவும்.",
+  "Your host installs Kamra updates for you. There is nothing to do here.": "உங்கள் ஹோஸ்ட் உங்களுக்காக Kamra புதுப்பிப்புகளை நிறுவுகிறது. இங்கு நீங்கள் எதுவும் செய்ய வேண்டியதில்லை."
 }
