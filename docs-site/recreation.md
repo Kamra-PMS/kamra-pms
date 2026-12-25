@@ -168,10 +168,14 @@ The fee goes in the till with a receipt.
   the AI assistant can't give one.
 - **Family plan:** when the plan covers 2 or more people, tick the
   family members (customers you have added). They share one membership
-  and its dates, and **each person has the plan's visits**: on a 20
-  visit family plan for 3 people, each of them has 20 visits. Once one
-  of them has used theirs, they pay for the next visit while the others
-  still come in on the membership.
+  and its dates. The plan's **The visit limit is for** says how visits
+  count. **Each person** (the default for a new plan): on a 20 visit
+  family plan for 3 people, each of them has 20 visits, and once one of
+  them has used theirs they pay for the next visit while the others
+  still come in on the membership. **The whole family, shared**: the
+  family has 20 visits between them. Family plans made before this
+  option existed were set to the whole family, so memberships already
+  sold count as they did.
 - **Bill to a company** (Hotel Admin): pick a company that is allowed
   credit. The desk takes no money. The membership goes on the company's
   account like a restaurant bill sent to a company: a bill with the

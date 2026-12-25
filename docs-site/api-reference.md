@@ -5957,6 +5957,7 @@ only. Leave it and `facility` blank for every facility.
 | `name` | no | `None` |
 | `facilities` | no | `None` |
 | `members_allowed` | no | `0` |
+| `visit_limit_per` | no | `'Each person'` |
 
 ### `kamra.recreation.register_customer`
 

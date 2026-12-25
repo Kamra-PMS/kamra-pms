@@ -187,11 +187,17 @@
 . The secret is shown once - copy it now.,. The secret is shown once - copy it now.,. يظهر السر مرة واحدة فقط: انسخه الآن.,. El secreto se muestra una sola vez: cópielo ahora.,. O segredo é mostrado uma vez - copie-o agora.,。密文仅显示一次 - 请立即复制。,screens/Developers.tsx,,translated
 . There is no separate “create till” form - opening a session starts the shift.,. There is no separate “create till” form - opening a session starts the shift.,". لا يوجد نموذج منفصل لـ ""إنشاء صندوق"": فتح جلسة يبدأ الوردية.",. Al abrir una sesión se inicia el turno; no es necesario crear la caja por separado.,. Não existe um formulário separado de “criar caixa” - abrir uma sessão inicia o turno.,。无需单独「创建钱箱」- 开启班次即开始。,screens/CashierSessions.tsx,,translated
 Discount (optional),Discount (optional),,,,,screens/Recreation.tsx,,needs_translation
+Each person,Each person,,,,,screens/Recreation.tsx,,needs_translation
 Last room of the group in house: the group bill is settled with this check-out.,Last room of the group in house: the group bill is settled with this check-out.,,,,,components/CheckOutDialog.tsx,,needs_translation
 Group bill still to pay,Group bill still to pay,,,,,components/CheckOutDialog.tsx,,needs_translation
 "Collect the group bill, or write the reason to let the group leave.","Collect the group bill, or write the reason to let the group leave.",,,,,components/CheckOutDialog.tsx,,needs_translation
 "Collect it below, or ask a Hotel Admin to let the group leave without paying.","Collect it below, or ask a Hotel Admin to let the group leave without paying.",,,,,components/CheckOutDialog.tsx,,needs_translation
+People covered (2 or more: a family plan),People covered (2 or more: a family plan),,,,,screens/Recreation.tsx,,needs_translation
 Reason for the discount,Reason for the discount,,,,,screens/Recreation.tsx,,needs_translation
+The visit limit is for,The visit limit is for,,,,,screens/Recreation.tsx,,needs_translation
+"The whole family, shared","The whole family, shared",,,,,screens/Recreation.tsx,,needs_translation
+visits for each person,visits for each person,,,,,screens/Recreation.tsx,,needs_translation
+visits shared by the family,visits shared by the family,,,,,screens/Recreation.tsx,,needs_translation
 "{guest} is the last room of {group} in house, so the group bill is settled with this check-out. {amount} is still to pay.","{guest} is the last room of {group} in house, so the group bill is settled with this check-out. {amount} is still to pay.",,,,,components/CheckOutDialog.tsx,guest group amount,needs_translation
 {amount} stays open on the group bill: you are letting {group} leave without paying it. This is logged with your name.,{amount} stays open on the group bill: you are letting {group} leave without paying it. This is logged with your name.,,,,,components/CheckOutDialog.tsx,amount group,needs_translation
 Menu prices include tax,Menu prices include tax,أسعار القائمة شاملة الضريبة,Los precios del menú incluyen impuestos,Os preços do menu incluem impostos,菜单价格含税,screens/configs.ts,,translated

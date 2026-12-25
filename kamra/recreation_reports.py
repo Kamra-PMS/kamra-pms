@@ -384,7 +384,7 @@ def _expiring(ctx) -> dict:
 	plans = plans_info(m.plan for m in rows)
 	out = []
 	for m in rows:
-		limit, opens = plans.get(m.plan, (0, []))
+		limit, opens, _each = plans.get(m.plan, (0, [], False))
 		if ctx.facility and opens and ctx.facility not in opens:
 			continue
 		out.append({"ends_on": str(m.ends_on), "customer": m.customer, "who": m.customer_name,

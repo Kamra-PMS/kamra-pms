@@ -7467,5 +7467,11 @@
   "Sign in with {name}": "ເຂົ້າລະບົບດ້ວຍ {name}",
   "Two-step verification is done by your provider, not by Kamra.": "ການຢືນຢັນສອງຂັ້ນຕອນແມ່ນເຮັດໂດຍຜູ້ໃຫ້ບໍລິການຂອງທ່ານ, ບໍ່ແມ່ນໂດຍ Kamra.",
   "Discount (optional)": "ສ່ວນຫຼຸດ (ບໍ່ບັງຄັບ)",
-  "Reason for the discount": "ເຫດຜົນຂອງສ່ວນຫຼຸດ"
+  "Reason for the discount": "ເຫດຜົນຂອງສ່ວນຫຼຸດ",
+  "visits shared by the family": "ຈຳນວນເທື່ອໃຊ້ຮ່ວມກັນທັງຄອບຄົວ",
+  "visits for each person": "ຈຳນວນເທື່ອສຳລັບແຕ່ລະຄົນ",
+  "People covered (2 or more: a family plan)": "ຈຳນວນຄົນທີ່ຄຸ້ມຄອງ (2 ຄົນຂຶ້ນໄປ: ແຜນຄອບຄົວ)",
+  "The visit limit is for": "ຈຳກັດຈຳນວນເທື່ອສຳລັບ",
+  "Each person": "ແຕ່ລະຄົນ",
+  "The whole family, shared": "ທັງຄອບຄົວ, ໃຊ້ຮ່ວມກັນ"
 }

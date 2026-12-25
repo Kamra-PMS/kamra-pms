@@ -43,6 +43,7 @@ interface Visit {
 interface Plan {
   name: string; plan_name: string; period: string; price: number; visit_limit: number; facilities: string[]
   members_allowed?: number
+  visit_limit_per?: string
 }
 interface Customer { name: string; full_name: string; phone: string | null }
 interface Desk {
@@ -982,6 +983,7 @@ function Plans({ property, plans, facilities, admin, reload, onError }: {
   const [price, setPrice] = useState("0")
   const [visits, setVisits] = useState("0")
   const [people, setPeople] = useState("1")
+  const [limitPer, setLimitPer] = useState("Each person")
   const [opens, setOpens] = useState<string[]>([])
   const { busy, run } = useRun(onError, undefined, reload)
   const facName = (n: string) => facilities.find((f) => f.name === n)?.facility_name ?? n
@@ -995,7 +997,12 @@ function Plans({ property, plans, facilities, admin, reload, onError }: {
               {t(p.period)} · {fmtMoney(p.price)} · {p.visit_limit ? t("{n} visits", { n: p.visit_limit }) : t("Unlimited visits")}
             </div>
             <div className="text-zinc-500">{p.facilities.length ? p.facilities.map(facName).join(", ") : t("Every facility")}</div>
-            {(p.members_allowed ?? 0) > 1 && <div className="text-zinc-500">{t("Family: covers {n} people", { n: p.members_allowed ?? 0 })}</div>}
+            {(p.members_allowed ?? 0) > 1 && (
+              <div className="text-zinc-500">
+                {t("Family: covers {n} people", { n: p.members_allowed ?? 0 })}
+                {p.visit_limit ? " · " + (p.visit_limit_per === "Whole family" ? t("visits shared by the family") : t("visits for each person")) : ""}
+              </div>
+            )}
           </li>
         ))}
         {!plans.length && <li className="text-sm text-zinc-400">{t("No plans yet.")}</li>}
@@ -1014,9 +1021,17 @@ function Plans({ property, plans, facilities, admin, reload, onError }: {
             <label className="text-xs text-zinc-500">{t("Visits (10, 20, 30 ... or 0 for unlimited)")}
               <input className={inputCls} inputMode="numeric" value={visits} onChange={(e) => setVisits(e.target.value)} />
             </label>
-            <label className="text-xs text-zinc-500">{t("People covered (2 or more: a family plan, visits shared)")}
+            <label className="text-xs text-zinc-500">{t("People covered (2 or more: a family plan)")}
               <input className={inputCls} inputMode="numeric" value={people} onChange={(e) => setPeople(e.target.value)} />
             </label>
+            {Number(people) > 1 && (
+              <label className="text-xs text-zinc-500">{t("The visit limit is for")}
+                <select className={inputCls} value={limitPer} onChange={(e) => setLimitPer(e.target.value)}>
+                  <option value="Each person">{t("Each person")}</option>
+                  <option value="Whole family">{t("The whole family, shared")}</option>
+                </select>
+              </label>
+            )}
           </div>
           <fieldset className="flex flex-wrap gap-3 text-sm">
             <legend className="mb-1 text-zinc-500">{t("Opens (none ticked: every facility)")}</legend>
@@ -1033,7 +1048,7 @@ function Plans({ property, plans, facilities, admin, reload, onError }: {
               await call("kamra.recreation.save_plan", {
                 property, plan_name: name, period, price: Number(price) || 0,
                 visit_limit: Number(visits) || 0, facilities: JSON.stringify(opens),
-                members_allowed: Number(people) || 0,
+                members_allowed: Number(people) || 0, visit_limit_per: limitPer,
               })
               setName("")
               setOpens([])

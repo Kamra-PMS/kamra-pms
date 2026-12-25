@@ -195,6 +195,33 @@ class RecreationSpaMembersTest(RecreationBase):
 		with self.assertRaisesRegex(frappe.ValidationError, "already holds"):
 			recreation.transfer_membership(sold["name"], new)
 
+	def test_a_whole_family_plan_shares_one_visit_count(self):
+		plan = recreation.save_plan(PROP_A, "UT Shared", "Month", 3000, visit_limit=2,
+		                            members_allowed=2, visit_limit_per="Whole family")["name"]
+		mum, kid = self.customer("UT Shared Mum"), self.customer("UT Shared Kid")
+		recreation.sell_membership(mum, plan, starts_on=TODAY, members=[kid])
+		for who in (kid, mum):
+			visit = recreation.check_in(self.gym.name, customer=who)
+			self.assertEqual(visit["payment_mode"], "Membership")
+			recreation.check_out(visit["name"])
+		# two visits between them: the third pays, whoever comes
+		self.assertEqual(recreation.check_in(self.gym.name, customer=kid)["payment_mode"], "Cash")
+		self.assertEqual(recreation.membership_ledger(mum)["memberships"][0]["visits_left"], 0)
+
+	def test_the_patch_keeps_family_plans_already_sold_shared(self):
+		from kamra.patches.v49 import family_plans_keep_shared_visits as patch_mod
+		family = recreation.save_plan(PROP_A, "UT Old Family", "Month", 3000, visit_limit=5,
+		                              members_allowed=3)["name"]
+		solo = recreation.save_plan(PROP_A, "UT Old Solo", "Month", 1000, visit_limit=5)["name"]
+		frappe.db.set_default(patch_mod.DONE, "")
+		patch_mod.execute()
+		self.assertEqual(frappe.db.get_value("Recreation Plan", family, "visit_limit_per"), "Whole family")
+		self.assertEqual(frappe.db.get_value("Recreation Plan", solo, "visit_limit_per"), "Each person")
+		# a second run leaves a plan a manager has since switched alone
+		frappe.db.set_value("Recreation Plan", family, "visit_limit_per", "Each person")
+		patch_mod.execute()
+		self.assertEqual(frappe.db.get_value("Recreation Plan", family, "visit_limit_per"), "Each person")
+
 	def test_a_discount_typed_at_the_desk_needs_the_right_and_a_reason(self):
 		from kamra.authz import act_as
 		plan = recreation.save_plan(PROP_A, "UT Typed", "Month", 1000)["name"]
