@@ -114,6 +114,8 @@ def pos_post_room_charge(property: str, ticket_id: str, amount: float,
 	and/or reservation. The billing rules choose the folio; anything with
 	alcohol (is_alcohol=1) always goes to the guest's own folio, never the
 	company's. Tax is the hotel's rule for the charge type, not the POS's."""
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(property)
 	ticket_id = (ticket_id or "").strip()
 	if not ticket_id or len(ticket_id) > 140:
 		frappe.throw(_("ticket_id is required (the POS check number, up to 140 characters)."))
@@ -132,7 +134,7 @@ def pos_post_room_charge(property: str, ticket_id: str, amount: float,
 	key = _charge_name(property, ticket_id)
 	if frappe.db.exists(CHARGE, key):
 		rec = frappe.get_doc(CHARGE, key)
-		same = (abs(flt(rec.amount) - amount) < 0.005
+		same = (abs(flt(rec.amount) - amount) < cent_tol(0.005, digits)
 		        and (not reservation or reservation == rec.reservation))
 		if not same:
 			frappe.throw(_("POS ticket {0} was already posted with a different "

@@ -713,6 +713,8 @@ def revenue(property: str, date: str | None = None) -> dict:
 	"""What the desk took on one day: folio, cash and membership fees.
 	Cash and membership fees are operational totals. Folio amounts are
 	also on the guest bill."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	day = str(getdate(date or nowdate()))
 	start = get_datetime(f"{day} 00:00:00")
 	end = get_datetime(f"{day} 23:59:59")
@@ -731,7 +733,7 @@ def revenue(property: str, date: str | None = None) -> dict:
 		elif row.payment_mode == "Cash":
 			out["cash"] += float(row.amount or 0)
 	out["membership"] = sum(float(m.amount or 0) for m in memberships)
-	out["total"] = round(out["folio"] + out["cash"] + out["membership"], 2)
+	out["total"] = round(out["folio"] + out["cash"] + out["membership"], digits)
 	return out
 
 
@@ -1116,6 +1118,8 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 	"""Attendance, memberships, revenue by facility and by customer type,
 	and hotel-guest against outside use, for a date range (default: this
 	month so far)."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.authz import assert_property_access
 	assert_property_access(property)
 	end = getdate(to_date or nowdate())
@@ -1160,14 +1164,14 @@ def report(property: str, from_date: str | None = None, to_date: str | None = No
 		"property": property, "status": ["in", ["Active", "Expired"]], "ends_on": ["<", today]})
 	expiring = _expiring(property)
 	for f in by_facility.values():
-		f["revenue"] = round(f["revenue"], 2)
+		f["revenue"] = round(f["revenue"], digits)
 	return {
 		"from_date": str(start), "to_date": str(end),
 		"attendance": {"total": len(visits), "by_day": dict(sorted(by_day.items()))},
 		"by_facility": by_facility,
 		"use": use,
-		"revenue": {**{k: round(v, 2) for k, v in revenue.items()},
-		            "external_total": round(revenue["external"] + revenue["membership"], 2)},
+		"revenue": {**{k: round(v, digits) for k, v in revenue.items()},
+		            "external_total": round(revenue["external"] + revenue["membership"], digits)},
 		"memberships": {"active": active, "expired": expired, "expiring_soon": expiring},
 	}
 
@@ -1216,11 +1220,13 @@ def membership_ledger(customer: str) -> dict:
 				row["visits_left"] = max(limits[v.membership] - used[v.membership], 0)
 		rows.append(row)
 	rows.sort(key=lambda r: r["at"])
-	charged = round(sum(r["charged"] for r in rows), 2)
-	paid = round(sum(r["paid"] for r in rows), 2)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(cust.property)
+	charged = round(sum(r["charged"] for r in rows), digits)
+	paid = round(sum(r["paid"] for r in rows), digits)
 	return {"customer": cust.name, "full_name": cust.full_name, "entries": rows,
 	        "memberships": _memberships(customer),
-	        "charged": charged, "paid": paid, "owed": round(charged - paid, 2)}
+	        "charged": charged, "paid": paid, "owed": round(charged - paid, digits)}
 
 
 # ── Spa: categories, packages, add-ons; therapists' hours (#877) ─────────────
@@ -1520,12 +1526,14 @@ def _plan_discount(property: str, code: str | None, price: float) -> tuple[str |
 	voucher's dates, use limit and active flag apply; a minimum of nights
 	does not mean anything here, so a voucher that asks for more than one
 	night is refused."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	if not (code or "").strip():
 		return None, 0.0
 	from kamra.pricing import validate_voucher
 	v = validate_voucher(property, code, 1)
 	off = price * flt(v.value) / 100 if v.discount_type == "Percent" else flt(v.value)
-	return v.name, round(min(max(off, 0), price), 2)
+	return v.name, round(min(max(off, 0), price), digits)
 
 
 def _assert_may_bill_company(company: str) -> None:

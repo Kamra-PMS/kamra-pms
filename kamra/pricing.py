@@ -956,8 +956,12 @@ def room_rate_digits(property: str) -> int:
 	split by division, and the pieces only add back up to the shown price when
 	the pre-tax rate keeps 6 decimals (100 with 10% tax inside is 90.909091;
 	stored as 90.91 it bills 100.001). A property that shows prices before tax
-	and levy keeps the 2 decimals it always had."""
-	return 6 if rates_include_tax(property) or rates_include_levy(property) else 2
+	and levy keeps the currency's decimals (kamra.ledger.calc_digits): cents,
+	or thousandths for a dinar."""
+	from kamra.ledger import calc_digits
+	if rates_include_tax(property) or rates_include_levy(property):
+		return 6
+	return calc_digits(property)
 
 
 def meal_night_net(property: str, plan, adults, children,
@@ -1543,6 +1547,8 @@ def quote(
 	discounts (today when None: a booking priced again keeps its own day).
 	booking_window=False leaves them out (the channel push: a rate sent to an
 	OTA has no booking day)."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	# a stay for a company is priced on the plan the company negotiated,
 	# unless the caller named a plan of its own
 	company_plan = False
@@ -1636,7 +1642,7 @@ def quote(
 		stay_dates = [add_days(check_in_date, i) for i in range(billable_nights)]
 
 		if billable_nights <= pkg_nights:
-			base_per_night = (pkg_base_rate / Decimal(billable_nights)).quantize(Decimal("0.01"))
+			base_per_night = (pkg_base_rate / Decimal(billable_nights)).quantize(Decimal(1).scaleb(-digits))
 			accum = Decimal(0)
 			for i, d in enumerate(stay_dates):
 				rate = (pkg_base_rate - accum) if i == billable_nights - 1 else base_per_night
@@ -1678,7 +1684,7 @@ def quote(
 				needed = pkg_nights - len(inside_pkg)
 				pkg_dates_set = set(inside_pkg + outside_pkg[:needed])
 
-			package_daily = (pkg_base_rate / Decimal(pkg_nights)).quantize(Decimal("0.01"))
+			package_daily = (pkg_base_rate / Decimal(pkg_nights)).quantize(Decimal(1).scaleb(-digits))
 			fixed_extra = _dec(getattr(pkg, "extra_night_price", 0))
 			pct_raw = getattr(pkg, "extra_night_percent", None)
 			pct_extra = float(pct_raw) if (pct_raw is not None and pct_raw != "") else 100.0
@@ -1686,7 +1692,7 @@ def quote(
 			if fixed_extra > 0:
 				extra_night_rate = fixed_extra
 			else:
-				extra_night_rate = (package_daily * Decimal(str(pct_extra)) / Decimal(100)).quantize(Decimal("0.01"))
+				extra_night_rate = (package_daily * Decimal(str(pct_extra)) / Decimal(100)).quantize(Decimal(1).scaleb(-digits))
 
 			base_per_night = package_daily
 			accum = Decimal(0)
@@ -1964,11 +1970,11 @@ def quote(
 		# already inside the room nights above: shown, not subtracted again
 		line_items[0]["description"] = (
 			f"Room nights, long stay {float(los_pct):g}% off")
-		line_items[0]["long_stay_discount"] = round(float(los_saved), 2)
+		line_items[0]["long_stay_discount"] = round(float(los_saved), digits)
 	if window_saved > 0:
 		line_items[0]["description"] += (
 			", early booking" if window_rule.rule == EARLY_BIRD else ", last minute")
-		line_items[0]["booking_window_discount"] = round(float(window_saved), 2)
+		line_items[0]["booking_window_discount"] = round(float(window_saved), digits)
 	if meal_total:
 		line_items.append({
 			"component": "meal_plan",
@@ -2055,14 +2061,14 @@ def quote(
 		# the long-stay discount already taken off the room nights
 		"long_stay": {"rule": los.name, "min_nights": int(los.min_nights),
 		              "percent": float(los_pct),
-		              "amount": round(float(los_saved), 2)}
+		              "amount": round(float(los_saved), digits)}
 		if los_saved > 0 else None,
 		# the early-bird or last-minute discount already in the room nights
 		"booking_window": {"rule": window_rule.name, "kind": window_rule.rule,
 		                   "days": cint(window_rule.days),
 		                   "discount_type": window_rule.discount_type,
 		                   "value": float(window_rule.value or 0),
-		                   "amount": round(float(window_saved), 2)}
+		                   "amount": round(float(window_saved), digits)}
 		if window_saved > 0 else None,
 		# what the booking should secure in advance: the % its dates ask
 		# for (a season's advance %, else the property's usual deposit %)

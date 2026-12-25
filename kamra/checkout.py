@@ -500,6 +500,7 @@ def _checkout_context(reservation: str) -> dict:
 	eps = _settled_within(res.property)
 	assert_property_access(res.property)
 	prop = frappe.get_cached_doc("Property", res.property)
+	from kamra.ledger import calc_digits
 	symbol = pack_for(res.property).locale(prop).get("currency_symbol", "")
 	digits = max(home_digits(res.property), 2)
 	modes = _modes(res.property)
@@ -851,6 +852,7 @@ def _checkout_context(reservation: str) -> dict:
 		"room": room,
 		"room_check": _room_check(res),
 		"currency_symbol": symbol,
+		"money_digits": calc_digits(res.property),
 		"payment_modes": modes,
 		"pin_required": needs_pin,
 		"till_open": till_open,
@@ -1027,7 +1029,8 @@ def apply_early_departure(reservation: str, reason: str,
 	frappe.db.set_value("Reservation", res.name, {
 		"booked_check_out_date": res.get("booked_check_out_date") or plan["booked_check_out"],
 		"early_departure_reason": reason[:500]}, update_modified=False)
-	if amount > EPS:
+	from kamra.ledger import calc_digits, cent_tol
+	if amount > cent_tol(EPS, calc_digits(res.property)):
 		from kamra.business_date import get_business_date
 		from kamra.folio import _recalculate, target_folio
 		from kamra.ledger import code_for_charge_type, save_folio
