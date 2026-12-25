@@ -549,6 +549,8 @@ def room_insights(property: str, days: int = 30, refresh: int = 0,
 
 def _compute_insights(property: str, days: int, today, money: bool,
                       clean_to: str | None = None) -> dict:
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	start = getdate(add_days(today, -days))
 	end = today  # nights up to last night
 	rooms = frappe.get_all(
@@ -639,7 +641,7 @@ def _compute_insights(property: str, days: int, today, money: bool,
 		mins = row.pop("clean_minutes")
 		all_minutes += mins
 		row["avg_clean_minutes"] = round(sum(mins) / len(mins), 1) if mins else None
-		row["revenue"] = round(row["revenue"], 2) if money else None
+		row["revenue"] = round(row["revenue"], digits) if money else None
 		out_rooms.append(row)
 
 	total_nights = sum(r["nights"] for r in out_rooms)
@@ -657,7 +659,7 @@ def _compute_insights(property: str, days: int, today, money: bool,
 			"rooms": len(out_rooms),
 			"room_nights": total_nights,
 			"occupancy_pct": round(100 * total_nights / sellable, 1) if sellable else 0.0,
-			"revenue": round(sum(r["revenue"] or 0 for r in out_rooms), 2) if money else None,
+			"revenue": round(sum(r["revenue"] or 0 for r in out_rooms), digits) if money else None,
 			"out_of_service_nights": sum(r["out_of_service_nights"] for r in out_rooms),
 			"avg_clean_minutes": round(sum(all_minutes) / len(all_minutes), 1)
 			if all_minutes else None,

@@ -7,7 +7,8 @@ you.
 Kamra is **live** on the marketplace:
 [frappecloud.com/marketplace/apps/kamra](https://frappecloud.com/marketplace/apps/kamra).
 Stable builds track the GitHub `main` branch (current release
-[v2.6.20](https://github.com/Kamra-PMS/kamra-pms/releases/tag/v2.6.20)).
+[v2.8.13](https://github.com/Kamra-PMS/kamra-pms/releases/tag/v2.8.13); newer ones are on the
+[releases page](https://github.com/Kamra-PMS/kamra-pms/releases/latest)).
 A shorter get-started page also lives on the product site:
 [kamrapms.com/frappe-cloud](https://kamrapms.com/frappe-cloud/).
 
@@ -46,7 +47,7 @@ does **not** run `npm`. The UI is the committed build under
 That is why every release must keep:
 
 - `pyproject.toml` with `requires-python >= 3.10` and Frappe
-  `>=16.50.0,<17.0.0`
+  `>=16.55.0,<17.0.0`
 - `required_apps = ["payments"]`
 - `add_to_apps_screen` + `/kamra/<path:app_path>` route
 - the prebuilt SPA (`index.html` pointing at `/assets/kamra/frontend/`)

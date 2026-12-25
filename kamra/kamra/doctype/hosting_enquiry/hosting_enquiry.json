@@ -16,6 +16,10 @@
   "interest",
   "sb_detail",
   "message",
+  "sb_integration",
+  "integration",
+  "request_status",
+  "install_id",
   "status",
   "notes"
  ],
@@ -72,7 +76,7 @@
    "fieldname": "interest",
    "fieldtype": "Select",
    "label": "Interested in",
-   "options": "\nHosting\nImplementation\nSupport AMC\nPartnership",
+   "options": "\nHosting\nImplementation\nSupport AMC\nPartnership\nIntegration request",
    "in_list_view": 1,
    "in_standard_filter": 1
   },
@@ -98,11 +102,37 @@
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Internal Notes"
+  },
+  {
+   "fieldname": "sb_integration",
+   "fieldtype": "Section Break",
+   "label": "Integration request",
+   "depends_on": "eval:doc.interest=='Integration request'"
+  },
+  {
+   "fieldname": "integration",
+   "fieldtype": "Data",
+   "label": "Integration key",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "request_status",
+   "fieldtype": "Select",
+   "label": "Request status",
+   "options": "Received\nPlanned\nIn progress\nAvailable",
+   "default": "Received",
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "install_id",
+   "fieldtype": "Data",
+   "label": "Install ID",
+   "read_only": 1
   }
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-09-25 21:40:00.000000",
+ "modified": "2026-12-25 00:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Hosting Enquiry",

@@ -1,6 +1,10 @@
+import { KeyRound } from "lucide-react"
 import { useEffect, useState } from "react"
 
-import { login, loginWithCode, requestPasswordReset, serverError, type CodeStep } from "../lib/api"
+import {
+  login, loginWithCode, requestPasswordReset, serverError, signInOptions, ssoStartUrl,
+  type CodeStep, type SignInOptions,
+} from "../lib/api"
 import { asset } from "../lib/asset"
 import { Button } from "../components/ui/button"
 import { getSiteInfo, versionLabel } from "../lib/siteInfo"
@@ -22,7 +26,11 @@ const DEMO_ACCOUNTS = [
   { label: "Housekeeping", usr: "hk@kamra.local", pwd: "KamraHK1!" },
 ]
 
-export default function Login(props: { onSuccess: () => void }) {
+export default function Login(props: {
+  onSuccess: () => void
+  /** Where a provider sign-in comes back to; this screen when not said. */
+  returnTo?: string
+}) {
   const { t, lang } = useT()
   const langs = useOfferedLanguages()
   const [usr, setUsr] = useState("")
@@ -37,6 +45,13 @@ export default function Login(props: { onSuccess: () => void }) {
   const [demoMode, setDemoMode] = useState(false)
   const [version, setVersion] = useState<string | null>(null)
   const [langState, setLangState] = useState<Lang>(lang || getLang())
+  // null until known, so a site without passwords never flashes the form
+  const [signIn, setSignIn] = useState<SignInOptions | null>(null)
+  const returnTo = props.returnTo || window.location.pathname + window.location.search
+
+  useEffect(() => {
+    signInOptions().then(setSignIn)
+  }, [])
 
   useEffect(() => {
     setLangState(lang)
@@ -171,7 +186,11 @@ export default function Login(props: { onSuccess: () => void }) {
         >
           <h1 className="text-base font-semibold text-[#1C3F38]">{t("Enter the 6-digit code")}</h1>
           <p className="text-sm text-[#6f7a71]">
-            {step?.mailFailed
+            {signIn?.code_by_email
+              ? step?.mailFailed
+                ? t("We could not email your code. Ask your hotel admin to check the site's email settings.")
+                : t("We emailed you a 6-digit code. Enter it here. Keep this page open.")
+              : step?.mailFailed
               ? t("We could not email your set-up link. Ask your hotel admin to check the site's email settings.")
               : step?.firstTime
               ? t("First time here: we emailed you a link to set up your authenticator app. Open it, scan the QR code, then enter the code the app shows. Keep this page open.")
@@ -207,7 +226,9 @@ export default function Login(props: { onSuccess: () => void }) {
             {busy ? t("Signing in...") : t("Sign in")}
           </Button>
           <p className="text-center text-xs text-[#6f7a71]">
-            {t("Lost your phone? Ask your hotel admin to reset two-step sign-in for you.")}
+            {signIn?.code_by_email
+              ? t("No email? Check spam, or start again for a new code.")
+              : t("Lost your phone? Ask your hotel admin to reset two-step sign-in for you.")}
           </p>
           <button
             type="button"
@@ -221,67 +242,112 @@ export default function Login(props: { onSuccess: () => void }) {
           </button>
         </form>
         ) : mode === "sign-in" ? (
-        <form
-          className="space-y-3 rounded border border-[#E2E8F0] bg-[#ffffff] p-6"
-          onSubmit={(e) => {
-            e.preventDefault()
-            submit()
-          }}
-        >
-          <label className="block">
-            <span className="mb-1 block text-xs font-medium text-[#3f4941]">
-              {t("Email or username")}
-            </span>
-            <input
-              className={inputCls}
-              type="text"
-              autoComplete="username"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              value={usr}
-              onChange={(e) => setUsr(e.target.value)}
-              placeholder={t("Administrator or you@hotel.com")}
-            />
-          </label>
-          <label className="block">
-            <span className="mb-1 flex items-center justify-between text-xs font-medium text-[#3f4941]">
-              <span>{t("Password")}</span>
-              <button
-                type="button"
-                className="font-medium text-[#1E7B4F] hover:underline"
-                onClick={() => {
-                  setMode("forgot")
-                  setError(null)
-                  setResetSent(false)
-                }}
-              >
-                {t("Forgot password?")}
-              </button>
-            </span>
-            <input
-              className={inputCls}
-              type="password"
-              autoComplete="current-password"
-              value={pwd}
-              onChange={(e) => setPwd(e.target.value)}
-            />
-          </label>
-
-          {error && (
-            <div className="rounded border border-[#ffdad6] bg-[#fff8f7] px-3 py-2 text-sm text-[#93000a]">
-              {translate(error)}
+        signIn && (
+        <div className="space-y-3 rounded border border-[#E2E8F0] bg-[#ffffff] p-6">
+          {signIn.providers.map((p) => (
+            <a
+              key={p.name}
+              href={ssoStartUrl(p.name, returnTo)}
+              className="flex w-full items-center justify-center gap-2 rounded border border-[#bec9bf] bg-white px-3 py-2 text-sm font-medium text-[#1C3F38] hover:border-[#1E7B4F] hover:text-[#00613a] focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-[#1E7B4F]"
+            >
+              {p.icon ? (
+                <img src={p.icon} alt="" className="size-4 shrink-0" />
+              ) : (
+                <KeyRound className="size-4 shrink-0" aria-hidden="true" />
+              )}
+              {t("Sign in with {name}", { name: p.label })}
+            </a>
+          ))}
+          {signIn.providers.length > 0 && (
+            <p className="text-center text-xs text-[#6f7a71]">
+              {t("Two-step verification is done by your provider, not by Kamra.")}
+            </p>
+          )}
+          {signIn.providers.length > 0 && signIn.password_login && (
+            <div className="flex items-center gap-3 text-xs text-[#6f7a71]">
+              <span className="h-px flex-1 bg-[#E2E8F0]" />
+              {t("or")}
+              <span className="h-px flex-1 bg-[#E2E8F0]" />
             </div>
           )}
-
-          <Button
-            className="w-full justify-center rounded bg-[#1E7B4F] py-2 text-white hover:bg-[#00613a] focus-visible:outline-[#1E7B4F]"
-            disabled={busy || !usr || !pwd}
-            type="submit"
+          {!signIn.password_login && signIn.other_ways && (
+            <a
+              href={`/login?${new URLSearchParams({ "redirect-to": returnTo })}`}
+              className="block text-center text-sm font-medium text-[#1E7B4F] hover:underline"
+            >
+              {t("Other ways to sign in")}
+            </a>
+          )}
+          {!signIn.password_login && !signIn.other_ways && signIn.providers.length === 0 && (
+            <p className="text-sm text-[#3f4941]">
+              {t("Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.")}
+            </p>
+          )}
+          {signIn.password_login && (
+          <form
+            className="space-y-3"
+            onSubmit={(e) => {
+              e.preventDefault()
+              submit()
+            }}
           >
-            {busy ? t("Signing in...") : t("Sign in")}
-          </Button>
-        </form>
+            <label className="block">
+              <span className="mb-1 block text-xs font-medium text-[#3f4941]">
+                {t("Email or username")}
+              </span>
+              <input
+                className={inputCls}
+                type="text"
+                autoComplete="username"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={usr}
+                onChange={(e) => setUsr(e.target.value)}
+                placeholder={t("Administrator or you@hotel.com")}
+              />
+            </label>
+            <label className="block">
+              <span className="mb-1 flex items-center justify-between text-xs font-medium text-[#3f4941]">
+                <span>{t("Password")}</span>
+                <button
+                  type="button"
+                  className="font-medium text-[#1E7B4F] hover:underline"
+                  onClick={() => {
+                    setMode("forgot")
+                    setError(null)
+                    setResetSent(false)
+                  }}
+                >
+                  {t("Forgot password?")}
+                </button>
+              </span>
+              <input
+                className={inputCls}
+                type="password"
+                autoComplete="current-password"
+                value={pwd}
+                onChange={(e) => setPwd(e.target.value)}
+              />
+            </label>
+
+            {error && (
+              <div className="rounded border border-[#ffdad6] bg-[#fff8f7] px-3 py-2 text-sm text-[#93000a]">
+                {translate(error)}
+              </div>
+            )}
+
+            <Button
+              className="w-full justify-center rounded bg-[#1E7B4F] py-2 text-white hover:bg-[#00613a] focus-visible:outline-[#1E7B4F]"
+              disabled={busy || !usr || !pwd}
+              type="submit"
+            >
+              {busy ? t("Signing in...") : t("Sign in")}
+            </Button>
+          </form>
+          )}
+        </div>
+        )
         ) : (
         <form
           className="space-y-3 rounded border border-[#E2E8F0] bg-[#ffffff] p-6"
@@ -344,7 +410,7 @@ export default function Login(props: { onSuccess: () => void }) {
         </form>
         )}
 
-        {demoMode && mode === "sign-in" && (
+        {demoMode && mode === "sign-in" && signIn?.password_login && (
         <div className="mt-4 rounded border border-dashed border-[#bec9bf] p-4">
           <p className="mb-3 rounded bg-[#fffbeb] px-3 py-2 text-center text-xs leading-relaxed text-[#92400e]">
             {t("Shared playground, not a live hotel. Play data is wiped every night and the sample hotel is seeded again. Don't put real guests, payments or API keys here.")}

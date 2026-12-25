@@ -177,6 +177,8 @@ def rate_options(property: str, room_type: str, check_in_date: str, check_out_da
 	"""For the booking dialog: this stay night by night (BAR, season,
 	demand), the whole stay under each active rate plan against the plain
 	rate, and what the voucher would do. Each total is a real quote."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	assert_property_access(property)
 	from kamra.pricing import quote, small_group_allows_stay, validate_voucher
 	rt = frappe.get_doc("Room Type", room_type)
@@ -211,7 +213,7 @@ def rate_options(property: str, room_type: str, check_in_date: str, check_out_da
 			"name": rp.name, "label": rp.rate_plan_name, "code": rp.code,
 			"modifier": f"{rp.modifier_type} {float(rp.modifier_value or 0):g}",
 			"room_total": t["room_total"], "amount_after_tax": t["amount_after_tax"],
-			"vs_plain": round(t["room_total"] - plain["room_total"], 2),
+			"vs_plain": round(t["room_total"] - plain["room_total"], digits),
 			# a plan whose stay restrictions this stay breaks: the booking refuses it
 			"restriction": stay_restriction_error(property, room_type, rp.name,
 			                                      check_in_date, check_out_date),
@@ -827,6 +829,8 @@ def simulate_demand(property: str, room_type: str, from_date: str,
 	the occupancy on the books today. The prices come from the same
 	demand_adjust the quote uses. A price typed in the Rate calendar is
 	final, so the rules leave it alone (`typed_price`)."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.pricing import (_dec, active_season, demand_adjust, forecast_occupancy,
 	                           is_final_price, seasoned_rate)
 	rt = frappe.get_doc("Room Type", room_type)
@@ -846,7 +850,7 @@ def simulate_demand(property: str, room_type: str, from_date: str,
 
 	def price(day, base, final, occ):
 		return round(float(base if final else demand_adjust(
-			property, room_type, day, base, occupancy=occ)[0]), 2)
+			property, room_type, day, base, occupancy=occ)[0]), digits)
 
 	rows = []
 	for i in range(days):
@@ -855,7 +859,7 @@ def simulate_demand(property: str, room_type: str, from_date: str,
 		base = _dec(seasoned_rate(season, rt, 2, 0, day))
 		final = is_final_price(season)
 		occ = forecast_occupancy(property, day)
-		rows.append({"date": str(day), "base": round(float(base), 2), "typed_price": final,
+		rows.append({"date": str(day), "base": round(float(base), digits), "typed_price": final,
 		             "occupancy": occ, "price": price(day, base, final, occ),
 		             "prices": [price(day, base, final, lvl) for lvl in levels]})
 	return {"property": property, "room_type": room_type, "levels": levels, "days": rows}

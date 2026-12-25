@@ -5,7 +5,7 @@ import { Badge } from "../../components/ui/badge"
 import { Button } from "../../components/ui/button"
 import { Card } from "../../components/ui/card"
 import { Sheet } from "../../components/ui/sheet"
-import { myProperties, type PropertyRow } from "../../lib/api"
+import { myProperties, signInOptions, type PropertyRow } from "../../lib/api"
 import { APPS } from "../../lib/apps"
 import { useT, t as translate, uiDateLocale } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
@@ -18,6 +18,7 @@ import {
   saveStaff,
   setTwoStep,
   twoStepStatus,
+  type TwoStepMethod,
   type TwoStepStatus,
   setModuleEnabled,
   staffRoles,
@@ -59,6 +60,7 @@ function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus
   const s = props.status
   const [open, setOpen] = useState(false)
   const [picked, setPicked] = useState<string[]>([])
+  const [method, setMethod] = useState<TwoStepMethod>(s.method)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const onRoles = s.roles.filter((r) => r.on)
@@ -67,7 +69,7 @@ function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus
     setBusy(true)
     setError(null)
     try {
-      props.onChange(await setTwoStep(enabled, roles))
+      props.onChange(await setTwoStep(enabled, roles, method))
       setOpen(false)
     } catch (e) {
       setError(serverError(e))
@@ -87,10 +89,14 @@ function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus
           </p>
           <p className="mt-0.5 text-xs text-zinc-500">
             {s.enabled
-              ? t("After the password, these roles enter a code from an authenticator app: {roles}.", {
-                  roles: onRoles.map((r) => t(r.label)).join(", "),
-                })
-              : t("After the password, staff enter a 6-digit code from an authenticator app on their phone. A stolen password alone can no longer open your hotel.")}
+              ? s.method === "Email"
+                ? t("After the password, these roles enter a code we email them: {roles}.", {
+                    roles: onRoles.map((r) => t(r.label)).join(", "),
+                  })
+                : t("After the password, these roles enter a code from an authenticator app: {roles}.", {
+                    roles: onRoles.map((r) => t(r.label)).join(", "),
+                  })
+              : t("After the password, staff enter a 6-digit code, from an authenticator app or by email. A stolen password alone can no longer open your hotel.")}
           </p>
           {!s.can_send_email && !s.enabled && (
             <p className="mt-1 text-xs text-amber-700">
@@ -105,6 +111,7 @@ function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus
             disabled={busy || (!s.enabled && !s.can_send_email)}
             onClick={() => {
               setPicked(s.enabled ? onRoles.map((r) => r.role) : s.roles.filter((r) => r.suggested).map((r) => r.role))
+              setMethod(s.method)
               setOpen(true)
             }}
           >
@@ -114,7 +121,18 @@ function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus
       </div>
       {open && (
         <div className="mt-3 border-t border-zinc-100 pt-3">
-          <p className="text-xs font-medium text-zinc-600">{t("Which roles need a code?")}</p>
+          <p className="text-xs font-medium text-zinc-600">{t("Where does the code come from?")}</p>
+          <div className="mt-2 grid gap-1.5">
+            <label className="flex items-start gap-2 text-sm text-zinc-700">
+              <input type="radio" name="two-step-method" className="mt-1" checked={method === "Email"} onChange={() => setMethod("Email")} />
+              <span>{t("Email")}<span className="block text-xs text-zinc-500">{t("A new code by email at every sign-in. Nothing to install.")}</span></span>
+            </label>
+            <label className="flex items-start gap-2 text-sm text-zinc-700">
+              <input type="radio" name="two-step-method" className="mt-1" checked={method === "OTP App"} onChange={() => setMethod("OTP App")} />
+              <span>{t("Authenticator app")}<span className="block text-xs text-zinc-500">{t("Stronger: the code is on the person's phone, not in their mailbox.")}</span></span>
+            </label>
+          </div>
+          <p className="mt-3 text-xs font-medium text-zinc-600">{t("Which roles need a code?")}</p>
           <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
             {s.roles.map((r) => (
               <label key={r.role} className="flex items-center gap-2 text-sm text-zinc-700">
@@ -130,7 +148,9 @@ function TwoStepCard(props: { status: TwoStepStatus; onChange: (s: TwoStepStatus
             ))}
           </div>
           <p className="mt-2 text-xs text-zinc-500">
-            {t("Each person gets a set-up link by email at their next sign-in, so check that every staff email is a real mailbox first. API keys and connected apps are not affected.")}
+            {method === "Email"
+              ? t("Codes go to each person's email, so check that every staff email is a real mailbox first. API keys and connected apps are not affected.")
+              : t("Each person gets a set-up link by email at their next sign-in, so check that every staff email is a real mailbox first. API keys and connected apps are not affected.")}
           </p>
           {error && <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">{translate(error)}</p>}
           <div className="mt-3 flex flex-wrap gap-2">
@@ -317,7 +337,7 @@ export function StaffPage() {
                         <KeyRound className="size-4" aria-hidden />
                       </button>
                     )}
-                    {twoStep?.enabled && r.editable && r.roles.some((x) => twoStep.roles.some((y) => y.on && y.role === x)) && (
+                    {twoStep?.enabled && twoStep.method !== "Email" && r.editable && r.roles.some((x) => twoStep.roles.some((y) => y.on && y.role === x)) && (
                       <button
                         type="button"
                         title={t("Reset two-step sign-in")}
@@ -412,7 +432,12 @@ function StaffSheet({
   })
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
+  const [passwords, setPasswords] = useState(true)
   const all = f.properties === null
+
+  useEffect(() => {
+    signInOptions().then((o) => setPasswords(o.password_login))
+  }, [])
 
   const toggleRole = (r: string) =>
     setF((s) => ({ ...s, roles: s.roles.includes(r) ? s.roles.filter((x) => x !== r) : [...s.roles, r] }))
@@ -587,7 +612,7 @@ function StaffSheet({
               <span className="block text-xs text-zinc-500">{t("Deactivated staff can't sign in. Their history stays.")}</span>
             </span>
           </label>
-        ) : (
+        ) : passwords && (
           <label className="flex items-start gap-3 rounded-lg border border-zinc-200 px-3 py-2.5">
             <input
               type="checkbox"

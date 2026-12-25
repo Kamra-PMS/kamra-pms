@@ -6,8 +6,10 @@ from Twilio, Retell, Vapi, or Meta Business directly. All the provider
 needs to do is:
 
     1. POST to /api/method/kamra.agents_channels.voice_webhook or
-       messaging_webhook with an HMAC-SHA256 signature of the raw body
-       in the X-Kamra-Signature header (hex-encoded).
+       messaging_webhook with X-Kamra-Timestamp (Unix seconds, within 5
+       minutes) and X-Kamra-Signature: "sha256=" + hex HMAC-SHA256 of
+       "{timestamp}.{raw body}" keyed with the connection's webhook secret
+       (the scheme Kamra's own outgoing webhooks use).
     2. Include phone_number of the property line in the payload so
        Kamra can route to the right Channel Provider Connection.
     3. Include guest_phone (E.164) so we can resolve the reservation.
@@ -26,6 +28,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import json
+import time
 
 import frappe
 
@@ -317,7 +320,7 @@ def _authenticate(channel: str, body: dict):
 	conn = frappe.get_doc("Channel Provider Connection", conn_rows[0])
 
 	secret = conn.get_password("webhook_secret", raise_exception=False)
-	if not secret or not _verify_signature(secret, body):
+	if not secret or not (_verify_signature(secret) or _verify_legacy_signature(secret, body)):
 		frappe.log_error(
 			title="Channel webhook signature mismatch",
 			message=f"channel={channel} phone={phone} conn={conn.name}",
@@ -326,7 +329,29 @@ def _authenticate(channel: str, body: dict):
 	return conn
 
 
-def _verify_signature(secret: str, body: dict) -> bool:
+SIGNATURE_TOLERANCE = 300  # seconds: a captured request can't be replayed later
+
+
+def _verify_signature(secret: str, now: float | None = None) -> bool:
+	"""X-Kamra-Signature = sha256=HMAC(secret, "{timestamp}.{raw body}"), with
+	X-Kamra-Timestamp no more than 5 minutes from now."""
+	sig = (frappe.get_request_header("X-Kamra-Signature") or "").strip().lower()
+	ts = (frappe.get_request_header("X-Kamra-Timestamp") or "").strip()
+	if not sig or not ts.isdigit() or not frappe.request:
+		return False
+	if abs((now or time.time()) - int(ts)) > SIGNATURE_TOLERANCE:
+		return False
+	signed = ts.encode() + b"." + frappe.request.get_data()
+	expected = "sha256=" + hmac.new(secret.encode(), signed, hashlib.sha256).hexdigest()
+	return hmac.compare_digest(expected, sig)
+
+
+def _verify_legacy_signature(secret: str, body: dict) -> bool:
+	"""The old scheme (hex HMAC of the re-serialised JSON, no timestamp, so
+	replayable): only while site config
+	`kamra_agent_channels_legacy_signature` is set for a sender not yet moved."""
+	if not frappe.conf.get("kamra_agent_channels_legacy_signature"):
+		return False
 	sig_header = (
 		frappe.get_request_header("X-Kamra-Signature")
 		or frappe.get_request_header("X-Signature")

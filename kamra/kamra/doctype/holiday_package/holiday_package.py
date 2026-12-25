@@ -52,6 +52,8 @@ class HolidayPackage(Document):
 		as a percentage of the package daily rate (extra_night_percent, e.g. 50% or 100%),
 		or extra_night_price if a fixed override is configured.
 		"""
+		from kamra.ledger import calc_digits
+		digits = calc_digits(self.property)
 		adults = max(1, int(adults or 2))
 		children = max(0, int(children or 0))
 
@@ -88,7 +90,7 @@ class HolidayPackage(Document):
 		pkg_nights = int(getattr(self, "package_nights", None) or getattr(self, "minimum_nights", None) or 1)
 		if nights is not None and nights > pkg_nights:
 			extra_n = nights - pkg_nights
-			package_daily = (base / Decimal(pkg_nights)).quantize(Decimal("0.01"))
+			package_daily = (base / Decimal(pkg_nights)).quantize(Decimal(1).scaleb(-digits))
 
 			fixed_extra = _dec(getattr(self, "extra_night_price", 0))
 			pct_raw = getattr(self, "extra_night_percent", None)
@@ -97,7 +99,7 @@ class HolidayPackage(Document):
 			if fixed_extra > 0:
 				extra_rate = fixed_extra
 			else:
-				extra_rate = (package_daily * Decimal(str(pct_extra)) / Decimal(100)).quantize(Decimal("0.01"))
+				extra_rate = (package_daily * Decimal(str(pct_extra)) / Decimal(100)).quantize(Decimal(1).scaleb(-digits))
 
 			base += Decimal(extra_n) * extra_rate
 

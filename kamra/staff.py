@@ -23,6 +23,7 @@ from frappe.rate_limiter import rate_limit
 from frappe.utils import validate_email_address
 
 from kamra.authz import IT_ADMIN, require_perm, restricted_properties
+from kamra.sso import password_login_off
 
 ROLES = (
 	("Hotel Admin", "Hotel Admin",
@@ -43,6 +44,9 @@ ROLES = (
 	 "Their own tasks, room status and lost & found - usually on the phone app."),
 	("POS Integrator", "POS integration",
 	 "A service account for a third-party POS: finds in-house rooms and posts room charges, nothing else."),
+	("PBX Integrator", "Phone system integration",
+	 "A service account for the hotel's phone system: reports calls, wake-up results, emergency calls and "
+	 "do not disturb, nothing else."),
 	("System Manager", "IT administrator",
 	 "Site administration: developer keys, new properties, every setting."),
 	("Owner", "Unit owner",
@@ -103,6 +107,28 @@ def _user_properties(user: str) -> list | None:
 	                      filters={"user": user, "allow": "Property"},
 	                      pluck="for_value")
 	return sorted(rows) if rows else None
+
+
+def set_roles(user, roles, replacing) -> None:
+	"""Give this User document `roles` in place of the ones in `replacing`;
+	any other role on it stays. The caller saves."""
+	keep = [r.role for r in user.roles if r.role not in replacing]
+	user.set("roles", [{"role": r} for r in (*keep, *roles)])
+
+
+def set_properties(email: str, properties) -> None:
+	"""Limit a person to these properties; None (or none) is every property."""
+	existing = frappe.get_all("User Permission",
+	                          filters={"user": email, "allow": "Property"},
+	                          fields=["name", "for_value"])
+	target = set(properties or [])
+	for row in existing:
+		if row.for_value not in target:
+			frappe.delete_doc("User Permission", row.name, ignore_permissions=True, force=True)
+	have = {row.for_value for row in existing}
+	for p in sorted(target - have):
+		frappe.get_doc({"doctype": "User Permission", "user": email, "allow": "Property",
+		                "for_value": p, "apply_to_all_doctypes": 1}).insert(ignore_permissions=True)
 
 
 @frappe.whitelist()
@@ -279,31 +305,17 @@ def save_staff(property: str, email: str, full_name: str, roles, properties=None
 	user.enabled = 1 if on else 0
 	if job_title is not None:
 		user.kamra_job_title = str(job_title).strip()[:140]
-	keep = [r for r in user.roles if r.role not in kamra_roles]
-	user.set("roles", [])
-	for r in keep:
-		user.append("roles", {"role": r.role})
-	for r in want_roles:
-		user.append("roles", {"role": r})
+	set_roles(user, want_roles, replacing=kamra_roles)
 	user.flags.ignore_permissions = True
 	if exists:
 		user.save()
 	else:
 		user.insert()
 
-	existing = frappe.get_all("User Permission",
-	                          filters={"user": email, "allow": "Property"},
-	                          fields=["name", "for_value"])
-	target = set(want_props or [])
-	for row in existing:
-		if want_props is None or row.for_value not in target:
-			frappe.delete_doc("User Permission", row.name, ignore_permissions=True, force=True)
-	have = {row.for_value for row in existing}
-	for p in sorted(target - have):
-		frappe.get_doc({"doctype": "User Permission", "user": email, "allow": "Property",
-		                "for_value": p, "apply_to_all_doctypes": 1}).insert(ignore_permissions=True)
+	set_properties(email, want_props)
 
-	if not exists and str(send_welcome).lower() in ("1", "true"):
+	# the welcome mail is a set-your-password link: none where passwords are off
+	if not exists and str(send_welcome).lower() in ("1", "true") and not password_login_off():
 		user.send_welcome_mail_to_user()
 
 	after = {"roles": want_roles, "properties": want_props, "enabled": user.enabled}

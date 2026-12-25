@@ -1,21 +1,27 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.Kamra-PMS/kamra",
+  "name": "com.kamrapms/mcp",
   "title": "Kamra PMS",
-  "description": "Open-source hotel PMS: governed MCP tools for bookings, folios, POS and housekeeping.",
+  "description": "Run a hotel from an AI assistant: bookings, check-in, billing, housekeeping, night audit.",
+  "version": "2.8.13",
   "websiteUrl": "https://kamrapms.com/mcp/",
   "repository": {
     "url": "https://github.com/Kamra-PMS/kamra-pms",
     "source": "github"
   },
-  "version": "2.8.12",
+  "icons": [
+    {
+      "src": "https://kamrapms.com/assets/kamra-mark.svg",
+      "mimeType": "image/svg+xml"
+    }
+  ],
   "remotes": [
     {
       "type": "streamable-http",
-      "url": "https://{kamra_site}/mcp",
+      "url": "https://{kamra_host}/mcp",
       "variables": {
-        "kamra_site": {
-          "description": "Domain of your Kamra site, for example hotel.example.com",
+        "kamra_host": {
+          "description": "Host name of your Kamra site, for example hotel.example.com. Sign in with OAuth when your client asks.",
           "isRequired": true
         }
       }

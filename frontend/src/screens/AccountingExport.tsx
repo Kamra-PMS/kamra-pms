@@ -5,7 +5,7 @@ import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Button } from "../components/ui/button"
 import { Card, CardContent, CardHeader } from "../components/ui/card"
-import { cur, moneyLocale } from "../lib/money"
+import { cur, moneyLocale, calcDigits } from "../lib/money"
 import { t as translate, useUILanguage } from "../lib/i18n"
 import { downloadCsv } from "../lib/csv"
 
@@ -24,7 +24,7 @@ interface ExportData {
 /** A column in a tool's import file: label shown, and how to pull the value. */
 type Col = { header: string; pick: (r: Row, d: ExportData) => string }
 
-const money = (v: unknown) => String(Number(v ?? 0).toFixed(2))
+const money = (v: unknown) => String(Number(v ?? 0).toFixed(calcDigits()))
 const compHeader = (c: string) => c.toUpperCase()
 
 /** Item-level formats (generic, Zoho) get one row per invoice line group -

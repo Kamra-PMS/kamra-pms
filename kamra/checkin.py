@@ -379,6 +379,7 @@ def _free_rooms(res) -> list[dict]:
 
 
 def _deposit(res) -> dict:
+	from kamra.ledger import calc_digits, cent_tol
 	from kamra.api import _deposit_state
 	from kamra.deposit import deposit_satisfied, deposit_state
 	sec = deposit_state(res)
@@ -386,7 +387,7 @@ def _deposit(res) -> dict:
 	sec_applies = flt(sec.get("required")) > 0 and sec.get("status") != "None"
 	adv_due = flt(adv.get("due")) if adv.get("can_take") else 0.0
 	return {
-		"applies": bool(sec_applies or adv_due > 0.009),
+		"applies": bool(sec_applies or adv_due > cent_tol(0.009, calc_digits(res.property))),
 		"satisfied": deposit_satisfied(res.name),
 		"security": sec,
 		"advance": adv,
@@ -423,12 +424,14 @@ def build_context(res, room_override: str | None = None) -> dict:
 	if room_override and not room["room_number"]:
 		room["room_number"] = frappe.db.get_value(
 			"Room", room_override, "room_number") or room_override
+	from kamra.ledger import calc_digits, cent_tol
 	deposit = _deposit(res)
 	records = _records(res)
 	payer = (records.get("billing_check") or {}).get("payer") or billing["payer"]
 	held = flt(deposit["security"].get("held"))
 	return {
 		"currency_symbol": _symbol(res.property),
+		"money_digits": calc_digits(res.property),
 		"records": records,
 		"ids": _ids(res, guest),
 		"billing": billing,
@@ -441,7 +444,7 @@ def build_context(res, room_override: str | None = None) -> dict:
 		"room_charges": {
 			"allowed": bool(cint(res.get("room_charges_allowed")
 			                     if res.get("room_charges_allowed") is not None else 1)),
-			"recommend_block": payer == "OTA prepaid" and held <= 0.009,
+			"recommend_block": payer == "OTA prepaid" and held <= cent_tol(0.009, calc_digits(res.property)),
 		},
 		"_guest": guest,
 	}

@@ -956,8 +956,12 @@ def room_rate_digits(property: str) -> int:
 	split by division, and the pieces only add back up to the shown price when
 	the pre-tax rate keeps 6 decimals (100 with 10% tax inside is 90.909091;
 	stored as 90.91 it bills 100.001). A property that shows prices before tax
-	and levy keeps the 2 decimals it always had."""
-	return 6 if rates_include_tax(property) or rates_include_levy(property) else 2
+	and levy keeps the currency's decimals (kamra.ledger.calc_digits): cents,
+	or thousandths for a dinar."""
+	from kamra.ledger import calc_digits
+	if rates_include_tax(property) or rates_include_levy(property):
+		return 6
+	return calc_digits(property)
 
 
 def meal_night_net(property: str, plan, adults, children,
@@ -1058,13 +1062,17 @@ def room_displayed_rate(property: str, net, gst, *,
 
 
 def stay_season_rules(property: str, check_in, check_out,
-                      room_type: str | None = None) -> dict:
+                      room_type: str | None = None,
+                      skip_package_minimum: bool = False) -> dict:
 	"""The strictest season rules a stay runs into.
 
 	Peak dates carry more than a price: New Year wants a two-night minimum,
 	December wants no refunds. Those live on the Season that already prices
 	the date, so one record covers the whole rule rather than a separate
 	calendar nobody remembers to update.
+
+	skip_package_minimum: a manager-overridden booking drops only the
+	holiday package's minimum stay; its payment terms still apply.
 
 	Returns the longest minimum stay any covered night asks for, whether any
 	of them is non-refundable or wants full payment on booking, whether one
@@ -1107,7 +1115,7 @@ def stay_season_rules(property: str, check_in, check_out,
 	pkg = active_holiday_package(property, check_in, check_out, room_type)
 	if pkg:
 		pkg_nights = int(getattr(pkg, "package_nights", None) or getattr(pkg, "minimum_nights", None) or 1)
-		if pkg_nights > min_nights:
+		if pkg_nights > min_nights and not skip_package_minimum:
 			min_nights, named = pkg_nights, pkg.package_name
 		if pkg.non_refundable:
 			non_refundable = True
@@ -1529,6 +1537,7 @@ def quote(
 	voucher_cap: float = 0,
 	booked_on=None,
 	booking_window: bool = True,
+	override_package: bool = False,
 ) -> dict:
 	"""`voucher_cap` is this stay's share of a flat voucher that one booking
 	spreads over several rooms; 0 means the whole voucher. A percentage
@@ -1538,6 +1547,8 @@ def quote(
 	discounts (today when None: a booking priced again keeps its own day).
 	booking_window=False leaves them out (the channel push: a rate sent to an
 	OTA has no booking day)."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	# a stay for a company is priced on the plan the company negotiated,
 	# unless the caller named a plan of its own
 	company_plan = False
@@ -1562,8 +1573,10 @@ def quote(
 	bed_levy = reading["levy_on_extras"]
 	small_ok = small_group_allows_stay(rt, check_in_date, check_out_date)
 	# holiday dates can charge a small party the house rate, as a weekend does
-	stay_rules = stay_season_rules(property, check_in_date, check_out_date,
-	                               room_type)
+	stay_rules = stay_season_rules(
+		property, check_in_date, check_out_date, room_type,
+		skip_package_minimum=bool(override_package),
+	)
 	if stay_rules["no_small_group"]:
 		small_ok = False
 
@@ -1600,7 +1613,8 @@ def quote(
 	los_floor = Decimal(0)
 	day_use_meta = None
 
-	pkg = None if agreed_rate else active_holiday_package(property, check_in_date, check_out_date, room_type)
+	raw_pkg = active_holiday_package(property, check_in_date, check_out_date, room_type)
+	pkg = None if (agreed_rate or override_package) else raw_pkg
 
 	# Nights the desk priced by hand. Anything that would also move the room
 	# price is refused rather than quietly dropped or stacked on the typed
@@ -1628,7 +1642,7 @@ def quote(
 		stay_dates = [add_days(check_in_date, i) for i in range(billable_nights)]
 
 		if billable_nights <= pkg_nights:
-			base_per_night = (pkg_base_rate / Decimal(billable_nights)).quantize(Decimal("0.01"))
+			base_per_night = (pkg_base_rate / Decimal(billable_nights)).quantize(Decimal(1).scaleb(-digits))
 			accum = Decimal(0)
 			for i, d in enumerate(stay_dates):
 				rate = (pkg_base_rate - accum) if i == billable_nights - 1 else base_per_night
@@ -1670,7 +1684,7 @@ def quote(
 				needed = pkg_nights - len(inside_pkg)
 				pkg_dates_set = set(inside_pkg + outside_pkg[:needed])
 
-			package_daily = (pkg_base_rate / Decimal(pkg_nights)).quantize(Decimal("0.01"))
+			package_daily = (pkg_base_rate / Decimal(pkg_nights)).quantize(Decimal(1).scaleb(-digits))
 			fixed_extra = _dec(getattr(pkg, "extra_night_price", 0))
 			pct_raw = getattr(pkg, "extra_night_percent", None)
 			pct_extra = float(pct_raw) if (pct_raw is not None and pct_raw != "") else 100.0
@@ -1678,7 +1692,7 @@ def quote(
 			if fixed_extra > 0:
 				extra_night_rate = fixed_extra
 			else:
-				extra_night_rate = (package_daily * Decimal(str(pct_extra)) / Decimal(100)).quantize(Decimal("0.01"))
+				extra_night_rate = (package_daily * Decimal(str(pct_extra)) / Decimal(100)).quantize(Decimal(1).scaleb(-digits))
 
 			base_per_night = package_daily
 			accum = Decimal(0)
@@ -1956,11 +1970,11 @@ def quote(
 		# already inside the room nights above: shown, not subtracted again
 		line_items[0]["description"] = (
 			f"Room nights, long stay {float(los_pct):g}% off")
-		line_items[0]["long_stay_discount"] = round(float(los_saved), 2)
+		line_items[0]["long_stay_discount"] = round(float(los_saved), digits)
 	if window_saved > 0:
 		line_items[0]["description"] += (
 			", early booking" if window_rule.rule == EARLY_BIRD else ", last minute")
-		line_items[0]["booking_window_discount"] = round(float(window_saved), 2)
+		line_items[0]["booking_window_discount"] = round(float(window_saved), digits)
 	if meal_total:
 		line_items.append({
 			"component": "meal_plan",
@@ -2047,14 +2061,14 @@ def quote(
 		# the long-stay discount already taken off the room nights
 		"long_stay": {"rule": los.name, "min_nights": int(los.min_nights),
 		              "percent": float(los_pct),
-		              "amount": round(float(los_saved), 2)}
+		              "amount": round(float(los_saved), digits)}
 		if los_saved > 0 else None,
 		# the early-bird or last-minute discount already in the room nights
 		"booking_window": {"rule": window_rule.name, "kind": window_rule.rule,
 		                   "days": cint(window_rule.days),
 		                   "discount_type": window_rule.discount_type,
 		                   "value": float(window_rule.value or 0),
-		                   "amount": round(float(window_saved), 2)}
+		                   "amount": round(float(window_saved), digits)}
 		if window_saved > 0 else None,
 		# what the booking should secure in advance: the % its dates ask
 		# for (a season's advance %, else the property's usual deposit %)
@@ -2063,6 +2077,8 @@ def quote(
 		"package": {
 			"name": pkg.name,
 			"package_name": pkg.package_name,
+			"start_date": str(pkg.start_date),
+			"end_date": str(pkg.end_date),
 			"package_nights": pkg_nights,
 			"extra_night_percent": pct_extra if "pct_extra" in locals() else float(getattr(pkg, "extra_night_percent", 0) or 100),
 			"extra_night_price": float(extra_night_rate if "extra_night_rate" in locals() else (getattr(pkg, "extra_night_price", 0) or 0)),
@@ -2071,6 +2087,16 @@ def quote(
 			"ota_strategy": pkg.ota_strategy,
 			"ota_daily_rate": float(pkg.ota_daily_rate or 0)
 		} if pkg else None,
+		"holiday_package_rule": {
+			"name": raw_pkg.name,
+			"package_name": raw_pkg.package_name,
+			"start_date": str(raw_pkg.start_date),
+			"end_date": str(raw_pkg.end_date),
+			"package_nights": int(getattr(raw_pkg, "package_nights", None) or getattr(raw_pkg, "minimum_nights", None) or 1),
+			"requires_override": bool(
+				not day_use and nights < int(getattr(raw_pkg, "package_nights", None) or getattr(raw_pkg, "minimum_nights", None) or 1)
+			),
+		} if raw_pkg else None,
 		"rate_plan": rate_plan or None,
 		"amount_before_tax": float(total_base),
 		"tax_percent": round(effective_pct, 2),

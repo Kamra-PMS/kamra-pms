@@ -406,6 +406,13 @@ export const experiencesConfig: ScreenConfig = {
     { field: "image_url", label: "Photo", type: "image" },
     { field: "show_on_booking_page", label: "Show on the public booking page", type: "check", defaultValue: 1 },
     { field: "disabled", label: "Disabled", type: "check" },
+    // sessions (Experience bookings): leave as they are for a plain add-on
+    { field: "capacity_default", label: "Places per session", type: "int", hint: "For experiences that run at set times. Leave empty for a plain add-on." },
+    { field: "child_price", label: "Child price", type: "currency", hint: "0 charges children the adult price." },
+    { field: "children_free", label: "Children go free", type: "check" },
+    { field: "cancel_hours", label: "Free cancellation (hours before)", type: "int" },
+    { field: "no_show_fee_percent", label: "Late cancellation and no-show fee %", type: "float" },
+    { field: "operator_commission_percent", label: "Hotel's commission % when an outside operator runs it", type: "float" },
   ],
 }
 
@@ -1164,7 +1171,7 @@ export const transactionCodesConfig: ScreenConfig = {
       hint: "Alcohol never bills a Company folio." },
     { field: "charge_type", label: "Legacy charge type", type: "select",
       options: [
-        "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi",
+        "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa", "Taxi", "Telephone",
         "Early Check-in", "Late Checkout", "Early Departure", "Cleaning Fee", "Extra Guests",
         "Pet Charge", "Room Levy", "Discount", "Stolen / Damaged Items", "Card Surcharge", "Misc", "Allowance", "Opening Balance",
       ],

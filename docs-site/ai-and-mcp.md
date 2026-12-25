@@ -149,7 +149,8 @@ and add it again.
 ### n8n and other clients
 
 **Unattended workflows** (an n8n agent with nobody to click Allow): use
-an API key. Give the key's user MCP Read or MCP Manage, then send
+an API key, such as your personal connector key from Connect your AI
+(`mcp-…`: `/mcp` only, valid 90 days, then make a new one in Settings). Give the key's user MCP Read or MCP Manage, then send
 `Authorization: token <api_key>:<api_secret>` to `/mcp` with Streamable
 HTTP, and `X-Kamra-Property: <property>` if the user can reach more than
 one property.
@@ -165,8 +166,10 @@ server URL `https://pms.yourhotel.com/mcp`.
 
 If the origin is `http://` or `*.localhost`, Connect Claude is disabled:
 Anthropic cannot reach you. Use Claude Code against the same `/mcp`
-URL on that machine, or the stdio sidecar in `mcp/kamra_mcp.py` with a
-personal API key from Developers.
+URL on that machine, or the stdio sidecar in `mcp/kamra_mcp.py` with an
+API key from Developers or a service account key. The sidecar calls the
+REST API, so a personal connector key (`mcp-…`, `/mcp` only) won't work
+with it.
 
 ### Cloudflare / WAF
 

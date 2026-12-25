@@ -336,6 +336,8 @@ def owner_snapshot(property: str, date: str | None = None, from_date: str | None
 	the last few night audits. Read only; the same figures as the flash and
 	the ledgers. `period` (today, yesterday, month) counts from the
 	property's business date, never the phone's clock."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from inspect import unwrap
 
 	from kamra.business_date import get_business_date
@@ -362,7 +364,7 @@ def owner_snapshot(property: str, date: str | None = None, from_date: str | None
 		"property_name": frappe.db.get_value("Property", property, "property_name"),
 		"guest_balances": outstanding,
 		"open_folios": open_folios,
-		"city_ledger": round(sum(ar[k] for k in DUE_BUCKETS), 2),
+		"city_ledger": round(sum(ar[k] for k in DUE_BUCKETS), digits),
 		"city_ledger_overdue": ar["overdue"],
 		"audits": unwrap(night_audit_history)(property, 5) if sees_audits else None,
 	}

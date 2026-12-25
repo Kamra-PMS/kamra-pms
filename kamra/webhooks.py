@@ -116,17 +116,33 @@ def verify(secret: str, timestamp: str | int, body: bytes | str, signature: str,
 	return hmac.compare_digest(sign(secret, timestamp, body), signature or "")
 
 
-def _ip_blocked(addr: str) -> bool:
+# Cloud metadata services (AWS, GCP and Azure at 169.254.169.254, AWS's
+# IPv6 one, Azure's host agent, Alibaba, Oracle): refused even where a
+# private address is allowed
+METADATA = frozenset(ipaddress.ip_address(a) for a in (
+	"169.254.169.254", "fd00:ec2::254", "168.63.129.16", "100.100.100.200", "192.0.0.192"))
+# what private_ok lets through: the private ranges a device on the
+# hotel's own network has
+PRIVATE = tuple(ipaddress.ip_network(n) for n in ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7"))
+
+
+def _ip_blocked(addr: str, private_ok: bool = False) -> bool:
 	"""Anything that isn't a plain public unicast address: private ranges,
 	loopback, link-local (cloud metadata at 169.254.169.254), CGNAT,
-	multicast, reserved, unspecified - and IPv4 hidden inside IPv6."""
+	multicast, reserved, unspecified - and IPv4 hidden inside IPv6.
+	private_ok lets the private ranges through (a device on the hotel's own
+	network); loopback, link-local and cloud metadata stay refused."""
 	try:
 		ip = ipaddress.ip_address(addr.split("%", 1)[0])
 	except ValueError:
 		return True
 	if ip.version == 6 and ip.ipv4_mapped:
 		ip = ip.ipv4_mapped
-	return (not ip.is_global) or ip.is_multicast
+	if ip in METADATA or ip.is_loopback or ip.is_link_local or ip.is_multicast or ip.is_unspecified:
+		return True
+	if private_ok and any(ip in net for net in PRIVATE):
+		return False
+	return not ip.is_global
 
 
 def _allow_http() -> bool:
@@ -139,12 +155,13 @@ def _allow_private() -> bool:
 	return bool(cint(frappe.conf.get("kamra_webhooks_allow_private")))
 
 
-def _guarded_adapter():
+def _guarded_adapter(private_ok: bool = False):
 	"""A requests adapter that checks the address it actually connected to
-	against the same blocklist, before anything is sent. validate_target_url
-	looked at one DNS answer; the connect resolves again, so a short-TTL
-	host could rebind to an internal address in between. TLS still checks
-	the certificate against the hostname."""
+	against the same blocklist (_ip_blocked, with private_ok), before
+	anything is sent. validate_target_url looked at one DNS answer; the
+	connect resolves again, so a short-TTL host could rebind to an internal
+	address in between. TLS still checks the certificate against the
+	hostname."""
 	from requests.adapters import HTTPAdapter
 	from urllib3.connection import HTTPConnection, HTTPSConnection
 	from urllib3.connectionpool import HTTPConnectionPool, HTTPSConnectionPool
@@ -153,7 +170,7 @@ def _guarded_adapter():
 	class Checked:
 		def _new_conn(self):
 			sock = super()._new_conn()
-			if _ip_blocked(sock.getpeername()[0]):
+			if _ip_blocked(sock.getpeername()[0], private_ok):
 				sock.close()
 				raise NewConnectionError(
 					self, "Refused: the host resolved to a private or internal address.")
@@ -174,9 +191,11 @@ def _guarded_adapter():
 	return Adapter()
 
 
-def safe_request(method: str, url: str, **kwargs):
+def safe_request(method: str, url: str, private_ok: bool = False, **kwargs):
 	"""requests.request for a URL that passed validate_target_url, refusing a
-	connect that lands on a non-public address (DNS rebinding)."""
+	connect that lands on a non-public address (DNS rebinding). private_ok
+	lets a private address through (a device on the hotel's own network,
+	kamra.pbx); loopback, link-local and cloud metadata stay refused."""
 	import requests
 	if _allow_private():
 		return requests.request(method, url, **kwargs)
@@ -184,7 +203,7 @@ def safe_request(method: str, url: str, **kwargs):
 		# a proxy from HTTP(S)_PROXY would be what we connect to, not the
 		# target: the guard can't see the real address, so no proxies here
 		s.trust_env = False
-		adapter = _guarded_adapter()
+		adapter = _guarded_adapter(private_ok)
 		s.mount("http://", adapter)
 		s.mount("https://", adapter)
 		return s.request(method, url, **kwargs)
@@ -403,8 +422,9 @@ def emit_night_audit_closed(property: str, result: dict) -> list[str]:
 	             for k in keys})
 
 
-def _money(v) -> float:
-	return round(float(v or 0), 2)
+def _money(v, property: str | None) -> float:
+	from kamra.ledger import calc_digits
+	return round(float(v or 0), calc_digits(property))
 
 
 def _currency(property: str):
@@ -420,10 +440,10 @@ def emit_charge_voided(folio, removed: dict, reason: str) -> list[str]:
 		           "posting_date": _s(removed.get("posting_date")),
 		           "charge_type": removed.get("charge_type"),
 		           "description": removed.get("description"),
-		           "amount": _money(removed.get("amount")),
+		           "amount": _money(removed.get("amount"), folio.get("property")),
 		           "tax_rate": float(removed.get("gst_rate") or 0)},
 		"reason": reason, "currency": _currency(folio.property),
-		"balance": _money(folio.get("balance")),
+		"balance": _money(folio.get("balance"), folio.get("property")),
 	})
 
 
@@ -436,10 +456,10 @@ def emit_discount_applied(folio: str, amount, gst_rate, reason: str, serial: str
 	                                         "balance"], as_dict=True)
 	return emit("folio.discount_applied", f.property, {
 		"folio": folio, "folio_type": f.folio_type, "reservation": f.reservation,
-		"amount": _money(amount), "tax_rate": float(gst_rate or 0),
+		"amount": _money(amount, f.property), "tax_rate": float(gst_rate or 0),
 		"reason": reason, "serial": serial, "approved_by": approved_by,
 		"allowance_request": allowance_request,
-		"currency": _currency(f.property), "balance": _money(f.balance),
+		"currency": _currency(f.property), "balance": _money(f.balance, f.property),
 	})
 
 
@@ -451,10 +471,10 @@ def _payment(folio, row) -> dict:
 		"payment": {"row": row.get("name"), "kind": row.get("payment_kind"),
 		            "mode": row.get("mode"),
 		            "posting_date": _s(row.get("posting_date")),
-		            "amount": _money(abs(float(row.get("amount") or 0))),
+		            "amount": _money(abs(float(row.get("amount") or 0)), folio.get("property")),
 		            "reference": row.get("reference")},
 		"currency": _currency(folio.property),
-		"balance": _money(folio.get("balance")),
+		"balance": _money(folio.get("balance"), folio.get("property")),
 	}
 
 
@@ -475,7 +495,7 @@ def emit_approval(event: str, req) -> list[str]:
 		"approval": req.name,
 		"type": "write_off" if req.get("kind") == "Write Off" else "allowance", "status": req.status,
 		"folio": req.folio, "reservation": req.get("reservation"),
-		"amount": _money(req.amount), "tax_rate": float(req.get("gst_rate") or 0),
+		"amount": _money(req.amount, req.get("property")), "tax_rate": float(req.get("gst_rate") or 0),
 		"reason": req.get("reason"), "reason_code": req.get("reason_code"),
 		"requested_by": req.get("requested_by"), "channel": req.get("channel"),
 		"decided_by": req.get("decided_by"),
@@ -495,10 +515,10 @@ def emit_session_closed(sess) -> list[str]:
 		"session": sess.name, "business_date": _s(sess.get("business_date")),
 		"user": sess.get("user"), "closed_by": sess.get("closed_by"),
 		"opened_at": _s(sess.get("opened_at")), "closed_at": _s(sess.get("closed_at")),
-		"opening_float": _money(sess.get("opening_float")),
-		"expected_cash": _money(sess.get("expected_cash")),
-		"counted_cash": _money(sess.get("counted_cash")),
-		"variance": _money(sess.get("variance")),
+		"opening_float": _money(sess.get("opening_float"), sess.get("property")),
+		"expected_cash": _money(sess.get("expected_cash"), sess.get("property")),
+		"counted_cash": _money(sess.get("counted_cash"), sess.get("property")),
+		"variance": _money(sess.get("variance"), sess.get("property")),
 		"variance_status": sess.get("variance_status") or None,
 		"currency": _currency(sess.property),
 	})

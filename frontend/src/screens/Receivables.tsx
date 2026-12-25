@@ -24,7 +24,7 @@ const FINANCE = ["Finance", "Hotel Admin", "System Manager", "Administrator"]
 // what a direct invoice can bill (kamra.ledger.CHARGE_TYPE_TO_CODE, less
 // the adjustments, the levy and the go-live opening balance)
 const BILLABLE = [
-  "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa",
+  "Room", "Meal Plan", "Food & Beverage", "Minibar", "Laundry", "Spa", "Telephone",
   "Early Check-in", "Late Checkout", "Cleaning Fee", "Extra Guests",
   "Pet Charge", "Misc",
 ]
@@ -1165,7 +1165,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
   const rateOf = (l: Line) => fnbRate(l) ?? l.gst_rate
   const net = (l: Line) => toMoney((Number(l.amount) || 0) * (Number(l.qty) || 0))
   const subtotal = lines.reduce((s, l) => s + net(l), 0)
-  const tax = lines.reduce((s, l) => s + Math.round(net(l) * rateOf(l)) / 100, 0)
+  const tax = lines.reduce((s, l) => s + toMoney(net(l) * rateOf(l) / 100), 0)
 
   const set = (i: number, patch: Partial<Line>) =>
     setLines((cur) => cur.map((l, j) => (j === i ? { ...l, ...patch } : l)))
@@ -1278,7 +1278,7 @@ function NewInvoice(props: { acc: Account; onClose: () => void; onCreated: (invo
                       </select>
                     </td>
                     <td className="py-2 pr-2 pt-3.5 text-right tabular-nums">
-                      {fmtMoney(net(l) + Math.round(net(l) * rateOf(l)) / 100)}
+                      {fmtMoney(net(l) + toMoney(net(l) * rateOf(l) / 100))}
                     </td>
                     <td className="py-2">
                       <Button variant="ghost" aria-label={translate("Remove line")} disabled={lines.length === 1}

@@ -126,19 +126,22 @@ export function withStored<T extends WaitingLine>(here: T[], stored: T[], sent: 
   return [...here, ...stored.filter((l) => !known.has(l.key))]
 }
 
-/** To the cent as the server rounds: by the figure as the machine holds it, and
- *  to the even cent on an exact half (only eighths can be one). */
-const serverCents = (n: number) => {
-  if (Number.isInteger(n * 8) && Math.abs((n * 100) % 1) === 0.5) {
-    const below = Math.floor(n * 100)
-    return (below % 2 ? below + 1 : below) / 100
+/** Rounded as the server rounds: by the figure as the machine holds it, and to
+ *  the even last digit on an exact half (only a multiple of 1/2^(digits+1) can
+ *  be one). */
+export const serverRound = (n: number, digits = 2) => {
+  const f = 10 ** digits
+  if (Number.isInteger(n * 2 ** (digits + 1)) && Math.abs((n * f) % 1) === 0.5) {
+    const below = Math.floor(n * f)
+    return (below % 2 ? below + 1 : below) / f
   }
-  return Number(n.toFixed(2))
+  return Number(n.toFixed(digits))
 }
 
 /** An open bill as it will read once the lines waiting on this till are on it,
  *  priced the way the server prices a bill, line by line in the same order: the
- *  outlet's levy on the items after discount, to the cent, then tax on the
+ *  outlet's levy on the items after discount, to `digits` decimals (the
+ *  currency's, cents at least), then tax on the
  *  items, and on the levy where it is taxed. A complimentary bill stays at
  *  nothing. A bill whose rates are before charges its menu prices already
  *  contain gives null: the waiting prices still contain them, and these sums
@@ -153,6 +156,7 @@ export function billWithWaiting(
   },
   waiting: { qty: number; unit: number }[],
   outlet: { gst_rate?: number | null; levy_percent?: number | null; levy_taxable?: number | null },
+  digits = 2,
 ) {
   if (bill.prices_include_tax || bill.prices_include_levy) return null
   const subtotal = [
@@ -162,7 +166,7 @@ export function billWithWaiting(
   const discount = Math.min(Number(bill.discount_amount || 0), subtotal)
   const base = bill.nc ? 0 : subtotal - discount
   const percent = Number(outlet.levy_percent ?? 0)
-  const levy = percent > 0 && base > 0 ? serverCents(base * percent / 100) : 0
+  const levy = percent > 0 && base > 0 ? serverRound(base * percent / 100, digits) : 0
   const tax = (base + (outlet.levy_taxable === 0 ? 0 : levy)) * Number(outlet.gst_rate ?? 5) / 100
   return { base, discount, levy, tax, total: base + levy + tax }
 }

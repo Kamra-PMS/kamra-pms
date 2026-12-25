@@ -15,8 +15,9 @@ die() { echo "error: $*" >&2; exit 1; }
 command -v bench >/dev/null || die "bench not on PATH (run from the frappe-bench root)"
 [ -d apps/kamra ] || die "run from the frappe-bench root (apps/kamra missing)"
 
-# Frappe before 16.50.0 is open to CVE-2026-137550; Kamra requires 16.50.0+.
-MIN_FRAPPE="16.50.0"
+# Kamra requires Frappe 16.55.0+: earlier releases are open to
+# CVE-2026-137550 (fixed in 16.50.0) or lack the on_social_login hook SSO uses.
+MIN_FRAPPE="16.55.0"
 FRAPPE_PY="env/bin/python"
 [ -x "$FRAPPE_PY" ] || FRAPPE_PY="python3"
 FRAPPE_VER="$("$FRAPPE_PY" -c 'import frappe; print(frappe.__version__)' 2>/dev/null || true)"

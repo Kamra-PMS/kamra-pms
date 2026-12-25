@@ -8,6 +8,8 @@ AGENT_ROLE = "Kamra Agent"
 STAFF_ROLES = ("Housekeeping Supervisor", "Night Auditor", "F&B Manager",
                # service account of a third-party POS (kamra.pos_interface)
                "POS Integrator",
+               # service account of the hotel's phone system (kamra.pbx_api)
+               "PBX Integrator",
                # a unit owner's login (kamra.owners); desk_access stays off
                "Owner")
 
@@ -20,6 +22,7 @@ def after_install():
 	ensure_staff_roles()
 	ensure_mcp_roles()
 	ensure_user_fields()
+	ensure_login_key_fields()
 	ensure_role_profiles()
 
 
@@ -32,6 +35,7 @@ def after_migrate():
 	ensure_staff_roles()
 	ensure_mcp_roles()
 	ensure_user_fields()
+	ensure_login_key_fields()
 	sync_permission_types()
 	ensure_role_profiles()
 
@@ -46,6 +50,32 @@ def ensure_user_fields():
 		"fieldname": "kamra_job_title", "label": "Job Title", "fieldtype": "Data",
 		"insert_after": "last_name", "permlevel": 1,
 	}]}, update=True)
+
+
+def ensure_login_key_fields():
+	"""On Frappe's Social Login Key: which of the provider's groups give which
+	roles at which properties (kamra.sso_groups). Only a System Manager can
+	open the record."""
+	from frappe.custom.doctype.custom_field.custom_field import create_custom_fields
+	on = "eval:doc.kamra_map_groups"
+	fields = [
+		{"fieldname": "kamra_groups_section", "label": "Kamra roles and properties",
+		 "fieldtype": "Section Break", "insert_after": "user_id_property"},
+		{"fieldname": "kamra_map_groups", "label": "Groups decide roles and properties",
+		 "fieldtype": "Check", "default": "0", "insert_after": "kamra_groups_section",
+		 "description": "At each sign-in with this provider, a person's Kamra roles and properties are "
+		                "replaced by what their groups give below. A person in none of them can't sign in."},
+		{"fieldname": "kamra_groups_claim", "label": "Groups are sent as", "fieldtype": "Data",
+		 "default": "groups", "insert_after": "kamra_map_groups", "depends_on": on,
+		 "description": "The name of the claim that carries the groups. For Microsoft app roles: roles."},
+		{"fieldname": "kamra_group_access", "label": "Group access", "fieldtype": "Table",
+		 "options": "Login Group Access", "insert_after": "kamra_groups_claim", "depends_on": on,
+		 "description": "One row per group, role and property. Write each group exactly as the provider "
+		                "sends it, capitals included."},
+	]
+	for field in fields:  # uninstalling Kamra takes them along with the table
+		field["module"] = "Kamra"
+	create_custom_fields({"Social Login Key": fields}, update=True)
 
 
 def ensure_mcp_roles():

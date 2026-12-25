@@ -228,6 +228,7 @@ def reports(from_date: str | None = None, to_date: str | None = None,
             owner: str | None = None) -> dict:
 	"""Per-property occupancy, room nights and room revenue side by side,
 	with a combined total when currencies match (#713)."""
+	from kamra.ledger import calc_digits
 	from kamra.crs import _locale, _sum
 
 	names, room_filters, _ = _room_scope(owner)
@@ -283,7 +284,7 @@ def reports(from_date: str | None = None, to_date: str | None = None,
 			"units": units,
 			"room_nights": sold,
 			"occupancy_pct": occ,
-			"revenue": round(rev, 2),
+			"revenue": round(rev, calc_digits(prop)),
 		})
 
 	total_units = sum(r["units"] for r in rows)

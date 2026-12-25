@@ -65,6 +65,7 @@ const OpsSLA = lazy(() => import("./screens/OpsSLA"))
 const StatusWall = lazy(() => import("./screens/StatusWall"))
 const Dashboard = lazy(() => import("./screens/Dashboard"))
 const Owner = lazy(() => import("./screens/Owner"))
+const Forecast = lazy(() => import("./screens/Forecast"))
 const CRS = lazy(() => import("./screens/CRS"))
 const POS = lazy(() => import("./screens/POS"))
 const Kitchen = lazy(() => import("./screens/Kitchen"))
@@ -79,8 +80,16 @@ const AllowanceApprovals = lazy(() => import("./screens/AllowanceApprovals"))
 const TapeChart = lazy(() => import("./screens/TapeChart"))
 const Tickets = lazy(() => import("./screens/Tickets"))
 const Enquiries = lazy(() => import("./screens/Enquiries"))
+const PhoneBoard = lazy(() => import("./screens/phones/PhoneBoard"))
+const WakeupCalls = lazy(() => import("./screens/phones/WakeupCalls"))
+const PhoneCalls = lazy(() => import("./screens/phones/PhoneCalls"))
+const CallRates = lazy(() => import("./screens/phones/CallRates"))
+const PhoneExtensions = lazy(() => import("./screens/phones/PhoneExtensions"))
+const EmergencyCalls = lazy(() => import("./screens/phones/EmergencyCalls"))
+const PhoneSystem = lazy(() => import("./screens/phones/PhoneSystem"))
 const Laundry = lazy(() => import("./screens/Laundry"))
 const Recreation = lazy(() => import("./screens/Recreation"))
+const Experiences = lazy(() => import("./screens/Experiences"))
 const UnitOwners = lazy(() => import("./screens/UnitOwners"))
 const MenuItems = lazy(() => import("./screens/MenuItems"))
 const RoomsSetup = lazy(() => import("./screens/RoomsSetup"))
@@ -156,6 +165,7 @@ function LoginPage() {
   if (status === "authed") return <Navigate to={from} replace />
   return (
     <Login
+      returnTo={toFullPath(from)}
       onSuccess={async () => {
         if (import.meta.env.PROD) {
           window.location.assign(toFullPath(from))
@@ -389,6 +399,7 @@ export default function App() {
           />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="owner" element={<Owner />} />
+          <Route path="reports/forecast" element={<Forecast />} />
           <Route path="crs" element={<CRS />} />
           <Route path="all-properties" element={<AllProperties />} />
           <Route path="pos" element={<POS />} />
@@ -415,8 +426,16 @@ export default function App() {
           />
           <Route path="tickets" element={<Tickets />} />
           <Route path="enquiries" element={<Enquiries />} />
+          <Route path="phones" element={<PhoneBoard />} />
+          <Route path="phones/wakeups" element={<WakeupCalls />} />
+          <Route path="phones/calls" element={<PhoneCalls />} />
+          <Route path="phones/rates" element={<CallRates />} />
+          <Route path="phones/extensions" element={<PhoneExtensions />} />
+          <Route path="phones/emergency" element={<EmergencyCalls />} />
+          <Route path="phones/system" element={<PhoneSystem />} />
           <Route path="laundry" element={<Laundry />} />
           <Route path="recreation" element={<Recreation />} />
+          <Route path="experience-desk" element={<Experiences />} />
           <Route path="unit-owners" element={<UnitOwners />} />
           <Route path="housekeeping-board" element={<HousekeepingBoard />} />
           <Route path="cleaning-checklists" element={<ConfiguredScreen config="cleaningChecklistsConfig" />} />

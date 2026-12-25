@@ -927,6 +927,8 @@ def negotiate(function: str, rows=None, discount_amount=None,
 	Every move is snapshotted with what the quote was worth before and
 	after, so the fourth revision of a wedding quote can be explained."""
 	doc = _fn(function)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	_guard_closed(doc)
 	before = float(doc.grand_total or 0)
 	changes = []
@@ -964,7 +966,7 @@ def negotiate(function: str, rows=None, discount_amount=None,
 	           before_snapshot={"grand_total": before},
 	           after_snapshot={"grand_total": after})
 	return {"ok": True, "was": before, "now": after,
-	        "moved_by": round(after - before, 2), "changes": changes,
+	        "moved_by": round(after - before, digits), "changes": changes,
 	        "version": doc.quote_version}
 
 
@@ -1035,9 +1037,11 @@ def set_payment_terms(function: str, terms, note: str | None = None):
 		doc.payment_terms_note = note
 	doc.save(ignore_permissions=True)
 	scheduled = sum(float(t.amount or 0) for t in doc.payment_terms)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	return {"ok": True, "terms": len(doc.payment_terms),
 	        "scheduled": scheduled,
-	        "unscheduled": round(float(doc.grand_total or 0) - scheduled, 2)}
+	        "unscheduled": round(float(doc.grand_total or 0) - scheduled, digits)}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -1245,6 +1249,8 @@ def banquet_pipeline(property: str, from_date: str | None = None,
 	"""The sales view: where the business is by month and by status, what
 	converted, what died and why. Dated on the event, not the enquiry -
 	a banquet team's month is the month the function happens."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	start = getdate(from_date) if from_date else getdate(nowdate()).replace(day=1)
 	end = getdate(to_date) if to_date else add_to_date(
 		start, months=int(months or 6), days=-1)
@@ -1330,7 +1336,7 @@ def banquet_pipeline(property: str, from_date: str | None = None,
 			# conversion history when a hotel asks
 			"weighted_value": round(sum(
 				float(r.grand_total or 0) * PIPELINE_ODDS.get(r.status, 0)
-				for r in rows), 2),
+				for r in rows), digits),
 		},
 		"lost_reasons": sorted(
 			({"reason": k, "count": v} for k, v in lost_reasons.items()),
@@ -1958,6 +1964,8 @@ def _bill_key(doc, part: str) -> str:
 def _service_charge_on(doc, rows) -> tuple[float, float]:
 	"""(the service charge that belongs to `rows`, the tax rate on it),
 	worked out the way the function itself does (VenueBooking._totals)."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	def basis(lines):
 		return [r for r in lines
 		        if r.chargeable and r.item_type in SERVICE_CHARGE_TYPES]
@@ -1969,7 +1977,7 @@ def _service_charge_on(doc, rows) -> tuple[float, float]:
 	share = sum(float(r.net_amount or 0) for r in basis(rows)) / total
 	# to the cent, as VenueBooking._totals states the service charge
 	part = Decimal(str(float(doc.service_charge) * share))
-	return (float(part.quantize(Decimal("0.01"))),
+	return (float(part.quantize(Decimal(1).scaleb(-digits))),
 	        max(float(r.gst_rate or 0) for r in everything))
 
 
@@ -2485,6 +2493,8 @@ def banquet_register(property: str, register: str = "functions",
 	  receipts    the cash book: every payment, by mode
 	  sales       revenue by hall, event type and month
 	"""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	if register not in _REGISTERS:
 		frappe.throw(_("Unknown register: {0}").format(register))
 	start = getdate(from_date) if from_date else getdate(nowdate()).replace(day=1)
@@ -2513,7 +2523,7 @@ def banquet_register(property: str, register: str = "functions",
 	for r in rows:
 		r["pax"] = r.pax_actual or r.pax_guaranteed or r.attendees or 0
 		r["rate_per_pax"] = round(
-			float(r.grand_total or 0) / r["pax"], 2) if r["pax"] else 0
+			float(r.grand_total or 0) / r["pax"], digits) if r["pax"] else 0
 		r["event_date"] = str(r.event_date)
 		r["end_date"] = str(r.end_date) if r.end_date else None
 
@@ -2723,6 +2733,8 @@ def menu_cost(menu: str, pax: int = 0):
 	Costs the DEFAULT selection - one dish per choice where the course
 	offers a choice, everything where it doesn't - so a menu can be judged
 	before anyone has booked it."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(frappe.db.get_value("Banquet Menu", menu, "property"))
 	m = frappe.get_doc("Banquet Menu", menu)
 	courses, cost = [], 0.0
 	by_course = _dish_options(m)
@@ -2740,22 +2752,22 @@ def menu_cost(menu: str, pax: int = 0):
 				dish.get("portion_per_pax") or 1)
 		cost += line
 		courses.append({"course": c.course, "dishes": len(picks),
-		                "cost_per_pax": round(line, 2),
+		                "cost_per_pax": round(line, digits),
 		                "costed": bool(offered)})
 	sell = float(m.rate_per_pax or 0)
 	if int(m.get("rates_include_tax") or 0) and float(m.gst_rate or 0) > 0:
-		sell = round(sell / (1 + float(m.gst_rate) / 100), 2)
+		sell = round(sell / (1 + float(m.gst_rate) / 100), digits)
 	pax = int(pax or m.min_pax or 0)
 	return {
 		"menu": m.name, "menu_name": m.menu_name,
-		"rate_per_pax": sell, "cost_per_pax": round(cost, 2),
+		"rate_per_pax": sell, "cost_per_pax": round(cost, digits),
 		"rates_include_tax": bool(m.get("rates_include_tax")),
-		"margin_per_pax": round(sell - cost, 2),
+		"margin_per_pax": round(sell - cost, digits),
 		"margin_percent": round((sell - cost) / sell * 100, 2) if sell else 0,
 		"courses": courses,
 		"uncosted_courses": [c["course"] for c in courses if not c["costed"]],
-		"at_pax": {"pax": pax, "revenue": round(sell * pax, 2),
-		           "cost": round(cost * pax, 2)} if pax else None,
+		"at_pax": {"pax": pax, "revenue": round(sell * pax, digits),
+		           "cost": round(cost * pax, digits)} if pax else None,
 	}
 
 
@@ -2811,6 +2823,8 @@ def compose_menu(function: str, menu: str, picks):
 	Any supplement the choice carries goes on as its own line, because an
 	upgrade is a price change and should be visible as one."""
 	doc = _fn(function)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	_guard_closed(doc)
 	if not frappe.db.exists("Banquet Menu", menu):
 		frappe.throw(_("No such menu."))
@@ -2850,8 +2864,8 @@ def compose_menu(function: str, menu: str, picks):
 	doc.save(ignore_permissions=True)
 	return {"ok": True,
 	        "chosen": len([s for s in doc.selections if s.banquet_menu == menu]),
-	        "cost_per_pax": round(per_pax, 2),
-	        "supplement_per_pax": round(supplement, 2),
+	        "cost_per_pax": round(per_pax, digits),
+	        "supplement_per_pax": round(supplement, digits),
 	        "grand_total": doc.grand_total,
 	        "margin_percent": doc.margin_percent}
 
@@ -2910,6 +2924,8 @@ def kitchen_indent(function: str, outlet: str | None = None):
 	from kamra.inventory import check_outlet
 
 	doc = _fn(function)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	if outlet:
 		check_outlet(doc.property, outlet)
 	shelf = {"outlet": outlet} if outlet else {}
@@ -2967,7 +2983,7 @@ def kitchen_indent(function: str, outlet: str | None = None):
 			"on_hand": round(on_hand, 3),
 			# nothing left to pull is never short, whatever a stale count says
 			"short_by": round(max(0.0, due - on_hand), 3) if due else 0.0,
-			"cost": round(qty * float(meta.get("cost_per_unit") or 0), 2),
+			"cost": round(qty * float(meta.get("cost_per_unit") or 0), digits),
 			"for_dishes": slot["dishes"],
 		})
 	rows.sort(key=lambda r: (-r["short_by"], r["ingredient_name"] or ""))
@@ -2986,7 +3002,7 @@ def kitchen_indent(function: str, outlet: str | None = None):
 		"event_date": str(doc.event_date), "session": doc.session,
 		"venue": doc.venue, "pax": pax,
 		"ingredients": rows,
-		"total_cost": round(sum(r["cost"] for r in rows), 2),
+		"total_cost": round(sum(r["cost"] for r in rows), digits),
 		"shortfall_lines": sum(1 for r in rows if r["short_by"] > 0),
 		"by_kitchen": [{"kitchen": k, "dishes": v}
 		               for k, v in sorted(by_kitchen.items())],
@@ -3122,6 +3138,8 @@ def function_economics(function: str):
 	credit is worth, and what's left - plus where the quote and the night
 	disagreed."""
 	doc = _fn(function)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	lines = []
 	for r in doc.items:
 		quoted = float(r.qty or 0)
@@ -3130,11 +3148,11 @@ def function_economics(function: str):
 			"row": r.name, "item_name": r.item_name, "item_type": r.item_type,
 			"uom": r.uom, "quoted_qty": quoted,
 			"actual_qty": served or None,
-			"variance": round(served - quoted, 2) if served else 0,
+			"variance": round(served - quoted, digits) if served else 0,
 			"rate": r.rate, "amount": r.amount, "net_amount": r.net_amount,
 			"cost_rate": r.cost_rate, "cost_amount": r.cost_amount,
 			"input_tax": r.input_tax,
-			"margin": round(float(r.net_amount or 0) - float(r.cost_amount or 0), 2),
+			"margin": round(float(r.net_amount or 0) - float(r.cost_amount or 0), digits),
 			"chargeable": bool(r.chargeable),
 			"is_supplementary": bool(r.is_supplementary),
 		})
@@ -3149,7 +3167,7 @@ def function_economics(function: str):
 			"grand_total": doc.grand_total,
 			"complimentary": doc.non_chargeable_value,
 			"supplementary": round(sum(x["net_amount"] or 0
-			                           for x in supplementary), 2),
+			                           for x in supplementary), digits),
 		},
 		"cost": {
 			"food": doc.food_cost, "service": doc.service_cost,
@@ -3158,7 +3176,7 @@ def function_economics(function: str):
 		},
 		"margin": {
 			"gross": doc.gross_margin, "percent": doc.margin_percent,
-			"per_pax": round(float(doc.gross_margin or 0) / doc.billable_pax, 2)
+			"per_pax": round(float(doc.gross_margin or 0) / doc.billable_pax, digits)
 			if doc.billable_pax else 0,
 		},
 		"lines": lines,
@@ -3219,6 +3237,8 @@ def customer_profile(property: str, guest: str | None = None,
 	"""Everything the banquet office should know before picking up the
 	phone: what this client has run with us, what they spent, what they
 	usually book, and what's still owed."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	if not guest and phone:
 		from kamra import phone as phone_mod
 		guest = frappe.db.get_value("Guest", {"phone": phone_mod.matching(phone, property)})
@@ -3258,10 +3278,10 @@ def customer_profile(property: str, guest: str | None = None,
 		"functions": [dict(f, event_date=str(f.event_date)) for f in functions],
 		"stats": {
 			"functions": len(functions), "won": len(won),
-			"lifetime_value": round(spend, 2),
-			"average_value": round(spend / len(won), 2) if won else 0,
+			"lifetime_value": round(spend, digits),
+			"average_value": round(spend / len(won), digits) if won else 0,
 			"average_pax": round(sum(pax) / len(pax)) if pax else 0,
-			"outstanding": round(sum(float(f.balance_due or 0) for f in won), 2),
+			"outstanding": round(sum(float(f.balance_due or 0) for f in won), digits),
 			"usual_venue": commonest("venue"),
 			"usual_event": commonest("event_type"),
 			"room_stays": stays,
@@ -3299,6 +3319,8 @@ def quote_advisor(function: str, at_discount: float | None = None):
 	`at_discount` prices a what-if without touching the quote.
 	"""
 	doc = _fn(function)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	discount = (Decimal(str(at_discount)) if at_discount is not None
 	            else Decimal(str(doc.discount_amount or 0)))
 
@@ -3335,11 +3357,11 @@ def quote_advisor(function: str, at_discount: float | None = None):
 		"revenue": float(revenue), "cost": float(cost),
 		"margin": float(margin), "margin_percent": pct,
 		"per_pax": {
-			"revenue": round(float(revenue) / doc.billable_pax, 2)
+			"revenue": round(float(revenue) / doc.billable_pax, digits)
 			if doc.billable_pax else 0,
-			"cost": round(float(cost) / doc.billable_pax, 2)
+			"cost": round(float(cost) / doc.billable_pax, digits)
 			if doc.billable_pax else 0,
-			"margin": round(float(margin) / doc.billable_pax, 2)
+			"margin": round(float(margin) / doc.billable_pax, digits)
 			if doc.billable_pax else 0,
 		},
 		"break_even_price": float(cost),

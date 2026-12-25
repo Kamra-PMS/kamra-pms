@@ -885,6 +885,7 @@ including your own currency:
 | Malaysia | USD, SGD, EUR, GBP, AUD, CNY, JPY, IDR |
 | Indonesia | USD, SGD, AUD, EUR, JPY, CNY, MYR, SAR |
 | Thailand | USD, EUR, GBP, CNY, JPY, AUD, SGD, INR |
+| Laos | USD, THB, CNY, EUR, VND, KRW, JPY |
 | Philippines | USD, EUR, JPY, KRW, CNY, AUD, SGD, HKD |
 | Germany | USD, GBP, CHF, PLN, CZK, DKK, SEK, NOK |
 

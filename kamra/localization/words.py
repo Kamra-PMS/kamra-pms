@@ -22,8 +22,9 @@ ONES = ("", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight",
 TENS = ("", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy",
         "Eighty", "Ninety")
 
-# currency code -> (main unit, fractional unit). Anything unlisted falls
-# back to the bare code, which still reads correctly: "USD Twelve Only".
+# currency code -> (main unit, fractional unit). A currency with no subunit
+# in use stores None, so a whole amount never invents one. Anything unlisted
+# falls back to the bare code, which still reads correctly: "USD Twelve Only".
 CURRENCY_WORDS = {
 	"INR": ("Rupees", "Paise"),
 	"USD": ("Dollars", "Cents"),
@@ -37,6 +38,7 @@ CURRENCY_WORDS = {
 	"SGD": ("Dollars", "Cents"),
 	"LKR": ("Rupees", "Cents"),
 	"NPR": ("Rupees", "Paisa"),
+	"LAK": ("Kip", None),
 }
 
 
@@ -90,12 +92,14 @@ def number_in_words(n: int, indian: bool = True) -> str:
 def amount_in_words(amount, currency: str = "INR", indian: bool = True) -> str:
 	"""The full invoice line: "Rupees Three Thousand Five Hundred Only", or
 	with paise when the amount isn't whole."""
-	value = Decimal(str(amount or 0)).quantize(Decimal("0.01"),
+	from kamra.ledger import currency_digits
+	digits = max(2, currency_digits(currency))
+	value = Decimal(str(amount or 0)).quantize(Decimal(1).scaleb(-digits),
 	                                           rounding=ROUND_HALF_UP)
 	negative = value < 0
 	value = abs(value)
 	whole = int(value)
-	fraction = int((value - whole) * 100)
+	fraction = int((value - whole) * 10 ** digits)
 
 	main, sub = CURRENCY_WORDS.get(
 		(currency or "").upper(), ((currency or "").upper(), None))
@@ -103,7 +107,7 @@ def amount_in_words(amount, currency: str = "INR", indian: bool = True) -> str:
 	if fraction and sub:
 		words += f" and {number_in_words(fraction, indian)} {sub}"
 	elif fraction:
-		words += f" point {fraction:02d}"
+		words += f" point {fraction:0{digits}d}"
 	if negative:
 		words = "Minus " + words
 	return f"{words} Only"

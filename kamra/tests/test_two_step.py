@@ -7,6 +7,7 @@ desk staff can neither switch it nor reset a colleague, and a Hotel Admin
 can reset anyone but IT. Administrator is exempt: it is the way back in.
 """
 
+import time
 from unittest.mock import patch
 
 import frappe
@@ -41,9 +42,21 @@ def _login(**form):
 	return (done[0] if done else None), frappe.local.response
 
 
+def _code(user: str) -> str:
+	"""The user's authenticator code, taken with at least 10 s left in its 30 s window.
+	The sign-in that checks it runs the password check first, so a code taken at a
+	window's edge can be stale by the time Frappe verifies it (a flaky CI failure)."""
+	totp = pyotp.TOTP(get_otpsecret_for_(user))
+	left = totp.interval - time.time() % totp.interval
+	if left < 10:
+		time.sleep(left + 0.1)
+	return totp.now()
+
+
 class TwoStepTestCase(IntegrationTestCase):
 	def setUp(self):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture setup
+		frappe.defaults.clear_default(security.DEFAULT_DONE)        # each test starts before the Cloud default
 		if not frappe.db.exists("Property", {}):
 			frappe.get_doc({"doctype": "Property", "property_name": "TEST Two Step Inn"}).insert(
 				ignore_permissions=True)
@@ -55,7 +68,7 @@ class TwoStepTestCase(IntegrationTestCase):
 		frappe.db.set_value("Role", {"two_factor_auth": 1}, "two_factor_auth", 0)
 		frappe.clear_cache()
 		self.sent = patch("frappe.twofactor.send_token_via_email", return_value=True)
-		self.sent.start()
+		self.sent_mock = self.sent.start()
 		# Frappe commits when it first makes a person's secret: keep the test inside its rollback
 		self.commit = patch.object(frappe.db, "commit", lambda *a, **k: None)
 		self.commit.start()
@@ -82,7 +95,7 @@ class TwoStepTestCase(IntegrationTestCase):
 		with self.assertRaises(frappe.AuthenticationError):
 			_login(tmp_id=res["tmp_id"], otp="000000")
 		_user2, res = _login(usr=DESK, pwd=PWD)
-		code = pyotp.TOTP(get_otpsecret_for_(DESK)).now()
+		code = _code(DESK)
 		self.assertEqual(_login(tmp_id=res["tmp_id"], otp=code)[0], DESK)
 		with self.assertRaises(Exception):                            # a made-up step id is no way in
 			_login(tmp_id="nosuchid", otp=code)
@@ -95,6 +108,31 @@ class TwoStepTestCase(IntegrationTestCase):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser
 		self.assertFalse(security.set_two_step(0)["enabled"])
 		self.assertEqual(_login(usr=DESK, pwd=PWD)[0], DESK)
+
+	def test_the_code_can_come_by_email(self):
+		from kamra import sso
+		out = security.set_two_step(1, ["Front Desk"], method="Email")
+		self.assertEqual(out["method"], "Email")
+		self.assertTrue(sso.options()["code_by_email"])
+
+		user, res = _login(usr=DESK, pwd=PWD)
+		self.assertIsNone(user, "a password alone signed in")
+		self.assertEqual(res["verification"]["method"], "Email")
+		with self.assertRaises(frappe.AuthenticationError):
+			_login(tmp_id=res["tmp_id"], otp="000000")
+
+		_u, res = _login(usr=DESK, pwd=PWD)
+		_who, token, secret, _issuer = self.sent_mock.call_args.args[:4]
+		code = pyotp.HOTP(secret).at(int(token))                      # the code in that email
+		self.assertEqual(_login(tmp_id=res["tmp_id"], otp=code)[0], DESK)
+		with self.assertRaises(Exception):                            # one use only
+			_login(tmp_id=res["tmp_id"], otp=code)
+
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser
+		with self.assertRaises(frappe.ValidationError):
+			security.set_two_step(1, ["Front Desk"], method="SMS")    # not offered
+		security.set_two_step(1, ["Front Desk"])
+		self.assertFalse(sso.options()["code_by_email"])              # app again: no email code
 
 	def test_it_cannot_be_switched_on_without_email(self):
 		self.mail.stop()
@@ -140,9 +178,15 @@ class TwoStepTestCase(IntegrationTestCase):
 		with patch("kamra.security._can_send", return_value=False):
 			self.assertTrue(security.enable_default().get("skipped"))
 		self.assertFalse(security._is_on())
-		on = [r["role"] for r in security.enable_default()["roles"] if r["on"]]
+		out = security.enable_default()
+		on = [r["role"] for r in out["roles"] if r["on"]]
 		self.assertIn("Front Desk", on)
 		self.assertNotIn("Housekeeping", on)
+		self.assertEqual(out["method"], "Email")                     # Cloud: codes by email
+
+		security.set_two_step(0)                                      # the hotel says no
+		self.assertTrue(security.enable_default().get("skipped"))     # an update leaves it off
+		self.assertFalse(security._is_on())
 
 	def test_a_property_limited_admin_resets_only_their_own_staff(self):
 		security.set_two_step(1, ["Front Desk", "Hotel Admin"])
@@ -169,17 +213,20 @@ class TwoStepTestCase(IntegrationTestCase):
 
 	def test_a_reset_link_signs_nobody_in_past_two_step(self):
 		"""Frappe 16's own update_password stops at /login for a two-step
-		user before login_as; Kamra no longer overrides it. This pins that."""
+		user before login_as; two-step adds no override of it. The slot is Frappe's
+		own, or Kamra's single sign-on wrapper, which only refuses when password
+		sign-in is off and otherwise calls Frappe's. Either way, this pins that."""
 		from unittest.mock import MagicMock
 		security.set_two_step(1, ["Front Desk"])
 		key = frappe.get_doc("User", DESK)._reset_password(send_email=False).split("key=")[1]
 		path = "frappe.core.doctype.user.user.update_password"
-		self.assertEqual(frappe.override_whitelisted_method(path), path, "the hook slot is free")
+		served = frappe.override_whitelisted_method(path)  # what a request to `path` runs
+		self.assertIn(served, (path, "kamra.sso.update_password"), "something else took the slot")
 		manager = getattr(frappe.local, "login_manager", None)
 		frappe.set_user("Guest")  # nosemgrep: frappe-setuser -- a reset link is opened signed out
 		frappe.local.login_manager = MagicMock()
 		try:
-			out = frappe.get_attr(path)(new_password="Vx9!quartz-Lantern-42", key=key)
+			out = frappe.get_attr(served)(new_password="Vx9!quartz-Lantern-42", key=key)
 			self.assertEqual(out, "/login")
 			self.assertFalse(frappe.local.login_manager.login_as.called, "a reset link signed someone in")
 		finally:
