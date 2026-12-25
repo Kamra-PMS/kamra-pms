@@ -463,8 +463,8 @@ def on_reservation_change(doc, method=None):
 def webhook(connection: str | None = None, **kwargs):
 	"""One URL per connection:
 	/api/method/kamra.channel_manager.webhook?connection=CMC-00001
-	Authenticated by the connection's webhook secret (X-Webhook-Secret
-	header or `secret` in the payload)."""
+	Authenticated by the connection's webhook secret, in the X-Webhook-Secret
+	header only: a secret in the URL or body ends up in access logs."""
 	# A JSON body makes Frappe build the arguments from the body alone
 	# (app.make_form_dict), so the ?connection= of that URL comes from here.
 	connection = connection or (frappe.request.args.get("connection")
@@ -476,7 +476,7 @@ def webhook(connection: str | None = None, **kwargs):
 		return {"ok": False, "reason": "connection_inactive"}
 	secret = conn.get_password("webhook_secret", raise_exception=False)
 	sent = (frappe.get_request_header("X-Webhook-Secret")
-	        if frappe.request else None) or kwargs.get("secret") or ""
+	        if frappe.request else None) or ""
 	# no secret configured = nothing to authenticate against: refuse
 	if not secret or not hmac.compare_digest(str(sent), secret):
 		frappe.throw("Webhook secret mismatch.", frappe.PermissionError)

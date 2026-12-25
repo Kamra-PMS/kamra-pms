@@ -414,6 +414,12 @@ for _event, _fn in (("on_update", "end_sessions_if_disabled"), ("on_trash", "end
 del _user, _event, _fn, _current
 # a masked guest phone or email saved back keeps the stored one
 doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
+# a password change or reset ends the user's API secret and MCP sign-ins
+_user = doc_events.setdefault("User", {})
+for _event in ("before_validate", "validate_reset_password"):
+	_current = _user.get(_event) or []
+	_user[_event] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.mcp_oauth.revoke_on_password_change"]
+del _user, _event, _current
 # a phone signed up for alerts must not stop its user being deleted
 # (added to the User hooks, never assigned: the session guard lives there too)
 _user = doc_events.setdefault("User", {})
@@ -629,6 +635,8 @@ auth_hooks = [
 	"kamra.service_accounts.enforce_scope",
 	# a switched-off account is refused and signed out on its next request
 	"kamra.session_guard.refuse_disabled_user",
+	# a personal MCP connector key works on /mcp and nowhere else
+	"kamra.mcp_http.connector_key_only_on_mcp",
 ]
 
 # Automatically update python controller files with type annotations for this app.

@@ -27,7 +27,9 @@ Start with MCP if you are evaluating why Kamra is different:
 
 Full setup and guardrails: [Connect your AI](/ai-and-mcp). Every tool:
 [MCP tool reference](/mcp-tools). Stdio sidecar for air-gapped benches:
-`mcp/kamra_mcp.py` in the repo.
+`mcp/kamra_mcp.py` in the repo. It calls `/api/method/kamra.*`, so it
+needs a Developers-page key or a service account key, not an `mcp-`
+connector key.
 
 ## Postman in 2 minutes
 
@@ -35,7 +37,10 @@ Full setup and guardrails: [Connect your AI](/ai-and-mcp). Every tool:
 2. Import → Collection in Postman (or Insomnia / Bruno).
 3. Set collection variables:
    - `base_url` - your site, e.g. `https://demo.kamrapms.com`
-   - `api_key` / `api_secret` - from **Developers** or **Kamra Agent → Connect your AI**
+   - `api_key` / `api_secret` - a key from **Developers** (an IT admin) or a
+     service account key. A personal connector key from **Kamra Agent →
+     Connect your AI** starts with `mcp-`, works on `/mcp` only and lasts
+     90 days, so it can't call these endpoints.
 4. Send any request. Responses are `{"message": …}`.
 
 The collection is regenerated with the API reference on every docs build

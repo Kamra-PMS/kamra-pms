@@ -994,19 +994,29 @@ export default function POS() {
   /** Close at zero: Deliver posts NC bills / room-service to their homes. */
   async function settleDeliver() {
     if (!selected) return
+    const confirmed = roomConfirmed()
+    if (confirmed === null) return
     await act(async () => {
-      await call("kamra.pos.deliver_order", { order: selected })
+      await call("kamra.pos.deliver_order", { order: selected, room_confirmed: confirmed })
       newOrder()
     })
+  }
+  /** A QR room order on room number + last name posts to the room only once
+   *  staff say they called the room. null = they haven't: don't send it. */
+  function roomConfirmed(): number | null {
+    if (!detail?.room_unverified || detail.paid || detail.nc) return 0
+    return window.confirm(t("Did you call the room and confirm this order with the guest?")) ? 1 : null
   }
   /** A dine-in guest signs the bill to their room: link the stay, then
    *  Deliver posts it to their folio (billing rules and alcohol rule apply). */
   async function chargeToRoom() {
     if (!selected || !postRoom) return
     const order = selected
+    const confirmed = roomConfirmed()
+    if (confirmed === null) return
     await act(async () => {
       await call("kamra.pos.charge_to_room", { order, room: postRoom })
-      await call("kamra.pos.deliver_order", { order })
+      await call("kamra.pos.deliver_order", { order, room_confirmed: confirmed })
       setPostRoom("")
       newOrder()
     })

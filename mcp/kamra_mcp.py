@@ -9,7 +9,8 @@ with the remote server.
 
 Env:
     KAMRA_URL         e.g. http://kamra.localhost:8000
-    KAMRA_API_KEY     personal or service API key
+    KAMRA_API_KEY     a Developers-page or service account API key (this calls
+                      /api/method/kamra.*; an mcp- connector key works on /mcp only)
     KAMRA_API_SECRET  matching secret
     KAMRA_PROPERTY    property name
 """

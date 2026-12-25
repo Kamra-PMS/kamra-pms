@@ -18,8 +18,9 @@ Authorization: token <api_key>:<api_secret>
 Content-Type: application/json
 ```
 
-Generate keys from **Kamra Agent → Connect your AI** (per-user, role-scoped
-OAuth for Claude) or, for service integrations, on Developers.
+Generate keys on **Developers** (an IT admin) or as a service account key.
+A personal connector key from **Kamra Agent → Connect your AI** starts with
+`mcp-`, works on `/mcp` only and lasts 90 days: it is refused here.
 
 ## Frequently used endpoints
 

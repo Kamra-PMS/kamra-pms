@@ -352,6 +352,7 @@ def _pending_bills(res, modes: list[str]) -> list[dict]:
 				         "status": ("in", OPEN_POS_STATUSES),
 				         "posted_to_folio": 0, "paid": 0},
 				fields=["name", "property", "outlet", "status", "order_total", "nc",
+				        "room_unverified",
 				        # what _bill_tax reads
 				        "levy_amount", "levy_taxable", "prices_include_tax",
 				        "menu_tax", "menu_tax_percent"],
@@ -363,6 +364,8 @@ def _pending_bills(res, modes: list[str]) -> list[dict]:
 				"status": o.status,
 				"amount": round(flt(o.order_total) + _bill_tax(o)[1], digits),
 				"complimentary": bool(o.nc),
+				# a QR order on room number + last name: the desk confirms it
+				"room_unverified": bool(o.room_unverified),
 				"can_act": can_pos,
 				"can_post_to_room": can_pos,
 				"can_mark_ready": False,
