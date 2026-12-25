@@ -1,0 +1,155 @@
+{
+ "actions": [],
+ "autoname": "format:EXS-{#####}",
+ "naming_rule": "Expression",
+ "creation": "2026-12-25 12:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Kamra",
+ "name": "Experience Session",
+ "description": "One date and time an experience runs, with its places.",
+ "field_order": [
+  "property",
+  "experience",
+  "experience_name",
+  "starts_at",
+  "ends_at",
+  "capacity",
+  "column_break_a",
+  "guide",
+  "operator",
+  "meeting_point",
+  "status",
+  "note"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "experience",
+   "fieldtype": "Link",
+   "label": "Experience",
+   "options": "Experience",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "experience_name",
+   "fieldtype": "Data",
+   "label": "Experience Name",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "starts_at",
+   "fieldtype": "Datetime",
+   "label": "Starts",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "ends_at",
+   "fieldtype": "Datetime",
+   "label": "Ends",
+   "reqd": 1
+  },
+  {
+   "fieldname": "capacity",
+   "fieldtype": "Int",
+   "label": "Places",
+   "reqd": 1,
+   "default": "1"
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "guide",
+   "fieldtype": "Data",
+   "label": "Guide"
+  },
+  {
+   "fieldname": "operator",
+   "fieldtype": "Data",
+   "label": "Operator",
+   "description": "The outside company that runs it, if any"
+  },
+  {
+   "fieldname": "meeting_point",
+   "fieldtype": "Data",
+   "label": "Meeting Point"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Scheduled\nFull\nCancelled\nDone",
+   "default": "Scheduled",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "note",
+   "fieldtype": "Small Text",
+   "label": "Note"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Revenue Manager",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "F&B Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Finance",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Kamra Agent",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "experience_name"
+}

@@ -1,0 +1,219 @@
+{
+ "actions": [],
+ "autoname": "format:EXB-{#####}",
+ "naming_rule": "Expression",
+ "creation": "2026-12-25 12:00:00.000000",
+ "modified": "2026-12-25 12:00:00.000000",
+ "modified_by": "Administrator",
+ "owner": "Administrator",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "module": "Kamra",
+ "name": "Experience Booking",
+ "description": "A guest or walk-in booked on an experience session.",
+ "field_order": [
+  "property",
+  "session",
+  "experience",
+  "experience_name",
+  "starts_at",
+  "reservation",
+  "who",
+  "phone",
+  "adults",
+  "children",
+  "column_break_a",
+  "status",
+  "payment",
+  "payment_mode",
+  "amount",
+  "tax",
+  "rounding",
+  "posted",
+  "cancel_fee",
+  "refunded",
+  "source"
+ ],
+ "fields": [
+  {
+   "fieldname": "property",
+   "fieldtype": "Link",
+   "label": "Property",
+   "options": "Property",
+   "reqd": 1
+  },
+  {
+   "fieldname": "session",
+   "fieldtype": "Link",
+   "label": "Session",
+   "options": "Experience Session",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "experience",
+   "fieldtype": "Link",
+   "label": "Experience",
+   "options": "Experience",
+   "reqd": 1
+  },
+  {
+   "fieldname": "experience_name",
+   "fieldtype": "Data",
+   "label": "Experience Name",
+   "read_only": 1
+  },
+  {
+   "fieldname": "starts_at",
+   "fieldtype": "Datetime",
+   "label": "Starts",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "reservation",
+   "fieldtype": "Link",
+   "label": "Reservation",
+   "options": "Reservation"
+  },
+  {
+   "fieldname": "who",
+   "fieldtype": "Data",
+   "label": "Guest Name",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "phone",
+   "fieldtype": "Data",
+   "label": "Phone"
+  },
+  {
+   "fieldname": "adults",
+   "fieldtype": "Int",
+   "label": "Adults",
+   "default": "1"
+  },
+  {
+   "fieldname": "children",
+   "fieldtype": "Int",
+   "label": "Children",
+   "default": "0"
+  },
+  {
+   "fieldname": "column_break_a",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Pending\nConfirmed\nChecked In\nCompleted\nCancelled\nNo Show",
+   "default": "Confirmed",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "payment",
+   "fieldtype": "Select",
+   "label": "Payment",
+   "options": "Unpaid\nCharge to room\nPaid",
+   "default": "Unpaid"
+  },
+  {
+   "fieldname": "payment_mode",
+   "fieldtype": "Data",
+   "label": "Payment Mode"
+  },
+  {
+   "fieldname": "amount",
+   "fieldtype": "Currency",
+   "label": "Amount"
+  },
+  {
+   "fieldname": "tax",
+   "fieldtype": "Currency",
+   "label": "Tax",
+   "description": "What a walk-in pays on top; a guest's bill adds its own"
+  },
+  {
+   "fieldname": "rounding",
+   "fieldtype": "Currency",
+   "label": "Rounding"
+  },
+  {
+   "fieldname": "posted",
+   "fieldtype": "Check",
+   "label": "Posted to the Bill",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cancel_fee",
+   "fieldtype": "Currency",
+   "label": "Cancellation Fee"
+  },
+  {
+   "fieldname": "refunded",
+   "fieldtype": "Currency",
+   "label": "Refunded"
+  },
+  {
+   "fieldname": "source",
+   "fieldtype": "Select",
+   "label": "Booked From",
+   "options": "Desk\nGuest link\nAgent",
+   "default": "Desk"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Hotel Admin",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1
+  },
+  {
+   "role": "Front Desk",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "F&B Manager",
+   "read": 1,
+   "report": 1,
+   "create": 1,
+   "write": 1
+  },
+  {
+   "role": "Revenue Manager",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Finance",
+   "read": 1,
+   "report": 1
+  },
+  {
+   "role": "Kamra Agent",
+   "read": 1,
+   "report": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1,
+ "title_field": "who"
+}
