@@ -1,6 +1,7 @@
-/*  Forecast: occupancy and room revenue for the next nights, by a Mistral model
-    through OpenRouter (kamra.forecast.occupancy_forecast). Unlocked on every plan;
-    the server needs an OpenRouter key and checks every figure before it arrives. */
+/*  Forecast: occupancy and room revenue for the next nights
+    (kamra.forecast.occupancy_forecast). Without an OpenRouter key the server sends a
+    baseline from the property's own history and this screen nudges towards the AI
+    forecast; with a key a Mistral model makes it. The server checks every figure. */
 
 import { useCallback, useEffect, useState } from "react"
 import { Link } from "react-router-dom"
@@ -20,7 +21,8 @@ interface Night {
 }
 
 interface Result {
-  configured: boolean
+  source: "model" | "baseline"
+  reason?: "no_key" | "model_failed"
   model?: string
   total_rooms?: number
   history_nights?: number
@@ -67,11 +69,16 @@ export default function Forecast() {
 
       {error && <p className="rounded bg-red-50 p-3 text-sm text-red-700">{error}</p>}
 
-      {data && !data.configured && (
+      {data?.reason === "no_key" && (
         <p className="rounded bg-amber-50 p-3 text-sm text-amber-900">
-          {t("Forecasting needs an OpenRouter key. Add one under")}{" "}
+          {t("This is a baseline from your own history. The AI time-series forecast is also available: turn it on with Kamra Cloud, or add an OpenRouter key under")}{" "}
           <Link className="underline" to="/settings/ai">{t("Settings → AI assistant")}</Link>
-          {" "}{t("with OpenRouter as the provider. On Kamra Cloud this is set up for you.")}
+          {" "}{t("with OpenRouter as the provider.")}
+        </p>
+      )}
+      {data?.reason === "model_failed" && (
+        <p className="rounded bg-amber-50 p-3 text-sm text-amber-900">
+          {t("The AI forecast could not be reached, so this is a baseline from your own history. Try Refresh later.")}
         </p>
       )}
 
@@ -112,7 +119,9 @@ export default function Forecast() {
             </tbody>
           </table>
           <p className="text-xs text-zinc-500">
-            {t("Green is already booked; the grey band is the likely range. An AI estimate from your own history ({model}), not a promise. Only daily totals are sent, never guest details.", { model: data?.model ?? "" })}
+            {data?.source === "model"
+              ? t("Green is already booked; the grey band is the likely range. An AI estimate from your own history ({model}), not a promise. Only daily totals are sent, never guest details.", { model: data?.model ?? "" })
+              : t("Green is already booked; the grey band is the likely range. A baseline from the same weekday in recent weeks and the same night last year, not a promise.")}
           </p>
         </>
       )}

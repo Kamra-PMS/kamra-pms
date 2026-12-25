@@ -1,6 +1,12 @@
-"""Occupancy and room revenue forecast, by a Mistral model through OpenRouter.
+"""Occupancy and room revenue forecast.
 
-Unlocked in every Kamra: no module or plan gates it. It needs an OpenRouter key:
+Every Kamra gets a baseline worked out here from the property's own history: nights
+on the books are the floor, plus what the same weekday sold over recent weeks and the
+same night last year. No key, no network.
+
+The AI time-series forecast (a Mistral model through OpenRouter) replaces the
+baseline when there is an OpenRouter key; if the model call fails the baseline is
+shown instead. The key comes from:
 - Kamra Cloud sets `kamra_forecast_api_key` in each site's config (our key).
 - A self-hosted Kamra sets that too, or uses the property's AI assistant key when
   the assistant points at OpenRouter (Settings -> AI assistant).
@@ -27,6 +33,7 @@ HISTORY_DAYS = 400  # a year back plus the weeks around it, for seasonality
 MAX_DAYS = 90
 CACHE_SECONDS = 6 * 3600
 TIMEOUT = 90
+WEEKS_BACK = 8  # same-weekday samples for the baseline
 
 
 def _credentials(property: str) -> tuple[str | None, str]:
@@ -127,28 +134,44 @@ def check(raw: dict, horizon: list[str], booked: dict, rooms: int) -> dict:
 	return {"days": out, "summary": str(raw.get("summary") or "")[:600]}
 
 
-@frappe.whitelist()
-@require_perm("Property", "view_flash")
-def occupancy_forecast(property: str, days: int = 30, refresh: int = 0):
-	"""Forecast the next `days` nights (1-90). Cached for six hours per property."""
-	days = max(1, min(MAX_DAYS, cint(days) or 30))
-	today = getdate(nowdate())
-	ck = f"kamra:forecast:{property}:{today}:{days}"
-	if not cint(refresh) and (hit := frappe.cache().get_value(ck)):
-		return hit
+def baseline(history: dict, horizon: list[str], booked: dict, rooms: int, today) -> dict:
+	"""Forecast without a model: per night, the same weekday over the last weeks and the
+	same night last year (364 days back, same weekday) give a low/mid/high; what is
+	booked is the floor. Revenue is mid rooms at the history's average rate."""
+	today = getdate(today)
+	sold = sum(v["sold"] for v in history.values())
+	adr = sum(v["rev"] for v in history.values()) / sold if sold else 0
+	days = []
+	for d in horizon:
+		day = getdate(d)
+		# ponytail: plain mean of past occupancy; weighting by recency would sharpen it
+		back = [add_days(day, -7 * k) for k in range(1, 60) if add_days(day, -7 * k) < today][:WEEKS_BACK]
+		back.append(add_days(day, -364))
+		occ = [100 * history.get(str(b), {}).get("sold", 0) / rooms for b in back if rooms]
+		mid = sum(occ) / len(occ) if occ else 0
+		mid_rooms = max(booked.get(d, 0), rooms * min(mid, 100) / 100)
+		days.append(
+			{
+				"date": d,
+				"occupancy_pct": mid,
+				"occupancy_low": min(occ, default=0),
+				"occupancy_high": max(occ, default=0),
+				"room_revenue": mid_rooms * adr,
+			}
+		)
+	return check(
+		{
+			"days": days,
+			"summary": "Baseline from your own history: nights on the books plus what the same "
+			"weekday sold in recent weeks and the same night last year.",
+		},
+		horizon,
+		booked,
+		rooms,
+	)
 
-	key, model = _credentials(property)
-	if not key:
-		return {"configured": False}
-	rooms = frappe.db.count("Room", {"property": property})
-	if not rooms:
-		frappe.throw("Add rooms to this property before forecasting.")
 
-	horizon = [str(add_days(today, i)) for i in range(days)]
-	history = _history(property, add_days(today, -HISTORY_DAYS), add_days(today, -1))
-	booked = _on_books(property, horizon)
-	currency = frappe.db.get_value("Property", property, "currency") or ""
-
+def _model(key: str, model: str, rooms, currency, history, horizon, booked) -> dict:
 	resp = requests.post(
 		f"{OPENROUTER}/chat/completions",
 		timeout=TIMEOUT,
@@ -172,15 +195,44 @@ def occupancy_forecast(property: str, days: int = 30, refresh: int = 0):
 		raw = json.loads(text[text.find("{") : text.rfind("}") + 1])
 	except (KeyError, IndexError, ValueError):
 		frappe.throw("The forecast came back unreadable. Try again.")
+	return check(raw, horizon, booked, rooms)
+
+
+@frappe.whitelist()
+@require_perm("Property", "view_flash")
+def occupancy_forecast(property: str, days: int = 30, refresh: int = 0):
+	"""Forecast the next `days` nights (1-90). Cached for six hours per property."""
+	days = max(1, min(MAX_DAYS, cint(days) or 30))
+	today = getdate(nowdate())
+	ck = f"kamra:forecast:{property}:{today}:{days}"
+	if not cint(refresh) and (hit := frappe.cache().get_value(ck)):
+		return hit
+
+	rooms = frappe.db.count("Room", {"property": property})
+	if not rooms:
+		frappe.throw("Add rooms to this property before forecasting.")
+
+	horizon = [str(add_days(today, i)) for i in range(days)]
+	history = _history(property, add_days(today, -HISTORY_DAYS), add_days(today, -1))
+	booked = _on_books(property, horizon)
+	currency = frappe.db.get_value("Property", property, "currency") or ""
 
 	result = {
-		"configured": True,
-		"model": model,
 		"total_rooms": rooms,
 		"currency": currency,
 		"history_nights": len(history),
 		"generated": frappe.utils.now(),
-		**check(raw, horizon, booked, rooms),
 	}
-	frappe.cache().set_value(ck, result, expires_in_sec=CACHE_SECONDS)
-	return result
+	key, model = _credentials(property)
+	if key:
+		try:
+			result.update(
+				source="model", model=model, **_model(key, model, rooms, currency, history, horizon, booked)
+			)
+			frappe.cache().set_value(ck, result, expires_in_sec=CACHE_SECONDS)
+			return result
+		except Exception:
+			frappe.clear_messages()
+			frappe.log_error(title="Forecast model failed, baseline shown")
+	result.update(source="baseline", reason="model_failed" if key else "no_key")
+	return {**result, **baseline(history, horizon, booked, rooms, today)}

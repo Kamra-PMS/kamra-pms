@@ -3,7 +3,7 @@
 import frappe
 from frappe.tests.utils import FrappeTestCase
 
-from kamra.forecast import check
+from kamra.forecast import baseline, check
 
 DATES = ["2027-01-01", "2027-01-02"]
 
@@ -39,3 +39,19 @@ class TestForecastCheck(FrappeTestCase):
 	def test_refuses_missing_dates(self):
 		with self.assertRaises(frappe.ValidationError):
 			check({"days": [{"date": "2027-01-01", "occupancy_pct": 50}]}, DATES, {}, 10)
+
+	def test_baseline_floor_and_range(self):
+		today = "2027-01-01"
+		horizon = ["2027-01-01", "2027-01-02", "2027-01-03"]
+		# A busy history (more sold than rooms on one night) and a quiet one.
+		history = {"2026-12-25": {"sold": 30, "rev": 30000}, "2026-12-26": {"sold": 2, "rev": 2000}}
+		booked = {"2027-01-01": 3, "2027-01-02": 15, "2027-01-03": 0}
+		out = baseline(history, horizon, booked, 20, today)["days"]
+		self.assertEqual([n["date"] for n in out], horizon)
+		for n in out:
+			self.assertGreaterEqual(n["occupancy_low"], n["on_books_pct"])
+			self.assertLessEqual(n["occupancy_low"], n["occupancy_pct"])
+			self.assertLessEqual(n["occupancy_pct"], n["occupancy_high"])
+			self.assertGreaterEqual(n["occupancy_low"], 0)
+			self.assertLessEqual(n["occupancy_high"], 100)
+			self.assertGreaterEqual(n["room_revenue"], 0)
