@@ -7916,5 +7916,7 @@
   "Password sign-in is turned off on this site.": "Trang này đã tắt đăng nhập bằng mật khẩu.",
   "Password sign-in is turned off and no other way to sign in is set up. Ask your administrator.": "Đăng nhập bằng mật khẩu đã tắt và chưa thiết lập cách đăng nhập nào khác. Hãy hỏi quản trị viên.",
   "Other ways to sign in": "Cách đăng nhập khác",
-  "Two-step verification is done by your provider, not by Kamra.": "Xác minh hai bước do nhà cung cấp của bạn thực hiện, không phải Kamra."
+  "Two-step verification is done by your provider, not by Kamra.": "Xác minh hai bước do nhà cung cấp của bạn thực hiện, không phải Kamra.",
+  "Check the status of this Kamra site.": "Kiểm tra trạng thái của trang Kamra này.",
+  "Your host installs Kamra updates for you. There is nothing to do here.": "Nhà cung cấp dịch vụ lưu trữ sẽ cài đặt các bản cập nhật Kamra cho bạn. Bạn không cần làm gì ở đây."
 }

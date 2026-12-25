@@ -34,7 +34,8 @@ def log_action(
 	executed_at=None,
 ) -> str | None:
 	"""Write one row to the savings ledger. Never raises — logging must
-	not break the business action it describes — but never fails silently
+	not break the business action it describes — except on a deadlock or
+	error 1020, which has already undone that action. Never fails silently
 	either: an unknown channel is mapped to an allowed one, and a row that
 	still fails is reported (server log + Error Log) and retried once with
 	the minimal fields. Returns the log row name, or None if both failed.
@@ -69,6 +70,10 @@ def log_action(
 	}
 	try:
 		return _insert(row)
+	except frappe.QueryDeadlockError:
+		# MariaDB rolled back the whole transaction, the business action with
+		# it: saying it went through would be a lie (#1043)
+		raise
 	except Exception as exc:
 		first = exc
 	# The row didn't validate. Losing it silently is how agent actions went
@@ -120,6 +125,8 @@ def _insert(row: dict) -> str:
 	frappe.db.savepoint(sp)
 	try:
 		name = frappe.get_doc(dict(row)).insert(ignore_permissions=True).name
+	except frappe.QueryDeadlockError:
+		raise  # the savepoint went with the whole transaction (#1043)
 	except Exception:
 		frappe.db.rollback(save_point=sp)
 		raise

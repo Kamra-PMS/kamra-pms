@@ -166,6 +166,10 @@ services:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
       - --skip-character-set-client-handshake
+      # MariaDB 11.6.2+ turns this on: two bookings at the same moment then
+      # fail with error 1020 on tabSeries. Kamra's row locks keep stays from
+      # double-booking without it (#1043).
+      - --innodb-snapshot-isolation=OFF
     environment:
       MARIADB_ROOT_PASSWORD: ${KAMRA_DB_PASSWORD:?set KAMRA_DB_PASSWORD (e.g. export KAMRA_DB_PASSWORD=$(openssl rand -hex 16))}
       MARIADB_AUTO_UPGRADE: "1"

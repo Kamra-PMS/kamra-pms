@@ -123,6 +123,7 @@ const SIDEBAR: { text: ReturnType<typeof L>; collapsed?: boolean; items: [Return
       [L("REST API reference", "Referencia de la API REST", "مرجع REST API"), "api-reference"],
       [L("Connected apps (service accounts)", "Apps conectadas (cuentas de servicio)", "التطبيقات المتصلة (حسابات الخدمة)"), "connected-apps"],
       [L("Submit an app", "Publicar una app", "إرسال تطبيق"), "submit-an-app"],
+      [L("Write a messaging plugin", "Escribir un plugin de mensajería", "كتابة إضافة مراسلة"), "write-a-messaging-plugin"],
       [L("API stability", "Estabilidad de la API", "استقرار الواجهة البرمجية"), "api-stability"],
     ],
   },

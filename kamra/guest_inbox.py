@@ -47,6 +47,10 @@ def _error_key(connection: str) -> str:
 	return f"kamra:ota_inbox_error:{connection}"
 
 
+def _no_app_key(connection: str) -> str:
+	return f"kamra:ota_inbox_no_app:{connection}"
+
+
 @frappe.whitelist()
 @require_perm("OTA Message", "read")
 def inbox_support(property: str) -> list[dict]:
@@ -74,16 +78,17 @@ def _connection(name: str, what: str):
 
 def _when(value):
 	"""A provider timestamp ("2026-12-01T10:00:00Z") as a naive system-time
-	datetime; now when it is missing."""
+	datetime; now when it is missing. Channex sends some times without an
+	offset ("2021-07-28T04:25:15.000000"): those are UTC, like its webhooks."""
 	if not value:
 		return now_datetime()
 	from zoneinfo import ZoneInfo
 
 	from frappe.utils import get_datetime, get_system_timezone
 	dt = get_datetime(value)
-	if dt.tzinfo:
-		dt = dt.astimezone(ZoneInfo(get_system_timezone())).replace(tzinfo=None)
-	return dt
+	if not dt.tzinfo:
+		dt = dt.replace(tzinfo=ZoneInfo("UTC"))
+	return dt.astimezone(ZoneInfo(get_system_timezone())).replace(tzinfo=None)
 
 
 def _stay(property: str, ota_code: str | None) -> tuple[str | None, str | None]:
@@ -163,8 +168,11 @@ def store_message(conn, m: dict, provider=None) -> str | None:
 # ---------------------------------------------------------------------------
 
 def pull_all_inbox() -> None:
-	"""Scheduler: queue a read of each active connection that has an inbox."""
+	"""Scheduler: queue a read of each active connection that has an inbox.
+	A connection without the paid Messages & Reviews app is tried once a day."""
 	for c in frappe.get_all("Channel Manager Connection", filters={"active": 1}, fields=["name", "provider"]):
+		if frappe.cache.get_value(_no_app_key(c.name)):
+			continue
 		if _supports(c.provider, "reviews") or _supports(c.provider, "messages"):
 			frappe.enqueue("kamra.guest_inbox.pull_inbox", queue="short", connection=c.name,
 			               job_id=f"ota_inbox::{c.name}", deduplicate=True)
@@ -187,9 +195,13 @@ def pull_inbox(connection: str) -> dict:
 				counts["messages"] += bool(store_message(conn, m, provider))
 	except Exception as exc:
 		status = getattr(exc, "status", None)
-		error = (_("The Messages & Reviews app is not enabled for this property on Channex.")
-		         if status == 403 else str(getattr(exc, "detail", "") or exc)[:200])
-		frappe.log_error(title=f"OTA inbox pull failed: {connection}")
+		if status == 403:
+			# a normal state for a paid add-on: the screen shows it, the Error Log does not
+			error = _("The Messages & Reviews app is not enabled for this property on Channex.")
+			frappe.cache.set_value(_no_app_key(connection), 1, expires_in_sec=24 * 3600)
+		else:
+			error = str(getattr(exc, "detail", "") or exc)[:200]
+			frappe.log_error(title=f"OTA inbox pull failed: {connection}")
 	frappe.cache.set_value(_error_key(connection), error)
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- background worker keeps what it stored before an error
 	return {**counts, "error": error}

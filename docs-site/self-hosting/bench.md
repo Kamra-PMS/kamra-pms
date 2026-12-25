@@ -6,6 +6,7 @@ For teams who prefer a classic Frappe bench over Docker.
 
 - Python **3.14** (Frappe v16 requirement) · Node **≥ 20** + yarn
 - MariaDB **10.6+ / 11.x** (utf8mb4) · Redis or Valkey (RESP-compatible)
+- On MariaDB 11.6.2 or later, set `innodb_snapshot_isolation = OFF` under `[mysqld]`: it is on by default there, and two bookings at the same moment then fail with error 1020
 - wkhtmltopdf (invoice PDFs) · nginx + supervisor for production
 
 ## Install

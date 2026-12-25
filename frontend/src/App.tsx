@@ -65,6 +65,7 @@ const OpsSLA = lazy(() => import("./screens/OpsSLA"))
 const StatusWall = lazy(() => import("./screens/StatusWall"))
 const Dashboard = lazy(() => import("./screens/Dashboard"))
 const Owner = lazy(() => import("./screens/Owner"))
+const Forecast = lazy(() => import("./screens/Forecast"))
 const CRS = lazy(() => import("./screens/CRS"))
 const POS = lazy(() => import("./screens/POS"))
 const Kitchen = lazy(() => import("./screens/Kitchen"))
@@ -397,6 +398,7 @@ export default function App() {
           />
           <Route path="dashboard" element={<Dashboard />} />
           <Route path="owner" element={<Owner />} />
+          <Route path="reports/forecast" element={<Forecast />} />
           <Route path="crs" element={<CRS />} />
           <Route path="all-properties" element={<AllProperties />} />
           <Route path="pos" element={<POS />} />

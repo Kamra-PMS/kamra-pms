@@ -15013,6 +15013,51 @@ def t_csrf_token_saved_by_another_request():
 		frappe.db.sql("delete from `tabSessions` where sid = %s", sid)
 
 
+@check("a guest made at the same moment as another booking's is made again, not a 500 (#1043)")
+def t_guest_series_race_retried():
+	from unittest.mock import patch
+
+	from kamra import api
+	tries = []
+
+	def lost_the_number_once():
+		tries.append(1)
+		if len(tries) == 1:
+			raise frappe.QueryDeadlockError("Record has changed since last read in table 'tabSeries'")
+		return "GUEST-OK"
+
+	# a real rollback would take the harness's own records with it
+	with patch.object(frappe.db, "rollback", lambda *a, **k: None), \
+			patch("kamra.kamra.doctype.reservation.reservation.lock_property_for_inventory") as lock:
+		assert api._retry_series_race("Any", lost_the_number_once) == "GUEST-OK"
+		assert len(tries) == 2 and lock.call_count == 1, (tries, lock.call_count)
+		tries.clear()
+		try:
+			api._retry_series_race("Any", lambda: (_ for _ in ()).throw(frappe.QueryDeadlockError("1020")))
+			raise AssertionError("three lost races in a row must still fail")
+		except frappe.QueryDeadlockError:
+			pass
+
+
+@check("log_action does not hide error 1020: the action it logs was rolled back with it (#1043)")
+def t_log_action_raises_lost_transaction():
+	from unittest.mock import patch
+
+	from kamra import savings
+
+	def lost(*a, **k):
+		raise frappe.QueryDeadlockError("Record has changed since last read")
+
+	with patch.object(savings, "_report_failure") as reported, \
+			patch("frappe.model.document.Document.insert", lost):
+		try:
+			savings.log_action("eval_1043", rationale="x")
+			raise AssertionError("log_action swallowed a lost transaction")
+		except frappe.QueryDeadlockError:
+			pass
+	assert not reported.called
+
+
 @check("password sign-in turned off: no reset link is made and none signs anyone in")
 def t_password_login_off():
 	from unittest.mock import MagicMock
@@ -15044,6 +15089,42 @@ def t_password_login_off():
 		frappe.local.login_manager = manager
 		frappe.db.set_single_value("System Settings", "disable_user_pass_login", 0)
 		frappe.clear_cache(doctype="System Settings")
+
+
+@check("sign-in groups decide: they give only the table's roles and properties, and no match gives nothing")
+def t_sign_in_groups():
+	from kamra import sso, sso_groups
+
+	email = "groups.eval@example.com"
+	frappe.get_doc({"doctype": "User", "email": email, "first_name": "Groups", "send_welcome_email": 0,
+	                "roles": [{"role": "Housekeeping"}]}).insert(ignore_permissions=True)
+	key = {
+		"doctype": "Social Login Key", "social_login_provider": "Custom", "provider_name": "Eval Groups",
+		"client_id": "c", "client_secret": "s", "base_url": "https://idp.test", "custom_base_url": 1,
+		"authorize_url": "/authorize", "access_token_url": "/token", "api_endpoint": "/userinfo",
+		"redirect_url": "/api/method/frappe.integrations.oauth2_logins.custom/eval_groups",
+		"kamra_map_groups": 1, "kamra_groups_claim": "groups"}
+	row = {"group": "Desk", "role": "Front Desk", "property": P}
+	for bad in ({**row, "property": None}, {**row, "role": "System Manager"}):
+		try:
+			frappe.get_doc({**key, "kamra_group_access": [bad]}).insert(ignore_permissions=True)
+			raise AssertionError(f"saved a table that leaves the door open: {bad}")
+		except frappe.ValidationError:
+			frappe.clear_messages()
+	name = frappe.get_doc({**key, "kamra_group_access": [row]}).insert(ignore_permissions=True).name
+
+	def holds():
+		return ({r.role for r in frappe.get_doc("User", email).roles},
+		        frappe.get_all("User Permission", filters={"user": email, "allow": "Property"}, pluck="for_value"))
+
+	for claims in ({"groups": ["Choir"]}, {}):
+		try:
+			sso_groups.apply(user=email, provider=name, claims=claims)
+			raise AssertionError(f"let in with {claims}")
+		except sso.Refused:
+			assert holds() == ({"Housekeeping"}, []), holds()
+	sso_groups.apply(user=email, provider=name, claims={"groups": ["Desk", "System Manager"]})
+	assert holds() == ({"Front Desk"}, [P]), holds()
 
 
 def execute():
@@ -15123,7 +15204,7 @@ def execute():
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
-		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off):
+		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_sign_in_groups):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
