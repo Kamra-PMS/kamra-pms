@@ -144,7 +144,7 @@ export default function WhatsAppChat() {
           </p>
         </div>
       ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div className="rounded-2xl border border-zinc-200 bg-white">
             <ul className="max-h-[70vh] divide-y divide-zinc-100 overflow-y-auto">
               {threads.map((thread) => (
