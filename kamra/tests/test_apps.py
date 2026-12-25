@@ -261,7 +261,9 @@ class AppPairingTestCase(IntegrationTestCase):
 		]}
 		self.catalog["signature"] = base64.b64encode(
 			key.sign(apps.canonical(self.catalog))).decode()
-		with patch.object(apps, "_download", download):
+		# the bundled, unsigned list is tested in test_marketplace
+		with patch.object(apps, "_download", download), \
+				patch.object(apps, "bundled_catalog", lambda: []):
 			# no trusted key: nothing can verify it, so it is not even fetched
 			apps.set_trust(keys=[])
 			self.assertEqual(apps.list_apps()["catalog"], [])

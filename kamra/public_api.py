@@ -2249,6 +2249,87 @@ def hosting_enquiry(full_name: str, email: str, phone: str = "",
 	        "message": "Thanks - we'll get back to you within a day."}
 
 
+REQUEST_STATUSES = ("Received", "Planned", "In progress", "Available")
+INTEGRATION_KEY = re.compile(r"^[a-z0-9][a-z0-9-]{0,79}$")
+
+
+def _integration_summary(key: str) -> dict:
+	"""Hotels that asked for one integration, and how far it has got: the
+	most advanced status a maintainer set on any of its rows."""
+	rows = frappe.get_all("Hosting Enquiry",
+	                      filters={"interest": "Integration request", "integration": key},
+	                      fields=["install_id", "request_status"])
+	ranks = [REQUEST_STATUSES.index(r.request_status) for r in rows
+	         if r.request_status in REQUEST_STATUSES]
+	return {"votes": len({r.install_id for r in rows}),
+	        "status": REQUEST_STATUSES[max(ranks)] if ranks else "Received"}
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=30, seconds=3600)
+def integration_request(integration: str, install_id: str, full_name: str, email: str,
+                        title: str = "", kind: str = "Request", vendor: str = "",
+                        why: str = "", urgency: str = "", would_pay: str = "",
+                        property_name: str = "", country: str = "", plan: str = "",
+                        version: str = ""):
+	"""The hub side of Marketplace requests (kamra.marketplace): a hotel asks
+	for an integration, votes "me too", or asks for Enterprise or a custom
+	build. One Hosting Enquiry per install and integration, tagged
+	integration-request; a second hotel asking for the same one is a vote.
+
+	Open only where site config ``kamra_hosting_enquiry`` is set, like
+	hosting_enquiry."""
+	if not frappe.conf.get("kamra_hosting_enquiry"):
+		raise frappe.DoesNotExistError("Not found.")
+	key = (integration or "").strip().lower()[:80]
+	install_id = (install_id or "").strip()[:64]
+	if not INTEGRATION_KEY.match(key) or not install_id:
+		frappe.throw("An integration key and an install id are required.")
+	if not (full_name or "").strip() or not (email or "").strip():
+		frappe.throw("Name and email are required.")
+	clip = lambda v, n: (v or "").strip()[:n]  # noqa: E731
+	message = "\n".join(f"{label}: {value}" for label, value in (
+		("Kind", clip(kind, 20)), ("Integration", clip(title, 140) or key),
+		("Vendor", clip(vendor, 140)), ("Why", clip(why, 1000)),
+		("Urgency", clip(urgency, 40)), ("Would pay", clip(would_pay, 20)),
+		("Plan", clip(plan, 40)), ("Kamra version", clip(version, 40))) if value)
+	existing = frappe.db.get_value("Hosting Enquiry", {
+		"interest": "Integration request", "integration": key, "install_id": install_id})
+	if existing:
+		# the same hotel asking again: keep its latest words, no extra vote
+		frappe.db.set_value("Hosting Enquiry", existing, "message", message)
+		ref = existing
+	else:
+		doc = frappe.get_doc({
+			"doctype": "Hosting Enquiry", "interest": "Integration request",
+			"integration": key, "install_id": install_id, "request_status": "Received",
+			"full_name": clip(full_name, 140), "email": clip(email, 140),
+			"property_name": clip(property_name, 140) or None,
+			"country": clip(country, 80) or None, "message": message, "status": "New",
+		}).insert(ignore_permissions=True)
+		ref = doc.name
+		try:
+			from frappe.desk.doctype.tag.tag import add_tag
+			add_tag("integration-request", "Hosting Enquiry", ref)
+		except Exception:
+			pass  # the interest field already marks it
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the lead before returning to an external/public caller; reviewed as intentional
+	return {"ok": True, "ref": ref, **_integration_summary(key)}
+
+
+@frappe.whitelist(allow_guest=True, methods=["GET", "POST"])
+@rate_limit(limit=60, seconds=3600)
+def integration_status(integrations: str | list) -> dict:
+	"""Votes and status for up to 100 integration keys, for the cards."""
+	if not frappe.conf.get("kamra_hosting_enquiry"):
+		raise frappe.DoesNotExistError("Not found.")
+	if isinstance(integrations, str):
+		integrations = frappe.parse_json(integrations) if integrations.startswith("[") \
+			else integrations.split(",")
+	keys = [str(k).strip().lower() for k in integrations or []][:100]
+	return {k: _integration_summary(k) for k in keys if INTEGRATION_KEY.match(k)}
+
+
 def _demo_booking_url() -> str | None:
 	"""The calendar link for demo calls: site_config `kamra_demo_booking_url`
 	(https only), so the owner can change it without a release."""

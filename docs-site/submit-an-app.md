@@ -1,8 +1,8 @@
 # Submit an app to the Marketplace
 
-Built an app or integration that connects to Kamra? Hotels find it in
-**Marketplace → Connected apps**, under *From the signed app catalog*. This
-page says how to get it listed and what we check.
+Built an app or integration that connects to Kamra? Hotels find listed apps
+in **Marketplace → Connected apps**. This page says how to ask for a listing
+and what a maintainer checks.
 
 Your app connects the way every Kamra app does: hotels approve the scopes it
 asks for and pair it with a one-time code. See
@@ -11,26 +11,32 @@ for the manifest (`kamra-app.json`), pairing and signing.
 
 A **plugin** is different: a Frappe app installed on the site, such as a
 WhatsApp or SMS gateway. See [Write a messaging plugin](/write-a-messaging-plugin).
-Submit it with the same form, and choose *Plugin (Frappe app)*.
+Submit it the same way, and choose *Plugin (Frappe app)* on the form.
 
 ## Before you submit
 
 1. Publish `kamra-app.json` at your app's https address.
-2. Ask for the fewest scopes your app needs. Each scope you ask for has to
-   be explained in the submission.
+2. Ask for the fewest scopes your app needs, and be ready to say why it
+   needs each one.
 3. Pair it with a Kamra site: your own, or a dev setup from the
    [Quickstart](https://github.com/Kamra-PMS/kamra-pms/blob/develop/README.md#quickstart-development).
-   Tick *Allow unsigned apps* there to connect it before it is signed.
-4. Make sure that disconnecting it in Kamra stops it at once.
+   Tick *Allow unsigned apps* there to connect it before it is listed.
+4. Check that disconnecting it in Kamra stops it at once.
 
 ## Submit it
 
-Open an [App submission](https://github.com/Kamra-PMS/kamra-pms/issues/new?template=app_submission.yml)
-issue. It asks for the app's address, what it does for a hotel, each scope
-and why, what hotel and guest data you keep and where, a support contact,
-and pricing.
+Do one of these:
 
-## What we check
+- Open an [App submission](https://github.com/Kamra-PMS/kamra-pms/issues/new?template=app_submission.yml)
+  issue. It asks for the app's address, what it does for a hotel, each
+  scope and why, what hotel and guest data you keep and where, a support
+  contact, and pricing.
+- Or open a pull request that adds your app to
+  [`marketplace/apps.json`](https://github.com/Kamra-PMS/kamra-pms/blob/develop/marketplace/apps.json)
+  with `id`, `name`, `by`, `url`, `icon` and `blurb`. Answer the same
+  questions in the pull request description.
+
+## What a maintainer checks
 
 | Check | We look for |
 | --- | --- |
@@ -41,17 +47,18 @@ and pricing.
 | Support | A real contact hotels can reach |
 | Listing | The name and blurb say plainly what the app does, with no claims we can't check |
 
-An AI reviewer posts a first pass on the issue within minutes. A maintainer
-makes the decision.
+A maintainer reviews the submission and replies on the issue or pull
+request, with an approval or with what to change.
 
 ## When it is approved
 
-A maintainer adds your app to `marketplace/apps.json` in the Kamra
-repository, signs the catalog and publishes it. Sites that trust Kamra's
-publisher key see your app within 6 hours.
+The maintainer merges your entry into `marketplace/apps.json`. Kamra sites
+get it with the next release, where it shows as unverified until the signed
+catalog lists it. When the signed catalog is published, sites that trust
+Kamra's publisher key show it as verified.
 
-If your app changes the scopes it asks for, open a new submission. Hotels
-approve the new scopes when they reconnect.
+If your app changes the scopes it asks for, submit it again. Hotels approve
+the new scopes when they reconnect.
 
 ## Good to know
 

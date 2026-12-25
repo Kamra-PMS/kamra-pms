@@ -27520,6 +27520,72 @@
        }
       }
      }
+    },
+    {
+     "name": "integration_request",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.integration_request",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.integration_request"
+       ]
+      },
+      "description": "The hub side of Marketplace requests (kamra.marketplace): a hotel asks\nfor an integration, votes \"me too\", or asks for Enterprise or a custom\nbuild. One Hosting Enquiry per install and integration, tagged\nintegration-request; a second hotel asking for the same one is a vote.\n\nOpen only where site config ``kamra_hosting_enquiry`` is set, like\nhosting_enquiry.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"integration\": \"<integration>\",\n  \"install_id\": \"<install_id>\",\n  \"full_name\": \"A. Guest\",\n  \"email\": \"guest@example.com\",\n  \"title\": \"\",\n  \"kind\": \"Request\",\n  \"vendor\": \"\",\n  \"why\": \"\",\n  \"urgency\": \"\",\n  \"would_pay\": \"\",\n  \"property_name\": \"\",\n  \"country\": \"\",\n  \"plan\": \"\",\n  \"version\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "integration_status",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.integration_status",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.integration_status"
+       ]
+      },
+      "description": "Votes and status for up to 100 integration keys, for the cards.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"integrations\": \"<integrations>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
     }
    ]
   }

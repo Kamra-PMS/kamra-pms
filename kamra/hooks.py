@@ -74,6 +74,9 @@ scheduler_events = {
 			"kamra.ical.sync_all",
 			# guest reviews and channel messages (#537), in case a webhook was lost
 			"kamra.guest_inbox.pull_all_inbox",
+			# Marketplace integration requests that didn't reach the hub yet,
+			# and the votes and status of those that did
+			"kamra.marketplace.sync_requests",
 			# properties that check arrivals in / departures out by themselves
 			# (off unless a property turns it on)
 			"kamra.auto_stay.run_auto_stays",

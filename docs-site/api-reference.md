@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **744 endpoints**, generated from the source
+the UI and the AI use. **746 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -11212,3 +11212,42 @@ a hotel's own site takes no leads for Kamra.
 | `message` | no | `''` |
 | `country` | no | `''` |
 | `interest` | no | `''` |
+
+### `kamra.public_api.integration_request` <Badge type='tip' text='public' />
+
+**POST**
+
+The hub side of Marketplace requests (kamra.marketplace): a hotel asks
+for an integration, votes "me too", or asks for Enterprise or a custom
+build. One Hosting Enquiry per install and integration, tagged
+integration-request; a second hotel asking for the same one is a vote.
+
+Open only where site config ``kamra_hosting_enquiry`` is set, like
+hosting_enquiry.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `integration` | yes |  |
+| `install_id` | yes |  |
+| `full_name` | yes |  |
+| `email` | yes |  |
+| `title` | no | `''` |
+| `kind` | no | `'Request'` |
+| `vendor` | no | `''` |
+| `why` | no | `''` |
+| `urgency` | no | `''` |
+| `would_pay` | no | `''` |
+| `property_name` | no | `''` |
+| `country` | no | `''` |
+| `plan` | no | `''` |
+| `version` | no | `''` |
+
+### `kamra.public_api.integration_status` <Badge type='tip' text='public' />
+
+**GET/POST**
+
+Votes and status for up to 100 integration keys, for the cards.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `integrations` | yes |  |
