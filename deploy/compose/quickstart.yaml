@@ -1,11 +1,5 @@
 # Kamra — run it in 5 minutes (local evaluation, prebuilt image).
 #
-# Needs pull access to ghcr.io/kamra-pms/kamra. The package is private for
-# now: log in first with a GitHub token that has read:packages —
-#   echo "$GITHUB_TOKEN" | docker login ghcr.io -u <github-user> --password-stdin
-# (once the image is public, no login is needed). Without access, use
-# deploy/install.sh, which builds the image on your machine.
-#
 #   export KAMRA_ADMIN_PASSWORD='pick-a-password'      # Administrator login
 #   export KAMRA_DB_PASSWORD="$(openssl rand -hex 16)"  # MariaDB root
 #   docker compose -f quickstart.yaml up -d

@@ -33,13 +33,13 @@ classic bench install.
 
 ## Install (Docker, recommended)
 
-Preferred: one script that **builds on your server** (no GHCR pull):
+Preferred: one script that downloads the ready-made image:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | bash
 ```
 
-See [deploy/README.md](../deploy/README.md). First build is 20–45 minutes.
+See [deploy/README.md](../deploy/README.md). Allow 5–10 minutes.
 Update later with `sudo /opt/kamra/install.sh update`. For a manual
 frappe_docker layered build, use the same `apps.json` shape as
 `.github/workflows/release.yml`, pass a fresh `CACHE_BUST` build arg, and

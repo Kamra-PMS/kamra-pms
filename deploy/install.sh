@@ -7,17 +7,15 @@
 #
 # Two ways to get the image (Frappe + payments + kamra):
 #
-#   build (default)  build it on this machine via frappe_docker's layered
-#                    Containerfile. 20–45 minutes; needs buildx and ~8 GB
-#                    RAM+swap (a swap file is added when short). Also the
-#                    path for forks / a custom apps.json (KAMRA_APPS_JSON=).
-#   pull (opt-in)    KAMRA_PULL=1 (or KAMRA_TAG=…): pull the prebuilt
-#                    ghcr.io/kamra-pms/kamra:stable, resolve `stable` to the
-#                    concrete release (e.g. v2.6.16) and pin it, so restarts
-#                    never float. Needs registry access: while the package is
-#                    private, `docker login ghcr.io` first (a token with
-#                    read:packages). A refused pull explains why and falls
-#                    back to building.
+#   pull (default)   pull the prebuilt ghcr.io/kamra-pms/kamra:stable, resolve
+#                    `stable` to the concrete release (e.g. v2.6.16) and pin
+#                    it, so restarts never float. A few minutes. A refused
+#                    pull explains why and falls back to building.
+#   build            KAMRA_BUILD=1: build it on this machine via
+#                    frappe_docker's layered Containerfile. 20–45 minutes;
+#                    needs buildx and ~8 GB RAM+swap (a swap file is added
+#                    when short). The path for forks / a custom apps.json
+#                    (KAMRA_APPS_JSON=). Installs that were built keep building.
 #
 # Asks three things (or reads env): SITE_NAME, ADMIN_EMAIL, ADMIN_PASSWORD.
 # Creates the Frappe site, installs payments + kamra, enables the scheduler,
@@ -57,8 +55,7 @@ case "$MODE" in
 esac
 
 # How a fresh install gets its image when nothing else says: build | pull.
-# Flip to `pull` once ghcr.io/kamra-pms/kamra is public.
-DEFAULT_MODE=build
+DEFAULT_MODE=pull
 
 INSTALL_DIR="${INSTALL_DIR:-/opt/kamra}"
 ENVFILE="$INSTALL_DIR/kamra.env"
@@ -75,6 +72,10 @@ red() { printf '\033[31m%s\033[0m\n' "$*" >&2; }
 yellow() { printf '\033[33m%s\033[0m\n' "$*" >&2; }
 green() { printf '\033[32m%s\033[0m\n' "$*"; }
 die() { red "error: $*"; exit 1; }
+
+# Progress for a first install: "[3/5] …"
+STEP=0
+step() { STEP=$((STEP + 1)); printf '\n\033[1m[%s/5] %s\033[0m\n' "$STEP" "$*"; }
 
 need_cmd() { command -v "$1" >/dev/null 2>&1 || die "need '$1' on PATH"; }
 
@@ -162,7 +163,7 @@ if [ "$KAMRA_MODE" = build ]; then
   echo "  Build mode: the Docker image is built on THIS server"
   echo "  (Frappe + payments + kamra). Plan for 20–45 minutes and"
   echo "  40 GB disk. Under 8 GB RAM a swap file is added for the build."
-  echo "  (With access to the prebuilt image: KAMRA_PULL=1 — a few minutes.)"
+  echo "  (The prebuilt image takes a few minutes instead: KAMRA_PULL=1.)"
 else
   echo "  Pulling the prebuilt image ${KAMRA_IMAGE}:${KAMRA_TAG}"
   echo "  (Frappe + payments + kamra). Usually 2–5 minutes."
@@ -516,11 +517,20 @@ fi
 # --- Prompts (WordPress install.php shape) ----------------------------------
 # Non-interactive (cloud-init / 1-click): export SITE_NAME ADMIN_EMAIL ADMIN_PASSWORD first.
 if [ -z "${SITE_NAME:-}" ] || [ -z "${ADMIN_EMAIL:-}" ] || [ -z "${ADMIN_PASSWORD:-}" ]; then
+  PASSWORD_GIVEN="${ADMIN_PASSWORD:-}"
   prompt SITE_NAME "Site domain (e.g. pms.yourhotel.com)"
   prompt ADMIN_EMAIL "Admin email"
-  prompt ADMIN_PASSWORD "Admin password (min ${MIN_PASSWORD_LEN} chars)" secret
-  prompt ADMIN_PASSWORD_CONFIRM "Confirm admin password" secret
-  [ "${ADMIN_PASSWORD}" = "${ADMIN_PASSWORD_CONFIRM}" ] || die "passwords do not match"
+  # A typo asks again; it does not throw the install away. One given in the env is kept.
+  while [ -z "$PASSWORD_GIVEN" ]; do
+    ADMIN_PASSWORD="" ADMIN_PASSWORD_CONFIRM=""
+    prompt ADMIN_PASSWORD "Choose your admin password (min ${MIN_PASSWORD_LEN} characters)" secret
+    if [ "${#ADMIN_PASSWORD}" -lt "$MIN_PASSWORD_LEN" ]; then
+      yellow "  That is ${#ADMIN_PASSWORD} characters; use at least ${MIN_PASSWORD_LEN}."; continue
+    fi
+    prompt ADMIN_PASSWORD_CONFIRM "Type it again" secret
+    [ "${ADMIN_PASSWORD}" = "${ADMIN_PASSWORD_CONFIRM}" ] && break
+    yellow "  The two did not match. Try again."
+  done
 fi
 
 [ -n "${SITE_NAME}" ] || die "SITE_NAME is required"
@@ -537,7 +547,10 @@ LETSENCRYPT_EMAIL="${LETSENCRYPT_EMAIL:-$ADMIN_EMAIL}"
 HTTP_PUBLISH_PORT="${HTTP_PUBLISH_PORT:-8080}"
 
 # --- frappe_docker checkout + image -----------------------------------------
+step "Get the setup files"
 checkout_frappe_docker
+if [ "$KAMRA_MODE" = build ]; then step "Build Kamra (20–45 minutes; you can leave this running)"
+else step "Download Kamra (a few minutes)"; fi
 
 if [ "$KAMRA_MODE" = build ]; then
   write_apps_json
@@ -568,14 +581,14 @@ write_image_state
 
 write_envfile
 
-echo "Starting the stack with ${KAMRA_IMAGE}:${KAMRA_PINNED}…"
+step "Start Kamra (${KAMRA_PINNED})"
 compose up -d
 wait_for_backend
 
+step "Create your hotel's database (about 2 minutes)"
 # Idempotent: skip new-site only if this site already has a site_config.json
 # (sites/ also holds apps.txt, apps.json, assets, common_site_config.json).
 if ! compose exec -T backend test -f "sites/${SITE_NAME}/site_config.json"; then
-  echo "Creating site ${SITE_NAME} (this takes a few minutes)…"
   compose exec -T backend bench new-site "$SITE_NAME" \
     --mariadb-user-host-login-scope='%' \
     --db-root-password "$DB_PASSWORD" \
@@ -585,7 +598,7 @@ else
   echo "Site ${SITE_NAME} already present — skipping new-site."
 fi
 
-echo "First-boot wiring (home → /kamra, admin email, scheduler)…"
+step "Finish up"
 compose exec -T \
   -e "KAMRA_ADMIN_EMAIL=${ADMIN_EMAIL}" \
   -e "KAMRA_SITE_URL=https://${SITE_NAME}" \
@@ -596,16 +609,20 @@ unset ADMIN_PASSWORD ADMIN_PASSWORD_CONFIRM
 # Strip any leftover from a previous interactive shell export
 export ADMIN_PASSWORD=""
 
+# The address this server sees for itself; behind a cloud firewall it can be a private one.
+SERVER_IP="$(hostname -I 2>/dev/null | awk '{print $1}' || true)"
 green ""
-green "Kamra is up (${KAMRA_IMAGE}:${KAMRA_PINNED})."
-green "  Sign in:  http://<server-ip>:${HTTP_PUBLISH_PORT}/kamra"
-green "            (or https://${SITE_NAME} after you point DNS + TLS)"
-green "  User:     Administrator  (email ${ADMIN_EMAIL})"
-green "  Password: the one you just set — there is no default."
-green "  Next:     open /kamra/setup and create your property."
+green "Kamra ${KAMRA_PINNED} is ready."
 green ""
-green "TLS tip: put nginx/Caddy in front, or:"
-green "  certbot --nginx -d ${SITE_NAME}"
+green "  Open this to set up your hotel:"
+green "    http://${SERVER_IP:-<server-ip>}:${HTTP_PUBLISH_PORT}/kamra/setup"
+green "  User:     Administrator"
+green "  Password: the one you just chose"
+green ""
+green "  Does not open? Use your server's public address, and allow port ${HTTP_PUBLISH_PORT} in its firewall."
+green ""
+green "Before guests or staff use it, put it on your own address with https:"
+green "  point ${SITE_NAME} at this server, then nginx or Caddy in front (certbot --nginx -d ${SITE_NAME})"
 green ""
 install_self
 green "Stack dir: ${INSTALL_DIR}   env: ${ENVFILE}   image: ${IMAGE_STATE}"
