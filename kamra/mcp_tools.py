@@ -3018,13 +3018,16 @@ TOOLS: tuple[ToolSpec, ...] = (
 		"agent_recommendations",
 		"agents_api.decisions",
 		"""What Kamra's built-in engines recommend (room allocation, demand
-		pricing, come-back messages), newest first, each with its reason,
+		pricing, come-back messages, cancellation risk, overbooking level,
+		group pickup, receivables chase order), newest first, each with its reason,
 		confidence, the records it read and its status. By default those
 		waiting for a person (status Pending); status All lists every one. Read-only:
 		show them to the user, then call agent_decide with their answer.""",
 		{"status": _p("string", enum=["All", "Pending", "Executed", "Approved", "Rejected",
 		                              "Reverted", "Superseded", "Failed"]),
-		 "engine": _p("string", enum=["room_allocation", "demand_rate", "winback_draft"]),
+		 "engine": _p("string", enum=["room_allocation", "demand_rate", "winback_draft",
+		                              "cancellation_risk", "overbooking_level", "group_pickup",
+		                              "receivables_chase"]),
 		 "limit": _p("integer")},
 		property=True,
 		group="Agents",
@@ -3053,6 +3056,48 @@ TOOLS: tuple[ToolSpec, ...] = (
 		required=("decision",),
 		mutating=True,
 		group="Agents",
+	),
+	_t(
+		"cancellation_risk",
+		"revenue_advice.cancellation_risk",
+		"""Stays due to arrive in the next `days` (default 30), most likely to
+		cancel first: each with its chance, the factors behind it (lead time,
+		channel, deposit, returning guest, stay length) and their effect, and
+		whether the rates come from the property's own history. Read-only.""",
+		{"days": _p("integer")},
+		property=True,
+		group="Revenue",
+	),
+	_t(
+		"overbooking_levels",
+		"revenue_advice.overbooking_levels",
+		"""Per night for the next `days` (default 30): rooms, stays on the books,
+		how many may cancel or not turn up, the rooms safe to sell over
+		capacity and the property's overbooking limit. Advice only: nothing
+		changes. Read-only.""",
+		{"days": _p("integer")},
+		property=True,
+		group="Revenue",
+	),
+	_t(
+		"group_pickup_forecast",
+		"revenue_advice.group_pickup",
+		"""Each confirmed group block still to arrive: rooms blocked and picked
+		up, expected final pickup from past groups, and the rooms to release
+		before the cutoff. Read-only.""",
+		{},
+		property=True,
+		group="Groups",
+	),
+	_t(
+		"receivables_chase_order",
+		"revenue_advice.receivables_chase",
+		"""Company bills in the order to chase them: a 0-100 score out of amount
+		overdue (40), age (30), credit limit used (15) and payment habit (15),
+		with each part and a one-line reason. Read-only.""",
+		{},
+		property=True,
+		group="Billing",
 	),
 )
 

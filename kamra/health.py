@@ -12,6 +12,8 @@ from __future__ import annotations
 import json
 import re
 import shutil
+from datetime import datetime
+from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
@@ -440,6 +442,39 @@ def take_site_backup(with_files: int = 1):
 	}
 	frappe.logger("kamra").info(f"take_site_backup ok site={paths['site']}")
 	return paths
+
+
+@frappe.whitelist()
+@require_perm("Property", "configure")
+def list_site_backups():
+	"""The backups on this server, newest first. Going back to one replaces the live
+	database, so it is a command run on the server (deploy/restore-bench.sh), never a
+	button here. Kamra Cloud keeps its copies off this server and restores them for the hotel."""
+	site = frappe.local.site
+	if frappe.conf.get("kamra_allowed_modules"):      # set by Kamra Cloud when it makes the site
+		return {"cloud": True, "backups": []}
+	backups = []
+	for db in Path(frappe.get_site_path("private", "backups")).glob("*-database*.sql.gz"):
+		taken = re.match(r"(\d{8})_(\d{6})-", db.name)
+		if not taken:
+			continue
+		stem = db.name.split("-database")[0]
+		backups.append({
+			"name": db.name,
+			"taken_on": str(datetime.strptime("".join(taken.groups()), "%Y%m%d%H%M%S")),
+			"size_mb": round(db.stat().st_size / 1024 ** 2, 1),
+			"with_files": any(db.parent.glob(f"{stem}-files*")),
+		})
+	backups.sort(key=lambda b: b["name"], reverse=True)
+	return {
+		"cloud": False,
+		"backups": backups,
+		"can_back_up": bool({"System Manager", "Administrator"} & set(frappe.get_roles())),
+		# Frappe deletes local backups older than this each time it takes a new one.
+		"kept_hours": cint(frappe.conf.keep_backups_for_hours) or 24,
+		"restore_docker": "sudo /opt/kamra/install.sh restore",
+		"restore_bench": f"apps/kamra/deploy/restore-bench.sh {site}",
+	}
 
 
 @frappe.whitelist()
