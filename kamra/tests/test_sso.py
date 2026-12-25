@@ -124,7 +124,7 @@ class SsoTestCase(IntegrationTestCase):
 	def test_without_a_provider_only_the_password_is_offered(self):
 		from kamra import sso
 		self.assertEqual(sso.options(),
-		                 {"password_login": True, "providers": [], "other_ways": False})
+		                 {"password_login": True, "providers": [], "other_ways": False, "code_by_email": False})
 
 	def test_only_ready_providers_are_offered_and_no_secrets_leave(self):
 		from kamra import sso
