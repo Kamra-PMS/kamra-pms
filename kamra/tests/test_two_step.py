@@ -7,6 +7,7 @@ desk staff can neither switch it nor reset a colleague, and a Hotel Admin
 can reset anyone but IT. Administrator is exempt: it is the way back in.
 """
 
+import time
 from unittest.mock import patch
 
 import frappe
@@ -39,6 +40,17 @@ def _login(**form):
 	with patch.object(LoginManager, "post_login", lambda self, *a, **k: done.append(self.user)):
 		lm.login()
 	return (done[0] if done else None), frappe.local.response
+
+
+def _code(user: str) -> str:
+	"""The user's authenticator code, taken with at least 10 s left in its 30 s window.
+	The sign-in that checks it runs the password check first, so a code taken at a
+	window's edge can be stale by the time Frappe verifies it (a flaky CI failure)."""
+	totp = pyotp.TOTP(get_otpsecret_for_(user))
+	left = totp.interval - time.time() % totp.interval
+	if left < 10:
+		time.sleep(left + 0.1)
+	return totp.now()
 
 
 class TwoStepTestCase(IntegrationTestCase):
@@ -82,7 +94,7 @@ class TwoStepTestCase(IntegrationTestCase):
 		with self.assertRaises(frappe.AuthenticationError):
 			_login(tmp_id=res["tmp_id"], otp="000000")
 		_user2, res = _login(usr=DESK, pwd=PWD)
-		code = pyotp.TOTP(get_otpsecret_for_(DESK)).now()
+		code = _code(DESK)
 		self.assertEqual(_login(tmp_id=res["tmp_id"], otp=code)[0], DESK)
 		with self.assertRaises(Exception):                            # a made-up step id is no way in
 			_login(tmp_id="nosuchid", otp=code)
