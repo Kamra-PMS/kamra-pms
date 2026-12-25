@@ -168,6 +168,7 @@ kamra_localization = {
 	# Frappe's Country record is "Lao Peoples Democratic Republic"
 	"Lao Peoples Democratic Republic": "kamra.localization.laos",
 	"Laos": "kamra.localization.laos",
+	"Samoa": "kamra.localization.samoa",
 	"China": "kamra.localization.china",
 }
 

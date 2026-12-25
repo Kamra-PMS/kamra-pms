@@ -156,6 +156,7 @@ The property's country picks its pack. The pack decides tax, invoice wording, ID
 | Brazil | ISS, BRL, CNPJ / CPF, NFS-e reference |
 | Nicaragua | IVA 15%, NIO |
 | Laos | VAT 10%, LAK, TIN |
+| Samoa | VAGST 15%, WST, TIN |
 | China | Alipay and WeChat Pay, CNY. Flat tax rate from property settings |
 | Anywhere else | One flat rate from property settings |
 

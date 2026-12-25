@@ -881,6 +881,7 @@ including your own currency:
 | United Arab Emirates | USD, EUR, GBP, SAR, INR, PKR, CNY, RUB |
 | Brazil | USD, EUR, ARS, GBP, CLP, UYU, PYG |
 | Nicaragua | USD, EUR, CRC, HNL, MXN, CAD |
+| Samoa | NZD, AUD, USD, EUR, FJD |
 | Malaysia | USD, SGD, EUR, GBP, AUD, CNY, JPY, IDR |
 | Indonesia | USD, SGD, AUD, EUR, JPY, CNY, MYR, SAR |
 | Thailand | USD, EUR, GBP, CNY, JPY, AUD, SGD, INR |
