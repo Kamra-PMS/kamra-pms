@@ -22,8 +22,9 @@ ONES = ("", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight",
 TENS = ("", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy",
         "Eighty", "Ninety")
 
-# currency code -> (main unit, fractional unit). Anything unlisted falls
-# back to the bare code, which still reads correctly: "USD Twelve Only".
+# currency code -> (main unit, fractional unit). A currency with no subunit
+# in use stores None, so a whole amount never invents one. Anything unlisted
+# falls back to the bare code, which still reads correctly: "USD Twelve Only".
 CURRENCY_WORDS = {
 	"INR": ("Rupees", "Paise"),
 	"USD": ("Dollars", "Cents"),
@@ -37,6 +38,7 @@ CURRENCY_WORDS = {
 	"SGD": ("Dollars", "Cents"),
 	"LKR": ("Rupees", "Cents"),
 	"NPR": ("Rupees", "Paisa"),
+	"LAK": ("Kip", None),
 }
 
 

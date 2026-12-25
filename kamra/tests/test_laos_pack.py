@@ -64,6 +64,38 @@ class TestLaosPack(unittest.TestCase):
 		self.assertEqual(loc["tax_rates"], [0, 10])
 		self.assertEqual(laos.locale({"currency": "USD"})["currency_symbol"], "USD ")
 
+	def test_amount_in_words_uses_kip_with_no_subunit(self):
+		from kamra.ledger import currency_digits
+		from kamra.localization import words
+
+		# Kip has no minor unit in use, so the table stores None rather than
+		# inventing Att or borrowing Cents from another currency.
+		self.assertEqual(currency_digits("LAK"), 0)
+		self.assertEqual(words.CURRENCY_WORDS["LAK"], ("Kip", None))
+		prop = frappe._dict(currency="LAK")
+		self.assertEqual(
+			localization.amount_in_words(laos, prop, 550000),
+			"Kip Five Hundred Fifty Thousand Only",
+		)
+		self.assertEqual(
+			localization.amount_in_words(laos, prop, 0),
+			"Kip Zero Only",
+		)
+		self.assertEqual(
+			localization.amount_in_words(laos, prop, 1),
+			"Kip One Only",
+		)
+		# whole kip: no subunit name and no "point" decimals
+		spoken = localization.amount_in_words(laos, prop, Decimal("1200.00"))
+		self.assertEqual(spoken, "Kip One Thousand Two Hundred Only")
+		self.assertNotIn("point", spoken.lower())
+		for subunit in ("Att", "Cents", "Sen", "Satang", "LAK"):
+			self.assertNotIn(subunit, spoken)
+		self.assertEqual(
+			words.amount_in_words(1200, "lak", indian=False),
+			"Kip One Thousand Two Hundred Only",
+		)
+
 	def test_hook_resolves_laos(self):
 		for name in ("Lao Peoples Democratic Republic", "Laos"):
 			self.assertEqual(hooks.kamra_localization[name], "kamra.localization.laos")
