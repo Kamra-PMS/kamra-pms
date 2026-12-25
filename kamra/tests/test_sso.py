@@ -44,6 +44,11 @@ def _provider(name, **changes):
 	return doc.insert(ignore_permissions=True)
 
 
+def _no_keys():
+	frappe.db.delete("Social Login Key")
+	frappe.db.delete("Login Group Access")  # a raw delete leaves a key's own table behind
+
+
 def _staff():
 	if not frappe.db.exists("User", EMAIL):
 		frappe.get_doc({"doctype": "User", "email": EMAIL, "first_name": "Sso",
@@ -61,7 +66,7 @@ def _reset_key(user) -> str:
 
 class SsoTestCase(IntegrationTestCase):
 	def setUp(self):
-		frappe.db.delete("Social Login Key")
+		_no_keys()
 		_password_login(on=True)
 		self.had_login_manager = getattr(frappe.local, "login_manager", None)
 		frappe.local.login_manager = MagicMock()
@@ -79,7 +84,7 @@ class SsoTestCase(IntegrationTestCase):
 			frappe.local.request = self.had_request
 		frappe.local.request_ip = self.had_ip
 		frappe.local.cookie_manager = self.had_cookies
-		frappe.db.delete("Social Login Key")
+		_no_keys()
 		_password_login(on=True)
 
 	# --- password sign-in turned off ------------------------------------------
@@ -436,3 +441,234 @@ class SsoTestCase(IntegrationTestCase):
 			with patch("frappe.utils.oauth.get_info_via_oauth", return_value=self._who(id="id-1")) as asked:
 				_served(f"frappe.integrations.oauth2_logins.{callback}")(code="a-code", state=state)
 			asked.assert_called_once_with(name, "a-code", decoder, id_token=id_token)
+
+	# --- groups decide roles and properties: what a key may say -------------------
+
+	def _property(self):
+		return frappe.get_doc({"doctype": "Property",
+			"property_name": "TEST SSO " + frappe.generate_hash(length=8),
+			"country": "Indonesia", "currency": "IDR"}).insert(ignore_permissions=True).name
+
+	def _mapped(self, *rows, **changes):
+		"""A key whose groups decide. A row is (group, role, property); no property
+		given means the All properties tick."""
+		return _provider("Head Office", **{
+			"kamra_map_groups": 1, "kamra_groups_claim": "groups",
+			"kamra_group_access": [
+				{"group": group, "role": role, "property": prop, "all_properties": 0 if prop else 1}
+				for group, role, prop in rows], **changes})
+
+	def test_a_key_whose_table_leaves_something_open_is_not_saved(self):
+		prop = self._property()
+		row = {"group": "Desk", "role": "Front Desk", "property": prop, "all_properties": 0}
+		google = {"base_url": "https://www.googleapis.com",
+		          "authorize_url": "https://accounts.google.com/o/oauth2/auth"}
+		bad = {
+			"no rows": {"kamra_group_access": []},
+			"no claim name": {"kamra_groups_claim": " "},
+			# Kamra reads "no property" as every property, so a blank never passes
+			"no property": {"kamra_group_access": [{**row, "property": None}]},
+			"both": {"kamra_group_access": [{**row, "all_properties": 1}]},
+			"blank group": {"kamra_group_access": [{**row, "group": "  "}]},
+			"not a staff role": {"kamra_group_access": [{**row, "role": "Website Manager"}]},
+			"google": google,
+		}
+		for role in ("System Manager", "Owner", "POS Integrator", "PBX Integrator"):
+			bad[role] = {"kamra_group_access": [{**row, "role": role}]}
+		for why, changes in bad.items():
+			with self.subTest(why=why), self.assertRaises(frappe.ValidationError):
+				_provider("Head Office", **{"kamra_map_groups": 1, "kamra_groups_claim": "groups",
+				                            "kamra_group_access": [row], **changes})
+		# the same table is only a draft while the tick is off
+		_provider("Head Office", kamra_map_groups=0, kamra_group_access=[{**row, "property": None}])
+		saved = self._mapped((" Desk ", "Front Desk", prop), ("Finance", "Finance", None))
+		self.assertEqual(saved.kamra_group_access[0].group, "Desk")
+		self.assertEqual(saved.sign_ups, "Deny")
+
+	# --- groups decide: at the sign-in ---------------------------------------------
+
+	def _access(self, user=EMAIL):
+		"""(roles set on the person, property limits, role profiles)"""
+		doc = frappe.get_doc("User", user)
+		limits = frappe.get_all("User Permission", filters={"user": user, "allow": "Property"},
+		                        pluck="for_value")
+		return {r.role for r in doc.roles}, set(limits), [r.role_profile for r in doc.role_profiles]
+
+	def _set_access(self, roles, properties=(), user=EMAIL):
+		_staff()
+		if not frappe.db.exists("User", user):
+			frappe.get_doc({"doctype": "User", "email": user, "first_name": "Sso",
+			                "send_welcome_email": 0}).insert(ignore_permissions=True)
+		doc = frappe.get_doc("User", user)
+		doc.set("role_profiles", [])
+		doc.set("roles", [{"role": r} for r in roles])
+		doc.save(ignore_permissions=True)
+		frappe.db.delete("User Permission", {"user": user})
+		frappe.clear_cache(user=user)
+		for prop in properties:
+			frappe.get_doc({"doctype": "User Permission", "user": user, "allow": "Property",
+			                "for_value": prop, "apply_to_all_doctypes": 1}).insert(ignore_permissions=True)
+
+	def _arrive(self, user=EMAIL, name="head_office", **claims):
+		"""One whole sign-in at the key, with these claims. True when it let them in."""
+		frappe.local.login_manager.login_as.reset_mock()
+		state, cookie = self._click(name)
+		self._come_back(name, state, cookie, self._who(email=user, **claims))
+		return self._signed_in()
+
+	def _untied(self):
+		"""The person as they are before their first sign-in at any provider."""
+		frappe.db.delete("User Social Login", {"parent": EMAIL})
+		frappe.clear_document_cache("User", EMAIL)
+
+	def _turned_away(self, user=EMAIL, name="head_office", **claims):
+		before = self._access(user)
+		self.assertFalse(self._arrive(user, name, **claims), claims)
+		self.assertEqual(frappe.local.response.get("http_status_code"), 403)
+		self.assertEqual(self._access(user), before)
+
+	def test_matching_groups_replace_roles_and_properties(self):
+		bali, lombok, old = self._property(), self._property(), self._property()
+		self._set_access(["Housekeeping", "Website Manager"], [old])
+		self._mapped(("Desk Bali", "Front Desk", bali), ("Money", "Finance", lombok),
+		             ("Bosses", "Hotel Admin", None))
+		self.assertTrue(self._arrive(groups=["Desk Bali", "Money", "Choir"]))
+		# both groups count; a role from outside Kamra is not Kamra's to take
+		self.assertEqual(self._access(), ({"Front Desk", "Finance", "Website Manager"},
+		                                  {bali, lombok}, []))
+		# one group may arrive as plain text
+		self.assertTrue(self._arrive(groups="Money"))
+		self.assertEqual(self._access(), ({"Finance", "Website Manager"}, {lombok}, []))
+		# "all" wins over a named property, and moving off it limits the person again
+		self.assertTrue(self._arrive(groups=["Money", "Bosses"]))
+		self.assertEqual(self._access(), ({"Finance", "Hotel Admin", "Website Manager"}, set(), []))
+		self.assertTrue(self._arrive(groups=["Desk Bali"]))
+		self.assertEqual(self._access(), ({"Front Desk", "Website Manager"}, {bali}, []))
+
+	def test_groups_that_match_nothing_get_no_access_and_change_nothing(self):
+		prop = self._property()
+		self._set_access(["Housekeeping"], [prop])
+		self._untied()
+		self._mapped(("Desk Bali", "Front Desk", None))
+		for groups in ([], ["Choir"], "Choir", ["desk bali"], ["Desk Bali "], "Desk Bali,Choir",
+		               None, 7, True, {"Desk Bali": 1}, [["Desk Bali"]], [None, 7]):
+			with self.subTest(groups=groups):
+				self._turned_away(groups=groups)
+		self._turned_away()  # the provider sends no such claim at all
+		self.assertIn("did not send any groups for you", frappe.local.message)
+		# refused before Frappe ties the account to the provider, not after
+		self.assertFalse(frappe.get_doc("User", EMAIL).get_social_login_userid("head_office"))
+
+	def test_the_claim_is_the_one_the_key_names(self):
+		self._set_access(["Housekeeping"])
+		self._mapped(("Desk Bali", "Front Desk", None), kamra_groups_claim="roles")
+		self._turned_away(groups=["Desk Bali"])
+		self.assertTrue(self._arrive(roles=["Desk Bali"]))
+		self.assertEqual(self._access()[0], {"Front Desk"})
+
+	def test_with_the_tick_off_groups_change_nothing(self):
+		prop = self._property()
+		self._set_access(["Housekeeping"], [prop])
+		self._mapped(("Desk Bali", "Front Desk", None), kamra_map_groups=0)
+		for claims in ({"groups": ["Desk Bali"]}, {"groups": []}, {}):
+			self.assertTrue(self._arrive(**claims))
+			self.assertEqual(self._access(), ({"Housekeeping"}, {prop}, []))
+
+	def test_a_role_profile_does_not_undo_what_the_groups_gave(self):
+		self._set_access(["Housekeeping"])
+		doc = frappe.get_doc("User", EMAIL)
+		doc.append("role_profiles", {"role_profile": "General Manager"})
+		doc.save(ignore_permissions=True)
+		self.assertIn("Hotel Admin", self._access()[0])
+		self._mapped(("Desk Bali", "Front Desk", None))
+		self._turned_away(groups=["Choir"])
+		self.assertTrue(self._arrive(groups=["Desk Bali"]))
+		self.assertEqual(self._access(), ({"Front Desk"}, set(), []))
+		frappe.get_doc("User", EMAIL).save(ignore_permissions=True)
+		self.assertEqual(self._access()[0], {"Front Desk"})
+
+	def test_it_integration_and_owner_accounts_are_left_alone(self):
+		prop = self._property()
+		self._mapped(("Desk Bali", "Front Desk", None))
+		for n, role in enumerate(("System Manager", "POS Integrator", "PBX Integrator", "Owner")):
+			user = f"sso.apart{n}@test.local"
+			self._set_access([role], [prop], user=user)
+			for groups in (["Desk Bali"], []):
+				with self.subTest(role=role, groups=groups):
+					self.assertTrue(self._arrive(user, groups=groups))
+					self.assertEqual(self._access(user), ({role}, {prop}, []))
+		# staff who also own a unit are staff here, and stay owners
+		self._set_access(["Owner", "Housekeeping"], [prop])
+		self._turned_away(groups=[])
+		self.assertTrue(self._arrive(groups=["Desk Bali"]))
+		self.assertEqual(self._access(), ({"Owner", "Front Desk"}, set(), []))
+
+	def test_a_guests_website_account_is_never_made_staff(self):
+		guest = "sso.guest@test.local"
+		self._set_access([], user=guest)
+		self.assertEqual(frappe.db.get_value("User", guest, "user_type"), "Website User")
+		self._mapped(("Desk Bali", "Front Desk", None))
+		self._turned_away(guest, groups=["Desk Bali"])
+
+	def test_a_role_that_grew_past_kamra_since_the_key_was_saved_is_not_given(self):
+		from kamra.roles import create_role
+		mine = create_role("Sso Concierge " + frappe.generate_hash(length=4))["role"]
+		self._set_access(["Housekeeping"])
+		self._mapped(("Desk Bali", mine, None))
+		self.assertTrue(self._arrive(groups=["Desk Bali"]))
+		self.assertEqual(self._access()[0], {mine})
+		self._set_access(["Housekeeping"])
+		frappe.get_doc({"doctype": "Custom DocPerm", "parent": "ToDo", "parenttype": "DocType",
+		                "parentfield": "permissions", "role": mine, "permlevel": 0, "read": 1,
+		                }).insert(ignore_permissions=True)
+		self._turned_away(groups=["Desk Bali"])
+
+	def test_the_same_groups_again_write_and_log_nothing(self):
+		self._set_access(["Housekeeping"])
+		self._mapped(("Desk Bali", "Front Desk", None))
+		logged = {"action_type": "staff_changed", "reference_name": EMAIL}
+		frappe.db.delete("Agent Action Log", logged)
+		self.assertTrue(self._arrive(groups=["Desk Bali"]))
+		rows = frappe.get_all("Agent Action Log", filters=logged,
+		                      fields=["before_snapshot", "after_snapshot", "rationale"])
+		self.assertEqual(len(rows), 1)
+		self.assertIn("Housekeeping", rows[0].before_snapshot)
+		self.assertIn("Front Desk", rows[0].after_snapshot)
+		self.assertIn("Head Office", rows[0].rationale)
+		self.assertIn(EMAIL, rows[0].rationale)
+		saved = frappe.db.get_value("User", EMAIL, "modified")
+		self.assertTrue(self._arrive(groups=["Desk Bali"]))
+		self.assertEqual(frappe.db.count("Agent Action Log", logged), 1)
+		self.assertEqual(frappe.db.get_value("User", EMAIL, "modified"), saved)
+
+	def test_the_hook_refuses_on_its_own_too(self):
+		from kamra import sso, sso_groups
+		self.assertIn("kamra.sso_groups.apply", frappe.get_hooks("on_social_login"))
+		self._set_access(["Housekeeping"])
+		self._mapped(("Desk Bali", "Front Desk", None))
+		with self.assertRaises(sso.Refused):
+			sso_groups.apply(user=EMAIL, provider="head_office", claims={"groups": ["Choir"]})
+		self.assertEqual(self._access()[0], {"Housekeeping"})
+
+	def test_microsoft_is_asked_for_the_id_token_only_when_groups_decide(self):
+		# its userinfo address never sends groups; the ID token does
+		self._set_access(["Housekeeping"])
+		mine = "11111111-2222-3333-4444-555555555555"
+		table = [{"group": "Kamra.Desk", "role": "Front Desk", "all_properties": 1}]
+		for on in (1, 0):
+			self._microsoft(mine, kamra_map_groups=on, kamra_groups_claim="roles", kamra_group_access=table)
+			state, cookie = self._click("work_account")
+			self._web_request({COOKIE: cookie},
+			                  "/api/method/frappe.integrations.oauth2_logins.custom/work_account")
+			info = {"email": EMAIL, "sub": "s-1", "tid": mine, "roles": ["Kamra.Desk"]}
+			with patch("frappe.utils.oauth.get_info_via_oauth", return_value=info) as asked:
+				_served("frappe.integrations.oauth2_logins.custom")(code="a-code", state=state)
+			self.assertEqual(asked.call_args.kwargs["id_token"], bool(on))
+			self.assertEqual(self._access()[0], {"Front Desk"})
+
+	def test_a_group_list_microsoft_left_out_is_refused_and_says_why(self):
+		self._set_access(["Housekeeping"])
+		self._mapped(("Desk Bali", "Front Desk", None))
+		for left_out in ({"_claim_names": {"groups": "src1"}}, {"hasgroups": True}):
+			self._turned_away(**left_out)
+			self.assertIn("too many groups", frappe.local.message)

@@ -7986,5 +7986,7 @@
   "Agreed nightly rate": "Valor da diária acordada",
   "Reason for package exception (required)": "Motivo da exceção do pacote (obrigatório)",
   "Enter a positive nightly rate and reason to override the package.": "Informe um valor de diária maior que zero e um motivo para autorizar a exceção.",
-  "Optional override for this season. Blank or 0 = use room type price": "Substituição opcional para esta temporada. Em branco ou 0 = usar o preço do tipo de quarto"
+  "Optional override for this season. Blank or 0 = use room type price": "Substituição opcional para esta temporada. Em branco ou 0 = usar o preço do tipo de quarto",
+  "Check the status of this Kamra site.": "Verifique o status deste site Kamra.",
+  "Your host installs Kamra updates for you. There is nothing to do here.": "Seu provedor de hospedagem instala as atualizações do Kamra para você. Não há nada a fazer aqui."
 }

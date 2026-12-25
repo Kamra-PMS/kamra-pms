@@ -6,6 +6,15 @@ body:
     attributes:
       value: |
         Read [Submit an app](https://kamrapms.com/docs/submit-an-app) first. We review the manifest, the scopes it asks for and how it handles hotel and guest data. Nothing is listed until a maintainer approves it.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Kind
+      options:
+        - Connected app (runs on your own server)
+        - Plugin (Frappe app installed on the site)
+    validations:
+      required: true
   - type: input
     id: name
     attributes:
@@ -16,7 +25,7 @@ body:
     id: address
     attributes:
       label: App address
-      description: The https address Kamra reads `kamra-app.json` from, e.g. https://reports.example.com
+      description: For a connected app, the https address Kamra reads `kamra-app.json` from (e.g. https://reports.example.com). For a plugin, its public source repository.
     validations:
       required: true
   - type: textarea

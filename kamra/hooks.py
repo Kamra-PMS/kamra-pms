@@ -426,10 +426,13 @@ _user = doc_events.setdefault("User", {})
 _current = _user.get("on_trash") or []
 _user["on_trash"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.push.forget_user"]
 del _user, _current
+# after a provider sign-in, before the session: its groups decide roles and properties
+on_social_login = ["kamra.sso_groups.apply"]
 # a sign-in key never lets a stranger make an account (added, never assigned)
 _key = doc_events.setdefault("Social Login Key", {})
 _current = _key.get("validate") or []
-_key["validate"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.sso.no_sign_ups"]
+_key["validate"] = ([_current] if isinstance(_current, str) else list(_current)) + [
+	"kamra.sso.no_sign_ups", "kamra.sso_groups.check_key"]
 del _key, _current
 
 # A reservation booked/modified/cancelled moves availability, so fan the new
@@ -572,6 +575,9 @@ kamra_door_lock_adapters = {"manual": "kamra.door_lock.ManualAdapter"}
 
 # Phone system connectors (kamra.pbx); "none" and "asterisk" are built in. A vendor app adds its own:
 # kamra_pbx_adapters = {"acme": "acme_kamra.pbx.AcmeAdapter"}
+
+# Guest messaging providers (kamra.messaging); "meta" WhatsApp is built in. A gateway app adds its own:
+# kamra_messaging_providers = {"acme": "acme_kamra.messaging.AcmeWhatsApp"}
 
 # Remote MCP + OAuth live at /mcp and /mcp/oauth/* (not the SPA).
 page_renderer = ["kamra.mcp_http.MCPPageRenderer"]
