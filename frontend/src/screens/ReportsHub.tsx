@@ -11,6 +11,7 @@ import {
   MoonStar,
   ScrollText,
   Smartphone,
+  Sparkles,
   Timer,
   TrendingUp,
   type LucideIcon,
@@ -57,6 +58,9 @@ const SECTIONS: { title: string; items: ReportLink[] }[] = [
     title: "Daily",
     items: [
       { to: "/owner", label: "Owner view", blurb: "Today, yesterday or the month on your phone: revenue, occupancy, money owed, the next 7 days and the last night audits.", icon: Smartphone,
+        perm: ["Property", "view_flash"], roles: FIGURE_ROLES },
+      // unlocked: no app, on every plan (Azzan, 14 Dec 2026)
+      { to: "/reports/forecast", label: "Forecast", blurb: "Occupancy and room revenue for the next 14 to 90 nights, forecast by AI from your own history and what is already booked.", icon: Sparkles,
         perm: ["Property", "view_flash"], roles: FIGURE_ROLES },
       { to: "/reports/flash", label: "Manager flash", blurb: "Occupancy, ADR, RevPAR, revenue and collections for a day, with the month to date.", icon: ChartLine, app: "finance",
         perm: ["Property", "view_flash"], roles: FIGURE_ROLES },

@@ -122,17 +122,24 @@ def _walk_in_tax(fac, price: float, treatment=None) -> tuple[float, float]:
 	them; the rounding is the bill's own rounding line, kept apart so the
 	receipt's tax is the tax. So a walk-in pays what an in-house guest is billed."""
 	from kamra.api import _resolve_charge_gst
+	charge_type, label, rate = _visit_charge(fac, treatment)
+	return bill_tax(fac.property, charge_type, label, price,
+	                _resolve_charge_gst(fac.property, charge_type, label, 0, rate))
+
+
+def bill_tax(property: str, charge_type: str, label: str, price: float,
+             gst_rate: float) -> tuple[float, float]:
+	"""(tax, rounding) a guest's bill adds to one `price` line at `gst_rate`,
+	the levy included where extras carry one; for money taken off a bill."""
 	from kamra.folio import _recalculate, add_extra_lines
 	from kamra.ledger import calc_digits
-	charge_type, label, rate = _visit_charge(fac, treatment)
-	bill = frappe.get_doc({"doctype": "Folio", "property": fac.property, "folio_type": "House"})
+	bill = frappe.get_doc({"doctype": "Folio", "property": property, "folio_type": "House"})
 	add_extra_lines(bill, {
 		"posting_date": nowdate(), "charge_type": charge_type, "description": label,
-		"qty": 1, "rate": price, "amount": price,
-		"gst_rate": _resolve_charge_gst(fac.property, charge_type, label, 0, rate),
+		"qty": 1, "rate": price, "amount": price, "gst_rate": gst_rate,
 	}, levy=1)
 	_recalculate(bill)
-	digits = calc_digits(fac.property)
+	digits = calc_digits(property)
 	rounding = flt(bill.get("rounding_adjustment"), digits)
 	return flt(bill.grand_total - rounding - price, digits), rounding
 

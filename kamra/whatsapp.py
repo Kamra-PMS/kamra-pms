@@ -20,8 +20,9 @@ already works.
 Design notes: sends are best-effort and never block or fail the calling
 flow (a booking must not fail because Meta is down); notify_* helpers
 are enqueued from controllers only when an active connection exists, so
-sites without WhatsApp pay zero overhead. All Meta round trips go
-through _post_graph so the eval harness can intercept them.
+sites without WhatsApp pay zero overhead. Sends go through
+kamra.messaging, whose built-in "meta" provider calls _post_graph, so the
+eval harness can still intercept every Meta round trip.
 """
 
 from __future__ import annotations
@@ -74,6 +75,12 @@ def _post_graph(conn, payload: dict) -> tuple[bool, str]:
 		return False, str(exc)[:300]
 
 
+def _send(conn, payload: dict) -> tuple[bool, str]:
+	"""Through the property's WhatsApp provider; Meta until another is chosen."""
+	from kamra.messaging import provider
+	return provider("whatsapp").send(conn, payload)
+
+
 def _log(property, conn, direction, to_number, from_number, message_type,
          content, template_name=None, guest=None, reservation=None,
          status="Queued", meta_message_id=None, error=None) -> str:
@@ -105,7 +112,7 @@ def send_text(property: str, to: str, body: str, *,
 		return {"sent": False, "reason": "no_meta_connection"}
 	payload = {"messaging_product": "whatsapp", "to": to,
 	           "type": "text", "text": {"body": body[:4000]}}
-	ok, detail = _post_graph(conn, payload)
+	ok, detail = _send(conn, payload)
 	_log(property, conn, "Outbound", to, conn.phone_number, "Text", body,
 	     guest=guest, reservation=reservation,
 	     status="Sent" if ok else "Failed",
@@ -139,7 +146,7 @@ def send_template(property: str, to: str, template: str, args: list, *,
 			}] if args else [],
 		},
 	}
-	ok, detail = _post_graph(conn, payload)
+	ok, detail = _send(conn, payload)
 	_log(property, conn, "Outbound", to, conn.phone_number, "Template",
 	     " · ".join(str(a) for a in args), template_name=template,
 	     guest=guest, reservation=reservation,

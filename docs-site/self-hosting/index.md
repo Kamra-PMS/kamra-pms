@@ -127,6 +127,17 @@ recorded in `/opt/kamra/apps.json` (pin a release with
 the containers and run `bench migrate` on every site. Details:
 [quickstart → Updating](/quickstart#updating).
 
+### Hosting Kamra for hotels
+
+If you host Kamra for other hotels and install the updates yourself, turn off
+the update reminder, so hotel admins are not asked to do something they cannot:
+
+```bash
+bench set-config -g kamra_managed_updates 1
+```
+
+System Health then says that the host installs updates.
+
 ### Going back (downgrade)
 
 No in-app downgrade control - System Health never rolls the site back.

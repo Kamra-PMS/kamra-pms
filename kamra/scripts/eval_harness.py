@@ -9953,6 +9953,29 @@ def t_recreation_walk_in_tax():
 		frappe.clear_document_cache("Property", P)
 
 
+@check("experiences: a session refuses more people than its places, children pay the child price, the room is charged at check-in")
+def t_experience_sessions():
+	from kamra import experiences
+	from kamra.public_api import _public_addons
+	tour = frappe.get_doc({
+		"doctype": "Experience", "property": P, "experience_name": "Eval Reef Tour",
+		"category": "Tour", "price": 100, "gst_rate": 0, "posts_as": "Charge",
+		"show_on_booking_page": 1, "capacity_default": 3, "child_price": 40,
+	}).insert(ignore_permissions=True)
+	# no sessions yet: still a plain add-on, as before
+	assert tour.name in {a["name"] for a in _public_addons(P)}
+	res, folio = _in_house("Eval Experience Guest", "+91 70000 08770", "2037-02-01",
+	                       "2037-02-03", _ledger_room("EXP1"))
+	session = experiences.save_session(P, tour.name, "2037-02-02 09:00:00")["sessions"][0]
+	b = experiences.book(session, adults=2, children=1, reservation=res.name)
+	assert (b["amount"], b["payment"]) == (240, "Charge to room"), b
+	_refused(experiences.book, session, adults=1, who="Eval Walk-in", contains="places")
+	experiences.check_in(b["name"])
+	posted = frappe.get_all("Folio Charge", filters={"parent": folio, "description": ["like", "Eval Reef Tour%"]},
+	                        pluck="amount")
+	assert [float(x) for x in posted] == [240], posted
+
+
 @check("recreation: each family member has the plan's visits, and a typed discount needs a reason")
 def t_recreation_family_visits_and_typed_discount():
 	from kamra import recreation
@@ -15114,6 +15137,42 @@ def t_password_login_off():
 		frappe.clear_cache(doctype="System Settings")
 
 
+@check("sign-in groups decide: they give only the table's roles and properties, and no match gives nothing")
+def t_sign_in_groups():
+	from kamra import sso, sso_groups
+
+	email = "groups.eval@example.com"
+	frappe.get_doc({"doctype": "User", "email": email, "first_name": "Groups", "send_welcome_email": 0,
+	                "roles": [{"role": "Housekeeping"}]}).insert(ignore_permissions=True)
+	key = {
+		"doctype": "Social Login Key", "social_login_provider": "Custom", "provider_name": "Eval Groups",
+		"client_id": "c", "client_secret": "s", "base_url": "https://idp.test", "custom_base_url": 1,
+		"authorize_url": "/authorize", "access_token_url": "/token", "api_endpoint": "/userinfo",
+		"redirect_url": "/api/method/frappe.integrations.oauth2_logins.custom/eval_groups",
+		"kamra_map_groups": 1, "kamra_groups_claim": "groups"}
+	row = {"group": "Desk", "role": "Front Desk", "property": P}
+	for bad in ({**row, "property": None}, {**row, "role": "System Manager"}):
+		try:
+			frappe.get_doc({**key, "kamra_group_access": [bad]}).insert(ignore_permissions=True)
+			raise AssertionError(f"saved a table that leaves the door open: {bad}")
+		except frappe.ValidationError:
+			frappe.clear_messages()
+	name = frappe.get_doc({**key, "kamra_group_access": [row]}).insert(ignore_permissions=True).name
+
+	def holds():
+		return ({r.role for r in frappe.get_doc("User", email).roles},
+		        frappe.get_all("User Permission", filters={"user": email, "allow": "Property"}, pluck="for_value"))
+
+	for claims in ({"groups": ["Choir"]}, {}):
+		try:
+			sso_groups.apply(user=email, provider=name, claims=claims)
+			raise AssertionError(f"let in with {claims}")
+		except sso.Refused:
+			assert holds() == ({"Housekeeping"}, []), holds()
+	sso_groups.apply(user=email, provider=name, claims={"groups": ["Desk", "System Manager"]})
+	assert holds() == ({"Front Desk"}, [P]), holds()
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -15191,7 +15250,8 @@ def execute():
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
-		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off,
+		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_sign_in_groups,
+		           t_experience_sessions,
 		           t_recreation_family_visits_and_typed_discount):
 			fn()
 	finally:

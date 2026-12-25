@@ -9,6 +9,9 @@ name: Release
 #                            as an alias for older scripts. Pruned weekly by
 #                            ghcr-retention.yml)
 #   3. Demo deploy           demo.kamrapms.com via SSH -> redeploy.sh
+#   4. MCP Registry          server.json as com.kamrapms/mcp (published
+#                            releases only; skipped without the
+#                            MCP_REGISTRY_PRIVATE_KEY secret)
 #
 # Invoked three ways: manual tag push, workflow_call from release-please.yml
 # (tags created with GITHUB_TOKEN never fire the tag-push trigger), or
@@ -154,6 +157,84 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ inputs.tag || github.ref_name }}
         run: gh workflow run docs.yml --repo "$GITHUB_REPOSITORY" --ref main -f archive_version="${TAG#v}"
+
+  mcp-registry:
+    name: Publish server.json to the MCP Registry
+    # After github-release so a hand-pushed tag has its Release by now; that
+    # job is skipped on the release-please path, which already made one.
+    needs: [security, github-release]
+    if: ${{ !cancelled() && needs.security.result == 'success' && needs.github-release.result != 'failure' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      # com.kamrapms/* is a domain namespace, so GitHub OIDC cannot publish
+      # it. kamrapms.com serves the public key at
+      # /.well-known/mcp-registry-auth (HTTP auth); this secret is the
+      # matching Ed25519 private key as 64 hex characters.
+      MCP_PRIVATE_KEY: ${{ secrets.MCP_REGISTRY_PRIVATE_KEY }}
+      MCP_PUBLISHER_VERSION: v1.8.42
+    steps:
+      - name: Check release, key and registry
+        id: gate
+        run: |
+          say() { echo "go=$1" >> "$GITHUB_OUTPUT"; }
+          if [ -z "$MCP_PRIVATE_KEY" ]; then
+            echo "::notice::MCP_REGISTRY_PRIVATE_KEY not set - skipping MCP Registry publish."
+            say false; exit 0
+          fi
+          state=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease \
+            --jq 'if .isDraft or .isPrerelease then "unpublished" else "published" end' 2>/dev/null || echo missing)
+          if [ "$state" != published ]; then
+            echo "::notice::Release $TAG is $state - skipping MCP Registry publish."
+            say false; exit 0
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            "https://registry.modelcontextprotocol.io/v0/servers/com.kamrapms%2Fmcp/versions/${TAG#v}")
+          if [ "$code" = 200 ]; then
+            echo "::notice::com.kamrapms/mcp ${TAG#v} is already in the registry - nothing to do."
+            say false; exit 0
+          fi
+          say true
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.go == 'true'
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Check server.json matches the tag
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          v=$(jq -r .version server.json)
+          [ "v$v" = "$TAG" ] || { echo "::error::server.json says $v, tag is $TAG"; exit 1; }
+
+      - name: Install cosign
+        if: steps.gate.outputs.go == 'true'
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+
+      - name: Download and verify mcp-publisher
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob \
+            --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" \
+            "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Publish
+        if: steps.gate.outputs.go == 'true'
+        run: |
+          ./mcp-publisher login http --domain kamrapms.com
+          ./mcp-publisher publish
 
   deploy-demo:
     name: Deploy demo.kamrapms.com
