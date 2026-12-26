@@ -228,6 +228,39 @@ and booked value per tag over the last 90 days. Link parameters:
 (`/book/<check-in>/<check-out>/<adults>/<children>`). Switch tags off in
 **Settings → Booking Engine → Booking links with a source tag**.
 
+A link without a tag still says where the guest came from when an AI
+assistant (ChatGPT, Claude, Perplexity, Gemini, Copilot, Meta AI) or a
+search engine (Google, Bing, DuckDuckGo) sent them: the booking gets a tag
+such as `chatgpt` or `google-search`.
+
+## Found by search engines and AI assistants
+
+While a booking page is live, your site serves these by itself, from what
+you entered in **Booking Engine** and your room types:
+
+| Address | For | What is in it |
+| --- | --- | --- |
+| `/robots.txt` | Search engines | Points to the sitemap. A robots.txt you wrote in Website Settings is kept. |
+| `/hotel-sitemap.xml` | Search engines | Your booking page and each room type's page. |
+| `/llms.txt` | AI assistants | Your hotel, rooms, policies and FAQ in plain text, with how to look up a live price and build a booking link. |
+| `/mcp/guest` | AI assistants | An [MCP](/ai-and-mcp) server without a key: `hotel_info` and `search_stay`. It only reads. |
+
+The booking page's own HTML also carries your hotel, rooms, prices and FAQ
+as schema.org data and as text, for readers that do not run JavaScript.
+
+An assistant gives the guest a link with the dates, room and plan filled
+in, and **the guest confirms on your page**, so a program cannot fill your
+rooms. To let an assistant you trust book by itself, make a
+[service account](/connected-apps) with the `guest.booking` scope.
+
+**Booking Engine → Booking links** shows bookings per tag, and how often
+each assistant or search engine read your pages in the last 90 days. That
+count goes by the name each program gives itself. A site in demo mode does
+not serve the three files.
+
+What helps most: a clear description, photos, amenities, policies and a
+few real questions and answers. Assistants can only repeat what is there.
+
 ## Settings
 
 | Setting | Where | Default | What it does |

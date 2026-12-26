@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react"
 import { callGuest, call } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { fmtMoney } from "../lib/money"
-import { t as translate, useUILanguage } from "../lib/i18n"
+import { t as translate, uiDateLocale, useUILanguage } from "../lib/i18n"
 import { Button } from "./ui/button"
 
 const inputCls =
@@ -21,6 +21,7 @@ type Showcase = {
 type Sources = {
   enabled: boolean
   rows: { tag: string; bookings: number; room_nights: number; amount: number }[]
+  assistants?: { assistant: string; reads: number; last_read: string }[]
 }
 
 export default function BookingLinks({ property, slug }: { property: string; slug?: string | null }) {
@@ -133,6 +134,27 @@ export default function BookingLinks({ property, slug }: { property: string; slu
           </table>
         ) : (
           <p className="text-sm text-zinc-400">{translate("No bookings from tagged links yet.")}</p>
+        )}
+      </div>
+
+      <div>
+        <p className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">
+          {translate("Read by AI assistants and search engines, last 90 days")}
+        </p>
+        {sources?.assistants?.length ? (
+          <table className="w-full text-left text-sm">
+            <tbody>
+              {sources.assistants.map((a) => (
+                <tr key={a.assistant} className="border-t border-zinc-100">
+                  <td className="py-1.5 pr-3 font-mono text-xs">{a.assistant}</td>
+                  <td className="py-1.5 pr-3 text-right tabular-nums">{a.reads}</td>
+                  <td className="py-1.5 text-right tabular-nums">{new Date(`${a.last_read}T00:00`).toLocaleDateString(uiDateLocale())}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : (
+          <p className="text-sm text-zinc-400">{translate("Nothing yet.")}</p>
         )}
       </div>
     </div>
