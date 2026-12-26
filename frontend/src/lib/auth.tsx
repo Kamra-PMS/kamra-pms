@@ -23,6 +23,9 @@ interface AuthValue {
   roles: string[]
   /** Frappe permission types per doctype (null = older server) */
   can: Can
+  /** Modules outside the site's plan, and where to change it */
+  locked: string[]
+  planUrl: string
   /** May this user do `ptype` on `doctype`? Role list = fallback only. */
   allowed: (doctype: string, ptype: string, fallbackRoles?: string[]) => boolean
   refresh: () => Promise<void>
@@ -42,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<string | null>(null)
   const [roles, setRoles] = useState<string[]>([])
   const [can, setCan] = useState<Can>(null)
+  const [plan, setPlan] = useState<{ locked: string[]; planUrl: string }>({ locked: [], planUrl: "" })
   const navigate = useNavigate()
   const statusRef = useRef<Status>("loading")
   statusRef.current = status
@@ -65,6 +69,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(w.full_name || w.user)
         setRoles(w.roles)
         setCan(w.can ?? null)
+        setPlan({ locked: w.locked_modules ?? [], planUrl: w.plan_url ?? "" })
       }
     } catch (e) {
       // an unreachable server is NOT a sign-out: keep the session and let
@@ -114,7 +119,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 
   return (
-    <AuthCtx.Provider value={{ status, user, roles, can, allowed, refresh, signOut }}>
+    <AuthCtx.Provider value={{ status, user, roles, can, ...plan, allowed, refresh, signOut }}>
       {children}
     </AuthCtx.Provider>
   )

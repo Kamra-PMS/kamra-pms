@@ -8014,5 +8014,10 @@
   "{n} hotel asked": "{n} hotel pediu",
   "{n} hotels asked": "{n} hotéis pediram",
   "You asked for this.": "Você pediu isto.",
-  "Me too": "Eu também"
+  "Me too": "Eu também",
+  "Not in your plan yet": "Ainda não está no seu plano",
+  "Upgrade to unlock": "Atualize o plano para liberar",
+  "Add one in your Kamra Cloud account. It opens here a few minutes after you pay.": "Adicione um na sua conta Kamra Cloud. Ele abre aqui alguns minutos após o pagamento.",
+  "Ask your hotel admin to add one.": "Peça ao administrador do hotel para adicionar um.",
+  "View all apps and what you can add": "Ver todos os aplicativos e o que pode adicionar"
 }

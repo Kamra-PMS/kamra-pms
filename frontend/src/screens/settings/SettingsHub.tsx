@@ -32,6 +32,8 @@ import {
 
 import { Badge } from "../../components/ui/badge"
 import { call, getCurrentProperty } from "../../lib/api"
+import PlanLink from "../../components/PlanLink"
+import { useAuth } from "../../lib/auth"
 import { useT, t as translate } from "../../lib/i18n"
 import { useLocale } from "../../lib/money"
 import { serverError } from "../../lib/resource"
@@ -493,6 +495,8 @@ function PageHeader({
   onToggle: (on: boolean) => void
 }) {
   const { t } = useT()
+  const { locked } = useAuth()
+  const outsidePlan = !!module && locked.includes(module.id)
   return (
     <header className="mb-6 border-b border-zinc-200 pb-5">
       <div className="flex flex-wrap items-start gap-x-4 gap-y-3">
@@ -519,7 +523,7 @@ function PageHeader({
             <Switch
               on={module.enabled}
               label={t("{name} module", { name: t(module.title) })}
-              disabled={!canToggle || busy}
+              disabled={!canToggle || busy || outsidePlan}
               onToggle={() => onToggle(!module.enabled)}
             />
           </label>
@@ -527,7 +531,9 @@ function PageHeader({
       </div>
       {module?.toggle && !module.enabled && (
         <p className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
-          {t("This module is off, so its apps are hidden for everyone. Settings are kept for when you switch it back on.")}
+          {outsidePlan
+            ? <PlanLink />
+            : t("This module is off, so its apps are hidden for everyone. Settings are kept for when you switch it back on.")}
         </p>
       )}
     </header>

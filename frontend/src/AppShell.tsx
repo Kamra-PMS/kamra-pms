@@ -317,6 +317,7 @@ function AppSwitcher({ apps, current }: { apps: AppDef[]; current: AppDef }) {
   const [open, setOpen] = useState(false)
   const navigate = useNavigate()
   const ref = useRef<HTMLDivElement>(null)
+  const { locked } = useAuth()
   const connected = useConnectedApps()
 
   useEffect(() => {
@@ -406,7 +407,7 @@ function AppSwitcher({ apps, current }: { apps: AppDef[]; current: AppDef }) {
             onClick={() => setOpen(false)}
             className="mt-1 block rounded-md px-3 py-2 text-center text-xs font-medium text-zinc-500 hover:bg-zinc-50 hover:text-zinc-800"
           >
-            {t("View all apps")}
+            {locked.length ? t("View all apps and what you can add") : t("View all apps")}
           </NavLink>
         </div>
       )}

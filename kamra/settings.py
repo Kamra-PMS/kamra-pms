@@ -992,10 +992,8 @@ def can_edit(module: Module, roles: set | None = None) -> bool:
 
 
 def _enabled_modules(property: str) -> list:
-	from kamra.api import ALL_MODULES
-	raw = frappe.db.get_value("Property", property, "enabled_modules")
-	picked = [m.strip() for m in (raw or "").split(",") if m.strip()]
-	return picked or list(ALL_MODULES)
+	from kamra.api import running_modules
+	return running_modules(property)
 
 
 # --- endpoints ---------------------------------------------------------------

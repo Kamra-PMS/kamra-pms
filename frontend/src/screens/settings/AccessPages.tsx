@@ -7,6 +7,8 @@ import { Card } from "../../components/ui/card"
 import { Sheet } from "../../components/ui/sheet"
 import { myProperties, signInOptions, type PropertyRow } from "../../lib/api"
 import { APPS } from "../../lib/apps"
+import PlanLink from "../../components/PlanLink"
+import { useAuth } from "../../lib/auth"
 import { useT, t as translate, uiDateLocale } from "../../lib/i18n"
 import { serverError } from "../../lib/resource"
 import { cn } from "../../lib/utils"
@@ -730,6 +732,7 @@ export function ModulesPage({
   const { t } = useT()
   const [busy, setBusy] = useState<string | null>(null)
   const [err, setErr] = useState<string | null>(null)
+  const { locked } = useAuth()
   const blurb = (id: string, fallback: string) => APPS.find((a) => a.id === id)?.description ?? fallback
 
   return (
@@ -756,11 +759,12 @@ export function ModulesPage({
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-zinc-800">{t(m.title)}</p>
               <p className="text-xs text-zinc-500">{t(blurb(m.id, m.description))}</p>
+              {locked.includes(m.id) && <p className="mt-1 text-xs"><PlanLink /></p>}
             </div>
             <Switch
               on={m.enabled}
               label={t(m.title)}
-              disabled={!canToggle || busy === m.id}
+              disabled={!canToggle || busy === m.id || locked.includes(m.id)}
               onToggle={async () => {
                 if (m.enabled && !confirm(t("Switch off {name} for this property?", { name: t(m.title) }))) return
                 setBusy(m.id)

@@ -8127,5 +8127,10 @@
   "{n} hotel asked": "{n} โรงแรมขอแล้ว",
   "{n} hotels asked": "{n} โรงแรมขอแล้ว",
   "You asked for this.": "คุณขอรายการนี้แล้ว",
-  "Me too": "ฉันด้วย"
+  "Me too": "ฉันด้วย",
+  "Not in your plan yet": "ยังไม่อยู่ในแพ็กเกจของคุณ",
+  "Upgrade to unlock": "อัปเกรดเพื่อปลดล็อก",
+  "Add one in your Kamra Cloud account. It opens here a few minutes after you pay.": "เพิ่มได้ในบัญชี Kamra Cloud ของคุณ โมดูลจะเปิดที่นี่ภายในไม่กี่นาทีหลังชำระเงิน",
+  "Ask your hotel admin to add one.": "ขอให้ผู้ดูแลระบบของโรงแรมเพิ่มให้",
+  "View all apps and what you can add": "ดูแอปทั้งหมดและสิ่งที่เพิ่มได้"
 }

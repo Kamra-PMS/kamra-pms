@@ -32,9 +32,22 @@ OPT_IN_MODULES = ("phones",)
 def enabled_modules(property: str) -> list:
 	"""Which parts of Kamra this property runs. Empty setting = all of
 	them, so an existing property keeps working untouched."""
+	return running_modules(property)
+
+
+def running_modules(property: str) -> list:
+	"""The same list for server code: what the property switched on, within the site's plan."""
 	raw = frappe.db.get_value("Property", property, "enabled_modules")
-	picked = [m.strip() for m in (raw or "").split(",") if m.strip()]
-	return picked or list(ALL_MODULES)
+	picked = [m.strip() for m in (raw or "").split(",") if m.strip()] or list(ALL_MODULES)
+	locked = locked_modules()
+	return [m for m in picked if m not in locked]
+
+
+def locked_modules() -> list:
+	"""The modules this site's plan does not cover. A host that sells Kamra in parts names
+	the covered ones in site config `kamra_allowed_modules`; without it nothing is locked."""
+	allowed = {m.strip() for m in (frappe.conf.get("kamra_allowed_modules") or "").split(",") if m.strip()}
+	return [m for m in ALL_MODULES if m not in allowed | {"front-desk", "admin"}] if allowed else []
 
 
 @frappe.whitelist(methods=["POST"])
@@ -46,6 +59,9 @@ def set_enabled_modules(property: str, modules) -> dict:
 	unknown = [m for m in modules if m and m not in ALL_MODULES + OPT_IN_MODULES]
 	if unknown:
 		frappe.throw(_("Unknown module(s): {0}").format(", ".join(unknown)))
+	locked = [m for m in modules if m in locked_modules()]
+	if locked:
+		frappe.throw(_("Not in your plan: {0}").format(", ".join(locked)))
 	# Front desk is the product. Admin holds Settings, Rooms and Room
 	# Types - switch it off and you lose the only screen that could switch
 	# it back on, and the ability to add a room at all. Neither is optional.
@@ -82,6 +98,9 @@ def whoami():
 	}
 	if user != "Guest":
 		out["can"] = my_permissions()
+		if locked := locked_modules():
+			out["locked_modules"] = locked
+			out["plan_url"] = frappe.conf.get("kamra_plan_url") or "https://cloud.kamrapms.com/account"
 	return out
 
 

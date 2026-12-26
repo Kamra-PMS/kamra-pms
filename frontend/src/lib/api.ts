@@ -445,6 +445,10 @@ export interface WhoAmI {
   /** {doctype: [permission types]} from Frappe's role permissions
    *  (Role Permission Manager). Missing on an older server. */
   can?: Record<string, string[]>
+  /** Modules the site's plan does not cover, and where to change the plan.
+   *  Absent when nothing is locked (every self-hosted site). */
+  locked_modules?: string[]
+  plan_url?: string
 }
 
 export const whoami = () => call<WhoAmI>("kamra.api.whoami")

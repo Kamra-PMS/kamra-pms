@@ -7963,5 +7963,10 @@
   "{n} hotel asked": "طلبه {n} فندق",
   "{n} hotels asked": "طلبه {n} فنادق",
   "You asked for this.": "لقد طلبت هذا.",
-  "Me too": "أنا أيضًا"
+  "Me too": "أنا أيضًا",
+  "Not in your plan yet": "غير مشمولة في خطتك بعد",
+  "Upgrade to unlock": "رقِّ خطتك لفتحها",
+  "Add one in your Kamra Cloud account. It opens here a few minutes after you pay.": "أضف وحدة من حسابك في Kamra Cloud. تُفتح هنا بعد الدفع ببضع دقائق.",
+  "Ask your hotel admin to add one.": "اطلب من مسؤول الفندق إضافة وحدة.",
+  "View all apps and what you can add": "عرض كل التطبيقات وما يمكنك إضافته"
 }
