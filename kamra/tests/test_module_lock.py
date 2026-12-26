@@ -50,3 +50,17 @@ class TestModuleLock(AuditTestCase):
 			with self.conf(STARTER):   # downgrade: hidden, still saved
 				self.assertNotIn("fnb", api.running_modules(PROP))
 			self.assertIn("fnb", frappe.db.get_value("Property", PROP, "enabled_modules"))
+
+	def test_trial_then_plan_then_an_add_on_bought_later(self):
+		# the hub caps a trial at every module, the plan the day after it ends
+		frappe.db.set_value("Property", PROP, "enabled_modules", STARTER)
+		with patch("kamra.api.frappe.db.commit"):
+			with self.conf(",".join(api.ALL_MODULES)):
+				api.sync_plan_modules()   # records the full list
+			with self.conf(STARTER):
+				api.sync_plan_modules()   # shrinks: nothing switched on
+			self.assertEqual(set(frappe.db.get_value("Property", PROP, "enabled_modules").split(",")),
+			                 set(STARTER.split(",")))
+			with self.conf(STARTER + ",events"):
+				api.sync_plan_modules()   # Banquets bought later: counts as new
+				self.assertIn("events", api.running_modules(PROP))

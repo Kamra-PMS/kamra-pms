@@ -66,7 +66,7 @@ def sync_plan_modules():
 			if picked and added - picked:   # empty = all: nothing to add
 				frappe.db.set_value("Property", name, "enabled_modules", ",".join(sorted(picked | added)))
 	frappe.db.set_default("kamra_plan_modules_seen", now)
-	frappe.db.commit()  # nosemgrep -- scheduler job
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- scheduler job outside the request cycle; persists the switched-on modules
 
 
 @frappe.whitelist()
