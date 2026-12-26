@@ -7,6 +7,7 @@ posting, idempotency and reconciliation paths run end to end in the eval
 harness (t220-t224)."""
 
 import unittest
+from unittest.mock import patch
 
 import frappe
 
@@ -27,6 +28,67 @@ class TestAmounts(unittest.TestCase):
 			golive._amount("n/a")
 		with self.assertRaises(ValueError):
 			golive._amount("1.2.3")
+		with self.assertRaises(ValueError):
+			golive._amount("100 / 200")
+
+	def test_decimal_comma(self):
+		for text, want in (
+			("250,00", 250.0), ("1.234,56", 1234.56), ("1 234,50 EUR", 1234.5),
+			("1.234.567", 1234567.0), ("1'250.50", 1250.5), ("1,250", 1250.0),
+			("1,00,000", 100000.0), ("1,00,000.50", 100000.5),
+			("12.345", 12.345), ("Rs. 1,200", 1200.0), ("(1.250,50)", -1250.5),
+		):
+			self.assertEqual(golive._amount(text), want, text)
+
+
+class TestBookingsFile(unittest.TestCase):
+	"""Files as other systems write them, read without a database."""
+
+	def read(self, csv_text):
+		types = [frappe._dict(name="RT", room_type_code="DLX",
+		                      room_type_name="Deluxe")]
+		with patch.object(migrate.frappe, "get_all",
+		                  side_effect=lambda dt, **k: types if dt == "Room Type" else []):
+			_h, _m, rows, issues, _d = migrate._normalize("P", csv_text, "auto")
+		return rows, issues
+
+	def test_decimal_comma_total(self):
+		rows, issues = self.read(
+			"Guest Name;Room Type;Arrival;Departure;Total\n"
+			"Ana;Deluxe;13/01/2027;15/01/2027;250,00\n")
+		self.assertEqual(issues, [])
+		self.assertEqual(rows[0]["amount_after_tax"], 250.0)
+
+	def test_unknown_status_is_not_made_a_live_booking(self):
+		rows, issues = self.read(
+			"Guest,Room Type,Arrival,Departure,Status\n"
+			"A,Deluxe,2027-01-13,2027-01-15,Expired\n"
+			"B,Deluxe,2027-01-13,2027-01-15,Cancelled by guest\n"
+			"C,Deluxe,2027-01-13,2027-01-15,\n")
+		self.assertIn("unknown status 'Expired'", issues[0]["error"])
+		self.assertEqual([r["status"] for r in rows], ["Cancelled", "Confirmed"])
+
+	def test_split_name_and_dates_in_words(self):
+		rows, issues = self.read(
+			"First Name,Last Name,Room Type,Date From,Date To\n"
+			'Ana,Roy,Deluxe,"Jan 13, 2027",15 January 2027\n')
+		self.assertEqual(issues, [])
+		self.assertEqual((rows[0]["guest_name"], rows[0]["check_in"],
+		                  rows[0]["check_out"]),
+		                 ("Ana Roy", "2027-01-13", "2027-01-15"))
+
+	def test_airbnb_reservations_file(self):
+		rows, issues = self.read(
+			"Confirmation code,Status,Guest name,Contact,# of adults,"
+			"# of children,# of infants,Start date,End date,# of nights,"
+			"Booked,Listing,Earnings\n"
+			"HM1,Confirmed,Ana Roy,+1 555,3,1,0,1/13/2027,1/15/2027,2,"
+			"2026-12-01,Deluxe,$250.00\n")
+		self.assertEqual(issues, [])
+		r = rows[0]
+		self.assertEqual((r["check_in"], r["adults"], r["children"],
+		                  r["amount_after_tax"], r["reservation_no"]),
+		                 ("2027-01-13", 3, 1, 250.0, "HM1"))
 
 
 class TestCompaniesFile(unittest.TestCase):
