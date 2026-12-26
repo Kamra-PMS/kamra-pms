@@ -1296,7 +1296,7 @@ export default function CheckInDialog(props: {
               {flow.request_presets.filter((p) => p.priced && requests.includes(p.key)).map((p) => (
                 <label key={p.key} className="flex items-center gap-2 text-sm">
                   <span className="w-40 text-zinc-600">{t("Price for {what}", { what: t(REQUEST_LABEL[p.key] ?? p.label) })}</span>
-                  <input className={cn(inputCls, "w-36")} inputMode="decimal" placeholder={t("Free")}
+                  <input className={cn(inputCls, "w-36")} inputMode="decimal" placeholder={t("No charge")}
                     value={prices[p.key] ?? ""}
                     onChange={(e) => setPrices((x) => ({ ...x, [p.key]: e.target.value.replace(/[^0-9.]/g, "") }))} />
                 </label>
