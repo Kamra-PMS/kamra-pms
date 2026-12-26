@@ -674,7 +674,7 @@ function AvailabilityTab({ room }: { room: string }) {
                       ? `${c.guest_name ?? ""}`
                       : c.state === "blocked"
                         ? t(REASON_LABEL[c.reason ?? ""] ?? c.reason ?? "")
-                        : t("Free"))
+                        : t("Vacant"))
                   }
                   className={cn(
                     "min-w-0 rounded-lg border px-1 py-1.5 text-center",
@@ -694,7 +694,7 @@ function AvailabilityTab({ room }: { room: string }) {
                         : t("Booked")
                       : c.state === "blocked"
                         ? t("Held")
-                        : t("Free")}
+                        : t("Vacant")}
                   </div>
                 </div>
               )
@@ -708,7 +708,7 @@ function AvailabilityTab({ room }: { room: string }) {
               <span className="size-3 rounded border border-rose-300 bg-rose-100" /> {t("Held / out of service")}
             </span>
             <span className="inline-flex items-center gap-1">
-              <span className="size-3 rounded border border-zinc-300 bg-white" /> {t("Free")}
+              <span className="size-3 rounded border border-zinc-300 bg-white" /> {t("Vacant")}
             </span>
           </div>
           {stays.length > 0 && (
