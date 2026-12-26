@@ -56,7 +56,9 @@ scheduler_events = {
 		              # recreation members whose membership ends soon (#877)
 		              "kamra.recreation.send_expiry_notices",
 		              # room enquiries whose arrival date has passed
-		              "kamra.enquiries.expire_past_enquiries"],
+		              "kamra.enquiries.expire_past_enquiries",
+		              # reads by assistants on the booking page, kept 180 days
+		              "kamra.agent_ready.clear_old_reads"],
 		# every 15 min - escalate overdue housekeeping tasks up the ladder;
 		# also release expired Held / Pending Payment reservations (ADR-006)
 		# and, past the property's release time, today's non-guaranteed
@@ -183,11 +185,12 @@ website_route_rules = [
 ]
 
 # Clean, shareable guest URLs redirect into the SPA's routes.
+# The tag and the picked room or property ride in the query: Frappe drops it unless told.
 website_redirects = [
-	{"source": r"/book$", "target": "/kamra/book"},
-	{"source": r"/book/(.*)", "target": r"/kamra/book/\1"},
-	{"source": r"/stay$", "target": "/kamra/stay"},
-	{"source": r"/stay/(.*)", "target": r"/kamra/stay/\1"},
+	{"source": r"/book$", "target": "/kamra/book", "forward_query_parameters": 1},
+	{"source": r"/book/(.*)", "target": r"/kamra/book/\1", "forward_query_parameters": 1},
+	{"source": r"/stay$", "target": "/kamra/stay", "forward_query_parameters": 1},
+	{"source": r"/stay/(.*)", "target": r"/kamra/stay/\1", "forward_query_parameters": 1},
 	{"source": r"/hk$", "target": "/kamra/hk"},
 	{"source": r"/checkin/(.*)", "target": r"/kamra/checkin/\1"},
 	# Frappe password-reset emails land on /update-password?key=… — keep the key
@@ -584,7 +587,7 @@ kamra_door_lock_adapters = {"manual": "kamra.door_lock.ManualAdapter"}
 # kamra_messaging_providers = {"acme": "acme_kamra.messaging.AcmeWhatsApp"}
 
 # Remote MCP + OAuth live at /mcp and /mcp/oauth/* (not the SPA).
-page_renderer = ["kamra.mcp_http.MCPPageRenderer"]
+page_renderer = ["kamra.mcp_http.MCPPageRenderer", "kamra.agent_ready.AgentPageRenderer"]
 
 # Request Events
 # ----------------

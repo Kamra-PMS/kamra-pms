@@ -735,8 +735,11 @@ def booking_link_sources(property: str, from_date: str | None = None,
 		r["room_nights"] = int(r["room_nights"] or 0)
 	from frappe.utils import cint
 
+	from kamra.agent_ready import reads
 	from kamra.settings import get_setting
-	return {"from_date": from_date, "to_date": to_date, "rows": rows,
+	# assistants read the site's public pages, so on a site with several
+	# hotels this count is for all of them
+	return {"from_date": from_date, "to_date": to_date, "rows": rows, "assistants": reads(from_date, to_date),
 	        "enabled": bool(cint(get_setting(property, "booking_links")))}
 
 
