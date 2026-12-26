@@ -88,9 +88,11 @@ export default function BookingEngine() {
         meta_description: doc?.meta_description,
         ga4_measurement_id: doc?.ga4_measurement_id,
         meta_pixel_id: doc?.meta_pixel_id,
-        booking_language: offered.some((l) => l.code === (doc?.booking_language ?? ""))
-          ? (doc?.booking_language || "")
-          : "",
+        // Send what is stored, never "" for a code missing from this screen's
+        // list: a stale language list (or an older page) blanked the hotel's
+        // language on every save. The server checks only a changed value, and
+        // guests get their browser language while it is off (public_booking_language).
+        booking_language: doc?.booking_language || "",
         house_rules: doc?.house_rules,
         pets_policy: doc?.pets_policy,
         children_policy: doc?.children_policy,
