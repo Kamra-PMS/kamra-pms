@@ -1,0 +1,139 @@
+"Marketing consent is changed from the guest profile, the booking page or a STOP / START reply.","Pazarlama izni misafir profilinden, rezervasyon sayfasından veya STOP / START yanıtıyla değiştirilir."
+Stolen / Damaged Items,Çalınan / Hasarlı Eşyalar
+This guest has no phone number on file.,Bu misafirin kayıtlı telefon numarası yok.
+This guest has not agreed to marketing messages.,Bu misafir pazarlama mesajlarını kabul etmedi.
+You will get offers from {0} on WhatsApp. Reply STOP at any time to opt out.,{0} tarafından WhatsApp'tan teklifler alacaksınız. İstediğiniz zaman STOP yanıtlayarak vazgeçebilirsiniz.
+You will no longer get offers from {0}. Booking and stay messages continue. Reply START to opt in again.,Artık {0} tarafından teklif almayacaksınız. Rezervasyon ve konaklama mesajları devam eder. Tekrar katılmak için START yanıtlayın.
+AI Provider,AI Sağlayıcı
+"Your AI provider will act as {0}, within your role. Prices, taxes and availability stay in Kamra. Every action is recorded under your name in the Activity log.","AI sağlayıcınız, rolünüz dahilinde {0} olarak işlem yapacak. Fiyatlar, vergiler ve müsaitlik Kamra'da kalır. Her işlem Etkinlik günlüğünde adınız altında kaydedilir."
+{0} bill from {1},{1}: {0} faturası
+{0} to {1},{0} - {1}
+Billed this month,Bu ay faturalanan
+Bills this month,Bu ayın faturaları
+Brought forward,Devreden
+"Each bill above is a tax invoice of its own; this is a summary of the month, not a tax invoice. Taxable value and tax show where the whole invoice is on this account.","Yukarıdaki her fatura ayrı bir vergi faturasıdır; bu belge ayın özetidir, vergi faturası değildir. Vergiye esas tutar ve vergi, faturanın tamamı bu hesapta olduğunda gösterilir."
+Monthly bill,Aylık fatura
+No such account.,Böyle bir hesap yok.
+Paid this month,Bu ay ödenen
+Payments this month,Bu ayın ödemeleri
+"Pick a month, like 2026-10.",2026-10 gibi bir ay seçin.
+Taxable value,Vergiye esas tutar
+"Your bill for {0} is attached: {1} billed, {2} due.","{0} dönemi faturanız ektedir: {1} faturalandı, {2} ödenecek."
+Balance due,Kalan bakiye
+Your AI key is out of credit. Top it up with your provider or change the key in Settings > AI assistant.,AI anahtarınızın kredisi bitti. Sağlayıcınızdan kredi yükleyin veya anahtarı Ayarlar > AI asistanı bölümünden değiştirin.
+Sells alcohol,Alkol satar
+"Off for a dry property: every alcohol field, tick box and label is hidden, in every language. Nothing posted before changes.","Alkolsüz tesisler için kapalı tutun: tüm alkol alanları, onay kutuları ve etiketleri her dilde gizlenir. Daha önce işlenenler değişmez."
+Extend unchecked-out departures one night,Çıkış yapmayan ayrılışları bir gece uzat
+"On: a guest still Checked In past their departure date is extended by one night when the audit runs, and that night is posted like any other. A stay that can't be extended (the room is booked) stays on the checklist.",Açık: ayrılış tarihini geçtiği halde hâlâ Giriş yapmış durumdaki misafirin konaklaması gün sonu çalışınca bir gece uzatılır ve bu gece diğerleri gibi işlenir. Uzatılamayan konaklama (oda dolu) kontrol listesinde kalır.
+The guest owes {0} - nothing is due back to refund.,Misafir {0} borçlu - iade edilecek tutar yok.
+Only {0} is due back to the guest - can't refund more than that.,Misafire yalnızca {0} iade edilebilir - daha fazlası iade edilemez.
+Room type code {0} is already used at this property.,{0} oda tipi kodu bu tesiste zaten kullanılıyor.
+There are no room nights on this bill yet. A discount comes off posted nights: give it after night audit or at check-out.,Bu faturada henüz oda gecesi yok. İndirim işlenmiş gecelerden düşülür: gün sonundan sonra veya çıkışta uygulayın.
+Enter a discount above zero.,Sıfırdan büyük bir indirim girin.
+A discount can't be more than 100%.,İndirim %100'den fazla olamaz.
+The discount is more than the room nights on the bill ({0}).,"İndirim, faturadaki oda gecelerinden ({0}) fazla."
+"This folio is settled - give the discount on the guest's open folio, or cancel the invoice first.",Bu folyo kapanmış - indirimi misafirin açık folyosunda uygulayın veya önce faturayı iptal edin.
+"Pick a percent or an amount, per night or for the stay.",Yüzde veya tutar seçin; gecelik veya tüm konaklama için.
+Promo code {0} is already on this stay.,{0} promosyon kodu bu konaklamada zaten var.
+Discount {0}%,İndirim %{0}
+Discount {0} per night,Gecelik {0} indirim
+A discount needs a reason - it goes on the record.,İndirim için bir neden gerekir - kayda geçer.
+Monthly,Aylık
+Revenue by department,Departmana göre gelir
+Department,Departman
+"Rooms, each outlet, banquets and each minor department (laundry, spa, taxi...), as on the night audit report.","Odalar, her POS, banketler ve her küçük departman (çamaşırhane, spa, taksi...), gün sonu raporundaki gibi."
+Food and beverage on folios,Folyolardaki yiyecek ve içecek
+Meal plans and minibar,Pansiyon planları ve minibar
+Banquets,Banketler
+Misc,Diğer
+Early Check-in,Erken Giriş
+Late Checkout,Geç Çıkış
+Early Departure,Erken Ayrılış
+Cleaning Fee,Temizlik Ücreti
+Extra Guests,Ek Misafirler
+Pet Charge,Evcil Hayvan Ücreti
+Bills paid,Ödenen faturalar
+{0} bill(s) for this stay are not on the guest's bill yet: {1}. Post them to the room or settle them before check-out.,Bu konaklamaya ait {0} fatura misafirin hesabına henüz işlenmedi: {1}. Bunları odaya işleyin veya çıkıştan önce kapatın.
+Bills still open,Hâlâ açık faturalar
+Use Check out to check a guest out: it makes sure every bill is cleared first.,Misafirin çıkışını yapmak için Çıkış yap'ı kullanın: önce tüm faturaların kapandığından emin olur.
+Check out,Çıkış yap
+Discounts and allowances,İndirimler ve düzeltmeler
+A price cannot be below zero.,Fiyat sıfırın altında olamaz.
+{0} has no buying unit.,{0} için alım birimi yok.
+A buying unit must hold more than zero {0}.,Alım birimi sıfırdan fazla {0} içermelidir.
+The buying unit of {0} changed. Close the window and open it again.,{0} alım birimi değişti. Pencereyi kapatıp yeniden açın.
+The unit of {0} changed. Close the window and open it again.,{0} birimi değişti. Pencereyi kapatıp yeniden açın.
+Give a buying unit both a name and how many {0} it holds.,Alım birimine hem bir ad hem de kaç {0} içerdiğini girin.
+"{0} already has stock history or is on a recipe, so its unit stays {1}.","{0} için stok geçmişi var veya bir reçetede kullanılıyor, bu yüzden birimi {1} olarak kalır."
+Pick a date and time.,Tarih ve saat seçin.
+A stock entry cannot be dated in the future.,Stok kaydı ileri bir tarihle girilemez.
+A reason is required to cancel.,İptal için neden gerekli.
+Stock entry not found.,Stok kaydı bulunamadı.
+This entry is already cancelled.,Bu kayıt zaten iptal edilmiş.
+"Only deliveries, stock takes and wastage can be cancelled.","Yalnızca teslimatlar, stok sayımları ve fire kayıtları iptal edilebilir."
+{0} tracks its own stock: its recipe is that one item. Stop tracking to change it.,{0} kendi stokunu takip ediyor: reçetesi yalnızca bu kalemdir. Değiştirmek için takibi durdurun.
+{0} has a recipe. Delete the recipe first.,{0} için bir reçete var. Önce reçeteyi silin.
+{0} already tracks its own stock.,{0} zaten kendi stokunu takip ediyor.
+An ingredient called {0} already exists. Pick it instead.,{0} adında bir malzeme zaten var. Onu seçin.
+Tracking stock also needs the right to manage stock.,Stok takibi için stok yönetme yetkisi de gerekir.
+Given back as,İade şekli
+POS refunds,POS iadeleri
+Refunded by,İadeyi yapan
+"Payment details are set by the till, not by editing the bill.","Ödeme ayrıntıları faturayı düzenleyerek değil, kasa tarafından belirlenir."
+"Refunds are made at the till, and are never edited or deleted.",İadeler kasada yapılır ve asla düzenlenmez veya silinmez.
+"This bill has a refund, so its payment mode can't change.","Bu faturada iade var, bu yüzden ödeme şekli değiştirilemez."
+Correct this on the room's bill at the desk.,Bunu ön büroda odanın faturasında düzeltin.
+Only a bill paid at the outlet can be refunded.,Yalnızca POS'ta ödenen fatura iade edilebilir.
+"This bill has no payment record, so it can't be refunded here.","Bu faturanın ödeme kaydı yok, bu yüzden burada iade edilemez."
+Nothing is left to refund on this bill.,Bu faturada iade edilecek tutar kalmadı.
+The amount must be above zero.,Tutar sıfırdan büyük olmalı.
+You can refund up to {0}.,En fazla {0} iade edebilirsiniz.
+That line is not on this bill.,Bu satır bu faturada yok.
+Pick at least one item.,En az bir kalem seçin.
+Only {0} of {1} left to refund.,{1} için iade edilebilecek yalnızca {0} kaldı.
+"Refund the whole bill, chosen items, or an amount.","Faturanın tamamını, seçili kalemleri veya bir tutarı iade edin."
+{0} can't go back to stock.,{0} stoka geri alınamaz.
+Pick a refund reason.,İade nedenini seçin.
+Say why in the note.,Nedenini nota yazın.
+An AI agent can never refund.,AI ajanı hiçbir zaman iade yapamaz.
+Try again from the refund window.,İade penceresinden yeniden deneyin.
+Money goes back as {0}.,Para {0} olarak iade edilir.
+The amount to give back has changed: it is now {0}. Check it and refund again.,İade edilecek tutar değişti: şimdi {0}. Kontrol edip yeniden iade edin.
+This attempt already refunded {0}. Close the window to see it.,Bu denemede {0} zaten iade edildi. Görmek için pencereyi kapatın.
+"{0} already has stock history, so ""Made here"" stays as it is.","{0} için stok geçmişi var, bu yüzden ""Burada üretilir"" ayarı olduğu gibi kalır."
+"Say how much one batch makes, above zero.",Bir partinin ne kadar ürettiğini sıfırdan büyük olarak girin.
+Something made here needs at least one ingredient in its recipe.,Burada üretilen bir ürünün reçetesinde en az bir malzeme olmalı.
+"{0} is used to make {1}, so it cannot be made here itself.","{0}, {1} üretiminde kullanılıyor, bu yüzden burada üretilemez."
+{0} cannot be made from itself.,{0} kendisinden üretilemez.
+{0} is made here too. Use only bought ingredients.,{0} de burada üretiliyor. Yalnızca satın alınan malzemeleri kullanın.
+{0} recipe(s) use this ingredient. Deactivate it instead.,{0} reçete bu malzemeyi kullanıyor. Bunun yerine pasife alın.
+{0} (in {1}),{0} ({1} cinsinden)
+"{0} is made here. Record it with Produce, not as a delivery.","{0} burada üretiliyor. Teslimat olarak değil, Üret ile kaydedin."
+"Say how much was made, above zero.",Ne kadar üretildiğini sıfırdan büyük olarak girin.
+{0} is not made here.,{0} burada üretilmiyor.
+The recipe of {0} just changed. Try again.,{0} reçetesi az önce değişti. Yeniden deneyin.
+{0} is made here itself. Take it out of the recipe of {1}.,{0} burada üretiliyor. Onu {1} reçetesinden çıkarın.
+That is too little to take anything from stock.,Bu miktar stoktan düşmek için çok az.
+Every recipe line needs a quantity above zero.,Her reçete satırında sıfırdan büyük bir miktar olmalı.
+{0} belongs to another property.,{0} başka bir tesise ait.
+"Only deliveries, stock takes, wastage and production batches can be cancelled.","Yalnızca teslimatlar, stok sayımları, fire kayıtları ve üretim partileri iptal edilebilir."
+A stock entry cannot be dated before {0}.,Stok kaydı {0} tarihinden önce girilemez.
+Room {0} is not in this hotel.,{0} numaralı oda bu otelde yok.
+A ticket can only be linked to one in the same hotel.,Bir talep yalnızca aynı oteldeki bir talebe bağlanabilir.
+This hotel does not sell day-use stays. Book at least one night.,Bu otel günübirlik konaklama satmıyor. En az bir gece için rezervasyon yapın.
+Menu prices cannot include tax or the levy while this property's e-invoicing is on: the e-invoice adds the tax on top of each line.,Bu tesiste e-fatura açıkken menü fiyatlarına vergi veya konaklama vergisi dahil edilemez: e-fatura vergiyi her satırın üzerine ekler.
+"{0} does not let Kamra read back the rates it holds, so parity cannot be checked.","{0}, Kamra'nın tuttuğu fiyatları geri okumasına izin vermiyor, bu yüzden fiyat paritesi kontrol edilemez."
+{0} did not answer the rate check: {1},{0} fiyat kontrolüne yanıt vermedi: {1}
+{0} does not take property content from Kamra. Update photos and descriptions in {0} itself.,"{0}, Kamra'dan tesis içeriği almıyor. Fotoğrafları ve açıklamaları doğrudan {0} üzerinde güncelleyin."
+Private file: make it public so the channel manager can fetch it.,Özel dosya: Kanal Yöneticisi'nin alabilmesi için herkese açık yapın.
+{0} did not answer the content push: {1},{0} içerik gönderimine yanıt vermedi: {1}
+Thank you for staying at {0},{0} tesisinde konakladığınız için teşekkür ederiz
+Thank you for staying with us at {0}. We hope you enjoyed your stay and would love to welcome you again.,"{0} tesisinde bizimle konakladığınız için teşekkür ederiz. Konaklamanızdan memnun kaldığınızı umar, sizi tekrar ağırlamak isteriz."
+Thank you for coming back to {0},{0} tesisine tekrar geldiğiniz için teşekkür ederiz
+"Thank you for coming back to {0}. It is always a pleasure to have you with us, and we look forward to your next visit.",{0} tesisine tekrar geldiğiniz için teşekkür ederiz. Sizi ağırlamak her zaman bir keyif; bir sonraki ziyaretinizi dört gözle bekliyoruz.
+We would love to see you again at {0},Sizi {0} tesisinde tekrar görmek isteriz
+It has been a while since your stay at {0}. We would love to welcome you back.,{0} tesisindeki konaklamanızın üzerinden bir süre geçti. Sizi tekrar ağırlamak isteriz.
+We miss you at {0},{0} tesisinde sizi özledik
+"It has been a while since your last visit to {0}. You are one of our returning guests, and we would love to welcome you back soon.",{0} tesisine son ziyaretinizin üzerinden bir süre geçti. Bizi tekrar tercih eden misafirlerimizdensiniz ve sizi yakında yeniden ağırlamak isteriz.
+"Hello {0},","Merhaba {0},"
+You get this because you agreed to hear from {0}. Reply to this email to stop.,"Bunu, {0} tarafından bilgilendirilmeyi kabul ettiğiniz için alıyorsunuz. Durdurmak için bu e-postayı yanıtlayın."
