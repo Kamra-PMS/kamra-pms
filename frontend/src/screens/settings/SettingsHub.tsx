@@ -53,6 +53,7 @@ import {
   TIMEZONES,
   ZatcaCard,
 } from "./cards"
+import UnlockButton from "../../components/UnlockButton"
 import { CopySettingsSheet } from "./CopySettingsSheet"
 import { EmailInboxPage } from "./EmailInboxPage"
 import { LanguagesPage } from "./LanguagesPage"
@@ -424,6 +425,7 @@ export default function SettingsHub() {
         <PageHeader
           entry={current}
           module={mod}
+          unlockUrl={schema.unlock_url}
           canToggle={schema.is_admin}
           busy={toggleBusy}
           onToggle={async (on) => {
@@ -484,10 +486,11 @@ export default function SettingsHub() {
 }
 
 function PageHeader({
-  entry, module, canToggle, busy, onToggle,
+  entry, module, unlockUrl, canToggle, busy, onToggle,
 }: {
   entry: NavEntry
   module?: SettingsModule
+  unlockUrl?: string
   canToggle: boolean
   busy: boolean
   onToggle: (on: boolean) => void
@@ -511,7 +514,8 @@ function PageHeader({
             </p>
           )}
         </div>
-        {module?.toggle && (
+        {module?.locked && <UnlockButton url={unlockUrl} />}
+        {module?.toggle && !module.locked && (
           <label className="flex items-center gap-3 rounded-lg border border-zinc-200 bg-white px-3 py-2 text-sm">
             <span className={module.enabled ? "text-zinc-700" : "text-zinc-500"}>
               {module.enabled ? t("Module on") : t("Module off")}
@@ -525,7 +529,12 @@ function PageHeader({
           </label>
         )}
       </div>
-      {module?.toggle && !module.enabled && (
+      {module?.locked && (
+        <p className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
+          {t("This module is not in your Kamra Cloud plan. Unlock it from your Kamra Cloud account: it switches on by itself a few minutes after.")}
+        </p>
+      )}
+      {module?.toggle && !module.enabled && !module.locked && (
         <p className="mt-4 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
           {t("This module is off, so its apps are hidden for everyone. Settings are kept for when you switch it back on.")}
         </p>
@@ -548,7 +557,7 @@ function CustomPageBody({
     case "roles":
       return <RolesPage />
     case "modules":
-      return <ModulesPage modules={schema.modules} canToggle={schema.is_admin} onChanged={onModulesChanged} />
+      return <ModulesPage modules={schema.modules} canToggle={schema.is_admin} onChanged={onModulesChanged} unlockUrl={schema.unlock_url} />
     case "payments":
       return <PaymentsSection property={property} />
     case "ai":

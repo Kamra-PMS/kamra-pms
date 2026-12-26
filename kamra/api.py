@@ -25,16 +25,67 @@ ALL_MODULES = ("front-desk", "housekeeping", "operations", "fnb", "events",
 # switched on by a property that uses them, never by the "empty = all" default:
 # hotel phones need a phone system (kamra.pbx)
 OPT_IN_MODULES = ("phones",)
+# Kamra Cloud's plan page: the owner types their email and gets a sign-in link
+CLOUD_ACCOUNT_URL = "https://cloud.kamrapms.com/account"
+
+
+def plan_modules() -> set | None:
+	"""The modules this site's Kamra Cloud plan covers, or None for no cap
+	(self-hosted). The hub writes site_config kamra_allowed_modules when it
+	makes the site and on every plan change. Front desk and admin always run."""
+	raw = frappe.conf.get("kamra_allowed_modules")
+	if not raw:
+		return None
+	return {m.strip() for m in str(raw).split(",") if m.strip()} | {"front-desk", "admin"}
+
+
+def running_modules(property: str) -> list:
+	"""What the property switched on (empty = all), within its plan. Every
+	module gate reads this, so a module outside the plan is off everywhere."""
+	raw = frappe.db.get_value("Property", property, "enabled_modules")
+	picked = [m.strip() for m in (raw or "").split(",") if m.strip()] or list(ALL_MODULES)
+	cap = plan_modules()
+	return [m for m in picked if cap is None or m in cap]
+
+
+def sync_plan_modules():
+	"""After an upgrade, switch on what the plan newly covers (every few
+	minutes, scheduler). The first run only records the plan, so a module a
+	hotel switched off stays off; a downgrade hides modules but keeps them saved."""
+	cap = plan_modules()
+	if cap is None:
+		return
+	seen = frappe.db.get_default("kamra_plan_modules_seen")
+	now = ",".join(sorted(cap))
+	if seen == now:
+		return
+	if seen is not None:
+		added = cap - set(seen.split(","))
+		for name, raw in frappe.get_all("Property", fields=["name", "enabled_modules"], as_list=True):
+			picked = {m.strip() for m in (raw or "").split(",") if m.strip()}
+			if picked and added - picked:   # empty = all: nothing to add
+				frappe.db.set_value("Property", name, "enabled_modules", ",".join(sorted(picked | added)))
+	frappe.db.set_default("kamra_plan_modules_seen", now)
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- scheduler job outside the request cycle; persists the switched-on modules
+
+
+@frappe.whitelist()
+def plan_lock() -> dict:
+	"""For the launcher and Settings: the plan's modules (None = no cap), the
+	modules it leaves locked, and where the owner unlocks them."""
+	cap = plan_modules()
+	return {"modules": sorted(cap) if cap is not None else None,
+	        "locked": [m for m in ALL_MODULES if cap is not None and m not in cap],
+	        "unlock_url": frappe.conf.get("kamra_cloud_account_url") or CLOUD_ACCOUNT_URL}
 
 
 @frappe.whitelist()
 @require_perm("Property", "view_modules")
 def enabled_modules(property: str) -> list:
 	"""Which parts of Kamra this property runs. Empty setting = all of
-	them, so an existing property keeps working untouched."""
-	raw = frappe.db.get_value("Property", property, "enabled_modules")
-	picked = [m.strip() for m in (raw or "").split(",") if m.strip()]
-	return picked or list(ALL_MODULES)
+	them, so an existing property keeps working untouched. Capped at the
+	Kamra Cloud plan (plan_modules)."""
+	return running_modules(property)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -46,6 +97,10 @@ def set_enabled_modules(property: str, modules) -> dict:
 	unknown = [m for m in modules if m and m not in ALL_MODULES + OPT_IN_MODULES]
 	if unknown:
 		frappe.throw(_("Unknown module(s): {0}").format(", ".join(unknown)))
+	cap = plan_modules()
+	locked = [m for m in modules if m and cap is not None and m not in cap]
+	if locked:
+		frappe.throw(_("Not in your Kamra Cloud plan: {0}. Unlock it from your Kamra Cloud account.").format(", ".join(locked)))
 	# Front desk is the product. Admin holds Settings, Rooms and Room
 	# Types - switch it off and you lose the only screen that could switch
 	# it back on, and the ability to add a room at all. Neither is optional.
