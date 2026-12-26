@@ -8356,5 +8356,16 @@
   "{n} hotel asked": "{n} hotel meminta",
   "{n} hotels asked": "{n} hotel meminta",
   "You asked for this.": "Anda memintanya.",
-  "Me too": "Saya juga"
+  "Me too": "Saya juga",
+  "Online check-in asks every guest for full details": "Check-in online meminta data lengkap setiap tamu",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Jenis kelamin, tanggal lahir, kewarganegaraan, alamat, identitas, dan tanda tangan setiap orang yang menginap. Jika mati, formulir singkat tetap dipakai.",
+  "Date of birth": "Tanggal lahir",
+  "First name": "Nama depan",
+  "Same address as the main guest": "Alamat sama dengan tamu utama",
+  "ID photo (optional)": "Foto identitas (opsional)",
+  "Signature of {name}": "Tanda tangan {name}",
+  "Born {date}": "Lahir {date}",
+  "{entered} of {total} guests entered": "{entered} dari {total} tamu sudah diisi",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Tambahkan semua orang lain di kamar Anda. Setiap orang perlu nama, jenis kelamin, tanggal lahir, kewarganegaraan, dan alamat.",
+  "Still needed: {fields}": "Masih diperlukan: {fields}"
 }

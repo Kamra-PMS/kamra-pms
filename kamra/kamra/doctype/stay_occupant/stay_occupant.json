@@ -12,11 +12,17 @@
   "guest_stated_age",
   "gender",
   "nationality",
+  "date_of_birth",
+  "address_line",
+  "city",
+  "postcode",
+  "country",
   "id_type",
   "id_number",
   "phone",
   "id_file",
   "photo",
+  "signature",
   "arrived_at",
   "left_at",
   "from_precheckin"
@@ -50,11 +56,40 @@
    "options": "\nMale\nFemale\nOther"
   },
   {
-   "default": "Indian",
    "fieldname": "nationality",
    "fieldtype": "Data",
    "in_list_view": 1,
    "label": "Nationality"
+  },
+  {
+   "fieldname": "date_of_birth",
+   "fieldtype": "Date",
+   "label": "Date of Birth",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "address_line",
+   "fieldtype": "Data",
+   "label": "Address",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "city",
+   "fieldtype": "Data",
+   "label": "City",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "postcode",
+   "fieldtype": "Data",
+   "label": "Postcode",
+   "permlevel": 1
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Data",
+   "label": "Country",
+   "permlevel": 1
   },
   {
    "fieldname": "id_type",
@@ -86,8 +121,16 @@
    "fieldtype": "Data",
    "label": "Photo",
    "read_only": 1
-   },
-   {
+  },
+  {
+   "fieldname": "signature",
+   "fieldtype": "Long Text",
+   "label": "Signature",
+   "read_only": 1,
+   "permlevel": 1,
+   "description": "Their e-signature (data URL) from online check-in"
+  },
+  {
    "fieldname": "arrived_at",
    "fieldtype": "Datetime",
    "in_list_view": 1,
@@ -113,7 +156,7 @@
  "index_web_pages_for_search": 1,
  "istable": 1,
  "links": [],
- "modified": "2026-11-27 09:00:00.000000",
+ "modified": "2026-12-25 09:30:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Stay Occupant",

@@ -7944,5 +7944,16 @@
   "{n} hotel asked": "{n} khách sạn đã yêu cầu",
   "{n} hotels asked": "{n} khách sạn đã yêu cầu",
   "You asked for this.": "Bạn đã yêu cầu mục này.",
-  "Me too": "Tôi cũng vậy"
+  "Me too": "Tôi cũng vậy",
+  "Online check-in asks every guest for full details": "Nhận phòng trực tuyến hỏi đầy đủ thông tin của mọi khách",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Giới tính, ngày sinh, quốc tịch, địa chỉ, giấy tờ tùy thân và chữ ký của từng người lưu trú. Tắt thì giữ mẫu ngắn.",
+  "Date of birth": "Ngày sinh",
+  "First name": "Tên",
+  "Same address as the main guest": "Cùng địa chỉ với khách chính",
+  "ID photo (optional)": "Ảnh giấy tờ tùy thân (không bắt buộc)",
+  "Signature of {name}": "Chữ ký của {name}",
+  "Born {date}": "Sinh {date}",
+  "{entered} of {total} guests entered": "Đã nhập {entered}/{total} khách",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Thêm mọi người khác trong phòng. Mỗi người cần họ tên, giới tính, ngày sinh, quốc tịch và địa chỉ.",
+  "Still needed: {fields}": "Còn thiếu: {fields}"
 }

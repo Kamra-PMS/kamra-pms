@@ -1357,26 +1357,67 @@ def registration_card(reservation: str):
 			"special_requests": res.special_requests,
 			"precheckin_status": res.get("precheckin_status"),
 		},
-		"guest": {
-			"full_name": guest.full_name, "phone": guest.phone,
-			"email": guest.email, "nationality": guest.nationality,
-			"id_type": guest.id_type, "id_number": guest.id_number,
-			"id_file": guest.get("id_file"),
-			"address_proof_file": guest.get("address_proof_file"),
-			"guest_id": guest.name,
-			"address": ", ".join(filter(None, [  # nosemgrep: frappe-no-functional-code -- filter(None, ...) drops empty address parts; equivalent to a comprehension
-				guest.get("address_line"), guest.get("city")])),
-		},
+		"guest": _registration_guest(res, guest),
 		"occupants": [
 			{"row": o.name, "full_name": o.full_name, "age": o.age or None,
 			 "guest_stated_age": o.get("guest_stated_age") or None,
 			 "gender": o.gender, "nationality": o.nationality,
 			 "id_type": o.id_type, "id_number": o.id_number,
 			 "phone": o.phone, "id_file": o.get("id_file"),
+			 "date_of_birth": str(o.date_of_birth) if o.get("date_of_birth") else None,
+			 "address": _joined_address(o), "signature": o.get("signature") or None,
 			 "arrived_at": _dt(o.get("arrived_at")), "left_at": _dt(o.get("left_at"))}
 			for o in (res.get("occupants") or [])
 		],
 	}
+
+
+def _joined_address(doc) -> str:
+	"""A guest's or an occupant's address on one line."""
+	return ", ".join(str(doc.get(k)) for k in ("address_line", "city", "postcode", "country")
+	                 if doc.get(k))
+
+
+def _stay_precheckin_details(res) -> dict:
+	"""Answers typed on a link that does not own the Guest profile."""
+	if not res.get("precheckin_details"):
+		return {}
+	try:
+		return frappe.parse_json(res.precheckin_details) or {}
+	except ValueError:
+		return {}
+
+
+def _registration_guest(res, guest) -> dict:
+	"""The GRC guest block. A matched returning profile is left untouched, so
+	the stay-only pre-check-in answers are shown here for the desk to check."""
+	out = {
+		"full_name": guest.full_name, "phone": guest.phone,
+		"email": guest.email, "nationality": guest.nationality,
+		"id_type": guest.id_type, "id_number": guest.id_number,
+		"id_file": guest.get("id_file"),
+		"address_proof_file": guest.get("address_proof_file"),
+		"guest_id": guest.name,
+		"gender": guest.get("gender"),
+		"date_of_birth": str(guest.date_of_birth) if guest.get("date_of_birth") else None,
+		"address": _joined_address(guest),
+	}
+	mine = _stay_precheckin_details(res)
+	if not mine:
+		return out
+	for key in ("nationality", "id_type", "id_number", "gender"):
+		if mine.get(key):
+			out[key] = mine[key]
+	# a nationality corrected on the folio or the guest page is on the profile
+	if guest.nationality and res.get("precheckin_on") and guest.modified \
+			and str(guest.modified) >= str(res.precheckin_on):
+		out["nationality"] = guest.nationality
+	if mine.get("date_of_birth"):
+		out["date_of_birth"] = str(mine["date_of_birth"])
+	addr = _joined_address(mine)
+	if addr:
+		out["address"] = addr
+	return out
 
 
 @frappe.whitelist()
@@ -3361,7 +3402,6 @@ def update_occupants(reservation: str, occupants):
 	doc = frappe.get_doc("Reservation", reservation)
 	from kamra.localization import is_minor, minor_id_kept, pack_for, store_id_number, validate_id_type
 	pack = pack_for(doc.property)
-	default_nat = getattr(pack, "DEFAULT_NATIONALITY", "")
 	# scans survive edits even when the client sends stale rows: carry the
 	# stored id_file for any row that comes back without one
 	existing_scans = {o.name: o.get("id_file")
@@ -3372,7 +3412,8 @@ def update_occupants(reservation: str, occupants):
 	               for o in (doc.get("occupants") or [])}
 	existing_photos = {o.name: o.get("photo")
 	                   for o in (doc.get("occupants") or [])}
-	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone")
+	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone",
+	           "date_of_birth", "address_line", "city", "postcode", "country", "signature")
 	existing_rows = {o.name: {k: o.get(k) for k in carried}
 	                 for o in (doc.get("occupants") or [])}
 	# who arrived (or left) when: kept for rows the client sends back without
@@ -3406,7 +3447,8 @@ def update_occupants(reservation: str, occupants):
 			o["id_number"] = prev.get("id_number") or ""
 		if not (o.get("full_name") or "").strip():
 			continue
-		nationality = o.get("nationality") or default_nat
+		# blank until someone says: never the property's own country (#1056)
+		nationality = o.get("nationality") or ""
 		row = {
 			"full_name": o["full_name"].strip(),
 			"age": o.get("age") or None,
@@ -3415,6 +3457,10 @@ def update_occupants(reservation: str, occupants):
 			"id_type": o.get("id_type") or "",
 			"id_number": (o.get("id_number") or "").strip(),
 			"phone": o.get("phone") or "",
+			"date_of_birth": o.get("date_of_birth") or None,
+			**{k: o.get(k) or "" for k in ("address_line", "city", "postcode", "country")},
+			# signed by the guest online: the desk never writes it
+			"signature": prev.get("signature") or None,
 			# an uploaded ID survives a register edit
 			"id_file": o.get("id_file")
 			           or existing_scans.get(o.get("row")) or None,
@@ -5257,6 +5303,14 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 		res.update({"precheckin_status": "Not Started", "precheckin_on": None,
 		            "precheckin_consent": 0,
 		            "precheckin_verified_by": None, "precheckin_verified_on": None})
+	# the old guest's stay-only answers and booker email must not follow the
+	# new person: the card, the next check-in link and the pre-arrival mail
+	# would otherwise still name the first guest. db_set, like the token:
+	# a save would copy the passport number and email into the booking history.
+	if res.get("precheckin_details"):
+		res.db_set("precheckin_details", None, update_modified=False)
+	if res.get("booked_by_email"):
+		res.db_set("booked_by_email", None, update_modified=False)
 	res.precheckin_link_sent = None
 	# the people the old guest listed in online check-in leave with them, unless
 	# the desk has since confirmed one at the counter (an age, an ID scan or a
@@ -6178,7 +6232,12 @@ def reservation_detail(reservation: str):
 		# who is in the room and when each arrived / left (names only here;
 		# IDs stay on the registration card)
 		"occupants": [{"full_name": o.full_name, "arrived_at": _dt(o.get("arrived_at")),
-		               "left_at": _dt(o.get("left_at"))}
+		               "left_at": _dt(o.get("left_at")),
+		               "age": o.age or o.get("guest_stated_age") or None,
+		               "gender": o.gender or None, "nationality": o.nationality or None,
+		               "date_of_birth": str(o.date_of_birth) if o.get("date_of_birth") else None,
+		               "country": o.get("country") or None,
+		               "signed": bool(o.get("signature"))}
 		              for o in (res.get("occupants") or [])],
 		"booked_check_out_date": str(res.get("booked_check_out_date") or "") or None,
 		"early_departure_reason": res.get("early_departure_reason"),
@@ -9688,16 +9747,12 @@ def _find_or_create_guest(guest_name: str, phone: str | None,
 		if existing:
 			return existing
 	parts = guest_name.strip().split(" ", 1)
-	# the likely nationality follows the property's country, not India's
-	from kamra.localization import pack_for
-	nationality = getattr(pack_for(property), "DEFAULT_NATIONALITY", None) \
-		if property else None
+	# nationality stays empty until someone types it (#1056)
 	guest = frappe.get_doc({
 		"doctype": "Guest",
 		"first_name": parts[0],
 		"last_name": parts[1] if len(parts) > 1 else "",
 		"phone": phone or None,
-		"nationality": nationality or None,
 	}).insert(ignore_permissions=True)
 	phone_mod.flag(problem, "Guest", guest.name, property, where)
 	return guest.name
@@ -9718,13 +9773,11 @@ def _guest_for_row(guest_name: str, phone: str | None, property: str | None = No
 			return same
 		if frappe.db.exists("Guest", {"phone": found}):
 			parts = guest_name.strip().split(" ", 1)
-			from kamra.localization import pack_for
-			nationality = getattr(pack_for(property), "DEFAULT_NATIONALITY", None) \
-				if property else None
+			# nationality stays empty until someone types it (#1056)
 			return frappe.get_doc({
 				"doctype": "Guest", "first_name": parts[0],
 				"last_name": parts[1] if len(parts) > 1 else "",
-				"phone": phone, "nationality": nationality or None,
+				"phone": phone,
 			}).insert(ignore_permissions=True).name
 	return _find_or_create_guest(guest_name, phone, property)
 

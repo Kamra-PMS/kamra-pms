@@ -8127,5 +8127,16 @@
   "{n} hotel asked": "{n} โรงแรมขอแล้ว",
   "{n} hotels asked": "{n} โรงแรมขอแล้ว",
   "You asked for this.": "คุณขอรายการนี้แล้ว",
-  "Me too": "ฉันด้วย"
+  "Me too": "ฉันด้วย",
+  "Online check-in asks every guest for full details": "เช็กอินออนไลน์ขอข้อมูลครบถ้วนจากแขกทุกคน",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "เพศ วันเกิด สัญชาติ ที่อยู่ บัตรประจำตัว และลายเซ็นของทุกคนที่เข้าพัก ปิดไว้จะใช้แบบฟอร์มสั้นตามเดิม",
+  "Date of birth": "วันเกิด",
+  "First name": "ชื่อ",
+  "Same address as the main guest": "ที่อยู่เดียวกับแขกหลัก",
+  "ID photo (optional)": "รูปบัตรประจำตัว (ไม่บังคับ)",
+  "Signature of {name}": "ลายเซ็นของ {name}",
+  "Born {date}": "เกิด {date}",
+  "{entered} of {total} guests entered": "กรอกแล้ว {entered} จาก {total} คน",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "เพิ่มทุกคนที่พักในห้องของคุณ แต่ละคนต้องมีชื่อ เพศ วันเกิด สัญชาติ และที่อยู่",
+  "Still needed: {fields}": "ยังต้องกรอก: {fields}"
 }

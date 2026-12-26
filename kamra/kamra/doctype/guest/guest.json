@@ -32,6 +32,8 @@
   "nationality",
   "address_line",
   "city",
+  "postcode",
+  "country",
   "guest_notes",
   "id_file",
   "address_proof_file",
@@ -179,6 +181,16 @@
    "label": "City"
   },
   {
+   "fieldname": "postcode",
+   "fieldtype": "Data",
+   "label": "Postcode"
+  },
+  {
+   "fieldname": "country",
+   "fieldtype": "Data",
+   "label": "Country"
+  },
+  {
    "fieldname": "id_file",
    "fieldtype": "Attach",
    "label": "ID Document",
@@ -277,7 +289,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-12 18:00:00.000000",
+ "modified": "2026-12-25 09:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Guest",

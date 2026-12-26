@@ -8014,5 +8014,16 @@
   "{n} hotel asked": "{n} hotel lo pidió",
   "{n} hotels asked": "{n} hoteles lo pidieron",
   "You asked for this.": "Usted lo pidió.",
-  "Me too": "Yo también"
+  "Me too": "Yo también",
+  "Online check-in asks every guest for full details": "El check-in online pide los datos completos a cada huésped",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Sexo, fecha de nacimiento, nacionalidad, dirección, documento y firma de cada persona. Desactivado mantiene el formulario corto.",
+  "Date of birth": "Fecha de nacimiento",
+  "First name": "Nombre",
+  "Same address as the main guest": "Misma dirección que el huésped principal",
+  "ID photo (optional)": "Foto del documento (opcional)",
+  "Signature of {name}": "Firma de {name}",
+  "Born {date}": "Nacido el {date}",
+  "{entered} of {total} guests entered": "{entered} de {total} huéspedes introducidos",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Añada a todas las demás personas de su habitación. Cada una necesita nombre, sexo, fecha de nacimiento, nacionalidad y dirección.",
+  "Still needed: {fields}": "Aún falta: {fields}"
 }

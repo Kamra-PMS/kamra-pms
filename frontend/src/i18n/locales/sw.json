@@ -7944,5 +7944,16 @@
   "{n} hotel asked": "Hoteli {n} imeomba",
   "{n} hotels asked": "Hoteli {n} zimeomba",
   "You asked for this.": "Uliomba hiki.",
-  "Me too": "Mimi pia"
+  "Me too": "Mimi pia",
+  "Online check-in asks every guest for full details": "Kuingia mtandaoni kunaomba maelezo kamili ya kila mgeni",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Jinsia, tarehe ya kuzaliwa, uraia, anwani, kitambulisho na sahihi ya kila mtu anayekaa. Ikizimwa, fomu fupi inabaki.",
+  "Date of birth": "Tarehe ya kuzaliwa",
+  "First name": "Jina la kwanza",
+  "Same address as the main guest": "Anwani sawa na ya mgeni mkuu",
+  "ID photo (optional)": "Picha ya kitambulisho (si lazima)",
+  "Signature of {name}": "Sahihi ya {name}",
+  "Born {date}": "Alizaliwa {date}",
+  "{entered} of {total} guests entered": "Wageni {entered} kati ya {total} wamejazwa",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Ongeza kila mtu mwingine katika chumba chako. Kila mtu anahitaji jina, jinsia, tarehe ya kuzaliwa, uraia na anwani.",
+  "Still needed: {fields}": "Bado inahitajika: {fields}"
 }

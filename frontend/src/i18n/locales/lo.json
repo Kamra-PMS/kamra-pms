@@ -7559,5 +7559,17 @@
   "{n} hotel asked": "{n} ໂຮງແຮມໄດ້ຂໍ",
   "{n} hotels asked": "{n} ໂຮງແຮມໄດ້ຂໍ",
   "You asked for this.": "ທ່ານໄດ້ຂໍລາຍການນີ້ແລ້ວ.",
-  "Me too": "ຂ້ອຍນຳ"
+  "Me too": "ຂ້ອຍນຳ",
+  "Online check-in asks every guest for full details": "ການເຊັກອິນອອນລາຍຂໍຂໍ້ມູນຄົບຖ້ວນຈາກແຂກທຸກຄົນ",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "ເພດ, ວັນເດືອນປີເກີດ, ສັນຊາດ, ທີ່ຢູ່, ບັດປະຈຳຕົວ ແລະ ລາຍເຊັນຂອງທຸກຄົນທີ່ພັກ. ເມື່ອປິດ ຈະໃຊ້ແບບຟອມສັ້ນຄືເກົ່າ.",
+  "Date of birth": "ວັນເດືອນປີເກີດ",
+  "First name": "ຊື່",
+  "Last name": "ນາມສະກຸນ",
+  "Same address as the main guest": "ທີ່ຢູ່ດຽວກັບແຂກຫຼັກ",
+  "ID photo (optional)": "ຮູບບັດປະຈຳຕົວ (ບໍ່ບັງຄັບ)",
+  "Signature of {name}": "ລາຍເຊັນຂອງ {name}",
+  "Born {date}": "ເກີດ {date}",
+  "{entered} of {total} guests entered": "ປ້ອນແລ້ວ {entered} ຈາກ {total} ແຂກ",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ເພີ່ມທຸກຄົນທີ່ພັກໃນຫ້ອງຂອງທ່ານ. ແຕ່ລະຄົນຕ້ອງມີຊື່, ເພດ, ວັນເດືອນປີເກີດ, ສັນຊາດ ແລະ ທີ່ຢູ່.",
+  "Still needed: {fields}": "ຍັງຕ້ອງການ: {fields}"
 }

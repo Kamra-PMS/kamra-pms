@@ -7965,5 +7965,16 @@
   "{n} hotel asked": "{n} 家酒店提出了请求",
   "{n} hotels asked": "{n} 家酒店提出了请求",
   "You asked for this.": "您已申请此项。",
-  "Me too": "我也要"
+  "Me too": "我也要",
+  "Online check-in asks every guest for full details": "在线入住向每位客人收集完整信息",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "每位入住者的性别、出生日期、国籍、地址、证件和签名。关闭时保留简短表单。",
+  "Date of birth": "出生日期",
+  "First name": "名",
+  "Same address as the main guest": "与主客人地址相同",
+  "ID photo (optional)": "证件照片（可选）",
+  "Signature of {name}": "{name} 的签名",
+  "Born {date}": "出生于 {date}",
+  "{entered} of {total} guests entered": "已填写 {entered}/{total} 位客人",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "请添加同住的其他人。每位客人都需要姓名、性别、出生日期、国籍和地址。",
+  "Still needed: {fields}": "仍需填写：{fields}"
 }

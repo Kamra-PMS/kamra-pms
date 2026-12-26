@@ -5,7 +5,7 @@ import { Link, useParams } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
 import EditableNationality from "../components/EditableNationality"
 import { Button } from "../components/ui/button"
-import { chargesTax, cur, locale, taxLabel, useLocale, fmtAmount } from "../lib/money"
+import { chargesTax, cur, taxLabel, useLocale, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
@@ -25,6 +25,10 @@ interface Occupant {
   id_type: string | null
   id_number: string | null
   phone: string | null
+  date_of_birth?: string | null
+  address?: string | null
+  /** their own signature from online check-in */
+  signature?: string | null
   /** "YYYY-MM-DD HH:MM:SS"; guests sharing a room can arrive and leave apart */
   arrived_at?: string | null
   left_at?: string | null
@@ -94,6 +98,8 @@ interface Grc {
     id_file?: string | null
     address_proof_file?: string | null
     guest_id?: string
+    gender?: string | null
+    date_of_birth?: string | null
     address: string
   }
   occupants: Occupant[]
@@ -123,7 +129,7 @@ const STATUS_TONE: Record<string, string> = {
 }
 
 const emptyOccupant = (): Occupant => ({
-  full_name: "", age: null, gender: "", nationality: locale().default_nationality,
+  full_name: "", age: null, gender: "", nationality: "",
   id_type: "", id_number: "", phone: "",
 })
 
@@ -697,9 +703,13 @@ export default function RegistrationCard() {
                   guestId={d.guest.guest_id}
                   value={d.guest.nationality}
                   variant="row"
-                  onSaved={(nationality) =>
+                  onSaved={(nationality) => {
                     setD((prev) => (prev ? { ...prev, guest: { ...prev.guest, nationality } } : prev))
-                  }
+                    // stay-only online answers are what the card reloads; keep them in step
+                    void call("kamra.checkin.save_guest_details", { reservation: r.name, nationality })
+                      .then(() => load())
+                      .catch(() => undefined)
+                  }}
                 />
               ) : (
                 <Row label={t("Nationality")} value={d.guest.nationality} />
@@ -708,6 +718,8 @@ export default function RegistrationCard() {
                 label={t("ID")}
                 value={d.guest.id_type ? `${t(d.guest.id_type)} · ${d.guest.id_number ?? ""}` : null}
               />
+              {d.guest.gender && <Row label={t("Gender")} value={t(d.guest.gender)} />}
+              {d.guest.date_of_birth && <Row label={t("Date of birth")} value={d.guest.date_of_birth} />}
               <Row label={t("Address")} value={d.guest.address} />
               {r.company && <Row label={t("Company")} value={r.company} />}
               {r.booked_by_name && <Row label={t("Booked by")} value={r.booked_by_name} />}
@@ -797,8 +809,14 @@ export default function RegistrationCard() {
               <tbody>
                 {d.occupants.map((o, i) => (
                   <tr key={i} className="border-b border-zinc-200">
-                    <td className="py-1.5 pe-3 font-medium">{o.full_name}</td>
-                    <td className="py-1.5 pe-3">{o.age ?? "-"}</td>
+                    <td className="py-1.5 pe-3 font-medium">
+                      {o.full_name}
+                      {o.address && <span className="block text-xs font-normal text-zinc-500">{o.address}</span>}
+                    </td>
+                    <td className="py-1.5 pe-3">
+                      {o.age ?? "-"}
+                      {o.date_of_birth && <span className="block text-xs text-zinc-500">{t("Born {date}", { date: o.date_of_birth })}</span>}
+                    </td>
                     <td className="py-1.5 pe-3">{o.gender ? t(o.gender) : "-"}</td>
                     <td className="py-1.5 pe-3">{o.nationality || "-"}</td>
                     <td className="py-1.5 pe-3">{o.id_type ? `${t(o.id_type)} · ${o.id_number ?? ""}` : "-"}</td>
@@ -838,6 +856,18 @@ export default function RegistrationCard() {
               <div className="h-16" />
               <div className="border-t border-zinc-400 pt-1">{t("Front desk (name & sign)")}</div>
             </div>
+            {/* each adult staying signs their own line at online check-in */}
+            {d.occupants.filter((o) => o.signature).map((o, i) => (
+              <div key={i} className="text-center text-xs text-zinc-500">
+                <div className="flex h-16 items-end justify-center">
+                  <img src={o.signature!} alt={t("Signature of {name}", { name: o.full_name })} className="max-h-16 object-contain" />
+                </div>
+                <div className="border-t border-zinc-400 pt-1">
+                  {t("Signature of {name}", { name: o.full_name })}
+                  <span className="block text-[10px] text-zinc-400">{t("signed online at pre-check-in")}</span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
 

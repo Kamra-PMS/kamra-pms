@@ -2091,7 +2091,11 @@ export interface ReservationDetail {
   /** Flagged late: the night audit holds it as Due In, not a no-show. */
   late_arrival?: number
   /** Everyone on the register and when each arrived / left */
-  occupants?: { full_name: string; arrived_at: string | null; left_at: string | null }[]
+  occupants?: {
+    full_name: string; arrived_at: string | null; left_at: string | null
+    age?: number | null; gender?: string | null; nationality?: string | null
+    date_of_birth?: string | null; country?: string | null; signed?: boolean
+  }[]
   /** Set when an early check-out shortened the stay */
   booked_check_out_date?: string | null
   early_departure_reason?: string | null
@@ -2153,6 +2157,8 @@ export interface ReservationDetail {
   precheckin_details: {
     id_type?: string; id_number?: string; nationality?: string | null
     address_line?: string | null; city?: string | null
+    gender?: string | null; date_of_birth?: string | null
+    postcode?: string | null; country?: string | null
   } | null
   actions: {
     can_check_in: boolean

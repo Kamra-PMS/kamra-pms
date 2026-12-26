@@ -940,14 +940,19 @@ def precheckin_info(token: str):
 			"id_type": mine.get("id_type"), "nationality": mine.get("nationality"),
 			"has_id_file": False, "has_address_file": False,
 		}
-	from kamra.localization import front_desk_vocabulary, pack_for
-	vocab = front_desk_vocabulary(pack_for(res.property))
+	from kamra.localization import adult_age, front_desk_vocabulary, pack_for
+	pack = pack_for(res.property)
+	vocab = front_desk_vocabulary(pack)
 	return {
 		"ui_locale": _public_locale(res.property),
 		# which IDs this country accepts, and the likely nationality
 		"id_types": vocab["id_types"],
 		"id_type_hints": vocab["id_type_hints"],
 		"default_nationality": vocab["default_nationality"],
+		# the property's choice: ask every person for the full details
+		"full_details": _full_details(res.property),
+		"max_others": _others_allowed(res),
+		"adult_age": adult_age(pack),
 		"property": {
 			"property_name": prop.property_name,
 			"logo_url": prop.get("logo_url"),
@@ -994,60 +999,259 @@ def precheckin_info(token: str):
 	}
 
 
-def _merge_precheckin_occupants(res, rows) -> None:
-	"""The people staying with the guest, from the pre-check-in page. The
-	list is the guest's own: a row left out is removed, and a row sent back
-	is edited in place. Only rows the desk has not confirmed can change.
+def _full_details(property: str) -> bool:
+	"""Does online check-in ask every guest for the full details (#1056)?"""
+	from kamra.settings import get_setting
+	return bool(get_setting(property, "precheckin_full_details"))
+
+
+def _others_allowed(res) -> int:
+	"""How many people besides the guest the link may list: the booking's
+	count, or the register the desk already wrote if that is longer."""
+	return max(cint(res.adults) + cint(res.children) - 1, len(res.get("occupants") or []))
+
+
+_GENDERS = ("Male", "Female", "Other")
+_SIGNATURE_HEAD = "data:image/png;base64,"
+_SIGNATURE_MAX = 300_000  # a phone signature pad's PNG is well under 100 KB
+
+
+def _text(value, limit: int) -> str:
+	"""A value typed on the public page: one line, no control characters,
+	at most `limit` long."""
+	raw = "" if value is None else str(value)
+	return " ".join("".join(ch if ch.isprintable() else " " for ch in raw).split())[:limit]
+
+
+def _gender(value) -> str:
+	g = _text(value, 20)
+	if g and g not in _GENDERS:
+		frappe.throw(_("Unknown gender {0}.").format(g))
+	return g
+
+
+def _birth_date(value):
+	from frappe.utils import getdate, nowdate
+	raw = _text(value, 10)
+	if not raw:
+		return None
+	try:
+		born = getdate(raw)
+	except Exception:
+		born = None
+	today = getdate(nowdate())
+	if not born or born > today or born.year < today.year - 120:
+		frappe.throw(_("Please check the date of birth."))
+	return born
+
+
+def _age_on(born, day) -> int:
+	from frappe.utils import getdate
+	day = getdate(day)
+	# a baby's age is 1, never 0: 0 means not given (see _clean_precheckin_occupants)
+	return max(1, day.year - born.year - ((day.month, day.day) < (born.month, born.day)))
+
+
+def _signature(value) -> str | None:
+	"""A signature from the pad: a PNG data URL of a sane size, or None."""
+	import base64
+	import binascii
+	raw = str(value or "")
+	if not raw:
+		return None
+	if not raw.startswith(_SIGNATURE_HEAD) or len(raw) > _SIGNATURE_MAX:
+		frappe.throw(_("The signature didn't come through. Please sign again."))
+	try:
+		base64.b64decode(raw[len(_SIGNATURE_HEAD):], validate=True)
+	except (binascii.Error, ValueError):
+		frappe.throw(_("The signature didn't come through. Please sign again."))
+	return raw
+
+
+def _address(src) -> dict:
+	return {"address_line": _text(src.get("address_line"), 140),
+	        "city": _text(src.get("city"), 140),
+	        "postcode": _text(src.get("postcode"), 20),
+	        "country": _text(src.get("country"), 100)}
+
+
+def _occupant_locked(res, row) -> bool:
+	"""A register row the desk has already confirmed."""
+	if not row:
+		return False
+	for o in res.get("occupants") or []:
+		if o.name == row:
+			return bool(o.age or o.id_number or o.get("id_file"))
+	return False
+
+
+def _require_full_companion(person: dict) -> None:
+	"""Full-details mode: each companion needs name, gender, date of birth,
+	nationality and an address (their own, or the main guest's)."""
+	missing = [k for k in ("gender", "date_of_birth", "nationality",
+	                       "address_line", "city", "country")
+	           if not person.get(k)]
+	if missing:
+		frappe.throw(_("Please fill in gender, date of birth, nationality and "
+		               "address for each guest."))
+
+
+def _require_full_guest(gender, born, nationality, address_line, city,
+                        postcode, country) -> None:
+	"""Full-details mode: the main guest fills the same fields."""
+	if not (gender and born and nationality and address_line and city
+	        and country):
+		frappe.throw(_("Please fill in gender, date of birth, nationality and "
+		               "address for each guest."))
+
+
+def _clean_precheckin_occupants(res, rows, full: bool = False,
+                                home: dict | None = None) -> list[dict]:
+	"""Check every person the page sent, before anything is written. With
+	full details on, each person may also bring gender, date of birth,
+	address (or "same as the guest's": `home`), an ID photo and, for an
+	adult, a signature. Photos are decoded and re-encoded here, so a bad
+	one is refused before the guest's own details are saved."""
+	from kamra.id_documents import _decode, _sanitise
+	from kamra.kamra.doctype.guest.guest import validate_guest_name
+	from kamra.localization import validate_id_type
+	if isinstance(rows, str):
+		rows = frappe.parse_json(rows) if rows.strip() else []
+	if not isinstance(rows, list):
+		frappe.throw(_("Invalid list of people."))
+	limit = _others_allowed(res) if full else 20
+	guest_name = (res.guest_name or "").strip().lower()
+	out = []
+	for o in rows:
+		if not isinstance(o, dict):
+			continue
+		if full and (o.get("first_name") or o.get("last_name")):
+			name = f"{_text(o.get('first_name'), 70)} {_text(o.get('last_name'), 70)}".strip()
+		else:
+			name = _text(o.get("full_name"), 140)
+		if not name:
+			continue
+		# the short form still drops a companion listed under the main guest's
+		# name; with full details on, father and son can share a name (#1056)
+		if not full and name.lower() == guest_name:
+			continue
+		if len(out) >= limit:
+			if not full:
+				break
+			frappe.throw(_("This booking is for {0} people. Please ask the hotel to "
+			               "change the booking before adding more.").format(limit + 1))
+		name = validate_guest_name(name)
+		# a blank or 0 age is not given (a baby's age is entered as 1)
+		age = cint(o.get("age")) or None
+		if age is not None and not 0 < age <= 120:
+			age = None
+		id_type = _text(o.get("id_type"), 60)
+		id_number = _text(o.get("id_number"), 40)
+		if id_type and id_number:
+			validate_id_type(res.property, id_type)
+		else:
+			id_type = id_number = ""
+		# nationality is only ever what the guest typed (#1056): never the
+		# property's own country
+		p = {"row": o.get("row"), "full_name": name, "age": age,
+		     "id_type": id_type, "id_number": id_number,
+		     "nationality": _text(o.get("nationality"), 140)}
+		if full:
+			born = _birth_date(o.get("date_of_birth"))
+			# with full details the date of birth is the age: a mistyped age
+			# must not hide an adult's signature or drop their ID
+			if born:
+				p["age"] = _age_on(born, res.check_in_date)
+			p.update(gender=_gender(o.get("gender")), date_of_birth=born,
+			         signature=_signature(o.get("signature")),
+			         **(dict(home or {}) if cint(o.get("same_address")) else _address(o)))
+			if o.get("id_image"):
+				p["id_image"] = _sanitise(_decode(o["id_image"]))
+			# a desk-confirmed row stays as it is; every other named person
+			# needs the same details as the main guest. ID number and photo
+			# stay optional for companions.
+			_require_full_companion(p)
+		out.append(p)
+	return out
+
+
+_OCCUPANT_EXTRAS = ("gender", "nationality", "date_of_birth", "address_line",
+                    "city", "postcode", "country")
+
+
+def _apply_precheckin_occupants(res, people: list[dict]) -> None:
+	"""Write the checked list onto the stay's register. The list is the
+	guest's own: a row left out is removed, and a row sent back is edited
+	in place. Only rows the desk has not confirmed can change; on a
+	confirmed row the guest can only fill what is still empty.
 
 	An age from this page is only what the guest says: it goes in
 	guest_stated_age, never in `age`, because `age` decides who stays free
 	and the price must not move on an unverified word. The desk confirms it
 	at check-in. A child's ID is not kept unless the register needs it."""
-	from kamra.localization import is_minor, minor_id_kept, pack_for, validate_id_type
-	if isinstance(rows, str):
-		rows = frappe.parse_json(rows) if rows.strip() else []
+	from kamra.localization import is_minor, minor_id_kept, pack_for
 
 	def locked(row) -> bool:
 		return bool(row.age or row.id_number or row.get("id_file"))
 
 	doc = frappe.get_doc("Reservation", res.name)
 	pack = pack_for(doc.property)
-	default_nat = getattr(pack, "DEFAULT_NATIONALITY", "")
 	by_row = {o.name: o for o in doc.get("occupants") or []}
 	by_name = {(o.full_name or "").strip().lower(): o for o in doc.get("occupants") or []}
-	kept = set()
-	for o in (rows or [])[:20]:
-		name = str(o.get("full_name") or "").strip()[:140]
-		if not name or name.lower() == (doc.guest_name or "").strip().lower():
-			continue
-		# a blank or 0 age is not given (a baby's age is entered as 1)
-		age = cint(o.get("age")) or None
-		if age is not None and not 0 < age <= 120:
-			age = None
-		id_type = str(o.get("id_type") or "").strip()[:60]
-		id_number = str(o.get("id_number") or "").strip()[:40]
-		if is_minor(pack, age) and not minor_id_kept(pack, default_nat):
-			id_type = id_number = ""
-		if id_type and id_number:
-			validate_id_type(doc.property, id_type)
-		else:
-			id_type = id_number = ""
-		row = by_row.get(o.get("row")) or by_name.get(name.lower())
+	kept, photos = set(), []
+	for p in people:
+		name = p["full_name"]
+		row = by_row.get(p["row"])
 		if row is None:
-			row = doc.append("occupants", {"full_name": name, "nationality": default_nat,
-			                               "from_precheckin": 1})
-			by_name[name.lower()] = row
-		elif not locked(row):
+			cand = by_name.get(name.lower())
+			# two people can share a name: do not reuse a row already taken
+			if cand is not None and id(cand) not in kept:
+				row = cand
+		if row is None:
+			row = doc.append("occupants", {"full_name": name, "from_precheckin": 1})
+			by_name.setdefault(name.lower(), row)
+		was_locked = locked(row)
+		if not was_locked:
 			row.full_name = name
 		kept.add(id(row))
-		if not row.age and age is not None:
-			row.guest_stated_age = age
-		if id_number and not row.id_number:
-			row.id_type, row.id_number = id_type, id_number
+		if not row.age and p["age"] is not None:
+			row.guest_stated_age = p["age"]
+		for k in _OCCUPANT_EXTRAS:
+			if p.get(k) and not (was_locked and row.get(k)):
+				row.set(k, p[k])
+		minor = is_minor(pack, row.age or p["age"])
+		id_kept = not minor or minor_id_kept(pack, row.nationality)
+		if id_kept and p["id_number"] and not row.id_number:
+			row.id_type, row.id_number = p["id_type"], p["id_number"]
+		# a child does not sign the registration card
+		if p.get("signature") and not minor:
+			row.signature = p["signature"]
+		if id_kept and p.get("id_image") and not row.get("id_file"):
+			photos.append((row, p["id_image"]))
 	for row in list(doc.get("occupants") or []):
 		if id(row) not in kept and not locked(row):
 			doc.remove(row)
 	doc.save(ignore_permissions=True)
+	for row, content in photos:
+		# as upload_occupant_id: private, on the stay, so checkout's
+		# Verify & Discard finds it; owned by the agent, as precheckin_upload_id
+		with act_as(GUEST_AGENT):
+			f = frappe.get_doc({
+				"doctype": "File",
+				"file_name": f"occupant-id-{doc.name}-{row.idx}.jpg",
+				"attached_to_doctype": "Reservation",
+				"attached_to_name": doc.name,
+				"is_private": 1,
+				"content": content,
+			}).insert(ignore_permissions=True)
+		frappe.db.set_value("Stay Occupant", row.name, "id_file", f.file_url,
+		                    update_modified=False)
+
+
+def _merge_precheckin_occupants(res, rows, full: bool = False,
+                                home: dict | None = None) -> None:
+	"""The people staying with the guest, from the pre-check-in page."""
+	_apply_precheckin_occupants(res, _clean_precheckin_occupants(res, rows, full, home))
 
 
 def _save_id_image(guest: str, data_url: str,
@@ -1089,7 +1293,31 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
                       eta: str = "", special_requests: str = "",
                       signature: str = "", consent: int = 0,
                       id_image: str = "", address_image: str = "",
-                      occupants: str = ""):
+                      occupants: str = "", gender: str = "",
+                      date_of_birth: str = "", postcode: str = "",
+                      country: str = ""):
+	"""Retry a MariaDB snapshot conflict (1020), as create_booking does."""
+	for attempt in (1, 2, 3):
+		try:
+			return _precheckin_submit(
+				token, id_type, id_number, email, nationality, address_line, city,
+				eta, special_requests, signature, consent, id_image, address_image,
+				occupants, gender, date_of_birth, postcode, country)
+		except frappe.QueryDeadlockError:
+			frappe.db.rollback()
+			if attempt == 3:
+				raise
+
+
+def _precheckin_submit(token: str, id_type: str, id_number: str,
+                      email: str = "", nationality: str = "",
+                      address_line: str = "", city: str = "",
+                      eta: str = "", special_requests: str = "",
+                      signature: str = "", consent: int = 0,
+                      id_image: str = "", address_image: str = "",
+                      occupants: str = "", gender: str = "",
+                      date_of_birth: str = "", postcode: str = "",
+                      country: str = ""):
 	"""Guest completes pre-arrival check-in and signs the registration card
 	(PRD FR-20 - details + declaration + e-signature; the signed card becomes
 	the paperless GRC the desk views at arrival). The guest can attach a
@@ -1112,9 +1340,31 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
 		validate_id_type(res.property, id_type)
 
 	# a signed card requires the declaration to be accepted
-	signed = bool(signature and str(signature).startswith("data:image"))
-	if signed and not int(consent or 0):
+	signature = _signature(signature)
+	signed = bool(signature)
+	if signed and not cint(consent):
 		frappe.throw("Please accept the registration declaration to sign.")
+	nationality, address_line, city = (_text(nationality, 140), _text(address_line, 140),
+	                                   _text(city, 140))
+	email, eta = _text(email, 140), _text(eta, 40)
+	if email:
+		frappe.utils.validate_email_address(email, throw=True)
+	# the extra details are read only when the property asks for them (#1056);
+	# everything is checked before anything is written
+	full = _full_details(res.property)
+	extra = {}
+	if full:
+		born = _birth_date(date_of_birth)
+		gender, postcode, country = _gender(gender), _text(postcode, 20), _text(country, 100)
+		_require_full_guest(gender, born, nationality, address_line, city, postcode, country)
+		extra = {k: v for k, v in {
+			"gender": gender,
+			"date_of_birth": str(born) if born else "",
+			"postcode": postcode, "country": country,
+		}.items() if v}
+	home = {"address_line": address_line, "city": city,
+	        "postcode": extra.get("postcode", ""), "country": extra.get("country", "")}
+	people = _clean_precheckin_occupants(res, occupants, full, home) if occupants else None
 
 	if owns:
 		id_file = _save_id_image(res.guest, id_image) if id_image else None
@@ -1130,6 +1380,7 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
 			"city": city or None,
 			**({"id_file": id_file} if id_file else {}),
 			**({"address_proof_file": addr_file} if addr_file else {}),
+			**extra,
 		})
 	else:
 		# a stay booked on a matched profile: what is typed here stays on
@@ -1141,6 +1392,7 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
 			"nationality": (nationality or "")[:140] or None,
 			"address_line": (address_line or "")[:500] or None,
 			"city": (city or "")[:140] or None,
+			**extra,
 		}, indent=None))
 		if id_image:
 			# the stay's own scan slot, as precheckin_upload_id
@@ -1156,8 +1408,8 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
 		"precheckin_signature": signature if signed else None,
 		"precheckin_consent": 1 if int(consent or 0) else 0,
 	})
-	if occupants:
-		_merge_precheckin_occupants(res, occupants)
+	if people is not None:
+		_apply_precheckin_occupants(res, people)
 
 	from kamra.savings import log_action
 	log_action(

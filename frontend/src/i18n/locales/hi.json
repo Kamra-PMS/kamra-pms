@@ -7964,5 +7964,16 @@
   "{n} hotel asked": "{n} होटल ने माँगा",
   "{n} hotels asked": "{n} होटलों ने माँगा",
   "You asked for this.": "आपने यह माँगा है।",
-  "Me too": "मुझे भी"
+  "Me too": "मुझे भी",
+  "Online check-in asks every guest for full details": "ऑनलाइन चेक-इन हर मेहमान से पूरा विवरण माँगता है",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "ठहरने वाले हर व्यक्ति का लिंग, जन्मतिथि, राष्ट्रीयता, पता, पहचान पत्र और हस्ताक्षर। बंद रहने पर छोटा फ़ॉर्म ही रहता है।",
+  "Date of birth": "जन्मतिथि",
+  "First name": "पहला नाम",
+  "Same address as the main guest": "मुख्य मेहमान जैसा ही पता",
+  "ID photo (optional)": "पहचान पत्र की फ़ोटो (वैकल्पिक)",
+  "Signature of {name}": "{name} के हस्ताक्षर",
+  "Born {date}": "जन्म {date}",
+  "{entered} of {total} guests entered": "{total} में से {entered} मेहमान भरे गए",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "कमरे में ठहरने वाले बाकी सभी लोगों को जोड़ें। हर व्यक्ति का नाम, लिंग, जन्म तिथि, राष्ट्रीयता और पता चाहिए।",
+  "Still needed: {fields}": "अभी चाहिए: {fields}"
 }

@@ -1814,5 +1814,16 @@
   "Planned": "Nakaplano",
   "Waiting to pair": "Naghihintay ma-pair",
   "Requested": "Hiniling",
-  "Connect": "Ikonekta"
+  "Connect": "Ikonekta",
+  "Online check-in asks every guest for full details": "Hinihingi ng online check-in ang buong detalye ng bawat bisita",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Kasarian, petsa ng kapanganakan, nasyonalidad, address, ID at pirma ng bawat taong mananatili. Kapag naka-off, maikling form pa rin.",
+  "Date of birth": "Petsa ng kapanganakan",
+  "First name": "Pangalan",
+  "Same address as the main guest": "Kapareho ng address ng pangunahing bisita",
+  "ID photo (optional)": "Larawan ng ID (opsyonal)",
+  "Signature of {name}": "Pirma ni {name}",
+  "Born {date}": "Ipinanganak {date}",
+  "{entered} of {total} guests entered": "{entered} sa {total} bisita ang nailagay",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Idagdag ang lahat ng kasama sa kuwarto. Kailangan ng bawat isa ang pangalan, kasarian, petsa ng kapanganakan, nasyonalidad at tirahan.",
+  "Still needed: {fields}": "Kailangan pa: {fields}"
 }

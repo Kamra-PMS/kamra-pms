@@ -8060,5 +8060,16 @@
   "{n} hotel asked": "{n} ಹೋಟೆಲ್ ಕೇಳಿದೆ",
   "{n} hotels asked": "{n} ಹೋಟೆಲ್‌ಗಳು ಕೇಳಿವೆ",
   "You asked for this.": "ನೀವು ಇದನ್ನು ಕೇಳಿದ್ದೀರಿ.",
-  "Me too": "ನನಗೂ ಬೇಕು"
+  "Me too": "ನನಗೂ ಬೇಕು",
+  "Online check-in asks every guest for full details": "ಆನ್‌ಲೈನ್ ಚೆಕ್-ಇನ್ ಪ್ರತಿ ಅತಿಥಿಯಿಂದ ಪೂರ್ಣ ವಿವರಗಳನ್ನು ಕೇಳುತ್ತದೆ",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "ತಂಗುವ ಪ್ರತಿಯೊಬ್ಬರ ಲಿಂಗ, ಜನ್ಮ ದಿನಾಂಕ, ರಾಷ್ಟ್ರೀಯತೆ, ವಿಳಾಸ, ಗುರುತಿನ ಚೀಟಿ ಮತ್ತು ಸಹಿ. ಆಫ್ ಆದಾಗ ಚಿಕ್ಕ ಫಾರ್ಮ್ ಉಳಿಯುತ್ತದೆ.",
+  "Date of birth": "ಜನ್ಮ ದಿನಾಂಕ",
+  "First name": "ಮೊದಲ ಹೆಸರು",
+  "Same address as the main guest": "ಮುಖ್ಯ ಅತಿಥಿಯ ವಿಳಾಸವೇ",
+  "ID photo (optional)": "ಗುರುತಿನ ಚೀಟಿಯ ಫೋಟೋ (ಐಚ್ಛಿಕ)",
+  "Signature of {name}": "{name} ಅವರ ಸಹಿ",
+  "Born {date}": "ಜನನ {date}",
+  "{entered} of {total} guests entered": "{total} ಅತಿಥಿಗಳಲ್ಲಿ {entered} ನಮೂದಿಸಲಾಗಿದೆ",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ನಿಮ್ಮ ಕೊಠಡಿಯಲ್ಲಿರುವ ಉಳಿದವರನ್ನು ಸೇರಿಸಿ. ಪ್ರತಿಯೊಬ್ಬರಿಗೂ ಹೆಸರು, ಲಿಂಗ, ಹುಟ್ಟಿದ ದಿನಾಂಕ, ರಾಷ್ಟ್ರೀಯತೆ ಮತ್ತು ವಿಳಾಸ ಬೇಕು.",
+  "Still needed: {fields}": "ಇನ್ನೂ ಬೇಕು: {fields}"
 }
