@@ -1408,6 +1408,10 @@ def _registration_guest(res, guest) -> dict:
 	for key in ("nationality", "id_type", "id_number", "gender"):
 		if mine.get(key):
 			out[key] = mine[key]
+	# a nationality corrected on the folio or the guest page is on the profile
+	if guest.nationality and res.get("precheckin_on") and guest.modified \
+			and str(guest.modified) >= str(res.precheckin_on):
+		out["nationality"] = guest.nationality
 	if mine.get("date_of_birth"):
 		out["date_of_birth"] = str(mine["date_of_birth"])
 	addr = _joined_address(mine)
@@ -5301,9 +5305,12 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 		            "precheckin_verified_by": None, "precheckin_verified_on": None})
 	# the old guest's stay-only answers and booker email must not follow the
 	# new person: the card, the next check-in link and the pre-arrival mail
-	# would otherwise still name the first guest
-	res.precheckin_details = None
-	res.booked_by_email = None
+	# would otherwise still name the first guest. db_set, like the token:
+	# a save would copy the passport number and email into the booking history.
+	if res.get("precheckin_details"):
+		res.db_set("precheckin_details", None, update_modified=False)
+	if res.get("booked_by_email"):
+		res.db_set("booked_by_email", None, update_modified=False)
 	res.precheckin_link_sent = None
 	# the people the old guest listed in online check-in leave with them, unless
 	# the desk has since confirmed one at the counter (an age, an ID scan or a

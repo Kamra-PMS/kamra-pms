@@ -64,27 +64,32 @@
   {
    "fieldname": "date_of_birth",
    "fieldtype": "Date",
-   "label": "Date of Birth"
+   "label": "Date of Birth",
+   "permlevel": 1
   },
   {
    "fieldname": "address_line",
    "fieldtype": "Data",
-   "label": "Address"
+   "label": "Address",
+   "permlevel": 1
   },
   {
    "fieldname": "city",
    "fieldtype": "Data",
-   "label": "City"
+   "label": "City",
+   "permlevel": 1
   },
   {
    "fieldname": "postcode",
    "fieldtype": "Data",
-   "label": "Postcode"
+   "label": "Postcode",
+   "permlevel": 1
   },
   {
    "fieldname": "country",
    "fieldtype": "Data",
-   "label": "Country"
+   "label": "Country",
+   "permlevel": 1
   },
   {
    "fieldname": "id_type",
@@ -122,6 +127,7 @@
    "fieldtype": "Long Text",
    "label": "Signature",
    "read_only": 1,
+   "permlevel": 1,
    "description": "Their e-signature (data URL) from online check-in"
   },
   {

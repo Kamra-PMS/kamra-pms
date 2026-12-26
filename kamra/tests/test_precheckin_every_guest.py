@@ -336,3 +336,27 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 		omar = self.people(res)["Omar Hassan"]
 		self.assertGreaterEqual(omar.guest_stated_age, 18)
 		self.assertEqual(omar.signature, SIGNED)
+
+	def test_a_desk_child_keeps_the_desk_age_and_still_needs_the_other_fields(self):
+		res, token = self.booking(adults=1, children=1)
+		from kamra.api import update_occupants
+		update_occupants(res.name, [{"full_name": "Kim Dubois", "age": 9}])
+		info = public_api.precheckin_info(token)
+		kim = info["occupants"][0]
+		self.assertEqual((kim["full_name"], kim["age"], kim["locked"]), ("Kim Dubois", 9, True))
+		with self.full(), self.assertRaises(frappe.ValidationError):
+			submit(token=token, id_type="Passport", id_number="FR1", signature=SIGNED,
+			       consent=1, occupants=frappe.as_json([{
+			           "row": kim["row"], "first_name": "Kim", "last_name": "Dubois",
+			           "date_of_birth": "2017-04-02",
+			       }]), **MAIN)
+		with self.full():
+			submit(token=token, id_type="Passport", id_number="FR1", signature=SIGNED,
+			       consent=1, occupants=frappe.as_json([{
+			           "row": kim["row"], "first_name": "Kim", "last_name": "Dubois",
+			           "gender": "Female", "date_of_birth": "2017-04-02",
+			           "nationality": "French", "same_address": 1,
+			       }]), **MAIN)
+		child = self.people(res)["Kim Dubois"]
+		self.assertFalse(child.signature)
+		self.assertEqual(child.age, 9)

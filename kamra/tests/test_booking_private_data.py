@@ -109,6 +109,9 @@ class BookingPrivateDataTestCase(AuditTestCase):
 
 	def test_only_who_handles_bookings_gets_the_check_in_link(self):
 		old = frappe.db.get_value("Reservation", self.res.name, "precheckin_token")
+		frappe.db.set_value("Reservation", self.res.name, {
+			"precheckin_details": '{"id_number":"HIST999","date_of_birth":"1985-04-02"}',
+			"booked_by_email": "first.guest@example.invalid"})
 		self.as_("Front Desk")
 		with patch.object(frappe, "in_test", False):  # Frappe keeps no history in tests
 			api.change_booking_guest(self.res.name, guest_name="UT Other Guest", phone="919800000471")
@@ -131,6 +134,8 @@ class BookingPrivateDataTestCase(AuditTestCase):
 				history = json.dumps(frappe.response["docinfo"]["versions"], default=str)
 				self.assertIn("UT Other Guest", history)
 				self.assertNotIn(now.precheckin_token, history)
+				self.assertNotIn("HIST999", history)
+				self.assertNotIn("first.guest@example.invalid", history)
 
 	def test_patch_brings_custom_perms_in_line(self):
 		from kamra.patches.v48.housekeeping_custom_perms_without_bookings import execute

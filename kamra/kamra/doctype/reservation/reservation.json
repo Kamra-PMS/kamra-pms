@@ -649,7 +649,8 @@
    "fieldname": "precheckin_details",
    "fieldtype": "Small Text",
    "label": "Self Check-in Details",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "id_document",

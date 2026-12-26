@@ -91,6 +91,7 @@ interface Flow {
     id_type: string | null
     id_number: string | null
     id_on_file: boolean
+    id_photo_on_file?: boolean
     /** what the profile already holds: warnings for the desk, never a block */
     id_status: "none" | "valid" | "expiring" | "expired"
     id_expiry_date: string | null
@@ -905,7 +906,7 @@ export default function CheckInDialog(props: {
               <IdDocumentField
                 method="kamra.api.upload_id_document"
                 params={{ reservation: r.name }}
-                uploaded={flow.guest.id_on_file}
+                uploaded={!!flow.guest.id_photo_on_file}
                 onUploaded={load}
                 label={t("Photograph the guest's ID")}
               />

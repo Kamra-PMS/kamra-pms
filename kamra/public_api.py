@@ -1170,8 +1170,7 @@ def _clean_precheckin_occupants(res, rows, full: bool = False,
 			# a desk-confirmed row stays as it is; every other named person
 			# needs the same details as the main guest. ID number and photo
 			# stay optional for companions.
-			if not _occupant_locked(res, o.get("row")):
-				_require_full_companion(p)
+			_require_full_companion(p)
 		out.append(p)
 	return out
 
@@ -1289,6 +1288,28 @@ def _save_id_image(guest: str, data_url: str,
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=20, seconds=3600)
 def precheckin_submit(token: str, id_type: str, id_number: str,
+                      email: str = "", nationality: str = "",
+                      address_line: str = "", city: str = "",
+                      eta: str = "", special_requests: str = "",
+                      signature: str = "", consent: int = 0,
+                      id_image: str = "", address_image: str = "",
+                      occupants: str = "", gender: str = "",
+                      date_of_birth: str = "", postcode: str = "",
+                      country: str = ""):
+	"""Retry a MariaDB snapshot conflict (1020), as create_booking does."""
+	for attempt in (1, 2, 3):
+		try:
+			return _precheckin_submit(
+				token, id_type, id_number, email, nationality, address_line, city,
+				eta, special_requests, signature, consent, id_image, address_image,
+				occupants, gender, date_of_birth, postcode, country)
+		except frappe.QueryDeadlockError:
+			frappe.db.rollback()
+			if attempt == 3:
+				raise
+
+
+def _precheckin_submit(token: str, id_type: str, id_number: str,
                       email: str = "", nationality: str = "",
                       address_line: str = "", city: str = "",
                       eta: str = "", special_requests: str = "",

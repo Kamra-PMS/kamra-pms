@@ -260,11 +260,10 @@ export default function PublicCheckin() {
   const arrival = info?.stay.check_in_date
   const isAdult = (o: Companion) => {
     // with full details the date of birth decides; a typed age is ignored
-    const years = yearsOld(full ? "" : o.age, o.date_of_birth, arrival)
+    const years = yearsOld(full && o.date_of_birth ? "" : o.age, o.date_of_birth, arrival)
     return years == null || years >= (info?.adult_age ?? 18)
   }
   const companionReady = (o: Companion) => {
-    if (o.locked) return true
     if (!(o.first_name + o.last_name).trim()) return true
     const address = o.same_address || (
       filled(o.address_line) && filled(o.city) && filled(o.country)
@@ -282,7 +281,7 @@ export default function PublicCheckin() {
     !filled(form.country) ? t("Country") : null,
   ].filter((x): x is string => !!x)
   const companionMissing = (o: Companion) => {
-    if (!full || o.locked || !(o.first_name + o.last_name).trim()) return [] as string[]
+    if (!full || !(o.first_name + o.last_name).trim()) return [] as string[]
     return [
       !filled(o.first_name) ? t("First name") : null,
       !filled(o.gender) ? t("Gender") : null,
@@ -304,8 +303,12 @@ export default function PublicCheckin() {
     (o.first_name + o.last_name).trim() && companionReady(o) && (!isAdult(o) || !!o.signature || o.locked)
   ).length
   const missingNotes = [
-    ...mainMissing,
-    ...others.flatMap((o) => companionMissing(o)),
+    mainMissing.length ? `${info?.guest.full_name ?? ""}: ${mainMissing.join(", ")}` : null,
+    ...others.flatMap((o) => {
+      const missing = companionMissing(o)
+      const name = `${o.first_name} ${o.last_name}`.trim()
+      return missing.length ? [`${name}: ${missing.join(", ")}`] : []
+    }),
     full && !signature ? t("Registration card - your signature") : null,
     full && !consent ? t("I accept the registration declaration.") : null,
   ].filter((x): x is string => !!x)

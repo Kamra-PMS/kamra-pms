@@ -689,6 +689,8 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 	id_on_file = bool(
 		(guest and (guest.get("id_number") or guest.get("id_file")))
 		or res.get("id_document") or mine.get("id_number"))
+	id_photo_on_file = bool(
+		(guest and guest.get("id_file")) or res.get("id_document"))
 	return {
 		"reservation": {
 			"name": res.name, "status": res.status,
@@ -711,6 +713,7 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			"id_type": shown_id_type,
 			"id_number": _mask(shown_id) if shown_id else None,
 			"id_on_file": id_on_file,
+			"id_photo_on_file": id_photo_on_file,
 			# what the profile already holds, so the desk can reuse it instead
 			# of asking again; warnings only, never a reason to stop a check-in
 			"id_expiry_date": str(guest.get("id_expiry_date") or "") or None if guest else None,
@@ -908,7 +911,19 @@ def save_guest_details(reservation: str, phone: str | None = None,
 			"city": city.strip()[:140] if city and city.strip() else None,
 		}
 		if id_number is not None and id_number.strip() and "•" not in id_number:
-			typed["id_number"] = changes.get("id_number") or id_number.strip()
+			# keep what the country stores (India masks an Aadhaar), never the
+			# raw number the desk typed a second time
+			from kamra.localization import pack_for, store_id_number
+			stored = store_id_number(pack_for(res.property),
+			                         id_type or frappe.db.get_value("Guest", res.guest, "id_type"),
+			                         id_number)
+			typed["id_number"] = stored if stored is not None else id_number.strip()
+		# a scan that brings a new street replaces the online postcode and country
+		new_street = typed.get("address_line") and typed["address_line"] != (mine.get("address_line") or "")
+		new_city = typed.get("city") and typed["city"] != (mine.get("city") or "")
+		if new_street or new_city:
+			mine["postcode"] = ""
+			mine["country"] = ""
 		updated = False
 		for key, value in typed.items():
 			if value is not None:
