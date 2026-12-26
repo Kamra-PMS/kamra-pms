@@ -8127,5 +8127,12 @@
   "{n} hotel asked": "{n} โรงแรมขอแล้ว",
   "{n} hotels asked": "{n} โรงแรมขอแล้ว",
   "You asked for this.": "คุณขอรายการนี้แล้ว",
-  "Me too": "ฉันด้วย"
+  "Me too": "ฉันด้วย",
+  "Quick tour": "แนะนำการใช้งานแบบย่อ",
+  "Five short videos on YouTube, in English with captions.": "วิดีโอสั้น 5 ตอนบน YouTube ภาษาอังกฤษพร้อมคำบรรยาย",
+  "Find your way around": "รู้จักหน้าจอต่าง ๆ",
+  "Set up your hotel": "ตั้งค่าโรงแรมของคุณ",
+  "Take a booking": "รับการจอง",
+  "Check a guest in": "เช็คอินแขก",
+  "Check out and print the bill": "เช็คเอาต์และพิมพ์บิล"
 }

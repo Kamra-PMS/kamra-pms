@@ -3,7 +3,7 @@
  *  and from the banner until everything is done. */
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
-import { Check, Circle } from "lucide-react"
+import { Check, Circle, PlayCircle } from "lucide-react"
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
@@ -27,6 +27,45 @@ export interface Checklist {
   done: number
   total: number
   percent: number
+}
+
+/** The first five things a new hotel does, from the video course (docs-site/video-course.md). */
+const TOUR = [
+  { id: "JU7TYJy5Nag", label: "Find your way around", min: 8 },
+  { id: "1uoCOAMshW8", label: "Set up your hotel", min: 8 },
+  { id: "hVgDLQku00w", label: "Take a booking", min: 7 },
+  { id: "odlU3bfLb-c", label: "Check a guest in", min: 5 },
+  { id: "_6uWm9p5mJ4", label: "Check out and print the bill", min: 4 },
+]
+
+function QuickTour() {
+  const { t } = useT()
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>{t("Quick tour")}</CardTitle>
+        <p className="text-xs text-zinc-500">{t("Five short videos on YouTube, in English with captions.")}</p>
+      </CardHeader>
+      <CardContent>
+        <ol className="divide-y divide-zinc-100">
+          {TOUR.map((v) => (
+            <li key={v.id}>
+              <a
+                href={`https://www.youtube.com/watch?v=${v.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-3 py-2.5 text-sm font-medium text-brand-700 hover:underline"
+              >
+                <PlayCircle className="size-4 shrink-0" aria-hidden />
+                <span className="flex-1">{t(v.label)}</span>
+                <span className="text-xs font-normal text-zinc-500">{t("{n} min", { n: v.min })}</span>
+              </a>
+            </li>
+          ))}
+        </ol>
+      </CardContent>
+    </Card>
+  )
 }
 
 export default function FinishSetup() {
@@ -90,6 +129,7 @@ export default function FinishSetup() {
           </CardContent>
         </Card>
       )}
+      <QuickTour />
       <UsageSetupCard prefill={{}} />
     </div>
   )
