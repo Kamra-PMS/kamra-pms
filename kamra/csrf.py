@@ -13,15 +13,14 @@ def session_csrf_token() -> str:
 	page load and the open tabs. MariaDB 11.6 and later refuses the second save
 	("Record has changed since last read in table 'tabSessions'"), so that
 	request takes the token the first one saved."""
-	for attempt in (1, 2, 3):
+	for _try in range(2):
 		try:
 			return frappe.sessions.get_csrf_token()
 		except frappe.QueryDeadlockError:
-			if attempt == 3:
-				raise
 			frappe.db.rollback()  # to see what the other request saved
 			# ours was not saved; with none saved either, the next pass makes one
 			frappe.session.data.csrf_token = _saved_token(frappe.session.sid)
+	return frappe.sessions.get_csrf_token()   # the third try: its error goes to the caller
 
 
 def _saved_token(sid: str) -> str | None:
