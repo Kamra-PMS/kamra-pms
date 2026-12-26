@@ -7974,5 +7974,6 @@
   "Signature of {name}": "{name} के हस्ताक्षर",
   "Born {date}": "जन्म {date}",
   "{entered} of {total} guests entered": "{total} में से {entered} मेहमान भरे गए",
-  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "कमरे में ठहरने वाले बाकी सभी लोगों को जोड़ें। हर व्यक्ति का नाम, लिंग, जन्म तिथि, राष्ट्रीयता और पता चाहिए।"
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "कमरे में ठहरने वाले बाकी सभी लोगों को जोड़ें। हर व्यक्ति का नाम, लिंग, जन्म तिथि, राष्ट्रीयता और पता चाहिए।",
+  "Still needed: {fields}": "अभी चाहिए: {fields}"
 }

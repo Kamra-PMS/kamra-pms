@@ -22,12 +22,12 @@ export default function EditableNationality(props: {
   const variant = props.variant ?? "inline"
   const displayed = props.value?.trim() || "-"
   const [editing, setEditing] = useState(false)
-  const [val, setVal] = useState(props.value ?? "Indian")
+  const [val, setVal] = useState(props.value ?? "")
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!editing) setVal(props.value ?? "Indian")
+    if (!editing) setVal(props.value ?? "")
   }, [props.value, editing])
 
   async function save() {
@@ -47,7 +47,7 @@ export default function EditableNationality(props: {
   }
 
   function startEdit() {
-    setVal(props.value ?? "Indian")
+    setVal(props.value ?? "")
     setError(null)
     setEditing(true)
   }

@@ -8024,5 +8024,6 @@
   "Signature of {name}": "Firma de {name}",
   "Born {date}": "Nacido el {date}",
   "{entered} of {total} guests entered": "{entered} de {total} huéspedes introducidos",
-  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Añada a todas las demás personas de su habitación. Cada una necesita nombre, sexo, fecha de nacimiento, nacionalidad y dirección."
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Añada a todas las demás personas de su habitación. Cada una necesita nombre, sexo, fecha de nacimiento, nacionalidad y dirección.",
+  "Still needed: {fields}": "Aún falta: {fields}"
 }

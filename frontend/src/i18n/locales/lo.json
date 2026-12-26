@@ -7570,5 +7570,6 @@
   "Signature of {name}": "ລາຍເຊັນຂອງ {name}",
   "Born {date}": "ເກີດ {date}",
   "{entered} of {total} guests entered": "ປ້ອນແລ້ວ {entered} ຈາກ {total} ແຂກ",
-  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ເພີ່ມທຸກຄົນທີ່ພັກໃນຫ້ອງຂອງທ່ານ. ແຕ່ລະຄົນຕ້ອງມີຊື່, ເພດ, ວັນເດືອນປີເກີດ, ສັນຊາດ ແລະ ທີ່ຢູ່."
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ເພີ່ມທຸກຄົນທີ່ພັກໃນຫ້ອງຂອງທ່ານ. ແຕ່ລະຄົນຕ້ອງມີຊື່, ເພດ, ວັນເດືອນປີເກີດ, ສັນຊາດ ແລະ ທີ່ຢູ່.",
+  "Still needed: {fields}": "ຍັງຕ້ອງການ: {fields}"
 }

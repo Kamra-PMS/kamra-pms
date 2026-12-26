@@ -7975,5 +7975,6 @@
   "Signature of {name}": "{name} 的签名",
   "Born {date}": "出生于 {date}",
   "{entered} of {total} guests entered": "已填写 {entered}/{total} 位客人",
-  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "请添加同住的其他人。每位客人都需要姓名、性别、出生日期、国籍和地址。"
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "请添加同住的其他人。每位客人都需要姓名、性别、出生日期、国籍和地址。",
+  "Still needed: {fields}": "仍需填写：{fields}"
 }

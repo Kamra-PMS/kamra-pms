@@ -133,14 +133,25 @@ def _symbol(property: str) -> str:
 	return pack_for(property).locale(prop).get("currency_symbol", "")
 
 
+def _stay_details(res) -> dict:
+	"""Answers kept on the stay when the check-in link does not own the profile."""
+	if not res.get("precheckin_details"):
+		return {}
+	try:
+		return frappe.parse_json(res.precheckin_details) or {}
+	except ValueError:
+		return {}
+
+
 def _ids(res, guest) -> dict:
 	"""Whose ID is still missing, under the country's register rules: a
 	minor is recorded by name and age only unless the pack keeps their ID."""
 	from kamra.localization import is_minor, minor_id_kept, pack_for
 	pack = pack_for(res.property)
 	missing = []
+	mine = _stay_details(res)
 	primary_ok = bool(guest and (guest.get("id_number") or guest.get("id_file"))
-	                  or res.get("id_document"))
+	                  or res.get("id_document") or mine.get("id_number"))
 	if not primary_ok:
 		missing.append(res.guest_name or _("the guest"))
 	occupants, adults_named = [], 1
@@ -661,6 +672,23 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 		is_foreign_national,
 		pack_for,
 	)
+	# a matched returning profile is left untouched, so the desk starts from
+	# what this stay's guest typed online
+	mine = _stay_details(res)
+	shown_nat = mine.get("nationality") or (guest.get("nationality") if guest else None)
+	shown_id_type = mine.get("id_type") or (guest.get("id_type") if guest else None)
+	shown_id = mine.get("id_number") or (guest.get("id_number") if guest else None)
+	shown_email = (guest.get("email") if guest else None) or res.get("booked_by_email")
+	shown_gender = mine.get("gender") or (guest.get("gender") if guest else None)
+	shown_dob = mine.get("date_of_birth") or (
+		str(guest.get("date_of_birth") or "") if guest else "")
+	shown_address = ", ".join(x for x in [
+		mine.get("address_line") or (guest.get("address_line") if guest else None),
+		mine.get("city") or (guest.get("city") if guest else None),
+	] if x)
+	id_on_file = bool(
+		(guest and (guest.get("id_number") or guest.get("id_file")))
+		or res.get("id_document") or mine.get("id_number"))
 	return {
 		"reservation": {
 			"name": res.name, "status": res.status,
@@ -678,23 +706,20 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			"name": guest.name if guest else None,
 			"full_name": guest.full_name if guest else res.guest_name,
 			"phone": guest.get("phone") if guest else None,
-			"email": guest.get("email") if guest else None,
-			"nationality": guest.get("nationality") if guest else None,
-			"id_type": guest.get("id_type") if guest else None,
-			"id_number": _mask(guest.get("id_number")) if guest else None,
-			"id_on_file": bool(guest and (guest.get("id_number") or guest.get("id_file"))
-			                   or res.get("id_document")),
+			"email": shown_email,
+			"nationality": shown_nat,
+			"id_type": shown_id_type,
+			"id_number": _mask(shown_id) if shown_id else None,
+			"id_on_file": id_on_file,
 			# what the profile already holds, so the desk can reuse it instead
 			# of asking again; warnings only, never a reason to stop a check-in
 			"id_expiry_date": str(guest.get("id_expiry_date") or "") or None if guest else None,
-			"id_status": id_status(guest.get("id_expiry_date"), bool(
-				guest.get("id_number") or guest.get("id_file") or res.get("id_document")))
+			"id_status": id_status(guest.get("id_expiry_date") if guest else None, id_on_file)
 			if guest else "none",
 			"id_used_count": used_stays_count(guest.name) if guest else 0,
 			"has_photo": bool(guest and guest.get("photo")),
 			# a foreign national's visa / entry document (India Form C: visa or OCI)
-			"foreign": is_foreign_national(pack_for(res.property),
-			                               guest.get("nationality") if guest else None),
+			"foreign": is_foreign_national(pack_for(res.property), shown_nat),
 			# what counts as the home nationality, so the desk can show the
 			# visa fields as soon as a foreign nationality is typed
 			"home_nationality": [x for x in (default_nationality(pack_for(res.property)),
@@ -710,10 +735,9 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			# Verify & Discard refuses a visa photo on the profile; hide the upload
 			"keeps_id_images": (frappe.db.get_value("Property", res.property, "id_retention")
 			                    or "Store") != "Verify & Discard",
-			"gender": guest.get("gender") if guest else None,
-			"date_of_birth": str(guest.get("date_of_birth") or "") or None if guest else None,
-			"address": ", ".join(x for x in [guest.get("address_line"), guest.get("city")]
-			                     if x) if guest else "",
+			"gender": shown_gender,
+			"date_of_birth": shown_dob or None,
+			"address": shown_address,
 		},
 		"vocabulary": front_desk_vocabulary(pack_for(res.property)),
 		"steps": steps,
@@ -870,6 +894,29 @@ def save_guest_details(reservation: str, phone: str | None = None,
 		from kamra.savings import log_action
 		log_action("guest_details", "Reservation", res.name, res.property,
 		           rationale=f"Desk updated {changed}")
+	# stay-only answers are what the card shows: a desk correction has to
+	# land there too, or a reload brings the online answer back. Apply the
+	# values the desk typed, even when the Guest profile already matched.
+	mine = _stay_details(res)
+	if mine:
+		typed = {
+			"nationality": nationality.strip() or None if nationality is not None else None,
+			"id_type": id_type or None,
+			"gender": gender if gender in ("Male", "Female", "Other") else None,
+			"date_of_birth": str(getdate(date_of_birth)) if date_of_birth else None,
+			"address_line": address_line.strip()[:140] if address_line and address_line.strip() else None,
+			"city": city.strip()[:140] if city and city.strip() else None,
+		}
+		if id_number is not None and id_number.strip() and "•" not in id_number:
+			typed["id_number"] = changes.get("id_number") or id_number.strip()
+		updated = False
+		for key, value in typed.items():
+			if value is not None:
+				mine[key] = value
+				updated = True
+		if updated:
+			frappe.db.set_value("Reservation", res.name, "precheckin_details",
+			                    frappe.as_json(mine, indent=None), update_modified=False)
 	return checkin_flow(reservation)
 
 

@@ -259,26 +259,56 @@ export default function PublicCheckin() {
   const full = !!info?.full_details
   const arrival = info?.stay.check_in_date
   const isAdult = (o: Companion) => {
-    const years = yearsOld(o.age, o.date_of_birth, arrival)
+    // with full details the date of birth decides; a typed age is ignored
+    const years = yearsOld(full ? "" : o.age, o.date_of_birth, arrival)
     return years == null || years >= (info?.adult_age ?? 18)
   }
-  const namedOthers = others.filter((o) => (full ? `${o.first_name}${o.last_name}` : o.full_name).trim())
-  const guestsEntered = 1 + namedOthers.length
-  const guestsExpected = (info?.stay.adults ?? 0) + (info?.stay.children ?? 0)
   const companionReady = (o: Companion) => {
     if (o.locked) return true
     if (!(o.first_name + o.last_name).trim()) return true
     const address = o.same_address || (
-      filled(o.address_line) && filled(o.city) && filled(o.postcode) && filled(o.country)
+      filled(o.address_line) && filled(o.city) && filled(o.country)
     )
     return filled(o.first_name) && filled(o.gender) && filled(o.date_of_birth) &&
       filled(o.nationality) && address
   }
+  const mainMissing = !full ? [] : [
+    !filled(form.id_number) ? t("ID number") : null,
+    !filled(form.gender) ? t("Gender") : null,
+    !filled(form.date_of_birth) ? t("Date of birth") : null,
+    !filled(form.nationality) ? t("Nationality") : null,
+    !filled(form.address_line) ? t("Address") : null,
+    !filled(form.city) ? t("City") : null,
+    !filled(form.country) ? t("Country") : null,
+  ].filter((x): x is string => !!x)
+  const companionMissing = (o: Companion) => {
+    if (!full || o.locked || !(o.first_name + o.last_name).trim()) return [] as string[]
+    return [
+      !filled(o.first_name) ? t("First name") : null,
+      !filled(o.gender) ? t("Gender") : null,
+      !filled(o.date_of_birth) ? t("Date of birth") : null,
+      !filled(o.nationality) ? t("Nationality") : null,
+      !o.same_address && !filled(o.address_line) ? t("Address") : null,
+      !o.same_address && !filled(o.city) ? t("City") : null,
+      !o.same_address && !filled(o.country) ? t("Country") : null,
+      isAdult(o) && !o.signature ? t("Signature of {name}", { name: `${o.first_name} ${o.last_name}`.trim() }) : null,
+    ].filter((x): x is string => !!x)
+  }
   const mainReady = !full || (
     filled(form.gender) && filled(form.date_of_birth) && filled(form.nationality) &&
-    filled(form.address_line) && filled(form.city) && filled(form.postcode) && filled(form.country)
+    filled(form.address_line) && filled(form.city) && filled(form.country)
   )
   const detailsReady = mainReady && others.every(companionReady)
+  const guestsExpected = (info?.stay.adults ?? 0) + (info?.stay.children ?? 0)
+  const guestsEntered = (mainReady ? 1 : 0) + others.filter((o) =>
+    (o.first_name + o.last_name).trim() && companionReady(o) && (!isAdult(o) || !!o.signature || o.locked)
+  ).length
+  const missingNotes = [
+    ...mainMissing,
+    ...others.flatMap((o) => companionMissing(o)),
+    full && !signature ? t("Registration card - your signature") : null,
+    full && !consent ? t("I accept the registration declaration.") : null,
+  ].filter((x): x is string => !!x)
   // with full details on, every adult staying signs too
   const unsigned = full && others.some((o) => (o.first_name + o.last_name).trim() && isAdult(o) && !o.signature)
 
@@ -296,7 +326,7 @@ export default function PublicCheckin() {
             id_type: o.id_number.trim() ? o.id_type : "", id_number: o.id_number.trim(),
             ...(full && {
               first_name: o.first_name.trim(), last_name: o.last_name.trim(),
-              gender: o.gender, date_of_birth: o.date_of_birth,
+              gender: o.gender, date_of_birth: o.date_of_birth, age: "",
               nationality: normalizeNationality(o.nationality),
               same_address: o.same_address ? 1 : 0,
               ...(!o.same_address && {
@@ -545,6 +575,11 @@ export default function PublicCheckin() {
                   {t("{entered} of {total} guests entered", { entered: guestsEntered, total: guestsExpected })}
                 </p>
               )}
+              {full && missingNotes.length > 0 && (
+                <p className="text-xs text-amber-800">
+                  {t("Still needed: {fields}", { fields: missingNotes.join(", ") })}
+                </p>
+              )}
               {others.map((o, i) => full ? (
                 <div key={i} className="space-y-2 rounded-lg bg-zinc-50 p-2">
                   <div className="grid grid-cols-2 gap-2">
@@ -559,8 +594,6 @@ export default function PublicCheckin() {
                     </select>
                     <input className={inputCls} type="date" aria-label={t("Date of birth")} title={t("Date of birth")}
                       value={o.date_of_birth} onChange={(e) => setOther(i, { date_of_birth: e.target.value })} />
-                    <input className={inputCls} placeholder={t("Age")} aria-label={t("Age")} inputMode="numeric" readOnly={o.locked}
-                      value={o.age} onChange={(e) => setOther(i, { age: e.target.value.replace(/\D/g, "").slice(0, 3) })} />
                     <input className={inputCls} placeholder={t("Nationality")} aria-label={t("Nationality")}
                       list="guest-nationalities" autoComplete="off" value={o.nationality}
                       onChange={(e) => setOther(i, { nationality: e.target.value })}

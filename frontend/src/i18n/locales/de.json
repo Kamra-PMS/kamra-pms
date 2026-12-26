@@ -7959,5 +7959,6 @@
   "Signature of {name}": "Unterschrift von {name}",
   "Born {date}": "Geboren {date}",
   "{entered} of {total} guests entered": "{entered} von {total} Gästen eingetragen",
-  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Tragen Sie alle anderen in Ihrem Zimmer ein. Jede Person braucht Name, Geschlecht, Geburtsdatum, Staatsangehörigkeit und Adresse."
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Tragen Sie alle anderen in Ihrem Zimmer ein. Jede Person braucht Name, Geschlecht, Geburtsdatum, Staatsangehörigkeit und Adresse.",
+  "Still needed: {fields}": "Noch erforderlich: {fields}"
 }

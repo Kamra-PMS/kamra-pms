@@ -5299,6 +5299,11 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 		res.update({"precheckin_status": "Not Started", "precheckin_on": None,
 		            "precheckin_consent": 0,
 		            "precheckin_verified_by": None, "precheckin_verified_on": None})
+	# the old guest's stay-only answers and booker email must not follow the
+	# new person: the card, the next check-in link and the pre-arrival mail
+	# would otherwise still name the first guest
+	res.precheckin_details = None
+	res.booked_by_email = None
 	res.precheckin_link_sent = None
 	# the people the old guest listed in online check-in leave with them, unless
 	# the desk has since confirmed one at the counter (an age, an ID scan or a

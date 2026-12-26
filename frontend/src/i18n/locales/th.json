@@ -8137,5 +8137,6 @@
   "Signature of {name}": "ลายเซ็นของ {name}",
   "Born {date}": "เกิด {date}",
   "{entered} of {total} guests entered": "กรอกแล้ว {entered} จาก {total} คน",
-  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "เพิ่มทุกคนที่พักในห้องของคุณ แต่ละคนต้องมีชื่อ เพศ วันเกิด สัญชาติ และที่อยู่"
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "เพิ่มทุกคนที่พักในห้องของคุณ แต่ละคนต้องมีชื่อ เพศ วันเกิด สัญชาติ และที่อยู่",
+  "Still needed: {fields}": "ยังต้องกรอก: {fields}"
 }

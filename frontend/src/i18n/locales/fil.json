@@ -1824,5 +1824,6 @@
   "Signature of {name}": "Pirma ni {name}",
   "Born {date}": "Ipinanganak {date}",
   "{entered} of {total} guests entered": "{entered} sa {total} bisita ang nailagay",
-  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Idagdag ang lahat ng kasama sa kuwarto. Kailangan ng bawat isa ang pangalan, kasarian, petsa ng kapanganakan, nasyonalidad at tirahan."
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Idagdag ang lahat ng kasama sa kuwarto. Kailangan ng bawat isa ang pangalan, kasarian, petsa ng kapanganakan, nasyonalidad at tirahan.",
+  "Still needed: {fields}": "Kailangan pa: {fields}"
 }

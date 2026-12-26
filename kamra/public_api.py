@@ -1089,7 +1089,7 @@ def _require_full_companion(person: dict) -> None:
 	"""Full-details mode: each companion needs name, gender, date of birth,
 	nationality and an address (their own, or the main guest's)."""
 	missing = [k for k in ("gender", "date_of_birth", "nationality",
-	                       "address_line", "city", "postcode", "country")
+	                       "address_line", "city", "country")
 	           if not person.get(k)]
 	if missing:
 		frappe.throw(_("Please fill in gender, date of birth, nationality and "
@@ -1100,7 +1100,7 @@ def _require_full_guest(gender, born, nationality, address_line, city,
                         postcode, country) -> None:
 	"""Full-details mode: the main guest fills the same fields."""
 	if not (gender and born and nationality and address_line and city
-	        and postcode and country):
+	        and country):
 		frappe.throw(_("Please fill in gender, date of birth, nationality and "
 		               "address for each guest."))
 
@@ -1158,7 +1158,9 @@ def _clean_precheckin_occupants(res, rows, full: bool = False,
 		     "nationality": _text(o.get("nationality"), 140)}
 		if full:
 			born = _birth_date(o.get("date_of_birth"))
-			if age is None and born:
+			# with full details the date of birth is the age: a mistyped age
+			# must not hide an adult's signature or drop their ID
+			if born:
 				p["age"] = _age_on(born, res.check_in_date)
 			p.update(gender=_gender(o.get("gender")), date_of_birth=born,
 			         signature=_signature(o.get("signature")),

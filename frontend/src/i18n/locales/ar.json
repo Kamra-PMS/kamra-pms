@@ -7973,5 +7973,6 @@
   "Signature of {name}": "توقيع {name}",
   "Born {date}": "تاريخ الميلاد {date}",
   "{entered} of {total} guests entered": "تم إدخال {entered} من {total} ضيوف",
-  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "أضف كل من يقيم معك في الغرفة. يحتاج كل شخص إلى الاسم والجنس وتاريخ الميلاد والجنسية والعنوان."
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "أضف كل من يقيم معك في الغرفة. يحتاج كل شخص إلى الاسم والجنس وتاريخ الميلاد والجنسية والعنوان.",
+  "Still needed: {fields}": "ما زال مطلوباً: {fields}"
 }

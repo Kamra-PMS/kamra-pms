@@ -314,3 +314,25 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 		                 ("Female", "1985-04-02", "French", "FR555"))
 		self.assertIn("75001", card["address"])
 		self.assertIn("France", card["address"])
+		# the check-in window starts from those stay answers, not a blank profile
+		from kamra.checkin import checkin_flow, save_guest_details
+		flow = checkin_flow(res.name)
+		self.assertEqual(flow["guest"]["nationality"], "French")
+		self.assertTrue(flow["guest"]["id_on_file"])
+		save_guest_details(res.name, nationality="Polish", id_type="Passport", id_number="PL999")
+		card = registration_card(res.name)["guest"]
+		self.assertEqual((card["nationality"], card["id_number"]), ("Polish", "PL999"))
+
+	def test_postcode_is_optional_and_a_typed_age_does_not_override_birth_date(self):
+		res, token = self.booking(adults=2)
+		with self.full():
+			submit(token=token, id_type="Passport", id_number="AE1", signature=SIGNED,
+			       consent=1, occupants=frappe.as_json([{
+			           "first_name": "Omar", "last_name": "Hassan", "signature": SIGNED,
+			           "age": "9", **{**COMPANION, "date_of_birth": "1990-05-01",
+			                          "postcode": "", "country": "United Arab Emirates",
+			                          "city": "Dubai", "address_line": "Marina"},
+			       }]), **{**MAIN, "postcode": "", "city": "Dubai", "country": "United Arab Emirates"})
+		omar = self.people(res)["Omar Hassan"]
+		self.assertGreaterEqual(omar.guest_stated_age, 18)
+		self.assertEqual(omar.signature, SIGNED)

@@ -703,9 +703,13 @@ export default function RegistrationCard() {
                   guestId={d.guest.guest_id}
                   value={d.guest.nationality}
                   variant="row"
-                  onSaved={(nationality) =>
+                  onSaved={(nationality) => {
                     setD((prev) => (prev ? { ...prev, guest: { ...prev.guest, nationality } } : prev))
-                  }
+                    // stay-only online answers are what the card reloads; keep them in step
+                    void call("kamra.checkin.save_guest_details", { reservation: r.name, nationality })
+                      .then(() => load())
+                      .catch(() => undefined)
+                  }}
                 />
               ) : (
                 <Row label={t("Nationality")} value={d.guest.nationality} />
