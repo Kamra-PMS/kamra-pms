@@ -200,6 +200,12 @@ class POSOrder(Document):
 			frappe.throw(_(
 				"{0} has no checked-in guest to post to. Take payment at the "
 				"outlet to close it.").format(where))
+		# a QR order on room number + last name: staff confirm it with the
+		# room first (pos.deliver_order room_confirmed=1), or the guest pays
+		if self.room_unverified:
+			frappe.throw(_(
+				"This room order is not verified. Call the room to confirm it, "
+				"then confirm it in the POS, or take payment at the outlet."))
 
 	def guard_bill_close(self):
 		"""Delivered means the BILL is closed, not that the food left the

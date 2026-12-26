@@ -145,6 +145,30 @@ in `sites/<site>/private/backups`) and **stops if the backup fails**. Then:
 
 Either way it then runs `bench migrate` on every site.
 
+### Going back to a backup
+
+If something went wrong (a bad import, a mistaken bulk change), you can put the
+site back to an earlier backup. **System Health → Backups** lists the ones on
+your server and takes a new one. The restore itself is run on the server:
+
+```bash
+# Docker install: lists the backups, you choose one
+sudo /opt/kamra/install.sh restore
+
+# Bench install, from the frappe-bench folder
+apps/kamra/deploy/restore-bench.sh pms.yourhotel.com
+```
+
+You can also name a backup, or give the path to a `*-database.sql.gz` that you
+copied into the bench or container from your off-server copies. Keep its `-files.tar` and
+`-private-files.tar` next to it and they are restored too.
+
+- **Everything entered after that backup is replaced**: bookings, payments, folios.
+- The site is closed while it runs. How it was before is backed up first, to
+  `sites/<site>/private/before-restore/`, and comes back if the restore fails.
+- Frappe deletes local backups older than 24 hours when it takes a new one. To
+  keep a week: `bench --site <site> set-config keep_backups_for_hours 168`.
+
 ### Going back (downgrade)
 
 There is **no Downgrade button** in the product UI (System Health only

@@ -25,16 +25,67 @@ ALL_MODULES = ("front-desk", "housekeeping", "operations", "fnb", "events",
 # switched on by a property that uses them, never by the "empty = all" default:
 # hotel phones need a phone system (kamra.pbx)
 OPT_IN_MODULES = ("phones",)
+# Kamra Cloud's plan page: the owner types their email and gets a sign-in link
+CLOUD_ACCOUNT_URL = "https://cloud.kamrapms.com/account"
+
+
+def plan_modules() -> set | None:
+	"""The modules this site's Kamra Cloud plan covers, or None for no cap
+	(self-hosted). The hub writes site_config kamra_allowed_modules when it
+	makes the site and on every plan change. Front desk and admin always run."""
+	raw = frappe.conf.get("kamra_allowed_modules")
+	if not raw:
+		return None
+	return {m.strip() for m in str(raw).split(",") if m.strip()} | {"front-desk", "admin"}
+
+
+def running_modules(property: str) -> list:
+	"""What the property switched on (empty = all), within its plan. Every
+	module gate reads this, so a module outside the plan is off everywhere."""
+	raw = frappe.db.get_value("Property", property, "enabled_modules")
+	picked = [m.strip() for m in (raw or "").split(",") if m.strip()] or list(ALL_MODULES)
+	cap = plan_modules()
+	return [m for m in picked if cap is None or m in cap]
+
+
+def sync_plan_modules():
+	"""After an upgrade, switch on what the plan newly covers (every few
+	minutes, scheduler). The first run only records the plan, so a module a
+	hotel switched off stays off; a downgrade hides modules but keeps them saved."""
+	cap = plan_modules()
+	if cap is None:
+		return
+	seen = frappe.db.get_default("kamra_plan_modules_seen")
+	now = ",".join(sorted(cap))
+	if seen == now:
+		return
+	if seen is not None:
+		added = cap - set(seen.split(","))
+		for name, raw in frappe.get_all("Property", fields=["name", "enabled_modules"], as_list=True):
+			picked = {m.strip() for m in (raw or "").split(",") if m.strip()}
+			if picked and added - picked:   # empty = all: nothing to add
+				frappe.db.set_value("Property", name, "enabled_modules", ",".join(sorted(picked | added)))
+	frappe.db.set_default("kamra_plan_modules_seen", now)
+	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- scheduler job outside the request cycle; persists the switched-on modules
+
+
+@frappe.whitelist()
+def plan_lock() -> dict:
+	"""For the launcher and Settings: the plan's modules (None = no cap), the
+	modules it leaves locked, and where the owner unlocks them."""
+	cap = plan_modules()
+	return {"modules": sorted(cap) if cap is not None else None,
+	        "locked": [m for m in ALL_MODULES if cap is not None and m not in cap],
+	        "unlock_url": frappe.conf.get("kamra_cloud_account_url") or CLOUD_ACCOUNT_URL}
 
 
 @frappe.whitelist()
 @require_perm("Property", "view_modules")
 def enabled_modules(property: str) -> list:
 	"""Which parts of Kamra this property runs. Empty setting = all of
-	them, so an existing property keeps working untouched."""
-	raw = frappe.db.get_value("Property", property, "enabled_modules")
-	picked = [m.strip() for m in (raw or "").split(",") if m.strip()]
-	return picked or list(ALL_MODULES)
+	them, so an existing property keeps working untouched. Capped at the
+	Kamra Cloud plan (plan_modules)."""
+	return running_modules(property)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -46,6 +97,10 @@ def set_enabled_modules(property: str, modules) -> dict:
 	unknown = [m for m in modules if m and m not in ALL_MODULES + OPT_IN_MODULES]
 	if unknown:
 		frappe.throw(_("Unknown module(s): {0}").format(", ".join(unknown)))
+	cap = plan_modules()
+	locked = [m for m in modules if m and cap is not None and m not in cap]
+	if locked:
+		frappe.throw(_("Not in your Kamra Cloud plan: {0}. Unlock it from your Kamra Cloud account.").format(", ".join(locked)))
 	# Front desk is the product. Admin holds Settings, Rooms and Room
 	# Types - switch it off and you lose the only screen that could switch
 	# it back on, and the ability to add a room at all. Neither is optional.
@@ -128,9 +183,11 @@ def generate_api_key():
 	user = frappe.session.user
 	if user == "Guest":
 		frappe.throw("Sign in to generate an API key.")
+	from kamra.mcp_http import CONNECTOR_KEY_PREFIX
 	doc = frappe.get_doc("User", user)
 	api_secret = frappe.generate_hash(length=15)
-	if not doc.api_key:
+	# a personal MCP connector key works on /mcp only: replace it
+	if not doc.api_key or doc.api_key.startswith(CONNECTOR_KEY_PREFIX):
 		doc.api_key = frappe.generate_hash(length=15)
 	doc.api_secret = api_secret
 	doc.save(ignore_permissions=True)
@@ -1672,7 +1729,8 @@ def confirm_pending_reservation(reservation: str, reprice: int | None = None):
 	if res.status == "Held" and res.get("auto_price") and res.room_type:
 		q = res.requote()
 		held, now = flt(res.amount_after_tax), flt(q["amount_after_tax"])
-		if abs(now - held) >= 0.01:
+		from kamra.ledger import calc_digits, cent_tol
+		if abs(now - held) >= cent_tol(0.01, calc_digits(res.property)):
 			if reprice in (None, ""):
 				return {"reservation": res.name, "status": res.status,
 				        "price_changed": 1, "held_total": held, "current_total": now}
@@ -1873,8 +1931,9 @@ def hk_upload_media(task: str):
 	"""Attach a completion photo/video (proof of clean) to a housekeeping task.
 
 	Uploaded from the housekeeper's phone while the room is being serviced. Stored
-	public and attached to the task, so it stays with the record after the task
-	closes and drops out of the live queue."""
+	private and attached to the task, so it stays with the record after the task
+	closes and drops out of the live queue; the viewers read it through the
+	session (File permission follows the task's, per property)."""
 	if not frappe.db.exists("Housekeeping Task", task):
 		frappe.throw("Task not found.")
 	req = getattr(frappe.local, "request", None)
@@ -1888,13 +1947,16 @@ def hk_upload_media(task: str):
 		frappe.throw("File is too large - keep photos/videos under 25 MB.")
 	# endpoint-gated (Kamra authorizes on the route, not the doctype), so the
 	# File is created ignore_permissions and attached to the task.
+	import os
+	ext = os.path.splitext(f.filename)[1].lower()  # checked just above
 	saved = frappe.get_doc({
 		"doctype": "File",
-		"file_name": f.filename,
+		# our own name: the phone's file name is not shown or trusted
+		"file_name": f"hk-{task}-{frappe.generate_hash(length=8)}{ext}",
 		"content": content,
 		"attached_to_doctype": "Housekeeping Task",
 		"attached_to_name": task,
-		"is_private": 0,
+		"is_private": 1,
 	}).insert(ignore_permissions=True)
 	from kamra.savings import log_action
 	log_action("hk_media_upload", "Housekeeping Task", task,
@@ -3119,6 +3181,8 @@ def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
 	key = (idempotency_key or "").strip() or None
 	frappe.db.get_value("Folio", folio, "name", for_update=True)
 	doc = frappe.get_doc("Folio", folio)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	if key:
 		done = [c for c in doc.charges if c.get("idempotency_key") == key]
 		if done:
@@ -3162,8 +3226,8 @@ def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
 	_check_charge_amount_and_tax(doc.property, new_amount, rate_in)
 	new_rate = _resolve_charge_gst(doc.property, new_type, new_desc,
 	                               is_alcohol, rate_in)
-	if (new_type, new_desc, round(new_amount, 2), new_rate) == (
-			orig.charge_type, orig.description, round(float(orig.amount), 2),
+	if (new_type, new_desc, round(new_amount, digits), new_rate) == (
+			orig.charge_type, orig.description, round(float(orig.amount), digits),
 			float(orig.gst_rate or 0)):
 		frappe.throw(_("Nothing to correct: the line already has these values."))
 	# an extra's levy follows a changed amount, tax or type, not a rewording
@@ -3768,7 +3832,9 @@ def change_stay_company(reservation: str, reason: str,
 			from kamra.folio import split_charge
 			share = out_total / (out_total + kept_total)
 			for a in allowances:
-				part = round(abs(flt(a.amount)) * share, 2)
+				from kamra.ledger import calc_digits
+				digits = calc_digits(doc.property)
+				part = round(abs(flt(a.amount)) * share, digits)
 				if 0 < part < abs(flt(a.amount)):
 					split_charge(doc.name, a.name, guest, amount=part, credit=True)
 					moved += 1
@@ -4121,12 +4187,14 @@ def post_addon(folio: str, experience: str, qty: float = 1,
 		["property", "experience_name", "price", "gst_rate", "posts_as", "disabled"],
 		as_dict=True)
 	doc = frappe.get_doc("Folio", folio)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	if not exp or exp.disabled or exp.property != doc.property:
 		frappe.throw(_("That add-on is not offered at this property."))
 	qty = flt(qty)
 	if qty <= 0 or qty != int(qty):
 		frappe.throw(_("Quantity must be a whole number above zero."))
-	amount = round(flt(exp.price) * qty, 2)
+	amount = round(flt(exp.price) * qty, digits)
 	name = exp.experience_name if qty == 1 else f"{exp.experience_name} x {int(qty)}"
 	if exp.posts_as == "Credit":
 		return post_allowance(folio, amount, reason=name, gst_rate=flt(exp.gst_rate),
@@ -4142,6 +4210,8 @@ def _discount_lines(doc, kind: str, value: float, basis: str) -> list[dict]:
 	tax rate (the allowance reverses tax at the rate of the nights it
 	reduces). Percent is the same per night or for the stay; an Amount is
 	either for the stay (spread over the rates by value) or per room night."""
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(doc.property)
 	groups: dict[float, dict] = {}
 	from kamra.folio import voided_rows
 	voided = voided_rows(doc)
@@ -4167,20 +4237,20 @@ def _discount_lines(doc, kind: str, value: float, basis: str) -> list[dict]:
 		want = {r: value * g["nights"] for r, g in groups.items()}
 	else:
 		want = {r: value * g["base"] / base for r, g in groups.items()}
-	lines = [{"gst_rate": r, "amount": round(a, 2), "nights": groups[r]["nights"],
-	          "base": round(groups[r]["base"], 2)} for r, a in want.items() if round(a, 2) > 0]
-	if sum(ln["amount"] for ln in lines) > base + 0.005:
+	lines = [{"gst_rate": r, "amount": round(a, digits), "nights": groups[r]["nights"],
+	          "base": round(groups[r]["base"], digits)} for r, a in want.items() if round(a, digits) > 0]
+	if sum(ln["amount"] for ln in lines) > base + cent_tol(0.005, digits):
 		from kamra.localization import money_text
 		frappe.throw(_("The discount is more than the room nights on the bill ({0}).")
 		             .format(money_text(doc.property, base)))
 	return lines
 
 
-def _discount_tax_inclusive(lines: list[dict]) -> float:
+def _discount_tax_inclusive(lines: list[dict], digits: int = 2) -> float:
 	"""How much an allowance set of lines takes off the folio balance
 	(base + the tax those lines reverse)."""
 	return round(sum(flt(ln["amount"]) * (1 + flt(ln["gst_rate"]) / 100)
-	                 for ln in lines), 2)
+	                 for ln in lines), digits)
 
 
 def _cap_discount_to_open_balance(doc, lines: list[dict]) -> list[dict]:
@@ -4192,23 +4262,26 @@ def _cap_discount_to_open_balance(doc, lines: list[dict]) -> list[dict]:
 	if balance <= 0:
 		frappe.throw(_("This folio has no open balance. Use a refund or "
 		               "credit note instead."))
-	impact = _discount_tax_inclusive(lines)
-	if impact <= balance + 0.005:
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(doc.property)
+	slack = cent_tol(0.005, digits)
+	impact = _discount_tax_inclusive(lines, digits)
+	if impact <= balance + slack:
 		return lines
 	# Scale each line's pre-tax amount so the tax-inclusive total fits.
 	# Lines share one scale so the mix of GST rates stays proportional.
 	scale = balance / impact if impact else 0
 	capped = []
 	for ln in lines:
-		amount = round(flt(ln["amount"]) * scale, 2)
+		amount = round(flt(ln["amount"]) * scale, digits)
 		if amount > 0:
 			capped.append({**ln, "amount": amount})
-	if not capped or _discount_tax_inclusive(capped) <= 0:
+	if not capped or _discount_tax_inclusive(capped, digits) <= 0:
 		frappe.throw(_("This folio has no open balance. Use a refund or "
 		               "credit note instead."))
 	# Fix residual rounding so we never exceed the open balance.
-	while capped and _discount_tax_inclusive(capped) > balance + 0.005:
-		capped[-1]["amount"] = round(flt(capped[-1]["amount"]) - 0.01, 2)
+	while capped and _discount_tax_inclusive(capped, digits) > balance + slack:
+		capped[-1]["amount"] = round(flt(capped[-1]["amount"]) - 10 ** -digits, digits)
 		if capped[-1]["amount"] <= 0:
 			capped.pop()
 	if not capped:
@@ -4233,6 +4306,8 @@ def post_discount(folio: str, value: float = 0, kind: str = "Percent",
 	lines without posting."""
 	from kamra.localization import money_text
 	doc = frappe.get_doc("Folio", folio)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	if doc.status == "Closed":
 		frappe.throw(_("This folio is settled - give the discount on the guest's "
 		               "open folio, or cancel the invoice first."))
@@ -4261,7 +4336,7 @@ def post_discount(folio: str, value: float = 0, kind: str = "Percent",
 		         else _("Discount {0} per night").format(money_text(doc.property, value))
 		         if basis == "Night" else _("Discount"))
 	if cint(preview):
-		return {"lines": lines, "total": round(total, 2), "label": label}
+		return {"lines": lines, "total": round(total, digits), "label": label}
 	note = (reason or "").strip()
 	if not (note or reason_code or (voucher_code or "").strip()):
 		frappe.throw(_("A discount needs a reason - it goes on the record."))
@@ -4274,7 +4349,7 @@ def post_discount(folio: str, value: float = 0, kind: str = "Percent",
 	if (voucher_code or "").strip():
 		from kamra.pricing import consume_voucher_use
 		consume_voucher_use(v.name)
-	return {"ok": True, "folio": folio, "total": round(total, 2),
+	return {"ok": True, "folio": folio, "total": round(total, digits),
 	        "pending": any(r.get("pending") for r in results), "results": results}
 
 
@@ -4674,6 +4749,7 @@ def folio_invoice(folio: str):
 
 	from kamra.bill_levy import combined_for_user, levy_totals
 	from kamra.pricing import levy_for_screen, rates_include_tax
+	from kamra.ledger import calc_digits
 	doc = frappe.get_doc("Folio", folio)
 	prop = frappe.get_doc("Property", doc.property)
 	# an Account folio (raised on a company's AR account) has no stay
@@ -4752,7 +4828,7 @@ def folio_invoice(folio: str):
 		"folio": doc.as_dict(),
 		"lines": lines,
 		"payments": payments,
-		"statement": _folio_statement(lines, payments),
+		"statement": _folio_statement(lines, payments, calc_digits(doc.property)),
 		"allocations": _folio_allocations(doc.name),
 		"bill_to": bill_to,
 		"statutory": statutory,
@@ -4834,22 +4910,23 @@ def folio_invoice(folio: str):
 	}
 
 
-def _folio_statement(lines: list, payments: list) -> list[dict]:
+def _folio_statement(lines: list, payments: list,
+                     digits: int = 2) -> list[dict]:
 	"""Charges and payments in date order with a running balance: charges
 	(with tax) and refunds in `charges`, payments, allowances and reversals
 	in `credits`."""
 	rows = []
 	for ln in lines:
-		total = round(float(ln["total"] or 0), 2)
+		total = round(float(ln["total"] or 0), digits)
 		rows.append((ln["posting_date"], 0, {
 			"date": ln["posting_date"], "row": ln["row"], "kind": "Charge",
 			"charge_type": ln["charge_type"], "description": ln["description"],
 			"reference": ln.get("corrects_row"), "method": None,
 			"transaction_code": ln["transaction_code"], "gl_code": ln["gl_code"],
 			"charges": max(total, 0), "credits": max(-total, 0),
-			"tax": round(float(ln["gst_amount"] or 0), 2)}))
+			"tax": round(float(ln["gst_amount"] or 0), digits)}))
 	for p in payments:
-		amt = round(float(p["amount"] or 0), 2)
+		amt = round(float(p["amount"] or 0), digits)
 		rows.append((p["posting_date"], 1, {
 			"date": p["posting_date"], "row": p["row"], "kind": p["payment_kind"],
 			"charge_type": None, "description": f"{p['payment_kind']} {p['mode'] or ''}".strip(),
@@ -4858,7 +4935,7 @@ def _folio_statement(lines: list, payments: list) -> list[dict]:
 			"charges": max(-amt, 0), "credits": max(amt, 0), "tax": 0.0}))
 	balance, out = 0.0, []
 	for _d, _o, r in sorted(rows, key=lambda x: (x[0], x[1])):
-		balance = round(balance + r["charges"] - r["credits"], 2)
+		balance = round(balance + r["charges"] - r["credits"], digits)
 		out.append({**r, "balance": balance})
 	return out
 
@@ -4866,6 +4943,8 @@ def _folio_statement(lines: list, payments: list) -> list[dict]:
 def _folio_allocations(folio: str) -> list[dict]:
 	"""Company payments (city ledger) that cleared this bill, and how much
 	of each."""
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(frappe.db.get_value("Folio", folio, "property"))
 	by_payment: dict[str, float] = {}
 	for e in frappe.get_all("Folio Ledger Entry", filters={
 			"folio": folio, "source_doctype": "City Ledger Entry"},
@@ -4879,8 +4958,8 @@ def _folio_allocations(folio: str) -> list[dict]:
 		fields=["name", "account", "posting_date", "reference"])}
 	return [{"payment": n, "account": cle[n].account,
 	         "posting_date": str(cle[n].posting_date),
-	         "reference": cle[n].reference, "amount": round(a, 2)}
-	        for n, a in by_payment.items() if n in cle and abs(a) > 0.005]
+	         "reference": cle[n].reference, "amount": round(a, digits)}
+	        for n, a in by_payment.items() if n in cle and abs(a) > cent_tol(0.005, digits)]
 
 
 def _invoice_guest(res, frozen_name: str | None = None) -> dict:
@@ -5678,6 +5757,8 @@ def _stay_balances(names: list) -> dict:
 	if due_out:
 		folios.update(_checkout_projection(due_out))
 	out = {}
+	from kamra.ledger import calc_digits
+	digits = calc_digits(frappe.db.get_value("Reservation", names[0], "property"))
 	for name, res in resv.items():
 		folio = folios.get(name)
 		total_booked = float(res.amount_after_tax or 0)
@@ -5694,11 +5775,11 @@ def _stay_balances(names: list) -> dict:
 		elif folio:
 			paid = float(folio.paid)
 			m = {"total": total_booked, "paid": paid,
-			     "due": max(0.0, round(total_booked - paid, 2)),
+			     "due": max(0.0, round(total_booked - paid, digits)),
 			     "has_folio": True, "source": "booking"}
 		else:
 			m = {"total": total_booked, "paid": adv,
-			     "due": max(0.0, round(total_booked - adv, 2)),
+			     "due": max(0.0, round(total_booked - adv, digits)),
 			     "has_folio": False, "source": "booking"}
 		out[name] = m
 	return out
@@ -6172,6 +6253,9 @@ def reservation_detail(reservation: str):
 		"id_document_discarded": res.get("id_document_discarded") or 0,
 		"precheckin_verified_by": res.get("precheckin_verified_by"),
 		"precheckin_verified_on": str(res.get("precheckin_verified_on") or "") or None,
+		# typed at self check-in on a stay booked on a matched profile: kept
+		# off the profile (public_api._link_owns_profile), checked here
+		"precheckin_details": frappe.parse_json(res.get("precheckin_details") or "null"),
 		"amount_after_tax": float(res.amount_after_tax or 0),
 		"advance_paid": float(res.advance_paid or 0),
 		"company": res.company,
@@ -6735,6 +6819,12 @@ def _scrub_stay_ids(res):
 				                  ignore_permissions=True)
 			frappe.db.set_value("Stay Occupant", o.name, "id_file", None,
 			                    update_modified=False)
+	if res.get("precheckin_details"):
+		mine = frappe.parse_json(res.precheckin_details) or {}
+		if mine.get("id_number"):
+			mine["id_number"] = _mask_id(mine["id_number"])
+			frappe.db.set_value("Reservation", res.name, "precheckin_details",
+			                    frappe.as_json(mine, indent=None), update_modified=False)
 	guest_row = frappe.db.get_value("Guest", res.guest,
 	                                ["id_number", "visa_number"], as_dict=True) or {}
 	if guest_row.get("id_number"):
@@ -6851,10 +6941,12 @@ def _cancellation_terms(res):
 def cancellation_preview(reservation: str):
 	"""What cancelling right now would cost - shown before confirming."""
 	from kamra.folio import policy_fee
+	from kamra.ledger import calc_digits
 	res = frappe.get_doc("Reservation", reservation)
 	# what "Charge one night" would post (pre-tax), for the fee choice
 	return {**_cancellation_terms(res),
-	        "one_night_fee": round(policy_fee(res, "First Night"), 2)}
+	        "one_night_fee": round(policy_fee(res, "First Night"),
+		                       calc_digits(res.property))}
 
 
 # what the desk charges on a cancellation or a no-show: the property's
@@ -6928,9 +7020,10 @@ def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
 	if int(issue_credit_note or 0) == 1:
 		credit_amount = max(0.0, float(res.advance_paid or 0) - fee)
 		if credit_amount > 0:
-			import random
+			import secrets
 			import string
-			code_suffix = ''.join(random.choices(string.ascii_uppercase + string.digits, k=6))
+			# a credit note is money: the code must not be guessable
+			code_suffix = ''.join(secrets.choice(string.ascii_uppercase + string.digits) for _ in range(6))
 			voucher_code = f"CN-{res.name.split('-')[-1]}-{code_suffix}"
 
 			from frappe.utils import add_days, today
@@ -7282,6 +7375,8 @@ def reinstate_checkout(reservation: str, reason: str, pin: str | None = None):
 	if not reason:
 		frappe.throw(_("Say why the checkout is being undone."))
 	doc = frappe.get_doc("Reservation", reservation)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	if doc.status != "Checked Out":
 		frappe.throw(_("Only a checked-out stay can be reinstated."))
 	require_cashier_pin(doc.property, pin)
@@ -7341,7 +7436,7 @@ def reinstate_checkout(reservation: str, reason: str, pin: str | None = None):
 		warnings.append(_("The guest's ID was discarded at checkout. Capture it again "
 		                  "in the check-in steps."))
 	return {"ok": True, "reservation": doc.name, "status": doc.status,
-	        "cancelled_invoices": cancelled, "from_city_ledger": round(brought_back, 2),
+	        "cancelled_invoices": cancelled, "from_city_ledger": round(brought_back, digits),
 	        "warnings": warnings}
 
 
@@ -8424,7 +8519,9 @@ def move_reservation(reservation: str, new_room: str,
 	note = f"{old_room} → {new_room}"
 	if new_type and new_type != old_type:
 		note += f" · {old_type} → {new_type}"
-	if abs(float(doc.amount_after_tax or 0) - old_amount) >= 0.01:
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(doc.property)
+	if abs(float(doc.amount_after_tax or 0) - old_amount) >= cent_tol(0.01, digits):
 		note += (f" · re-priced {amount_text(doc.property, old_amount)} → "
 		         f"{amount_text(doc.property, doc.amount_after_tax)} (confirmed)")
 	if rate_mode != "destination":
@@ -8435,8 +8532,8 @@ def move_reservation(reservation: str, new_room: str,
 			"scope": "stay", "reservation": doc.name, "room_type": doc.room_type,
 			"room": doc.room, "rate": float(agreed_rate or 0),
 			"start_date": str(doc.check_in_date), "end_date": str(doc.check_out_date),
-			"previous_amount": round(old_amount, 2),
-			"amount_after_tax": round(float(doc.amount_after_tax or 0), 2),
+			"previous_amount": round(old_amount, digits),
+			"amount_after_tax": round(float(doc.amount_after_tax or 0), digits),
 			"reason": (reason or "").strip() or None})
 	if (reason or "").strip():
 		note += f" · {reason.strip()[:140]}"
@@ -8486,6 +8583,8 @@ def _record_night_prices(doc, typed: dict, before: dict | None = None) -> None:
 	"""Leave the trail for a booking priced night by night: a comment on the
 	reservation, the action log, and the rate.overridden webhook (scope night).
 	`before` ({date: price it had}) is given when a saved stay is re-priced."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(doc.property)
 	from kamra.localization import money_text
 	from kamra.savings import log_action
 	from kamra.webhooks import emit_rate_overridden
@@ -8512,7 +8611,7 @@ def _record_night_prices(doc, typed: dict, before: dict | None = None) -> None:
 		"room": doc.room, "start_date": str(doc.check_in_date),
 		"end_date": str(doc.check_out_date),
 		"nights": [{"date": d, "price": float(p)} for d, p in sorted(typed.items())],
-		"amount_after_tax": round(float(doc.amount_after_tax or 0), 2),
+		"amount_after_tax": round(float(doc.amount_after_tax or 0), digits),
 		"reason": None})
 
 
@@ -8558,10 +8657,12 @@ def _night_price(res, row) -> float:
 	"""What the guest pays for a locked night, in the basis the rates screen
 	shows (tax and the levy inside when the property's rates include them):
 	the figure the desk typed, else the locked rate put back together."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(res.property)
 	if flt(row.get("hand_price")) > 0:
 		return flt(row.hand_price)
 	from kamra.pricing import room_displayed_rate
-	return float(round(room_displayed_rate(res.property, row.rate, row.gst_rate), 2))
+	return float(round(room_displayed_rate(res.property, row.rate, row.gst_rate), digits))
 
 
 @frappe.whitelist()
@@ -8620,6 +8721,8 @@ def _price_stay_nights(res, night_prices) -> tuple[dict, dict]:
 	already has is not a change and is left out; with no change at all the
 	booking is not touched. Returns the changed nights and the price each had
 	before."""
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(res.property)
 	from kamra.folio import charged_nights
 	from kamra.pricing import normalize_night_prices, room_rate_digits
 	why = _stay_prices_blocker(res)
@@ -8634,7 +8737,7 @@ def _price_stay_nights(res, night_prices) -> tuple[dict, dict]:
 		if d not in rows:
 			frappe.throw(_("{0} is not a night of this booking.").format(d))
 	before = {d: _night_price(res, rows[d]) for d in typed}
-	typed = {d: p for d, p in typed.items() if abs(float(p) - before[d]) >= 0.005}
+	typed = {d: p for d, p in typed.items() if abs(float(p) - before[d]) >= cent_tol(0.005, digits)}
 	before = {d: before[d] for d in typed}
 	for d in sorted(typed):
 		if d in charged:
@@ -8793,6 +8896,7 @@ def _require_shown_total(property: str, preview: dict, expected_total) -> None:
 	"""A re-priced stay is saved against the total the user was shown: refused
 	when the new total is not that figure, or when it changes and no figure was
 	sent."""
+	from kamra.ledger import calc_digits, cent_tol
 	from kamra.localization import money_text
 	if expected_total in (None, ""):
 		if preview["needs_confirmation"]:
@@ -8802,7 +8906,8 @@ def _require_shown_total(property: str, preview: dict, expected_total) -> None:
 					money_text(property, preview["current_amount"]),
 					money_text(property, preview["new_amount"])),
 				exc=PriceConfirmationRequired, title=_("Confirm the new price"))
-	elif abs(flt(expected_total) - preview["new_amount"]) >= 0.01:
+	elif abs(flt(expected_total) - preview["new_amount"]) >= cent_tol(
+			0.01, calc_digits(property)):
 		frappe.throw(
 			_("The new total is {0}, not the {1} you were shown. The booking may have "
 			  "changed in the meantime: look at the new price and save again.").format(
@@ -8822,16 +8927,18 @@ def _stay_balance_after(res, preview: dict) -> tuple[float, float | None]:
 	inside a savepoint that is rolled back (None when that fails). Before arrival the booking total is the bill: the new total less the
 	folio's payments, else the advance. `res` carries the new prices and is
 	changed in memory only."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(res.property)
 	folio = _guest_folio_sums([res.name]).get(res.name)
 	paid = float(folio.paid) if folio else float(res.get("advance_paid") or 0)
 	if not (folio and res.status == "Checked In"):
-		return round(paid, 2), round(preview["new_amount"] - paid, 2)
+		return round(paid, digits), round(preview["new_amount"] - paid, digits)
 	if preview["reprices"]:  # put the nights the save would lock on the doc
 		rows = res.quote_night_rows(res.requote())
 		res.flags.rate_change_lines = res.hold_charged_nights(rows)["lines"]
 		res.set("night_rates", rows)
 	after = _checkout_projection([res.name], docs={res.name: res}).get(res.name)
-	return round(paid, 2), round(float(after.due), 2) if after else None
+	return round(paid, digits), round(float(after.due), digits) if after else None
 
 
 def _move_price(res, new_type: str | None, rate_mode: str,
@@ -8893,6 +9000,9 @@ def _reprice_preview(res, **changes) -> dict:
 	# a stay with hand-set nights is re-priced around them (the save does it
 	# in Reservation.keep_hand_set_nights)
 	hand = any(flt(r.get("hand_price")) > 0 for r in res.get("night_rates") or [])
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(res.property)
+	least = cent_tol(0.01, digits)
 	if not res.room_type:
 		return out
 	if not res.get("auto_price") and not hand:
@@ -8903,7 +9013,7 @@ def _reprice_preview(res, **changes) -> dict:
 			                   round(current + change["base"] + change["tax"], 3))
 			out.update({
 				"new_amount": new, "difference": round(new - current, 3),
-				"reprices": True, "needs_confirmation": abs(new - current) >= 0.01,
+				"reprices": True, "needs_confirmation": abs(new - current) >= least,
 				"nights": [{"date": str(r.stay_date), "rate": r.rate,
 				            "demand_premium_pct": r.demand_premium_pct}
 				           for r in change["nights"]],
@@ -8921,18 +9031,18 @@ def _reprice_preview(res, **changes) -> dict:
 	new = float(q["amount_after_tax"])
 	if hold["base"] or hold["tax"] or not rounding_on(res.property):
 		new = booked_total(res.property, round(
-			new - flt(q.get("rounding_adjustment")) + hold["base"] + hold["tax"], 2))
+			new - flt(q.get("rounding_adjustment")) + hold["base"] + hold["tax"], digits))
 	out.update({
 		"new_amount": new,
-		"difference": round(new - current, 2),
+		"difference": round(new - current, digits),
 		"reprices": True,
-		"needs_confirmation": abs(new - current) >= 0.01,
+		"needs_confirmation": abs(new - current) >= least,
 		"nights": [{"date": str(r["stay_date"]), "rate": r["rate"],
 		            "demand_premium_pct": r["demand_premium_pct"]}
 		           for r in rows],
 	})
 	if hold["nights"]:
-		out["charged_nights"] = _charged_nights_summary(hold)
+		out["charged_nights"] = _charged_nights_summary(hold, digits)
 	return out
 
 
@@ -8957,7 +9067,7 @@ def _early_arrival_preview(doc) -> dict:
 	return _reprice_preview(doc, check_in_date=target)
 
 
-def _charged_nights_summary(hold: dict) -> dict:
+def _charged_nights_summary(hold: dict, digits: int = 2) -> dict:
 	"""What a rate change does to the nights already on the folio, for a
 	preview: the policy, each night touched, what stays above the new price
 	(kept nights - the desk may give it back as an allowance) and the
@@ -8966,9 +9076,9 @@ def _charged_nights_summary(hold: dict) -> dict:
 	return {
 		"policy": hold["policy"],
 		"nights": hold["nights"],
-		"kept_difference": round(hold["base"] + hold["tax"], 2),
+		"kept_difference": round(hold["base"] + hold["tax"], digits),
 		"credit_total": round(sum(
-			l["amount"] * (1 + l["gst_rate"] / 100) for l in lines), 2),
+			l["amount"] * (1 + l["gst_rate"] / 100) for l in lines), digits),
 	}
 
 
@@ -9684,6 +9794,22 @@ def _blacklisted_by_phone(phone: str | None, property: str | None = None) -> lis
 		fields=["name", "full_name"], order_by="creation asc")
 
 
+def _retry_series_race(property: str, make):
+	"""make(), on a fresh transaction again when a booking at the same moment
+	took the next number of a naming series first (MariaDB error 1020, #344,
+	#1043). The error has already rolled the whole transaction back, so the
+	inventory lock is taken again before the next try."""
+	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
+	for attempt in (1, 2, 3):
+		try:
+			return make()
+		except frappe.QueryDeadlockError:
+			frappe.db.rollback()
+			if attempt == 3:
+				raise
+			lock_property_for_inventory(property)
+
+
 def _guest_for_booking(guest_name: str, phone: str | None, property: str,
                        override_reason: str | None = None) -> str:
 	"""The profile a typed name and number book under. A blacklisted number
@@ -10111,7 +10237,8 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	else:
 		# a phone already on another profile never replaces the typed name,
 		# but a blacklisted profile's number still meets its blacklist
-		guest = _guest_for_booking(guest_name, phone, property, blacklist_override_reason)
+		guest = _retry_series_race(property, lambda: _guest_for_booking(
+			guest_name, phone, property, blacklist_override_reason))
 	_blacklist_gate(guest, property, blacklist_override_reason)
 	if guest_category:
 		frappe.db.set_value("Guest", guest, "guest_category", guest_category)
@@ -10354,9 +10481,12 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 			frappe.db.rollback()
 			if attempt == 3:
 				raise
+			# the rollback let go of the inventory lock
+			lock_property_for_inventory(property)
 			# Guest may have been created in the rolled-back transaction
 			if not frappe.db.exists("Guest", guest):
-				guest = _guest_for_row(guest_name, phone, property)
+				guest = _retry_series_race(
+					property, lambda: _guest_for_row(guest_name, phone, property))
 			payload = doc.as_dict()
 			payload.pop("name", None)
 			payload["guest"] = guest
@@ -10557,6 +10687,8 @@ def create_group_booking(property: str, group_name: str, check_in_date: str,
 
 	ota_ref = (ota_ref or "").strip() or None
 	_refuse_taken_ota_ref(property, ota_ref)  # before the group is made
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	shares = [0.0] * len(lines)
 	total = float(ota_total or 0) if booked_via else 0
 	if total > 0 and lines:
@@ -10569,8 +10701,8 @@ def create_group_booking(property: str, group_name: str, check_in_date: str,
 		if not sum(weights):
 			weights = [1.0] * len(lines)
 		for i, w in enumerate(weights):
-			shares[i] = round(total * w / sum(weights), 2)
-		shares[-1] = round(total - sum(shares[:-1]), 2)  # rounding
+			shares[i] = round(total * w / sum(weights), digits)
+		shares[-1] = round(total - sum(shares[:-1]), digits)  # rounding
 
 	# Nights a room was priced by hand are checked for every room before the
 	# group is made: a refusal must stop the booking, not show up later as a
@@ -11201,6 +11333,8 @@ def _block_prices(property: str, check_in_date: str, check_out_date: str,
 	night's rate (the group rate when set, else the rate-card price for 2
 	adults, room only) plus room tax. The same numbers drive the booking
 	screen, the group's totals and the quotation."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from decimal import Decimal
 
 	from kamra.booking_refs import resolve_room_type
@@ -11242,17 +11376,17 @@ def _block_prices(property: str, check_in_date: str, check_out_date: str,
 			"room_type": rt, "room_type_name": rt_doc.room_type_name,
 			"rooms": max(counts.values()), "nightly": counts if nightly else {},
 			"room_nights": room_nights, "group_rate": rate > 0,
-			"rate": round(row_before / room_nights, 2) if room_nights else 0,
-			"before_tax": round(row_before, 2), "tax": round(row_tax, 2),
-			"levy": round(row_levy, 2),
-			"total": round(row_before + row_tax + row_levy, 2),
+			"rate": round(row_before / room_nights, digits) if room_nights else 0,
+			"before_tax": round(row_before, digits), "tax": round(row_tax, digits),
+			"levy": round(row_levy, digits),
+			"total": round(row_before + row_tax + row_levy, digits),
 		})
 		before += row_before
 		tax += row_tax
 		levy += row_levy
-	return {"rows": rows, "nights": len(nights), "before_tax": round(before, 2),
-	        "tax": round(tax, 2), "levy": round(levy, 2),
-	        "total": round(before + tax + levy, 2)}
+	return {"rows": rows, "nights": len(nights), "before_tax": round(before, digits),
+	        "tax": round(tax, digits), "levy": round(levy, digits),
+	        "total": round(before + tax + levy, digits)}
 
 
 @frappe.whitelist()
@@ -11344,15 +11478,19 @@ def _group_money(gb, prices: dict, rooming: list) -> dict:
 		   WHERE parent IN %(f)s AND payment_kind = 'Advance'""",
 		{"f": [f.name for f in group_folios] or [""]})[0][0])
 	paid = sum(flt(f.payments_total) for f in group_folios + member_folios)
-	return {"block_value": prices["total"], "booked": round(booked, 2),
-	        "deposits": round(deposits, 2), "paid": round(paid, 2),
+	from kamra.ledger import calc_digits
+	digits = calc_digits(gb.property)
+	return {"block_value": prices["total"], "booked": round(booked, digits),
+	        "deposits": round(deposits, digits), "paid": round(paid, digits),
 	        "deposit_due": flt(gb.get("deposit_due")),
-	        "due": round(max(0.0, open_balances + max(0.0, booked - posted)), 2)}
+	        "due": round(max(0.0, open_balances + max(0.0, booked - posted)), digits)}
 
 
 def _group_attrition(gb, prices: dict) -> dict:
 	"""How much of the block the group has picked up, in room-nights, and
 	the fee its allowed shortfall (attrition %) permits for the rest."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(gb.property)
 	from kamra.group_blocks import effective_cutoff, unpicked_by_night
 	blocked = sum(r["room_nights"] for r in prices["rows"])
 	held = sum(sum(unpicked_by_night(gb.name, r["room_type"]).values())
@@ -11366,7 +11504,7 @@ def _group_attrition(gb, prices: dict) -> dict:
 	return {"blocked_room_nights": blocked, "picked_room_nights": picked,
 	        "pickup_pct": pct, "allowed_pct": allowed,
 	        "shortfall_room_nights": round(short, 1),
-	        "fee_estimate": round(short * per_rn, 2),
+	        "fee_estimate": round(short * per_rn, digits),
 	        "days_to_cutoff": days,
 	        # a warning matters until the group arrives, not after it has stayed
 	        "warn": bool(blocked) and gb.status == "Confirmed"
@@ -11425,12 +11563,14 @@ def group_detail(group_booking: str):
 		fields=["name", "room_type_name"], as_list=True))
 	for p in pickup:
 		p["room_type_name"] = type_names.get(p["room_type"], p["room_type"])
+	from kamra.ledger import calc_digits
+	digits = calc_digits(gb.property)
 	for r in rooming:
 		r["room_number"] = numbers.get(r.room)
 		r["is_master"] = r.name == gb.get("master_reservation")
 		r["phone"] = phones.get(r.guest)
 		r["room_type_name"] = type_names.get(r.room_type, r.room_type)
-		r["own_balance"] = round(own.get(r.name, 0), 2)
+		r["own_balance"] = round(own.get(r.name, 0), digits)
 		r["amount"] = flt(r.amount_after_tax)
 	event = None
 	if gb.get("event"):
@@ -11486,7 +11626,7 @@ def group_detail(group_booking: str):
 		"event": event,
 		"master_folio": master,
 		"master_folio_status": bill.status if bill else None,
-		"master_folio_balance": round(flt(bill.balance), 2) if bill else 0,
+		"master_folio_balance": round(flt(bill.balance), digits) if bill else 0,
 	}
 
 
@@ -11935,13 +12075,20 @@ def my_connector_credentials(property: str):
 	"""Personal MCP credentials for connecting Claude (or any MCP client)
 	AS YOURSELF. The key acts with exactly your roles - Frappe enforces the
 	same gates as the UI, so a front-desk connection can do front-desk
-	things and nothing more. Regenerating invalidates the old secret.
+	things and nothing more. Regenerating invalidates the old key.
+
+	The key works on /mcp only (kamra.mcp_http.connector_key_only_on_mcp):
+	it never asks for a two-step code, so on the REST API it would be a way
+	round two-step sign-in. It expires after 90 days, and a password change
+	or reset clears it (kamra.mcp_oauth.revoke_on_password_change).
 
 	Platform-wide / service keys stay on the Developers page (IT admin)."""
+	from kamra.mcp_http import new_connector_key
 	user = frappe.session.user
-	api_key = frappe.db.get_value("User", user, "api_key")
-	if not api_key:
-		api_key = frappe.generate_hash(length=15)
+	# always a new key: a key made on the Developers page is not prefixed
+	# and would keep its full REST reach with the new secret. It lasts
+	# CONNECTOR_KEY_DAYS (90) days.
+	api_key = new_connector_key()
 	api_secret = frappe.generate_hash(length=15)
 	u = frappe.get_doc("User", user)
 	u.api_key = api_key

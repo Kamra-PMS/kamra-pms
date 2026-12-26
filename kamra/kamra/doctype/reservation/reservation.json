@@ -31,6 +31,7 @@
   "sb_booker",
   "booked_by_name",
   "booked_by_phone",
+  "booked_by_email",
   "booker_relation",
   "contact_preference",
   "sb_stay",
@@ -90,6 +91,7 @@
   "precheckin_on",
   "precheckin_signature",
   "precheckin_consent",
+  "precheckin_details",
   "id_document",
   "id_document_source",
   "id_document_on",
@@ -643,6 +645,13 @@
    "read_only": 1
   },
   {
+   "description": "What the guest typed at self check-in when this stay was booked on a profile matched by name and phone (it has a Booker Email). Kept on the stay, never copied onto the profile: the desk checks it at arrival.",
+   "fieldname": "precheckin_details",
+   "fieldtype": "Small Text",
+   "label": "Self Check-in Details",
+   "read_only": 1
+  },
+  {
    "fieldname": "id_document",
    "fieldtype": "Attach",
    "label": "ID Document",
@@ -736,6 +745,13 @@
    "fieldname": "booked_by_phone",
    "fieldtype": "Data",
    "label": "Booker Phone"
+  },
+  {
+   "description": "Typed on the booking page when the guest profile it matched had no email. Confirmation and pre-arrival emails for this stay go here; it is never copied onto the profile.",
+   "fieldname": "booked_by_email",
+   "fieldtype": "Data",
+   "label": "Booker Email",
+   "options": "Email"
   },
   {
    "fieldname": "booker_relation",

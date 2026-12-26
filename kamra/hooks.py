@@ -74,6 +74,9 @@ scheduler_events = {
 			"kamra.ical.sync_all",
 			# guest reviews and channel messages (#537), in case a webhook was lost
 			"kamra.guest_inbox.pull_all_inbox",
+			# Marketplace integration requests that didn't reach the hub yet,
+			# and the votes and status of those that did
+			"kamra.marketplace.sync_requests",
 			# properties that check arrivals in / departures out by themselves
 			# (off unless a property turns it on)
 			"kamra.auto_stay.run_auto_stays",
@@ -122,7 +125,9 @@ scheduler_events = {
 		              # wake-up calls that are due, at each property's clock (kamra.pbx)
 		              "kamra.pbx.run_due_wakeups"],
 		# every 5 min - unacknowledged OTA bookings, in case a webhook was lost
-		"*/5 * * * *": ["kamra.channel_manager.pull_all_bookings"],
+		"*/5 * * * *": ["kamra.channel_manager.pull_all_bookings",
+		                # Kamra Cloud: an upgrade's modules switch on by themselves
+		                "kamra.api.sync_plan_modules"],
 		# every 10 min - a phone system that restarted gets every extension again (kamra.pbx)
 		"*/10 * * * *": ["kamra.pbx.reconcile"],
 		# 06:20 - the ARI outbox's nightly sweep: only differences (the day
@@ -165,6 +170,7 @@ kamra_localization = {
 	# Frappe's Country record is "Lao Peoples Democratic Republic"
 	"Lao Peoples Democratic Republic": "kamra.localization.laos",
 	"Laos": "kamra.localization.laos",
+	"Samoa": "kamra.localization.samoa",
 	"China": "kamra.localization.china",
 }
 
@@ -324,7 +330,7 @@ _PROPERTY_SCOPED = (
 	"Cashier Transaction", "Channel ARI Outbox", "Channel Manager Connection", "Cleaning Checklist",
 	"Channel Provider Connection", "City Ledger Account", "City Ledger Entry",
 	"Copilot Conversation", "Credit Note", "Discount Voucher", "ERPNext Sync Log", "Exchange Rate",
-	"Exchange Transaction", "Experience", "External POS Charge", "Floor", "Folio", "Folio Ledger Entry",
+	"Exchange Transaction", "Experience", "Experience Booking", "Experience Session", "External POS Charge", "Floor", "Folio", "Folio Ledger Entry",
 	"Folio Reprint", "Group Booking", "Holiday Package", "Housekeeping Task", "Hurdle Rate",
 	"Ingredient", "Ingredient Ledger Entry", "Ingredient Stock", "Kamra Custom Report", "Kamra Notification", "Kitchen Printer",
 	"Laundry Order", "Laundry Rate", "Lost And Found Item", "Loyalty Point Entry", "MCP OAuth Grant",
@@ -414,16 +420,25 @@ for _event, _fn in (("on_update", "end_sessions_if_disabled"), ("on_trash", "end
 del _user, _event, _fn, _current
 # a masked guest phone or email saved back keeps the stored one
 doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
+# a password change or reset ends the user's API secret and MCP sign-ins
+_user = doc_events.setdefault("User", {})
+for _event in ("before_validate", "validate_reset_password"):
+	_current = _user.get(_event) or []
+	_user[_event] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.mcp_oauth.revoke_on_password_change"]
+del _user, _event, _current
 # a phone signed up for alerts must not stop its user being deleted
 # (added to the User hooks, never assigned: the session guard lives there too)
 _user = doc_events.setdefault("User", {})
 _current = _user.get("on_trash") or []
 _user["on_trash"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.push.forget_user"]
 del _user, _current
+# after a provider sign-in, before the session: its groups decide roles and properties
+on_social_login = ["kamra.sso_groups.apply"]
 # a sign-in key never lets a stranger make an account (added, never assigned)
 _key = doc_events.setdefault("Social Login Key", {})
 _current = _key.get("validate") or []
-_key["validate"] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.sso.no_sign_ups"]
+_key["validate"] = ([_current] if isinstance(_current, str) else list(_current)) + [
+	"kamra.sso.no_sign_ups", "kamra.sso_groups.check_key"]
 del _key, _current
 
 # A reservation booked/modified/cancelled moves availability, so fan the new
@@ -567,6 +582,9 @@ kamra_door_lock_adapters = {"manual": "kamra.door_lock.ManualAdapter"}
 # Phone system connectors (kamra.pbx); "none" and "asterisk" are built in. A vendor app adds its own:
 # kamra_pbx_adapters = {"acme": "acme_kamra.pbx.AcmeAdapter"}
 
+# Guest messaging providers (kamra.messaging); "meta" WhatsApp is built in. A gateway app adds its own:
+# kamra_messaging_providers = {"acme": "acme_kamra.messaging.AcmeWhatsApp"}
+
 # Remote MCP + OAuth live at /mcp and /mcp/oauth/* (not the SPA).
 page_renderer = ["kamra.mcp_http.MCPPageRenderer"]
 
@@ -629,6 +647,8 @@ auth_hooks = [
 	"kamra.service_accounts.enforce_scope",
 	# a switched-off account is refused and signed out on its next request
 	"kamra.session_guard.refuse_disabled_user",
+	# a personal MCP connector key works on /mcp and nowhere else
+	"kamra.mcp_http.connector_key_only_on_mcp",
 ]
 
 # Automatically update python controller files with type annotations for this app.

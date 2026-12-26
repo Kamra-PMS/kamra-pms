@@ -63,7 +63,9 @@ def set_ota_commission(doc, pct) -> None:
 		return
 	base = (float(doc.amount_before_tax or 0)
 	        or sum(float(n.rate or 0) for n in doc.night_rates))
-	doc.db_set("commission_amount", round(base * float(pct) / 100, 2))
+	from kamra.ledger import calc_digits
+	doc.db_set("commission_amount",
+	           round(base * float(pct) / 100, calc_digits(doc.property)))
 
 
 def _connections(property: str | None = None, only_active=True):
@@ -461,8 +463,8 @@ def on_reservation_change(doc, method=None):
 def webhook(connection: str | None = None, **kwargs):
 	"""One URL per connection:
 	/api/method/kamra.channel_manager.webhook?connection=CMC-00001
-	Authenticated by the connection's webhook secret (X-Webhook-Secret
-	header or `secret` in the payload)."""
+	Authenticated by the connection's webhook secret, in the X-Webhook-Secret
+	header only: a secret in the URL or body ends up in access logs."""
 	# A JSON body makes Frappe build the arguments from the body alone
 	# (app.make_form_dict), so the ?connection= of that URL comes from here.
 	connection = connection or (frappe.request.args.get("connection")
@@ -474,7 +476,7 @@ def webhook(connection: str | None = None, **kwargs):
 		return {"ok": False, "reason": "connection_inactive"}
 	secret = conn.get_password("webhook_secret", raise_exception=False)
 	sent = (frappe.get_request_header("X-Webhook-Secret")
-	        if frappe.request else None) or kwargs.get("secret") or ""
+	        if frappe.request else None) or ""
 	# no secret configured = nothing to authenticate against: refuse
 	if not secret or not hmac.compare_digest(str(sent), secret):
 		frappe.throw("Webhook secret mismatch.", frappe.PermissionError)
@@ -814,8 +816,11 @@ def lock_channel_rates(doc, total_after_tax, nightly=None) -> None:
 	scale = total / sum(weights)
 	# the room rate keeps the decimals the property's own bookings keep
 	digits = room_rate_digits(doc.property)
+	from kamra.ledger import calc_digits
+	money = calc_digits(doc.property)
 	for i, (d, w) in enumerate(zip(dates, weights, strict=True)):
-		gross = round(total - running, 2) if i == nights - 1 else round(w * scale, 2)
+		gross = (round(total - running, money) if i == nights - 1
+		         else round(w * scale, money))
 		running += gross
 		# the OTA's total is the guest's price
 		pre, gst = split_held_night(doc.property, rt, gross, doc.get("levy_exempt"))

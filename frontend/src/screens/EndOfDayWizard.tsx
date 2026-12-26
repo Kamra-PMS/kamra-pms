@@ -38,7 +38,7 @@ import { CHECK_FIXES } from "../lib/eodFixes"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import { Card } from "../components/ui/card"
-import { cur, fmtAmount } from "../lib/money"
+import { cur, fmtAmount, moneyEps } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 import { AuditPackView, sessionCols, DataTable, fmtDay } from "./AuditPack"
@@ -544,7 +544,7 @@ export default function EndOfDayWizard() {
           />
         )
       case "departures_due": {
-        const zero = items.filter((r) => Math.abs(Number(r.balance ?? 0)) < 0.01)
+        const zero = items.filter((r) => Math.abs(Number(r.balance ?? 0)) < moneyEps(0.01))
         return (
           <>
             {!state.ran && zero.length > 0 && (

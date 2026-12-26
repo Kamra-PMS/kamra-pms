@@ -12,6 +12,7 @@ import { call } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { Button } from "../components/ui/button"
+import { Backups } from "../components/Backups"
 import { Card, CardContent, CardHeader, CardTitle } from "../components/ui/card"
 
 
@@ -38,6 +39,7 @@ type HealthPayload = {
     error?: string | null
     body_preview?: string
   }
+  managed_updates?: boolean
   upgrade: {
     docs: string
     releases: string
@@ -124,7 +126,9 @@ export default function SystemHealth() {
             {t("System Health")}
           </h1>
           <p className="mt-0.5 text-sm text-zinc-500">
-            {t("Check the status of this Kamra site and whether a newer open-source release is available.")}
+            {data?.managed_updates
+              ? t("Check the status of this Kamra site.")
+              : t("Check the status of this Kamra site and whether a newer open-source release is available.")}
           </p>
         </div>
         <Button
@@ -233,63 +237,76 @@ export default function SystemHealth() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>{t("How to upgrade")}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-3 text-sm text-zinc-600">
-              <p>{t(data.upgrade.note)}</p>
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-                <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                  {t("Docker (self-host)")}
-                </p>
-                <code className="mt-1 block break-all font-mono text-xs text-zinc-800">
-                  docker pull {data.upgrade.docker_latest}
-                </code>
-                <p className="mt-1 text-xs text-zinc-500">
-                  {t("Then recreate the stack / run migrate. Nightly channel")}:{" "}
-                  <code className="font-mono">{data.upgrade.docker_nightly}</code>
-                </p>
-              </div>
-              <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
-                <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
-                  {t("Bench")}
-                </p>
-                <code className="mt-1 block whitespace-pre-wrap break-all font-mono text-xs text-zinc-800">
-                  {data.upgrade.bench}
-                </code>
-              </div>
-              <div className="flex flex-wrap gap-3">
-                <a
-                  href={data.upgrade.releases}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
-                >
-                  {t("GitHub releases")}
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </a>
-                <a
-                  href={data.upgrade.docs}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
-                >
-                  {t("Self-hosting docs")}
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </a>
-                <a
-                  href="https://kamrapms.com/docs/quickstart#going-back-downgrade"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
-                >
-                  {t("Going back (downgrade)")}
-                  <ExternalLink className="size-3.5" aria-hidden />
-                </a>
-              </div>
-            </CardContent>
-          </Card>
+          <Backups />
+
+          {data.managed_updates ? (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("Version")}</CardTitle>
+              </CardHeader>
+              <CardContent className="text-sm text-zinc-600">
+                {t("Your host installs Kamra updates for you. There is nothing to do here.")}
+              </CardContent>
+            </Card>
+          ) : (
+            <Card>
+              <CardHeader>
+                <CardTitle>{t("How to upgrade")}</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3 text-sm text-zinc-600">
+                <p>{t(data.upgrade.note)}</p>
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
+                  <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                    {t("Docker (self-host)")}
+                  </p>
+                  <code className="mt-1 block break-all font-mono text-xs text-zinc-800">
+                    docker pull {data.upgrade.docker_latest}
+                  </code>
+                  <p className="mt-1 text-xs text-zinc-500">
+                    {t("Then recreate the stack / run migrate. Nightly channel")}:{" "}
+                    <code className="font-mono">{data.upgrade.docker_nightly}</code>
+                  </p>
+                </div>
+                <div className="rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2">
+                  <p className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+                    {t("Bench")}
+                  </p>
+                  <code className="mt-1 block whitespace-pre-wrap break-all font-mono text-xs text-zinc-800">
+                    {data.upgrade.bench}
+                  </code>
+                </div>
+                <div className="flex flex-wrap gap-3">
+                  <a
+                    href={data.upgrade.releases}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
+                  >
+                    {t("GitHub releases")}
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </a>
+                  <a
+                    href={data.upgrade.docs}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
+                  >
+                    {t("Self-hosting docs")}
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </a>
+                  <a
+                    href="https://kamrapms.com/docs/quickstart#going-back-downgrade"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:underline"
+                  >
+                    {t("Going back (downgrade)")}
+                    <ExternalLink className="size-3.5" aria-hidden />
+                  </a>
+                </div>
+              </CardContent>
+            </Card>
+          )}
         </>
       )}
     </div>

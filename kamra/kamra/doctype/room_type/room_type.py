@@ -64,6 +64,8 @@ class RoomType(Document):
 		"""A room type priced from another one: same property, one level only
 		(the one it follows is priced on its own), and its base price kept as
 		the other's base price moved by the difference."""
+		from kamra.ledger import calc_digits
+		digits = calc_digits(self.property)
 		from frappe import _
 
 		from kamra.pricing import derived_price
@@ -81,7 +83,7 @@ class RoomType(Document):
 			frappe.throw(_("Other room types follow this one, so it has to be priced on its own."))
 		if self.derived_adjustment_type != "Amount" and frappe.utils.flt(self.derived_adjustment_value) <= -100:
 			frappe.throw(_("The difference must be above -100%."))
-		self.base_price = round(float(derived_price(self, parent.base_price)), 2)
+		self.base_price = round(float(derived_price(self, parent.base_price)), digits)
 
 	def _renamed_to(self) -> str | None:
 		"""The ID this room type should have now that its code changed, or None.
@@ -92,6 +94,8 @@ class RoomType(Document):
 		return want if want != self.name else None
 
 	def on_update(self):  # nosemgrep: frappe-modifying-but-not-comitting, frappe-modifying-but-not-committing -- rename_doc writes the new name; self.name only follows it in memory
+		from kamra.ledger import calc_digits
+		digits = calc_digits(self.property)
 		# a changed code renames the ID too, so staff never have to; every
 		# Link to the room type (rooms, stays, rates) follows the rename
 		new_name = self._renamed_to()
@@ -104,7 +108,7 @@ class RoomType(Document):
 		for child in frappe.get_all("Room Type", filters={"parent_room_type": self.name},
 		                            fields=["name", "derived_adjustment_type", "derived_adjustment_value"]):
 			frappe.db.set_value("Room Type", child.name, "base_price",
-			                    round(float(derived_price(child, self.base_price)), 2))
+			                    round(float(derived_price(child, self.base_price)), digits))
 		# Villa room types get a whole_property Sellable Unit (ADR-001).
 		if self.room_category == "Villa":
 			try:

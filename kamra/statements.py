@@ -66,11 +66,13 @@ def _money(property: str | None, v) -> str:
 
 def _bills_paid(p: dict, lang: str, property: str | None = None) -> str:
 	"""Each bill a payment cleared, plus anything kept as unapplied credit."""
+	from kamra.ledger import calc_digits, cent_tol
+	digits = calc_digits(property)
 	from kamra.custom_reports import _tr
 	parts = [f"{a.get('invoice_number') or a['folio']}"
 	         + (f" ({a['guest_name']})" if a.get("guest_name") else "")
 	         + f" {_money(property, a['amount'])}" for a in p.get("applied") or []]
-	if flt(p.get("unapplied")) > 0.005:
+	if flt(p.get("unapplied")) > cent_tol(0.005, digits):
 		parts.append(_tr("Unapplied credit", lang) + f" {_money(property, p['unapplied'])}")
 	return "; ".join(parts)
 
@@ -284,11 +286,14 @@ def monthly_bill(account: str, month: str) -> dict:
 		   WHERE c.account = %s AND DATE(c.creation) BETWEEN %s AND %s
 		   ORDER BY c.creation""", (account, start, end), as_dict=True)
 
+	from kamra.ledger import calc_digits, cent_tol
+	least = cent_tol(0.01, calc_digits(acc.property))
+
 	def whole(r) -> bool:
 		# the invoice's taxable value and tax describe this line only when
 		# the whole invoice came to the account (no guest part-payment, no
 		# partial transfer)
-		return r.kind == "Invoice" and abs(flt(r.debit) - flt(r.grand_total)) < 0.01
+		return r.kind == "Invoice" and abs(flt(r.debit) - flt(r.grand_total)) < least
 
 	bills = [{
 		"date": str(r.posting_date), "kind": r.kind,

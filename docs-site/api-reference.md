@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **728 endpoints**, generated from the source
+the UI and the AI use. **746 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -456,8 +456,9 @@ set_housekeeping_status applies to Inspected / Ready.
 Attach a completion photo/video (proof of clean) to a housekeeping task.
 
 Uploaded from the housekeeper's phone while the room is being serviced. Stored
-public and attached to the task, so it stays with the record after the task
-closes and drops out of the live queue.
+private and attached to the task, so it stays with the record after the task
+closes and drops out of the live queue; the viewers read it through the
+session (File permission follows the task's, per property).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -3107,7 +3108,12 @@ agent turns "30 rooms + a 200-pax wedding on Dec 12" into a proposal.
 Personal MCP credentials for connecting Claude (or any MCP client)
 AS YOURSELF. The key acts with exactly your roles - Frappe enforces the
 same gates as the UI, so a front-desk connection can do front-desk
-things and nothing more. Regenerating invalidates the old secret.
+things and nothing more. Regenerating invalidates the old key.
+
+The key works on /mcp only (kamra.mcp_http.connector_key_only_on_mcp):
+it never asks for a two-step code, so on the REST API it would be a way
+round two-step sign-in. It expires after 90 days, and a password change
+or reset clears it (kamra.mcp_oauth.revoke_on_password_change).
 
 Platform-wide / service keys stay on the Developers page (IT admin).
 
@@ -3727,9 +3733,13 @@ it; drop it from the display. The void itself stays on the order.
 Order served - moves to Delivered, which posts it to the room folio
 (controller) when there's a linked stay.
 
+A guest QR order flagged room_unverified posts to the room only with
+room_confirmed=1 from a staff member (not an agent): they called the room.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `order` | yes |  |
+| `room_confirmed` | no | `0` |
 
 ### `kamra.pos.pay_order`
 
@@ -5947,6 +5957,7 @@ only. Leave it and `facility` blank for every facility.
 | `name` | no | `None` |
 | `facilities` | no | `None` |
 | `members_allowed` | no | `0` |
+| `visit_limit_per` | no | `'Each person'` |
 
 ### `kamra.recreation.register_customer`
 
@@ -5965,7 +5976,10 @@ An external customer. This is not a hotel guest and not a stay.
 
 **POST**
 
-`voucher_code` takes a Discount Voucher off the plan's price.
+`voucher_code` takes a Discount Voucher off the plan's price. Or
+`discount` (an amount, or a percent with `discount_type` Percent) is
+typed in at the desk, with a `discount_reason`, by staff allowed to
+give one (Recreation Membership: Give discount).
 `company` (a Corporate Account, Hotel Admin only) bills the membership
 to the company's account instead of the desk taking money. `members`
 (customers) share a family plan's visits with the holder.
@@ -5980,6 +5994,9 @@ to the company's account instead of the desk taking money. `members`
 | `voucher_code` | no | `None` |
 | `company` | no | `None` |
 | `members` | no | `None` |
+| `discount` | no | `0` |
+| `discount_type` | no | `'Amount'` |
+| `discount_reason` | no | `None` |
 
 ### `kamra.recreation.renew_membership`
 
@@ -6389,6 +6406,180 @@ default to this month so far; a year at most.
 | `to_date` | no | `None` |
 | `facility` | no | `None` |
 | `customer` | no | `None` |
+
+
+## Experiences (tours, excursions, classes: sessions, bookings, the operator report)
+
+> A hotel guest's booking goes on the room bill when they turn up; a walk-in pays into the till.
+
+### `kamra.experiences.schedule`
+
+**GET/POST** · permission: `Experience Booking: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`, `Revenue Manager`, `Finance`, `Kamra Agent`
+
+Sessions from `day` for `days` days (7 for a week), with places
+taken and left.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `day` | no | `None` |
+| `days` | no | `1` |
+| `experience` | no | `None` |
+
+### `kamra.experiences.save_session`
+
+**POST** · permission: `Experience Session: create` · default roles: `System Manager`, `Hotel Admin`, `Revenue Manager`
+
+Add a session, or change one (`name`). `repeat_days` (0 Monday to 6
+Sunday) with `repeat_until` adds the same time on those weekdays up to
+that date. A session ends an hour after it starts unless `ends_at` says.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `experience` | yes |  |
+| `starts_at` | yes |  |
+| `ends_at` | no | `None` |
+| `capacity` | no | `None` |
+| `guide` | no | `None` |
+| `operator` | no | `None` |
+| `meeting_point` | no | `None` |
+| `note` | no | `None` |
+| `name` | no | `None` |
+| `status` | no | `None` |
+| `repeat_days` | no | `None` |
+| `repeat_until` | no | `None` |
+
+### `kamra.experiences.finish_session`
+
+**POST** · permission: `Experience Booking: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`
+
+The session ran: whoever checked in is Completed, the rest No Show
+(with the fee, as cancel does).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `session` | yes |  |
+
+### `kamra.experiences.book`
+
+**POST** · permission: `Experience Booking: create` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`
+
+Book a hotel guest (charged to the room when they come) or a walk-in
+(`pay_now` takes the money now, by `mode`).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `session` | yes |  |
+| `adults` | no | `1` |
+| `children` | no | `0` |
+| `reservation` | no | `None` |
+| `who` | no | `None` |
+| `phone` | no | `None` |
+| `pay_now` | no | `0` |
+| `mode` | no | `'Cash'` |
+
+### `kamra.experiences.confirm`
+
+**POST** · permission: `Experience Booking: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `booking` | yes |  |
+
+### `kamra.experiences.pay`
+
+**POST** · permission: `Experience Booking: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`
+
+A walk-in pays: the booking, or after a late cancellation the fee.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `booking` | yes |  |
+| `mode` | no | `'Cash'` |
+
+### `kamra.experiences.check_in`
+
+**POST** · permission: `Experience Booking: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`
+
+They came. A hotel guest's booking goes on the room bill now; a
+walk-in who has not paid pays now, by `mode`.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `booking` | yes |  |
+| `mode` | no | `'Cash'` |
+
+### `kamra.experiences.cancel`
+
+**POST** · permission: `Experience Booking: write` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`
+
+Cancel, free inside the experience's window. Later, or a no-show,
+costs its fee percent: on the room bill for a hotel guest, kept from a
+walk-in's payment (the rest refunded) or owed by an unpaid walk-in.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `booking` | yes |  |
+| `no_show` | no | `0` |
+
+### `kamra.experiences.bookings`
+
+**GET/POST** · permission: `Experience Booking: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`, `Revenue Manager`, `Finance`, `Kamra Agent`
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `day` | no | `None` |
+| `days` | no | `1` |
+| `status` | no | `None` |
+| `session` | no | `None` |
+
+### `kamra.experiences.overview`
+
+**GET/POST** · permission: `Experience Booking: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`, `Revenue Manager`, `Finance`, `Kamra Agent`
+
+Today: sessions, places booked and left, bookings and revenue.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.experiences.report`
+
+**GET/POST** · permission: `Experience Booking: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `F&B Manager`, `Revenue Manager`, `Finance`, `Kamra Agent`
+
+Revenue by experience and by operator, and what each operator is
+owed after the hotel keeps its commission.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
+
+
+## What's new tour (which tours a staff user has seen)
+
+### `kamra.whats_new.unseen_tours`
+
+**GET/POST**
+
+Of the tour ids the app offers, the ones this user has not seen.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `tours` | yes |  |
+
+### `kamra.whats_new.tour_done`
+
+**POST**
+
+Finished or skipped: do not show this tour again, on any device.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `tour` | yes |  |
 
 
 ## Migration (CSV import)
@@ -7136,8 +7327,8 @@ one call per kind, through the same cap and retries (kamra.channel_ari).
 
 One URL per connection:
 /api/method/kamra.channel_manager.webhook?connection=CMC-00001
-Authenticated by the connection's webhook secret (X-Webhook-Secret
-header or `secret` in the payload).
+Authenticated by the connection's webhook secret, in the X-Webhook-Secret
+header only: a secret in the URL or body ends up in access logs.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -9279,6 +9470,29 @@ Switch one module on or off for the property.
 | `module` | yes |  |
 | `enabled` | yes |  |
 
+### `kamra.settings.copy_settings_groups`
+
+**GET/POST** · permission: `Property: edit_settings` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Housekeeping Supervisor`, `F&B Manager`
+
+The groups and fields copy_property_settings may copy, with labels.
+
+### `kamra.settings.copy_property_settings`
+
+**POST** · permission: `Property: edit_settings` · default roles: `System Manager`, `Hotel Admin`, `Finance`, `Revenue Manager`, `Housekeeping Supervisor`, `F&B Manager`
+
+Copy allowlisted Property fields (all of them, or `fields`) from
+`source` to each of `targets` (a list, or "all" = every property the
+user may write). dry_run=1 returns, per target, field: old -> new for
+the fields that would change and writes nothing; dry_run=0 saves each
+target through the controller and logs the change.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `source` | yes |  |
+| `targets` | yes |  |
+| `fields` | no | `None` |
+| `dry_run` | no | `1` |
+
 
 ## Room enquiries (keep a guest's details without holding the room)
 
@@ -10882,6 +11096,20 @@ bill with its tax.
 | `experience` | yes |  |
 | `qty` | no | `1` |
 
+### `kamra.public_api.guest_book_session` <Badge type='tip' text='public' />
+
+**POST**
+
+The guest books places on an experience session from their stay link.
+It is charged to their bill when they turn up, like the desk's booking.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `token` | yes |  |
+| `session` | yes |  |
+| `adults` | no | `1` |
+| `children` | no | `0` |
+
 ### `kamra.public_api.guest_request` <Badge type='tip' text='public' />
 
 **POST**
@@ -10970,6 +11198,9 @@ never lost even without SMTP), then a best-effort email to the team.
 Leads are System Manager-only and purged after
 ``hosting_enquiry_retention_months`` (default 24) unless status is Won.
 
+Open only where site config ``kamra_hosting_enquiry`` is set (kamrapms.com):
+a hotel's own site takes no leads for Kamra.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `full_name` | yes |  |
@@ -10981,3 +11212,42 @@ Leads are System Manager-only and purged after
 | `message` | no | `''` |
 | `country` | no | `''` |
 | `interest` | no | `''` |
+
+### `kamra.public_api.integration_request` <Badge type='tip' text='public' />
+
+**POST**
+
+The hub side of Marketplace requests (kamra.marketplace): a hotel asks
+for an integration, votes "me too", or asks for Enterprise or a custom
+build. One Hosting Enquiry per install and integration, tagged
+integration-request; a second hotel asking for the same one is a vote.
+
+Open only where site config ``kamra_hosting_enquiry`` is set, like
+hosting_enquiry.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `integration` | yes |  |
+| `install_id` | yes |  |
+| `full_name` | yes |  |
+| `email` | yes |  |
+| `title` | no | `''` |
+| `kind` | no | `'Request'` |
+| `vendor` | no | `''` |
+| `why` | no | `''` |
+| `urgency` | no | `''` |
+| `would_pay` | no | `''` |
+| `property_name` | no | `''` |
+| `country` | no | `''` |
+| `plan` | no | `''` |
+| `version` | no | `''` |
+
+### `kamra.public_api.integration_status` <Badge type='tip' text='public' />
+
+**GET/POST**
+
+Votes and status for up to 100 integration keys, for the cards.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `integrations` | yes |  |

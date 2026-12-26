@@ -53,6 +53,16 @@ class UiLanguagesTest(IntegrationTestCase):
 		self.assertEqual(saved["disabled"], ["ar"])
 		self.assertEqual(json.loads(frappe.db.get_default(languages.DISABLED_KEY)), ["ar"])
 
+	def test_the_staff_app_starts_in_the_site_language_when_it_is_on(self):
+		def start(code):
+			frappe.db.set_single_value("System Settings", "language", code)
+			return languages.enabled_ui_languages()["default"]
+
+		for code, expected in (("lo", "lo"), ("zh", "zh-CN"), ("pt-BR", "pt"), ("en-US", "en"), ("fr", "en"), ("", "en")):
+			self.assertEqual(start(code), expected, code)
+		frappe.db.set_default(languages.DISABLED_KEY, '["lo"]')
+		self.assertEqual(start("lo"), "en")
+
 	def test_front_desk_cannot_change_the_list_and_unknown_codes_are_refused(self):
 		frappe.set_user(self.desk)  # nosemgrep: frappe-setuser -- a desk user must not pass the admin gate
 		with self.assertRaises(frappe.PermissionError):

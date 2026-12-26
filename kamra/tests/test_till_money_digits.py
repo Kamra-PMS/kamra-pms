@@ -68,6 +68,7 @@ class TillDigitsBase:
 	def test_a_bill_is_paid_exactly(self):
 		self.till()
 		order = self.order(self.price)
+		self.assertEqual(pos.bill_data(order)["money_digits"], self.calc)
 		pos.pay_order(order, "Cash")
 		self.assertEqual(self.paid(order)[0], self.price)
 		self.assertEqual(self.taken(order), self.price)

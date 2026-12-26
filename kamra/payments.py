@@ -100,6 +100,12 @@ def settle_payment_link(folio_name: str, link_id: str, amount: float) -> bool:
 		record_payment_ledger(folio, folio.payments[-1].as_dict())
 	except Exception:
 		frappe.log_error(title="ledger payment-link write failed")
+		# the Error Log is not where the hotel looks: put it in the activity log
+		from kamra.savings import log_action
+		log_action("ledger_write_failed", "Folio", folio.name, folio.property,
+		           rationale=f"Payment link {link_id} ({amount:,.0f}) is on the folio "
+		                     f"but not in the ledger: post it by hand",
+		           agent_name="Payments", channel="API")
 	if pre_arrival:
 		frappe.db.set_value("Reservation", res.name, "advance_paid",
 		                    float(res.advance_paid or 0) + amount)

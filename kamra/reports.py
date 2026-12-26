@@ -268,6 +268,8 @@ def business_date(property: str):
 def kpi_figures(property: str, date: str) -> dict:
 	"""One date's figures as the manager flash shows them (its "today" and
 	collections), plus the AR ledger balance at that date."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from kamra.api import cash_summary
 	from kamra.ledger import ledger_balances
 	total_rooms = frappe.db.count("Room", {"property": property}) or 0
@@ -279,7 +281,7 @@ def kpi_figures(property: str, date: str) -> dict:
 	        "revenue_by_group": {"rooms": day["room_revenue"], "fnb": day["fnb_revenue"],
 	                             "other": day["other_revenue"],
 	                             "allowances": day["allowances"]},
-	        "collections": collections, "ar_balance": round(float(ar), 2)}
+	        "collections": collections, "ar_balance": round(float(ar), digits)}
 
 
 def write_kpi_snapshot(property: str, date: str) -> str:
@@ -709,6 +711,8 @@ def booking_link_sources(property: str, from_date: str | None = None,
 	"""Bookings made from booking links, per source tag (#560): how many,
 	room nights and booked value, by the date the booking was made
 	(default: the last 90 days). Cancelled bookings are left out."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	from frappe.utils import date_diff
 
 	from kamra.authz import assert_property_access
@@ -727,7 +731,7 @@ def booking_link_sources(property: str, from_date: str | None = None,
 		   GROUP BY source_tag ORDER BY bookings DESC, source_tag""",
 		(property, from_date, to_date), as_dict=True)
 	for r in rows:
-		r["amount"] = round(float(r["amount"] or 0), 2)
+		r["amount"] = round(float(r["amount"] or 0), digits)
 		r["room_nights"] = int(r["room_nights"] or 0)
 	from frappe.utils import cint
 
@@ -758,6 +762,8 @@ def future_part(check_in, check_out, amount, as_of) -> tuple[int, float]:
 def _pickup_at(property: str, as_of) -> list[dict]:
 	"""Bookings made in the last 1, 7 and 30 days up to as_of (included),
 	still on the books, counted for their nights from as_of on."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(property)
 	as_of = getdate(as_of)
 	longest = max(PICKUP_WINDOWS)
 	rows = frappe.db.sql(
@@ -780,7 +786,7 @@ def _pickup_at(property: str, as_of) -> list[dict]:
 				                     r.amount_before_tax, as_of)
 				bookings, nights, revenue = bookings + 1, nights + n, revenue + rev
 		out.append({"days": days, "bookings": bookings, "room_nights": nights,
-		            "revenue": round(revenue, 2)})
+		            "revenue": round(revenue, digits)})
 	return out
 
 

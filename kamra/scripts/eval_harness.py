@@ -8734,7 +8734,7 @@ def t316():
 	assert services_tax_rate(pack_for_country("India"), P) == 18.0
 	for country in ("India", "Saudi Arabia", "United Arab Emirates", "Malaysia",
 	                "Thailand", "Indonesia", "Brazil", "Nicaragua", "Germany",
-	                "Philippines", "Laos"):
+	                "Philippines", "Laos", "Samoa"):
 		# no property: the pack's statutory default (P is an Indian hotel
 		# whose 5% room types would otherwise steer the VAT packs)
 		pack = pack_for_country(country)
@@ -9951,6 +9951,52 @@ def t_recreation_walk_in_tax():
 	finally:
 		frappe.db.set_value("Property", P, dict(saved))
 		frappe.clear_document_cache("Property", P)
+
+
+@check("experiences: a session refuses more people than its places, children pay the child price, the room is charged at check-in")
+def t_experience_sessions():
+	from kamra import experiences
+	from kamra.public_api import _public_addons
+	tour = frappe.get_doc({
+		"doctype": "Experience", "property": P, "experience_name": "Eval Reef Tour",
+		"category": "Tour", "price": 100, "gst_rate": 0, "posts_as": "Charge",
+		"show_on_booking_page": 1, "capacity_default": 3, "child_price": 40,
+	}).insert(ignore_permissions=True)
+	# no sessions yet: still a plain add-on, as before
+	assert tour.name in {a["name"] for a in _public_addons(P)}
+	res, folio = _in_house("Eval Experience Guest", "+91 70000 08770", "2037-02-01",
+	                       "2037-02-03", _ledger_room("EXP1"))
+	session = experiences.save_session(P, tour.name, "2037-02-02 09:00:00")["sessions"][0]
+	b = experiences.book(session, adults=2, children=1, reservation=res.name)
+	assert (b["amount"], b["payment"]) == (240, "Charge to room"), b
+	_refused(experiences.book, session, adults=1, who="Eval Walk-in", contains="places")
+	experiences.check_in(b["name"])
+	posted = frappe.get_all("Folio Charge", filters={"parent": folio, "description": ["like", "Eval Reef Tour%"]},
+	                        pluck="amount")
+	assert [float(x) for x in posted] == [240], posted
+
+
+@check("recreation: each family member has the plan's visits, and a typed discount needs a reason")
+def t_recreation_family_visits_and_typed_discount():
+	from kamra import recreation
+	gym = frappe.get_doc({
+		"doctype": "Recreation Facility", "property": P, "facility_name": "Eval Family Gym",
+		"category": "Gym", "capacity": 10, "access": "Paid", "price": 50, "status": "Open",
+	}).insert(ignore_permissions=True)
+	plan = recreation.save_plan(P, "Eval Family Pair", "Month", 400, visit_limit=1, members_allowed=2)["name"]
+	mum = recreation.register_customer(P, "Eval Family Mum")["name"]
+	kid = recreation.register_customer(P, "Eval Family Kid")["name"]
+	_refused(recreation.sell_membership, mum, plan, paid=0, members=[kid], discount=40, contains="why")
+	sold = recreation.sell_membership(mum, plan, paid=0, members=[kid], discount=10,
+	                                  discount_type="Percent", discount_reason="Eval loyalty")
+	assert sold["amount"] == 360, sold
+	for who in (mum, kid):
+		visit = recreation.check_in(gym.name, customer=who)
+		assert visit["payment_mode"] == "Membership", (who, visit)
+		recreation.check_out(visit["name"])
+	again = recreation.check_in(gym.name, customer=kid)
+	assert again["payment_mode"] == "Cash", again
+	recreation.check_out(again["name"])
 
 
 @check("messages: a three-decimal currency keeps its third decimal in refusals and the log")
@@ -11898,6 +11944,53 @@ def t_laos_pack():
 		frappe.db.rollback(save_point=sp)
 		frappe.clear_document_cache("Property", "EVAL Laos Hotel")
 
+@check("Samoa pack: VAGST 15%, tala, TIN and Region list entry")
+def t_samoa_pack():
+	from kamra.api import _apply_country_defaults
+	from kamra.localization import pack_for, supported_countries
+	from kamra.pricing import quote
+
+	sp = "samoa_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Samoa Hotel", "country": "Samoa",
+		          "city": "Apia", "rates_include_tax": 0, "room_levy_percent": 0}
+		_apply_country_defaults(values)
+		assert values["currency"] == "WST", values
+		assert values["timezone"] == "Pacific/Apia", values
+		assert values["gst_rate_low"] == 15, values
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 400, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		pack = pack_for(prop.name)
+		assert pack.__name__ == "kamra.localization.samoa", pack.__name__
+		assert "Samoa" in {row["country"] for row in supported_countries()}
+		q = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == 15, q
+		assert round(q["tax_amount"], 2) == 60, q
+		assert round(q["amount_after_tax"], 2) == 460, q
+		assert q["room_levy"] == 0, q
+		assert pack.fnb_tax_rate(prop.name) == pack.services_tax_rate(prop.name) == 15
+		loc = pack.locale(prop)
+		assert (loc["currency"], loc["currency_symbol"]) == ("WST", "WST "), loc
+		ctx = pack.invoice_context(prop)
+		assert (ctx["tax_label"], ctx["tax_id_label"]) == ("VAGST", "TIN"), ctx
+
+		# tax-inclusive rates: VAGST is 15/115 of the gross
+		frappe.db.set_value("Property", prop.name, "rates_include_tax", 1)
+		frappe.clear_document_cache("Property", prop.name)
+		gross = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert round(gross["amount_after_tax"], 2) == 400, gross
+		assert round(gross["tax_amount"], 2) == 52.17, gross
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Samoa Hotel")
+
+
 @check("Singapore pack: 10% service charge then 9% GST on both, Tax Invoice, posted and invoiced")
 def t_singapore_pack():
 	from kamra import api
@@ -12681,6 +12774,49 @@ def t_ar_received_dispute_aging():
 	assert check_company_credit(acct, P)["overdue_amount"] == round(owed1 - 150, 2)
 	_assert_company_ar(acct)
 
+
+@check("receivables chase order: a disputed bill is not chased and a bounced payment is not payment history (#557)")
+def t_ar_chase_disputed_and_bounced():
+	from frappe.utils import add_days
+
+	from kamra.business_date import get_business_date
+	from kamra.engines.builtin import chase_recommend
+	from kamra.ledger import (
+		_ar_account,
+		city_ledger_settle,
+		reverse_city_ledger_payment,
+		set_city_ledger_dispute,
+	)
+	from kamra.receivables import create_ar_invoice
+	from kamra.revenue_advice import receivables_chase
+	acct = _ar_account(P, _credit_corp("EVAL Chase Dispute Corp"))
+	folio = create_ar_invoice(acct, [{"charge_type": "Misc", "description": "eval chase",
+	                                  "amount": 900000, "gst_rate": 0}])["folio"]
+	frappe.db.set_value("City Ledger Entry", {"account": acct, "folio": folio, "kind": "Invoice"},
+	                    "due_date", str(add_days(get_business_date(P), -40)))
+
+	def row():
+		return next(r for r in receivables_chase(P)["accounts"] if r["account"] == acct)
+
+	def advised():
+		return acct in [r.subject for r in chase_recommend(P)]
+
+	before = row()
+	assert (before["overdue"], before["payments_last_year"]) == (900000, 0), before
+	assert before["factors"]["payment_habit"] == 15 and advised(), before
+	set_city_ledger_dispute(acct, folio, 1, "rate not as contracted")
+	held = row()
+	assert (held["overdue"], held["balance"]) == (0, 900000), held
+	assert held["disputed"] == 900000, held
+	assert held["factors"]["amount"] == held["factors"]["age"] == 0, held
+	assert "in dispute" in held["reason"] and not advised(), held
+	set_city_ledger_dispute(acct, folio, 0)
+	assert row() == before, (before, row())
+	# paid in part, then returned by the bank: as if it had never been paid
+	paid = city_ledger_settle(acct, 1000, "Cheque", "EVAL-CHASE-1")["payment"]
+	assert (row()["payments_last_year"], row()["days_since_payment"]) == (1, 0), row()
+	reverse_city_ledger_payment(paid, "returned unpaid", reason_code="REV-BOUNCE")
+	assert row() == before, (before, row())
 
 
 def _gl(code, gl):
@@ -15013,6 +15149,51 @@ def t_csrf_token_saved_by_another_request():
 		frappe.db.sql("delete from `tabSessions` where sid = %s", sid)
 
 
+@check("a guest made at the same moment as another booking's is made again, not a 500 (#1043)")
+def t_guest_series_race_retried():
+	from unittest.mock import patch
+
+	from kamra import api
+	tries = []
+
+	def lost_the_number_once():
+		tries.append(1)
+		if len(tries) == 1:
+			raise frappe.QueryDeadlockError("Record has changed since last read in table 'tabSeries'")
+		return "GUEST-OK"
+
+	# a real rollback would take the harness's own records with it
+	with patch.object(frappe.db, "rollback", lambda *a, **k: None), \
+			patch("kamra.kamra.doctype.reservation.reservation.lock_property_for_inventory") as lock:
+		assert api._retry_series_race("Any", lost_the_number_once) == "GUEST-OK"
+		assert len(tries) == 2 and lock.call_count == 1, (tries, lock.call_count)
+		tries.clear()
+		try:
+			api._retry_series_race("Any", lambda: (_ for _ in ()).throw(frappe.QueryDeadlockError("1020")))
+			raise AssertionError("three lost races in a row must still fail")
+		except frappe.QueryDeadlockError:
+			pass
+
+
+@check("log_action does not hide error 1020: the action it logs was rolled back with it (#1043)")
+def t_log_action_raises_lost_transaction():
+	from unittest.mock import patch
+
+	from kamra import savings
+
+	def lost(*a, **k):
+		raise frappe.QueryDeadlockError("Record has changed since last read")
+
+	with patch.object(savings, "_report_failure") as reported, \
+			patch("frappe.model.document.Document.insert", lost):
+		try:
+			savings.log_action("eval_1043", rationale="x")
+			raise AssertionError("log_action swallowed a lost transaction")
+		except frappe.QueryDeadlockError:
+			pass
+	assert not reported.called
+
+
 @check("password sign-in turned off: no reset link is made and none signs anyone in")
 def t_password_login_off():
 	from unittest.mock import MagicMock
@@ -15044,6 +15225,42 @@ def t_password_login_off():
 		frappe.local.login_manager = manager
 		frappe.db.set_single_value("System Settings", "disable_user_pass_login", 0)
 		frappe.clear_cache(doctype="System Settings")
+
+
+@check("sign-in groups decide: they give only the table's roles and properties, and no match gives nothing")
+def t_sign_in_groups():
+	from kamra import sso, sso_groups
+
+	email = "groups.eval@example.com"
+	frappe.get_doc({"doctype": "User", "email": email, "first_name": "Groups", "send_welcome_email": 0,
+	                "roles": [{"role": "Housekeeping"}]}).insert(ignore_permissions=True)
+	key = {
+		"doctype": "Social Login Key", "social_login_provider": "Custom", "provider_name": "Eval Groups",
+		"client_id": "c", "client_secret": "s", "base_url": "https://idp.test", "custom_base_url": 1,
+		"authorize_url": "/authorize", "access_token_url": "/token", "api_endpoint": "/userinfo",
+		"redirect_url": "/api/method/frappe.integrations.oauth2_logins.custom/eval_groups",
+		"kamra_map_groups": 1, "kamra_groups_claim": "groups"}
+	row = {"group": "Desk", "role": "Front Desk", "property": P}
+	for bad in ({**row, "property": None}, {**row, "role": "System Manager"}):
+		try:
+			frappe.get_doc({**key, "kamra_group_access": [bad]}).insert(ignore_permissions=True)
+			raise AssertionError(f"saved a table that leaves the door open: {bad}")
+		except frappe.ValidationError:
+			frappe.clear_messages()
+	name = frappe.get_doc({**key, "kamra_group_access": [row]}).insert(ignore_permissions=True).name
+
+	def holds():
+		return ({r.role for r in frappe.get_doc("User", email).roles},
+		        frappe.get_all("User Permission", filters={"user": email, "allow": "Property"}, pluck="for_value"))
+
+	for claims in ({"groups": ["Choir"]}, {}):
+		try:
+			sso_groups.apply(user=email, provider=name, claims=claims)
+			raise AssertionError(f"let in with {claims}")
+		except sso.Refused:
+			assert holds() == ({"Housekeeping"}, []), holds()
+	sso_groups.apply(user=email, provider=name, claims={"groups": ["Desk", "System Manager"]})
+	assert holds() == ({"Front Desk"}, [P]), holds()
 
 
 def execute():
@@ -15092,12 +15309,13 @@ def execute():
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
-		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_laos_pack,
+		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_laos_pack, t_samoa_pack,
 		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill, t_house_account_535, t_loyalty_redeem_535,
 		           t_singapore_pack, t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,
 		           t_ar_reverse_payment, t_ar_agent_payment_confirm, t_ar_received_dispute_aging,
+		           t_ar_chase_disputed_and_bounced,
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld, t_money_calculations_keep_the_decimals,
@@ -15123,7 +15341,9 @@ def execute():
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
-		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off):
+		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_sign_in_groups,
+		           t_experience_sessions,
+		           t_recreation_family_visits_and_typed_discount):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

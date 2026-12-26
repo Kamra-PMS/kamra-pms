@@ -535,7 +535,8 @@ reverse one.
 **Disputed bills**: press **Dispute** on an open bill and say what the
 company disputes. The bill stays on the account, in aging and on the
 statement, marked Disputed, but gets no payment reminders and does not
-count towards the overdue credit block. **Clear dispute** ends it.
+count towards the overdue credit block or as overdue in the
+[receivables chase order](/agent-engines). **Clear dispute** ends it.
 
 **Write off a bill as bad debt** (Finance and Hotel Admin): when a
 company will not pay, press **Write off** on the open bill, enter the
@@ -881,6 +882,7 @@ including your own currency:
 | United Arab Emirates | USD, EUR, GBP, SAR, INR, PKR, CNY, RUB |
 | Brazil | USD, EUR, ARS, GBP, CLP, UYU, PYG |
 | Nicaragua | USD, EUR, CRC, HNL, MXN, CAD |
+| Samoa | NZD, AUD, USD, EUR, FJD |
 | Malaysia | USD, SGD, EUR, GBP, AUD, CNY, JPY, IDR |
 | Indonesia | USD, SGD, AUD, EUR, JPY, CNY, MYR, SAR |
 | Thailand | USD, EUR, GBP, CNY, JPY, AUD, SGD, INR |

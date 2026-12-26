@@ -147,47 +147,29 @@ jobs:
                  --body "Opened by the docs freeze for v$V. Merge so the live switcher lists it." \
             || echo "::warning::Could not open the versions.json PR; register v$V by hand."
 
-      - name: Publish to kamrapms.com/docs
+      - name: Publish the built docs to the docs-dist branch
         env:
-          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          GH_TOKEN: ${{ github.token }}
           FREEZE: ${{ steps.ver.outputs.freeze }}
           VER: ${{ steps.ver.outputs.version }}
         run: |
-          if [ -z "${DEPLOY_HOST:-}" ] || [ -z "${DEPLOY_USER:-}" ] || [ -z "${DEPLOY_SSH_KEY:-}" ]; then
-            echo "Deploy secrets missing - skipping rsync (build still succeeded)."
-            exit 0
-          fi
-          install -d -m 700 "$HOME/.ssh"
-          install -m 600 /dev/null "$HOME/.ssh/docs_key"
-          printf '%s\n' "$DEPLOY_SSH_KEY" > "$HOME/.ssh/docs_key"
-          eval "$(ssh-agent -s)"
-          ssh-add "$HOME/.ssh/docs_key"
-          mkdir -p ~/.ssh
-          ssh-keyscan -H "$DEPLOY_HOST" >> ~/.ssh/known_hosts
-          RSYNC_SSH="ssh -i $HOME/.ssh/docs_key -o IdentitiesOnly=yes"
-          DEST="${DEPLOY_USER}@${DEPLOY_HOST}:/var/www/kamrapms.com/docs/"
-
-          # Latest at /docs/, but never wipe archived /docs/v*/ trees
-          rsync -az --delete \
-            --exclude='/v*/' \
-            --exclude='/archives/' \
-            -e "$RSYNC_SSH" \
-            docs-site/.vitepress/dist/ \
-            "$DEST"
-
+          # kamrapms.com is served from a private host the runners cannot reach, so
+          # the host pulls this branch every 10 minutes (kamra-deploy pull-docs.sh).
+          # One commit, replaced each time: latest/ and the newest freeze/vX.Y.Z/.
+          OUT=$(mktemp -d)
+          cp -R docs-site/.vitepress/dist "$OUT/latest"
           if [ "$FREEZE" = "true" ]; then
-            rsync -az --delete \
-              -e "$RSYNC_SSH" \
-              docs-site/.vitepress/dist-archive/ \
-              "${DEPLOY_USER}@${DEPLOY_HOST}:/var/www/kamrapms.com/docs/v${VER}/"
-            echo "Frozen /docs/v${VER}/"
+            mkdir -p "$OUT/freeze"
+            cp -R docs-site/.vitepress/dist-archive "$OUT/freeze/v${VER}"
+          elif git fetch -q --depth 1 origin docs-dist 2>/dev/null; then
+            # keep the last freeze until the next one, so a slow pull cannot miss it
+            git archive FETCH_HEAD freeze 2>/dev/null | tar -x -C "$OUT" || true
           fi
-
-          curl -sS -o /dev/null -w "kamrapms.com/docs/ -> %{http_code}\n" \
-            https://kamrapms.com/docs/
-          if [ "$FREEZE" = "true" ]; then
-            curl -sS -o /dev/null -w "kamrapms.com/docs/v${VER}/ -> %{http_code}\n" \
-              "https://kamrapms.com/docs/v${VER}/"
-          fi
+          cd "$OUT"
+          git init -q -b docs-dist
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "docs build ${GITHUB_SHA::8} (latest ${VER}, freeze ${FREEZE})"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/docs-dist
+          echo "Pushed docs-dist $(git rev-parse --short HEAD): kamrapms.com/docs updates within 10 minutes."

@@ -1,0 +1,66 @@
+"""Kamra Cloud caps a site at its plan's modules (site_config
+kamra_allowed_modules); an upgrade switches the new ones on by itself."""
+
+from __future__ import annotations
+
+from unittest.mock import patch
+
+import frappe
+
+from kamra import api
+from kamra.tests.audit_fixtures import AuditTestCase, make_property
+
+PROP = "UT Module Lock"
+STARTER = "front-desk,housekeeping,booking-engine,admin"
+
+
+class TestModuleLock(AuditTestCase):
+	def setUp(self):
+		super().setUp()
+		make_property(PROP)
+		frappe.db.set_value("Property", PROP, "enabled_modules", "")   # empty = all
+		frappe.db.set_default("kamra_plan_modules_seen", None)
+
+	def conf(self, mods):
+		return patch.dict(frappe.local.conf, {"kamra_allowed_modules": mods})
+
+	def test_no_cap_runs_everything(self):
+		with self.conf(None):
+			self.assertEqual(api.running_modules(PROP), list(api.ALL_MODULES))
+			self.assertEqual(api.plan_lock()["locked"], [])
+
+	def test_the_plan_caps_what_runs_and_the_switch(self):
+		with self.conf(STARTER):
+			self.assertEqual(set(api.running_modules(PROP)), set(STARTER.split(",")))
+			self.assertIn("fnb", api.plan_lock()["locked"])
+			with self.assertRaises(frappe.ValidationError):
+				api.set_enabled_modules(PROP, ["front-desk", "admin", "fnb"])
+			api.set_enabled_modules(PROP, ["front-desk", "admin", "housekeeping"])   # inside: fine
+
+	def test_an_upgrade_switches_new_modules_on_and_keeps_a_choice_off(self):
+		frappe.db.set_value("Property", PROP, "enabled_modules", "admin,booking-engine,front-desk")  # housekeeping off
+		with patch("kamra.api.frappe.db.commit"):
+			with self.conf(STARTER):
+				api.sync_plan_modules()   # first run only records the plan
+			self.assertEqual(frappe.db.get_value("Property", PROP, "enabled_modules"), "admin,booking-engine,front-desk")
+			with self.conf(STARTER + ",fnb,revenue"):
+				api.sync_plan_modules()
+				self.assertEqual(set(api.running_modules(PROP)),
+				                 {"admin", "booking-engine", "front-desk", "fnb", "revenue"})
+			with self.conf(STARTER):   # downgrade: hidden, still saved
+				self.assertNotIn("fnb", api.running_modules(PROP))
+			self.assertIn("fnb", frappe.db.get_value("Property", PROP, "enabled_modules"))
+
+	def test_trial_then_plan_then_an_add_on_bought_later(self):
+		# the hub caps a trial at every module, the plan the day after it ends
+		frappe.db.set_value("Property", PROP, "enabled_modules", STARTER)
+		with patch("kamra.api.frappe.db.commit"):
+			with self.conf(",".join(api.ALL_MODULES)):
+				api.sync_plan_modules()   # records the full list
+			with self.conf(STARTER):
+				api.sync_plan_modules()   # shrinks: nothing switched on
+			self.assertEqual(set(frappe.db.get_value("Property", PROP, "enabled_modules").split(",")),
+			                 set(STARTER.split(",")))
+			with self.conf(STARTER + ",events"):
+				api.sync_plan_modules()   # Banquets bought later: counts as new
+				self.assertIn("events", api.running_modules(PROP))

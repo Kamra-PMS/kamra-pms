@@ -136,6 +136,24 @@ class ShellCspTestCase(AuditTestCase):
 		nonce = csp.split("'nonce-", 1)[1].split("'", 1)[0]
 		self.assertIn(f'<script nonce="{nonce}">window.csrf_token = "tok-123"', html)
 
+	def test_the_bare_address_never_draws_the_empty_shell(self):
+		from kamra.www import kamra as shell
+
+		def front(user, rooms, query=b""):
+			with patch.object(frappe, "request", MagicMock(path="/", query_string=query)), \
+					patch.object(frappe.local, "session", frappe._dict(user=user)), \
+					patch.object(frappe, "get_all", return_value=["Inn"]), \
+					patch.object(frappe.db, "exists", return_value=rooms), \
+					self.assertRaises(frappe.Redirect) as e:
+				shell.get_context(frappe._dict())
+			self.assertEqual(e.exception.http_status_code, 302)
+			return frappe.local.flags.pop("redirect_location")
+
+		self.assertEqual(front("Guest", None), "/kamra")
+		self.assertEqual(front("Guest", "101"), "/kamra/book")
+		self.assertEqual(front("Guest", "101", b"utm_source=x"), "/kamra/book?utm_source=x")
+		self.assertEqual(front("Administrator", "101"), "/kamra")
+
 	def test_booking_page_allows_trackers_and_carries_no_token(self):
 		html, csp = self._serve("/kamra/book")
 		script = next(p for p in csp.split("; ") if p.startswith("script-src"))

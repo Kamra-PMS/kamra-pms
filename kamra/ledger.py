@@ -297,11 +297,12 @@ ADVANCE_APPLIED = "Advance applied to the stay"
 
 def _advance_held(folio: str, payment_row: str) -> float:
 	"""What of one Advance payment still sits in the Deposit ledger."""
+	digits = calc_digits(frappe.db.get_value("Folio", folio, "property"))
 	return round(float(frappe.db.sql(
 		"""SELECT COALESCE(SUM(credit - debit), 0) FROM `tabFolio Ledger Entry`
 		   WHERE ledger = 'Deposit' AND source_doctype = 'Folio Payment'
 		     AND source_name = %s AND folio = %s""",
-		(payment_row, folio))[0][0] or 0), 2)
+		(payment_row, folio))[0][0] or 0), digits)
 
 
 def transfer_advances_to_guest(reservation: str,
@@ -328,7 +329,7 @@ def transfer_advances_to_guest(reservation: str,
 				         "payment_kind": "Advance"},
 				pluck="name"):
 			held = _advance_held(folio.name, row)
-			if held <= 0.005:
+			if held <= cent_tol(0.005, calc_digits(folio.property)):
 				continue
 			for ledger, debit, credit in (("Deposit", held, 0),
 			                              ("Guest", 0, held)):
@@ -467,15 +468,17 @@ def ledger_detail(property: str, ledger: str, business_date: str | None = None,
 		LEFT JOIN `tabReservation` r ON r.name = f.reservation
 		WHERE e.property = %(p)s AND e.ledger = %(l)s AND e.business_date <= %(d)s
 		GROUP BY e.folio
-		HAVING ABS(SUM(e.debit - e.credit)) >= 0.01
+		HAVING ABS(SUM(e.debit - e.credit)) >= %(least)s
 		ORDER BY ABS(SUM(e.debit - e.credit)) DESC
 		LIMIT %(n)s
-		""", {"p": property, "l": ledger, "d": date, "n": limit + 1}, as_dict=True)
+		""", {"p": property, "l": ledger, "d": date, "n": limit + 1,
+		      "least": cent_tol(0.01, calc_digits(property))}, as_dict=True)
 	truncated = len(rows) > limit
 	rows = rows[:limit]
+	digits = calc_digits(property)
 	return {"ledger": ledger, "business_date": str(date), "truncated": truncated, "rows": [{
-		**r, "debit": round(float(r.debit), 2), "credit": round(float(r.credit), 2),
-		"balance": round(float(r.balance), 2), "last_date": str(r.last_date)}
+		**r, "debit": round(float(r.debit), digits), "credit": round(float(r.credit), digits),
+		"balance": round(float(r.balance), digits), "last_date": str(r.last_date)}
 		for r in rows]}
 
 
@@ -497,9 +500,10 @@ def folio_reconciliation(property: str, limit: int = 20) -> dict:
 			GROUP BY folio
 		) e ON e.folio = f.name
 		WHERE f.property = %(p)s
-		  AND ABS(COALESCE(f.balance, 0) - COALESCE(e.net, 0)) >= 0.02
+		  AND ABS(COALESCE(f.balance, 0) - COALESCE(e.net, 0)) >= %(apart)s
 		ORDER BY f.creation DESC
-		""", {"p": property}, as_dict=True)
+		""", {"p": property, "apart": cent_tol(0.02, calc_digits(property))},
+		as_dict=True)
 	ledger_net = float(frappe.db.sql(
 		"""SELECT COALESCE(SUM(debit - credit), 0) FROM `tabFolio Ledger Entry`
 		   WHERE property = %s AND ledger IN ('Guest', 'Deposit')""",
@@ -507,17 +511,18 @@ def folio_reconciliation(property: str, limit: int = 20) -> dict:
 	folios_net = float(frappe.db.sql(
 		"""SELECT COALESCE(SUM(balance), 0) FROM `tabFolio`
 		   WHERE property = %s""", property)[0][0] or 0)
+	digits = calc_digits(property)
 	return {
 		"in_balance": not rows,
-		"ledger_net": round(ledger_net, 2),
-		"folios_net": round(folios_net, 2),
+		"ledger_net": round(ledger_net, digits),
+		"folios_net": round(folios_net, digits),
 		"difference": round(sum(float(r.balance) - float(r.ledger)
-		                        for r in rows), 2),
+		                        for r in rows), digits),
 		"folios_out": len(rows),
 		"folios": [{"folio": r.folio, "folio_type": r.folio_type,
-		            "status": r.status, "balance": round(float(r.balance), 2),
-		            "ledger": round(float(r.ledger), 2),
-		            "difference": round(float(r.balance) - float(r.ledger), 2)}
+		            "status": r.status, "balance": round(float(r.balance), digits),
+		            "ledger": round(float(r.ledger), digits),
+		            "difference": round(float(r.balance) - float(r.ledger), digits)}
 		           for r in rows[:limit]],
 	}
 
@@ -1536,7 +1541,7 @@ def _settled_with_key(key: str) -> dict | None:
 			   WHERE source_doctype = 'City Ledger Entry' AND source_name = %s
 			   ORDER BY creation ASC""", row.name, as_dict=True):
 		per_folio[e.folio] = round(per_folio.get(e.folio, 0.0)
-		                           + float(e.credit or 0) - float(e.debit or 0), 2)
+		                           + float(e.credit or 0) - float(e.debit or 0), d)
 	applied = [{"folio": f, "amount": a} for f, a in per_folio.items()]
 	return {
 		"account": row.account,

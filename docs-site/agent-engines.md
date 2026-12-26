@@ -10,6 +10,17 @@ property allows.
 | Room allocation | Gives today's arrivals without a room the room that fits their requests best (VIPs, views, floors, accessible rooms, connecting rooms). | Operations | No |
 | Demand pricing | Moves a night's price 10% up when the house is 80% full, or 10% down when it is under 30% full within the next 7 days. Always inside the Rate Guardrails. | Money | Yes |
 | Come-back messages | Drafts the come-back message to past guests who agreed to hear from the hotel. | Guest-facing | No |
+| Cancellation risk | Flags stays in the next 14 days likely to cancel (35% or more), from lead time, channel, deposit, guest history and stay length. | Advice | - |
+| Overbooking level | Per night, the rooms it is safe to sell over capacity, from the stays on the books and how often stays like them cancel or don't turn up. Never more than the property's overbooking allowance. | Advice | - |
+| Group pickup | Each group block's expected final pickup, from how much of their blocks past groups used, and the rooms to release before the cutoff. | Advice | - |
+| Receivables chase order | Overdue company bills ranked 0-100: amount overdue (40), age (30), credit limit used (15) and payment habit (15). Disputed bills don't count as overdue, and a reversed payment doesn't count as a payment. | Advice | - |
+
+The four advisors never act on their own, whatever the mode: each
+recommendation waits for a person, and approving it records that someone
+acted on it. Every score lists the factors behind it. Until the property has
+50 finished stays in the last year (5 finished groups for pickup), the
+advisors use standard starting rates and say so (`calibration.calibrated`
+is false). After that they use the property's own history.
 
 ## Modes
 
@@ -87,10 +98,16 @@ Change these in Role Permission Manager, as for any Kamra action.
 | `kamra.agents_api.run_engines` | Ask the engines for their recommendations now |
 | `kamra.agents_api.decide` | Approve or reject a decision |
 | `kamra.agents_api.reverse_decision` | Undo a decision |
+| `kamra.revenue_advice.cancellation_risk` | Stays most likely to cancel, with their factors |
+| `kamra.revenue_advice.overbooking_levels` | Safe overbooking per night |
+| `kamra.revenue_advice.group_pickup` | Group pickup forecast and release advice |
+| `kamra.revenue_advice.receivables_chase` | Company bills in the order to chase them |
 
 Over MCP, a connected AI can list recommendations (`agent_recommendations`,
 `agent_decision_detail`) and approve or reject one on the user's say-so
-(`agent_decide`). It cannot change an engine's mode, so an AI can never give
+(`agent_decide`). The advisors' figures are also read-only tools:
+`cancellation_risk`, `overbooking_levels`, `group_pickup_forecast` and
+`receivables_chase_order`. It cannot change an engine's mode, so an AI can never give
 itself more freedom to act.
 
 The engines run every hour. **Check now** runs them at once.

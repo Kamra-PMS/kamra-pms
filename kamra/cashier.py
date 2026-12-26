@@ -1062,9 +1062,8 @@ def save_terminal(property: str, terminal_name: str, kind: str = "Front Desk",
 	return {"ok": True, "name": doc.name}
 
 
-# Half a cent. The same slack the till totals use when they decide a figure
-# has actually changed.
-_MONEY_TOLERANCE = 0.004
+# Under half of the smallest unit any currency keeps: float noise only.
+_MONEY_TOLERANCE = 0.0004
 
 
 def _lock_cash_office(terminal: str) -> None:

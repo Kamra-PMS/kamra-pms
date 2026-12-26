@@ -186,7 +186,7 @@ def _lines(ctx, guests: bool | None = None) -> list[dict]:
 	return lines
 
 
-def _group(lines: list[dict], key: str, blank: str) -> list[dict]:
+def _group(lines: list[dict], key: str, blank: str, digits: int = 2) -> list[dict]:
 	groups: dict[str, dict] = {}
 	for line in lines:
 		label = line.get(key) or blank
@@ -199,21 +199,24 @@ def _group(lines: list[dict], key: str, blank: str) -> list[dict]:
 	rows = sorted(groups.values(), key=lambda g: -g["amount"])
 	for g in rows:
 		for k in ("folio", "cash", "membership", "amount"):
-			g[k] = round(g[k], 2)
+			g[k] = round(g[k], digits)
 	return rows
 
 
-def _sum(rows, *keys) -> dict:
-	return {k: round(sum(flt(r.get(k)) for r in rows), 2) for k in keys}
+def _sum(rows, *keys, digits: int = 2) -> dict:
+	return {k: round(sum(flt(r.get(k)) for r in rows), digits) for k in keys}
 
 
 def _revenue(ctx, key: str, blank: str, treatments_only: bool = False) -> dict:
 	lines = _lines(ctx)
 	if treatments_only:  # a treatment or a therapist is only on a booked visit
 		lines = [line for line in lines if line["kind"] == "Visit" and line[key]]
-	rows = _group(lines, key, blank)
+	from kamra.ledger import calc_digits
+	digits = calc_digits(ctx.property)
+	rows = _group(lines, key, blank, digits)
 	return {"rows": rows, "lines": lines,
-	        "totals": {"count": len(lines), **_sum(rows, "folio", "cash", "membership", "amount")}}
+	        "totals": {"count": len(lines), **_sum(rows, "folio", "cash", "membership", "amount",
+	                                                    digits=digits)}}
 
 
 def _revenue_facility(ctx) -> dict:
@@ -231,11 +234,13 @@ def _revenue_therapist(ctx) -> dict:
 def _walk_in(ctx) -> dict:
 	"""What outside customers (not hotel guests) paid: cash at the desk
 	and membership fees."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(ctx.property)
 	lines = _lines(ctx, guests=False)
-	cash = round(sum(line["amount"] for line in lines if line["kind"] == "Visit"), 2)
-	total = round(sum(line["amount"] for line in lines), 2)
+	cash = round(sum(line["amount"] for line in lines if line["kind"] == "Visit"), digits)
+	total = round(sum(line["amount"] for line in lines), digits)
 	return {"rows": lines, "totals": {"count": len(lines), "cash": cash,
-	                                  "membership": round(total - cash, 2), "amount": total}}
+	                                  "membership": round(total - cash, digits), "amount": total}}
 
 
 # ── attendance and use ───────────────────────────────────────────────────────
@@ -320,6 +325,7 @@ def _utilisation(ctx) -> dict:
 def _complimentary(ctx) -> dict:
 	"""Hotel guests let in free, with the facility's price they did not
 	pay and the stay's folio."""
+	from kamra.ledger import calc_digits
 	visits = _visits(ctx, payment_mode="Complimentary", reservation=["is", "set"])
 	prices = dict(frappe.get_all("Recreation Facility", filters={"property": ctx.property},
 	                             fields=["name", "price"], as_list=True))
@@ -331,7 +337,7 @@ def _complimentary(ctx) -> dict:
 	         "room": rooms.get(v.reservation), "reservation": v.reservation,
 	         "folio": folios.get(v.reservation), "minutes": v.minutes,
 	         "list_price": flt(prices.get(v.facility)), "ref": v.name} for v in visits]
-	return {"rows": rows, "totals": {"count": len(rows), **_sum(rows, "list_price")}}
+	return {"rows": rows, "totals": {"count": len(rows), **_sum(rows, "list_price", digits=calc_digits(ctx.property))}}
 
 
 # ── memberships ──────────────────────────────────────────────────────────────
@@ -339,6 +345,8 @@ def _complimentary(ctx) -> dict:
 def _memberships_sold(ctx) -> dict:
 	"""New memberships and renewals starting in the range. A paid one
 	links its receipt."""
+	from kamra.ledger import calc_digits
+	digits = calc_digits(ctx.property)
 	rows = []
 	for m in _memberships(ctx, paid_only=False, facility_rule="opens"):
 		rows.append({
@@ -354,10 +362,10 @@ def _memberships_sold(ctx) -> dict:
 	return {"rows": rows, "totals": {
 		"new": sum(1 for r in rows if r["kind"] == "New"),
 		"renewals": sum(1 for r in rows if r["kind"] == "Renewal"),
-		"new_amount": round(sum(r["amount"] for r in paid if r["kind"] == "New"), 2),
-		"renewal_amount": round(sum(r["amount"] for r in paid if r["kind"] == "Renewal"), 2),
+		"new_amount": round(sum(r["amount"] for r in paid if r["kind"] == "New"), digits),
+		"renewal_amount": round(sum(r["amount"] for r in paid if r["kind"] == "Renewal"), digits),
 		"unpaid": len(rows) - len(paid),
-		"amount": round(sum(r["amount"] for r in paid), 2)}}
+		"amount": round(sum(r["amount"] for r in paid), digits)}}
 
 
 def _expiring(ctx) -> dict:
@@ -376,7 +384,7 @@ def _expiring(ctx) -> dict:
 	plans = plans_info(m.plan for m in rows)
 	out = []
 	for m in rows:
-		limit, opens = plans.get(m.plan, (0, []))
+		limit, opens, _each = plans.get(m.plan, (0, [], False))
 		if ctx.facility and opens and ctx.facility not in opens:
 			continue
 		out.append({"ends_on": str(m.ends_on), "customer": m.customer, "who": m.customer_name,
@@ -390,6 +398,7 @@ def _expiring(ctx) -> dict:
 def _history(ctx) -> dict:
 	"""Every visit of one customer: when, how long, which facility or
 	treatment, how it was paid, and its receipt."""
+	from kamra.ledger import calc_digits
 	visits = _visits(ctx)
 	booked = _bookings(visits)
 	rows = [{"date": str(v.started_at)[:16],
@@ -401,7 +410,7 @@ def _history(ctx) -> dict:
 	         "ref": v.name, "receipt": v.name if v.payment_mode == "Cash" and flt(v.amount) else None}
 	        for v in visits]
 	timed = [r["minutes"] for r in rows if r["minutes"] is not None]
-	return {"rows": rows, "totals": {"visits": len(rows), **_sum(rows, "amount"),
+	return {"rows": rows, "totals": {"visits": len(rows), **_sum(rows, "amount", digits=calc_digits(ctx.property)),
 	                                 "avg_minutes": round(sum(timed) / len(timed)) if timed else None}}
 
 

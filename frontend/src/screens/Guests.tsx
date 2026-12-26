@@ -157,7 +157,7 @@ export default function Guests() {
             aria-hidden
           />
           <input
-            className="rounded-lg border border-zinc-300 py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-brand-600"
+            className="w-full min-w-0 rounded-lg border border-zinc-300 py-1.5 pl-8 pr-3 text-sm focus:outline-2 focus:outline-brand-600 sm:w-auto"
             placeholder={t("Name or phone…")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}

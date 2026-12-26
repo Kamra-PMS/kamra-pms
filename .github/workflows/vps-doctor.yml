@@ -22,6 +22,7 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
           DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           if [ -z "$DEPLOY_HOST" ] || [ -z "$DEPLOY_SSH_KEY" ]; then
             echo "Deploy secrets not configured."
@@ -30,11 +31,18 @@ jobs:
           mkdir -p ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
+          # the host key is pinned (secret DEPLOY_KNOWN_HOSTS, `ssh-keyscan -H
+          # host` checked by hand once): a spoofed host gets nothing
+          if [ -z "$DEPLOY_KNOWN_HOSTS" ]; then
+            echo "::error::Add the DEPLOY_KNOWN_HOSTS secret (the deploy host's known_hosts lines)."
+            exit 1
+          fi
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" >> ~/.ssh/known_hosts
           # the deploy's docker build is silent for minutes (output goes to a
           # log file on the host) - without keep-alives the idle SSH session
           # gets dropped by the network path ("broken pipe" mid-build)
           printf 'Host *\n  ServerAliveInterval 30\n  ServerAliveCountMax 40\n  ConnectTimeout 30\n  ConnectionAttempts 6\n' >> ~/.ssh/config
-          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=accept-new \
+          ssh -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes \
             "${DEPLOY_USER:-root}@${DEPLOY_HOST}" bash -s <<'DOC'
           echo "===== df ====="
           df -h /

@@ -143,6 +143,14 @@ class TestMCPFrameworkAuth(unittest.TestCase):
 			mcp_http.after_request(self.context.request, response)
 			self.assertEqual(response.get_json(), {"issuer": "https://hotel.example"})
 
+	def test_connector_key_expires_after_its_last_day(self):
+		from datetime import date
+		key = "mcp-20270101-abc123"
+		self.assertFalse(mcp_http.connector_key_expired(key, today=date(2027, 1, 1)))
+		self.assertTrue(mcp_http.connector_key_expired(key, today=date(2027, 1, 2)))
+		# an mcp- key with no date in it is never good
+		self.assertTrue(mcp_http.connector_key_expired("mcp-abc123", today=date(2020, 1, 1)))
+
 
 class FakeRequest:
 	def __init__(self, method="GET", data=b"", headers=None, args=None, form=None):
@@ -489,6 +497,112 @@ class TestRemoteMCP(IntegrationTestCase):
 		grant, refused = mcp_http._identity(FakeRequest(headers={"Authorization": auth}))
 		self.assertIsNone(refused)
 		self.assertEqual((grant.user, grant.property), ("mcp.agent@test.local", self.property))
+
+	def test_password_change_ends_the_api_secret_and_mcp_sign_ins(self):
+		email = "mcp.pwd@test.local"
+		auth = self._key_user(email)
+		bearer = "Bearer " + self._grant_tokens(email)["access_token"]
+		self.assertEqual(self._call(auth).status_code, 200)
+		self.assertEqual(self._call(bearer).status_code, 200)
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- the desk changes the password
+		app_token = frappe.get_doc({"doctype": "OAuth Bearer Token", "user": email, "status": "Active",
+		                            "access_token": frappe.generate_hash(length=30)})
+		app_token.db_insert()     # a token from one of Frappe's own OAuth apps
+		user = frappe.get_doc("User", email)
+		user.new_password = "Changed-pass-" + frappe.generate_hash(length=8)
+		user.save(ignore_permissions=True)
+		self.assertEqual(self._call(auth).status_code, 401)
+		self.assertEqual(self._call(bearer).status_code, 401)
+		self.assertEqual(frappe.db.get_value("OAuth Bearer Token", app_token.name, "status"), "Revoked")
+
+	def test_reset_link_ends_the_key_but_asking_for_a_reset_does_not(self):
+		from frappe.core.doctype.user.user import reset_user_data
+		email = "mcp.reset@test.local"
+		auth = self._key_user(email)
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- reset_password runs as anyone
+		# what reset_password runs before mailing the link: anyone may ask
+		frappe.get_doc("User", email).validate_reset_password()
+		self.assertEqual(self._call(auth).status_code, 200)
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- update_password, after the new password is stored
+		doc, _url = reset_user_data(email)
+		doc.validate_reset_password()
+		self.assertEqual(self._call(auth).status_code, 401)
+
+	def test_personal_connector_key_works_on_mcp_only(self):
+		import base64
+
+		from kamra import api
+		email = "mcp.connector@test.local"
+		self._key_user(email)
+		frappe.set_user(email)  # nosemgrep: frappe-setuser -- the staff member makes their own key
+		with patch.object(frappe.db, "commit"):
+			creds = api.my_connector_credentials.__wrapped__(self.property)
+		self.assertTrue(creds["api_key"].startswith(mcp_http.CONNECTOR_KEY_PREFIX))
+		auth = f"token {creds['api_key']}:{creds['api_secret']}"
+		self.assertEqual(self._call(auth).status_code, 200)
+		basic = "Basic " + base64.b64encode(
+			f"{creds['api_key']}:{creds['api_secret']}".encode()).decode()
+		try:
+			frappe.local.request = SimpleNamespace(path="/mcp", headers={"Authorization": auth})
+			mcp_http.connector_key_only_on_mcp()
+			for path, header in (("/api/method/kamra.api.get_folio", auth),
+			                     ("/api/resource/Guest", basic)):
+				frappe.local.request = SimpleNamespace(path=path, headers={"Authorization": header})
+				with self.assertRaises(frappe.PermissionError):
+					mcp_http.connector_key_only_on_mcp()
+			# Frappe would run `cmd` in place of /mcp
+			frappe.local.request = SimpleNamespace(path="/mcp", headers={"Authorization": auth})
+			frappe.form_dict["cmd"] = "frappe.client.get_list"
+			with self.assertRaises(frappe.PermissionError):
+				mcp_http.connector_key_only_on_mcp()
+			frappe.form_dict.pop("cmd")
+			# a key from the Developers page is not limited
+			frappe.local.request = SimpleNamespace(path="/api/resource/Guest", headers={
+				"Authorization": self._key_user("mcp.dev@test.local")})
+			mcp_http.connector_key_only_on_mcp()
+		finally:
+			frappe.local.request = None
+			frappe.form_dict.pop("cmd", None)
+
+	def test_expired_connector_key_is_refused_everywhere(self):
+		email = "mcp.expired@test.local"
+		self._key_user(email)
+		key, secret = "mcp-20200101-" + frappe.generate_hash(length=15), frappe.generate_hash(length=15)
+		user = frappe.get_doc("User", email)
+		user.api_key, user.api_secret = key, secret
+		user.save(ignore_permissions=True)
+		auth = f"token {key}:{secret}"
+		resp = self._call(auth)
+		self.assertEqual(resp.status_code, 401)
+		self.assertIn("Make a new one in Settings", resp.get_data(as_text=True))
+		try:
+			frappe.local.request = SimpleNamespace(path="/mcp", headers={"Authorization": auth})
+			with self.assertRaises(frappe.AuthenticationError):
+				mcp_http.connector_key_only_on_mcp()
+		finally:
+			frappe.local.request = None
+
+	def test_patch_ends_connector_keys_issued_before_the_mcp_prefix(self):
+		from frappe.utils.password import get_decrypted_password
+
+		from kamra.patches.v49 import end_old_connector_keys
+		from kamra.savings import log_action
+		old, new, admin = "mcp.oldkey@test.local", "mcp.newkey@test.local", "mcp.itadmin@test.local"
+		self._key_user(old)  # an unprefixed key, as my_connector_credentials made them
+		self._key_user(new)
+		self._key_user(admin)  # may be an integration's Developers-page key
+		frappe.get_doc("User", admin).add_roles("System Manager")
+		frappe.db.set_value("User", new, "api_key", mcp_http.new_connector_key())
+		for email in (old, new, admin):
+			log_action("connector_key_issued", "User", email, rationale="ut")
+		end_old_connector_keys.execute()
+		self.assertIsNone(get_decrypted_password("User", old, "api_secret", raise_exception=False))
+		self.assertTrue(get_decrypted_password("User", new, "api_secret", raise_exception=False))
+		self.assertTrue(get_decrypted_password("User", admin, "api_secret", raise_exception=False))
+		self.assertTrue(frappe.db.exists("Agent Action Log", {
+			"action_type": "connector_key_ended", "reference_name": old}))
+		self.assertFalse(frappe.db.exists("Agent Action Log", {
+			"action_type": "connector_key_ended", "reference_name": new}))
 
 	def test_api_key_wrong_secret_or_disabled_user_is_401(self):
 		auth = self._key_user("mcp.agent2@test.local")

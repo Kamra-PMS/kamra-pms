@@ -6,13 +6,14 @@ For teams who prefer a classic Frappe bench over Docker.
 
 - Python **3.14** (Frappe v16 requirement) · Node **≥ 20** + yarn
 - MariaDB **10.6+ / 11.x** (utf8mb4) · Redis or Valkey (RESP-compatible)
+- On MariaDB 11.6.2 or later, set `innodb_snapshot_isolation = OFF` under `[mysqld]`: it is on by default there, and two bookings at the same moment then fail with error 1020
 - wkhtmltopdf (invoice PDFs) · nginx + supervisor for production
 
 ## Install
 
 ```bash
 pip install frappe-bench
-bench init --frappe-branch v16.50.0 frappe-bench && cd frappe-bench
+bench init --frappe-branch v16.55.0 frappe-bench && cd frappe-bench
 bench get-app payments --branch version-16
 bench get-app kamra https://github.com/Kamra-PMS/kamra-pms --branch main
 bench new-site pms.yourhotel.com --admin-password <strong-password>
@@ -29,8 +30,8 @@ Continue with the
 
 ## Updating an existing bench
 
-Kamra needs **Frappe v16.50.0 or later** (security fix for
-CVE-2026-137550). Check `bench version` and move Frappe to v16.50.0 or
+Kamra needs **Frappe v16.55.0 or later** (the CVE-2026-137550 security fix
+and the sign-in hook single sign-on uses). Check `bench version` and move Frappe to v16.55.0 or
 later **before** you update Kamra. `deploy/update-bench.sh` stops with a
 clear message if Frappe is older. Always take a backup first:
 `bench --site <site> backup --with-files`.
