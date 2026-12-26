@@ -1,0 +1,1 @@
+const s="/docs/v2.8.14/img/operations/new-ticket.png",o="/docs/v2.8.14/img/operations/new-ticket.gif",t="/docs/v2.8.14/img/operations/show-closed.png",i="/docs/v2.8.14/img/operations/sla-report.png",n="/docs/v2.8.14/img/operations/stay-instructions.png",p="/docs/v2.8.14/img/operations/settings.png";export{s as _,o as a,t as b,i as c,n as d,p as e};

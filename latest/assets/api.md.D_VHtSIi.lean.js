@@ -1,0 +1,1 @@
+import{_ as o,o as t,c as a,a3 as d}from"./chunks/framework.BqbTQjAR.js";const _=JSON.parse('{"title":"REST API basics","description":"","frontmatter":{},"headers":[],"relativePath":"api.md","filePath":"api.md"}'),s={name:"api.md"};function c(r,e,n,i,l,p){return t(),a("div",null,[...e[0]||(e[0]=[d("",9)])])}const u=o(s,[["render",c]]);export{_ as __pageData,u as default};

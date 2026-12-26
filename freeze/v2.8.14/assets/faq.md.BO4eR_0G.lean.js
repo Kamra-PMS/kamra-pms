@@ -1,0 +1,1 @@
+import{_ as a,o,c as t,a3 as r}from"./chunks/framework.DwzoxPHM.js";const u=JSON.parse('{"title":"FAQ","description":"","frontmatter":{},"headers":[],"relativePath":"faq.md","filePath":"faq.md"}'),n={name:"faq.md"};function s(i,e,d,h,l,c){return o(),t("div",null,[...e[0]||(e[0]=[r("",45)])])}const g=a(n,[["render",s]]);export{u as __pageData,g as default};

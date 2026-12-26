@@ -1,0 +1,1 @@
+import{_ as a,o,c as t,a3 as r}from"./chunks/framework.BqbTQjAR.js";const u=JSON.parse('{"title":"FAQ","description":"","frontmatter":{},"headers":[],"relativePath":"faq.md","filePath":"faq.md"}'),n={name:"faq.md"};function s(i,e,h,d,l,c){return o(),t("div",null,[...e[0]||(e[0]=[r("",64)])])}const m=a(n,[["render",s]]);export{u as __pageData,m as default};

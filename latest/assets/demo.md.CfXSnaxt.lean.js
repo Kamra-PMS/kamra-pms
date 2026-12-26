@@ -1,0 +1,1 @@
+import{_ as t,o as a,c as s,a3 as o}from"./chunks/framework.BqbTQjAR.js";const g=JSON.parse('{"title":"Try the live demo","description":"","frontmatter":{},"headers":[],"relativePath":"demo.md","filePath":"demo.md"}'),r={name:"demo.md"};function n(i,e,d,h,l,p){return a(),s("div",null,[...e[0]||(e[0]=[o("",13)])])}const u=t(r,[["render",n]]);export{g as __pageData,u as default};
