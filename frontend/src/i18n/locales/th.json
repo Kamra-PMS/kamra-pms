@@ -8129,5 +8129,10 @@
   "You asked for this.": "คุณขอรายการนี้แล้ว",
   "Me too": "ฉันด้วย",
   "Not in your plan": "ไม่อยู่ในแพ็กเกจของคุณ",
-  "This module is not in your Kamra Cloud plan. Unlock it from your Kamra Cloud account: it switches on by itself a few minutes after.": "โมดูลนี้ไม่อยู่ในแพ็กเกจ Kamra Cloud ของคุณ ปลดล็อกได้จากบัญชี Kamra Cloud ของคุณ แล้วโมดูลจะเปิดใช้งานเองภายในไม่กี่นาที"
+  "This module is not in your Kamra Cloud plan. Unlock it from your Kamra Cloud account: it switches on by itself a few minutes after.": "โมดูลนี้ไม่อยู่ในแพ็กเกจ Kamra Cloud ของคุณ ปลดล็อกได้จากบัญชี Kamra Cloud ของคุณ แล้วโมดูลจะเปิดใช้งานเองภายในไม่กี่นาที",
+  "Your Kamra apps, plus the AI, channels, payments, accounting and country packs you can plug in.": "แอป Kamra ของคุณ พร้อม AI ช่องทางขาย การชำระเงิน บัญชี และแพ็กประเทศที่เชื่อมต่อเพิ่มได้",
+  "The parts of your PMS. Self-hosted, every one is included; on Kamra Cloud, your plan decides which run.": "ส่วนต่าง ๆ ของ PMS ของคุณ หากติดตั้งเอง ทุกแอปรวมอยู่แล้ว บน Kamra Cloud แพ็กเกจของคุณเป็นตัวกำหนดว่าแอปใดใช้งานได้",
+  "Outlets, table map, running bills, thermal KOT, kitchen display.": "จุดขาย ผังโต๊ะ บิลที่เปิดอยู่ ใบสั่งครัวแบบเทอร์มอล และจอครัว",
+  "Your public booking page, with online payment.": "หน้าจองสาธารณะของคุณ พร้อมชำระเงินออนไลน์",
+  "Calls from rooms, wake-up calls and call charges. Needs a phone system.": "การโทรจากห้องพัก โทรปลุก และค่าโทร ต้องมีระบบโทรศัพท์"
 }

@@ -9,6 +9,7 @@ import { Sheet } from "../components/ui/sheet"
 import { Switch } from "../components/ui/switch"
 import ConnectApp from "../components/ConnectApp"
 import ConnectedAppIcon from "../components/ConnectedAppIcon"
+import UnlockButton from "../components/UnlockButton"
 import { useAuth } from "../lib/auth"
 import { useT, t as translate } from "../lib/i18n"
 
@@ -57,6 +58,7 @@ const STATUS_STYLE: Record<string, string> = {
   planned: "bg-zinc-100 text-zinc-500",
   pending: "bg-amber-50 text-amber-700",
   requested: "bg-violet-50 text-violet-700",
+  locked: "bg-zinc-100 text-zinc-600",
 }
 const STATUS_LABEL: Record<string, string> = {
   included: "Included",
@@ -68,6 +70,7 @@ const STATUS_LABEL: Record<string, string> = {
   planned: "Planned",
   pending: "Waiting to pair",
   requested: "Requested",
+  locked: "Not in your plan",
 }
 // where a request stands, as the Kamra team sets it on the hub
 const REQUEST_LABEL: Record<string, string> = {
@@ -249,7 +252,7 @@ export default function Marketplace() {
         <Store className="size-5 text-brand-600" aria-hidden />
         <h1 className="text-xl font-semibold tracking-tight">{t("Marketplace")}</h1>
         <p className="ml-2 text-sm text-zinc-500">
-          {t("Every app included, plus the AI, channels, payments, accounting and country packs you can plug in.")}
+          {t("Your Kamra apps, plus the AI, channels, payments, accounting and country packs you can plug in.")}
         </p>
       </header>
 
@@ -385,6 +388,9 @@ export default function Marketplace() {
                     >
                       {t("Connect")}
                     </Button>
+                  )}
+                  {c.kind === "module" && c.status === "locked" && c.url && isAdmin && (
+                    <div className="mt-3"><UnlockButton url={c.url} /></div>
                   )}
                   {c.kind === "link" && (
                     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
