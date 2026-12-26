@@ -27,7 +27,7 @@ Revenue dashboard and portfolio views.
 Today's headline numbers, collections, outstanding and month-to-date ADR,
 RevPAR and occupancy are on **Front Desk → Today**; each tile opens the
 list or report behind it. For the department view, open **Revenue →
-Revenue Dashboard** (also under **Reports**). **This property** shows:
+Dashboard** (also under **Reports**). **This property** shows:
 
 - **Occupancy** today, **ADR** and **RevPAR** (month to date),
   **Revenue** and **Collections** today, and **Outstanding** (owed on
@@ -41,7 +41,7 @@ Revenue Dashboard** (also under **Reports**). **This property** shows:
   and overdue tasks;
 - **Finance**: collected today, outstanding and open folios.
 
-![The Revenue Dashboard: headline tiles, month-to-date statistics, and this year against last year](/img/reports/dashboard.png)
+![The dashboard: headline tiles, month-to-date statistics, and this year against last year](/img/reports/dashboard.png)
 
 **All properties** (shown when you have more than one property, for
 Finance, Revenue Manager and Hotel Admin) rolls the same numbers up across
@@ -178,7 +178,7 @@ don't change.
 - **Next 7 days**: occupancy on the books for the coming week.
 
 Press **Print** for a paper copy. **Cashier shift report** and
-**Books check** at the top open the cashier and ledger screens (see
+**Ledgers** at the top open the cashier and ledger screens (see
 [Billing](/billing#count-the-drawer-and-close-the-till)). Finance and Hotel
 Admin users also get **Voids & Allowances**, the list of every void,
 allowance and cancelled invoice (see

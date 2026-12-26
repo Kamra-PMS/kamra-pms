@@ -366,7 +366,7 @@ between **Functions**, **Quotations**, **Enquiries**, **Cash book** and
 
 ## Block rooms for a group
 
-For the guests' rooms, use **Front Desk → Group Booking** (see
+For the guests' rooms, use **Front Desk → Groups & Blocks** (see
 [Hold rooms for a group](/reservations#hold-rooms-for-a-group)):
 
 1. Click **New group booking**, fill in the group, the rooms by room type
