@@ -64,6 +64,13 @@ upgrade-breaking changes (removed doctypes / API contracts).
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
 
+## [2.8.15](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.14...v2.8.15) (2026-12-26)
+
+
+### Bug Fixes
+
+* **quality:** clear the 7 open CodeQL code-quality findings ([#1092](https://github.com/Kamra-PMS/kamra-pms/issues/1092)) ([9ab8021](https://github.com/Kamra-PMS/kamra-pms/commit/9ab8021440e83c7a2a5c01634648d105ab21896f))
+
 ## [2.8.14](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.13...v2.8.14) (2026-12-26)
 
 
