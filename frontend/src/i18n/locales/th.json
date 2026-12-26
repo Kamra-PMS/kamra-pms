@@ -8127,5 +8127,7 @@
   "{n} hotel asked": "{n} โรงแรมขอแล้ว",
   "{n} hotels asked": "{n} โรงแรมขอแล้ว",
   "You asked for this.": "คุณขอรายการนี้แล้ว",
-  "Me too": "ฉันด้วย"
+  "Me too": "ฉันด้วย",
+  "Not in your plan": "ไม่อยู่ในแพ็กเกจของคุณ",
+  "This module is not in your Kamra Cloud plan. Unlock it from your Kamra Cloud account: it switches on by itself a few minutes after.": "โมดูลนี้ไม่อยู่ในแพ็กเกจ Kamra Cloud ของคุณ ปลดล็อกได้จากบัญชี Kamra Cloud ของคุณ แล้วโมดูลจะเปิดใช้งานเองภายในไม่กี่นาที"
 }
