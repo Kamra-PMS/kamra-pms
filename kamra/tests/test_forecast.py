@@ -2,6 +2,7 @@
 
 import frappe
 from frappe.tests.utils import FrappeTestCase
+from frappe.utils import add_days
 
 from kamra.forecast import baseline, check
 
@@ -55,3 +56,73 @@ class TestForecastCheck(FrappeTestCase):
 			self.assertGreaterEqual(n["occupancy_low"], 0)
 			self.assertLessEqual(n["occupancy_high"], 100)
 			self.assertGreaterEqual(n["room_revenue"], 0)
+
+
+TODAY = "2027-01-01"  # a Friday
+ROOMS = 20
+
+
+def nights(first, last, sold=16):
+	"""`sold` of the 20 rooms, at 1,000 each, every night from `first` to `last` days ago."""
+	return {str(add_days(TODAY, -n)): {"sold": sold, "rev": sold * 1000} for n in range(last, first + 1)}
+
+
+def forecast(history, booked=0, ahead=0):
+	"""(low, mid, high, room revenue) for the night `ahead` days from today."""
+	d = str(add_days(TODAY, ahead))
+	[n] = baseline(history, [d], {d: booked}, ROOMS, TODAY)["days"]
+	return n["occupancy_low"], n["occupancy_pct"], n["occupancy_high"], n["room_revenue"]
+
+
+class TestBaselineHistory(FrappeTestCase):
+	"""Nights from before the first recorded sale are unknown, not empty."""
+
+	def test_three_weeks_at_80_percent_forecast_80(self):
+		# not (80 + 80 + 80 + 6 x 0) / 9 = 26.7
+		for ahead in (0, 6, 7, 29, 89):
+			with self.subTest(ahead=ahead):
+				self.assertEqual(forecast(nights(21, 1), ahead=ahead), (80, 80, 80, 16000))
+
+	def test_ten_weeks_at_80_percent_forecast_80(self):
+		# not (8 x 80 + 0) / 9 = 71.1: only the night a year back is missing
+		self.assertEqual(forecast(nights(70, 1)), (80, 80, 80, 16000))
+
+	def test_the_range_comes_from_the_nights_there_are(self):
+		history = nights(21, 1)
+		history["2026-12-11"] = {"sold": 12, "rev": 12000}
+		history["2026-12-25"] = {"sold": 20, "rev": 20000}
+		# Fridays at 60, 80 and 100
+		self.assertEqual(forecast(history)[:3], (60, 80, 100))
+
+	def test_an_empty_night_inside_the_history_still_counts(self):
+		history = nights(70, 1)
+		del history["2026-12-18"]
+		# (7 x 80 + 0) / 8
+		self.assertEqual(forecast(history), (0, 70, 80, 14000))
+
+	def test_the_first_night_itself_counts(self):
+		# Fridays: 40 on the first night, then 80 and 80
+		history = {**nights(20, 1), **nights(21, 21, sold=8)}
+		self.assertEqual(forecast(history)[:3], (40, 66.7, 80))
+
+	def test_a_row_without_a_room_sold_does_not_start_the_history(self):
+		history = {**nights(21, 1), **nights(60, 60, sold=0)}
+		self.assertEqual(forecast(history), (80, 80, 80, 16000))
+
+	def test_a_full_year_is_forecast_as_before(self):
+		history = nights(400, 1)
+		history["2026-01-02"] = {"sold": 8, "rev": 8000}  # the same Friday last year
+		# (8 x 80 + 40) / 9
+		self.assertEqual(forecast(history)[:3], (40, 75.6, 80))
+		del history["2026-01-02"]  # empty that night: (8 x 80 + 0) / 9
+		self.assertEqual(forecast(history)[:3], (0, 71.1, 80))
+
+	def test_booked_rooms_stay_the_floor(self):
+		self.assertEqual(forecast(nights(21, 1), booked=18), (90, 90, 90, 18000))
+		self.assertEqual(forecast(nights(21, 1), booked=5), (80, 80, 80, 16000))
+
+	def test_nothing_to_compare_forecasts_what_is_booked(self):
+		self.assertEqual(forecast({}), (0, 0, 0, 0))
+		self.assertEqual(forecast({}, booked=5), (25, 25, 25, 0))
+		# open for two nights, a Wednesday and a Thursday: no Friday yet
+		self.assertEqual(forecast(nights(2, 1), booked=5), (25, 25, 25, 5000))

@@ -12975,6 +12975,49 @@ def t_mcp_occupancy_on_books():
 		_refused(call_tool, spec, {"start_date": "2036-08-01"}, P, exc=frappe.PermissionError)
 
 
+@check("occupancy forecast: nights from before the hotel's first sale are left out, an empty night after it counts")
+def t_forecast_short_history():
+	from unittest.mock import patch
+
+	from kamra.forecast import occupancy_forecast
+	today = nowdate()
+	hotel = frappe.get_doc({
+		"doctype": "Property", "property_name": "EVAL Young Hotel", "city": "Testville",
+		"gst_mode": "Fixed", "gst_rate_low": 5, "gst_rate_high": 5,
+	}).insert(ignore_permissions=True).name
+	rt = frappe.get_doc({
+		"doctype": "Room Type", "property": hotel, "room_type_code": "YNG",
+		"room_type_name": "Young Room", "base_price": 1000, "base_occupancy": 2,
+		"adults_capacity": 2, "tax_percent": 5,
+	}).insert(ignore_permissions=True).name
+	rooms = [frappe.get_doc({
+		"doctype": "Room", "property": hotel, "room_number": f"YNG{n}", "room_type": rt,
+	}).insert(ignore_permissions=True).name for n in range(5)]
+	# three weeks in Kamra: 4 of 5 rooms every night, none two weeks ago today
+	for n, room in enumerate(rooms[:4]):
+		stay = frappe.get_doc({
+			"doctype": "Reservation", "property": hotel, "room_type": rt, "room": room,
+			"guest": _guest(f"Eval Young {n}", f"+91 70000 5910{n}"), "adults": 2, "auto_price": 1,
+			"check_in_date": add_days(today, -21), "check_out_date": today,
+		})
+		stay.flags.allow_past_check_in = True
+		stay.insert(ignore_permissions=True)
+		frappe.db.set_value("Reservation", stay.name, "status", "Checked Out")
+		frappe.get_doc({
+			"doctype": "Folio", "property": hotel, "reservation": stay.name, "guest": stay.guest,
+			"charges": [{"posting_date": add_days(today, -k), "charge_type": "Room",
+			             "description": "Room night", "qty": 1, "rate": 1000, "amount": 1000}
+			            for k in range(1, 22) if k != 14],
+		}).insert(ignore_permissions=True)
+	with patch("kamra.forecast._credentials", return_value=(None, "")):  # never the paid model
+		out = occupancy_forecast(hotel, days=7, refresh=1)
+	assert (out["source"], out["history_nights"]) == ("baseline", 20), out
+	got = [(n["occupancy_low"], n["occupancy_pct"], n["occupancy_high"], n["room_revenue"])
+	       for n in out["days"]]
+	# today's weekday sold 80, 0 and 80; the other six 80 three times
+	assert got == [(0, 53.3, 80, 2667)] + [(80, 80, 80, 4000)] * 6, got
+
+
 @check("MCP correct_folio_charge: reverses and reposts linked to the original, keeps posted GL codes, replays, refuses roles and room nights")
 def t_mcp_correct():
 	from kamra import api
@@ -15317,6 +15360,7 @@ def execute():
 		           t_ar_reverse_payment, t_ar_agent_payment_confirm, t_ar_received_dispute_aging,
 		           t_ar_chase_disputed_and_bounced,
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
+		           t_forecast_short_history,
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld, t_money_calculations_keep_the_decimals,
 		           t_capacity_roomless_stays, t_room_check_before_checkout, t_room_check_alerts, t_kitchen_order_alerts, t_push_subscription_limits,

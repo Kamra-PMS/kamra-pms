@@ -193,7 +193,7 @@ The same flash is the first report in each night's
 
 For the AI forecast, only daily totals leave Kamra: dates, rooms sold, room revenue and rooms booked. No guest names, contact details or reservation numbers are sent.
 
-**Without a key** the forecast still works. Kamra shows a baseline from your own history: rooms already booked are the floor, and the range comes from what the same weekday sold over the last eight weeks and the same night last year. Nothing leaves Kamra. A note above the table says the AI forecast is available and how to turn it on. If the AI forecast cannot be reached, Kamra shows the baseline instead.
+**Without a key** the forecast still works. Kamra shows a baseline from your own history: rooms already booked are the floor, and the range comes from what the same weekday sold over the last eight weeks and the same night last year. Nights before your first recorded sale are left out, so a hotel new to Kamra is not marked down for them. Nothing leaves Kamra. A note above the table says the AI forecast is available and how to turn it on. If the AI forecast cannot be reached, Kamra shows the baseline instead.
 
 **On Kamra Cloud** the AI forecast works without any set-up, on every plan.
 
