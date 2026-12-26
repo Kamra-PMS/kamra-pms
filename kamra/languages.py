@@ -107,14 +107,24 @@ def _as_requested(disabled):
 		raise
 
 
+def default_language() -> str:
+	"""What the staff app opens in until someone picks a language on that
+	device: the site's own language (System Settings, set at sign-up)."""
+	code = str(frappe.db.get_single_value("System Settings", "language") or "")
+	base = code.split("-")[0].lower()
+	# Frappe calls Simplified Chinese "zh"; the Kamra catalogue says zh-CN
+	return resolve_saved(code, "zh-CN" if code.lower() == "zh" else base)
+
+
 @frappe.whitelist(allow_guest=True)
 def enabled_ui_languages() -> dict:
-	"""Language codes sign-in, the staff app and guest pages may offer.
+	"""Language codes sign-in, the staff app and guest pages may offer, and
+	the one the staff app starts in.
 
 	English is always included. With nothing saved, every shipped language
 	is included.
 	"""
-	return {"enabled": enabled_codes()}
+	return {"enabled": enabled_codes(), "default": default_language()}
 
 
 @frappe.whitelist(methods=["POST"])

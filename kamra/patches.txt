@@ -50,3 +50,4 @@ kamra.patches.v48.encrypt_push_auth_secrets
 kamra.patches.v48.expand_saved_day_ranges
 kamra.patches.v49.end_old_connector_keys
 kamra.patches.v49.experience_sessions_access
+kamra.patches.v49.family_plans_keep_shared_visits

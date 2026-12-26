@@ -13967,7 +13967,7 @@
       "description": "`facilities` (a list) is the access the plan gives: those facilities\nonly. Leave it and `facility` blank for every facility.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"plan_name\": \"<plan_name>\",\n  \"period\": \"Month\",\n  \"price\": 0,\n  \"visit_limit\": 0,\n  \"members_allowed\": 0\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"plan_name\": \"<plan_name>\",\n  \"period\": \"Month\",\n  \"price\": 0,\n  \"visit_limit\": 0,\n  \"members_allowed\": 0,\n  \"visit_limit_per\": \"Each person\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -14038,10 +14038,10 @@
         "kamra.recreation.sell_membership"
        ]
       },
-      "description": "`voucher_code` takes a Discount Voucher off the plan's price.\n`company` (a Corporate Account, Hotel Admin only) bills the membership\nto the company's account instead of the desk taking money. `members`\n(customers) share a family plan's visits with the holder.",
+      "description": "`voucher_code` takes a Discount Voucher off the plan's price. Or\n`discount` (an amount, or a percent with `discount_type` Percent) is\ntyped in at the desk, with a `discount_reason`, by staff allowed to\ngive one (Recreation Membership: Give discount).\n`company` (a Corporate Account, Hotel Admin only) bills the membership\nto the company's account instead of the desk taking money. `members`\n(customers) share a family plan's visits with the holder.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"customer\": \"<customer>\",\n  \"plan\": \"<plan>\",\n  \"paid\": 1,\n  \"mode\": \"Cash\"\n}",
+       "raw": "{\n  \"customer\": \"<customer>\",\n  \"plan\": \"<plan>\",\n  \"paid\": 1,\n  \"mode\": \"Cash\",\n  \"discount\": 0,\n  \"discount_type\": \"Amount\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -27513,6 +27513,72 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"full_name\": \"A. Guest\",\n  \"email\": \"guest@example.com\",\n  \"phone\": \"+91 90000 00000\",\n  \"property_name\": \"\",\n  \"rooms\": 0,\n  \"city\": \"\",\n  \"message\": \"\",\n  \"country\": \"\",\n  \"interest\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "integration_request",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.integration_request",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.integration_request"
+       ]
+      },
+      "description": "The hub side of Marketplace requests (kamra.marketplace): a hotel asks\nfor an integration, votes \"me too\", or asks for Enterprise or a custom\nbuild. One Hosting Enquiry per install and integration, tagged\nintegration-request; a second hotel asking for the same one is a vote.\n\nOpen only where site config ``kamra_hosting_enquiry`` is set, like\nhosting_enquiry.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"integration\": \"<integration>\",\n  \"install_id\": \"<install_id>\",\n  \"full_name\": \"A. Guest\",\n  \"email\": \"guest@example.com\",\n  \"title\": \"\",\n  \"kind\": \"Request\",\n  \"vendor\": \"\",\n  \"why\": \"\",\n  \"urgency\": \"\",\n  \"would_pay\": \"\",\n  \"property_name\": \"\",\n  \"country\": \"\",\n  \"plan\": \"\",\n  \"version\": \"\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "integration_status",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.public_api.integration_status",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.public_api.integration_status"
+       ]
+      },
+      "description": "Votes and status for up to 100 integration keys, for the cards.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"integrations\": \"<integrations>\"\n}",
        "options": {
         "raw": {
          "language": "json"

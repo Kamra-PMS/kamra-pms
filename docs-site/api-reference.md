@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **744 endpoints**, generated from the source
+the UI and the AI use. **746 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -5957,6 +5957,7 @@ only. Leave it and `facility` blank for every facility.
 | `name` | no | `None` |
 | `facilities` | no | `None` |
 | `members_allowed` | no | `0` |
+| `visit_limit_per` | no | `'Each person'` |
 
 ### `kamra.recreation.register_customer`
 
@@ -5975,7 +5976,10 @@ An external customer. This is not a hotel guest and not a stay.
 
 **POST**
 
-`voucher_code` takes a Discount Voucher off the plan's price.
+`voucher_code` takes a Discount Voucher off the plan's price. Or
+`discount` (an amount, or a percent with `discount_type` Percent) is
+typed in at the desk, with a `discount_reason`, by staff allowed to
+give one (Recreation Membership: Give discount).
 `company` (a Corporate Account, Hotel Admin only) bills the membership
 to the company's account instead of the desk taking money. `members`
 (customers) share a family plan's visits with the holder.
@@ -5990,6 +5994,9 @@ to the company's account instead of the desk taking money. `members`
 | `voucher_code` | no | `None` |
 | `company` | no | `None` |
 | `members` | no | `None` |
+| `discount` | no | `0` |
+| `discount_type` | no | `'Amount'` |
+| `discount_reason` | no | `None` |
 
 ### `kamra.recreation.renew_membership`
 
@@ -11205,3 +11212,42 @@ a hotel's own site takes no leads for Kamra.
 | `message` | no | `''` |
 | `country` | no | `''` |
 | `interest` | no | `''` |
+
+### `kamra.public_api.integration_request` <Badge type='tip' text='public' />
+
+**POST**
+
+The hub side of Marketplace requests (kamra.marketplace): a hotel asks
+for an integration, votes "me too", or asks for Enterprise or a custom
+build. One Hosting Enquiry per install and integration, tagged
+integration-request; a second hotel asking for the same one is a vote.
+
+Open only where site config ``kamra_hosting_enquiry`` is set, like
+hosting_enquiry.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `integration` | yes |  |
+| `install_id` | yes |  |
+| `full_name` | yes |  |
+| `email` | yes |  |
+| `title` | no | `''` |
+| `kind` | no | `'Request'` |
+| `vendor` | no | `''` |
+| `why` | no | `''` |
+| `urgency` | no | `''` |
+| `would_pay` | no | `''` |
+| `property_name` | no | `''` |
+| `country` | no | `''` |
+| `plan` | no | `''` |
+| `version` | no | `''` |
+
+### `kamra.public_api.integration_status` <Badge type='tip' text='public' />
+
+**GET/POST**
+
+Votes and status for up to 100 integration keys, for the cards.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `integrations` | yes |  |

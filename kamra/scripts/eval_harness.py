@@ -8734,7 +8734,7 @@ def t316():
 	assert services_tax_rate(pack_for_country("India"), P) == 18.0
 	for country in ("India", "Saudi Arabia", "United Arab Emirates", "Malaysia",
 	                "Thailand", "Indonesia", "Brazil", "Nicaragua", "Germany",
-	                "Philippines", "Laos"):
+	                "Philippines", "Laos", "Samoa"):
 		# no property: the pack's statutory default (P is an Indian hotel
 		# whose 5% room types would otherwise steer the VAT packs)
 		pack = pack_for_country(country)
@@ -9974,6 +9974,29 @@ def t_experience_sessions():
 	posted = frappe.get_all("Folio Charge", filters={"parent": folio, "description": ["like", "Eval Reef Tour%"]},
 	                        pluck="amount")
 	assert [float(x) for x in posted] == [240], posted
+
+
+@check("recreation: each family member has the plan's visits, and a typed discount needs a reason")
+def t_recreation_family_visits_and_typed_discount():
+	from kamra import recreation
+	gym = frappe.get_doc({
+		"doctype": "Recreation Facility", "property": P, "facility_name": "Eval Family Gym",
+		"category": "Gym", "capacity": 10, "access": "Paid", "price": 50, "status": "Open",
+	}).insert(ignore_permissions=True)
+	plan = recreation.save_plan(P, "Eval Family Pair", "Month", 400, visit_limit=1, members_allowed=2)["name"]
+	mum = recreation.register_customer(P, "Eval Family Mum")["name"]
+	kid = recreation.register_customer(P, "Eval Family Kid")["name"]
+	_refused(recreation.sell_membership, mum, plan, paid=0, members=[kid], discount=40, contains="why")
+	sold = recreation.sell_membership(mum, plan, paid=0, members=[kid], discount=10,
+	                                  discount_type="Percent", discount_reason="Eval loyalty")
+	assert sold["amount"] == 360, sold
+	for who in (mum, kid):
+		visit = recreation.check_in(gym.name, customer=who)
+		assert visit["payment_mode"] == "Membership", (who, visit)
+		recreation.check_out(visit["name"])
+	again = recreation.check_in(gym.name, customer=kid)
+	assert again["payment_mode"] == "Cash", again
+	recreation.check_out(again["name"])
 
 
 @check("messages: a three-decimal currency keeps its third decimal in refusals and the log")
@@ -11920,6 +11943,53 @@ def t_laos_pack():
 	finally:
 		frappe.db.rollback(save_point=sp)
 		frappe.clear_document_cache("Property", "EVAL Laos Hotel")
+
+@check("Samoa pack: VAGST 15%, tala, TIN and Region list entry")
+def t_samoa_pack():
+	from kamra.api import _apply_country_defaults
+	from kamra.localization import pack_for, supported_countries
+	from kamra.pricing import quote
+
+	sp = "samoa_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Samoa Hotel", "country": "Samoa",
+		          "city": "Apia", "rates_include_tax": 0, "room_levy_percent": 0}
+		_apply_country_defaults(values)
+		assert values["currency"] == "WST", values
+		assert values["timezone"] == "Pacific/Apia", values
+		assert values["gst_rate_low"] == 15, values
+		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop.name,
+			"room_type_code": "STD", "room_type_name": "Standard",
+			"base_price": 400, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1,
+		}).insert(ignore_permissions=True)
+		pack = pack_for(prop.name)
+		assert pack.__name__ == "kamra.localization.samoa", pack.__name__
+		assert "Samoa" in {row["country"] for row in supported_countries()}
+		q = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == 15, q
+		assert round(q["tax_amount"], 2) == 60, q
+		assert round(q["amount_after_tax"], 2) == 460, q
+		assert q["room_levy"] == 0, q
+		assert pack.fnb_tax_rate(prop.name) == pack.services_tax_rate(prop.name) == 15
+		loc = pack.locale(prop)
+		assert (loc["currency"], loc["currency_symbol"]) == ("WST", "WST "), loc
+		ctx = pack.invoice_context(prop)
+		assert (ctx["tax_label"], ctx["tax_id_label"]) == ("VAGST", "TIN"), ctx
+
+		# tax-inclusive rates: VAGST is 15/115 of the gross
+		frappe.db.set_value("Property", prop.name, "rates_include_tax", 1)
+		frappe.clear_document_cache("Property", prop.name)
+		gross = quote(prop.name, rt.name, "2031-06-01", "2031-06-02", 2, 0)
+		assert round(gross["amount_after_tax"], 2) == 400, gross
+		assert round(gross["tax_amount"], 2) == 52.17, gross
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Samoa Hotel")
+
 
 @check("Singapore pack: 10% service charge then 9% GST on both, Tax Invoice, posted and invoiced")
 def t_singapore_pack():
@@ -15196,7 +15266,7 @@ def execute():
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
-		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_laos_pack,
+		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_laos_pack, t_samoa_pack,
 		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill, t_house_account_535, t_loyalty_redeem_535,
 		           t_singapore_pack, t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
@@ -15228,7 +15298,8 @@ def execute():
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
 		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_sign_in_groups,
-		           t_experience_sessions):
+		           t_experience_sessions,
+		           t_recreation_family_visits_and_typed_discount):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False

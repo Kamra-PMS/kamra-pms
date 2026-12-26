@@ -140,7 +140,8 @@ on. Hotel Admin only.
 
 The choice is for the whole site, not one property. A language you
 switch off is kept: a browser that had it selected comes back to it if
-you switch it on again. Until then the staff app uses English. Guests
+you switch it on again. Until then the staff app uses the site's own
+language, or English. Guests
 fall back to the property's booking language when that one is still on,
 then to English. A language added in a later release is on until you
 switch it off.
@@ -148,7 +149,9 @@ switch it off.
 ## Appearance
 
 **Settings → Appearance** sets the theme (light, dark or follow the
-system) and the language for this browser only. The list is the
+system) and the language for this browser only. Until someone picks one,
+Kamra opens in the language chosen at sign-up (**System Settings →
+Language** in Desk), or English if that language is off. The list is the
 languages switched on under **Settings → Languages**. A right-to-left
 language, such as Arabic, flips the layout.
 
