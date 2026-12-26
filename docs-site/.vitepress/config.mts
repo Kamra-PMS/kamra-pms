@@ -52,6 +52,7 @@ const SIDEBAR: { text: ReturnType<typeof L>; collapsed?: boolean; items: [Return
       [L("What's new", "Novedades", "الجديد"), "releases"],
       [L("Video course", "Curso en video", "دورة الفيديو"), "video-course"],
       [L("Try the live demo", "Pruebe la demo", "جرّب العرض الحي"), "demo"],
+      [L("Kamra Cloud: plans and support", "Kamra Cloud: planes y soporte", "Kamra Cloud: الخطط والدعم"), "kamra-cloud"],
       [L("Quickstart (Docker)", "Inicio rápido (Docker)", "البدء السريع (Docker)"), "quickstart"],
       [L("Go-live checklist", "Lista para la puesta en marcha", "قائمة بدء التشغيل"), "go-live"],
       [L("Go-live runbook (one night)", "Guía de puesta en marcha (una noche)", "دليل بدء التشغيل (ليلة واحدة)"), "go-live-runbook"],
