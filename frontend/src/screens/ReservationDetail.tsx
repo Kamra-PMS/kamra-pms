@@ -157,7 +157,11 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
           <Field label={translate("ID type")} value={d.precheckin_details.id_type} />
           <Field label={translate("ID number")} value={d.precheckin_details.id_number} />
           <Field label={translate("Nationality")} value={d.precheckin_details.nationality} />
+          <Field label={translate("Gender")} value={d.precheckin_details.gender} />
+          <Field label={translate("Date of birth")} value={d.precheckin_details.date_of_birth} />
           <Field label={translate("City")} value={d.precheckin_details.city} />
+          <Field label={translate("Postal code")} value={d.precheckin_details.postcode} />
+          <Field label={translate("Country")} value={d.precheckin_details.country} />
           <Field label={translate("Address")} value={d.precheckin_details.address_line} />
         </dl>
       ) : null}

@@ -1075,6 +1075,36 @@ def _address(src) -> dict:
 	        "country": _text(src.get("country"), 100)}
 
 
+def _occupant_locked(res, row) -> bool:
+	"""A register row the desk has already confirmed."""
+	if not row:
+		return False
+	for o in res.get("occupants") or []:
+		if o.name == row:
+			return bool(o.age or o.id_number or o.get("id_file"))
+	return False
+
+
+def _require_full_companion(person: dict) -> None:
+	"""Full-details mode: each companion needs name, gender, date of birth,
+	nationality and an address (their own, or the main guest's)."""
+	missing = [k for k in ("gender", "date_of_birth", "nationality",
+	                       "address_line", "city", "postcode", "country")
+	           if not person.get(k)]
+	if missing:
+		frappe.throw(_("Please fill in gender, date of birth, nationality and "
+		               "address for each guest."))
+
+
+def _require_full_guest(gender, born, nationality, address_line, city,
+                        postcode, country) -> None:
+	"""Full-details mode: the main guest fills the same fields."""
+	if not (gender and born and nationality and address_line and city
+	        and postcode and country):
+		frappe.throw(_("Please fill in gender, date of birth, nationality and "
+		               "address for each guest."))
+
+
 def _clean_precheckin_occupants(res, rows, full: bool = False,
                                 home: dict | None = None) -> list[dict]:
 	"""Check every person the page sent, before anything is written. With
@@ -1099,7 +1129,11 @@ def _clean_precheckin_occupants(res, rows, full: bool = False,
 			name = f"{_text(o.get('first_name'), 70)} {_text(o.get('last_name'), 70)}".strip()
 		else:
 			name = _text(o.get("full_name"), 140)
-		if not name or name.lower() == guest_name:
+		if not name:
+			continue
+		# the short form still drops a companion listed under the main guest's
+		# name; with full details on, father and son can share a name (#1056)
+		if not full and name.lower() == guest_name:
 			continue
 		if len(out) >= limit:
 			if not full:
@@ -1131,6 +1165,11 @@ def _clean_precheckin_occupants(res, rows, full: bool = False,
 			         **(dict(home or {}) if cint(o.get("same_address")) else _address(o)))
 			if o.get("id_image"):
 				p["id_image"] = _sanitise(_decode(o["id_image"]))
+			# a desk-confirmed row stays as it is; every other named person
+			# needs the same details as the main guest. ID number and photo
+			# stay optional for companions.
+			if not _occupant_locked(res, o.get("row")):
+				_require_full_companion(p)
 		out.append(p)
 	return out
 
@@ -1161,10 +1200,15 @@ def _apply_precheckin_occupants(res, people: list[dict]) -> None:
 	kept, photos = set(), []
 	for p in people:
 		name = p["full_name"]
-		row = by_row.get(p["row"]) or by_name.get(name.lower())
+		row = by_row.get(p["row"])
+		if row is None:
+			cand = by_name.get(name.lower())
+			# two people can share a name: do not reuse a row already taken
+			if cand is not None and id(cand) not in kept:
+				row = cand
 		if row is None:
 			row = doc.append("occupants", {"full_name": name, "from_precheckin": 1})
-			by_name[name.lower()] = row
+			by_name.setdefault(name.lower(), row)
 		was_locked = locked(row)
 		if not was_locked:
 			row.full_name = name
@@ -1288,10 +1332,12 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
 	extra = {}
 	if full:
 		born = _birth_date(date_of_birth)
+		gender, postcode, country = _gender(gender), _text(postcode, 20), _text(country, 100)
+		_require_full_guest(gender, born, nationality, address_line, city, postcode, country)
 		extra = {k: v for k, v in {
-			"gender": _gender(gender),
+			"gender": gender,
 			"date_of_birth": str(born) if born else "",
-			"postcode": _text(postcode, 20), "country": _text(country, 100),
+			"postcode": postcode, "country": country,
 		}.items() if v}
 	home = {"address_line": address_line, "city": city,
 	        "postcode": extra.get("postcode", ""), "country": extra.get("country", "")}

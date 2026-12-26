@@ -7972,5 +7972,7 @@
   "Same address as the main guest": "मुख्य मेहमान जैसा ही पता",
   "ID photo (optional)": "पहचान पत्र की फ़ोटो (वैकल्पिक)",
   "Signature of {name}": "{name} के हस्ताक्षर",
-  "Born {date}": "जन्म {date}"
+  "Born {date}": "जन्म {date}",
+  "{entered} of {total} guests entered": "{total} में से {entered} मेहमान भरे गए",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "कमरे में ठहरने वाले बाकी सभी लोगों को जोड़ें। हर व्यक्ति का नाम, लिंग, जन्म तिथि, राष्ट्रीयता और पता चाहिए।"
 }

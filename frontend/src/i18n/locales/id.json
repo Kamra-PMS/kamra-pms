@@ -8364,5 +8364,7 @@
   "Same address as the main guest": "Alamat sama dengan tamu utama",
   "ID photo (optional)": "Foto identitas (opsional)",
   "Signature of {name}": "Tanda tangan {name}",
-  "Born {date}": "Lahir {date}"
+  "Born {date}": "Lahir {date}",
+  "{entered} of {total} guests entered": "{entered} dari {total} tamu sudah diisi",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Tambahkan semua orang lain di kamar Anda. Setiap orang perlu nama, jenis kelamin, tanggal lahir, kewarganegaraan, dan alamat."
 }

@@ -8068,5 +8068,7 @@
   "Same address as the main guest": "ಮುಖ್ಯ ಅತಿಥಿಯ ವಿಳಾಸವೇ",
   "ID photo (optional)": "ಗುರುತಿನ ಚೀಟಿಯ ಫೋಟೋ (ಐಚ್ಛಿಕ)",
   "Signature of {name}": "{name} ಅವರ ಸಹಿ",
-  "Born {date}": "ಜನನ {date}"
+  "Born {date}": "ಜನನ {date}",
+  "{entered} of {total} guests entered": "{total} ಅತಿಥಿಗಳಲ್ಲಿ {entered} ನಮೂದಿಸಲಾಗಿದೆ",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ನಿಮ್ಮ ಕೊಠಡಿಯಲ್ಲಿರುವ ಉಳಿದವರನ್ನು ಸೇರಿಸಿ. ಪ್ರತಿಯೊಬ್ಬರಿಗೂ ಹೆಸರು, ಲಿಂಗ, ಹುಟ್ಟಿದ ದಿನಾಂಕ, ರಾಷ್ಟ್ರೀಯತೆ ಮತ್ತು ವಿಳಾಸ ಬೇಕು."
 }

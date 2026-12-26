@@ -7952,5 +7952,7 @@
   "Same address as the main guest": "Anwani sawa na ya mgeni mkuu",
   "ID photo (optional)": "Picha ya kitambulisho (si lazima)",
   "Signature of {name}": "Sahihi ya {name}",
-  "Born {date}": "Alizaliwa {date}"
+  "Born {date}": "Alizaliwa {date}",
+  "{entered} of {total} guests entered": "Wageni {entered} kati ya {total} wamejazwa",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Ongeza kila mtu mwingine katika chumba chako. Kila mtu anahitaji jina, jinsia, tarehe ya kuzaliwa, uraia na anwani."
 }

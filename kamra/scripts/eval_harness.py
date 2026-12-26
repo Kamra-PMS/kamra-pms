@@ -13470,6 +13470,13 @@ def t_change_guest_online_companions():
 	assert [o.full_name for o in res.occupants] == ["Eval Desk Row"], res.occupants
 
 
+@check("a new booking leaves the guest nationality empty until someone types it")
+def t_booking_leaves_nationality_empty():
+	from kamra.api import _find_or_create_guest
+	guest = _find_or_create_guest("Eval No Nation", "+91 70000 00651", P)
+	assert not (frappe.db.get_value("Guest", guest, "nationality") or ""), guest
+
+
 @check("a blacklisted phone number still stops a booking; a Hotel Admin's override books the name typed")
 def t_blacklisted_number_books_typed_name():
 	from kamra import api
@@ -15283,6 +15290,7 @@ def execute():
 		           t_change_booking_source,
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,
+		           t_booking_leaves_nationality_empty,
 		           t_night_prices_refused, t_folio_no_close_in_house,
 		           t_extra_guest_tax_inside, t_rates_include_levy, t_bill_levy_total,
 		           t_charged_night_levy, t_levy_exempt_billed, t_tax_exempt_stay, t_pos_outlet_levy, t_pos_menu_prices_include, t_pos_outlet_receipt, t_levy_on_extras,

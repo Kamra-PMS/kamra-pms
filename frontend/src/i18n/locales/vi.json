@@ -7952,5 +7952,7 @@
   "Same address as the main guest": "Cùng địa chỉ với khách chính",
   "ID photo (optional)": "Ảnh giấy tờ tùy thân (không bắt buộc)",
   "Signature of {name}": "Chữ ký của {name}",
-  "Born {date}": "Sinh {date}"
+  "Born {date}": "Sinh {date}",
+  "{entered} of {total} guests entered": "Đã nhập {entered}/{total} khách",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Thêm mọi người khác trong phòng. Mỗi người cần họ tên, giới tính, ngày sinh, quốc tịch và địa chỉ."
 }

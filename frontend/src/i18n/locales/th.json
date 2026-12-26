@@ -8135,5 +8135,7 @@
   "Same address as the main guest": "ที่อยู่เดียวกับแขกหลัก",
   "ID photo (optional)": "รูปบัตรประจำตัว (ไม่บังคับ)",
   "Signature of {name}": "ลายเซ็นของ {name}",
-  "Born {date}": "เกิด {date}"
+  "Born {date}": "เกิด {date}",
+  "{entered} of {total} guests entered": "กรอกแล้ว {entered} จาก {total} คน",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "เพิ่มทุกคนที่พักในห้องของคุณ แต่ละคนต้องมีชื่อ เพศ วันเกิด สัญชาติ และที่อยู่"
 }

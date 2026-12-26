@@ -34,6 +34,13 @@ def photo(colour=(180, 40, 40)) -> str:
 
 SIGNED = "data:image/png;base64," + base64.b64encode(b"\x89PNG signature").decode()
 
+MAIN = dict(nationality="French", address_line="1 Rue de Rivoli", city="Paris",
+            postcode="75001", country="France", gender="Female",
+            date_of_birth="1985-04-02")
+COMPANION = dict(gender="Male", date_of_birth="1983-01-20", nationality="French",
+                 address_line="1 Rue de Rivoli", city="Paris", postcode="75001",
+                 country="France")
+
 
 class PrecheckinEveryGuestTestCase(AuditTestCase):
 	properties = (PROP,)
@@ -82,6 +89,17 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 		update_occupants(res.name, [{"full_name": "Paul Dubois", "age": 40}])
 		self.assertEqual(self.people(res)["Paul Dubois"].nationality or "", "")
 
+	def test_a_new_booking_does_not_invent_the_guest_nationality(self):
+		from kamra.api import _find_or_create_guest, _guest_for_row
+		from kamra.localization import pack_for
+		self.assertEqual(pack_for(PROP).DEFAULT_NATIONALITY, "German")
+		guest = _find_or_create_guest("Piotr Kowalski", "4917000105601", PROP)
+		self.assertEqual(frappe.db.get_value("Guest", guest, "nationality") or "", "")
+		# a shared phone still creates a second profile, also with no nationality
+		other = _guest_for_row("Ewa Kowalski", "4917000105601", PROP)
+		self.assertNotEqual(other, guest)
+		self.assertEqual(frappe.db.get_value("Guest", other, "nationality") or "", "")
+
 	def test_the_short_form_is_the_default(self):
 		self.assertFalse(public_api._full_details(PROP))
 		res, token = self.booking()
@@ -114,7 +132,8 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 			            "date_of_birth": add_days(nowdate(), -9 * 366), "nationality": "French",
 			            "same_address": 1, "id_type": "Passport", "id_number": "FR333333",
 			            "id_image": photo((0, 0, 200)), "signature": SIGNED},
-			           {"first_name": "Tom", "last_name": "Dubois", "age": "4",
+			           {"first_name": "Tom", "last_name": "Dubois", "gender": "Male",
+			            "date_of_birth": add_days(nowdate(), -4 * 366), "nationality": "German",
 			            "same_address": 1, "id_type": "Passport", "id_number": "KID4",
 			            "id_image": photo((0, 200, 0))},
 			       ]))
@@ -136,10 +155,10 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 		                 (1, "Reservation", res.name))
 		# an age from a date of birth is only what the guest says; a child never signs
 		self.assertEqual((lea.age, lea.guest_stated_age, lea.signature), (0, 9, None))
-		# a foreign child's ID is kept in Germany; a child of no stated nationality's is not
+		# a foreign child's ID is kept in Germany; a home-country child's is not
 		self.assertEqual(lea.id_number, "FR333333")
 		self.assertTrue(lea.id_file)
-		self.assertEqual((tom.id_number or "", tom.id_file, tom.nationality or ""), ("", None, ""))
+		self.assertEqual((tom.id_number or "", tom.id_file, tom.nationality), ("", None, "German"))
 		# the desk sees each person on the card and on the booking
 		from kamra.api import registration_card, reservation_detail
 		card = {o["full_name"]: o for o in registration_card(res.name)["occupants"]}
@@ -160,15 +179,17 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 		res, token = self.booking(adults=3, name="Anna Schmidt")
 		rows = [
 			{"first_name": "Ben", "last_name": "Okafor", "gender": "Male", "nationality": "Nigerian",
+			 "date_of_birth": "1988-06-11",
 			 "address_line": "4 Marina", "city": "Lagos", "postcode": "101001", "country": "Nigeria",
 			 "id_type": "Passport", "id_number": "NG1", "signature": SIGNED},
 			{"first_name": "Chen", "last_name": "Wei", "gender": "Other", "nationality": "Chinese",
+			 "date_of_birth": "1990-02-03",
 			 "address_line": "8 Nanjing Rd", "city": "Shanghai", "postcode": "200000",
 			 "country": "China", "id_type": "Passport", "id_number": "CN1", "signature": SIGNED},
 		]
 		with self.full():
 			submit(token=token, id_type="Personalausweis", id_number="DE1", signature=SIGNED,
-			       consent=1, occupants=frappe.as_json(rows))
+			       consent=1, occupants=frappe.as_json(rows), **MAIN)
 		people = self.people(res)
 		self.assertEqual((people["Ben Okafor"].city, people["Chen Wei"].country), ("Lagos", "China"))
 		self.assertEqual((people["Ben Okafor"].nationality, people["Chen Wei"].gender),
@@ -178,10 +199,10 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 
 	def test_no_more_people_than_the_booking_is_for(self):
 		res, token = self.booking(adults=3, name="Anna Schmidt")
-		rows = [{"first_name": f"Person{c}", "last_name": "X"} for c in "ABC"]
+		rows = [{"first_name": f"Person{c}", "last_name": "X", **COMPANION} for c in "ABC"]
 		with self.full(), self.assertRaises(frappe.ValidationError):
-			submit(token=token, id_type="Passport", id_number="DE1", gender="Female",
-			       occupants=frappe.as_json(rows))
+			submit(token=token, id_type="Passport", id_number="DE1", signature=SIGNED,
+			       consent=1, occupants=frappe.as_json(rows), **MAIN)
 		# refused before anything was written
 		self.assertEqual(frappe.db.get_value("Guest", res.guest, "gender") or "", "")
 		self.assertEqual(frappe.db.get_value("Reservation", res.name, "precheckin_status"),
@@ -202,9 +223,10 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 		):
 			with self.subTest(what), self.full(), self.assertRaises(frappe.ValidationError):
 				public_api._clean_precheckin_occupants(
-					res, [{"first_name": "Paul", "last_name": "Dubois", **row}], full=True)
+					res, [{"first_name": "Paul", "last_name": "Dubois", **COMPANION, **row}],
+					full=True)
 		with self.full(), self.assertRaises(frappe.ValidationError):
-			submit(token=token, id_type="Passport", id_number="FR1", gender="Robot")
+			submit(token=token, id_type="Passport", id_number="FR1", **{**MAIN, "gender": "Robot"})
 		with self.assertRaises(frappe.ValidationError):
 			submit(token=token, id_type="Passport", id_number="FR1", signature="data:image/png;base64,!!")
 		self.assertEqual(self.people(res), {})
@@ -216,3 +238,79 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 				submit(token=token, id_type="Passport", id_number="FR1",
 				       occupants=frappe.as_json([{"first_name": "Paul", "last_name": "D"}]))
 		self.assertEqual(self.people(res), {})
+
+	def test_full_details_refuse_an_incomplete_companion(self):
+		res, token = self.booking(adults=3, name="Anna Schmidt")
+		with self.full(), self.assertRaises(frappe.ValidationError):
+			submit(token=token, id_type="Passport", id_number="DE1", signature=SIGNED,
+			       consent=1, occupants=frappe.as_json([
+			           {"first_name": "Ben", "last_name": "Okafor", "signature": SIGNED},
+			       ]), **MAIN)
+		self.assertEqual(self.people(res), {})
+		self.assertEqual(frappe.db.get_value("Reservation", res.name, "precheckin_status"),
+		                 "Not Started")
+		# companion ID number and photo stay optional
+		with self.full():
+			submit(token=token, id_type="Passport", id_number="DE1", signature=SIGNED,
+			       consent=1, occupants=frappe.as_json([
+			           {"first_name": "Ben", "last_name": "Okafor", "signature": SIGNED, **COMPANION},
+			           {"first_name": "Chen", "last_name": "Wei", "gender": "Other",
+			            "date_of_birth": "1990-02-03", "nationality": "Chinese",
+			            "same_address": 1, "signature": SIGNED},
+			       ]), **MAIN)
+		self.assertEqual(set(self.people(res)), {"Ben Okafor", "Chen Wei"})
+		self.assertEqual(self.people(res)["Ben Okafor"].id_number or "", "")
+
+	def test_a_companion_with_the_main_guest_name_is_kept_when_full_details_are_on(self):
+		res, token = self.booking(adults=2, name="Jan Kowalski")
+		row = {"first_name": "Jan", "last_name": "Kowalski", "signature": SIGNED, **COMPANION}
+		with self.full():
+			submit(token=token, id_type="Passport", id_number="PL1", signature=SIGNED,
+			       consent=1, occupants=frappe.as_json([row]), **MAIN)
+		self.assertIn("Jan Kowalski", self.people(res))
+		# the short form still drops that row, as it always did
+		res2, token2 = self.booking(adults=2, name="Ewa Nowak")
+		submit(token=token2, id_type="Passport", id_number="PL2",
+		       occupants=frappe.as_json([{"full_name": "Ewa Nowak"}]))
+		self.assertEqual(self.people(res2), {})
+
+	def test_companion_age_is_counted_on_the_arrival_day(self):
+		from frappe.utils import getdate
+		res, token = self.booking(adults=2)
+		arrival = getdate(res.check_in_date)
+		try:
+			born = arrival.replace(year=arrival.year - 18)
+		except ValueError:
+			# 29 Feb: the 18th birthday is the 28th in a non-leap year
+			born = arrival.replace(year=arrival.year - 18, day=28)
+		self.assertEqual(public_api._age_on(born, arrival), 18)
+		self.assertLess(public_api._age_on(born, getdate(nowdate())), 18)
+		with self.full():
+			submit(token=token, id_type="Passport", id_number="FR1", signature=SIGNED,
+			       consent=1, occupants=frappe.as_json([{
+			           "first_name": "Luc", "last_name": "Dubois", "signature": SIGNED,
+			           **{**COMPANION, "date_of_birth": str(born)},
+			       }]), **MAIN)
+		luc = self.people(res)["Luc Dubois"]
+		self.assertEqual((luc.guest_stated_age, luc.signature), (18, SIGNED))
+
+	def test_stay_only_precheckin_details_reach_the_desk(self):
+		from kamra.api import registration_card, reservation_detail
+		res, token = self.booking()
+		frappe.db.set_value("Guest", res.guest, "email", None)
+		frappe.db.set_value("Reservation", res.name, "booked_by_email", "stay@example.invalid")
+		self.assertFalse(public_api._link_owns_profile(frappe.get_doc("Reservation", res.name)))
+		with self.full():
+			submit(token=token, id_type="Passport", id_number="FR555", signature=SIGNED,
+			       consent=1, email="stay@example.invalid", **MAIN)
+		self.assertFalse(frappe.db.get_value("Guest", res.guest, "gender"))
+		detail = reservation_detail(res.name)["precheckin_details"]
+		self.assertEqual((detail["gender"], detail["date_of_birth"], detail["postcode"],
+		                  detail["country"], detail["nationality"]),
+		                 ("Female", "1985-04-02", "75001", "France", "French"))
+		card = registration_card(res.name)["guest"]
+		self.assertEqual((card["gender"], card["date_of_birth"], card["nationality"],
+		                  card["id_number"]),
+		                 ("Female", "1985-04-02", "French", "FR555"))
+		self.assertIn("75001", card["address"])
+		self.assertIn("France", card["address"])

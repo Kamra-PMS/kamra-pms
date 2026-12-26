@@ -94,15 +94,28 @@ const COUNTRIES = [...new Set(NATIONALITIES.map(([, country]) => country))].sort
 
 const GENDERS = ["Male", "Female", "Other"]
 
-/** Age in whole years from a typed age, else from a date of birth. */
-function yearsOld(age: string, dob: string): number | null {
-  if (age) return Number(age)
-  if (!dob) return null
-  const born = new Date(dob)
-  const now = new Date()
-  return now.getFullYear() - born.getFullYear() -
-    (now.getMonth() < born.getMonth() || (now.getMonth() === born.getMonth() && now.getDate() < born.getDate()) ? 1 : 0)
+/** Parse a YYYY-MM-DD value without shifting the calendar day across time zones. */
+function ymdParts(value?: string | null): { y: number; m: number; d: number } | null {
+  if (!value) return null
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+  if (!match) return null
+  return { y: Number(match[1]), m: Number(match[2]), d: Number(match[3]) }
 }
+
+/** Age in whole years on `onDay` (the arrival date), else today. A typed age wins. */
+function yearsOld(age: string, dob: string, onDay?: string | null): number | null {
+  if (age) return Number(age)
+  const born = ymdParts(dob)
+  if (!born) return null
+  const day = ymdParts(onDay) ?? (() => {
+    const now = new Date()
+    return { y: now.getFullYear(), m: now.getMonth() + 1, d: now.getDate() }
+  })()
+  return day.y - born.y -
+    (day.m < born.m || (day.m === born.m && day.d < born.d) ? 1 : 0)
+}
+
+const filled = (value: string) => !!value.trim()
 
 const inputCls =
   "w-full rounded-lg border border-zinc-300 bg-white px-3.5 py-2.5 text-base " +
@@ -244,10 +257,28 @@ export default function PublicCheckin() {
   }, [token])
 
   const full = !!info?.full_details
+  const arrival = info?.stay.check_in_date
   const isAdult = (o: Companion) => {
-    const years = yearsOld(o.age, o.date_of_birth)
+    const years = yearsOld(o.age, o.date_of_birth, arrival)
     return years == null || years >= (info?.adult_age ?? 18)
   }
+  const namedOthers = others.filter((o) => (full ? `${o.first_name}${o.last_name}` : o.full_name).trim())
+  const guestsEntered = 1 + namedOthers.length
+  const guestsExpected = (info?.stay.adults ?? 0) + (info?.stay.children ?? 0)
+  const companionReady = (o: Companion) => {
+    if (o.locked) return true
+    if (!(o.first_name + o.last_name).trim()) return true
+    const address = o.same_address || (
+      filled(o.address_line) && filled(o.city) && filled(o.postcode) && filled(o.country)
+    )
+    return filled(o.first_name) && filled(o.gender) && filled(o.date_of_birth) &&
+      filled(o.nationality) && address
+  }
+  const mainReady = !full || (
+    filled(form.gender) && filled(form.date_of_birth) && filled(form.nationality) &&
+    filled(form.address_line) && filled(form.city) && filled(form.postcode) && filled(form.country)
+  )
+  const detailsReady = mainReady && others.every(companionReady)
   // with full details on, every adult staying signs too
   const unsigned = full && others.some((o) => (o.first_name + o.last_name).trim() && isAdult(o) && !o.signature)
 
@@ -505,8 +536,15 @@ export default function PublicCheckin() {
             <div className="space-y-2 rounded-lg border border-zinc-200 p-3">
               <span className="block text-sm font-medium text-zinc-600">{t("People staying with you")}</span>
               <p className="text-xs text-zinc-500">
-                {t("Add everyone else in your room. Adults need an ID number; for children, name and age are enough.")}
+                {full
+                  ? t("Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.")
+                  : t("Add everyone else in your room. Adults need an ID number; for children, name and age are enough.")}
               </p>
+              {full && (
+                <p className="text-xs font-medium text-zinc-600">
+                  {t("{entered} of {total} guests entered", { entered: guestsEntered, total: guestsExpected })}
+                </p>
+              )}
               {others.map((o, i) => full ? (
                 <div key={i} className="space-y-2 rounded-lg bg-zinc-50 p-2">
                   <div className="grid grid-cols-2 gap-2">
@@ -635,7 +673,7 @@ export default function PublicCheckin() {
             )}
             <Button
               className="w-full justify-center py-2.5 text-base"
-              disabled={busy || !form.id_number || !signature || !consent || unsigned}
+              disabled={busy || !form.id_number || !signature || !consent || unsigned || (full && !detailsReady)}
               onClick={submit}
             >
               {busy ? t("Saving…") : t("Sign & complete check-in")}

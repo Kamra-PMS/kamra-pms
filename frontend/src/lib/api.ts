@@ -2157,6 +2157,8 @@ export interface ReservationDetail {
   precheckin_details: {
     id_type?: string; id_number?: string; nationality?: string | null
     address_line?: string | null; city?: string | null
+    gender?: string | null; date_of_birth?: string | null
+    postcode?: string | null; country?: string | null
   } | null
   actions: {
     can_check_in: boolean

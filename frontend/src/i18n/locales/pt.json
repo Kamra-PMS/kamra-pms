@@ -8022,5 +8022,7 @@
   "Same address as the main guest": "Mesma morada do hóspede principal",
   "ID photo (optional)": "Foto do documento (opcional)",
   "Signature of {name}": "Assinatura de {name}",
-  "Born {date}": "Nascido em {date}"
+  "Born {date}": "Nascido em {date}",
+  "{entered} of {total} guests entered": "{entered} de {total} hóspedes preenchidos",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Adicione todas as outras pessoas do quarto. Cada uma precisa de nome, género, data de nascimento, nacionalidade e morada."
 }

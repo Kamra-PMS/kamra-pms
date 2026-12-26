@@ -5,7 +5,7 @@ import { Link, useParams } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
 import EditableNationality from "../components/EditableNationality"
 import { Button } from "../components/ui/button"
-import { chargesTax, cur, locale, taxLabel, useLocale, fmtAmount } from "../lib/money"
+import { chargesTax, cur, taxLabel, useLocale, fmtAmount } from "../lib/money"
 import { serverError } from "../lib/resource"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
@@ -129,7 +129,7 @@ const STATUS_TONE: Record<string, string> = {
 }
 
 const emptyOccupant = (): Occupant => ({
-  full_name: "", age: null, gender: "", nationality: locale().default_nationality,
+  full_name: "", age: null, gender: "", nationality: "",
   id_type: "", id_number: "", phone: "",
 })
 

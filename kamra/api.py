@@ -1357,17 +1357,7 @@ def registration_card(reservation: str):
 			"special_requests": res.special_requests,
 			"precheckin_status": res.get("precheckin_status"),
 		},
-		"guest": {
-			"full_name": guest.full_name, "phone": guest.phone,
-			"email": guest.email, "nationality": guest.nationality,
-			"id_type": guest.id_type, "id_number": guest.id_number,
-			"id_file": guest.get("id_file"),
-			"address_proof_file": guest.get("address_proof_file"),
-			"guest_id": guest.name,
-			"gender": guest.get("gender"),
-			"date_of_birth": str(guest.date_of_birth) if guest.get("date_of_birth") else None,
-			"address": _joined_address(guest),
-		},
+		"guest": _registration_guest(res, guest),
 		"occupants": [
 			{"row": o.name, "full_name": o.full_name, "age": o.age or None,
 			 "guest_stated_age": o.get("guest_stated_age") or None,
@@ -1386,6 +1376,44 @@ def _joined_address(doc) -> str:
 	"""A guest's or an occupant's address on one line."""
 	return ", ".join(str(doc.get(k)) for k in ("address_line", "city", "postcode", "country")
 	                 if doc.get(k))
+
+
+def _stay_precheckin_details(res) -> dict:
+	"""Answers typed on a link that does not own the Guest profile."""
+	if not res.get("precheckin_details"):
+		return {}
+	try:
+		return frappe.parse_json(res.precheckin_details) or {}
+	except ValueError:
+		return {}
+
+
+def _registration_guest(res, guest) -> dict:
+	"""The GRC guest block. A matched returning profile is left untouched, so
+	the stay-only pre-check-in answers are shown here for the desk to check."""
+	out = {
+		"full_name": guest.full_name, "phone": guest.phone,
+		"email": guest.email, "nationality": guest.nationality,
+		"id_type": guest.id_type, "id_number": guest.id_number,
+		"id_file": guest.get("id_file"),
+		"address_proof_file": guest.get("address_proof_file"),
+		"guest_id": guest.name,
+		"gender": guest.get("gender"),
+		"date_of_birth": str(guest.date_of_birth) if guest.get("date_of_birth") else None,
+		"address": _joined_address(guest),
+	}
+	mine = _stay_precheckin_details(res)
+	if not mine:
+		return out
+	for key in ("nationality", "id_type", "id_number", "gender"):
+		if mine.get(key):
+			out[key] = mine[key]
+	if mine.get("date_of_birth"):
+		out["date_of_birth"] = str(mine["date_of_birth"])
+	addr = _joined_address(mine)
+	if addr:
+		out["address"] = addr
+	return out
 
 
 @frappe.whitelist()
@@ -9707,16 +9735,12 @@ def _find_or_create_guest(guest_name: str, phone: str | None,
 		if existing:
 			return existing
 	parts = guest_name.strip().split(" ", 1)
-	# the likely nationality follows the property's country, not India's
-	from kamra.localization import pack_for
-	nationality = getattr(pack_for(property), "DEFAULT_NATIONALITY", None) \
-		if property else None
+	# nationality stays empty until someone types it (#1056)
 	guest = frappe.get_doc({
 		"doctype": "Guest",
 		"first_name": parts[0],
 		"last_name": parts[1] if len(parts) > 1 else "",
 		"phone": phone or None,
-		"nationality": nationality or None,
 	}).insert(ignore_permissions=True)
 	phone_mod.flag(problem, "Guest", guest.name, property, where)
 	return guest.name
@@ -9737,13 +9761,11 @@ def _guest_for_row(guest_name: str, phone: str | None, property: str | None = No
 			return same
 		if frappe.db.exists("Guest", {"phone": found}):
 			parts = guest_name.strip().split(" ", 1)
-			from kamra.localization import pack_for
-			nationality = getattr(pack_for(property), "DEFAULT_NATIONALITY", None) \
-				if property else None
+			# nationality stays empty until someone types it (#1056)
 			return frappe.get_doc({
 				"doctype": "Guest", "first_name": parts[0],
 				"last_name": parts[1] if len(parts) > 1 else "",
-				"phone": phone, "nationality": nationality or None,
+				"phone": phone,
 			}).insert(ignore_permissions=True).name
 	return _find_or_create_guest(guest_name, phone, property)
 
