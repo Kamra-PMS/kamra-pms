@@ -216,7 +216,7 @@ your register needs a copy.
 
 ### Check in a whole group
 
-Open the group under **Front Desk → Group Booking**. Under **What to do
+Open the group under **Front Desk → Groups & Blocks**. Under **What to do
 next**, press **Check in all**, or on the **Guests** tab press **Check in**
 with no rooms ticked (tick rooms to check in only those), and confirm. Every room arriving today goes in at
 once; a room not given yet gets a free room of the booked type. If no
@@ -647,26 +647,31 @@ Points belong to one property.
 
 ## Look up a guest
 
-**Front Desk → Guest History** lists every guest with their bookings, stays,
-nights, lifetime value and last stay. Search by name or phone, and click a
-guest to open their journey.
+**Front Desk → Guests** lists every guest with their bookings, stays,
+nights, lifetime value and last stay. Search by name or phone, and **click a
+guest to open their profile**. In versions up to 2.8.13 this menu is called
+**Guest History**.
+
+Kamra makes the profile when you take a booking for a new guest, so there is
+nothing to add first.
 
 - **Columns** picks which columns show. Your choice is kept in this
   browser.
 - **Export** downloads the list as a CSV file with the columns you see.
   The list shows up to 200 guests, so search first for a longer list.
 
-![Guest History: each guest with phone, bookings, stays, nights, lifetime value and last stay](/img/front-desk/guests.png)
+![The guest list: each guest with phone, bookings, stays, nights, lifetime value and last stay](/img/front-desk/guests.png)
 
-The journey shows every stay and event, with:
+The profile shows the guest's journey (every stay and event), with:
 
 - **Book a stay** to start a booking already attached to this guest,
+- **Documents**: the ID, its scan and the address proof,
 - **Notes & preferences** and the **VIP** tick (VIP guests get a star on
   every screen),
 - **Profile actions**: **Blacklist guest**, **Merge a duplicate**,
   **Anonymize profile** and **Export guest data**.
 
-![A guest's journey: stay history, totals, notes and preferences, VIP, and profile actions](/img/front-desk/guest-journey.png)
+![A guest's profile: stay history, totals, notes and preferences, VIP, and profile actions](/img/front-desk/guest-journey.png)
 
 ## Thank guests after the stay
 
@@ -690,7 +695,7 @@ They go by WhatsApp when the WhatsApp connection has the two templates (see
 email.
 
 With **Draft for review**, nothing is sent on its own. The messages wait in
-**Messages to review** at the top of **Front Desk → Guest History**. Read
+**Messages to review** at the top of **Front Desk → Guests**. Read
 each one, then press **Send** or **Discard**. If the guest withdrew consent
 since, **Send** does not send it.
 

@@ -14,6 +14,23 @@ yourself.
 Each episode pairs with a written guide. Use the video to see the flow,
 then the guide for every field and setting.
 
+## If a menu name looks different
+
+The videos were recorded on an earlier version of Kamra. Some menus have another name on your screen:
+
+| In the videos | In versions up to 2.8.13 | In the next release |
+|---|---|---|
+| Guests | Guest History | Guests |
+| Groups & Blocks | Group Booking | Groups & Blocks |
+| Dashboard | Revenue Dashboard, under **Revenue** | Dashboard, under **Revenue** |
+| Companies | Accounts Receivable | Companies |
+| Ledgers | Books check | Ledgers |
+| Rooms (front desk) | Room Board | Room Board |
+| Room Board (housekeeping) | Housekeeping Board | Housekeeping Board |
+| End of Day / Night Audit | Night Audit | Night Audit |
+
+Can't find a screen? Type its name in the search box at the top.
+
 ## Getting started
 
 | Ep | Video | Read alongside |

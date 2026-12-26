@@ -471,8 +471,7 @@ You only see a trip if you can access every property in it.
 ## Hold rooms for a group
 
 For a wedding, conference or tour, keep a block of rooms first and name
-the guests later. Groups live in **Front Desk → Group Booking** (the
-**Groups & Blocks** list).
+the guests later. Groups live in **Front Desk → Groups & Blocks**.
 
 1. Click **New group booking** (or, in **New booking**, click **Group
    booking with a main room**). The window has four steps.
