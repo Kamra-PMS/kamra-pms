@@ -21,7 +21,7 @@ marketplace listing (sell implementation and support separately).
 3. **Google Cloud Marketplace**.
 
 Bake the image into the machine image at build time with
-`deploy/install.sh build` (the GHCR package is private); each cloud needs a
+`deploy/install.sh pull`; each cloud needs a
 thin Packer / Terraform wrapper + listing copy. Legal entity, tax forms, and a security
 questionnaire are required before go-live (weeks to months).
 

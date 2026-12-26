@@ -2,8 +2,8 @@ name: Deploy smoke
 
 # Runs deploy/install.sh end to end on a fresh runner whenever the
 # self-host path changes, in both modes:
-#   build  — the default; KAMRA_BUILD=1 with the PR's own kamra code baked in
-#   pull   — KAMRA_PULL=1: prebuilt ghcr.io/kamra-pms/kamra, pinned, update
+#   build  — KAMRA_BUILD=1 with the PR's own kamra code baked in
+#   pull   — the default: prebuilt ghcr.io/kamra-pms/kamra, pinned, update
 #            (logs in with GITHUB_TOKEN while the package is private, so
 #            fork PRs can't pull it and this job fails for them)
 on:

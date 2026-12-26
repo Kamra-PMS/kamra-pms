@@ -1,10 +1,8 @@
 # Kamra deploy — self-host
 
-By default the installer builds Frappe + payments + kamra **on the hotel's
-VPS**. With access to the prebuilt image `ghcr.io/kamra-pms/kamra` it can
-pull it instead (`KAMRA_PULL=1`) — see [Pull mode](#pull-mode). The
-package is private for now, so pulling needs `docker login ghcr.io` with a
-`read:packages` token.
+The installer downloads the ready-made image `ghcr.io/kamra-pms/kamra`
+(Frappe + payments + kamra). `KAMRA_BUILD=1` builds it on the server
+instead, for forks and extra apps.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | bash
@@ -16,7 +14,7 @@ You will be asked for:
 2. **Admin email**
 3. **Admin password** (min 10 characters; there is no default)
 
-First install typically takes **20–45 minutes** (image build). Minimum
+A first install takes about **5–10 minutes** (20–45 when it builds the image). Minimum
 **2 vCPU · 4 GB RAM · 40 GB disk**; under 8 GB the installer adds a swap
 file (`/swapfile-kamra`) so the build doesn't run out of memory. Then open
 `/kamra/setup` and create the property.
@@ -33,8 +31,7 @@ file (`/swapfile-kamra`) so the build doesn't run out of memory. Then open
 ## Pull mode
 
 ```bash
-echo "$TOKEN" | docker login ghcr.io -u <github-user> --password-stdin   # until the package is public
-curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | KAMRA_PULL=1 bash
+curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | bash
 ```
 
 - Pulls `ghcr.io/kamra-pms/kamra:stable`, reads the Kamra version inside
@@ -43,10 +40,10 @@ curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/ins
 - `KAMRA_TAG=v2.6.16` pins a release; `KAMRA_TAG=nightly` follows nightly.
 - `/opt/kamra/image.env` records mode / channel / pinned tag; `update`
   follows the channel (`stable` → the newest release).
-- A refused pull (private package, no login, wrong CPU) prints why and
+- A refused pull (no network, wrong CPU) prints why and
   falls back to building (`KAMRA_PULL_FALLBACK=0` fails instead). During
   `update` it aborts without touching anything.
-- Flip the default to pull later: `DEFAULT_MODE=pull` in `install.sh`.
+- Installs that were built on the server keep building; `KAMRA_PULL=1 /opt/kamra/install.sh update` switches one over.
 
 Tags: `stable` (newest release), `vX.Y.Z` (pin in production), `nightly`
 (testing), `latest` (alias of `stable`). The image is linux/amd64 and holds
@@ -62,11 +59,9 @@ reference).
 image + MariaDB + Valkey (Redis-compatible cache/queue) and creates a
 site — `docker compose -f quickstart.yaml up -d`, then
 <http://localhost:8080/kamra>. It needs `KAMRA_ADMIN_PASSWORD` and
-`KAMRA_DB_PASSWORD` in the environment (no default secrets) and, while
-the package is private, `docker login ghcr.io`. Evaluation only.
+`KAMRA_DB_PASSWORD` in the environment (no default secrets). Evaluation only.
 
-Hit `unauthorized` on GHCR? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md) and
-the copy-paste reply for GitHub reports.
+Hit `unauthorized` on GHCR? See [TROUBLESHOOTING.md](TROUBLESHOOTING.md).
 
 ## What gets built
 
@@ -82,7 +77,7 @@ Overrides:
 | --- | --- | --- |
 | `KAMRA_BRANCH` | `main` | Git branch/tag of kamra-pms to bake in |
 | `KAMRA_GIT_URL` | `https://github.com/Kamra-PMS/kamra-pms` | Fork URL |
-| `KAMRA_PULL` | unset | `1` = pull the prebuilt image instead of building |
+| `KAMRA_PULL` | unset | `1` = pull, on an install that builds (new installs pull) |
 | `KAMRA_BUILD` | unset | `1` = build (wins over `KAMRA_PULL` / `KAMRA_TAG`) |
 | `KAMRA_TAG` | `stable` (pull) / `local` (build) | Tag to pull (setting it implies pull mode) |
 | `KAMRA_IMAGE` | `ghcr.io/kamra-pms/kamra` / `kamra` | Image name (pull / build) |
@@ -112,8 +107,8 @@ Overrides:
 | [Hostinger](hostinger/) | Affiliate VPS + one paste of `install.sh` |
 
 The DigitalOcean Packer template bakes the image with `install.sh build`,
-so first boot only creates the site. The Linode StackScript still builds on
-first boot (20–45 minutes).
+so first boot only creates the site. The Linode StackScript pulls the image
+on first boot.
 
 ## Hyperscalers
 
@@ -123,5 +118,5 @@ Free self-host AMI/VM listings are planned. See [docs](../docs-site/self-hosting
 
 CI publishes `ghcr.io/kamra-pms/kamra:{vX.Y.Z,stable,latest}` on every
 release (`release.yml`; `stable`/`latest` move only for the newest
-release) and `:nightly` (`nightly.yml`). The package is private for now —
-pull mode needs a `docker login ghcr.io`; the default install builds.
+release) and `:nightly` (`nightly.yml`). `image-secrets.yml` checks the
+published image for passwords and keys every week.

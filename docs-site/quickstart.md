@@ -1,21 +1,18 @@
 # Quickstart (Docker)
 
 The fastest self-host path: one Docker-capable Linux server, **three
-questions**, then the installer gets the Kamra image (Frappe + payments +
-kamra) and creates your site. By default it **builds the image on your
-VPS**; if you have access to the prebuilt image on `ghcr.io` it can
-[pull it instead](#faster-pull-the-prebuilt-image) in a few minutes.
+questions**, then the installer downloads the Kamra image (Frappe + payments +
+kamra) and creates your site.
 
 ## What you need
 
 - A server or VPS: **2 vCPU · 4 GB RAM · 40 GB disk** minimum (Ubuntu
   22.04/24.04); **4 vCPU · 8 GB** recommended. Under 8 GB the installer adds
-  a swap file so the image build doesn't run out of memory - it just builds
-  slower.
+  a swap file if it has to build the image.
 - Docker Engine ≥ 24 with Compose v2 (the installer can install Docker for you)
 - A domain (e.g. `pms.yourhotel.com`) pointed at the server
-- **20-45 minutes** for the first image build (a few minutes when
-  [pulling the prebuilt image](#faster-pull-the-prebuilt-image))
+- About **5-10 minutes** (20-45 when you
+  [build the image yourself](#build-the-image-yourself))
 
 ::: tip Where to get a server
 Cheapest path for India / SEA: buy Hostinger with
@@ -41,22 +38,21 @@ You will be asked for:
 | Admin email | `you@yourhotel.com` |
 | Admin password | (min 10 characters - **there is no default**) |
 
-The script clones `frappe_docker`, builds a local `kamra:local` image
-(payments + kamra from GitHub), starts MariaDB + Valkey (Redis-compatible
+The script downloads the ready-made Kamra image, starts MariaDB + Valkey (Redis-compatible
 cache/queue) + Kamra, creates the site, enables the scheduler, and points
 `/` at `/kamra`.
 
-## Faster: pull the prebuilt image
+When it finishes it prints one link: open it to set up your hotel.
 
-Every release is also published as a Docker image,
-`ghcr.io/kamra-pms/kamra`. Pulling it skips the 20-45 minute build (no
-buildx, no swap file) - usually **2-5 minutes** on a VPS connection:
+## Build the image yourself
+
+For a fork or extra apps, build on your server (20-45 minutes):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | KAMRA_PULL=1 bash
+curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | KAMRA_BUILD=1 bash
 ```
 
-The installer pulls `:stable`, works out which release that is (say
+Otherwise the installer pulls `:stable`, works out which release that is (say
 `v2.6.20`) and **pins** it, so a restart never moves you to a new version
  -  only `install.sh update` does. Pick a tag with `KAMRA_TAG=v2.6.20`
 (or `nightly` for testing).
