@@ -71,7 +71,7 @@ class ReportDigitsBase:
 		self.assertAlmostEqual(float(got), self.owed, places=6)
 
 	def test_night_audit_lists_the_exact_balance(self):
-		_res, folio = self.stay()
+		self.stay()
 		rows = night_audit.check_high_balance(PROP)
 		rows = rows["items"] if isinstance(rows, dict) else rows
 		if rows:  # only bills over the property's threshold are listed

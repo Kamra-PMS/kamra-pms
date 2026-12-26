@@ -11,8 +11,7 @@ from unittest.mock import patch
 import frappe
 from frappe.utils import add_days, nowdate
 
-from kamra import api, checkin, deposit, ledger, printing, public_api
-from kamra import banquet_ops as ops
+from kamra import api, deposit, ledger, printing, public_api
 from kamra import folio as folio_mod
 from kamra.settings import clear_cache
 from kamra.tests.audit_fixtures import (

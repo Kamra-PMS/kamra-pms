@@ -9800,14 +9800,13 @@ def _retry_series_race(property: str, make):
 	#1043). The error has already rolled the whole transaction back, so the
 	inventory lock is taken again before the next try."""
 	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
-	for attempt in (1, 2, 3):
+	for _try in range(2):
 		try:
 			return make()
 		except frappe.QueryDeadlockError:
 			frappe.db.rollback()
-			if attempt == 3:
-				raise
 			lock_property_for_inventory(property)
+	return make()   # the third try: its error goes to the caller
 
 
 def _guest_for_booking(guest_name: str, phone: str | None, property: str,
