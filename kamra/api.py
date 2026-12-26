@@ -29,6 +29,12 @@ OPT_IN_MODULES = ("phones",)
 CLOUD_ACCOUNT_URL = "https://cloud.kamrapms.com/account"
 
 
+def _plan_module_names(raw) -> set:
+	"""site_config may store a comma-separated string (the hub) or a JSON list."""
+	parts = raw if isinstance(raw, (list, tuple, set)) else str(raw).split(",")
+	return {str(m).strip() for m in parts if str(m).strip()}
+
+
 def plan_modules() -> set | None:
 	"""The modules this site's Kamra Cloud plan covers, or None for no cap
 	(self-hosted). The hub writes site_config kamra_allowed_modules when it
@@ -36,7 +42,7 @@ def plan_modules() -> set | None:
 	raw = frappe.conf.get("kamra_allowed_modules")
 	if not raw:
 		return None
-	return {m.strip() for m in str(raw).split(",") if m.strip()} | {"front-desk", "admin"}
+	return _plan_module_names(raw) | {"front-desk", "admin"}
 
 
 def running_modules(property: str) -> list:
@@ -74,8 +80,11 @@ def plan_lock() -> dict:
 	"""For the launcher and Settings: the plan's modules (None = no cap), the
 	modules it leaves locked, and where the owner unlocks them."""
 	cap = plan_modules()
+	# Phones is opt-in (not in ALL_MODULES) but still a Cloud-plan module:
+	# omitted from the plan means locked, same as F&B or Finance.
+	lockable = ALL_MODULES + OPT_IN_MODULES
 	return {"modules": sorted(cap) if cap is not None else None,
-	        "locked": [m for m in ALL_MODULES if cap is not None and m not in cap],
+	        "locked": [m for m in lockable if cap is not None and m not in cap],
 	        "unlock_url": frappe.conf.get("kamra_cloud_account_url") or CLOUD_ACCOUNT_URL}
 
 

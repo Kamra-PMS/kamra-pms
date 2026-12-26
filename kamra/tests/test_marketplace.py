@@ -88,15 +88,26 @@ class TestMarketplace(IntegrationTestCase):
 			cats = marketplace.registry(self.prop)
 		self.assertEqual(_card(cats, "Banquets & Groups")["status"], "included")
 		self.assertEqual(_card(cats, "Booking Engine")["status"], "included")
+		self.assertEqual(_card(cats, "Phones")["status"], "included")  # self-hosted: every app
 		names = [c["name"] for cat in cats for c in cat["cards"]]
 		self.assertNotIn("Kamra Agent", names)  # it is under Bring your own AI
-		with patch.dict(frappe.local.conf, {"kamra_allowed_modules": ["front-desk", "finance"]}), \
+		# the hub writes a comma-separated string; a JSON list in site_config must work too
+		for allowed in ("front-desk,finance", ["front-desk", "finance"]):
+			with patch.dict(frappe.local.conf, {"kamra_allowed_modules": allowed}), \
+			     act_as(ADMIN):
+				cats = marketplace.registry(self.prop)
+			self.assertEqual(_card(cats, "Finance")["status"], "included")
+			locked = _card(cats, "Banquets & Groups")
+			self.assertEqual(locked["status"], "locked")
+			self.assertTrue(locked["url"].startswith("https://"))
+			phones = _card(cats, "Phones")
+			self.assertEqual(phones["status"], "locked")
+			self.assertTrue(phones["url"].startswith("https://"))
+		with patch.dict(frappe.local.conf, {"kamra_allowed_modules": "front-desk,finance,phones"}), \
 		     act_as(ADMIN):
 			cats = marketplace.registry(self.prop)
+		self.assertEqual(_card(cats, "Phones")["status"], "included")
 		self.assertEqual(_card(cats, "Finance")["status"], "included")
-		locked = _card(cats, "Banquets & Groups")
-		self.assertEqual(locked["status"], "locked")
-		self.assertTrue(locked["url"].startswith("https://"))
 
 	def test_connect_claude_needs_a_real_mcp_session(self):
 		frappe.db.set_value("User", ADMIN, "api_key", "test-mkt-key")
