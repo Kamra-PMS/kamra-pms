@@ -553,6 +553,16 @@ def parse_payment_webhook(gateway: str, payload: bytes, headers: dict,
 		signed_for = paid.pop("signed_for")
 		property = _payment_property(paid["folio"])
 		if property not in signed_for or gateway not in payment_gateways(pack_for(property)):
+			if property:
+				# the guest has paid and the gateway will not say so again:
+				# leave it where the hotel looks
+				from kamra.savings import log_action
+				log_action("payment_link_not_posted", None, None, property,
+				           rationale=f"{gateway} reports {paid['link_id']} paid for {paid['folio']}, "
+				                     f"but it was not posted: the notice does not match this "
+				                     f"hotel's payment gateway settings. Check Settings, "
+				                     f"Payments and post it by hand",
+				           agent_name="Payments", channel="API")
 			return None
 		return {**paid, "property": property}
 	folio = provider.webhook_folio(payload)

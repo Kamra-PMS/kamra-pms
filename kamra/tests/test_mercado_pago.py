@@ -148,6 +148,9 @@ class TestMercadoPago(AuditTestCase):
 		self.assertEqual(out, {"ignored": True})
 		self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], f"Bearer token {PROP_B}")
 		self.assertEqual(self._paid(), [])
+		# the guest did pay somewhere: the hotel's activity log says so
+		self.assertTrue(frappe.db.exists("Agent Action Log", {
+			"action_type": "payment_link_not_posted", "property": PROP_A}))
 
 	def test_hotels_that_share_an_account(self):
 		# PROP_B's settings are the older ones, so they match the signature first
