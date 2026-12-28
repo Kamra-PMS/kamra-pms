@@ -577,6 +577,18 @@ export function itemVisible(item: AppNavItem, roles: string[], can: Can = null):
   return !item.roles || item.roles.some((r) => roles.includes(r))
 }
 
+/** The everyday pages of a small hotel, in the order the day uses them. */
+const SIMPLE_PAGES = ["/", "/assistant", "/reservations", "/calendar", "/guests", "/billing", "/housekeeping-board", "/reports"]
+
+/** The simple menu: the everyday pages this user may open, from the apps they
+ *  see. Empty for someone without Front Desk (a housekeeper, a cook): their
+ *  own app is already short, and this list would hide their work. */
+export function simpleItems(apps: AppDef[], roles: string[], can: Can = null): AppNavItem[] {
+  if (!apps.some((a) => a.id === "front-desk")) return []
+  const items = apps.flatMap((a) => a.items).filter((i) => itemVisible(i, roles, can))
+  return SIMPLE_PAGES.flatMap((to) => items.find((i) => i.to === to) ?? []).map((i) => ({ ...i, group: undefined }))
+}
+
 /** A connected app from the App Registry (kamra.apps.my_apps): an add-on on
  *  its own site, paired in Marketplace. The server already filtered it to
  *  the roles its manifest names. */
