@@ -57,7 +57,7 @@ def _phones_match(a: str | None, b: str | None, prop: str | None = None) -> bool
 		if n1 and n2 and n1 == n2:
 			return True
 	except Exception:
-		pass
+		pass  # a number the property's rules cannot read: compare the digits below
 	d1 = "".join(c for c in s1 if c.isdigit())
 	d2 = "".join(c for c in s2 if c.isdigit())
 	return len(d1) >= 7 and d1 == d2

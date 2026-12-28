@@ -12775,6 +12775,49 @@ def t_ar_received_dispute_aging():
 	_assert_company_ar(acct)
 
 
+@check("receivables chase order: a disputed bill is not chased and a bounced payment is not payment history (#557)")
+def t_ar_chase_disputed_and_bounced():
+	from frappe.utils import add_days
+
+	from kamra.business_date import get_business_date
+	from kamra.engines.builtin import chase_recommend
+	from kamra.ledger import (
+		_ar_account,
+		city_ledger_settle,
+		reverse_city_ledger_payment,
+		set_city_ledger_dispute,
+	)
+	from kamra.receivables import create_ar_invoice
+	from kamra.revenue_advice import receivables_chase
+	acct = _ar_account(P, _credit_corp("EVAL Chase Dispute Corp"))
+	folio = create_ar_invoice(acct, [{"charge_type": "Misc", "description": "eval chase",
+	                                  "amount": 900000, "gst_rate": 0}])["folio"]
+	frappe.db.set_value("City Ledger Entry", {"account": acct, "folio": folio, "kind": "Invoice"},
+	                    "due_date", str(add_days(get_business_date(P), -40)))
+
+	def row():
+		return next(r for r in receivables_chase(P)["accounts"] if r["account"] == acct)
+
+	def advised():
+		return acct in [r.subject for r in chase_recommend(P)]
+
+	before = row()
+	assert (before["overdue"], before["payments_last_year"]) == (900000, 0), before
+	assert before["factors"]["payment_habit"] == 15 and advised(), before
+	set_city_ledger_dispute(acct, folio, 1, "rate not as contracted")
+	held = row()
+	assert (held["overdue"], held["balance"]) == (0, 900000), held
+	assert held["disputed"] == 900000, held
+	assert held["factors"]["amount"] == held["factors"]["age"] == 0, held
+	assert "in dispute" in held["reason"] and not advised(), held
+	set_city_ledger_dispute(acct, folio, 0)
+	assert row() == before, (before, row())
+	# paid in part, then returned by the bank: as if it had never been paid
+	paid = city_ledger_settle(acct, 1000, "Cheque", "EVAL-CHASE-1")["payment"]
+	assert (row()["payments_last_year"], row()["days_since_payment"]) == (1, 0), row()
+	reverse_city_ledger_payment(paid, "returned unpaid", reason_code="REV-BOUNCE")
+	assert row() == before, (before, row())
+
 
 def _gl(code, gl):
 	frappe.db.set_value("Transaction Code", code, "gl_code", gl)
@@ -15272,6 +15315,7 @@ def execute():
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,
 		           t_ar_balance_from_entries,
 		           t_ar_reverse_payment, t_ar_agent_payment_confirm, t_ar_received_dispute_aging,
+		           t_ar_chase_disputed_and_bounced,
 		           t_cash_count, t_export_gl, t_gl_stamp, t_mcp_occupancy_on_books,
 		           t_mcp_correct, t_mcp_refund,
 		           t_ar_tax_withheld, t_money_calculations_keep_the_decimals,

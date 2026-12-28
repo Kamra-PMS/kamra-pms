@@ -992,10 +992,8 @@ def can_edit(module: Module, roles: set | None = None) -> bool:
 
 
 def _enabled_modules(property: str) -> list:
-	from kamra.api import ALL_MODULES
-	raw = frappe.db.get_value("Property", property, "enabled_modules")
-	picked = [m.strip() for m in (raw or "").split(",") if m.strip()]
-	return picked or list(ALL_MODULES)
+	from kamra.api import running_modules
+	return running_modules(property)
 
 
 # --- endpoints ---------------------------------------------------------------
@@ -1033,6 +1031,8 @@ def settings_schema(property: str) -> dict:
 	assert_property_access(property)
 	roles = _roles()
 	enabled = _enabled_modules(property)
+	from kamra.api import plan_lock
+	lock = plan_lock()
 	country = frappe.db.get_value("Property", property, "country")
 	modules = []
 	for m in MODULES:
@@ -1043,6 +1043,7 @@ def settings_schema(property: str) -> dict:
 			"id": m.id, "title": m.title, "description": m.description,
 			"group": m.group, "toggle": m.toggle,
 			"enabled": (m.id in enabled) if m.toggle else True,
+			"locked": m.id in lock["locked"],
 			"editors": list(m.editors), "can_edit": editable,
 			"related": [{"label": a, "to": b} for a, b in m.related],
 			"sections": [{"id": sec.id, "title": sec.title, "description": sec.description,
@@ -1053,6 +1054,7 @@ def settings_schema(property: str) -> dict:
 	return {
 		"modules": modules,
 		"enabled_modules": enabled,
+		"unlock_url": lock["unlock_url"],
 		"is_admin": bool(roles & set(ADMIN)),
 		"is_it_admin": bool(roles & {"System Manager", "Administrator"}),
 	}

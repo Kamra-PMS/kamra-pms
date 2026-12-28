@@ -125,7 +125,9 @@ scheduler_events = {
 		              # wake-up calls that are due, at each property's clock (kamra.pbx)
 		              "kamra.pbx.run_due_wakeups"],
 		# every 5 min - unacknowledged OTA bookings, in case a webhook was lost
-		"*/5 * * * *": ["kamra.channel_manager.pull_all_bookings"],
+		"*/5 * * * *": ["kamra.channel_manager.pull_all_bookings",
+		                # Kamra Cloud: an upgrade's modules switch on by themselves
+		                "kamra.api.sync_plan_modules"],
 		# every 10 min - a phone system that restarted gets every extension again (kamra.pbx)
 		"*/10 * * * *": ["kamra.pbx.reconcile"],
 		# 06:20 - the ARI outbox's nightly sweep: only differences (the day

@@ -34,6 +34,8 @@ export interface SettingsModule {
   group: "organisation" | "modules"
   toggle: boolean
   enabled: boolean
+  /** outside this site's Kamra Cloud plan */
+  locked?: boolean
   editors: string[]
   can_edit: boolean
   related: { label: string; to: string }[]
@@ -44,6 +46,7 @@ export interface SettingsModule {
 export interface SettingsSchema {
   modules: SettingsModule[]
   enabled_modules: string[]
+  unlock_url?: string
   is_admin: boolean
   is_it_admin: boolean
 }
