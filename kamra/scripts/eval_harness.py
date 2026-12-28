@@ -11898,13 +11898,13 @@ def t_nicaragua_pack():
 
 
 
-@check("Argentina pack: IVA 21%, and a Mercado Pago payment posts once, at the amount Mercado Pago reports")
+@check("Argentina pack: IVA 21%, pesos, CUIT and Region list entry, and a Mercado Pago payment posts once, at the amount Mercado Pago reports")
 def t_argentina_mercado_pago():
 	from unittest.mock import patch
 
 	from kamra.api import _apply_country_defaults
 	from kamra.folio import open_folio
-	from kamra.localization import integrations, mercado_pago, pack_for
+	from kamra.localization import integrations, mercado_pago, pack_for, supported_countries
 	from kamra.payments import handle_webhook
 	from kamra.pricing import quote
 
@@ -11915,14 +11915,24 @@ def t_argentina_mercado_pago():
 		          "city": "Mendoza", "rates_include_tax": 0, "room_levy_percent": 0}
 		_apply_country_defaults(values)
 		assert (values["currency"], values["gst_rate_low"]) == ("ARS", 21), values
-		prop = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True).name
+		assert values["timezone"] == "America/Argentina/Buenos_Aires", values
+		prop_doc = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		prop = prop_doc.name
 		rt = frappe.get_doc({
 			"doctype": "Room Type", "property": prop, "room_type_code": "STD",
 			"room_type_name": "Standard", "base_price": 100000, "base_occupancy": 2,
 			"adults_capacity": 2, "children_capacity": 1}).insert(ignore_permissions=True).name
 		q = quote(prop, rt, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == 21, q
 		assert round(q["amount_after_tax"], 2) == 121000, q
-		assert integrations(pack_for(prop))["payment_gateways"] == ["Mercado Pago"]
+		pack = pack_for(prop)
+		assert pack.__name__ == "kamra.localization.argentina", pack.__name__
+		assert "Argentina" in {row["country"] for row in supported_countries()}
+		loc = pack.locale(prop_doc)
+		assert (loc["currency"], loc["currency_symbol"]) == ("ARS", "$"), loc
+		ctx = pack.invoice_context(prop_doc)
+		assert (ctx["tax_label"], ctx["tax_id_label"]) == ("IVA", "CUIT"), ctx
+		assert integrations(pack)["payment_gateways"] == ["Mercado Pago"]
 
 		frappe.get_doc({"doctype": "Payment Gateway Settings", "property": prop,
 		                "gateway": "Mercado Pago", "enabled": 1, "key_secret": "eval-token",
