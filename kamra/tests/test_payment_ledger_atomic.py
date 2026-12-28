@@ -1,4 +1,4 @@
-"""A payment, a refund and its ledger posting are one write.
+"""A payment, a refund, a charge and its ledger posting are one write.
 
 If the Folio Ledger Entry cannot be written, the folio row and the till
 entry go too and the caller gets the error: the folio and the ledger never
@@ -73,6 +73,15 @@ class PaymentLedgerAtomicTestCase(AuditTestCase):
 		self.assert_in_step(payments=1)
 		self.assertAlmostEqual(
 			float(frappe.db.get_value("Folio", self.folio, "balance")), -100, places=2)
+
+	def test_failed_ledger_write_records_no_charge(self):
+		with patch("kamra.ledger.write_ledger_entry", side_effect=_boom), \
+				self.assertRaisesRegex(RuntimeError, "UT ledger down"):
+			api.add_folio_charge(self.folio, "Laundry", "UT second", 300, gst_rate=0)
+		self.assertEqual(frappe.db.count("Folio Charge", {"parent": self.folio}), 1)
+		self.assertAlmostEqual(
+			float(frappe.db.get_value("Folio", self.folio, "balance")), 500, places=2)
+		self.assert_in_step(payments=0)
 
 	def test_reconciliation_reports_a_missing_payment_and_refund_pair(self):
 		# both rows written past the ledger: they cancel out, so the folio

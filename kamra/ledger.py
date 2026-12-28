@@ -236,8 +236,11 @@ def ledger_charges(folio_doc, rows, session: str | None = None) -> None:
 	record_charge_ledger - the path for automatic postings (room nights,
 	meal plans, levies, policy fees, cleaning fees, add-ons, POS). A row
 	already on the ledger is skipped, so a caller can never double post.
-	Like a manual charge, a ledger failure is logged, not raised: the
-	folio line stands and the backfill patch can pick it up."""
+	A ledger failure is logged, not raised: the folio line stands and the
+	backfill patch can pick it up. Kept on purpose for these bulk paths
+	(the night audit posts every in-house stay in one loop, and one bad
+	write must not stop the run). A charge posted by hand
+	(api._post_folio_charge) is atomic instead: it raises and is undone."""
 	for row in rows:
 		if not row.name:
 			continue

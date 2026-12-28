@@ -2380,14 +2380,20 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
 	}
 	from kamra.folio import _recalculate, add_extra_lines
 	new_lines = add_extra_lines(doc, line, levy, tax_included=tax_inclusive)
+	# the charge lines and their ledger postings land together or not at all
+	sp = "charge_" + frappe.generate_hash(length=8)
+	frappe.db.savepoint(sp)
 	_recalculate(doc)
 	doc.save()
 	charge = doc.charges[-new_lines]
-	for row in doc.charges[-new_lines:]:
-		try:
+	try:
+		for row in doc.charges[-new_lines:]:
 			record_charge_ledger(doc, row.as_dict())
-		except Exception:
-			frappe.log_error(title="ledger charge write failed")
+	except frappe.QueryDeadlockError:
+		raise  # the savepoint went with the whole transaction
+	except Exception:
+		frappe.db.rollback(save_point=sp)
+		raise
 	from kamra.localization import money_text
 	from kamra.savings import log_action
 	log_action("post_charge", "Folio", doc.name, doc.property,
