@@ -208,16 +208,20 @@ class LedgerAuditTestCase(AuditTestCase):
 			"parent": self.folio, "charge_type": "Room"}))
 		self.assert_ledger_matches_folio()
 
-	def test_ledger_write_failure_is_logged_not_raised(self):
+	def test_bulk_ledger_write_failure_is_logged_not_raised(self):
+		# the night audit posts every stay in one loop: one failed ledger
+		# write must not stop the run, so the room night stands and the
+		# backfill picks it up (a charge posted by hand is atomic instead,
+		# see test_payment_ledger_atomic)
+		self.set_bd(YESTERDAY)
 		with patch("kamra.ledger.record_charge_ledger",
 		           side_effect=RuntimeError("ledger down")), \
 		     patch.object(frappe, "log_error") as log:
-			self.charge(500)
+			folio_mod.run_night_audit(PROP_A)
 		self.assertTrue(frappe.get_all("Folio Charge", filters={
-			"parent": self.folio, "charge_type": "Laundry"}))
-		log.assert_called_once()
-		self.assertEqual(log.call_args.kwargs.get("title"),
-		                 "ledger charge write failed")
+			"parent": self.folio, "charge_type": "Room"}))
+		self.assertIn("ledger charge write failed",
+		              [c.kwargs.get("title") for c in log.call_args_list])
 		self.assertEqual(self.balances()[1]["Guest"]["debit"], 0.0)
 
 	# per business date -----------------------------------------------------

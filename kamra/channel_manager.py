@@ -802,8 +802,6 @@ def lock_channel_rates(doc, total_after_tax, nightly=None) -> None:
 		return
 	from frappe.utils import date_diff, getdate
 
-	from kamra.pricing import room_rate_digits
-
 	nights = max(date_diff(doc.check_out_date, doc.check_in_date), 1)
 	dates = [str(add_days(doc.check_in_date, i)) for i in range(nights)]
 	given = {str(getdate(n["date"])): float(n.get("amount") or 0)
@@ -814,8 +812,11 @@ def lock_channel_rates(doc, total_after_tax, nightly=None) -> None:
 	rt = frappe.get_doc("Room Type", doc.room_type)
 	rows, running = [], 0.0
 	scale = total / sum(weights)
-	# the room rate keeps the decimals the property's own bookings keep
-	digits = room_rate_digits(doc.property)
+	# The OTA total has the tax inside it whatever the property's own rates
+	# do, so each night's pre-tax rate keeps 6 decimals (as room_rate_digits
+	# gives a tax-inclusive property). Cut to cents, 500 at 5% over 2 nights
+	# billed 2 x 238.10 x 1.05 = 500.01, and over 3 nights 499.99 (#1101).
+	digits = 6
 	from kamra.ledger import calc_digits
 	money = calc_digits(doc.property)
 	for i, (d, w) in enumerate(zip(dates, weights, strict=True)):

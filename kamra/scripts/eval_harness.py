@@ -8498,7 +8498,8 @@ def t325():
 	tb = ledger_balances(P)
 	assert tb["total_debit"] > tb["total_credit"], "guest owes, so debits lead"
 	recon = tb["reconciliation"]
-	assert tb["in_balance"] == (recon["folios_out"] == 0), tb["in_balance"]
+	assert tb["in_balance"] == (recon["folios_out"] == 0
+	                            and recon["unposted_payments"] == 0), tb["in_balance"]
 	assert folio not in {f["folio"] for f in folio_reconciliation(P, limit=10000)["folios"]}
 	bal = float(frappe.db.get_value("Folio", folio, "balance"))
 	frappe.db.set_value("Folio", folio, "balance", bal + 250)
@@ -10214,6 +10215,26 @@ def t352():
 	with _as_user(FD):
 		ci.set_room_charges(res.name, 1)
 	assert _in_house_stay(P, room, None)[1] == res.name
+
+
+@check("Cloud plan: kamra_allowed_modules as a list or comma string; phones lock when the plan omits them")
+def t_cloud_plan_module_lock():
+	from unittest.mock import patch
+
+	from kamra.api import plan_lock, plan_modules
+
+	with patch.dict(frappe.local.conf, {"kamra_allowed_modules": None}):
+		assert plan_modules() is None
+		assert plan_lock()["locked"] == []
+	for allowed in ("front-desk,finance", ["front-desk", "finance"]):
+		with patch.dict(frappe.local.conf, {"kamra_allowed_modules": allowed}):
+			cap = plan_modules()
+			assert cap is not None and "finance" in cap and "fnb" not in cap, cap
+			locked = plan_lock()["locked"]
+			assert "fnb" in locked and "phones" in locked, locked
+	with patch.dict(frappe.local.conf, {"kamra_allowed_modules": "front-desk,finance,phones"}):
+		assert "phones" not in plan_lock()["locked"]
+		assert "finance" in plan_modules()
 
 
 @check("hotel phones: an answered outside call is priced from the rates and posted once to the stay as "
@@ -15369,7 +15390,7 @@ def execute():
 		           t336, t_month_end_bill_terms, t_booking_links_open_the_booking, t225, t226, t227,
 		           t228, t229, t230, t340, t341, t342,
 		           t343, t344, t_checkout_three_decimals, t_levy_three_decimals, t_till_three_decimals, t_money_digits_in_messages,
-		           t350, t351, t352, t_hotel_phones, t353, t354, t355, t389, t356,
+		           t350, t351, t352, t_cloud_plan_module_lock, t_hotel_phones, t353, t354, t355, t389, t356,
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,

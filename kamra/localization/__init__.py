@@ -80,14 +80,33 @@ def pack_for_country(country: str):
 # invoice printer.
 
 
+def charges_no_tax(property: str | None) -> bool:
+	"""The property's "No tax" switch: it charges no VAT or GST at all. An
+	empty tax rate is stored as 0 and means the pack's standard rate, so 0
+	alone cannot say this."""
+	if not property:
+		return False
+	try:   # cached: room tax is resolved once per night of a quote
+		return bool(frappe.get_cached_value("Property", property, "no_tax"))
+	except frappe.DoesNotExistError:
+		return False
+
+
 def services_tax_rate(pack, property: str | None) -> float:
 	"""The tax rate on a guest service such as laundry. A pack can say so
 	(India: 18% GST on services); otherwise the pack's standard rate - the
 	one its F&B rate already resolves to in every flat-VAT country."""
+	if charges_no_tax(property):
+		return 0.0
 	fn = getattr(pack, "services_tax_rate", None)
 	if fn:
 		return float(fn(property))
-	return float(pack.fnb_tax_rate(property))
+	return fnb_tax_rate(pack, property)
+
+
+def fnb_tax_rate(pack, property: str | None) -> float:
+	"""The tax rate on food and drink: 0 under the property's No tax switch."""
+	return 0.0 if charges_no_tax(property) else float(pack.fnb_tax_rate(property))
 
 
 def store_id_number(pack, id_type: str | None, value: str | None) -> str | None:
