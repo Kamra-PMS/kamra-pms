@@ -2389,14 +2389,20 @@ def _post_folio_charge(folio: str, charge_type: str, description: str,
 	}
 	from kamra.folio import _recalculate, add_extra_lines
 	new_lines = add_extra_lines(doc, line, levy, tax_included=tax_inclusive)
+	# the charge lines and their ledger postings land together or not at all
+	sp = "charge_" + frappe.generate_hash(length=8)
+	frappe.db.savepoint(sp)
 	_recalculate(doc)
 	doc.save()
 	charge = doc.charges[-new_lines]
-	for row in doc.charges[-new_lines:]:
-		try:
+	try:
+		for row in doc.charges[-new_lines:]:
 			record_charge_ledger(doc, row.as_dict())
-		except Exception:
-			frappe.log_error(title="ledger charge write failed")
+	except frappe.QueryDeadlockError:
+		raise  # the savepoint went with the whole transaction
+	except Exception:
+		frappe.db.rollback(save_point=sp)
+		raise
 	from kamra.localization import money_text
 	from kamra.savings import log_action
 	log_action("post_charge", "Folio", doc.name, doc.property,
@@ -2517,6 +2523,9 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	# the caller's own till; None is an off-till payment (an agent identity
 	# with no till, or a property without tills), counted by collections
 	sess = require_open_session(doc.property)
+	# the folio row, the till and the ledger land together or not at all
+	sp = "pay_" + frappe.generate_hash(length=8)
+	frappe.db.savepoint(sp)
 	surcharge_row = None
 	if cint(overseas_card):
 		from kamra import card_surcharge
@@ -2551,11 +2560,14 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 		doc.property, "Payment", mode, float(amount),
 		folio=doc.name, reference=reference, notes=fx_note, session=sess,
 		card_network=card_network, card_last4=card_last4)
+	from kamra.ledger import record_payment_ledger
 	try:
-		from kamra.ledger import record_payment_ledger
 		record_payment_ledger(doc, pay.as_dict(), session=sess)
+	except frappe.QueryDeadlockError:
+		raise  # the savepoint went with the whole transaction
 	except Exception:
-		frappe.log_error(title="ledger payment write failed")
+		frappe.db.rollback(save_point=sp)
+		raise
 	if kind in ("Advance", "Security Deposit"):
 		from kamra.webhooks import emit_payment
 		emit_payment("deposit.received", doc, pay)
@@ -2824,6 +2836,9 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 		"idempotency_key": idempotency_key,
 		"deposit_reservation": deposit_reservation,
 	})
+	# the folio row, the till and the ledger land together or not at all
+	sp = "refund_" + frappe.generate_hash(length=8)
+	frappe.db.savepoint(sp)
 	from kamra.folio import _recalculate
 	_recalculate(doc)
 	doc.save()
@@ -2832,11 +2847,14 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 		doc.property, "Refund", mode, -float(amount),
 		folio=doc.name, reference=str(reason_text)[:140], session=sess,
 		card_network=card_network, card_last4=card_last4)
+	from kamra.ledger import record_payment_ledger
 	try:
-		from kamra.ledger import record_payment_ledger
 		record_payment_ledger(doc, pay.as_dict(), session=sess, ledger=ledger)
+	except frappe.QueryDeadlockError:
+		raise  # the savepoint went with the whole transaction
 	except Exception:
-		frappe.log_error(title="ledger refund write failed")
+		frappe.db.rollback(save_point=sp)
+		raise
 	from kamra.webhooks import emit_payment
 	emit_payment("folio.refunded", doc, pay)
 	if ledger == "Deposit":  # a security deposit, or an advance still held

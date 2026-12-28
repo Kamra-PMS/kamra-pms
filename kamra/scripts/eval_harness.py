@@ -8498,7 +8498,8 @@ def t325():
 	tb = ledger_balances(P)
 	assert tb["total_debit"] > tb["total_credit"], "guest owes, so debits lead"
 	recon = tb["reconciliation"]
-	assert tb["in_balance"] == (recon["folios_out"] == 0), tb["in_balance"]
+	assert tb["in_balance"] == (recon["folios_out"] == 0
+	                            and recon["unposted_payments"] == 0), tb["in_balance"]
 	assert folio not in {f["folio"] for f in folio_reconciliation(P, limit=10000)["folios"]}
 	bal = float(frappe.db.get_value("Folio", folio, "balance"))
 	frappe.db.set_value("Folio", folio, "balance", bal + 250)
