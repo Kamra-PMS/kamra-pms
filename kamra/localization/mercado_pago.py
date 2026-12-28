@@ -186,7 +186,9 @@ def read_webhook(payload: bytes, headers: dict, query: dict) -> dict | None:
 	order = resp.json()
 	folio = folio_of(order.get("external_reference"))
 	# cash (Rapipago, Pago Fácil) is not processed until the guest pays it;
-	# Mercado Pago notifies again then
+	# Mercado Pago notifies again then. The status_detail is not looked at:
+	# partially_refunded normally follows an accredited notice that has posted,
+	# and the same link id posts once. Refunds are recorded by hand
 	if not folio or order.get("status") != "processed":
 		return None
 	# interest the guest pays the bank for instalments is not the hotel's money

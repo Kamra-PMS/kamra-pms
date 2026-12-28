@@ -136,6 +136,12 @@ class TestMercadoPago(AuditTestCase):
 		self.assertEqual(self._paid(), [(1500.5, f"MP-{ORDER}")])
 		self.assertEqual(frappe.db.get_value("Reservation", self.res.name, "advance_paid"), 1500.5)
 
+	def test_a_later_partial_refund_posts_nothing_more(self):
+		self.assertTrue(self._notify(_Answer(self._order()))[0]["posted"])
+		self.assertFalse(self._notify(_Answer(self._order(
+			status_detail="partially_refunded")))[0]["posted"])
+		self.assertEqual(self._paid(), [(1500.5, f"MP-{ORDER}")])
+
 	def test_another_hotels_secret_does_not_post_here(self):
 		# the folio is PROP_A's, the order is on PROP_B's own account
 		out, get = self._notify(_Answer(self._order()), secret="ut-other-secret")
@@ -174,7 +180,9 @@ class TestMercadoPago(AuditTestCase):
 
 	def test_what_does_not_post(self):
 		for changes in ({"status": "created"}, {"status": "processing"}, {"status": "failed"},
-		                {"status": "action_required"}, {"status": "refunded"},
+		                {"status": "action_required", "status_detail": "waiting_payment"},
+		                {"status": "action_required", "status_detail": "waiting_capture"},
+		                {"status": "refunded"}, {"status": "canceled"}, {"status": "charged_back"},
 		                # another system's order on the same account
 		                {"external_reference": self.folio}, {"external_reference": None}):
 			with self.subTest(changes):
