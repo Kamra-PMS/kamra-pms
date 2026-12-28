@@ -5,9 +5,11 @@ Not one country's gateway: any Latin American pack can offer it. A link is an
 "order". Mercado Pago reports it to the one address set in the application's
 Webhooks page, for every hotel and every other system on that account. So:
 
-- which hotel: the one whose webhook secret signed the notification;
+- which hotels: those whose webhook secret signed the notification. Hotels on
+  one account share the secret, so there can be several;
 - which folio: the order's external_reference, stamped by this site, so an
-  order somebody else made on the account is never posted here;
+  order somebody else made on the account is never posted here. It must be a
+  folio of one of those hotels (parse_payment_webhook checks);
 - how much: read back from Mercado Pago with the hotel's access token, never
   taken from the notification.
 
@@ -135,11 +137,13 @@ def signature(secret: str, order: str, request_id: str, ts: str) -> str:
 	return hmac.new(secret.encode(), manifest.encode(), hashlib.sha256).hexdigest()
 
 
-def _signed_by(order: str, headers: dict):
-	"""The settings whose webhook secret signed this notification."""
+def _signed_by(order: str, headers: dict) -> list:
+	"""Every enabled settings whose webhook secret signed this notification:
+	one hotel's, or several that share an account. None raises."""
 	parts = dict(p.strip().split("=", 1) for p in (headers.get("x-signature") or "").split(",")
 	             if "=" in p)
 	given = (parts.get("v1") or "").encode()
+	signed = []
 	for name in frappe.get_all("Payment Gateway Settings", {"gateway": GATEWAY, "enabled": 1},
 	                           pluck="name", order_by="creation asc"):
 		settings = frappe.get_doc("Payment Gateway Settings", name)
@@ -148,14 +152,18 @@ def _signed_by(order: str, headers: dict):
 		for oid in (order, order.lower()) if secret else ():
 			expected = signature(secret, oid, headers.get("x-request-id") or "", parts.get("ts") or "")
 			if hmac.compare_digest(given, expected.encode()):
-				return settings
-	frappe.throw("Invalid webhook signature", frappe.PermissionError)
+				signed.append(settings)
+				break
+	if not signed:
+		frappe.throw("Invalid webhook signature", frappe.PermissionError)
+	return signed
 
 
 def read_webhook(payload: bytes, headers: dict, query: dict) -> dict | None:
-	"""{folio, link_id, amount} of a paid order this site made, else None. A
-	bad signature raises; so does a failed read, and Mercado Pago then sends
-	the notification again."""
+	"""{folio, link_id, amount, signed_for} of a paid order this site made, else
+	None. signed_for is the properties whose secret signed the notification: the
+	caller posts only to a folio of one of them. A bad signature raises; so does
+	a failed read, and Mercado Pago then sends the notification again."""
 	import requests
 
 	try:
@@ -169,9 +177,10 @@ def read_webhook(payload: bytes, headers: dict, query: dict) -> dict | None:
 	if not str(query.get("type") or event.get("type") or "").startswith("order") \
 			or not re.fullmatch(r"[A-Za-z0-9]{1,64}", order_id):
 		return None
-	settings = _signed_by(order_id, headers)
+	signed = _signed_by(order_id, headers)
 
-	resp = requests.get(f"{API}/{order_id}", headers=_auth(settings), timeout=15)
+	# one secret is one application, so any of these hotels can read the order
+	resp = requests.get(f"{API}/{order_id}", headers=_auth(signed[0]), timeout=15)
 	if resp.status_code >= 400:
 		frappe.throw(f"Mercado Pago order {order_id} could not be read: {_reason(resp)}")
 	order = resp.json()
@@ -182,4 +191,5 @@ def read_webhook(payload: bytes, headers: dict, query: dict) -> dict | None:
 		return None
 	# interest the guest pays the bank for instalments is not the hotel's money
 	amount = min(flt(order.get("total_paid_amount")), flt(order.get("total_amount")))
-	return {"folio": folio, "link_id": f"MP-{order_id}", "amount": amount}
+	return {"folio": folio, "link_id": f"MP-{order_id}", "amount": amount,
+	        "signed_for": {s.property for s in signed}}

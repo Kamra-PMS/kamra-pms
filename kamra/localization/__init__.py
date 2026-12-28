@@ -543,11 +543,18 @@ def parse_payment_webhook(gateway: str, payload: bytes, headers: dict,
 	if not provider:
 		return None
 	# a gateway whose callback does not name the folio: it verifies the call
-	# and finds the folio itself (Mercado Pago)
+	# and finds the folio itself (Mercado Pago). The folio must belong to a
+	# hotel whose secret signed the call; any other is ignored, not refused,
+	# because the gateway would send a refused call again for days
 	if hasattr(provider, "read_webhook"):
 		paid = provider.read_webhook(payload, headers, query or {})
-		property = _payment_property(paid["folio"]) if paid else None
-		return {**paid, "property": property} if property else None
+		if not paid:
+			return None
+		signed_for = paid.pop("signed_for")
+		property = _payment_property(paid["folio"])
+		if property not in signed_for or gateway not in payment_gateways(pack_for(property)):
+			return None
+		return {**paid, "property": property}
 	folio = provider.webhook_folio(payload)
 	property = _payment_property(folio)
 	if not property:

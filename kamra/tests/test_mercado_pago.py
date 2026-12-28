@@ -136,6 +136,28 @@ class TestMercadoPago(AuditTestCase):
 		self.assertEqual(self._paid(), [(1500.5, f"MP-{ORDER}")])
 		self.assertEqual(frappe.db.get_value("Reservation", self.res.name, "advance_paid"), 1500.5)
 
+	def test_another_hotels_secret_does_not_post_here(self):
+		# the folio is PROP_A's, the order is on PROP_B's own account
+		out, get = self._notify(_Answer(self._order()), secret="ut-other-secret")
+		self.assertEqual(out, {"ignored": True})
+		self.assertEqual(get.call_args.kwargs["headers"]["Authorization"], f"Bearer token {PROP_B}")
+		self.assertEqual(self._paid(), [])
+
+	def test_hotels_that_share_an_account(self):
+		# PROP_B's settings are the older ones, so they match the signature first
+		other = frappe.get_doc("Payment Gateway Settings", f"PGW-{PROP_B}")
+		other.webhook_secret = SECRET
+		other.save(ignore_permissions=True)
+		self.assertTrue(self._notify(_Answer(self._order()))[0]["posted"])
+		self.assertFalse(self._notify(_Answer(self._order()))[0]["posted"])
+		self.assertEqual(self._paid(), [(1500.5, f"MP-{ORDER}")])
+
+	def test_a_country_without_the_gateway_does_not_post(self):
+		frappe.db.set_value("Property", PROP_A, "country", "India")
+		frappe.clear_document_cache("Property", PROP_A)
+		self.assertEqual(self._notify(_Answer(self._order()))[0], {"ignored": True})
+		self.assertEqual(self._paid(), [])
+
 	def test_id_signed_in_lower_case_and_instalment_interest(self):
 		self.assertTrue(self._notify(_Answer(self._order(total_paid_amount="1900.00")),
 		                             signed=ORDER.lower())[0]["posted"])
