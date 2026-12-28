@@ -2828,15 +2828,17 @@ export function BookingDialog(props: {
                         </span>
                       </div>
                     )}
-                    <div className="flex justify-between text-zinc-600">
-                      <span>
-                        {loc.tax_label} {quote.tax_percent}%
-                      </span>
-                      <span className="tabular-nums">
-                        {cur()}
-                        {inr(quote.tax_amount)}
-                      </span>
-                    </div>
+                    {Number(quote.tax_amount) !== 0 && (
+                      <div className="flex justify-between text-zinc-600">
+                        <span>
+                          {loc.tax_label} {quote.tax_percent}%
+                        </span>
+                        <span className="tabular-nums">
+                          {cur()}
+                          {inr(quote.tax_amount)}
+                        </span>
+                      </div>
+                    )}
                     {moreQuotes.map((mq, i) =>
                       mq ? (
                         <div

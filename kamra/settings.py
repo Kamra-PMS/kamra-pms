@@ -593,6 +593,9 @@ MODULES: tuple[Module, ...] = (
 				S("gst_rate_low", "Rate below threshold", "number", 5, P, min=0, max=100, unit="%"),
 				S("gst_rate_high", "Rate above threshold", "number", 18, P, min=0, max=100, unit="%"),
 				S("rates_include_tax", "Displayed rates include tax", "check", 0, P),
+				S("no_tax", "No tax: this property does not charge VAT or GST", "check", 0, P,
+				  hint="On: rooms, food and drink and guest services carry no tax, and bills show none. "
+				       "A rate of 0 alone means your country's standard rate."),
 			)),
 			Section("payment_methods", "Payment methods",
 			        "Ways to pay that your country pack does not list.", (
@@ -1207,7 +1210,7 @@ COPY_GROUPS: tuple[tuple[str, str, tuple[str, ...]], ...] = (
 		"cleaning_fee_taxable", "registration_fee", "default_company_billing")),
 	("tax", "Taxes & city tax", (
 		"gst_mode", "gst_slab_threshold", "gst_rate_low", "gst_rate_high",
-		"rates_include_tax", "room_levy_label", "room_levy_percent",
+		"rates_include_tax", "no_tax", "room_levy_label", "room_levy_percent",
 		"room_levy_basis", "room_levy_amount", "room_levy_max_nights",
 		"room_levy_children_exempt", "room_levy_child_exempt_age",
 		"room_levy_taxable", "rates_include_levy", "levy_room_only")),

@@ -65,6 +65,7 @@
   "gst_rate_low",
   "gst_rate_high",
   "rates_include_tax",
+  "no_tax",
   "sb_showcase",
   "sb_modules",
   "enabled_modules",
@@ -479,6 +480,13 @@
    "fieldname": "rates_include_tax",
    "fieldtype": "Check",
    "label": "Rates Include Tax"
+  },
+  {
+   "default": "0",
+   "description": "On: this property charges no VAT or GST at all, whatever the country pack's standard rate. A tax rate of 0 alone cannot say this, because an empty rate is stored as 0 and means the standard rate.",
+   "fieldname": "no_tax",
+   "fieldtype": "Check",
+   "label": "No Tax"
   },
   {
    "fieldname": "sb_showcase",

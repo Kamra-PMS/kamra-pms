@@ -39,8 +39,8 @@ STANDS_ON_ITS_DATE = """(IFNULL(fc.reversal_of, '') = '' AND NOT EXISTS (
 
 
 def _fnb_gst(property):
-	from kamra.localization import pack_for
-	return pack_for(property).fnb_tax_rate(property)
+	from kamra.localization import fnb_tax_rate, pack_for
+	return fnb_tax_rate(pack_for(property), property)
 
 
 def _recalculate(folio):

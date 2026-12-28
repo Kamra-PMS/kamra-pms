@@ -800,9 +800,9 @@ def room_gst_rate(property: str, room_type_doc, nightly_rate: Decimal,
 	room_gst_rate for its many callers; the logic lives in the pack.
 	`nights` is the stay's length where the caller knows it: a pack may
 	exempt a long stay (US permanent residents)."""
-	from kamra.localization import long_stay_exempt, pack_for
+	from kamra.localization import charges_no_tax, long_stay_exempt, pack_for
 	pack = pack_for(property)
-	if long_stay_exempt(pack, property, nights):
+	if charges_no_tax(property) or long_stay_exempt(pack, property, nights):
 		return Decimal(0)
 	return pack.calculate_room_tax(property, room_type_doc, nightly_rate)
 
