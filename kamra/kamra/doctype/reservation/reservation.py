@@ -304,6 +304,9 @@ class Reservation(Document):
 			"precheckin_token", frappe.generate_hash(length=24),
 			update_modified=False,
 		)
+		if self.source == "OTA" and self.channel:
+			from kamra.booking_sources import ensure_ota
+			ensure_ota(self.channel)
 		if self.voucher and not frappe.flags.get("kamra_skip_voucher_consume"):
 			from kamra.pricing import consume_voucher_use
 			consume_voucher_use(self.voucher)

@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **746 endpoints**, generated from the source
+the UI and the AI use. **747 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -30,12 +30,20 @@ Content-Type: application/json
 
 ## Core (front desk, folios, guests, rooms)
 
+### `kamra.api.plan_lock`
+
+**GET/POST**
+
+For the launcher and Settings: the plan's modules (None = no cap), the
+modules it leaves locked, and where the owner unlocks them.
+
 ### `kamra.api.enabled_modules`
 
 **GET/POST** · permission: `Property: view_modules` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
 
 Which parts of Kamra this property runs. Empty setting = all of
-them, so an existing property keeps working untouched.
+them, so an existing property keeps working untouched. Capped at the
+Kamra Cloud plan (plan_modules).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1497,10 +1505,11 @@ stays are left untouched.
 The booking was keyed in under the wrong site, or as direct when it came
 through one: correct where it came from, before check-in.
 
-Pass `booked_via` (the booking site) and its `ota_ref`, or neither for a
-direct booking. Only the source, the site, its reference and the site's
-commission change. The price, the bill and who pays stay as they were
-(`company` in the answer lets the desk check who pays).
+Pass `booked_via` (a name from Settings > Booking sources) and, for a
+booking site, its `ota_ref`; or neither for a plain direct booking. Only
+the source, the site, its reference and the site's commission change. The
+price, the bill and who pays stay as they were (`company` in the answer
+lets the desk check who pays).
 
 Refused from check-in on, for a booking the channel manager brought in (its
 changes and cancellations are matched on what it sent), and for a reference
@@ -9709,7 +9718,8 @@ early, or anything else stops a check-out: use the full Check out then.
 
 **GET/POST**
 
-Language codes sign-in, the staff app and guest pages may offer.
+Language codes sign-in, the staff app and guest pages may offer, and
+the one the staff app starts in.
 
 English is always included. With nothing saved, every shipped language
 is included.

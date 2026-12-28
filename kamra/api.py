@@ -5493,17 +5493,18 @@ def change_booking_source(reservation: str, booked_via: str | None = None,
 	"""The booking was keyed in under the wrong site, or as direct when it came
 	through one: correct where it came from, before check-in.
 
-	Pass `booked_via` (the booking site) and its `ota_ref`, or neither for a
-	direct booking. Only the source, the site, its reference and the site's
-	commission change. The price, the bill and who pays stay as they were
-	(`company` in the answer lets the desk check who pays).
+	Pass `booked_via` (a name from Settings > Booking sources) and, for a
+	booking site, its `ota_ref`; or neither for a plain direct booking. Only
+	the source, the site, its reference and the site's commission change. The
+	price, the bill and who pays stay as they were (`company` in the answer
+	lets the desk check who pays).
 
 	Refused from check-in on, for a booking the channel manager brought in (its
 	changes and cancellations are matched on what it sent), and for a reference
 	another booking already holds. The change is commented on the booking and
 	logged."""
-	from kamra.channel_manager import (canonical_channel, channel_commission_pcts,
-	                                   set_ota_commission)
+	from kamra.booking_sources import ensure_ota, native_source, split
+	from kamra.channel_manager import channel_commission_pcts, set_ota_commission
 	from kamra.crs import assert_property_access
 	from kamra.no_show import is_ota_booking
 	from kamra.savings import log_action
@@ -5518,43 +5519,53 @@ def change_booking_source(reservation: str, booked_via: str | None = None,
 		frappe.throw(_("This booking came in through your channel manager, so its source "
 		               "cannot be changed here."))
 
-	via = canonical_channel(booked_via)
+	via, direct = split(booked_via)
 	ref = ((ota_ref or "").strip() or None) if via else None
 	source, channel = res.source, res.channel or None
+	picked = res.direct_source or None
 	if via:
 		source, channel = "OTA", via
+	elif direct:
+		source, channel = native_source(direct), None
 	elif is_ota_booking(res):
 		# direct after all. A phone or walk-in booking keeps saying so
 		source, channel = ("Manual" if res.source == "OTA" else res.source), None
-	if (source, channel, ref) == (res.source, res.channel or None, res.ota_ref or None):
+	elif picked:
+		source = "Manual"
+	if (source, channel, direct, ref) == (res.source, res.channel or None, picked, res.ota_ref or None):
 		frappe.throw(_("That is already how this booking is recorded."))
 	if ref and ref != res.ota_ref:
 		_refuse_taken_ota_ref(res.property, ref, res.group_booking)
 
-	def who(site, where_from, number):
-		label = site or (_("Direct") if where_from == "Manual" else _(where_from))
+	def who(site, where_from, number, direct_name=None):
+		label = site or direct_name or (_("Direct") if where_from == "Manual" else _(where_from))
 		return f"{label} ({number})" if number else label
-	was = who(res.channel, res.source, res.ota_ref)
+	was = who(res.channel, res.source, res.ota_ref, picked)
+	now = who(channel, source, ref, direct)
 
 	# a travel agent's commission is their own; a site's goes with the site
 	site_changed = channel != (res.channel or None) and not res.travel_agent
 	res.source, res.channel, res.ota_ref = source, channel, ref
+	res.direct_source = direct
 	if site_changed:
 		res.commission_amount = 0
 	res.flags.keep_price = True  # where it came from is not what was sold
 	res.save()
+	if channel:
+		ensure_ota(channel)
 	if site_changed and channel:
 		set_ota_commission(res, channel_commission_pcts().get(channel))
 
-	text = _("Booking source changed from {0} to {1}.").format(was, who(channel, source, ref))
+	text = _("Booking source changed from {0} to {1}.").format(was, now)
 	note = (reason or "").strip()
 	res.add_comment("Comment", text + (f" {_('Reason')}: {note}" if note else ""))
 	log_action("change_booking_source", "Reservation", res.name, res.property,
-	           rationale=f"{was} -> {who(channel, source, ref)}" + (f"; {note}" if note else ""))
+	           rationale=f"{was} -> {now}" + (f"; {note}" if note else ""))
 	others = frappe.db.count("Reservation", {
 		"group_booking": res.group_booking, "name": ("!=", res.name),
 		"status": ("!=", "Cancelled")}) if res.group_booking else 0
 	return {"source": res.source, "channel": res.channel, "ota_ref": res.ota_ref,
+	        "direct_source": res.direct_source,
 	        "commission_amount": float(res.commission_amount or 0),
 	        "company": res.company, "other_rooms": others}
 
@@ -5587,7 +5598,7 @@ def guest_journey(guest: str):
 		"Reservation",
 		filters=filters,
 		fields=[
-			"name", "status", "source", "channel", "room", "room_type",
+			"name", "status", "source", "direct_source", "channel", "room", "room_type",
 			"check_in_date", "check_out_date", "nights", "adults", "children",
 			"amount_after_tax", "discount_amount", "special_requests",
 			"booking_type", "company", "creation",
@@ -5605,6 +5616,7 @@ def guest_journey(guest: str):
 		"first_seen": str(min((r.creation for r in reservations), default="")),
 	}
 
+	from kamra.booking_sources import label as source_label
 	timeline = []
 	for r in reservations:
 		timeline.append({
@@ -5613,7 +5625,7 @@ def guest_journey(guest: str):
 			"title": f"Booked {r.room_type.split('-')[-1] if r.room_type else ''}"
 			         f" · {r.nights} night{'s' if (r.nights or 0) != 1 else ''}",
 			"detail": f"{r.check_in_date} → {r.check_out_date}"
-			          f" · via {r.channel or r.source}"
+			          f" · via {r.channel or source_label(r)}"
 			          + (f" · {r.company}" if r.company else ""),
 			"amount": float(r.amount_after_tax or 0),
 			"reference": r.name,
@@ -5918,7 +5930,7 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 		"check_in_date", "check_out_date", "nights", "adults", "children",
 		"special_requests", "channel", "precheckin_status", "eta",
 		"precheckin_token", "booked_by_name", "booked_by_phone",
-		"booker_relation", "contact_preference", "company",
+		"booker_relation", "contact_preference", "company", "direct_source",
 	]
 
 	arrivals = frappe.get_all(
@@ -5935,7 +5947,8 @@ def front_desk_snapshot(property: str | None = None, date: str | None = None):
 	)
 
 	# payment state per stay - the same rules as the reservation drawer
-	all_rows = arrivals + departures + in_house
+	from kamra.booking_sources import relabel
+	all_rows = relabel(arrivals + departures + in_house)
 	money = _stay_balances([r.name for r in all_rows])
 	link = _sends_precheckin_link()
 	for r in all_rows:
@@ -6203,6 +6216,7 @@ def reservation_detail(reservation: str):
 		# Held / Pending Payment: seconds until expire_holds releases it
 		"hold_seconds_left": _hold_seconds_left(res),
 		"source": res.source,
+		"direct_source": res.get("direct_source"),
 		"channel": res.channel,
 		"ota_ref": res.get("ota_ref"),
 		"booking_type": res.booking_type,
@@ -7888,8 +7902,10 @@ def tape_chart(property: str, start_date: str | None = None, days: int = 14):
 		        "check_in_date", "check_out_date", "is_day_use", "adults",
 		        "planned_check_in_time", "planned_check_out_time",
 		        "precheckin_status", "source", "booking_type", "company",
-		        "travel_agent", "group_booking", "hold_expires_on"],
+		        "travel_agent", "group_booking", "hold_expires_on", "direct_source"],
 	)
+	from kamra.booking_sources import relabel
+	relabel(bookings)
 	# a stay that left on the first day is gone from the chart; a day-use stay
 	# on that day checks out the same day and is still on it
 	bookings = [b for b in bookings
@@ -8385,7 +8401,9 @@ def tape_chart_hourly(property: str, date: str | None = None):
 		fields=["name", "room", "guest", "guest_name", "status", "is_day_use",
 		        "check_in_date", "check_out_date", "planned_check_in_time",
 		        "planned_check_out_time", "source", "booking_type", "company",
-		        "group_booking", "travel_agent"])
+		        "group_booking", "travel_agent", "direct_source"])
+	from kamra.booking_sources import relabel
+	relabel(rows)
 	vipset = set(frappe.get_all(
 		"Guest", filters={"name": ("in", [r.guest for r in rows if r.guest] or [""]),
 		                  "vip": 1}, pluck="name"))
@@ -9471,6 +9489,7 @@ def set_late_arrival(reservation: str, late_arrival: int = 1,
 @require_perm("Rate Plan", "quote")
 def booking_options(property: str):
 	"""Everything the booking form needs to render its dropdowns."""
+	from kamra.booking_sources import names as source_names
 	from kamra.channel_manager import channel_commission_pcts
 	from kamra.pricing import offered_extras
 	return {
@@ -9508,7 +9527,9 @@ def booking_options(property: str):
 			order_by="price asc",
 		) if e.pop("posts_as") != "Credit"]),
 		"property": _booking_property_policy(property),
-		"ota_channels": _ota_channels(property),
+		# "Booked via": what Settings > Booking sources shows to staff
+		"direct_sources": source_names("Direct"),
+		"ota_channels": source_names("OTA"),
 		"ota_commission": channel_commission_pcts(),
 		# who may type a night's price on the booking screen (night_prices)
 		"can_set_rate": _can_set_rate(),
@@ -9532,15 +9553,6 @@ def _refuse_taken_ota_ref(property: str, ota_ref: str | None,
 		if not group_booking or r.group_booking != group_booking:
 			frappe.throw(_("OTA booking {0} is already reservation {1}.").format(
 				ota_ref, r.name))
-
-
-def _ota_channels(property: str) -> list[str]:
-	"""The common OTAs, then any other site this property has booked through."""
-	from kamra.channel_manager import OTA_CHANNELS
-	used = frappe.get_all("Reservation", filters={
-		"property": property, "source": "OTA", "channel": ["is", "set"]},
-		pluck="channel", distinct=True, limit=50)
-	return OTA_CHANNELS + sorted({c for c in used if c not in OTA_CHANNELS})
 
 
 def _booking_property_policy(property: str) -> dict:
@@ -10147,6 +10159,11 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	from kamra.kamra.doctype.reservation.reservation import lock_property_for_inventory
 	from kamra.reservation_state import find_by_idempotency, lock_sius_for_booking
 	assert_property_access(property)
+	# a direct source (WhatsApp...) is no OTA: no reference, price or commission
+	from kamra.booking_sources import native_source, split
+	booked_via, direct_source = split(booked_via)
+	if direct_source:
+		ota_ref, ota_total, ota_commission_pct = None, 0, None
 	# Before the free-room read and the stay insert, so a second booking
 	# waits and then sees this one.
 	lock_property_for_inventory(property)
@@ -10173,15 +10190,16 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 	channel = agent_channel()
 	if channel and source == "Manual":
 		source = "AI Agent"
+	if direct_source and source == "Manual":
+		source = native_source(direct_source)
 
 	# Booked via an OTA and keyed in from its email: tag the site and its
 	# reference, and keep the price the OTA charged (as a channel manager
 	# booking does). One reference books once. The OTA's commission is its
-	# default % (its Travel Agent record of type OTA) unless the desk says.
-	from kamra.channel_manager import (canonical_channel,
-	                                   channel_commission_pcts,
+	# default % (Settings > Booking sources) unless the desk says.
+	from kamra.channel_manager import (channel_commission_pcts,
 	                                   lock_channel_rates, set_ota_commission)
-	via = canonical_channel(booked_via)
+	via = booked_via
 	ota_ref = (ota_ref or "").strip() or None
 	if via:
 		source = "OTA"
@@ -10306,6 +10324,7 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 		"company": company or None,
 		"group_booking": group_booking or None,
 		"source": source,
+		"direct_source": direct_source if source != "Walk-in" else None,
 		"is_day_use": 1 if check_in_date == check_out_date else 0,
 		"planned_check_in_time": check_in_time,
 		"planned_check_out_time": check_out_time,
@@ -10684,6 +10703,9 @@ def create_group_booking(property: str, group_name: str, check_in_date: str,
 		frappe.throw(_("master_pays must be one of: {0}").format(
 			", ".join(COMPANY_BILLING_DEFAULTS)))
 
+	from kamra.booking_sources import split
+	if split(booked_via)[1]:  # a direct source has no OTA reference or price
+		ota_ref, ota_total = None, 0
 	ota_ref = (ota_ref or "").strip() or None
 	_refuse_taken_ota_ref(property, ota_ref)  # before the group is made
 	from kamra.ledger import calc_digits

@@ -551,8 +551,10 @@ export interface BookingOptions {
     negotiated_rate_plan?: string | null
   }[]
   travel_agents: { name: string; agent_name: string; commission_pct: number }[]
+  /** what "Booked via" offers (Settings > Booking sources), by type */
+  direct_sources?: string[]
   ota_channels?: string[]
-  /** each OTA's default commission % (its Travel Agent record of type OTA) */
+  /** each OTA's default commission % */
   ota_commission?: Record<string, number>
   /** may type a night's price (Revenue Manager / Hotel Admin) */
   can_set_rate?: boolean
@@ -2066,6 +2068,8 @@ export interface ReservationDetail {
   /** Held / Pending Payment: seconds until the hold is released */
   hold_seconds_left: number | null
   source: string | null
+  /** how a direct booking reached the hotel, e.g. WhatsApp */
+  direct_source?: string | null
   channel: string | null
   ota_ref?: string | null
   booking_type: string | null

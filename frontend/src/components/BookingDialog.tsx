@@ -1,7 +1,7 @@
 import { RateOptions } from "./RateOptions"
 import { useEffect, useRef, useState } from "react"
 import { htmlToText } from "../lib/utils"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { ChevronDown, Loader2, Megaphone, Plus, ShieldAlert, Star, Trash2, X } from "lucide-react"
 import {
   call,
@@ -18,6 +18,8 @@ import {
 } from "../lib/api"
 import { pickDefaultRoomType } from "../lib/bookingDefaults"
 import { freeCounts, saleState, sellableRooms, type RoomSales } from "../lib/roomsToSell"
+import { InfoTip } from "./InfoTip"
+import { useAuth } from "../lib/auth"
 import { Button } from "./ui/button"
 import { TimeSelect } from "./TimeSelect"
 import { cur, useLocale, fmtAmount, moneyStep, toMoney } from "../lib/money"
@@ -142,6 +144,7 @@ export function BookingDialog(props: {
 }) {
   const { t, tn } = useT()
   const deskFeatures = useDeskFeatures()
+  const { roles } = useAuth()
   const [options, setOptions] = useState<BookingOptions | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoting, setQuoting] = useState(false)
@@ -200,11 +203,12 @@ export function BookingDialog(props: {
     booker_relation: "",
     contact_preference: "Booker",
   })
-  // Booked via an OTA (keyed from its email): the site, its reference and
-  // the price it charged (all rooms) and its commission %, prefilled from
-  // the site's default. "" = direct, "other" = a site typed by hand.
-  const [via, setVia] = useState({ site: "", other: "", ref: "", total: "", pct: "" })
-  const viaName = via.site === "other" ? via.other.trim() : via.site
+  // Booked via a name from Settings > Booking sources ("" = plain direct).
+  // An OTA (keyed from its email) also has its reference, the price it
+  // charged (all rooms) and its commission %, prefilled from its default.
+  const [via, setVia] = useState({ site: "", ref: "", total: "", pct: "" })
+  const directVia = options?.direct_sources?.includes(via.site) ? via.site : ""
+  const viaName = directVia ? "" : via.site
   const otaTotal = viaName ? Number(via.total) || 0 : 0
   const viaArgs = viaName
     ? {
@@ -214,7 +218,9 @@ export function BookingDialog(props: {
         // blank = the site's default
         ota_commission_pct: via.pct.trim() === "" ? undefined : Number(via.pct) || 0,
       }
-    : {}
+    : directVia
+      ? { booked_via: directVia }
+      : {}
   const [onBehalf, setOnBehalf] = useState(false)
   // explicit opt-in to promotional WhatsApp; never ticked by default
   const [offers, setOffers] = useState(false)
@@ -367,6 +373,7 @@ export function BookingDialog(props: {
     setError(null)
     if (on) {
       setForm((f) => ({ ...f, check_in_date: todayLocal() }))
+      if (directVia) setVia((v) => ({ ...v, site: "" })) // a walk-in is its own source
       setMoreRooms([])
       setGroupName("")
       setAddonQty({})
@@ -1072,7 +1079,9 @@ export function BookingDialog(props: {
         check_out_date: checkOut,
         adults: Number(form.adults) || 1,
         children: Number(form.children) || 0,
-        source: viaName ? "Other" : "Phone",
+        // an enquiry has its own short list of sources
+        source: ["Phone", "Email", "WhatsApp", "Website"].find((s) => s === directVia)
+          ?? (via.site ? "Other" : "Phone"),
         note: extra.special_requests || undefined,
       })
       setDone({ ref: res.enquiry, room: null, enquiry: true })
@@ -2351,8 +2360,28 @@ export function BookingDialog(props: {
                 )}
 
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <Field label={translate("Booked via")}>
+                  <div className="min-w-0">
+                    <div className="mb-1.5 flex items-center gap-1.5">
+                      <label htmlFor="booked-via" className="text-sm font-medium text-zinc-600">
+                        {t("Booked via")}
+                      </label>
+                      <InfoTip label="What does this field mean?">
+                        <span className="block">
+                          {t("Where this booking came from. Direct means the guest booked with the hotel. For a booking site you can also fill in its reference, price and commission.")}
+                        </span>
+                        <span className="mt-2 block">
+                          {t("A hotel admin can edit this list in Settings > Booking sources.")}
+                        </span>
+                        {roles.some((r) => ["Hotel Admin", "System Manager", "Administrator"].includes(r)) && (
+                          <Link to="/settings/booking-sources" target="_blank"
+                            className="mt-2 block font-medium text-brand-700 hover:underline">
+                            {t("Edit booking sources")}
+                          </Link>
+                        )}
+                      </InfoTip>
+                    </div>
                     <select
+                      id="booked-via"
                       className={inputCls}
                       value={via.site}
                       onChange={(e) =>
@@ -2364,22 +2393,19 @@ export function BookingDialog(props: {
                       }
                     >
                       <option value="">{translate("Direct")}</option>
-                      {options?.ota_channels?.map((c) => (
-                        <option key={c} value={c}>{c}</option>
+                      {options?.direct_sources?.map((s) => (
+                        <option key={s} value={s}>{s}</option>
                       ))}
-                      <option value="other">{translate("Other site…")}</option>
+                      {!!options?.ota_channels?.length && (
+                        <optgroup label={t("Booking sites")}>
+                          {options.ota_channels.map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
-                  </Field>
-                  {via.site === "other" && (
-                    <Field label={translate("Site name")}>
-                      <input
-                        className={inputCls}
-                        value={via.other}
-                        onChange={(e) => setVia({ ...via, other: e.target.value })}
-                      />
-                    </Field>
-                  )}
-                  {via.site && (
+                  </div>
+                  {viaName && (
                     <>
                       <Field label={translate("OTA booking ref")}>
                         <input
