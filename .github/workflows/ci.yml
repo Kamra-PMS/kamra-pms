@@ -143,6 +143,7 @@ jobs:
 
       - name: Check the crop box dragged over a check-in photo
         run: npm run crop:check
+        working-directory: frontend
 
       # which keys may be chosen, clashes and swaps, other keyboard layouts
       - name: Check the front desk shortcuts
