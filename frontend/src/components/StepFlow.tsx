@@ -82,6 +82,7 @@ export function StepFlowHeader(props: {
 }) {
   const { t } = useT()
   const visible = props.steps.filter((s) => !s.hidden)
+  const at = visible.findIndex((s) => s.key === props.current)
   return (
     <nav aria-label={t("Steps")} className={cn("-mx-1 overflow-x-auto pb-1", props.className)}>
       <ol className="flex min-w-max items-center gap-1 px-1">
@@ -96,6 +97,8 @@ export function StepFlowHeader(props: {
                 disabled={!props.onSelect}
                 onClick={() => props.onSelect?.(s.key)}
                 aria-current={isCurrent ? "step" : undefined}
+                data-step={s.key}
+                data-key={i === at + 1 ? "next" : i === at - 1 ? "prev" : undefined}
                 className={cn(
                   "flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium",
                   status === "current" && "border-brand-500 bg-brand-50 text-brand-800",
@@ -164,6 +167,8 @@ export function StepFlowFooter(props: {
    *  never leaves the desk guessing. */
   disabledReason?: string
   busy?: boolean
+  /** A shortcut asks this before it presses Continue; a click does not. */
+  ask?: { title: string; text?: string }
 }) {
   const { t } = useT()
   return (
@@ -187,12 +192,13 @@ export function StepFlowFooter(props: {
             </Button>
           )}
           {props.onSkip && (
-            <Button variant="ghost" className={BIG} disabled={props.busy} onClick={props.onSkip}>
+            <Button variant="ghost" className={BIG} disabled={props.busy} onClick={props.onSkip} data-key="skip">
               {t("Skip")}
             </Button>
           )}
           {props.onContinue && (
-            <Button className={BIG} disabled={props.busy || props.continueDisabled} onClick={props.onContinue}>
+            <Button className={BIG} disabled={props.busy || props.continueDisabled} onClick={props.onContinue}
+              data-key="main" data-ask={props.ask?.title} data-ask-text={props.ask?.text}>
               {props.continueLabel ?? t("Continue")}
             </Button>
           )}

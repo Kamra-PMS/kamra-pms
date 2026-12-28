@@ -9,6 +9,7 @@ import { toFullPath } from "../lib/routing"
 import { useLocale, fmtAmount, sellsAlcohol, moneyEps } from "../lib/money"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { cn } from "../lib/utils"
+import { useCursor } from "../lib/useCursor"
 import { Button } from "./ui/button"
 import { Sheet } from "./ui/sheet"
 import { StepFlowFooter, StepFlowHeader, useStepFlow, type FlowStep } from "./StepFlow"
@@ -459,6 +460,7 @@ export default function CheckOutDialog(props: {
 
   const flow = useStepFlow(steps)
   const current = flow.current as StepKey
+  useCursor("out", current, !!ctx)
   // the group bill speaks for itself on the Payment step, and once a manager
   // has let the group go the "collect it" tip would contradict that
   const groupTip = ctx?.blockers.find((b) => b.code === "group_bill_owed")?.message
@@ -810,6 +812,8 @@ export default function CheckOutDialog(props: {
         `${r.check_in_date} → ${r.check_out_date}`,
       ].filter(Boolean).join(" · ") : undefined)}
       onClose={close}
+      keys="out"
+      unsaved={!checkedOut && [refundReason, groupReason, withholdAmt, withholdReason, earlyReason, override, ...payLines.map((l) => l.reference)].some((x) => x.trim())}
       footer={footer}
     >
       {!ctx && !loadError && (
@@ -1131,7 +1135,7 @@ export default function CheckOutDialog(props: {
                           : t("Billed to guest")}
                       {" · "}{f.balance < 0 ? t("Advance") : t("Balance")} {fmt(Math.abs(f.balance))}
                     </span>
-                    <a href={folioLink(f.folio)} target="_blank" rel="noreferrer"
+                    <a href={folioLink(f.folio)} target="_blank" rel="noreferrer" data-key="bill"
                       className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
                       {t("Open folio")}
                       <ExternalLink className="size-3" aria-hidden />
@@ -1404,7 +1408,8 @@ export default function CheckOutDialog(props: {
                       <div key={l.id} className="grid grid-cols-[1fr_7rem_auto] items-end gap-2 sm:grid-cols-[10rem_8rem_1fr_auto]">
                         <label className="block text-xs">
                           <span className="mb-1 block text-zinc-500">{t("Payment mode")}</span>
-                          <select className={inputCls} value={l.mode} onChange={(e) => updateLine(l.id, { mode: e.target.value })}>
+                          <select className={inputCls} value={l.mode} onChange={(e) => updateLine(l.id, { mode: e.target.value })}
+                            data-key={i === 0 ? "method" : undefined} data-focus>
                             {ctx.payment_modes.map((m) => <option key={m} value={m}>{t(m)}</option>)}
                           </select>
                         </label>
@@ -1451,7 +1456,9 @@ export default function CheckOutDialog(props: {
                   {splitIssue && payLines.length > 0 && (
                     <p className="mt-1 text-xs text-amber-700">{splitIssue}</p>
                   )}
-                  <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || Boolean(splitIssue)} onClick={() => void collect()}>
+                  <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || Boolean(splitIssue)} onClick={() => void collect()}
+                    data-key="main" data-ask={t("Take this payment?")}
+                    data-ask-text={payLines.map((l) => `${t(l.mode)}: ${fmt(Number(l.amount) || 0)}`).join(" · ")}>
                     {t("Collect {amount}", { amount: fmt(collectTotal) })}
                   </Button>
                 </Section>
@@ -1484,7 +1491,8 @@ export default function CheckOutDialog(props: {
                     <input className={inputCls} value={refundReason} onChange={(e) => setRefundReason(e.target.value)} />
                   </label>
                   <Button className="mt-3 w-full sm:w-auto" disabled={busy || !ctx.till_open || !refundReason.trim()}
-                    onClick={() => void refund()}>
+                    onClick={() => void refund()} data-key="main" data-ask={t("Give this money back?")}
+                    data-ask-text={ctx.refunds.map((rf) => `${t(refundModes[rf.kind + rf.folio] || rf.mode)}: ${fmt(rf.amount)}`).join(" · ")}>
                     {t("Refund {amount}", { amount: fmt(refundTotal) })}
                   </Button>
                 </Section>
@@ -1698,7 +1706,7 @@ export default function CheckOutDialog(props: {
                             ) : null}
                           </span>
                           {f.status === "Closed" ? (
-                            <a href={folioLink(f.folio)} target="_blank" rel="noreferrer"
+                            <a href={folioLink(f.folio)} target="_blank" rel="noreferrer" data-key="bill"
                               className="inline-flex items-center gap-1 font-medium text-brand-700 hover:underline">
                               <Printer className="size-4" aria-hidden />
                               {t("View or print")}

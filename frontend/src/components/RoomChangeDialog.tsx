@@ -9,6 +9,7 @@ import { call } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { cur, fmtAmount } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
+import { useCursor } from "../lib/useCursor"
 import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 
@@ -130,6 +131,8 @@ export default function RoomChangeDialog(props: {
     return () => window.removeEventListener("keydown", onKey)
   }, [props])
 
+  useCursor("room", "", !!rooms)
+
   const shown = useMemo(() => {
     const list = (rooms ?? []).filter(
       (r) =>
@@ -195,7 +198,7 @@ export default function RoomChangeDialog(props: {
   const currentType = (rooms ?? []).find((r) => r.current)?.room_type_name
 
   return (
-    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={t("Change room")}>
+    <div className="fixed inset-0 z-[60] flex items-end justify-center sm:items-center" role="dialog" aria-modal="true" aria-label={t("Change room")} data-keys="room">
       <div className="absolute inset-0 bg-black/40" onClick={props.onClose} aria-hidden />
       <div className="relative flex max-h-[90dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-2xl bg-white shadow-2xl sm:rounded-2xl">
         <header className="flex items-start justify-between gap-3 border-b border-zinc-200 px-5 py-4">
@@ -250,7 +253,7 @@ export default function RoomChangeDialog(props: {
           </label>
         </div>
 
-        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4" data-body>
           {!rooms && !error && (
             <p className="flex items-center gap-2 text-sm text-zinc-400">
               <Loader2 className="size-4 animate-spin" aria-hidden /> {t("Loading…")}
@@ -263,7 +266,7 @@ export default function RoomChangeDialog(props: {
                 : t("No rooms match.")}
             </p>
           )}
-          <div className="space-y-4">
+          <div className="space-y-4" data-choices>
             {groups.map(([type, list]) => (
               <div key={type}>
                 <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-zinc-400">{type}</p>
@@ -399,7 +402,7 @@ export default function RoomChangeDialog(props: {
               placeholder={t("Note (optional)")}
               className="min-w-0 flex-1 rounded-lg border border-zinc-300 bg-white px-2.5 py-2 text-sm"
             />
-            <Button disabled={!pick || !preview || busy} onClick={confirm}>
+            <Button disabled={!pick || !preview || busy} onClick={confirm} data-key="main">
               {busy ? t("Moving…") : pick ? t("Move to {room}", { room: pick.room_number }) : t("Pick a room")}
             </Button>
           </div>

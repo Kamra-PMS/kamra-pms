@@ -3,6 +3,7 @@ import {
   ChevronDown,
   Globe,
   IndianRupee,
+  Keyboard,
   KeyRound,
   LayoutGrid,
   LockKeyhole,
@@ -57,6 +58,7 @@ import PhoneEmergencyAlert from "./components/PhoneEmergencyAlert"
 import NotificationBell from "./components/NotificationBell"
 import CashierPinDialog from "./components/CashierPinDialog"
 import { useCashierAuth } from "./lib/cashierAuth"
+import { keysText, useMyKeys } from "./lib/myShortcuts"
 
 
 // On-demand UI kept out of the entry chunk: the booking dialog opens on
@@ -67,6 +69,7 @@ const BookingDialog = lazy(() =>
 const CommandPalette = lazy(() =>
   import("./components/CommandPalette").then((m) => ({ default: m.CommandPalette })),
 )
+const Shortcuts = lazy(() => import("./components/Shortcuts"))
 const HelpPanel = lazy(() => import("./components/HelpPanel"))
 
 export interface BookingInitial {
@@ -108,13 +111,14 @@ const BOOKING_ROLES = [
 
 function SearchShortcut() {
   const { t } = useT()
-  const isMac = /Mac|iP(hone|ad|od)/.test(navigator.platform)
-  const combo = isMac ? "⌘K" : "Ctrl+K"
+  useMyKeys()
+  const combo = keysText("search")
   return (
     <button
       onClick={() => window.dispatchEvent(new Event("kamra:open-palette"))}
-      title={t("Search: find a guest or booking, or jump anywhere - press {combo}", { combo: isMac ? "⌘ Command" : "Ctrl" + " + K" })}
+      title={t("Search: find a guest or booking, or jump anywhere - press {combo}", { combo })}
       aria-label={t("Open search")}
+      data-key="search"
       className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600"
     >
       <Search className="size-4 shrink-0" aria-hidden />
@@ -135,6 +139,7 @@ function AccountMenu({
   onSignOut: () => void
 }) {
   const { t } = useT()
+  useMyKeys()
   const navigate = useNavigate()
   const [open, setOpen] = useState(false)
   const { status: pinStatus, refresh: refreshPinStatus } = useCashierAuth()
@@ -236,6 +241,19 @@ function AccountMenu({
           >
             <SettingsIcon className="size-4 shrink-0 text-zinc-500" aria-hidden />
             {t("Settings")}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className={itemCls}
+            onClick={() => {
+              setOpen(false)
+              window.dispatchEvent(new Event("kamra:shortcuts"))
+            }}
+          >
+            <Keyboard className="size-4 shrink-0 text-zinc-500" aria-hidden />
+            <span className="min-w-0 flex-1 text-start">{t("My shortcuts")}</span>
+            <span className="hidden text-[10px] text-zinc-400 sm:inline">{keysText("mykeys")}</span>
           </button>
           {passwords && (
             <button
@@ -848,6 +866,7 @@ export default function AppShell() {
         <Suspense fallback={null}>
           <HelpPanel />
           <CommandPalette />
+          <Shortcuts />
         </Suspense>
       )}
 

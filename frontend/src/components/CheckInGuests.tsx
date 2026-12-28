@@ -68,7 +68,7 @@ const inputCls =
 
 type Shot = { who: "main" } | { who: number; kind: "id" | "photo" }
 
-export default function CheckInGuests({ reservation, guest, guestName, guestPhone, onlineCheckIn, guestHasPhoto,
+export default function CheckInGuests({ reservation, guest, guestName, guestPhone, onlineCheckIn, guestHasPhoto, mainHasId,
   adults, children, occupants, idTypes, onChanged, onPicture, onMainRead: fillMain }: {
   reservation: string
   guest: string | null
@@ -76,6 +76,8 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
   guestPhone?: string | null
   onlineCheckIn?: boolean
   guestHasPhoto: boolean
+  /** the main guest's ID number is on file */
+  mainHasId: boolean
   adults: number
   children: number
   occupants: GuestOccupant[]
@@ -141,7 +143,8 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
     const ids = rows.map((d) => (d.full_name.trim() ? out.rows[k++]?.row : undefined))
     setRows((r) => r.map((d, i) => ({ ...d, row: ids[i] ?? d.row })))
     setDirty(false)
-    onChanged()
+    // the guests are saved; what the desk typed above for the main guest stays
+    void onPicture()
     return ids
   }
 
@@ -213,7 +216,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
       </div>
 
       {/* main guest: the details form above edits them; here the photo and scan */}
-      <div className="rounded-xl border border-zinc-200 bg-white p-3">
+      <div className="rounded-xl border border-zinc-200 bg-white p-3" data-card>
         <div className="flex flex-wrap items-center gap-2">
           <UserRound className="size-4 text-zinc-400" aria-hidden />
           <div className="flex min-w-32 flex-1 items-center gap-3">
@@ -225,8 +228,9 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
           </div>
           <button type="button" className="text-xs text-brand-700 underline" disabled={busy}
             onClick={() => setChangingGuest(true)}>{t("Not the right guest?")}</button>
-          <PhotoButton has={guestHasPhoto} disabled={busy || !guest} onClick={() => setShot({ who: "main" })} />
-          <Button type="button" variant="outline" disabled={busy} onClick={() => setScanning("main")}>
+          <PhotoButton has={guestHasPhoto} disabled={busy || !guest} shortcut="face" onClick={() => setShot({ who: "main" })} />
+          <Button type="button" variant="outline" disabled={busy} onClick={() => setScanning("main")}
+            data-key="scan" data-done={mainHasId || mainRead ? "" : undefined}>
             <ScanLine className="size-4" />{t("Scan ID")}
           </Button>
         </div>
@@ -244,7 +248,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
       </div>
 
       {rows.map((d, i) => (
-        <div key={i} className="rounded-xl border border-zinc-200 bg-white p-3">
+        <div key={i} className="rounded-xl border border-zinc-200 bg-white p-3" data-card>
           <div className="mb-2 flex flex-wrap items-center gap-2">
             <div className="flex flex-1 items-center gap-3">
               <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-zinc-500">
@@ -259,15 +263,17 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
             </div>
             {!noId(d) && (
               <>
-                <PhotoButton has={!!saved(d)?.has_photo} disabled={busy || !d.full_name.trim()}
+                <PhotoButton has={!!saved(d)?.has_photo} disabled={busy || !d.full_name.trim()} shortcut="face"
                   onClick={() => setShot({ who: i, kind: "photo" })} />
                 <Button type="button" variant="outline" disabled={busy || !d.full_name.trim()}
                   onClick={() => setShot({ who: i, kind: "id" })}
+                  data-key="photo" data-done={saved(d)?.has_id_picture ? "" : undefined}
                   title={t("Take a picture of this guest's ID")}>
                   {saved(d)?.has_id_picture ? <Check className="size-4 text-emerald-600" /> : <IdCard className="size-4" />}
                   {t("ID picture")}
                 </Button>
-                <Button type="button" variant="outline" disabled={busy} onClick={() => setScanning(i)}>
+                <Button type="button" variant="outline" disabled={busy} onClick={() => setScanning(i)}
+                  data-key="scan" data-done={d.id_number ? "" : undefined}>
                   <ScanLine className="size-4" />{t("Scan ID")}
                 </Button>
               </>
@@ -324,7 +330,8 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
           {t("Add a guest")}
         </Button>
         {rows.length > 0 && (
-          <Button type="button" disabled={busy || !dirty} onClick={() => void busyDo(save)}>
+          <Button type="button" disabled={busy || !dirty} onClick={() => void busyDo(save)}
+            data-key="main" data-unsaved>
             {busy && <Loader2 className="size-4 animate-spin" />}{t("Save guests")}
           </Button>
         )}
@@ -334,7 +341,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
 
       {shot && (
         <CameraCapture
-          crop
+          crop={shot.who !== "main" && shot.kind === "id" ? "id" : "photo"}
           title={shot.who !== "main" && shot.kind === "id" ? translate("Picture of the ID") : translate("Guest photo")}
           facing={shot.who !== "main" && shot.kind === "id" ? "environment" : "user"}
           onUse={(data) => void takeShot(data)}

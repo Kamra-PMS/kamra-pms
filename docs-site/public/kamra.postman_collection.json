@@ -24137,6 +24137,76 @@
    ]
   },
   {
+   "name": "Keyboard shortcuts (each person's own keys)",
+   "item": [
+    {
+     "name": "get_my_shortcuts",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.keyboard_shortcuts.get_my_shortcuts",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.keyboard_shortcuts.get_my_shortcuts"
+       ]
+      },
+      "description": "The keys this person changed: {action: keys}. Empty when none."
+     }
+    },
+    {
+     "name": "save_my_shortcuts",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.keyboard_shortcuts.save_my_shortcuts",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.keyboard_shortcuts.save_my_shortcuts"
+       ]
+      },
+      "description": "Replace this person's own keys. An empty set goes back to Kamra's.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"shortcuts\": \"<shortcuts>\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
    "name": "Desk procedures (check-out, check-in and other SOPs)",
    "item": [
     {
