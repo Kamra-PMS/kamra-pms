@@ -133,8 +133,7 @@ Payment links open Mercado Pago's own checkout: cards, account money, and
 cash at Rapipago or Pago Fácil. The money goes to the hotel's own account.
 
 1. In Mercado Pago, open **Your integrations** and create an application for
-   *Checkout Pro* with the **Orders API** (not Preferences, which Mercado Pago
-   is retiring).
+   *Checkout Pro* with the **Orders API**, not the Preferences API.
 2. Under **Webhooks**, turn on the **Order (Mercado Pago)** event and enter
    `https://<your-site>/api/method/kamra.payments.mercado_pago_webhook`. Save,
    and copy the secret signature it shows.
