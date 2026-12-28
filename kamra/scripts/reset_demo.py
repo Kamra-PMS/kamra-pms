@@ -18,15 +18,9 @@ from __future__ import annotations
 
 import frappe
 
+from kamra.demo_guard import PLAYGROUND_SITES
 from kamra.install import AGENT_EMAIL, ensure_agent_identity
-from kamra.scripts.seed_users import USERS
-
-# Public playgrounds only. Local benches with demo mode are allowed so
-# developers can exercise the same path.
-PLAYGROUND_SITES = {
-	"demo.kamrapms.com",
-	"nightly.kamrapms.com",
-}
+from kamra.scripts.seed_users import USERS, lock_public_admin
 
 # AGENT_EMAIL is the governed writer behind /book, guest check-in and
 # OTA webhooks (public_api.set_user). Deleting it breaks website
@@ -69,6 +63,7 @@ CORE_WIPE = (
 def is_playground() -> bool:
 	if frappe.db.get_default("kamra_demo_mode") != "1":
 		return False
+	# local benches with demo mode are allowed so developers can exercise it
 	site = frappe.local.site or ""
 	return site in PLAYGROUND_SITES or site.endswith(".localhost")
 
@@ -272,3 +267,4 @@ def _reset_demo_passwords():
 		if frappe.db.exists("User", spec["email"]):
 			update_password(spec["email"], spec["password"])
 			frappe.db.set_value("User", spec["email"], "enabled", 1)
+	lock_public_admin()

@@ -15247,6 +15247,41 @@ def t_password_login_off():
 		frappe.clear_cache(doctype="System Settings")
 
 
+@check("public demo: no System Manager login, no visitor can lock the others out, a saved AI key stays with its provider")
+def t_public_demo_locked():
+	from unittest.mock import patch
+
+	from kamra import demo_guard
+	from kamra.scripts import seed_users
+
+	email = "gm@kamra.local"
+	seed_users.ensure_users()
+	doc = frappe.get_doc({"doctype": "AI Assistant Settings", "property": P, "api_key": "sk-eval", "model": "m",
+	                      "base_url": "https://api.openai.com/v1"})
+	frappe.db.delete("AI Assistant Settings", {"property": P})
+	doc.insert(ignore_permissions=True)
+	doc = frappe.get_doc(doc.doctype, doc.name)
+	doc.base_url = "https://example.com/v1"
+	try:
+		doc.save(ignore_permissions=True)
+		raise AssertionError("the saved key moved to a new address")
+	except frappe.ValidationError:
+		frappe.clear_messages()
+	try:
+		with patch.object(demo_guard, "PLAYGROUND_SITES", {frappe.local.site}):
+			seed_users.ensure_users()
+			assert not frappe.db.get_value("User", seed_users.ADMIN, "enabled"), "admin@ can sign in to the public demo"
+			frappe.set_user(email)  # nosemgrep: frappe-setuser -- eval check acts as a visitor; restored below
+			for change in ({"new_password": "Vx9!quartz-Lantern-42"}, {"enabled": 0}):
+				try:
+					frappe.get_doc("User", email).update(change).save(ignore_permissions=True)
+					raise AssertionError(f"a visitor changed the shared login: {list(change)}")
+				except frappe.PermissionError:
+					frappe.clear_messages()
+	finally:
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- eval check cleanup
+
+
 @check("sign-in groups decide: they give only the table's roles and properties, and no match gives nothing")
 def t_sign_in_groups():
 	from kamra import sso, sso_groups
@@ -15361,7 +15396,7 @@ def execute():
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
-		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_sign_in_groups,
+		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_public_demo_locked, t_sign_in_groups,
 		           t_experience_sessions,
 		           t_recreation_family_visits_and_typed_discount):
 			fn()
