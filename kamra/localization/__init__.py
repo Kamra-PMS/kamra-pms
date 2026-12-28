@@ -84,7 +84,12 @@ def charges_no_tax(property: str | None) -> bool:
 	"""The property's "No tax" switch: it charges no VAT or GST at all. An
 	empty tax rate is stored as 0 and means the pack's standard rate, so 0
 	alone cannot say this."""
-	return bool(property) and bool(frappe.db.get_value("Property", property, "no_tax"))
+	if not property:
+		return False
+	try:   # cached: room tax is resolved once per night of a quote
+		return bool(frappe.get_cached_value("Property", property, "no_tax"))
+	except frappe.DoesNotExistError:
+		return False
 
 
 def services_tax_rate(pack, property: str | None) -> float:
