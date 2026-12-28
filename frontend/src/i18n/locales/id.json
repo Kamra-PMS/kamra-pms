@@ -8356,5 +8356,15 @@
   "{n} hotel asked": "{n} hotel meminta",
   "{n} hotels asked": "{n} hotel meminta",
   "You asked for this.": "Anda memintanya.",
-  "Me too": "Saya juga"
+  "Me too": "Saya juga",
+  "Crop": "Potong",
+  "Don't crop": "Jangan potong",
+  "Undo crop": "Batalkan potongan",
+  "Crop the picture to this box?": "Potong foto sesuai kotak ini?",
+  "To crop, drag a box over the part to keep.": "Untuk memotong, seret kotak di atas bagian yang ingin disimpan.",
+  "Delete picture": "Hapus foto",
+  "Delete picture: {name}": "Hapus foto: {name}",
+  "Delete this picture?": "Hapus foto ini?",
+  "This can't be undone.": "Tindakan ini tidak bisa dibatalkan.",
+  "It is also deleted from the guest's profile. This can't be undone.": "Foto ini juga dihapus dari profil tamu. Tindakan ini tidak bisa dibatalkan."
 }

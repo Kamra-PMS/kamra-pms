@@ -6352,6 +6352,30 @@ def id_document_image(reservation: str):
 
 @frappe.whitelist(methods=["POST"])
 @require_perm("Reservation", "handle_stays")
+def remove_id_document(reservation: str):
+	"""Delete the booking's ID scan for good: the wrong card, or a picture
+	that should not be kept. The booking then has no ID picture, as if none
+	had been taken."""
+	from kamra.id_documents import DOC_FIELD, _existing, discard_id_document
+
+	res = frappe.get_doc("Reservation", reservation)
+	if not (res.get(DOC_FIELD) or _existing(res.name)):
+		return {"ok": True}
+	discard_id_document(res.name)
+	if _existing(res.name):  # discard_id_document logs and carries on; here it must not
+		frappe.throw(_("The picture could not be deleted. Try again."))
+	# deleted by hand, not "discarded at checkout"
+	frappe.db.set_value("Reservation", res.name, {
+		"id_document_source": None, "id_document_on": None, "id_document_discarded": 0,
+	}, update_modified=False)
+	from kamra.savings import log_action
+	log_action("id_document_delete", "Reservation", res.name, res.property,
+	           rationale=f"ID picture of {res.guest_name} deleted")
+	return {"ok": True}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "handle_stays")
 def verify_precheckin(reservation: str):
 	"""The desk has held the document against the human and agrees.
 
@@ -6753,6 +6777,7 @@ def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id")
 		           rationale=f"Photo taken for occupant {occ.full_name}")
 		return {"ok": True, "file": fdoc.file_url, "row": occ.name}
 	content = _sanitise(_decode(image))
+	old_scan = _occupant_picture(res.name, occ.name, "id")[2]
 	fdoc = frappe.get_doc({
 		"doctype": "File",
 		"file_name": f"occupant-id-{res.name}-{occ.idx}.jpg",
@@ -6763,10 +6788,64 @@ def upload_occupant_id(reservation: str, row: str, image: str, kind: str = "id")
 	}).insert(ignore_permissions=True)
 	frappe.db.set_value("Stay Occupant", occ.name, "id_file", fdoc.file_url,
 	                    update_modified=False)
+	if old_scan:  # only once the new one is safely stored
+		frappe.delete_doc("File", old_scan, force=True, ignore_permissions=True,
+		                  delete_permanently=True)
 	from kamra.savings import log_action
 	log_action("occupant_id_capture", "Reservation", res.name, res.property,
 	           rationale=f"ID captured for occupant {occ.full_name}")
 	return {"ok": True, "file": fdoc.file_url, "row": occ.name}
+
+
+def _occupant_picture(reservation: str, row: str, kind: str):
+	"""(occupant, field, File name or None) for one picture on the register."""
+	if kind not in ("id", "photo"):
+		frappe.throw("kind must be 'id' or 'photo'.")
+	field = "id_file" if kind == "id" else "photo"
+	occ = frappe.db.get_value("Stay Occupant",
+	                          {"name": row, "parent": reservation, "parenttype": "Reservation"},
+	                          ["name", "full_name", field], as_dict=True)
+	if not occ:
+		frappe.throw("No such occupant row on this stay.")
+	# the main guest's scan carries attached_to_field; an identical picture
+	# shares its URL, so leave that row alone
+	name = occ.get(field) and frappe.db.get_value("File", {
+		"attached_to_doctype": "Reservation", "attached_to_name": reservation,
+		"attached_to_field": ("is", "not set"), "file_url": occ.get(field)})
+	return occ, field, name
+
+
+@frappe.whitelist()
+@require_perm("Reservation", "handle_stays")
+def occupant_picture(reservation: str, row: str, kind: str = "id"):
+	"""One occupant's ID picture or photo as a data URL, for the desk to
+	check. Served here for the same reason as id_document_image."""
+	import base64
+
+	_occ, _field, name = _occupant_picture(reservation, row, kind)
+	if not name:
+		frappe.throw(_("Nothing on file."))
+	content = frappe.get_doc("File", name).get_content()
+	return {"data": "data:image/jpeg;base64," + base64.b64encode(content).decode()}
+
+
+@frappe.whitelist(methods=["POST"])
+@require_perm("Reservation", "handle_stays")
+def remove_occupant_picture(reservation: str, row: str, kind: str = "id"):
+	"""Delete one occupant's ID picture or photo for good. What was typed
+	about them stays."""
+	occ, field, name = _occupant_picture(reservation, row, kind)
+	if not occ.get(field):
+		return {"ok": True}
+	if name:
+		frappe.delete_doc("File", name, force=True, ignore_permissions=True,
+		                  delete_permanently=True)
+	frappe.db.set_value("Stay Occupant", occ.name, field, None, update_modified=False)
+	from kamra.savings import log_action
+	log_action(f"occupant_{kind}_delete", "Reservation", reservation,
+	           frappe.db.get_value("Reservation", reservation, "property"),
+	           rationale=f"{'ID picture' if kind == 'id' else 'Photo'} of occupant {occ.full_name} deleted")
+	return {"ok": True}
 
 
 @frappe.whitelist(methods=["POST"])

@@ -121,6 +121,8 @@ def guest_documents(guest: str, scope=None) -> dict:
 GUEST_FILES = {"photo": "photo", "id": "id_file", "address": "address_proof_file",
                # a foreign guest's visa / entry document (India: visa or OCI)
                "visa": "visa_file"}
+GUEST_FILE_NAMES = {"photo": "Photo", "id": "ID picture", "address": "Address proof",
+                    "visa": "Visa picture"}
 
 
 def _retention(guest: str, stays=None) -> str | None:
@@ -194,6 +196,15 @@ def guest_file(guest: str, kind: str) -> dict:
 @frappe.whitelist(methods=["POST"])
 @require_perm("Guest", "handle_guests", scope={"guest": "Guest"})
 def remove_guest_file(guest: str, kind: str) -> dict:
-	_drop(guest, _field(kind))
-	frappe.db.set_value("Guest", guest, _field(kind), None)
+	"""Delete one of the profile's images for good."""
+	field = _field(kind)
+	had = frappe.db.get_value("Guest", guest, field)
+	_drop(guest, field)
+	frappe.db.set_value("Guest", guest, field, None)
+	if had:
+		from kamra.savings import log_action
+		stay = frappe.get_all("Reservation", filters={"guest": guest}, pluck="property",
+		                      order_by="check_in_date desc", limit=1)
+		log_action(f"guest_{kind}_delete", "Guest", guest, stay[0] if stay else None,
+		           rationale=f"{GUEST_FILE_NAMES[kind]} deleted from the guest's profile")
 	return {"ok": True}

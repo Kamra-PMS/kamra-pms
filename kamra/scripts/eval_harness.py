@@ -2878,6 +2878,40 @@ def t43():
 	# the harness rolls the DB back but save_file wrote real bytes to disk;
 	# clean up after ourselves rather than leaving them for the runner
 	id_documents.discard_id_document(res.name)
+
+@check("check-in pictures: deleting one removes the file for good, and only the desk may")
+def t43_delete():
+	from kamra import api
+	g = _guest("ID Delete Guest", "+91 70000 00041")
+	res = _res(g, "2035-05-01", "2035-05-03", ROOM)
+	row = api.update_occupants(res.name, [{"full_name": "Delete Extra", "age": 30}])["rows"][0]["row"]
+	api.upload_id_document(res.name, _id_photo())
+	api.upload_occupant_id(res.name, row, _id_photo())
+
+	def files():
+		return frappe.db.count("File", {"attached_to_doctype": "Reservation",
+		                                "attached_to_name": res.name})
+	assert files() == 2, files()
+	calls = ((api.remove_occupant_picture, (res.name, row, "id")),
+	         (api.remove_id_document, (res.name,)))
+	frappe.set_user("hk@kamra.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+	try:
+		for fn, args in (*calls, (api.occupant_picture, (res.name, row, "id"))):
+			try:
+				fn(*args)
+				raise AssertionError(f"housekeeping reached {fn.__name__}")
+			except frappe.PermissionError:
+				pass
+	finally:
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+	assert files() == 2, "a refused delete removed a picture"
+	for left, (fn, args) in zip((1, 0), calls, strict=True):
+		fn(*args)
+		assert files() == left, f"{fn.__name__} left {files()} files"
+	assert not frappe.db.get_value("Reservation", res.name, "id_document")
+	assert not frappe.db.get_value("Stay Occupant", row, "id_file")
+
+
 @check("pre-checkin: ID photo stored privately, discarded at checkout per policy")
 def t34():
 	import base64
@@ -15284,7 +15318,7 @@ def execute():
 		           t29, t30, t31, t32, t_calendar_night_price, t_derived_room_early_bird, t33,
 		           t34, t35, t36, t37, t38, t_kitchen_paid_tickets,
 		           t39, t39b, t39c, t39d, t40, t41,
-		           t42, t43, t44, t45, t46, t47,
+		           t42, t43, t43_delete, t44, t45, t46, t47,
 		           t47b, t47c, t_payment_link_confirms_hold, t47d, t48,
 		           t49, t50, t51, t53, t54, t55, t56, t57, t58, t59, t60, t61,
 		           t62, t63, t64, t65, t66, t67, t68, t69, t70, t71, t72, t73,

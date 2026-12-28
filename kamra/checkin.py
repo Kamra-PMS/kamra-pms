@@ -158,7 +158,7 @@ def _ids(res, guest) -> dict:
 			"guest_stated_age": o.get("guest_stated_age") or None,
 			"gender": o.gender, "nationality": o.nationality, "id_type": o.id_type,
 			"id_number": _mask(o.id_number), "has_id": has, "exempt": exempt,
-			"has_photo": bool(o.get("photo")),
+			"has_photo": bool(o.get("photo")), "has_id_picture": bool(o.get("id_file")),
 		})
 	# every adult on the booking is in the register, by name and ID
 	unnamed = max(0, cint(res.adults) - adults_named)
@@ -684,6 +684,9 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			"id_number": _mask(guest.get("id_number")) if guest else None,
 			"id_on_file": bool(guest and (guest.get("id_number") or guest.get("id_file"))
 			                   or res.get("id_document")),
+			# where the ID picture on file hangs: this stay, or the profile
+			"id_picture": "stay" if res.get("id_document")
+			else "profile" if guest and guest.get("id_file") else None,
 			# what the profile already holds, so the desk can reuse it instead
 			# of asking again; warnings only, never a reason to stop a check-in
 			"id_expiry_date": str(guest.get("id_expiry_date") or "") or None if guest else None,

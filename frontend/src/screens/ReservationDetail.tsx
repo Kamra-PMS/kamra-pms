@@ -23,6 +23,7 @@ import {
   confirmHold,
   declineBookingRequest,
   idDocumentImage,
+  removeIdDocument,
   promoteWaitlist,
   changeWaitlistRoomType,
   reservationDetail,
@@ -30,6 +31,7 @@ import {
   verifyPrecheckin,
   type ReservationDetail as Detail,
 } from "../lib/api"
+import DeletePicture from "../components/DeletePicture"
 import { IdDocumentField } from "../components/IdDocumentField"
 import { listResource, serverError, updateResource, type Row } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
@@ -163,8 +165,16 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
       ) : null}
 
       {img ? (
-        <img src={img} alt={translate("Guest ID document")}
-          className="max-h-56 w-auto rounded-lg border border-zinc-200" />
+        <div className="relative w-fit">
+          <img src={img} alt={translate("Guest ID document")}
+            className="max-h-56 w-auto rounded-lg border border-zinc-200" />
+          <DeletePicture label={translate("Picture of the ID")}
+            onDelete={async () => {
+              await removeIdDocument(d.name)
+              setImg(null)
+              reload()
+            }} />
+        </div>
       ) : d.id_document ? (
         <p className="text-sm text-zinc-400">{translate("Loading the document…")}</p>
       ) : d.id_document_discarded ? (
