@@ -64,6 +64,17 @@ upgrade-breaking changes (removed doctypes / API contracts).
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
 
+## [2.8.16](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.15...v2.8.16) (2026-12-28)
+
+
+### Bug Fixes
+
+* **guests:** a no-show is not a stay in Guest History ([#1114](https://github.com/Kamra-PMS/kamra-pms/issues/1114)) ([2680b4f](https://github.com/Kamra-PMS/kamra-pms/commit/2680b4f42262cc0cce6895a1256f7683a57e08cf))
+* **marketplace:** Kamra apps follow Settings and the Cloud plan ([#1098](https://github.com/Kamra-PMS/kamra-pms/issues/1098)) ([6ecc02a](https://github.com/Kamra-PMS/kamra-pms/commit/6ecc02adb3db8dfd720f7f8e04d60fa087df48c3))
+* **payments:** post a payment and its ledger entry together or not at all ([#1113](https://github.com/Kamra-PMS/kamra-pms/issues/1113)) ([3861b35](https://github.com/Kamra-PMS/kamra-pms/commit/3861b35be7f30060d683e46c9fea98a3be22b54f))
+* **rounding:** channel total bills exactly with tax on top ([#1101](https://github.com/Kamra-PMS/kamra-pms/issues/1101)) ([#1112](https://github.com/Kamra-PMS/kamra-pms/issues/1112)) ([460633d](https://github.com/Kamra-PMS/kamra-pms/commit/460633d2a531fdfa965167ab40fe21df664630fe))
+* **tax:** a No tax switch, and setup asks whether the property charges VAT/GST ([#1110](https://github.com/Kamra-PMS/kamra-pms/issues/1110)) ([13fbab7](https://github.com/Kamra-PMS/kamra-pms/commit/13fbab70fd0252b6d6e8f7ebb96a5b81b2acfd82))
+
 ## [2.8.15](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.14...v2.8.15) (2026-12-26)
 
 
