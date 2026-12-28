@@ -10216,6 +10216,26 @@ def t352():
 	assert _in_house_stay(P, room, None)[1] == res.name
 
 
+@check("Cloud plan: kamra_allowed_modules as a list or comma string; phones lock when the plan omits them")
+def t_cloud_plan_module_lock():
+	from unittest.mock import patch
+
+	from kamra.api import plan_lock, plan_modules
+
+	with patch.dict(frappe.local.conf, {"kamra_allowed_modules": None}):
+		assert plan_modules() is None
+		assert plan_lock()["locked"] == []
+	for allowed in ("front-desk,finance", ["front-desk", "finance"]):
+		with patch.dict(frappe.local.conf, {"kamra_allowed_modules": allowed}):
+			cap = plan_modules()
+			assert cap is not None and "finance" in cap and "fnb" not in cap, cap
+			locked = plan_lock()["locked"]
+			assert "fnb" in locked and "phones" in locked, locked
+	with patch.dict(frappe.local.conf, {"kamra_allowed_modules": "front-desk,finance,phones"}):
+		assert "phones" not in plan_lock()["locked"]
+		assert "finance" in plan_modules()
+
+
 @check("hotel phones: an answered outside call is priced from the rates and posted once to the stay as "
        "Telephone; an emergency call is logged with the room")
 def t_hotel_phones():
@@ -15305,7 +15325,7 @@ def execute():
 		           t336, t_month_end_bill_terms, t_booking_links_open_the_booking, t225, t226, t227,
 		           t228, t229, t230, t340, t341, t342,
 		           t343, t344, t_checkout_three_decimals, t_levy_three_decimals, t_till_three_decimals, t_money_digits_in_messages,
-		           t350, t351, t352, t_hotel_phones, t353, t354, t355, t389, t356,
+		           t350, t351, t352, t_cloud_plan_module_lock, t_hotel_phones, t353, t354, t355, t389, t356,
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,

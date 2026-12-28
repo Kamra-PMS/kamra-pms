@@ -67,33 +67,22 @@ def registry(property: str):
 	cats = [
 		{
 			"category": "Kamra apps",
-			"blurb": "The rooms of your PMS - every app is open and included.",
-			"cards": [
-				_module("Front Desk", "Reservations, arrivals, the desk."),
-				_module("Housekeeping", "Room board and the phone app."),
-				_module("Operations", "Guest requests and shifts."),
-				_module("Finance", "Folios, invoices, night audit."),
-				_module("Kamra Agent",
-				        "The in-app agent, with your own AI key "
-				        "(OpenAI, Gemini, Groq, OpenRouter…)."),
-				_module("Events & Groups", "Banquets, blocks and pickup."),
-				_module("Revenue", "Rates, seasons, offers, partners."),
-				_module("POS",
-				        "Table map, running bills, thermal KOT, kitchen display."),
-			],
+			"blurb": "The parts of your PMS. Self-hosted, every one is "
+			         "included; on Kamra Cloud, your plan decides which run.",
+			"cards": _app_modules(),
 		},
 		{
 			"category": "Guest messaging (WhatsApp)",
 			"blurb": "WhatsApp is the guest channel in India, Southeast Asia "
 			         "and the Gulf. The Meta Cloud API integration is open "
-			         "source and included - bring your own number.",
+			         "source and included: bring your own number.",
 			"cards": [
-				_module("WhatsApp - Meta Cloud API",
+				_module("WhatsApp (Meta Cloud API)",
 				        "Booking confirmations, self check-in links, payment "
 				        "requests and a desk-side guest thread on your own "
 				        "WhatsApp Business number. Meta bills you directly "
 				        "per conversation; Kamra adds nothing.",
-				        detail="Included - bring your own number"),
+				        detail="Included, bring your own number"),
 			],
 		},
 		{
@@ -103,9 +92,9 @@ def registry(property: str):
 			"cards": [
 				_module("Channex.io",
 				        "Two-way OTA sync (Booking.com, Agoda, Expedia, "
-				        "Airbnb) - bring your own Channex account, self-"
+				        "Airbnb). Bring your own Channex account, self-"
 				        "serve. Map rooms, paste an API key, push.",
-				        detail="Included - bring your own account"),
+				        detail="Included, bring your own account"),
 				_module("STAAH",
 				        "Adapter ready; activates with STAAH connectivity-"
 				        "partner credentials.", detail="Partner activation"),
@@ -153,18 +142,18 @@ def registry(property: str):
 				for g in gateways
 			] or [
 				_module("Online payment links",
-				        "No gateway in your country pack yet - take "
+				        "No gateway in your country pack yet. Take "
 				        "payments at the desk.", planned=True),
 			],
 		},
 		{
 			"category": "Accounting",
-			"blurb": "Push closed folios to your books - Kamra keeps the "
+			"blurb": "Push closed folios to your books. Kamra keeps the "
 			         "front office, your ledger keeps compliance.",
 			"cards": [
 				_connector("Accounting export", "export",
 				           "Download closed invoices as Tally, Zoho or ERPNext "
-				           "import files - your books, your ledger.",
+				           "import files: your books, your ledger.",
 				           action="route", route="/accounting-export",
 				           status="available"),
 				_module("ERPNext bridge",
@@ -268,6 +257,37 @@ def registry(property: str):
 		},
 	]
 	return _with_requests(property, [c for c in cats if c["cards"]])
+
+
+# the Kamra apps, named as in Settings (kamra.settings.MODULES)
+APP_BLURBS = {
+	"front-desk": "Reservations, arrivals, the desk.",
+	"housekeeping": "Room board and the phone app.",
+	"operations": "Guest requests and shifts.",
+	"fnb": "Outlets, table map, running bills, thermal KOT, kitchen display.",
+	"events": "Banquets, blocks and pickup.",
+	"revenue": "Rates, seasons, offers, partners.",
+	"finance": "Folios, invoices, night audit.",
+	"booking-engine": "Your public booking page, with online payment.",
+	"phones": "Calls from rooms, wake-up calls and call charges. Needs a phone system.",
+}
+
+
+def _app_modules():
+	"""One card per Kamra app. On Kamra Cloud, an app outside the plan is
+	locked, with the link where the owner unlocks it."""
+	from kamra.api import plan_lock
+	from kamra.settings import MODULES
+
+	names = {m.id: m.title for m in MODULES}
+	lock = plan_lock()
+	cards = []
+	for mid, blurb in APP_BLURBS.items():
+		card = _module(names.get(mid, mid), blurb)
+		if mid in lock["locked"]:
+			card.update(status="locked", url=lock["unlock_url"])
+		cards.append(card)
+	return cards
 
 
 def _module(name, blurb, planned=False, detail=None):
