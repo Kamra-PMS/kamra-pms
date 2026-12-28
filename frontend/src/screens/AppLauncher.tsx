@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
 import { Store } from "lucide-react"
 
@@ -5,6 +6,8 @@ import { useAuth } from "../lib/auth"
 import type { ShellContext } from "../AppShell"
 import { APP_TILE, useConnectedApps, visibleApps, type AppDef } from "../lib/apps"
 import ConnectedAppIcon from "../components/ConnectedAppIcon"
+import UnlockButton from "../components/UnlockButton"
+import { call } from "../lib/api"
 import { cn } from "../lib/utils"
 import { useT } from "../lib/i18n"
 
@@ -22,6 +25,12 @@ export default function AppLauncher() {
   const canMarket = ["Hotel Admin", "System Manager", "Administrator"].some(
     (r) => roles.includes(r),
   )
+  // Kamra Cloud: apps outside the plan, shown to admins with an Unlock link
+  const [lock, setLock] = useState<{ locked: string[]; unlock_url: string } | null>(null)
+  useEffect(() => {
+    if (canMarket) call<typeof lock>("kamra.api.plan_lock").then(setLock).catch(() => {})
+  }, [canMarket])
+  const locked = lock?.locked.length ? visibleApps(roles, undefined, can).filter((a) => lock.locked.includes(a.id)) : []
 
   const open = (app: AppDef) => {
     const first = app.items.find((i) => i.to)
@@ -59,6 +68,21 @@ export default function AppLauncher() {
               <p className="mt-0.5 text-sm leading-snug text-zinc-500">{t(app.description)}</p>
             </div>
           </button>
+        ))}
+        {locked.map((app) => (
+          <div
+            key={app.id}
+            className="flex items-start gap-3 rounded-lg border border-dashed border-zinc-200 bg-zinc-50 p-3.5"
+          >
+            <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-md opacity-50", APP_TILE)}>
+              <app.icon className="size-4" strokeWidth={1.75} aria-hidden />
+            </span>
+            <div className="min-w-0 flex-1">
+              <span className="text-sm font-semibold text-zinc-500">{t(app.name)}</span>
+              <p className="mt-0.5 text-sm leading-snug text-zinc-400">{t("Not in your plan")}</p>
+            </div>
+            <UnlockButton url={lock?.unlock_url} />
+          </div>
         ))}
       </div>
 

@@ -7571,5 +7571,7 @@
   "Born {date}": "ເກີດ {date}",
   "{entered} of {total} guests entered": "ປ້ອນແລ້ວ {entered} ຈາກ {total} ແຂກ",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ເພີ່ມທຸກຄົນທີ່ພັກໃນຫ້ອງຂອງທ່ານ. ແຕ່ລະຄົນຕ້ອງມີຊື່, ເພດ, ວັນເດືອນປີເກີດ, ສັນຊາດ ແລະ ທີ່ຢູ່.",
-  "Still needed: {fields}": "ຍັງຕ້ອງການ: {fields}"
+  "Still needed: {fields}": "ຍັງຕ້ອງການ: {fields}",
+  "Not in your plan": "ບໍ່ຢູ່ໃນແພັກເກດຂອງທ່ານ",
+  "This module is not in your Kamra Cloud plan. Unlock it from your Kamra Cloud account: it switches on by itself a few minutes after.": "ໂມດູນນີ້ບໍ່ຢູ່ໃນແພັກເກດ Kamra Cloud ຂອງທ່ານ. ປົດລັອກໄດ້ຈາກບັນຊີ Kamra Cloud ຂອງທ່ານ, ແລ້ວມັນຈະເປີດໃຊ້ເອງພາຍໃນບໍ່ເທົ່າໃດນາທີ."
 }
