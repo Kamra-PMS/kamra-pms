@@ -121,6 +121,8 @@ export default function Setup() {
     booking_payment_mode: "Advance percent",
     advance_percent: "100",
     security_deposit_amount: "5000",
+    // a property not registered for VAT/GST charges none (Property.no_tax)
+    no_tax: false,
   })
   // The country picks the tax & invoicing pack - and with it the currency,
   // clock, ID documents and ways to pay. Asked first so nothing defaults
@@ -287,6 +289,7 @@ export default function Setup() {
             ...(prop.timezone ? { timezone: prop.timezone } : {}),
             property_name: prop.property_name,
             city: prop.city || undefined,
+            ...(prop.no_tax ? { no_tax: 1 } : {}),
             property_kind: kind,
           },
         },
@@ -426,6 +429,16 @@ export default function Setup() {
                 })}
               </p>
             )}
+            <label className="flex items-start gap-2 text-sm text-zinc-700">
+              <input type="checkbox" className="mt-0.5" checked={!prop.no_tax}
+                onChange={(e) => setProp({ ...prop, no_tax: !e.target.checked })} />
+              <span>
+                {t("This property charges {tax}", { tax: pack?.tax_label || t("tax") })}
+                <span className="block text-xs text-zinc-500">
+                  {t("Untick if you are not registered for it yet. Bills then show no tax. You can change this later in Settings.")}
+                </span>
+              </span>
+            </label>
             <label className="block">
               <span className="mb-1.5 block text-sm font-medium text-zinc-600">{t("Property name *")}</span>
               <input className={inputCls} placeholder="Sunrise Residency" value={prop.property_name}

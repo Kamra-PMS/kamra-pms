@@ -7563,5 +7563,8 @@
   "Not in your plan": "ບໍ່ຢູ່ໃນແພັກເກດຂອງທ່ານ",
   "This module is not in your Kamra Cloud plan. Unlock it from your Kamra Cloud account: it switches on by itself a few minutes after.": "ໂມດູນນີ້ບໍ່ຢູ່ໃນແພັກເກດ Kamra Cloud ຂອງທ່ານ. ປົດລັອກໄດ້ຈາກບັນຊີ Kamra Cloud ຂອງທ່ານ, ແລ້ວມັນຈະເປີດໃຊ້ເອງພາຍໃນບໍ່ເທົ່າໃດນາທີ.",
   "No tax: this property does not charge VAT or GST": "ບໍ່ມີພາສີ: ທີ່ພັກນີ້ບໍ່ເກັບ VAT ຫຼື GST",
-  "On: rooms, food and drink and guest services carry no tax, and bills show none. A rate of 0 alone means your country's standard rate.": "ເປີດ: ຫ້ອງພັກ ອາຫານ ແລະ ເຄື່ອງດື່ມ ແລະ ບໍລິການແຂກບໍ່ມີພາສີ ແລະ ບິນບໍ່ສະແດງພາສີ. ອັດຕາ 0 ຢ່າງດຽວໝາຍເຖິງອັດຕາມາດຕະຖານຂອງປະເທດທ່ານ"
+  "On: rooms, food and drink and guest services carry no tax, and bills show none. A rate of 0 alone means your country's standard rate.": "ເປີດ: ຫ້ອງພັກ ອາຫານ ແລະ ເຄື່ອງດື່ມ ແລະ ບໍລິການແຂກບໍ່ມີພາສີ ແລະ ບິນບໍ່ສະແດງພາສີ. ອັດຕາ 0 ຢ່າງດຽວໝາຍເຖິງອັດຕາມາດຕະຖານຂອງປະເທດທ່ານ",
+  "This property charges {tax}": "ທີ່ພັກນີ້ເກັບ {tax}",
+  "tax": "ພາສີ",
+  "Untick if you are not registered for it yet. Bills then show no tax. You can change this later in Settings.": "ເອົາເຄື່ອງໝາຍອອກ ຖ້າທ່ານຍັງບໍ່ໄດ້ຈົດທະບຽນ. ບິນຈະບໍ່ສະແດງພາສີ. ທ່ານປ່ຽນໄດ້ພາຍຫຼັງໃນການຕັ້ງຄ່າ"
 }
