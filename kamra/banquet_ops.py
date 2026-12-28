@@ -13,6 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate, now_datetime, nowdate
 
+from kamra.activity import log_row
 from kamra.authz import require_perm, require_roles
 
 BANQUET_ROLES = ("Front Desk", "Revenue Manager", "Kamra Agent")
@@ -478,6 +479,7 @@ def complete_function_task(task: str, done: int = 1):
 		doc.completed_on = None
 		doc.completed_by = None
 	doc.save(ignore_permissions=True)
+	log_row("banquet_task", "Venue Booking", doc.venue_booking, doc.get("property"), f"{doc.title}: {doc.status}")
 	return {"ok": True, "name": doc.name, "status": doc.status}
 
 

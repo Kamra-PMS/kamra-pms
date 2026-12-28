@@ -49,6 +49,7 @@ def log_action(
 	if executed_at is None and approval_status in ("Executed", "Approved", "Rejected"):
 		executed_at = frappe.utils.now_datetime()
 	channel, note = _normalise_channel(channel)
+	property = property or _property_for(reference_doctype, reference_name)
 	row = {
 		"doctype": "Agent Action Log",
 		"actor": getattr(frappe.session, "user", None),
@@ -94,6 +95,23 @@ def log_action(
 	except Exception as exc:
 		_report_failure(action_type, fallback, exc, fallback=True)
 		return None
+
+
+def _property_for(doctype: str | None, name: str | None) -> str | None:
+	"""The property of the record a row is about, for a caller that left it
+	out: a row without one is missing from its hotel's activity log. A guest
+	or a company belongs to every hotel, so on a site with one hotel it is
+	that hotel's, and otherwise the row stays the chain's."""
+	try:
+		if doctype and name and doctype != "Property" and frappe.get_meta(doctype).has_field("property"):
+			if found := frappe.db.get_value(doctype, name, "property"):
+				return found
+		hotels = frappe.get_all("Property", pluck="name", limit=2, order_by=None)
+		return hotels[0] if len(hotels) == 1 else None
+	except frappe.QueryDeadlockError:
+		raise
+	except Exception:
+		return None  # the row matters more than its property
 
 
 # The Select only takes Desk / Voice / WhatsApp / API / Chat / MCP. The one

@@ -27,6 +27,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, now_datetime
 
+from kamra.activity import log_row
 from kamra.authz import assert_property_access, require_perm
 
 # Kitchen screens and tills run as these roles; they claim and ack jobs.
@@ -499,7 +500,9 @@ def delete_printer(name: str) -> dict:
 	_check_property(prop)
 	frappe.db.set_value("Kitchen Printer", {"fallback_printer": name}, "fallback_printer", None)
 	frappe.db.delete("Print Job", {"printer": name, "status": ["in", ["Queued", "Printing"]]})
+	label = frappe.db.get_value("Kitchen Printer", name, "printer_name") or name
 	frappe.delete_doc("Kitchen Printer", name, ignore_permissions=True, force=True)
+	log_row("kitchen_printer_deleted", None, None, prop, label)
 	return {"ok": True}
 
 

@@ -30,6 +30,7 @@ from frappe import _
 from frappe.utils import add_to_date, cint, flt, get_datetime, now_datetime, nowdate
 
 from kamra import room_alerts
+from kamra.activity import log_row
 from kamra.authz import assert_property_access, require_perm
 
 CHARGE_TYPE = "Stolen / Damaged Items"
@@ -40,6 +41,11 @@ _NO = {"no", "n", "nil", "none", "-", "x", "missing", "na", "n/a"}
 _YES = {"yes", "y", "ok", "present", "available"}
 MAX_ITEMS = 300
 MAX_COUNT = 999
+
+
+def _room_list(rooms) -> str:
+	numbers = sorted(frappe.get_all("Room", {"name": ("in", list(rooms))}, pluck="room_number"))
+	return ", ".join(numbers[:20]) + (f" and {len(numbers) - 20} more" if len(numbers) > 20 else "")
 
 
 def _save(doc, insert: bool = False):
@@ -239,6 +245,8 @@ def _place(property: str, item, quantity, rooms, room_type) -> int:
 	for name in wanted:
 		_add_to_sheet(property, name)
 		_set_quantity(property, name, item.name, qty)
+	log_row("room_items_set", "Room Asset Item", item.name, property,
+	        f"{qty} × {item.item_name} in {len(wanted)} room(s): {_room_list(wanted)}")
 	return len(wanted)
 
 
@@ -278,16 +286,22 @@ def set_room_assets(property: str, changes):
 	changes = _loads(changes) or []
 	if not isinstance(changes, list) or len(changes) > 20000:
 		frappe.throw(_("Nothing to save."))
-	rooms = {r.name for r in _sheet_rooms(property)}
+	rooms = {r.name: r.room_number for r in _sheet_rooms(property)}
 	items = {i.name: i.item_name for i in _items(property)}
-	changed = 0
+	changed, said = 0, []
 	for c in changes:
 		room, item = (c or {}).get("room"), (c or {}).get("item")
 		if room not in rooms:
 			frappe.throw(_("That room is not on the Room Assets sheet."))
 		if item not in items:
 			frappe.throw(_("That item is not on this property's list."))
-		changed += _set_quantity(property, room, item, _count(c.get("quantity"), items[item]))
+		qty = _count(c.get("quantity"), items[item])
+		if _set_quantity(property, room, item, qty):
+			changed += 1
+			said.append(f"{rooms[room]} {items[item]} {qty}")
+	if changed:
+		log_row("room_items_set", "Property", property, property,
+		        ", ".join(said[:20]) + (f" and {changed - 20} more" if changed > 20 else ""))
 	return {"changed": changed}
 
 
@@ -311,6 +325,8 @@ def remove_asset_room(room: str):
 		frappe.delete_doc("Room Asset Room", name, ignore_permissions=True)
 	for name in frappe.get_all("Room Asset", filters={"room": room}, pluck="name"):
 		frappe.delete_doc("Room Asset", name, ignore_permissions=True)
+	log_row("room_items_removed", "Room", room, property,
+	        f"Room {_room_list([room])} taken off the room items sheet")
 	return {"room": room}
 
 
@@ -783,6 +799,8 @@ def _ask(res) -> bool:
 		"reservation": res.name, "task_type": ROOM_CHECK, "priority": "Urgent", "status": "Pending",
 	}).insert(ignore_permissions=True)
 	room_alerts.start(task.name)
+	log_row("room_check_requested", "Reservation", res.name, res.property,
+	        f"Room {_room_list([res.room])} to be checked before check-out")
 	return True
 
 

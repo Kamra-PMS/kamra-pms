@@ -18,6 +18,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, date_diff, getdate, now_datetime, nowdate
 
+from kamra.activity import log_row
 from kamra.authz import require_perm
 from kamra.csv_cells import safe_cell
 from kamra.pos import _full_name, _served_by
@@ -2128,6 +2129,8 @@ def email_custom_report(
 		                    now_datetime())
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persist last_sent_on after mail; reviewed as intentional
 
+	log_row("report_emailed", *(("Kamra Custom Report", name) if name else (None, None)), property,
+	        f"{title}, {meta.get('from_date')} to {meta.get('to_date')}, to {len(emails)} address(es)")
 	return {"ok": True, "sent_to": emails, "row_count": meta.get("row_count", 0)}
 
 

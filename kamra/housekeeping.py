@@ -12,6 +12,7 @@ today pings the front desk that the room is ready.
 import frappe
 from frappe.utils import get_datetime, now_datetime, time_diff_in_seconds
 
+from kamra.activity import log_row, room_number
 from kamra.authz import assert_property_access, require_perm, require_roles
 from kamra.kamra.doctype.housekeeping_task.housekeeping_task import sla_minutes
 
@@ -370,4 +371,6 @@ def hk_tick_checklist(task: str, step: str, done: int = 1):
 	if frappe.utils.cint(done):
 		ticked.append(step)
 	doc.db_set("checklist_done", frappe.as_json(ticked), update_modified=False)
+	log_row("hk_checklist", "Housekeeping Task", doc.name, doc.property,
+	        f"Room {room_number(doc.room)}: {step} {'ticked' if frappe.utils.cint(done) else 'unticked'}")
 	return {"task": doc.name, "checklist": task_checklist(doc.as_dict())}

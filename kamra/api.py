@@ -12,6 +12,8 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, formatdate, get_datetime, getdate, now_datetime, nowdate
 
+from kamra.activity import log_row, room_number
+from kamra.activity import record as record_change
 from kamra.authz import act_as, assert_property_access, require_it_admin, require_perm, require_roles
 from kamra.csrf import session_csrf_token
 from kamra.day_use import hhmm
@@ -191,6 +193,7 @@ def generate_api_key():
 		doc.api_key = frappe.generate_hash(length=15)
 	doc.api_secret = api_secret
 	doc.save(ignore_permissions=True)
+	log_row("api_key_issued", "User", user, None, "A new API key; the old one stopped working")
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
 	return {"api_key": doc.api_key, "api_secret": api_secret}
 
@@ -1726,6 +1729,7 @@ def confirm_pending_reservation(reservation: str, reprice: int | None = None):
 	res = frappe.get_doc("Reservation", reservation)
 	if res.status not in ("Held", "Pending Payment", "Requested", "Waitlist"):
 		frappe.throw(f"Cannot confirm from status {res.status}.")
+	was = res.status
 	if res.status == "Held" and res.get("auto_price") and res.room_type:
 		q = res.requote()
 		held, now = flt(res.amount_after_tax), flt(q["amount_after_tax"])
@@ -1748,6 +1752,9 @@ def confirm_pending_reservation(reservation: str, reprice: int | None = None):
 		ensure_deposit_for_reservation(res)
 	except Exception:
 		frappe.log_error(title="Security deposit ensure on confirm failed")
+	from kamra.localization import money_text
+	log_row("confirm_reservation", "Reservation", res.name, res.property,
+	        f"{res.guest_name}: {was} → Confirmed, total {money_text(res.property, res.amount_after_tax)}")
 	return {"reservation": res.name, "status": res.status}
 
 
@@ -1977,6 +1984,8 @@ def hk_delete_media(task: str, file_url: str):
 	if not name:
 		frappe.throw("That file is not attached to this task.")
 	frappe.delete_doc("File", name, ignore_permissions=True)
+	log_row("hk_media_removed", "Housekeeping Task", task,
+	        frappe.db.get_value("Housekeeping Task", task, "property"), "Photo or video removed")
 	return {"ok": True}
 
 
@@ -2083,6 +2092,8 @@ def hk_claim_task(task: str):
 	doc.assigned_to_user = frappe.session.user
 	doc.assignment_status = "Accepted"
 	doc.save()
+	log_row("hk_claim", "Housekeeping Task", doc.name, doc.property,
+	        f"{frappe.session.user} took {doc.task_type}, room {room_number(doc.room)}")
 	return {"ok": True, "assignment_status": "Accepted"}
 
 
@@ -2095,6 +2106,8 @@ def hk_accept_task(task: str):
 	if not doc.assigned_to_user:
 		doc.assigned_to_user = frappe.session.user
 	doc.save()
+	log_row("hk_accept", "Housekeeping Task", doc.name, doc.property,
+	        f"{frappe.session.user} accepted {doc.task_type}, room {room_number(doc.room)}")
 	return {"ok": True, "assignment_status": "Accepted"}
 
 
@@ -2262,10 +2275,13 @@ def advance_ticket(ticket: str, status: str, resolution_note: str | None = None)
 	if status not in allowed:
 		frappe.throw(f"Status must be one of {sorted(allowed)}")
 	doc = frappe.get_doc("Service Ticket", ticket)
-	doc.status = status
+	was, doc.status = doc.status, status
 	if resolution_note:
 		doc.resolution_note = resolution_note
 	doc.save()
+	if status not in ("Resolved", was):  # resolving writes its own row
+		log_row("ticket_status", "Service Ticket", doc.name, doc.property,
+		        f"{doc.subject}: {was} → {status}", resolution_note)
 	return {"ticket": doc.name, "status": doc.status,
 	        "breached": bool(doc.breached)}
 
@@ -3390,15 +3406,16 @@ def add_occupant_names(reservation: str, names):
 	doc = frappe.get_doc("Reservation", reservation)
 	have = {(o.full_name or "").strip().lower() for o in doc.get("occupants") or []}
 	have.add((doc.guest_name or "").strip().lower())
-	added = 0
+	added = []
 	for n in split_names(names)[:20]:
 		if n.lower() not in have:
 			doc.append("occupants", {"full_name": n})
 			have.add(n.lower())
-			added += 1
+			added.append(n)
 	if added:
 		doc.save()
-	return {"reservation": reservation, "added": added}
+		log_row("guest_list_changed", "Reservation", doc.name, doc.property, f"Added {', '.join(added)}")
+	return {"reservation": reservation, "added": len(added)}
 
 
 @frappe.whitelist()
@@ -3444,6 +3461,7 @@ def update_occupants(reservation: str, occupants):
 	                  for o in (doc.get("occupants") or [])}
 	in_house_now = now_datetime().replace(microsecond=0) \
 		if doc.status == "Checked In" else None
+	names_before = [o.full_name for o in doc.get("occupants") or []]
 	doc.set("occupants", [])
 	stale_scans, minors_trimmed = [], 0
 	for o in occupants or []:
@@ -3494,6 +3512,11 @@ def update_occupants(reservation: str, occupants):
 			validate_id_type(doc.property, row["id_type"])
 		doc.append("occupants", row)
 	doc.save()
+	names = [o.full_name for o in doc.occupants]
+	bits = [f"added {n}" for n in names if n not in names_before] \
+		+ [f"removed {n}" for n in names_before if n not in names]
+	log_row("guest_list_changed", "Reservation", doc.name, doc.property,
+	        ", ".join(bits) or "Details of the guests in the room updated")
 	# a row taken off the register takes its ID scan and photo with it
 	kept = {o.get("id_file") for o in doc.occupants} | {o.get("photo") for o in doc.occupants}
 	stale_scans += [url for url in list(existing_scans.values()) + list(existing_photos.values())
@@ -3540,7 +3563,11 @@ def _occupant_times(o: dict, existing, in_house_now) -> dict:
 @require_perm("Folio", "bill")
 def split_folio(reservation: str, folio_type: str = "Extra"):
 	from kamra.folio import split_folio as _split
-	return {"folio": _split(reservation, folio_type)}
+	had = set(frappe.get_all("Folio", {"reservation": reservation}, pluck="name"))
+	folio = _split(reservation, folio_type)
+	if folio not in had:  # an empty one already open is handed back
+		log_row("folio_opened", "Folio", folio, None, f"{folio_type} bill opened for {reservation}")
+	return {"folio": folio}
 
 
 @frappe.whitelist(methods=["POST"])
@@ -3561,6 +3588,9 @@ def delete_folio(folio: str):
 	if doc.docstatus == 1:
 		doc.cancel()
 	frappe.delete_doc("Folio", folio, ignore_permissions=True, force=True)
+	# on the booking: the bill is gone
+	log_row("folio_deleted", *(("Reservation", doc.reservation) if doc.reservation else (None, None)),
+	        doc.property, f"Empty {doc.folio_type} bill {folio} deleted")
 	return {"deleted": folio}
 
 
@@ -3940,7 +3970,11 @@ def _other_room_folios(group_booking: str, reservation: str) -> list:
 def group_master_folio(group_booking: str):
 	"""Get-or-create the group's consolidated company folio."""
 	from kamra.folio import open_group_folio
-	return {"folio": open_group_folio(group_booking)}
+	had = set(frappe.get_all("Folio", {"group_booking": group_booking, "folio_type": "Group"}, pluck="name"))
+	folio = open_group_folio(group_booking)
+	if folio not in had:
+		log_row("folio_opened", "Folio", folio, None, f"Group bill opened for {group_booking}")
+	return {"folio": folio}
 
 
 @frappe.whitelist()
@@ -4002,6 +4036,9 @@ def set_pays_own_charges(reservation: str, value: int = 1):
 	if not res.get("group_booking"):
 		frappe.throw(_("Only a room of a group booking can pay its own charges."))
 	value = 1 if int(value or 0) else 0
+	if cint(res.get("pays_own_charges")) != value:
+		log_row("pays_own_charges", "Reservation", res.name, res.property,
+		        f"{res.guest_name}: new charges go to " + ("the room's own bill" if value else "the main room's bill"))
 	res.db_set("pays_own_charges", value)
 	return {"ok": True, "reservation": res.name, "pays_own_charges": value}
 
@@ -4675,7 +4712,10 @@ def part_settle_folio(folio: str, pin: str | None = None):
 	"""Interim invoice mid-stay: freeze the paid folio, open a fresh one."""
 	_pin_guard(folio, pin)
 	from kamra.folio import part_settle as _settle
-	return _settle(folio)
+	out = _settle(folio)
+	log_row("part_settle", "Folio", folio, None,
+	        f"Interim invoice {out['invoice_number']}; the stay goes on with {out['new_folio']}")
+	return out
 
 
 @frappe.whitelist(methods=["POST"])
@@ -6783,6 +6823,7 @@ def upload_guest_document(guest: str, kind: str, image: str):
 	from kamra.public_api import _save_id_image
 	url = _save_id_image(guest, image, field)
 	frappe.db.set_value("Guest", guest, field, url, update_modified=False)
+	log_row("guest_file_saved", "Guest", guest, None, "ID scan" if kind == "id" else "Proof of address")
 	return {"ok": True, "file": url}
 
 
@@ -6986,6 +7027,7 @@ def _do_cancel(res, reason: str = "Guest request", note: str | None = None,
 	terms = _cancellation_terms(res)
 
 	summary = (f"Cancel {res.name} · {reason}"
+	           + (f" · {note.strip()}" if (note or "").strip() else "")
 	           + (" · unpaid hold released" if unpaid_hold and opt == "policy"
 	              else " · fee waived" if opt == "none"
 	              else " · one night charged" if opt == "one_night" else ""))
@@ -8041,6 +8083,9 @@ def set_stay_times(reservation: str, eta: str | None = None,
 	doc = frappe.get_doc("Reservation", reservation)
 	eta, etd = _stay_slot(str(doc.check_in_date), str(doc.check_out_date),
 	                      eta, etd)
+	log_row("set_stay_times", "Reservation", doc.name, doc.property,
+	        f"{doc.guest_name}: arrival {str(eta)[:5] if eta else 'not set'}, "
+	        f"departure {str(etd)[:5] if etd else 'not set'}")
 	if cint(doc.is_day_use):
 		# an in-house guest's hours already started; a booking's must not be gone
 		if doc.status != "Checked In":
@@ -9880,6 +9925,19 @@ def agent_channel() -> str | None:
 	return flag if isinstance(flag, str) else "API"
 
 
+def _booked_text(doc, guest_name: str | None) -> str:
+	"""The activity log's line for a new booking: what was sold, and at what price."""
+	from kamra.localization import money_text
+	room = frappe.db.get_value("Room", doc.room, "room_number") if doc.room else None
+	voucher = frappe.db.get_value("Discount Voucher", doc.voucher, "voucher_code") if doc.voucher else None
+	return " · ".join(filter(None, [
+		f"Booked {doc.room_type} {doc.check_in_date}→{doc.check_out_date} for {guest_name or doc.guest_name}",
+		room and f"room {room}", money_text(doc.property, doc.amount_after_tax),
+		doc.source and f"source {doc.source}", voucher and f"voucher {voucher}",
+		doc.company and f"company {doc.company}", doc.status != "Confirmed" and doc.status,
+		doc.over_capacity_reason and f"over capacity: {doc.over_capacity_reason}"]))
+
+
 def _booking_result(doc) -> dict:
 	"""create_booking's response for a reservation document."""
 	return {
@@ -10520,7 +10578,7 @@ def create_booking(property: str, room_type: str, check_in_date: str,
 		reference_name=doc.name,
 		property=property,
 		minutes_saved=8 if source == "AI Agent" else 0,
-		rationale=f"Booked {room_type} {check_in_date}→{check_out_date} for {guest_name}",
+		rationale=_booked_text(doc, guest_name),
 		channel=channel or ("API" if source == "AI Agent" else "Desk"),
 	)
 	if cint(marketing_consent):
@@ -11221,7 +11279,8 @@ def create_room_block(property: str, room: str, from_date: str,
 	doc.insert(ignore_permissions=True)
 	from kamra.savings import log_action
 	log_action("room_block", "Room Block", doc.name, property,
-	           rationale=f"{reason}: {room} {from_date}→{to_date}")
+	           rationale=f"{reason}: {room} {from_date}→{to_date}"
+	                     + (f" · {note.strip()}" if (note or "").strip() else ""))
 	return {"name": doc.name}
 
 
@@ -11278,6 +11337,7 @@ def set_cashier_pin(pin: str, current_pin: str | None = None):
 			ignore_permissions=True)
 	frappe.cache.delete_value(f"kamra_cashier_unlock:{user}")
 	frappe.cache.delete_value(f"kamra_supervisor_pin_fails:{user}")
+	log_row("cashier_pin_set", "User", user, None, "Set a new cashier PIN of their own")
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
 	return {"ok": True}
 
@@ -11744,6 +11804,8 @@ def _assign_free_room(reservation: str) -> str | None:
 		return None
 	res.room = free[0]["name"]
 	res.save()
+	log_row("assign_room", "Reservation", res.name, res.property,
+	        f"{res.guest_name}: room {room_number(res.room)}")
 	return res.room
 
 
@@ -11966,6 +12028,7 @@ def save_group_blocks(group_booking: str, blocks, cutoff_date: str | None = None
 	if status:
 		gb.status = status
 	gb.save(ignore_permissions=True)
+	record_change(gb)
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
 	return {"ok": True, "blocks": len(gb.blocks)}
 

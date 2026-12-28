@@ -42,6 +42,7 @@ from frappe import _
 from frappe.utils import add_days, cint, flt, getdate, nowdate
 
 from kamra import pos_prices
+from kamra.activity import log_row
 from kamra.authz import require_perm
 from kamra.localization import money_text
 
@@ -1660,6 +1661,10 @@ def set_par_level(property: str, outlet: str, ingredient: str, par_level: float)
 		frappe.throw(_("A low-stock level cannot be below zero."))
 	check_outlet(property, outlet)
 	name = _stock_row(property, outlet, ingredient)
+	was = frappe.db.get_value("Ingredient Stock", name, "par_level")
 	frappe.db.set_value("Ingredient Stock", name, "par_level", par,
 	                    update_modified=False)
+	log_row("stock_low_level", "POS Outlet", outlet, property,
+	        f"{frappe.db.get_value('Ingredient', ingredient, 'ingredient_name') or ingredient}: "
+	        f"low-stock level {flt(was):g} → {par:g}")
 	return {"ok": True}
