@@ -12181,6 +12181,7 @@ def property_locale(property: str):
 	integrations (gateways, tax return, ID checks) this property has."""
 	from kamra.localization import (front_desk_vocabulary, integrations,
 	                                other_payment_methods, pack_for)
+	from kamra.localization import fnb_tax_rate as loc_fnb_tax_rate
 	from kamra.pricing import levy_for_screen
 	from kamra.settings import get_setting
 	prop = frappe.get_cached_doc("Property", property)
@@ -12191,7 +12192,7 @@ def property_locale(property: str):
 	        # rate the caller picked (_resolve_charge_gst) - so the folio's
 	        # charge form shows the rate that will apply instead of a choice
 	        # that is ignored
-	        "fnb_tax_rate": float(pack.fnb_tax_rate(property)),
+	        "fnb_tax_rate": loc_fnb_tax_rate(pack, property),
 	        "fnb_charge_words": list(_FNB_WORDS),
 	        # a dry property hides every alcohol field and label
 	        "sells_alcohol": bool(int(get_setting(property, "sells_alcohol") or 0)),
