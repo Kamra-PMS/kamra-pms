@@ -1153,6 +1153,39 @@ class RateLockTestCase(AuditTestCase):
 		self.assertAlmostEqual(sum(gross), 3000, delta=0.05)
 		self.assertAlmostEqual(gross[1] / gross[0], 2, places=2)
 
+	def test_channel_total_bills_exactly_with_tax_on_top(self):
+		"""#1101: rates before tax, 5% tax, a channel total of 500.00. Nights
+		cut to cents billed 2 x 238.10 x 1.05 = 500.01 and over 3 nights
+		499.99; the bill and the receivable must be the channel's 500.00."""
+		from kamra.channel_manager import lock_channel_rates
+		from kamra.ledger import round_to
+		frappe.db.set_value("Room Type", self.rt, "tax_percent", 5)
+		for nights in (2, 3):
+			with self.subTest(nights=nights):
+				doc = frappe.get_doc({
+					"doctype": "Reservation", "property": PROP_A, "room_type": self.rt,
+					"guest": frappe.get_doc({"doctype": "Guest", "first_name": "UT 1101"})
+					         .insert(ignore_permissions=True).name,
+					"check_in_date": d(0), "check_out_date": d(nights), "adults": 2,
+					"source": "OTA", "channel": "Booking.com", "auto_price": 0,
+					"amount_after_tax": 500,
+				})
+				lock_channel_rates(doc, 500)
+				doc.insert(ignore_permissions=True)
+				self.assertEqual([float(r.gst_rate) for r in doc.night_rates], [5.0] * nights)
+				folio_mod.open_folio(doc)
+				for i in range(nights):
+					folio_mod.post_room_night(doc, d(i))
+				lines = [float(a) * 1.05 for a in frappe.get_all(
+					"Folio Charge", filters={"reservation": doc.name, "charge_type": "Room"},
+					pluck="amount")]
+				self.assertEqual(len(lines), nights)
+				self.assertEqual(round_to(sum(lines), 2), 500.0)
+				f = frappe.get_doc("Folio", guest_folio(doc.name))
+				self.assertEqual(round_to(f.grand_total, 2), 500.0)
+				# what check-out moves to the channel's account (checkout.py)
+				self.assertEqual(round_to(f.balance, 2), 500.0)
+
 
 class NightAuditChecklistTestCase(AuditTestCase):
 	"""kamra.night_audit: the pre-check checklist, blocker acknowledgement,
