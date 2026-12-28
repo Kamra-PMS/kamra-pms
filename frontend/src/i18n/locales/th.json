@@ -8134,5 +8134,10 @@
   "The parts of your PMS. Self-hosted, every one is included; on Kamra Cloud, your plan decides which run.": "ส่วนต่าง ๆ ของ PMS ของคุณ หากติดตั้งเอง ทุกแอปรวมอยู่แล้ว บน Kamra Cloud แพ็กเกจของคุณเป็นตัวกำหนดว่าแอปใดใช้งานได้",
   "Outlets, table map, running bills, thermal KOT, kitchen display.": "จุดขาย ผังโต๊ะ บิลที่เปิดอยู่ ใบสั่งครัวแบบเทอร์มอล และจอครัว",
   "Your public booking page, with online payment.": "หน้าจองสาธารณะของคุณ พร้อมชำระเงินออนไลน์",
-  "Calls from rooms, wake-up calls and call charges. Needs a phone system.": "การโทรจากห้องพัก โทรปลุก และค่าโทร ต้องมีระบบโทรศัพท์"
+  "Calls from rooms, wake-up calls and call charges. Needs a phone system.": "การโทรจากห้องพัก โทรปลุก และค่าโทร ต้องมีระบบโทรศัพท์",
+  "No tax: this property does not charge VAT or GST": "ไม่มีภาษี: ที่พักนี้ไม่เก็บ VAT หรือ GST",
+  "On: rooms, food and drink and guest services carry no tax, and bills show none. A rate of 0 alone means your country's standard rate.": "เปิด: ห้องพัก อาหารและเครื่องดื่ม และบริการแขกไม่มีภาษี และบิลไม่แสดงภาษี อัตรา 0 อย่างเดียวหมายถึงอัตรามาตรฐานของประเทศคุณ",
+  "This property charges {tax}": "ที่พักนี้เก็บ {tax}",
+  "tax": "ภาษี",
+  "Untick if you are not registered for it yet. Bills then show no tax. You can change this later in Settings.": "เอาเครื่องหมายออกหากคุณยังไม่ได้จดทะเบียน บิลจะไม่แสดงภาษี คุณเปลี่ยนได้ภายหลังในการตั้งค่า"
 }
