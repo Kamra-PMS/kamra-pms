@@ -12,7 +12,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, formatdate, get_datetime, getdate, now_datetime, nowdate
 
-from kamra.activity import log_row, room_number
+from kamra.activity import log_row, noted, picked, room_number
 from kamra.activity import record as record_change
 from kamra.authz import act_as, assert_property_access, require_it_admin, require_perm, require_roles
 from kamra.csrf import session_csrf_token
@@ -2859,13 +2859,13 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 		from kamra.savings import log_action
 		log_action("folio_refund", "Folio", doc.name, doc.property,
 		           rationale=f"Refund {money_text(doc.property, amount)} by {mode}: "
-		                     f"{str(reason_text)[:100]}")
+		                     f"{picked(reason_code, reason)}")
 	elif release_advance:
 		from kamra.localization import money_text
 		from kamra.savings import log_action
 		log_action("folio_refund", "Folio", doc.name, doc.property,
 		           rationale=f"Advance refund {money_text(doc.property, amount)} "
-		                     f"by {mode}: {str(reason_text)[:100]}")
+		                     f"by {mode}: {picked(reason_code, reason)}")
 	return {"ok": True, "balance": doc.balance, "refund": pay.name}
 
 
@@ -3009,7 +3009,7 @@ def void_folio_payment(folio: str, payment_row: str, reason: str = "",
 	from kamra.savings import log_action
 	log_action("void_payment", "Folio", doc.name, doc.property,
 	           rationale=f"Voided {pay.payment_kind} {money_text(doc.property, amount)} "
-	                     f"by {pay.mode} ({pay.name}): {why}"[:500],
+	                     f"by {pay.mode} ({pay.name}): {why[:500]}",
 	           approver=approver)
 	return {"ok": True, "balance": doc.balance, "void": row.name, "approved_by": approver}
 
@@ -3103,7 +3103,7 @@ def set_actual_times(reservation: str, actual_check_in: str | None = None,
 	log_action("set_actual_times", "Reservation", reservation, res.property,
 	           rationale=(f"Actual times corrected for {res.guest_name}: "
 	                      + ", ".join(f"{k}={v}" for k, v in updates.items())
-	                      + (f". Earlier than the check-in: {reason}" if reason else ""))[:500])
+	                      + noted(reason, "Earlier than the check-in")))
 	return {"ok": True, **{k: str(v) for k, v in updates.items()}}
 
 
@@ -3169,7 +3169,10 @@ def void_folio_charge(folio: str, charge_row: str, reason: str = "",
 		"Void", reason_code, reason or "",
 		supervisor_pin=supervisor_pin, property=prop)
 	from kamra.folio import void_charge
-	return void_charge(folio, charge_row, str(reason_text))
+	# the bill's line keeps the picked reason; what was typed beside it is
+	# for staff, so it goes to the activity log
+	more = {"log_reason": picked(reason_code, reason)} if reason_code else {}
+	return void_charge(folio, charge_row, str(reason_text), **more)
 
 
 # lines a correction may not touch: a room night and its levy change through
@@ -3296,7 +3299,7 @@ def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
 	           rationale=f"Corrected {orig.charge_type} {orig.description} "
 	                     f"{money_text(doc.property, orig.amount)} to {new_type} "
 	                     f"{money_text(doc.property, new_amount)} at {new_rate:g}%: "
-	                     f"{reason_text[:100]}",
+	                     f"{picked(reason_code, reason)}",
 	           before_snapshot={"row": orig.name, "charge_type": orig.charge_type,
 	                            "amount": orig.amount, "gst_rate": orig.gst_rate},
 	           after_snapshot={"reversal": rev.name, "repost": rep.name})
@@ -3895,7 +3898,7 @@ def change_stay_company(reservation: str, reason: str,
 			if c else "no company"
 	log_action("change_company", "Reservation", res.name, res.property,
 	           rationale=f"Company {label(old)} -> {label(company)}: "
-	                     f"{reason.strip()[:300]}. {moved} charge lines moved.",
+	                     f"{reason.strip()[:500]}. {moved} charge lines moved.",
 	           channel=agent_channel() or "Desk",
 	           before_snapshot={"company": old},
 	           after_snapshot={"company": company, "move": move, "moved": moved})
@@ -6134,7 +6137,7 @@ def add_stay_instruction(reservation: str, department: str, instruction: str):
 	row.db_insert()
 	from kamra.savings import log_action
 	log_action("stay_instruction", "Reservation", reservation, res.property,
-	           rationale=f"{department}: {instruction[:120]}")
+	           rationale=f"{department}: {instruction[:500]}")
 	return _stay_instruction_rows(reservation)
 
 
@@ -6157,7 +6160,7 @@ def set_stay_instruction_status(reservation: str, row: str, status: str):
 	from kamra.savings import log_action
 	log_action("stay_instruction", "Reservation", reservation,
 	           frappe.db.get_value("Reservation", reservation, "property"),
-	           rationale=f"{status}: {text[:120]}")
+	           rationale=f"{status}: {text[:500]}")
 	return _stay_instruction_rows(reservation)
 
 
@@ -7267,7 +7270,7 @@ def _assert_group_bill_released(doc, group: dict, reason: str | None) -> None:
 	           rationale=f"{group['group_name']}: {doc.guest_name} left as the last room "
 	                     f"with {amount_text(doc.property, owed)} unpaid on the group bill "
 	                     f"({', '.join(g['name'] for g in group['folios'])}). "
-	                     f"Overridden by {user}: {reason[:300]}",
+	                     f"Overridden by {user}: {reason[:500]}",
 	           approver=user, channel=agent_channel() or "Desk",
 	           after_snapshot={"amount": owed, "reason": reason[:500], "by": user,
 	                           "group_booking": group["group_booking"]})
@@ -8581,7 +8584,7 @@ def move_reservation(reservation: str, new_room: str,
 			"amount_after_tax": round(float(doc.amount_after_tax or 0), digits),
 			"reason": (reason or "").strip() or None})
 	if (reason or "").strip():
-		note += f" · {reason.strip()[:140]}"
+		note += f" · {reason.strip()[:500]}"
 	log_action("room_move", "Reservation", doc.name, doc.property, rationale=note)
 	return {"ok": True, "room": doc.room, "room_type": doc.room_type,
 	        "amount_after_tax": float(doc.amount_after_tax or 0)}
@@ -8898,7 +8901,7 @@ def correct_stay_money(reservation: str, fields=None, reason: str | None = None)
 	changes = ", ".join(f"{f} {shown(f, before[f])} → {shown(f, after[f])}" for f in fields)
 	res.add_comment("Comment", _("Amounts corrected: {0}. Reason: {1}").format(changes, reason))
 	log_action("correct_stay_money", "Reservation", res.name, res.property,
-	           rationale=f"{changes} · {reason[:140]}",
+	           rationale=f"{changes} · {reason[:500]}",
 	           before_snapshot=before, after_snapshot=after)
 	return {"ok": True, "before": before, "after": after}
 
@@ -8925,7 +8928,7 @@ def remove_stay_addon(reservation: str, row: str, reason: str | None = None) -> 
 	res.save(ignore_permissions=True)  # handle_stays was checked above
 	res.add_comment("Comment", _("Add-on removed: {0}. Reason: {1}").format(what, reason))
 	log_action("remove_stay_addon", "Reservation", res.name, res.property,
-	           rationale=f"{what} · {reason[:140]}")
+	           rationale=f"{what} · {reason[:500]}")
 	return {"ok": True}
 
 

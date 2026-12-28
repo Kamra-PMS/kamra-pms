@@ -42,7 +42,7 @@ from frappe import _
 from frappe.utils import add_days, cint, flt, getdate, nowdate
 
 from kamra import pos_prices
-from kamra.activity import log_row
+from kamra.activity import log_row, noted
 from kamra.authz import require_perm
 from kamra.localization import money_text
 
@@ -1083,7 +1083,7 @@ def adjust_stock(property: str, outlet: str, rows, note: str,
 		            for r in out)
 		log_action("stock_count", "POS Outlet", outlet, property,
 		           rationale=f"{len(out)} variance(s), ~{money_text(property, round(value))} adjusted - "
-		                     f"{note.strip()[:80]}",
+		                     f"{note.strip()[:500]}",
 		           channel="API")
 	return {"ok": True, "batch_id": batch, "adjusted": out}
 
@@ -1114,7 +1114,7 @@ def record_wastage(property: str, outlet: str, ingredient: str, qty: float,
 	cost = float(frappe.db.get_value("Ingredient", ingredient, "cost_per_unit") or 0)
 	log_action("stock_wastage", "Ingredient", ingredient, property,
 	           rationale=f"{qty} wasted (~{money_text(property, round(qty * cost))}) - "
-	                     f"{reason_note.strip()[:80]}",
+	                     f"{reason_note.strip()[:500]}",
 	           channel="API")
 	return {"ok": True, "qty_on_hand": after}
 
@@ -1176,7 +1176,7 @@ def produce(property: str, outlet: str, ingredient: str, qty: float,
 
 	from kamra.savings import log_action
 	log_action("stock_produce", "Ingredient", ingredient, property,
-	           rationale=f"{made_qty:g} {held[ingredient].uom} of {name} made at {outlet}",
+	           rationale=f"{made_qty:g} {held[ingredient].uom} of {name} made at {outlet}{noted(note)}",
 	           channel="API")
 	return {
 		"ok": True, "batch_id": batch, "qty_on_hand": after[ingredient],
@@ -1240,7 +1240,7 @@ def cancel_stock_entry(property: str, entry: str, reason: str):
 	schedule_recost(repriced)
 	from kamra.savings import log_action
 	log_action("stock_cancel", "Ingredient Ledger Entry", entry, property,
-	           rationale=f"{len(rows)} stock line(s) cancelled - {why[:80]}",
+	           rationale=f"{len(rows)} stock line(s) cancelled - {why}",
 	           channel="API")
 	return {"ok": True, "cancelled": len(rows),
 	        "cost_unchanged": list(dict.fromkeys(unchanged))}

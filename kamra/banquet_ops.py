@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate, now_datetime, nowdate
 
-from kamra.activity import log_row
+from kamra.activity import log_row, noted
 from kamra.authz import require_perm, require_roles
 
 BANQUET_ROLES = ("Front Desk", "Revenue Manager", "Kamra Agent")
@@ -633,7 +633,7 @@ def schedule_tasting(function: str, tasting_on: str, pax: int | None = None,
 		from kamra.housekeeping import _notify_role
 		_notify_role(doc.property, "F&B Manager", body)
 	log_action("banquet_tasting", "Venue Booking", doc.name, doc.property,
-	           minutes_saved=10, rationale=body)
+	           minutes_saved=10, rationale=body + noted(notes))
 	return {"ok": True, "tasting_status": doc.tasting_status,
 	        "tasting_on": str(doc.tasting_on), "emailed": emailed}
 

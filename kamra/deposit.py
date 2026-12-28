@@ -34,6 +34,8 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from kamra.activity import noted
+
 # a deposit can be taken on a booking that is still coming, or in-house
 COLLECT_STATUSES = ("Confirmed", "Pending Payment", "Held", "Checked In")
 REFUND_REASON = "Security deposit refund"
@@ -442,7 +444,7 @@ def refund_deposit(reservation: str, amount: float | None = None,
 	from kamra.localization import amount_text
 	from kamra.savings import log_action
 	log_action("refund_security_deposit", "Reservation", res.name,
-	           res.property, rationale=f"{mode} deposit refund {amount_text(res.property, amt)}")
+	           res.property, rationale=f"{mode} deposit refund {amount_text(res.property, amt)}{noted(note)}")
 	return deposit_state(res)
 
 

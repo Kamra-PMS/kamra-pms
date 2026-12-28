@@ -20,7 +20,7 @@ from frappe import _
 from frappe.utils import cint, flt
 
 from kamra import pos_prices
-from kamra.activity import log_row, room_number
+from kamra.activity import log_row, noted, room_number
 from kamra.authz import assert_record_access, require_perm
 
 POS_ROLES = ("Front Desk", "Finance", "F&B Manager", "Kamra Agent")
@@ -377,7 +377,8 @@ def create_order(outlet: str, items, property: str | None = None,
 	                   customer_phone, delivery_address, allergy_note, guest,
 	                   waiter)
 	doc.insert(ignore_permissions=True)
-	_log(doc, "pos_order", f"{_dishes(doc.items)}; total {_money(doc, doc.order_total)}")
+	_log(doc, "pos_order", f"{_dishes(doc.items)}; total {_money(doc, doc.order_total)}"
+	     + noted(notes))
 	return {"ok": True, "order": doc.name, "order_total": doc.order_total,
 	        "status": doc.status}
 
@@ -1594,7 +1595,7 @@ def mark_nc(order: str, authorized_by: str, note: str = "", undo: int = 0):
 	doc.save(ignore_permissions=True)
 	_log(doc, "pos_complimentary",
 	     f"complimentary, authorised by {doc.nc_authorized_by}" if doc.nc else "no longer complimentary",
-	     doc.nc_note if doc.nc else None)
+	     note if doc.nc else None)
 	return {"ok": True, "nc": bool(doc.nc), "order_total": doc.order_total}
 
 
@@ -1870,7 +1871,7 @@ def _reason_text(reason: str | None, reason_code: str | None) -> str:
 		text = f"{reason_code}: {text}" if text else f"{reason_code}: {row.description}"
 	if not text:
 		frappe.throw(_("A reason is required."))
-	return text[:140]
+	return text[:500]
 
 
 def _approve_kitchen_void(doc, supervisor: str | None, supervisor_pin) -> str:
@@ -1908,7 +1909,7 @@ def _void_lines(doc, lines, reason: str, approver: str | None):
 	for it in lines:
 		was_sent = (it.kot_status or "New") != "New"
 		it.voided = 1
-		it.void_reason = reason
+		it.void_reason = reason[:140]
 		it.voided_by = it.voided_by or user  # set already: who asked an approval app
 		if was_sent:
 			it.void_approved_by = approver

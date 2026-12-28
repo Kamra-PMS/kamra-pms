@@ -14,7 +14,7 @@ from typing import Any
 import frappe
 from frappe.utils import cint, getdate, now_datetime, nowdate
 
-from kamra.activity import log_row
+from kamra.activity import log_row, picked
 from kamra.authz import require_perm, require_roles
 from kamra.business_date import get_business_date
 
@@ -1434,8 +1434,8 @@ def reverse_city_ledger_payment(payment: str, reason: str | None = None,
 	assert_property_access(row.property)
 	require_cashier_pin(row.property, pin)
 	why = require_reason("Payment Reversal", reason_code, reason or "", property=row.property)
-	if reason_code and (reason or "").strip():
-		why = f"{reason_code}: {reason.strip()}"
+	if reason_code:
+		why = picked(reason_code, reason)
 	_lock_account(row.account)
 	if frappe.db.sql("""SELECT name FROM `tabCity Ledger Entry`
 	                    WHERE reverses = %s FOR UPDATE""", payment):
@@ -2810,4 +2810,4 @@ def require_reason(category: str, reason_code: str | None, free_text: str = "",
 				from kamra.authz import require_cashier_pin
 				if property:
 					require_cashier_pin(property, supervisor_pin)
-	return reason_code or free_text.strip()[:140]
+	return reason_code or free_text.strip()[:500]

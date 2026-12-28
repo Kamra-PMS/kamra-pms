@@ -44,7 +44,7 @@ from frappe.utils import (
 	nowdate,
 )
 
-from kamra.activity import log_row, quiet
+from kamra.activity import log_row, noted, quiet
 from kamra.activity import record as record_change
 from kamra.authz import require_perm
 from kamra.kamra.doctype.venue_booking.venue_booking import SERVICE_CHARGE_TYPES
@@ -969,7 +969,7 @@ def negotiate(function: str, rows=None, discount_amount=None,
 	from kamra.savings import log_action
 	log_action("banquet_negotiate", "Venue Booking", doc.name, doc.property,
 	           rationale=f"{doc.customer_name}: {before:,.0f} → {after:,.0f}"
-	                     + (f" ({', '.join(changes)})" if changes else ""),
+	                     + (f" ({', '.join(changes)})" if changes else "") + noted(note),
 	           before_snapshot={"grand_total": before},
 	           after_snapshot={"grand_total": after})
 	return {"ok": True, "was": before, "now": after,
@@ -1044,7 +1044,7 @@ def set_payment_terms(function: str, terms, note: str | None = None):
 	if note is not None:
 		doc.payment_terms_note = note
 	doc.save(ignore_permissions=True)
-	record_change(doc)
+	record_change(doc, note)
 	scheduled = sum(float(t.amount or 0) for t in doc.payment_terms)
 	from kamra.ledger import calc_digits
 	digits = calc_digits(doc.property)
@@ -1792,7 +1792,7 @@ def generate_quote(function: str, valid_days: int = 15,
 	           minutes_saved=20,
 	           rationale=f"Quote v{doc.quote_version} for {doc.customer_name}: "
 	                     f"{money_text(doc.property, round(doc.grand_total or 0))} "
-	                     f"({len(doc.items)} lines)")
+	                     f"({len(doc.items)} lines){noted(note)}")
 	return banquet_document(function, "quote")
 
 
@@ -2246,7 +2246,7 @@ def close_out(function: str, damage_amount: float = 0,
 	           rationale=f"{doc.customer_name} closed out - "
 	                     f"{doc.billable_pax} actual pax, "
 	                     f"{money_text(doc.property, round(damage))} damages, "
-	                     f"{money_text(doc.property, round(refund))} returned")
+	                     f"{money_text(doc.property, round(refund))} returned{noted(damage_note, 'Damage')}")
 	return {"ok": True, "status": doc.status, "damage": damage,
 	        "refunded": refund, "deposit_held": doc.deposit_held,
 	        "balance_due": doc.balance_due, "grand_total": doc.grand_total}

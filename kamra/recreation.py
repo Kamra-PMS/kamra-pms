@@ -409,7 +409,7 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None, voucher_code
 		"members": family,
 		"voucher": voucher,
 		"discount": discount,
-		"discount_reason": reason,
+		"discount_reason": reason and reason[:140],
 		"company": company or None,
 	}).insert()
 	if voucher:
@@ -1593,7 +1593,7 @@ def _typed_discount(property: str, price: float, value: float, kind: str,
 	off = price * value / 100 if kind == "Percent" else value
 	if off > price:
 		frappe.throw(_("The discount is more than the price."))
-	return round(off, calc_digits(property)), reason[:140]
+	return round(off, calc_digits(property)), reason
 
 
 def per_person(plan) -> bool:

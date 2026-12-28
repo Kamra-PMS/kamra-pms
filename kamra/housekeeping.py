@@ -12,7 +12,7 @@ today pings the front desk that the room is ready.
 import frappe
 from frappe.utils import get_datetime, now_datetime, time_diff_in_seconds
 
-from kamra.activity import log_row, room_number
+from kamra.activity import log_row, noted, room_number
 from kamra.authz import assert_property_access, require_perm, require_roles
 from kamra.kamra.doctype.housekeeping_task.housekeeping_task import sla_minutes
 
@@ -174,7 +174,7 @@ def open_room_discrepancy(property: str, room: str, owner: str | None = None,
 	doc.insert(ignore_permissions=True)
 	from kamra.savings import log_action
 	log_action("room_discrepancy_opened", "Room Discrepancy", doc.name, property,
-	           rationale=f"Room {row['room']}: {row['issue']} (owner {doc.case_owner})")
+	           rationale=f"Room {row['room']}: {row['issue']} (owner {doc.case_owner}){noted(note)}")
 	return {"case": doc.name, "owner": doc.case_owner}
 
 

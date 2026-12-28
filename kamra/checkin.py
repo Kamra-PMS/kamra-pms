@@ -121,7 +121,7 @@ def record_step(res, key: str, state: str = "done", note: str | None = None,
 	what = "skipped" if state == "skipped" else "done"
 	log_action(f"checkin_{key}", "Reservation", res.name, res.property,
 	           rationale=f"Check-in step {key} {what} for {res.guest_name}"
-	                     + (f": {str(note)[:140]}" if note else ""))
+	                     + (f": {str(note)[:500]}" if note else ""))
 	return rec
 
 

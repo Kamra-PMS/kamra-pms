@@ -29,6 +29,8 @@ from contextlib import contextmanager
 import frappe
 from frappe.utils import cint, cstr, flt
 
+TYPED = 500  # characters of a typed reason or note a row keeps
+
 LOGGED = frozenset({
 	"Banquet Dish", "Banquet Event Template", "Banquet Menu", "Banquet Package",
 	"Banquet Service Item", "Cashier Terminal", "Corporate Account", "Exchange Rate",
@@ -113,9 +115,9 @@ def on_trash(doc, method=None):
 		_write(f"{base}_deleted", None, None, property_of(doc), text)
 
 
-def record(doc) -> None:
+def record(doc, note: str | None = None) -> None:
 	"""One row for the save `doc` has just been through: what was added, or
-	what changed. Nothing changed: no row."""
+	what changed, and the note typed with it. Nothing changed: no row."""
 	base = frappe.scrub(doc.doctype)
 	before = doc.get_doc_before_save()
 	try:
@@ -132,14 +134,25 @@ def record(doc) -> None:
 		# the edit itself went through: say so, without the detail
 		frappe.log_error(title=f"Activity log: what changed on {doc.doctype}")
 		action, what, old, new = f"{base}_changed", [], None, None
-	_write(action, doc.doctype, doc.name, property_of(doc), _said(doc, what), old, new)
+	_write(action, doc.doctype, doc.name, property_of(doc),
+	       _said(doc, what)[:1400] + noted(note), old, new)
 
 
 def log_row(action: str, doctype: str, name: str, property: str | None, text: str,
             reason: str | None = None) -> None:
 	"""An action's own row: what was done, then the reason somebody typed."""
-	reason = (reason or "").strip()
-	_write(action, doctype, name, property, text + (f". Reason: {reason}" if reason else ""))
+	_write(action, doctype, name, property, text[:1400] + noted(reason, "Reason"))
+
+
+def noted(text: str | None, label: str = "Note") -> str:
+	"""What somebody typed, to put behind what was done. Empty when nothing was."""
+	text = cstr(text).strip()[:TYPED]
+	return f". {label}: {text}" if text else ""
+
+
+def picked(code: str | None, typed: str | None) -> str:
+	"""A reason picked from the list, with what was typed beside it."""
+	return ": ".join(filter(None, [cstr(code).strip(), cstr(typed).strip()[:TYPED]]))
 
 
 def _write(action, doctype, name, property, text, old=None, new=None):

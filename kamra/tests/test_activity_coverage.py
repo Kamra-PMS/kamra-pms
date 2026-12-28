@@ -9,7 +9,7 @@ import frappe
 from werkzeug.test import EnvironBuilder
 from werkzeug.wrappers import Request
 
-from kamra import activity, api, cashier, enquiries, folio_tabs, laundry, ledger, pos, tickets
+from kamra import activity, api, cashier, enquiries, folio_tabs, housekeeping, laundry, ledger, pos, tickets
 from kamra.agents_api import activity_feed
 from kamra.tests.audit_fixtures import (
 	PROP_A,
@@ -236,6 +236,63 @@ class TestActions(ActivityCase):
 		self.assertEqual(len(rows("folio_opened", extra)), 1)
 		api.delete_folio(extra)
 		self.assertIn(extra, self.last("folio_deleted", res.name).rationale)
+
+	def test_text_typed_beside_a_picked_reason_is_kept(self):
+		res = make_reservation(PROP_A, self.rt, TODAY, d(2), status="Checked In", room=self.room)
+		folio = frappe.db.get_value("Folio", {"reservation": res.name})
+		cashier.open_session(PROP_A, opening_float=1000)
+
+		def charge(what, amount=100):
+			api.add_folio_charge(folio, "Misc", what, amount)
+			return next(c for c in reversed(frappe.get_doc("Folio", folio).charges) if c.description == what)
+
+		line = charge("Tour").name
+		api.void_folio_charge(folio, line, reason="Rained all day", reason_code="VOID-GUEST")
+		self.assertIn("VOID-GUEST: Rained all day", self.last("void_charge", folio).rationale)
+		# the line on the bill keeps the picked reason only
+		reversal = next(c for c in frappe.get_doc("Folio", folio).charges if c.reversal_of == line)
+		self.assertEqual(reversal.void_reason, "VOID-GUEST")
+		self.assertNotIn("Rained", reversal.description)
+
+		api.correct_folio_charge(folio, charge("Spa").name, amount=80, reason="Wrong price list",
+		                         reason_code="VOID-ERR")
+		self.assertIn("VOID-ERR: Wrong price list", self.last("correct_charge", folio).rationale)
+
+		owed = frappe.db.get_value("Folio", folio, "balance")
+		api.add_folio_payment(folio, "Cash", owed + 50)
+		api.refund_folio_payment(folio, 50, "Cash", reason="Counted twice", reason_code="REF-OVER")
+		self.assertIn("REF-OVER: Counted twice", self.last("folio_refund", folio).rationale)
+		self.assertEqual(frappe.get_doc("Folio", folio).payments[-1].reference, "REF-OVER")
+
+	def test_a_long_reason_is_kept_to_500_characters(self):
+		long = "r" * 499 + "END"
+		res = make_reservation(PROP_A, self.rt, TODAY, d(2), status="Checked In", room=self.room)
+		folio = frappe.db.get_value("Folio", {"reservation": res.name})
+		api.add_folio_charge(folio, "Misc", "Tour", 100)
+		api.void_folio_charge(folio, frappe.get_doc("Folio", folio).charges[-1].name, reason=long)
+		outlet = self.outlet().name
+		order = pos.create_order(outlet, [{"menu_item": self.dish(outlet).name, "qty": 1}], table_no="4",
+		                         order_type="Dine In")["order"]
+		pos.cancel_order(order, reason=long)
+		second = make_room(PROP_A, self.rt, "102")
+		api.move_reservation(res.name, second, reason=long)
+		for action, name in (("void_charge", folio), ("pos_cancel_order", order), ("room_move", res.name)):
+			text = self.last(action, name).rationale
+			self.assertIn("r" * 499 + "E", text, action)
+			self.assertNotIn("END", text, action)
+		activity.log_row("ut_long", "Folio", folio, PROP_A, "x" * 3000, "The reason")
+		self.assertIn("The reason", self.last("ut_long", folio).rationale)
+
+	def test_optional_notes_are_kept(self):
+		outlet = self.outlet().name
+		order = pos.create_order(outlet, [{"menu_item": self.dish(outlet).name, "qty": 1}], table_no="3",
+		                         order_type="Dine In", notes="Birthday", allergy_note="Peanuts")["order"]
+		text = self.last("pos_order", order).rationale
+		self.assertIn("Note: Birthday", text)
+		self.assertNotIn("Peanuts", text)  # about a guest's health: on the order, not in the log
+		frappe.db.set_value("Room", self.room, "occupancy_status", "Occupied")
+		case = housekeeping.open_room_discrepancy(PROP_A, self.room, note="Lights were on")["case"]
+		self.assertIn("Lights were on", self.last("room_discrepancy_opened", case).rationale)
 
 	def test_cash_desk(self):
 		sess = cashier.open_session(PROP_A, opening_float=500)["name"]

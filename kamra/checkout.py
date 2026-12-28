@@ -1028,7 +1028,7 @@ def apply_early_departure(reservation: str, reason: str,
 	# Role-gated by the caller; Finance has no Reservation DocPerm.
 	res.flags.ignore_permissions = True
 	_amend_dates(res, str(res.check_in_date), plan["new_check_out"],
-	             confirm_price=1, note=note[:500])
+	             confirm_price=1, note=note[:700])
 	frappe.db.set_value("Reservation", res.name, {
 		"booked_check_out_date": res.get("booked_check_out_date") or plan["booked_check_out"],
 		"early_departure_reason": reason[:500]}, update_modified=False)

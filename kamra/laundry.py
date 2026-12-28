@@ -13,7 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
-from kamra.activity import log_row, quiet, room_number
+from kamra.activity import log_row, noted, quiet, room_number
 from kamra.authz import act_as, require_perm
 from kamra.install import AGENT_EMAIL
 
@@ -275,7 +275,8 @@ def collect_laundry(property: str, room: str | None = None, items=None,
 	doc.ready_by = _ready_by(bool(doc.express))
 	doc.save() if order else doc.insert()
 	log_row("laundry_collected", "Laundry Order", doc.name, doc.property,
-	        f"{_bag(doc)}: {', '.join(f'{int(i.qty)} × {i.item_name}' for i in doc.items)}")
+	        f"{_bag(doc)}: {', '.join(f'{int(i.qty)} × {i.item_name}' for i in doc.items)}"
+	        + noted(notes))
 	return {"ok": True, "order": doc.name, "total": doc.total,
 	        "pieces": sum(int(i.qty) for i in doc.items)}
 
