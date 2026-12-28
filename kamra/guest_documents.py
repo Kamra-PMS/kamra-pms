@@ -193,11 +193,23 @@ def guest_file(guest: str, kind: str) -> dict:
 	        "is_image": mime.startswith("image/")}
 
 
+def check_may_delete_id() -> None:
+	"""An ID picture is part of the guest register, so deleting one is its own
+	permission (Hotel Admin out of the box). Taking a better one, which
+	replaces it, needs no more than taking the first."""
+	if not frappe.has_permission("Guest", "delete_id_picture", ignore_share_permissions=True):
+		frappe.throw(_("Your role can't delete an ID picture. Ask a Hotel Admin."),
+		             frappe.PermissionError)
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Guest", "handle_guests", scope={"guest": "Guest"})
 def remove_guest_file(guest: str, kind: str) -> dict:
-	"""Delete one of the profile's images for good."""
+	"""Delete one of the profile's images for good. The ID also needs Guest:
+	delete_id_picture."""
 	field = _field(kind)
+	if kind == "id":
+		check_may_delete_id()
 	had = frappe.db.get_value("Guest", guest, field)
 	_drop(guest, field)
 	frappe.db.set_value("Guest", guest, field, None)

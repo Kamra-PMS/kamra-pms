@@ -1681,7 +1681,7 @@ every role the app actually grants.
 
 Delete the booking's ID scan for good: the wrong card, or a picture
 that should not be kept. The booking then has no ID picture, as if none
-had been taken.
+had been taken. Also needs Guest: delete_id_picture.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1855,7 +1855,7 @@ check. Served here for the same reason as id_document_image.
 **POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
 Delete one occupant's ID picture or photo for good. What was typed
-about them stays.
+about them stays. An ID picture also needs Guest: delete_id_picture.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -4549,7 +4549,8 @@ One of the profile's images as a data URL.
 
 **POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
-Delete one of the profile's images for good.
+Delete one of the profile's images for good. The ID also needs Guest:
+delete_id_picture.
 
 | Param | Required | Default |
 | --- | --- | --- |

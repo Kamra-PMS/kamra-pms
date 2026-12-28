@@ -57,7 +57,7 @@ export function IdDocumentField({
    *  with this device's camera, and can crop it. */
   camera?: boolean
   /** The desk's check-in: how to show the picture on file, and delete it. */
-  saved?: { load: () => Promise<{ data: string }>; remove: () => Promise<unknown>; onProfile: boolean }
+  saved?: { load: () => Promise<{ data: string }>; remove?: () => Promise<unknown>; onProfile: boolean }
 }) {
   useUILanguage()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -123,11 +123,11 @@ export function IdDocumentField({
           {saved && have && (
             <SavedPicture label={translate("Picture of the ID")} fresh={preview ?? undefined} load={saved.load}
               onProfile={saved.onProfile && !preview}
-              onDelete={async () => {
-                await saved.remove()
+              onDelete={saved.remove && (async () => {
+                await saved.remove?.()
                 await onUploaded()
                 setPreview(null)
-              }} />
+              })} />
           )}
         </div>
         {camera && (

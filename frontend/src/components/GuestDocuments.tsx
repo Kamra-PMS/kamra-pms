@@ -8,6 +8,8 @@
 import { useEffect, useRef, useState } from "react"
 import { Camera, FileX2, ImageOff, ShieldCheck, Upload, UserRound } from "lucide-react"
 import { guestFile, idDocumentImage, removeGuestFile, removeIdDocument, saveGuestFile, type GuestFileKind } from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { DELETE_ID } from "../lib/can"
 import { serverError, updateResource } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { useLocale } from "../lib/money"
@@ -50,6 +52,7 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
 }) {
   const { t } = useT()
   const idTypes = useLocale().id_types
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const id = docs.id
   const [type, setType] = useState(id.type ?? "")
   const [number, setNumber] = useState(id.number ?? "")
@@ -155,11 +158,11 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
             scan ? (
               <div className="relative h-fit">
                 <img src={scan} alt={t("ID scan")} className="h-28 rounded-lg border border-zinc-200 object-cover" />
-                <DeletePicture label={t("ID scan")} onDelete={async () => {
+                {mayDeleteId && <DeletePicture label={t("ID scan")} onDelete={async () => {
                   await removeIdDocument(id.scan_reservation ?? "")
                   setScan(null)
                   onSaved()
-                }} />
+                }} />}
               </div>
             ) : (
               <button type="button" onClick={viewScan} disabled={scanBusy}
@@ -206,6 +209,7 @@ function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, 
   onChanged: () => void
 }) {
   const { t } = useT()
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const [src, setSrc] = useState<string | null>(null)
   const [camera, setCamera] = useState(false)
   const [big, setBig] = useState(false)
@@ -256,7 +260,7 @@ function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, 
           {has ? <><ShieldCheck className="size-6" aria-hidden />{t("On file")}</> : translate(empty)}
         </div>
       )}
-      {has && <DeletePicture label={translate(label)} onDelete={remove} />}
+      {has && (kind !== "id" || mayDeleteId) && <DeletePicture label={translate(label)} onDelete={remove} />}
       </div>
       {canStore && (
         <div className="mt-1.5 flex items-center gap-1">

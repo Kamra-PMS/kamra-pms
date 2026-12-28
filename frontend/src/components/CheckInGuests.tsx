@@ -9,6 +9,8 @@
 import { useState } from "react"
 import { Check, IdCard, Loader2, ScanLine, UserRound } from "lucide-react"
 import { call, guestFile, occupantPicture, removeGuestFile, removeOccupantPicture } from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { DELETE_ID } from "../lib/can"
 import { serverError } from "../lib/resource"
 import { useLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
@@ -86,6 +88,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
 }) {
   const { t } = useT()
   const loc = useLocale()
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const others = Math.max(occupants.length, (adults || 1) + (children || 0) - 1)
   const [rows, setRows] = useState<Draft[]>(() =>
     Array.from({ length: others }, (_, i) => draft(occupants[i])))
@@ -251,7 +254,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
                 .map(([kind, has, label]) => has && d.row && (
                   <SavedPicture key={`${d.row}:${kind}`} label={label} fresh={fresh[`${d.row}:${kind}`]}
                     load={() => occupantPicture(reservation, d.row ?? "", kind)}
-                    onDelete={() => deleteShot(d.row ?? "", kind)} />
+                    onDelete={kind === "id" && !mayDeleteId ? undefined : () => deleteShot(d.row ?? "", kind)} />
                 ))}
             </div>
             {!noId(d) && (

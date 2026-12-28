@@ -2879,7 +2879,7 @@ def t43():
 	# clean up after ourselves rather than leaving them for the runner
 	id_documents.discard_id_document(res.name)
 
-@check("check-in pictures: deleting one removes the file for good, and only the desk may")
+@check("check-in pictures: deleting an ID removes the file for good, and only a Hotel Admin may")
 def t43_delete():
 	from kamra import api
 	g = _guest("ID Delete Guest", "+91 70000 00041")
@@ -2900,6 +2900,18 @@ def t43_delete():
 			try:
 				fn(*args)
 				raise AssertionError(f"housekeeping reached {fn.__name__}")
+			except frappe.PermissionError:
+				pass
+	finally:
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+	# the desk takes, sees and replaces an ID picture, but does not delete one
+	frappe.set_user("frontdesk@kamra.local")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
+	try:
+		assert api.occupant_picture(res.name, row, "id")["data"]
+		for fn, args in calls:
+			try:
+				fn(*args)
+				raise AssertionError(f"the desk was allowed to call {fn.__name__}")
 			except frappe.PermissionError:
 				pass
 	finally:

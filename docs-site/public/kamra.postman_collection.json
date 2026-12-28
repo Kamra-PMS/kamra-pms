@@ -3963,7 +3963,7 @@
         "kamra.api.remove_id_document"
        ]
       },
-      "description": "Delete the booking's ID scan for good: the wrong card, or a picture\nthat should not be kept. The booking then has no ID picture, as if none\nhad been taken.",
+      "description": "Delete the booking's ID scan for good: the wrong card, or a picture\nthat should not be kept. The booking then has no ID picture, as if none\nhad been taken. Also needs Guest: delete_id_picture.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
@@ -4222,7 +4222,7 @@
         "kamra.api.remove_occupant_picture"
        ]
       },
-      "description": "Delete one occupant's ID picture or photo for good. What was typed\nabout them stays.",
+      "description": "Delete one occupant's ID picture or photo for good. What was typed\nabout them stays. An ID picture also needs Guest: delete_id_picture.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"row\": \"<row>\",\n  \"kind\": \"id\"\n}",
@@ -10262,7 +10262,7 @@
         "kamra.guest_documents.remove_guest_file"
        ]
       },
-      "description": "Delete one of the profile's images for good.",
+      "description": "Delete one of the profile's images for good. The ID also needs Guest:\ndelete_id_picture.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"guest\": \"G-00001\",\n  \"kind\": \"<kind>\"\n}",

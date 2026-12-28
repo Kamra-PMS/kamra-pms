@@ -13,7 +13,8 @@ export default function SavedPicture({ label, fresh, load, onProfile, onDelete }
   fresh?: string
   load: () => Promise<{ data: string }>
   onProfile?: boolean
-  onDelete: () => Promise<unknown>
+  /** left out when this person may not delete it: no X */
+  onDelete?: () => Promise<unknown>
 }) {
   const { t } = useT()
   const [stored, setStored] = useState<string | null>(null)
@@ -54,7 +55,7 @@ export default function SavedPicture({ label, fresh, load, onProfile, onDelete }
           {failed || stored ? <ImageOff className="size-5" aria-hidden /> : <Loader2 className="size-5 animate-spin" aria-hidden />}
         </div>
       )}
-      <DeletePicture label={label} onProfile={onProfile} onDelete={onDelete} />
+      {onDelete && <DeletePicture label={label} onProfile={onProfile} onDelete={onDelete} />}
       {big && src && (
         <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4" role="dialog" aria-modal="true"
           aria-label={label} onClick={() => setBig(false)}>

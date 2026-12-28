@@ -13,6 +13,8 @@ import {
 import {
   amendStayPreview, call, guestFile, idDocumentImage, removeGuestFile, removeIdDocument, type RepricePreview,
 } from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { DELETE_ID } from "../lib/can"
 import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
 import { fmtMoney, sellsAlcohol } from "../lib/money"
@@ -350,6 +352,7 @@ export default function CheckInDialog(props: {
   onClose: () => void
 }) {
   const { t, tn } = useT()
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const [flow, setFlow] = useState<Flow | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -926,8 +929,8 @@ export default function CheckInDialog(props: {
                   onProfile: flow.guest.id_picture === "profile",
                   load: () => flow.guest.id_picture === "profile" && flow.guest.name
                     ? guestFile(flow.guest.name, "id") : idDocumentImage(r.name),
-                  remove: () => flow.guest.id_picture === "profile" && flow.guest.name
-                    ? removeGuestFile(flow.guest.name, "id") : removeIdDocument(r.name),
+                  remove: mayDeleteId ? () => flow.guest.id_picture === "profile" && flow.guest.name
+                    ? removeGuestFile(flow.guest.name, "id") : removeIdDocument(r.name) : undefined,
                 }}
                 label={t("Photograph the guest's ID")}
                 camera

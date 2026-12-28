@@ -53,6 +53,7 @@ import EditableGuestName from "../components/EditableGuestName"
 import ChangeSourceDialog from "../components/ChangeSourceDialog"
 import HoldCountdown from "../components/HoldCountdown"
 import { useAuth } from "../lib/auth"
+import { DELETE_ID } from "../lib/can"
 import { stayRatesVersion } from "../lib/nightPrices"
 import { cur, fmtAmount, moneyEps } from "../lib/money"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
@@ -110,6 +111,7 @@ function Field(props: { label: string; value: React.ReactNode }) {
    broken image. */
 function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
   useUILanguage()
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const [img, setImg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -168,12 +170,12 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
         <div className="relative w-fit">
           <img src={img} alt={translate("Guest ID document")}
             className="max-h-56 w-auto rounded-lg border border-zinc-200" />
-          <DeletePicture label={translate("Picture of the ID")}
+          {mayDeleteId && <DeletePicture label={translate("Picture of the ID")}
             onDelete={async () => {
               await removeIdDocument(d.name)
               setImg(null)
               reload()
-            }} />
+            }} />}
         </div>
       ) : d.id_document ? (
         <p className="text-sm text-zinc-400">{translate("Loading the document…")}</p>

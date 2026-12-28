@@ -107,6 +107,39 @@ class DeletePicturesTestCase(AuditTestCase):
 				call(self.res.name, row, "id")
 		self.assertTrue(api.occupant_picture(other.name, row, "id")["data"])
 
+	def as_role(self, role):
+		email = f"ut.pictures.{frappe.scrub(role)}@test.local"
+		frappe.get_doc({"doctype": "User", "email": email, "first_name": "UT", "user_type": "System User",
+		                "send_welcome_email": 0, "roles": [{"role": role}]}).insert(ignore_permissions=True)
+		return self.set_user(email)
+
+	def test_the_desk_deletes_photos_but_only_a_hotel_admin_deletes_ids(self):
+		row = api.update_occupants(self.res.name, [{"full_name": "UT Extra", "age": 30}])["rows"][0]["row"]
+		guest = self.res.guest
+		frappe.db.set_value("Property", PROP_A, "id_retention", "Store")
+		api.upload_id_document(self.res.name, _picture(15))
+		api.upload_occupant_id(self.res.name, row, _picture(25))
+		api.upload_occupant_id(self.res.name, row, _picture(35), kind="photo")
+		save_guest_file(guest, "id", _picture(45))
+		save_guest_file(guest, "photo", _picture(55))
+		ids = ((api.remove_id_document, (self.res.name,)),
+		       (api.remove_occupant_picture, (self.res.name, row, "id")),
+		       (remove_guest_file, (guest, "id")))
+		with self.as_role("Front Desk"):
+			for call, args in ids:
+				with self.assertRaises(frappe.PermissionError):
+					call(*args)
+			self.assertEqual(self.files(), 3)
+			api.remove_occupant_picture(self.res.name, row, "photo")
+			remove_guest_file(guest, "photo")
+			api.upload_id_document(self.res.name, _picture(65))  # a better one still replaces it
+			self.assertEqual(self.files(), 2)
+		with self.as_role("Hotel Admin"):
+			for call, args in ids:
+				call(*args)
+		self.assertEqual(self.files(), 0)
+		self.assertFalse(frappe.db.get_value("Guest", guest, "id_file"))
+
 	def test_the_profile_photo_goes_and_is_logged(self):
 		guest = self.res.guest
 		save_guest_file(guest, "photo", _picture(90))

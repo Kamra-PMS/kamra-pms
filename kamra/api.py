@@ -6355,9 +6355,11 @@ def id_document_image(reservation: str):
 def remove_id_document(reservation: str):
 	"""Delete the booking's ID scan for good: the wrong card, or a picture
 	that should not be kept. The booking then has no ID picture, as if none
-	had been taken."""
+	had been taken. Also needs Guest: delete_id_picture."""
+	from kamra.guest_documents import check_may_delete_id
 	from kamra.id_documents import DOC_FIELD, _existing, discard_id_document
 
+	check_may_delete_id()
 	res = frappe.get_doc("Reservation", reservation)
 	if not (res.get(DOC_FIELD) or _existing(res.name)):
 		return {"ok": True}
@@ -6833,8 +6835,12 @@ def occupant_picture(reservation: str, row: str, kind: str = "id"):
 @require_perm("Reservation", "handle_stays")
 def remove_occupant_picture(reservation: str, row: str, kind: str = "id"):
 	"""Delete one occupant's ID picture or photo for good. What was typed
-	about them stays."""
+	about them stays. An ID picture also needs Guest: delete_id_picture."""
+	from kamra.guest_documents import check_may_delete_id
+
 	occ, field, name = _occupant_picture(reservation, row, kind)
+	if kind == "id":
+		check_may_delete_id()
 	if not occ.get(field):
 		return {"ok": True}
 	if name:
