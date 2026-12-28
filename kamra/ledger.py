@@ -486,7 +486,25 @@ def folio_reconciliation(property: str, limit: int = 20) -> dict:
 	"""Guest + Deposit ledger postings per folio against the folio's own
 	balance (charges less payments). A folio whose ledger nets to something
 	else - a posting that never reached the ledger, or one the folio lost -
-	is a genuine break; the rest is money guests owe, not an imbalance."""
+	is a genuine break; the rest is money guests owe, not an imbalance.
+
+	Netting alone hides a payment and its refund that both never reached
+	the ledger (they cancel out), so every payment row must also have its
+	own ledger posting on its folio: one that has none is listed under
+	unposted_payments and puts the property out of balance."""
+	unposted = frappe.db.sql(
+		"""
+		SELECT p.parent AS folio, p.name AS payment, p.payment_kind,
+		       p.amount, p.posting_date
+		FROM `tabFolio Payment` p
+		JOIN `tabFolio` f ON f.name = p.parent
+		WHERE p.parenttype = 'Folio' AND f.property = %s
+		  AND NOT EXISTS (
+			SELECT 1 FROM `tabFolio Ledger Entry` e
+			WHERE e.source_doctype = 'Folio Payment' AND e.source_name = p.name
+			  AND e.folio = p.parent)
+		ORDER BY p.parent, p.idx
+		""", property, as_dict=True)
 	rows = frappe.db.sql(
 		"""
 		SELECT f.name AS folio, f.folio_type, f.status,
@@ -513,7 +531,7 @@ def folio_reconciliation(property: str, limit: int = 20) -> dict:
 		   WHERE property = %s""", property)[0][0] or 0)
 	digits = calc_digits(property)
 	return {
-		"in_balance": not rows,
+		"in_balance": not rows and not unposted,
 		"ledger_net": round(ledger_net, digits),
 		"folios_net": round(folios_net, digits),
 		"difference": round(sum(float(r.balance) - float(r.ledger)
@@ -524,6 +542,12 @@ def folio_reconciliation(property: str, limit: int = 20) -> dict:
 		            "ledger": round(float(r.ledger), digits),
 		            "difference": round(float(r.balance) - float(r.ledger), digits)}
 		           for r in rows[:limit]],
+		"unposted_payments": len(unposted),
+		"payments": [{"folio": r.folio, "payment": r.payment,
+		              "payment_kind": r.payment_kind,
+		              "amount": round(float(r.amount or 0), digits),
+		              "posting_date": str(r.posting_date)}
+		             for r in unposted[:limit]],
 	}
 
 
