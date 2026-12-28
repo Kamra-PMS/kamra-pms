@@ -18,6 +18,9 @@ from kamra.tests.audit_fixtures import (PROP_A, PROP_B, AuditTestCase, make_gues
 
 SECRET = "ut-mp-secret"
 ORDER = "ORD01JQ4S4KY8HWQ6NA5PXB65B3D3"
+# as long as the real ones: past the 140 characters a Data field holds by default
+CHECKOUT = f"https://www.mercadopago.com.ar/checkout/v1/redirect?order_id={ORDER}" \
+	"&pref_id=3155684640-c9e36a0f-049e-40ce-8389-38c7075805b3-0000"
 
 
 class _Answer:
@@ -93,8 +96,10 @@ class TestMercadoPago(AuditTestCase):
 
 	def test_link_request(self):
 		link, post = self._link(_Answer(self._order(
-			status="created", checkout_url="https://mp.example/pay"), 201))
-		self.assertEqual((link["url"], link["link_id"]), ("https://mp.example/pay", ORDER))
+			status="created", checkout_url=CHECKOUT), 201))
+		self.assertEqual((link["url"], link["link_id"]), (CHECKOUT, ORDER))
+		self.assertGreater(len(CHECKOUT), 140)
+		self.assertEqual(frappe.db.get_value("Folio", self.folio, "payment_link_url"), CHECKOUT)
 		body, headers = post.call_args.kwargs["json"], post.call_args.kwargs["headers"]
 		self.assertEqual((body["type"], body["processing_mode"]), ("online", "manual"))
 		self.assertEqual((body["total_amount"], body["items"][0]["unit_price"]), ("1500.50", "1500.50"))
@@ -104,7 +109,7 @@ class TestMercadoPago(AuditTestCase):
 		self.assertTrue(headers["X-Idempotency-Key"])
 
 	def test_no_link_that_could_not_be_posted_or_charges_another_currency(self):
-		good = self._order(status="created", checkout_url="https://mp.example/pay")
+		good = self._order(status="created", checkout_url=CHECKOUT)
 		link, post = self._link(_Answer(good), url="http://localhost:8080/hook")
 		self.assertIsNone(link)
 		post.assert_not_called()
