@@ -37,6 +37,25 @@ class TestModuleLock(AuditTestCase):
 				api.set_enabled_modules(PROP, ["front-desk", "admin", "fnb"])
 			api.set_enabled_modules(PROP, ["front-desk", "admin", "housekeeping"])   # inside: fine
 
+	def test_a_plan_list_or_comma_string_covers_the_same_modules(self):
+		for allowed in (STARTER, STARTER.split(",")):
+			with self.conf(allowed):
+				self.assertEqual(api.plan_modules(), set(STARTER.split(",")))
+				self.assertIn("fnb", api.plan_lock()["locked"])
+
+	def test_opt_in_phones_follows_the_cloud_plan(self):
+		with self.conf(None):
+			self.assertEqual(api.plan_lock()["locked"], [])
+			self.assertNotIn("phones", api.plan_lock()["locked"])
+		with self.conf(STARTER):
+			self.assertIn("phones", api.plan_lock()["locked"])
+			with self.assertRaises(frappe.ValidationError):
+				api.set_enabled_modules(PROP, ["front-desk", "admin", "phones"])
+		with self.conf(STARTER + ",phones"):
+			self.assertNotIn("phones", api.plan_lock()["locked"])
+			self.assertIn("fnb", api.plan_lock()["locked"])
+			api.set_enabled_modules(PROP, ["front-desk", "admin", "phones"])
+
 	def test_an_upgrade_switches_new_modules_on_and_keeps_a_choice_off(self):
 		frappe.db.set_value("Property", PROP, "enabled_modules", "admin,booking-engine,front-desk")  # housekeeping off
 		with patch("kamra.api.frappe.db.commit"):
