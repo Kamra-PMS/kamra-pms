@@ -44,7 +44,7 @@ class ActivityCase(AuditTestCase):
 
 	def setUp(self):
 		super().setUp()
-		frappe.set_user("Administrator")
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
 		make_property(PROP_A, business_date=TODAY)
 		self.rt = make_room_type(PROP_A)
 		self.room = make_room(PROP_A, self.rt, "101")
