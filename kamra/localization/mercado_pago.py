@@ -1,91 +1,118 @@
-"""Mercado Pago payment links (Checkout Pro), on the property's own account.
+"""Mercado Pago payment links (Checkout Pro, Orders API), on the property's
+own account.
 
-Not one country's gateway: any Latin American pack can offer it. A link is a
-"preference"; it carries its own notification_url
-(kamra.payments.mercado_pago_webhook).
+Not one country's gateway: any Latin American pack can offer it. A link is an
+"order". Mercado Pago reports it to the one address set in the application's
+Webhooks page, for every hotel and every other system on that account. So:
 
-A notification only says "payment 123 changed": no amount and no folio. So
-the folio rides on the notification_url, and the payment is read back from
-Mercado Pago with the property's own access token. What was paid, and for
-which folio, comes from that answer and never from the call itself.
+- which hotel: the one whose webhook secret signed the notification;
+- which folio: the order's external_reference, stamped by this site, so an
+  order somebody else made on the account is never posted here;
+- how much: read back from Mercado Pago with the hotel's access token, never
+  taken from the notification.
 
 Settings: key_secret is the Access Token, webhook_secret the application's
-webhook secret signature. key_id is not used. Test credentials go to the
-same API.
+secret signature. key_id is not used. Test credentials go to the same API.
 """
 
 import hashlib
 import hmac
 import json
 import re
-from urllib.parse import urlencode
+import uuid
 
 import frappe
 from frappe.utils import flt, get_url
 
 GATEWAY = "Mercado Pago"
-API = "https://api.mercadopago.com"
+API = "https://api.mercadopago.com/v1/orders"
 # site config kamra_mercado_pago_signup_url points it elsewhere
 SIGNUP_URL = "https://www.mercadopago.com"
+# Mercado Pago closes an unpaid order after a day unless told otherwise: too
+# short for a deposit link sent by email
+LINK_LIFETIME = "P30D"
 
 
 def _webhook_url() -> str:
 	return get_url("/api/method/kamra.payments.mercado_pago_webhook")
 
 
-def _token(settings) -> str:
+def _auth(settings) -> dict:
 	token = settings.get_password("key_secret", raise_exception=False)
 	if not token:
 		frappe.throw(frappe._("The Mercado Pago access token is required for live payment links."))
-	return token
+	return {"Authorization": f"Bearer {token}"}
 
 
 def _reason(resp) -> str:
 	try:
-		return resp.json().get("message") or str(resp.status_code)
-	except (ValueError, AttributeError):
+		body = resp.json()
+		errors = body.get("errors") or [body]
+		return "; ".join(str(e.get("message") or e.get("code")) for e in errors)
+	except (ValueError, AttributeError, TypeError):
 		return str(resp.status_code)
+
+
+def _stamp(ref: str) -> str:
+	from frappe.utils.password import get_encryption_key
+	return hmac.new(get_encryption_key().encode(), f"mercado-pago:{ref}".encode(),
+	                hashlib.sha256).hexdigest()[:12]
+
+
+def external_reference(folio: str) -> str:
+	"""The folio (or "VB:<function>:<term>") in the characters Mercado Pago
+	allows - letters, digits, - and _ - plus this site's stamp."""
+	ref = re.sub(r"[^A-Za-z0-9-]",
+	             lambda m: "".join(f"_{b:02X}" for b in m.group().encode()), folio)
+	return f"{ref}-{_stamp(ref)}"
+
+
+def folio_of(reference: str | None) -> str | None:
+	"""The folio back from external_reference; None when this site did not
+	make the order."""
+	ref, _sep, stamp = (reference or "").rpartition("-")
+	if not ref or not hmac.compare_digest(stamp.encode(), _stamp(ref).encode()):
+		return None
+	return re.sub(rb"_([0-9A-F]{2})", lambda m: bytes([int(m.group(1), 16)]), ref.encode()).decode()
 
 
 def create_link(settings, *, amount: float, currency: str, reference: str,
                 description: str, customer: dict, notes: dict) -> tuple[str, str]:
-	"""Returns (preference id, checkout url)."""
+	"""Returns (order id, checkout url)."""
 	import requests
 
-	token = _token(settings)
+	auth = _auth(settings)
 	if not settings.get_password("webhook_secret", raise_exception=False):
 		frappe.throw(frappe._("Add the Mercado Pago webhook secret in Settings, Payments first: "
 		                      "without it a paid link cannot be posted to the bill."))
-	webhook = _webhook_url()
-	# Mercado Pago refuses to notify http or localhost: the guest would pay
-	# and the bill would never know
-	if not webhook.startswith("https://"):
+	# Mercado Pago does not notify http or localhost: the guest would pay and
+	# the bill would never know
+	if not _webhook_url().startswith("https://"):
 		frappe.throw(frappe._("Mercado Pago can only report payments to a public https address. "
 		                      "This site is at {0}.").format(get_url()))
-	body = {
-		"items": [{
-			"id": reference,
-			"title": description[:250],
-			"quantity": 1,
-			"unit_price": round(float(amount), 2),
-			"currency_id": currency,
-		}],
-		"payer": {k: v for k, v in {
-			"name": customer.get("name"), "email": customer.get("email")}.items() if v},
-		# letters, digits, - and _ only, 64 at most: for the hotel to search by
-		"external_reference": re.sub(r"[^A-Za-z0-9_-]", "-", reference)[:64],
-		# copied onto the payment; verify_webhook matches the folio against it
-		"metadata": notes,
-		# source_news=webhooks: no legacy IPN calls, which are not signed
-		"notification_url": f"{webhook}?" + urlencode(
-			{"source_news": "webhooks", "ref": notes["folio"]}),
-	}
-	resp = requests.post(f"{API}/checkout/preferences", json=body, timeout=20,
-	                     headers={"Authorization": f"Bearer {token}"})
+	if not customer.get("email"):
+		frappe.throw(frappe._("Mercado Pago needs the guest's email to make a payment link. "
+		                      "Add it to the guest profile."))
+	total = f"{float(amount):.2f}"
+	resp = requests.post(API, timeout=20, headers={**auth, "X-Idempotency-Key": str(uuid.uuid4())}, json={
+		"type": "online",
+		"processing_mode": "manual",
+		"external_reference": external_reference(notes["folio"]),
+		"total_amount": total,
+		"items": [{"title": description[:150], "quantity": 1, "unit_price": total}],
+		"payer": {"email": customer["email"],
+		          **({"first_name": customer["name"]} if customer.get("name") else {})},
+		"expiration_time": LINK_LIFETIME,
+	})
 	if resp.status_code >= 400:
 		frappe.throw(frappe._("Mercado Pago refused the payment link: {0}").format(_reason(resp)))
-	data = resp.json()
-	return data["id"], data["init_point"]
+	order = resp.json()
+	# an order has no currency of its own, it takes the account's: 100 dollars
+	# would go out as 100 pesos. The link is never handed over.
+	if (order.get("currency") or "").upper() != currency:
+		frappe.throw(frappe._("This Mercado Pago account charges in {0}, but the bill is in {1}.")
+		             .format(order.get("currency") or "?", currency))
+	return order["id"], order["checkout_url"]
 
 
 def test_link(link_id: str) -> str:
@@ -101,76 +128,58 @@ def info() -> dict:
 	}
 
 
-def webhook_request(payload: bytes, query: dict) -> bytes:
-	"""The folio and the payment id are on the URL, not only in the body:
-	fold the two together for the steps below."""
+def signature(secret: str, order: str, request_id: str, ts: str) -> str:
+	"""Hex HMAC-SHA256 of Mercado Pago's manifest; a missing request id is
+	left out (same rule as their SDK's WebhookSignatureValidator)."""
+	manifest = f"id:{order};" + (f"request-id:{request_id};" if request_id else "") + f"ts:{ts};"
+	return hmac.new(secret.encode(), manifest.encode(), hashlib.sha256).hexdigest()
+
+
+def _signed_by(order: str, headers: dict):
+	"""The settings whose webhook secret signed this notification."""
+	parts = dict(p.strip().split("=", 1) for p in (headers.get("x-signature") or "").split(",")
+	             if "=" in p)
+	given = (parts.get("v1") or "").encode()
+	for name in frappe.get_all("Payment Gateway Settings", {"gateway": GATEWAY, "enabled": 1},
+	                           pluck="name", order_by="creation asc"):
+		settings = frappe.get_doc("Payment Gateway Settings", name)
+		secret = settings.get_password("webhook_secret", raise_exception=False)
+		# their SDK signs the id as received, their older guide in lower case
+		for oid in (order, order.lower()) if secret else ():
+			expected = signature(secret, oid, headers.get("x-request-id") or "", parts.get("ts") or "")
+			if hmac.compare_digest(given, expected.encode()):
+				return settings
+	frappe.throw("Invalid webhook signature", frappe.PermissionError)
+
+
+def read_webhook(payload: bytes, headers: dict, query: dict) -> dict | None:
+	"""{folio, link_id, amount} of a paid order this site made, else None. A
+	bad signature raises; so does a failed read, and Mercado Pago then sends
+	the notification again."""
+	import requests
+
 	try:
 		event = json.loads(payload or b"{}")
 	except ValueError:
 		event = {}
-	if not isinstance(event, dict):
-		event = {}
+	event = event if isinstance(event, dict) else {}
 	data = event.get("data") if isinstance(event.get("data"), dict) else {}
-	return json.dumps({
-		"type": query.get("type") or event.get("type"),
-		"payment": str(query.get("data.id") or data.get("id") or ""),
-		"folio": query.get("ref"),
-	}).encode()
-
-
-def _event(payload: bytes) -> dict | None:
-	event = json.loads(payload or b"{}")
-	# the id goes into a URL below: digits only
-	if event.get("type") != "payment" or not re.fullmatch(r"[0-9]{1,30}", event.get("payment") or ""):
+	order_id = str(query.get("data.id") or data.get("id") or "")
+	# the id goes into a URL below
+	if not str(query.get("type") or event.get("type") or "").startswith("order") \
+			or not re.fullmatch(r"[A-Za-z0-9]{1,64}", order_id):
 		return None
-	return event
+	settings = _signed_by(order_id, headers)
 
-
-def webhook_folio(payload: bytes) -> str | None:
-	return (_event(payload) or {}).get("folio")
-
-
-def signature(secret: str, payment: str, request_id: str, ts: str) -> str:
-	"""Hex HMAC-SHA256 of Mercado Pago's manifest; a missing request id is
-	left out (same rule as their SDK's WebhookSignatureValidator)."""
-	manifest = f"id:{payment};" + (f"request-id:{request_id};" if request_id else "") + f"ts:{ts};"
-	return hmac.new(secret.encode(), manifest.encode(), hashlib.sha256).hexdigest()
-
-
-def verify_webhook(settings, payload: bytes, headers: dict) -> dict | None:
-	"""Check the signature, then read the payment itself. None when it is
-	not an approved payment for this folio. A failed read raises, so Mercado
-	Pago sends the notification again."""
-	import requests
-
-	event = _event(payload)
-	if not event:
-		return None
-	secret = settings.get_password("webhook_secret", raise_exception=False)
-	parts = dict(p.strip().split("=", 1) for p in (headers.get("x-signature") or "").split(",")
-	             if "=" in p)
-	expected = signature(secret or "", event["payment"], headers.get("x-request-id") or "",
-	                     parts.get("ts") or "")
-	if not secret or not hmac.compare_digest((parts.get("v1") or "").encode(), expected.encode()):
-		frappe.throw("Invalid webhook signature", frappe.PermissionError)
-
-	resp = requests.get(f"{API}/v1/payments/{event['payment']}", timeout=15,
-	                    headers={"Authorization": f"Bearer {_token(settings)}"})
+	resp = requests.get(f"{API}/{order_id}", headers=_auth(settings), timeout=15)
 	if resp.status_code >= 400:
-		frappe.throw(f"Mercado Pago payment {event['payment']} could not be read: {_reason(resp)}")
-	paid = resp.json()
-	# cash (Rapipago, Pago Fácil) starts as pending; it notifies again when paid
-	if paid.get("status") != "approved":
+		frappe.throw(f"Mercado Pago order {order_id} could not be read: {_reason(resp)}")
+	order = resp.json()
+	folio = folio_of(order.get("external_reference"))
+	# cash (Rapipago, Pago Fácil) is not processed until the guest pays it;
+	# Mercado Pago notifies again then
+	if not folio or order.get("status") != "processed":
 		return None
-	currency = frappe.db.get_value("Property", settings.property, "currency") or ""
-	# the signature does not cover ?ref=, so the payment must name the same folio
-	if (paid.get("metadata") or {}).get("folio") != event["folio"] \
-			or (paid.get("currency_id") or "").upper() != currency.upper():
-		frappe.log_error(
-			title="Mercado Pago payment not posted",
-			message=f"Payment {event['payment']} does not match {event['folio']} "
-			        f"({paid.get('transaction_amount')} {paid.get('currency_id')}). "
-			        "Check it in Mercado Pago and post it by hand if it is the hotel's.")
-		return None
-	# the payment's own id, not the link's: a link paid twice is money twice
-	return {"link_id": f"MP-{event['payment']}", "amount": flt(paid.get("transaction_amount"))}
+	# interest the guest pays the bank for instalments is not the hotel's money
+	amount = min(flt(order.get("total_paid_amount")), flt(order.get("total_amount")))
+	return {"folio": folio, "link_id": f"MP-{order_id}", "amount": amount}

@@ -526,6 +526,14 @@ def _gateway_provider_any(gateway: str):
 	return None
 
 
+def _payment_property(folio: str | None) -> str | None:
+	"""The property a payment reference belongs to. A banquet milestone link
+	carries "VB:<function>:<term>" (kamra.banquet_ops)."""
+	if (folio or "").startswith("VB:"):
+		return frappe.db.get_value("Venue Booking", folio[3:].partition(":")[0], "property")
+	return frappe.db.get_value("Folio", folio, "property") if folio else None
+
+
 def parse_payment_webhook(gateway: str, payload: bytes, headers: dict,
                           settings_for, query: dict | None = None) -> dict | None:
 	"""A gateway's "paid" callback, verified against the property's own
@@ -534,21 +542,16 @@ def parse_payment_webhook(gateway: str, payload: bytes, headers: dict,
 	provider = _gateway_provider_any(gateway)
 	if not provider:
 		return None
-	# a gateway that puts part of its callback on the URL (Mercado Pago)
-	if hasattr(provider, "webhook_request"):
-		payload = provider.webhook_request(payload, query or {})
+	# a gateway whose callback does not name the folio: it verifies the call
+	# and finds the folio itself (Mercado Pago)
+	if hasattr(provider, "read_webhook"):
+		paid = provider.read_webhook(payload, headers, query or {})
+		property = _payment_property(paid["folio"]) if paid else None
+		return {**paid, "property": property} if property else None
 	folio = provider.webhook_folio(payload)
-	# a banquet milestone link carries "VB:<function>:<term>" (kamra.banquet_ops)
-	banquet = (folio or "").startswith("VB:")
-	if banquet:
-		function = folio[3:].partition(":")[0]
-		property = frappe.db.get_value("Venue Booking", function, "property")
-		if not property:
-			return None
-	elif not folio or not frappe.db.exists("Folio", folio):
+	property = _payment_property(folio)
+	if not property:
 		return None
-	else:
-		property = frappe.db.get_value("Folio", folio, "property")
 	if gateway not in payment_gateways(pack_for(property)):
 		return None
 	settings = settings_for(property)

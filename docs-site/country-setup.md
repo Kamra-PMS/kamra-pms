@@ -133,8 +133,9 @@ Payment links open Mercado Pago's own checkout: cards, account money, and
 cash at Rapipago or Pago Fácil. The money goes to the hotel's own account.
 
 1. In Mercado Pago, open **Your integrations** and create an application for
-   *Checkout Pro*.
-2. Under **Webhooks**, turn on the **Payments** event and enter
+   *Checkout Pro* with the **Orders API** (not Preferences, which Mercado Pago
+   is retiring).
+2. Under **Webhooks**, turn on the **Order (Mercado Pago)** event and enter
    `https://<your-site>/api/method/kamra.payments.mercado_pago_webhook`. Save,
    and copy the secret signature it shows.
 3. In Kamra, open *Settings → Payments*. Enter the application's **Access
@@ -142,10 +143,15 @@ cash at Rapipago or Pago Fácil. The money goes to the hotel's own account.
 
 - Your site needs a public `https` address. Mercado Pago does not report
   payments to `localhost`, so there Kamra refuses to create a live link.
-- To try it without real money, use the Access Token of a Mercado Pago test
-  account. Kamra's own *Test mode* never calls Mercado Pago.
-- When Mercado Pago reports a payment, Kamra reads it back with your Access
-  Token and posts the amount found there, with the reference `MP-<payment id>`.
+- The guest needs an email on their profile. A link can be paid for 30 days.
+- Mercado Pago charges in the account's own currency. If the property's
+  currency is another one, Kamra refuses to create the link.
+- Hotels on one Mercado Pago account share one application, address and secret.
+- To try it without real money, use the application's test Access Token, and
+  set the webhook in its test mode. Kamra's own *Test mode* never calls Mercado Pago.
+- When Mercado Pago reports a payment, Kamra reads the order back with your
+  Access Token and posts the amount found there, with the reference
+  `MP-<order id>`. Instalment interest the guest pays is not posted.
   A cash payment posts when the guest has paid it, not before.
 - The bill shows what the guest paid. Mercado Pago's fee and withholdings are
   not posted.

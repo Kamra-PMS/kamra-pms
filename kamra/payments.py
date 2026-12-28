@@ -165,8 +165,9 @@ def cashfree_webhook():
 @frappe.whitelist(allow_guest=True, methods=["POST"])
 @rate_limit(limit=1200, seconds=3600)
 def mercado_pago_webhook():
-	"""Mercado Pago posts here for every link (set per link as
-	notification_url)."""
+	"""Mercado Pago calls this on its "order" event. Set this address in the
+	application's Webhooks page:
+	/api/method/kamra.payments.mercado_pago_webhook"""
 	return _webhook("Mercado Pago")
 
 

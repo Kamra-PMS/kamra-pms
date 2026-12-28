@@ -11934,19 +11934,19 @@ def t_argentina_mercado_pago():
 		                      "check_out_date": "2031-06-02", "adults": 2,
 		                      "status": "Confirmed"}).insert(ignore_permissions=True)
 		folio = open_folio(res)
-		query = {"ref": folio, "data.id": "9001", "type": "payment"}
+		query = {"data.id": "ORD9001", "type": "order"}
 		headers = {"x-request-id": "r1", "x-signature":
-		           f"ts=1,v1={mercado_pago.signature('eval-mp', '9001', 'r1', '1')}"}
+		           f"ts=1,v1={mercado_pago.signature('eval-mp', 'ORD9001', 'r1', '1')}"}
 		answer = frappe._dict(status_code=200, json=lambda: {
-			"status": "approved", "transaction_amount": 40000.5, "currency_id": "ARS",
-			"metadata": {"folio": folio}})
+			"status": "processed", "total_amount": "40000.50", "total_paid_amount": "40000.50",
+			"external_reference": mercado_pago.external_reference(folio)})
 		# the call claims another amount: it is never read
-		body = b'{"type": "payment", "data": {"id": "9001"}, "transaction_amount": 1}'
+		body = b'{"type": "order", "data": {"id": "ORD9001", "total_paid_amount": "1"}}'
 		with patch("requests.get", return_value=answer):
 			assert handle_webhook("Mercado Pago", body, headers, query)["posted"]
 			assert not handle_webhook("Mercado Pago", body, headers, query)["posted"]
 		paid = [(p.amount, p.reference) for p in frappe.get_doc("Folio", folio).payments]
-		assert paid == [(40000.5, "MP-9001")], paid
+		assert paid == [(40000.5, "MP-ORD9001")], paid
 	finally:
 		frappe.db.rollback(save_point=sp)
 		frappe.clear_document_cache("Property", "EVAL Mendoza Hotel")

@@ -8016,8 +8016,9 @@
   "You asked for this.": "Usted lo pidió.",
   "Me too": "Yo también",
   "Access Token": "Access Token",
-  "Mercado Pago: Your integrations → your application → Production credentials": "Mercado Pago: Tus integraciones → tu aplicación → Credenciales de producción",
+  "Mercado Pago: Your integrations → your application → Credentials": "Mercado Pago: Tus integraciones → tu aplicación → Credenciales",
   "Mercado Pago: the secret signature shown after you save the webhook": "Mercado Pago: la clave secreta que se muestra al guardar el webhook",
-  "In Mercado Pago, open Your integrations → Webhooks, turn on the Payments event and enter this address:": "En Mercado Pago, abra Tus integraciones → Webhooks, active el evento Pagos e ingrese esta dirección:",
-  "Then copy the secret signature it shows into Webhook secret.": "Luego copie la clave secreta que muestra en Secreto del webhook."
+  "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "En Mercado Pago, abra Tus integraciones → Webhooks, active el evento Order (Mercado Pago) e ingrese esta dirección:",
+  "Then copy the secret signature it shows into Webhook secret.": "Luego copie la clave secreta que muestra en Secreto del webhook.",
+  "Guests need an email on their profile to receive a Mercado Pago link.": "Los huéspedes deben tener un email en su perfil para recibir un enlace de Mercado Pago."
 }

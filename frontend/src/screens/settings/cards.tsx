@@ -320,7 +320,7 @@ function gatewaySpecs(gateways: string[], gateway: string): Spec[] {
           field: "key_secret",
           label: "Access Token",
           type: "password",
-          hint: "Mercado Pago: Your integrations → your application → Production credentials",
+          hint: "Mercado Pago: Your integrations → your application → Credentials",
         } satisfies Spec]
       : [
           {
@@ -374,9 +374,10 @@ function GatewayHelp({ property, gateway, hasKeys }: {
       )}
       {info.gateway === "Mercado Pago" ? (
         <p>
-          {t("In Mercado Pago, open Your integrations → Webhooks, turn on the Payments event and enter this address:")}{" "}
+          {t("In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:")}{" "}
           <code className="select-all break-all rounded bg-white px-1 py-0.5 text-xs">{info.webhook_url}</code>
-          . {t("Then copy the secret signature it shows into Webhook secret.")}
+          . {t("Then copy the secret signature it shows into Webhook secret.")}{" "}
+          {t("Guests need an email on their profile to receive a Mercado Pago link.")}
         </p>
       ) : info.needs_webhook ? (
         <p>

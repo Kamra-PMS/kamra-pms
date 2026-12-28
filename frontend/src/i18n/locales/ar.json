@@ -7965,8 +7965,9 @@
   "You asked for this.": "لقد طلبت هذا.",
   "Me too": "أنا أيضًا",
   "Access Token": "رمز الوصول",
-  "Mercado Pago: Your integrations → your application → Production credentials": "Mercado Pago: عمليات التكامل ← تطبيقك ← بيانات اعتماد الإنتاج",
+  "Mercado Pago: Your integrations → your application → Credentials": "Mercado Pago: عمليات التكامل ← تطبيقك ← بيانات الاعتماد",
   "Mercado Pago: the secret signature shown after you save the webhook": "Mercado Pago: التوقيع السري الذي يظهر بعد حفظ Webhook",
-  "In Mercado Pago, open Your integrations → Webhooks, turn on the Payments event and enter this address:": "في Mercado Pago، افتح عمليات التكامل ← Webhooks، وفعّل حدث المدفوعات وأدخل هذا العنوان:",
-  "Then copy the secret signature it shows into Webhook secret.": "ثم انسخ التوقيع السري الظاهر إلى سر Webhook."
+  "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "في Mercado Pago، افتح عمليات التكامل ← Webhooks، وفعّل حدث Order (Mercado Pago) وأدخل هذا العنوان:",
+  "Then copy the secret signature it shows into Webhook secret.": "ثم انسخ التوقيع السري الظاهر إلى سر Webhook.",
+  "Guests need an email on their profile to receive a Mercado Pago link.": "يحتاج الضيوف إلى بريد إلكتروني في ملفهم لتلقي رابط Mercado Pago."
 }
