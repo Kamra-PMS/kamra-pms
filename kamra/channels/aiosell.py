@@ -34,6 +34,32 @@ import frappe
 DEFAULT_BASE = "https://live.aiosell.com/api/v2/cm"
 # unresolved placeholders - a connection still carrying these is not live
 PLACEHOLDERS = {"", None, "<USERNAME>", "<PASSWORD>", "<PMS_SLUG>"}
+ACTIONS = ("book", "modify", "cancel")
+
+
+def validate_payload(payload) -> str | None:
+	"""Return an error message when a reservation webhook payload is invalid."""
+	if not isinstance(payload, dict):
+		return "Payload must be a JSON object"
+	action = str(payload.get("action") or "").strip().lower()
+	if action not in ACTIONS:
+		return "action must be one of book, modify, cancel"
+	if not str(payload.get("hotelCode") or "").strip():
+		return "hotelCode is required"
+	if not str(payload.get("bookingId") or "").strip():
+		return "bookingId is required"
+	if action == "cancel":
+		return None
+	for field in ("checkin", "checkout"):
+		if not str(payload.get(field) or "").strip():
+			return f"{field} is required"
+	rooms = payload.get("rooms")
+	if not isinstance(rooms, list) or not rooms:
+		return "rooms[] is required"
+	for idx, room in enumerate(rooms):
+		if not isinstance(room, dict) or not str(room.get("roomCode") or "").strip():
+			return f"rooms[{idx}].roomCode is required"
+	return None
 
 
 # ---------------------------------------------------------------------------
@@ -180,41 +206,67 @@ def parse_webhook(conn, payload) -> list[dict]:
 	"""AioSell reservation webhook -> Kamra's normalized events.
 
 	book/modify carry the full booking state (rooms[]); cancel carries only
-	bookingId. One event per room line; ota_ref is the bookingId for a
-	single-room booking, "bookingId-<n>" for each line of a multi-room one, so
-	each line is its own idempotent reservation and cancel can still reach the
-	whole set via booking_id."""
-	action = (payload.get("action") or "book").lower()
-	event = "cancel" if "cancel" in action else (
-		"modify" if "modif" in action else "book")
-	booking_id = str(payload.get("bookingId") or "")
+	bookingId. One event per room line. The first line keeps the bare
+	bookingId as ota_ref and additional lines use bookingId-1, bookingId-2...,
+	so a modify between single-room and multi-room keeps the first stay
+	idempotent and cancel can still reach the whole set via booking_id."""
+	err = validate_payload(payload)
+	if err:
+		raise ValueError(f"AioSell reservation payload invalid: {err}")
+
+	action = str(payload.get("action")).strip().lower()
+	booking_id = str(payload.get("bookingId")).strip()
 	channel = payload.get("channel") or "OTA"
 
-	if event == "cancel":
+	if action == "cancel":
 		return [{"event": "cancel", "booking_id": booking_id,
 		         "ota_ref": booking_id, "channel": channel}]
 
-	guest = payload.get("guest") or {}
+	guest = payload.get("guest") if isinstance(payload.get("guest"), dict) else {}
 	gname = " ".join(p for p in (guest.get("firstName"),
 	                             guest.get("lastName")) if p).strip()
-	amount = payload.get("amount") or {}
+	amount = payload.get("amount") if isinstance(payload.get("amount"), dict) else {}
 	rooms = payload.get("rooms") or []
 	multi = len(rooms) > 1
+
+	commission = None
+	raw_commission = amount.get("commission")
+	if raw_commission not in (None, ""):
+		try:
+			commission = float(raw_commission)
+		except (TypeError, ValueError):
+			commission = None
+
+	pay_at_hotel = None
+	if "pah" in payload:
+		pay_at_hotel = 1 if payload.get("pah") else 0
+
+	has_guest = bool(
+		gname or guest.get("email") or guest.get("phone")
+		or any(isinstance(r, dict) and r.get("guestName") for r in rooms)
+	)
+	after_tax = amount.get("amountAfterTax")
 
 	out = []
 	for i, room in enumerate(rooms):
 		occ = room.get("occupancy") or {}
 		prices = room.get("prices") or []
-		# single-room: use the booking's tax-inclusive total; multi-room: best
-		# per-room signal is the sum of its nightly sell rates.
-		if multi:
-			total = sum(float(p.get("sellRate") or 0) for p in prices)
+		gross_prices = []
+		for p in prices:
+			sell = float(p.get("sellRate") or 0)
+			tax = float(p.get("tax") or 0)
+			gross_prices.append((p.get("date"), sell + tax))
+		# AioSell's prices[].sellRate is pre-tax and prices[].tax is separate.
+		# Single-room bookings can use the booking-level tax-inclusive total;
+		# multi-room bookings must sum each room's gross (sell + tax) nights.
+		if not multi and after_tax not in (None, ""):
+			total = float(after_tax or 0)
 		else:
-			total = float(amount.get("amountAfterTax") or 0)
+			total = sum(gross for _date, gross in gross_prices)
 		out.append({
-			"event": event,
+			"event": action,
 			"booking_id": booking_id,
-			"ota_ref": f"{booking_id}-{i}" if multi else booking_id,
+			"ota_ref": booking_id if i == 0 else f"{booking_id}-{i}",
 			"channel": channel,
 			"room_type_external_id": str(room.get("roomCode") or ""),
 			"external_rate_id": room.get("rateplanCode"),
@@ -225,12 +277,15 @@ def parse_webhook(conn, payload) -> list[dict]:
 			"guest_name": room.get("guestName") or gname or "OTA Guest",
 			"phone": guest.get("phone") or "",
 			"email": guest.get("email") or "",
-			"total": total,
-			# the channel's own price per night - the reservation locks
-			# these (scaled to the total) as its confirmed nightly rates
-			"nightly": [{"date": p.get("date"), "amount": float(p.get("sellRate") or 0)}
-			            for p in prices if p.get("date")],
+			"has_guest": has_guest,
+			"total": round(total, 2),
+			# the channel's own gross price per night (incl. tax) - the
+			# reservation locks these (scaled to the total) as its confirmed rates
+			"nightly": [{"date": date, "amount": round(gross, 2)}
+			            for date, gross in gross_prices if date],
 			"currency": amount.get("currency") or frappe.db.get_value("Property", conn.property, "currency"),
+			"commission": commission,
+			"is_pay_at_hotel": pay_at_hotel,
 			"notes": payload.get("specialRequests") or "",
 		})
 	return out
@@ -310,6 +365,10 @@ def reservation_webhook(**kwargs):
 	if not conn or not _auth_ok(conn):
 		# same answer for unknown hotel and bad credentials - don't leak which
 		frappe.throw("Unauthorized", frappe.AuthenticationError)
+
+	err = validate_payload(payload)
+	if err:
+		frappe.throw(f"Invalid AioSell reservation payload: {err}", frappe.ValidationError)
 
 	frappe.logger("aiosell", allow_site=True).info({
 		"connection": conn.name, "action": payload.get("action"),

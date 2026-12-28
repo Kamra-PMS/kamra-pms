@@ -15284,6 +15284,44 @@ def t_sign_in_groups():
 	assert holds() == ({"Front Desk"}, [P]), holds()
 
 
+@check("AioSell webhooks reject invalid payloads and include multi-room tax")
+def t_aiosell_webhook_payload_guards():
+	from kamra.channels import aiosell
+	conn = frappe._dict()
+	base = {
+		"action": "book", "hotelCode": "sandbox-pms", "channel": "Goibibo",
+		"bookingId": "EVAL-AIO-1", "checkin": "2037-06-10", "checkout": "2037-06-12",
+		"pah": True, "amount": {"amountAfterTax": 1204, "currency": "INR", "commission": 215},
+		"guest": {"firstName": "Eval", "lastName": "Aio", "phone": "9999999999"},
+		"rooms": [{"roomCode": "executive", "rateplanCode": "executive-s-ev",
+		           "occupancy": {"adults": 2, "children": 0},
+		           "prices": [{"date": "2037-06-10", "sellRate": 1000, "tax": 120},
+		              {"date": "2037-06-11", "sellRate": 1000, "tax": 120}]}],
+	}
+	single = aiosell.parse_webhook(conn, base)
+	assert single[0]["total"] == 1204 and single[0]["commission"] == 215, single[0]
+	assert single[0]["is_pay_at_hotel"] == 1, single[0]
+	two = dict(base, amount={"amountAfterTax": 4480, "currency": "INR", "commission": 500},
+	           rooms=[base["rooms"][0],
+	                  {"roomCode": "suite", "rateplanCode": "suite-s-ev",
+	                   "occupancy": {"adults": 2, "children": 0},
+	                   "prices": [{"date": "2037-06-10", "sellRate": 2000, "tax": 240},
+	                      {"date": "2037-06-11", "sellRate": 2000, "tax": 240}]}])
+	multi = aiosell.parse_webhook(conn, two)
+	assert [e["ota_ref"] for e in multi] == ["EVAL-AIO-1", "EVAL-AIO-1-1"], multi
+	assert multi[0]["total"] == 2240 and multi[1]["total"] == 4480, multi
+	assert multi[0]["ota_ref"] == single[0]["ota_ref"], "first room ref changed with room count"
+	missing_action = dict(base); missing_action.pop("action")
+	assert "action" in (aiosell.validate_payload(missing_action) or ""), "missing action accepted"
+	try:
+		aiosell.parse_webhook(conn, missing_action)
+		raise AssertionError("missing action created a booking")
+	except ValueError:
+		pass
+	assert "bookingId" in (aiosell.validate_payload({"action": "cancel", "hotelCode": "sandbox-pms"}) or "")
+	assert "rooms" in (aiosell.validate_payload(dict(base, rooms=[])) or "")
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -15364,7 +15402,8 @@ def execute():
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
 		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_sign_in_groups,
 		           t_experience_sessions,
-		           t_recreation_family_visits_and_typed_discount):
+		           t_recreation_family_visits_and_typed_discount,
+		           t_aiosell_webhook_payload_guards):
 			fn()
 	finally:
 		frappe.flags.kamra_checkin_steps_off = False
