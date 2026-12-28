@@ -531,7 +531,11 @@ function AiAssistantCard({
     setProvider(id)
     const p = presets.find((x) => x.id === id)
     if (!p) return
-    if (p.base_url) setBaseUrl(p.base_url)
+    if (p.base_url) {
+      // a key typed for one provider is not carried to another
+      if (p.base_url !== baseUrl) setApiKey("")
+      setBaseUrl(p.base_url)
+    }
     if (p.model) setModel(p.model)
     setState("idle")
     setTestMsg(null)
