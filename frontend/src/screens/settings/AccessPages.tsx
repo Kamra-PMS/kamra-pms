@@ -4,6 +4,7 @@ import { Copy, KeyRound, Search, ShieldCheck, Smartphone, UserPlus } from "lucid
 import { Badge } from "../../components/ui/badge"
 import { Button } from "../../components/ui/button"
 import { Card } from "../../components/ui/card"
+import UnlockButton from "../../components/UnlockButton"
 import { Sheet } from "../../components/ui/sheet"
 import { myProperties, signInOptions, type PropertyRow } from "../../lib/api"
 import { APPS } from "../../lib/apps"
@@ -721,11 +722,12 @@ function CopyRoleSheet({
 // --- Modules on/off ----------------------------------------------------------
 
 export function ModulesPage({
-  modules, canToggle, onChanged,
+  modules, canToggle, onChanged, unlockUrl,
 }: {
   modules: SettingsModule[]
   canToggle: boolean
   onChanged: () => void
+  unlockUrl?: string
 }) {
   const { t } = useT()
   const [busy, setBusy] = useState<string | null>(null)
@@ -757,6 +759,12 @@ export function ModulesPage({
               <p className="text-sm font-medium text-zinc-800">{t(m.title)}</p>
               <p className="text-xs text-zinc-500">{t(blurb(m.id, m.description))}</p>
             </div>
+            {m.locked ? (
+              <span className="flex items-center gap-3">
+                <Badge tone="zinc">{t("Not in your plan")}</Badge>
+                <UnlockButton url={unlockUrl} />
+              </span>
+            ) : (
             <Switch
               on={m.enabled}
               label={t(m.title)}
@@ -776,6 +784,7 @@ export function ModulesPage({
                 }
               }}
             />
+            )}
           </div>
         ))}
       </Card>

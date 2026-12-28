@@ -2,16 +2,69 @@
 
 ## Is anything locked behind a paid plan?
 
-**No.** Every feature is open source and included everywhere. Paid
-options are implementation, support and setup work (WhatsApp gateway,
-payment gateway). Those are services, not feature gates. The GSTR-1 export
-files are free for everyone.
+**Not in the software.** Self-hosted Kamra is open source and has every
+module, free, at any size. **Kamra Cloud** is a paid hosting service: every
+plan has the core, and you add the modules you need. See
+[Kamra Cloud plans](/kamra-cloud#plans).
 
 ## Why is there no per-room pricing?
 
 Adding rooms doesn't make software cost more, so charging per room is a
 tax on your growth. Self-hosting is free at any size; Cloud pricing
 scales only with the server your property needs.
+
+## Kamra Cloud
+
+### How long is the free trial?
+
+14 days on Starter and Growth, with every module open. Business starts
+with a call instead. Nothing is charged during the trial. See
+[Start a free trial](/kamra-cloud#start-a-free-trial).
+
+### What happens when the trial ends?
+
+The modules your plan does not cover close. The rest keeps working once
+you pay. If no plan is paid, the site pauses 3 days after the trial ends
+and your data is kept.
+
+### A module says "Not in your plan". How do I get it?
+
+Press **Unlock** and add it on your account page. It switches on by
+itself within a few minutes. See
+[Add a module to your plan](/kamra-cloud#add-a-module-to-your-plan).
+
+### Is it priced by rooms or users?
+
+No. Each property pays one plan, with any number of rooms and staff. A
+second property is a second plan.
+
+### Can I use my own domain?
+
+Yes, on Growth and Business. Starter uses yourhotel.kamrapms.com.
+
+### Who installs updates and keeps backups?
+
+We do. Your site moves to stable releases only. To go back to an earlier
+copy of your data, email hello@kamrapms.com.
+
+### Can I take my data out?
+
+Yes, any time, free. You can also move to your own server: see
+[Can I move between Cloud and self-hosting?](#can-i-move-between-cloud-and-self-hosting)
+
+### How do I cancel? Do I get a refund?
+
+Stop the next payment on your
+[account page](https://cloud.kamrapms.com/account), or email
+hello@kamrapms.com to cancel with a refund. Your first plan payment is
+refunded in full within 30 days of going live. The full terms are in the
+[refund policy](https://kamrapms.com/refund-policy/).
+
+### How do I get help?
+
+Write to hello@kamrapms.com. Growth and Business also get WhatsApp, with
+a first reply within 1 working day (Growth) or 4 working hours
+(Business). See [Get help](/kamra-cloud#get-help).
 
 ## What are the default login credentials?
 
