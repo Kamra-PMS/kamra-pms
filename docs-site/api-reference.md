@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **746 endpoints**, generated from the source
+the UI and the AI use. **749 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -30,12 +30,20 @@ Content-Type: application/json
 
 ## Core (front desk, folios, guests, rooms)
 
+### `kamra.api.plan_lock`
+
+**GET/POST**
+
+For the launcher and Settings: the plan's modules (None = no cap), the
+modules it leaves locked, and where the owner unlocks them.
+
 ### `kamra.api.enabled_modules`
 
 **GET/POST** · permission: `Property: view_modules` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
 
 Which parts of Kamra this property runs. Empty setting = all of
-them, so an existing property keeps working untouched.
+them, so an existing property keeps working untouched. Capped at the
+Kamra Cloud plan (plan_modules).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -9295,7 +9303,9 @@ pending, open cashiers and POS bills, and the number of blockers.
 **GET/POST** · permission: `Agent Action Log: view_activity` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
 
 The one ledger: every action anyone took - human or AI - newest first.
-actor_kind filters to "human" or "agent".
+actor_kind filters to "human" or "agent"; actor (a user) or agent_name to
+one of them. q searches every column, and the booking, guest and room a row
+belongs to. from_date and to_date are both included.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -9304,6 +9314,22 @@ actor_kind filters to "human" or "agent".
 | `action_type` | no | `None` |
 | `limit` | no | `50` |
 | `start` | no | `0` |
+| `q` | no | `None` |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
+| `actor` | no | `None` |
+| `agent_name` | no | `None` |
+
+### `kamra.agents_api.activity_people`
+
+**GET/POST** · permission: `Agent Action Log: view_activity` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
+
+Everyone in this property's ledger, for the activity log's person
+filter: a user as actor, or an AI or Kamra routine as agent_name.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
 
 ### `kamra.agents_api.activity_detail`
 
@@ -9323,7 +9349,8 @@ snapshots that are too heavy for the feed.
 Who signed in to and out of Kamra, newest first: Frappe's own Login /
 Logout records (Activity Log), limited to this property's staff. Only
 what Frappe already stores is shown - who, when, in or out, and whether
-the attempt worked. IP addresses are left out.
+the attempt worked. IP addresses are left out. q searches the person and
+what happened; from_date and to_date are both included.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -9331,6 +9358,19 @@ the attempt worked. IP addresses are left out.
 | `limit` | no | `50` |
 | `start` | no | `0` |
 | `user` | no | `None` |
+| `q` | no | `None` |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
+
+### `kamra.agents_api.sign_in_people`
+
+**GET/POST** · permission: `Agent Action Log: view_sign_ins` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+This property's staff, for the sign-ins person filter.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
 
 ### `kamra.agents_api.engine_settings`
 
@@ -9709,7 +9749,8 @@ early, or anything else stops a check-out: use the full Check out then.
 
 **GET/POST**
 
-Language codes sign-in, the staff app and guest pages may offer.
+Language codes sign-in, the staff app and guest pages may offer, and
+the one the staff app starts in.
 
 English is always included. With nothing saved, every shipped language
 is included.

@@ -8356,5 +8356,17 @@
   "{n} hotel asked": "{n} hotel meminta",
   "{n} hotels asked": "{n} hotel meminta",
   "You asked for this.": "Anda memintanya.",
-  "Me too": "Saya juga"
+  "Me too": "Saya juga",
+  "Any date": "Semua tanggal",
+  "Any person": "Semua orang",
+  "Clear filters": "Hapus filter",
+  "Clear search": "Hapus pencarian",
+  "Custom range": "Rentang tanggal",
+  "Filter by date": "Filter menurut tanggal",
+  "Filter by person": "Filter menurut orang",
+  "Nothing matches these filters.": "Tidak ada yang cocok dengan filter ini.",
+  "Search booking, guest, room, action…": "Cari booking, tamu, kamar, tindakan…",
+  "Search the activity log": "Cari di log aktivitas",
+  "The first date is after the last date.": "Tanggal awal setelah tanggal akhir.",
+  "To date": "Sampai tanggal"
 }
