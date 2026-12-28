@@ -527,13 +527,16 @@ def _gateway_provider_any(gateway: str):
 
 
 def parse_payment_webhook(gateway: str, payload: bytes, headers: dict,
-                          settings_for) -> dict | None:
+                          settings_for, query: dict | None = None) -> dict | None:
 	"""A gateway's "paid" callback, verified against the property's own
 	keys. Returns {folio, property, link_id, amount}, or None when the
 	event is not a payment we act on. A bad signature raises."""
 	provider = _gateway_provider_any(gateway)
 	if not provider:
 		return None
+	# a gateway that puts part of its callback on the URL (Mercado Pago)
+	if hasattr(provider, "webhook_request"):
+		payload = provider.webhook_request(payload, query or {})
 	folio = provider.webhook_folio(payload)
 	# a banquet milestone link carries "VB:<function>:<term>" (kamra.banquet_ops)
 	banquet = (folio or "").startswith("VB:")

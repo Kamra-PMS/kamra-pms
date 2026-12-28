@@ -11,7 +11,7 @@ create the property selects its *localization pack*, and the pack decides:
 | Guests | the default nationality, the data-protection authority named in the privacy notice, the languages that notice is offered in (India: Hindi, Kannada, Tamil, Telugu, Malayalam, Marathi, Bengali), and whether a child's ID is kept (by default only for foreign nationals; Saudi Arabia: always, for Shomoos) |
 | Invoices | the invoice title and, where the law requires it, e-invoicing (Saudi Arabia: ZATCA) |
 
-Packs today: **Brazil, China (payment methods only), Germany, India, Indonesia, Laos, Malaysia, Nicaragua,
+Packs today: **Argentina, Brazil, China (payment methods only), Germany, India, Indonesia, Laos, Malaysia, Nicaragua,
 Philippines, Samoa, Saudi Arabia, Singapore, Thailand, the United Arab Emirates, the United States and Vietnam**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
 Germany charges 7% MwSt on short-term lodging and 19% on food, drink and
@@ -48,12 +48,25 @@ issued.
 | Vietnam | CCCD, Passport | Cash, Card, Bank Transfer (incl. VietQR) |
 | Philippines | PhilSys National ID, Passport, Driver's License, UMID, SSS, PRC, PhilHealth, Postal ID, Senior Citizen ID, PWD ID, ACR I-Card | Cash, Card (incl. GCash and Maya), Bank Transfer |
 | China | Passport, National ID, Driving License | Cash, Card, Alipay, WeChat Pay, Bank Transfer |
+| Argentina | DNI, Passport, National ID, Driving License | Cash, Card, Bank Transfer |
 | Brazil | CPF, RG, Passport, Driving License (CNH) | Cash, Card, Bank Transfer |
 | Germany | Personalausweis, Passport, Residence Permit, Driving License | Cash, Card, Bank Transfer |
 | Nicaragua | National ID, Passport, Residence Card, Driving License | Cash, Card, Bank Transfer |
 | Samoa | Passport, National ID, Driving License | Cash, Card, Bank Transfer |
 | United States | Driver's License, State ID, Passport | Cash, Card, Bank Transfer |
 | Other | Passport, National ID, Driving License | Cash, Card, Bank Transfer |
+
+## Argentina: IVA
+
+Rooms, food and drink and guest services carry 21% IVA. A room type with no
+tax percent of its own uses 21%. The bill shows IVA and your CUIT: type it in
+*Settings → Property → Tax registration number*.
+
+- Kamra's print is not a fiscal invoice. Issue the electronic invoice
+  (factura A, B, C or T, with its CAE) through ARCA or your invoicing system.
+- The IVA refund on rooms for foreign tourists is not calculated.
+- A municipal tourist fee goes in the room levy and prints as its own line
+  (see *Room levy* below). Kamra adds none by default.
 
 ## Philippines: VAT
 
@@ -93,6 +106,7 @@ buttons are hidden and the API refuses the call.
 | Country | Online payment links | Tax return export | Statutory reporting |
 | --- | --- | --- | --- |
 | India | Razorpay, Cashfree | GSTR-1 (`gstr1_rows`) | Form C for foreign nationals (named in the privacy notice) |
+| Argentina | Mercado Pago | - | - |
 | Saudi Arabia | - | - | ZATCA e-invoicing (below); Shomoos guest registration (named in the privacy notice) |
 | Brazil, China, Germany, Indonesia, Laos, Malaysia, Nicaragua, Philippines, Samoa, Singapore, Thailand, UAE, United States, Vietnam, Other | - | - | - |
 
@@ -112,6 +126,31 @@ property. *Test mode* creates links that charge nothing, for training.
 
 Every payment confirmation is signature-checked, in test mode too. A paid
 link posts to the bill once, however often the gateway retries.
+
+### Argentina: Mercado Pago
+
+Payment links open Mercado Pago's own checkout: cards, account money, and
+cash at Rapipago or Pago Fácil. The money goes to the hotel's own account.
+
+1. In Mercado Pago, open **Your integrations** and create an application for
+   *Checkout Pro*.
+2. Under **Webhooks**, turn on the **Payments** event and enter
+   `https://<your-site>/api/method/kamra.payments.mercado_pago_webhook`. Save,
+   and copy the secret signature it shows.
+3. In Kamra, open *Settings → Payments*. Enter the application's **Access
+   Token** and that **Webhook secret**, turn *Test mode* off and save.
+
+- Your site needs a public `https` address. Mercado Pago does not report
+  payments to `localhost`, so there Kamra refuses to create a live link.
+- To try it without real money, use the Access Token of a Mercado Pago test
+  account. Kamra's own *Test mode* never calls Mercado Pago.
+- When Mercado Pago reports a payment, Kamra reads it back with your Access
+  Token and posts the amount found there, with the reference `MP-<payment id>`.
+  A cash payment posts when the guest has paid it, not before.
+- The bill shows what the guest paid. Mercado Pago's fee and withholdings are
+  not posted.
+- Refunds and chargebacks made in Mercado Pago are not brought into Kamra.
+  Record them on the bill by hand.
 
 ## Room levy (municipality fee, city tax)
 

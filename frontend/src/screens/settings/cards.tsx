@@ -191,6 +191,7 @@ export function SettingsCard(props: {
 }
 
 export const TIMEZONES = [
+  "America/Argentina/Buenos_Aires",
   "America/Managua",
   "America/Noronha",
   "America/Sao_Paulo",
@@ -297,7 +298,8 @@ export function ZatcaCard({ property }: { property: string }) {
 }
 
 /** The gateways on offer come from the property's country pack. */
-function gatewaySpecs(gateways: string[]): Spec[] {
+function gatewaySpecs(gateways: string[], gateway: string): Spec[] {
+  const mercadoPago = gateway === "Mercado Pago"
   return [
     { field: "enabled", label: "Enabled", type: "check" },
     {
@@ -313,17 +315,28 @@ function gatewaySpecs(gateways: string[]): Spec[] {
       options: gateways,
       hint: "money goes straight to this property's own gateway account",
     },
-    {
-      field: "key_id",
-      label: "Key ID / App ID",
-      hint: "Razorpay: Account & Settings → API Keys. Cashfree: Developers → API Keys (App ID)",
-    },
-    { field: "key_secret", label: "Key secret / Secret key", type: "password" },
+    ...(mercadoPago
+      ? [{
+          field: "key_secret",
+          label: "Access Token",
+          type: "password",
+          hint: "Mercado Pago: Your integrations → your application → Production credentials",
+        } satisfies Spec]
+      : [
+          {
+            field: "key_id",
+            label: "Key ID / App ID",
+            hint: "Razorpay: Account & Settings → API Keys. Cashfree: Developers → API Keys (App ID)",
+          },
+          { field: "key_secret", label: "Key secret / Secret key", type: "password" } satisfies Spec,
+        ]),
     {
       field: "webhook_secret",
       label: "Webhook secret",
       type: "password",
-      hint: "Razorpay only: set the same secret on the Razorpay webhook. Cashfree signs with the secret key",
+      hint: mercadoPago
+        ? "Mercado Pago: the secret signature shown after you save the webhook"
+        : "Razorpay only: set the same secret on the Razorpay webhook. Cashfree signs with the secret key",
     },
   ]
 }
@@ -359,7 +372,13 @@ function GatewayHelp({ property, gateway, hasKeys }: {
           {" "}{t("and take online payments for advances and bills.")}
         </p>
       )}
-      {info.needs_webhook ? (
+      {info.gateway === "Mercado Pago" ? (
+        <p>
+          {t("In Mercado Pago, open Your integrations → Webhooks, turn on the Payments event and enter this address:")}{" "}
+          <code className="select-all break-all rounded bg-white px-1 py-0.5 text-xs">{info.webhook_url}</code>
+          . {t("Then copy the secret signature it shows into Webhook secret.")}
+        </p>
+      ) : info.needs_webhook ? (
         <p>
           {t("In Razorpay, add a webhook for the payment_link.paid event pointing to")}{" "}
           <code className="select-all break-all rounded bg-white px-1 py-0.5 text-xs">{info.webhook_url}</code>
@@ -788,12 +807,13 @@ export function PaymentsSection({ property }: { property: string }) {
       </Card>
     )
   if (!gateway) return null
+  const current = gateways.includes(String(gateway.gateway)) ? String(gateway.gateway) : gateways[0]
   return (
     <div className="space-y-4">
       <SettingsCard
         title={translateUI("Payment gateway")}
         description={translateUI("Payment links for advances and folio settlement. Money goes straight to this property's own account. Secrets are write-only.")}
-        specs={gatewaySpecs(gateways)}
+        specs={gatewaySpecs(gateways, current)}
         doc={{ ...gateway, gateway: gateway.gateway || gateways[0] }}
         onSave={async (changes) => {
           // never send empty secrets - blank means "unchanged"
@@ -817,8 +837,9 @@ export function PaymentsSection({ property }: { property: string }) {
       />
       <GatewayHelp
         property={property}
-        gateway={gateways.includes(String(gateway.gateway)) ? String(gateway.gateway) : gateways[0]}
-        hasKeys={!!gateway.key_id}
+        gateway={current}
+        // Mercado Pago has no key ID, and its token is write-only
+        hasKeys={current === "Mercado Pago" ? !!gateway.name : !!gateway.key_id}
       />
     </div>
   )

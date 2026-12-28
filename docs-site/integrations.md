@@ -426,7 +426,7 @@ through Channex.io, STAAH or AioSell. See
 
 Advances and folio balances can be paid by payment link. This is
 available where the country pack supports a gateway, for example
-Razorpay or Cashfree in India. The gateway calls Kamra back with a signed
+Razorpay or Cashfree in India, or Mercado Pago in Argentina. The gateway calls Kamra back with a signed
 webhook, and Kamra records the payment on the folio. Set it up in
 **Settings → Payments**.
 

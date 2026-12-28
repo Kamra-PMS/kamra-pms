@@ -880,6 +880,7 @@ including your own currency:
 | India, and countries without their own pack | USD, EUR, GBP, AED, SAR, SGD, AUD, JPY |
 | Saudi Arabia | USD, EUR, GBP, AED, INR, PKR, EGP |
 | United Arab Emirates | USD, EUR, GBP, SAR, INR, PKR, CNY, RUB |
+| Argentina | USD, EUR, BRL, UYU, CLP, PYG |
 | Brazil | USD, EUR, ARS, GBP, CLP, UYU, PYG |
 | Nicaragua | USD, EUR, CRC, HNL, MXN, CAD |
 | Samoa | NZD, AUD, USD, EUR, FJD |

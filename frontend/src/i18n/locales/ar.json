@@ -7963,5 +7963,10 @@
   "{n} hotel asked": "طلبه {n} فندق",
   "{n} hotels asked": "طلبه {n} فنادق",
   "You asked for this.": "لقد طلبت هذا.",
-  "Me too": "أنا أيضًا"
+  "Me too": "أنا أيضًا",
+  "Access Token": "رمز الوصول",
+  "Mercado Pago: Your integrations → your application → Production credentials": "Mercado Pago: عمليات التكامل ← تطبيقك ← بيانات اعتماد الإنتاج",
+  "Mercado Pago: the secret signature shown after you save the webhook": "Mercado Pago: التوقيع السري الذي يظهر بعد حفظ Webhook",
+  "In Mercado Pago, open Your integrations → Webhooks, turn on the Payments event and enter this address:": "في Mercado Pago، افتح عمليات التكامل ← Webhooks، وفعّل حدث المدفوعات وأدخل هذا العنوان:",
+  "Then copy the secret signature it shows into Webhook secret.": "ثم انسخ التوقيع السري الظاهر إلى سر Webhook."
 }

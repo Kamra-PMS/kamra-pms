@@ -8014,5 +8014,10 @@
   "{n} hotel asked": "{n} hotel pediu",
   "{n} hotels asked": "{n} hotéis pediram",
   "You asked for this.": "Você pediu isto.",
-  "Me too": "Eu também"
+  "Me too": "Eu também",
+  "Access Token": "Access Token",
+  "Mercado Pago: Your integrations → your application → Production credentials": "Mercado Pago: Suas integrações → sua aplicação → Credenciais de produção",
+  "Mercado Pago: the secret signature shown after you save the webhook": "Mercado Pago: a assinatura secreta exibida ao salvar o webhook",
+  "In Mercado Pago, open Your integrations → Webhooks, turn on the Payments event and enter this address:": "No Mercado Pago, abra Suas integrações → Webhooks, ative o evento Pagamentos e informe este endereço:",
+  "Then copy the secret signature it shows into Webhook secret.": "Depois copie a assinatura secreta exibida para o Segredo do webhook."
 }

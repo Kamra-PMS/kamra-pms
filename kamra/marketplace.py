@@ -212,6 +212,10 @@ def registry(property: str):
 				        "Municipal ISS on rooms and F&B (5% default, set "
 				        "per room type), CNPJ or CPF on invoices, Real.",
 				        detail="Built in"),
+				_module("Argentina",
+				        "21% IVA, CUIT on the bill, peso. Mercado Pago "
+				        "payment links. No ARCA e-invoicing yet.",
+				        detail="Built in"),
 				_module("Nicaragua",
 				        "15% IVA, Córdoba, hotel invoice wording in "
 				        "Spanish and English. INTUR levy as a folio line.",

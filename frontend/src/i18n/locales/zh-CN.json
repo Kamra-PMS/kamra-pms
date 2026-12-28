@@ -7965,5 +7965,10 @@
   "{n} hotel asked": "{n} 家酒店提出了请求",
   "{n} hotels asked": "{n} 家酒店提出了请求",
   "You asked for this.": "您已申请此项。",
-  "Me too": "我也要"
+  "Me too": "我也要",
+  "Access Token": "访问令牌",
+  "Mercado Pago: Your integrations → your application → Production credentials": "Mercado Pago：您的集成 → 您的应用 → 生产凭证",
+  "Mercado Pago: the secret signature shown after you save the webhook": "Mercado Pago：保存 Webhook 后显示的密钥签名",
+  "In Mercado Pago, open Your integrations → Webhooks, turn on the Payments event and enter this address:": "在 Mercado Pago 中，打开您的集成 → Webhooks，启用付款事件并输入此地址：",
+  "Then copy the secret signature it shows into Webhook secret.": "然后将显示的密钥签名复制到 Webhook 密钥。"
 }

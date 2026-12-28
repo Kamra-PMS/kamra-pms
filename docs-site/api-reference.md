@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **746 endpoints**, generated from the source
+the UI and the AI use. **747 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -30,12 +30,20 @@ Content-Type: application/json
 
 ## Core (front desk, folios, guests, rooms)
 
+### `kamra.api.plan_lock`
+
+**GET/POST**
+
+For the launcher and Settings: the plan's modules (None = no cap), the
+modules it leaves locked, and where the owner unlocks them.
+
 ### `kamra.api.enabled_modules`
 
 **GET/POST** · permission: `Property: view_modules` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
 
 Which parts of Kamra this property runs. Empty setting = all of
-them, so an existing property keeps working untouched.
+them, so an existing property keeps working untouched. Capped at the
+Kamra Cloud plan (plan_modules).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -9709,7 +9717,8 @@ early, or anything else stops a check-out: use the full Check out then.
 
 **GET/POST**
 
-Language codes sign-in, the staff app and guest pages may offer.
+Language codes sign-in, the staff app and guest pages may offer, and
+the one the staff app starts in.
 
 English is always included. With nothing saved, every shipped language
 is included.

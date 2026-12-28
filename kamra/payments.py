@@ -1,12 +1,14 @@
 """Payment Links for folio settlement.
 
 Lightweight by design: one REST call out, one webhook in. Which gateways a
-property may use is its country pack's call (India: Razorpay, Cashfree);
+property may use is its country pack's call (India: Razorpay, Cashfree;
+Argentina: Mercado Pago);
 this module decides what a link is for and posts the money, and never
 speaks a gateway's API itself.
 """
 
 import frappe
+from frappe.rate_limiter import rate_limit
 from frappe.utils import nowdate
 
 from kamra.authz import require_perm
@@ -122,12 +124,13 @@ def settle_payment_link(folio_name: str, link_id: str, amount: float) -> bool:
 	return True
 
 
-def handle_webhook(gateway: str, payload: bytes, headers: dict) -> dict:
+def handle_webhook(gateway: str, payload: bytes, headers: dict,
+                   query: dict | None = None) -> dict:
 	"""Settle a gateway's "link paid" event. Idempotent: a retried event
 	never posts the same payment twice. A bad signature raises."""
 	from kamra import localization as loc
 
-	paid = loc.parse_payment_webhook(gateway, payload, headers, _settings)
+	paid = loc.parse_payment_webhook(gateway, payload, headers, _settings, query)
 	if not paid:
 		return {"ignored": True}
 	if paid["folio"].startswith("VB:"):
@@ -140,7 +143,8 @@ def handle_webhook(gateway: str, payload: bytes, headers: dict) -> dict:
 
 def _webhook(gateway: str) -> dict:
 	headers = {k.lower(): v for k, v in (frappe.request.headers or {}).items()}
-	out = handle_webhook(gateway, frappe.request.get_data() or b"{}", headers)
+	out = handle_webhook(gateway, frappe.request.get_data() or b"{}", headers,
+	                     (frappe.request.args or {}))
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
 	return out
 
@@ -156,6 +160,14 @@ def razorpay_webhook():
 def cashfree_webhook():
 	"""Cashfree posts here for every link (set per link as notify_url)."""
 	return _webhook("Cashfree")
+
+
+@frappe.whitelist(allow_guest=True, methods=["POST"])
+@rate_limit(limit=1200, seconds=3600)
+def mercado_pago_webhook():
+	"""Mercado Pago posts here for every link (set per link as
+	notification_url)."""
+	return _webhook("Mercado Pago")
 
 
 @frappe.whitelist()
