@@ -5057,9 +5057,10 @@ def guests_with_stats(search: str | None = None):
 			g.name, g.full_name, g.phone, g.email, g.vip,
 			COUNT(r.name) AS bookings,
 			SUM(CASE WHEN r.status IN ('Checked In','Checked Out') THEN 1 ELSE 0 END) AS stays,
-			COALESCE(SUM(CASE WHEN r.status != 'Cancelled' THEN r.nights ELSE 0 END), 0) AS nights,
-			COALESCE(SUM(CASE WHEN r.status != 'Cancelled' THEN r.amount_after_tax ELSE 0 END), 0) AS lifetime_value,
-			MAX(r.check_in_date) AS last_stay
+			-- a no-show or cancellation never stayed: no nights, value or last stay
+			COALESCE(SUM(CASE WHEN r.status NOT IN ('Cancelled','No Show') THEN r.nights ELSE 0 END), 0) AS nights,
+			COALESCE(SUM(CASE WHEN r.status NOT IN ('Cancelled','No Show') THEN r.amount_after_tax ELSE 0 END), 0) AS lifetime_value,
+			MAX(CASE WHEN r.status IN ('Checked In','Checked Out') THEN r.check_in_date END) AS last_stay
 		FROM `tabGuest` g
 		LEFT JOIN `tabReservation` r ON r.guest = g.name{join_scope}
 		{where}
