@@ -180,7 +180,14 @@ def rate_options(property: str, room_type: str, check_in_date: str, check_out_da
 	from kamra.ledger import calc_digits
 	digits = calc_digits(property)
 	assert_property_access(property)
-	from kamra.pricing import quote, small_group_allows_stay, validate_voucher
+	from kamra.pricing import (
+		active_season,
+		base_party,
+		extra_guests_amount,
+		quote,
+		small_group_allows_stay,
+		validate_voucher,
+	)
 	rt = frappe.get_doc("Room Type", room_type)
 	if rt.property != property:
 		frappe.throw(_("That room type is not at this property."))
@@ -190,6 +197,19 @@ def rate_options(property: str, room_type: str, check_in_date: str, check_out_da
 	small_ok = small_group_allows_stay(rt, check_in_date, check_out_date)
 	night_rows = [explain_night(property, rt, add_days(check_in_date, i), int(adults), int(children),
 	                            small_ok=small_ok) for i in range(max(nights, 1))]
+
+	# the room's own price apart from what the guests above its base occupancy
+	# add: a typed night price is the room's (pricing.quote extra_on_top)
+	for i, n in enumerate(night_rows):
+		day = add_days(check_in_date, i)
+		n.update(room_rate=n["rate"], room_bar=n["bar"], extra=0.0, extra_typed=0.0)
+		extra = float(extra_guests_amount(active_season(property, day, room_type), rt,
+		                                  int(adults), int(children), day, small_ok))
+		if extra:
+			room = explain_night(property, rt, day, *base_party(rt, adults, children),
+			                     occupancy=n["occupancy"], small_ok=False)
+			n.update(room_rate=room["rate"], room_bar=room["bar"],
+			         extra=round(n["rate"] - room["rate"], digits), extra_typed=round(extra, digits))
 
 	def total(rate_plan=None, voucher=None):
 		q = quote(property, room_type, check_in_date, check_out_date, int(adults), int(children),

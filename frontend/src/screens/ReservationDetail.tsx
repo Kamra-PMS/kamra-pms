@@ -49,6 +49,7 @@ import StayRates from "../components/StayRates"
 import ChangeGuestDialog from "../components/ChangeGuestDialog"
 import EditableGuestName from "../components/EditableGuestName"
 import ChangeSourceDialog from "../components/ChangeSourceDialog"
+import { GuestCountRow } from "../components/GuestCountDialog"
 import HoldCountdown from "../components/HoldCountdown"
 import { useAuth } from "../lib/auth"
 import { stayRatesVersion } from "../lib/nightPrices"
@@ -548,6 +549,15 @@ export default function ReservationDetail({
               <Field label={translate("Pre-check-in")} value={d.precheckin_status} />
             )}
           </dl>
+          <GuestCountRow
+            className="mt-3 border-t border-zinc-100 pt-3"
+            reservation={d.name}
+            guests={d.guest_count}
+            tellsNow={d.status === "Checked In" || (d.check_in_date ?? "") <= todayLocal()}
+            canChange={["Confirmed", "Checked In"].includes(d.status) &&
+              allowed("Reservation", "handle_stays", ["Front Desk", "Hotel Admin"])}
+            onDone={() => { refresh(); reload() }}
+          />
           <StayRates reservation={name} version={stayRatesVersion(d)} onSaved={() => { refresh(); reload() }} />
           {d.booked_check_out_date && (
             <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">

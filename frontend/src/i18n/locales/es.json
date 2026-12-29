@@ -7124,7 +7124,7 @@
   "Most choices": "Máximo de opciones",
   "Must choose": "Elección obligatoria",
   "New group": "Nuevo grupo",
-  "New total {to}, was {from}, {diff}": "Nuevo total {to}, antes {from}, {diff}",
+  "New total {to}, was {from}": "Nuevo total {to}, antes {from}",
   "Nights already on the bill keep their price.": "Las noches ya cargadas en la cuenta conservan su precio.",
   "Nights you leave alone keep the price they were booked at.": "Las noches que no modifique conservan el precio con el que se reservaron.",
   "No choices": "Sin opciones",

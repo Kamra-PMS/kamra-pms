@@ -82,6 +82,7 @@
   "auto_price",
   "agreed_rate",
   "package_override",
+  "extra_guest_on_top",
   "price_kept_for",
   "sb_notes",
   "special_requests",
@@ -577,6 +578,16 @@
    "read_only": 1
   },
   {
+   "default": "0",
+   "description": "A typed night price or an agreed rate on this booking is the room's own: guests above the base occupancy pay on top. Off on bookings sold before at one price for the whole party.",
+   "fieldname": "extra_guest_on_top",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Extra Guests Pay On Top",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "description": "Set by a room move that kept the price: what the stay was sold as then. While only its dates or meals change, the nights already booked keep their room price.",
    "fieldname": "price_kept_for",
    "fieldtype": "Data",
@@ -956,7 +967,8 @@
   {
    "fieldname": "extra_beds",
    "fieldtype": "Int",
-   "label": "Extra Beds"
+   "label": "Extra Beds",
+   "description": "Beds housekeeping brings: asked for on the arrival day, or at once for a guest in house."
   },
   {
    "fieldname": "over_capacity_guests",
@@ -1067,7 +1079,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-24 12:00:00.000000",
+ "modified": "2026-12-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",

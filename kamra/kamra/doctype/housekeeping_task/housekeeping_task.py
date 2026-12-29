@@ -24,7 +24,7 @@ class HousekeepingTask(Document):
 			# rate (kamra.housekeeping.hk_quality)
 			self.clean_task = frappe.db.get_value(
 				"Housekeeping Task",
-				{"room": self.room, "task_type": ("!=", "Inspection"),
+				{"room": self.room, "task_type": ("not in", ("Inspection", "Extra Bed")),
 				 "status": ("in", ("Done", "Verified"))},
 				"name", order_by="modified desc")
 		if not self.due_by:
@@ -61,6 +61,10 @@ class HousekeepingTask(Document):
 		if self.task_type == "Room Check":
 			# the guest is still in the room: its housekeeping status stays
 			pass
+		elif self.task_type == "Extra Bed":
+			# a bed was brought in: says nothing about how clean the room is
+			if self.due_by and now_datetime() > get_datetime(self.due_by):
+				self.db_set("breached", 1, update_modified=False)
 		elif self.status == "Done" and self.task_type == "Inspection":
 			# an inspection never sets a room back to plain Clean: it is
 			# passed by Verified (below); a Done here just closes the task

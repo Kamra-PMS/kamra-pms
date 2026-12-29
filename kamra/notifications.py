@@ -101,7 +101,9 @@ def on_reservation_update(doc, method=None):
 
 
 def on_housekeeping_task_insert(doc, method=None):
-	record(doc.property, "housekeeping", f"New task: {doc.task_type}{_room(doc)}",
+	from kamra.extra_bed import EXTRA_BED, label
+	what = label(doc.extra_beds) if doc.task_type == EXTRA_BED else f"New task: {doc.task_type}"
+	record(doc.property, "housekeeping", f"{what}{_room(doc)}",
 	       doctype=doc.doctype, name=doc.name, route="/housekeeping")
 
 

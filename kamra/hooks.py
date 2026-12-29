@@ -66,6 +66,8 @@ scheduler_events = {
 		"*/15 * * * *": [
 			"kamra.folio.nightly_audit_all_properties",
 			"kamra.housekeeping.escalate_overdue_tasks",
+			# arrivals of today whose booking asks for an extra bed
+			"kamra.extra_bed.request_todays_beds",
 			"kamra.reservation_state.expire_holds",
 			# group blocks past their cutoff give unpicked rooms back to sale
 			"kamra.group_blocks.release_expired_blocks",

@@ -654,6 +654,7 @@ def _till(property: str) -> dict:
 
 
 def _flow_payload(res, steps, ctx, guest) -> dict:
+	from kamra.extra_bed import state as guest_state
 	from kamra.localization import (
 		default_nationality,
 		front_desk_vocabulary,
@@ -727,6 +728,7 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 		# the night audit is overdue: check_in needs a supervisor (or the
 		# property turned the block off)
 		"audit_block": audit_block(res),
+		"guest_count": guest_state(res),
 		"request_presets": [{"key": k, "label": v[0], "priced": bool(v[3])}
 		                    for k, v in REQUEST_PRESETS.items()],
 		# the deposit step takes money: is the operator's till open, or can
@@ -1088,6 +1090,7 @@ def log_checkin_requests(reservation: str, requests=None, note: str | None = Non
 	if isinstance(prices, str):
 		prices = frappe.parse_json(prices) if prices.strip() else {}
 	from kamra.api import create_ticket, post_stay_charge
+	from kamra.extra_bed import sync as sync_extra_bed
 	tickets = []
 	# the step can be saved again (back, or a retry): a request already on
 	# the bill is not charged twice. The row lock makes two saves at once
@@ -1111,6 +1114,13 @@ def log_checkin_requests(reservation: str, requests=None, note: str | None = Non
 				post_stay_charge(res.name, charge_type, subject, amount,
 				                 _request_tax_rate(res, charge_type), levy=1)
 				billed.append(key)
+			if key == "extra_bed" and res.status in ("Confirmed", "Checked In"):
+				# housekeeping's own request, the one the booking may have made
+				if cint(res.get("extra_beds")) < 1:
+					frappe.db.set_value("Reservation", res.name, "extra_beds", 1)
+					res.extra_beds = 1
+				sync_extra_bed(res)
+				continue
 			tickets.append(create_ticket(
 				res.property, f"{subject} ({res.guest_name})", category,
 				priority=priority, room=res.room, reservation=res.name,

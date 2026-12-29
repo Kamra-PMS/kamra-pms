@@ -13366,6 +13366,30 @@ def t_night_prices_total():
 	assert q["room_total"] == 100, q["room_total"]
 
 
+@check("an extra guest is charged on top of a typed price, and an extra bed asks housekeeping once")
+def t_extra_guest_on_top_and_bed():
+	from kamra.api import create_booking, get_quote
+	from kamra.extra_bed import guests_preview, set_guests, sync
+	ci = "2033-11-22"
+	co = add_days(ci, 1)
+	typed = [{"date": ci, "price": 3000}]
+	two, three = (get_quote(P, RT, ci, co, n, 0, night_prices=typed) for n in (2, 3))
+	assert (two["room_total"], three["room_total"]) == (3000, 4000), (two["room_total"], three["room_total"])
+	out = create_booking(P, RT, ci, co, "Eval Extra Bed", adults=2, phone="+91 70000 00638",
+	                     night_prices=typed)
+	name = out["reservation"]
+	seen = guests_preview(name, 3)
+	saved = set_guests(name, 3, 0, 1, seen["new_amount"])
+	assert abs(saved["amount_after_tax"] - three["amount_after_tax"]) < 0.01, (saved, three["amount_after_tax"])
+	asked = {"reservation": name, "task_type": "Extra Bed"}
+	assert not frappe.db.exists("Housekeeping Task", asked), "asked before the arrival day"
+	res = frappe.get_doc("Reservation", name)
+	res.status, res.room = "Checked In", ROOM  # in house: asked at once, once
+	sync(res)
+	sync(res)
+	assert frappe.db.count("Housekeeping Task", asked) == 1
+
+
 @check("the desk re-prices a night of a saved stay; the other nights keep the rate they were booked at")
 def t_night_prices_saved_stay():
 	from kamra.api import (
@@ -15344,7 +15368,7 @@ def execute():
 		           t_mcp_transfer, t_no_show_credit, t_desk_fee_options, t_pos_till_with_tax,
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
-		           t_night_prices_saved_stay, t_change_booking_guest, t_update_guest_name,
+		           t_night_prices_saved_stay, t_extra_guest_on_top_and_bed, t_change_booking_guest, t_update_guest_name,
 		           t_change_booking_source,
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,

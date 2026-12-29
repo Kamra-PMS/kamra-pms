@@ -16,6 +16,7 @@ export function CountInput({
   onChange,
   min = 0,
   max = 0,
+  full = false,
   className,
   inputClassName,
   "aria-label": ariaLabel,
@@ -24,6 +25,8 @@ export function CountInput({
   onChange: (n: number) => void
   min?: number
   max?: number
+  /** the room is full, whatever this box may still hold: no more with + */
+  full?: boolean
   className?: string
   inputClassName?: string
   "aria-label"?: string
@@ -72,7 +75,7 @@ export function CountInput({
         type="button"
         className={btn}
         aria-label={t("more")}
-        disabled={max > 0 && value >= max}
+        disabled={full || (max > 0 && value >= max)}
         onClick={() => step(1)}
       >
         <Plus className="size-4" />
