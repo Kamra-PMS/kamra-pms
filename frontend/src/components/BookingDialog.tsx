@@ -1935,10 +1935,18 @@ export function BookingDialog(props: {
                       <option value="">{t("Room only")}</option>
                       {options?.meal_plans.map((mp) => (
                         <option key={mp.name} value={mp.name}>
-                          {translate(mp.label)} (+{cur()}
-                          {inr(mp.price_per_adult)}{translate("/adult)")}</option>
+                          {translate(mp.label)}</option>
                       ))}
                     </select>
+                    {/* price under the box: inside the option it cut off the plan name */}
+                    {(() => {
+                      const mp = options?.meal_plans.find((m) => m.name === form.meal_plan)
+                      return mp ? (
+                        <span className="mt-1 block text-xs text-zinc-500">
+                          (+{cur()}{inr(mp.price_per_adult)}{translate("/adult)")}
+                        </span>
+                      ) : null
+                    })()}
                   </Field>
                   {(options?.rate_plans.length ?? 0) > 0 && (
                     <Field label={t("Rate plan")}>
