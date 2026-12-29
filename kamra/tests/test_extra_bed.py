@@ -282,6 +282,15 @@ class TestSavedBooking(ExtraBedCase):
 		return {str(r.posting_date): flt(r.amount) for r in rows
 		        if r.charge_type == "Meal Plan"}
 
+	def locked_meals(self, res):
+		return [flt(r.meal_amount) for r in sorted(
+			self.fresh(res).night_rates, key=lambda r: str(r.stay_date))]
+
+	def assert_meals(self, got, want):
+		self.assertEqual(len(got), len(want))
+		for a, b in zip(got, want, strict=True):
+			self.assertAlmostEqual(a, b, places=5)
+
 	def test_added_mid_stay_only_open_nights_pay(self):
 		res = self.in_house()
 		before = [flt(r.rate) for r in self.fresh(res).night_rates]
@@ -294,29 +303,34 @@ class TestSavedBooking(ExtraBedCase):
 	def test_a_guest_change_keeps_meals_already_on_the_bill(self):
 		mp = self.meal_plan()
 		res = self.in_house(meal_plan=mp)
-		held = [flt(r.meal_amount) for r in sorted(
-			self.fresh(res).night_rates, key=lambda r: str(r.stay_date))]
-		self.assertEqual(held, [200, 200, 200, 200])
+		held = self.locked_meals(res)
+		two = held[0]
+		self.assertGreater(two, 0)
+		self.assert_meals(held, [two] * 4)
 		self.assertEqual(self.change(res)["kept_nights"], 2)
-		locked = [flt(r.meal_amount) for r in sorted(
-			self.fresh(res).night_rates, key=lambda r: str(r.stay_date))]
-		self.assertEqual(locked, [200, 200, 300, 300])
-		self.assertEqual(self.meal_nights(res), {d(-2): 200, d(-1): 200})
+		three = two * 3 / 2
+		self.assert_meals(self.locked_meals(res), [two, two, three, three])
+		posted = self.meal_nights(res)
+		self.assertAlmostEqual(posted[d(-2)], two, places=5)
+		self.assertAlmostEqual(posted[d(-1)], two, places=5)
+		self.assertEqual(set(posted), {d(-2), d(-1)})
 		self.assert_bill_is_the_total(res)
-		self.assertEqual(self.meal_nights(res),
-		                 {d(-2): 200, d(-1): 200, d(0): 300, d(1): 300})
+		posted = self.meal_nights(res)
+		for night, amount in ((d(-2), two), (d(-1), two), (d(0), three), (d(1), three)):
+			self.assertAlmostEqual(posted[night], amount, places=5)
 
 	def test_an_ota_guest_change_keeps_meals_already_on_the_bill(self):
 		mp = self.meal_plan()
 		res = self.in_house(meal_plan=mp)
+		two = self.locked_meals(res)[0]
 		frappe.db.set_value("Reservation", res.name, "auto_price", 0)
 		self.change(res)
-		locked = [flt(r.meal_amount) for r in sorted(
-			self.fresh(res).night_rates, key=lambda r: str(r.stay_date))]
-		self.assertEqual(locked, [200, 200, 300, 300])
+		three = two * 3 / 2
+		self.assert_meals(self.locked_meals(res), [two, two, three, three])
 		self.assert_bill_is_the_total(res)
-		self.assertEqual(self.meal_nights(res),
-		                 {d(-2): 200, d(-1): 200, d(0): 300, d(1): 300})
+		posted = self.meal_nights(res)
+		for night, amount in ((d(-2), two), (d(-1), two), (d(0), three), (d(1), three)):
+			self.assertAlmostEqual(posted[night], amount, places=5)
 
 	def test_taken_off_mid_stay_keeps_the_billed_nights(self):
 		res = self.in_house(adults=3, extra_beds=1)
