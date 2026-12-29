@@ -356,7 +356,7 @@ export default function ReservationDetail({
         {d.booking_type && d.booking_type !== "Individual" && (
           <Badge>{translate(d.booking_type)}</Badge>
         )}
-        {d.source && <Badge>{translate(d.source)}</Badge>}
+        {(d.direct_source || d.source) && <Badge>{d.direct_source || translate(d.source ?? "")}</Badge>}
         {d.channel && <Badge>{translate(d.channel)}</Badge>}
         {/* before check-in only, like Change guest */}
         {!["Checked In", "Checked Out", "Cancelled", "No Show"].includes(d.status) &&
@@ -981,6 +981,7 @@ export default function ReservationDetail({
           reservation={d.name}
           property={d.property}
           source={d.source}
+          directSource={d.direct_source}
           channel={d.channel}
           otaRef={d.ota_ref}
           onClose={() => setChangingSource(false)}

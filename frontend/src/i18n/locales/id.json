@@ -8397,5 +8397,21 @@
   "Tick Request an extra bed by itself": "Centang Minta extra bed secara otomatis",
   "On: when more guests stay than the room price covers, Request an extra bed is already ticked and the desk unticks it when no bed is needed. Off: the desk ticks it when the guest asks for one. Housekeeping is told only when it is ticked.": "Aktif: bila tamu lebih banyak dari yang termasuk dalam harga kamar, Minta extra bed sudah tercentang dan front desk menghapus centangnya bila tidak perlu. Nonaktif: front desk mencentangnya bila tamu meminta. Housekeeping hanya diberi tahu bila tercentang.",
   "+ {r} for extra guests": "+ {r} untuk tamu tambahan",
-  "Extra guests (extra bed)": "Tamu tambahan (extra bed)"
+  "Extra guests (extra bed)": "Tamu tambahan (extra bed)",
+  "Booking sources": "Sumber pemesanan",
+  "Booking source": "Sumber pemesanan",
+  "Booking sites": "Situs pemesanan",
+  "What does this field mean?": "Apa arti kolom ini?",
+  "Edit booking sources": "Ubah sumber pemesanan",
+  "Where this booking came from. Direct means the guest booked with the hotel. For a booking site you can also fill in its reference, price and commission.": "Dari mana pemesanan ini berasal. Langsung berarti tamu memesan ke hotel. Untuk situs pemesanan, Anda juga bisa mengisi nomor referensi, harga, dan komisinya.",
+  "A hotel admin can edit this list in Settings > Booking sources.": "Admin hotel dapat mengubah daftar ini di Pengaturan > Sumber pemesanan.",
+  "Shown to staff": "Terlihat oleh staf",
+  "Hide from staff": "Sembunyikan dari staf",
+  "A new name also changes on the bookings that have it.": "Nama baru juga berubah pada pemesanan yang memakainya.",
+  "Direct: the guest booked with the hotel, no commission. OTA: a booking site, with its reference and commission.": "Langsung: tamu memesan ke hotel, tanpa komisi. OTA: situs pemesanan, dengan nomor referensi dan komisi.",
+  "Filled in on a new booking from this site. Staff can change it on the booking.": "Terisi otomatis pada pemesanan baru dari situs ini. Staf bisa mengubahnya di pemesanan.",
+  "Not offered on new bookings. Old bookings and reports keep it.": "Tidak ditawarkan pada pemesanan baru. Pemesanan lama dan laporan tetap memakainya.",
+  "Where bookings come from: the list staff pick from in \"Booked via\", direct or booking site, with each site's commission and AR account.": "Dari mana pemesanan berasal: daftar yang dipilih staf di \"Dipesan lewat\", langsung atau situs pemesanan, beserta komisi dan akun piutang tiap situs.",
+  "AR account": "Akun piutang",
+  "Offered at check-in when this site has collected the room. Empty: the account with the site's own name. New accounts are opened in Finance > Receivables.": "Ditawarkan saat check-in jika situs ini sudah menerima pembayaran kamar. Kosong: akun dengan nama situs itu sendiri. Akun baru dibuka di Keuangan > Piutang."
 }

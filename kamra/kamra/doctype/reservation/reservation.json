@@ -21,6 +21,7 @@
   "pays_own_charges",
   "source",
   "channel",
+  "direct_source",
   "source_tag",
   "ota_ref",
   "ota_live_key",
@@ -200,6 +201,13 @@
    "fieldname": "channel",
    "fieldtype": "Data",
    "label": "Channel"
+  },
+  {
+   "description": "How a direct booking reached the hotel: a Direct name from Settings > Booking sources, e.g. WhatsApp.",
+   "fieldname": "direct_source",
+   "fieldtype": "Data",
+   "label": "Direct Source",
+   "read_only": 1
   },
   {
    "fieldname": "source_tag",

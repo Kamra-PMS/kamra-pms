@@ -141,6 +141,8 @@ export interface FieldSpec {
   linkDoctype?: string // for link
   /** link options only from the current property (the target has a `property` field) */
   linkPropertyScoped?: boolean
+  /** which records a link offers, e.g. only active ones */
+  linkFilters?: (string | number)[][]
   required?: boolean
   /** its own row, at half the form's width (the levy fields stack one under another) */
   ownRow?: boolean
@@ -159,6 +161,8 @@ export interface FieldSpec {
 export interface ScreenConfig {
   doctype: string
   title: string
+  /** The field that names a record in its panel (default: the record ID). */
+  titleField?: string
   description?: string
   columns: {
     field: string
@@ -168,6 +172,12 @@ export interface ScreenConfig {
     statusCheck?: boolean
     /** A cost per unit: keeps the decimals a small unit needs. */
     format?: "unitCost" | "weekdays"
+    /** Another field shown in this column's place when it holds a value. */
+    or?: string
+    /** What the Active / Disabled badges of a statusCheck say here. */
+    statusLabels?: [active: string, disabled: string]
+    /** Show "-" for 0, where 0 means none. */
+    zeroAsDash?: boolean
   }[]
   form: FieldSpec[]
   propertyScoped?: boolean
@@ -430,6 +440,11 @@ function FieldInput(props: {
           onChange={(e) => onChange(e.target.value)}
         >
           <option value="">-</option>
+          {/* what is saved stays visible when the list no longer offers it */}
+          {spec.linkFilters && !!value &&
+            !(props.linkOptions[spec.linkDoctype ?? ""] ?? []).some((o) => o.value === value) && (
+              <option value={String(value)}>{String(value)}</option>
+            )}
           {(props.linkOptions[spec.linkDoctype ?? ""] ?? []).map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -659,7 +674,7 @@ export function ResourceScreen({
   const pageSize = config.pageSize ?? 0
 
   const fields = Array.from(
-    new Set(["name", ...config.columns.map((c) => c.field)]),
+    new Set(["name", ...config.columns.flatMap((c) => (c.or ? [c.field, c.or] : [c.field]))]),
   )
 
   // debounce the search box
@@ -746,7 +761,7 @@ export function ResourceScreen({
     downloadCsv(
       `${config.doctype.toLowerCase().replace(/ /g, "-")}-${new Date().toISOString().slice(0, 10)}`,
       cols.map((c) => c.label),
-      all.map((r) => cols.map((c) => r[c.field] as string | number | null)),
+      all.map((r) => cols.map((c) => ((c.or && r[c.or]) || r[c.field]) as string | number | null)),
     )
   }
 
@@ -757,9 +772,9 @@ export function ResourceScreen({
       listResource(f.linkDoctype!, {
         fields: ["name", ...(LINK_LABELS[f.linkDoctype!]?.fields ?? [])],
         filters: f.linkPropertyScoped
-          ? [["property", "=", getCurrentProperty()]]
-          : undefined,
-        limit: 100,
+          ? [["property", "=", getCurrentProperty()], ...(f.linkFilters ?? [])]
+          : f.linkFilters,
+        limit: f.linkFilters ? 500 : 100,
         orderBy: "name asc",
       }).then((r) =>
         setLinkOptions((prev) => ({
@@ -1032,7 +1047,7 @@ export function ResourceScreen({
                     >
                       {c.statusCheck ? (
                         <Badge tone={row[c.field] ? "zinc" : "green"}>
-                          {t(row[c.field] ? "Disabled" : "Active")}
+                          {t((c.statusLabels ?? ["Active", "Disabled"])[row[c.field] ? 1 : 0])}
                         </Badge>
                       ) : c.badge && row[c.field] ? (
                         <Badge
@@ -1045,7 +1060,7 @@ export function ResourceScreen({
                       ) : c.format === "weekdays" ? (
                         formatWeekdays(row[c.field], lang, t("Every day"))
                       ) : (
-                        linkLabel(c.field, row[c.field]) ?? cellValue(row[c.field], t)
+                        linkLabel(c.field, row[c.field]) ?? cellValue((c.or && row[c.or]) || (c.zeroAsDash ? row[c.field] || null : row[c.field]), t)
                       )}
                     </td>
                   ))}
@@ -1097,7 +1112,7 @@ export function ResourceScreen({
               ? (lang !== "en") ? t("New record in {section}", { section: t(config.title) }) : t("New {thing}", {
                   thing: t(config.title.replace(/s$/, "")),
                 })
-              : String(editing.name)
+              : String((config.titleField && loaded?.[config.titleField]) || editing.name)
           }
           description={(useDetail ? undefined : config.description ? t(config.description) : undefined)}
           onClose={() => setEditing(null)}

@@ -14906,6 +14906,35 @@ def t_ota_prepaid_company_account():
 	assert abs(float(room.grand_total) - float(res.amount_after_tax)) < 0.01, (room, res.amount_after_tax)
 
 
+@check("booking sources: a direct one is never an OTA's, a site has its commission and linked account")
+def t_booking_sources():
+	from kamra import api
+	from kamra.checkin import _billing
+	from kamra.no_show import is_ota_booking
+	rt, _rooms = _t300_rooms("BSRC")
+	tag = frappe.generate_hash(length=6)
+	account = frappe.get_doc({"doctype": "Corporate Account", "company_name": "Eval Payout " + tag,
+	                          "credit_allowed": 1}).insert(ignore_permissions=True).name
+	direct, site = "EvalChat" + tag, "EvalSite" + tag
+	for row in ({"source_name": direct, "source_type": "Direct"},
+	            {"source_name": site, "source_type": "OTA", "commission_pct": 10, "ar_account": account}):
+		frappe.get_doc({"doctype": "Booking Source", **row}).insert(ignore_permissions=True)
+	offered = api.booking_options(P)
+	assert direct in offered["direct_sources"] and site in offered["ota_channels"], offered["ota_channels"]
+
+	def book(phone, via):
+		return frappe.get_doc("Reservation", api.create_booking(
+			P, rt, nowdate(), str(add_days(nowdate(), 1)), "Eval Source", phone=phone,
+			adults=2, booked_via=via)["reservation"])
+
+	d, o = book("+91 70000 31177", direct), book("+91 70000 31178", site)
+	assert (d.source, d.direct_source, d.channel) == ("Manual", direct, None), d.as_dict()
+	assert not is_ota_booking(d) and not float(d.commission_amount or 0)
+	assert (o.source, o.channel) == ("OTA", site) and is_ota_booking(o)
+	assert abs(float(o.commission_amount) - float(o.amount_before_tax) * 0.1) < 0.02, o.commission_amount
+	assert _billing(o)["ota_offer"]["match"] == account, _billing(o)["ota_offer"]
+
+
 @check("walk-in books the extra guest it was quoted with")
 def t_walk_in_party():
 	from kamra import api
@@ -15642,7 +15671,7 @@ def execute():
 		           t_unsent_lines_take_stock, t_pos_refunds,
 		           t_pos_refunds_whole_units, t_room_stay_competition,
 		           t_meal_plan_tax_inside, t_stock_backdate_limit,
-		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
+		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_booking_sources, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
 		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_public_demo_locked, t_sign_in_groups, t_activity_log_covers_edits,

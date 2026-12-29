@@ -416,6 +416,37 @@ export const experiencesConfig: ScreenConfig = {
   ],
 }
 
+/** Settings > Booking sources: what "Booked via" offers on a booking. */
+export const bookingSourcesConfig: ScreenConfig = {
+  doctype: "Booking Source",
+  title: "Booking sources",
+  titleField: "source_name",
+  searchFields: ["source_name"],
+  filters: [{ field: "source_type", label: "Type", options: ["Direct", "OTA"] }],
+  orderBy: "source_type asc, source_name asc",
+  pageSize: 50,
+  columns: [
+    { field: "source_name", label: "Booking source" },
+    { field: "source_type", label: "Type", badge: true },
+    { field: "commission_pct", label: "Commission %", zeroAsDash: true },
+    { field: "ar_account", label: "AR account" },
+    { field: "disabled", label: "Status", statusCheck: true, statusLabels: ["Shown to staff", "Hidden"] },
+  ],
+  form: [
+    { field: "source_name", label: "Name", type: "data", required: true,
+      hint: "A new name also changes on the bookings that have it." },
+    { field: "source_type", label: "Type", type: "select", options: ["Direct", "OTA"], required: true, defaultValue: "Direct",
+      hint: "Direct: the guest booked with the hotel, no commission. OTA: a booking site, with its reference and commission." },
+    { field: "commission_pct", label: "Commission %", type: "float", dependsOn: (d) => d.source_type === "OTA",
+      hint: "Filled in on a new booking from this site. Staff can change it on the booking." },
+    { field: "ar_account", label: "AR account", type: "link", linkDoctype: "Corporate Account",
+      linkFilters: [["disabled", "=", 0], ["credit_allowed", "=", 1]], dependsOn: (d) => d.source_type === "OTA",
+      hint: "Offered at check-in when this site has collected the room. Empty: the account with the site's own name. New accounts are opened in Finance > Receivables." },
+    { field: "disabled", label: "Hide from staff", type: "check",
+      hint: "Not offered on new bookings. Old bookings and reports keep it." },
+  ],
+}
+
 export const travelAgentsConfig: ScreenConfig = {
   doctype: "Travel Agent",
   title: "Travel Agents",
@@ -793,7 +824,7 @@ export const reservationsConfig: ScreenConfig = {
     { field: "check_out_date", label: "Out" },
     { field: "status", label: "Status", badge: true },
     { field: "booking_type", label: "Type" },
-    { field: "source", label: "Source" },
+    { field: "source", label: "Source", or: "direct_source" },
     { field: "amount_after_tax", label: `Total ${cur()}` },
     { field: "advance_paid", label: `Advance ${cur()}` },
   ],

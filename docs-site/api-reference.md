@@ -1505,10 +1505,11 @@ stays are left untouched.
 The booking was keyed in under the wrong site, or as direct when it came
 through one: correct where it came from, before check-in.
 
-Pass `booked_via` (the booking site) and its `ota_ref`, or neither for a
-direct booking. Only the source, the site, its reference and the site's
-commission change. The price, the bill and who pays stay as they were
-(`company` in the answer lets the desk check who pays).
+Pass `booked_via` (a name from Settings > Booking sources) and, for a
+booking site, its `ota_ref`; or neither for a plain direct booking. Only
+the source, the site, its reference and the site's commission change. The
+price, the bill and who pays stay as they were (`company` in the answer
+lets the desk check who pays).
 
 Refused from check-in on, for a booking the channel manager brought in (its
 changes and cancellations are matched on what it sent), and for a reference

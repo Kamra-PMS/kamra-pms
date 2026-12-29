@@ -24,6 +24,8 @@ def after_install():
 	ensure_user_fields()
 	ensure_login_key_fields()
 	ensure_role_profiles()
+	from kamra.booking_sources import seed
+	seed()
 
 
 def after_migrate():

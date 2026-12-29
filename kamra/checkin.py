@@ -290,17 +290,21 @@ def _ota_key(name: str | None) -> str:
 
 
 def _ota_account_for(channel: str | None) -> tuple[str | None, str | None]:
-	"""(the company account that is this OTA's, why the one by its name can't
-	be used). One OTA, one account: a name that is already taken - switched
-	off, or not on credit - is never opened a second time. Looks at every
-	account whoever asks (get_all): one this person may not see is still taken."""
+	"""(the company account that is this OTA's, why it can't be used). The one
+	linked in Settings > Booking sources, else the one by its name. One OTA,
+	one account: a name that is already taken - switched off, or not on credit -
+	is never opened a second time. Looks at every account whoever asks
+	(get_all): one this person may not see is still taken."""
 	key = _ota_key(channel)
 	if not key:
 		return None, None
+	from kamra.booking_sources import find
+	linked = (find(channel) or {}).get("ar_account")
 	taken = None
 	for a in frappe.get_all("Corporate Account", order_by="company_name asc",
+	                        filters={"name": linked} if linked else None,
 	                        fields=["name", "company_name", "credit_allowed", "disabled"]):
-		if _ota_key(a.company_name) != key:
+		if not linked and _ota_key(a.company_name) != key:
 			continue
 		if not a.disabled and a.credit_allowed:
 			return a.name, None
@@ -989,6 +993,8 @@ def _open_ota_account(res, offer: dict) -> str:
 			frappe.throw(blocked or _("The account for {0} could not be opened.").format(offer["channel"]))
 		return match
 	save_ar_account(res.property, doc.name)
+	from kamra.booking_sources import link_account
+	link_account(offer["channel"], doc.name)
 	return doc.name
 
 

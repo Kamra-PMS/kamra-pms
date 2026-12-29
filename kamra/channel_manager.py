@@ -44,16 +44,18 @@ def canonical_channel(name: str | None) -> str | None:
 		return None
 	key = re.sub(r"[^a-z0-9]", "", name.lower())
 	known = {re.sub(r"[^a-z0-9]", "", c.lower()): c for c in OTA_CHANNELS}
-	return known.get(key) or _CHANNEL_ALIASES.get(key) or name
+	name = known.get(key) or _CHANNEL_ALIASES.get(key) or name
+	from kamra.booking_sources import find
+	listed = find(name)  # spelled as in Settings > Booking sources
+	return listed.source_name if listed and listed.source_type == "OTA" else name
 
 
 def channel_commission_pcts() -> dict[str, float]:
-	"""Each OTA's default commission %: its Travel Agent record of type OTA
-	(Settings > Travel Agents), keyed by the site's one name."""
-	return {canonical_channel(a.agent_name): float(a.commission_pct or 0)
-	        for a in frappe.get_all(
-	            "Travel Agent", filters={"agent_type": "OTA", "disabled": 0},
-	            fields=["agent_name", "commission_pct"])}
+	"""Each OTA's default commission % (Settings > Booking sources), hidden
+	ones too: a channel manager may still bring their bookings."""
+	from kamra.booking_sources import rows
+	return {r.source_name: float(r.commission_pct or 0)
+	        for r in rows() if r.source_type == "OTA"}
 
 
 def set_ota_commission(doc, pct) -> None:

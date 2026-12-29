@@ -3491,7 +3491,7 @@
         "kamra.api.change_booking_source"
        ]
       },
-      "description": "The booking was keyed in under the wrong site, or as direct when it came\nthrough one: correct where it came from, before check-in.\n\nPass `booked_via` (the booking site) and its `ota_ref`, or neither for a\ndirect booking. Only the source, the site, its reference and the site's\ncommission change. The price, the bill and who pays stay as they were\n(`company` in the answer lets the desk check who pays).\n\nRefused from check-in on, for a booking the channel manager brought in (its\nchanges and cancellations are matched on what it sent), and for a reference\nanother booking already holds. The change is commented on the booking and\nlogged.",
+      "description": "The booking was keyed in under the wrong site, or as direct when it came\nthrough one: correct where it came from, before check-in.\n\nPass `booked_via` (a name from Settings > Booking sources) and, for a\nbooking site, its `ota_ref`; or neither for a plain direct booking. Only\nthe source, the site, its reference and the site's commission change. The\nprice, the bill and who pays stay as they were (`company` in the answer\nlets the desk check who pays).\n\nRefused from check-in on, for a booking the channel manager brought in (its\nchanges and cancellations are matched on what it sent), and for a reference\nanother booking already holds. The change is commented on the booking and\nlogged.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
