@@ -1,7 +1,7 @@
 /*  The Kamra app suite. One PMS, several apps - like a workspace suite:
     Front Desk is where the day happens; Housekeeping, Operations, Events,
-    Revenue, Finance and Admin are their own rooms. The switcher in the top
-    bar and the /apps launcher move between them; Search (Ctrl/Cmd+K) jumps
+    Revenue, Finance and Admin are their own rooms. Each is a section of the
+    side menu, and the /apps launcher shows them all; Search (Ctrl/Cmd+K) jumps
     anywhere and the sidebar follows.
 
     Every app is open and included - Kamra is fully open source. */
@@ -340,30 +340,34 @@ export const APPS: AppDef[] = [
       { to: "/owner", label: "Owner view", icon: Smartphone,
         keywords: ["Phone", "Mobile", "Owner", "Flash", "MTD"] },
       { to: "/reports", label: "Reports", icon: ChartLine },
-      { to: "/channel-manager", label: "Channel Manager", icon: Share2 },
-      { to: "/ota-mappings", label: "OTA Room Mappings", icon: Network },
-      { to: "/rate-calendar", label: "Rate Calendar", icon: CalendarDays,
+      // Rates
+      { to: "/rate-calendar", label: "Rate Calendar", icon: CalendarDays, group: "Rates",
         keywords: ["bar", "best available rate", "base rate", "rack rate", "tariff", "pricing", "price by date"] },
-      { to: "/rate-plans", label: "Rate Plans", icon: Tags },
-      { to: "/seasons", label: "Seasons", icon: CalendarDays },
-      { to: "/rate-restrictions", label: "Stay restrictions", icon: CalendarDays,
+      { to: "/rate-plans", label: "Rate Plans", icon: Tags, group: "Rates" },
+      { to: "/seasons", label: "Seasons", icon: CalendarDays, group: "Rates" },
+      { to: "/rate-restrictions", label: "Stay restrictions", icon: CalendarDays, group: "Rates",
         keywords: ["min stay", "max stay", "closed to arrival", "CTA", "CTD", "stop sell", "restriction", "LOS"] },
-      { to: "/packages", label: "Packages", icon: Package,
-        keywords: ["holiday package", "pacote", "carnaval", "reveillon", "special offer", "feriado", "closed package"] },
-      { to: "/guardrails", label: "Guardrails", icon: ShieldCheck },
-      { to: "/vouchers", label: "Vouchers", icon: BadgePercent },
-      { to: "/long-stay", label: "Long-stay Discounts", icon: BadgePercent,
-        keywords: ["length of stay", "LOS", "weekly", "monthly", "extended stay"] },
-      { to: "/booking-window", label: "Early-bird and last-minute", icon: BadgePercent,
-        keywords: ["early bird", "last minute", "advance purchase", "promotion", "lead time"] },
-      { to: "/meal-plans", label: "Meal Plans", icon: UtensilsCrossed },
-      { to: "/experiences", label: "Experiences", icon: Compass },
+      { to: "/guardrails", label: "Guardrails", icon: ShieldCheck, group: "Rates" },
       // also in Admin: Room Types hold the base rates revenue works from
-      { to: "/room-types", label: "Room Types", icon: LayoutGrid },
-      { to: "/travel-agents", label: "Travel Agents", icon: Briefcase },
-      { to: "/companies", label: "Companies", icon: Building2,
+      { to: "/room-types", label: "Room Types", icon: LayoutGrid, group: "Rates" },
+      { to: "/meal-plans", label: "Meal Plans", icon: UtensilsCrossed, group: "Rates" },
+      // Offers
+      { to: "/packages", label: "Packages", icon: Package, group: "Offers",
+        keywords: ["holiday package", "pacote", "carnaval", "reveillon", "special offer", "feriado", "closed package"] },
+      { to: "/vouchers", label: "Vouchers", icon: BadgePercent, group: "Offers" },
+      { to: "/long-stay", label: "Long-stay Discounts", icon: BadgePercent, group: "Offers",
+        keywords: ["length of stay", "LOS", "weekly", "monthly", "extended stay"] },
+      { to: "/booking-window", label: "Early-bird and last-minute", icon: BadgePercent, group: "Offers",
+        keywords: ["early bird", "last minute", "advance purchase", "promotion", "lead time"] },
+      { to: "/experiences", label: "Experiences", icon: Compass, group: "Offers" },
+      // Channels and partners
+      { to: "/channel-manager", label: "Channel Manager", icon: Share2, group: "Channels and partners" },
+      { to: "/ota-mappings", label: "OTA Room Mappings", icon: Network, group: "Channels and partners" },
+      { to: "/travel-agents", label: "Travel Agents", icon: Briefcase, group: "Channels and partners" },
+      { to: "/companies", label: "Companies", icon: Building2, group: "Channels and partners",
         keywords: ["Accounts Receivable", "Corporate accounts", "Credit", "AR"] },
-      { to: "/settings/revenue", label: "Settings", icon: SettingsIcon,
+      // Setup
+      { to: "/settings/revenue", label: "Settings", icon: SettingsIcon, group: "Setup",
         roles: ["Revenue Manager", "Hotel Admin", "System Manager", "Administrator"] },
     ],
     extraPrefixes: ["/revenue-reports"],
@@ -577,16 +581,16 @@ export function itemVisible(item: AppNavItem, roles: string[], can: Can = null):
   return !item.roles || item.roles.some((r) => roles.includes(r))
 }
 
-/** The everyday pages of a small hotel, in the order the day uses them. */
-const SIMPLE_PAGES = ["/", "/assistant", "/reservations", "/calendar", "/guests", "/billing", "/housekeeping-board", "/reports"]
+/** The pages a desk opens all day, in the order the day uses them. */
+const EVERYDAY_PAGES = ["/", "/assistant", "/reservations", "/calendar", "/guests", "/billing", "/housekeeping-board", "/reports"]
 
-/** The simple menu: the everyday pages this user may open, from the apps they
- *  see. Empty for someone without Front Desk (a housekeeper, a cook): their
+/** The top of the menu: the everyday pages this user may open, from the apps
+ *  they see. Empty for someone without Front Desk (a housekeeper, a cook): their
  *  own app is already short, and this list would hide their work. */
-export function simpleItems(apps: AppDef[], roles: string[], can: Can = null): AppNavItem[] {
+export function everydayItems(apps: AppDef[], roles: string[], can: Can = null): AppNavItem[] {
   if (!apps.some((a) => a.id === "front-desk")) return []
   const items = apps.flatMap((a) => a.items).filter((i) => itemVisible(i, roles, can))
-  return SIMPLE_PAGES.flatMap((to) => items.find((i) => i.to === to) ?? []).map((i) => ({ ...i, group: undefined }))
+  return EVERYDAY_PAGES.flatMap((to) => items.find((i) => i.to === to) ?? []).map((i) => ({ ...i, group: undefined }))
 }
 
 /** A connected app from the App Registry (kamra.apps.my_apps): an add-on on

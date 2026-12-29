@@ -24,14 +24,12 @@ class TestModuleLock(AuditTestCase):
 	def conf(self, mods):
 		return patch.dict(frappe.local.conf, {"kamra_allowed_modules": mods})
 
-	def test_the_simple_menu_setting_reaches_the_side_menu(self):
+	def test_the_short_today_setting_hides_the_figures(self):
 		from kamra.settings import clear_cache, write_kv
-		mine = lambda: next(p for p in api.my_properties() if p["name"] == PROP)
-		self.assertIs(mine()["simple_menu"], False)
+		self.assertNotIn("kpis", today_layout._built_in(PROP)["hidden"])
 		write_kv(PROP, "simple_menu", 1)
 		clear_cache(PROP)
-		self.assertIs(mine()["simple_menu"], True)
-		self.assertEqual(today_layout._built_in(PROP)["hidden"], ["kpis", "open_tasks"])
+		self.assertIn("kpis", today_layout._built_in(PROP)["hidden"])
 
 	def test_no_cap_runs_everything(self):
 		with self.conf(None):

@@ -604,6 +604,8 @@ export function ResourceScreen({
   const { roles } = useAuth()
   const canBackdate = roles.some((r) => BACKDATE_ROLES.includes(r))
   const [rows, setRows] = useState<Row[]>([])
+  const [fetched, setFetched] = useState(false) // the list has answered once
+  const fieldType = (field: string) => config.form.find((f) => f.field === field)?.type
   const [editing, setEditing] = useState<Row | "new" | null>(null)
   const [draft, setDraft] = useState<Record<string, unknown>>({})
   // the record as the form opened it, to tell what was changed (null: new)
@@ -711,6 +713,7 @@ export function ResourceScreen({
     })
       .then((r) => {
         setRows(r)
+        setFetched(true)
         setError(null)
       })
       .catch((e) => setError(serverError(e)))
@@ -1013,7 +1016,8 @@ export function ResourceScreen({
             </div>
           </div>
         <div className="overflow-x-auto">
-          <table className="w-full table-fixed text-sm">
+          {/* narrow screens scroll the table; its columns never squeeze into each other */}
+          <table className="w-full table-fixed text-sm" style={{ minWidth: `${visibleCols.length * 7}rem` }}>
             <thead>
               <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
                 {visibleCols.map((c, i) => (
@@ -1049,6 +1053,10 @@ export function ResourceScreen({
                         <Badge tone={row[c.field] ? "zinc" : "green"}>
                           {t((c.statusLabels ?? ["Active", "Disabled"])[row[c.field] ? 1 : 0])}
                         </Badge>
+                      ) : fieldType(c.field) === "check" ? (
+                        t(row[c.field] ? "Yes" : "No")
+                      ) : fieldType(c.field) === "int" && typeof row[c.field] === "number" ? (
+                        String(row[c.field])
                       ) : c.badge && row[c.field] ? (
                         <Badge
                           tone={BADGE_TONES[String(row[c.field])] ?? "zinc"}
@@ -1072,7 +1080,7 @@ export function ResourceScreen({
                     colSpan={config.columns.length}
                     className="py-6 text-center text-sm text-zinc-400"
                   >
-                    {t("Nothing here yet.")}
+                    {fetched ? t("Nothing here yet.") : error ? null : t("Loading…")}
                   </td>
                 </tr>
               )}
