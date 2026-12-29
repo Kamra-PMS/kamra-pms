@@ -605,6 +605,25 @@ def _locked_live_ota(property: str, ota_ref: str | None):
 	return rows[0] if rows else None
 
 
+def _locked_live_ota_with_legacy_fallback(property: str, e: dict):
+	"""Match the stay for an event, including a pre-upgrade multi-room first
+	line stored as `bookingId-0` when the bare `bookingId` is not found.
+
+	Returns (row, rename_ref). `rename_ref` tells the caller to update the
+	legacy row's `ota_ref` to the event's bare ref when it next saves.
+	"""
+	ota_ref = e.get("ota_ref")
+	existing = _locked_live_ota(property, ota_ref)
+	if existing:
+		return existing, False
+	booking_id = e.get("booking_id")
+	if booking_id and ota_ref == booking_id:
+		legacy = _locked_live_ota(property, f"{booking_id}-0")
+		if legacy:
+			return legacy, True
+	return None, False
+
+
 _CONTACT_LINE_EN = ("Contact from {0} could not be saved on the guest profile "
                     "and is kept here: {1}")
 
@@ -629,10 +648,19 @@ def _kept_contact_line(notes: str | None) -> str | None:
 	return None
 
 
+def _apply_channel_commission(doc, e: dict) -> None:
+	"""Use the channel's reported commission when present, else the OTA default."""
+	commission = e.get("commission")
+	if commission is not None:
+		doc.db_set("commission_amount", round(float(commission), 2))
+	else:
+		set_ota_commission(doc, channel_commission_pcts().get(e.get("channel")))
+
+
 def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 	"""One normalized OTA event -> the same paths a human would take."""
 	e["channel"] = canonical_channel(e.get("channel")) or "OTA"
-	existing = _locked_live_ota(conn.property, e.get("ota_ref"))
+	existing, migrated_ref = _locked_live_ota_with_legacy_fallback(conn.property, e)
 	if existing and existing.status == "Cancelled" and e["event"] == "modify" \
 			and e.get("reopen"):
 		existing = None
@@ -684,11 +712,21 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 		# A modify payload is the full new state - overwrite the record, never
 		# merge. Room type can change too (guest moved to a different category).
 		doc = frappe.get_doc("Reservation", existing.name)
+		if migrated_ref:
+			doc.ota_ref = e["ota_ref"]
 		doc.room_type = room_type
+		doc.channel = e.get("channel")
 		doc.check_in_date = e["check_in"]
 		doc.check_out_date = e["check_out"]
 		doc.adults = e.get("adults") or 2
 		doc.children = e.get("children") or 0
+		if e.get("is_pay_at_hotel") is not None:
+			doc.is_pay_at_hotel = e["is_pay_at_hotel"]
+		if e.get("has_guest"):
+			new_guest = _find_or_create_guest(
+				e.get("guest_name"), e.get("phone"), e.get("email"), conn.property)
+			if new_guest and new_guest != doc.guest:
+				doc.guest = new_guest
 		# #468 follow-up: a modify carries the contact line too - the new one
 		# when the channel sends a contact the profile can't hold, else the one
 		# the reservation already had.
@@ -709,6 +747,7 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 			doc.save(ignore_permissions=True)
 		finally:
 			frappe.flags.kamra_status_transition = old_transition
+		_apply_channel_commission(doc, e)
 		return {"ota_ref": e["ota_ref"], "result": "modified",
 		        "reservation": existing.name}
 
@@ -736,6 +775,7 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 		"status": "Requested" if requested_reason else "Confirmed",
 		"channel": e.get("channel"),
 		"ota_ref": e.get("ota_ref"),
+		"is_pay_at_hotel": e.get("is_pay_at_hotel") or 0,
 		"special_requests": notes or None,
 		# the OTA already sold at its price - keep their number, don't reprice
 		"auto_price": 0 if requested_reason or e.get("total") else 1,
@@ -754,10 +794,7 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 			        "reservation": winner.name}
 		raise
 	# the channel's own commission when it sends one, else the site's default
-	if e.get("commission"):
-		doc.db_set("commission_amount", float(e["commission"]))
-	else:
-		set_ota_commission(doc, channel_commission_pcts().get(e.get("channel")))
+	_apply_channel_commission(doc, e)
 	from kamra.savings import log_action
 	log_action("channel.booking", "Reservation", doc.name, conn.property,
 	           minutes_saved=4,
