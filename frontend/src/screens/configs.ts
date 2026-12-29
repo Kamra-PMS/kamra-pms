@@ -863,6 +863,8 @@ export const outletsConfig: ScreenConfig = {
       hint: "On: tax is charged on the bill plus the levy. Off: tax is charged on the bill only." },
     { field: "prices_include_levy", label: "Menu prices include the levy", type: "switch", ownRow: true,
       hint: "On: your menu prices already contain the levy and Kamra backs it out. Bills already started keep their prices." },
+    { field: "tables", label: "Tables", type: "text", ownRow: true,
+      hint: "One table per line. T1:4 is table T1 with 4 seats. A line like [Patio] starts an area." },
     { field: "disabled", label: "Disabled", type: "check" },
     {
       field: "kot_mode",
