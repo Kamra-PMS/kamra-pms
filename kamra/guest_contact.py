@@ -30,6 +30,9 @@ import frappe
 
 MASK = "•"  # the bullet the desk already shows for a masked ID or phone
 PERM = ("Guest", "view_contact")
+# Frappe's own doctypes a guest's email lands in: a role on one of them is
+# under the rule too
+_MAIL_DOCTYPES = frozenset({"Communication", "Email Queue"})
 
 _KEY_RE = re.compile(r"(?:^|_)(?:phone|mobile|whatsapp|email|contact_no)s?(?:_|$)")
 # WhatsApp Message rows and mail logs name the guest's address differently
@@ -162,6 +165,23 @@ def mask_data(data, under: bool = False):
 	return mask_value(data) if under else data
 
 
+def works_with_guests(user: str) -> bool:
+	"""True if a role of `user` has any rule on a Kamra doctype (or on guest
+	mail), or a Kamra record is shared with them. Standard rules count even
+	where a hotel replaced them, since some endpoints go by role name."""
+	roles = frappe.get_roles(user)
+	doctypes = set(_MAIL_DOCTYPES)
+	doctypes.update(frappe.get_all("DocType", filters={"module": "Kamra"}, pluck="name"))
+	reached = set(frappe.get_all("DocShare", filters={"user": user}, pluck="share_doctype"))
+	reached.update(frappe.get_all("DocShare", filters={"everyone": 1}, pluck="share_doctype"))
+	for rules in ("DocPerm", "Custom DocPerm"):
+		# "All" may read the mail it owns: that alone makes nobody hotel staff
+		reached.update(r.parent for r in frappe.get_all(
+			rules, filters={"role": ("in", roles)}, fields=["parent", "role"])
+			if not (r.role == "All" and r.parent in _MAIL_DOCTYPES))
+	return bool(doctypes & reached)
+
+
 def can_view_contact(user: str | None = None) -> bool:
 	user = user or frappe.session.user
 	if user == "Administrator":
@@ -170,7 +190,11 @@ def can_view_contact(user: str | None = None) -> bool:
 	# contact; the rule is for staff, who always hold a role
 	if not set(frappe.get_roles(user)) - {"Guest", "All", "Desk User"}:
 		return True
-	return bool(frappe.has_permission(*PERM, user=user, ignore_share_permissions=True))
+	if frappe.has_permission(*PERM, user=user, ignore_share_permissions=True):
+		return True
+	# on a site with other apps, an accountant or a salesman who can't open
+	# any hotel record is not hotel staff: their own PDFs and lists stay whole
+	return not works_with_guests(user)
 
 
 def for_viewer(data):
