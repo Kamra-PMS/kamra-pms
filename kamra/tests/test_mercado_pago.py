@@ -143,7 +143,7 @@ class TestMercadoPago(AuditTestCase):
 		self.assertEqual(self._paid(), [(1500.5, f"MP-{ORDER}")])
 
 	def test_an_order_in_another_currency_does_not_post(self):
-		self._notify(self._order(currency="USD"))
+		self._notify(_Answer(self._order(currency="USD")))
 		self.assertFalse(self._paid())
 
 	def test_another_hotels_secret_does_not_post_here(self):

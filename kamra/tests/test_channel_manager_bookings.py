@@ -210,7 +210,8 @@ class ChannelManagerBookingTestCase(IntegrationTestCase):
 		guest = frappe.db.get_value("Reservation", first.name, "guest")
 		self.deliver({**self.payload(rooms=2), "action": "modify"})
 		now = frappe.db.get_value("Reservation", first.name, ["status", "ota_ref", "guest"], as_dict=True)
-		self.assertEqual((now.status, now.ota_ref, now.guest), ("Confirmed", self.ref, guest))
+		# one room in this hotel: a two-room booking waits as Requested
+		self.assertEqual((now.status, now.ota_ref, now.guest), ("Requested", self.ref, guest))
 		self.assertEqual(frappe.db.get_value("Reservation", old.name, "status"), "Cancelled")
 
 	def test_physical_room_double_booking_is_retained_as_requested(self):
