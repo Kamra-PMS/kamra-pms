@@ -32,6 +32,12 @@ export interface NightRate {
   bar: number
   after_season: number
   rate: number
+  /** the room's own price and BAR, without the guests above its base occupancy */
+  room_rate?: number
+  room_bar?: number
+  /** what those guests add to the night, and to a night whose price is typed */
+  extra?: number
+  extra_typed?: number
   season: { label: string; change: string; type?: string; value?: number } | null
   demand: { premium_pct: number; min_rate: number; from_occupancy: number } | null
   /** the busy-house rule a percentage season on this night would meet */
@@ -66,6 +72,17 @@ interface Options {
   tax_inclusive?: boolean
   /** ... and the room levy */
   levy_inclusive?: boolean
+}
+
+/** What the guests above the room's base occupancy pay on top of a night. */
+export function ExtraGuests({ amount }: { amount: number }) {
+  const { t } = useT()
+  if (!(amount > 0)) return null
+  return (
+    <span className="text-xs font-medium text-zinc-600 tabular-nums">
+      {t("+ {r} for extra guests", { r: `${cur()}${n0(amount)}` })}
+    </span>
+  )
 }
 
 /** The stay's rate, explained: each night's BAR and what moved it, the whole
@@ -138,7 +155,11 @@ export function RateOptions({
       })
         .then((d) => {
           if (live) {
-            setData(d)
+            // the boxes hold the room's own price; extra guests pay on top of it
+            setData({
+              ...d,
+              nights: d.nights.map((x) => ({ ...x, rate: x.room_rate ?? x.rate, bar: x.room_bar ?? x.bar })),
+            })
             setErr(null)
           }
         })
@@ -327,6 +348,7 @@ export function RateOptions({
                   </span>
                 )
               )}
+              <ExtraGuests amount={(typed ? x.extra_typed : x.extra) ?? 0} />
               {x.season && (
                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-xs text-amber-800">
                   {x.season.label} {x.season.change}

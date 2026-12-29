@@ -7116,7 +7116,6 @@
   "Most choices": "ಗರಿಷ್ಠ ಆಯ್ಕೆಗಳು",
   "Must choose": "ಆರಿಸಲೇಬೇಕು",
   "New group": "ಹೊಸ ಗ್ರೂಪ್",
-  "New total {to}, was {from}, {diff}": "ಹೊಸ ಒಟ್ಟು {to}, ಹಿಂದೆ {from}, {diff}",
   "Nights already on the bill keep their price.": "ಈಗಾಗಲೇ ಬಿಲ್‌ನಲ್ಲಿರುವ ರಾತ್ರಿಗಳ ಬೆಲೆ ಹಾಗೆಯೇ ಇರುತ್ತದೆ.",
   "Nights you leave alone keep the price they were booked at.": "ನೀವು ಬದಲಾಯಿಸದ ರಾತ್ರಿಗಳು ಬುಕ್ ಆದ ಬೆಲೆಯಲ್ಲೇ ಇರುತ್ತವೆ.",
   "No choices": "ಆಯ್ಕೆಗಳಿಲ್ಲ",
@@ -8075,5 +8074,6 @@
   "Born {date}": "ಜನನ {date}",
   "{entered} of {total} guests entered": "{total} ಅತಿಥಿಗಳಲ್ಲಿ {entered} ನಮೂದಿಸಲಾಗಿದೆ",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ನಿಮ್ಮ ಕೊಠಡಿಯಲ್ಲಿರುವ ಉಳಿದವರನ್ನು ಸೇರಿಸಿ. ಪ್ರತಿಯೊಬ್ಬರಿಗೂ ಹೆಸರು, ಲಿಂಗ, ಹುಟ್ಟಿದ ದಿನಾಂಕ, ರಾಷ್ಟ್ರೀಯತೆ ಮತ್ತು ವಿಳಾಸ ಬೇಕು.",
-  "Still needed: {fields}": "ಇನ್ನೂ ಬೇಕು: {fields}"
+  "Still needed: {fields}": "ಇನ್ನೂ ಬೇಕು: {fields}",
+  "New total {to}, was {from}": "ಹೊಸ ಒಟ್ಟು {to}, ಹಿಂದೆ {from}"
 }

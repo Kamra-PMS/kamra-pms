@@ -1842,7 +1842,7 @@ def hk_queue(property: str):
 		         "status": ("in", ["Pending", "In Progress"])},
 		fields=["name", "room", "task_type", "priority", "status", "notes",
 		        "assigned_to_user", "assignment_status", "due_by", "creation",
-		        "property", "clean_task", "checklist_done"],
+		        "property", "clean_task", "checklist_done", "extra_beds"],
 		order_by="creation asc",
 	)
 	from kamra.housekeeping import task_checklist
@@ -4389,7 +4389,7 @@ def post_discount(folio: str, value: float = 0, kind: str = "Percent",
 		from kamra.folio import voided_rows
 		from kamra.pricing import validate_voucher
 		voided = voided_rows(doc)
-		nights = sum(1 for c in doc.charges if c.charge_type == "Room"
+		nights = sum(1 for c in doc.charges if c.charge_type == "Room" and not c.get("extra_bed")
 		             and not c.get("reversal_of") and c.name not in voided)
 		v = validate_voucher(doc.property, voucher_code, max(nights, 1))
 		if any(v.voucher_code in (c.description or "") for c in doc.charges
@@ -4797,7 +4797,8 @@ def folio_invoice(folio: str):
 	  charge_type, description, qty, rate, amount (pre-tax), gst_rate,
 	  gst_amount, total, service_code, transaction_code, gl_code (as
 	  posted), corrects_row (a correction's original line), reservation,
-	  is_alcohol, auto_posted
+	  is_alcohol, auto_posted, extra_bed (1 on the extra bed's part of a
+	  room night and on the levy on it)
 	- `payments`: row, posting_date, payment_kind, mode, amount (refunds
 	  negative), reference, currency, fx_amount, exchange_rate,
 	  transaction_code, gl_code, refund_of (the payment a refund is against),
@@ -4860,6 +4861,7 @@ def folio_invoice(folio: str):
 			"corrects_row": c.get("corrects_row"),
 			"reservation": c.get("reservation"),
 			"stay_date": str(c.stay_date) if c.get("stay_date") else None,
+			"extra_bed": int(c.get("extra_bed") or 0),
 		})
 		key = float(c.gst_rate or 0)
 		slot = by_rate.setdefault(key, {"taxable": 0.0, "tax": 0.0})
@@ -4867,6 +4869,8 @@ def folio_invoice(folio: str):
 		slot["tax"] += float(c.gst_amount or 0)
 		# the guest's bill calls an allowance what it is to them: a discount
 		head_name = "Discount" if c.charge_type == "Allowance" else (c.charge_type or "Other")
+		if c.get("extra_bed") and c.charge_type == "Room":
+			head_name = "Extra bed"
 		head = by_head.setdefault(
 			head_name,
 			{"head": head_name, "amount": 0.0, "tax": 0.0,
@@ -6222,6 +6226,7 @@ def reservation_detail(reservation: str):
 	"""Everything about one booking in a single call - stay, money, guest,
 	booker and the actions currently available. Powers the reservation drawer."""
 	from kamra.business_date import get_business_date
+	from kamra.extra_bed import state as guest_state
 	from kamra.kamra.doctype.reservation.reservation import uses_member_rooms
 	res = frappe.get_doc("Reservation", reservation)
 
@@ -6310,6 +6315,7 @@ def reservation_detail(reservation: str):
 			"Meal Plan", res.meal_plan, "label") or res.meal_plan)
 			if res.meal_plan else None,
 		"meal_plan": res.meal_plan,
+		"guest_count": guest_state(res),
 		"rate_plan": res.rate_plan,
 		"special_requests": res.special_requests,
 		"eta": res.eta,
@@ -6661,7 +6667,8 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
             over_capacity_guests: int = 0,
             over_capacity_charge: float = 0,
             pets: int = 0,
-            levy_exempt: int = 0):
+            levy_exempt: int = 0,
+            extra_beds: int = 0):
 	"""Walk-in in one step: book, register the ID, check into the chosen
 	room and take the money - the counter flow that used to be four screens.
 
@@ -6683,7 +6690,8 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 	work as in create_booking (the stay's source is then OTA). night_prices
 	books nights at the desk's own prices, as in create_booking, and so do
 	the extra guests by arrangement (over_capacity_*), pets and an exempt
-	stay (levy_exempt): the stay saved is the one the desk was quoted."""
+	stay (levy_exempt): the stay saved is the one the desk was quoted.
+	extra_beds asks housekeeping for that many beds (kamra.extra_bed)."""
 	from kamra.crs import assert_property_access
 	from kamra.localization import pack_for, payment_modes, validate_id_type
 	assert_property_access(property)
@@ -6734,7 +6742,8 @@ def walk_in(property: str, room_type: str, room: str, check_out_date: str,
 		over_capacity_reason=over_capacity_reason,
 		over_capacity_guests=over_capacity_guests,
 		over_capacity_charge=over_capacity_charge, pets=pets,
-		levy_exempt=levy_exempt)
+		levy_exempt=levy_exempt,
+		stay_details={"extra_beds": cint(extra_beds)} if cint(extra_beds) > 0 else None)
 	reservation = booked["reservation"]
 	folio_filter = {"reservation": reservation, "folio_type": "Guest"}
 
@@ -7754,10 +7763,11 @@ def hk_bulk_update(rooms, action: str, status: str | None = None, user: str | No
 				if not prop:
 					frappe.throw(_("Room {0} not found.").format(room), frappe.DoesNotExistError)
 				assert_property_access(prop)
-				task = frappe.db.get_value(
-					"Housekeeping Task",
-					{"room": room, "status": ("in", ["Pending", "In Progress"])},
-					"name", order_by="creation asc")  # the task the board shows
+				open_ = frappe.get_all(
+					"Housekeeping Task", fields=["name", "task_type"], order_by="creation asc",
+					filters={"room": room, "status": ("in", ["Pending", "In Progress"])})
+				# the task the board shows
+				task = min(open_, key=lambda t: t.task_type == "Extra Bed").name if open_ else None
 				if not task:
 					frappe.throw(_("Room {0} has no open housekeeping task.").format(room))
 				if action == "assign":
@@ -7801,7 +7811,9 @@ def room_board(property: str):
 			fields=["name", "room", "task_type", "status", "priority",
 			        "assigned_to_user", "due_by"],
 			order_by="creation asc"):
-		tasks.setdefault(t.room, t)
+		# a bed to bring never hides the room's clean
+		if t.room not in tasks or tasks[t.room].task_type == "Extra Bed":
+			tasks[t.room] = t
 	names = {u.name: u.full_name for u in frappe.get_all(
 		"User", filters={"name": ("in", list({t.assigned_to_user for t in
 		                                      tasks.values() if t.assigned_to_user}))},
@@ -8755,7 +8767,21 @@ def _night_price(res, row) -> float:
 	if flt(row.get("hand_price")) > 0:
 		return flt(row.hand_price)
 	from kamra.pricing import room_displayed_rate
-	return float(round(room_displayed_rate(res.property, row.rate, row.gst_rate), digits))
+	return round(float(round(room_displayed_rate(res.property, row.rate, row.gst_rate), digits))
+	             - _night_extra(res, row), digits)
+
+
+def _night_extra(res, row) -> float:
+	"""The part of a locked night's price that the guests above the room's base
+	occupancy pay on top of `_night_price`, in the same basis."""
+	if not cint(res.get("extra_guest_on_top")):
+		return 0.0  # sold at one price for the whole party
+	from kamra.folio import extra_guests_part
+	from kamra.ledger import calc_digits
+	from kamra.pricing import room_displayed_rate
+	return float(round(room_displayed_rate(
+		res.property, extra_guests_part(res, str(row.stay_date), flt(row.rate)), row.gst_rate),
+		calc_digits(res.property)))
 
 
 @frappe.whitelist()
@@ -8766,6 +8792,8 @@ def stay_rates(reservation: str) -> dict:
 	inside when the property's rates include them), the rate card's price for
 	that date today (`rate`), whether the night is already on the bill
 	(`posted`: its price is closed) and whether the desk typed it (`hand_set`).
+	Guests above the room's base occupancy pay on top of `price` and `rate`:
+	`extra` now, `extra_typed` once a price is typed for the night.
 	`editable` is false, with `why_not`, when something else sets the
 	booking's price; `can_set` says whether the caller may change it (a
 	Revenue Manager or Hotel Admin, as on a new booking). Not an agent tool."""
@@ -8782,13 +8810,15 @@ def stay_rates(reservation: str) -> dict:
 		        "tax_inclusive": rates_include_tax(res.property),
 		        "levy_inclusive": rates_include_levy(res.property), "nights": []}
 	charged = charged_nights(res.name, room_rate_digits(res.property))
+	res.charge_extra_guests_on_top(convert=True)  # shown, not saved: as a price change would
 	card: dict = {}
 	try:  # only a hint beside each night: the booking's own prices show without it
 		from kamra.rates import rate_options
 		opts = rate_options(res.property, res.room_type, str(res.check_in_date),
 		                    str(res.check_out_date), adults=res.adults,
-		                    children=res.children, meal_plan=res.get("meal_plan"))
-		card = {str(n["date"]): n["rate"] for n in opts.get("nights") or []}
+		                    children=res.billable_children(), meal_plan=res.get("meal_plan"))
+		on_top = cint(res.get("extra_guest_on_top"))
+		card = {str(n["date"]): n["room_rate" if on_top else "rate"] for n in opts.get("nights") or []}
 	except frappe.ValidationError:
 		# rate card is optional chrome next to each night; keep the booking's
 		# own prices when the quote refuses (closed dates, stop-sell, …)
@@ -8797,6 +8827,8 @@ def stay_rates(reservation: str) -> dict:
 	for r in sorted(res.stay_night_rows(), key=lambda x: str(x.stay_date)):
 		d, price = str(r.stay_date), _night_price(res, r)
 		nights.append({"date": d, "price": price, "rate": card.get(d, price),
+		               "extra": _night_extra(res, r),
+		               "extra_typed": res.card_extra(d) if cint(res.get("extra_guest_on_top")) else 0.0,
 		               "posted": d in charged, "hand_set": flt(r.get("hand_price")) > 0})
 	why = _stay_prices_blocker(res)
 	return {"reservation": res.name, "status": res.status,
@@ -8825,6 +8857,7 @@ def _price_stay_nights(res, night_prices) -> tuple[dict, dict]:
 	if not typed:
 		frappe.throw(_("Send the nights to change as [{date, price}]."))
 	charged = charged_nights(res.name, room_rate_digits(res.property))
+	res.charge_extra_guests_on_top(convert=True)
 	rows = {str(r.stay_date): r for r in res.night_rates}
 	for d in sorted(typed):
 		if d not in rows:
@@ -9085,6 +9118,7 @@ def _reprice_preview(res, **changes) -> dict:
 	current = float(res.amount_after_tax or 0)
 	old_key = res.get("rate_lock_key")
 	was_in, was_out = res.check_in_date, res.check_out_date
+	res.charge_extra_guests_on_top()  # as the save does, before anything changes
 	for k, v in changes.items():
 		res.set(k, v)
 	out = {"current_amount": current, "new_amount": current,
@@ -9571,7 +9605,7 @@ def booking_options(property: str):
 			"Room Type", filters={"property": property, "disabled": 0},
 			fields=["name", "room_type_code", "room_type_name", "base_price",
 			        "adults_capacity", "children_capacity", "max_total_occupants",
-			        "room_category", "max_extra_beds"],
+			        "room_category", "max_extra_beds", "base_occupancy"],
 			# cheapest first; name breaks ties so the dialog default is stable (#549)
 			order_by="base_price asc, room_type_name asc",
 		),
@@ -9668,6 +9702,7 @@ def _booking_property_policy(property: str) -> dict:
 	from kamra.settings import get_setting
 	prop["offer_day_use"] = 1 if get_setting(property, "offer_day_use") else 0
 	prop["desk_hold_hours"] = flt(get_setting(property, "desk_hold_hours"))
+	prop["extra_bed_ticked"] = 1 if get_setting(property, "extra_bed_ticked") else 0
 	# drives the dial-code prefix on guest phone inputs
 	prop["country"] = prop.get("country") or "India"
 	return prop
@@ -9736,7 +9771,7 @@ def get_quote(property: str, room_type: str, check_in_date: str,
 	          night_prices=[{"date": d, "price": str(p)} for d, p in typed.items()],
 	          levy_exempt=bool(int(levy_exempt or 0)),
 	          agreed_rate=agreed_val if (agreed_val and agreed_val > 0) else None,
-	          override_package=override_pkg_flag)
+	          override_package=override_pkg_flag, extra_on_top=True)
 	if isinstance(q, dict):
 		q["cancellation"] = cancellation_outlook(
 			property, room_type, check_in_date, check_out_date)
@@ -10748,8 +10783,8 @@ def create_group_booking(property: str, group_name: str, check_in_date: str,
 	`stay_details` (as in create_booking, e.g. needs_connecting) goes on
 	every room.
 	`rooms` = [{"room_type": <name>, "count": 2, "room": <optional>,
-	"guest_name": <optional>, "night_prices": <optional>}, ...] (JSON string
-	ok). A row's `night_prices` ([{date, price}], as in create_booking) price
+	"guest_name": <optional>, "night_prices": <optional>, "extra_beds":
+	<optional, beds each room needs>}, ...] (JSON string ok). A row's `night_prices` ([{date, price}], as in create_booking) price
 	that row's rooms night by night; every row keeps its own.
 
 	`master_index` picks the main room (the index of the room as expanded
@@ -10818,6 +10853,7 @@ def create_group_booking(property: str, group_name: str, check_in_date: str,
 		"status": "Confirmed",
 	}).insert(ignore_permissions=False)
 
+	details = frappe.parse_json(stay_details) if stay_details else {}
 	created, skipped = [], []
 	main = None
 	for i, (spec, share) in enumerate(zip(lines, shares, strict=True)):
@@ -10842,7 +10878,8 @@ def create_group_booking(property: str, group_name: str, check_in_date: str,
 				ota_total=share,
 				ota_commission_pct=ota_commission_pct,
 				night_prices=spec.get("night_prices"),
-				stay_details=stay_details,
+				stay_details={**details, "extra_beds": cint(spec["extra_beds"])}
+				if cint(spec.get("extra_beds")) > 0 else stay_details,
 			)
 			created.append(res["reservation"])
 			if main is None and i >= int(master_index or 0):
@@ -11439,7 +11476,8 @@ def _block_prices(property: str, check_in_date: str, check_out_date: str,
 		rt_doc = frappe.get_cached_doc("Room Type", rt)
 		try:
 			q = quote(property, rt, check_in_date, check_out_date,
-			          min(2, cint(rt_doc.adults_capacity) or 2), 0, agreed_rate=rate)
+			          min(2, cint(rt_doc.adults_capacity) or 2), 0, agreed_rate=rate,
+			          extra_on_top=True)
 			per = {str(getdate(n["date"])): float(n["rate"]) for n in q["nightly"]}
 			room_total = sum(per.values())
 			# levy and tax per unit of room rate, as the engine worked them out
@@ -11555,7 +11593,7 @@ def _group_money(gb, prices: dict, rooming: list) -> dict:
 		          OR (fc.charge_type = 'Room Levy' AND (IFNULL(fc.levy_link, '') = ''
 		              OR EXISTS (SELECT 1 FROM `tabFolio Charge` c
 		                         WHERE c.levy_link = fc.levy_link
-		                           AND c.charge_type IN ('Meal Plan', 'Extra Guests')))))""",
+		                           AND c.charge_type IN ('Room', 'Meal Plan', 'Extra Guests')))))""",
 		{"f": folios or [""]})[0][0])
 	open_balances = sum(flt(f.balance) for f in group_folios + member_folios)
 	# the advance alone: a settlement on the same bill is not a deposit

@@ -7123,7 +7123,6 @@
   "Most choices": "ตัวเลือกมากที่สุด",
   "Must choose": "ต้องเลือก",
   "New group": "กลุ่มใหม่",
-  "New total {to}, was {from}, {diff}": "ยอดรวมใหม่ {to} เดิม {from}, {diff}",
   "Nights already on the bill keep their price.": "คืนที่ลงบิลแล้วคงราคาเดิม",
   "Nights you leave alone keep the price they were booked at.": "คืนที่ไม่ได้แก้ไขจะคงราคาตามที่จองไว้",
   "No choices": "ไม่มีตัวเลือก",
@@ -8159,5 +8158,6 @@
   "Born {date}": "เกิด {date}",
   "{entered} of {total} guests entered": "กรอกแล้ว {entered} จาก {total} คน",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "เพิ่มทุกคนที่พักในห้องของคุณ แต่ละคนต้องมีชื่อ เพศ วันเกิด สัญชาติ และที่อยู่",
-  "Still needed: {fields}": "ยังต้องกรอก: {fields}"
+  "Still needed: {fields}": "ยังต้องกรอก: {fields}",
+  "New total {to}, was {from}": "ยอดรวมใหม่ {to} เดิม {from}"
 }

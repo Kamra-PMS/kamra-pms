@@ -28,6 +28,7 @@ import type { IdRead } from "./IdScan"
 import { SignaturePad } from "./SignaturePad"
 import DepositPanel, { type DepositState } from "./DepositPanel"
 import SecurityDepositPanel, { type SecurityDepositState } from "./SecurityDepositPanel"
+import { GuestCountRow, type GuestCount } from "./GuestCountDialog"
 import RoomChangeDialog from "./RoomChangeDialog"
 import TillCard, { type TillState } from "./TillCard"
 import { isMaskedContact } from "../lib/phone"
@@ -131,6 +132,8 @@ interface Flow {
     can_approve: boolean
     approvers: { user: string; full_name: string }[]
   } | null
+  /** how many sleep in the room, and its limits (kamra.extra_bed.state) */
+  guest_count?: GuestCount
   request_presets: { key: string; label: string; priced?: boolean }[]
   ids: {
     ok: boolean
@@ -1435,6 +1438,14 @@ export default function CheckInDialog(props: {
                     )
                   })}
               </ul>
+              <GuestCountRow
+                className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5"
+                reservation={r.name}
+                guests={flow.guest_count}
+                tellsNow
+                canChange
+                onDone={() => void load()}
+              />
               {flow.missing_required.length > 0 ? (
                 <p className="text-sm font-medium text-rose-700">
                   {t("Assign a room before check-in.")}

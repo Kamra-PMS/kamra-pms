@@ -43,6 +43,8 @@ interface HkTask {
   claimable: boolean
   vip: number
   special_requests: string | null
+  /** an Extra Bed task: how many to bring */
+  extra_beds?: number
   eta: string | null
   overdue: boolean
   media: string[]
@@ -256,7 +258,9 @@ export default function HkApp() {
             {task.vip ? (
               <Star className="size-4 shrink-0 fill-amber-400 text-amber-400" aria-label={t("VIP")} />
             ) : null}
-            {task.task_type}
+            {task.task_type === "Extra Bed"
+              ? tn(task.extra_beds || 1, "Extra bed", "{n} extra beds")
+              : task.task_type}
           </p>
           <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
             <Badge tone={task.priority === "Urgent" ? "rose" : task.priority === "High" ? "amber" : "zinc"}>
@@ -375,7 +379,7 @@ export default function HkApp() {
         // accepted/mine: work it
         <>
           {/* proof of clean: capture photos/videos before marking Done */}
-          <div className="mt-3">
+          {task.task_type !== "Extra Bed" && <div className="mt-3">
             {(task.media ?? []).length > 0 && (
               <div className="mb-2 flex gap-2 overflow-x-auto">
                 {(task.media ?? []).map((url) => (
@@ -424,7 +428,7 @@ export default function HkApp() {
                 }}
               />
             </label>
-          </div>
+          </div>}
           <div className="mt-2 flex gap-2">
             {task.status === "Pending" ? (
               <button
@@ -465,7 +469,7 @@ export default function HkApp() {
                 onClick={() => run(task.name, "kamra.api.hk_update_task", { status: "Done" })}
                 className="flex-1 rounded-xl bg-brand-600 py-3 text-base font-semibold text-white active:bg-brand-700 disabled:opacity-50"
               >
-                {t("Done ✓")}
+                {task.task_type === "Extra Bed" ? t("Bed is in the room ✓") : t("Done ✓")}
               </button>
             )}
           </div>

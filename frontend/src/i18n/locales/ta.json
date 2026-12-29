@@ -7120,7 +7120,6 @@
   "Most choices": "அதிகபட்சத் தேர்வுகள்",
   "Must choose": "கட்டாயம் தேர்வு செய்ய வேண்டும்",
   "New group": "புதிய குழு",
-  "New total {to}, was {from}, {diff}": "புதிய மொத்தம் {to}, முன்பு {from}, {diff}",
   "Nights already on the bill keep their price.": "ஏற்கெனவே பில்லில் உள்ள இரவுகள் அதே விலையில் இருக்கும்.",
   "Nights you leave alone keep the price they were booked at.": "நீங்கள் மாற்றாத இரவுகள் புக்கிங் செய்த விலையிலேயே இருக்கும்.",
   "No choices": "தேர்வுகள் இல்லை",
@@ -8075,5 +8074,6 @@
   "Born {date}": "பிறப்பு {date}",
   "{entered} of {total} guests entered": "{total} விருந்தினர்களில் {entered} பேர் உள்ளிடப்பட்டனர்",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "உங்கள் அறையில் தங்கும் மற்ற அனைவரையும் சேர்க்கவும். ஒவ்வொருவருக்கும் பெயர், பாலினம், பிறந்த தேதி, தேசியம் மற்றும் முகவரி தேவை.",
-  "Still needed: {fields}": "இன்னும் தேவை: {fields}"
+  "Still needed: {fields}": "இன்னும் தேவை: {fields}",
+  "New total {to}, was {from}": "புதிய மொத்தம் {to}, முன்பு {from}"
 }

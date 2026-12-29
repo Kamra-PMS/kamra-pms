@@ -7121,7 +7121,6 @@
   "Most choices": "最多可选",
   "Must choose": "必选",
   "New group": "新建分组",
-  "New total {to}, was {from}, {diff}": "新总额 {to}，原为 {from}，{diff}",
   "Nights already on the bill keep their price.": "已入账单的夜晚保持原价。",
   "Nights you leave alone keep the price they were booked at.": "未改动的夜晚保持预订时的价格。",
   "No choices": "无选项",
@@ -7983,5 +7982,6 @@
   "Mercado Pago: the secret signature shown after you save the webhook": "Mercado Pago：保存 Webhook 后显示的密钥签名",
   "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "在 Mercado Pago 中，打开您的集成 → Webhooks，启用 Order (Mercado Pago) 事件并输入此地址：",
   "Then copy the secret signature it shows into Webhook secret.": "然后将显示的密钥签名复制到 Webhook 密钥。",
-  "Guests need an email on their profile to receive a Mercado Pago link.": "客人的资料中需要有电子邮件才能收到 Mercado Pago 链接。"
+  "Guests need an email on their profile to receive a Mercado Pago link.": "客人的资料中需要有电子邮件才能收到 Mercado Pago 链接。",
+  "New total {to}, was {from}": "新总额 {to}，原为 {from}"
 }

@@ -7121,7 +7121,6 @@
   "Most choices": "Idadi ya juu ya machaguo",
   "Must choose": "Lazima kuchagua",
   "New group": "Kundi jipya",
-  "New total {to}, was {from}, {diff}": "Jumla mpya {to}, ilikuwa {from}, {diff}",
   "Nights already on the bill keep their price.": "Usiku ambao tayari uko kwenye bili unabaki na bei yake.",
   "Nights you leave alone keep the price they were booked at.": "Usiku usioubadilisha unabaki na bei uliyohifadhiwa nayo.",
   "No choices": "Hakuna machaguo",
@@ -7956,5 +7955,6 @@
   "Born {date}": "Alizaliwa {date}",
   "{entered} of {total} guests entered": "Wageni {entered} kati ya {total} wamejazwa",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Ongeza kila mtu mwingine katika chumba chako. Kila mtu anahitaji jina, jinsia, tarehe ya kuzaliwa, uraia na anwani.",
-  "Still needed: {fields}": "Bado inahitajika: {fields}"
+  "Still needed: {fields}": "Bado inahitajika: {fields}",
+  "New total {to}, was {from}": "Jumla mpya {to}, ilikuwa {from}"
 }

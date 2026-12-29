@@ -7121,7 +7121,6 @@
   "Most choices": "أقصى عدد من الخيارات",
   "Must choose": "اختيار إلزامي",
   "New group": "مجموعة جديدة",
-  "New total {to}, was {from}, {diff}": "الإجمالي الجديد {to}، كان {from}، {diff}",
   "Nights already on the bill keep their price.": "الليالي المسجلة على الفاتورة تحتفظ بسعرها.",
   "Nights you leave alone keep the price they were booked at.": "الليالي التي لا تغيّرها تحتفظ بالسعر الذي حُجزت به.",
   "No choices": "لا خيارات",
@@ -7989,5 +7988,6 @@
   "Mercado Pago: the secret signature shown after you save the webhook": "Mercado Pago: التوقيع السري الذي يظهر بعد حفظ Webhook",
   "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "في Mercado Pago، افتح عمليات التكامل ← Webhooks، وفعّل حدث Order (Mercado Pago) وأدخل هذا العنوان:",
   "Then copy the secret signature it shows into Webhook secret.": "ثم انسخ التوقيع السري الظاهر إلى سر Webhook.",
-  "Guests need an email on their profile to receive a Mercado Pago link.": "يحتاج الضيوف إلى بريد إلكتروني في ملفهم لتلقي رابط Mercado Pago."
+  "Guests need an email on their profile to receive a Mercado Pago link.": "يحتاج الضيوف إلى بريد إلكتروني في ملفهم لتلقي رابط Mercado Pago.",
+  "New total {to}, was {from}": "الإجمالي الجديد {to}، كان {from}"
 }

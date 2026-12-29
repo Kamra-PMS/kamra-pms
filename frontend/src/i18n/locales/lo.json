@@ -4051,7 +4051,6 @@
   "New service ticket {name}": "ໃບງານບໍລິການໃໝ່ {name}",
   "New stock item": "ລາຍການສະຕັອກໃໝ່",
   "New ticket": "ໃບງານໃໝ່",
-  "New total {to}, was {from}, {diff}": "ຍອດລວມໃໝ່ {to}, ເດີມ {from}, {diff}",
   "New trip": "ທຣິບໃໝ່",
   "New vendor": "ຜູ້ຂາຍໃໝ່",
   "New visa number (leave empty to keep)": "ເລກວີຊາໃໝ່ (ປະວ່າງໄວ້ເພື່ອໃຊ້ຄ່າເດີມ)",
@@ -7584,5 +7583,6 @@
   "Born {date}": "ເກີດ {date}",
   "{entered} of {total} guests entered": "ປ້ອນແລ້ວ {entered} ຈາກ {total} ແຂກ",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ເພີ່ມທຸກຄົນທີ່ພັກໃນຫ້ອງຂອງທ່ານ. ແຕ່ລະຄົນຕ້ອງມີຊື່, ເພດ, ວັນເດືອນປີເກີດ, ສັນຊາດ ແລະ ທີ່ຢູ່.",
-  "Still needed: {fields}": "ຍັງຕ້ອງການ: {fields}"
+  "Still needed: {fields}": "ຍັງຕ້ອງການ: {fields}",
+  "New total {to}, was {from}": "ຍອດລວມໃໝ່ {to}, ເດີມ {from}"
 }

@@ -828,6 +828,7 @@ def _rate_outliers(property: str, bd: str) -> list[dict]:
 		   JOIN `tabReservation` r
 		     ON r.name = COALESCE(NULLIF(fc.reservation, ''), f.reservation)
 		   WHERE f.property = %(p)s AND fc.charge_type = 'Room' AND fc.amount > 0
+		     AND IFNULL(fc.extra_bed, 0) = 0
 		     AND fc.posting_date BETWEEN %(since)s AND %(d)s
 		     AND """ + STANDS_ON_ITS_DATE,
 		{"p": property, "since": str(add_days(bd, -HISTORY_DAYS)), "d": bd},

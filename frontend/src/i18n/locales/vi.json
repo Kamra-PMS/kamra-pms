@@ -7121,7 +7121,6 @@
   "Most choices": "Số lựa chọn tối đa",
   "Must choose": "Bắt buộc chọn",
   "New group": "Nhóm mới",
-  "New total {to}, was {from}, {diff}": "Tổng mới {to}, trước đây {from}, {diff}",
   "Nights already on the bill keep their price.": "Các đêm đã có trên hóa đơn giữ nguyên giá.",
   "Nights you leave alone keep the price they were booked at.": "Các đêm bạn không đổi giữ nguyên giá lúc đặt.",
   "No choices": "Không có lựa chọn",
@@ -7956,5 +7955,6 @@
   "Born {date}": "Sinh {date}",
   "{entered} of {total} guests entered": "Đã nhập {entered}/{total} khách",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Thêm mọi người khác trong phòng. Mỗi người cần họ tên, giới tính, ngày sinh, quốc tịch và địa chỉ.",
-  "Still needed: {fields}": "Còn thiếu: {fields}"
+  "Still needed: {fields}": "Còn thiếu: {fields}",
+  "New total {to}, was {from}": "Tổng mới {to}, trước đây {from}"
 }

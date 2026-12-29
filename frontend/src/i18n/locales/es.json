@@ -7124,7 +7124,6 @@
   "Most choices": "Máximo de opciones",
   "Must choose": "Elección obligatoria",
   "New group": "Nuevo grupo",
-  "New total {to}, was {from}, {diff}": "Nuevo total {to}, antes {from}, {diff}",
   "Nights already on the bill keep their price.": "Las noches ya cargadas en la cuenta conservan su precio.",
   "Nights you leave alone keep the price they were booked at.": "Las noches que no modifique conservan el precio con el que se reservaron.",
   "No choices": "Sin opciones",
@@ -8040,5 +8039,6 @@
   "Mercado Pago: the secret signature shown after you save the webhook": "Mercado Pago: la clave secreta que se muestra al guardar el webhook",
   "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "En Mercado Pago, abra Tus integraciones → Webhooks, active el evento Order (Mercado Pago) e ingrese esta dirección:",
   "Then copy the secret signature it shows into Webhook secret.": "Luego copie la clave secreta que muestra en Secreto del webhook.",
-  "Guests need an email on their profile to receive a Mercado Pago link.": "Los huéspedes deben tener un email en su perfil para recibir un enlace de Mercado Pago."
+  "Guests need an email on their profile to receive a Mercado Pago link.": "Los huéspedes deben tener un email en su perfil para recibir un enlace de Mercado Pago.",
+  "New total {to}, was {from}": "Nuevo total {to}, antes {from}"
 }

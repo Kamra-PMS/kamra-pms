@@ -288,6 +288,14 @@ MODULES: tuple[Module, ...] = (
 				       "room type only, and the room is chosen at check-in. Walk-ins keep their room. "
 				       "Availability still counts the stay against the room type."),
 			)),
+			Section("extra_beds", "Extra beds",
+			        "When a booking has more guests than the room price covers.", (
+				S("extra_bed_ticked", "Tick Request an extra bed by itself", "check", 1,
+				  hint="On: when more guests stay than the room price covers, Request an extra bed is already "
+				       "ticked and the desk unticks it when no bed is needed. "
+				       "Off: the desk ticks it when the guest asks for one. "
+				       "Housekeeping is told only when it is ticked."),
+			)),
 			Section("holds", "Holds & selling", "", (
 				S("hold_minutes", "Hold unconfirmed bookings for", "number", 120, P, min=5, max=10080, unit="min"),
 				S("desk_hold_hours", "Hold desk enquiries for", "number", 24, min=1, max=720, unit="hours",

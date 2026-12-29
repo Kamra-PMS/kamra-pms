@@ -7120,7 +7120,6 @@
   "Most choices": "ज़्यादा से ज़्यादा चॉइस",
   "Must choose": "चुनना ज़रूरी",
   "New group": "नया ग्रुप",
-  "New total {to}, was {from}, {diff}": "नया टोटल {to}, पहले {from}, {diff}",
   "Nights already on the bill keep their price.": "जो रातें पहले से बिल पर हैं, उनका प्राइस वही रहेगा।",
   "Nights you leave alone keep the price they were booked at.": "जिन रातों को आप नहीं बदलेंगे, उनका प्राइस बुकिंग वाला ही रहेगा।",
   "No choices": "कोई चॉइस नहीं",
@@ -7979,5 +7978,6 @@
   "Born {date}": "जन्म {date}",
   "{entered} of {total} guests entered": "{total} में से {entered} मेहमान भरे गए",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "कमरे में ठहरने वाले बाकी सभी लोगों को जोड़ें। हर व्यक्ति का नाम, लिंग, जन्म तिथि, राष्ट्रीयता और पता चाहिए।",
-  "Still needed: {fields}": "अभी चाहिए: {fields}"
+  "Still needed: {fields}": "अभी चाहिए: {fields}",
+  "New total {to}, was {from}": "नया टोटल {to}, पहले {from}"
 }

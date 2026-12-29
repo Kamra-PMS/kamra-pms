@@ -4116,7 +4116,7 @@ New service,New service,خدمة جديدة,Nuevo servicio,Novo serviço,新建�
 New service ticket {name},New service ticket {name},تذكرة خدمة جديدة {name},Nueva solicitud de servicio {name},Novo chamado de serviço {name},新服务工单 {name},components/NotificationHost.tsx,name,translated
 New stock item,New stock item,صنف مخزون جديد,Nuevo artículo de stock,Novo item de estoque,新建库存项,components/TrackStock.tsx,,translated
 New ticket,New ticket,تذكرة جديدة,Nueva solicitud de servicio,Novo chamado,新建工单,screens/Tickets.tsx,,translated
-"New total {to}, was {from}, {diff}","New total {to}, was {from}, {diff}",الإجمالي الجديد {to}، كان {from}، {diff},"Nuevo total {to}, antes {from}, {diff}","Novo total {to}, antes {from}, {diff}",新总额 {to}，原为 {from}，{diff},components/StayRates.tsx,to from diff,translated
+"New total {to}, was {from}","New total {to}, was {from}",الإجمالي الجديد {to}، كان {from},"Nuevo total {to}, antes {from}","Novo total {to}, antes {from}",新总额 {to}，原为 {from},components/StayRates.tsx,to from diff,translated
 New trip,New trip,رحلة جديدة,Nuevo viaje,Nova viagem,新建行程,screens/CRS.tsx,,translated
 New vendor,New vendor,مورد جديد,Nuevo proveedor,Novo fornecedor,新建供应商,screens/Payables.tsx,,translated
 New visa number (leave empty to keep),New visa number (leave empty to keep),رقم تأشيرة جديد (اتركه فارغًا للإبقاء على الحالي),Nuevo número de visado (déjelo vacío para conservar),Novo número do visto (deixe vazio para manter),新签证号码（留空则保留）,components/CheckInDialog.tsx,,translated
