@@ -160,6 +160,7 @@ def restore_agent_from_site_config() -> int:
 	    (optional) kamra_agent_model, kamra_agent_base_url
 
 	Returns how many properties got the agent switched on."""
+	_reattach_agent_settings()
 	key = frappe.conf.get("kamra_agent_api_key")
 	if not key:
 		return 0
@@ -179,6 +180,16 @@ def restore_agent_from_site_config() -> int:
 		n += 1
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- reset script runs outside the request cycle
 	return n
+
+
+def _reattach_agent_settings() -> None:
+	"""A visitor who renames a sample hotel takes its kept AI settings along,
+	and the reseeded hotel then collides with them. The settings are named
+	after the hotel they were made for (AI-<property>): point them back."""
+	for name in frappe.get_all("AI Assistant Settings", pluck="name"):
+		prop = name.removeprefix("AI-")
+		if prop != name and frappe.db.exists("Property", prop):
+			frappe.db.set_value("AI Assistant Settings", name, "property", prop)
 
 
 def _wipe_kamra_doctypes() -> int:
