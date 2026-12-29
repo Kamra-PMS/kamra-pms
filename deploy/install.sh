@@ -104,6 +104,8 @@ elif [ -n "${KAMRA_PULL:-}" ]; then
   if [ "$KAMRA_PULL" = 1 ]; then KAMRA_MODE=pull; else KAMRA_MODE=build; fi
 elif [ -n "${KAMRA_TAG:-}" ]; then
   KAMRA_MODE=pull
+elif [ -z "$REC_MODE" ] && [ -n "${KAMRA_APPS_JSON:-}${KAMRA_GIT_URL:-}${KAMRA_BRANCH:-}" ]; then
+  KAMRA_MODE=build  # own apps, fork or branch: the prebuilt image has none of them
 else
   KAMRA_MODE="${REC_MODE:-$DEFAULT_MODE}"
 fi
@@ -469,7 +471,7 @@ if [ "$MODE" = update ]; then
   OLD_TAG=$(sed -n 's/^CUSTOM_TAG=//p' "$ENVFILE" | head -1)
   checkout_frappe_docker
   if [ "$KAMRA_MODE" = build ] && [ -z "${KAMRA_BUILD:-}" ]; then
-    echo "This install builds its image locally. With ghcr.io access, switch to the prebuilt image:"
+    echo "This install builds its image locally. To switch to the prebuilt image:"
     echo "  KAMRA_PULL=1 ${INSTALL_DIR}/install.sh update"
   fi
 
