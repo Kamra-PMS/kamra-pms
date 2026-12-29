@@ -63,6 +63,8 @@ interface InvoiceData {
       charge_type: string
       /** shared by an extra's charge and its levy line */
       levy_link?: string | null
+      /** the extra bed's part of a room night, or the levy on it */
+      extra_bed?: number
       description: string
       allowance_serial?: string | null
       /** on a void's reversal line: the line it reverses (both stay on the bill) */
@@ -1321,9 +1323,9 @@ export default function FolioView() {
                           <td className="py-2 pr-3 text-zinc-500 print:whitespace-nowrap">{c.posting_date}</td>
                           <td className="py-2 pr-3">
                             {/* on the guest's bill an allowance reads as a discount */}
-                            <span className="font-medium">{translate(c.charge_type === "Allowance" ? "Discount" : c.charge_type)}</span>
+                            <span className="font-medium">{translate(c.charge_type === "Allowance" ? "Discount" : c.extra_bed && c.charge_type === "Room" ? "Extra bed" : c.charge_type)}</span>
                             {c.description && (
-                              <span className="text-zinc-500"> - {c.description}</span>
+                              <span className="text-zinc-500"> - {c.extra_bed && c.charge_type === "Room" ? c.description.replace(/^Extra bed · /, "") : c.description}</span>
                             )}
                             {voided && (
                               <span className="ml-1 rounded bg-zinc-100 px-1 text-xs text-zinc-500">{t("Voided")}</span>

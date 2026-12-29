@@ -194,13 +194,17 @@ class ChangeBookingGuestTestCase(IntegrationTestCase):
 	def test_a_pre_check_in_the_old_guest_did_is_cleared_and_their_link_stops_working(self):
 		frappe.db.set_value("Reservation", self.name, {
 			"precheckin_token": "oldtoken" + "x" * 24, "precheckin_status": "Submitted",
-			"precheckin_consent": 1, "precheckin_signature": "data:image/png;base64,AAAA"})
+			"precheckin_consent": 1, "precheckin_signature": "data:image/png;base64,AAAA",
+			"precheckin_details": '{"id_number":"OLD123","nationality":"French"}',
+			"booked_by_email": "first.guest@example.invalid"})
 		self.swap()
 		res = self.res()
 		self.assertNotEqual(res.precheckin_token, "oldtoken" + "x" * 24)
 		self.assertEqual(res.precheckin_status, "Not Started")
 		self.assertFalse(res.precheckin_signature)
 		self.assertFalse(res.precheckin_consent)
+		self.assertFalse(res.precheckin_details)
+		self.assertFalse(res.booked_by_email)
 		self.assertFalse(frappe.db.exists("Reservation", {"precheckin_token": "oldtoken" + "x" * 24}))
 
 	def _store_id_scan(self):

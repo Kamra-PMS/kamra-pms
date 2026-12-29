@@ -16,7 +16,7 @@ provider's API key, save. The sparkle button appears bottom-right for
 everyone at that property.
 
 - **Any OpenAI-compatible provider works.** Settings presets cover
-  OpenAI, Gemini, Groq, OpenRouter, and Ollama (OpenAI-compatible base
+  OpenAI, Gemini, Groq, OpenRouter, TrustedRouter, and Ollama (OpenAI-compatible base
   URL + Test connection). Set the base URL and model to taste.
 - **Your key, your data.** Kamra adds no markup and proxies nothing
   through third parties — requests go from your server to your provider.

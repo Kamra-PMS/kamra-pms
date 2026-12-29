@@ -43,6 +43,7 @@ from frappe.utils import (
 	validate_email_address,
 )
 
+from kamra.activity import noted
 from kamra.authz import require_roles
 
 OWNER_ROLE = "Owner"
@@ -627,7 +628,7 @@ def block_unit(property: str, room: str, from_date: str, to_date: str,
 			"block_status": "Active",
 		}).insert(ignore_permissions=True)
 		log_action("room_block", "Room Block", doc.name, property,
-		           rationale=f"Owner: {room} {from_date}→{to_date}")
+		           rationale=f"Owner: {room} {from_date}→{to_date}{noted(note)}")
 		return {"name": doc.name}
 	except frappe.ValidationError as exc:
 		# the desk's clash message names the guest; an owner does not get that

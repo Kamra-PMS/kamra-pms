@@ -33,9 +33,9 @@
    "fieldname": "gateway",
    "fieldtype": "Select",
    "in_list_view": 1,
-   "description": "Offered by the property's country pack (India: Razorpay, Cashfree)",
+   "description": "Offered by the property's country pack (India: Razorpay, Cashfree; Argentina: Mercado Pago)",
    "label": "Gateway",
-   "options": "Razorpay\nCashfree"
+   "options": "Razorpay\nCashfree\nMercado Pago"
   },
   {
    "fieldname": "column_break_a",
@@ -63,6 +63,7 @@
    "label": "API Keys"
   },
   {
+   "depends_on": "eval:doc.gateway != \"Mercado Pago\"",
    "description": "Razorpay Key ID, or Cashfree App ID",
    "fieldname": "key_id",
    "fieldtype": "Data",
@@ -74,14 +75,14 @@
    "label": "Column Break B"
   },
   {
-   "description": "Razorpay Key secret, or Cashfree Secret key",
+   "description": "Razorpay Key secret, Cashfree Secret key, or Mercado Pago Access Token",
    "fieldname": "key_secret",
    "fieldtype": "Password",
    "label": "Key Secret"
   },
   {
    "depends_on": "eval:doc.gateway != \"Cashfree\"",
-   "description": "Set the same secret on the Razorpay webhook for signature checks",
+   "description": "Razorpay: set the same secret on the webhook. Mercado Pago: the secret signature shown under Webhooks",
    "fieldname": "webhook_secret",
    "fieldtype": "Password",
    "label": "Webhook Secret"
@@ -90,7 +91,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-10-09 12:00:00.000000",
+ "modified": "2026-12-27 21:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Payment Gateway Settings",

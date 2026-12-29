@@ -333,7 +333,7 @@ can do this. A hotel can give it to other roles: see
 [Roles and access](/roles-and-access) (Folio: **Exempt tax**).
 
 - **A guest**: open the guest's profile and press **Mark tax exempt**.
-- **A company**: open the company under **Accounts Receivable** and press
+- **A company**: open the company under **Revenue → Companies** and press
   **Mark tax exempt**.
 - **One stay**: open the stay's folio and press **Mark tax exempt**.
 
@@ -880,6 +880,7 @@ including your own currency:
 | India, and countries without their own pack | USD, EUR, GBP, AED, SAR, SGD, AUD, JPY |
 | Saudi Arabia | USD, EUR, GBP, AED, INR, PKR, EGP |
 | United Arab Emirates | USD, EUR, GBP, SAR, INR, PKR, CNY, RUB |
+| Argentina | USD, EUR, BRL, UYU, CLP, PYG |
 | Brazil | USD, EUR, ARS, GBP, CLP, UYU, PYG |
 | Nicaragua | USD, EUR, CRC, HNL, MXN, CAD |
 | Samoa | NZD, AUD, USD, EUR, FJD |
@@ -940,7 +941,7 @@ your currency.
 
 ## Check the books
 
-**Finance → Books check** shows the four folio ledgers: **Guest** (what
+**Finance → Ledgers** shows the four folio ledgers: **Guest** (what
 in-house guests owe), **Deposit** (advances and security deposits held),
 **AR** (what companies owe) and **Package**. Pick **From** and **To** at
 the top: the ledger balances are as of the **To** date, and the journal by
@@ -958,7 +959,7 @@ business date:
 
 For an earlier **To** date it shows the balances only.
 
-![Books check: the line saying folios and ledgers agree, the four ledgers, and the journal by transaction code for the dates picked](/img/billing/books-check.png)
+![Ledgers: the line saying folios and ledgers agree, the four ledgers, and the journal by transaction code for the dates picked](/img/billing/books-check.png)
 
 Press **Who makes it up** on a ledger to list every folio with a balance
 in it, biggest first. The (i) on each ledger explains what it holds and
@@ -1048,7 +1049,7 @@ it says no gateway is configured, set one up under **Settings → Payments**.
 **"Alcohol cannot be billed to a company folio."** Post or move the drink
 to the guest's own folio.
 
-**Books check says "folios do not match the ledger".** The line
+**Ledgers says "folios do not match the ledger".** The line
 checks that the Guest and Deposit ledgers agree with every folio's
 balance, for the current business date. When they don't, it lists each
 folio that differs, with the folio balance and the ledger balance: a
@@ -1073,4 +1074,4 @@ The REST endpoints live in `kamra.api` (folios, payments, deposits),
 **Voids & Allowances** screen reads `kamra.reports.void_allowance_report`
 (Finance, Hotel Admin). See the
 [API reference](/api-reference#core-front-desk-folios-guests-rooms) and
-[Books check](/api-reference#ledgers-trial-balance-city-ledger-ar-fx-desk).
+[Ledgers](/api-reference#ledgers-trial-balance-city-ledger-ar-fx-desk).

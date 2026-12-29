@@ -7,8 +7,10 @@
     and age only, unless the country's register needs their ID. */
 
 import { useState } from "react"
-import { Camera, Check, IdCard, Loader2, ScanLine, UserRound } from "lucide-react"
-import { call } from "../lib/api"
+import { Check, IdCard, Loader2, ScanLine, UserRound } from "lucide-react"
+import { call, guestFile, occupantPicture, removeGuestFile, removeOccupantPicture } from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { DELETE_ID } from "../lib/can"
 import { serverError } from "../lib/resource"
 import { useLocale } from "../lib/money"
 import { useT, t as translate } from "../lib/i18n"
@@ -16,6 +18,8 @@ import { cn } from "../lib/utils"
 import { Button } from "./ui/button"
 import CameraCapture from "./CameraCapture"
 import IdScan, { type IdRead } from "./IdScan"
+import PhotoButton from "./PhotoButton"
+import SavedPicture from "./SavedPicture"
 import ChangeGuestDialog from "./ChangeGuestDialog"
 import NationalityList from "./NationalityList"
 import { normalizeNationality } from "../lib/nationalities"
@@ -33,6 +37,7 @@ export interface GuestOccupant {
   has_id: boolean
   exempt: boolean
   has_photo?: boolean
+  has_id_picture?: boolean
 }
 
 interface Draft {
@@ -43,8 +48,6 @@ interface Draft {
   nationality: string
   id_type: string
   id_number: string
-  has_id: boolean
-  has_photo: boolean
   stated: number | null
 }
 
@@ -56,8 +59,6 @@ const draft = (o?: GuestOccupant): Draft => ({
   nationality: o?.nationality ?? "",
   id_type: o?.id_type ?? "",
   id_number: o?.id_number ?? "",
-  has_id: !!o?.has_id,
-  has_photo: !!o?.has_photo,
   stated: o?.guest_stated_age ?? null,
 })
 
@@ -68,7 +69,7 @@ const inputCls =
 type Shot = { who: "main" } | { who: number; kind: "id" | "photo" }
 
 export default function CheckInGuests({ reservation, guest, guestName, guestPhone, onlineCheckIn, guestHasPhoto,
-  adults, children, occupants, idTypes, onChanged, onMainRead: fillMain }: {
+  adults, children, occupants, idTypes, onChanged, onPicture, onMainRead: fillMain }: {
   reservation: string
   guest: string | null
   guestName: string
@@ -80,11 +81,14 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
   occupants: GuestOccupant[]
   idTypes: string[]
   onChanged: () => void
+  /** a picture was saved or deleted; nothing typed is lost */
+  onPicture: () => Promise<void>
   /** a scan of the main guest's ID fills the details form; it saves with it */
   onMainRead: (r: IdRead) => void
 }) {
   const { t } = useT()
   const loc = useLocale()
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const others = Math.max(occupants.length, (adults || 1) + (children || 0) - 1)
   const [rows, setRows] = useState<Draft[]>(() =>
     Array.from({ length: others }, (_, i) => draft(occupants[i])))
@@ -94,7 +98,12 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
   const [scanning, setScanning] = useState<"main" | number | null>(null)
   const [mainRead, setMainRead] = useState<IdRead | null>(null)
   const [shot, setShot] = useState<Shot | null>(null)
+  /** pictures taken on this screen, by whose they are */
+  const [fresh, setFresh] = useState<Record<string, string>>({})
   const [changingGuest, setChangingGuest] = useState(false)
+
+  /** what is saved for this guest, whatever is being typed */
+  const saved = (d: Draft) => occupants.find((o) => o.row === d.row)
 
   const minor = (d: Draft) => d.age !== "" && Number(d.age) < loc.adult_age
   const noId = (d: Draft) => minor(d) && loc.minor_ids !== "all" &&
@@ -161,17 +170,32 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
       if (s.who === "main") {
         if (!guest) throw new Error(t("This booking has no guest profile."))
         await call("kamra.guest_documents.save_guest_file", { guest, kind: "photo", data })
-        onChanged()
+        setFresh((f) => ({ ...f, [`main:${guest}`]: data }))
+        await onPicture()
         return
       }
       const i = s.who
       const row = dirty || !rows[i].row ? (await save())[i] : rows[i].row
       if (!row) throw new Error(t("Type the guest's name first."))
       await call("kamra.api.upload_occupant_id", { reservation, row, image: data, kind: s.kind })
-      set(i, s.kind === "id" ? { has_id: true } : { has_photo: true })
-      setDirty(false)
-      onChanged()
+      setFresh((f) => ({ ...f, [`${row}:${s.kind}`]: data }))
+      await onPicture()
     })
+  }
+
+  const forget = (key: string) => setFresh((f) => Object.fromEntries(Object.entries(f).filter(([k]) => k !== key)))
+
+  async function deleteMain() {
+    if (!guest) return
+    await removeGuestFile(guest, "photo")
+    await onPicture()
+    forget(`main:${guest}`)
+  }
+
+  async function deleteShot(row: string, kind: "id" | "photo") {
+    await removeOccupantPicture(reservation, row, kind)
+    await onPicture()
+    forget(`${row}:${kind}`)
   }
 
   const total = 1 + rows.length
@@ -192,7 +216,13 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
       <div className="rounded-xl border border-zinc-200 bg-white p-3">
         <div className="flex flex-wrap items-center gap-2">
           <UserRound className="size-4 text-zinc-400" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{guestName}</span>
+          <div className="flex min-w-32 flex-1 items-center gap-3">
+            <span className="min-w-0 truncate text-sm font-semibold">{guestName}</span>
+            {guestHasPhoto && guest && (
+              <SavedPicture key={guest} label={t("Guest photo")} fresh={fresh[`main:${guest}`]} onProfile
+                load={() => guestFile(guest, "photo")} onDelete={deleteMain} />
+            )}
+          </div>
           <button type="button" className="text-xs text-brand-700 underline" disabled={busy}
             onClick={() => setChangingGuest(true)}>{t("Not the right guest?")}</button>
           <PhotoButton has={guestHasPhoto} disabled={busy || !guest} onClick={() => setShot({ who: "main" })} />
@@ -216,17 +246,25 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
       {rows.map((d, i) => (
         <div key={i} className="rounded-xl border border-zinc-200 bg-white p-3">
           <div className="mb-2 flex flex-wrap items-center gap-2">
-            <span className="flex-1 text-xs font-semibold uppercase tracking-wider text-zinc-500">
-              {t("Guest {n}", { n: i + 2 })}
-            </span>
+            <div className="flex flex-1 items-center gap-3">
+              <span className="shrink-0 text-xs font-semibold uppercase tracking-wider text-zinc-500">
+                {t("Guest {n}", { n: i + 2 })}
+              </span>
+              {([["photo", saved(d)?.has_photo, t("Guest photo")], ["id", saved(d)?.has_id_picture, t("Picture of the ID")]] as const)
+                .map(([kind, has, label]) => has && d.row && (
+                  <SavedPicture key={`${d.row}:${kind}`} label={label} fresh={fresh[`${d.row}:${kind}`]}
+                    load={() => occupantPicture(reservation, d.row ?? "", kind)}
+                    onDelete={kind === "id" && !mayDeleteId ? undefined : () => deleteShot(d.row ?? "", kind)} />
+                ))}
+            </div>
             {!noId(d) && (
               <>
-                <PhotoButton has={d.has_photo} disabled={busy || !d.full_name.trim()}
+                <PhotoButton has={!!saved(d)?.has_photo} disabled={busy || !d.full_name.trim()}
                   onClick={() => setShot({ who: i, kind: "photo" })} />
                 <Button type="button" variant="outline" disabled={busy || !d.full_name.trim()}
                   onClick={() => setShot({ who: i, kind: "id" })}
                   title={t("Take a picture of this guest's ID")}>
-                  {d.has_id ? <Check className="size-4 text-emerald-600" /> : <IdCard className="size-4" />}
+                  {saved(d)?.has_id_picture ? <Check className="size-4 text-emerald-600" /> : <IdCard className="size-4" />}
                   {t("ID picture")}
                 </Button>
                 <Button type="button" variant="outline" disabled={busy} onClick={() => setScanning(i)}>
@@ -296,6 +334,7 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
 
       {shot && (
         <CameraCapture
+          crop
           title={shot.who !== "main" && shot.kind === "id" ? translate("Picture of the ID") : translate("Guest photo")}
           facing={shot.who !== "main" && shot.kind === "id" ? "environment" : "user"}
           onUse={(data) => void takeShot(data)}
@@ -316,16 +355,5 @@ export default function CheckInGuests({ reservation, guest, guestName, guestPhon
         />
       )}
     </section>
-  )
-}
-
-function PhotoButton({ has, disabled, onClick }: { has: boolean; disabled: boolean; onClick: () => void }) {
-  const { t } = useT()
-  return (
-    <Button type="button" variant="outline" disabled={disabled} onClick={onClick}
-      title={t("Take the guest's photo")}>
-      {has ? <Check className="size-4 text-emerald-600" /> : <Camera className="size-4" />}
-      {t("Photo")}
-    </Button>
   )
 }

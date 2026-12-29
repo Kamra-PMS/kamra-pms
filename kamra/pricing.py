@@ -1061,6 +1061,45 @@ def room_displayed_rate(property: str, net, gst, *,
 	return net * (tax + levy)
 
 
+def above_base(rt, adults: int, children: int) -> bool:
+	"""More guests than the room's own price covers."""
+	return max(1, int(adults or 1)) + int(children or 0) > int(rt.base_occupancy or 2)
+
+
+def base_party(rt, adults: int, children: int) -> tuple[int, int]:
+	"""The part of the party the room's own price covers: adults first."""
+	base = int(rt.base_occupancy or 2)
+	few = min(max(1, int(adults or 1)), base)
+	return few, min(int(children or 0), base - few)
+
+
+def extra_guests_amount(season, rt, adults: int, children: int, date,
+                        allow_small_group: bool = True) -> Decimal:
+	"""What the rate card asks for the guests above the base occupancy on a
+	night, as shown to the guest. 0 where the party is priced per head."""
+	adults, children = max(1, int(adults or 1)), int(children or 0)
+	if not above_base(rt, adults, children):
+		return Decimal(0)
+	full = seasoned_rate(season, rt, adults, children, date, allow_small_group=False)
+	if allow_small_group and seasoned_rate(season, rt, adults, children, date) != full:
+		return Decimal(0)  # priced per head: nobody is extra
+	return max(Decimal(0), full - seasoned_rate(
+		season, rt, *base_party(rt, adults, children), date, allow_small_group=False))
+
+
+def extra_guests_share(season, rt, adults: int, children: int, date, figure=None,
+                       allow_small_group: bool = True) -> Decimal:
+	"""The share (0 to 1) of a night's price that the guests above the base
+	occupancy pay, by the rate card. `figure` is the price the night was sold
+	at, as shown (a typed price, an OTA's); without it, the card's own."""
+	extra = extra_guests_amount(season, rt, adults, children, date, allow_small_group)
+	if not extra:
+		return Decimal(0)
+	sold = _dec(figure) or seasoned_rate(season, rt, adults, children, date,
+	                                     allow_small_group=False)
+	return extra / sold if 0 < extra < sold else Decimal(0)
+
+
 def stay_season_rules(property: str, check_in, check_out,
                       room_type: str | None = None,
                       skip_package_minimum: bool = False) -> dict:
@@ -1538,8 +1577,13 @@ def quote(
 	booked_on=None,
 	booking_window: bool = True,
 	override_package: bool = False,
+	extra_on_top: bool = False,
 ) -> dict:
-	"""`voucher_cap` is this stay's share of a flat voucher that one booking
+	"""`extra_on_top`: a typed night price or an agreed rate is the room's own,
+	and the guests above the base occupancy pay the rate card's extra adult /
+	child price on top. Without it (bookings made before) it covers the party.
+
+	`voucher_cap` is this stay's share of a flat voucher that one booking
 	spreads over several rooms; 0 means the whole voucher. A percentage
 	voucher ignores it.
 
@@ -1744,16 +1788,21 @@ def quote(
 			final = is_final_price(season)
 			rate, tier = ((rate, None) if final else demand_adjust(
 				property, room_type, date, rate, occupancy=occ_cache[str(date)]))
+			share_figure = None  # the card's own price
+			hand = typed.get(str(date))
+			on_top = extra_guests_amount(season, rt, adults, children, date, small_ok) \
+				if extra_on_top and (agreed_rate or hand is not None) else Decimal(0)
 			if agreed_rate:
 				# a rate the desk agreed replaces the card and the premium
-				rate, tier = _dec(agreed_rate), None
-			hand = typed.get(str(date))
+				rate, tier = _dec(agreed_rate) + on_top, None
+				share_figure = rate
 			if hand is not None:
 				# a night the desk priced: replaces the card, the season and
 				# any demand premium. In a tax-inclusive property the typed
 				# figure is gross, and the slab / back-out below read it the
 				# way they read the card.
-				rate, tier = hand, None
+				rate, tier = hand + on_top, None
+				share_figure = rate
 			if (los_pct or window) and not final and hand is None:
 				# never below the owner's floor or the hurdle tier's minimum for
 				# this night (a rate already under them is not raised by them)
@@ -1787,7 +1836,11 @@ def quote(
 				net = extra_net(property, night_over_cap, gst, reading)
 				over_cap += net
 				over_cap_tax += net * gst / Decimal(100)
+			# an agreed or typed price without `extra_on_top` covers the whole party
+			extra_part = Decimal(0) if (agreed_rate or hand is not None) and not extra_on_top else rate * extra_guests_share(
+				season, rt, adults, children, date, share_figure, small_ok)
 			nightly.append({"date": str(date), "rate": float(rate),
+			                **({"extra_guest_rate": float(extra_part)} if extra_part else {}),
 			                "gst_rate": float(gst),
 			                "demand_premium_pct": tier["premium_pct"] if tier else 0,
 			                "occupancy": occ_cache[str(date)],

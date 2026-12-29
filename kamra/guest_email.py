@@ -113,9 +113,7 @@ def _status(property: str) -> dict:
 	name = account_of(property)
 	if not name:
 		return {"connected": False}
-	a = frappe.db.get_value("Email Account", name, [
-		"email_id", "email_server", "incoming_port", "use_ssl", "smtp_server", "smtp_port",
-		"enable_incoming", "enable_outgoing", "no_failed"], as_dict=True)
+	a = frappe.get_doc("Email Account", name)
 	last = frappe.get_all("Communication", filters={"email_account": name, "sent_or_received": "Received"},
 	                      pluck="communication_date", order_by="communication_date desc, creation desc", limit=1)
 	err = frappe.get_all("Error Log", filters={"reference_doctype": "Email Account", "reference_name": name},
@@ -128,7 +126,8 @@ def _status(property: str) -> dict:
 	        "imap_port": cint(a.incoming_port) or None, "imap_ssl": bool(a.use_ssl),
 	        "smtp_host": a.smtp_server, "smtp_port": cint(a.smtp_port) or None,
 	        "enabled": bool(a.enable_incoming), "can_reply": bool(a.enable_outgoing),
-	        "failed_attempts": cint(a.no_failed),
+	        # Frappe 17 has no no_failed column: it keeps failed sign-ins in the cache only
+	        "failed_attempts": cint(a.get("no_failed")) or a.get_failed_attempts_count(),
 	        "last_received_at": str(last[0]) if last else None, "last_error": error}
 
 

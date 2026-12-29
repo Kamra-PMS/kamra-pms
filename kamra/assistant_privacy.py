@@ -120,6 +120,11 @@ def processor_disclosure(base_url: str | None) -> str:
 			"OpenRouter: routes to the model you selected; that upstream provider "
 			"processes messages and tool results under its terms and region."
 		)
+	if on("trustedrouter.com"):
+		return (
+			"TrustedRouter: routes to the model you selected; that upstream provider "
+			"processes messages and tool results under its terms and region."
+		)
 	return (
 		"Your configured endpoint processes chat messages and tool results under "
 		"that provider's terms, privacy policy, and region."

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { singleRoomMaxCapacity } from "../lib/occupancy"
 import { CountInput } from "../components/CountInput"
 import PrivacyNotice, { setPrivacyTerms } from "../components/PrivacyNotice"
+import { BotCheck } from "../components/BotCheck"
 import TrackingConsent from "../components/TrackingConsent"
 import { trackEvent } from "../lib/tracking"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
@@ -40,6 +41,7 @@ import { Sheet } from "../components/ui/sheet"
 import PinMap, { type Pin } from "../components/PinMap"
 import { cur, locale, adoptUiLocale, fmtAmount } from "../lib/money"
 import { formatPhoneDisplay, formatPhoneTel } from "../lib/phone"
+import { referrerTag } from "../lib/referrer"
 import { petChargeBasis } from "../lib/pets"
 import { useT, t as translate } from "../lib/i18n"
 import { adoptGuestLanguage } from "../lib/dir"
@@ -156,6 +158,7 @@ interface Showcase {
     /** what the guest pays for one, where extras carry the levy */
     levy_gross?: number
   }[]
+  bot_check?: { enabled: boolean; provider?: string; site_key?: string; mode?: string }
 }
 
 /** One way to buy the stay: room only, or with a meal plan. Totals are the
@@ -945,7 +948,7 @@ export default function PublicBooking() {
   const linkRef = useRef(new URLSearchParams(location.search))
   const linkPick = useRef<{ room: string; plan: string | null } | null>(
     linkRef.current.get("room") ? { room: linkRef.current.get("room")!, plan: linkRef.current.get("plan") } : null)
-  const sourceTag = linkRef.current.get("src") || linkRef.current.get("utm_source") || ""
+  const sourceTag = linkRef.current.get("src") || linkRef.current.get("utm_source") || referrerTag(document.referrer)
   const [lightbox, setLightbox] = useState<{ photos: Photo[]; start: number; title: string } | null>(null)
   const [booking, setBooking] = useState<string | null>(null) // room type name
   const [form, setForm] = useState({ guest_name: "", phone: "", email: "", special_requests: "", marketing_consent: 0 })
@@ -967,6 +970,9 @@ export default function PublicBooking() {
   const [errorRoomIndex, setErrorRoomIndex] = useState<number | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [botToken, setBotToken] = useState("")
+  const [botReset, setBotReset] = useState(0)
+  const [botNote, setBotNote] = useState<string | null>(null)
 
   const checkOut = search.check_out_date
   const nights = nightsBetween(search.check_in_date, checkOut)
@@ -1045,7 +1051,8 @@ export default function PublicBooking() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search, checkOut])
 
-  // SEO: title, description, canonical, and schema.org Hotel JSON-LD
+  // SEO: title and description. The canonical link and schema.org data come in
+  // the HTML itself (kamra/agent_ready.py), for readers that never run this.
   useEffect(() => {
     if (!data) return
     const p = data.property
@@ -1064,62 +1071,6 @@ export default function PublicBooking() {
     if (p.og_image) {
       setMetaTag("og:image", p.og_image)
     }
-    let canonical = document.querySelector<HTMLLinkElement>('link[rel="canonical"]')
-    if (!canonical) {
-      canonical = document.createElement("link")
-      canonical.rel = "canonical"
-      document.head.appendChild(canonical)
-    }
-    canonical.href = `${window.location.origin}/book${propertySlug ? `?property=${encodeURIComponent(propertySlug)}` : ""}`
-
-    const isStr = p.property_kind === "Short Term Rental"
-    const schemaType = isStr ? "VacationRental" : "Hotel"
-    const offerType = isStr ? "Accommodation" : "HotelRoom"
-    const jsonld = {
-      "@context": "https://schema.org",
-      "@type": schemaType,
-      name: p.property_name,
-      description: p.description ?? undefined,
-      image: p.hero_image ?? undefined,
-      logo: p.logo_url ?? undefined,
-      telephone: p.phone
-        ? formatPhoneTel(p.phone, p.country)
-        : undefined,
-      address: {
-        "@type": "PostalAddress",
-        addressLocality: p.city,
-        addressRegion: p.state,
-        addressCountry: "IN",
-      },
-      checkinTime: p.checkin_time?.slice(0, 5),
-      checkoutTime: p.checkout_time?.slice(0, 5),
-      amenityFeature: p.amenities.map((a) => ({
-        "@type": "LocationFeatureSpecification",
-        name: a,
-      })),
-      makesOffer: data.room_types.map((rt) => ({
-        "@type": "Offer",
-        name: rt.room_type_name,
-        priceCurrency: locale().currency || undefined,
-        price: rt.base_price,
-        itemOffered: {
-          "@type": offerType,
-          name: rt.room_type_name,
-          occupancy: {
-            "@type": "QuantitativeValue",
-            maxValue: rt.adults_capacity,
-          },
-        },
-      })),
-    }
-    let script = document.getElementById("kamra-jsonld") as HTMLScriptElement | null
-    if (!script) {
-      script = document.createElement("script")
-      script.id = "kamra-jsonld"
-      script.type = "application/ld+json"
-      document.head.appendChild(script)
-    }
-    script.textContent = JSON.stringify(jsonld)
   }, [data, t])
 
   useEffect(() => {
@@ -1323,7 +1274,11 @@ export default function PublicBooking() {
         advance_due: number
         balance_at_hotel: number
         status: string
-      }>("kamra.public_api.book", { ...body, idempotency_key: attempt.current.key })
+      }>("kamra.public_api.book", {
+        ...body,
+        idempotency_key: attempt.current.key,
+        bot_check_token: botToken,
+      })
       setDone({
         reservation: res.reservation,
         reservations: res.reservations,
@@ -1347,6 +1302,11 @@ export default function PublicBooking() {
     } catch (e) {
       setError(serverError(e))
       setErrorRoomIndex(roomIndexFromError(e))
+      if (data?.bot_check?.enabled) {
+        setBotToken("")
+        setBotReset((n) => n + 1)
+        setBotNote(t("Please complete the booking check and try again."))
+      }
     } finally {
       setBusy(false)
     }
@@ -2771,9 +2731,20 @@ export default function PublicBooking() {
               <div className="w-full space-y-2">
                 <PrivacyNotice propertyName={p.property_name} contact={p.privacy_contact}
                   retentionMonths={p.guest_retention_months} />
+                {data.bot_check?.enabled && data.bot_check.site_key && (
+                  <BotCheck
+                    siteKey={data.bot_check.site_key}
+                    mode={data.bot_check.mode || "Managed"}
+                    resetKey={botReset}
+                    onToken={(token) => { setBotToken(token); if (token) setBotNote(null) }}
+                    onExpire={() => setBotNote(t("The booking check expired. Please try again."))}
+                  />
+                )}
+                {botNote && <p className="text-center text-xs text-rose-700">{botNote}</p>}
                 <Button
                   className="w-full justify-center py-2.5 text-base"
-                  disabled={busy || !form.guest_name.trim() || !form.phone.trim()}
+                  disabled={busy || !form.guest_name.trim() || !form.phone.trim()
+                    || (!!data.bot_check?.enabled && !botToken)}
                   onClick={submitBooking}
                 >
                   {busy ? t("Booking…") : bookCta}
