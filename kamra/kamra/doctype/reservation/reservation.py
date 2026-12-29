@@ -437,6 +437,7 @@ class Reservation(Document):
 		return super().load_doc_before_save(raise_exception=raise_exception)
 
 	def validate(self):
+		self.guard_guest_choice()
 		self.guard_client_edit()
 		# Before any other inventory lock, so villa vs room and category
 		# capacity take this row in the same order as booking and accept.
@@ -472,6 +473,14 @@ class Reservation(Document):
 		tax_exempt.guard(self)
 		tax_exempt.stay_totals(self)
 		self.stamp_room_assignment()
+
+	def guard_guest_choice(self):
+		"""A booking opens its guest to the staff of its property, so a plain
+		edit (Desk, /api/resource, frappe.client) may only name a guest the
+		user can already open. Kamra's own endpoints check theirs."""
+		from kamra.authz import assert_guest_access, generic_edit
+		if generic_edit() and (self.is_new() or self.has_value_changed("guest")):
+			assert_guest_access(self.guest)
 
 	def guard_client_edit(self):
 		"""A plain edit (Desk, /api/resource, frappe.client) may not set the
