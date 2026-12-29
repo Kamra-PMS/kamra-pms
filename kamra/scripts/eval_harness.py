@@ -1946,6 +1946,18 @@ def t33():
 	second = frappe.get_doc("Reservation", r["reservations"][1])
 	assert second.room_type == rt and second.status == "Cancelled", second
 
+	# a decimal-comma export keeps its money; an unknown status is held back
+	euro = migrate.run_import(P3, (
+		"Guest Name;Mobile No;Room Type;Arrival Date;Departure Date;"
+		"Total Amount;Reservation Status\n"
+		"Import Five;+91 70000 00037;Deluxe;25/11/2025;28/11/2025;1.250,50;"
+		"Checked Out\n"
+		"Import Six;+91 70000 00038;Deluxe;25/09/2033;28/09/2033;250,00;"
+		"Expired\n"), "auto")
+	assert euro["created"] == 1 and len(euro["errors"]) == 1, euro
+	assert float(frappe.db.get_value("Reservation", euro["reservations"][0],
+	                                 "amount_after_tax")) == 1250.5, euro
+
 
 @check("kitchen display: chef context, post-fire void alert, recall undo")
 def t38():

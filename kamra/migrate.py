@@ -24,25 +24,30 @@ from kamra.authz import require_perm
 # who a header column really is, whatever the vendor called it
 SYNONYMS = {
 	"guest_name": ["guest name", "guest", "name", "customer name",
-	               "full name", "guest full name", "primary guest"],
+	               "full name", "guest full name", "primary guest",
+	               "customer"],
+	# systems that split the name; used when there is no full-name column
+	"first_name": ["first name", "guest first name", "firstname"],
+	"last_name": ["last name", "guest last name", "surname"],
 	"phone": ["phone", "mobile", "mobile no", "mobile number",
 	          "phone number", "contact", "contact no", "contact number"],
 	"email": ["email", "e-mail", "email id", "guest email", "email address"],
 	"room_type": ["room type", "room type code", "room category",
 	              "accommodation type", "room type name", "category",
-	              "rate type"],
+	              "rate type", "listing", "listing name"],
 	"check_in": ["check in", "check-in", "checkin", "check in date",
 	             "checkin date", "arrival", "arrival date", "from date",
-	             "start date"],
+	             "start date", "date from"],
 	"check_out": ["check out", "check-out", "checkout", "check out date",
 	              "checkout date", "departure", "departure date", "to date",
-	              "end date"],
-	"adults": ["adults", "adult", "no of adults", "pax", "persons"],
+	              "end date", "date to"],
+	"adults": ["adults", "adult", "no of adults", "# of adults", "pax",
+	           "persons"],
 	"children": ["children", "child", "kids", "no of children",
-	             "no of child"],
+	             "no of child", "# of children"],
 	"amount_after_tax": ["grand total", "total amount", "total", "amount",
 	                     "booking amount", "amount after tax", "net amount",
-	                     "total charges", "total revenue"],
+	                     "total charges", "total revenue", "earnings"],
 	"status": ["status", "reservation status", "booking status",
 	           "res status"],
 	"channel": ["channel", "source", "business source", "booking source",
@@ -52,7 +57,7 @@ SYNONYMS = {
 	"reservation_no": ["reservation no", "reservation number", "res no",
 	                   "reservation id", "booking id", "booking no",
 	                   "booking number", "confirmation no",
-	                   "confirmation number"],
+	                   "confirmation number", "confirmation code"],
 	# in-house guests need their room to check in
 	"room": ["room", "room no", "room number"],
 }
@@ -67,6 +72,8 @@ STATUS_MAP = {
 	"completed": "Checked Out", "checkout": "Checked Out",
 	"cancelled": "Cancelled", "canceled": "Cancelled", "void": "Cancelled",
 	"noshow": "No Show",
+	# Airbnb's reservations export
+	"currentlyhosting": "Checked In", "pastguest": "Checked Out",
 }
 HISTORY = ("Checked Out", "Cancelled", "No Show")
 
@@ -91,6 +98,51 @@ def _map_headers(headers, synonyms=None):
 	return mapping
 
 
+def _status(raw: str) -> str | None:
+	"""Our status for the old system's word. Blank is a live booking; None
+	means we don't know the word, and the row must not be guessed live."""
+	key = _norm(raw)
+	if not key:
+		return "Confirmed"
+	if key.startswith(("cancelled", "canceled")):  # "Cancelled by guest"
+		return "Cancelled"
+	return STATUS_MAP.get(key)
+
+
+def parse_amount(v: str):
+	"""A money cell as a float, None if blank. Reads both conventions:
+	1,250.50 and 1.250,50 (also 1 250,50 and 1'250.50), a currency before or
+	after, and a minus or brackets for negative. Raises ValueError rather
+	than guess at anything else.
+
+	With both separators the last one is the decimal. A lone comma before
+	exactly three digits is a thousands comma (1,250); a lone dot is always
+	a decimal point, so a dinar's 12.345 survives."""
+	v = (v or "").strip()
+	if not v:
+		return None
+	bad = ValueError(f"unreadable amount '{v}'")
+	numbers = re.findall(r"\d(?:[\d.,'\u2019\s]*\d)?", v)
+	if len(numbers) != 1:
+		raise bad
+	n = re.sub(r"['\u2019\s]", "", numbers[0])
+	dot, comma = n.rfind("."), n.rfind(",")
+	if dot >= 0 and comma >= 0:
+		decimal = "." if dot > comma else ","
+	elif comma >= 0:
+		decimal = None if re.fullmatch(r"\d{1,3}(,\d{2,3})*,\d{3}", n) else ","
+	else:
+		decimal = None if re.fullmatch(r"\d{1,3}(\.\d{3}){2,}", n) else "."
+	if decimal is None:
+		n = re.sub(r"[.,]", "", n)
+	else:
+		n = n.replace("," if decimal == "." else ".", "").replace(decimal, ".")
+	if n.count(".") > 1:
+		raise bad
+	negative = "-" in v or (v.startswith("(") and v.endswith(")"))
+	return -float(n) if negative else float(n)
+
+
 def _parse_csv(text: str):
 	text = (text or "").lstrip("﻿")
 	try:
@@ -111,7 +163,19 @@ def _parse_csv(text: str):
 
 
 def _parse_date(v: str, dayfirst: bool):
-	v = (v or "").strip().split(" ")[0].split("T")[0]
+	v = (v or "").strip()
+	# a month in words first: cutting the time off would cut the month too
+	m = re.match(r"^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ -,]+(\d{4}|\d{2})\b", v)
+	if m:
+		d, mon, y = m.groups()
+	else:
+		m = re.match(r"^([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})\b", v)
+		if m:
+			mon, d, y = m.groups()
+	if m and mon.lower() in MONTHS:
+		y = int(y) + 2000 if len(y) == 2 else int(y)
+		return f"{y:04d}-{MONTHS[mon.lower()]:02d}-{int(d):02d}"
+	v = v.split(" ")[0].split("T")[0]
 	if not v:
 		return None
 	m = re.match(r"^(\d{4})-(\d{1,2})-(\d{1,2})$", v)
@@ -128,11 +192,6 @@ def _parse_date(v: str, dayfirst: bool):
 			d, mo = b, a
 		else:
 			d, mo = (a, b) if dayfirst else (b, a)
-		return f"{y:04d}-{mo:02d}-{d:02d}"
-	m = re.match(r"^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ -,]+(\d{2,4})$", v)
-	if m and _norm(m.group(2))[:3] in MONTHS:
-		d, mo, y = int(m.group(1)), MONTHS[_norm(m.group(2))[:3]], int(m.group(3))
-		y = y + 2000 if y < 100 else y
 		return f"{y:04d}-{mo:02d}-{d:02d}"
 	return None
 
@@ -203,7 +262,8 @@ def import_key(row: dict) -> str:
 def _normalize(property: str, csv_text: str, preset: str):
 	headers, raw = _parse_csv(csv_text)
 	mapping = _map_headers(headers)
-	missing = [f for f in REQUIRED if f not in mapping]
+	missing = [f for f in REQUIRED if f not in mapping
+	           and not (f == "guest_name" and "first_name" in mapping)]
 	dayfirst = (True if preset == "ezee"
 	            else False if preset == "cloudbeds"
 	            else _detect_dayfirst(
@@ -222,7 +282,8 @@ def _normalize(property: str, csv_text: str, preset: str):
 
 	for i, r in enumerate(raw, start=1):
 		get = lambda f: r.get(mapping.get(f, ""), "")
-		guest = get("guest_name")
+		guest = get("guest_name") or " ".join(
+			p for p in (get("first_name"), get("last_name")) if p)
 		problems = []
 		if not guest.strip():
 			problems.append("no guest name")
@@ -237,8 +298,17 @@ def _normalize(property: str, csv_text: str, preset: str):
 			problems.append("unreadable date(s)")
 		elif co < ci:
 			problems.append("check-out before check-in")
-		status_raw = _norm(get("status"))
-		status = STATUS_MAP.get(status_raw, "Confirmed") if status_raw else "Confirmed"
+		status = _status(get("status"))
+		if not status:
+			problems.append(f"unknown status '{get('status')}'")
+		amount = None
+		if re.search(r"\d", get("amount_after_tax")):  # "-" or "n/a" is blank
+			try:
+				amount = parse_amount(get("amount_after_tax"))
+				if amount < 0:
+					problems.append(f"negative total '{get('amount_after_tax')}'")
+			except ValueError as e:
+				problems.append(str(e))
 		room = None
 		if get("room").strip():
 			found_room = room_of(get("room"))
@@ -253,7 +323,6 @@ def _normalize(property: str, csv_text: str, preset: str):
 			issues.append({"row": i, "guest": guest,
 			               "error": "; ".join(problems)})
 			continue
-		amount = re.sub(r"[^0-9.]", "", get("amount_after_tax") or "")
 		rows.append({
 			"guest_name": guest.strip(),
 			"phone": get("phone").strip() or None,
@@ -262,7 +331,7 @@ def _normalize(property: str, csv_text: str, preset: str):
 			"check_in": ci, "check_out": co,
 			"adults": int(re.sub(r"\D", "", get("adults") or "") or 2) or 2,
 			"children": int(re.sub(r"\D", "", get("children") or "") or 0),
-			"amount_after_tax": float(amount) if amount else None,
+			"amount_after_tax": amount,
 			"status": status,
 			"channel": get("channel").strip() or None,
 			"reservation_no": get("reservation_no").strip() or None,

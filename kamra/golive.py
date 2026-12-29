@@ -44,6 +44,7 @@ from kamra.migrate import (
 	_parse_csv,
 	_parse_date,
 )
+from kamra.migrate import parse_amount as _amount
 
 OPENING_LABEL = "Opening balance b/f from previous system"
 DEPOSIT_REF = "opening-deposit:"
@@ -86,18 +87,6 @@ def csv_template(kind: str):
 
 
 # ── shared parsing ───────────────────────────────────────────────────────────
-
-def _amount(v: str):
-	"""'1,250.50' / '(1,250.50)' / '-1250' / 'SAR 300' -> float; None if blank."""
-	v = (v or "").strip()
-	if not v:
-		return None
-	neg = (v.startswith("(") and v.endswith(")")) or "-" in v
-	digits = re.sub(r"[^0-9.]", "", v)
-	if not digits or digits.count(".") > 1:
-		raise ValueError(f"unreadable amount '{v}'")
-	return -float(digits) if neg else float(digits)
-
 
 def _yes(v: str, default: bool) -> bool:
 	n = _norm(v)
