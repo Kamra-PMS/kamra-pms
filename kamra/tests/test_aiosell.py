@@ -93,6 +93,39 @@ class TestParseWebhook(unittest.TestCase):
 		self.assertEqual(e["is_pay_at_hotel"], 1)
 		self.assertTrue(e["has_guest"])
 
+	def test_multi_room_commission_is_split_across_rooms(self):
+		two = [
+			{"roomCode": "executive", "rateplanCode": "e",
+			 "occupancy": {"adults": 2, "children": 0},
+			 "prices": [{"date": "2026-08-10", "sellRate": 1000, "tax": 120},
+			            {"date": "2026-08-11", "sellRate": 1000, "tax": 120}]},
+			{"roomCode": "suite", "rateplanCode": "s",
+			 "occupancy": {"adults": 2, "children": 1},
+			 "prices": [{"date": "2026-08-10", "sellRate": 2000, "tax": 240},
+			            {"date": "2026-08-11", "sellRate": 2000, "tax": 240}]},
+		]
+		p = _book_payload(two)
+		p["amount"]["commission"] = 500
+		e = aiosell.parse_webhook(self.conn, p)
+		self.assertEqual([x["commission"] for x in e], [166.67, 333.33])
+		self.assertEqual(round(sum(x["commission"] for x in e), 2), 500)
+
+	def test_multi_room_commission_rounding_keeps_the_total(self):
+		three = [{"roomCode": "standard", "rateplanCode": "s",
+		          "occupancy": {"adults": 1, "children": 0},
+		          "prices": [{"date": "2026-08-10", "sellRate": 1000}]} for _ in range(3)]
+		p = _book_payload(three)
+		p["amount"]["commission"] = 100
+		e = aiosell.parse_webhook(self.conn, p)
+		self.assertEqual(round(sum(x["commission"] for x in e), 2), 100)
+		self.assertEqual(len({x["commission"] for x in e}), 2)
+
+	def test_single_room_commission_is_kept_whole(self):
+		p = _book_payload(ONE_ROOM)
+		p["amount"]["commission"] = 215
+		e = aiosell.parse_webhook(self.conn, p)
+		self.assertEqual(e[0]["commission"], 215.0)
+
 	def test_zero_commission_is_kept_and_missing_pah_is_none(self):
 		p = _book_payload(ONE_ROOM)
 		p["amount"]["commission"] = 0

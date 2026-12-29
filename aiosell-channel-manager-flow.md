@@ -118,7 +118,9 @@ process_webhook_events(connection, payload)           [channel_manager.py]
 | `cancel` | Route through `api._do_cancel(..., issue_credit_note=1)` → free the room + issue a **6-month credit note** (no cash refund). |
 
 Notes:
-- **Multi-room booking:** one Reservation per `rooms[]` line; the first line uses `ota_ref = bookingId`, additional lines `bookingId-1`, `bookingId-2`… (single-room stays use `bookingId`). Cancel matches the whole set; a single↔multi modify keeps the first line idempotent.
+- **Multi-room booking:** one Reservation per `rooms[]` line; the first line uses `ota_ref = bookingId`, additional lines `bookingId-1`, `bookingId-2`… (single-room stays use `bookingId`). Cancel matches the whole set; a single↔multi modify keeps the first line idempotent. Pre-upgrade multi-room stays still stored as `bookingId-0` are matched on the next modify and renamed to `bookingId` in place.
+- **Commission:** `amount.commission` is a booking-level amount and is split across the room lines pro rata by room total (single-room bookings keep it whole), so summing commission across reservations does not multiply it.
+- **Validation:** `action` must be exactly `book`, `modify` or `cancel` (missing action is rejected, not defaulted to `book`); `hotelCode`, `bookingId` and, for book/modify, `checkin`, `checkout`, non-empty `rooms[]` and `roomCode` are required.
 - **Guest fields are optional** — never reject a booking for missing name/email/phone.
 - **OTA bookings are unassigned** — they carry a room *type*, not a physical room; staff assign the room at check-in.
 

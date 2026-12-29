@@ -605,6 +605,25 @@ def _locked_live_ota(property: str, ota_ref: str | None):
 	return rows[0] if rows else None
 
 
+def _locked_live_ota_with_legacy_fallback(property: str, e: dict):
+	"""Match the stay for an event, including a pre-upgrade multi-room first
+	line stored as `bookingId-0` when the bare `bookingId` is not found.
+
+	Returns (row, rename_ref). `rename_ref` tells the caller to update the
+	legacy row's `ota_ref` to the event's bare ref when it next saves.
+	"""
+	ota_ref = e.get("ota_ref")
+	existing = _locked_live_ota(property, ota_ref)
+	if existing:
+		return existing, False
+	booking_id = e.get("booking_id")
+	if booking_id and ota_ref == booking_id:
+		legacy = _locked_live_ota(property, f"{booking_id}-0")
+		if legacy:
+			return legacy, True
+	return None, False
+
+
 _CONTACT_LINE_EN = ("Contact from {0} could not be saved on the guest profile "
                     "and is kept here: {1}")
 
@@ -641,7 +660,7 @@ def _apply_channel_commission(doc, e: dict) -> None:
 def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 	"""One normalized OTA event -> the same paths a human would take."""
 	e["channel"] = canonical_channel(e.get("channel")) or "OTA"
-	existing = _locked_live_ota(conn.property, e.get("ota_ref"))
+	existing, migrated_ref = _locked_live_ota_with_legacy_fallback(conn.property, e)
 	if existing and existing.status == "Cancelled" and e["event"] == "modify" \
 			and e.get("reopen"):
 		existing = None
@@ -693,6 +712,8 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 		# A modify payload is the full new state - overwrite the record, never
 		# merge. Room type can change too (guest moved to a different category).
 		doc = frappe.get_doc("Reservation", existing.name)
+		if migrated_ref:
+			doc.ota_ref = e["ota_ref"]
 		doc.room_type = room_type
 		doc.channel = e.get("channel")
 		doc.check_in_date = e["check_in"]

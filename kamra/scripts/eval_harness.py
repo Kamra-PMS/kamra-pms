@@ -15310,6 +15310,8 @@ def t_aiosell_webhook_payload_guards():
 	multi = aiosell.parse_webhook(conn, two)
 	assert [e["ota_ref"] for e in multi] == ["EVAL-AIO-1", "EVAL-AIO-1-1"], multi
 	assert multi[0]["total"] == 2240 and multi[1]["total"] == 4480, multi
+	assert [e["commission"] for e in multi] == [166.67, 333.33], multi
+	assert round(sum(e["commission"] for e in multi), 2) == 500, multi
 	assert multi[0]["ota_ref"] == single[0]["ota_ref"], "first room ref changed with room count"
 	missing_action = dict(base); missing_action.pop("action")
 	assert "action" in (aiosell.validate_payload(missing_action) or ""), "missing action accepted"

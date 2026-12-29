@@ -73,8 +73,8 @@ class ChannelManagerBookingTestCase(IntegrationTestCase):
 
 	def test_multi_room_refusal_keeps_all_lines_requested(self):
 		self.deliver(self.payload(rooms=2))
-		for i in range(2):
-			self.assertEqual(self.received(f"{self.ref}-{i}").status, "Requested")
+		self.assertEqual(self.received().status, "Requested")
+		self.assertEqual(self.received(f"{self.ref}-1").status, "Requested")
 
 	def test_requested_replay_does_not_duplicate_the_booking(self):
 		self.sold_out()
@@ -159,14 +159,40 @@ class ChannelManagerBookingTestCase(IntegrationTestCase):
 
 	def test_modify_dropping_a_retained_room_cancels_it(self):
 		self.deliver(self.payload(rooms=3))
-		for i in range(3):
+		self.assertEqual(self.received().status, "Requested")
+		for i in (1, 2):
 			self.assertEqual(self.received(f"{self.ref}-{i}").status, "Requested")
 		payload = self.payload(rooms=2)
 		payload["action"] = "modify"
 		self.deliver(payload)
-		self.assertEqual(self.received(f"{self.ref}-0").status, "Requested")
+		self.assertEqual(self.received().status, "Requested")
 		self.assertEqual(self.received(f"{self.ref}-1").status, "Requested")
 		self.assertEqual(self.received(f"{self.ref}-2").status, "Cancelled")
+
+	def test_modify_reuses_legacy_multi_room_zero_ref_in_place(self):
+		"""Pre-upgrade multi-room stays stored the first line as bookingId-0.
+		A modify carrying bookingId must rename that stay, not create a new one."""
+		self.deliver(self.payload(rooms=2))
+		first = self.received()
+		self.received(f"{self.ref}-1")
+		legacy_ref = f"{self.ref}-0"
+		frappe.db.set_value("Reservation", first.name, {
+			"ota_ref": legacy_ref,
+			"ota_live_key": f"{self.property}::{legacy_ref}",
+		})
+		payload = self.payload(rooms=2)
+		payload["action"] = "modify"
+		payload["checkin"] = str(add_days(nowdate(), 1))
+		payload["checkout"] = str(add_days(nowdate(), 2))
+		self.deliver(payload)
+		self.assertEqual(frappe.db.get_value("Reservation", first.name, "ota_ref"), self.ref)
+		self.assertEqual(str(frappe.db.get_value("Reservation", first.name, "check_in_date")),
+		                 str(add_days(nowdate(), 1)))
+		self.assertEqual(frappe.db.count("Reservation", {
+			"property": self.property, "ota_ref": legacy_ref}), 0)
+		self.assertEqual(frappe.db.count("Reservation", {
+			"property": self.property, "ota_ref": self.ref}), 1)
+		self.assertEqual(self.received().name, first.name)
 
 	def test_physical_room_double_booking_is_retained_as_requested(self):
 		"""The room-overlap refusal ("Double booking blocked") is an inventory

@@ -202,6 +202,28 @@ def fetch_property_details(conn) -> dict:
 # Webhook: AioSell -> Kamra
 # ---------------------------------------------------------------------------
 
+def _split_commission(commission: float | None, totals: list[float]) -> list[float | None]:
+	"""Split a booking-level commission across room lines in proportion to
+	each room's total, keeping the sum exactly equal to the booking commission."""
+	if commission is None:
+		return [None] * len(totals)
+	commission = round(float(commission), 2)
+	if len(totals) <= 1:
+		return [commission]
+	base = sum(t for t in totals if t > 0)
+	if base <= 0:
+		share = round(commission / len(totals), 2)
+		shares = [share] * len(totals)
+		shares[0] = round(shares[0] + commission - sum(shares), 2)
+		return shares
+	shares = [round(commission * max(t, 0) / base, 2) for t in totals]
+	diff = round(commission - sum(shares), 2)
+	if diff:
+		largest = max(range(len(shares)), key=lambda i: shares[i])
+		shares[largest] = round(shares[largest] + diff, 2)
+	return shares
+
+
 def parse_webhook(conn, payload) -> list[dict]:
 	"""AioSell reservation webhook -> Kamra's normalized events.
 
@@ -248,6 +270,7 @@ def parse_webhook(conn, payload) -> list[dict]:
 	after_tax = amount.get("amountAfterTax")
 
 	out = []
+	totals = []
 	for i, room in enumerate(rooms):
 		occ = room.get("occupancy") or {}
 		prices = room.get("prices") or []
@@ -263,6 +286,8 @@ def parse_webhook(conn, payload) -> list[dict]:
 			total = float(after_tax or 0)
 		else:
 			total = sum(gross for _date, gross in gross_prices)
+		total = round(total, 2)
+		totals.append(total)
 		out.append({
 			"event": action,
 			"booking_id": booking_id,
@@ -278,16 +303,20 @@ def parse_webhook(conn, payload) -> list[dict]:
 			"phone": guest.get("phone") or "",
 			"email": guest.get("email") or "",
 			"has_guest": has_guest,
-			"total": round(total, 2),
+			"total": total,
 			# the channel's own gross price per night (incl. tax) - the
 			# reservation locks these (scaled to the total) as its confirmed rates
 			"nightly": [{"date": date, "amount": round(gross, 2)}
 			            for date, gross in gross_prices if date],
 			"currency": amount.get("currency") or frappe.db.get_value("Property", conn.property, "currency"),
-			"commission": commission,
+			"commission": None,
 			"is_pay_at_hotel": pay_at_hotel,
 			"notes": payload.get("specialRequests") or "",
 		})
+	# amount.commission is for the whole booking; each room line becomes its
+	# own reservation, so split it rather than storing it on every line.
+	for event, share in zip(out, _split_commission(commission, totals), strict=True):
+		event["commission"] = share
 	return out
 
 
