@@ -1362,7 +1362,9 @@ def precheckin_submit(token: str, id_type: str, id_number: str,
                       date_of_birth: str = "", postcode: str = "",
                       country: str = ""):
 	"""Retry a MariaDB snapshot conflict (1020), as create_booking does."""
-	for attempt in range(1, 7):
+	attempt = 0
+	while True:
+		attempt += 1
 		try:
 			return _precheckin_submit(
 				token, id_type, id_number, email, nationality, address_line, city,
