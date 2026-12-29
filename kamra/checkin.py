@@ -169,7 +169,7 @@ def _ids(res, guest) -> dict:
 			"guest_stated_age": o.get("guest_stated_age") or None,
 			"gender": o.gender, "nationality": o.nationality, "id_type": o.id_type,
 			"id_number": _mask(o.id_number), "has_id": has, "exempt": exempt,
-			"has_photo": bool(o.get("photo")),
+			"has_photo": bool(o.get("photo")), "has_id_picture": bool(o.get("id_file")),
 		})
 	# every adult on the booking is in the register, by name and ID
 	unnamed = max(0, cint(res.adults) - adults_named)
@@ -694,8 +694,6 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 	id_on_file = bool(
 		(guest and (guest.get("id_number") or guest.get("id_file")))
 		or res.get("id_document") or mine.get("id_number"))
-	id_photo_on_file = bool(
-		(guest and guest.get("id_file")) or res.get("id_document"))
 	return {
 		"reservation": {
 			"name": res.name, "status": res.status,
@@ -718,7 +716,9 @@ def _flow_payload(res, steps, ctx, guest) -> dict:
 			"id_type": shown_id_type,
 			"id_number": _mask(shown_id) if shown_id else None,
 			"id_on_file": id_on_file,
-			"id_photo_on_file": id_photo_on_file,
+			# where the ID picture on file hangs: this stay, or the profile
+			"id_picture": "stay" if res.get("id_document")
+			else "profile" if guest and guest.get("id_file") else None,
 			# what the profile already holds, so the desk can reuse it instead
 			# of asking again; warnings only, never a reason to stop a check-in
 			"id_expiry_date": str(guest.get("id_expiry_date") or "") or None if guest else None,

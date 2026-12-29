@@ -3939,6 +3939,43 @@
      }
     },
     {
+     "name": "remove_id_document",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.remove_id_document",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.remove_id_document"
+       ]
+      },
+      "description": "Delete the booking's ID scan for good: the wrong card, or a picture\nthat should not be kept. The booking then has no ID picture, as if none\nhad been taken. Also needs Guest: delete_id_picture.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
      "name": "verify_precheckin",
      "request": {
       "method": "POST",
@@ -4115,6 +4152,80 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"row\": \"<row>\",\n  \"image\": \"<image>\",\n  \"kind\": \"id\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "occupant_picture",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.occupant_picture",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.occupant_picture"
+       ]
+      },
+      "description": "One occupant's ID picture or photo as a data URL, for the desk to\ncheck. Served here for the same reason as id_document_image.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"row\": \"<row>\",\n  \"kind\": \"id\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "remove_occupant_picture",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.api.remove_occupant_picture",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.api.remove_occupant_picture"
+       ]
+      },
+      "description": "Delete one occupant's ID picture or photo for good. What was typed\nabout them stays. An ID picture also needs Guest: delete_id_picture.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"row\": \"<row>\",\n  \"kind\": \"id\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -10151,7 +10262,7 @@
         "kamra.guest_documents.remove_guest_file"
        ]
       },
-      "description": "",
+      "description": "Delete one of the profile's images for good. The ID also needs Guest:\ndelete_id_picture.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"guest\": \"G-00001\",\n  \"kind\": \"<kind>\"\n}",

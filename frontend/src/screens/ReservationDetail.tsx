@@ -23,6 +23,7 @@ import {
   confirmHold,
   declineBookingRequest,
   idDocumentImage,
+  removeIdDocument,
   promoteWaitlist,
   changeWaitlistRoomType,
   reservationDetail,
@@ -30,6 +31,7 @@ import {
   verifyPrecheckin,
   type ReservationDetail as Detail,
 } from "../lib/api"
+import DeletePicture from "../components/DeletePicture"
 import { IdDocumentField } from "../components/IdDocumentField"
 import { listResource, serverError, updateResource, type Row } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
@@ -52,6 +54,7 @@ import ChangeSourceDialog from "../components/ChangeSourceDialog"
 import { GuestCountRow } from "../components/GuestCountDialog"
 import HoldCountdown from "../components/HoldCountdown"
 import { useAuth } from "../lib/auth"
+import { DELETE_ID } from "../lib/can"
 import { stayRatesVersion } from "../lib/nightPrices"
 import { cur, fmtAmount, moneyEps } from "../lib/money"
 import { t as translate, tn, useUILanguage } from "../lib/i18n"
@@ -109,6 +112,7 @@ function Field(props: { label: string; value: React.ReactNode }) {
    broken image. */
 function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
   useUILanguage()
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const [img, setImg] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState<string | null>(null)
@@ -168,8 +172,16 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
       ) : null}
 
       {img ? (
-        <img src={img} alt={translate("Guest ID document")}
-          className="max-h-56 w-auto rounded-lg border border-zinc-200" />
+        <div className="relative w-fit">
+          <img src={img} alt={translate("Guest ID document")}
+            className="max-h-56 w-auto rounded-lg border border-zinc-200" />
+          {mayDeleteId && <DeletePicture label={translate("Picture of the ID")}
+            onDelete={async () => {
+              await removeIdDocument(d.name)
+              setImg(null)
+              reload()
+            }} />}
+        </div>
       ) : d.id_document ? (
         <p className="text-sm text-zinc-400">{translate("Loading the document…")}</p>
       ) : d.id_document_discarded ? (

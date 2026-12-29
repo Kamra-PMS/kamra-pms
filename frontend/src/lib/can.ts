@@ -7,6 +7,9 @@
 
 export type Can = Record<string, string[]> | null
 
+/** Deleting an ID picture is a permission of its own; replacing one is not. */
+export const DELETE_ID = ["Guest", "delete_id_picture", ["Hotel Admin", "System Manager"]] as [string, string, string[]]
+
 export function hasPerm(
   can: Can,
   roles: string[],

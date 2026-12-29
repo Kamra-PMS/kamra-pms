@@ -1676,6 +1676,18 @@ every role the app actually grants.
 | --- | --- | --- |
 | `reservation` | yes |  |
 
+### `kamra.api.remove_id_document`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Delete the booking's ID scan for good: the wrong card, or a picture
+that should not be kept. The booking then has no ID picture, as if none
+had been taken. Also needs Guest: delete_id_picture.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+
 ### `kamra.api.verify_precheckin`
 
 **POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
@@ -1824,6 +1836,32 @@ rules find it. Checkout discards the ID, never the photo.
 | `reservation` | yes |  |
 | `row` | yes |  |
 | `image` | yes |  |
+| `kind` | no | `'id'` |
+
+### `kamra.api.occupant_picture`
+
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+One occupant's ID picture or photo as a data URL, for the desk to
+check. Served here for the same reason as id_document_image.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `row` | yes |  |
+| `kind` | no | `'id'` |
+
+### `kamra.api.remove_occupant_picture`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Delete one occupant's ID picture or photo for good. What was typed
+about them stays. An ID picture also needs Guest: delete_id_picture.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `row` | yes |  |
 | `kind` | no | `'id'` |
 
 ### `kamra.api.upload_guest_document`
@@ -4511,6 +4549,9 @@ One of the profile's images as a data URL.
 ### `kamra.guest_documents.remove_guest_file`
 
 **POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Delete one of the profile's images for good. The ID also needs Guest:
+delete_id_picture.
 
 | Param | Required | Default |
 | --- | --- | --- |

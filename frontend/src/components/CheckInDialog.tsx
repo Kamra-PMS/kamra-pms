@@ -10,7 +10,11 @@ import {
   Star,
   Wifi,
 } from "lucide-react"
-import { amendStayPreview, call, type RepricePreview } from "../lib/api"
+import {
+  amendStayPreview, call, guestFile, idDocumentImage, removeGuestFile, removeIdDocument, type RepricePreview,
+} from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { DELETE_ID } from "../lib/can"
 import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
 import { fmtMoney, sellsAlcohol } from "../lib/money"
@@ -92,7 +96,8 @@ interface Flow {
     id_type: string | null
     id_number: string | null
     id_on_file: boolean
-    id_photo_on_file?: boolean
+    /** where the ID picture on file hangs: this stay, or the guest's profile */
+    id_picture: "stay" | "profile" | null
     /** what the profile already holds: warnings for the desk, never a block */
     id_status: "none" | "valid" | "expiring" | "expired"
     id_expiry_date: string | null
@@ -350,6 +355,7 @@ export default function CheckInDialog(props: {
   onClose: () => void
 }) {
   const { t, tn } = useT()
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const [flow, setFlow] = useState<Flow | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -393,6 +399,16 @@ export default function CheckInDialog(props: {
     setError(null)
     if (f.key_result?.message) setKeyMessage(f.key_result.message)
   }, [])
+
+  /** After a picture is saved or deleted: the new state, and what the desk
+   *  has typed but not saved stays. */
+  const refresh = useCallback(async () => {
+    try {
+      adopt(await call<Flow>("kamra.checkin.checkin_flow", { reservation: props.reservation }))
+    } catch (e) {
+      setError(serverError(e))
+    }
+  }, [props.reservation, adopt])
 
   const load = useCallback(async () => {
     try {
@@ -909,9 +925,18 @@ export default function CheckInDialog(props: {
               <IdDocumentField
                 method="kamra.api.upload_id_document"
                 params={{ reservation: r.name }}
-                uploaded={!!flow.guest.id_photo_on_file}
-                onUploaded={load}
+                key={`${flow.guest.name}:${flow.guest.id_picture}`}
+                uploaded={!!flow.guest.id_picture}
+                onUploaded={refresh}
+                saved={{
+                  onProfile: flow.guest.id_picture === "profile",
+                  load: () => flow.guest.id_picture === "profile" && flow.guest.name
+                    ? guestFile(flow.guest.name, "id") : idDocumentImage(r.name),
+                  remove: mayDeleteId ? () => flow.guest.id_picture === "profile" && flow.guest.name
+                    ? removeGuestFile(flow.guest.name, "id") : removeIdDocument(r.name) : undefined,
+                }}
                 label={t("Photograph the guest's ID")}
+                camera
               />
               {(isForeign(details.nationality, flow.guest.home_nationality) || !!flow.guest.visa_type) && (
                 <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
@@ -1008,6 +1033,7 @@ export default function CheckInDialog(props: {
                 occupants={flow.ids.occupants}
                 idTypes={flow.vocabulary.id_types}
                 onChanged={load}
+                onPicture={refresh}
                 onMainRead={(read) => {
                   setDetails((d) => ({
                     ...d,

@@ -2218,6 +2218,14 @@ export const reservationDetail = (name: string) =>
 export const idDocumentImage = (reservation: string) =>
   call<{ data: string; captured_on: string }>("kamra.api.id_document_image", { reservation })
 
+export const removeIdDocument = (reservation: string) =>
+  call<{ ok: boolean }>("kamra.api.remove_id_document", { reservation })
+/** An extra guest's ID picture or photo, on this stay's register. */
+export const occupantPicture = (reservation: string, row: string, kind: "id" | "photo") =>
+  call<{ data: string }>("kamra.api.occupant_picture", { reservation, row, kind })
+export const removeOccupantPicture = (reservation: string, row: string, kind: "id" | "photo") =>
+  call<{ ok: boolean }>("kamra.api.remove_occupant_picture", { reservation, row, kind })
+
 /** Images kept on the guest profile: an optional photo, the ID, the address proof. */
 export type GuestFileKind = "photo" | "id" | "address"
 export const guestFile = (guest: string, kind: GuestFileKind) =>

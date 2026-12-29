@@ -8413,5 +8413,15 @@
   "Not offered on new bookings. Old bookings and reports keep it.": "Tidak ditawarkan pada pemesanan baru. Pemesanan lama dan laporan tetap memakainya.",
   "Where bookings come from: the list staff pick from in \"Booked via\", direct or booking site, with each site's commission and AR account.": "Dari mana pemesanan berasal: daftar yang dipilih staf di \"Dipesan lewat\", langsung atau situs pemesanan, beserta komisi dan akun piutang tiap situs.",
   "AR account": "Akun piutang",
-  "Offered at check-in when this site has collected the room. Empty: the account with the site's own name. New accounts are opened in Finance > Receivables.": "Ditawarkan saat check-in jika situs ini sudah menerima pembayaran kamar. Kosong: akun dengan nama situs itu sendiri. Akun baru dibuka di Keuangan > Piutang."
+  "Offered at check-in when this site has collected the room. Empty: the account with the site's own name. New accounts are opened in Finance > Receivables.": "Ditawarkan saat check-in jika situs ini sudah menerima pembayaran kamar. Kosong: akun dengan nama situs itu sendiri. Akun baru dibuka di Keuangan > Piutang.",
+  "Crop": "Potong",
+  "Don't crop": "Jangan potong",
+  "Undo crop": "Batalkan potongan",
+  "Crop the picture to this box?": "Potong foto sesuai kotak ini?",
+  "To crop, drag a box over the part to keep.": "Untuk memotong, seret kotak di atas bagian yang ingin disimpan.",
+  "Delete picture": "Hapus foto",
+  "Delete picture: {name}": "Hapus foto: {name}",
+  "Delete this picture?": "Hapus foto ini?",
+  "This can't be undone.": "Tindakan ini tidak bisa dibatalkan.",
+  "It is also deleted from the guest's profile. This can't be undone.": "Foto ini juga dihapus dari profil tamu. Tindakan ini tidak bisa dibatalkan."
 }
