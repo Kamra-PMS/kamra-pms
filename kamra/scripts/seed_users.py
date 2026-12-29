@@ -64,8 +64,10 @@ ROLE_GRANTS = {
 	},
 }
 
+ADMIN = "admin@kamra.local"
+
 USERS = [
-	{"email": "admin@kamra.local", "first_name": "Demo", "last_name": "Admin",
+	{"email": ADMIN, "first_name": "Demo", "last_name": "Admin",
 	 "password": "KamraAdmin1!", "roles": ["System Manager"]},
 	# The GM / Hotel Admin — business super-user (ops + finance + revenue +
 	# high-level settings) but NOT an IT admin: no users, developers or Desk.
@@ -141,6 +143,22 @@ def ensure_users():
 		user.insert(ignore_permissions=True)
 		update_password(user.name, spec["password"])
 		print(f"created user: {spec['email']}")
+	lock_public_admin()
+
+
+def lock_public_admin():
+	"""admin@ is a System Manager with a password printed in this repo: fine on
+	a developer's bench, never on a site the whole internet can open. Use
+	Administrator (its password is not public) to run the demo."""
+	from frappe.utils.password import update_password
+
+	from kamra.demo_guard import on_public_demo
+	from kamra.session_guard import end_sessions
+
+	if on_public_demo() and frappe.db.exists("User", ADMIN):
+		frappe.db.set_value("User", ADMIN, "enabled", 0)
+		update_password(ADMIN, frappe.generate_hash(length=40))
+		end_sessions(ADMIN)
 
 
 def execute():

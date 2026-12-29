@@ -424,7 +424,8 @@ doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
 _user = doc_events.setdefault("User", {})
 for _event in ("before_validate", "validate_reset_password"):
 	_current = _user.get(_event) or []
-	_user[_event] = ([_current] if isinstance(_current, str) else list(_current)) + ["kamra.mcp_oauth.revoke_on_password_change"]
+	_user[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [
+		"kamra.demo_guard.keep_demo_login", "kamra.mcp_oauth.revoke_on_password_change"]
 del _user, _event, _current
 # a phone signed up for alerts must not stop its user being deleted
 # (added to the User hooks, never assigned: the session guard lives there too)
