@@ -991,11 +991,10 @@ def precheckin_info(token: str):
 		# the others staying, as named at booking: name and age only - their
 		# ID details are never sent back to the link. A row the desk has
 		# confirmed (an age or an ID) is locked: the guest cannot change it.
-		"occupants": [{"row": o.name, "full_name": o.full_name,
-		               "age": o.age or o.get("guest_stated_age") or None,
-		               "has_id": bool(o.id_number or o.get("id_file")),
-		               "locked": bool(o.age or o.id_number or o.get("id_file"))}
-		              for o in res.get("occupants") or []],
+		# `held` says which full-detail fields are already filled, so the
+		# page asks only for what is still empty. `adult` uses the arrival
+		# date when a date of birth is on file, so a child is not asked to sign.
+		"occupants": [_precheckin_occupant(o, res, pack) for o in res.get("occupants") or []],
 	}
 
 
@@ -1085,6 +1084,62 @@ def _occupant_locked(res, row) -> bool:
 	return False
 
 
+def _occupant_on_file(res, row_name, name):
+	"""The register row this page is answering, by id or by name."""
+	rows = res.get("occupants") or []
+	if row_name:
+		for o in rows:
+			if o.name == row_name:
+				return o
+	want = (name or "").strip().lower()
+	if not want:
+		return None
+	for o in rows:
+		if (o.full_name or "").strip().lower() == want:
+			return o
+	return None
+
+
+def _desk_holds(row) -> bool:
+	return bool(row and (row.age or row.id_number or row.get("id_file")))
+
+
+def _precheckin_occupant(o, res, pack) -> dict:
+	"""What the public page may know about one companion."""
+	from kamra.localization import is_minor
+	age = o.age or o.get("guest_stated_age") or None
+	if not age and o.get("date_of_birth"):
+		age = _age_on(o.date_of_birth, res.check_in_date)
+	locked = bool(o.age or o.id_number or o.get("id_file"))
+	held = {}
+	if locked:
+		held = {k: bool(o.get(k)) for k in (
+			"gender", "date_of_birth", "nationality",
+			"address_line", "city", "country", "signature")}
+	return {
+		"row": o.name, "full_name": o.full_name, "age": age,
+		"has_id": bool(o.id_number or o.get("id_file")),
+		"locked": locked, "held": held,
+		"adult": True if age is None else not is_minor(pack, age),
+	}
+
+
+def _keep_desk_fields(person: dict, row, arrival) -> None:
+	"""Fill empty answers from a desk-confirmed row so validation sees what
+	the register already holds. The page is not asked to type them again."""
+	if not _desk_holds(row):
+		return
+	for k in ("gender", "nationality", "address_line", "city", "postcode", "country"):
+		if not person.get(k) and row.get(k):
+			person[k] = row.get(k)
+	if not person.get("date_of_birth") and row.get("date_of_birth"):
+		person["date_of_birth"] = row.get("date_of_birth")
+		if not person.get("age"):
+			person["age"] = _age_on(row.get("date_of_birth"), arrival)
+	if not person.get("signature") and row.get("signature"):
+		person["signature"] = row.get("signature")
+
+
 def _require_full_companion(person: dict) -> None:
 	"""Full-details mode: each companion needs name, gender, date of birth,
 	nationality and an address (their own, or the main guest's)."""
@@ -1167,6 +1222,10 @@ def _clean_precheckin_occupants(res, rows, full: bool = False,
 			         **(dict(home or {}) if cint(o.get("same_address")) else _address(o)))
 			if o.get("id_image"):
 				p["id_image"] = _sanitise(_decode(o["id_image"]))
+			# a desk-confirmed row keeps what is already filled: the page
+			# asks only for the empty fields, and those still have to arrive
+			_keep_desk_fields(p, _occupant_on_file(res, p.get("row"), name),
+			                  res.check_in_date)
 			# a desk-confirmed row stays as it is; every other named person
 			# needs the same details as the main guest. ID number and photo
 			# stay optional for companions.

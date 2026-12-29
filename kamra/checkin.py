@@ -890,6 +890,15 @@ def save_guest_details(reservation: str, phone: str | None = None,
 	current = frappe.db.get_value("Guest", res.guest, list(changes), as_dict=True) \
 		if changes else {}
 	changes = {k: v for k, v in changes.items() if (current or {}).get(k) != v}
+	# a scan that brings a new street replaces leftover postcode and country
+	# on the profile, the same way stay-only answers are cleared below
+	if changes.get("address_line") or changes.get("city"):
+		on_file = frappe.db.get_value("Guest", res.guest, ["postcode", "country"],
+		                              as_dict=True) or {}
+		if on_file.get("postcode"):
+			changes["postcode"] = ""
+		if on_file.get("country"):
+			changes["country"] = ""
 	if changes:
 		# field names only: the activity log never holds the ID number itself
 		changed = ", ".join(sorted(changes))

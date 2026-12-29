@@ -1383,7 +1383,9 @@ def registration_card(reservation: str):
 		"readiness": {
 			"id_on_file": bool(guest.get("id_file") or guest.get("id_number")),
 			"address_on_file": bool(guest.get("address_proof_file")),
-			"occupants": len(res.get("occupants") or []),
+			# the main guest is on the register too: companions alone made a
+			# full room read "1 of 2"
+			"occupants": 1 + len(res.get("occupants") or []),
 			"pax": int(res.adults or 0) + int(res.children or 0),
 			"precheckin_status": res.get("precheckin_status") or "Not sent",
 			"signed": bool(res.get("precheckin_signature")),

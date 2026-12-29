@@ -169,13 +169,24 @@ interface Info {
     id_document_on: string
   }
   /** the others staying, as named at booking (name and age only). A locked
-   *  row was confirmed by the desk and cannot be changed here. */
-  occupants?: { row: string; full_name: string; age: number | null; has_id: boolean; locked: boolean }[]
+   *  row was confirmed by the desk and cannot be changed here. `held` marks
+   *  fields the desk already filled, so the page asks only for the rest. */
+  occupants?: {
+    row: string
+    full_name: string
+    age: number | null
+    has_id: boolean
+    locked: boolean
+    adult?: boolean
+    held?: Partial<Record<"gender" | "date_of_birth" | "nationality" | "address_line" | "city" | "country" | "signature", boolean>>
+  }[]
 }
 
 interface Companion {
   row?: string
   locked: boolean
+  adult: boolean | null
+  held: Partial<Record<"gender" | "date_of_birth" | "nationality" | "address_line" | "city" | "country" | "signature", boolean>>
   full_name: string
   first_name: string
   last_name: string
@@ -198,12 +209,16 @@ interface Companion {
 const newCompanion = (idType: string, fullName = ""): Companion => {
   const cut = fullName.lastIndexOf(" ")
   return {
-    locked: false, full_name: fullName,
+    locked: false, adult: null, held: {}, full_name: fullName,
     first_name: cut > 0 ? fullName.slice(0, cut) : fullName, last_name: cut > 0 ? fullName.slice(cut + 1) : "",
     age: "", id_type: idType, id_number: "", has_id: false, gender: "", date_of_birth: "", nationality: "",
     same_address: false, address_line: "", city: "", postcode: "", country: "", id_image: "", signature: "",
   }
 }
+
+const held = (o: Companion, field: keyof Companion["held"]) => !!(o.locked && o.held[field])
+const hasField = (o: Companion, field: "gender" | "date_of_birth" | "nationality" | "address_line" | "city" | "country") =>
+  filled(o[field]) || held(o, field)
 
 export default function PublicCheckin() {
   const { token } = useParams()
@@ -248,7 +263,7 @@ export default function PublicCheckin() {
         setIdUploaded(i.guest.has_id_document)
         setOthers((i.occupants ?? []).map((o) => ({
           ...newCompanion(i.id_types[0] ?? "", o.full_name),
-          row: o.row, locked: o.locked,
+          row: o.row, locked: o.locked, adult: o.adult ?? null, held: o.held ?? {},
           age: o.age != null ? String(o.age) : "", has_id: o.has_id,
         })))
         if (i.stay.status === "Submitted") setDone(true)
@@ -259,6 +274,8 @@ export default function PublicCheckin() {
   const full = !!info?.full_details
   const arrival = info?.stay.check_in_date
   const isAdult = (o: Companion) => {
+    // a desk date of birth stays on the server: use the arrival-day adult flag
+    if (full && held(o, "date_of_birth") && o.adult != null) return o.adult
     // with full details the date of birth decides; a typed age is ignored
     const years = yearsOld(full && o.date_of_birth ? "" : o.age, o.date_of_birth, arrival)
     return years == null || years >= (info?.adult_age ?? 18)
@@ -266,10 +283,10 @@ export default function PublicCheckin() {
   const companionReady = (o: Companion) => {
     if (!(o.first_name + o.last_name).trim()) return true
     const address = o.same_address || (
-      filled(o.address_line) && filled(o.city) && filled(o.country)
+      hasField(o, "address_line") && hasField(o, "city") && hasField(o, "country")
     )
-    return filled(o.first_name) && filled(o.gender) && filled(o.date_of_birth) &&
-      filled(o.nationality) && address
+    return filled(o.first_name) && hasField(o, "gender") && hasField(o, "date_of_birth") &&
+      hasField(o, "nationality") && address
   }
   const mainMissing = !full ? [] : [
     !filled(form.id_number) ? t("ID number") : null,
@@ -284,13 +301,14 @@ export default function PublicCheckin() {
     if (!full || !(o.first_name + o.last_name).trim()) return [] as string[]
     return [
       !filled(o.first_name) ? t("First name") : null,
-      !filled(o.gender) ? t("Gender") : null,
-      !filled(o.date_of_birth) ? t("Date of birth") : null,
-      !filled(o.nationality) ? t("Nationality") : null,
-      !o.same_address && !filled(o.address_line) ? t("Address") : null,
-      !o.same_address && !filled(o.city) ? t("City") : null,
-      !o.same_address && !filled(o.country) ? t("Country") : null,
-      isAdult(o) && !o.signature ? t("Signature of {name}", { name: `${o.first_name} ${o.last_name}`.trim() }) : null,
+      !hasField(o, "gender") ? t("Gender") : null,
+      !hasField(o, "date_of_birth") ? t("Date of birth") : null,
+      !hasField(o, "nationality") ? t("Nationality") : null,
+      !o.same_address && !hasField(o, "address_line") ? t("Address") : null,
+      !o.same_address && !hasField(o, "city") ? t("City") : null,
+      !o.same_address && !hasField(o, "country") ? t("Country") : null,
+      isAdult(o) && !o.signature && !held(o, "signature")
+        ? t("Signature of {name}", { name: `${o.first_name} ${o.last_name}`.trim() }) : null,
     ].filter((x): x is string => !!x)
   }
   const mainReady = !full || (
@@ -300,7 +318,8 @@ export default function PublicCheckin() {
   const detailsReady = mainReady && others.every(companionReady)
   const guestsExpected = (info?.stay.adults ?? 0) + (info?.stay.children ?? 0)
   const guestsEntered = (mainReady ? 1 : 0) + others.filter((o) =>
-    (o.first_name + o.last_name).trim() && companionReady(o) && (!isAdult(o) || !!o.signature || o.locked)
+    (o.first_name + o.last_name).trim() && companionReady(o) &&
+    (!isAdult(o) || !!o.signature || held(o, "signature"))
   ).length
   const missingNotes = [
     mainMissing.length ? `${info?.guest.full_name ?? ""}: ${mainMissing.join(", ")}` : null,
@@ -313,7 +332,8 @@ export default function PublicCheckin() {
     full && !consent ? t("I accept the registration declaration.") : null,
   ].filter((x): x is string => !!x)
   // with full details on, every adult staying signs too
-  const unsigned = full && others.some((o) => (o.first_name + o.last_name).trim() && isAdult(o) && !o.signature)
+  const unsigned = full && others.some((o) =>
+    (o.first_name + o.last_name).trim() && isAdult(o) && !o.signature && !held(o, "signature"))
 
   async function submit() {
     setBusy(true)
@@ -361,7 +381,7 @@ export default function PublicCheckin() {
 
   return (
     <div className="min-h-screen bg-zinc-50 px-4 py-8">
-      <div className="mx-auto max-w-lg">
+      <div className={full ? "mx-auto w-full min-[1080px]:w-2/3 min-[1080px]:max-w-5xl" : "mx-auto max-w-lg"}>
         <div className="mb-6 flex items-center gap-3">
           <div className="flex size-12 items-center justify-center overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
             {p.logo_url ? (
@@ -585,39 +605,58 @@ export default function PublicCheckin() {
               )}
               {others.map((o, i) => full ? (
                 <div key={i} className="space-y-2 rounded-lg bg-zinc-50 p-2">
+                  {o.locked && Object.values(o.held).some(Boolean) && (
+                    <p className="text-xs text-zinc-500">
+                      {t("The hotel already has some of these details. Fill in what is still empty.")}
+                    </p>
+                  )}
                   <div className="grid grid-cols-2 gap-2">
                     <input className={inputCls} placeholder={t("First name")} aria-label={t("First name")} readOnly={o.locked}
                       value={o.first_name} onChange={(e) => setOther(i, { first_name: e.target.value })} />
                     <input className={inputCls} placeholder={t("Last name")} aria-label={t("Last name")} readOnly={o.locked}
                       value={o.last_name} onChange={(e) => setOther(i, { last_name: e.target.value })} />
-                    <select className={inputCls} aria-label={t("Gender")} value={o.gender}
-                      onChange={(e) => setOther(i, { gender: e.target.value })}>
-                      <option value="">{t("Gender")}</option>
-                      {GENDERS.map((g) => <option key={g} value={g}>{t(g)}</option>)}
-                    </select>
-                    <input className={inputCls} type="date" aria-label={t("Date of birth")} title={t("Date of birth")}
-                      value={o.date_of_birth} onChange={(e) => setOther(i, { date_of_birth: e.target.value })} />
-                    <input className={inputCls} placeholder={t("Nationality")} aria-label={t("Nationality")}
-                      list="guest-nationalities" autoComplete="off" value={o.nationality}
-                      onChange={(e) => setOther(i, { nationality: e.target.value })}
-                      onBlur={(e) => setOther(i, { nationality: normalizeNationality(e.target.value) })} />
+                    {!held(o, "gender") && (
+                      <select className={inputCls} aria-label={t("Gender")} value={o.gender}
+                        onChange={(e) => setOther(i, { gender: e.target.value })}>
+                        <option value="">{t("Gender")}</option>
+                        {GENDERS.map((g) => <option key={g} value={g}>{t(g)}</option>)}
+                      </select>
+                    )}
+                    {!held(o, "date_of_birth") && (
+                      <input className={inputCls} type="date" aria-label={t("Date of birth")} title={t("Date of birth")}
+                        value={o.date_of_birth} onChange={(e) => setOther(i, { date_of_birth: e.target.value })} />
+                    )}
+                    {!held(o, "nationality") && (
+                      <input className={inputCls} placeholder={t("Nationality")} aria-label={t("Nationality")}
+                        list="guest-nationalities" autoComplete="off" value={o.nationality}
+                        onChange={(e) => setOther(i, { nationality: e.target.value })}
+                        onBlur={(e) => setOther(i, { nationality: normalizeNationality(e.target.value) })} />
+                    )}
                   </div>
-                  <label className="flex items-center gap-2 text-sm text-zinc-600">
-                    <input type="checkbox" checked={o.same_address}
-                      onChange={(e) => setOther(i, { same_address: e.target.checked })} />
-                    {t("Same address as the main guest")}
-                  </label>
-                  {!o.same_address && (
+                  {!(held(o, "address_line") && held(o, "city") && held(o, "country")) && (
+                    <label className="flex items-center gap-2 text-sm text-zinc-600">
+                      <input type="checkbox" checked={o.same_address}
+                        onChange={(e) => setOther(i, { same_address: e.target.checked })} />
+                      {t("Same address as the main guest")}
+                    </label>
+                  )}
+                  {!o.same_address && !(held(o, "address_line") && held(o, "city") && held(o, "country")) && (
                     <div className="grid grid-cols-2 gap-2">
-                      <input className={`${inputCls} col-span-2`} placeholder={t("Address")} aria-label={t("Address")}
-                        value={o.address_line} onChange={(e) => setOther(i, { address_line: e.target.value })} />
-                      <input className={inputCls} placeholder={t("City")} aria-label={t("City")}
-                        value={o.city} onChange={(e) => setOther(i, { city: e.target.value })} />
+                      {!held(o, "address_line") && (
+                        <input className={`${inputCls} col-span-2`} placeholder={t("Address")} aria-label={t("Address")}
+                          value={o.address_line} onChange={(e) => setOther(i, { address_line: e.target.value })} />
+                      )}
+                      {!held(o, "city") && (
+                        <input className={inputCls} placeholder={t("City")} aria-label={t("City")}
+                          value={o.city} onChange={(e) => setOther(i, { city: e.target.value })} />
+                      )}
                       <input className={inputCls} placeholder={t("Postal code")} aria-label={t("Postal code")}
                         value={o.postcode} onChange={(e) => setOther(i, { postcode: e.target.value })} />
-                      <input className={inputCls} placeholder={t("Country")} aria-label={t("Country")}
-                        list="checkin-countries" autoComplete="off"
-                        value={o.country} onChange={(e) => setOther(i, { country: e.target.value })} />
+                      {!held(o, "country") && (
+                        <input className={inputCls} placeholder={t("Country")} aria-label={t("Country")}
+                          list="checkin-countries" autoComplete="off"
+                          value={o.country} onChange={(e) => setOther(i, { country: e.target.value })} />
+                      )}
                     </div>
                   )}
                   <div className="grid grid-cols-2 gap-2">
@@ -633,7 +672,7 @@ export default function PublicCheckin() {
                     <DocCapture title={t("ID photo (optional)")} note="" value={o.id_image}
                       onChange={(v) => setOther(i, { id_image: v })} onFile={fileToDataUrl} />
                   )}
-                  {isAdult(o) && (
+                  {isAdult(o) && !held(o, "signature") && (
                     <div>
                       <span className="mb-1 block text-sm font-medium text-zinc-600">
                         {t("Signature of {name}", { name: `${o.first_name} ${o.last_name}`.trim() || t("Guest") })}

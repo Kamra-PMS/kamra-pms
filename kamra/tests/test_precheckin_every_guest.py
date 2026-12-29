@@ -360,3 +360,53 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 		child = self.people(res)["Kim Dubois"]
 		self.assertFalse(child.signature)
 		self.assertEqual(child.age, 9)
+		self.assertFalse(kim["adult"])
+		self.assertEqual(kim["held"], {
+			"gender": False, "date_of_birth": False, "nationality": False,
+			"address_line": False, "city": False, "country": False, "signature": False,
+		})
+
+	def test_desk_filled_fields_are_not_asked_again(self):
+		from kamra.api import registration_card, update_occupants
+		res, token = self.booking(adults=2, name="Marie Dubois")
+		update_occupants(res.name, [{
+			"full_name": "Paul Dubois", "age": 40, "gender": "Male",
+			"date_of_birth": "1983-01-20", "nationality": "French",
+			"address_line": "1 Rue de Rivoli", "city": "Paris", "country": "France",
+		}])
+		info = public_api.precheckin_info(token)
+		paul = info["occupants"][0]
+		self.assertTrue(paul["locked"])
+		self.assertTrue(paul["adult"])
+		self.assertTrue(paul["held"]["gender"])
+		self.assertTrue(paul["held"]["date_of_birth"])
+		self.assertTrue(paul["held"]["nationality"])
+		self.assertTrue(paul["held"]["address_line"])
+		self.assertFalse(paul["held"]["signature"])
+		# the page can send only the name and a signature: the desk values stay
+		with self.full():
+			submit(token=token, id_type="Passport", id_number="FR1", signature=SIGNED,
+			       consent=1, occupants=frappe.as_json([{
+			           "row": paul["row"], "first_name": "Paul", "last_name": "Dubois",
+			           "signature": SIGNED,
+			       }]), **MAIN)
+		kept = self.people(res)["Paul Dubois"]
+		self.assertEqual((kept.gender, kept.nationality, kept.city, kept.signature),
+		                 ("Male", "French", "Paris", SIGNED))
+		card = registration_card(res.name)["readiness"]
+		self.assertEqual((card["occupants"], card["pax"]), (2, 2))
+
+	def test_a_scan_clears_leftover_profile_postcode_and_country(self):
+		from kamra.checkin import save_guest_details
+		res, token = self.booking()
+		with self.full():
+			submit(token=token, id_type="Passport", id_number="FR1", signature=SIGNED,
+			       consent=1, **MAIN)
+		guest = frappe.db.get_value("Guest", res.guest, ["address_line", "postcode", "country"],
+		                            as_dict=True)
+		self.assertEqual((guest.postcode, guest.country), ("75001", "France"))
+		save_guest_details(res.name, address_line="Richtige Gasse 9", city="Vaduz")
+		guest = frappe.db.get_value("Guest", res.guest,
+		                            ["address_line", "city", "postcode", "country"], as_dict=True)
+		self.assertEqual((guest.address_line, guest.city, guest.postcode or "", guest.country or ""),
+		                 ("Richtige Gasse 9", "Vaduz", "", ""))
