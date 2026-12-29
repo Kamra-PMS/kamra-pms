@@ -23,7 +23,7 @@ class DemoLockTestCase(AuditTestCase):
 		frappe.db.set_value("User", seed_users.ADMIN, "enabled", 1)
 
 	def tearDown(self):
-		frappe.set_user("Administrator")
+		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture teardown
 		super().tearDown()
 
 	def _on_demo(self):
@@ -43,7 +43,7 @@ class DemoLockTestCase(AuditTestCase):
 		self.assertEqual(frappe.db.get_value("User", GM, "enabled"), 1)
 
 	def test_a_visitor_cannot_lock_the_others_out(self):
-		frappe.set_user(GM)
+		frappe.set_user(GM)  # nosemgrep: frappe-setuser -- test persona
 		for change in ({"new_password": "Something-Else-91!"}, {"enabled": 0}):
 			user = frappe.get_doc("User", GM).update(change)
 			with self._on_demo():
@@ -71,7 +71,7 @@ class DemoLockTestCase(AuditTestCase):
 		self.assertEqual(doc.get_password("api_key"), "sk-test-other")
 		with self._on_demo():
 			doc.save(ignore_permissions=True)            # the nightly reset, as Administrator
-			frappe.set_user(GM)
+			frappe.set_user(GM)  # nosemgrep: frappe-setuser -- test persona
 			doc.model = "a-dearer-model"
 			self.assertRaises(frappe.PermissionError, doc.save, ignore_permissions=True)
 			self.assertRaises(frappe.PermissionError, doc.delete, ignore_permissions=True)
