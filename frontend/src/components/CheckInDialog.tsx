@@ -735,7 +735,10 @@ export default function CheckInDialog(props: {
       footer={
         <StepFlowFooter
           ask={isConfirm && early?.needs_confirmation
-            ? { title: t("Move the arrival and check in?"), text: t("The new price of the stay is on the screen behind this question.") }
+            ? {
+                title: t("Move the arrival and check in?"),
+                text: `${t("The new price of the stay is on the screen behind this question.")} ${fmtMoney(early.current_amount)} → ${fmtMoney(early.new_amount)}`,
+              }
             : undefined}
           start={
             <div className="flex flex-wrap items-center gap-2">

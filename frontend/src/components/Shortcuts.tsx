@@ -11,7 +11,7 @@ import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
 import { askFirst, find, focusable, neighbour, put, putFirst, rowBeside, seen, setUsingKeys, topWindow, type Question } from "../lib/keyboard"
 import { isMac, loadMyKeys, myKeys, useMyKeys } from "../lib/myShortcuts"
-import { ACTIONS, action, comboOf, keysOf, listens, showBadge } from "../lib/shortcuts"
+import { ACTIONS, action, comboOf, forTyping, keysOf, listens, sameQuestion, showBadge } from "../lib/shortcuts"
 import { Button } from "./ui/button"
 import ShortcutsPanel from "./ShortcutsPanel"
 
@@ -95,14 +95,14 @@ export default function Shortcuts() {
     put(el)
     if (el.dataset.focus !== undefined) return
     if (el.dataset.done !== undefined) return setMessage(t("Everyone has one. Press Enter to do it again."))
-    const asked = el.dataset.ask
-    if (!asked) return el.click()
+    const { ask, askText } = el.dataset
+    if (!ask) return el.click()
     askFirst({
-      title: asked, text: el.dataset.askText, yes: el.textContent?.trim() || t("Yes"),
+      title: ask, text: askText, yes: el.textContent?.trim() || t("Yes"),
       go: () => {
         // the amount changed while the question was open: ask again, never guess
         if (!el.isConnected || (el as HTMLButtonElement).disabled || here().place !== place) return
-        if (el.dataset.ask !== asked) return void run(id)
+        if (!sameQuestion({ ask, askText }, el.dataset)) return void run(id)
         el.click()
       },
     })
@@ -113,7 +113,7 @@ export default function Shortcuts() {
     const { root, place } = here()
     const out: Badge[] = []
     for (const a of ACTIONS) {
-      if (!listens(a, place)) continue
+      if (!listens(a, place) || forTyping(keysOf(myKeys(), a.id), isMac, document.activeElement as HTMLElement)) continue
       const el = find(root, a.id).el ?? (a.group === "all" ? document.querySelector(`[data-key~="${a.id}"]`) : null)
       if (!el || !seen(el)) continue
       const r = el.getBoundingClientRect()
@@ -181,6 +181,7 @@ export default function Shortcuts() {
       }
 
       const combo = comboOf(e, isMac)
+      if (combo && forTyping(combo, isMac, at)) return
       const hit = combo && ACTIONS.find((a) => keysOf(myKeys(), a.id) === combo && listens(a, place))
       // without its button on this screen, an added action leaves the keys to whatever is typed
       const mineHere = hit && (hit.group !== "extra" || root.querySelector(`[data-key~="${hit.id}"]`) ||

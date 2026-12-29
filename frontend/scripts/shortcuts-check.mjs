@@ -9,7 +9,7 @@ const code = ts.transpileModule(fs.readFileSync(new URL("../src/lib/shortcuts.ts
 }).outputText
 const mod = {}
 new Function("exports", code)(mod)
-const { ACTIONS, comboOf, showKeys, showBadge, refusal, clashes, withKeys, swapped, keysOf, tidyKeys, listens } = mod
+const { ACTIONS, comboOf, showKeys, showBadge, refusal, clashes, withKeys, swapped, keysOf, tidyKeys, listens, forTyping, sameQuestion } = mod
 
 const press = (key, code, held = "") => ({
   key, code, altKey: held.includes("a"), ctrlKey: held.includes("c"), metaKey: held.includes("m"), shiftKey: held.includes("s"),
@@ -36,6 +36,34 @@ assert.equal(comboOf(press("ArrowRight", "ArrowRight", "a"), true), "Alt+ArrowRi
 assert.equal(comboOf(press("@", "KeyQ", "ac"), false), null, "AltGr types a character")
 assert.equal(comboOf(press("Alt", "AltLeft", "a"), false), null)
 assert.equal(comboOf(press("p", "KeyP"), false), "P")
+
+// Option types accents and signs in a text box on a Mac: the box keeps those keys
+const box = (tagName, type = "", isContentEditable = false) => ({ tagName, type, isContentEditable })
+for (const k of ["Alt+P", "Alt+Shift+P", "Alt+7", "Alt+/", "Alt+Space"]) {
+  assert.equal(forTyping(k, true, box("INPUT", "text")), true, `${k} is typed in a text box on a Mac`)
+  assert.equal(forTyping(k, false, box("INPUT", "text")), false, `${k} types nothing on other computers`)
+  assert.equal(forTyping(k, true, box("BUTTON", "button")), false, `${k} types nothing on a button`)
+  assert.equal(forTyping(k, true, null), false)
+}
+for (const b of [box("TEXTAREA"), box("DIV", "", true), box("INPUT", "search"), box("INPUT", "email"), box("INPUT", "tel"), box("INPUT", "password")]) {
+  assert.equal(forTyping("Alt+P", true, b), true, `${b.tagName} ${b.type} takes text`)
+}
+for (const type of ["number", "date", "time", "checkbox", "radio", "file"]) {
+  assert.equal(forTyping("Alt+P", true, box("INPUT", type)), false, `a ${type} box takes no accents`)
+}
+for (const inputMode of ["decimal", "numeric"]) {
+  assert.equal(forTyping("Alt+M", true, { ...box("INPUT", "text"), inputMode }), false, "an amount takes no accents")
+}
+for (const k of ["Mod+Enter", "Mod+K", "Alt+ArrowRight", "Alt+ArrowLeft", "F8", "Mod+Alt+P"]) {
+  assert.equal(forTyping(k, true, box("INPUT", "text")), false, `${k} types nothing`)
+}
+
+// a question is the same one only with the same amount in it
+const asked = { ask: "Take this payment?", askText: "Cash: Rp 550.000" }
+assert.equal(sameQuestion(asked, { ...asked }), true)
+assert.equal(sameQuestion(asked, { ...asked, askText: "Cash: Rp 750.000" }), false, "another amount")
+assert.equal(sameQuestion(asked, { ...asked, askText: undefined }), false)
+assert.equal(sameQuestion(asked, { ...asked, ask: "Give this money back?" }), false, "another question")
 
 assert.equal(showKeys("Mod+Enter", true), "⌘ + Enter")
 assert.equal(showKeys("Mod+Enter", false), "Ctrl + Enter")
