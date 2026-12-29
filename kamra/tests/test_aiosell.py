@@ -61,10 +61,122 @@ class TestParseWebhook(unittest.TestCase):
 		                   "prices": [{"date": "2026-08-10", "sellRate": 900},
 		                              {"date": "2026-08-11", "sellRate": 900}]}]
 		e = aiosell.parse_webhook(self.conn, _book_payload(two))
-		self.assertEqual([x["ota_ref"] for x in e], ["111222333-0", "111222333-1"])
-		# multi-room: per-room total is the sum of its nightly sell rates
+		# first line keeps the bare booking id; extra lines get -1, -2...
+		self.assertEqual([x["ota_ref"] for x in e], ["111222333", "111222333-1"])
+		# multi-room: per-room total is the sum of its nightly gross prices
 		self.assertEqual(e[1]["total"], 1800)
 		self.assertEqual(e[1]["room_type_external_id"], "suite")
+
+	def test_multi_room_total_includes_tax(self):
+		two = [
+			{"roomCode": "executive", "rateplanCode": "e",
+			 "occupancy": {"adults": 2, "children": 0},
+			 "prices": [{"date": "2026-08-10", "sellRate": 1000, "tax": 120},
+			            {"date": "2026-08-11", "sellRate": 1000, "tax": 120}]},
+			{"roomCode": "suite", "rateplanCode": "s",
+			 "occupancy": {"adults": 2, "children": 1},
+			 "prices": [{"date": "2026-08-10", "sellRate": 2000, "tax": 240},
+			            {"date": "2026-08-11", "sellRate": 2000, "tax": 240}]},
+		]
+		e = aiosell.parse_webhook(self.conn, _book_payload(two))
+		self.assertEqual(e[0]["total"], 2240)
+		self.assertEqual(e[1]["total"], 4480)
+		self.assertEqual(e[0]["nightly"][0]["amount"], 1120)
+		self.assertEqual(e[1]["nightly"][1]["amount"], 2240)
+
+	def test_commission_pah_and_guest_flag(self):
+		p = _book_payload(ONE_ROOM)
+		p["pah"] = True
+		p["amount"]["commission"] = 215
+		e = aiosell.parse_webhook(self.conn, p)[0]
+		self.assertEqual(e["commission"], 215.0)
+		self.assertEqual(e["is_pay_at_hotel"], 1)
+		self.assertTrue(e["has_guest"])
+
+	def test_multi_room_commission_is_split_across_rooms(self):
+		two = [
+			{"roomCode": "executive", "rateplanCode": "e",
+			 "occupancy": {"adults": 2, "children": 0},
+			 "prices": [{"date": "2026-08-10", "sellRate": 1000, "tax": 120},
+			            {"date": "2026-08-11", "sellRate": 1000, "tax": 120}]},
+			{"roomCode": "suite", "rateplanCode": "s",
+			 "occupancy": {"adults": 2, "children": 1},
+			 "prices": [{"date": "2026-08-10", "sellRate": 2000, "tax": 240},
+			            {"date": "2026-08-11", "sellRate": 2000, "tax": 240}]},
+		]
+		p = _book_payload(two)
+		p["amount"]["commission"] = 500
+		e = aiosell.parse_webhook(self.conn, p)
+		self.assertEqual([x["commission"] for x in e], [166.67, 333.33])
+		self.assertEqual(round(sum(x["commission"] for x in e), 2), 500)
+
+	def test_multi_room_commission_rounding_keeps_the_total(self):
+		three = [{"roomCode": "standard", "rateplanCode": "s",
+		          "occupancy": {"adults": 1, "children": 0},
+		          "prices": [{"date": "2026-08-10", "sellRate": 1000}]} for _ in range(3)]
+		p = _book_payload(three)
+		p["amount"]["commission"] = 100
+		e = aiosell.parse_webhook(self.conn, p)
+		self.assertEqual(round(sum(x["commission"] for x in e), 2), 100)
+		self.assertEqual(len({x["commission"] for x in e}), 2)
+
+	def test_single_room_commission_is_kept_whole(self):
+		p = _book_payload(ONE_ROOM)
+		p["amount"]["commission"] = 215
+		e = aiosell.parse_webhook(self.conn, p)
+		self.assertEqual(e[0]["commission"], 215.0)
+
+	def test_zero_commission_is_kept_and_missing_pah_is_none(self):
+		p = _book_payload(ONE_ROOM)
+		p["amount"]["commission"] = 0
+		p.pop("pah")
+		e = aiosell.parse_webhook(self.conn, p)[0]
+		self.assertEqual(e["commission"], 0.0)
+		self.assertIsNone(e["is_pay_at_hotel"])
+
+	def test_guest_flag_true_from_room_guest_name(self):
+		p = _book_payload([{"roomCode": "executive", "rateplanCode": "x",
+		                    "guestName": "Room Guest",
+		                    "occupancy": {"adults": 2, "children": 0}}])
+		p["guest"] = {}
+		e = aiosell.parse_webhook(self.conn, p)[0]
+		self.assertTrue(e["has_guest"])
+
+	def test_guest_flag_false_without_guest(self):
+		p = _book_payload([{"roomCode": "executive", "rateplanCode": "x",
+		                    "occupancy": {"adults": 2, "children": 0}}])
+		p["guest"] = {}
+		e = aiosell.parse_webhook(self.conn, p)[0]
+		self.assertFalse(e["has_guest"])
+
+	def test_first_room_ref_is_stable_single_and_multi(self):
+		single = aiosell.parse_webhook(self.conn, _book_payload(ONE_ROOM))[0]
+		two = ONE_ROOM + [{"roomCode": "suite", "rateplanCode": "suite-d-cp",
+		                   "occupancy": {"adults": 2, "children": 0},
+		                   "prices": [{"date": "2026-08-10", "sellRate": 900}]}]
+		multi = aiosell.parse_webhook(self.conn, _book_payload(two))
+		self.assertEqual(single["ota_ref"], multi[0]["ota_ref"])
+
+	def test_missing_or_invalid_action_rejected(self):
+		p = _book_payload(ONE_ROOM)
+		p.pop("action")
+		self.assertIn("action", aiosell.validate_payload(p))
+		with self.assertRaises(ValueError):
+			aiosell.parse_webhook(self.conn, p)
+		p["action"] = "mystery"
+		with self.assertRaises(ValueError):
+			aiosell.parse_webhook(self.conn, p)
+
+	def test_required_fields_rejected(self):
+		self.assertIn("bookingId", aiosell.validate_payload({
+			"action": "cancel", "hotelCode": "sandbox-pms"}))
+		p = _book_payload([])
+		self.assertIn("rooms", aiosell.validate_payload(p))
+		p = _book_payload(ONE_ROOM)
+		p.pop("checkin")
+		self.assertIn("checkin", aiosell.validate_payload(p))
+		p = _book_payload([{"roomCode": "", "rateplanCode": "x"}])
+		self.assertIn("roomCode", aiosell.validate_payload(p))
 
 	def test_modify_is_flagged_modify(self):
 		e = aiosell.parse_webhook(self.conn, _book_payload(ONE_ROOM, "modify"))

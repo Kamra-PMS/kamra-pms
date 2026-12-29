@@ -112,7 +112,7 @@ Everything below is in the free, open-source app.
 - Kamra Agent, the in-app assistant, with action cards to check in, collect or open a folio.
 - 178 MCP tools for Claude, ChatGPT or any MCP client. See [Run your hotel with AI](#run-your-hotel-with-ai).
 
-The staff UI is in English, German, Spanish, Arabic (right to left), Portuguese (Brazil), Indonesian, Filipino, Vietnamese, Swahili, Hindi, Tamil, Kannada, Thai, Lao and Simplified Chinese. Module by module, with screenshots: [Features](https://kamrapms.com/docs/features).
+The staff UI is in English, German, Spanish, Arabic (right to left), Portuguese (Brazil), Indonesian, Filipino, Vietnamese, Swahili, Hindi, Tamil, Kannada, Thai, Lao, Turkish and Simplified Chinese. Module by module, with screenshots: [Features](https://kamrapms.com/docs/features).
 
 ---
 
@@ -146,6 +146,7 @@ The property's country picks its pack. The pack decides tax, invoice wording, ID
 | Country | Highlights |
 |---|---|
 | India | GST by tariff slab, CGST + SGST or IGST, GSTR-1 export, Razorpay and Cashfree payment links, Form C |
+| Argentina | IVA 21%, ARS, CUIT, Mercado Pago payment links |
 | Saudi Arabia | VAT 15%, municipality fee, ZATCA Phase 1 e-invoices with QR, Shomoos register |
 | United Arab Emirates | VAT 5%, municipality fee, TRN on the tax invoice |
 | Germany | 7% MwSt on lodging, USt-IdNr. on invoices |

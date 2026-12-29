@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from "react"
+import { Fragment, useCallback, useEffect, useRef, useState } from "react"
 import {
   Bot,
   ClipboardCheck,
@@ -13,6 +13,7 @@ import { call, getCurrentProperty } from "../lib/api"
 import { useRealtime } from "../lib/realtime"
 import Assistant from "./Assistant"
 import AgentDecisions from "./AgentDecisions"
+import { ActivityFilters, type ActivityQuery } from "../components/ActivityFilters"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
 import {
@@ -40,21 +41,33 @@ interface SignInRow {
 const SIGN_IN_ROLES = ["Hotel Admin", "Finance", "System Manager", "Administrator"]
 
 /** Staff sign-ins: who signed in or out, when, and whether it worked. */
-function SignInsTable({ property }: { property: string }) {
+const filtered = (query: ActivityQuery) => !!(query.q || query.who || query.from || query.to)
+
+function SignInsTable({ property, query, page, setPage }: {
+  property: string
+  query: ActivityQuery
+  page: number
+  setPage: React.Dispatch<React.SetStateAction<number>>
+}) {
   const { t } = useT()
   const [rows, setRows] = useState<SignInRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [page, setPage] = useState(0)
   const PAGE = 50
   useEffect(() => {
+    let current = true
     setRows(null)
-    call<SignInRow[]>("kamra.agents_api.staff_sign_ins", { property, limit: PAGE, start: page * PAGE })
+    call<SignInRow[]>("kamra.agents_api.staff_sign_ins", {
+      property, limit: PAGE, start: page * PAGE, user: query.who || null,
+      q: query.q || null, from_date: query.from || null, to_date: query.to || null,
+    })
       .then((r) => {
+        if (!current) return
         setRows(r)
         setError(null)
       })
-      .catch((e) => setError(serverError(e)))
-  }, [property, page])
+      .catch((e) => { if (current) setError(serverError(e)) })
+    return () => { current = false }
+  }, [property, page, query])
   if (error)
     return (
       <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-700">{translate(error)}</div>
@@ -63,7 +76,7 @@ function SignInsTable({ property }: { property: string }) {
   return (
     <div className="space-y-3">
       {rows.length === 0 ? (
-        <p className="py-8 text-center text-sm text-zinc-400">{t("No sign-ins recorded yet.")}</p>
+        <p className="py-8 text-center text-sm text-zinc-400">{filtered(query) ? t("Nothing matches these filters.") : t("No sign-ins recorded yet.")}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
           <table className="w-full text-sm">
@@ -207,6 +220,15 @@ interface ActivityRow {
   reference_name: string | null
   rationale: string
   minutes_saved: number
+  booking: string | null
+  booking_guest: string | null
+  booking_room: string | null
+}
+
+interface ActivityPerson {
+  actor: string | null
+  agent_name: string | null
+  full_name: string | null
 }
 
 interface ActivityDetail extends ActivityRow {
@@ -237,6 +259,8 @@ export function ActivityTab({ property }: { property: string }) {
   const { allowed } = useAuth()
   const { t } = useT()
   const canSeeSignIns = allowed("Agent Action Log", "view_sign_ins", SIGN_IN_ROLES)
+  const [query, setQuery] = useState<ActivityQuery>({ q: "", who: "", from: "", to: "" })
+  const [people, setPeople] = useState<{ value: string; label: string; ai: boolean }[]>([])
   const [page, setPage] = useState(0)
   const [expanded, setExpanded] = useState<string | null>(null)
   const [detail, setDetail] = useState<ActivityDetail | null>(null)
@@ -254,22 +278,59 @@ export function ActivityTab({ property }: { property: string }) {
       .catch(() => setDetail(null))
   }
 
+  const signIns = kind === "signins"
+  // the names to choose from: whoever is in this log, or the staff who can sign in
+  useEffect(() => {
+    let current = true
+    setPeople([])
+    const named = (user: string, name: string | null) =>
+      name && name !== user ? `${name} (${user.split("@")[0]})` : user.split("@")[0]
+    const found = signIns
+      ? call<{ user: string; full_name: string | null }[]>("kamra.agents_api.sign_in_people", { property })
+          .then((r) => r.map((p) => ({ value: p.user, label: named(p.user, p.full_name), ai: false })))
+      : call<ActivityPerson[]>("kamra.agents_api.activity_people", { property })
+          .then((r) => r.map((p) => p.agent_name
+            ? { value: `ai:${p.agent_name}`, label: p.agent_name, ai: true }
+            : { value: `user:${p.actor}`, label: named(p.actor ?? "", p.full_name), ai: false }))
+    found.then((r) => { if (current) setPeople(r) }).catch(() => undefined)
+    return () => { current = false }
+  }, [property, signIns])
+
+  const onQuery = useCallback((next: Omit<ActivityQuery, "who">) => {
+    setQuery((was) => was.q === next.q && was.from === next.from && was.to === next.to ? was : { ...was, ...next })
+    setPage(0)
+  }, [])
+  const setWho = (who: string) => {
+    setQuery((was) => ({ ...was, who }))
+    setPage(0)
+  }
+
+  // only the newest request may fill the table: a slow answer to an earlier
+  // word must not replace the one on screen
+  const asked = useRef(0)
   const load = useCallback((silent = false) => {
+    const mine = ++asked.current
     if (kind === "signins") return
     if (!silent) setLoading(true)
     call<ActivityRow[]>("kamra.agents_api.activity_feed", {
       property,
       actor_kind: kind || null,
+      q: query.q || null,
+      from_date: query.from || null,
+      to_date: query.to || null,
+      actor: query.who.startsWith("user:") ? query.who.slice(5) : null,
+      agent_name: query.who.startsWith("ai:") ? query.who.slice(3) : null,
       limit: PAGE,
       start: page * PAGE,
     })
       .then((r) => {
+        if (mine !== asked.current) return
         setRows(r)
         setError(null)
       })
-      .catch((e) => setError(serverError(e)))
-      .finally(() => { if (!silent) setLoading(false) })
-  }, [property, kind, page])
+      .catch((e) => { if (mine === asked.current) setError(serverError(e)) })
+      .finally(() => { if (mine === asked.current) setLoading(false) })
+  }, [property, kind, page, query])
 
   // live audit stream: refetch silently on any change (no loading flash)
   useRealtime(useCallback(() => load(true), [load]))
@@ -280,12 +341,22 @@ export function ActivityTab({ property }: { property: string }) {
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
+      <ActivityFilters
+        people={kind === "human" ? people.filter((p) => !p.ai) : kind === "agent" ? people.filter((p) => p.ai) : people}
+        who={query.who}
+        onWho={setWho}
+        onQuery={onQuery}
+        active={!!kind || !!query.who}
+        onClear={() => {
+          setKind("")
+          setWho("")
+        }}
+      >
         <select
           value={kind}
           onChange={(e) => {
             setKind(e.target.value)
-            setPage(0)
+            setWho("")
           }}
           className="rounded-lg border border-zinc-300 bg-white px-2.5 py-1.5 text-sm"
           aria-label={translate("Filter by who acted")}
@@ -295,14 +366,14 @@ export function ActivityTab({ property }: { property: string }) {
           <option value="agent">{t("AI only")}</option>
           {canSeeSignIns && <option value="signins">{t("Staff sign-ins")}</option>}
         </select>
-        <p className="text-xs text-zinc-400">
-          {kind === "signins"
-            ? t("Who signed in to and out of Kamra, newest first.")
-            : t("Every action on the property, newest first - who did it and what changed.")}
-        </p>
-      </div>
+      </ActivityFilters>
+      <p className="text-xs text-zinc-400">
+        {kind === "signins"
+          ? t("Who signed in to and out of Kamra, newest first.")
+          : t("Every action on the property, newest first - who did it and what changed.")}
+      </p>
       {kind === "signins" ? (
-        <SignInsTable property={property} />
+        <SignInsTable property={property} query={query} page={page} setPage={setPage} />
       ) : (
       <>
 
@@ -314,7 +385,7 @@ export function ActivityTab({ property }: { property: string }) {
       {loading ? (
         <LoadingRow />
       ) : rows.length === 0 ? (
-        <p className="py-8 text-center text-sm text-zinc-400">{translate("Nothing logged yet.")}</p>
+        <p className="py-8 text-center text-sm text-zinc-400">{filtered(query) ? t("Nothing matches these filters.") : translate("Nothing logged yet.")}</p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-zinc-200 bg-white">
           <table className="w-full text-sm">
@@ -359,6 +430,14 @@ export function ActivityTab({ property }: { property: string }) {
                   </td>
                   <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-400">
                     {r.reference_name ?? "-"}
+                    {(() => {
+                      const about = [
+                        r.booking !== r.reference_name && r.booking,
+                        r.booking_guest,
+                        r.reference_doctype !== "Room" && r.booking_room && t("Room {n}", { n: r.booking_room }),
+                      ].filter(Boolean).join(" · ")
+                      return about && <span className="block">{about}</span>
+                    })()}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
                     <Badge tone={statusTone[r.approval_status] ?? "zinc"}>

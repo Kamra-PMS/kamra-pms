@@ -21,6 +21,7 @@
   "pays_own_charges",
   "source",
   "channel",
+  "direct_source",
   "source_tag",
   "ota_ref",
   "ota_live_key",
@@ -82,6 +83,7 @@
   "auto_price",
   "agreed_rate",
   "package_override",
+  "extra_guest_on_top",
   "price_kept_for",
   "sb_notes",
   "special_requests",
@@ -199,6 +201,13 @@
    "fieldname": "channel",
    "fieldtype": "Data",
    "label": "Channel"
+  },
+  {
+   "description": "How a direct booking reached the hotel: a Direct name from Settings > Booking sources, e.g. WhatsApp.",
+   "fieldname": "direct_source",
+   "fieldtype": "Data",
+   "label": "Direct Source",
+   "read_only": 1
   },
   {
    "fieldname": "source_tag",
@@ -577,6 +586,16 @@
    "read_only": 1
   },
   {
+   "default": "0",
+   "description": "A typed night price or an agreed rate on this booking is the room's own: guests above the base occupancy pay on top. Off on bookings sold before at one price for the whole party.",
+   "fieldname": "extra_guest_on_top",
+   "fieldtype": "Check",
+   "hidden": 1,
+   "label": "Extra Guests Pay On Top",
+   "no_copy": 1,
+   "read_only": 1
+  },
+  {
    "description": "Set by a room move that kept the price: what the stay was sold as then. While only its dates or meals change, the nights already booked keep their room price.",
    "fieldname": "price_kept_for",
    "fieldtype": "Data",
@@ -649,7 +668,8 @@
    "fieldname": "precheckin_details",
    "fieldtype": "Small Text",
    "label": "Self Check-in Details",
-   "read_only": 1
+   "read_only": 1,
+   "permlevel": 1
   },
   {
    "fieldname": "id_document",
@@ -956,7 +976,8 @@
   {
    "fieldname": "extra_beds",
    "fieldtype": "Int",
-   "label": "Extra Beds"
+   "label": "Extra Beds",
+   "description": "Beds housekeeping brings: asked for on the arrival day, or at once for a guest in house."
   },
   {
    "fieldname": "over_capacity_guests",
@@ -1067,7 +1088,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-24 12:00:00.000000",
+ "modified": "2026-12-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Reservation",
@@ -1208,6 +1229,12 @@
    "permlevel": 1,
    "read": 1,
    "role": "Kamra Agent",
+   "write": 1
+  },
+  {
+   "permlevel": 1,
+   "read": 1,
+   "role": "Night Auditor",
    "write": 1
   }
  ],

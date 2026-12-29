@@ -121,7 +121,9 @@ def rooms_board(property: str):
 			fields=["name", "room", "task_type", "status", "priority",
 			        "assigned_to_user", "due_by"],
 			order_by="creation asc"):
-		tasks.setdefault(t.room, t)
+		# a bed to bring never hides the room's clean
+		if t.room not in tasks or tasks[t.room].task_type == "Extra Bed":
+			tasks[t.room] = t
 	names = _user_names(t.assigned_to_user for t in tasks.values())
 	for r in rooms:
 		r["room_type_name"] = rt_names.get(r.room_type, r.room_type)
@@ -617,7 +619,7 @@ def _compute_insights(property: str, days: int, today, money: bool,
 		"Housekeeping Task",
 		filters={"property": property,
 		         "creation": ("between", [str(start), f"{clean_to or today} 23:59:59"]),
-		         "task_type": ("!=", "Inspection"),
+		         "task_type": ("not in", ("Inspection", "Extra Bed")),
 		         "status": ("in", ["Done", "Verified"])},
 		fields=["name", "room"])
 	timeline = _task_timeline([t.name for t in tasks])

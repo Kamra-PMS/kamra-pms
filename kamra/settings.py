@@ -29,9 +29,9 @@ CACHE_KEY = "kamra_settings"
 class S:
 	key: str
 	label: str
-	type: str = "text"  # text|number|time|check|select|textarea|image|email
+	type: str = "text"  # text|number|time|check|select|textarea|image|email|password
 	default: object = None
-	store: str = "kv"  # property|kv|turnover
+	store: str = "kv"  # property|kv|turnover|secret
 	hint: str = ""
 	options: tuple = ()
 	options_source: str = ""  # countries|timezones - filled by the client
@@ -99,6 +99,12 @@ MODULES: tuple[Module, ...] = (
 				  hint="Short-term rental permit or city register number - shown on the public booking page."),
 				S("invoice_footer", "Invoice footer", "textarea", store=P,
 				  hint="Your own lines at the foot of every invoice - e.g. CIN, bank name, account number and IFSC."),
+			)),
+			Section("menu", "Menu", "", (
+				S("simple_menu", "Simple menu for a small hotel", "check", 0,
+				  hint="On: the side menu shows only the everyday pages: today, bookings, calendar, guests, "
+				       "bills, housekeeping and reports. Everything else stays one click away under More. "
+				       "Today opens without the figures at the top; Customize brings them back."),
 			)),
 			Section("agent_engines", "Built-in engines", "", (
 				S("agent_engines_paused", "Pause all built-in engines", "check", 0,
@@ -186,6 +192,9 @@ MODULES: tuple[Module, ...] = (
 		sections=(
 			Section("arrivals", "Arrivals", "Getting guests checked in before they reach the desk.", (
 				S("require_precheckin_for_access", "Require pre-check-in before access details", "check", 0, P),
+				S("precheckin_full_details", "Online check-in asks every guest for full details", "check", 0,
+				  hint="Gender, date of birth, nationality, address, ID and signature for each person "
+				       "staying. Off keeps the short form."),
 				S("access_instructions", "Access instructions", "textarea", store=P,
 				  hint="Door codes, parking, Wi-Fi. Released only after payment, deposit and (if set) pre-check-in."),
 			)),
@@ -278,6 +287,18 @@ MODULES: tuple[Module, ...] = (
 				  hint="On: a room is assigned when the reservation is made. Off: the reservation holds a "
 				       "room type only, and the room is chosen at check-in. Walk-ins keep their room. "
 				       "Availability still counts the stay against the room type."),
+			)),
+			Section("extra_beds", "Extra beds",
+			        "When a booking has more guests than the room price covers.", (
+				S("extra_bed_ticked", "Tick Request an extra bed by itself", "check", 1,
+				  hint="On: when more guests stay than the room price covers, Request an extra bed is already "
+				       "ticked and the desk unticks it when no bed is needed. "
+				       "Off: the desk ticks it when the guest asks for one. "
+				       "Housekeeping is told only when it is ticked."),
+				S("extra_guests_on_top", "Charge extra guests on top of a typed or agreed price", "check", 0,
+				  hint="Off: a typed or agreed price covers everyone in the room. On: it covers the guests "
+				       "the room type includes, and each guest above that pays the extra guest price. "
+				       "Bookings already made keep the rule they were sold under."),
 			)),
 			Section("holds", "Holds & selling", "", (
 				S("hold_minutes", "Hold unconfirmed bookings for", "number", 120, P, min=5, max=10080, unit="min"),
@@ -794,6 +815,25 @@ MODULES: tuple[Module, ...] = (
 				       "On: a partner calling with an API key that has access to this property (a booking "
 				       "site or channel posting from one server) is not counted. Guests on the page still are."),
 			)),
+			Section("bot_check", "Booking check",
+			        "Optional Cloudflare Turnstile on the last step of the public booking form. "
+			        "Guests can still search and see rates without a check. Staff bookings, "
+			        "OTA imports and channel managers are not affected.", (
+				S("bot_check_enabled", "Ask guests to pass a booking check", "check", 0,
+				  hint="Off by default. When on, the server checks the token before it creates a public booking."),
+				S("bot_check_provider", "Check provider", "select", "Turnstile",
+				  options=("Turnstile",),
+				  hint="Turnstile is the first provider. Others can be added later."),
+				S("bot_check_mode", "Widget", "select", "Managed",
+				  options=("Managed", "Invisible"),
+				  hint="Managed shows the check. Invisible stays out of the way unless Cloudflare asks the guest."),
+				S("bot_check_site_key", "Site key",
+				  hint="From the Turnstile widget. This key is public and is sent to the booking page."),
+				S("bot_check_secret", "Secret key", "password", store="secret",
+				  hint="Stored encrypted. Leave blank to keep the secret already saved. Never shown again."),
+				S("bot_check_hosts", "Custom booking domains", "textarea",
+				  hint="One hostname per line, for example book.hotel.example. The site's own host is always allowed. Add the same names on the Turnstile widget."),
+			)),
 			Section("location_search", "Search across properties",
 			        "Only when more than one property has a live booking page: guests search all of them by place, dates and guests.", (
 				S("location_search_radius", "Guests can search by distance", "check", 0,
@@ -915,6 +955,9 @@ def get_setting(property: str | None, key: str, default=None):
 			val = _kv_values(property).get(key)
 		elif spec.store == "property":
 			val = frappe.db.get_value("Property", property, key)
+		elif spec.store == "secret":
+			from kamra.bot_check import secret_is_set
+			val = "********" if secret_is_set(property) else ""
 		else:
 			name = _turnover_name(property)
 			val = frappe.db.get_value("Turnover Profile", name, key) if name else None
@@ -977,6 +1020,10 @@ def _values(property: str, module: Module) -> dict:
 	kv = _kv_values(property)
 	out = {}
 	for s in keys:
+		if s.store == "secret":
+			from kamra.bot_check import secret_is_set
+			out[s.key] = "********" if secret_is_set(property) else ""
+			continue
 		raw = (prop or {}).get(s.key) if s.store == P else \
 			(turnover or {}).get(s.key) if s.store == "turnover" else kv.get(s.key)
 		out[s.key] = _default(property, s) if raw is None or raw == "" else _coerce(s, raw)
@@ -1080,6 +1127,13 @@ def _validate(spec: S, val):
 		return int(num) if num.is_integer() and not isinstance(spec.default, float) else num
 	if spec.type == "select" and spec.options and val not in spec.options and val not in ("", None):
 		frappe.throw(_("{0}: pick one of {1}.").format(_(spec.label), ", ".join(spec.options)))
+	if spec.type == "password":
+		text = "" if val is None else str(val).strip()
+		if text in ("", "********"):
+			return ""
+		if len(text) > 200:
+			frappe.throw(_("{0} is too long.").format(_(spec.label)))
+		return text
 	if spec.type == "time" and val:
 		try:
 			h, mnt = str(val).split(":")[:2]
@@ -1144,6 +1198,10 @@ def save_settings(property: str, module: str, changes) -> dict:
 			tp.save(ignore_permissions=True)
 	for key, val in (by_store.get("kv") or {}).items():
 		write_kv(property, key, val)
+	for key, val in (by_store.get("secret") or {}).items():
+		if val:
+			from kamra.bot_check import set_secret
+			set_secret(property, val)
 	clear_cache(property)
 	if new_name:
 		# ponytail: Frappe's own rename rewrites every link (all 73 are Link
@@ -1156,13 +1214,21 @@ def save_settings(property: str, module: str, changes) -> dict:
 
 	after_all = _values(property, mod)
 	changed = {k: after_all[k] for k in clean if before_all.get(k) != after_all.get(k)}
+	# a new secret is a change even though the stored value is never shown
+	for key, val in clean.items():
+		if SETTINGS[key][1].store == "secret" and val:
+			changed[key] = "********"
 	if changed:
 		from kamra.savings import log_action
 		labels = ", ".join(SETTINGS[k][1].label for k in changed)
+		safe_before = {k: ("" if SETTINGS[k][1].store == "secret" else before_all.get(k))
+		               for k in changed}
+		safe_after = {k: ("" if SETTINGS[k][1].store == "secret" else changed[k])
+		              for k in changed}
 		log_action("settings_changed", "Property", property, property=property,
 		           rationale=f"{mod.title} settings: {labels}",
-		           before_snapshot={k: before_all.get(k) for k in changed},
-		           after_snapshot=changed)
+		           before_snapshot=safe_before,
+		           after_snapshot=safe_after)
 	if "country" in changed or "currency" in changed:
 		frappe.clear_cache()
 	out = {"ok": True, "values": after_all, "changed": list(changed)}

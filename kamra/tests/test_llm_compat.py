@@ -4,6 +4,7 @@
 """Unit tests for OpenAI Chat Completions payload compatibility (issue #23)."""
 
 from kamra.llm_compat import (
+	chat_headers,
 	chat_payload,
 	is_reasoning_model,
 	retry_chat_payload,
@@ -71,3 +72,14 @@ def test_retry_drops_temperature():
 
 def test_retry_none_when_unrelated():
 	assert retry_chat_payload({"model": "x"}, "insufficient_quota") is None
+
+
+def test_only_trustedrouter_is_told_the_app_name():
+	plain = {"Authorization": "Bearer k", "Content-Type": "application/json"}
+	assert chat_headers("https://api.trustedrouter.com/v1", "k") == {**plain, "X-Title": "Kamra"}
+	for other in (
+		"https://openrouter.ai/api/v1",
+		"https://api.openai.com/v1",
+		"https://api.trustedrouter.com.evil.example/v1",
+	):
+		assert chat_headers(other, "k") == plain, other

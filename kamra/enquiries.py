@@ -22,6 +22,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, getdate, now_datetime
 
+from kamra.activity import log_row, quiet
 from kamra.authz import assert_property_access, require_perm
 
 OPEN = "Open"
@@ -192,7 +193,9 @@ def drop_enquiry(enquiry: str, reason: str | None = None) -> dict:
 		frappe.throw(_("This enquiry is already {0}.").format(_(doc.status)))
 	doc.update({"status": DROPPED, "drop_reason": _clean(reason, 500),
 	            "closed_by": frappe.session.user, "closed_on": now_datetime()})
-	doc.save(ignore_permissions=True)
+	with quiet():
+		doc.save(ignore_permissions=True)
+	log_row("room_enquiry_dropped", "Room Enquiry", doc.name, doc.property, doc.guest_name, reason)
 	return {"ok": True, "status": doc.status}
 
 
@@ -214,7 +217,10 @@ def mark_enquiry_booked(enquiry: str, reservation: str) -> dict:
 		frappe.throw(_("This enquiry is already {0}.").format(_(doc.status)))
 	doc.update({"status": BOOKED, "booked_as": reservation, "given_away_to": None,
 	            "closed_by": frappe.session.user, "closed_on": now_datetime()})
-	doc.save(ignore_permissions=True)
+	with quiet():
+		doc.save(ignore_permissions=True)
+	log_row("room_enquiry_booked", "Room Enquiry", doc.name, doc.property,
+	        f"{doc.guest_name}: became {reservation}")
 	return {"ok": True, "status": doc.status}
 
 

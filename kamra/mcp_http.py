@@ -217,6 +217,11 @@ def dispatch(path: str, request) -> Response:
 	if path == "mcp/oauth/authorize":
 		return _authorize(method, request)
 
+	if path == "mcp/guest":      # no key: the hotel's public rooms and prices
+		from kamra.agent_ready import guest_mcp
+		payload, status = guest_mcp(method, _read_json(request) if method == "POST" else None)
+		return _json(payload, status)
+
 	if path == "mcp":
 		return _mcp_endpoint(method, request)
 

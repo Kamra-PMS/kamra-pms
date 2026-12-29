@@ -18,7 +18,9 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, date_diff, getdate, now_datetime, nowdate
 
+from kamra.activity import log_row
 from kamra.authz import require_perm
+from kamra.booking_sources import label as source_label, relabel
 from kamra.csv_cells import safe_cell
 from kamra.pos import _full_name, _served_by
 from kamra.crs import assert_property_access
@@ -768,9 +770,9 @@ def _fetch_reservations(property: str, from_date: str, to_date: str,
 	fields = [
 		"name", "guest_name", "room_type", "room", "status", "source",
 		"channel", "check_in_date", "check_out_date", "nights", "adults",
-		"children", "company", "eta",
+		"children", "company", "eta", "direct_source",
 	]
-	return frappe.get_all(
+	return relabel(frappe.get_all(
 		"Reservation",
 		filters={
 			"property": property,
@@ -780,7 +782,7 @@ def _fetch_reservations(property: str, from_date: str, to_date: str,
 		fields=fields,
 		order_by=f"{date_field} asc, creation asc",
 		limit_page_length=MAX_ROWS,
-	)
+	))
 
 
 def _fetch_arrivals(property: str, from_date: str, to_date: str, **_) -> list[dict]:
@@ -800,9 +802,9 @@ def _fetch_in_house(property: str, from_date: str, to_date: str, **_) -> list[di
 	fields = [
 		"name", "guest_name", "room_type", "room", "status", "source",
 		"check_in_date", "check_out_date", "nights", "adults", "children",
-		"company",
+		"company", "direct_source",
 	]
-	return frappe.get_all(
+	return relabel(frappe.get_all(
 		"Reservation",
 		filters={
 			"property": property,
@@ -813,7 +815,7 @@ def _fetch_in_house(property: str, from_date: str, to_date: str, **_) -> list[di
 		fields=fields,
 		order_by="room asc",
 		limit_page_length=MAX_ROWS,
-	)
+	))
 
 
 def _fetch_no_shows_cancels(property: str, from_date: str, to_date: str,
@@ -1203,7 +1205,8 @@ def _fetch_early_departures(property: str, from_date: str, to_date: str,
 		"""
 		SELECT name, guest_name, room_type, room, check_in_date,
 		       COALESCE(booked_check_out_date, check_out_date) AS check_out_date,
-		       actual_check_out, company, source, early_departure_reason
+		       actual_check_out, company, source, direct_source,
+		       early_departure_reason
 		FROM `tabReservation`
 		WHERE property = %(p)s
 		  AND status = 'Checked Out'
@@ -1230,7 +1233,7 @@ def _fetch_early_departures(property: str, from_date: str, to_date: str,
 			"actual_check_out": str(r.get("actual_check_out") or ""),
 			"nights_short": max(int(short or 0), 0),
 			"company": r.get("company") or "",
-			"source": r.get("source") or "",
+			"source": source_label(r) or "",
 			"reason": r.get("early_departure_reason") or "",
 		})
 	return out
@@ -2128,6 +2131,8 @@ def email_custom_report(
 		                    now_datetime())
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persist last_sent_on after mail; reviewed as intentional
 
+	log_row("report_emailed", *(("Kamra Custom Report", name) if name else (None, None)), property,
+	        f"{title}, {meta.get('from_date')} to {meta.get('to_date')}, to {len(emails)} address(es)")
 	return {"ok": True, "sent_to": emails, "row_count": meta.get("row_count", 0)}
 
 

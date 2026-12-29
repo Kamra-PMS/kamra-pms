@@ -110,12 +110,16 @@ function Control({
       </div>
     )
   }
+  // a saved secret comes back as stars; what is typed over it is the new one
+  const saved = spec.type === "password" && value === "********"
   return (
     <input
       id={id}
-      type={spec.type === "time" ? "time" : spec.type === "email" ? "email" : "text"}
+      type={spec.type === "time" ? "time" : spec.type === "email" ? "email" : spec.type === "password" ? "password" : "text"}
       className={cn(inputCls, spec.type === "time" && "max-w-36")}
-      value={String(value ?? "")}
+      autoComplete={spec.type === "password" ? "new-password" : undefined}
+      placeholder={saved ? t("unchanged") : undefined}
+      value={saved ? "" : String(value ?? "")}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
     />

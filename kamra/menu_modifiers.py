@@ -32,6 +32,7 @@ import frappe
 from frappe import _
 from frappe.utils import flt
 
+from kamra.activity import log_row, quiet
 from kamra.authz import require_perm
 
 MAX_OPTIONS = 60  # a sanity cap on one group's choices, not a business rule
@@ -280,6 +281,7 @@ def save_modifier_group(outlet: str, group_name: str, options, items=None,
 	property = frappe.db.get_value("POS Outlet", outlet, "property")
 	if not property:
 		frappe.throw(_("Outlet not found."))
+	from kamra.localization import amount_text
 	clean = _clean_options(options, property)
 	if name:
 		group = frappe.get_doc("Menu Modifier Group", name)
@@ -320,7 +322,12 @@ def save_modifier_group(outlet: str, group_name: str, options, items=None,
 		                  ignore_permissions=True, force=True)
 
 	if dishes is not None:
-		_set_dishes(group.name, dishes)
+		with quiet():
+			_set_dishes(group.name, dishes)
+	# the choices are records of their own, so the save above says nothing of them
+	log_row("menu_modifier_options", "Menu Modifier Group", group.name, property,
+	        f"{group.group_name}: " + ", ".join(f"{r['option_name']} {amount_text(property, r['price'])}" for r in clean)
+	        + (f"; on {len(dishes)} dish(es)" if dishes is not None else ""))
 	return {"ok": True, "name": group.name, "options": len(clean),
 	        "dishes": len(dishes) if dishes is not None else None}
 
@@ -358,7 +365,8 @@ def delete_modifier_group(name: str):
 		"Menu Item Modifier Group",
 		filters={"modifier_group": name, "parenttype": "Menu Item"},
 		fields=["parent"])]
-	for it in dishes:
-		_drop_from(it, name)
+	with quiet():
+		for it in dishes:
+			_drop_from(it, name)
 	frappe.delete_doc("Menu Modifier Group", name, ignore_permissions=True)
 	return {"ok": True, "dishes": len(dishes)}

@@ -10,7 +10,11 @@ import {
   Star,
   Wifi,
 } from "lucide-react"
-import { amendStayPreview, call, type RepricePreview } from "../lib/api"
+import {
+  amendStayPreview, call, guestFile, idDocumentImage, removeGuestFile, removeIdDocument, type RepricePreview,
+} from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { DELETE_ID } from "../lib/can"
 import { serverError } from "../lib/resource"
 import { toFullPath } from "../lib/routing"
 import { fmtMoney, sellsAlcohol } from "../lib/money"
@@ -28,6 +32,7 @@ import type { IdRead } from "./IdScan"
 import { SignaturePad } from "./SignaturePad"
 import DepositPanel, { type DepositState } from "./DepositPanel"
 import SecurityDepositPanel, { type SecurityDepositState } from "./SecurityDepositPanel"
+import { GuestCountRow, type GuestCount } from "./GuestCountDialog"
 import RoomChangeDialog from "./RoomChangeDialog"
 import TillCard, { type TillState } from "./TillCard"
 import { isMaskedContact } from "../lib/phone"
@@ -91,6 +96,8 @@ interface Flow {
     id_type: string | null
     id_number: string | null
     id_on_file: boolean
+    /** where the ID picture on file hangs: this stay, or the guest's profile */
+    id_picture: "stay" | "profile" | null
     /** what the profile already holds: warnings for the desk, never a block */
     id_status: "none" | "valid" | "expiring" | "expired"
     id_expiry_date: string | null
@@ -130,6 +137,8 @@ interface Flow {
     can_approve: boolean
     approvers: { user: string; full_name: string }[]
   } | null
+  /** how many sleep in the room, and its limits (kamra.extra_bed.state) */
+  guest_count?: GuestCount
   request_presets: { key: string; label: string; priced?: boolean }[]
   ids: {
     ok: boolean
@@ -346,6 +355,7 @@ export default function CheckInDialog(props: {
   onClose: () => void
 }) {
   const { t, tn } = useT()
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const [flow, setFlow] = useState<Flow | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -389,6 +399,16 @@ export default function CheckInDialog(props: {
     setError(null)
     if (f.key_result?.message) setKeyMessage(f.key_result.message)
   }, [])
+
+  /** After a picture is saved or deleted: the new state, and what the desk
+   *  has typed but not saved stays. */
+  const refresh = useCallback(async () => {
+    try {
+      adopt(await call<Flow>("kamra.checkin.checkin_flow", { reservation: props.reservation }))
+    } catch (e) {
+      setError(serverError(e))
+    }
+  }, [props.reservation, adopt])
 
   const load = useCallback(async () => {
     try {
@@ -905,9 +925,18 @@ export default function CheckInDialog(props: {
               <IdDocumentField
                 method="kamra.api.upload_id_document"
                 params={{ reservation: r.name }}
-                uploaded={flow.guest.id_on_file}
-                onUploaded={load}
+                key={`${flow.guest.name}:${flow.guest.id_picture}`}
+                uploaded={!!flow.guest.id_picture}
+                onUploaded={refresh}
+                saved={{
+                  onProfile: flow.guest.id_picture === "profile",
+                  load: () => flow.guest.id_picture === "profile" && flow.guest.name
+                    ? guestFile(flow.guest.name, "id") : idDocumentImage(r.name),
+                  remove: mayDeleteId ? () => flow.guest.id_picture === "profile" && flow.guest.name
+                    ? removeGuestFile(flow.guest.name, "id") : removeIdDocument(r.name) : undefined,
+                }}
                 label={t("Photograph the guest's ID")}
+                camera
               />
               {(isForeign(details.nationality, flow.guest.home_nationality) || !!flow.guest.visa_type) && (
                 <div className="space-y-3 rounded-xl border border-zinc-200 bg-white p-4">
@@ -1004,6 +1033,7 @@ export default function CheckInDialog(props: {
                 occupants={flow.ids.occupants}
                 idTypes={flow.vocabulary.id_types}
                 onChanged={load}
+                onPicture={refresh}
                 onMainRead={(read) => {
                   setDetails((d) => ({
                     ...d,
@@ -1296,7 +1326,7 @@ export default function CheckInDialog(props: {
               {flow.request_presets.filter((p) => p.priced && requests.includes(p.key)).map((p) => (
                 <label key={p.key} className="flex items-center gap-2 text-sm">
                   <span className="w-40 text-zinc-600">{t("Price for {what}", { what: t(REQUEST_LABEL[p.key] ?? p.label) })}</span>
-                  <input className={cn(inputCls, "w-36")} inputMode="decimal" placeholder={t("Free")}
+                  <input className={cn(inputCls, "w-36")} inputMode="decimal" placeholder={t("No charge")}
                     value={prices[p.key] ?? ""}
                     onChange={(e) => setPrices((x) => ({ ...x, [p.key]: e.target.value.replace(/[^0-9.]/g, "") }))} />
                 </label>
@@ -1434,6 +1464,14 @@ export default function CheckInDialog(props: {
                     )
                   })}
               </ul>
+              <GuestCountRow
+                className="rounded-xl border border-zinc-200 bg-white px-4 py-2.5"
+                reservation={r.name}
+                guests={flow.guest_count}
+                tellsNow
+                canChange
+                onDone={() => void load()}
+              />
               {flow.missing_required.length > 0 ? (
                 <p className="text-sm font-medium text-rose-700">
                   {t("Assign a room before check-in.")}

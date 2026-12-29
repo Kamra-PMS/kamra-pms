@@ -27,6 +27,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate, nowdate
 
+from kamra.activity import log_row
 from kamra.authz import require_perm
 
 # a document that ends within this many days is flagged as "expiring"
@@ -121,6 +122,8 @@ def guest_documents(guest: str, scope=None) -> dict:
 GUEST_FILES = {"photo": "photo", "id": "id_file", "address": "address_proof_file",
                # a foreign guest's visa / entry document (India: visa or OCI)
                "visa": "visa_file"}
+GUEST_FILE_NAMES = {"photo": "Photo", "id": "ID picture", "address": "Address proof",
+                    "visa": "Visa picture"}
 
 
 def _retention(guest: str, stays=None) -> str | None:
@@ -170,6 +173,7 @@ def save_guest_file(guest: str, kind: str, data: str) -> dict:
 	f = save_file(fname=f"{kind}-{guest}.jpg", content=clean, dt="Guest", dn=guest,
 	              df=field, is_private=1, folder="Home/Attachments")
 	frappe.db.set_value("Guest", guest, field, f.file_url)
+	log_row("guest_file_saved", "Guest", guest, None, frappe.unscrub(kind))
 	return {"ok": True}
 
 
@@ -191,9 +195,30 @@ def guest_file(guest: str, kind: str) -> dict:
 	        "is_image": mime.startswith("image/")}
 
 
+def check_may_delete_id() -> None:
+	"""An ID picture is part of the guest register, so deleting one is its own
+	permission (Hotel Admin out of the box). Taking a better one, which
+	replaces it, needs no more than taking the first."""
+	if not frappe.has_permission("Guest", "delete_id_picture", ignore_share_permissions=True):
+		frappe.throw(_("Your role can't delete an ID picture. Ask a Hotel Admin."),
+		             frappe.PermissionError)
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Guest", "handle_guests", scope={"guest": "Guest"})
 def remove_guest_file(guest: str, kind: str) -> dict:
-	_drop(guest, _field(kind))
-	frappe.db.set_value("Guest", guest, _field(kind), None)
+	"""Delete one of the profile's images for good. The ID also needs Guest:
+	delete_id_picture."""
+	field = _field(kind)
+	if kind == "id":
+		check_may_delete_id()
+	had = frappe.db.get_value("Guest", guest, field)
+	_drop(guest, field)
+	frappe.db.set_value("Guest", guest, field, None)
+	if had:
+		from kamra.savings import log_action
+		stay = frappe.get_all("Reservation", filters={"guest": guest}, pluck="property",
+		                      order_by="check_in_date desc", limit=1)
+		log_action(f"guest_{kind}_delete", "Guest", guest, stay[0] if stay else None,
+		           rationale=f"{GUEST_FILE_NAMES[kind]} deleted from the guest's profile")
 	return {"ok": True}

@@ -1,0 +1,44 @@
+name: Demo login
+
+# Can a visitor still get in to demo.kamrapms.com? A failed run emails whoever
+# watches this repo. Not near 22:45 UTC, when the demo rebuilds itself.
+on:
+  schedule:
+    - cron: "20 1,7,13,19 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  login:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: The GM can sign in, System Admin cannot
+        run: |
+          python3 - <<'PY'
+          import json, re, urllib.error, urllib.request
+
+          src = open("kamra/scripts/seed_users.py").read()
+          gm = re.search(r'"gm@kamra\.local".*?"password": "([^"]+)"', src, re.S).group(1)
+          admin = re.search(r'"email": ADMIN.*?"password": "([^"]+)"', src, re.S).group(1)
+
+          def login(usr, pwd):
+              req = urllib.request.Request(
+                  "https://demo.kamrapms.com/api/method/login",
+                  json.dumps({"usr": usr, "pwd": pwd}).encode(),
+                  {"Content-Type": "application/json", "User-Agent": "kamra-demo-login-check"})
+              try:
+                  return urllib.request.urlopen(req, timeout=30).status
+              except urllib.error.HTTPError as e:
+                  return e.code
+
+          got = login("gm@kamra.local", gm), login("admin@kamra.local", admin)
+          print("GM, System Admin:", got)
+          assert got[0] == 200, "visitors cannot sign in to the demo"
+          assert got[1] == 401, "the public System Admin login is not refused"
+          PY

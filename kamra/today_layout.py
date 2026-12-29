@@ -91,6 +91,16 @@ def _property_layout(property: str | None):
 	return normalize(raw) if raw else None
 
 
+def _built_in(property: str | None) -> dict:
+	"""The classic Today. With the property's simple menu on, the figures
+	strip starts hidden: arrivals, departures and rooms come first."""
+	from kamra.settings import get_setting
+	layout = normalize(DEFAULT_LAYOUT)
+	if property and get_setting(property, "simple_menu"):
+		layout["hidden"] = ["kpis", *layout["hidden"]]
+	return layout
+
+
 def _is_admin() -> bool:
 	return frappe.session.user == "Administrator" or bool(set(ADMIN) & set(frappe.get_roles()))
 
@@ -109,12 +119,12 @@ def get_today_layout(property: str | None = None) -> dict:
 	elif prop:
 		layout, source = prop, "property"
 	else:
-		layout, source = normalize(DEFAULT_LAYOUT), "default"
+		layout, source = _built_in(property), "default"
 	return {
 		"layout": layout,
 		"source": source,
-		"property_default": prop or normalize(DEFAULT_LAYOUT),
-		"built_in": normalize(DEFAULT_LAYOUT),
+		"property_default": prop or _built_in(property),
+		"built_in": _built_in(property),
 		"widgets": [{"id": k, "home": v} for k, v in WIDGETS.items()],
 		"can_set_default": _is_admin(),
 	}

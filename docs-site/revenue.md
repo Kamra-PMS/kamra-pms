@@ -571,7 +571,7 @@ commission on that agent's bookings.
 
 ## This year against last year
 
-The **Revenue Dashboard** (Finance, Revenue Manager, the night auditor and
+The **Dashboard** under **Revenue** (Finance, Revenue Manager, the night auditor and
 managers) has a **This year against last year** table. Pick **Today**,
 **Month to date**, **Year to date** or **Next 90 days**; each row shows
 occupancy, rooms sold, room revenue, total revenue, ADR and RevPAR for

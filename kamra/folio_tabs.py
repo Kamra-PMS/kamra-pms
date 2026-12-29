@@ -14,6 +14,7 @@ import frappe
 from frappe import _
 from frappe.utils import get_datetime
 
+from kamra.activity import log_row
 from kamra.authz import require_perm
 
 # Version rows this close to a logged action by the same user are that action
@@ -53,6 +54,7 @@ def add_folio_note(folio: str, note: str):
 	if not note:
 		frappe.throw(_("Write the note first."))
 	frappe.get_doc("Folio", folio).add_comment("Comment", frappe.utils.escape_html(note))
+	log_row("folio_note", "Folio", folio, None, note[:500])
 	return {"ok": True}
 
 

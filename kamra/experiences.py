@@ -23,6 +23,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, flt, get_datetime, getdate, now_datetime, nowdate
 
+from kamra.activity import log_row
 from kamra.authz import require_perm
 
 HOLDS_PLACE = ("Pending", "Confirmed", "Checked In", "Completed")
@@ -372,6 +373,7 @@ def book(
 	doc = book_session(session, adults, children, reservation, who, phone)
 	if cint(pay_now) and not reservation:
 		_take_cash(doc, mode)
+	_log(doc, "experience_booked", " and paid" if doc.payment == "Paid" else "")
 	return _row(doc)
 
 
@@ -401,6 +403,13 @@ def _post_to_bill(doc, amount: float, label: str) -> None:
 	)
 
 
+def _log(doc, action: str, more: str = "") -> None:
+	from kamra.localization import money_text
+	log_row(action, "Experience Booking", doc.name, doc.property,
+	        f"{doc.who}: {_label(doc)}, {cint(doc.adults) + cint(doc.children)} guest(s), "
+	        f"{money_text(doc.property, _total(doc))}{more}")
+
+
 def _label(doc) -> str:
 	party = cint(doc.adults) + cint(doc.children)
 	return doc.experience_name if party == 1 else f"{doc.experience_name} x {party}"
@@ -413,6 +422,7 @@ def confirm(booking: str) -> dict:
 	if doc.status != "Pending":
 		frappe.throw(_("That booking is already {0}.").format(_(doc.status).lower()))
 	doc.db_set("status", "Confirmed")
+	_log(doc, "experience_confirmed")
 	return _row(doc)
 
 
@@ -429,6 +439,7 @@ def pay(booking: str, mode: str = "Cash") -> dict:
 		_take_cash(doc, mode, flt(doc.cancel_fee))
 	else:
 		_take_cash(doc, mode)
+	_log(doc, "experience_paid", f" by {doc.payment_mode}")
 	return _row(doc)
 
 
@@ -493,6 +504,7 @@ def cancel(booking: str, no_show: int = 0) -> dict:
 	if doc.status not in OPEN:
 		frappe.throw(_("That booking is already {0}.").format(_(doc.status).lower()))
 	_cancel(doc, bool(cint(no_show)))
+	_log(doc, "experience_cancelled", f": {doc.status}")
 	return _row(doc)
 
 

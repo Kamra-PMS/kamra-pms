@@ -4,7 +4,7 @@ import { call, getCurrentProperty } from "../../lib/api"
  *  only backend. Every write goes through a role-checked endpoint. */
 
 export type SettingType =
-  | "text" | "number" | "time" | "check" | "select" | "textarea" | "image" | "email"
+  | "text" | "number" | "time" | "check" | "select" | "textarea" | "image" | "email" | "password"
 
 export interface SettingSpec {
   key: string
@@ -12,7 +12,7 @@ export interface SettingSpec {
   type: SettingType
   default: unknown
   hint: string
-  store: "property" | "kv" | "turnover"
+  store: "property" | "kv" | "turnover" | "secret"
   options?: string[]
   options_source?: "countries" | "timezones"
   min?: number
