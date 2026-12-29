@@ -2828,11 +2828,16 @@ def compose_menu(function: str, menu: str, picks):
 	_guard_closed(doc)
 	if not frappe.db.exists("Banquet Menu", menu):
 		frappe.throw(_("No such menu."))
+	if frappe.db.get_value("Banquet Menu", menu, "property") != doc.property:
+		frappe.throw(_("That menu belongs to another property."))
+	rows = _rows(picks)
+	from kamra.kamra.doctype.banquet_menu.banquet_menu import assert_dishes_of
+	assert_dishes_of(doc.property, [r.get("dish") for r in rows])
 
 	# the picks for THIS menu are replaced; other menus on the function stay
 	doc.set("selections", [s for s in doc.selections if s.banquet_menu != menu])
 	supplement = 0.0
-	for r in _rows(picks):
+	for r in rows:
 		dish = frappe.db.get_value(
 			"Banquet Dish", r.get("dish"),
 			["dish_name", "food_type", "kitchen", "cost_per_portion",

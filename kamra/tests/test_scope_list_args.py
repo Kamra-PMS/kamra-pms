@@ -4,6 +4,8 @@ putting the name in a list, in any shape the endpoint would still read."""
 
 from __future__ import annotations
 
+from unittest.mock import patch
+
 import frappe
 
 from kamra import authz, banquet, inventory
@@ -97,3 +99,44 @@ class ScopeListArgsTestCase(AuditTestCase):
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
 		self.assertEqual(frappe.db.get_value("Ingredient", self.ing_b, "cost_per_unit"), 5000)
 		self.assertFalse(frappe.db.exists("Ingredient Stock", {"ingredient": self.ing_b}))
+
+	def test_a_function_and_a_menu_take_no_dish_of_another_property(self):
+		def new(doctype, prop, **values):
+			return frappe.get_doc({"doctype": doctype, "property": prop, **values}).insert(
+				ignore_permissions=True)
+		dish_a = new("Banquet Dish", PROP_A, dish_name="UT Scope Soup A").name
+		dish_b = new("Banquet Dish", PROP_B, dish_name="UT Scope Soup B").name
+		menu = new("Banquet Menu", PROP_A, menu_name="UT Scope Menu", rate_per_pax=500)
+		menu_b = new("Banquet Menu", PROP_B, menu_name="UT Scope Menu B", rate_per_pax=500).name
+		venue = new("Venue", PROP_A, venue_name="UT Scope Hall", capacity=50).name
+		fn = new("Venue Booking", PROP_A, venue=venue, customer_name="UT Scope", event_date=d(5),
+		         event_type="Conference", attendees=10).name
+		self.assertEqual(banquet.compose_menu(fn, menu.name, [{"dish": dish_a, "course": "Main"}])["chosen"], 1)
+		with self.assertRaises(frappe.PermissionError):
+			banquet.compose_menu(fn, menu.name, [{"dish": dish_b, "course": "Main"}])
+		with self.assertRaisesRegex(frappe.ValidationError, "another property"):
+			banquet.compose_menu(fn, menu_b, [])
+		menu.append("dish_options", {"course": "Main", "dish": dish_b})
+		with self.assertRaises(frappe.PermissionError):
+			menu.save(ignore_permissions=True)
+
+	def test_a_plain_edit_books_no_guest_of_another_property(self):
+		rt_a, rt_b = make_room_type(PROP_A, "STD"), make_room_type(PROP_B, "STD")
+		make_room(PROP_A, rt_a, "801")
+		theirs = make_reservation(PROP_B, rt_b, d(1), d(2)).guest
+		ours = make_reservation(PROP_A, rt_a, d(1), d(2))
+		self.as_limited(DESK, "Front Desk")
+		with patch.object(authz, "generic_edit", return_value=True):
+			doc = frappe.get_doc({
+				"doctype": "Reservation", "property": PROP_A, "room_type": rt_a, "guest": theirs,
+				"check_in_date": d(3), "check_out_date": d(4), "adults": 1})
+			with self.assertRaises(frappe.PermissionError):
+				doc.insert()
+			doc = frappe.get_doc("Reservation", ours.name)
+			doc.guest = theirs
+			with self.assertRaises(frappe.PermissionError):
+				doc.save()
+			doc = frappe.get_doc("Reservation", ours.name)
+			doc.special_requests = "Late arrival"
+			doc.save()
+		self.assertFalse(authz.can_see_guest(theirs))
