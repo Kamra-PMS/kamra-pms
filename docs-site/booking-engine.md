@@ -55,6 +55,18 @@ Click **Preview Page** to open `/book` in a new tab.
 
 ![Booking Engine settings: the page is live, Instant booking mode, guests pay at the hotel](/img/booking-engine/settings.png)
 
+## Optional booking check
+
+**Booking Engine → Settings → Booking check** can ask Cloudflare Turnstile
+before a public booking is created. It is off until you add a site key and
+a secret. The secret is stored encrypted and is never sent to the booking
+page. Guests can still search and see rates without the check. Staff
+bookings, API-key partners, OTA imports and channel managers are not asked.
+
+Add every custom booking domain to the Turnstile widget, and list those
+hostnames under **Custom booking domains**. If the check expires, the form
+keeps what the guest typed and asks them to try again.
+
 ## Choose what guests pay online
 
 **Booking Engine → Payments → Collect on booking** (or **Guests pay** in

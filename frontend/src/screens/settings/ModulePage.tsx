@@ -113,9 +113,11 @@ function Control({
   return (
     <input
       id={id}
-      type={spec.type === "time" ? "time" : spec.type === "email" ? "email" : "text"}
+      type={spec.type === "time" ? "time" : spec.type === "email" ? "email" : spec.type === "password" ? "password" : "text"}
       className={cn(inputCls, spec.type === "time" && "max-w-36")}
-      value={String(value ?? "")}
+      autoComplete={spec.type === "password" ? "new-password" : undefined}
+      placeholder={spec.type === "password" && value ? t("unchanged") : undefined}
+      value={spec.type === "password" ? "" : String(value ?? "")}
       disabled={disabled}
       onChange={(e) => onChange(e.target.value)}
     />

@@ -11164,6 +11164,7 @@ supports booking multiple rooms in a single checkout transaction.
 | `marketing_consent` | no | `0` |
 | `source_tag` | no | `''` |
 | `rooms` | no | `None` |
+| `bot_check_token` | no | `''` |
 
 ### `kamra.public_api.access_info` <Badge type='tip' text='public' />
 

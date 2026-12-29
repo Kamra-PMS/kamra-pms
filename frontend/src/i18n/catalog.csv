@@ -7552,3 +7552,6 @@ This phone rings for room checks.,This phone rings for room checks.,,,,,screens/
 Turn on alerts,Turn on alerts,,,,,screens/HkApp.tsx,,needs_translation
 This device rings for new orders.,This device rings for new orders.,,,,,components/KitchenAlerts.tsx,,needs_translation
 Get a ring on this device when a new order comes in.,Get a ring on this device when a new order comes in.,,,,,components/KitchenAlerts.tsx,,needs_translation
+Please complete the booking check and try again.,Please complete the booking check and try again.,,,,,screens/PublicBooking.tsx,,needs_translation
+The booking check expired. Please try again.,The booking check expired. Please try again.,,,,,screens/PublicBooking.tsx,,needs_translation
+This check keeps automated bookings off the calendar.,This check keeps automated bookings off the calendar.,,,,,components/BotCheck.tsx,,needs_translation

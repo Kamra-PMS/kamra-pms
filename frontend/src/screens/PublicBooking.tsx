@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react"
 import { singleRoomMaxCapacity } from "../lib/occupancy"
 import { CountInput } from "../components/CountInput"
 import PrivacyNotice, { setPrivacyTerms } from "../components/PrivacyNotice"
+import { BotCheck } from "../components/BotCheck"
 import TrackingConsent from "../components/TrackingConsent"
 import { trackEvent } from "../lib/tracking"
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom"
@@ -156,6 +157,7 @@ interface Showcase {
     /** what the guest pays for one, where extras carry the levy */
     levy_gross?: number
   }[]
+  bot_check?: { enabled: boolean; provider?: string; site_key?: string; mode?: string }
 }
 
 /** One way to buy the stay: room only, or with a meal plan. Totals are the
@@ -967,6 +969,9 @@ export default function PublicBooking() {
   const [errorRoomIndex, setErrorRoomIndex] = useState<number | null>(null)
   const [loadFailed, setLoadFailed] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [botToken, setBotToken] = useState("")
+  const [botReset, setBotReset] = useState(0)
+  const [botNote, setBotNote] = useState<string | null>(null)
 
   const checkOut = search.check_out_date
   const nights = nightsBetween(search.check_in_date, checkOut)
@@ -1323,7 +1328,11 @@ export default function PublicBooking() {
         advance_due: number
         balance_at_hotel: number
         status: string
-      }>("kamra.public_api.book", { ...body, idempotency_key: attempt.current.key })
+      }>("kamra.public_api.book", {
+        ...body,
+        idempotency_key: attempt.current.key,
+        bot_check_token: botToken,
+      })
       setDone({
         reservation: res.reservation,
         reservations: res.reservations,
@@ -1347,6 +1356,11 @@ export default function PublicBooking() {
     } catch (e) {
       setError(serverError(e))
       setErrorRoomIndex(roomIndexFromError(e))
+      if (data?.bot_check?.enabled) {
+        setBotToken("")
+        setBotReset((n) => n + 1)
+        setBotNote(t("Please complete the booking check and try again."))
+      }
     } finally {
       setBusy(false)
     }
@@ -2771,9 +2785,20 @@ export default function PublicBooking() {
               <div className="w-full space-y-2">
                 <PrivacyNotice propertyName={p.property_name} contact={p.privacy_contact}
                   retentionMonths={p.guest_retention_months} />
+                {data.bot_check?.enabled && data.bot_check.site_key && (
+                  <BotCheck
+                    siteKey={data.bot_check.site_key}
+                    mode={data.bot_check.mode || "Managed"}
+                    resetKey={botReset}
+                    onToken={(token) => { setBotToken(token); if (token) setBotNote(null) }}
+                    onExpire={() => setBotNote(t("The booking check expired. Please try again."))}
+                  />
+                )}
+                {botNote && <p className="text-center text-xs text-rose-700">{botNote}</p>}
                 <Button
                   className="w-full justify-center py-2.5 text-base"
-                  disabled={busy || !form.guest_name.trim() || !form.phone.trim()}
+                  disabled={busy || !form.guest_name.trim() || !form.phone.trim()
+                    || (!!data.bot_check?.enabled && !botToken)}
                   onClick={submitBooking}
                 >
                   {busy ? t("Booking…") : bookCta}
