@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import frappe
 
-from kamra import api
+from kamra import api, today_layout
 from kamra.tests.audit_fixtures import AuditTestCase, make_property
 
 PROP = "UT Module Lock"
@@ -23,6 +23,15 @@ class TestModuleLock(AuditTestCase):
 
 	def conf(self, mods):
 		return patch.dict(frappe.local.conf, {"kamra_allowed_modules": mods})
+
+	def test_the_simple_menu_setting_reaches_the_side_menu(self):
+		from kamra.settings import clear_cache, write_kv
+		mine = lambda: next(p for p in api.my_properties() if p["name"] == PROP)
+		self.assertIs(mine()["simple_menu"], False)
+		write_kv(PROP, "simple_menu", 1)
+		clear_cache(PROP)
+		self.assertIs(mine()["simple_menu"], True)
+		self.assertEqual(today_layout._built_in(PROP)["hidden"], ["kpis", "open_tasks"])
 
 	def test_no_cap_runs_everything(self):
 		with self.conf(None):
