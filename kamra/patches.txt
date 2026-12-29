@@ -51,5 +51,4 @@ kamra.patches.v48.expand_saved_day_ranges
 kamra.patches.v49.end_old_connector_keys
 kamra.patches.v49.experience_sessions_access
 kamra.patches.v49.family_plans_keep_shared_visits
-kamra.patches.v50.night_auditor_booking_secrets
 kamra.patches.v50.scrub_companion_history

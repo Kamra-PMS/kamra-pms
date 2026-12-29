@@ -181,7 +181,3 @@ class BookingPrivateDataTestCase(AuditTestCase):
 		self.assertTrue(level0["Finance"].write)
 		self.assertEqual(sorted(r.role for r in rows if r.permlevel == 1),
 		                 ["Front Desk", "Hotel Admin", "Kamra Agent", "System Manager"])
-		from kamra.patches.v50.night_auditor_booking_secrets import execute as grant_auditor
-		grant_auditor()
-		rows = frappe.get_all("Custom DocPerm", filters={"parent": "Reservation", "permlevel": 1}, pluck="role")
-		self.assertIn("Night Auditor", rows)

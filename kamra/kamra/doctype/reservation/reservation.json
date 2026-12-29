@@ -1210,12 +1210,6 @@
    "read": 1,
    "role": "Kamra Agent",
    "write": 1
-  },
-  {
-   "permlevel": 1,
-   "read": 1,
-   "role": "Night Auditor",
-   "write": 1
   }
  ],
  "row_format": "Dynamic",

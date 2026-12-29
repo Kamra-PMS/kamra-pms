@@ -155,21 +155,34 @@ def _ids(res, guest) -> dict:
 	if not primary_ok:
 		missing.append(res.guest_name or _("the guest"))
 	occupants, adults_named = [], 1
+	# Companion ID fields are permlevel 1. Night Auditor checks guests in
+	# and does not get that level, because it also opens the check-in link.
+	# This screen is already behind check_in_out, so read the register here.
+	stored = {row.name: row for row in frappe.db.get_all(
+		"Stay Occupant",
+		filters={"parent": res.name, "parenttype": "Reservation"},
+		fields=["name", "id_type", "id_number", "id_file", "photo"],
+	)}
 	for o in res.get("occupants") or []:
+		held = stored.get(o.name) or {}
+		id_number = held.get("id_number") or o.id_number
+		id_file = held.get("id_file") or o.get("id_file")
+		id_type = held.get("id_type") or o.id_type
+		photo = held.get("photo") or o.get("photo")
 		# a blank age is stored as 0: it means not given, not a baby
 		age = o.age or None
 		minor = is_minor(pack, age)
 		adults_named += 0 if minor else 1
 		exempt = minor and not minor_id_kept(pack, o.nationality)
-		has = bool(o.id_number or o.get("id_file"))
+		has = bool(id_number or id_file)
 		if not exempt and not has:
 			missing.append(o.full_name)
 		occupants.append({
 			"row": o.name, "full_name": o.full_name, "age": age,
 			"guest_stated_age": o.get("guest_stated_age") or None,
-			"gender": o.gender, "nationality": o.nationality, "id_type": o.id_type,
-			"id_number": _mask(o.id_number), "has_id": has, "exempt": exempt,
-			"has_photo": bool(o.get("photo")),
+			"gender": o.gender, "nationality": o.nationality, "id_type": id_type,
+			"id_number": _mask(id_number), "has_id": has, "exempt": exempt,
+			"has_photo": bool(photo),
 		})
 	# every adult on the booking is in the register, by name and ID
 	unnamed = max(0, cint(res.adults) - adults_named)
