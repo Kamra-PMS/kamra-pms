@@ -7983,5 +7983,11 @@
   "Born {date}": "تاريخ الميلاد {date}",
   "{entered} of {total} guests entered": "تم إدخال {entered} من {total} ضيوف",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "أضف كل من يقيم معك في الغرفة. يحتاج كل شخص إلى الاسم والجنس وتاريخ الميلاد والجنسية والعنوان.",
-  "Still needed: {fields}": "ما زال مطلوباً: {fields}"
+  "Still needed: {fields}": "ما زال مطلوباً: {fields}",
+  "Access Token": "رمز الوصول",
+  "Mercado Pago: Your integrations → your application → Credentials": "Mercado Pago: عمليات التكامل ← تطبيقك ← بيانات الاعتماد",
+  "Mercado Pago: the secret signature shown after you save the webhook": "Mercado Pago: التوقيع السري الذي يظهر بعد حفظ Webhook",
+  "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "في Mercado Pago، افتح عمليات التكامل ← Webhooks، وفعّل حدث Order (Mercado Pago) وأدخل هذا العنوان:",
+  "Then copy the secret signature it shows into Webhook secret.": "ثم انسخ التوقيع السري الظاهر إلى سر Webhook.",
+  "Guests need an email on their profile to receive a Mercado Pago link.": "يحتاج الضيوف إلى بريد إلكتروني في ملفهم لتلقي رابط Mercado Pago."
 }

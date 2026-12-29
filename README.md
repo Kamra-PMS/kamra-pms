@@ -146,6 +146,7 @@ The property's country picks its pack. The pack decides tax, invoice wording, ID
 | Country | Highlights |
 |---|---|
 | India | GST by tariff slab, CGST + SGST or IGST, GSTR-1 export, Razorpay and Cashfree payment links, Form C |
+| Argentina | IVA 21%, ARS, CUIT, Mercado Pago payment links |
 | Saudi Arabia | VAT 15%, municipality fee, ZATCA Phase 1 e-invoices with QR, Shomoos register |
 | United Arab Emirates | VAT 5%, municipality fee, TRN on the tax invoice |
 | Germany | 7% MwSt on lodging, USt-IdNr. on invoices |

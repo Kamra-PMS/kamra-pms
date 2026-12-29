@@ -8747,7 +8747,7 @@ def t316():
 	assert services_tax_rate(pack_for_country("India"), P) == 18.0
 	for country in ("India", "Saudi Arabia", "United Arab Emirates", "Malaysia",
 	                "Thailand", "Indonesia", "Brazil", "Nicaragua", "Germany",
-	                "Philippines", "Laos", "Samoa"):
+	                "Philippines", "Laos", "Samoa", "Argentina"):
 		# no property: the pack's statutory default (P is an Indian hotel
 		# whose 5% room types would otherwise steer the VAT packs)
 		pack = pack_for_country(country)
@@ -11929,6 +11929,70 @@ def t_nicaragua_pack():
 		frappe.db.rollback(save_point=sp)
 		frappe.clear_document_cache("Property", "EVAL Nicaragua Hotel")
 
+
+
+@check("Argentina pack: IVA 21%, pesos, CUIT and Region list entry, and a Mercado Pago payment posts once, at the amount Mercado Pago reports")
+def t_argentina_mercado_pago():
+	from unittest.mock import patch
+
+	from kamra.api import _apply_country_defaults
+	from kamra.folio import open_folio
+	from kamra.localization import integrations, mercado_pago, pack_for, supported_countries
+	from kamra.payments import handle_webhook
+	from kamra.pricing import quote
+
+	sp = "argentina_pack_state"
+	frappe.db.savepoint(sp)
+	try:
+		values = {"property_name": "EVAL Mendoza Hotel", "country": "Argentina",
+		          "city": "Mendoza", "rates_include_tax": 0, "room_levy_percent": 0}
+		_apply_country_defaults(values)
+		assert (values["currency"], values["gst_rate_low"]) == ("ARS", 21), values
+		assert values["timezone"] == "America/Argentina/Buenos_Aires", values
+		prop_doc = frappe.get_doc({"doctype": "Property", **values}).insert(ignore_permissions=True)
+		prop = prop_doc.name
+		rt = frappe.get_doc({
+			"doctype": "Room Type", "property": prop, "room_type_code": "STD",
+			"room_type_name": "Standard", "base_price": 100000, "base_occupancy": 2,
+			"adults_capacity": 2, "children_capacity": 1}).insert(ignore_permissions=True).name
+		q = quote(prop, rt, "2031-06-01", "2031-06-02", 2, 0)
+		assert q["nightly"][0]["gst_rate"] == 21, q
+		assert round(q["amount_after_tax"], 2) == 121000, q
+		pack = pack_for(prop)
+		assert pack.__name__ == "kamra.localization.argentina", pack.__name__
+		assert "Argentina" in {row["country"] for row in supported_countries()}
+		loc = pack.locale(prop_doc)
+		assert (loc["currency"], loc["currency_symbol"]) == ("ARS", "$"), loc
+		ctx = pack.invoice_context(prop_doc)
+		assert (ctx["tax_label"], ctx["tax_id_label"]) == ("IVA", "CUIT"), ctx
+		assert integrations(pack)["payment_gateways"] == ["Mercado Pago"]
+
+		frappe.get_doc({"doctype": "Payment Gateway Settings", "property": prop,
+		                "gateway": "Mercado Pago", "enabled": 1, "key_secret": "eval-token",
+		                "webhook_secret": "eval-mp"}).insert(ignore_permissions=True)
+		guest = frappe.get_doc({"doctype": "Guest", "first_name": "EVAL Mendoza",
+		                        "phone": "+5492615550101"}).insert(ignore_permissions=True).name
+		res = frappe.get_doc({"doctype": "Reservation", "property": prop, "room_type": rt,
+		                      "guest": guest, "check_in_date": "2031-06-01",
+		                      "check_out_date": "2031-06-02", "adults": 2,
+		                      "status": "Confirmed"}).insert(ignore_permissions=True)
+		folio = open_folio(res)
+		query = {"data.id": "ORD9001", "type": "order"}
+		headers = {"x-request-id": "r1", "x-signature":
+		           f"ts=1,v1={mercado_pago.signature('eval-mp', 'ORD9001', 'r1', '1')}"}
+		answer = frappe._dict(status_code=200, json=lambda: {
+			"status": "processed", "total_amount": "40000.50", "total_paid_amount": "40000.50",
+			"external_reference": mercado_pago.external_reference(folio)})
+		# the call claims another amount: it is never read
+		body = b'{"type": "order", "data": {"id": "ORD9001", "total_paid_amount": "1"}}'
+		with patch("requests.get", return_value=answer):
+			assert handle_webhook("Mercado Pago", body, headers, query)["posted"]
+			assert not handle_webhook("Mercado Pago", body, headers, query)["posted"]
+		paid = [(p.amount, p.reference) for p in frappe.get_doc("Folio", folio).payments]
+		assert paid == [(40000.5, "MP-ORD9001")], paid
+	finally:
+		frappe.db.rollback(save_point=sp)
+		frappe.clear_document_cache("Property", "EVAL Mendoza Hotel")
 
 
 @check("Laos pack: VAT 10%, kip, TIN and Region list entry")
@@ -15467,7 +15531,7 @@ def execute():
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
-		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_laos_pack, t_samoa_pack,
+		           t380, t381, t382, t383, t384, t536, t385, t386, t387, t_united_states_pack, t_nicaragua_pack, t_argentina_mercado_pago, t_laos_pack, t_samoa_pack,
 		           t_philippines_pack, t_vietnam_pack, t_voucher_levy_bill, t_house_account_535, t_loyalty_redeem_535,
 		           t_singapore_pack, t_concurrency_guards, t_safe_deposit_race, t_service_account_scope,
 		           t_app_pairing, t_ai_guest_booking, t_ar_settle_idempotent, t_ar_settle_race,

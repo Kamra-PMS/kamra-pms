@@ -8034,5 +8034,11 @@
   "Born {date}": "Nascido em {date}",
   "{entered} of {total} guests entered": "{entered} de {total} hóspedes preenchidos",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Adicione todas as outras pessoas do quarto. Cada uma precisa de nome, género, data de nascimento, nacionalidade e morada.",
-  "Still needed: {fields}": "Ainda falta: {fields}"
+  "Still needed: {fields}": "Ainda falta: {fields}",
+  "Access Token": "Access Token",
+  "Mercado Pago: Your integrations → your application → Credentials": "Mercado Pago: Suas integrações → sua aplicação → Credenciais",
+  "Mercado Pago: the secret signature shown after you save the webhook": "Mercado Pago: a assinatura secreta exibida ao salvar o webhook",
+  "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "No Mercado Pago, abra Suas integrações → Webhooks, ative o evento Order (Mercado Pago) e informe este endereço:",
+  "Then copy the secret signature it shows into Webhook secret.": "Depois copie a assinatura secreta exibida para o Segredo do webhook.",
+  "Guests need an email on their profile to receive a Mercado Pago link.": "Os hóspedes precisam de um e-mail no perfil para receber um link do Mercado Pago."
 }

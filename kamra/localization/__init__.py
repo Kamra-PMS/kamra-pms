@@ -545,26 +545,49 @@ def _gateway_provider_any(gateway: str):
 	return None
 
 
+def _payment_property(folio: str | None) -> str | None:
+	"""The property a payment reference belongs to. A banquet milestone link
+	carries "VB:<function>:<term>" (kamra.banquet_ops)."""
+	if (folio or "").startswith("VB:"):
+		return frappe.db.get_value("Venue Booking", folio[3:].partition(":")[0], "property")
+	return frappe.db.get_value("Folio", folio, "property") if folio else None
+
+
 def parse_payment_webhook(gateway: str, payload: bytes, headers: dict,
-                          settings_for) -> dict | None:
+                          settings_for, query: dict | None = None) -> dict | None:
 	"""A gateway's "paid" callback, verified against the property's own
 	keys. Returns {folio, property, link_id, amount}, or None when the
 	event is not a payment we act on. A bad signature raises."""
 	provider = _gateway_provider_any(gateway)
 	if not provider:
 		return None
-	folio = provider.webhook_folio(payload)
-	# a banquet milestone link carries "VB:<function>:<term>" (kamra.banquet_ops)
-	banquet = (folio or "").startswith("VB:")
-	if banquet:
-		function = folio[3:].partition(":")[0]
-		property = frappe.db.get_value("Venue Booking", function, "property")
-		if not property:
+	# a gateway whose callback does not name the folio: it verifies the call
+	# and finds the folio itself (Mercado Pago). The folio must belong to a
+	# hotel whose secret signed the call; any other is ignored, not refused,
+	# because the gateway would send a refused call again for days
+	if hasattr(provider, "read_webhook"):
+		paid = provider.read_webhook(payload, headers, query or {})
+		if not paid:
 			return None
-	elif not folio or not frappe.db.exists("Folio", folio):
+		signed_for = paid.pop("signed_for")
+		property = _payment_property(paid["folio"])
+		if property not in signed_for or gateway not in payment_gateways(pack_for(property)):
+			if property:
+				# the guest has paid and the gateway will not say so again:
+				# leave it where the hotel looks
+				from kamra.savings import log_action
+				log_action("payment_link_not_posted", None, None, property,
+				           rationale=f"{gateway} reports {paid['link_id']} paid for {paid['folio']}, "
+				                     f"but it was not posted: the notice does not match this "
+				                     f"hotel's payment gateway settings. Check Settings, "
+				                     f"Payments and post it by hand",
+				           agent_name="Payments", channel="API")
+			return None
+		return {**paid, "property": property}
+	folio = provider.webhook_folio(payload)
+	property = _payment_property(folio)
+	if not property:
 		return None
-	else:
-		property = frappe.db.get_value("Folio", folio, "property")
 	if gateway not in payment_gateways(pack_for(property)):
 		return None
 	settings = settings_for(property)
