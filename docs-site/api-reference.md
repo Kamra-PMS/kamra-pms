@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **749 endpoints**, generated from the source
+the UI and the AI use. **754 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1326,7 +1326,8 @@ Statement fields (stable for integrations):
   charge_type, description, qty, rate, amount (pre-tax), gst_rate,
   gst_amount, total, service_code, transaction_code, gl_code (as
   posted), corrects_row (a correction's original line), reservation,
-  is_alcohol, auto_posted
+  is_alcohol, auto_posted, extra_bed (1 on the extra bed's part of a
+  room night and on the levy on it)
 - `payments`: row, posting_date, payment_kind, mode, amount (refunds
   negative), reference, currency, fx_amount, exchange_rate,
   transaction_code, gl_code, refund_of (the payment a refund is against),
@@ -1779,6 +1780,7 @@ work as in create_booking (the stay's source is then OTA). night_prices
 books nights at the desk's own prices, as in create_booking, and so do
 the extra guests by arrangement (over_capacity_*), pets and an exempt
 stay (levy_exempt): the stay saved is the one the desk was quoted.
+extra_beds asks housekeeping for that many beds (kamra.extra_bed).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1820,6 +1822,7 @@ stay (levy_exempt): the stay saved is the one the desk was quoted.
 | `over_capacity_charge` | no | `0` |
 | `pets` | no | `0` |
 | `levy_exempt` | no | `0` |
+| `extra_beds` | no | `0` |
 
 ### `kamra.api.upload_occupant_id`
 
@@ -2278,6 +2281,8 @@ page: what the guest pays for each night now (`price`, tax and the levy
 inside when the property's rates include them), the rate card's price for
 that date today (`rate`), whether the night is already on the bill
 (`posted`: its price is closed) and whether the desk typed it (`hand_set`).
+Guests above the room's base occupancy pay on top of `price` and `rate`:
+`extra` now, `extra_typed` once a price is typed for the night.
 `editable` is false, with `why_not`, when something else sets the
 booking's price; `can_set` says whether the caller may change it (a
 Revenue Manager or Hotel Admin, as on a new booking). Not an agent tool.
@@ -2725,8 +2730,8 @@ Create a Group Booking plus one reservation per requested room.
 `stay_details` (as in create_booking, e.g. needs_connecting) goes on
 every room.
 `rooms` = [{"room_type": &lt;name>, "count": 2, "room": &lt;optional>,
-"guest_name": &lt;optional>, "night_prices": &lt;optional>}, ...] (JSON string
-ok). A row's `night_prices` ([{date, price}], as in create_booking) price
+"guest_name": &lt;optional>, "night_prices": &lt;optional>, "extra_beds":
+&lt;optional, beds each room needs>}, ...] (JSON string ok). A row's `night_prices` ([{date, price}], as in create_booking) price
 that row's rooms night by night; every row keeps its own.
 
 `master_index` picks the main room (the index of the room as expanded
@@ -4902,6 +4907,44 @@ Tick (or untick) one checklist step on an open clean.
 | `task` | yes |  |
 | `step` | yes |  |
 | `done` | no | `1` |
+
+
+## Guest count and extra beds of a booking
+
+> Preview the new total first, then save with it. An extra bed asks housekeeping; the guest pays the room type's extra adult or child price.
+
+### `kamra.extra_bed.guests_preview`
+
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+What another number of guests would do to the booking's total, before
+anything is saved. Extra adults and children pay the room type's own extra
+adult / child price. Nights already on the bill stay as they are
+(`kept_nights`).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `adults` | yes |  |
+| `children` | no | `0` |
+
+### `kamra.extra_bed.set_guests`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Change how many adults and children stay on a confirmed or in-house
+booking, and whether they need extra beds (`beds`): housekeeping is asked on
+the arrival day, or at once for a guest in house. The bed itself costs
+nothing; the extra guest does. Call guests_preview first, show the new
+total, and send it as expected_total.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `adults` | yes |  |
+| `children` | no | `0` |
+| `beds` | no | `0` |
+| `expected_total` | no | `None` |
 
 
 ## Room assets (rooms x items sheet, housekeeping counts, missing items at checkout)
@@ -9347,7 +9390,9 @@ pending, open cashiers and POS bills, and the number of blockers.
 The one ledger: every action anyone took - human or AI - newest first.
 actor_kind filters to "human" or "agent"; actor (a user) or agent_name to
 one of them. q searches every column, and the booking, guest and room a row
-belongs to. from_date and to_date are both included.
+belongs to. from_date and to_date are both included. A row of the whole
+chain (a guest profile, say) has no property: who may see every property
+sees it under each of them.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -11070,10 +11115,7 @@ Stay summary for the pre-arrival check-in page.
 
 **POST**
 
-Guest completes pre-arrival check-in and signs the registration card
-(PRD FR-20 - details + declaration + e-signature; the signed card becomes
-the paperless GRC the desk views at arrival). The guest can attach a
-photo of their ID - camera capture or upload - stored privately.
+Retry a MariaDB snapshot conflict (1020), as create_booking does.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -11091,6 +11133,10 @@ photo of their ID - camera capture or upload - stored privately.
 | `id_image` | no | `''` |
 | `address_image` | no | `''` |
 | `occupants` | no | `''` |
+| `gender` | no | `''` |
+| `date_of_birth` | no | `''` |
+| `postcode` | no | `''` |
+| `country` | no | `''` |
 
 ### `kamra.public_api.precheckin_upload_id` <Badge type='tip' text='public' />
 

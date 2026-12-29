@@ -3130,7 +3130,7 @@
         "kamra.api.folio_invoice"
        ]
       },
-      "description": "Everything the bill needs to print itself.\n\nA tax invoice is a legal document, not a screenshot of a table: the\nservice code belongs on each LINE (a room night, a restaurant cover\nand a laundry bag are three different supplies), the tax has to be\nnamed the way the country names it, the total has to appear in words,\nand the guest wants a summary by what they bought before they read\nforty lines. All of that is assembled here so every surface that\nprints a bill - the folio screen, a PDF, an email - agrees.\n\nStatement fields (stable for integrations):\n\n- `lines`: each charge line: row, posting_date, stay_date,\n  charge_type, description, qty, rate, amount (pre-tax), gst_rate,\n  gst_amount, total, service_code, transaction_code, gl_code (as\n  posted), corrects_row (a correction's original line), reservation,\n  is_alcohol, auto_posted\n- `payments`: row, posting_date, payment_kind, mode, amount (refunds\n  negative), reference, currency, fx_amount, exchange_rate,\n  transaction_code, gl_code, refund_of (the payment a refund is against),\n  move_group (payments sharing one move to another bill together; null\n  for one that stays), deposit_of (the room and guest a security deposit\n  line belongs to, when this bill isn't theirs; else null)\n- `statement`: lines and payments in date order: date, row, kind\n  (Charge or the payment kind), charge_type, description, reference,\n  method, transaction_code, gl_code, charges, credits, tax, balance\n  (running)\n- `tax_summary`: per rate, taxable, total_tax and the country's parts\n- `levy_total`: null where the bill carries no levy, else rows (the levy\n  lines), totals (label, percent, amount, on) and subtotal\n- `levy_combined`: this person reads bills with each levy as one total\n- `allocations`: company payments that cleared this bill: payment,\n  account, posting_date, reference, amount\n- `folio`, `bill_to`, `guest`, `stay`, `property`, `document`",
+      "description": "Everything the bill needs to print itself.\n\nA tax invoice is a legal document, not a screenshot of a table: the\nservice code belongs on each LINE (a room night, a restaurant cover\nand a laundry bag are three different supplies), the tax has to be\nnamed the way the country names it, the total has to appear in words,\nand the guest wants a summary by what they bought before they read\nforty lines. All of that is assembled here so every surface that\nprints a bill - the folio screen, a PDF, an email - agrees.\n\nStatement fields (stable for integrations):\n\n- `lines`: each charge line: row, posting_date, stay_date,\n  charge_type, description, qty, rate, amount (pre-tax), gst_rate,\n  gst_amount, total, service_code, transaction_code, gl_code (as\n  posted), corrects_row (a correction's original line), reservation,\n  is_alcohol, auto_posted, extra_bed (1 on the extra bed's part of a\n  room night and on the levy on it)\n- `payments`: row, posting_date, payment_kind, mode, amount (refunds\n  negative), reference, currency, fx_amount, exchange_rate,\n  transaction_code, gl_code, refund_of (the payment a refund is against),\n  move_group (payments sharing one move to another bill together; null\n  for one that stays), deposit_of (the room and guest a security deposit\n  line belongs to, when this bill isn't theirs; else null)\n- `statement`: lines and payments in date order: date, row, kind\n  (Charge or the payment kind), charge_type, description, reference,\n  method, transaction_code, gl_code, charges, credits, tax, balance\n  (running)\n- `tax_summary`: per rate, taxable, total_tax and the country's parts\n- `levy_total`: null where the bill carries no levy, else rows (the levy\n  lines), totals (label, percent, amount, on) and subtotal\n- `levy_combined`: this person reads bills with each levy as one total\n- `allocations`: company payments that cleared this bill: payment,\n  account, posting_date, reference, amount\n- `folio`, `bill_to`, `guest`, `stay`, `property`, `document`",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"folio\": \"FOLIO-2026-00001\"\n}",
@@ -4111,10 +4111,10 @@
         "kamra.api.walk_in"
        ]
       },
-      "description": "Walk-in in one step: book, register the ID, check into the chosen\nroom and take the money - the counter flow that used to be four screens.\n\ndefer_check_in=1 books, assigns the room and takes the money (as an\nadvance) but leaves the stay Confirmed, so the desk finishes it in the\nguided check-in. Without it, check_in runs now (room is enough; other\nsoft-required steps stay as backfill). The walk-in records the steps it\ndoes itself (room, who pays, the ID when given).\n\nIt is the same writers chained (create_booking \u2192 check_in \u2192\nadd_folio_payment), inside one request, so it is all-or-nothing: a\nrefused PIN or a room that just sold rolls the booking back too.\nArrival is always today (calendar, like every new booking - a lagging\nnight audit must not turn walk-ins away); a future stay is a normal\nbooking, not a walk-in.\n\nAn OTA guest who books and arrives the same day is a walk-in booked\nvia that site: booked_via / ota_ref / ota_total / ota_commission_pct\nwork as in create_booking (the stay's source is then OTA). night_prices\nbooks nights at the desk's own prices, as in create_booking, and so do\nthe extra guests by arrangement (over_capacity_*), pets and an exempt\nstay (levy_exempt): the stay saved is the one the desk was quoted.",
+      "description": "Walk-in in one step: book, register the ID, check into the chosen\nroom and take the money - the counter flow that used to be four screens.\n\ndefer_check_in=1 books, assigns the room and takes the money (as an\nadvance) but leaves the stay Confirmed, so the desk finishes it in the\nguided check-in. Without it, check_in runs now (room is enough; other\nsoft-required steps stay as backfill). The walk-in records the steps it\ndoes itself (room, who pays, the ID when given).\n\nIt is the same writers chained (create_booking \u2192 check_in \u2192\nadd_folio_payment), inside one request, so it is all-or-nothing: a\nrefused PIN or a room that just sold rolls the booking back too.\nArrival is always today (calendar, like every new booking - a lagging\nnight audit must not turn walk-ins away); a future stay is a normal\nbooking, not a walk-in.\n\nAn OTA guest who books and arrives the same day is a walk-in booked\nvia that site: booked_via / ota_ref / ota_total / ota_commission_pct\nwork as in create_booking (the stay's source is then OTA). night_prices\nbooks nights at the desk's own prices, as in create_booking, and so do\nthe extra guests by arrangement (over_capacity_*), pets and an exempt\nstay (levy_exempt): the stay saved is the one the desk was quoted.\nextra_beds asks housekeeping for that many beds (kamra.extra_bed).",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"room\": \"Your Property-101\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"guest\": \"G-00001\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"payment_amount\": 0,\n  \"defer_check_in\": 0,\n  \"ota_total\": 0,\n  \"over_capacity_guests\": 0,\n  \"over_capacity_charge\": 0,\n  \"pets\": 0,\n  \"levy_exempt\": 0\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"room\": \"Your Property-101\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"guest\": \"G-00001\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"payment_amount\": 0,\n  \"defer_check_in\": 0,\n  \"ota_total\": 0,\n  \"over_capacity_guests\": 0,\n  \"over_capacity_charge\": 0,\n  \"pets\": 0,\n  \"levy_exempt\": 0,\n  \"extra_beds\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -5184,7 +5184,7 @@
         "kamra.api.stay_rates"
        ]
       },
-      "description": "The nights of a booking for the desk's price box on the reservation\npage: what the guest pays for each night now (`price`, tax and the levy\ninside when the property's rates include them), the rate card's price for\nthat date today (`rate`), whether the night is already on the bill\n(`posted`: its price is closed) and whether the desk typed it (`hand_set`).\n`editable` is false, with `why_not`, when something else sets the\nbooking's price; `can_set` says whether the caller may change it (a\nRevenue Manager or Hotel Admin, as on a new booking). Not an agent tool.",
+      "description": "The nights of a booking for the desk's price box on the reservation\npage: what the guest pays for each night now (`price`, tax and the levy\ninside when the property's rates include them), the rate card's price for\nthat date today (`rate`), whether the night is already on the bill\n(`posted`: its price is closed) and whether the desk typed it (`hand_set`).\nGuests above the room's base occupancy pay on top of `price` and `rate`:\n`extra` now, `extra_typed` once a price is typed for the night.\n`editable` is false, with `why_not`, when something else sets the\nbooking's price; `can_set` says whether the caller may change it (a\nRevenue Manager or Hotel Admin, as on a new booking). Not an agent tool.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\"\n}",
@@ -5961,7 +5961,7 @@
         "kamra.api.create_group_booking"
        ]
       },
-      "description": "Create a Group Booking plus one reservation per requested room.\n`stay_details` (as in create_booking, e.g. needs_connecting) goes on\nevery room.\n`rooms` = [{\"room_type\": <name>, \"count\": 2, \"room\": <optional>,\n\"guest_name\": <optional>, \"night_prices\": <optional>}, ...] (JSON string\nok). A row's `night_prices` ([{date, price}], as in create_booking) price\nthat row's rooms night by night; every row keeps its own.\n\n`master_index` picks the main room (the index of the room as expanded\nby count, default the first): its guest pays what `master_pays` covers\n(a key of folio.COMPANY_BILLING_DEFAULTS, default \"Room only\") for every\nroom on one group bill. If that room could not be booked, the next one\nmade is the main room. Pass neither to keep a plain group.\n\nBooked via an OTA (see create_booking): every room carries the site and\nthe one OTA reference, and the sold total (`ota_total`, tax included) is\nsplit across the rooms in proportion to their rate-card prices, each\nroom locked to its share.",
+      "description": "Create a Group Booking plus one reservation per requested room.\n`stay_details` (as in create_booking, e.g. needs_connecting) goes on\nevery room.\n`rooms` = [{\"room_type\": <name>, \"count\": 2, \"room\": <optional>,\n\"guest_name\": <optional>, \"night_prices\": <optional>, \"extra_beds\":\n<optional, beds each room needs>}, ...] (JSON string ok). A row's `night_prices` ([{date, price}], as in create_booking) price\nthat row's rooms night by night; every row keeps its own.\n\n`master_index` picks the main room (the index of the room as expanded\nby count, default the first): its guest pays what `master_pays` covers\n(a key of folio.COMPANY_BILLING_DEFAULTS, default \"Room only\") for every\nroom on one group bill. If that room could not be booked, the next one\nmade is the main room. Pass neither to keep a plain group.\n\nBooked via an OTA (see create_booking): every room carries the site and\nthe one OTA reference, and the sold total (`ota_total`, tax included) is\nsplit across the rooms in proportion to their rate-card prices, each\nroom locked to its share.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"group_name\": \"<group_name>\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"rooms\": \"<rooms>\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"ota_total\": 0\n}",
@@ -11280,6 +11280,85 @@
       "body": {
        "mode": "raw",
        "raw": "{\n  \"task\": \"<task>\",\n  \"step\": \"<step>\",\n  \"done\": 1\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "Guest count and extra beds of a booking",
+   "item": [
+    {
+     "name": "guests_preview",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.extra_bed.guests_preview",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.extra_bed.guests_preview"
+       ]
+      },
+      "description": "What another number of guests would do to the booking's total, before\nanything is saved. Extra adults and children pay the room type's own extra\nadult / child price. Nights already on the bill stay as they are\n(`kept_nights`).",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"adults\": 2,\n  \"children\": 0\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "set_guests",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.extra_bed.set_guests",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.extra_bed.set_guests"
+       ]
+      },
+      "description": "Change how many adults and children stay on a confirmed or in-house\nbooking, and whether they need extra beds (`beds`): housekeeping is asked on\nthe arrival day, or at once for a guest in house. The bed itself costs\nnothing; the extra guest does. Call guests_preview first, show the new\ntotal, and send it as expected_total.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"beds\": 0\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -22638,7 +22717,7 @@
         "kamra.agents_api.activity_feed"
        ]
       },
-      "description": "The one ledger: every action anyone took - human or AI - newest first.\nactor_kind filters to \"human\" or \"agent\"; actor (a user) or agent_name to\none of them. q searches every column, and the booking, guest and room a row\nbelongs to. from_date and to_date are both included.",
+      "description": "The one ledger: every action anyone took - human or AI - newest first.\nactor_kind filters to \"human\" or \"agent\"; actor (a user) or agent_name to\none of them. q searches every column, and the booking, guest and room a row\nbelongs to. from_date and to_date are both included. A row of the whole\nchain (a guest profile, say) has no property: who may see every property\nsees it under each of them.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"limit\": 50,\n  \"start\": 0,\n  \"from_date\": \"2026-08-01\",\n  \"to_date\": \"2026-08-31\"\n}",
@@ -27326,10 +27405,10 @@
         "kamra.public_api.precheckin_submit"
        ]
       },
-      "description": "Guest completes pre-arrival check-in and signs the registration card\n(PRD FR-20 - details + declaration + e-signature; the signed card becomes\nthe paperless GRC the desk views at arrival). The guest can attach a\nphoto of their ID - camera capture or upload - stored privately.",
+      "description": "Retry a MariaDB snapshot conflict (1020), as create_booking does.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"token\": \"<token>\",\n  \"id_type\": \"<id_type>\",\n  \"id_number\": \"<id_number>\",\n  \"email\": \"guest@example.com\",\n  \"nationality\": \"\",\n  \"address_line\": \"\",\n  \"city\": \"\",\n  \"eta\": \"\",\n  \"special_requests\": \"\",\n  \"signature\": \"\",\n  \"consent\": 0,\n  \"id_image\": \"\",\n  \"address_image\": \"\",\n  \"occupants\": \"\"\n}",
+       "raw": "{\n  \"token\": \"<token>\",\n  \"id_type\": \"<id_type>\",\n  \"id_number\": \"<id_number>\",\n  \"email\": \"guest@example.com\",\n  \"nationality\": \"\",\n  \"address_line\": \"\",\n  \"city\": \"\",\n  \"eta\": \"\",\n  \"special_requests\": \"\",\n  \"signature\": \"\",\n  \"consent\": 0,\n  \"id_image\": \"\",\n  \"address_image\": \"\",\n  \"occupants\": \"\",\n  \"gender\": \"\",\n  \"date_of_birth\": \"\",\n  \"postcode\": \"\",\n  \"country\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"
@@ -27626,7 +27705,7 @@
       "description": "Create a Website booking. `source_tag` is the src / utm_source tag of\nthe booking link the guest came in on, kept on the reservation when the\nproperty has booking links on (#560). An existing guest profile is reused when\nboth the phone and the full name match; staff verify at check-in.\nThe advance owed is computed from the property's\ncurrent payment policy and snapshotted onto the booking.\n\nInstant mode (default): Confirmed when nothing is due now, else\nPending Payment with a hold window. Request to Book: Requested (no\ninventory) until the host approves. A party above what the room sleeps,\nwithin the extra guests it allows, is also Requested: the host confirms\nthe sleeping arrangement and agrees the price for them.\n\n`rooms` ([{room_type, adults, children, meal_plan, child_ages}, ...])\nsupports booking multiple rooms in a single checkout transaction.",
       "body": {
        "mode": "raw",
-       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"meal_plan\": \"\",\n  \"special_requests\": \"\",\n  \"voucher_code\": \"\",\n  \"idempotency_key\": \"\",\n  \"pets\": 0,\n  \"marketing_consent\": 0,\n  \"source_tag\": \"\"\n}",
+       "raw": "{\n  \"property\": \"Your Property\",\n  \"room_type\": \"Your Property-DLX\",\n  \"check_in_date\": \"2026-08-01\",\n  \"check_out_date\": \"2026-08-03\",\n  \"guest_name\": \"A. Guest\",\n  \"phone\": \"+91 90000 00000\",\n  \"email\": \"guest@example.com\",\n  \"adults\": 2,\n  \"children\": 0,\n  \"meal_plan\": \"\",\n  \"special_requests\": \"\",\n  \"voucher_code\": \"\",\n  \"idempotency_key\": \"\",\n  \"pets\": 0,\n  \"marketing_consent\": 0,\n  \"source_tag\": \"\",\n  \"bot_check_token\": \"\"\n}",
        "options": {
         "raw": {
          "language": "json"
