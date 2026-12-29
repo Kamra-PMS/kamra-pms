@@ -199,7 +199,7 @@ def after_reset():
 	from kamra.scripts.seed_commercial import execute as seed_commercial
 	try:
 		stats = execute()
-		stats["commercial"] = seed_commercial()
+		seed_commercial()
 		return stats
 	finally:
 		end_rebuild()
