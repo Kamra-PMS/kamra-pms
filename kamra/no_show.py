@@ -120,8 +120,9 @@ def parse_eta(text) -> time | str | None:
 		return time(0, 0)
 	if "noon" in s:
 		return time(12, 0)
-	m = _ETA_RE.search(s)
-	if m:
+	# the first number that reads as a time: a flight number, a date or a guest
+	# count may come before it
+	for m in _ETA_RE.finditer(s):
 		h = int(m.group(1))
 		mi = int(m.group(2) or 0)
 		ampm = (m.group(3) or "").replace(".", "")
