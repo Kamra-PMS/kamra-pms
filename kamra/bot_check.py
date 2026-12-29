@@ -59,7 +59,8 @@ def require_public_booking(property: str, token: str | None) -> None:
 	if not token or len(token) > TOKEN_MAX:
 		_fail(property, "missing")
 		frappe.throw(_("Please complete the booking check and try again."))
-	provider = PROVIDERS.get(cfg.get("provider") or "Turnstile")
+	name = PROVIDERS.get(cfg.get("provider") or "Turnstile")
+	provider = globals().get(name) if name else None
 	if not provider:
 		_fail(property, "unknown-provider")
 		frappe.throw(_("Please complete the booking check and try again."))
@@ -146,6 +147,7 @@ def _verify_turnstile(property: str, token: str) -> tuple[bool, str]:
 	return True, "ok"
 
 
+# values are function names so a test can replace the verifier on this module
 PROVIDERS = {
-	"Turnstile": _verify_turnstile,
+	"Turnstile": "_verify_turnstile",
 }

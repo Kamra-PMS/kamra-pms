@@ -65,16 +65,18 @@ class BotCheckTestCase(AuditTestCase):
 	def test_guest_with_a_good_token_books(self):
 		from kamra.authz import act_as
 		self._enable()
-		with act_as("Guest"), patch("kamra.bot_check._verify_turnstile", return_value=(True, "ok")):
+		with act_as("Guest"), patch("kamra.bot_check._verify_turnstile", return_value=(True, "ok")) as verify:
 			out = self._book(bot_check_token="ok-token")
+		verify.assert_called_once()
 		self.assertTrue(out.get("reservation"))
 
 	def test_a_rejected_token_does_not_create_a_booking(self):
 		from kamra.authz import act_as
 		self._enable()
-		with act_as("Guest"), patch("kamra.bot_check._verify_turnstile", return_value=(False, "rejected")):
+		with act_as("Guest"), patch("kamra.bot_check._verify_turnstile", return_value=(False, "rejected")) as verify:
 			with self.assertRaises(frappe.ValidationError):
 				self._book(bot_check_token="bad-token")
+		verify.assert_called_once()
 		self.assertFalse(frappe.db.exists("Reservation", {"property": PROP}))
 
 	def test_search_stay_is_not_gated(self):
