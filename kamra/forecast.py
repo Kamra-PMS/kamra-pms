@@ -137,16 +137,21 @@ def check(raw: dict, horizon: list[str], booked: dict, rooms: int) -> dict:
 def baseline(history: dict, horizon: list[str], booked: dict, rooms: int, today) -> dict:
 	"""Forecast without a model: per night, the same weekday over the last weeks and the
 	same night last year (364 days back, same weekday) give a low/mid/high; what is
-	booked is the floor. Revenue is mid rooms at the history's average rate."""
+	booked is the floor. Revenue is mid rooms at the history's average rate.
+
+	Only nights from the first recorded sale on are compared: before it the hotel was
+	not selling through Kamra yet. A night without a sale after it was empty."""
 	today = getdate(today)
 	sold = sum(v["sold"] for v in history.values())
 	adr = sum(v["rev"] for v in history.values()) / sold if sold else 0
+	first = min((d for d, v in history.items() if v["sold"]), default="")
 	days = []
 	for d in horizon:
 		day = getdate(d)
 		# ponytail: plain mean of past occupancy; weighting by recency would sharpen it
 		back = [add_days(day, -7 * k) for k in range(1, 60) if add_days(day, -7 * k) < today][:WEEKS_BACK]
 		back.append(add_days(day, -364))
+		back = [b for b in back if str(b) >= first]
 		occ = [100 * history.get(str(b), {}).get("sold", 0) / rooms for b in back if rooms]
 		mid = sum(occ) / len(occ) if occ else 0
 		mid_rooms = max(booked.get(d, 0), rooms * min(mid, 100) / 100)
