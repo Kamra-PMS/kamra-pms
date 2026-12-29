@@ -29,11 +29,10 @@ router (a DHCP reservation), for example `192.168.1.20`.
 Install with the [Docker quickstart](/quickstart) on the box:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | KAMRA_PULL=1 bash
+curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/install.sh | bash
 ```
 
-`KAMRA_PULL=1` downloads the ready-made image instead of building it,
-which matters on a slow line. For the site name, use a name staff can
+For the site name, use a name staff can
 reach on the hotel network, for example `pms.hotel.local`, and add it to
 the router's DNS (or each computer's hosts file) pointing at the box.
 
