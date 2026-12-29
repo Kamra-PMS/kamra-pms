@@ -1419,6 +1419,15 @@ class Reservation(Document):
 		label = prop.get("room_levy_label") or "Room levy"
 
 		voided = voided_levy_nights(self.name) if follows else set()
+		# a night already on the bill keeps the meal it was locked with: a later
+		# change of guests prices only the nights still to come
+		from kamra.folio import _fnb_gst, booking_reading
+		prev_meals = {str(r.stay_date): flt(r.meal_amount)
+		              for r in self.get("night_rates") or []}
+		meal_gst = flt(_fnb_gst(self.property))
+		meal_reading = booking_reading(self)
+		meal_levy = (meal_reading["levy_on_extras"] and not exempt
+		             and percent)
 
 		def tax_of(amount, tax):
 			return round(tax / amount * 100, 2) if amount else 0.0
@@ -1482,6 +1491,19 @@ class Reservation(Document):
 				row["extra_guest_rate"] = flt(b.get("extra_guest_rate"))
 			if not c:
 				continue
+			held_meal = flt(b.meal_amount) if b else prev_meals.get(night)
+			if held_meal is not None:
+				quoted_meal = flt(row.get("meal_amount"))
+				delta = held_meal - quoted_meal
+				if abs(delta) > 0.0000005:
+					out["base"] += delta
+					out["tax"] += delta * meal_gst / 100
+					if meal_levy:
+						one = delta * levy_pct
+						out["base"] += one
+						if levy_taxed:
+							out["tax"] += one * meal_gst / 100
+				row["meal_amount"] = held_meal
 			new, new_gst = flt(row["rate"]), flt(row["gst_rate"])
 			base, gst = c["base"], c["gst_rate"]
 			changed = abs(new - base) >= cent_tol(0.01, digits) or (correct and abs(new_gst - gst) >= cent_tol(0.01, digits))

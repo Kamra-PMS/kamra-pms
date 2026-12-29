@@ -259,6 +259,9 @@ def _change(res, adults, children) -> dict:
 			if night not in now:
 				continue
 			r.extra_guest_rate = flt(now[night].get("extra_guest_rate"))
+			# meals follow the party on nights still to come; billed nights
+			# are not in `open_` and keep the meal they were locked with
+			r.meal_amount = flt(now[night].get("meal_amount"))
 			more = flt(now[night]["rate"]) - flt(was[night]["rate"])
 			if flt(r.hand_price) > 0:
 				if cint(res.get("extra_guest_on_top")) or not on_top:
