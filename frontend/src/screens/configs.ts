@@ -688,7 +688,7 @@ export const guardrailsConfig: ScreenConfig = {
 
 export const companiesConfig: ScreenConfig = {
   doctype: "Corporate Account",
-  title: "Accounts Receivable",
+  title: "Companies",
   description: "Companies with negotiated rates and credit terms.",
   searchFields: ["company_name", "gstin"],
   pageSize: 25,
