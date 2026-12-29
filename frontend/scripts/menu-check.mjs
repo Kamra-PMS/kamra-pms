@@ -3,7 +3,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 const src = readFileSync(new URL("../src/lib/apps.ts", import.meta.url), "utf8")
 const groupIcons = Object.fromEntries([...src.split("GROUP_ICONS")[1].split("\n}")[0].matchAll(/^ {2}"?([^":\n]+)"?: (\w+),$/gm)].map((m) => [m[1], m[2]]))
-const everyday = src.match(/EVERYDAY_PAGES = \[([^\]]*)\]/)[1].match(/"[^"]+"/g).map((x) => x.slice(1, -1))
+const everyday = Object.fromEntries([...src.match(/const EVERYDAY = \{([\s\S]*?)\n\}/)[1].matchAll(/(\w+): \[([^\]]*)\]/g)].map((m) => [m[1], m[2].match(/"[^"]+"/g).map((x) => x.slice(1, -1))]))
 const unique = (where, rows) => {
   for (const k of ["icon", "label"]) {
     const seen = new Map()
@@ -13,7 +13,7 @@ const unique = (where, rows) => {
     }
   }
 }
-const main = new Map([["/apps", { label: "All modules", icon: "LayoutGrid" }]])
+const pageOf = new Map()
 let pages = 0
 for (const block of src.split(/\n {4}id: "/).slice(1)) {
   const id = block.slice(0, block.indexOf('"'))
@@ -25,8 +25,13 @@ for (const block of src.split(/\n {4}id: "/).slice(1)) {
     rows.push({ label: g, icon: groupIcons[g] })
   }
   unique(id, rows)
-  for (const r of rows) if (everyday.includes(r.to) && !main.has(r.to)) main.set(r.to, r)
+  for (const r of rows) if (r.to && !pageOf.has(r.to)) pageOf.set(r.to, r)
 }
-assert.equal(main.size, everyday.length + 1)
-unique("main menu", [...main.values()])
+for (const [who, list] of Object.entries(everyday)) {
+  for (const to of list) assert.ok(pageOf.has(to), `${who}: ${to} is not a page`)
+  const main = [{ label: "All modules", icon: "LayoutGrid" }, ...list.map((to) => pageOf.get(to))]
+  unique(`${who} main menu`, main)
+  // Recent lists other pages under these: none may look like an everyday one
+  for (const [to, r] of pageOf) if (!list.includes(to) && r.label !== "Settings") for (const m of main) assert.notEqual(r.icon, m.icon, `${who}: "${r.label}" under Recent has the icon of "${m.label}"`)
+}
 console.log(`Menu checks passed: ${pages} pages, ${Object.keys(groupIcons).length} groups`)

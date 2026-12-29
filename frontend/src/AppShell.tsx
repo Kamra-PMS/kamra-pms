@@ -325,6 +325,17 @@ function savedRail(): boolean {
   return window.innerWidth < 1024
 }
 
+/** The last pages this person opened outside the main menu, on this device. */
+const recentKey = (user: string | null) => `kamra:recent:${user}`
+function savedRecent(user: string | null): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(recentKey(user)) ?? "[]")
+    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []
+  } catch {
+    return []
+  }
+}
+
 /** The phone's bottom bar, in this order; the Menu button is always last. */
 const BAR_PAGES = ["/", "/reservations", "/calendar", "/housekeeping-board"]
 
@@ -483,6 +494,21 @@ export default function AppShell() {
   // opened from a module's own menu (Billing from Finance)
   const fromModule = !!(location.state as { app?: string } | null)?.app
   const hereId = (isEveryday && !fromModule) || location.pathname === "/apps" ? undefined : currentApp?.id
+  const recent = savedRecent(user)
+    .flatMap((to) => modulesMenu.flatMap((m) => m.items).find((i) => i.to === to) ?? [])
+    .filter((i) => !everyday.some((e) => e.to === i.to))
+    .slice(0, 3)
+  // "Settings" names a page in every module, so it would say nothing here
+  const visited = modulesMenu.flatMap((m) => m.items).find((i) => i.to === location.pathname && i.label !== "Settings")
+  const remember = visited && !isEveryday ? visited.to : undefined
+  useEffect(() => {
+    if (!remember) return
+    try {
+      localStorage.setItem(recentKey(user), JSON.stringify([remember, ...savedRecent(user).filter((x) => x !== remember)].slice(0, 6)))
+    } catch {
+      /* private window: no recent pages */
+    }
+  }, [remember, user])
   // a new page shows its own menu again
   useEffect(() => {
     setShowMain(false)
@@ -610,6 +636,12 @@ export default function AppShell() {
         {everyday.map((i) => renderItem(i, { touch, small }))}
         {/* no front desk (finance, revenue): their modules are the menu */}
         {everyday.length === 0 && modulesMenu.map(({ app, items }) => renderItem({ ...items[0], label: app.name, icon: app.icon, featured: false }, { app: app.id, touch, small }))}
+        {everyday.length > 0 && recent.length > 0 && (
+          <div className="mt-2 border-t border-zinc-100 pt-2">
+            {!small && <div className="px-2.5 pb-1 text-xs font-medium text-zinc-500">{t("Recent")}</div>}
+            {recent.map((i) => renderItem(i, { touch, small }))}
+          </div>
+        )}
         <div className="mt-2 border-t border-zinc-100 pt-2">
           {everyday.length > 0 && renderItem({ to: "/apps", label: "All modules", icon: LayoutGrid }, { touch, small })}
           {everyday.length > 0 && here && (
@@ -631,8 +663,10 @@ export default function AppShell() {
     )
   }
 
+  // the desk's four first, then a department's own pages in their order
+  const barOrder = (i: AppNavItem) => (everyday.some((e) => e.to === "/housekeeping-board") && BAR_PAGES.includes(i.to!) ? BAR_PAGES.indexOf(i.to!) : BAR_PAGES.length)
   const bar = (everyday.length > 0
-    ? BAR_PAGES.flatMap((to) => everyday.find((i) => i.to === to) ?? [])
+    ? [...everyday].sort((a, b) => barOrder(a) - barOrder(b))
     : (modulesMenu[0]?.items ?? []).filter((i) => i.to)
   ).slice(0, 4)
 
@@ -686,6 +720,16 @@ export default function AppShell() {
     // Floor pages (POS / Kitchen) get a bounded frame at lg+ so only pane
     // content scrolls; everything else keeps normal page flow.
     <div className={cn("flex min-h-screen flex-col", floor && "lg:h-screen")}>
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault() // keep the page's own address
+          document.getElementById("main")?.focus()
+        }}
+        className="sr-only focus:not-sr-only focus:fixed focus:start-3 focus:top-3 focus:z-50 focus:rounded-lg focus:bg-white focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-brand-700 focus:shadow-lg"
+      >
+        {t("Skip to the page")}
+      </a>
       <NotificationHost />
       <PhoneEmergencyAlert property={property} />
       {demoMode && !kiosk && (
@@ -716,7 +760,7 @@ export default function AppShell() {
             onClick={() => resize(!rail)}
             aria-label={rail ? t("Expand menu") : t("Shrink menu")}
             title={rail ? t("Expand menu") : t("Shrink menu")}
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-400 hover:bg-zinc-100 hover:text-zinc-800"
+            className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
           >
             {rail ? <PanelLeftOpen className="size-4 rtl:rotate-180" aria-hidden /> : <PanelLeftClose className="size-4 rtl:rotate-180" aria-hidden />}
           </button>
@@ -817,6 +861,9 @@ export default function AppShell() {
 
         <main
           key={property}
+          id="main"
+          tabIndex={-1}
+          style={{ outline: "none" }}
           className={
             floor
               ? cn(
@@ -857,7 +904,7 @@ export default function AppShell() {
               to={i.to!}
               end={i.to === "/"}
               className={({ isActive }) =>
-                cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium", isActive ? "text-brand-700" : "text-zinc-500")
+                cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium tracking-tight", isActive ? "text-brand-700" : "text-zinc-500")
               }
             >
               <i.icon className="size-5" aria-hidden />
@@ -868,7 +915,7 @@ export default function AppShell() {
             type="button"
             onClick={() => setNavOpen(true)}
             aria-expanded={navOpen}
-            className={cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium", bar.some((i) => i.to === location.pathname) ? "text-zinc-500" : "text-brand-700")}
+            className={cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium tracking-tight", bar.some((i) => i.to === location.pathname) ? "text-zinc-500" : "text-brand-700")}
           >
             <Menu className="size-5" aria-hidden />
             <span className="w-full truncate text-center">{t("Menu")}</span>

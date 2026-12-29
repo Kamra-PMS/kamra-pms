@@ -6311,7 +6311,7 @@ Received by,Received by,استلمه,Recibido por,Recebido por,接收人,screens
 Received on,Received on,تاريخ الاستلام,Recibido el,Recebido em,接收于,screens/CityLedgerPayment.tsx,,translated
 Received this month,Received this month,المستلم هذا الشهر,Cobrado este mes,Recebido este mês,本月已收,,,translated
 Received to date,Received to date,المستلم حتى تاريخه,Recibido a la fecha,Recebido até o momento,累计已收,screens/BanquetFunction.tsx,,translated
-Recent,Recent,حديث,Reciente,Recente,最近,screens/HkLaundry.tsx; screens/Laundry.tsx; screens/POS.tsx,,translated
+Recent,Recent,حديث,Reciente,Recente,最近,AppShell.tsx; screens/HkLaundry.tsx; screens/Laundry.tsx; screens/POS.tsx,,translated
 Recent laundry billing,Recent laundry billing,فوترة غسيل حديثة,Facturación reciente de lavandería,Faturamento recente de lavanderia,最近洗衣账单,screens/Laundry.tsx,,translated
 Recent lines,Recent lines,أحدث البنود,Líneas recientes,Linhas recentes,最近行项,components/RoomStayPanels.tsx,,translated
 Recent payments,Recent payments,المدفوعات الأخيرة,Pagos recientes,Pagamentos recentes,最近收款,screens/CityLedgerPayment.tsx; screens/Receivables.tsx,,translated
@@ -7258,6 +7258,7 @@ Skip,Skip,تخطي,Saltar,Pular,跳过,components/AgentGuide.tsx; components/Ste
 Skip the paperwork at the desk - just show your ID on arrival and pick up the key. See you soon!,Skip the paperwork at the desk - just show your ID on arrival and pick up the key. See you soon!,لا حاجة للأوراق عند الاستقبال - فقط أظهر هويتك عند الوصول واستلم المفتاح. نراك قريبًا!,Evita el papeleo en recepción: solo muestra tu documento de identidad al llegar y recoge la llave. ¡Te esperamos!,Evite a papelada na recepção - basta mostrar sua identidade na chegada e pegar a chave. Vejo você em breve!,免去前台填表 - 到店出示证件即可取卡。期待与你相见！,screens/PublicCheckin.tsx,,translated
 Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.,Skip this and the room stays on the guest's bill. You can still use Change company on the bill later.,إذا تخطيت هذا تبقى الغرفة على فاتورة الضيف. يمكنك لاحقًا استخدام تغيير الشركة في الفاتورة.,"Si lo omites, la habitación se queda en la cuenta del huésped. Más adelante puedes usar Cambiar empresa en la cuenta.","Se pular, o quarto fica na conta do hóspede. Depois você ainda pode usar Trocar empresa na conta.",跳过的话，房费仍留在宾客的账单上。之后仍可在账单上使用「更换公司」。,components/OtaAccountOffer.tsx,,translated
 Skip to check-in,Skip to check-in,الانتقال إلى تسجيل الوصول,Ir al registro de entrada,Pular para check-in,跳至入住,components/CheckInDialog.tsx,,translated
+Skip to the page,Skip to the page,,,,,AppShell.tsx,,needs_translation
 skipped,skipped,تم التخطي,omitido,ignorado,已跳过,components/StepFlow.tsx,,translated
 Skipped,Skipped,تم التخطي,Omitido,Ignorado,已跳过,,,translated
 Skipped by {who} at {when},Skipped by {who} at {when},تخطاها {who} في {when},"Omitido por {who}, {when}",Ignorado por {who} em {when},由 {who} 于 {when} 跳过,components/CheckInDialog.tsx,who when,translated

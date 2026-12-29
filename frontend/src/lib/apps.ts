@@ -7,6 +7,8 @@
     Every app is open and included - Kamra is fully open source. */
 
 import {
+  TrendingUp,
+  DoorClosed,
   AlarmClock,
   ArrowLeftRight,
   BadgeCheck,
@@ -20,9 +22,11 @@ import {
   Building2,
   Calculator,
   CalendarClock,
+  CalendarCog,
   CalendarDays,
   CalendarOff,
   CalendarRange,
+  CalendarSync,
   Camera,
   Carrot,
   ChartGantt,
@@ -294,7 +298,7 @@ export const APPS: AppDef[] = [
       { to: "/phones/calls", label: "Calls and charges", icon: PhoneOutgoing, perm: ["Phone Call", "view_calls"],
         roles: ["Front Desk", "Night Auditor", "Finance", "Hotel Admin", "System Manager", "Administrator"],
         keywords: ["Call log", "Call charges", "Telephone charges", "Call accounting", "Waive"] },
-      { to: "/phones/rates", label: "Call rates", icon: Tags, perm: ["Phone Rate", "manage_rates"],
+      { to: "/phones/rates", label: "Call rates", icon: Calculator, perm: ["Phone Rate", "manage_rates"],
         roles: ["Finance", "Hotel Admin", "System Manager", "Administrator"],
         keywords: ["Phone rates", "Call prices", "Tariff", "Test a number"] },
       { to: "/phones/extensions", label: "Extensions", icon: Hash, perm: ["Phone Extension", "view_phones"],
@@ -320,7 +324,7 @@ export const APPS: AppDef[] = [
     items: [
       { to: "/pos", label: "Restaurant POS", icon: UtensilsCrossed },
       { to: "/kitchen", label: "Kitchen Display", icon: ConciergeBell },
-      { to: "/pos-dashboard", label: "F&B Dashboard", icon: LayoutDashboard },
+      { to: "/pos-dashboard", label: "F&B Dashboard", icon: TrendingUp },
       { to: "/reports", label: "Reports", icon: ChartLine },
       { to: "/menu-items", label: "Menu", icon: BookOpen, group: "Menu and stock" },
       { to: "/ingredients", label: "Ingredients", icon: Carrot, group: "Menu and stock",
@@ -369,7 +373,7 @@ export const APPS: AppDef[] = [
         keywords: ["Phone", "Mobile", "Owner", "Flash", "MTD"] },
       { to: "/reports", label: "Reports", icon: ChartLine },
       // Rates
-      { to: "/rate-calendar", label: "Rate Calendar", icon: CalendarDays, group: "Rates",
+      { to: "/rate-calendar", label: "Rate Calendar", icon: CalendarCog, group: "Rates",
         keywords: ["bar", "best available rate", "base rate", "rack rate", "tariff", "pricing", "price by date"] },
       { to: "/rate-plans", label: "Rate Plans", icon: Tags, group: "Rates" },
       { to: "/seasons", label: "Seasons", icon: Sun, group: "Rates" },
@@ -479,7 +483,7 @@ export const APPS: AppDef[] = [
       { to: "/booking-settings/amenities", label: "Amenities", icon: Wifi, group: "Booking page" },
       { to: "/booking-settings/faq", label: "FAQ", icon: HelpCircle, group: "Booking page" },
       { to: "/booking-settings/seo", label: "SEO", icon: Search, group: "Booking page" },
-      { to: "/ical-sync", label: "Calendar sync (iCal)", icon: CalendarDays,
+      { to: "/ical-sync", label: "Calendar sync (iCal)", icon: CalendarSync,
         keywords: ["iCal", "Airbnb", "Vrbo", "Booking.com", "ics", "calendar link", "sync calendar", "vacation rental"] },
       { to: "/settings/booking-engine", label: "Settings", icon: SettingsIcon,
         roles: ["Revenue Manager", "Hotel Admin", "System Manager", "Administrator"] },
@@ -504,7 +508,7 @@ export const APPS: AppDef[] = [
       { to: "/floors", label: "Floors", icon: Layers, group: "Rooms and floors",
         keywords: ["Floor order", "Storeys", "Levels"] },
       { to: "/room-types", label: "Room Types", icon: Shapes, group: "Rooms and floors" },
-      { to: "/rooms", label: "Rooms", icon: BedDouble, group: "Rooms and floors",
+      { to: "/rooms", label: "Rooms", icon: DoorClosed, group: "Rooms and floors",
         keywords: ["Add rooms", "Room setup", "Floors", "Room numbers"] },
       { to: "/room-assets", label: "Room Assets", icon: Boxes, group: "Rooms and floors",
         perm: ["Property", "configure"],
@@ -609,7 +613,6 @@ export function itemVisible(item: AppNavItem, roles: string[], can: Can = null):
   return !item.roles || item.roles.some((r) => roles.includes(r))
 }
 
-/** The pages a desk opens all day, in the order the day uses them. */
 /** A folding group has its own icon, never one of its pages' (menu:check). */
 export const GROUP_ICONS: Record<string, LucideIcon> = {
   "Room views": Map,
@@ -629,15 +632,30 @@ export const GROUP_ICONS: Record<string, LucideIcon> = {
   System: Server,
 }
 
-export const EVERYDAY_PAGES = ["/", "/reservations", "/calendar", "/housekeeping-board", "/guests", "/billing", "/reports", "/assistant"]
+/** The main menu by department, in the order the day uses the pages. */
+const EVERYDAY = {
+  desk: ["/", "/reservations", "/calendar", "/in-house", "/housekeeping-board", "/guests", "/billing", "/end-of-day", "/reports", "/assistant"],
+  finance: ["/", "/billing", "/end-of-day", "/cashier", "/receivables", "/payables", "/reports"],
+  revenue: ["/", "/dashboard", "/rate-calendar", "/rate-plans", "/channel-manager", "/reservations", "/calendar", "/reports"],
+}
+export const EVERYDAY_PAGES = EVERYDAY.desk
 
 /** The top of the menu: the everyday pages this user may open, from the apps
- *  they see. Empty for someone without Front Desk (a housekeeper, a cook): their
- *  own app is already short, and this list would hide their work. */
+ *  they see. Finance and revenue staff get their own list, even where they may
+ *  open Front Desk too. Empty for the other departments (a housekeeper, a
+ *  cook): their own app is already short, and this list would hide their work. */
 export function everydayItems(apps: AppDef[], roles: string[], can: Can = null): AppNavItem[] {
-  if (!apps.some((a) => a.id === "front-desk")) return []
-  const items = apps.flatMap((a) => a.items).filter((i) => itemVisible(i, roles, can))
-  return EVERYDAY_PAGES.flatMap((to) => items.find((i) => i.to === to) ?? []).map((i) => ({ ...i, group: undefined }))
+  const has = (...r: string[]) => r.some((x) => roles.includes(x))
+  const manager = has("Hotel Admin", "System Manager", "Administrator")
+  // A revenue manager who may also use Front Desk still starts from rates. A
+  // receptionist who also holds Finance (the till) keeps the desk's pages.
+  const pages = !manager && has("Revenue Manager") ? EVERYDAY.revenue
+    : !manager && has("Finance") && !has("Front Desk", "Night Auditor") ? EVERYDAY.finance
+      : apps.some((a) => a.id === "front-desk") ? EVERYDAY.desk : []
+  // Today opens for finance and revenue without the Front Desk app
+  const today = APPS[0].items.find((i) => i.to === "/")!
+  const items = [today, ...apps.flatMap((a) => a.items).filter((i) => itemVisible(i, roles, can))]
+  return pages.flatMap((to) => items.find((i) => i.to === to) ?? []).map((i) => ({ ...i, group: undefined }))
 }
 
 /** A connected app from the App Registry (kamra.apps.my_apps): an add-on on
