@@ -8060,5 +8060,8 @@
   "{n} hotel asked": "{n} ಹೋಟೆಲ್ ಕೇಳಿದೆ",
   "{n} hotels asked": "{n} ಹೋಟೆಲ್‌ಗಳು ಕೇಳಿವೆ",
   "You asked for this.": "ನೀವು ಇದನ್ನು ಕೇಳಿದ್ದೀರಿ.",
-  "Me too": "ನನಗೂ ಬೇಕು"
+  "Me too": "ನನಗೂ ಬೇಕು",
+  "Owed by type": "ವಿಧದ ಪ್ರಕಾರ ಬಾಕಿ",
+  "Aged by due date. Pick a row to see its accounts.": "ಪಾವತಿ ದಿನಾಂಕದ ಪ್ರಕಾರ ವಯಸ್ಸು. ಅದರ ಖಾತೆಗಳನ್ನು ನೋಡಲು ಒಂದು ಸಾಲನ್ನು ಆರಿಸಿ.",
+  "Disputed": "ವಿವಾದಿತ"
 }

@@ -138,7 +138,33 @@ def _summary(property: str, rows: list[dict]) -> dict:
 		"received_this_month": round(float(received or 0), d),
 		"deposits_held": round(float(held or 0), d),
 		"guests_owing": guests_owing(property),
+		"groups": _group_aging(rows, d),
 	}
+
+
+# the two kinds of account a hotel chases differently: OTAs and travel
+# agencies (they hold money the guest already paid them) and companies
+AGING_GROUPS = ("agents", "companies")
+
+
+def _group_aging(rows: list[dict], digits: int) -> dict:
+	"""What OTAs and travel agencies owe, and what companies owe, each with
+	its aging - the sum of the account rows (so the groups add up to the
+	list), split by the account's OTA flag. `owed` is the aged total, after
+	what an account paid ahead is netted off its own bills."""
+	from kamra.ledger import DUE_BUCKETS
+	keys = (*DUE_BUCKETS, "overdue", "disputed")
+	out = {g: {"accounts": 0, "owed": 0.0, **dict.fromkeys(keys, 0.0)} for g in AGING_GROUPS}
+	for r in rows:
+		g = out["agents" if r.get("travel_agent") else "companies"]
+		g["accounts"] += 1
+		for k in keys:
+			g[k] += float(r.get(k) or 0)
+	for g in out.values():
+		g["owed"] = sum(g[k] for k in DUE_BUCKETS)
+		for k in ("owed", *keys):
+			g[k] = round(g[k], digits)
+	return out
 
 
 @frappe.whitelist()
