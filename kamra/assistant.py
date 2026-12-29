@@ -36,8 +36,14 @@ def _out_of_credit(resp) -> bool:
 	return any(m in text for m in ("insufficient_quota", "billing", "credit"))
 
 
-def _no_credit() -> dict:
-	# the code lets the chat screen add a link to the AI settings
+QUESTIONS_USED_UP = ("This month's Kamra AI questions are used up. An admin can buy more, "
+                     "or move to a bigger plan.")
+
+
+def _no_credit(cloud: bool = False) -> dict:
+	# the code lets the chat screen add a link to the AI settings, or to buy more questions
+	if cloud:
+		return {"message": frappe._(QUESTIONS_USED_UP), "code": "ai_questions_used_up"}
 	return {"message": frappe._(OUT_OF_CREDIT), "code": "out_of_credit"}
 
 
@@ -45,9 +51,9 @@ def _sse(event, data):
 	return f"event: {event}\ndata: {json.dumps(data)}\n\n"
 
 
-def _provider_error(resp, limit: int = 300) -> str:
+def _provider_error(resp, limit: int = 300, cloud: bool = False) -> str:
 	if _out_of_credit(resp):
-		return frappe._(OUT_OF_CREDIT)
+		return _no_credit(cloud)["message"]
 	return f"AI provider error ({resp.status_code}): {(resp.text or '')[:limit]}"
 
 
@@ -817,6 +823,39 @@ def _settings(property: str):
 	return frappe.get_doc("AI Assistant Settings", name) if name else None
 
 
+# a Kamra Cloud hotel with no settings saved yet: the agent is on, contact details stay redacted
+_CLOUD_DEFAULTS = frappe._dict(enabled=1, extra_instructions="", redact_guest_contact_details=1,
+                               base_url=None, model=None)
+
+
+def _llm(s) -> tuple[str, str, dict, bool] | None:
+	"""(base, model, headers, cloud) for one staff question: the property's own AI key, else
+	Kamra Cloud's AI (the plan's monthly questions). None: no AI at all (self-hosted, no key).
+	The question id goes on every call of the question, so the hub counts it once."""
+	from kamra.cloud_billing import hub
+
+	key = s.get_password("api_key", raise_exception=False) if getattr(s, "name", None) else None
+	if key:
+		base = (s.base_url or "https://api.openai.com/v1").rstrip("/")
+		return base, s.model or "gpt-4o-mini", chat_headers(base, key), False
+	if not (h := hub()):
+		return None
+	base = f"{h[0]}/api/method/kamra_hub.api.cloud_chat"   # Frappe drops the /chat/completions we add
+	headers = chat_headers(base, h[1])
+	headers["X-Kamra-Question"] = frappe.generate_hash(length=20)
+	return base, "kamra", headers, True
+
+
+def _turn_settings(property: str):
+	"""The property's settings, or Cloud's defaults when none are saved; None when the agent is off."""
+	from kamra.cloud_billing import hub
+
+	s = _settings(property)
+	if s:
+		return s if s.enabled else None
+	return _CLOUD_DEFAULTS if hub() else None
+
+
 # the agent's language picker (same list as the mic's); English needs no rule
 REPLY_LANGS = {
 	"hi-IN": "Hindi", "ta-IN": "Tamil", "kn-IN": "Kannada", "te-IN": "Telugu",
@@ -877,8 +916,11 @@ def assistant_status(property: str):
 	# Never return the key - only a masked tail so admins can confirm one is set.
 	key_hint = ("••••" + key[-4:]) if key and len(key) >= 4 else None
 	base = (s.base_url if s else None) or "https://api.openai.com/v1"
+	from kamra.cloud_billing import hub
+
 	return {
-		"enabled": bool(s and s.enabled and key),
+		"enabled": bool(s and s.enabled and key) or bool(hub() and (not s or s.enabled)),
+		"cloud_ai": bool(hub() and not key),
 		"model": (s.model if s else None) or "gpt-4o-mini",
 		"base_url": base,
 		"key_hint": key_hint,
@@ -1484,12 +1526,12 @@ def ask(property: str, messages, lang: str | None = None):
 	"""One Kamra Agent turn: history in, answer out. The model may call
 	governed tools along the way; every call is returned so the UI can
 	show what actually happened."""
-	s = _settings(property)
-	if not (s and s.enabled):
+	s = _turn_settings(property)
+	if not s:
 		frappe.throw("The AI assistant is not enabled for this property - "
 		             "an admin can switch it on under Settings.")
-	api_key = s.get_password("api_key", raise_exception=False)
-	if not api_key:
+	llm = _llm(s)
+	if not llm:
 		frappe.throw("No API key configured. Add your provider's key under "
 		             "Settings → AI assistant.")
 	if isinstance(messages, str):
@@ -1498,9 +1540,7 @@ def ask(property: str, messages, lang: str | None = None):
 	system = _system_prompt(property, s, lang)
 	convo = [{"role": "system", "content": system}] + list(messages)
 
-	base = (s.base_url or "https://api.openai.com/v1").rstrip("/")
-	model = s.model or "gpt-4o-mini"
-	headers = chat_headers(base, api_key)
+	base, model, headers, cloud = llm
 	actions = []
 	frappe.local.kamra_chat_bookings = {}
 	frappe.local.kamra_chat_refs = []
@@ -1510,7 +1550,7 @@ def ask(property: str, messages, lang: str | None = None):
 		resp = _post_chat(base, headers, chat_payload(
 			model, convo, tools=_tool_defs(), temperature=0.2))
 		if resp.status_code != 200:
-			frappe.throw(_provider_error(resp))
+			frappe.throw(_provider_error(resp, cloud=cloud))
 		msg = resp.json()["choices"][0]["message"]
 		convo.append(msg)
 
@@ -1557,18 +1597,16 @@ def ask_stream(property: str, messages, lang: str | None = None):
 	"""
 	from werkzeug.wrappers import Response
 
-	s = _settings(property)
-	if not (s and s.enabled):
+	s = _turn_settings(property)
+	if not s:
 		frappe.throw("The AI assistant is not enabled for this property.")
-	api_key = s.get_password("api_key", raise_exception=False)
-	if not api_key:
+	llm = _llm(s)
+	if not llm:
 		frappe.throw("No API key configured - Settings → AI assistant.")
 	if isinstance(messages, str):
 		messages = frappe.parse_json(messages)
 
-	base = (s.base_url or "https://api.openai.com/v1").rstrip("/")
-	model = s.model or "gpt-4o-mini"
-	headers = chat_headers(base, api_key)
+	base, model, headers, cloud = llm
 	system = _system_prompt(property, s, lang)
 	convo = [{"role": "system", "content": system}] + list(messages)
 
@@ -1584,13 +1622,13 @@ def ask_stream(property: str, messages, lang: str | None = None):
 			model, convo, tools=_tool_defs(), temperature=0.2))
 		if resp.status_code != 200:
 			if _out_of_credit(resp):
-				return Response(_sse("error", _no_credit()) + _sse("done", {}),
+				return Response(_sse("error", _no_credit(cloud)) + _sse("done", {}),
 				                mimetype="text/event-stream")
 			# a rejected key or a provider 500 is an SSE error, same as a
 			# credit failure. Throwing here became "check the AI key" for
 			# every failure, including one that had nothing to do with the key.
 			return Response(
-				_sse("error", {"message": _provider_error(resp, 200),
+				_sse("error", {"message": _provider_error(resp, 200, cloud),
 				               "code": "provider_error",
 				               "status": resp.status_code})
 				+ _sse("done", {}),
@@ -1619,7 +1657,7 @@ def ask_stream(property: str, messages, lang: str | None = None):
 
 	sse = _sse
 	# read now: the generator runs after the request context is gone
-	no_credit = _no_credit()
+	no_credit = _no_credit(cloud)
 	refs = list(getattr(frappe.local, "kamra_chat_refs", None) or [])
 	cards = _turn_cards()
 
@@ -1729,20 +1767,18 @@ def help_ask(property: str, messages):
 	AI key. Events: token {text} · error {message} · done {}."""
 	from werkzeug.wrappers import Response
 
-	s = _settings(property)
-	if not (s and s.enabled):
+	s = _turn_settings(property)
+	if not s:
 		frappe.throw("The AI assistant is not enabled for this property.")
-	api_key = s.get_password("api_key", raise_exception=False)
-	if not api_key:
+	llm = _llm(s)
+	if not llm:
 		frappe.throw("No API key configured - Settings → AI assistant.")
 	if isinstance(messages, str):
 		messages = frappe.parse_json(messages)
-	base = (s.base_url or "https://api.openai.com/v1").rstrip("/")
-	model = s.model or "gpt-4o-mini"
-	headers = chat_headers(base, api_key)
+	base, model, headers, cloud = llm
 	convo = [{"role": "system", "content": HELP_SYSTEM}] + list(messages)
 	sse = _sse
-	no_credit = _no_credit()  # translated now, before the request context goes
+	no_credit = _no_credit(cloud)  # translated now, before the request context goes
 
 	def gen():
 		try:
