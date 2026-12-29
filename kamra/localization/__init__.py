@@ -33,6 +33,10 @@ and the accessors refuse rather than fall back to another country's:
 Optional withholding taxes a company payer deducts from a bill (#521):
   WITHHOLDING_TAXES = [{"code", "label", "rates": [...]}]
 
+Optional statutory e-invoicing (ZATCA): on_fiscal_event(...), or the older
+on_invoice_issued / on_invoice_cancelled / on_pos_bill_paid / on_pos_refund.
+Each call is recorded in the Fiscal Event register: see fiscal.py.
+
 Optional official FX source. Absent means the open market feed
 (kamra.ledger.market_rates):
   market_rates(home) -> (rates, as_of)
@@ -679,19 +683,24 @@ def supported_countries() -> list[dict]:
 	return sorted(out, key=lambda c: c["country"])
 
 
-# ── statutory e-invoicing hooks ──────────────────────────────────────────
-# A pack that must report invoices to its tax authority (Saudi ZATCA, and
-# tomorrow others) implements on_invoice_issued / on_invoice_cancelled /
-# on_pos_bill_paid. The core calls these after the bill is final; a
-# failure is logged loudly but never stops the desk closing a bill - the
-# record can be regenerated, a guest kept waiting at checkout cannot.
+# ── statutory e-invoicing ────────────────────────────────────────────────
+# A pack that must report bills to its tax authority (Saudi ZATCA, and
+# tomorrow others) is told about each money moment through one door,
+# kamra.localization.fiscal, which keeps a register of what it did. The
+# core calls it after the bill is final; by default a failure is logged on
+# the register and never stops the desk closing a bill.
+
+from kamra.localization.fiscal import (
+	emit_fiscal_event,
+	handles_fiscal_event,
+	outlet_department,
+)
 
 
 def _hook(pack, name, *args):
 	fn = getattr(pack, name, None)
 	if not fn:
 		return None
-	# all-or-nothing: a half-written record would fork the invoice chain
 	sp = f"einv_{name}"
 	frappe.db.savepoint(sp)
 	try:
@@ -700,25 +709,6 @@ def _hook(pack, name, *args):
 		frappe.db.rollback(save_point=sp)
 		frappe.log_error(title=f"e-invoicing: {name} failed")
 		return None
-
-
-def on_invoice_issued(pack, folio_name: str):
-	return _hook(pack, "on_invoice_issued", folio_name)
-
-
-def on_invoice_cancelled(pack, folio_name: str, invoice_number: str,
-                         reason: str):
-	return _hook(pack, "on_invoice_cancelled", folio_name, invoice_number,
-	             reason)
-
-
-def on_pos_bill_paid(pack, order_name: str, tax_rate: float):
-	return _hook(pack, "on_pos_bill_paid", order_name, tax_rate)
-
-
-def on_pos_refund(pack, refund_name: str):
-	"""Money went back on a paid outlet bill (kamra.pos_refunds)."""
-	return _hook(pack, "on_pos_refund", refund_name)
 
 
 def invoice_title(pack) -> str:

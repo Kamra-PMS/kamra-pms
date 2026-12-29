@@ -1500,9 +1500,11 @@ def pay_order(order: str, mode: str, pin: str | None = None,
 	_log(doc, "pos_payment", f"{_money(doc, paid)} paid by {mode}")
 	# a paid outlet bill is a (simplified) tax invoice where the pack says so
 	from kamra import localization as loc
-	loc.on_pos_bill_paid(
-		loc.pack_for(prop), doc.name,
-		float(frappe.db.get_value("POS Outlet", doc.outlet, "gst_rate") or 0))
+	loc.emit_fiscal_event(
+		loc.pack_for(prop), "pos_bill_paid", "POS Order", doc.name,
+		property=prop, outlet=doc.outlet,
+		department=loc.outlet_department(doc.outlet),
+		tax_rate=float(frappe.db.get_value("POS Outlet", doc.outlet, "gst_rate") or 0))
 	return {"ok": True, "status": "Delivered", "paid": True, "mode": mode,
 	        "order_total": doc.order_total}
 
