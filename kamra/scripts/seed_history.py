@@ -196,8 +196,11 @@ def after_reset():
 	"""reset_demo's last step: replay the past, then open the demo again
 	whatever happens (the guard also expires on its own)."""
 	from kamra.demo_guard import end_rebuild
+	from kamra.scripts.seed_commercial import execute as seed_commercial
 	try:
-		return execute()
+		stats = execute()
+		stats["commercial"] = seed_commercial()
+		return stats
 	finally:
 		end_rebuild()
 
