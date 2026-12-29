@@ -84,6 +84,17 @@ def scrub_for_llm(data, *, strict: bool):
 	return data
 
 
+def same_provider(a: str | None, b: str | None) -> bool:
+	"""Whether two base URLs are on one host, so one API key serves both.
+	An empty URL means OpenAI, as it does for the chat calls."""
+	def host(url: str | None) -> str | None:
+		try:
+			return urlsplit((url or "").strip().lower() or "https://api.openai.com/v1").hostname
+		except ValueError:
+			return None
+	return host(a) is not None and host(a) == host(b)
+
+
 def processor_disclosure(base_url: str | None) -> str:
 	"""Plain-language note for Settings — who processes chat/tool payloads."""
 	try:
@@ -118,6 +129,11 @@ def processor_disclosure(base_url: str | None) -> str:
 	if on("openrouter.ai"):
 		return (
 			"OpenRouter: routes to the model you selected; that upstream provider "
+			"processes messages and tool results under its terms and region."
+		)
+	if on("trustedrouter.com"):
+		return (
+			"TrustedRouter: routes to the model you selected; that upstream provider "
 			"processes messages and tool results under its terms and region."
 		)
 	return (

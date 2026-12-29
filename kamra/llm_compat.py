@@ -18,6 +18,8 @@ Ollama, vLLM…), so we stay on ``/chat/completions`` and pin effort to
 
 from __future__ import annotations
 
+from urllib.parse import urlsplit
+
 DEFAULT_MODEL = "gpt-4o-mini"
 
 # Prefixes matched at the start of the slug, after a provider prefix
@@ -34,6 +36,16 @@ def is_reasoning_model(model: str | None) -> bool:
 	if "/" in m:
 		m = m.rsplit("/", 1)[-1]
 	return any(m.startswith(p) for p in _REASONING_MARKERS)
+
+
+def chat_headers(base_url: str, api_key: str) -> dict:
+	"""Headers for a chat call. TrustedRouter reads ``X-Title`` as the app a
+	request came from; no other provider is sent it."""
+	headers = {"Authorization": f"Bearer {api_key}",
+	           "Content-Type": "application/json"}
+	if urlsplit(base_url).hostname == "api.trustedrouter.com":
+		headers["X-Title"] = "Kamra"
+	return headers
 
 
 def chat_payload(
