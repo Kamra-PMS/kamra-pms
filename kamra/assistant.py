@@ -829,6 +829,7 @@ REPLY_LANGS = {
 	"sw-TZ": "Swahili",
 	"th-TH": "Thai", "th": "Thai",
 	"lo-LA": "Lao", "lo": "Lao",
+	"tr-TR": "Turkish", "tr": "Turkish",
 }
 
 
