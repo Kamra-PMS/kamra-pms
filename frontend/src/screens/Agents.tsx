@@ -405,7 +405,7 @@ export function ActivityTab({ property }: { property: string }) {
                   className="cursor-pointer hover:bg-zinc-50"
                   onClick={() => toggleRow(r.name)}
                 >
-                  <td className="whitespace-nowrap px-3 py-2 text-xs text-zinc-500">
+                  <td className="px-3 py-2 text-xs text-zinc-500 sm:whitespace-nowrap">
                     {fmtWhen(r.creation)}
                   </td>
                   <td className="whitespace-nowrap px-3 py-2">
@@ -420,7 +420,7 @@ export function ActivityTab({ property }: { property: string }) {
                       </span>
                     )}
                   </td>
-                  <td className="max-w-md px-3 py-2">
+                  <td className="min-w-[13rem] max-w-md px-3 py-2">
                     <span className="font-medium capitalize">
                       {prettyAction(r.action_type)}
                     </span>

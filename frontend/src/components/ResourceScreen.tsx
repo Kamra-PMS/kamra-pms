@@ -868,7 +868,7 @@ export function ResourceScreen({
       <CardHeader className="flex-wrap gap-x-4 gap-y-2">
         {/* the title and description take the room the buttons leave and wrap inside it, so a long description
             never squeezes the buttons (a button's label stays on one line); on a phone the buttons drop below */}
-        <div className="min-w-0 flex-1 basis-56">
+        <div className="min-w-0 flex-1 basis-full sm:basis-56">
           <CardTitle>{t(config.title)}</CardTitle>
           {config.description && (
             <p className="mt-0.5 text-xs text-zinc-400">
@@ -1078,7 +1078,7 @@ export function ResourceScreen({
                 <tr>
                   <td
                     colSpan={config.columns.length}
-                    className="py-6 text-center text-sm text-zinc-400"
+                    className="py-6 text-sm text-zinc-400 sm:text-center"
                   >
                     {fetched ? t("Nothing here yet.") : error ? null : t("Loading…")}
                   </td>
