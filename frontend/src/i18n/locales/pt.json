@@ -8023,5 +8023,16 @@
   "Take a booking": "Faça uma reserva",
   "Check a guest in": "Faça o check-in de um hóspede",
   "Check out and print the bill": "Faça o check-out e imprima a conta",
-  "Read by AI assistants and search engines, last 90 days": "Lido por assistentes de IA e motores de busca, últimos 90 dias"
+  "Read by AI assistants and search engines, last 90 days": "Lido por assistentes de IA e motores de busca, últimos 90 dias",
+  "Online check-in asks every guest for full details": "O check-in online pede os dados completos de cada hóspede",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Sexo, data de nascimento, nacionalidade, morada, documento e assinatura de cada pessoa. Desligado mantém o formulário curto.",
+  "Date of birth": "Data de nascimento",
+  "First name": "Nome",
+  "Same address as the main guest": "Mesma morada do hóspede principal",
+  "ID photo (optional)": "Foto do documento (opcional)",
+  "Signature of {name}": "Assinatura de {name}",
+  "Born {date}": "Nascido em {date}",
+  "{entered} of {total} guests entered": "{entered} de {total} hóspedes preenchidos",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Adicione todas as outras pessoas do quarto. Cada uma precisa de nome, género, data de nascimento, nacionalidade e morada.",
+  "Still needed: {fields}": "Ainda falta: {fields}"
 }

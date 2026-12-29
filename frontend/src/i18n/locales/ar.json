@@ -7972,5 +7972,16 @@
   "Take a booking": "سجّل حجزًا",
   "Check a guest in": "سجّل وصول ضيف",
   "Check out and print the bill": "سجّل المغادرة واطبع الفاتورة",
-  "Read by AI assistants and search engines, last 90 days": "قراءات مساعدي الذكاء الاصطناعي ومحركات البحث، آخر 90 يومًا"
+  "Read by AI assistants and search engines, last 90 days": "قراءات مساعدي الذكاء الاصطناعي ومحركات البحث، آخر 90 يومًا",
+  "Online check-in asks every guest for full details": "تسجيل الوصول عبر الإنترنت يطلب البيانات الكاملة من كل ضيف",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "الجنس وتاريخ الميلاد والجنسية والعنوان والهوية والتوقيع لكل شخص مقيم. عند الإيقاف يبقى النموذج المختصر.",
+  "Date of birth": "تاريخ الميلاد",
+  "First name": "الاسم الأول",
+  "Same address as the main guest": "نفس عنوان الضيف الرئيسي",
+  "ID photo (optional)": "صورة الهوية (اختياري)",
+  "Signature of {name}": "توقيع {name}",
+  "Born {date}": "تاريخ الميلاد {date}",
+  "{entered} of {total} guests entered": "تم إدخال {entered} من {total} ضيوف",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "أضف كل من يقيم معك في الغرفة. يحتاج كل شخص إلى الاسم والجنس وتاريخ الميلاد والجنسية والعنوان.",
+  "Still needed: {fields}": "ما زال مطلوباً: {fields}"
 }
