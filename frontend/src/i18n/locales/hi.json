@@ -7965,5 +7965,8 @@
   "{n} hotels asked": "{n} होटलों ने माँगा",
   "You asked for this.": "आपने यह माँगा है।",
   "Me too": "मुझे भी",
-  "Simple menu": "सरल मेन्यू"
+  "Simple menu": "सरल मेन्यू",
+  "Owed by type": "प्रकार के अनुसार बकाया",
+  "Aged by due date. Pick a row to see its accounts.": "देय तिथि के अनुसार आयु। उसके खाते देखने के लिए कोई पंक्ति चुनें।",
+  "Disputed": "विवादित"
 }
