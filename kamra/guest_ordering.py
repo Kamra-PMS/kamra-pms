@@ -23,6 +23,7 @@ from frappe import _
 from frappe.rate_limiter import rate_limit
 from frappe.utils import cint, get_url
 
+from kamra.activity import log_row
 from kamra.authz import act_as, require_perm
 from kamra.install import AGENT_EMAIL
 
@@ -61,6 +62,8 @@ def set_guest_ordering(outlet: str, enable: int = 1):
 	doc = frappe.get_doc("POS Outlet", outlet)
 	code = (doc.guest_order_code or frappe.generate_hash(length=24)) if cint(enable) else None
 	doc.db_set("guest_order_code", code)
+	log_row("guest_ordering", "POS Outlet", outlet, doc.property,
+	        f"{doc.outlet_name}: ordering by QR code {'on' if code else 'off'}")
 	return guest_ordering_sheet(outlet)
 
 
@@ -90,13 +93,15 @@ def guest_ordering_sheet(outlet: str):
 def accept_guest_order(order: str):
 	"""Staff accept a guest's QR order: it becomes theirs and goes to the
 	kitchen exactly as a KOT sent from the till does (kamra.pos._fire)."""
-	from kamra.pos import _fire
+	from kamra.pos import _dishes, _fire, _log, _money
 	doc = frappe.get_doc("POS Order", order)
 	if doc.source != "QR" or doc.status != "Placed" or doc.kot_fired:
 		frappe.throw(_("This guest order was already accepted or closed."))
 	doc.status = "Confirmed"
 	doc.captain = frappe.session.user
-	return _fire(doc)
+	out = _fire(doc)
+	_log(doc, "pos_guest_order_accepted", f"{_dishes(doc.items)}; total {_money(doc, doc.order_total)}")
+	return out
 
 
 # ── guest (no login) ─────────────────────────────────────────────────────────

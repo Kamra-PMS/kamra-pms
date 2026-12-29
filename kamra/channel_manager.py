@@ -22,6 +22,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, cint, date_diff, nowdate
 
+from kamra.activity import log_row
 from kamra.authz import require_perm
 from kamra.channels import provider_for
 from kamra.pricing import price_cache
@@ -1030,7 +1031,10 @@ def import_room_mappings(connection: str, dry_run: int = 0):
 			index.setdefault(_norm(key), rt.name)
 
 	if details.get("per_rate_plan"):
-		return _import_rate_plan_mappings(conn, details, index, int(dry_run or 0))
+		out = _import_rate_plan_mappings(conn, details, index, int(dry_run or 0))
+		if not int(dry_run or 0):
+			_log_mappings(conn, out)
+		return out
 
 	created, updated, unmatched = [], [], []
 	for r in details.get("rooms") or []:
@@ -1061,10 +1065,18 @@ def import_room_mappings(connection: str, dry_run: int = 0):
 				"doctype": "Channel Room Mapping", "connection": connection,
 				**row}).insert(ignore_permissions=True)
 			created.append({**row, "name": doc.name})
-	return {"hotel_id": details.get("hotel_id"),
-	        "hotel_name": details.get("hotel_name"),
-	        "created": created, "updated": updated, "unmatched": unmatched,
-	        "warnings": []}
+	out = {"hotel_id": details.get("hotel_id"),
+	       "hotel_name": details.get("hotel_name"),
+	       "created": created, "updated": updated, "unmatched": unmatched,
+	       "warnings": []}
+	if not int(dry_run or 0):
+		_log_mappings(conn, out)
+	return out
+
+
+def _log_mappings(conn, out: dict) -> None:
+	log_row("channel_mappings_imported", "Channel Manager Connection", conn.name, conn.property,
+	        f"{len(out['created'])} new, {len(out['updated'])} updated, {len(out['unmatched'])} not matched")
 
 
 def _import_rate_plan_mappings(conn, details: dict, index: dict, dry_run: int) -> dict:

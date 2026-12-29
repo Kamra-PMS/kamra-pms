@@ -14,6 +14,7 @@ from typing import Any
 import frappe
 from frappe.utils import cint, getdate, now_datetime, nowdate
 
+from kamra.activity import log_row, picked
 from kamra.authz import require_perm, require_roles
 from kamra.business_date import get_business_date
 
@@ -1460,8 +1461,8 @@ def reverse_city_ledger_payment(payment: str, reason: str | None = None,
 	assert_property_access(row.property)
 	require_cashier_pin(row.property, pin)
 	why = require_reason("Payment Reversal", reason_code, reason or "", property=row.property)
-	if reason_code and (reason or "").strip():
-		why = f"{reason_code}: {reason.strip()}"
+	if reason_code:
+		why = picked(reason_code, reason)
 	_lock_account(row.account)
 	if frappe.db.sql("""SELECT name FROM `tabCity Ledger Entry`
 	                    WHERE reverses = %s FOR UPDATE""", payment):
@@ -1913,6 +1914,11 @@ def force_advance_bill(reservation: str, nights: str = "entire",
 		float(c.total or 0) for c in folio.charges
 		if str(c.posting_date) in posted
 	)
+	from kamra.localization import money_text
+	if posted:
+		log_row("advance_nights", "Folio", folio.name, res.property,
+		        f"{res.guest_name}: {len(posted)} night(s) charged in advance, {posted[0]} to {posted[-1]}, "
+		        f"{money_text(res.property, amount)}")
 	return {
 		"folio": folio.name,
 		"nights_posted": posted,
@@ -1942,6 +1948,10 @@ def generate_proforma(folio: str, notes: str | None = None):
 		"notes": notes,
 	})
 	doc.insert(ignore_permissions=True)
+	from kamra.localization import money_text
+	log_row("proforma", "Folio", folio, doc.property,
+	        f"Proforma {doc.name}: total {money_text(doc.property, doc.grand_total)}"
+	        + (f". Note: {notes}" if notes else ""))
 	return {"proforma": doc.name, "invoice": inv}
 
 
@@ -2029,6 +2039,9 @@ def issue_credit_note(folio: str, amount: float, reason: str,
 			source_doctype="Credit Note",
 			source_name=cn.name,
 		)
+	from kamra.localization import money_text
+	log_row("credit_note", "Folio", folio, doc.property,
+	        f"Credit note {cn_number} on invoice {doc.invoice_number}: {money_text(doc.property, amount)}", reason)
 	return {"credit_note": cn.name, "number": cn_number}
 
 
@@ -2053,6 +2066,8 @@ def record_folio_reprint(folio: str, document: str = "Guest Folio",
 		"revision": prev,
 	})
 	doc.insert(ignore_permissions=True)
+	log_row("folio_reprint", "Folio", folio, prop,
+	        f"{document}{f' {inv}' if inv else ''}, print {prev}", reason)
 	return {"reprint": doc.name, "revision": prev}
 
 
@@ -2113,6 +2128,7 @@ def batch_post_charge(folios: str | list, charge_type: str, amount: float,
 		frappe.throw("Post to one property's folios at a time.")
 	prop = frappe.db.get_value("Folio", folios[0], "property")
 	require_cashier_pin(prop, pin)
+	from kamra.localization import money_text
 	bd = get_business_date(prop)
 	code = code_for_charge_type(charge_type)
 	posted = []
@@ -2140,6 +2156,10 @@ def batch_post_charge(folios: str | list, charge_type: str, amount: float,
 		sess = _pick_session(_open_session_names(prop, _till_owner()))
 		for charge in doc.charges[-new_lines:]:
 			record_charge_ledger(doc, charge.as_dict(), session=sess)
+		log_row("post_charge", "Folio", fn, prop,
+		        f"{charge_type}: {money_text(prop, amount)}"
+		        + (f" - {description}" if description else "")
+		        + (f" (one of {len(folios)} bills)" if len(folios) > 1 else ""))
 		posted.append(fn)
 	return {"posted": posted, "count": len(posted)}
 
@@ -2507,6 +2527,10 @@ def post_exchange(property: str, currency: str, fx_amount: float,
 	)
 	# ponytail: folio here is only a reference. Paying a bill in foreign
 	# money is api.add_folio_payment(currency=...), the one payment writer.
+	from kamra.localization import money_text
+	log_row("currency_exchange", "Exchange Transaction", txn.name, property,
+	        f"{direction} {fx_amount} {currency.upper()} at {float(calc['exchange_rate']):,.10g}: "
+	        f"{money_text(property, calc['local_amount'])}")
 	return {"transaction": txn.name, **calc}
 
 
@@ -2813,4 +2837,4 @@ def require_reason(category: str, reason_code: str | None, free_text: str = "",
 				from kamra.authz import require_cashier_pin
 				if property:
 					require_cashier_pin(property, supervisor_pin)
-	return reason_code or free_text.strip()[:140]
+	return reason_code or free_text.strip()[:500]

@@ -25,6 +25,7 @@ import frappe
 from frappe import _
 from frappe.utils import cint, flt, getdate, now_datetime
 
+from kamra.activity import log_row
 from kamra.authz import require_perm
 from kamra.channels import provider_for
 
@@ -362,6 +363,7 @@ def save_review_draft(review: str, text: str) -> dict:
 		frappe.throw(_("This review already has a reply."))
 	doc.draft, doc.reply_status = (text or "").strip(), "Draft"
 	doc.save(ignore_permissions=True)
+	log_row("review_reply_drafted", doc.doctype, doc.name, doc.get("property"), "Draft reply to a guest review saved")
 	return {"review": doc.name, "draft": doc.draft, "sent": False}
 
 
@@ -477,4 +479,7 @@ def send_reservation_message(text: str, reservation: str | None = None, thread_i
 	if row.status == "Failed":
 		frappe.db.commit()  # nosemgrep: frappe-manual-commit -- keep the failed message on the thread past the error
 		frappe.throw(_("The channel did not take the message: {0}").format(row.error))
+	# what was written stays on the conversation
+	log_row("guest_message_sent", *(("Reservation", reservation) if reservation else ("OTA Message", row.name)),
+	        row.property, f"Message sent to the guest of booking {row.booking_id or reservation}")
 	return {"message": row.name, "sent": True}

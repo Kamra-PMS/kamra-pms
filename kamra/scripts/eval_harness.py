@@ -15533,6 +15533,38 @@ def t_aiosell_webhook_payload_guards():
 	assert "rooms" in (aiosell.validate_payload(dict(base, rooms=[])) or "")
 
 
+@check("activity log: setup edits, typed reasons and rows without a hotel are all there")
+def t_activity_log_covers_edits():
+	from werkzeug.test import EnvironBuilder
+	from werkzeug.wrappers import Request
+
+	from kamra import api
+	from kamra.agents_api import activity_feed
+	from kamra.ledger import record_folio_reprint
+	from kamra.savings import log_action
+
+	had_request = getattr(frappe.local, "request", None)
+	frappe.local.request = Request(EnvironBuilder(path="/api/resource/Discount Voucher").get_environ())
+	try:
+		doc = frappe.get_doc({"doctype": "Discount Voucher", "property": P, "voucher_code": "EVALLOG",
+		                      "discount_type": "Percent", "value": 10}).insert(ignore_permissions=True)
+		doc = frappe.get_doc("Discount Voucher", doc.name)
+		doc.value = 15
+		doc.save(ignore_permissions=True)
+		frappe.delete_doc("Discount Voucher", doc.name, ignore_permissions=True)  # its own rows don't block it
+	finally:
+		frappe.local.request = had_request
+	res = _res(_guest("Activity Guest", "+91 70000 08491"), nowdate(), add_days(nowdate(), 1))
+	folio = api.split_folio(res.name)["folio"]
+	record_folio_reprint(folio, reason="Guest lost the copy")
+	log_action("cancel_invoice", "Folio", folio, rationale="EVAL no hotel given")
+	said = {(r["action_type"], r["rationale"]) for r in activity_feed(property=P, limit=200)}
+	for action, text in (("discount_voucher_added", "EVALLOG"), ("discount_voucher_changed", "Value 10 → 15"),
+	                     ("discount_voucher_deleted", "EVALLOG"), ("folio_reprint", "Guest lost the copy"),
+	                     ("cancel_invoice", "EVAL no hotel given")):
+		assert any(a == action and text in (t or "") for a, t in said), f"{action} not in the log"
+
+
 def execute():
 	global RT, ROOM
 	# frappe.locale.get_locale_value crashes (UnboundLocalError) when no
@@ -15613,7 +15645,7 @@ def execute():
 		           t_orders_export_formulas, t_walk_in_party, t_checkin_left_to_pay, t_group_bill_blocks_last_checkout, t_ota_prepaid_company_account, t_moved_price_survives_extension,
 		           t_no_discount_charge, t_ota_total_follows_dates, t_multi_room_booking, t_company_room_levy, t_recreation_visit_tax, t_recreation_walk_in_tax, t_guest_bill_buyer, t_mcp_set_room_rate_upsert,
 		           t_mcp_hurdle_rates, t_mcp_holiday_packages, t_payment_link_amount, t_void_payment,
-		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_public_demo_locked, t_sign_in_groups,
+		           t_move_payments, t_csrf_token_saved_by_another_request, t_password_login_off, t_public_demo_locked, t_sign_in_groups, t_activity_log_covers_edits,
 		           t_experience_sessions,
 		           t_recreation_family_visits_and_typed_discount,
 		           t_aiosell_webhook_payload_guards):

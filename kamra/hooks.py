@@ -429,7 +429,9 @@ for _event, _fn in (("on_update", "end_sessions_if_disabled"), ("on_trash", "end
 	_user[_event] = ([_current] if isinstance(_current, str) else list(_current)) + [f"kamra.session_guard.{_fn}"]
 del _user, _event, _fn, _current
 # a masked guest phone or email saved back keeps the stored one
-doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact"}
+doc_events["*"] = {"before_validate": "kamra.guest_contact.keep_hidden_contact",
+                   # setup, price and profile edits reach the activity log
+                   "on_update": "kamra.activity.on_update", "on_trash": "kamra.activity.on_trash"}
 # a password change or reset ends the user's API secret and MCP sign-ins
 _user = doc_events.setdefault("User", {})
 for _event in ("before_validate", "validate_reset_password"):

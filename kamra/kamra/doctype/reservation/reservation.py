@@ -1842,7 +1842,9 @@ class Reservation(Document):
 			reference_name=self.name,
 			property=self.property,
 			minutes_saved=minutes_saved if self.source == "AI Agent" else 0,
-			rationale=f"Reservation {self.name} moved to {self.status}",
+			rationale=f"{self.guest_name}: {self.status}"
+			          + (f", room {frappe.db.get_value('Room', self.room, 'room_number') or self.room}"
+			             if self.room else ""),
 		)
 
 

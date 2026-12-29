@@ -75,12 +75,15 @@ def activity_feed(property: str | None = None, actor_kind: str | None = None,
 	"""The one ledger: every action anyone took - human or AI - newest first.
 	actor_kind filters to "human" or "agent"; actor (a user) or agent_name to
 	one of them. q searches every column, and the booking, guest and room a row
-	belongs to. from_date and to_date are both included."""
+	belongs to. from_date and to_date are both included. A row of the whole
+	chain (a guest profile, say) has no property: who may see every property
+	sees it under each of them."""
 	conds, params = [], {"limit": min(int(limit), 200), "start": int(start)}
 	from kamra.authz import restricted_properties
 	allowed = restricted_properties()
 	if property:
-		conds.append("l.property = %(property)s")
+		conds.append("l.property = %(property)s" if allowed is not None
+		             else "(l.property = %(property)s OR COALESCE(l.property, '') = '')")
 		params["property"] = property
 	elif allowed is not None:
 		conds.append("l.property IN %(allowed)s")

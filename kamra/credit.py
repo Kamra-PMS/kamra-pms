@@ -283,7 +283,7 @@ def enforce_company_credit(company: str, property: str, amount: float,
 	from kamra.localization import amount_text
 	log_action("credit_override", reference_doctype, reference_name, property,
 	           rationale=f"{company}{what}: {summary} Overridden by {user} for "
-	                     f"{amount_text(property, amount)}: {reason[:300]}",
+	                     f"{amount_text(property, amount)}: {reason[:500]}",
 	           approver=user, channel=channel,
 	           before_snapshot=_snapshot(res),
 	           after_snapshot={"amount": round(flt(amount), calc_digits(property)),

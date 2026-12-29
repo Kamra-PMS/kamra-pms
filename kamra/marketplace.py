@@ -27,6 +27,7 @@ from urllib.parse import urlencode
 import frappe
 from frappe import _
 
+from kamra.activity import log_row
 from kamra.authz import require_perm
 
 DOCS_COUNTRY_PACK = "https://kamrapms.com/docs/write-a-country-pack"
@@ -370,6 +371,7 @@ def disconnect_channel(connection: str):
 	"""Switch off a Channel Provider Connection. Kamra Enterprise drives guest
 	AI channels now; kept unchanged as a public API contract."""
 	frappe.db.set_value("Channel Provider Connection", connection, "active", 0)
+	log_row("channel_disconnected", "Channel Provider Connection", connection, None, f"{connection} switched off")
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- persists the completed operation before returning to an external/public caller; reviewed as intentional
 	return {"ok": True}
 

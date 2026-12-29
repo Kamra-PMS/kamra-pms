@@ -21,6 +21,7 @@ from frappe import _
 from frappe.utils import cint, flt, get_datetime
 
 from kamra import pbx
+from kamra.activity import noted
 from kamra.authz import IT_ADMIN, act_as, require_perm
 from kamra.pbx_api import CALL, EMERGENCY, post_call, price_call
 from kamra.pbx_rates import ZONES, masked
@@ -36,7 +37,7 @@ def _same_property(doctype: str, name: str, property: str):
 
 def _log(action: str, doctype: str, name: str, property: str, note: str):
 	from kamra.savings import log_action
-	log_action(action, doctype, name, property, rationale=note[:400], channel="Desk")
+	log_action(action, doctype, name, property, rationale=note[:1000], channel="Desk")
 
 
 def _room_extension(property: str, room: str):
@@ -203,7 +204,7 @@ def add_wakeup(property: str, reservation: str, wake_at: str, repeat: str = "Onc
 		"retry_minutes": cint(pbx.setting(property, "phone_wakeup_retry_minutes", 5)) or 5,
 		"source": source if source in ("Desk", "Guest", "Phone", "API") else "Desk", "note": (note or "")[:200],
 	}).insert(ignore_permissions=True)
-	_log("phone_wakeup_set", pbx.WAKEUP, doc.name, property, f"{res.guest_name}: {when}")
+	_log("phone_wakeup_set", pbx.WAKEUP, doc.name, property, f"{res.guest_name}: {when}{noted(note)}")
 	return {"ok": True, "wakeup": doc.name}
 
 

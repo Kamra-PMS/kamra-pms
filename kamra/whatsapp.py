@@ -35,6 +35,7 @@ from itertools import islice
 import frappe
 from frappe import _
 
+from kamra.activity import log_row
 from kamra.authz import require_perm
 
 GRAPH_BASE = "https://graph.facebook.com/v19.0"
@@ -604,6 +605,9 @@ def reply(property: str, number: str, text: str):
 			   else f" ({out.get('reason')})")
 			+ ". Outside the 24-hour window only template messages "
 			  "deliver - the guest writing to you reopens it.")
+	# the text stays on the conversation
+	log_row("whatsapp_reply", *(("Guest", guest) if guest else (None, None)), property,
+	        "WhatsApp message sent to a guest")
 	return out
 
 

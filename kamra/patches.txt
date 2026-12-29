@@ -53,3 +53,4 @@ kamra.patches.v49.experience_sessions_access
 kamra.patches.v49.family_plans_keep_shared_visits
 kamra.patches.v50.night_auditor_booking_secrets
 kamra.patches.v50.scrub_companion_history
+kamra.patches.v49.activity_log_rows_find_their_property

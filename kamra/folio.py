@@ -2067,14 +2067,16 @@ def post_allowance(folio_name: str, amount: float, reason: str,
 
 
 def void_charge(folio_name: str, charge_row: str, reason: str = "",
-                record: bool = True, with_payment: bool = False) -> dict:
+                record: bool = True, with_payment: bool = False,
+                log_reason: str | None = None) -> dict:
 	"""Void a wrong charge line on an OPEN folio - the correction path for
 	a mis-posted bill (wrong amount, duplicate, wrong guest). The line stays
 	on the folio and a line of the opposite sign follows it (same charge
 	type and transaction code, the reason and who voided it), posted to the
 	ledger like any other line, so the pair nets to zero and the bill keeps
 	its trail (OPERA's adjustment). Once the folio is invoiced, use an
-	allowance instead. Every void is logged with who and why."""
+	allowance instead. Every void is logged with who and why (`log_reason`:
+	the log's fuller wording of the reason)."""
 	folio = frappe.get_doc("Folio", folio_name)
 	if folio.status == "Closed":
 		frappe.throw("This folio is settled - post an allowance to reverse a "
@@ -2142,7 +2144,7 @@ def void_charge(folio_name: str, charge_row: str, reason: str = "",
 		           rationale=f"Voided {removed['charge_type']} "
 		                     f"{removed['description']} "
 		                     f"{money_text(folio.property, removed['amount'])}"
-		                     + (f" - {reason}" if reason else ""))
+		                     + f" - {log_reason or reason}")
 	return {"folio": folio.name, "removed": removed, "reversal": reversal,
 	        "balance": folio.balance}
 
@@ -2342,7 +2344,7 @@ def settle_no_show_credit(res, action: str, reason: str, mode: str | None = None
 	from kamra.savings import log_action
 	log_action("no_show_credit", "Reservation", res.name, res.property,
 	           rationale=f"{res.name} no-show credit {money_text(res.property, credit)}: "
-	                     f"{action.lower()} - {reason.strip()[:100]}")
+	                     f"{action.lower()} - {reason.strip()[:500]}")
 	return {"reservation": res.name, "action": action, "amount": credit,
 	        "credit": no_show_credit(res.name)}
 

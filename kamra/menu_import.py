@@ -16,6 +16,7 @@ import re
 
 import frappe
 
+from kamra.activity import quiet
 from kamra.authz import require_perm
 from kamra.migrate import _norm, _parse_csv
 
@@ -235,14 +236,16 @@ def run_menu_import(property: str, csv_text: str, outlet: str | None = None,
 					continue
 				doc = frappe.get_doc("Menu Item", r["existing"])
 				doc.update(payload)
-				doc.save()
+				with quiet():
+					doc.save()
 				updated += 1
 			else:
-				frappe.get_doc({
-					"doctype": "Menu Item", "property": property,
-					"outlet": r["outlet"], "item_name": r["item_name"],
-					**payload,
-				}).insert()
+				with quiet():
+					frappe.get_doc({
+						"doctype": "Menu Item", "property": property,
+						"outlet": r["outlet"], "item_name": r["item_name"],
+						**payload,
+					}).insert()
 				created += 1
 		except Exception as e:
 			errors.append({"row": r["row"], "item": r["item_name"],

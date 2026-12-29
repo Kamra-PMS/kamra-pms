@@ -682,6 +682,27 @@ class TestCloseOut(BanquetTestCase):
 			bq.close_out(self._held(), damage_amount=99000,
 			             damage_note="everything")
 
+	def test_typed_notes_reach_the_activity_log(self):
+		from kamra import banquet_ops as ops
+		fn = self._held()
+
+		def logged(action):
+			return " | ".join(r or "" for r in frappe.get_all(
+				"Agent Action Log", filters={"action_type": action, "reference_name": fn}, pluck="rationale"))
+
+		bq.generate_quote(fn, note="Second version for the bride")
+		self.assertIn("Second version for the bride", logged("banquet_quote"))
+		bq.negotiate(fn, discount_amount=1000, note="Matched a rival")
+		self.assertIn("Matched a rival", logged("banquet_negotiate"))
+		bq.set_payment_terms(fn, [{"milestone": "Advance", "percent": 50}], note="Rest after the event")
+		self.assertIn("Rest after the event", logged("venue_booking_changed"))
+		with patch("kamra.banquet_ops._staff_alert"):
+			ops.schedule_tasting(fn, f"{add_days(nowdate(), 5)} 15:00:00", chef="Administrator",
+			                     notes="Try the fish", email_guest=0)
+		self.assertIn("Try the fish", logged("banquet_tasting"))
+		bq.close_out(fn, damage_amount=3000, damage_note="Two chairs")
+		self.assertIn("Damage: Two chairs", logged("banquet_close_out"))
+
 	def test_damage_comes_off_the_deposit_and_the_rest_goes_back(self):
 		fn = self._held()
 		out = bq.close_out(fn, damage_amount=3000, damage_note="Two chairs",

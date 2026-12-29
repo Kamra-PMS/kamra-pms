@@ -35,6 +35,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, getdate, now_datetime
 
+from kamra.activity import quiet
 from kamra.authz import require_perm, require_roles
 from kamra.ledger import cent_tol
 from kamra.migrate import (
@@ -262,11 +263,11 @@ def run_companies(property: str, csv_text: str):
 				if row[src]:
 					doc.set(field, row[src])
 			doc.credit_allowed = 1 if row["credit_allowed"] else 0
-			if name:
+			with quiet():
 				doc.save(ignore_permissions=True)
+			if name:
 				updated += 1
 			else:
-				doc.insert(ignore_permissions=True)
 				created += 1
 			if row["credit_allowed"]:
 				acc = frappe.get_doc("City Ledger Account",

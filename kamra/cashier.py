@@ -11,6 +11,7 @@ from typing import Any
 import frappe
 from frappe.utils import now_datetime
 
+from kamra.activity import log_row
 from kamra.authz import is_agent_identity, require_perm
 from kamra.business_date import ensure_business_date, get_business_date
 from kamra.business_date import report_range_end as _range_end
@@ -302,6 +303,11 @@ def _session_view(name: str) -> dict[str, Any]:
 		return session_as_dict(name, persist=False)
 
 
+def _till(session: str | None) -> tuple:
+	"""The till an activity log row is about; cash can also move without one."""
+	return ("Cashier Session", session) if session else (None, None)
+
+
 @frappe.whitelist()
 @require_perm("Cashier Session", "operate_till")
 def open_session(property: str, opening_float: float | None = None,
@@ -368,6 +374,9 @@ def open_session(property: str, opening_float: float | None = None,
 		"expected_cash": opening,
 	})
 	doc.insert(ignore_permissions=True)
+	from kamra.localization import money_text
+	log_row("till_opened", "Cashier Session", doc.name, property,
+	        f"{doc.terminal or user}: opening float {money_text(property, opening)}")
 	return session_as_dict(doc.name)
 
 
@@ -452,6 +461,12 @@ def close_session(session: str, counted_cash: float | None = None,
 		# never block a cash count; flag it for a manager instead
 		doc.variance_status = "Needs Review"
 	doc.save(ignore_permissions=True)
+	from kamra.localization import money_text
+	log_row("till_closed", "Cashier Session", doc.name, doc.property,
+	        f"{doc.terminal or doc.user}: counted {money_text(doc.property, doc.counted_cash)}, "
+	        f"expected {money_text(doc.property, totals['expected_cash'])}, "
+	        f"difference {money_text(doc.property, doc.variance)}"
+	        + (f". Note: {doc.close_notes}" if doc.close_notes else ""))
 	from kamra.webhooks import emit_session_closed
 	emit_session_closed(doc)
 	if doc.variance_status == "Needs Review":
@@ -559,6 +574,9 @@ def post_paid_out(property: str, amount: float, reason: str,
 		notes=reason.strip()[:200],
 		session=sess,
 	)
+	from kamra.localization import money_text
+	log_row("paid_out", *_till(sess), property,
+	        f"{money_text(property, abs(float(amount)))} paid out" + (f" to {payee}" if payee else ""), reason)
 	return session_as_dict(sess) if sess else {"ok": True}
 
 
@@ -602,6 +620,9 @@ def cash_drop(property: str, amount: float, location: str | None = None,
 			"to_terminal": office.name, "requested_by": frappe.session.user,
 			"requested_at": now_datetime(),
 		}).insert(ignore_permissions=True)
+	from kamra.localization import money_text
+	log_row("cash_drop", *_till(sess), property,
+	        f"{money_text(property, abs(float(amount)))} dropped to {where}")
 	return session_as_dict(sess) if sess else {"ok": True}
 
 
@@ -637,6 +658,9 @@ def post_petty_cash(property: str, amount: float, payee: str, category: str,
 		notes=f"{payee}: {reason.strip()[:120]}",
 		session=sess,
 	)
+	from kamra.localization import money_text
+	log_row("petty_cash", "Petty Cash Voucher", voucher.name, property,
+	        f"{money_text(property, amount)} to {voucher.payee} ({voucher.category})", reason)
 	return {"voucher": voucher.name, "session": session_as_dict(sess) if sess else None}
 
 
@@ -696,7 +720,11 @@ def set_petty_cash_float(property: str, amount: float):
 		frappe.throw("Imprest cannot be negative.")
 	if not frappe.db.exists("Property", property):
 		frappe.throw(f"Unknown property: {property}")
+	was = frappe.db.get_value("Property", property, "petty_cash_float")
 	frappe.db.set_value("Property", property, "petty_cash_float", float(amount))
+	from kamra.localization import money_text
+	log_row("petty_cash_float", "Property", property, property,
+	        f"Petty cash float {money_text(property, was)} → {money_text(property, amount)}")
 	return {"property": property, "imprest": float(amount)}
 
 
@@ -1234,6 +1262,9 @@ def receive_transfer(transfer: str, pin: str | None = None):
 	t.received_by = frappe.session.user
 	t.received_at = now_datetime()
 	t.save(ignore_permissions=True)
+	from kamra.localization import money_text
+	log_row("cash_received", "Cash Transfer", t.name, t.property,
+	        f"{money_text(t.property, t.amount)} from {t.requested_by} received in {frappe.db.get_value('Cashier Terminal', t.to_terminal, 'terminal_name') or 'the safe'}")
 	return {"ok": True, "safe": _safe_balance(t.to_terminal)}
 
 
@@ -1264,6 +1295,9 @@ def bank_deposit(cash_office: str, amount: float, notes: str | None = None,
 		"received_by": frappe.session.user, "received_at": now,
 		"notes": (notes or "")[:500] or None,
 	}).insert(ignore_permissions=True)
+	from kamra.localization import money_text
+	log_row("bank_deposit", "Cash Transfer", doc.name, office.property,
+	        f"{money_text(office.property, amt)} taken to the bank" + (f". Note: {doc.notes}" if doc.notes else ""))
 	return {"ok": True, "transfer": doc.name, "safe": _safe_balance(office.name)}
 
 
@@ -1288,6 +1322,10 @@ def approve_variance(session: str, note: str | None = None):
 	if note:
 		doc.close_notes = ((doc.close_notes or "") + f" | Review: {note.strip()}")[:500]
 	doc.save(ignore_permissions=True)
+	from kamra.localization import money_text
+	log_row("till_difference_approved", "Cashier Session", doc.name, doc.property,
+	        f"{doc.terminal or doc.user}: difference {money_text(doc.property, doc.variance)} approved"
+	        + (f". Note: {note.strip()}" if (note or "").strip() else ""))
 	if app:
 		tell("approval.decided", app, doc.property, "cash_variance", doc.name,
 		     {"status": "Approved", "decided_by": app.user, "decision_note": note or None})
