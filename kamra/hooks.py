@@ -412,6 +412,10 @@ for _dt, _events in {
 		_have = doc_events.setdefault(_dt, {}).get(_event)
 		doc_events[_dt][_event] = ([_have] if _have else []) + [f"kamra.notifications.{_fn}"]
 doc_events["Kamra Notification"] = {"after_insert": "kamra.realtime.notify"}
+doc_events["Guest"] = {
+	"after_insert": "kamra.version_privacy.scrub_latest",
+	"on_update": "kamra.version_privacy.scrub_latest",
+}
 # switching an account off ends all its sessions, from any path (bench, jobs, import)
 _user = doc_events.setdefault("User", {})
 for _event, _fn in (("on_update", "end_sessions_if_disabled"), ("on_trash", "end_sessions_of_deleted_user")):
@@ -449,6 +453,7 @@ del _key, _current
 # after commit (kamra.webhooks).
 doc_events["Reservation"] = {
 	"after_insert": ["kamra.realtime.notify",
+	                 "kamra.version_privacy.scrub_latest",
 	                 "kamra.channel_manager.on_reservation_change",
 	                 "kamra.webhooks.on_reservation_insert",
 	                 "kamra.notifications.on_reservation_insert",
@@ -460,7 +465,9 @@ doc_events["Reservation"] = {
 	              "kamra.notifications.on_reservation_update",
 	              "kamra.enquiries.on_reservation_change",
 	              # a stay arriving, leaving or moving reaches the room's phone (kamra.pbx)
-	              "kamra.pbx.on_reservation_update"],
+	              "kamra.pbx.on_reservation_update",
+	              # companion IDs and personal details must not stay in tabVersion
+	              "kamra.version_privacy.scrub_latest"],
 	"on_trash": "kamra.realtime.notify",
 }
 

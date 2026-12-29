@@ -1474,10 +1474,6 @@ def _registration_guest(res, guest) -> dict:
 	for key in ("nationality", "id_type", "id_number", "gender"):
 		if mine.get(key):
 			out[key] = mine[key]
-	# a nationality corrected on the folio or the guest page is on the profile
-	if guest.nationality and res.get("precheckin_on") and guest.modified \
-			and str(guest.modified) >= str(res.precheckin_on):
-		out["nationality"] = guest.nationality
 	if mine.get("date_of_birth"):
 		out["date_of_birth"] = str(mine["date_of_birth"])
 	addr = _joined_address(mine)
@@ -6925,6 +6921,10 @@ def _scrub_stay_ids(res):
 		                    _mask_id(guest_row.visa_number), update_modified=False)
 	from kamra.id_documents import discard_id_document
 	discard_id_document(res.name)  # logs and moves on; never breaks checkout
+	from kamra.version_privacy import scrub_doc_versions
+	scrub_doc_versions("Reservation", res.name)
+	if res.guest:
+		scrub_doc_versions("Guest", res.guest)
 	# the document photos are part of the same promise: verified, discarded
 	# (visa_file too — a photo attached on the Guest form must leave as well)
 	for field in ("id_file", "address_proof_file", "visa_file"):

@@ -47,6 +47,13 @@ class BookingPrivateDataTestCase(AuditTestCase):
 		self.res = make_reservation(PROP_A, rt, TODAY, d(1), room=make_room(PROP_A, rt, "UTP1"))
 		frappe.db.set_value("Reservation", self.res.name, {
 			"precheckin_signature": "ut-signature", "key_cards": "ut-card", "precheckin_status": "Submitted"})
+		doc = frappe.get_doc("Reservation", self.res.name)
+		doc.append("occupants", {
+			"full_name": "UT Companion", "id_number": "COMPANION99",
+			"date_of_birth": "1991-02-03", "signature": "ut-companion-sign",
+		})
+		with patch.object(frappe, "in_test", False):  # Frappe keeps no history in tests
+			doc.save()
 		img = io.BytesIO()
 		Image.new("RGB", (40, 30), "white").save(img, "PNG")
 		api.upload_id_document(self.res.name, "data:image/png;base64," + base64.b64encode(img.getvalue()).decode())
@@ -76,8 +83,25 @@ class BookingPrivateDataTestCase(AuditTestCase):
 				doc = client.get("Reservation", self.res.name)
 				self.assertEqual(doc["name"], self.res.name)
 				self.assertEqual({f: doc.get(f) for f in SECRET}, dict.fromkeys(SECRET))
+				self.assertTrue(doc.get("occupants"))
+				for row in doc.get("occupants") or []:
+					self.assertFalse(row.get("id_number"))
+					self.assertFalse(row.get("date_of_birth"))
+					self.assertFalse(row.get("signature"))
+				frappe.response.pop("docinfo", None)
+				load.getdoc("Reservation", self.res.name)
+				history = json.dumps(frappe.response["docinfo"].get("versions") or [], default=str)
+				self.assertNotIn("COMPANION99", history)
+				self.assertNotIn("ut-companion-sign", history)
 				self.assertFalse(find_file_by_url(self.file.file_url))
 				self.assertRaises(frappe.PermissionError, api.linked_records, "Reservation", self.res.name)
+		for role in ("Revenue Manager", "Finance"):
+			frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
+			self.as_(role)
+			with self.subTest(role):
+				doc = client.get("Reservation", self.res.name)
+				self.assertTrue(doc.get("occupants"))
+				self.assertFalse(doc["occupants"][0].get("id_number"))
 
 	def test_housekeeping_reads_no_booking_when_the_property_says_so(self):
 		self.hk_sees_bookings(0)
@@ -90,7 +114,9 @@ class BookingPrivateDataTestCase(AuditTestCase):
 				self.assertIn("tasks", api.hk_queue(PROP_A))
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- test fixture
 		self.as_("Front Desk")  # the setting is housekeeping's alone
-		self.assertEqual(client.get("Reservation", self.res.name)["name"], self.res.name)
+		desk = client.get("Reservation", self.res.name)
+		self.assertEqual(desk["name"], self.res.name)
+		self.assertEqual(desk["occupants"][0]["id_number"], "COMPANION99")
 
 	def test_only_who_handles_bookings_gets_the_scan(self):
 		for role in (*HOUSEKEEPING, *READERS, *HANDLERS):
@@ -155,3 +181,7 @@ class BookingPrivateDataTestCase(AuditTestCase):
 		self.assertTrue(level0["Finance"].write)
 		self.assertEqual(sorted(r.role for r in rows if r.permlevel == 1),
 		                 ["Front Desk", "Hotel Admin", "Kamra Agent", "System Manager"])
+		from kamra.patches.v50.night_auditor_booking_secrets import execute as grant_auditor
+		grant_auditor()
+		rows = frappe.get_all("Custom DocPerm", filters={"parent": "Reservation", "permlevel": 1}, pluck="role")
+		self.assertIn("Night Auditor", rows)

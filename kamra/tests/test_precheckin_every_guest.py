@@ -322,6 +322,15 @@ class PrecheckinEveryGuestTestCase(AuditTestCase):
 		save_guest_details(res.name, nationality="Polish", id_type="Passport", id_number="PL999")
 		card = registration_card(res.name)["guest"]
 		self.assertEqual((card["nationality"], card["id_number"]), ("Polish", "PL999"))
+		# a later note on the profile must not put the old nationality back
+		guest = frappe.get_doc("Guest", res.guest)
+		guest.guest_notes = "late arrival"
+		guest.save()
+		self.assertEqual(registration_card(res.name)["guest"]["nationality"], "Polish")
+		guest.reload()
+		guest.nationality = "Austrian"
+		guest.save()
+		self.assertEqual(registration_card(res.name)["guest"]["nationality"], "Austrian")
 
 	def test_postcode_is_optional_and_a_typed_age_does_not_override_birth_date(self):
 		res, token = self.booking(adults=2)

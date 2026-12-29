@@ -335,6 +335,26 @@ def sync_guest_name(
 	return synced
 
 
+def _copy_nationality_to_open_stays(guest: str, nationality: str) -> None:
+	"""Keep stay-only pre-check-in answers in step with a real nationality edit."""
+	for name in frappe.get_all(
+		"Reservation",
+		filters={"guest": guest, "status": ["not in", list(RESERVATION_CLOSED_STATUSES)]},
+		pluck="name",
+	):
+		raw = frappe.db.get_value("Reservation", name, "precheckin_details")
+		if not raw:
+			continue
+		mine = frappe.parse_json(raw) or {}
+		if not isinstance(mine, dict) or mine.get("nationality") == nationality:
+			continue
+		mine["nationality"] = nationality
+		frappe.db.set_value(
+			"Reservation", name, "precheckin_details",
+			frappe.as_json(mine, indent=None), update_modified=False,
+		)
+
+
 class Guest(Document):
 	def before_save(self):
 		parts = [self.first_name or "", self.last_name or ""]
@@ -356,6 +376,11 @@ class Guest(Document):
 			frappe.throw(_("The ID cannot expire before the day it was issued."))
 
 	def on_update(self):
+		# a returning guest's stay-only answers win on the card; a later note
+		# must not put the old profile nationality back. Copy only when the
+		# nationality itself changed.
+		if self.has_value_changed("nationality") and (self.nationality or "").strip():
+			_copy_nationality_to_open_stays(self.name, self.nationality.strip())
 		if getattr(self.flags, "skip_guest_name_sync", False):
 			return
 		if self.full_name and self.has_value_changed("full_name"):
