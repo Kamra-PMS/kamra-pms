@@ -45,12 +45,17 @@ export function InfoTip({
     const away = (e: MouseEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false)
     }
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false)
+    // Esc closes this note only, not the dialog it sits in
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return
+      e.stopPropagation()
+      setOpen(false)
+    }
     document.addEventListener("mousedown", away)
-    document.addEventListener("keydown", esc)
+    document.addEventListener("keydown", esc, true)
     return () => {
       document.removeEventListener("mousedown", away)
-      document.removeEventListener("keydown", esc)
+      document.removeEventListener("keydown", esc, true)
     }
   }, [open])
 

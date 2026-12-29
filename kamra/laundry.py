@@ -13,6 +13,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_to_date, get_datetime, now_datetime
 
+from kamra.activity import log_row, noted, quiet, room_number
 from kamra.authz import act_as, require_perm
 from kamra.install import AGENT_EMAIL
 
@@ -29,6 +30,12 @@ def express_multiplier(property: str | None) -> float:
 	Housekeeping, default 1.5x regular)."""
 	from kamra.settings import get_setting
 	return float(get_setting(property, "laundry_express_multiplier"))
+
+
+def _bag(doc) -> str:
+	return (f"Room {room_number(doc.room)}" if doc.room
+	        else doc.house_label or "House laundry")
+
 
 @frappe.whitelist()
 @require_perm("Laundry Order", "view_laundry")
@@ -138,11 +145,13 @@ def import_laundry_rates(property: str, csv_text: str):
 			continue
 		existing = frappe.db.get_value("Laundry Rate", {
 			"property": property, "item_name": item, "service_type": service})
-		save_laundry_rate(property, item, service, float(rate),
-		                  express_rate=float(express) if express else None,
-		                  name=existing)
+		with quiet():
+			save_laundry_rate(property, item, service, float(rate),
+			                  express_rate=float(express) if express else None,
+			                  name=existing)
 		updated += 1 if existing else 0
 		created += 0 if existing else 1
+	log_row("laundry_rates_imported", "Property", property, property, f"{created} new, {updated} updated")
 	return {"created": created, "updated": updated, "issues": issues}
 
 
@@ -219,6 +228,7 @@ def request_pickup(property: str, room: str | None = None,
 		"notes": (notes or "").strip()[:200] or None,
 	})
 	doc.insert()
+	log_row("laundry_requested", "Laundry Order", doc.name, doc.property, _bag(doc) + (f". Note: {doc.notes}" if doc.notes else ""))
 	return {"ok": True, "order": doc.name}
 
 
@@ -264,6 +274,9 @@ def collect_laundry(property: str, room: str | None = None, items=None,
 	doc.collected_at = now_datetime()
 	doc.ready_by = _ready_by(bool(doc.express))
 	doc.save() if order else doc.insert()
+	log_row("laundry_collected", "Laundry Order", doc.name, doc.property,
+	        f"{_bag(doc)}: {', '.join(f'{int(i.qty)} × {i.item_name}' for i in doc.items)}"
+	        + noted(notes))
 	return {"ok": True, "order": doc.name, "total": doc.total,
 	        "pieces": sum(int(i.qty) for i in doc.items)}
 
@@ -279,6 +292,7 @@ def laundry_status(order: str, status: str):
 			doc.status, status))
 	doc.status = status
 	doc.save()
+	log_row("laundry_progress", "Laundry Order", doc.name, doc.property, f"{_bag(doc)}: {status}")
 	return {"ok": True, "status": doc.status}
 
 
@@ -301,6 +315,8 @@ def return_items(order: str, rows):
 			it.returned_qty = back
 	doc.save()
 	pending = sum(int(i.qty) - int(i.returned_qty or 0) for i in doc.items)
+	log_row("laundry_returned", "Laundry Order", doc.name, doc.property,
+	        f"{_bag(doc)}: " + ", ".join(f"{int(i.returned_qty or 0)} of {int(i.qty)} {i.item_name}" for i in doc.items))
 	return {"ok": True, "pending_pieces": pending}
 
 
@@ -351,6 +367,8 @@ def deliver_laundry(order: str, shortage_note: str | None = None):
 			posted = True
 	doc.posted_to_folio = 1 if posted else 0
 	doc.save()
+	log_row("laundry_delivered", "Laundry Order", doc.name, doc.property,
+	        _bag(doc) + (f". Short: {doc.shortage_note}" if pending else ""))
 	if posted:
 		from kamra.savings import log_action
 		from kamra.localization import money_text
@@ -373,6 +391,7 @@ def cancel_laundry(order: str, reason: str):
 	doc.notes = ((f"{doc.notes}\n" if doc.notes else "")
 	             + f"Cancelled: {reason.strip()[:150]}")
 	doc.save()
+	log_row("laundry_cancelled", "Laundry Order", doc.name, doc.property, _bag(doc), reason)
 	return {"ok": True, "status": "Cancelled"}
 
 

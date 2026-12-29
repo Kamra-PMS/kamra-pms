@@ -89,8 +89,9 @@ class PricingQueryCountTestCase(AuditTestCase):
 		# the room totals on develop before the cache, to the cent
 		self.assertEqual(new, EXPECTED_QUOTES)
 		# 9 quotes x 30 nights read one Night Occupancy Price row each, and the
-		# derived type its parent's too; now one read per room type per quote
-		self.assertEqual(before.on("Night Occupancy Price"), 9 * 30 + 3 * 30 - 3)
+		# derived type its parent's too (and more where a night's extra guests are
+		# split out); now one read per room type per quote
+		self.assertGreaterEqual(before.on("Night Occupancy Price"), 9 * 30 + 3 * 30 - 3)
 		self.assertLessEqual(after.on("Night Occupancy Price"), 9 + 3)
 		# and one Season read per night (two for the derived type): now one per
 		# quote, beside the one read of the stay's seasons each quote made already

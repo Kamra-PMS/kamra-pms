@@ -17,6 +17,7 @@ from frappe import _
 from frappe.query_builder import Case, Order
 from frappe.utils import add_to_date, get_datetime, now_datetime, time_diff_in_seconds
 
+from kamra.activity import log_row
 from kamra.authz import assert_property_access, require_perm
 from kamra.kamra.doctype.service_ticket.service_ticket import linked_counts, linked_tickets
 
@@ -216,8 +217,10 @@ def assign_ticket(ticket: str, user: str | None = None, note: str | None = None)
 			frappe.throw(_("{0} is not an active user.").format(user))
 		if not set(frappe.get_roles(user)) & set(ASSIGNABLE_ROLES):
 			frappe.throw(_("{0} cannot be assigned tickets (needs a front desk or housekeeping role).").format(user))
-	doc.assigned_to_user = user or None
+	was, doc.assigned_to_user = doc.assigned_to_user, user or None
 	doc.save()
+	log_row("ticket_assigned", "Service Ticket", doc.name, doc.property,
+	        f"{doc.subject}: {was or 'nobody'} → {user or 'nobody'}" + (f". Note: {note.strip()}" if (note or "").strip() else ""))
 	if note and note.strip():
 		log_event(doc, "Note", note=note.strip())
 	return ticket_detail(ticket)
@@ -242,6 +245,7 @@ def start_ticket(ticket: str):
 		doc.assigned_to_user = frappe.session.user
 	doc.status = "In Progress"
 	doc.save()
+	log_row("ticket_started", "Service Ticket", doc.name, doc.property, doc.subject)
 	return ticket_detail(ticket)
 
 
@@ -254,6 +258,7 @@ def add_ticket_note(ticket: str, note: str):
 	doc = frappe.get_doc("Service Ticket", ticket)
 	assert_property_access(doc.property)
 	log_event(doc, "Note", note=note.strip())
+	log_row("ticket_note", "Service Ticket", doc.name, doc.property, f"{doc.subject}: {note.strip()[:500]}")
 	return ticket_detail(ticket)
 
 
@@ -288,4 +293,5 @@ def reopen_ticket(ticket: str, reason: str):
 	doc.resolution_note = None
 	doc.save()
 	log_event(doc, "Note", note=f"Reopened: {reason.strip()}")
+	log_row("ticket_reopened", "Service Ticket", doc.name, doc.property, doc.subject, reason)
 	return ticket_detail(ticket)

@@ -20,6 +20,7 @@ export default function ChangeSourceDialog(props: {
   property: string
   /** what the booking says now */
   source?: string | null
+  directSource?: string | null
   channel?: string | null
   otaRef?: string | null
   onClose: () => void
@@ -27,10 +28,10 @@ export default function ChangeSourceDialog(props: {
 }) {
   const { t, tn } = useT()
   // an assistant's own booking carries a channel too ("Chat"): not a booking site
-  const current = props.source === "OTA" ? (props.channel ?? "") : ""
+  const current = props.source === "OTA" ? (props.channel ?? "") : (props.directSource ?? "")
   const [sites, setSites] = useState<string[]>([])
-  const [site, setSite] = useState(current)
-  const [other, setOther] = useState("")
+  const [directs, setDirects] = useState<string[]>([])
+  const [via, setVia] = useState(current)
   const [ref, setRef] = useState(props.otaRef ?? "")
   const [reason, setReason] = useState("")
   const [done, setDone] = useState<Result | null>(null)
@@ -39,19 +40,24 @@ export default function ChangeSourceDialog(props: {
 
   useEffect(() => {
     let live = true
-    call<{ ota_channels?: string[] }>("kamra.api.booking_options", { property: props.property })
-      .then((o) => live && setSites(o.ota_channels ?? []))
+    call<{ direct_sources?: string[]; ota_channels?: string[] }>("kamra.api.booking_options", { property: props.property })
+      .then((o) => {
+        if (!live) return
+        setDirects(o.direct_sources ?? [])
+        setSites(o.ota_channels ?? [])
+      })
       .catch((e) => live && setError(serverError(e)))
     return () => {
       live = false
     }
   }, [props.property])
 
-  // a site typed by hand earlier stays selectable
-  const listed = current && !sites.includes(current) ? [...sites, current] : sites
-  const via = site === "other" ? other.trim() : site
-  const changed = via !== current || (!!via && ref.trim() !== (props.otaRef ?? ""))
-  const ready = changed && (site !== "other" || !!other.trim())
+  // a source hidden since stays selectable on the booking that has it
+  const keep = (list: string[], own: boolean) => (own && current && !list.includes(current) ? [...list, current] : list)
+  const directList = keep(directs, props.source !== "OTA")
+  const siteList = keep(sites, props.source === "OTA")
+  const isSite = siteList.includes(via)
+  const ready = via !== current || (isSite && ref.trim() !== (props.otaRef ?? ""))
 
   const submit = async () => {
     setBusy(true)
@@ -60,7 +66,7 @@ export default function ChangeSourceDialog(props: {
       setDone(await call<Result>("kamra.api.change_booking_source", {
         reservation: props.reservation,
         booked_via: via,
-        ota_ref: via ? ref.trim() : "",
+        ota_ref: isSite ? ref.trim() : "",
         reason: reason.trim(),
       }))
     } catch (e) {
@@ -112,21 +118,21 @@ export default function ChangeSourceDialog(props: {
             <div className="space-y-3 px-5 py-4 text-sm">
               <label className="block space-y-1">
                 <span className="text-xs font-medium text-zinc-500">{t("Booked via")}</span>
-                <select className={inputCls} value={site} onChange={(e) => setSite(e.target.value)}>
+                <select className={inputCls} value={via} onChange={(e) => setVia(e.target.value)}>
                   <option value="">{t("Direct")}</option>
-                  {listed.map((c) => (
-                    <option key={c} value={c}>{c}</option>
+                  {directList.map((s) => (
+                    <option key={s} value={s}>{s}</option>
                   ))}
-                  <option value="other">{t("Other site…")}</option>
+                  {siteList.length > 0 && (
+                    <optgroup label={t("Booking sites")}>
+                      {siteList.map((c) => (
+                        <option key={c} value={c}>{c}</option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
               </label>
-              {site === "other" && (
-                <label className="block space-y-1">
-                  <span className="text-xs font-medium text-zinc-500">{t("Site name")}</span>
-                  <input className={inputCls} value={other} onChange={(e) => setOther(e.target.value)} />
-                </label>
-              )}
-              {site !== "" && (
+              {isSite && (
                 <label className="block space-y-1">
                   <span className="text-xs font-medium text-zinc-500">{t("OTA booking ref")}</span>
                   <input className={inputCls} value={ref} onChange={(e) => setRef(e.target.value)} />

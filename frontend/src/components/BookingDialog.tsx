@@ -1,7 +1,7 @@
 import { RateOptions } from "./RateOptions"
 import { useEffect, useRef, useState } from "react"
 import { htmlToText } from "../lib/utils"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { ChevronDown, Loader2, Megaphone, Plus, ShieldAlert, Star, Trash2, X } from "lucide-react"
 import {
   call,
@@ -18,15 +18,18 @@ import {
 } from "../lib/api"
 import { pickDefaultRoomType } from "../lib/bookingDefaults"
 import { freeCounts, saleState, sellableRooms, type RoomSales } from "../lib/roomsToSell"
+import { InfoTip } from "./InfoTip"
+import { useAuth } from "../lib/auth"
 import { Button } from "./ui/button"
 import { TimeSelect } from "./TimeSelect"
-import { cur, useLocale, fmtAmount, moneyStep, toMoney } from "../lib/money"
+import { cur, useLocale, fmtAmount, moneyDigits, moneyStep, toMoney } from "../lib/money"
 import { isPhoneComplete } from "../lib/phone"
 import { nightsBetween, parseDate, shiftDate } from "../lib/stay"
 import { typedNights, type NightPrice } from "../lib/nightPrices"
 import PhoneInput from "./PhoneInput"
 import { CountInput } from "./CountInput"
 import { clampGuests, sleeps } from "../lib/occupancy"
+import { ExtraBedChoice, TooManyGuests } from "./GuestCountDialog"
 import { useT, t as translate, useUILanguage } from "../lib/i18n"
 import { petChargeBasis } from "../lib/pets"
 import { useCashierAuth } from "../lib/cashierAuth"
@@ -66,6 +69,8 @@ interface ExtraRoom {
   count: number
   /** nights the desk priced by hand for this room (its own, not the main room's) */
   night_prices?: NightPrice[]
+  /** false: more guests than the price covers, but no extra bed wanted */
+  extra_bed?: boolean
 }
 
 const inputCls =
@@ -119,6 +124,14 @@ function nowHalfHour() {
 const inr = (n: number) =>
   fmtAmount(n)
 
+/** What the guests above the room's base occupancy pay inside room_total, after
+ *  the rate plan: shown as a line of its own, so the two still add up to it. */
+function extraGuestsPart(q: Quote): number {
+  const nights = q.nightly.reduce((sum, n) => sum + n.rate, 0)
+  const extra = q.nightly.reduce((sum, n) => sum + (n.extra_guest_rate ?? 0), 0)
+  return nights > 0 ? Number(((extra * q.room_total) / nights).toFixed(moneyDigits())) : 0
+}
+
 export function BookingDialog(props: {
   initial: {
     room_type?: string
@@ -142,6 +155,7 @@ export function BookingDialog(props: {
 }) {
   const { t, tn } = useT()
   const deskFeatures = useDeskFeatures()
+  const { roles } = useAuth()
   const [options, setOptions] = useState<BookingOptions | null>(null)
   const [quote, setQuote] = useState<Quote | null>(null)
   const [quoting, setQuoting] = useState(false)
@@ -200,11 +214,12 @@ export function BookingDialog(props: {
     booker_relation: "",
     contact_preference: "Booker",
   })
-  // Booked via an OTA (keyed from its email): the site, its reference and
-  // the price it charged (all rooms) and its commission %, prefilled from
-  // the site's default. "" = direct, "other" = a site typed by hand.
-  const [via, setVia] = useState({ site: "", other: "", ref: "", total: "", pct: "" })
-  const viaName = via.site === "other" ? via.other.trim() : via.site
+  // Booked via a name from Settings > Booking sources ("" = plain direct).
+  // An OTA (keyed from its email) also has its reference, the price it
+  // charged (all rooms) and its commission %, prefilled from its default.
+  const [via, setVia] = useState({ site: "", ref: "", total: "", pct: "" })
+  const directVia = options?.direct_sources?.includes(via.site) ? via.site : ""
+  const viaName = directVia ? "" : via.site
   const otaTotal = viaName ? Number(via.total) || 0 : 0
   const viaArgs = viaName
     ? {
@@ -214,7 +229,9 @@ export function BookingDialog(props: {
         // blank = the site's default
         ota_commission_pct: via.pct.trim() === "" ? undefined : Number(via.pct) || 0,
       }
-    : {}
+    : directVia
+      ? { booked_via: directVia }
+      : {}
   const [onBehalf, setOnBehalf] = useState(false)
   // explicit opt-in to promotional WhatsApp; never ticked by default
   const [offers, setOffers] = useState(false)
@@ -356,7 +373,7 @@ export function BookingDialog(props: {
       pay_mode: loc.payment_modes.includes(w.pay_mode)
         ? w.pay_mode
         : (loc.payment_modes[0] ?? "Cash"),
-      nationality: w.nationality || loc.default_nationality,
+      nationality: w.nationality,
     }))
   }, [loc])
   // until the desk edits the amount, it tracks the live total
@@ -367,6 +384,7 @@ export function BookingDialog(props: {
     setError(null)
     if (on) {
       setForm((f) => ({ ...f, check_in_date: todayLocal() }))
+      if (directVia) setVia((v) => ({ ...v, site: "" })) // a walk-in is its own source
       setMoreRooms([])
       setGroupName("")
       setAddonQty({})
@@ -738,6 +756,14 @@ export function BookingDialog(props: {
     return (e as Error).message
   }
 
+  const bedTicked = options?.property.extra_bed_ticked !== 0
+
+  /** more guests than the room type's price covers */
+  function aboveIncluded(r: { room_type: string; adults: number; children: number }) {
+    const rt = options?.room_types.find((x) => x.name === r.room_type)
+    return !!rt && r.adults + r.children > (Number(rt.base_occupancy) || 2)
+  }
+
   async function submit(waitlist = false, hold = false) {
     setBusy(true)
     setError(null)
@@ -762,6 +788,7 @@ export function BookingDialog(props: {
           levy_exempt: form.levy_exempt ? 1 : undefined,
           company: form.company || undefined,
           waitlist: 1,
+          stay_details: { extra_beds: extra.extra_beds || undefined },
           ...nightPricesParam,
           ...slotArgs,
           blacklist_override_reason: blacklistOverride,
@@ -779,6 +806,7 @@ export function BookingDialog(props: {
             adults: form.adults,
             children: form.children,
             meal_plan: form.meal_plan || undefined,
+            extra_beds: extra.extra_beds || undefined,
             // the main room's own nights; each extra room carries its own below
             ...nightPricesParam,
           },
@@ -788,6 +816,7 @@ export function BookingDialog(props: {
             adults: r.adults,
             children: r.children,
             meal_plan: r.meal_plan || undefined,
+            extra_beds: aboveIncluded(r) && (r.extra_bed ?? bedTicked) ? 1 : undefined,
             guest_name: (r.count === 1 && r.guest_name.trim()) || undefined,
             night_prices: (canSetPrice && r.night_prices?.length ? r.night_prices : undefined),
           })),
@@ -934,6 +963,7 @@ export function BookingDialog(props: {
         guest: profile?.name,
         adults: form.adults,
         children: form.children,
+        extra_beds: extra.extra_beds || undefined,
         // the party that was quoted is the party that is saved
         over_capacity_reason: form.over_capacity_reason || undefined,
         over_capacity_guests: form.over_capacity_guests || undefined,
@@ -987,6 +1017,16 @@ export function BookingDialog(props: {
   // a charge left behind after the count goes back to 0 must not bill
   const extraCharge =
     form.over_capacity_guests > 0 ? form.over_capacity_charge : 0
+  // above the guests the room price covers, the desk is asked about an extra
+  // bed: ticked by itself unless the hotel switched that off, and gone again
+  // when the party fits
+  const offersBed = aboveIncluded(form)
+  useEffect(() => {
+    setExtra((x) => ({ ...x, extra_beds: offersBed && bedTicked ? 1 : 0 }))
+  }, [offersBed, bedTicked])
+  const maxTotal = Number(selectedRt?.max_total_occupants || 0)
+  const roomFull = maxTotal > 0 && form.adults + form.children >= maxTotal
+  const tooMany = maxTotal > 0 && form.adults + form.children > maxTotal
   const extraNeedsReason =
     form.over_capacity_guests > 0 && !form.over_capacity_reason.trim()
 
@@ -1072,7 +1112,9 @@ export function BookingDialog(props: {
         check_out_date: checkOut,
         adults: Number(form.adults) || 1,
         children: Number(form.children) || 0,
-        source: viaName ? "Other" : "Phone",
+        // an enquiry has its own short list of sources
+        source: ["Phone", "Email", "WhatsApp", "Website"].find((s) => s === directVia)
+          ?? (via.site ? "Other" : "Phone"),
         note: extra.special_requests || undefined,
       })
       setDone({ ref: res.enquiry, room: null, enquiry: true })
@@ -1095,6 +1137,7 @@ export function BookingDialog(props: {
     slotPassed ||
     !walk.room ||
     extraNeedsReason || // as on a new booking
+    tooMany ||
     payAmount < 0 ||
     (payAmount > 0 && !!cardProblem(walk.pay_mode, walk.pay_network, walk.pay_last4)) ||
     (!!walk.id_number.trim() && !walk.id_type)
@@ -1140,7 +1183,7 @@ export function BookingDialog(props: {
         aria-hidden
       />
       <div
-        className="absolute inset-y-0 right-0 flex h-full w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3"
+        className="absolute inset-y-0 right-0 flex h-full w-full flex-col bg-white shadow-2xl animate-sheet-in min-[1080px]:w-2/3"
       >
         <header className="flex shrink-0 items-center justify-between gap-4 border-b border-zinc-200 px-6 py-4 md:px-8">
           <div className="min-w-0">
@@ -1792,6 +1835,7 @@ export function BookingDialog(props: {
                     <CountInput
                       min={1}
                       max={adultsCap}
+                      full={roomFull}
                       inputClassName={inputCls}
                       value={form.adults}
                       onChange={(n) => set("adults", n)}
@@ -1801,12 +1845,22 @@ export function BookingDialog(props: {
                     <CountInput
                       min={0}
                       max={childrenCap}
+                      full={roomFull}
                       inputClassName={inputCls}
                       value={form.children}
                       onChange={(n) => set("children", n)}
                     />
                   </Field>
                 </div>
+
+                {tooMany && <TooManyGuests most={maxTotal} />}
+                {offersBed && (
+                  <ExtraBedChoice
+                    checked={extra.extra_beds > 0}
+                    tellsNow={form.check_in_date <= todayLocal()}
+                    onChange={(on) => setX("extra_beds", on ? 1 : 0)}
+                  />
+                )}
 
                 {!dayUse && !walkIn && (
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -2237,6 +2291,21 @@ export function BookingDialog(props: {
                         )
                       }
                     />
+                    {aboveIncluded(r) && (
+                      <label className="flex items-center gap-1.5 text-xs font-medium text-zinc-700">
+                        <input
+                          type="checkbox"
+                          className="size-4 accent-brand-600"
+                          checked={r.extra_bed ?? bedTicked}
+                          onChange={(e) =>
+                            setMoreRooms((rs) =>
+                              rs.map((x, j) => (j === i ? { ...x, extra_bed: e.target.checked } : x)),
+                            )
+                          }
+                        />
+                        {t("Request an extra bed")}
+                      </label>
+                    )}
                     <select
                       className={`${inputCls} !w-auto`}
                       aria-label={translate("Room {v0} meal plan", { v0: String(i + 2) })}
@@ -2359,8 +2428,28 @@ export function BookingDialog(props: {
                 )}
 
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <Field label={translate("Booked via")}>
+                  <div className="min-w-0">
+                    <div className="mb-1.5 flex items-center gap-1.5">
+                      <label htmlFor="booked-via" className="text-sm font-medium text-zinc-600">
+                        {t("Booked via")}
+                      </label>
+                      <InfoTip label="What does this field mean?">
+                        <span className="block">
+                          {t("Where this booking came from. Direct means the guest booked with the hotel. For a booking site you can also fill in its reference, price and commission.")}
+                        </span>
+                        <span className="mt-2 block">
+                          {t("A hotel admin can edit this list in Settings > Booking sources.")}
+                        </span>
+                        {roles.some((r) => ["Hotel Admin", "System Manager", "Administrator"].includes(r)) && (
+                          <Link to="/settings/booking-sources" target="_blank"
+                            className="mt-2 block font-medium text-brand-700 hover:underline">
+                            {t("Edit booking sources")}
+                          </Link>
+                        )}
+                      </InfoTip>
+                    </div>
                     <select
+                      id="booked-via"
                       className={inputCls}
                       value={via.site}
                       onChange={(e) =>
@@ -2372,22 +2461,19 @@ export function BookingDialog(props: {
                       }
                     >
                       <option value="">{translate("Direct")}</option>
-                      {options?.ota_channels?.map((c) => (
-                        <option key={c} value={c}>{c}</option>
+                      {options?.direct_sources?.map((s) => (
+                        <option key={s} value={s}>{s}</option>
                       ))}
-                      <option value="other">{translate("Other site…")}</option>
+                      {!!options?.ota_channels?.length && (
+                        <optgroup label={t("Booking sites")}>
+                          {options.ota_channels.map((c) => (
+                            <option key={c} value={c}>{c}</option>
+                          ))}
+                        </optgroup>
+                      )}
                     </select>
-                  </Field>
-                  {via.site === "other" && (
-                    <Field label={translate("Site name")}>
-                      <input
-                        className={inputCls}
-                        value={via.other}
-                        onChange={(e) => setVia({ ...via, other: e.target.value })}
-                      />
-                    </Field>
-                  )}
-                  {via.site && (
+                  </div>
+                  {viaName && (
                     <>
                       <Field label={translate("OTA booking ref")}>
                         <input
@@ -2764,15 +2850,15 @@ export function BookingDialog(props: {
                       </span>
                       <span className="shrink-0 tabular-nums">
                         {cur()}
-                        {inr(quote.room_total)}
+                        {inr(quote.room_total - extraGuestsPart(quote))}
                       </span>
                     </div>
-                    {(quote.over_capacity_total ?? 0) > 0 && (
+                    {extraGuestsPart(quote) + (quote.over_capacity_total ?? 0) > 0 && (
                       <div className="flex justify-between text-zinc-600">
-                        <span>{t("Extra guests")}</span>
+                        <span>{offersBed && extra.extra_beds ? t("Extra guests (extra bed)") : t("Extra guests")}</span>
                         <span className="tabular-nums">
                           {cur()}
-                          {inr(quote.over_capacity_total ?? 0)}
+                          {inr(extraGuestsPart(quote) + (quote.over_capacity_total ?? 0))}
                         </span>
                       </div>
                     )}
@@ -2975,7 +3061,7 @@ export function BookingDialog(props: {
                 <>
                 <Button
                   className="w-full justify-center py-2.5 text-base"
-                  disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason || clashBlocked || pkgBlocked}
+                  disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason || tooMany || clashBlocked || pkgBlocked}
                   onClick={() => submit()}
                 >
                   {busy ? t("Booking…") : t("Confirm booking")}
@@ -2991,7 +3077,7 @@ export function BookingDialog(props: {
                   <Button
                     variant="outline"
                     className="justify-center"
-                    disabled={busy || !form.guest_name || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || extraNeedsReason}
+                    disabled={busy || !form.guest_name || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || extraNeedsReason || tooMany}
                     onClick={() => submit(true)}
                     title={t("Park this stay with no room; promote when inventory frees")}
                   >
@@ -3003,7 +3089,7 @@ export function BookingDialog(props: {
                     <Button
                       variant="outline"
                       className="flex-1 justify-center border-dashed"
-                      disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason || clashBlocked || pkgBlocked || !(hours > 0)}
+                      disabled={busy || !form.guest_name || !quote || badDate || pastCheckIn || badPhone || badSlot || slotPassed || outDraft !== null || blacklistBlocked || creditBlocked || extraNeedsReason || tooMany || clashBlocked || pkgBlocked || !(hours > 0)}
                       onClick={() => submit(false, true)}
                       title={t("Keep the room for this guest without confirming. It is released when the hold ends.")}
                     >

@@ -62,8 +62,11 @@ const QUEUES = {
   ahead: { label: "Paid ahead", test: (r: AccountRow) => r.unapplied_credit > moneyEps(0.005) },
   // OTAs and travel agencies hold money the guest already paid them
   agents: { label: "OTAs and travel agents", test: (r: AccountRow) => !!r.travel_agent },
+  // no tile of its own: picked from the Companies row of the aging by type
+  companies: { label: "Companies", test: (r: AccountRow) => !r.travel_agent },
 } as const
 type Queue = keyof typeof QUEUES
+const TILES = (Object.keys(QUEUES) as Queue[]).filter((k) => k !== "companies")
 
 /** Over the limit the way the night audit counts it: what the company owes
  *  plus what its stays in house are running up. */
@@ -86,6 +89,14 @@ type GuestOwing = {
 type Summary = {
   to_bill: number; billed_pending: number; overdue: number
   received_this_month: number; deposits_held: number; guests_owing: GuestOwing[]
+  // what OTAs/travel agencies and companies owe, each aged (newer servers)
+  groups?: Record<AgingGroupKey, AgingGroup>
+}
+
+type AgingGroupKey = "agents" | "companies"
+type AgingGroup = {
+  accounts: number; owed: number; overdue: number; disputed: number
+  not_due: number; d1_30: number; d31_60: number; d61_90: number; d90p: number
 }
 
 type OpenItem = {
@@ -279,7 +290,7 @@ function AccountList() {
       <WithheldTax />
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6" role="group" aria-label={translate("Show")}>
-        {(Object.keys(QUEUES) as Queue[]).map((k) => {
+        {TILES.map((k) => {
           const { n, amount } = tally(k)
           const on = queue === k
           const alarm = (k === "overdue" || k === "over_limit") && n > 0
@@ -296,6 +307,11 @@ function AccountList() {
           )
         })}
       </div>
+
+      {summary?.groups ? (
+        <AgingByType groups={summary.groups} queue={queue}
+          onPick={(k) => { setQueue(k); setPicked(new Set()) }} />
+      ) : null}
 
       <Card>
         <CardHeader className="flex flex-row flex-wrap items-center gap-3">
@@ -877,6 +893,73 @@ function AccountAction(props: { acc: Account; action: Action; onClose: () => voi
         ) : null}
       </div>
     </Sheet>
+  )
+}
+
+/** What OTAs and travel agencies owe next to what companies owe, each aged
+ *  by due date. The totals come from the server (kamra.receivables
+ *  summary.groups); a row opens that list below. */
+function AgingByType(props: {
+  groups: Record<AgingGroupKey, AgingGroup>
+  queue: Queue
+  onPick: (k: AgingGroupKey) => void
+}) {
+  const rows: { key: AgingGroupKey; label: string }[] = [
+    { key: "agents", label: translate("OTAs and travel agents") },
+    { key: "companies", label: translate("Companies") },
+  ]
+  const cols: { key: keyof AgingGroup; label: string }[] = [
+    { key: "not_due", label: translate("Not due") },
+    { key: "d1_30", label: "1-30" },
+    { key: "d31_60", label: "31-60" },
+    { key: "d61_90", label: "61-90" },
+    { key: "d90p", label: "90+" },
+  ]
+  const money = (v: number) => (Math.abs(v) > moneyEps(0.005) ? fmtMoney(v) : "-")
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">{translate("Owed by type")}</CardTitle>
+        <p className="text-xs text-zinc-500">{translate("Aged by due date. Pick a row to see its accounts.")}</p>
+      </CardHeader>
+      <CardContent className="overflow-x-auto">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-zinc-200 text-start text-xs text-zinc-500">
+              <th className="py-2 pe-3 text-start font-medium">{translate("Type")}</th>
+              <th className="px-3 py-2 text-end font-medium">{translate("Owed")}</th>
+              {cols.map((c) => <th key={c.key} className="px-3 py-2 text-end font-medium">{c.label}</th>)}
+              <th className="px-3 py-2 text-end font-medium">{translate("Overdue")}</th>
+              <th className="ps-3 py-2 text-end font-medium">{translate("Disputed")}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(({ key, label }) => {
+              const g = props.groups[key]
+              const on = props.queue === key
+              return (
+                <tr key={key} className={`border-b border-zinc-100 last:border-0 ${on ? "bg-brand-50" : ""}`}>
+                  <td className="py-2 pe-3">
+                    <button type="button" aria-pressed={on} onClick={() => props.onPick(key)}
+                      className="text-start font-medium text-brand-700 hover:underline">
+                      {label} · {g.accounts}
+                    </button>
+                  </td>
+                  <td className="px-3 py-2 text-end font-semibold tabular-nums">{money(g.owed)}</td>
+                  {cols.map((c) => (
+                    <td key={c.key} className={`px-3 py-2 text-end tabular-nums ${c.key !== "not_due" && g[c.key] > moneyEps(0.005) ? "text-rose-700" : ""}`}>
+                      {money(g[c.key])}
+                    </td>
+                  ))}
+                  <td className={`px-3 py-2 text-end tabular-nums ${g.overdue > moneyEps(0.005) ? "font-medium text-rose-700" : ""}`}>{money(g.overdue)}</td>
+                  <td className="ps-3 py-2 text-end tabular-nums">{money(g.disputed)}</td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </table>
+      </CardContent>
+    </Card>
   )
 }
 

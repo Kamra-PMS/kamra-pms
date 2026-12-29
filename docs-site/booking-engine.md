@@ -55,6 +55,18 @@ Click **Preview Page** to open `/book` in a new tab.
 
 ![Booking Engine settings: the page is live, Instant booking mode, guests pay at the hotel](/img/booking-engine/settings.png)
 
+## Optional booking check
+
+**Booking Engine → Settings → Booking check** can ask Cloudflare Turnstile
+before a public booking is created. It is off until you add a site key and
+a secret. The secret is stored encrypted and is never sent to the booking
+page. Guests can still search and see rates without the check. Staff
+bookings, API-key partners, OTA imports and channel managers are not asked.
+
+Add every custom booking domain to the Turnstile widget, and list those
+hostnames under **Custom booking domains**. If the check expires, the form
+keeps what the guest typed and asks them to try again.
+
 ## Choose what guests pay online
 
 **Booking Engine → Payments → Collect on booking** (or **Guests pay** in
@@ -227,6 +239,39 @@ and booked value per tag over the last 90 days. Link parameters:
 `room=<room type>`, `plan=<meal plan>`, `src=<tag>`, dates in the path
 (`/book/<check-in>/<check-out>/<adults>/<children>`). Switch tags off in
 **Settings → Booking Engine → Booking links with a source tag**.
+
+A link without a tag still says where the guest came from when an AI
+assistant (ChatGPT, Claude, Perplexity, Gemini, Copilot, Meta AI) or a
+search engine (Google, Bing, DuckDuckGo) sent them: the booking gets a tag
+such as `chatgpt` or `google-search`.
+
+## Found by search engines and AI assistants
+
+While a booking page is live, your site serves these by itself, from what
+you entered in **Booking Engine** and your room types:
+
+| Address | For | What is in it |
+| --- | --- | --- |
+| `/robots.txt` | Search engines | Points to the sitemap. A robots.txt you wrote in Website Settings is kept. |
+| `/hotel-sitemap.xml` | Search engines | Your booking page and each room type's page. |
+| `/llms.txt` | AI assistants | Your hotel, rooms, policies and FAQ in plain text, with how to look up a live price and build a booking link. |
+| `/mcp/guest` | AI assistants | An [MCP](/ai-and-mcp) server without a key: `hotel_info` and `search_stay`. It only reads. |
+
+The booking page's own HTML also carries your hotel, rooms, prices and FAQ
+as schema.org data and as text, for readers that do not run JavaScript.
+
+An assistant gives the guest a link with the dates, room and plan filled
+in, and **the guest confirms on your page**, so a program cannot fill your
+rooms. To let an assistant you trust book by itself, make a
+[service account](/connected-apps) with the `guest.booking` scope.
+
+**Booking Engine → Booking links** shows bookings per tag, and how often
+each assistant or search engine read your pages in the last 90 days. That
+count goes by the name each program gives itself. A site in demo mode does
+not serve the three files.
+
+What helps most: a clear description, photos, amenities, policies and a
+few real questions and answers. Assistants can only repeat what is there.
 
 ## Settings
 

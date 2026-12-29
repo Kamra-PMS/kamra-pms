@@ -20,6 +20,7 @@ from frappe import _
 from frappe.utils import cint, flt
 
 from kamra import pos_prices
+from kamra.activity import log_row, noted, room_number
 from kamra.authz import assert_record_access, require_perm
 
 POS_ROLES = ("Front Desk", "Finance", "F&B Manager", "Kamra Agent")
@@ -274,6 +275,7 @@ def charge_to_room(order: str, room: str):
 	doc.room, doc.reservation = _in_house_stay(doc.property, room, None)
 	doc.guest = _bill_guest(doc.reservation, None)
 	doc.save(ignore_permissions=True)
+	_log(doc, "pos_charge_to_room", f"bill to go on room {room_number(doc.room)}")
 	return {"ok": True, "room": doc.room, "reservation": doc.reservation}
 
 
@@ -375,6 +377,8 @@ def create_order(outlet: str, items, property: str | None = None,
 	                   customer_phone, delivery_address, allergy_note, guest,
 	                   waiter)
 	doc.insert(ignore_permissions=True)
+	_log(doc, "pos_order", f"{_dishes(doc.items)}; total {_money(doc, doc.order_total)}"
+	     + noted(notes))
 	return {"ok": True, "order": doc.name, "order_total": doc.order_total,
 	        "status": doc.status}
 
@@ -477,6 +481,25 @@ def _kot_tickets_of(doc) -> list:
 	raw = getattr(doc, "last_kot_ticket", None)
 	data = frappe.parse_json(raw) if raw else []
 	return data if isinstance(data, list) else []
+
+
+def _log(doc, action: str, text: str, reason: str | None = None) -> None:
+	"""A restaurant order's row in the activity log."""
+	log_row(action, "POS Order", doc.name, doc.property, f"{_label(doc.as_dict())}: {text}", reason)
+
+
+def _dishes(lines) -> str:
+	"""2 × Fried Rice, 1 × Tea"""
+	return ", ".join(f"{flt(it.get('qty')):g} × {it.get('item_name')}" for it in lines)
+
+
+def _money(doc, amount) -> str:
+	from kamra.localization import money_text
+	return money_text(doc.property, amount)
+
+
+def _discount_text(doc) -> str:
+	return f"discount {_money(doc, doc.menu_discount if pos_prices.included(doc) else doc.discount_amount)}"
 
 
 def _label(r) -> str:
@@ -736,6 +759,8 @@ def split_order(order: str, item_rows, table_no: str | None = None):
 	for it in move:
 		src.remove(it)
 	src.save(ignore_permissions=True)
+	_log(src, "pos_split_bill", f"{_dishes(move)} moved to a new bill {new.name}"
+	     + (f" ({_label(new.as_dict())})" if table_no else ""))
 	return {"ok": True, "new_order": new.name,
 	        "source_total": src.order_total, "new_total": new.order_total}
 
@@ -808,9 +833,11 @@ def add_items(order: str, items):
 	doc = frappe.get_doc("POS Order", order)
 	if doc.status in ("Delivered", "Cancelled"):
 		frappe.throw(_("This order is already closed."))
-	for line in _load_items(items):
+	lines = _load_items(items)
+	for line in lines:
 		doc.append("items", line)
 	doc.save(ignore_permissions=True)
+	_log(doc, "pos_add_items", f"added {_dishes(lines)}; total {_money(doc, doc.order_total)}")
 	return {"ok": True, "order_total": doc.order_total}
 
 
@@ -824,6 +851,7 @@ def confirm_order(order: str):
 	if not doc.captain:
 		doc.captain = frappe.session.user
 	doc.save(ignore_permissions=True)
+	_log(doc, "pos_confirm_order", "order confirmed")
 	return {"ok": True, "status": "Confirmed"}
 
 
@@ -835,6 +863,7 @@ def apply_discount(order: str, amount: float, reason: str = ""):
 	doc.give_discount(amount)
 	doc.discount_reason = reason or None
 	doc.save(ignore_permissions=True)
+	_log(doc, "pos_discount", f"{_discount_text(doc)}; total {_money(doc, doc.order_total)}", reason)
 	return {"ok": True,
 	        "discount": doc.menu_discount if pos_prices.included(doc) else doc.discount_amount,
 	        "order_total": doc.order_total}
@@ -988,6 +1017,9 @@ def send_order(outlet: str, items, property: str | None = None,
 		doc.discount_reason = discount_reason or None
 	doc.insert(ignore_permissions=True)
 	out = _fire(doc)
+	_log(doc, "pos_order", f"{_dishes(doc.items)}; total {_money(doc, doc.order_total)}")
+	if float(discount or 0) > 0:
+		_log(doc, "pos_discount", _discount_text(doc), discount_reason)
 	out.update(order=doc.name, order_total=doc.order_total)
 	return out
 
@@ -1007,6 +1039,7 @@ def send_round(order: str, items, allow_zero: int = 0):
 	for line in lines:
 		doc.append("items", line)
 	out = _fire(doc)
+	_log(doc, "pos_add_items", f"added {_dishes(lines)}; total {_money(doc, doc.order_total)}")
 	out.update(order=doc.name, order_total=doc.order_total)
 	return out
 
@@ -1301,8 +1334,10 @@ def set_waiter(order: str, waiter: str = ""):
 		frappe.throw(_("This order was cancelled."))
 	if doc.status == "Delivered":
 		frappe.throw(_("This bill is closed. The waiter on it cannot change."))
-	doc.waiter = (waiter or "").strip()[:140] or None
+	was, doc.waiter = doc.waiter, (waiter or "").strip()[:140] or None
 	doc.save(ignore_permissions=True)
+	if was != doc.waiter:
+		_log(doc, "pos_waiter", f"waiter {was or 'none'} → {doc.waiter or 'none'}")
 	return {"ok": True, "waiter": doc.waiter, "served_by": _served_by(doc)}
 
 
@@ -1353,6 +1388,8 @@ def save_outlet_waiter(outlet: str, waiter_name: str, active: int = 1):
 	else:
 		doc.append("waiters", {"waiter_name": name, "active": cint(active)})
 	doc.save(ignore_permissions=True)  # gated above: Finance, F&B Manager or an admin
+	log_row("outlet_waiter", "POS Outlet", outlet, doc.property,
+	        f"{doc.outlet_name}: waiter {name} {'on the list' if cint(active) else 'taken off the list'}")
 	return outlet_waiters(outlet)
 
 
@@ -1460,6 +1497,7 @@ def pay_order(order: str, mode: str, pin: str | None = None,
 		prop, "Payment", mode, paid,
 		pos_order=doc.name, reference=f"POS {doc.name}", session=sess,
 		card_network=card_network, card_last4=card_last4)
+	_log(doc, "pos_payment", f"{_money(doc, paid)} paid by {mode}")
 	# a paid outlet bill is a (simplified) tax invoice where the pack says so
 	from kamra import localization as loc
 	loc.emit_fiscal_event(
@@ -1531,6 +1569,7 @@ def change_payment_mode(order: str, mode: str, reason: str = "",
 	doc.db_set({"card_network": new_network, "card_last4": new_last4})
 	doc.add_comment("Comment", _("Payment mode changed from {0} to {1}: {2}").format(
 		old, mode, why))
+	_log(doc, "pos_payment_mode", f"{_money(doc, amt)}: {old} → {mode}", why)
 	return {"ok": True, "order": doc.name, "mode": mode, "was": old}
 
 
@@ -1556,6 +1595,9 @@ def mark_nc(order: str, authorized_by: str, note: str = "", undo: int = 0):
 		doc.nc_authorized_by = authorized_by.strip()[:80]
 		doc.nc_note = (note or "").strip()[:200] or None
 	doc.save(ignore_permissions=True)
+	_log(doc, "pos_complimentary",
+	     f"complimentary, authorised by {doc.nc_authorized_by}" if doc.nc else "no longer complimentary",
+	     note if doc.nc else None)
 	return {"ok": True, "nc": bool(doc.nc), "order_total": doc.order_total}
 
 
@@ -1831,7 +1873,7 @@ def _reason_text(reason: str | None, reason_code: str | None) -> str:
 		text = f"{reason_code}: {text}" if text else f"{reason_code}: {row.description}"
 	if not text:
 		frappe.throw(_("A reason is required."))
-	return text[:140]
+	return text[:500]
 
 
 def _approve_kitchen_void(doc, supervisor: str | None, supervisor_pin) -> str:
@@ -1869,7 +1911,7 @@ def _void_lines(doc, lines, reason: str, approver: str | None):
 	for it in lines:
 		was_sent = (it.kot_status or "New") != "New"
 		it.voided = 1
-		it.void_reason = reason
+		it.void_reason = reason[:140]
 		it.voided_by = it.voided_by or user  # set already: who asked an approval app
 		if was_sent:
 			it.void_approved_by = approver
@@ -1921,6 +1963,8 @@ def _void_app(doc, lines, reason: str, reason_code: str | None, approve, cancel:
 	doc.save(ignore_permissions=True)
 	tell("approval.decided", app, doc.property, "pos_void", doc.name,
 	     {"status": "Rejected", "decided_by": user, "decision_note": reason or None})
+	_log(doc, "pos_void_rejected", f"{app.name} refused to "
+	     f"{'cancel the bill' if cancel else 'void a line'}, asked for because: {pending}", reason)
 	return app, pending, {"ok": True, "status": "Rejected"}
 
 
@@ -2042,6 +2086,7 @@ def remove_item(order: str, item_row: str):
 		              "instead."))
 	doc.remove(target)
 	doc.save(ignore_permissions=True)
+	_log(doc, "pos_remove_item", f"{_dishes([target])} taken off before the kitchen had it")
 	return {"ok": True, "order_total": doc.order_total, "subtotal": doc.subtotal}
 
 
@@ -2487,6 +2532,7 @@ def attach_customer(outlet: str, order: str | None = None, guest: str | None = N
 		if cint(clear):
 			doc.guest = None
 			doc.save(ignore_permissions=True)
+			_log(doc, "pos_customer", "guest taken off the bill")
 			return {"ok": True, "guest": None}
 	created = False
 	name = (customer_name or "").strip()[:120]
@@ -2511,6 +2557,7 @@ def attach_customer(outlet: str, order: str | None = None, guest: str | None = N
 		if ph and doc.order_type in ("Takeaway", "Delivery") and not doc.customer_phone:
 			doc.customer_phone = ph
 		doc.save(ignore_permissions=True)
+		_log(doc, "pos_customer", f"bill for {full_name}")
 	return {"ok": True, "guest": guest, "full_name": full_name, "created": created}
 
 

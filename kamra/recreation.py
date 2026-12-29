@@ -30,6 +30,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, add_months, cint, flt, get_datetime, getdate, now_datetime, nowdate, nowtime
 
+from kamra.activity import log_row
 from kamra.authz import require_roles
 
 CATEGORIES = ("Gym", "Pool", "Spa", "Sauna", "Steam", "Yoga", "Court", "Other")
@@ -408,7 +409,7 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None, voucher_code
 		"members": family,
 		"voucher": voucher,
 		"discount": discount,
-		"discount_reason": reason,
+		"discount_reason": reason and reason[:140],
 		"company": company or None,
 	}).insert()
 	if voucher:
@@ -418,6 +419,11 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None, voucher_code
 		doc.db_set("company_folio", _bill_company(doc))
 	elif doc.paid:
 		_take(doc.property, doc.amount, doc.payment_mode, f"Membership {doc.name}")
+	from kamra.localization import money_text
+	log_row("membership_renewed" if renewed_from else "membership_sold", "Recreation Membership", doc.name,
+	        doc.property, f"{doc.customer_name}: {doc.plan_name} to {doc.ends_on}, "
+	        f"{money_text(doc.property, doc.amount)} {doc.payment_mode or 'unpaid'}"
+	        + (f", discount {money_text(doc.property, discount)}" if discount else ""), reason)
 	return {"name": doc.name, "starts_on": str(doc.starts_on),
 	        "ends_on": str(doc.ends_on), "amount": doc.amount, "receipt": doc.name}
 
@@ -426,6 +432,9 @@ def _note(doc, action: str, days: int = 0, note: str | None = None) -> None:
 	doc.append("history", {"changed_on": nowdate(), "action": action, "days": days,
 	                       "ends_on": doc.ends_on, "note": (note or "").strip()[:140] or None})
 	doc.save()
+	log_row(f"membership_{frappe.scrub(action)}", "Recreation Membership", doc.name, doc.property,
+	        f"{doc.customer_name}: {doc.plan_name}" + (f", {days} day(s)" if days else "")
+	        + f", runs to {doc.ends_on}" + (f". Note: {note.strip()}" if (note or "").strip() else ""))
 
 
 @frappe.whitelist(methods=["POST"])
@@ -641,6 +650,9 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 		# one statement: family members checking in at once must both count
 		frappe.db.sql("update `tabRecreation Membership` set visits_used = ifnull(visits_used, 0) + 1"
 		              " where name = %s", membership)
+	from kamra.localization import money_text
+	log_row("recreation_entry", "Recreation Visit", visit.name, fac.property,
+	        f"{who}: {fac.facility_name}, {mode}" + (f" {money_text(fac.property, amount)}" if amount else ""))
 	return {"name": visit.name, "payment_mode": mode, "amount": amount, "tax": tax,
 	        "rounding": rounding, "who": who,
 	        "receipt": visit.name if mode == "Cash" else None}
@@ -657,6 +669,7 @@ def check_out(visit: str) -> dict:
 	doc.save()
 	if doc.booking:
 		frappe.db.set_value("Recreation Booking", doc.booking, "status", "Completed")
+	log_row("recreation_exit", "Recreation Visit", doc.name, doc.property, f"{doc.who}: {doc.facility_name}")
 	return {"name": doc.name, "status": doc.status}
 
 
@@ -1580,7 +1593,7 @@ def _typed_discount(property: str, price: float, value: float, kind: str,
 	off = price * value / 100 if kind == "Percent" else value
 	if off > price:
 		frappe.throw(_("The discount is more than the price."))
-	return round(off, calc_digits(property)), reason[:140]
+	return round(off, calc_digits(property)), reason
 
 
 def per_person(plan) -> bool:

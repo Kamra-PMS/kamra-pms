@@ -44,6 +44,8 @@ from frappe.utils import (
 	nowdate,
 )
 
+from kamra.activity import log_row, noted, quiet
+from kamra.activity import record as record_change
 from kamra.authz import require_perm
 from kamra.kamra.doctype.venue_booking.venue_booking import SERVICE_CHARGE_TYPES
 from kamra.localization import money_text
@@ -426,6 +428,7 @@ def update_function(function: str, fields):
 	for k, v in fields.items():
 		doc.set(k, v)
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	return {"ok": True, "grand_total": doc.grand_total,
 	        "balance_due": doc.balance_due}
 
@@ -596,6 +599,7 @@ def add_menu(function: str, menu: str, qty=None, rate=None, chargeable: int = 1,
 		"notes": notes,
 	})
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	return _line_result(doc)
 
 
@@ -632,6 +636,7 @@ def add_service(function: str, service_item: str, qty=None, rate=None,
 		"notes": notes,
 	})
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	return _line_result(doc)
 
 
@@ -649,6 +654,7 @@ def save_items(function: str, items):
 			continue
 		doc.append("items", _line_values(r))
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	return _line_result(doc)
 
 
@@ -686,6 +692,7 @@ def remove_item(function: str, row: str):
 	_guard_closed(doc)
 	doc.set("items", [r for r in doc.items if r.name != row])
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	return _line_result(doc)
 
 
@@ -962,7 +969,7 @@ def negotiate(function: str, rows=None, discount_amount=None,
 	from kamra.savings import log_action
 	log_action("banquet_negotiate", "Venue Booking", doc.name, doc.property,
 	           rationale=f"{doc.customer_name}: {before:,.0f} → {after:,.0f}"
-	                     + (f" ({', '.join(changes)})" if changes else ""),
+	                     + (f" ({', '.join(changes)})" if changes else "") + noted(note),
 	           before_snapshot={"grand_total": before},
 	           after_snapshot={"grand_total": after})
 	return {"ok": True, "was": before, "now": after,
@@ -1006,6 +1013,7 @@ def save_open_items(function: str, rows):
 			"status": r.get("status") or "Open",
 		})
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	open_rows = [o for o in doc.open_items if o.status == "Open"]
 	return {"ok": True, "open": len(open_rows),
 	        "impact": sum(float(o.price_impact or 0) for o in open_rows)}
@@ -1036,6 +1044,7 @@ def set_payment_terms(function: str, terms, note: str | None = None):
 	if note is not None:
 		doc.payment_terms_note = note
 	doc.save(ignore_permissions=True)
+	record_change(doc, note)
 	scheduled = sum(float(t.amount or 0) for t in doc.payment_terms)
 	from kamra.ledger import calc_digits
 	digits = calc_digits(doc.property)
@@ -1145,6 +1154,7 @@ def assign_green_room(function: str, room: str | None = None,
 			"notes": "green-room",
 		})
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	return {"ok": True, "green_room": doc.green_room,
 	        "block": doc.green_room_block, "grand_total": doc.grand_total}
 
@@ -1782,7 +1792,7 @@ def generate_quote(function: str, valid_days: int = 15,
 	           minutes_saved=20,
 	           rationale=f"Quote v{doc.quote_version} for {doc.customer_name}: "
 	                     f"{money_text(doc.property, round(doc.grand_total or 0))} "
-	                     f"({len(doc.items)} lines)")
+	                     f"({len(doc.items)} lines){noted(note)}")
 	return banquet_document(function, "quote")
 
 
@@ -2236,7 +2246,7 @@ def close_out(function: str, damage_amount: float = 0,
 	           rationale=f"{doc.customer_name} closed out - "
 	                     f"{doc.billable_pax} actual pax, "
 	                     f"{money_text(doc.property, round(damage))} damages, "
-	                     f"{money_text(doc.property, round(refund))} returned")
+	                     f"{money_text(doc.property, round(refund))} returned{noted(damage_note, 'Damage')}")
 	return {"ok": True, "status": doc.status, "damage": damage,
 	        "refunded": refund, "deposit_held": doc.deposit_held,
 	        "balance_due": doc.balance_due, "grand_total": doc.grand_total}
@@ -2688,8 +2698,12 @@ def recost_dishes(property: str):
 		now = _dish_cost(doc)
 		if abs(now - was) > 0.001:
 			doc.cost_per_portion = now
-			doc.save(ignore_permissions=True)
+			with quiet():
+				doc.save(ignore_permissions=True)
 			changed.append({"dish": doc.dish_name, "was": was, "now": now})
+	if changed:
+		log_row("dishes_recosted", "Property", property, property,
+		        f"{len(changed)} dish(es): " + ", ".join(c["dish"] for c in changed[:20]))
 	return {"ok": True, "recosted": len(changed), "changes": changed[:50]}
 
 
@@ -2828,11 +2842,16 @@ def compose_menu(function: str, menu: str, picks):
 	_guard_closed(doc)
 	if not frappe.db.exists("Banquet Menu", menu):
 		frappe.throw(_("No such menu."))
+	if frappe.db.get_value("Banquet Menu", menu, "property") != doc.property:
+		frappe.throw(_("That menu belongs to another property."))
+	rows = _rows(picks)
+	from kamra.kamra.doctype.banquet_menu.banquet_menu import assert_dishes_of
+	assert_dishes_of(doc.property, [r.get("dish") for r in rows])
 
 	# the picks for THIS menu are replaced; other menus on the function stay
 	doc.set("selections", [s for s in doc.selections if s.banquet_menu != menu])
 	supplement = 0.0
-	for r in _rows(picks):
+	for r in rows:
 		dish = frappe.db.get_value(
 			"Banquet Dish", r.get("dish"),
 			["dish_name", "food_type", "kitchen", "cost_per_portion",
@@ -2862,6 +2881,7 @@ def compose_menu(function: str, menu: str, picks):
 
 	_sync_supplement(doc, menu, supplement)
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	return {"ok": True,
 	        "chosen": len([s for s in doc.selections if s.banquet_menu == menu]),
 	        "cost_per_pax": round(per_pax, digits),
@@ -3126,6 +3146,7 @@ def add_supplementary(function: str, item_name: str, qty: float, rate: float,
 		"is_alcohol": 1 if int(is_alcohol or 0) else 0, "notes": notes,
 	})
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	return {"ok": True, "grand_total": doc.grand_total,
 	        "supplementary_total": sum(
 		        float(r.total or 0) for r in doc.items if r.is_supplementary)}
@@ -3205,6 +3226,7 @@ def link_customer(function: str, guest: str | None = None):
 	else:
 		doc.customer = _find_or_create_guest(doc)
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	return {"ok": True, "customer": doc.customer,
 	        "customer_name": doc.customer_name}
 
@@ -3463,6 +3485,7 @@ def offer_amenities(function: str, amenities=None, as_open_items: int = 0):
 				"chargeable": 1, "notes": "hall-amenity",
 			})
 	doc.save(ignore_permissions=True)
+	record_change(doc)
 	return {"ok": True, "added": len(picked),
 	        "as_open_items": bool(int(as_open_items or 0)),
 	        "grand_total": doc.grand_total}

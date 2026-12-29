@@ -51,8 +51,8 @@ def report() -> dict:
 	for g in frappe.get_all("Payment Gateway Settings", {"enabled": 1},
 	                        ["name", "property", "gateway"]):
 		doc = frappe.get_doc("Payment Gateway Settings", g.name)
-		# Cashfree signs with the secret key; only Razorpay needs this one
-		if g.gateway == "Razorpay" and \
+		# Cashfree signs with the secret key; the others need this one
+		if g.gateway in ("Razorpay", "Mercado Pago") and \
 				not doc.get_password("webhook_secret", raise_exception=False):
 			webhooks.append({**g, "fix": "set gateway webhook secret"})
 

@@ -17,6 +17,7 @@
   "assigned_to_user",
   "assignment_status",
   "due_by",
+  "extra_beds",
   "notes",
   "reservation",
   "reject_reason",
@@ -53,7 +54,7 @@
    "fieldtype": "Select",
    "in_list_view": 1,
    "label": "Task Type",
-   "options": "Checkout Clean\nStayover Clean\nDeep Clean\nInspection\nMaintenance\nRoom Check"
+   "options": "Checkout Clean\nStayover Clean\nDeep Clean\nInspection\nMaintenance\nRoom Check\nExtra Bed"
   },
   {
    "fieldname": "column_break_a",
@@ -96,6 +97,14 @@
    "fieldname": "due_by",
    "fieldtype": "Datetime",
    "label": "Due By"
+  },
+  {
+   "depends_on": "eval:doc.task_type=='Extra Bed'",
+   "description": "How many beds to bring.",
+   "fieldname": "extra_beds",
+   "fieldtype": "Int",
+   "label": "Extra Beds",
+   "read_only": 1
   },
   {
    "fieldname": "notes",
@@ -191,7 +200,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-14 23:50:00.000000",
+ "modified": "2026-12-28 23:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Housekeeping Task",

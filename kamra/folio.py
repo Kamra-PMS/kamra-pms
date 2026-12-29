@@ -647,6 +647,8 @@ def _charge_posted(reservation_name: str, charge_type: str, date: str) -> bool:
 	# the day it was posted on
 	own = (" AND IFNULL(fc.levy_link, '') = '' AND fc.stay_date IS NULL"
 	       if charge_type == "Room Levy" else "")
+	if charge_type == "Room":  # an extra bed's line is not the room's
+		own = " AND IFNULL(fc.extra_bed, 0) = 0"
 	return bool(frappe.db.sql(
 		"""
 		SELECT 1 FROM `tabFolio Charge` fc
@@ -659,6 +661,14 @@ def _charge_posted(reservation_name: str, charge_type: str, date: str) -> bool:
 		""",
 		{"res": reservation_name, "ct": charge_type, "date": str(date)},
 	))
+
+
+def _bed_line_stands(reservation_name: str, date: str) -> bool:
+	return bool(frappe.db.sql(
+		"""SELECT 1 FROM `tabFolio Charge` fc
+		   WHERE fc.reservation = %s AND fc.posting_date = %s AND fc.charge_type = 'Room'
+		     AND fc.extra_bed = 1 AND """ + NOT_VOIDED + " LIMIT 1",
+		(reservation_name, str(date))))
 
 
 def _room_gst(reservation) -> float:
@@ -1048,6 +1058,45 @@ def _append_extra(folios, reservation, charge_type, line, reading):
 		folios[name].append("charges", levy)
 
 
+def _extra_bed_part(reservation, date, night_rate) -> float:
+	"""What of a night's rate the guests above the base occupancy pay, for a
+	stay with an extra bed: locked with the night at booking, else read off
+	the rate card (an OTA's total, a booking from before it was kept). 0 when
+	there is no bed or it costs nothing. Never changes the night's total."""
+	if int(reservation.get("extra_beds") or 0) < 1 or getattr(reservation, "is_day_use", 0):
+		return 0.0
+	return extra_guests_part(reservation, date, night_rate)
+
+
+def extra_guests_part(reservation, date, night_rate) -> float:
+	"""The same part of a night's rate, with a bed or without. An agreed or
+	typed price that extra guests do not pay on top of covers the whole party: 0."""
+	locked = locked_night(reservation, date)
+	if not int(reservation.get("extra_guest_on_top") or 0) and (
+			float(reservation.get("agreed_rate") or 0) > 0
+			or (locked is not None and float(locked.get("hand_price") or 0) > 0)):
+		return 0.0
+	from kamra.pricing import (
+		active_season,
+		extra_guests_share,
+		own_price_plan,
+		room_displayed_rate,
+		room_rate_digits,
+		small_group_allows_stay,
+	)
+	part = float(locked.get("extra_guest_rate") or 0) if locked is not None else 0.0
+	if not part and night_rate:
+		rt = frappe.get_doc("Room Type", reservation.room_type)
+		part = float(night_rate) * float(extra_guests_share(
+			active_season(reservation.property, date, reservation.room_type,
+			              own_price_plan(reservation.get("rate_plan"))),
+			rt, reservation.adults, reservation.billable_children(), date,
+			room_displayed_rate(reservation.property, night_rate, _nightly_gst(reservation, date)),
+			small_group_allows_stay(rt, reservation.check_in_date, reservation.check_out_date)))
+	part = round(part, room_rate_digits(reservation.property))
+	return part if 0 < part < float(night_rate) else 0.0
+
+
 def post_room_night(reservation, date, folios=None) -> bool:
 	"""Post one night's room (and meal plan) charge, routed by the
 	company's billing rules. Skips dates already posted - safe to call
@@ -1071,19 +1120,45 @@ def post_room_night(reservation, date, folios=None) -> bool:
 			gst_rate = _nightly_gst(reservation, date)
 			desc = (f"Room {room_no} · {reservation.room_type.split('-')[-1]}"
 			        + (" · day use" if getattr(reservation, "is_day_use", 0) else ""))
+		beds = int(reservation.get("extra_beds") or 0)
+		bed_part = _extra_bed_part(reservation, date, night_rate)
+		if bed_part and _bed_line_stands(reservation.name, date):
+			# the room's line was voided alone: only that one is posted again
+			night_rate, bed_part = night_rate - bed_part, 0.0
+		elif beds > 0 and not bed_part:  # a bed that costs nothing: a note
+			desc += " · extra bed" if beds == 1 else f" · {beds} extra beds"
 		_append_charge(folios, reservation, "Room", {
 			"posting_date": date,
 			"charge_type": "Room",
 			"reservation": reservation.name,
 			"description": desc,
 			"qty": 1,
-			"rate": night_rate,
-			"amount": night_rate,
+			"rate": round(night_rate - bed_part, 6),
+			"amount": round(night_rate - bed_part, 6),
 			"gst_rate": gst_rate,
 			"auto_posted": 1,
 		})
 		posted = True
-		_post_room_levy(folios, reservation, date, night_rate)
+		bed = None
+		if bed_part:
+			# still a Room charge: it is room revenue, and whoever pays the room
+			# pays it. Its own line, so the guest sees what the bed costs
+			label = "Extra bed" if beds == 1 else f"{beds} extra beds"
+			line = {
+				"posting_date": date,
+				"charge_type": "Room",
+				"reservation": reservation.name,
+				"description": f"{label} · Room {room_no}",
+				"qty": 1,
+				"rate": bed_part,
+				"amount": bed_part,
+				"gst_rate": gst_rate,
+				"extra_bed": 1,
+				"auto_posted": 1,
+			}
+			name = _append_charge(folios, reservation, "Room", line)
+			bed = (name, {**line, "row": folios[name].charges[-1]})
+		_post_room_levy(folios, reservation, date, night_rate, bed)
 
 	# Its own charge type, not the shared Misc bucket: dedupe is by type and
 	# date, so a sundry the desk had already typed as Misc that day would
@@ -1141,10 +1216,12 @@ def post_room_night(reservation, date, folios=None) -> bool:
 	return posted
 
 
-def _post_room_levy(folios, reservation, date, night_rate):
+def _post_room_levy(folios, reservation, date, night_rate, bed=None):
 	"""The property's per-night levy on the room rate (municipality fee,
 	city / tourism tax) - its own line so the invoice shows it and the
-	ledger books it apart from room revenue."""
+	ledger books it apart from room revenue. `bed` is (folio, line) of the
+	night's extra bed: a % levy then has a line for the room and one for the
+	bed, which together are the levy on the whole night."""
 	from frappe.utils import date_diff
 
 	from kamra.ledger import calc_digits
@@ -1175,7 +1252,12 @@ def _post_room_levy(folios, reservation, date, night_rate):
 			desc = f"{label} × {levy_people(prop, reservation.adults, children, free)}"
 	if not levy or _charge_posted(reservation.name, "Room Levy", date):
 		return
-	_append_charge(folios, reservation, "Room Levy", {
+	on_bed = 0.0
+	if bed and levy_is_percent(prop):
+		places = levy_digits(reservation.property)
+		on_room = round((float(night_rate) - bed[1]["amount"]) * pct / 100, places)
+		levy, on_bed = on_room, round(levy - on_room, places)
+	line = {
 		"posting_date": date,
 		"charge_type": "Room Levy",
 		"reservation": reservation.name,
@@ -1187,7 +1269,26 @@ def _post_room_levy(folios, reservation, date, night_rate):
 		            if int(prop.get("room_levy_taxable") if prop.get("room_levy_taxable") is not None else 1)
 		            else 0,
 		"auto_posted": 1,
-	})
+	}
+	if levy:
+		_append_charge(folios, reservation, "Room Levy", line)
+	if on_bed:
+		name, charge = bed
+		link = frappe.generate_hash(length=12)
+		to = _append_charge(folios, reservation, "Room Levy", {
+			**line, "description": f"{desc} · {charge['description']}"[:140],
+			"rate": on_bed, "amount": on_bed, "extra_bed": 1, "levy_link": link})
+		if to == name:  # on one bill they are voided and moved together
+			folios[to].charges[-1].levy_link = link
+			charge["row"].levy_link = link
+			# read as pairs: the room, its levy, the bed, its levy
+			rows = folios[to].charges
+			rows.remove(charge["row"])
+			rows.insert(len(rows) - 1, charge["row"])
+			for i, row in enumerate(rows, start=1):
+				row.idx = i
+		else:
+			folios[to].charges[-1].levy_link = None
 
 
 def posted_levy_lines(reservation_name: str) -> list:
@@ -1226,6 +1327,7 @@ def _post_missing_extra_levies(reservation):
 		SELECT fc.parent, fc.name FROM `tabFolio Charge` fc
 		JOIN `tabFolio` f ON fc.parent = f.name
 		WHERE IFNULL(fc.levy_link, '') != '' AND fc.charge_type != 'Room Levy'
+		  AND IFNULL(fc.extra_bed, 0) = 0  -- post_missing_levy has the whole night's
 		  AND f.status != 'Closed' AND """ + NOT_VOIDED + """
 		  AND (fc.reservation = %(res)s
 		       OR (IFNULL(fc.reservation, '') = '' AND f.reservation = %(res)s))
@@ -1275,7 +1377,8 @@ def charged_nights(reservation_name: str, digits: int = 2) -> dict:
 		       OR (IFNULL(fc.reservation, '') = '' AND f.reservation = %(res)s))
 		  AND """ + NOT_VOIDED + """
 		  AND (fc.charge_type = 'Room'
-		       OR (fc.charge_type = 'Room Levy' AND IFNULL(fc.levy_link, '') = '')
+		       OR (fc.charge_type = 'Room Levy'
+		           AND (IFNULL(fc.levy_link, '') = '' OR fc.extra_bed = 1))
 		       OR (fc.charge_type = %(adj)s AND fc.stay_date IS NOT NULL))
 		ORDER BY fc.charge_type = 'Room' DESC, fc.amount DESC
 		""", {"res": reservation_name, "adj": RATE_ADJUSTMENT}, as_dict=True)
@@ -1313,7 +1416,8 @@ def voided_levy_nights(reservation_name: str) -> set:
 		"""
 		SELECT IFNULL(fc.stay_date, fc.posting_date) FROM `tabFolio Charge` fc
 		JOIN `tabFolio` f ON fc.parent = f.name
-		WHERE fc.charge_type = 'Room Levy' AND IFNULL(fc.levy_link, '') = ''
+		WHERE fc.charge_type = 'Room Levy'
+		  AND (IFNULL(fc.levy_link, '') = '' OR fc.extra_bed = 1)
 		  AND EXISTS (SELECT 1 FROM `tabFolio Charge` v
 		              WHERE v.parent = fc.parent AND v.reversal_of = fc.name)
 		  AND (fc.reservation = %(res)s
@@ -1560,6 +1664,7 @@ def move_charges(src, dst, charge_rows: list, reservation: str | None = None,
 			"gl_code": row.get("gl_code"),
 			"idempotency_key": row.idempotency_key if goes_with_payment else key,
 			"levy_link": row.get("levy_link"),
+			"extra_bed": row.get("extra_bed"),
 		})
 		moved.append(dst.charges[-1])
 		src.charges.remove(row)
@@ -1674,6 +1779,7 @@ def _split_line(from_folio: str, charge_row: str, to_folio: str,
 		"transaction_code": row.get("transaction_code"),
 		"gl_code": row.get("gl_code"),
 		"levy_link": link or row.get("levy_link"),
+		"extra_bed": row.get("extra_bed"),
 	})
 	part_row = dst.charges[-1]
 	_recalculate(src)
@@ -1965,14 +2071,16 @@ def post_allowance(folio_name: str, amount: float, reason: str,
 
 
 def void_charge(folio_name: str, charge_row: str, reason: str = "",
-                record: bool = True, with_payment: bool = False) -> dict:
+                record: bool = True, with_payment: bool = False,
+                log_reason: str | None = None) -> dict:
 	"""Void a wrong charge line on an OPEN folio - the correction path for
 	a mis-posted bill (wrong amount, duplicate, wrong guest). The line stays
 	on the folio and a line of the opposite sign follows it (same charge
 	type and transaction code, the reason and who voided it), posted to the
 	ledger like any other line, so the pair nets to zero and the bill keeps
 	its trail (OPERA's adjustment). Once the folio is invoiced, use an
-	allowance instead. Every void is logged with who and why."""
+	allowance instead. Every void is logged with who and why (`log_reason`:
+	the log's fuller wording of the reason)."""
 	folio = frappe.get_doc("Folio", folio_name)
 	if folio.status == "Closed":
 		frappe.throw("This folio is settled - post an allowance to reverse a "
@@ -2016,6 +2124,7 @@ def void_charge(folio_name: str, charge_row: str, reason: str = "",
 		"void_reason": reason.strip(),
 		"voided_by": frappe.session.user,
 		"levy_link": row.get("levy_link"),
+		"extra_bed": row.get("extra_bed"),
 	})
 	_recalculate(folio)
 	folio.save(ignore_permissions=True)
@@ -2039,7 +2148,7 @@ def void_charge(folio_name: str, charge_row: str, reason: str = "",
 		           rationale=f"Voided {removed['charge_type']} "
 		                     f"{removed['description']} "
 		                     f"{money_text(folio.property, removed['amount'])}"
-		                     + (f" - {reason}" if reason else ""))
+		                     + f" - {log_reason or reason}")
 	return {"folio": folio.name, "removed": removed, "reversal": reversal,
 	        "balance": folio.balance}
 
@@ -2241,7 +2350,7 @@ def settle_no_show_credit(res, action: str, reason: str, mode: str | None = None
 	from kamra.savings import log_action
 	log_action("no_show_credit", "Reservation", res.name, res.property,
 	           rationale=f"{res.name} no-show credit {money_text(res.property, credit)}: "
-	                     f"{action.lower()} - {reason.strip()[:100]}")
+	                     f"{action.lower()} - {reason.strip()[:500]}")
 	return {"reservation": res.name, "action": action, "amount": credit,
 	        "credit": no_show_credit(res.name)}
 

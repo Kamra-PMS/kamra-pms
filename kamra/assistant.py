@@ -16,7 +16,7 @@ from frappe.utils import add_days, cint, getdate, nowdate
 
 from kamra.assistant_privacy import processor_disclosure, scrub_for_llm
 from kamra.authz import require_perm
-from kamra.llm_compat import chat_payload, retry_chat_payload
+from kamra.llm_compat import chat_headers, chat_payload, retry_chat_payload
 # one set of booking-reference parameter docs for MCP and the copilot
 from kamra.mcp_tools import (MEAL_PLAN_PARAM,
                              RATE_PLAN_PARAM, ROOM_TYPE_PARAM, is_replay)
@@ -829,6 +829,7 @@ REPLY_LANGS = {
 	"sw-TZ": "Swahili",
 	"th-TH": "Thai", "th": "Thai",
 	"lo-LA": "Lao", "lo": "Lao",
+	"tr-TR": "Turkish", "tr": "Turkish",
 }
 
 
@@ -919,6 +920,13 @@ AI_PROVIDER_PRESETS = (
 		"hint": "One key for many models (including Claude-as-model). Not Claude Desktop MCP.",
 	},
 	{
+		"id": "trustedrouter",
+		"label": "TrustedRouter",
+		"base_url": "https://api.trustedrouter.com/v1",
+		"model": "deepseek/deepseek-v4-flash",
+		"hint": "One key for many models (including Claude-as-model) — key from trustedrouter.com",
+	},
+	{
 		"id": "ollama",
 		"label": "Ollama (local)",
 		"base_url": "http://host.docker.internal:11434/v1",
@@ -998,8 +1006,7 @@ def test_connection(property: str, base_url: str | None = None,
 	base = (base_url or (s.base_url if s else None)
 	        or "https://api.openai.com/v1").rstrip("/")
 	mdl = model or (s.model if s else None) or "gpt-4o-mini"
-	headers = {"Authorization": f"Bearer {key}",
-	           "Content-Type": "application/json"}
+	headers = chat_headers(base, key)
 	body = chat_payload(
 		mdl,
 		[{"role": "user", "content": "Reply with exactly: ok"}],
@@ -1493,8 +1500,7 @@ def ask(property: str, messages, lang: str | None = None):
 
 	base = (s.base_url or "https://api.openai.com/v1").rstrip("/")
 	model = s.model or "gpt-4o-mini"
-	headers = {"Authorization": f"Bearer {api_key}",
-	           "Content-Type": "application/json"}
+	headers = chat_headers(base, api_key)
 	actions = []
 	frappe.local.kamra_chat_bookings = {}
 	frappe.local.kamra_chat_refs = []
@@ -1562,8 +1568,7 @@ def ask_stream(property: str, messages, lang: str | None = None):
 
 	base = (s.base_url or "https://api.openai.com/v1").rstrip("/")
 	model = s.model or "gpt-4o-mini"
-	headers = {"Authorization": f"Bearer {api_key}",
-	           "Content-Type": "application/json"}
+	headers = chat_headers(base, api_key)
 	system = _system_prompt(property, s, lang)
 	convo = [{"role": "system", "content": system}] + list(messages)
 
@@ -1734,8 +1739,7 @@ def help_ask(property: str, messages):
 		messages = frappe.parse_json(messages)
 	base = (s.base_url or "https://api.openai.com/v1").rstrip("/")
 	model = s.model or "gpt-4o-mini"
-	headers = {"Authorization": f"Bearer {api_key}",
-	           "Content-Type": "application/json"}
+	headers = chat_headers(base, api_key)
 	convo = [{"role": "system", "content": HELP_SYSTEM}] + list(messages)
 	sse = _sse
 	no_credit = _no_credit()  # translated now, before the request context goes

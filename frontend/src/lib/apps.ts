@@ -157,8 +157,8 @@ export const APPS: AppDef[] = [
       { href: "/kamra/status-wall", label: "Status Wall", icon: Tv,
         perm: ["Room", "view_board"],
         keywords: ["Hotel status", "TV", "Wall screen", "Live board"] },
-      { to: "/guests", label: "Guest History", icon: Users, perm: ["Guest", "handle_guests"],
-        keywords: ["Guests", "Guest profiles", "Past guests"] },
+      { to: "/guests", label: "Guests", icon: Users, perm: ["Guest", "handle_guests"],
+        keywords: ["Guest History", "Guest profiles", "Past guests"] },
       { to: "/billing", label: "Billing", icon: Receipt,
         keywords: ["Folios", "Bills", "Invoices"] },
       { to: "/end-of-day", label: "Night Audit", icon: MoonStar,
@@ -174,8 +174,8 @@ export const APPS: AppDef[] = [
       { to: "/experience-desk", label: "Experience bookings", icon: Compass,
         perm: ["Experience Booking", "read"],
         keywords: ["Experiences", "Tours", "Excursions", "Classes", "Activities", "Sessions"] },
-      { to: "/groups", label: "Group Booking", icon: Users, perm: ["Group Booking", "book_group"],
-        keywords: ["Groups", "Group bookings", "Rooming list", "Blocks"] },
+      { to: "/groups", label: "Groups & Blocks", icon: Users, perm: ["Group Booking", "book_group"],
+        keywords: ["Group Booking", "Group bookings", "Rooming list", "Blocks"] },
       { to: "/reports", label: "Reports", icon: ChartLine },
       { to: "/settings/front-desk", label: "Settings", icon: SettingsIcon,
         roles: ["Hotel Admin", "System Manager", "Administrator"] },
@@ -335,8 +335,8 @@ export const APPS: AppDef[] = [
     description: "Rates, seasons, offers and the partners who sell you.",
     roles: ["Revenue Manager", "Hotel Admin", "System Manager", "Administrator"],
     items: [
-      { to: "/dashboard", label: "Revenue Dashboard", icon: LayoutDashboard,
-        keywords: ["Dashboard", "KPIs", "ADR", "RevPAR", "Portfolio"] },
+      { to: "/dashboard", label: "Dashboard", icon: LayoutDashboard,
+        keywords: ["Revenue Dashboard", "KPIs", "ADR", "RevPAR", "Portfolio"] },
       { to: "/owner", label: "Owner view", icon: Smartphone,
         keywords: ["Phone", "Mobile", "Owner", "Flash", "MTD"] },
       { to: "/reports", label: "Reports", icon: ChartLine },
@@ -361,8 +361,8 @@ export const APPS: AppDef[] = [
       // also in Admin: Room Types hold the base rates revenue works from
       { to: "/room-types", label: "Room Types", icon: LayoutGrid },
       { to: "/travel-agents", label: "Travel Agents", icon: Briefcase },
-      { to: "/companies", label: "Accounts Receivable", icon: Building2,
-        keywords: ["Companies", "Corporate accounts", "Credit", "AR"] },
+      { to: "/companies", label: "Companies", icon: Building2,
+        keywords: ["Accounts Receivable", "Corporate accounts", "Credit", "AR"] },
       { to: "/settings/revenue", label: "Settings", icon: SettingsIcon,
         roles: ["Revenue Manager", "Hotel Admin", "System Manager", "Administrator"] },
     ],
@@ -402,8 +402,8 @@ export const APPS: AppDef[] = [
       { to: "/receivables", label: "Receivables", icon: Building2, group: "Books",
         perm: ["City Ledger Account", "view_account"],
         keywords: ["AR", "Accounts receivable", "City ledger", "Direct bill", "Company invoice"] },
-      { to: "/ledgers", label: "Books check", icon: BookOpen, group: "Books",
-        keywords: ["Ledgers", "Trial balance", "Journal", "Reconciliation"] },
+      { to: "/ledgers", label: "Ledgers", icon: BookOpen, group: "Books",
+        keywords: ["Books check", "Trial balance", "Journal", "Reconciliation"] },
       { to: "/payables", label: "Payables", icon: HandCoins, group: "Books",
         keywords: ["Accounts payable", "Vendors", "Suppliers", "Supplier bills"],
         roles: ["Finance", "Hotel Admin", "System Manager", "Administrator"] },
@@ -575,6 +575,18 @@ export const appPerm = (id: string) => `app_${id.replace(/-/g, "_")}`
 export function itemVisible(item: AppNavItem, roles: string[], can: Can = null): boolean {
   if (item.perm) return hasPerm(can, roles, item.perm[0], item.perm[1], item.roles)
   return !item.roles || item.roles.some((r) => roles.includes(r))
+}
+
+/** The everyday pages of a small hotel, in the order the day uses them. */
+const SIMPLE_PAGES = ["/", "/assistant", "/reservations", "/calendar", "/guests", "/billing", "/housekeeping-board", "/reports"]
+
+/** The simple menu: the everyday pages this user may open, from the apps they
+ *  see. Empty for someone without Front Desk (a housekeeper, a cook): their
+ *  own app is already short, and this list would hide their work. */
+export function simpleItems(apps: AppDef[], roles: string[], can: Can = null): AppNavItem[] {
+  if (!apps.some((a) => a.id === "front-desk")) return []
+  const items = apps.flatMap((a) => a.items).filter((i) => itemVisible(i, roles, can))
+  return SIMPLE_PAGES.flatMap((to) => items.find((i) => i.to === to) ?? []).map((i) => ({ ...i, group: undefined }))
 }
 
 /** A connected app from the App Registry (kamra.apps.my_apps): an add-on on

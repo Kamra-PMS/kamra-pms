@@ -22,6 +22,7 @@ import {
   Phone,
   ScrollText,
   Search,
+  Share2,
   ShieldCheck,
   ToggleRight,
   Users,
@@ -61,6 +62,8 @@ import { McpAccessPage } from "./McpAccessPage"
 import { ModulePage, Switch, type OptionSources } from "./ModulePage"
 import { UsageReportingPage } from "./UsageReportingPage"
 import { RolesPage } from "./RolesPage"
+import { ResourceScreen } from "../../components/ResourceScreen"
+import { bookingSourcesConfig } from "../configs"
 import { WebhooksPage } from "./WebhooksPage"
 
 
@@ -96,6 +99,9 @@ const CUSTOM_PAGES: CustomPage[] = [
   { id: "languages", title: "Languages", group: "organisation", icon: Languages,
     description: "Which languages sign-in, the staff app and guest pages offer.",
     keywords: "language idioma español arabic portuguese rtl enable disable locale translation" },
+  { id: "booking-sources", title: "Booking sources", group: "organisation", icon: Share2,
+    description: "Where bookings come from: the list staff pick from in \"Booked via\", direct or booking site, with each site's commission and AR account.",
+    keywords: "booked via source ota direct phone whatsapp email website walk-in channel commission agoda booking.com traveloka airbnb expedia ar account receivable" },
   { id: "staff", title: "Staff & access", group: "access", icon: Users,
     description: "Who can sign in, what each person can do and which properties they reach.",
     keywords: "users people invite roles permissions deactivate cashier pin reset team employees matrix rights" },
@@ -110,7 +116,7 @@ const CUSTOM_PAGES: CustomPage[] = [
     keywords: "razorpay cashfree gateway payment link keys webhook" },
   { id: "ai", title: "AI assistant", group: "integrations", icon: Bot,
     description: "Bring your own AI key for Kamra Agent in the console.",
-    keywords: "openai gemini groq openrouter key model llm kamra agent chat" },
+    keywords: "openai gemini groq openrouter trustedrouter key model llm kamra agent chat" },
   { id: "claude", title: "AI access (MCP)", group: "access", icon: LayoutGrid,
     description: "Who may connect Claude or another AI client, what it may do here, and the live connections.",
     keywords: "mcp claude chatgpt n8n desktop connector oauth agent ai access read manage permissions roles block tools disconnect" },
@@ -552,6 +558,8 @@ function CustomPageBody({
   onModulesChanged: () => void
 }) {
   switch (id) {
+    case "booking-sources":
+      return <ResourceScreen config={bookingSourcesConfig} />
     case "staff":
       return <StaffPage />
     case "roles":

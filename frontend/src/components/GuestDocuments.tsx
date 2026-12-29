@@ -6,8 +6,10 @@
     check-in. Data from kamra.api.guest_journey (documents). */
 
 import { useEffect, useRef, useState } from "react"
-import { Camera, FileX2, ImageOff, ShieldCheck, Trash2, Upload, UserRound } from "lucide-react"
-import { guestFile, idDocumentImage, removeGuestFile, saveGuestFile, type GuestFileKind } from "../lib/api"
+import { Camera, FileX2, ImageOff, ShieldCheck, Upload, UserRound } from "lucide-react"
+import { guestFile, idDocumentImage, removeGuestFile, removeIdDocument, saveGuestFile, type GuestFileKind } from "../lib/api"
+import { useAuth } from "../lib/auth"
+import { DELETE_ID } from "../lib/can"
 import { serverError, updateResource } from "../lib/resource"
 import { useT, t as translate } from "../lib/i18n"
 import { useLocale } from "../lib/money"
@@ -16,6 +18,7 @@ import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "./ui/card"
 import CameraCapture from "./CameraCapture"
+import DeletePicture from "./DeletePicture"
 
 
 export interface GuestDocs {
@@ -49,6 +52,7 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
 }) {
   const { t } = useT()
   const idTypes = useLocale().id_types
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const id = docs.id
   const [type, setType] = useState(id.type ?? "")
   const [number, setNumber] = useState(id.number ?? "")
@@ -152,7 +156,14 @@ export default function GuestDocuments({ guestId, docs, onSaved }: {
             onChanged={onSaved} />
           {!docs.id.file && id.scan_reservation ? (
             scan ? (
-              <img src={scan} alt={t("ID scan")} className="h-28 rounded-lg border border-zinc-200 object-cover" />
+              <div className="relative h-fit">
+                <img src={scan} alt={t("ID scan")} className="h-28 rounded-lg border border-zinc-200 object-cover" />
+                {mayDeleteId && <DeletePicture label={t("ID scan")} onDelete={async () => {
+                  await removeIdDocument(id.scan_reservation ?? "")
+                  setScan(null)
+                  onSaved()
+                }} />}
+              </div>
             ) : (
               <button type="button" onClick={viewScan} disabled={scanBusy}
                 className="flex h-28 w-44 flex-col items-center justify-center gap-1 rounded-lg border border-dashed border-brand-400 bg-brand-50/40 text-xs font-medium text-brand-700 hover:bg-brand-50">
@@ -198,6 +209,7 @@ function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, 
   onChanged: () => void
 }) {
   const { t } = useT()
+  const mayDeleteId = useAuth().allowed(...DELETE_ID)
   const [src, setSrc] = useState<string | null>(null)
   const [camera, setCamera] = useState(false)
   const [big, setBig] = useState(false)
@@ -229,17 +241,15 @@ function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, 
   }
 
   async function remove() {
-    setBusy(true)
-    try {
-      await removeGuestFile(guestId, kind)
-      setSrc(null); setErr(null)
-      onChanged()
-    } catch (e) { setErr(serverError(e)) } finally { setBusy(false) }
+    await removeGuestFile(guestId, kind)
+    setSrc(null); setErr(null)
+    onChanged()
   }
 
   return (
     <div className="w-44">
       <div className="mb-1 text-xs font-medium uppercase tracking-wider text-zinc-400">{translate(label)}</div>
+      <div className="relative">
       {src ? (
         <button type="button" onClick={() => setBig(true)} title={t("Open full size")} className="block">
           <img src={src} alt={translate(label)} className="h-28 w-44 rounded-lg border border-zinc-200 object-cover" />
@@ -250,6 +260,8 @@ function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, 
           {has ? <><ShieldCheck className="size-6" aria-hidden />{t("On file")}</> : translate(empty)}
         </div>
       )}
+      {has && (kind !== "id" || mayDeleteId) && <DeletePicture label={translate(label)} onDelete={remove} />}
+      </div>
       {canStore && (
         <div className="mt-1.5 flex items-center gap-1">
           <button type="button" disabled={busy} onClick={() => setCamera(true)}
@@ -260,12 +272,6 @@ function ImageTile({ guestId, kind, has, label, empty, facing, canStore = true, 
             className="inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-zinc-600 hover:bg-zinc-100 disabled:opacity-40">
             <Upload className="size-3.5" />{t("Upload")}
           </button>
-          {has && (
-            <button type="button" disabled={busy} onClick={remove} aria-label={t("Remove")} title={t("Remove")}
-              className="ms-auto rounded-md p-1 text-zinc-400 hover:bg-rose-50 hover:text-rose-600 disabled:opacity-40">
-              <Trash2 className="size-3.5" />
-            </button>
-          )}
           <input ref={fileRef} type="file" accept="image/jpeg,image/png" className="hidden"
             onChange={(e) => { pick(e.target.files?.[0]); e.target.value = "" }} />
         </div>

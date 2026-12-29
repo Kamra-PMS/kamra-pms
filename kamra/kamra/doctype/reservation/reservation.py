@@ -22,9 +22,9 @@ _MONEY_FIELDS = ("auto_price", "amount_before_tax", "tax_amount", "amount_after_
                  "advance_paid", "advance_due", "agreed_rate", "discount_amount",
                  "voucher_cap", "commission_amount", "cancellation_fee",
                  "exempt_tax_amount", "levy_exempt", "over_capacity_charge",
-                 "rate_lock_key", "price_kept_for", "package_override")
+                 "rate_lock_key", "price_kept_for", "package_override", "extra_guest_on_top")
 _MONEY_ROWS = {"night_rates": ("stay_date", "rate", "gst_rate", "meal_amount",
-                               "hand_price", "demand_premium_pct"),
+                               "hand_price", "demand_premium_pct", "extra_guest_rate"),
                "addons": ("experience", "qty", "rate", "amount", "gst_rate",
                           "levy_percent", "posted")}
 
@@ -304,6 +304,9 @@ class Reservation(Document):
 			"precheckin_token", frappe.generate_hash(length=24),
 			update_modified=False,
 		)
+		if self.source == "OTA" and self.channel:
+			from kamra.booking_sources import ensure_ota
+			ensure_ota(self.channel)
 		if self.voucher and not frappe.flags.get("kamra_skip_voucher_consume"):
 			from kamra.pricing import consume_voucher_use
 			consume_voucher_use(self.voucher)
@@ -437,6 +440,7 @@ class Reservation(Document):
 		return super().load_doc_before_save(raise_exception=raise_exception)
 
 	def validate(self):
+		self.guard_guest_choice()
 		self.guard_client_edit()
 		# Before any other inventory lock, so villa vs room and category
 		# capacity take this row in the same order as booking and accept.
@@ -464,6 +468,7 @@ class Reservation(Document):
 		self.validate_type_capacity()
 		self.validate_cancellation_path()
 		self.apply_negotiated_rate_plan()
+		self.charge_extra_guests_on_top()
 		self.keep_hand_set_nights()
 		self.split_held_nights_again()
 		self.follow_new_dates()  # see whole_price_change
@@ -472,6 +477,14 @@ class Reservation(Document):
 		tax_exempt.guard(self)
 		tax_exempt.stay_totals(self)
 		self.stamp_room_assignment()
+
+	def guard_guest_choice(self):
+		"""A booking opens its guest to the staff of its property, so a plain
+		edit (Desk, /api/resource, frappe.client) may only name a guest the
+		user can already open. Kamra's own endpoints check theirs."""
+		from kamra.authz import assert_guest_access, generic_edit
+		if generic_edit() and (self.is_new() or self.has_value_changed("guest")):
+			assert_guest_access(self.guest)
 
 	def guard_client_edit(self):
 		"""A plain edit (Desk, /api/resource, frappe.client) may not set the
@@ -782,6 +795,10 @@ class Reservation(Document):
 		hand = self.hand_set_prices()
 		if hand:
 			inputs["night_prices"] = hand
+		# same rule: only where it moves the price
+		if cint(self.get("extra_guest_on_top")) and self.above_base() \
+				and (hand or flt(self.get("agreed_rate")) > 0):
+			inputs["extra_on_top"] = True
 		# Day-use times only enter the lock key when the stay is same-day:
 		# overnight ETA/ETD is display-only and must not re-price.
 		if cint(self.get("is_day_use")) or (
@@ -799,6 +816,62 @@ class Reservation(Document):
 			if check_out:
 				inputs["check_out_time"] = check_out
 		return inputs
+
+	def above_base(self) -> bool:
+		"""More guests than the room type's own price covers."""
+		from kamra.pricing import above_base
+		if not self.room_type:
+			return False
+		return above_base(frappe.get_cached_doc("Room Type", self.room_type),
+		                  self.adults, self.billable_children())
+
+	def charge_extra_guests_on_top(self, convert: bool = False):
+		"""From now on a typed night price or an agreed rate is the room's own,
+		with the guests above the base occupancy paying on top. A booking sold
+		before that at a price for the whole party keeps its total: it changes
+		over once that price covers nobody extra, or (`convert`, when the desk
+		changes prices or guests) by taking the extra guests out of each typed
+		night, which leaves the total as it is."""
+		if cint(self.get("extra_guest_on_top")):
+			return
+		from kamra.settings import get_setting
+		if not get_setting(self.property, "extra_guests_on_top"):
+			return
+		was = None if self.is_new() or convert else self.get_doc_before_save()
+		was = was or self
+		typed = [r for r in was.get("night_rates") or [] if flt(r.get("hand_price")) > 0]
+		agreed = flt(was.get("agreed_rate")) > 0
+		if self.is_new() or not (typed or agreed) or not was.above_base():
+			self.extra_guest_on_top = 1
+			return
+		if not convert or agreed:
+			return
+		from kamra.ledger import calc_digits
+		digits = calc_digits(self.property)
+		own = [round(flt(r.hand_price) - self.card_extra(r.stay_date), digits) for r in typed]
+		if min(own) <= 0:
+			return  # sold below the extra guest's own price: stays one price for all
+		for r, price in zip(typed, own, strict=True):
+			r.hand_price = price
+		self.extra_guest_on_top = 1
+
+	def card_extra(self, date) -> float:
+		"""What the rate card asks for the guests above the base occupancy on a
+		night, as the guest is shown it."""
+		from kamra.pricing import (
+			active_season,
+			extra_guests_amount,
+			own_price_plan,
+			small_group_allows_stay,
+			stay_season_rules,
+		)
+		rt = frappe.get_cached_doc("Room Type", self.room_type)
+		small = small_group_allows_stay(rt, self.check_in_date, self.check_out_date) \
+			and not stay_season_rules(self.property, self.check_in_date, self.check_out_date,
+			                          self.room_type)["no_small_group"]
+		return float(extra_guests_amount(
+			active_season(self.property, date, self.room_type, own_price_plan(self.rate_plan)),
+			rt, self.adults, self.billable_children(), date, small))
 
 	def hand_set_prices(self) -> list[dict]:
 		"""The nights the desk priced by hand that are still inside the stay,
@@ -1074,6 +1147,9 @@ class Reservation(Document):
 					self.property, flt(row.rate), flt(row.gst_rate), tax_included=True))
 			pre, gst = split_held_night(
 				self.property, rt, round(paid, 4), self.get("levy_exempt"))
+			if flt(row.rate):
+				row.extra_guest_rate = round(
+					flt(row.get("extra_guest_rate")) * float(pre) / flt(row.rate), digits)
 			row.rate, row.gst_rate = round(float(pre), digits), float(gst)
 
 	@staticmethod
@@ -1218,6 +1294,7 @@ class Reservation(Document):
 				"demand_premium_pct": float(n.get("demand_premium_pct") or 0),
 				# what the desk typed for the night (0: Kamra priced it)
 				"hand_price": float(n.get("typed_price") or 0),
+				"extra_guest_rate": round(float(n.get("extra_guest_rate") or 0) * factor, digits),
 			})
 		return rows
 
@@ -1227,7 +1304,7 @@ class Reservation(Document):
 		so changing them leaves the room price alone."""
 		inputs = self.quote_inputs()
 		for k in ("check_in_date", "check_out_date", "meal_plan", "night_prices",
-		          "pets", "levy_exempt", "levy_free_children"):
+		          "pets", "levy_exempt", "levy_free_children", "extra_on_top"):
 			inputs.pop(k, None)
 		return self.rate_lock_key_for(inputs)
 
@@ -1402,6 +1479,7 @@ class Reservation(Document):
 				c = {"base": bb, "gst_rate": bg, "levy_base": held_levy,
 				     "levy_tax": held_levy * bg / 100 if levy_taxed else 0}
 				row["demand_premium_pct"] = flt(b.demand_premium_pct)
+				row["extra_guest_rate"] = flt(b.get("extra_guest_rate"))
 			if not c:
 				continue
 			new, new_gst = flt(row["rate"]), flt(row["gst_rate"])
@@ -1635,6 +1713,8 @@ class Reservation(Document):
 			               "bill is cleared first."), title=_("Check out"))
 
 	def on_update(self):
+		from kamra.extra_bed import reservation_saved
+		reservation_saved(self)
 		lines = self.flags.pop("rate_change_lines", None)
 		if lines:
 			from kamra.folio import post_rate_lines
@@ -1768,7 +1848,9 @@ class Reservation(Document):
 			reference_name=self.name,
 			property=self.property,
 			minutes_saved=minutes_saved if self.source == "AI Agent" else 0,
-			rationale=f"Reservation {self.name} moved to {self.status}",
+			rationale=f"{self.guest_name}: {self.status}"
+			          + (f", room {frappe.db.get_value('Room', self.room, 'room_number') or self.room}"
+			             if self.room else ""),
 		)
 
 

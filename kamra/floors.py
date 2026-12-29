@@ -11,6 +11,7 @@ import re
 import frappe
 from frappe import _
 
+from kamra.activity import log_row
 from kamra.authz import assert_property_access, require_roles
 
 _NUM = re.compile(r"-?\d+")
@@ -104,4 +105,8 @@ def add_rooms(property: str, floor: str, room_type: str, start, end,
 			frappe.get_doc({
 				"doctype": "Room", "property": property, "room_number": n,
 				"room_type": room_type, "floor": (floor or "").strip()}).insert()
+		if new:
+			log_row("rooms_added", "Property", property, property,
+			        f"{len(new)} {frappe.db.get_value('Room Type', room_type, 'room_type_name')} on floor {(floor or '').strip() or '-'}: {', '.join(new[:30])}"
+			        + (f" and {len(new) - 30} more" if len(new) > 30 else ""))
 	return {"create": new, "skipped": skipped, "created": 0 if int(preview) else len(new)}

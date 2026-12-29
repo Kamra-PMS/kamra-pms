@@ -536,9 +536,11 @@ def contribution(property: str, from_date: str, to_date: str,
 	commission paid for it (travel agent or OTA), grouped by booking source,
 	company, travel agent or OTA channel.
 	by = source | company | travel_agent | channel."""
-	col = {"source": "r.source", "company": "r.company",
+	# a direct source staff picked (WhatsApp) has its own line, not "Manual"
+	source = "IF(r.source='Manual' AND r.direct_source!='', r.direct_source, r.source)"
+	col = {"source": source, "company": "r.company",
 	       "travel_agent": "r.travel_agent",
-	       "channel": "r.channel"}.get(by, "r.source")
+	       "channel": "r.channel"}.get(by, source)
 	rows = frappe.db.sql(  # nosemgrep: frappe-sql-format-injection -- values are parameterized; interpolated text is a constant or whitelisted identifier, not user input
 		f"""
 		SELECT COALESCE({col}, 'Direct') AS label,
@@ -735,8 +737,11 @@ def booking_link_sources(property: str, from_date: str | None = None,
 		r["room_nights"] = int(r["room_nights"] or 0)
 	from frappe.utils import cint
 
+	from kamra.agent_ready import reads
 	from kamra.settings import get_setting
-	return {"from_date": from_date, "to_date": to_date, "rows": rows,
+	# assistants read the site's public pages, so on a site with several
+	# hotels this count is for all of them
+	return {"from_date": from_date, "to_date": to_date, "rows": rows, "assistants": reads(from_date, to_date),
 	        "enabled": bool(cint(get_setting(property, "booking_links")))}
 
 
