@@ -183,6 +183,8 @@ interface Info {
 }
 
 interface Companion {
+  /** keeps a person's own fields and signature pad when someone above is removed */
+  uid: number
   row?: string
   locked: boolean
   adult: boolean | null
@@ -206,10 +208,11 @@ interface Companion {
   signature: string
 }
 
+let nextUid = 0
 const newCompanion = (idType: string, fullName = ""): Companion => {
   const cut = fullName.lastIndexOf(" ")
   return {
-    locked: false, adult: null, held: {}, full_name: fullName,
+    uid: ++nextUid, locked: false, adult: null, held: {}, full_name: fullName,
     first_name: cut > 0 ? fullName.slice(0, cut) : fullName, last_name: cut > 0 ? fullName.slice(cut + 1) : "",
     age: "", id_type: idType, id_number: "", has_id: false, gender: "", date_of_birth: "", nationality: "",
     same_address: false, address_line: "", city: "", postcode: "", country: "", id_image: "", signature: "",
@@ -604,7 +607,7 @@ export default function PublicCheckin() {
                 </p>
               )}
               {others.map((o, i) => full ? (
-                <div key={i} className="space-y-2 rounded-lg bg-zinc-50 p-2">
+                <div key={o.uid} className="space-y-2 rounded-lg bg-zinc-50 p-2">
                   {o.locked && Object.values(o.held).some(Boolean) && (
                     <p className="text-xs text-zinc-500">
                       {t("The hotel already has some of these details. Fill in what is still empty.")}
@@ -686,7 +689,7 @@ export default function PublicCheckin() {
                   )}
                 </div>
               ) : (
-                <div key={i} className="grid grid-cols-2 gap-2 rounded-lg bg-zinc-50 p-2">
+                <div key={o.uid} className="grid grid-cols-2 gap-2 rounded-lg bg-zinc-50 p-2">
                   <input className={inputCls} placeholder={t("Full name")} aria-label={t("Full name")} readOnly={o.locked}
                     value={o.full_name} onChange={(e) => setOther(i, { full_name: e.target.value })} />
                   <input className={inputCls} placeholder={t("Age")} aria-label={t("Age")} inputMode="numeric" readOnly={o.locked}

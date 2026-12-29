@@ -1069,10 +1069,12 @@ def _extra_bed_part(reservation, date, night_rate) -> float:
 
 
 def extra_guests_part(reservation, date, night_rate) -> float:
-	"""The same part of a night's rate, with a bed or without. An agreed rate
-	from before extra guests paid on top of it covers the whole party: 0."""
-	if float(reservation.get("agreed_rate") or 0) > 0 \
-			and not int(reservation.get("extra_guest_on_top") or 0):
+	"""The same part of a night's rate, with a bed or without. An agreed or
+	typed price that extra guests do not pay on top of covers the whole party: 0."""
+	locked = locked_night(reservation, date)
+	if not int(reservation.get("extra_guest_on_top") or 0) and (
+			float(reservation.get("agreed_rate") or 0) > 0
+			or (locked is not None and float(locked.get("hand_price") or 0) > 0)):
 		return 0.0
 	from kamra.pricing import (
 		active_season,
@@ -1082,7 +1084,6 @@ def extra_guests_part(reservation, date, night_rate) -> float:
 		room_rate_digits,
 		small_group_allows_stay,
 	)
-	locked = locked_night(reservation, date)
 	part = float(locked.get("extra_guest_rate") or 0) if locked is not None else 0.0
 	if not part and night_rate:
 		rt = frappe.get_doc("Room Type", reservation.room_type)

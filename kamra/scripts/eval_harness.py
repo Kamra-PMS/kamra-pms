@@ -13561,7 +13561,12 @@ def t_extra_guest_on_top_and_bed():
 	from kamra.extra_bed import guests_preview, set_guests, sync
 	ci = "2033-11-22"
 	co = add_days(ci, 1)
+	from kamra import settings
 	typed = [{"date": ci, "price": 3000}]
+	two, three = (get_quote(P, RT, ci, co, n, 0, night_prices=typed) for n in (2, 3))
+	assert (two["room_total"], three["room_total"]) == (3000, 3000), "off: the typed price covers everyone"
+	settings.write_kv(P, "extra_guests_on_top", 1)
+	settings.clear_cache(P)
 	two, three = (get_quote(P, RT, ci, co, n, 0, night_prices=typed) for n in (2, 3))
 	assert (two["room_total"], three["room_total"]) == (3000, 4000), (two["room_total"], three["room_total"])
 	out = create_booking(P, RT, ci, co, "Eval Extra Bed", adults=2, phone="+91 70000 00638",
@@ -13577,6 +13582,8 @@ def t_extra_guest_on_top_and_bed():
 	sync(res)
 	sync(res)
 	assert frappe.db.count("Housekeeping Task", asked) == 1
+	settings.write_kv(P, "extra_guests_on_top", 0)
+	settings.clear_cache(P)
 
 
 @check("the desk re-prices a night of a saved stay; the other nights keep the rate they were booked at")

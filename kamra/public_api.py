@@ -2289,6 +2289,15 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 			parsed_rooms = None
 
 	idempotency_key = (idempotency_key or "").strip()[:130]
+	# A guest must pass the property's bot check before a reservation exists.
+	# Staff and API-key callers skip it, and so does the replay of a booking
+	# already saved (its token is spent). Asked before the inventory lock:
+	# the answer comes from another server.
+	from kamra.bot_check import require_public_booking
+	seen = bool(idempotency_key and frappe.db.exists("Reservation", {
+		"property": property, "idempotency_key": ("in", [idempotency_key, f"{idempotency_key}-0"])}))
+	if not seen:
+		require_public_booking(property, bot_check_token)
 	if idempotency_key or parsed_rooms:
 		# One booking decision at a time for this property, taken before any
 		# read of what is already booked: a double submit waits here, then
@@ -2306,10 +2315,8 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 		if replay:
 			return replay
 
-	# a guest must pass the property's bot check before a reservation exists.
-	# staff, API-key callers, and a replay of a booking already saved skip it
-	from kamra.bot_check import require_public_booking
-	require_public_booking(property, bot_check_token)
+	if seen:  # the key was used, but not for this booking
+		require_public_booking(property, bot_check_token)
 
 	if parsed_rooms and len(parsed_rooms) > 1:
 		_check_booking_room_rate_limit(len(parsed_rooms), property)

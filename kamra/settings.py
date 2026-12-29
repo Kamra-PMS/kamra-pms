@@ -295,6 +295,10 @@ MODULES: tuple[Module, ...] = (
 				       "ticked and the desk unticks it when no bed is needed. "
 				       "Off: the desk ticks it when the guest asks for one. "
 				       "Housekeeping is told only when it is ticked."),
+				S("extra_guests_on_top", "Charge extra guests on top of a typed or agreed price", "check", 0,
+				  hint="Off: a typed or agreed price covers everyone in the room. On: it covers the guests "
+				       "the room type includes, and each guest above that pays the extra guest price. "
+				       "Bookings already made keep the rule they were sold under."),
 			)),
 			Section("holds", "Holds & selling", "", (
 				S("hold_minutes", "Hold unconfirmed bookings for", "number", 120, P, min=5, max=10080, unit="min"),

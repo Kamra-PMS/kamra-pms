@@ -24,6 +24,7 @@ from kamra.tests.audit_fixtures import (
 	make_room,
 	make_room_type,
 )
+from kamra.tests.test_billing_approvals_split import set_setting
 
 
 class ExtraBedCase(AuditTestCase):
@@ -42,6 +43,7 @@ class ExtraBedCase(AuditTestCase):
 		frappe.clear_document_cache("Room Type", self.rt)
 		self.r1 = make_room(PROP_A, self.rt, "X01")
 		self.r2 = make_room(PROP_A, self.rt, "X02")
+		set_setting(PROP_A, "extra_guests_on_top", 1)  # off unless the hotel asks
 
 	def clock(self, at: str):
 		now = datetime.fromisoformat(at)
@@ -69,6 +71,14 @@ class ExtraBedCase(AuditTestCase):
 
 
 class TestRequest(ExtraBedCase):
+	def test_a_task_with_log_rows_never_blocks_the_cancellation(self):
+		from kamra.savings import log_action
+		res = self.stay()
+		task = self.tasks(res)[0]
+		log_action("assign_task", "Housekeeping Task", task.name, PROP_A, rationale="to Ana")
+		api.cancel_reservation(res.name, "Guest request")
+		self.assertEqual(self.tasks(res), [])
+
 	def test_arrival_today_asks_once_and_rings_housekeeping(self):
 		res = self.stay()
 		one = self.tasks(res)
@@ -485,6 +495,26 @@ class TestSavedBooking(ExtraBedCase):
 		# saving the figure in the box back changes nothing
 		same = [{"date": n["date"], "price": n["price"]} for n in seen]
 		self.assertEqual(api.stay_prices_preview(res.name, same)["difference"], 0)
+
+	def test_off_a_typed_or_agreed_price_covers_everyone(self):
+		set_setting(PROP_A, "extra_guests_on_top", 0)
+		nights = [{"date": n, "price": 900} for n in (TODAY, d(1), d(2))]
+		two, three = (api.get_quote(PROP_A, self.rt, TODAY, d(3), n, 0, night_prices=nights) for n in (2, 3))
+		self.assertEqual(two["amount_after_tax"], three["amount_after_tax"])
+		self.assertFalse([n for n in three["nightly"] if n.get("extra_guest_rate")])
+		typed = self.plain(adults=2)
+		self.type_price(typed, 900, (TODAY, d(1), d(2)))
+		before = self.total(typed)
+		self.assertAlmostEqual(self.change(typed)["difference"], 0, places=2)
+		self.assertAlmostEqual(self.total(typed), before, places=2)
+		self.assertEqual(self.fresh(typed).extra_guest_on_top, 0)
+		agreed = self.plain(first=d(5), last=d(8), agreed_rate=900)
+		self.assertAlmostEqual(self.change(agreed)["difference"], 0, places=2)
+		# the rate card itself still charges the extra guest
+		card = self.plain(first=d(10), last=d(13))
+		self.assertGreater(self.change(card)["difference"], 0)
+		api.check_in(typed.name)
+		self.assert_bill_is_the_total(typed)
 
 	def sold_before(self, res):
 		frappe.db.set_value("Reservation", res.name, "extra_guest_on_top", 0)

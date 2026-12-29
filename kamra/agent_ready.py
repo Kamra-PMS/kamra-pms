@@ -310,7 +310,7 @@ def log_read(what: str, name: str | None = None) -> None:
 	if not name:
 		return
 	try:
-		key = f"kamra:assistant_reads:{getdate()}"
+		key = frappe.cache.make_key(f"kamra:assistant_reads:{getdate()}")  # incrby adds no site prefix
 		n = frappe.cache.incrby(key, 1)
 		if n == 1:
 			frappe.cache.expire(key, 86400)

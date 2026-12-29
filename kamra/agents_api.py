@@ -122,13 +122,17 @@ def activity_feed(property: str | None = None, actor_kind: str | None = None,
 def activity_people(property: str) -> list[dict]:
 	"""Everyone in this property's ledger, for the activity log's person
 	filter: a user as actor, or an AI or Kamra routine as agent_name."""
-	return frappe.db.sql("""
+	from kamra.authz import restricted_properties
+	# the same rows activity_feed shows: those of the whole chain too
+	mine = "l.property = %(property)s" if restricted_properties() is not None \
+		else "(l.property = %(property)s OR COALESCE(l.property, '') = '')"
+	return frappe.db.sql(f"""  # nosemgrep: frappe-sql-format-injection -- one of two constants above; the value is parameterized
 		SELECT DISTINCT IF(COALESCE(l.agent_name, '') = '', l.actor, NULL) AS actor,
 		       NULLIF(l.agent_name, '') AS agent_name,
 		       IF(COALESCE(l.agent_name, '') = '', u.full_name, NULL) AS full_name
 		FROM `tabAgent Action Log` l
 		LEFT JOIN `tabUser` u ON u.name = l.actor
-		WHERE l.property = %(property)s
+		WHERE {mine}
 		  AND (COALESCE(l.agent_name, '') != '' OR COALESCE(l.actor, '') != '')
 		ORDER BY agent_name, actor
 	""", {"property": property}, as_dict=True)

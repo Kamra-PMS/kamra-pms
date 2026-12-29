@@ -617,14 +617,16 @@ def _locked_live_ota_with_legacy_fallback(property: str, e: dict):
 	"""
 	ota_ref = e.get("ota_ref")
 	existing = _locked_live_ota(property, ota_ref)
-	if existing:
+	if existing and existing.status != "Cancelled":
 		return existing, False
 	booking_id = e.get("booking_id")
 	if booking_id and ota_ref == booking_id:
+		# one room changed to two before the upgrade left the bare ref cancelled
+		# and the live first room under -0: the live one is the booking
 		legacy = _locked_live_ota(property, f"{booking_id}-0")
-		if legacy:
+		if legacy and (legacy.status != "Cancelled" or not existing):
 			return legacy, True
-	return None, False
+	return existing, False
 
 
 _CONTACT_LINE_EN = ("Contact from {0} could not be saved on the guest profile "
@@ -707,7 +709,7 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 		requested_reason = (f"OTA currency mismatch — resolve: {e.get('total') or 0} "
 		                    f"{e['currency']}; property currency {property_currency}")
 		# Keep foreign money in the note, never in the property's ledger currency.
-		e = dict(e, total=0)
+		e = dict(e, total=0, commission=0)
 	if requested_reason:
 		e = dict(e, notes="\n".join(s for s in (e.get("notes"), requested_reason) if s))
 
@@ -725,11 +727,6 @@ def _apply_event(conn, e: dict, requested_reason: str | None = None) -> dict:
 		doc.children = e.get("children") or 0
 		if e.get("is_pay_at_hotel") is not None:
 			doc.is_pay_at_hotel = e["is_pay_at_hotel"]
-		if e.get("has_guest"):
-			new_guest = _find_or_create_guest(
-				e.get("guest_name"), e.get("phone"), e.get("email"), conn.property)
-			if new_guest and new_guest != doc.guest:
-				doc.guest = new_guest
 		# #468 follow-up: a modify carries the contact line too - the new one
 		# when the channel sends a contact the profile can't hold, else the one
 		# the reservation already had.

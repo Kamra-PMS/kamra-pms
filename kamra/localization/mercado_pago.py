@@ -96,7 +96,7 @@ def create_link(settings, *, amount: float, currency: str, reference: str,
 		frappe.throw(frappe._("Mercado Pago needs the guest's email to make a payment link. "
 		                      "Add it to the guest profile."))
 	total = f"{float(amount):.2f}"
-	resp = requests.post(API, timeout=20, headers={**auth, "X-Idempotency-Key": str(uuid.uuid4())}, json={
+	body = {
 		"type": "online",
 		"processing_mode": "manual",
 		"external_reference": external_reference(notes["folio"]),
@@ -105,7 +105,12 @@ def create_link(settings, *, amount: float, currency: str, reference: str,
 		"payer": {"email": customer["email"],
 		          **({"first_name": customer["name"]} if customer.get("name") else {})},
 		"expiration_time": LINK_LIFETIME,
-	})
+	}
+	try:
+		resp = requests.post(API, timeout=20, json=body,
+		                     headers={**auth, "X-Idempotency-Key": str(uuid.uuid4())})
+	except requests.RequestException:
+		frappe.throw(frappe._("Mercado Pago could not be reached, please try again."))
 	if resp.status_code >= 400:
 		frappe.throw(frappe._("Mercado Pago refused the payment link: {0}").format(_reason(resp)))
 	order = resp.json()
@@ -194,4 +199,6 @@ def read_webhook(payload: bytes, headers: dict, query: dict) -> dict | None:
 	# interest the guest pays the bank for instalments is not the hotel's money
 	amount = min(flt(order.get("total_paid_amount")), flt(order.get("total_amount")))
 	return {"folio": folio, "link_id": f"MP-{order_id}", "amount": amount,
+	        "currency": (order.get("currency") or "").upper(),
+	        "part_refunded": order.get("status_detail") == "partially_refunded",
 	        "signed_for": {s.property for s in signed}}

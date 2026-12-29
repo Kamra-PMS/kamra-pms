@@ -142,6 +142,10 @@ class TestMercadoPago(AuditTestCase):
 			status_detail="partially_refunded")))[0]["posted"])
 		self.assertEqual(self._paid(), [(1500.5, f"MP-{ORDER}")])
 
+	def test_an_order_in_another_currency_does_not_post(self):
+		self._notify(self._order(currency="USD"))
+		self.assertFalse(self._paid())
+
 	def test_another_hotels_secret_does_not_post_here(self):
 		# the folio is PROP_A's, the order is on PROP_B's own account
 		out, get = self._notify(_Answer(self._order()), secret="ut-other-secret")

@@ -177,6 +177,7 @@ def rate_options(property: str, room_type: str, check_in_date: str, check_out_da
 	"""For the booking dialog: this stay night by night (BAR, season,
 	demand), the whole stay under each active rate plan against the plain
 	rate, and what the voucher would do. Each total is a real quote."""
+	from kamra.settings import get_setting
 	from kamra.ledger import calc_digits
 	digits = calc_digits(property)
 	assert_property_access(property)
@@ -254,6 +255,7 @@ def rate_options(property: str, room_type: str, check_in_date: str, check_out_da
 	return {"nights": night_rows, "plain": plain, "plans": plans, "voucher": voucher,
 	        # the basis of every nightly figure above (and of a typed night price)
 	        "tax_inclusive": bool(rates_include_tax(property)),
+	        "extra_on_top": 1 if get_setting(property, "extra_guests_on_top") else 0,
 	        "levy_inclusive": bool(rates_include_levy(property))}
 
 

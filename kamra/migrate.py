@@ -86,8 +86,14 @@ def _norm(s: str) -> str:
 	return re.sub(r"[^a-z0-9]", "", (s or "").lower())
 
 
+# Names that mean the field only when no better column is there: a file with
+# both "Customer" and "Guest Name" books under the guest.
+LAST_RESORT = {"customer", "listing", "listingname", "earnings", "confirmationcode"}
+
+
 def _map_headers(headers, synonyms=None):
 	mapping, used = {}, set()
+	headers = sorted(headers, key=lambda h: _norm(h) in LAST_RESORT)
 	for canon, alts in (synonyms or SYNONYMS).items():
 		keys = {_norm(a) for a in alts}
 		for h in headers:
@@ -122,6 +128,8 @@ def parse_amount(v: str):
 	if not v:
 		return None
 	bad = ValueError(f"unreadable amount '{v}'")
+	v = re.sub(r"/[-=]$", "", v)  # 5,000/- as written in India is not a minus
+	v = re.sub(r"^([-(\s]*)([.,]\d)", r"\g<1>0\2", v)  # .50
 	numbers = re.findall(r"\d(?:[\d.,'\u2019\s]*\d)?", v)
 	if len(numbers) != 1:
 		raise bad
@@ -165,7 +173,7 @@ def _parse_csv(text: str):
 def _parse_date(v: str, dayfirst: bool):
 	v = (v or "").strip()
 	# a month in words first: cutting the time off would cut the month too
-	m = re.match(r"^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ -,]+(\d{4}|\d{2})\b", v)
+	m = re.match(r"^(\d{1,2})[ -]([A-Za-z]{3})[a-z]*[ ,-]+(\d{4}|\d{2})\b", v)
 	if m:
 		d, mon, y = m.groups()
 	else:

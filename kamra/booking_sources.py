@@ -86,9 +86,13 @@ def ensure_ota(name: str | None, commission_pct: float = 0) -> None:
 	find it there. One that is there already is left as it is, hidden or not."""
 	if not name or site_key(name) in RESERVED or find(name):
 		return
-	frappe.get_doc({"doctype": "Booking Source", "source_name": name, "source_type": "OTA",
-	                "commission_pct": min(max(flt(commission_pct), 0), 100)}).insert(
-		ignore_permissions=True, ignore_if_duplicate=True)
+	try:
+		frappe.get_doc({"doctype": "Booking Source", "source_name": name, "source_type": "OTA",
+		                "commission_pct": min(max(flt(commission_pct), 0), 100)}).insert(
+			ignore_permissions=True, ignore_if_duplicate=True)
+	except frappe.ValidationError:
+		# another booking just added it; the list never refuses a booking
+		frappe.clear_last_message()
 
 
 def link_account(site: str | None, account: str) -> None:

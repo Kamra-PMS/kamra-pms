@@ -834,6 +834,9 @@ class Reservation(Document):
 		night, which leaves the total as it is."""
 		if cint(self.get("extra_guest_on_top")):
 			return
+		from kamra.settings import get_setting
+		if not get_setting(self.property, "extra_guests_on_top"):
+			return
 		was = None if self.is_new() or convert else self.get_doc_before_save()
 		was = was or self
 		typed = [r for r in was.get("night_rates") or [] if flt(r.get("hand_price")) > 0]

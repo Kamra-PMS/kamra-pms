@@ -194,6 +194,25 @@ class ChannelManagerBookingTestCase(IntegrationTestCase):
 			"property": self.property, "ota_ref": self.ref}), 1)
 		self.assertEqual(self.received().name, first.name)
 
+	def test_modify_prefers_the_live_zero_ref_over_a_cancelled_bare_one(self):
+		"""One room made two before the upgrade: the bare ref is cancelled and
+		the live first room is under -0. A modify must not release it."""
+		self.deliver(self.payload(rooms=2))
+		first = self.received()
+		legacy_ref = f"{self.ref}-0"
+		frappe.db.set_value("Reservation", first.name, {
+			"ota_ref": legacy_ref, "ota_live_key": f"{self.property}::{legacy_ref}"})
+		old = frappe.copy_doc(frappe.get_doc("Reservation", first.name))
+		old.update({"ota_ref": f"{self.ref}-x", "ota_live_key": None, "status": "Requested"})
+		old.insert(ignore_permissions=True)
+		frappe.db.set_value("Reservation", old.name, {
+			"ota_ref": self.ref, "status": "Cancelled", "ota_live_key": None})
+		guest = frappe.db.get_value("Reservation", first.name, "guest")
+		self.deliver({**self.payload(rooms=2), "action": "modify"})
+		now = frappe.db.get_value("Reservation", first.name, ["status", "ota_ref", "guest"], as_dict=True)
+		self.assertEqual((now.status, now.ota_ref, now.guest), ("Confirmed", self.ref, guest))
+		self.assertEqual(frappe.db.get_value("Reservation", old.name, "status"), "Cancelled")
+
 	def test_physical_room_double_booking_is_retained_as_requested(self):
 		"""The room-overlap refusal ("Double booking blocked") is an inventory
 		refusal too, whatever its message title says."""

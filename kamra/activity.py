@@ -46,12 +46,10 @@ SKIPPED = frozenset({
 	"Kamra Notification", "Kamra Notification Read", "Kamra Push Subscription",
 	"Outbound Webhook Delivery", "Print Job", "Ticket Event",
 })
-# Kamra deletes these itself, whatever has been done with them
-FREED = frozenset({"Housekeeping Task"})
 # a person's profile: the row names the fields, never what is in them
 PERSONAL = frozenset({"Guest", "Recreation Customer"})
 _PRIVATE = re.compile(
-	r"(?:^|_)(?:phone|mobile|whatsapp|email|contact|address|password|secret|token|key|pin|"
+	r"(?:^|_)(?:url|phone|mobile|whatsapp|email|contact|address|password|secret|token|key|pin|"
 	r"id_number|visa|passport|iban|recipients?|birth|signature)(?:s?)(?:_|$)")
 _LONG = ("Text", "Small Text", "Long Text", "Text Editor", "Code", "JSON", "HTML Editor",
          "Markdown Editor", "Attach", "Attach Image", "Signature", "Geolocation")
@@ -98,8 +96,6 @@ def on_trash(doc, method=None):
 	# Frappe refuses to delete a record another one points at. This module's own
 	# rows must not be what blocks it: they keep its name in their text.
 	mine = {"reference_doctype": doc.doctype, "reference_name": doc.name}
-	if doc.doctype not in LOGGED | FREED:
-		mine["action_type"] = ("in", (f"{base}_added", f"{base}_changed"))
 	# read first: an update that finds nothing would still lock what it looked at
 	if rows := frappe.get_all("Agent Action Log", filters=mine, pluck="name", limit=0):
 		frappe.db.set_value("Agent Action Log", {"name": ("in", rows)},

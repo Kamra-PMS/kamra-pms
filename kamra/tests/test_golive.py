@@ -37,6 +37,7 @@ class TestAmounts(unittest.TestCase):
 			("1.234.567", 1234567.0), ("1'250.50", 1250.5), ("1,250", 1250.0),
 			("1,00,000", 100000.0), ("1,00,000.50", 100000.5),
 			("12.345", 12.345), ("Rs. 1,200", 1200.0), ("(1.250,50)", -1250.5),
+			("5,000/-", 5000.0), ("Rs. 5,000/=", 5000.0), (".50", 0.5), ("-.50", -0.5),
 		):
 			self.assertEqual(golive._amount(text), want, text)
 
@@ -76,6 +77,16 @@ class TestBookingsFile(unittest.TestCase):
 		self.assertEqual((rows[0]["guest_name"], rows[0]["check_in"],
 		                  rows[0]["check_out"]),
 		                 ("Ana Roy", "2027-01-13", "2027-01-15"))
+
+	def test_the_better_column_wins_whatever_the_order(self):
+		rows, issues = self.read(
+			"Confirmation Code,Customer,Listing,Earnings,Reservation No,"
+			"Guest Name,Room Type,Total,Arrival,Departure\n"
+			"X1,ACME Travels,Sea view,80,R1,Ana Roy,Deluxe,100,13-Jan-2027,15-Jan-2027\n")
+		self.assertEqual(issues, [])
+		r = rows[0]
+		self.assertEqual((r["guest_name"], r["amount_after_tax"], r["reservation_no"], r["check_in"]),
+		                 ("Ana Roy", 100.0, "R1", "2027-01-13"))
 
 	def test_airbnb_reservations_file(self):
 		rows, issues = self.read(

@@ -150,11 +150,16 @@ class BookingPrivateDataTestCase(AuditTestCase):
 			with self.subTest(role):
 				sees = role in HANDLERS
 				link = now.precheckin_token if sees else None
-				self.assertEqual(client.get("Reservation", self.res.name).get("precheckin_token"), link)
+				# Night Auditor checks guests in, so the booking's level 1 fields are theirs
+				reads = now.precheckin_token if sees or role == "Night Auditor" else None
+				self.assertEqual(client.get("Reservation", self.res.name).get("precheckin_token"), reads)
 				rows = api.front_desk_snapshot(PROP_A, TODAY)["arrivals"]
 				self.assertEqual([r["precheckin_token"] for r in rows if r["name"] == self.res.name], [link])
 				if role != "Night Auditor":  # it doesn't open the booking's panel
-					self.assertEqual(api.reservation_detail(self.res.name)["precheckin_token"], link)
+					detail = api.reservation_detail(self.res.name)
+					self.assertEqual(detail["precheckin_token"], link)
+					self.assertEqual([o["date_of_birth"] for o in detail["occupants"]],
+					                 ["1991-02-03" if sees else None])
 				frappe.response.pop("docinfo", None)
 				load.getdoc("Reservation", self.res.name)
 				history = json.dumps(frappe.response["docinfo"]["versions"], default=str)

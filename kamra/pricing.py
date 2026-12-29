@@ -1836,8 +1836,8 @@ def quote(
 				net = extra_net(property, night_over_cap, gst, reading)
 				over_cap += net
 				over_cap_tax += net * gst / Decimal(100)
-			# an agreed rate from before `extra_on_top` covers the whole party
-			extra_part = Decimal(0) if agreed_rate and not extra_on_top else rate * extra_guests_share(
+			# an agreed or typed price without `extra_on_top` covers the whole party
+			extra_part = Decimal(0) if (agreed_rate or hand is not None) and not extra_on_top else rate * extra_guests_share(
 				season, rt, adults, children, date, share_figure, small_ok)
 			nightly.append({"date": str(date), "rate": float(rate),
 			                **({"extra_guest_rate": float(extra_part)} if extra_part else {}),

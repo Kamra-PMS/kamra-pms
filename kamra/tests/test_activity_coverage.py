@@ -147,7 +147,7 @@ class TestSetupEdits(ActivityCase):
 			doc = frappe.new_doc(dt)
 			shown += [f"{dt}.{f.fieldname}" for f in activity._fields(doc) if not activity._named_only(doc, f)
 			          and (f.fieldtype == "Password" or f.fieldname.endswith(
-				("_secret", "_token", "_key", "password", "_phone", "_email", "_pin")))]
+				("_secret", "_token", "_key", "password", "_phone", "_email", "_pin", "_url")))]
 		self.assertEqual(shown, [])
 
 	def test_quiet_and_a_failure_in_the_recorder_never_stop_the_save(self):

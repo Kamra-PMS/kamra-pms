@@ -70,6 +70,8 @@ interface Options {
   voucher: { code: string; valid: boolean; discount?: number; kind?: string; value?: number; reason?: string } | null
   /** the figures above (and a typed night price) include tax */
   tax_inclusive?: boolean
+  /** the hotel charges extra guests on top of a typed or agreed price */
+  extra_on_top?: 0 | 1
   /** ... and the room levy */
   levy_inclusive?: boolean
 }
@@ -155,10 +157,12 @@ export function RateOptions({
       })
         .then((d) => {
           if (live) {
-            // the boxes hold the room's own price; extra guests pay on top of it
+            // on top: the boxes hold the room's own price. Otherwise the price for everyone
             setData({
               ...d,
-              nights: d.nights.map((x) => ({ ...x, rate: x.room_rate ?? x.rate, bar: x.room_bar ?? x.bar })),
+              nights: d.nights.map((x) => d.extra_on_top
+                ? { ...x, rate: x.room_rate ?? x.rate, bar: x.room_bar ?? x.bar }
+                : { ...x, extra: 0, extra_typed: 0 }),
             })
             setErr(null)
           }

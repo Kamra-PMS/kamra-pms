@@ -53,8 +53,9 @@ def require_public_booking(property: str, token: str | None) -> None:
 		return
 	cfg = public_config(property)
 	if not cfg.get("enabled"):
+		# switched on without both keys: the page shows no check, so none can be asked for
 		_fail(property, "not-configured")
-		frappe.throw(_("Please complete the booking check and try again."))
+		return
 	token = (token or "").strip()
 	if not token or len(token) > TOKEN_MAX:
 		_fail(property, "missing")

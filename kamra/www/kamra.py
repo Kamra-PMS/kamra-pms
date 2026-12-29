@@ -87,6 +87,8 @@ def _leave_front_page():
 # Guest booking pages: GA4 and Meta Pixel load here after consent (lib/tracking.ts).
 _BOOKING = re.compile(r"^/kamra/(?:book|stay)(?:/|$)")
 _TRACKER_SCRIPTS = "https://www.googletagmanager.com https://connect.facebook.net"
+# the optional check before a booking is sent (kamra.bot_check)
+_BOT_CHECK = "https://challenges.cloudflare.com"
 _TRACKER_CONNECT = (
 	"https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com"
 	" https://*.g.doubleclick.net https://www.google.com https://www.facebook.com https://connect.facebook.net"
@@ -99,7 +101,7 @@ def _csp(nonce: str, booking: bool) -> str:
 	Images and video come from wherever the hotel hosts them; maps embed
 	Google or OpenStreetMap. Not framed by other sites: the booking page is
 	linked to, not embedded."""
-	script = f"'self' 'nonce-{nonce}'" + (f" {_TRACKER_SCRIPTS}" if booking else "")
+	script = f"'self' 'nonce-{nonce}'" + (f" {_TRACKER_SCRIPTS} {_BOT_CHECK}" if booking else "")
 	connect = "'self'" + (f" {_TRACKER_CONNECT}" if booking else "")
 	return "; ".join((
 		"default-src 'self'",
@@ -111,7 +113,8 @@ def _csp(nonce: str, booking: bool) -> str:
 		"media-src 'self' data: blob: https:",
 		"font-src 'self' data:",
 		f"connect-src {connect}",
-		"frame-src https://maps.google.com https://www.google.com https://www.openstreetmap.org",
+		"frame-src https://maps.google.com https://www.google.com https://www.openstreetmap.org"
+		+ (f" {_BOT_CHECK}" if booking else ""),
 		"worker-src 'self'",
 		"manifest-src 'self'",
 		"object-src 'none'",

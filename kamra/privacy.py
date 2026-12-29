@@ -77,11 +77,13 @@ def erase_guest(guest: str, reason: str = "request") -> dict:
 		               "Ask an admin with access to every property to erase them."),
 		             frappe.PermissionError)
 	reservations = frappe.get_all("Reservation", filters={"guest": guest}, pluck="name")
+	# people on the same stays: scrubbed from those stays only. Another guest's
+	# records, or a word that contains a companion's name, stay as they are.
+	companions = set()
 	for r in reservations:
 		for o in frappe.get_all("Stay Occupant", filters={"parent": r, "parenttype": "Reservation"},
 		                        fields=["full_name", "id_number", "phone"]):
-			secrets.extend(s for s in (o.full_name, o.id_number, o.phone) if s and len(s) >= 4)
-	secrets = list(dict.fromkeys(secrets))
+			companions.update(s for s in (o.full_name, o.id_number, o.phone) if s and len(s) >= 4)
 	counts = {"files": 0, "messages": 0, "occupants": 0}
 
 	# 1. the profile itself, photos included
@@ -121,7 +123,7 @@ def erase_guest(guest: str, reason: str = "request") -> dict:
 			if o.get("photo"):
 				counts["files"] += _delete_files("Reservation", r, url=o.photo)
 				oc["photo"] = None
-			if o.full_name in secrets:
+			if o.full_name in secrets or o.full_name in companions:
 				oc["full_name"] = alias
 			frappe.db.set_value("Stay Occupant", o.name, oc, update_modified=False)
 			counts["occupants"] += 1
@@ -156,6 +158,9 @@ def erase_guest(guest: str, reason: str = "request") -> dict:
 	frappe.db.delete("Version", {"ref_doctype": "Guest", "docname": guest})
 	_scrub_text("Version", ("data",), secrets, alias,
 	            "AND ref_doctype IN ('Reservation', 'Folio')", ())
+	if reservations:
+		_scrub_text("Version", ("data",), sorted(companions, key=len, reverse=True), alias,
+		            "AND ref_doctype = 'Reservation' AND docname IN %s", (tuple(reservations),))
 	from kamra.version_privacy import scrub_doc_versions
 	for r in reservations:
 		scrub_doc_versions("Reservation", r)

@@ -159,6 +159,10 @@ class ShellCspTestCase(AuditTestCase):
 		script = next(p for p in csp.split("; ") if p.startswith("script-src"))
 		self.assertIn("https://www.googletagmanager.com", script)
 		self.assertIn("https://connect.facebook.net", script)
+		# the optional booking check loads its script and its frame
+		self.assertIn("https://challenges.cloudflare.com", script)
+		self.assertIn("https://challenges.cloudflare.com",
+		              next(p for p in csp.split("; ") if p.startswith("frame-src")))
 		self.assertNotIn("'unsafe-inline'", script)
 		self.assertNotIn("csrf_token", html)
 		self.assertNotIn("tok-123", html)

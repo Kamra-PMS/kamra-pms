@@ -78,19 +78,11 @@ def scrub_doc_versions(doctype: str, name: str) -> int:
 	return changed
 
 
-def scrub_latest(doc, method=None):
-	"""doc_events: the version Frappe just wrote for this save."""
-	if frappe.flags.in_migrate or frappe.flags.in_install:
-		return
-	name = frappe.db.get_value(
-		"Version", {"ref_doctype": doc.doctype, "docname": doc.name},
-		"name", order_by="creation desc")
-	if not name:
-		return
-	raw = frappe.db.get_value("Version", name, "data")
-	cleaned = scrub_version_data(raw)
-	if cleaned != raw:
-		frappe.db.set_value("Version", name, "data", cleaned, update_modified=False)
+def scrub_new_version(doc, method=None):
+	"""Version before_insert. Frappe writes the row after the document's own
+	on_update, so this is the only place that sees it before it is stored."""
+	if doc.ref_doctype in ("Reservation", "Guest"):
+		doc.data = scrub_version_data(doc.data)
 
 
 def scrub_all_versions() -> int:

@@ -57,7 +57,8 @@ def _due(res, minutes: int):
 
 
 def _drop(res, task) -> None:
-	frappe.delete_doc(TASK, task.name, ignore_permissions=True)
+	# force: log rows about the task (assigned, overdue) must not keep the stay from being saved
+	frappe.delete_doc(TASK, task.name, ignore_permissions=True, force=True)
 	_bell(res, task.room, "Extra bed no longer needed")
 
 
@@ -244,6 +245,8 @@ def _change(res, adults, children) -> dict:
 			rows.append(res._fixed_levy_money(len(open_), open_[0].gst_rate))
 		return sum(b for b, _t in rows), sum(t for _b, t in rows)
 
+	from kamra.settings import get_setting
+	on_top = get_setting(res.property, "extra_guests_on_top")
 	old = money() if whole else None
 	res.adults, res.children = adults, children
 	res.validate_occupancy()
@@ -258,8 +261,8 @@ def _change(res, adults, children) -> dict:
 			r.extra_guest_rate = flt(now[night].get("extra_guest_rate"))
 			more = flt(now[night]["rate"]) - flt(was[night]["rate"])
 			if flt(r.hand_price) > 0:
-				if cint(res.get("extra_guest_on_top")):
-					continue  # the room's own price: the quote adds the guests
+				if cint(res.get("extra_guest_on_top")) or not on_top:
+					continue  # the quote adds the guests, or the price covers everyone
 				r.hand_price = round(flt(r.hand_price) + float(
 					room_displayed_rate(res.property, more, r.gst_rate)), digits)
 				continue

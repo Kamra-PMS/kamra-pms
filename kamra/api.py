@@ -6285,6 +6285,8 @@ def reservation_detail(reservation: str):
 	from kamra.extra_bed import state as guest_state
 	from kamra.kamra.doctype.reservation.reservation import uses_member_rooms
 	res = frappe.get_doc("Reservation", reservation)
+	# Revenue Manager and Finance open the booking, not the guests' personal answers
+	private = 1 in res.get_permlevel_access("read")
 
 	# guest identity + stay history
 	guest = None
@@ -6383,8 +6385,8 @@ def reservation_detail(reservation: str):
 		               "left_at": _dt(o.get("left_at")),
 		               "age": o.age or o.get("guest_stated_age") or None,
 		               "gender": o.gender or None, "nationality": o.nationality or None,
-		               "date_of_birth": str(o.date_of_birth) if o.get("date_of_birth") else None,
-		               "country": o.get("country") or None,
+		               "date_of_birth": str(o.date_of_birth) if private and o.get("date_of_birth") else None,
+		               "country": (private and o.get("country")) or None,
 		               "signed": bool(o.get("signature"))}
 		              for o in (res.get("occupants") or [])],
 		"booked_check_out_date": str(res.get("booked_check_out_date") or "") or None,
@@ -6407,7 +6409,7 @@ def reservation_detail(reservation: str):
 		"precheckin_verified_on": str(res.get("precheckin_verified_on") or "") or None,
 		# typed at self check-in on a stay booked on a matched profile: kept
 		# off the profile (public_api._link_owns_profile), checked here
-		"precheckin_details": frappe.parse_json(res.get("precheckin_details") or "null"),
+		"precheckin_details": frappe.parse_json(res.get("precheckin_details") or "null") if private else None,
 		"amount_after_tax": float(res.amount_after_tax or 0),
 		"advance_paid": float(res.advance_paid or 0),
 		"company": res.company,
@@ -9906,6 +9908,7 @@ def get_quote(property: str, room_type: str, check_in_date: str,
 	typed = _check_night_prices(
 		property, room_type, check_in_date, check_out_date, night_prices,
 		voucher_code=voucher_code, rate_plan=rate_plan, company=company)
+	from kamra.settings import get_setting
 	q = quote(property, room_type, check_in_date, check_out_date,
 	          int(adults), int(children), meal_plan or None,
 	          rate_plan or None, voucher_code or None,
@@ -9916,7 +9919,7 @@ def get_quote(property: str, room_type: str, check_in_date: str,
 	          night_prices=[{"date": d, "price": str(p)} for d, p in typed.items()],
 	          levy_exempt=bool(int(levy_exempt or 0)),
 	          agreed_rate=agreed_val if (agreed_val and agreed_val > 0) else None,
-	          override_package=override_pkg_flag, extra_on_top=True)
+	          override_package=override_pkg_flag, extra_on_top=bool(get_setting(property, "extra_guests_on_top")))
 	if isinstance(q, dict):
 		q["cancellation"] = cancellation_outlook(
 			property, room_type, check_in_date, check_out_date)
@@ -10149,13 +10152,14 @@ def agent_channel() -> str | None:
 
 def _booked_text(doc, guest_name: str | None) -> str:
 	"""The activity log's line for a new booking: what was sold, and at what price."""
+	from kamra.booking_sources import label as source_label
 	from kamra.localization import money_text
 	room = frappe.db.get_value("Room", doc.room, "room_number") if doc.room else None
 	voucher = frappe.db.get_value("Discount Voucher", doc.voucher, "voucher_code") if doc.voucher else None
 	return " · ".join(filter(None, [
 		f"Booked {doc.room_type} {doc.check_in_date}→{doc.check_out_date} for {guest_name or doc.guest_name}",
 		room and f"room {room}", money_text(doc.property, doc.amount_after_tax),
-		doc.source and f"source {doc.source}", voucher and f"voucher {voucher}",
+		doc.source and f"source {source_label(doc)}", voucher and f"voucher {voucher}",
 		doc.company and f"company {doc.company}", doc.status != "Confirmed" and doc.status,
 		doc.over_capacity_reason and f"over capacity: {doc.over_capacity_reason}"]))
 
@@ -11633,6 +11637,8 @@ def _block_prices(property: str, check_in_date: str, check_out_date: str,
 	from kamra.booking_refs import resolve_room_type
 	from kamra.group_blocks import group_nights, parse_nightly
 	from kamra.pricing import quote, room_gst_rate
+	from kamra.settings import get_setting
+	on_top = bool(get_setting(property, "extra_guests_on_top"))
 	nights = group_nights(check_in_date, check_out_date)
 	rows, before, tax, levy = [], 0.0, 0.0, 0.0
 	for b in blocks or []:
@@ -11647,7 +11653,7 @@ def _block_prices(property: str, check_in_date: str, check_out_date: str,
 		try:
 			q = quote(property, rt, check_in_date, check_out_date,
 			          min(2, cint(rt_doc.adults_capacity) or 2), 0, agreed_rate=rate,
-			          extra_on_top=True)
+			          extra_on_top=on_top)
 			per = {str(getdate(n["date"])): float(n["rate"]) for n in q["nightly"]}
 			room_total = sum(per.values())
 			# levy and tax per unit of room rate, as the engine worked them out

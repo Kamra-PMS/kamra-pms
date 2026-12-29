@@ -571,7 +571,10 @@ def parse_payment_webhook(gateway: str, payload: bytes, headers: dict,
 			return None
 		signed_for = paid.pop("signed_for")
 		property = _payment_property(paid["folio"])
-		if property not in signed_for or gateway not in payment_gateways(pack_for(property)):
+		currency, part_refunded = paid.pop("currency", None), paid.pop("part_refunded", False)
+		foreign = bool(currency and property and currency != (
+			frappe.db.get_value("Property", property, "currency") or currency))
+		if foreign or property not in signed_for or gateway not in payment_gateways(pack_for(property)):
 			if property:
 				# the guest has paid and the gateway will not say so again:
 				# leave it where the hotel looks
@@ -583,6 +586,14 @@ def parse_payment_webhook(gateway: str, payload: bytes, headers: dict,
 				                     f"Payments and post it by hand",
 				           agent_name="Payments", channel="API")
 			return None
+		if part_refunded:
+			# normally the paid notice came first and this one posts nothing new;
+			# if it did not, the full amount posts and the refund is still to enter
+			from kamra.savings import log_action
+			log_action("payment_link_refunded", "Folio", paid["folio"], property,
+			           rationale=f"{gateway} reports {paid['link_id']} partly refunded. "
+			                     f"Record the refund on the bill if it is not there yet",
+			           agent_name="Payments", channel="API")
 		return {**paid, "property": property}
 	folio = provider.webhook_folio(payload)
 	property = _payment_property(folio)
