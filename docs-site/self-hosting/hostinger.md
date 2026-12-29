@@ -37,8 +37,8 @@ curl -fsSL https://raw.githubusercontent.com/Kamra-PMS/kamra-pms/main/deploy/ins
 ```
 
 Answer three prompts: **site domain**, **admin email**, **admin password**.
-There is no default password. The installer builds Kamra on the VPS -
-allow 20-45 minutes the first time.
+There is no default password. The installer downloads Kamra -
+allow 5-10 minutes.
 
 ## 4. TLS + sign in
 

@@ -523,6 +523,20 @@ export interface CalendarData {
   room_types: CalendarRow[]
 }
 
+export interface GuestCount {
+  adults: number
+  children: number
+  infants: number
+  beds: number
+  /** guests the room price covers */
+  included: number
+  max_adults: number
+  max_children: number
+  max_total: number
+  /** the extra bed starts ticked (Settings > Front Desk) */
+  ticked?: 0 | 1
+}
+
 export interface BookingOptions {
   room_types: {
     name: string
@@ -531,6 +545,9 @@ export interface BookingOptions {
     adults_capacity: number
     children_capacity: number
     max_extra_beds?: number
+    max_total_occupants?: number
+    /** guests the room price covers: above it the desk is offered an extra bed */
+    base_occupancy?: number
   }[]
   meal_plans: {
     name: string
@@ -551,8 +568,10 @@ export interface BookingOptions {
     negotiated_rate_plan?: string | null
   }[]
   travel_agents: { name: string; agent_name: string; commission_pct: number }[]
+  /** what "Booked via" offers (Settings > Booking sources), by type */
+  direct_sources?: string[]
   ota_channels?: string[]
-  /** each OTA's default commission % (its Travel Agent record of type OTA) */
+  /** each OTA's default commission % */
   ota_commission?: Record<string, number>
   /** may type a night's price (Revenue Manager / Hotel Admin) */
   can_set_rate?: boolean
@@ -572,6 +591,8 @@ export interface BookingOptions {
     offer_day_use?: 0 | 1
     /** default length of a desk enquiry hold (Settings > Front Desk) */
     desk_hold_hours?: number
+    /** the extra bed starts ticked (Settings > Front Desk) */
+    extra_bed_ticked?: 0 | 1
     free_cancel_days: number
     cancellation_fee: "None" | "First Night" | "Full Stay"
     no_show_charge: "None" | "First Night" | "Full Stay"
@@ -593,7 +614,8 @@ export interface Quote {
   nights: number
   /** same-day stay: nights is 0 and one date is billed */
   day_use?: boolean
-  nightly: { date: string; rate: number; hand_set?: boolean }[]
+  /** extra_guest_rate: the part of `rate` that guests above the base occupancy pay */
+  nightly: { date: string; rate: number; hand_set?: boolean; extra_guest_rate?: number }[]
   room_total: number
   meal_total: number
   /** the rate plan the price is on - picked, or the company's negotiated one */
@@ -671,6 +693,8 @@ export interface PropertyRow {
   name: string
   property_name: string
   city: string | null
+  /** Settings → Property → Menu: show only the everyday pages (simpleItems). */
+  simple_menu?: boolean
 }
 
 export const myProperties = () =>
@@ -2063,9 +2087,13 @@ export interface ReservationDetail {
   /** set when the stay is one room of a group booking */
   group: { name: string; group_name: string; rooms: number; to_check_in: number } | null
   status: string
+  /** how many sleep in the room, and its limits (kamra.extra_bed.state) */
+  guest_count?: GuestCount
   /** Held / Pending Payment: seconds until the hold is released */
   hold_seconds_left: number | null
   source: string | null
+  /** how a direct booking reached the hotel, e.g. WhatsApp */
+  direct_source?: string | null
   channel: string | null
   ota_ref?: string | null
   booking_type: string | null
@@ -2091,7 +2119,11 @@ export interface ReservationDetail {
   /** Flagged late: the night audit holds it as Due In, not a no-show. */
   late_arrival?: number
   /** Everyone on the register and when each arrived / left */
-  occupants?: { full_name: string; arrived_at: string | null; left_at: string | null }[]
+  occupants?: {
+    full_name: string; arrived_at: string | null; left_at: string | null
+    age?: number | null; gender?: string | null; nationality?: string | null
+    date_of_birth?: string | null; country?: string | null; signed?: boolean
+  }[]
   /** Set when an early check-out shortened the stay */
   booked_check_out_date?: string | null
   early_departure_reason?: string | null
@@ -2153,6 +2185,8 @@ export interface ReservationDetail {
   precheckin_details: {
     id_type?: string; id_number?: string; nationality?: string | null
     address_line?: string | null; city?: string | null
+    gender?: string | null; date_of_birth?: string | null
+    postcode?: string | null; country?: string | null
   } | null
   actions: {
     can_check_in: boolean

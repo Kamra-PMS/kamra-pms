@@ -56,6 +56,8 @@ MODULES = [
     ("printing", "Kitchen printers (routing, print stations, print queue)", ""),
     ("laundry", "Laundry (housekeeping)", ""),
     ("housekeeping", "Housekeeping (room status cases, inspection pass rate)", "Each part is behind its Housekeeping setting; switched off, the endpoints refuse or report enabled: false."),
+    ("extra_bed", "Guest count and extra beds of a booking",
+     "Preview the new total first, then save with it. An extra bed asks housekeeping; the guest pays the room type's extra adult or child price."),
     ("room_assets", "Room assets (rooms x items sheet, housekeeping counts, missing items at checkout)",
      "Items carry no price: the desk types the amount when it charges a missing item, and the charge posts through post_stay_charge."),
     ("banquet", "Banquets (functions, quotations, event orders)", ""),

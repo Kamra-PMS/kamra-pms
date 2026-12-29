@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **752 endpoints**, generated from the source
+the UI and the AI use. **756 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -1326,7 +1326,8 @@ Statement fields (stable for integrations):
   charge_type, description, qty, rate, amount (pre-tax), gst_rate,
   gst_amount, total, service_code, transaction_code, gl_code (as
   posted), corrects_row (a correction's original line), reservation,
-  is_alcohol, auto_posted
+  is_alcohol, auto_posted, extra_bed (1 on the extra bed's part of a
+  room night and on the levy on it)
 - `payments`: row, posting_date, payment_kind, mode, amount (refunds
   negative), reference, currency, fx_amount, exchange_rate,
   transaction_code, gl_code, refund_of (the payment a refund is against),
@@ -1505,10 +1506,11 @@ stays are left untouched.
 The booking was keyed in under the wrong site, or as direct when it came
 through one: correct where it came from, before check-in.
 
-Pass `booked_via` (the booking site) and its `ota_ref`, or neither for a
-direct booking. Only the source, the site, its reference and the site's
-commission change. The price, the bill and who pays stay as they were
-(`company` in the answer lets the desk check who pays).
+Pass `booked_via` (a name from Settings > Booking sources) and, for a
+booking site, its `ota_ref`; or neither for a plain direct booking. Only
+the source, the site, its reference and the site's commission change. The
+price, the bill and who pays stay as they were (`company` in the answer
+lets the desk check who pays).
 
 Refused from check-in on, for a booking the channel manager brought in (its
 changes and cancellations are matched on what it sent), and for a reference
@@ -1778,6 +1780,7 @@ work as in create_booking (the stay's source is then OTA). night_prices
 books nights at the desk's own prices, as in create_booking, and so do
 the extra guests by arrangement (over_capacity_*), pets and an exempt
 stay (levy_exempt): the stay saved is the one the desk was quoted.
+extra_beds asks housekeeping for that many beds (kamra.extra_bed).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1819,6 +1822,7 @@ stay (levy_exempt): the stay saved is the one the desk was quoted.
 | `over_capacity_charge` | no | `0` |
 | `pets` | no | `0` |
 | `levy_exempt` | no | `0` |
+| `extra_beds` | no | `0` |
 
 ### `kamra.api.upload_occupant_id`
 
@@ -2277,6 +2281,8 @@ page: what the guest pays for each night now (`price`, tax and the levy
 inside when the property's rates include them), the rate card's price for
 that date today (`rate`), whether the night is already on the bill
 (`posted`: its price is closed) and whether the desk typed it (`hand_set`).
+Guests above the room's base occupancy pay on top of `price` and `rate`:
+`extra` now, `extra_typed` once a price is typed for the night.
 `editable` is false, with `why_not`, when something else sets the
 booking's price; `can_set` says whether the caller may change it (a
 Revenue Manager or Hotel Admin, as on a new booking). Not an agent tool.
@@ -2724,8 +2730,8 @@ Create a Group Booking plus one reservation per requested room.
 `stay_details` (as in create_booking, e.g. needs_connecting) goes on
 every room.
 `rooms` = [{"room_type": &lt;name>, "count": 2, "room": &lt;optional>,
-"guest_name": &lt;optional>, "night_prices": &lt;optional>}, ...] (JSON string
-ok). A row's `night_prices` ([{date, price}], as in create_booking) price
+"guest_name": &lt;optional>, "night_prices": &lt;optional>, "extra_beds":
+&lt;optional, beds each room needs>}, ...] (JSON string ok). A row's `night_prices` ([{date, price}], as in create_booking) price
 that row's rooms night by night; every row keeps its own.
 
 `master_index` picks the main room (the index of the room as expanded
@@ -4901,6 +4907,44 @@ Tick (or untick) one checklist step on an open clean.
 | `task` | yes |  |
 | `step` | yes |  |
 | `done` | no | `1` |
+
+
+## Guest count and extra beds of a booking
+
+> Preview the new total first, then save with it. An extra bed asks housekeeping; the guest pays the room type's extra adult or child price.
+
+### `kamra.extra_bed.guests_preview`
+
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+What another number of guests would do to the booking's total, before
+anything is saved. Extra adults and children pay the room type's own extra
+adult / child price. Nights already on the bill stay as they are
+(`kept_nights`).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `adults` | yes |  |
+| `children` | no | `0` |
+
+### `kamra.extra_bed.set_guests`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Change how many adults and children stay on a confirmed or in-house
+booking, and whether they need extra beds (`beds`): housekeeping is asked on
+the arrival day, or at once for a guest in house. The bed itself costs
+nothing; the extra guest does. Call guests_preview first, show the new
+total, and send it as expected_total.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `adults` | yes |  |
+| `children` | no | `0` |
+| `beds` | no | `0` |
+| `expected_total` | no | `None` |
 
 
 ## Room assets (rooms x items sheet, housekeeping counts, missing items at checkout)
@@ -9344,7 +9388,11 @@ pending, open cashiers and POS bills, and the number of blockers.
 **GET/POST** · permission: `Agent Action Log: view_activity` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
 
 The one ledger: every action anyone took - human or AI - newest first.
-actor_kind filters to "human" or "agent".
+actor_kind filters to "human" or "agent"; actor (a user) or agent_name to
+one of them. q searches every column, and the booking, guest and room a row
+belongs to. from_date and to_date are both included. A row of the whole
+chain (a guest profile, say) has no property: who may see every property
+sees it under each of them.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -9353,6 +9401,22 @@ actor_kind filters to "human" or "agent".
 | `action_type` | no | `None` |
 | `limit` | no | `50` |
 | `start` | no | `0` |
+| `q` | no | `None` |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
+| `actor` | no | `None` |
+| `agent_name` | no | `None` |
+
+### `kamra.agents_api.activity_people`
+
+**GET/POST** · permission: `Agent Action Log: view_activity` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Kamra Agent`, `Revenue Manager`
+
+Everyone in this property's ledger, for the activity log's person
+filter: a user as actor, or an AI or Kamra routine as agent_name.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
 
 ### `kamra.agents_api.activity_detail`
 
@@ -9372,7 +9436,8 @@ snapshots that are too heavy for the feed.
 Who signed in to and out of Kamra, newest first: Frappe's own Login /
 Logout records (Activity Log), limited to this property's staff. Only
 what Frappe already stores is shown - who, when, in or out, and whether
-the attempt worked. IP addresses are left out.
+the attempt worked. IP addresses are left out. q searches the person and
+what happened; from_date and to_date are both included.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -9380,6 +9445,19 @@ the attempt worked. IP addresses are left out.
 | `limit` | no | `50` |
 | `start` | no | `0` |
 | `user` | no | `None` |
+| `q` | no | `None` |
+| `from_date` | no | `None` |
+| `to_date` | no | `None` |
+
+### `kamra.agents_api.sign_in_people`
+
+**GET/POST** · permission: `Agent Action Log: view_sign_ins` · default roles: `System Manager`, `Hotel Admin`, `Finance`
+
+This property's staff, for the sign-ins person filter.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
 
 ### `kamra.agents_api.engine_settings`
 
@@ -11056,10 +11134,7 @@ Stay summary for the pre-arrival check-in page.
 
 **POST**
 
-Guest completes pre-arrival check-in and signs the registration card
-(PRD FR-20 - details + declaration + e-signature; the signed card becomes
-the paperless GRC the desk views at arrival). The guest can attach a
-photo of their ID - camera capture or upload - stored privately.
+Retry a MariaDB snapshot conflict (1020), as create_booking does.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -11077,6 +11152,10 @@ photo of their ID - camera capture or upload - stored privately.
 | `id_image` | no | `''` |
 | `address_image` | no | `''` |
 | `occupants` | no | `''` |
+| `gender` | no | `''` |
+| `date_of_birth` | no | `''` |
+| `postcode` | no | `''` |
+| `country` | no | `''` |
 
 ### `kamra.public_api.precheckin_upload_id` <Badge type='tip' text='public' />
 
@@ -11233,6 +11312,7 @@ supports booking multiple rooms in a single checkout transaction.
 | `marketing_consent` | no | `0` |
 | `source_tag` | no | `''` |
 | `rooms` | no | `None` |
+| `bot_check_token` | no | `''` |
 
 ### `kamra.public_api.access_info` <Badge type='tip' text='public' />
 

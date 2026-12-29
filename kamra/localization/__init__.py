@@ -33,6 +33,10 @@ and the accessors refuse rather than fall back to another country's:
 Optional withholding taxes a company payer deducts from a bill (#521):
   WITHHOLDING_TAXES = [{"code", "label", "rates": [...]}]
 
+Optional statutory e-invoicing (ZATCA): on_fiscal_event(...), or the older
+on_invoice_issued / on_invoice_cancelled / on_pos_bill_paid / on_pos_refund.
+Each call is recorded in the Fiscal Event register: see fiscal.py.
+
 Optional official FX source. Absent means the open market feed
 (kamra.ledger.market_rates):
   market_rates(home) -> (rates, as_of)
@@ -80,14 +84,33 @@ def pack_for_country(country: str):
 # invoice printer.
 
 
+def charges_no_tax(property: str | None) -> bool:
+	"""The property's "No tax" switch: it charges no VAT or GST at all. An
+	empty tax rate is stored as 0 and means the pack's standard rate, so 0
+	alone cannot say this."""
+	if not property:
+		return False
+	try:   # cached: room tax is resolved once per night of a quote
+		return bool(frappe.get_cached_value("Property", property, "no_tax"))
+	except frappe.DoesNotExistError:
+		return False
+
+
 def services_tax_rate(pack, property: str | None) -> float:
 	"""The tax rate on a guest service such as laundry. A pack can say so
 	(India: 18% GST on services); otherwise the pack's standard rate - the
 	one its F&B rate already resolves to in every flat-VAT country."""
+	if charges_no_tax(property):
+		return 0.0
 	fn = getattr(pack, "services_tax_rate", None)
 	if fn:
 		return float(fn(property))
-	return float(pack.fnb_tax_rate(property))
+	return fnb_tax_rate(pack, property)
+
+
+def fnb_tax_rate(pack, property: str | None) -> float:
+	"""The tax rate on food and drink: 0 under the property's No tax switch."""
+	return 0.0 if charges_no_tax(property) else float(pack.fnb_tax_rate(property))
 
 
 def store_id_number(pack, id_type: str | None, value: str | None) -> str | None:
@@ -526,26 +549,60 @@ def _gateway_provider_any(gateway: str):
 	return None
 
 
+def _payment_property(folio: str | None) -> str | None:
+	"""The property a payment reference belongs to. A banquet milestone link
+	carries "VB:<function>:<term>" (kamra.banquet_ops)."""
+	if (folio or "").startswith("VB:"):
+		return frappe.db.get_value("Venue Booking", folio[3:].partition(":")[0], "property")
+	return frappe.db.get_value("Folio", folio, "property") if folio else None
+
+
 def parse_payment_webhook(gateway: str, payload: bytes, headers: dict,
-                          settings_for) -> dict | None:
+                          settings_for, query: dict | None = None) -> dict | None:
 	"""A gateway's "paid" callback, verified against the property's own
 	keys. Returns {folio, property, link_id, amount}, or None when the
 	event is not a payment we act on. A bad signature raises."""
 	provider = _gateway_provider_any(gateway)
 	if not provider:
 		return None
-	folio = provider.webhook_folio(payload)
-	# a banquet milestone link carries "VB:<function>:<term>" (kamra.banquet_ops)
-	banquet = (folio or "").startswith("VB:")
-	if banquet:
-		function = folio[3:].partition(":")[0]
-		property = frappe.db.get_value("Venue Booking", function, "property")
-		if not property:
+	# a gateway whose callback does not name the folio: it verifies the call
+	# and finds the folio itself (Mercado Pago). The folio must belong to a
+	# hotel whose secret signed the call; any other is ignored, not refused,
+	# because the gateway would send a refused call again for days
+	if hasattr(provider, "read_webhook"):
+		paid = provider.read_webhook(payload, headers, query or {})
+		if not paid:
 			return None
-	elif not folio or not frappe.db.exists("Folio", folio):
+		signed_for = paid.pop("signed_for")
+		property = _payment_property(paid["folio"])
+		currency, part_refunded = paid.pop("currency", None), paid.pop("part_refunded", False)
+		foreign = bool(currency and property and currency != (
+			frappe.db.get_value("Property", property, "currency") or currency))
+		if foreign or property not in signed_for or gateway not in payment_gateways(pack_for(property)):
+			if property:
+				# the guest has paid and the gateway will not say so again:
+				# leave it where the hotel looks
+				from kamra.savings import log_action
+				log_action("payment_link_not_posted", None, None, property,
+				           rationale=f"{gateway} reports {paid['link_id']} paid for {paid['folio']}, "
+				                     f"but it was not posted: the notice does not match this "
+				                     f"hotel's payment gateway settings. Check Settings, "
+				                     f"Payments and post it by hand",
+				           agent_name="Payments", channel="API")
+			return None
+		if part_refunded:
+			# normally the paid notice came first and this one posts nothing new;
+			# if it did not, the full amount posts and the refund is still to enter
+			from kamra.savings import log_action
+			log_action("payment_link_refunded", "Folio", paid["folio"], property,
+			           rationale=f"{gateway} reports {paid['link_id']} partly refunded. "
+			                     f"Record the refund on the bill if it is not there yet",
+			           agent_name="Payments", channel="API")
+		return {**paid, "property": property}
+	folio = provider.webhook_folio(payload)
+	property = _payment_property(folio)
+	if not property:
 		return None
-	else:
-		property = frappe.db.get_value("Folio", folio, "property")
 	if gateway not in payment_gateways(pack_for(property)):
 		return None
 	settings = settings_for(property)
@@ -626,19 +683,24 @@ def supported_countries() -> list[dict]:
 	return sorted(out, key=lambda c: c["country"])
 
 
-# ── statutory e-invoicing hooks ──────────────────────────────────────────
-# A pack that must report invoices to its tax authority (Saudi ZATCA, and
-# tomorrow others) implements on_invoice_issued / on_invoice_cancelled /
-# on_pos_bill_paid. The core calls these after the bill is final; a
-# failure is logged loudly but never stops the desk closing a bill - the
-# record can be regenerated, a guest kept waiting at checkout cannot.
+# ── statutory e-invoicing ────────────────────────────────────────────────
+# A pack that must report bills to its tax authority (Saudi ZATCA, and
+# tomorrow others) is told about each money moment through one door,
+# kamra.localization.fiscal, which keeps a register of what it did. The
+# core calls it after the bill is final; by default a failure is logged on
+# the register and never stops the desk closing a bill.
+
+from kamra.localization.fiscal import (
+	emit_fiscal_event,
+	handles_fiscal_event,
+	outlet_department,
+)
 
 
 def _hook(pack, name, *args):
 	fn = getattr(pack, name, None)
 	if not fn:
 		return None
-	# all-or-nothing: a half-written record would fork the invoice chain
 	sp = f"einv_{name}"
 	frappe.db.savepoint(sp)
 	try:
@@ -647,25 +709,6 @@ def _hook(pack, name, *args):
 		frappe.db.rollback(save_point=sp)
 		frappe.log_error(title=f"e-invoicing: {name} failed")
 		return None
-
-
-def on_invoice_issued(pack, folio_name: str):
-	return _hook(pack, "on_invoice_issued", folio_name)
-
-
-def on_invoice_cancelled(pack, folio_name: str, invoice_number: str,
-                         reason: str):
-	return _hook(pack, "on_invoice_cancelled", folio_name, invoice_number,
-	             reason)
-
-
-def on_pos_bill_paid(pack, order_name: str, tax_rate: float):
-	return _hook(pack, "on_pos_bill_paid", order_name, tax_rate)
-
-
-def on_pos_refund(pack, refund_name: str):
-	"""Money went back on a paid outlet bill (kamra.pos_refunds)."""
-	return _hook(pack, "on_pos_refund", refund_name)
 
 
 def invoice_title(pack) -> str:

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { ExtraGuests } from "./RateOptions"
 import { Button } from "./ui/button"
 import { call } from "../lib/api"
 import { cur, fmtAmount, moneyDigits, moneyLocale } from "../lib/money"
@@ -21,6 +22,9 @@ interface Night {
   price: number
   /** the rate card's price for the date today */
   rate: number
+  /** what guests above the room's base occupancy pay on top of `price`, and on top of a typed one */
+  extra?: number
+  extra_typed?: number
   /** the night is on the bill: its price is closed */
   posted: boolean
   /** the desk typed this night's price */
@@ -57,7 +61,6 @@ interface Change {
 }
 
 const money = (n: number) => `${cur()}${fmtAmount(n)}`
-const signed = (n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${cur()}${fmtAmount(Math.abs(n))}`
 
 /** The nightly prices of a saved booking, behind a "Change nightly prices"
  *  button: the same box the desk uses on New booking, for a stay that already
@@ -368,6 +371,7 @@ export default function StayRates({
                   </>
                 )
               )}
+              <ExtraGuests amount={(edited ? n.extra_typed : n.extra) ?? 0} />
               {n.hand_set && !edited && !n.posted && (
                 <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs text-brand-800">{t("Set by hand")}</span>
               )}
@@ -396,10 +400,9 @@ export default function StayRates({
           {fresh && preview ? (
             <>
               <p className="font-medium">
-                {t("New total {to}, was {from}, {diff}", {
+                {t("New total {to}, was {from}", {
                   to: money(preview.new_amount),
                   from: money(preview.current_amount),
-                  diff: signed(preview.difference),
                 })}
               </p>
               {preview.paid > 0 &&

@@ -64,6 +64,44 @@ upgrade-breaking changes (removed doctypes / API contracts).
   quotation, desk-led guest response, department checklists + notify on
   Confirm (Sales/Finance/HK/F&B), and quote no-response chase reminders
 
+## [2.8.17](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.16...v2.8.17) (2026-12-29)
+
+
+### Features
+
+* **front-desk:** request an extra bed, and charge extra guests on top of a set price ([468c1dc](https://github.com/Kamra-PMS/kamra-pms/commit/468c1dc1029c58cd2e6e64fb75529f4c4b1affe8))
+* **menu:** a simple menu for small hotels ([5d7f853](https://github.com/Kamra-PMS/kamra-pms/commit/5d7f853f6798809535e74e2d53babb67d82d8c0c))
+* optional Turnstile check on public bookings ([9a7d728](https://github.com/Kamra-PMS/kamra-pms/commit/9a7d728f1b421de05cc46468b9117b2c34172091))
+* **receivables:** owed by type - OTAs and companies, each aged ([3415ae7](https://github.com/Kamra-PMS/kamra-pms/commit/3415ae7da58045b9f0d53ff54bde2a73f69f4a3a))
+
+
+### Bug Fixes
+
+* **aiosell:** migrate legacy bookingId-0 refs and split multi-room commission ([d647274](https://github.com/Kamra-PMS/kamra-pms/commit/d647274ac0db01e459769e098cc416a5616804a1))
+* **aiosell:** validate webhooks, include multi-room tax, capture commission and pah ([e5eb9b6](https://github.com/Kamra-PMS/kamra-pms/commit/e5eb9b6847ffe69f31241f7ae322f2a4ccd42a89))
+* close remaining pre-check-in feedback from the last test pass ([166b765](https://github.com/Kamra-PMS/kamra-pms/commit/166b765e00a5d6f552ef02bcf4de5e0a8d4bf2ee))
+* **demo:** no public System Admin, and shared demo logins cannot be locked ([#1128](https://github.com/Kamra-PMS/kamra-pms/issues/1128)) ([829fd17](https://github.com/Kamra-PMS/kamra-pms/commit/829fd17e46ffad2439ae3c5fa92d1d0e0195547d))
+* **demo:** the nightly reset survives a renamed hotel, and the demo gets its sales side ([#1129](https://github.com/Kamra-PMS/kamra-pms/issues/1129)) ([54a3fa6](https://github.com/Kamra-PMS/kamra-pms/commit/54a3fa6bbc6b6e7f64f18325c185eb87abd5c50d))
+* **deploy:** a fork or own apps still build; keep the Valkey upgrade help; run seven more test files ([45dfe9c](https://github.com/Kamra-PMS/kamra-pms/commit/45dfe9cd4ea89818201964e385346f296d7d56e5))
+* **inbox:** open the mailbox settings on Frappe 17 ([857d585](https://github.com/Kamra-PMS/kamra-pms/commit/857d5854589aef71258a90312b52746ec9fbca82))
+* look up the booking-check verifier when a token is checked ([7e16eae](https://github.com/Kamra-PMS/kamra-pms/commit/7e16eae7924d11ac5651c821407cb651881692bc))
+* pre-check-in UX, occupant count, and wide sheet layout ([fec4dff](https://github.com/Kamra-PMS/kamra-pms/commit/fec4dffa69130c576b62e421bb1da4e9f626a140))
+* **precheckin:** one clear return in the retry loop ([b6a3e8a](https://github.com/Kamra-PMS/kamra-pms/commit/b6a3e8aa69561ecedfa03e014da0b0d483378b9b))
+* review findings on the combined pull requests ([a29ca45](https://github.com/Kamra-PMS/kamra-pms/commit/a29ca455ad1fffb74d20a27dd659cd799c710c31))
+* **security:** keep linked guests and dishes within the user's properties ([0d80112](https://github.com/Kamra-PMS/kamra-pms/commit/0d80112035e6fc962bc69baf51d05f22630af3fd))
+* **ui:** full phone number and meal plan name in narrow boxes ([#1124](https://github.com/Kamra-PMS/kamra-pms/issues/1124)) ([9faf457](https://github.com/Kamra-PMS/kamra-pms/commit/9faf4571f280726b88df3d1a66099e821e872641))
+
+## [2.8.16](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.15...v2.8.16) (2026-12-28)
+
+
+### Bug Fixes
+
+* **guests:** a no-show is not a stay in Guest History ([#1114](https://github.com/Kamra-PMS/kamra-pms/issues/1114)) ([2680b4f](https://github.com/Kamra-PMS/kamra-pms/commit/2680b4f42262cc0cce6895a1256f7683a57e08cf))
+* **marketplace:** Kamra apps follow Settings and the Cloud plan ([#1098](https://github.com/Kamra-PMS/kamra-pms/issues/1098)) ([6ecc02a](https://github.com/Kamra-PMS/kamra-pms/commit/6ecc02adb3db8dfd720f7f8e04d60fa087df48c3))
+* **payments:** post a payment and its ledger entry together or not at all ([#1113](https://github.com/Kamra-PMS/kamra-pms/issues/1113)) ([3861b35](https://github.com/Kamra-PMS/kamra-pms/commit/3861b35be7f30060d683e46c9fea98a3be22b54f))
+* **rounding:** channel total bills exactly with tax on top ([#1101](https://github.com/Kamra-PMS/kamra-pms/issues/1101)) ([#1112](https://github.com/Kamra-PMS/kamra-pms/issues/1112)) ([460633d](https://github.com/Kamra-PMS/kamra-pms/commit/460633d2a531fdfa965167ab40fe21df664630fe))
+* **tax:** a No tax switch, and setup asks whether the property charges VAT/GST ([#1110](https://github.com/Kamra-PMS/kamra-pms/issues/1110)) ([13fbab7](https://github.com/Kamra-PMS/kamra-pms/commit/13fbab70fd0252b6d6e8f7ebb96a5b81b2acfd82))
+
 ## [2.8.15](https://github.com/Kamra-PMS/kamra-pms/compare/v2.8.14...v2.8.15) (2026-12-26)
 
 

@@ -35,6 +35,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, flt, getdate, now_datetime
 
+from kamra.activity import quiet
 from kamra.authz import require_perm, require_roles
 from kamra.ledger import cent_tol
 from kamra.migrate import (
@@ -44,6 +45,7 @@ from kamra.migrate import (
 	_parse_csv,
 	_parse_date,
 )
+from kamra.migrate import parse_amount as _amount
 
 OPENING_LABEL = "Opening balance b/f from previous system"
 DEPOSIT_REF = "opening-deposit:"
@@ -86,18 +88,6 @@ def csv_template(kind: str):
 
 
 # ── shared parsing ───────────────────────────────────────────────────────────
-
-def _amount(v: str):
-	"""'1,250.50' / '(1,250.50)' / '-1250' / 'SAR 300' -> float; None if blank."""
-	v = (v or "").strip()
-	if not v:
-		return None
-	neg = (v.startswith("(") and v.endswith(")")) or "-" in v
-	digits = re.sub(r"[^0-9.]", "", v)
-	if not digits or digits.count(".") > 1:
-		raise ValueError(f"unreadable amount '{v}'")
-	return -float(digits) if neg else float(digits)
-
 
 def _yes(v: str, default: bool) -> bool:
 	n = _norm(v)
@@ -273,11 +263,11 @@ def run_companies(property: str, csv_text: str):
 				if row[src]:
 					doc.set(field, row[src])
 			doc.credit_allowed = 1 if row["credit_allowed"] else 0
-			if name:
+			with quiet():
 				doc.save(ignore_permissions=True)
+			if name:
 				updated += 1
 			else:
-				doc.insert(ignore_permissions=True)
 				created += 1
 			if row["credit_allowed"]:
 				acc = frappe.get_doc("City Ledger Account",

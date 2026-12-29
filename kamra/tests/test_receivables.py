@@ -350,6 +350,44 @@ class ReceivablesTestCase(cc.CreditControlTestCase):
 		self.assertTrue(statements._reminded(folio, "pre", self.company))
 		self.assertFalse(statements._reminded(folio, "pre", self.other_company()))
 
+	def test_ar_summary_splits_aging_into_agents_and_companies(self):
+		# the company owes 300 over two bills; an OTA owes 750
+		ota = receivables.save_ar_account(PROP_A, self.other_company(),
+		                                  travel_agent=1)["account"]
+		self.bill(200)
+		self.bill(100, room=self.room2)
+		receivables.create_ar_invoice(ota, [
+			{"charge_type": "Misc", "description": "Room nights", "amount": 750,
+			 "gst_rate": 0}])
+		out = receivables.ar_accounts(PROP_A)
+		groups = out["summary"]["groups"]
+		rows = {r["name"]: r for r in out["accounts"]}
+		# each group is the sum of its rows, and the two add up to the list
+		for key, flag in (("agents", 1), ("companies", 0)):
+			mine = [r for r in rows.values() if r["travel_agent"] == flag]
+			self.assertEqual(groups[key]["accounts"], len(mine))
+			for k in (*ledger.DUE_BUCKETS, "overdue", "disputed"):
+				self.assertAlmostEqual(groups[key][k], sum(r[k] for r in mine), 2)
+			self.assertAlmostEqual(groups[key]["owed"],
+			                       sum(groups[key][k] for k in ledger.DUE_BUCKETS), 2)
+		self.assertEqual(groups["agents"]["accounts"] + groups["companies"]["accounts"],
+		                 len(rows))
+		# the OTA's bill counts under agents, the company's bills under companies
+		self.assertAlmostEqual(rows[ota]["not_due"] + rows[ota]["overdue"], 750, 2)
+		self.assertGreaterEqual(groups["agents"]["owed"], 750 - 0.005)
+		co = rows[self.account]
+		self.assertAlmostEqual(co["not_due"] + co["overdue"], 300, 2)
+		self.assertGreaterEqual(groups["companies"]["owed"], 300 - 0.005)
+		# flagging the company an OTA moves its money across
+		receivables.save_ar_account(PROP_A, self.company, account=self.account,
+		                            travel_agent=1)
+		self.addCleanup(frappe.db.set_value, "Corporate Account", self.company,
+		                "travel_agent", 0)
+		after = receivables.ar_accounts(PROP_A)["summary"]["groups"]
+		self.assertAlmostEqual(after["agents"]["owed"], groups["agents"]["owed"] + 300, 2)
+		self.assertAlmostEqual(after["companies"]["owed"],
+		                       groups["companies"]["owed"] - 300, 2)
+
 	def test_ar_list_shows_debit_credit_and_total_balance(self):
 		# 200 billed, 150 paid → debit 200, credit 150, outstanding 50
 		self.bill(200)

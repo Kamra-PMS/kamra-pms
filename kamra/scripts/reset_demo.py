@@ -18,15 +18,9 @@ from __future__ import annotations
 
 import frappe
 
+from kamra.demo_guard import PLAYGROUND_SITES
 from kamra.install import AGENT_EMAIL, ensure_agent_identity
-from kamra.scripts.seed_users import USERS
-
-# Public playgrounds only. Local benches with demo mode are allowed so
-# developers can exercise the same path.
-PLAYGROUND_SITES = {
-	"demo.kamrapms.com",
-	"nightly.kamrapms.com",
-}
+from kamra.scripts.seed_users import USERS, lock_public_admin
 
 # AGENT_EMAIL is the governed writer behind /book, guest check-in and
 # OTA webhooks (public_api.set_user). Deleting it breaks website
@@ -69,6 +63,7 @@ CORE_WIPE = (
 def is_playground() -> bool:
 	if frappe.db.get_default("kamra_demo_mode") != "1":
 		return False
+	# local benches with demo mode are allowed so developers can exercise it
 	site = frappe.local.site or ""
 	return site in PLAYGROUND_SITES or site.endswith(".localhost")
 
@@ -165,6 +160,7 @@ def restore_agent_from_site_config() -> int:
 	    (optional) kamra_agent_model, kamra_agent_base_url
 
 	Returns how many properties got the agent switched on."""
+	_reattach_agent_settings()
 	key = frappe.conf.get("kamra_agent_api_key")
 	if not key:
 		return 0
@@ -184,6 +180,16 @@ def restore_agent_from_site_config() -> int:
 		n += 1
 	frappe.db.commit()  # nosemgrep: frappe-manual-commit -- reset script runs outside the request cycle
 	return n
+
+
+def _reattach_agent_settings() -> None:
+	"""A visitor who renames a sample hotel takes its kept AI settings along,
+	and the reseeded hotel then collides with them. The settings are named
+	after the hotel they were made for (AI-<property>): point them back."""
+	for name in frappe.get_all("AI Assistant Settings", pluck="name"):
+		prop = name.removeprefix("AI-")
+		if prop != name and frappe.db.exists("Property", prop):
+			frappe.db.set_value("AI Assistant Settings", name, "property", prop)
 
 
 def _wipe_kamra_doctypes() -> int:
@@ -272,3 +278,4 @@ def _reset_demo_passwords():
 		if frappe.db.exists("User", spec["email"]):
 			update_password(spec["email"], spec["password"])
 			frappe.db.set_value("User", spec["email"], "enabled", 1)
+	lock_public_admin()

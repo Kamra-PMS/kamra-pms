@@ -51,6 +51,7 @@ import StayRates from "../components/StayRates"
 import ChangeGuestDialog from "../components/ChangeGuestDialog"
 import EditableGuestName from "../components/EditableGuestName"
 import ChangeSourceDialog from "../components/ChangeSourceDialog"
+import { GuestCountRow } from "../components/GuestCountDialog"
 import HoldCountdown from "../components/HoldCountdown"
 import { useAuth } from "../lib/auth"
 import { DELETE_ID } from "../lib/can"
@@ -161,7 +162,11 @@ function IdentityCard({ d, reload }: { d: Detail; reload: () => void }) {
           <Field label={translate("ID type")} value={d.precheckin_details.id_type} />
           <Field label={translate("ID number")} value={d.precheckin_details.id_number} />
           <Field label={translate("Nationality")} value={d.precheckin_details.nationality} />
+          <Field label={translate("Gender")} value={d.precheckin_details.gender} />
+          <Field label={translate("Date of birth")} value={d.precheckin_details.date_of_birth} />
           <Field label={translate("City")} value={d.precheckin_details.city} />
+          <Field label={translate("Postal code")} value={d.precheckin_details.postcode} />
+          <Field label={translate("Country")} value={d.precheckin_details.country} />
           <Field label={translate("Address")} value={d.precheckin_details.address_line} />
         </dl>
       ) : null}
@@ -363,7 +368,7 @@ export default function ReservationDetail({
         {d.booking_type && d.booking_type !== "Individual" && (
           <Badge>{translate(d.booking_type)}</Badge>
         )}
-        {d.source && <Badge>{translate(d.source)}</Badge>}
+        {(d.direct_source || d.source) && <Badge>{d.direct_source || translate(d.source ?? "")}</Badge>}
         {d.channel && <Badge>{translate(d.channel)}</Badge>}
         {/* before check-in only, like Change guest */}
         {!["Checked In", "Checked Out", "Cancelled", "No Show"].includes(d.status) &&
@@ -560,6 +565,15 @@ export default function ReservationDetail({
               <Field label={translate("Pre-check-in")} value={d.precheckin_status} />
             )}
           </dl>
+          <GuestCountRow
+            className="mt-3 border-t border-zinc-100 pt-3"
+            reservation={d.name}
+            guests={d.guest_count}
+            tellsNow={d.status === "Checked In" || (d.check_in_date ?? "") <= todayLocal()}
+            canChange={["Confirmed", "Checked In"].includes(d.status) &&
+              allowed("Reservation", "handle_stays", ["Front Desk", "Hotel Admin"])}
+            onDone={() => { refresh(); reload() }}
+          />
           <StayRates reservation={name} version={stayRatesVersion(d)} onSaved={() => { refresh(); reload() }} />
           {d.booked_check_out_date && (
             <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
@@ -573,7 +587,17 @@ export default function ReservationDetail({
               <ul className="mt-1 space-y-0.5 text-sm">
                 {(d.occupants ?? []).map((o, i) => (
                   <li key={i} className="flex flex-wrap justify-between gap-x-2">
-                    <span className={o.left_at ? "text-zinc-400 line-through" : ""}>{o.full_name}</span>
+                    <span className={o.left_at ? "text-zinc-400 line-through" : ""}>
+                      {o.full_name}
+                      {/* what the guest gave online or the desk typed; IDs stay on the registration card */}
+                      <span className="block text-xs text-zinc-500 no-underline">
+                        {[o.age != null ? translate("Age") + " " + o.age : null,
+                          o.gender ? translate(o.gender) : null,
+                          o.date_of_birth ? translate("Born {date}", { date: o.date_of_birth }) : null,
+                          o.nationality, o.country, o.signed ? translate("Signed online") : null,
+                        ].filter(Boolean).join(" · ")}
+                      </span>
+                    </span>
                     <span className="text-xs tabular-nums text-zinc-500">
                       {o.arrived_at ? translate("Arrived {time}", { time: o.arrived_at.slice(0, 16) }) : ""}
                       {o.left_at ? ` · ${translate("Left {time}", { time: o.left_at.slice(0, 16) })}` : ""}
@@ -969,6 +993,7 @@ export default function ReservationDetail({
           reservation={d.name}
           property={d.property}
           source={d.source}
+          directSource={d.direct_source}
           channel={d.channel}
           otaRef={d.ota_ref}
           onClose={() => setChangingSource(false)}

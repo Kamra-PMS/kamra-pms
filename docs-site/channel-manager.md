@@ -194,9 +194,8 @@ STAAH or AioSell dashboard.
 ## No channel manager? Key it in from the email
 
 When an OTA booking reaches you only as an email, open **New booking**
-and set **Booked via** to the site: Booking.com, Agoda, Airbnb,
-Expedia, MakeMyTrip, Goibibo, or **Other site** for any other. Then
-enter:
+and set **Booked via** to the site. A site that is not in the list is
+added in **Settings > Booking sources**. Then enter:
 
 - **OTA booking ref** - the reference in the email. Kamra refuses the
   same reference twice, so one email cannot be booked twice.
@@ -212,9 +211,18 @@ the rooms in proportion to their rate card prices. **Walk-ins** booked
 on an OTA the same day work the same way: set **Booked via** in the
 walk-in form.
 
-**Default commission per site:** in **Revenue > Travel Agents**, add the
-site with type **OTA** and its **Commission %** (name it as it appears
-in Booked via, for example "Booking.com"). New bookings from that site,
+**Your own list of sources:** **Settings > Booking sources** holds
+everything Booked via offers. A Hotel Admin adds a **Direct** source
+(Phone, WhatsApp, Email...) or an **OTA**, renames it, or hides it from
+staff. A direct source never counts as an OTA: no commission, and your
+normal no-show policy. Reports show it by its own name.
+
+**Default commission per site:** set **Commission %** on the site in
+**Settings > Booking sources**. Link its **AR account** there too: at
+check-in, Kamra offers to bill a room the site has collected to that
+account.
+
+New bookings from that site,
 keyed in or from the channel manager, record the commission on the
 pre-tax room price unless the channel sends its own amount. **Revenue
 Reports > Contribution analysis** shows it in the **Commission**

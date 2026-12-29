@@ -138,7 +138,7 @@ jobs:
           tags: ${{ steps.tags.outputs.list }}
           build-args: |
             FRAPPE_PATH=https://github.com/frappe/frappe
-            FRAPPE_BRANCH=v16.66.0
+            FRAPPE_BRANCH=v16.67.1
             CACHE_BUST=${{ steps.tag.outputs.tag }}
           secret-files: |
             apps_json=./apps.json

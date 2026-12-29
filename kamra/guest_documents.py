@@ -27,6 +27,7 @@ import frappe
 from frappe import _
 from frappe.utils import add_days, getdate, nowdate
 
+from kamra.activity import log_row
 from kamra.authz import require_perm
 
 # a document that ends within this many days is flagged as "expiring"
@@ -172,6 +173,7 @@ def save_guest_file(guest: str, kind: str, data: str) -> dict:
 	f = save_file(fname=f"{kind}-{guest}.jpg", content=clean, dt="Guest", dn=guest,
 	              df=field, is_private=1, folder="Home/Attachments")
 	frappe.db.set_value("Guest", guest, field, f.file_url)
+	log_row("guest_file_saved", "Guest", guest, None, frappe.unscrub(kind))
 	return {"ok": True}
 
 

@@ -45,7 +45,7 @@ Each language has a reviewer who knows how a front desk talks. Tag them on a tra
 All screen text lives in one file per language in the repository:
 `frontend/src/i18n/locales/ar.json` (Arabic), `de.json` (German),
 `es.json` (Spanish), `pt.json` (Portuguese), `id.json` (Indonesian),
-`fil.json` (Filipino), `vi.json` (Vietnamese), `sw.json` (Swahili), `hi.json` (Hindi), `ta.json` (Tamil), `kn.json` (Kannada), `th.json` (Thai), `lo.json` (Lao) and `zh-CN.json` (Simplified Chinese). Each line is `"English": "translation"`. Change
+`fil.json` (Filipino), `vi.json` (Vietnamese), `sw.json` (Swahili), `hi.json` (Hindi), `ta.json` (Tamil), `kn.json` (Kannada), `th.json` (Thai), `lo.json` (Lao), `tr.json` (Turkish) and `zh-CN.json` (Simplified Chinese). Each line is `"English": "translation"`. Change
 the translation on the right, keep any `{placeholder}` exactly as it is,
 and open a pull request (GitHub's pencil icon on the file does this for
 you). Messages from the server live in `kamra/translations/<lang>.csv`.

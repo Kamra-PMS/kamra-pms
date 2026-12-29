@@ -478,11 +478,14 @@ def refund_bill(order: str, kind: str, mode: str, reason_code: str,
 
 	from kamra.savings import log_action
 	log_action("pos_refund", "POS Order", doc.name, doc.property,
-	           rationale=f"{money_text(doc.property, total)} refunded ({mode}) - {why}; "
+	           rationale=f"{money_text(doc.property, total)} refunded ({mode}) - {why}{f': {note}' if note else ''}; "
 	                     f"approved by {approver}",
 	           approver=approver, channel="Desk")
 	from kamra import localization as loc
-	loc.on_pos_refund(loc.pack_for(doc.property), refund.name)
+	loc.emit_fiscal_event(
+		loc.pack_for(doc.property), "pos_refund", "POS Refund", refund.name,
+		property=doc.property, outlet=doc.outlet,
+		department=loc.outlet_department(doc.outlet))
 	return _answer(refund.name, doc.name)
 
 

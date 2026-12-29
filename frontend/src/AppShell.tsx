@@ -9,6 +9,7 @@ import {
   LockKeyhole,
   LogOut,
   Menu,
+  Minus,
   Moon,
   Plus,
   Search,
@@ -28,6 +29,7 @@ import {
   appForPath,
   useConnectedApps,
   itemVisible,
+  simpleItems,
   visibleApps,
   type AppDef,
   type AppNavItem,
@@ -536,6 +538,7 @@ export default function AppShell() {
   }, [property])
 
   const apps = visibleApps(roles, modules, can)
+  const [fullMenu, setFullMenu] = useState(false) // "More" on the simple menu
   // the app the desk was last in, kept across reloads of a shared page
   const lastApp = useRef<string | undefined>(
     (() => {
@@ -565,9 +568,16 @@ export default function AppShell() {
   const { on: kiosk } = useKiosk()
   const canBook = allowed("Reservation", "handle_stays", BOOKING_ROLES)
 
-  const items = (currentApp?.items ?? []).filter(
-    (item) => itemVisible(item, roles, can),
-  )
+  // Small hotels: only the everyday pages. An app outside that list (POS,
+  // Settings) still brings its own full menu, so nobody gets stuck in it.
+  const everyday = properties.find((p) => p.name === property)?.simple_menu
+    ? simpleItems(apps, roles, can)
+    : []
+  const isEveryday = everyday.some((i) => i.to === location.pathname)
+  const simple = everyday.length > 0 && !fullMenu && (isEveryday || currentApp?.id === "front-desk")
+  const items = simple
+    ? everyday
+    : (currentApp?.items ?? []).filter((item) => itemVisible(item, roles, can))
 
   const renderItem = (item: AppNavItem) =>
     item.href ? (
@@ -677,7 +687,21 @@ export default function AppShell() {
     </NavLink>
   )
 
-  const navAppLabel = currentApp ? (
+  const menuSwitch = everyday.length > 0 ? (
+    <button
+      type="button"
+      onClick={() => {
+        setFullMenu(simple)
+        if (!simple && !isEveryday && currentApp?.id !== "front-desk") navigate("/")
+      }}
+      className="mt-3 flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-zinc-500 hover:bg-zinc-100"
+    >
+      {simple ? <Plus className="size-4 shrink-0" aria-hidden /> : <Minus className="size-4 shrink-0" aria-hidden />}
+      <span className="truncate">{simple ? t("More") : t("Simple menu")}</span>
+    </button>
+  ) : null
+
+  const navAppLabel = currentApp && !simple ? (
     <div className="mb-2 flex items-center gap-2 rounded-lg px-2 py-1.5">
       <span
         className={cn(
@@ -735,7 +759,7 @@ export default function AppShell() {
       <aside className="hidden w-56 shrink-0 flex-col border-r border-zinc-200 bg-white px-3 py-5 sm:sticky sm:top-0 sm:flex sm:h-screen sm:overflow-y-auto sm:overscroll-contain print:hidden">
         <div className="mb-5">{navBrand}</div>
         {navAppLabel}
-        <nav className="space-y-0.5">{navGroups}</nav>
+        <nav className="space-y-0.5">{navGroups}{menuSwitch}</nav>
         {navFooter}
       </aside>
       )}
@@ -761,7 +785,7 @@ export default function AppShell() {
               </button>
             </div>
             {navAppLabel}
-            <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">{navGroups}</nav>
+            <nav className="min-h-0 flex-1 space-y-0.5 overflow-y-auto">{navGroups}{menuSwitch}</nav>
             {navFooter}
           </aside>
         </div>

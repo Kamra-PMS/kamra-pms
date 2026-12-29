@@ -47,4 +47,4 @@ def _issues_pos_invoices(property: str) -> bool:
 	cannot set one."""
 	from kamra import localization as loc
 
-	return hasattr(loc.pack_for(property), "on_pos_bill_paid")
+	return loc.handles_fiscal_event(loc.pack_for(property), "pos_bill_paid")

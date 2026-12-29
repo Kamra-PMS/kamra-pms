@@ -8,13 +8,18 @@ import { askFirst, topWindow } from "../../lib/keyboard"
  * Right-side drawer for create/edit forms - Kamra's standard form surface.
  * Content scrolls; header and footer stay pinned.
  */
+/** Wide drawers stay 2/3 only once that slice is at least 45rem (1080px). */
+export const wideSheetCls =
+  "absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl animate-sheet-in min-[1080px]:w-2/3"
+
 export function Sheet(props: {
   title: string
   description?: string
   onClose: () => void
   footer?: React.ReactNode
   children: React.ReactNode
-  /** Wide surface (~2/3 screen) for rich detail panels. */
+  /** Wide surface (~2/3 screen) for rich detail panels. Opens full width
+   *  when 2/3 of the viewport would be narrower than 45rem. */
   wide?: boolean
   /** Shortcuts work in this window (lib/keyboard.ts). */
   keys?: string
@@ -56,7 +61,7 @@ export function Sheet(props: {
       <div
         className={
           props.wide
-            ? "absolute inset-y-0 right-0 flex w-full flex-col bg-white shadow-2xl animate-sheet-in md:w-2/3"
+            ? wideSheetCls
             : "absolute inset-y-0 right-0 flex w-full max-w-md flex-col bg-white shadow-2xl animate-sheet-in"
         }
       >

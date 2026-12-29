@@ -53,3 +53,12 @@ class ResetDemoAgentUserTestCase(IntegrationTestCase):
 		user = frappe.get_doc("User", AGENT_EMAIL)
 		self.assertTrue(user.enabled)
 		self.assertIn(AGENT_ROLE, {r.role for r in user.roles})
+
+	def test_kept_ai_settings_follow_the_reseeded_hotel(self):
+		# a visitor renamed the sample hotel, taking its kept AI settings
+		# along; the reseeded hotel then collided with them and the reset died
+		with patch.object(reset_demo.frappe, "get_all", return_value=["AI-Sample", "AI-Gone"]), \
+				patch.object(reset_demo.frappe.db, "exists", side_effect=lambda _dt, n: n == "Sample"), \
+				patch.object(reset_demo.frappe.db, "set_value") as set_value:
+			reset_demo._reattach_agent_settings()
+		set_value.assert_called_once_with("AI Assistant Settings", "AI-Sample", "property", "Sample")

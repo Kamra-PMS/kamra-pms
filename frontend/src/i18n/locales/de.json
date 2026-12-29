@@ -7130,7 +7130,6 @@
   "Most choices": "Meiste Wahlmöglichkeiten",
   "Must choose": "Wahl erforderlich",
   "New group": "Neue Gruppe",
-  "New total {to}, was {from}, {diff}": "Neue Summe {to}, vorher {from}, {diff}",
   "Nights already on the bill keep their price.": "Bereits auf der Rechnung stehende Nächte behalten ihren Preis.",
   "Nights you leave alone keep the price they were booked at.": "Nächte, die nicht angefasst werden, behalten den gebuchten Preis.",
   "No choices": "Keine Wahlmöglichkeiten",
@@ -7949,5 +7948,18 @@
   "{n} hotel asked": "{n} Hotel hat gefragt",
   "{n} hotels asked": "{n} Hotels haben gefragt",
   "You asked for this.": "Sie haben das angefragt.",
-  "Me too": "Ich auch"
+  "Me too": "Ich auch",
+  "Simple menu": "Einfaches Menü",
+  "Online check-in asks every guest for full details": "Online-Check-in fragt jeden Gast nach allen Angaben",
+  "Gender, date of birth, nationality, address, ID and signature for each person staying. Off keeps the short form.": "Geschlecht, Geburtsdatum, Staatsangehörigkeit, Adresse, Ausweis und Unterschrift für jede Person. Aus: das kurze Formular bleibt.",
+  "Date of birth": "Geburtsdatum",
+  "First name": "Vorname",
+  "Same address as the main guest": "Gleiche Adresse wie der Hauptgast",
+  "ID photo (optional)": "Ausweisfoto (optional)",
+  "Signature of {name}": "Unterschrift von {name}",
+  "Born {date}": "Geboren {date}",
+  "{entered} of {total} guests entered": "{entered} von {total} Gästen eingetragen",
+  "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Tragen Sie alle anderen in Ihrem Zimmer ein. Jede Person braucht Name, Geschlecht, Geburtsdatum, Staatsangehörigkeit und Adresse.",
+  "Still needed: {fields}": "Noch erforderlich: {fields}",
+  "New total {to}, was {from}": "Neue Summe {to}, vorher {from}"
 }
