@@ -113,21 +113,37 @@ def emit_fiscal_event(pack, event: str, source_doctype: str, source_name: str, *
 		return None
 	reference = str(reference or "")
 	key = _key(source_doctype, source_name, event, reference)
-	name = frappe.db.get_value(DOCTYPE, {"event_key": key}, "name", for_update=True)
-	if name:
-		row = frappe.get_doc(DOCTYPE, name)
-		if row.status == "Done":
-			return _linked(row)
-	else:
-		row = frappe.get_doc({
-			"doctype": DOCTYPE, "property": property, "event": event,
-			"department": department or "Other", "outlet": outlet,
-			"source_doctype": source_doctype, "source_name": source_name,
-			"reference": reference, "event_key": key,
-			"pack": getattr(pack, "__name__", type(pack).__name__),
-			"status": "Pending",
-			"context": json.dumps(context, sort_keys=True, default=str),
-		}).insert(ignore_permissions=True)
+	# the lookup and the insert sit under a savepoint too: a unique
+	# event_key clash, or any other register write failure, must not
+	# stop close_folio or pay_order unless the pack's policy is block
+	sp = "fiscal_event_register"
+	frappe.db.savepoint(sp)
+	try:
+		name = frappe.db.get_value(DOCTYPE, {"event_key": key}, "name", for_update=True)
+		if name:
+			row = frappe.get_doc(DOCTYPE, name)
+			if row.status == "Done":
+				return _linked(row)
+		else:
+			row = frappe.get_doc({
+				"doctype": DOCTYPE, "property": property, "event": event,
+				"department": department or "Other", "outlet": outlet,
+				"source_doctype": source_doctype, "source_name": source_name,
+				"reference": reference, "event_key": key,
+				"pack": getattr(pack, "__name__", type(pack).__name__),
+				"status": "Pending",
+				"context": json.dumps(context, sort_keys=True, default=str),
+			}).insert(ignore_permissions=True)
+	except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
+		raise  # the transaction is gone: let the whole request be retried
+	except Exception:
+		frappe.db.rollback(save_point=sp)
+		if getattr(pack, "FISCAL_FAILURE_POLICY", "continue") == "block":
+			raise
+		frappe.log_error(title=f"e-invoicing: {event} register failed",
+		                 reference_doctype=source_doctype,
+		                 reference_name=source_name)
+		return None
 	return _run(pack, row, context)
 
 

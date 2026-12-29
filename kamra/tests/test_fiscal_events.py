@@ -165,6 +165,23 @@ class SaudiFolioTestCase(AuditTestCase):
 			fields=["event", "status", "reference", "fiscal_doctype", "fiscal_number",
 			        "department"], order_by="creation asc")
 
+	def test_a_register_insert_failure_does_not_block_closing_the_folio(self):
+		from kamra import api
+		api.add_folio_payment(self.folio, "Cash",
+		                      float(frappe.db.get_value("Folio", self.folio, "balance")))
+		real_insert = frappe.model.document.Document.insert
+
+		def insert(doc, *args, **kwargs):
+			if doc.doctype == fiscal.DOCTYPE:
+				raise frappe.DuplicateEntryError("UT event_key")
+			return real_insert(doc, *args, **kwargs)
+
+		with patch.object(frappe.model.document.Document, "insert", insert):
+			number = folio_mod.close_folio(self.folio)
+		self.assertTrue(number)
+		self.assertEqual(frappe.db.get_value("Folio", self.folio, "status"), "Closed")
+		self.assertEqual(self.events(), [])
+
 	def test_invoice_and_credit_note_are_registered(self):
 		from kamra import api
 		api.add_folio_payment(self.folio, "Cash",
