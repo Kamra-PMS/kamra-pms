@@ -381,7 +381,13 @@ def showcase(property: str, listing_slug: str | None = None,
 			"listing_slug": listing_slug,
 			"location_slug": location_slug,
 		},
+		"bot_check": _public_bot_check(property),
 	}
+
+
+def _public_bot_check(property: str) -> dict:
+	from kamra.bot_check import public_config
+	return public_config(property)
 
 
 # --- search rate limits (#932) ---------------------------------------------------
@@ -1892,7 +1898,7 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
          meal_plan: str = "", special_requests: str = "", addons=None,
          voucher_code: str = "", idempotency_key: str = "", pets: int = 0,
          child_ages=None, marketing_consent: int = 0, source_tag: str = "",
-         rooms=None):
+         rooms=None, bot_check_token: str = ""):
 	"""Create a Website booking. `source_tag` is the src / utm_source tag of
 	the booking link the guest came in on, kept on the reservation when the
 	property has booking links on (#560). An existing guest profile is reused when
@@ -1986,6 +1992,11 @@ def book(property: str, room_type: str = "", check_in_date: str = "",
 			guest_name, phone, parsed_rooms, room_type)
 		if replay:
 			return replay
+
+	# a guest must pass the property's bot check before a reservation exists.
+	# staff, API-key callers, and a replay of a booking already saved skip it
+	from kamra.bot_check import require_public_booking
+	require_public_booking(property, bot_check_token)
 
 	if parsed_rooms and len(parsed_rooms) > 1:
 		_check_booking_room_rate_limit(len(parsed_rooms), property)
