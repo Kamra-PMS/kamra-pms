@@ -7573,5 +7573,15 @@
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ເພີ່ມທຸກຄົນທີ່ພັກໃນຫ້ອງຂອງທ່ານ. ແຕ່ລະຄົນຕ້ອງມີຊື່, ເພດ, ວັນເດືອນປີເກີດ, ສັນຊາດ ແລະ ທີ່ຢູ່.",
   "Still needed: {fields}": "ຍັງຕ້ອງການ: {fields}",
   "Not in your plan": "ບໍ່ຢູ່ໃນແພັກເກດຂອງທ່ານ",
-  "This module is not in your Kamra Cloud plan. Unlock it from your Kamra Cloud account: it switches on by itself a few minutes after.": "ໂມດູນນີ້ບໍ່ຢູ່ໃນແພັກເກດ Kamra Cloud ຂອງທ່ານ. ປົດລັອກໄດ້ຈາກບັນຊີ Kamra Cloud ຂອງທ່ານ, ແລ້ວມັນຈະເປີດໃຊ້ເອງພາຍໃນບໍ່ເທົ່າໃດນາທີ."
+  "This module is not in your Kamra Cloud plan. Unlock it from your Kamra Cloud account: it switches on by itself a few minutes after.": "ໂມດູນນີ້ບໍ່ຢູ່ໃນແພັກເກດ Kamra Cloud ຂອງທ່ານ. ປົດລັອກໄດ້ຈາກບັນຊີ Kamra Cloud ຂອງທ່ານ, ແລ້ວມັນຈະເປີດໃຊ້ເອງພາຍໃນບໍ່ເທົ່າໃດນາທີ.",
+  "Your Kamra apps, plus the AI, channels, payments, accounting and country packs you can plug in.": "ແອັບ Kamra ຂອງທ່ານ ພ້ອມ AI ຊ່ອງທາງຂາຍ ການຊຳລະເງິນ ບັນຊີ ແລະ ແພັກປະເທດທີ່ເຊື່ອມຕໍ່ເພີ່ມໄດ້",
+  "The parts of your PMS. Self-hosted, every one is included; on Kamra Cloud, your plan decides which run.": "ສ່ວນຕ່າງໆຂອງ PMS ຂອງທ່ານ. ຖ້າຕິດຕັ້ງເອງ ທຸກແອັບລວມຢູ່ແລ້ວ; ໃນ Kamra Cloud ແພັກເກດຂອງທ່ານກຳນົດວ່າແອັບໃດໃຊ້ໄດ້",
+  "Outlets, table map, running bills, thermal KOT, kitchen display.": "ຈຸດຂາຍ ແຜນຜັງໂຕະ ບິນທີ່ເປີດຢູ່ ໃບສັ່ງເຮືອນຄົວແບບເທີມອນ ແລະ ຈໍເຮືອນຄົວ",
+  "Your public booking page, with online payment.": "ໜ້າຈອງສາທາລະນະຂອງທ່ານ ພ້ອມການຊຳລະເງິນອອນລາຍ",
+  "Calls from rooms, wake-up calls and call charges. Needs a phone system.": "ການໂທຈາກຫ້ອງພັກ ໂທປຸກ ແລະ ຄ່າໂທ. ຕ້ອງມີລະບົບໂທລະສັບ",
+  "No tax: this property does not charge VAT or GST": "ບໍ່ມີພາສີ: ທີ່ພັກນີ້ບໍ່ເກັບ VAT ຫຼື GST",
+  "On: rooms, food and drink and guest services carry no tax, and bills show none. A rate of 0 alone means your country's standard rate.": "ເປີດ: ຫ້ອງພັກ ອາຫານ ແລະ ເຄື່ອງດື່ມ ແລະ ບໍລິການແຂກບໍ່ມີພາສີ ແລະ ບິນບໍ່ສະແດງພາສີ. ອັດຕາ 0 ຢ່າງດຽວໝາຍເຖິງອັດຕາມາດຕະຖານຂອງປະເທດທ່ານ",
+  "This property charges {tax}": "ທີ່ພັກນີ້ເກັບ {tax}",
+  "tax": "ພາສີ",
+  "Untick if you are not registered for it yet. Bills then show no tax. You can change this later in Settings.": "ເອົາເຄື່ອງໝາຍອອກ ຖ້າທ່ານຍັງບໍ່ໄດ້ຈົດທະບຽນ. ບິນຈະບໍ່ສະແດງພາສີ. ທ່ານປ່ຽນໄດ້ພາຍຫຼັງໃນການຕັ້ງຄ່າ"
 }

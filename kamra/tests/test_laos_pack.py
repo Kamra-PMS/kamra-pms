@@ -112,3 +112,17 @@ class TestLaosPack(unittest.TestCase):
 		self.assertEqual(localization.payment_gateways(laos), [])
 		self.assertFalse(hasattr(laos, "tax_return_rows"))
 		self.assertFalse(hasattr(laos, "on_invoice_issued"))
+
+	def test_no_tax_switch_charges_nothing(self):
+		# a 0 rate means the standard 10%, so only the property's No tax switch says "none"
+		from kamra import pricing
+
+		with patch.object(localization, "charges_no_tax", return_value=True):
+			self.assertEqual(localization.fnb_tax_rate(laos, "P"), 0.0)
+			self.assertEqual(localization.services_tax_rate(laos, "P"), 0.0)
+			with patch.object(localization, "pack_for", return_value=laos):
+				self.assertEqual(pricing.room_gst_rate("P", {"tax_percent": 0}, Decimal("500")), Decimal(0))
+		with patch.object(localization, "charges_no_tax", return_value=False), \
+		     patch.object(laos, "frappe") as framework:
+			framework.db.get_value.return_value = 0
+			self.assertEqual(localization.fnb_tax_rate(laos, "P"), 10.0)
