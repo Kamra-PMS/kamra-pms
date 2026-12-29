@@ -4732,7 +4732,7 @@ def t84():
 	"""A Front Desk user pinned to one hotel must not reach another hotel's
 	registration card, folio or front-desk list by passing its ids."""
 	from kamra import api
-	from kamra.agents_api import activity_feed
+	from kamra.agents_api import activity_feed, activity_people
 
 	other = "EVAL Scope Hotel"
 	if not frappe.db.exists("Property", other):
@@ -4787,6 +4787,9 @@ def t84():
 		assert res.name not in {r["name"] for r in rows}, "snapshot leaked"
 		feed = {r["name"] for r in activity_feed(limit=200)}
 		assert not feed & at_p, "activity feed leaked"
+		feed = {r["name"] for r in activity_feed(limit=200, q=res.name)}
+		assert not feed & at_p, "activity search leaked"
+		refused(activity_people, property=P)
 	finally:
 		frappe.set_user("Administrator")  # nosemgrep: frappe-setuser -- controlled user context switch; target user is validated and scope-limited in this flow
 	# an unrestricted user is unaffected
@@ -10362,6 +10365,27 @@ def t354():
 		_refused(staff_sign_ins, P, exc=frappe.PermissionError)
 
 
+@check("activity log search: a booking reference also finds the entries on its bill, by day and person")
+def t354a():
+	from kamra.agents_api import activity_feed
+	from kamra.savings import log_action
+
+	res = _res(_guest("Ledger Search", "+91 70000 35401"), nowdate(), add_days(nowdate(), 1))
+	folio = frappe.get_doc({"doctype": "Folio", "reservation": res.name, "guest": res.guest,
+	                        "property": P}).insert(ignore_permissions=True)
+	# the entry itself names only the bill, never the booking
+	row = log_action("eval.search", "Folio", folio.name, property=P, rationale="Payment by Cash")
+
+	def finds(**kw):
+		return row in {r["name"] for r in activity_feed(P, limit=200, **kw)}
+	today = frappe.utils.nowdate()
+	assert finds(q=res.name) and finds(q="cash ledger search")
+	assert not finds(q=res.name + " nosuchword")
+	assert finds(q=res.name, from_date=today, to_date=today, actor=frappe.session.user)
+	assert not finds(q=res.name, to_date=add_days(today, -1))
+	assert not finds(q=res.name, actor=FD)
+
+
 @check("guided check-in: waiving the security deposit clears the deposit step (no extra Done tap)")
 def t354b():
 	"""Waive alone must mark Deposit and advance done — the desk was stuck on
@@ -15527,7 +15551,7 @@ def execute():
 		           t336, t_month_end_bill_terms, t_booking_links_open_the_booking, t225, t226, t227,
 		           t228, t229, t230, t340, t341, t342,
 		           t343, t344, t_checkout_three_decimals, t_levy_three_decimals, t_till_three_decimals, t_money_digits_in_messages,
-		           t350, t351, t352, t_cloud_plan_module_lock, t_hotel_phones, t353, t354, t355, t389, t356,
+		           t350, t351, t352, t_cloud_plan_module_lock, t_hotel_phones, t353, t354, t355, t389, t356, t354a,
 		           t360, t361, t362, t363, t364, t365,
 		           t370, t371, t372, t373, t374, t375, t376,
 		           t217, t260, t261, t262, t263, t264,
