@@ -1908,7 +1908,10 @@ def close_folio(folio_name: str) -> str:
 		"invoice_number", folio.invoice_number)
 	# statutory e-invoicing (ZATCA in Saudi Arabia) - the pack decides
 	from kamra import localization as loc
-	loc.on_invoice_issued(loc.pack_for(folio.property), folio.name)
+	loc.emit_fiscal_event(
+		loc.pack_for(folio.property), "invoice_issued", "Folio", folio.name,
+		property=folio.property, reference=folio.invoice_number,
+		department="Front Office")
 	return folio.invoice_number
 
 
@@ -2119,8 +2122,10 @@ def cancel_invoice(folio_name: str, reason: str) -> dict:
 	# where the authority forbids cancelling (ZATCA), this issues the
 	# credit note that reverses the invoice
 	from kamra import localization as loc
-	loc.on_invoice_cancelled(loc.pack_for(folio.property), folio.name, old,
-	                         reason.strip())
+	loc.emit_fiscal_event(
+		loc.pack_for(folio.property), "invoice_cancelled", "Folio", folio.name,
+		property=folio.property, reference=old, department="Front Office",
+		invoice_number=old, reason=reason.strip())
 	return {"cancelled": old, "folio": folio.name}
 
 
