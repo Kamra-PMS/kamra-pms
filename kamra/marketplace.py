@@ -135,9 +135,12 @@ def registry(property: str):
 			         "offer come with your country pack.",
 			"cards": [
 				_connector(g, g.lower(),
+				           "Connect in one click: sign in to Razorpay and approve "
+				           "Kamra. Payment links for balances and advances, paid "
+				           "into your own Razorpay account." if g == "Razorpay" else
 				           f"Payment links for balances and advances, paid "
 				           f"into your own {g} account.",
-				           action="route", route="/settings",
+				           action="route", route="/settings/payments",
 				           status="connected" if pay.get("enabled")
 				           and pay.get("gateway") == g else "configure")
 				for g in gateways

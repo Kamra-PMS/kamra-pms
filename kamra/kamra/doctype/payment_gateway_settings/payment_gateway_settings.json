@@ -14,10 +14,14 @@
   "enabled",
   "test_mode",
   "sb_keys",
+  "connection",
+  "razorpay_account",
+  "token_expires",
   "key_id",
   "column_break_b",
   "key_secret",
-  "webhook_secret"
+  "webhook_secret",
+  "refresh_token"
  ],
  "fields": [
   {
@@ -86,12 +90,42 @@
    "fieldname": "webhook_secret",
    "fieldtype": "Password",
    "label": "Webhook Secret"
+  },
+  {
+   "default": "API keys",
+   "fieldname": "connection",
+   "fieldtype": "Select",
+   "label": "Connection",
+   "options": "API keys\nRazorpay connect",
+   "read_only": 1,
+   "description": "Razorpay connect: signed in to Razorpay from Settings, Payments (no keys to copy). Set by Kamra."
+  },
+  {
+   "depends_on": "eval:doc.connection == \"Razorpay connect\"",
+   "fieldname": "razorpay_account",
+   "fieldtype": "Data",
+   "label": "Razorpay account",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.connection == \"Razorpay connect\"",
+   "fieldname": "token_expires",
+   "fieldtype": "Datetime",
+   "label": "Access renews before",
+   "read_only": 1
+  },
+  {
+   "depends_on": "eval:doc.connection == \"Razorpay connect\"",
+   "fieldname": "refresh_token",
+   "fieldtype": "Password",
+   "label": "Refresh token",
+   "read_only": 1
   }
  ],
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-27 21:00:00.000000",
+ "modified": "2026-12-29 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Payment Gateway Settings",
