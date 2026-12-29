@@ -73,6 +73,13 @@ class TestGuestEmailInbox(AuditTestCase):
 		with self.assertRaises(frappe.ValidationError):
 			ge.save_mailbox(PROP_B, "desk-a@ut-mail.example", "imap.ut-mail.example", password="x")
 
+	def test_settings_show_failed_sign_ins(self):
+		self.assertEqual(ge.mailbox(PROP_A)["failed_attempts"], 0)
+		acc = frappe.get_doc("Email Account", self.acc_a)
+		acc.set_failed_attempts_count(2)
+		self.addCleanup(acc.set_failed_attempts_count, 0)
+		self.assertEqual(ge.mailbox(PROP_A)["failed_attempts"], 2)
+
 	def test_a_mailbox_set_up_outside_kamra_stays_with_it(self):
 		site = "site-mail@ut-mail.example"
 		frappe.db.delete("Email Account", {"email_id": site})
