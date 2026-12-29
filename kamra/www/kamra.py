@@ -44,7 +44,7 @@ def get_context(context):
 	# The socket.io namespace is the site name, which is not the hostname on
 	# a custom domain - without it live updates silently never arrive.
 	site = json.dumps(frappe.local.site).replace("<", "\\u003c")
-	boot = f"window.kamra_site = {site};"
+	boot = f"document.documentElement.classList.add('js'); window.kamra_site = {site};"
 	# The booking pages run the hotel's GA/Meta tags and never need the token
 	# (guest calls are exempt); a staff session that opens one fetches it on
 	# its first refused POST (api.ts refreshCsrfToken).
@@ -60,6 +60,9 @@ def get_context(context):
 	# Inject before the module script so the token is set before the app boots.
 	html = html.replace("</head>", f'<script nonce="{nonce}">{boot}</script></head>', 1)
 	html = _with_meta(html, path)
+	if booking:
+		from kamra.agent_ready import log_read
+		log_read(path.removeprefix("/kamra/").split("/")[0])
 
 	context.spa_html = html
 	context.no_cache = 1
@@ -138,15 +141,29 @@ def _with_meta(html: str, path: str) -> str:
 		f'<meta name="description" content="{escape(meta["description"])}" />',
 		f'<meta property="og:title" content="{escape(meta["title"])}" />',
 		f'<meta property="og:description" content="{escape(meta["description"])}" />',
-		f'<meta property="og:url" content="{escape(get_url(path))}" />',
+		f'<meta property="og:url" content="{escape(meta["url"])}" />',
 		'<meta property="og:type" content="website" />',
-		f'<link rel="canonical" href="{escape(get_url(path))}" />',
+		f'<link rel="canonical" href="{escape(meta["url"])}" />',
 	]
 	if meta.get("image"):
 		image = escape(get_url(meta["image"]) if meta["image"].startswith("/") else meta["image"])
 		tags += [f'<meta property="og:image" content="{image}" />',
 		         '<meta name="twitter:card" content="summary_large_image" />']
-	return html.replace("</head>", "".join(tags) + "</head>", 1)
+	html = html.replace("</head>", "".join(tags) + "</head>", 1)
+	return _with_facts(html, meta)
+
+
+def _with_facts(html: str, meta: dict) -> str:
+	"""schema.org data and the hotel in plain text, for readers that never run
+	the app. The app hides the text at once (html.js), so guests never see it."""
+	from kamra.agent_ready import head_and_body
+	try:
+		data, text = head_and_body(meta["property"], meta["many"])
+	except Exception:      # the page itself never waits on this
+		frappe.log_error(title="Booking page facts for search failed")
+		return html
+	style = "<style>.js #kamra-plain{display:none}#kamra-plain{max-width:760px;margin:40px auto;padding:0 20px;font-family:system-ui}</style>"
+	return html.replace("</head>", data + style + "</head>", 1).replace("</body>", text + "</body>", 1)
 
 
 def _guest_meta(slug: str | None) -> dict | None:
@@ -178,7 +195,13 @@ def _guest_meta(slug: str | None) -> dict | None:
 	description = (prop.get("meta_description")
 	               or strip_html(prop.get("showcase_description") or "").strip()
 	               or f"Book {prop.property_name}{' in ' + place if place else ''} directly with the hotel.")
+	from kamra.agent_ready import booking_url, live_properties
+	from kamra.booking_slugs import slugify
 	from kamra.languages import public_booking_language
-	return {"title": title, "description": " ".join(description.split())[:160],
+	many = len(live_properties()) > 1
+	# one address per page, whatever dates or tags the link carried
+	url = (get_url(f"/kamra/stay/{slug}") if slug else
+	       booking_url((prop.get("page_slug") or slugify(prop.property_name)) if many else None, dated=False))
+	return {"property": name, "many": many, "url": url, "title": title, "description": " ".join(description.split())[:160],
 	        "lang": public_booking_language(prop.get("booking_language")),
 	        "image": prop.get("og_image") or prop.get("hero_image") or prop.get("logo_url")}
