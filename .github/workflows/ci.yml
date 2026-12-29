@@ -74,7 +74,7 @@ jobs:
         run: grep -q "/assets/kamra/frontend/assets/" kamra/public/frontend/index.html
 
       - name: Check international phone handling
-        run: npm run phone:check
+        run: npm run phone:check && npm run menu:check
         working-directory: frontend
 
       - name: Check the nationality list and its tidying
