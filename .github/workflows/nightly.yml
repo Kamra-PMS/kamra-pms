@@ -98,7 +98,7 @@ jobs:
           tags: ghcr.io/kamra-pms/kamra:nightly
           build-args: |
             FRAPPE_PATH=https://github.com/frappe/frappe
-            FRAPPE_BRANCH=v16.66.0
+            FRAPPE_BRANCH=v16.67.1
             CACHE_BUST=nightly-${{ needs.gate.outputs.sha }}
           secret-files: |
             apps_json=./apps.json
