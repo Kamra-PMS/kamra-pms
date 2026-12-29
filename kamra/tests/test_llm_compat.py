@@ -74,12 +74,15 @@ def test_retry_none_when_unrelated():
 	assert retry_chat_payload({"model": "x"}, "insufficient_quota") is None
 
 
-def test_only_trustedrouter_is_told_the_app_name():
+def test_only_trustedrouter_and_martllm_are_told_the_app_name():
 	plain = {"Authorization": "Bearer k", "Content-Type": "application/json"}
 	assert chat_headers("https://api.trustedrouter.com/v1", "k") == {**plain, "X-Title": "Kamra"}
+	assert chat_headers("https://api.martllm.com/v1", "k") == {**plain, "X-Title": "Kamra"}
 	for other in (
 		"https://openrouter.ai/api/v1",
 		"https://api.openai.com/v1",
 		"https://api.trustedrouter.com.evil.example/v1",
+		"https://api.martllm.com.evil.example/v1",
+		"https://martllm.com/v1",
 	):
 		assert chat_headers(other, "k") == plain, other

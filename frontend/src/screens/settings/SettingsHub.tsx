@@ -116,7 +116,7 @@ const CUSTOM_PAGES: CustomPage[] = [
     keywords: "razorpay cashfree gateway payment link keys webhook" },
   { id: "ai", title: "AI assistant", group: "integrations", icon: Bot,
     description: "Bring your own AI key for Kamra Agent in the console.",
-    keywords: "openai gemini groq openrouter trustedrouter key model llm kamra agent chat" },
+    keywords: "openai gemini groq openrouter trustedrouter martllm key model llm kamra agent chat" },
   { id: "claude", title: "AI access (MCP)", group: "access", icon: LayoutGrid,
     description: "Who may connect Claude or another AI client, what it may do here, and the live connections.",
     keywords: "mcp claude chatgpt n8n desktop connector oauth agent ai access read manage permissions roles block tools disconnect" },

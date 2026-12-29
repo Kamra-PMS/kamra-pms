@@ -183,8 +183,8 @@ tools.
 An optional chat assistant for staff, inside the console.
 
 **Enable it:** Settings → *AI assistant* → pick a **provider** (OpenAI,
-Gemini, Groq, OpenRouter, TrustedRouter, Ollama, Azure, or Custom) →
-paste the key →
+Gemini, Groq, OpenRouter, TrustedRouter, MartLLM, Ollama, Azure, or
+Custom) → paste the key →
 **Test connection** → Save.
 
 - **OpenAI-compatible only** in this form. An Anthropic `sk-ant-…` key
@@ -196,6 +196,10 @@ paste the key →
   model ID from its [model list](https://trustedrouter.com/models?utm_source=kamra),
   Claude included. Pick one that can call tools. Requests to it carry
   `X-Title: Kamra`, which tells it which app they are from.
+- **[MartLLM](https://martllm.com/?ref=agent:kamra)** takes any chat
+  model ID from its [model list](https://martllm.com/models?ref=agent:kamra)
+  (DeepSeek, Kimi and more; no Claude). Pick one that can call tools.
+  Requests to it carry `X-Title: Kamra` too.
 - **A saved key stays with its provider.** When you switch provider, paste
   the new provider's key before you save.
 - **Your key, your data.** No markup - requests go from your server to

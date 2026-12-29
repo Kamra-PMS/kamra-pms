@@ -13,6 +13,7 @@ class TestProcessorDisclosure(TestCase):
 		self.assertIn("Groq", d("https://api.groq.com/openai/v1"))
 		self.assertIn("OpenRouter", d("https://openrouter.ai/api/v1"))
 		self.assertIn("TrustedRouter", d("https://api.trustedrouter.com/v1"))
+		self.assertIn("MartLLM", d("https://api.martllm.com/v1"))
 
 	def test_lookalike_hosts_are_not_trusted(self):
 		for url in (
@@ -20,6 +21,7 @@ class TestProcessorDisclosure(TestCase):
 			"https://evil.example/?openrouter.ai",
 			"https://notgroq.com",
 			"https://api.trustedrouter.com.evil.example/v1",
+			"https://api.martllm.com.evil.example/v1",
 			None,
 			"::bad",
 		):
@@ -27,3 +29,4 @@ class TestProcessorDisclosure(TestCase):
 			self.assertNotIn("OpenRouter", d(url))
 			self.assertNotIn("Groq", d(url))
 			self.assertNotIn("TrustedRouter", d(url))
+			self.assertNotIn("MartLLM", d(url))

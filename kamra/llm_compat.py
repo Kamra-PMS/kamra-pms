@@ -38,12 +38,16 @@ def is_reasoning_model(model: str | None) -> bool:
 	return any(m.startswith(p) for p in _REASONING_MARKERS)
 
 
+# Providers that read ``X-Title`` as the app a request came from
+_APP_TITLE_HOSTS = frozenset({"api.trustedrouter.com", "api.martllm.com"})
+
+
 def chat_headers(base_url: str, api_key: str) -> dict:
-	"""Headers for a chat call. TrustedRouter reads ``X-Title`` as the app a
-	request came from; no other provider is sent it."""
+	"""Headers for a chat call. TrustedRouter and MartLLM read ``X-Title`` as
+	the app a request came from; no other provider is sent it."""
 	headers = {"Authorization": f"Bearer {api_key}",
 	           "Content-Type": "application/json"}
-	if urlsplit(base_url).hostname == "api.trustedrouter.com":
+	if urlsplit(base_url).hostname in _APP_TITLE_HOSTS:
 		headers["X-Title"] = "Kamra"
 	return headers
 

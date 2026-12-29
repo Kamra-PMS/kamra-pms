@@ -927,6 +927,13 @@ AI_PROVIDER_PRESETS = (
 		"hint": "One key for many models (including Claude-as-model) — key from trustedrouter.com",
 	},
 	{
+		"id": "martllm",
+		"label": "MartLLM",
+		"base_url": "https://api.martllm.com/v1",
+		"model": "deepseek/deepseek-v4-flash",
+		"hint": "One prepaid key for many open models (DeepSeek, Kimi and more) — key from martllm.com",
+	},
+	{
 		"id": "ollama",
 		"label": "Ollama (local)",
 		"base_url": "http://host.docker.internal:11434/v1",
