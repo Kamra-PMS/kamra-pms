@@ -1,13 +1,14 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react"
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from "react"
 import {
-  ArrowLeft,
   ChevronDown,
+  ChevronRight,
   DoorOpen,
+  HelpCircle,
   Globe,
   IndianRupee,
   KeyRound,
   LockKeyhole,
-  LayoutGrid,
+  ExternalLink,
   LogOut,
   Menu,
   Moon,
@@ -31,7 +32,7 @@ import {
   appForPath,
   itemVisible,
   everydayItems,
-  GROUP_ICONS,
+  useConnectedApps,
   visibleApps,
   type AppNavItem,
 } from "./lib/apps"
@@ -326,17 +327,6 @@ function savedRail(): boolean {
   return window.innerWidth < 1024
 }
 
-/** The last pages this person opened outside the main menu, on this device. */
-const recentKey = (user: string | null) => `kamra:recent:${user}`
-function savedRecent(user: string | null): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(recentKey(user)) ?? "[]")
-    return Array.isArray(v) ? v.filter((x) => typeof x === "string") : []
-  } catch {
-    return []
-  }
-}
-
 /** The phone's bottom bar, in this order; the Menu button is always last. */
 const BAR_PAGES = ["/", "/reservations", "/calendar", "/housekeeping-board"]
 
@@ -353,6 +343,8 @@ export default function AppShell() {
   const [build, setBuild] = useState<string | null>(null)
   // co-branding: the hotel's name and logo on top, Kamra PMS kept beneath
   const [brand, setBrand] = useState<{ name: string | null; logo: string | null }>({ name: null, logo: null })
+  // is an AI key connected? undefined until the server answers
+  const [aiOn, setAiOn] = useState<boolean | undefined>(undefined)
   const [navOpen, setNavOpen] = useState(false)
 
   useEffect(() => {
@@ -366,6 +358,7 @@ export default function AppShell() {
   // Phone drawer: close when the route changes (tap a nav link).
   useEffect(() => {
     setNavOpen(false)
+    setOpenModule(null)
   }, [location.pathname])
 
   useEffect(() => {
@@ -445,9 +438,10 @@ export default function AppShell() {
 
   const apps = visibleApps(roles, modules, can)
   const [rail, setRail] = useState(savedRail)
-  const [showMain, setShowMain] = useState(false) // "Main menu", pressed inside a module
-  // the group opened or closed by hand; undefined = the one this page is in
-  const [group, setGroup] = useState<string | null | undefined>(undefined)
+  const connected = useConnectedApps()
+  // phone drawer: the module opened by hand, else the one this page is in
+  const [openModule, setOpenModule] = useState<string | null>(null)
+  const [allModules, setAllModules] = useState(false)
   // the app the desk was last in, kept across reloads of a shared page
   const lastApp = useRef<string | undefined>(
     (() => {
@@ -477,44 +471,22 @@ export default function AppShell() {
   const { on: kiosk } = useKiosk()
   const canBook = allowed("Reservation", "handle_stays", BOOKING_ROLES)
 
-  // The menu shows one short list at a time: the everyday pages, or, on a
-  // module's page, that module's own pages with a way back.
+  // One menu, the same rows in the same order on every page: the everyday
+  // pages, then the modules. On a module's page it narrows to its icons and
+  // that module's own pages stand beside it. A page is listed once.
+  const under = (to?: string) => !!to && (location.pathname === to || (to !== "/" && location.pathname.startsWith(to + "/")))
   const everyday = everydayItems(apps, roles, can)
-  const isEveryday = everyday.some((i) => i.to === location.pathname)
   const modulesMenu = apps
     .map((app) => ({
       app,
-      items: app.items.filter(
-        (i) =>
-          itemVisible(i, roles, can) &&
-          !(app.id === "front-desk" && everyday.some((e) => e.to && e.to === i.to)),
-      ),
+      items: app.items.filter((i) => itemVisible(i, roles, can) && !everyday.some((e) => e.to && e.to === i.to)),
     }))
     .filter((m) => m.items.length > 0)
-  // the module whose menu shows: none on an everyday page, unless it was
-  // opened from a module's own menu (Billing from Finance)
-  const fromModule = !!(location.state as { app?: string } | null)?.app
-  const hereId = (isEveryday && !fromModule) || location.pathname === "/apps" ? undefined : currentApp?.id
-  const recent = savedRecent(user)
-    .flatMap((to) => modulesMenu.flatMap((m) => m.items).find((i) => i.to === to) ?? [])
-    .filter((i) => !everyday.some((e) => e.to === i.to))
-    .slice(0, 3)
-  // "Settings" names a page in every module, so it would say nothing here
-  const visited = modulesMenu.flatMap((m) => m.items).find((i) => i.to === location.pathname && i.label !== "Settings")
-  const remember = visited && !isEveryday ? visited.to : undefined
+  const isEveryday = everyday.some((i) => under(i.to)) && !modulesMenu.some((m) => m.items.some((i) => under(i.to)))
+  const hereId = isEveryday || location.pathname === "/apps" ? undefined : currentApp?.id
   useEffect(() => {
-    if (!remember) return
-    try {
-      localStorage.setItem(recentKey(user), JSON.stringify([remember, ...savedRecent(user).filter((x) => x !== remember)].slice(0, 6)))
-    } catch {
-      /* private window: no recent pages */
-    }
-  }, [remember, user])
-  // a new page shows its own menu again
-  useEffect(() => {
-    setShowMain(false)
-    setGroup(undefined)
-  }, [location.pathname])
+    if (hereId) setOpenModule(hereId)
+  }, [hereId, location.pathname])
   function resize(small: boolean) {
     setRail(small)
     try {
@@ -528,26 +500,26 @@ export default function AppShell() {
     document.querySelector("aside nav a[aria-current=page]")?.scrollIntoView({ block: "nearest" })
   }, [location.pathname, hereId])
   /** `touch`: the phone's drawer, with rows a thumb can hit. */
-  const rowCls = (touch: boolean, small = false) =>
+  const rowCls = (touch: boolean) =>
     cn(
       "flex w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-start font-medium",
       // a long name takes a second line, it is never cut
       touch ? "min-h-11 py-1.5 text-[15px] leading-5" : "min-h-8 py-1.5 text-[13px] leading-4",
-      small && "justify-center px-0",
     )
+  const quiet = "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900"
 
-  const renderItem = (item: AppNavItem, o: { app?: string; touch?: boolean; small?: boolean }) => {
-    const { app, touch = false, small = false } = o
+  /** `plain`: a module's page, named without an icon. */
+  const renderItem = (item: AppNavItem, o: { app?: string; touch?: boolean; plain?: boolean }) => {
+    const { app, touch = false, plain = false } = o
     const label = t(item.label)
     const body = (
       <>
-        <item.icon className="size-4 shrink-0" aria-hidden />
-        <span className={cn("min-w-0 flex-1 break-words", small && "sr-only")}>{label}</span>
+        {!plain && <item.icon className="size-4 shrink-0" aria-hidden />}
+        <span data-label className="min-w-0 flex-1 break-words">{label}</span>
       </>
     )
     return item.href ? (
-      <a key={item.href} href={item.href} target="_blank" rel="noreferrer" title={label}
-        className={cn(rowCls(touch, small), "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900")}>
+      <a key={item.href} href={item.href} target="_blank" rel="noreferrer" title={label} className={cn(rowCls(touch), quiet)}>
         {body}
       </a>
     ) : (
@@ -558,106 +530,103 @@ export default function AppShell() {
         end={item.to === "/" || !!item.end}
         title={label}
         data-tour={`nav-${item.to!.slice(1).replace(/\//g, "-")}`}
-        className={({ isActive }) =>
-          cn(
-            rowCls(touch, small),
-            isActive ? "bg-brand-50 text-brand-700" : "text-zinc-600 hover:bg-zinc-100 hover:text-zinc-900",
-          )
-        }
+        className={({ isActive }) => cn(rowCls(touch), isActive ? "bg-brand-50 text-brand-700" : quiet)}
       >
         {body}
       </NavLink>
     )
   }
 
-  /** A module's own pages. Long modules sort them into groups that fold; the
+  /** A module's own pages; long modules fold theirs into groups, and the
    *  group of the page you are on is open. */
   const renderPages = (items: AppNavItem[], app: string, touch: boolean) => {
-    const at = items
-      .filter((i) => i.to && (location.pathname === i.to || location.pathname.startsWith(i.to + "/")))
-      .sort((a, b) => b.to!.length - a.to!.length)[0]?.group
-    const openGroup = group === undefined ? at : group
+    const at = items.filter((i) => under(i.to)).sort((a, b) => b.to!.length - a.to!.length)[0]?.group
     return items.map((item, i) => {
       const g = item.group
-      if (!g) return renderItem(item, { app, touch })
+      if (!g) return renderItem(item, { app, touch, plain: true })
       if (items.findIndex((x) => x.group === g) !== i) return null // drawn with the group's first page
-      const open = openGroup === g
-      const GroupIcon = GROUP_ICONS[g] ?? item.icon
       return (
-        <div key={g} className="flex flex-col gap-0.5">
-          <button
-            type="button"
-            onClick={() => setGroup(open ? null : g)}
-            aria-expanded={open}
-            className={cn(rowCls(touch), "hover:bg-zinc-100 hover:text-zinc-900", at === g ? "text-brand-700" : "text-zinc-600")}
-          >
-            <GroupIcon className="size-4 shrink-0" aria-hidden />
+        <details key={`${g}-${at === g}`} open={at === g} className="group/fold">
+          <summary className={cn(rowCls(touch), quiet, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
             <span className="min-w-0 flex-1 break-words">{t(g)}</span>
-            <ChevronDown className={cn("size-3.5 shrink-0 text-zinc-400 transition-transform", !open && "-rotate-90 rtl:rotate-90")} aria-hidden />
-          </button>
-          {open && (
-            <div className="ms-[18px] flex flex-col gap-0.5 border-s border-zinc-200 ps-2">
-              {items.filter((x) => x.group === g).map((x) => renderItem(x, { app, touch }))}
-            </div>
-          )}
-        </div>
+            <ChevronDown className="size-3.5 shrink-0 -rotate-90 text-zinc-400 transition-transform group-open/fold:rotate-0 rtl:rotate-90 rtl:group-open/fold:rotate-0" aria-hidden />
+          </summary>
+          <div className="ms-2.5 flex flex-col gap-0.5 border-s border-zinc-200 ps-1.5">
+            {items.filter((x) => x.group === g).map((x) => renderItem(x, { app, touch, plain: true }))}
+          </div>
+        </details>
       )
     })
   }
 
-  const navMenu = (touch: boolean, small = false) => {
-    const only = everyday.length === 0 && modulesMenu.length === 1 ? modulesMenu[0] : undefined
-    const module = only ?? (showMain ? undefined : modulesMenu.find((m) => m.app.id === hereId))
-    if (module && !small) {
-      return (
+  // one module is the whole job (a housekeeper, a cook): its pages are the menu
+  const only = everyday.length === 0 && modulesMenu.length === 1 ? modulesMenu[0] : undefined
+  // desktop: the open module's pages, beside the menu
+  const beside = only ? undefined : modulesMenu.find((m) => m.app.id === hereId)
+  const agent = everyday.find((i) => i.to === "/assistant")
+
+  const navMenu = (touch: boolean) => {
+    if (only) return only.items.map((i) => renderItem(i, { app: only.app.id, touch }))
+    const label = "px-2.5 pb-1.5 text-xs font-medium text-zinc-500"
+    // four modules, the rest one tap away; the one you are in always shows
+    const listed = modulesMenu.filter((m, i) => m.app.id !== "admin" && (allModules || i < 4 || m.app.id === hereId))
+    const hidden = modulesMenu.filter((m) => m.app.id !== "admin").length - listed.length
+    const renderModule = ({ app, items }: (typeof modulesMenu)[number]) => {
+      const first = items.find((i) => i.to)
+      const row = cn(rowCls(touch), hereId === app.id ? "bg-brand-50 text-brand-700" : quiet)
+      const body = (
         <>
-          {!only && (
-            <>
-              <button
-                type="button"
-                onClick={() => setShowMain(true)}
-                className={cn(rowCls(touch), "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900")}
-              >
-                <ArrowLeft className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
-                <span>{t("Main menu")}</span>
-              </button>
-              <div className="px-2.5 pb-2 pt-4 text-sm font-semibold text-zinc-900">{t(module.app.name)}</div>
-            </>
-          )}
-          {renderPages(module.items, module.app.id, touch)}
+          <app.icon className="size-4 shrink-0" aria-hidden />
+          <span data-label className="min-w-0 flex-1 break-words">{t(app.name)}</span>
         </>
       )
+      if (!touch && first)
+        return (
+          <NavLink key={app.id} to={first.to!} state={{ app: app.id }} title={t(app.name)} className={row}>
+            {body}
+            <ChevronRight data-label className="size-3.5 shrink-0 text-zinc-400 rtl:rotate-180" aria-hidden />
+          </NavLink>
+        )
+      const open = (openModule ?? hereId) === app.id
+      return (
+        <Fragment key={app.id}>
+          <button type="button" aria-expanded={open} onClick={() => setOpenModule(open ? "" : app.id)} className={row}>
+            {body}
+            <ChevronDown className={cn("size-3.5 shrink-0 text-zinc-400 transition-transform", !open && "-rotate-90 rtl:rotate-90")} aria-hidden />
+          </button>
+          {open && <div className="mb-2 ms-[18px] flex flex-col gap-0.5 border-s border-zinc-200 ps-2">{renderPages(items, app.id, touch)}</div>}
+        </Fragment>
+      )
     }
-    if (only) return only.items.map((i) => renderItem(i, { app: only.app.id, small }))
-    const here = modulesMenu.find((m) => m.app.id === hereId)
+    const admin = modulesMenu.find((m) => m.app.id === "admin")
     return (
       <>
-        {everyday.map((i) => renderItem(i, { touch, small }))}
-        {/* no front desk (finance, revenue): their modules are the menu */}
-        {everyday.length === 0 && modulesMenu.map(({ app, items }) => renderItem({ ...items[0], label: app.name, icon: app.icon }, { app: app.id, touch, small }))}
-        {everyday.length > 0 && recent.length > 0 && (
-          <div className="mt-3 flex flex-col gap-0.5 border-t border-zinc-100 pt-3">
-            {!small && <div className="px-2.5 pb-1.5 text-xs font-medium text-zinc-500">{t("Recent")}</div>}
-            {recent.map((i) => renderItem(i, { touch, small }))}
-          </div>
+        {agent && (
+          <NavLink
+            to="/assistant"
+            title={t(agent.label)}
+            data-tour="nav-assistant"
+            className={({ isActive }) => cn(rowCls(touch), "mb-2 border border-brand-600/30 text-brand-700", isActive ? "bg-brand-100" : "bg-brand-50 hover:bg-brand-100")}
+          >
+            <agent.icon className="size-4 shrink-0" aria-hidden />
+            <span data-label className="min-w-0 flex-1 break-words">{t(agent.label)}</span>
+            {aiOn === false && <span data-label className="shrink-0 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] leading-4 text-amber-900">{t("Connect AI")}</span>}
+          </NavLink>
         )}
-        <div className="mt-3 flex flex-col gap-0.5 border-t border-zinc-100 pt-3">
-          {everyday.length > 0 && renderItem({ to: "/apps", label: "All modules", icon: LayoutGrid }, { touch, small })}
-          {everyday.length > 0 && here && (
-            <button
-              type="button"
-              title={t(here.app.name)}
-              onClick={() => {
-                if (small) resize(false)
-                setShowMain(false)
-              }}
-              className={cn(rowCls(touch, small), "bg-brand-50 text-brand-700")}
-            >
-              <here.app.icon className="size-4 shrink-0" aria-hidden />
-              <span className={cn("min-w-0 flex-1 break-words", small && "sr-only")}>{t(here.app.name)}</span>
+        {everyday.filter((i) => i !== agent).map((i) => renderItem(i, { touch }))}
+        <div className={cn("flex flex-col gap-0.5", everyday.length > 0 && "mt-2 border-t border-zinc-200 pt-3")}>
+          {everyday.length > 0 && <div data-label className={label}>{t("Modules")}</div>}
+          {listed.map(renderModule)}
+          {(hidden > 0 || allModules) && (
+            <button type="button" aria-expanded={allModules} onClick={() => setAllModules(!allModules)} className={cn(rowCls(touch), quiet)}>
+              <ChevronDown className={cn("size-4 shrink-0 transition-transform", allModules && "rotate-180")} aria-hidden />
+              <span data-label>{allModules ? t("Show less") : t("{n} more", { n: hidden })}</span>
             </button>
           )}
+          {/* add-ons on their own site, paired in Marketplace */}
+          {connected.map((c) => renderItem({ href: c.url, label: c.name, icon: ExternalLink }, { touch }))}
         </div>
+        {admin && <div className="mt-auto flex flex-col gap-0.5 pt-3">{renderModule(admin)}</div>}
       </>
     )
   }
@@ -669,12 +638,6 @@ export default function AppShell() {
     : (modulesMenu[0]?.items ?? []).filter((i) => i.to)
   ).slice(0, 4)
 
-  const navMark = (
-    <NavLink to="/" end aria-label={t("Home")} className="grid size-9 place-items-center rounded-lg">
-      <img src={brand.logo || asset("kamra-mark.svg")} alt="" className="size-7 object-contain" aria-hidden />
-    </NavLink>
-  )
-
   const navBrand = (
     <NavLink
       to="/"
@@ -684,12 +647,12 @@ export default function AppShell() {
     >
       <img src={brand.logo || asset("kamra-mark.svg")} alt="" className="size-7 object-contain" aria-hidden />
       {brand.name ? (
-        <span className="min-w-0 leading-tight">
+        <span data-label className="min-w-0 leading-tight">
           <span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>
           <span className="block text-xs text-zinc-500">Kamra PMS</span>
         </span>
       ) : (
-        <span className="text-lg font-semibold tracking-tight text-zinc-900">
+        <span data-label className="text-lg font-semibold tracking-tight text-zinc-900">
           kamra <span className="font-normal text-zinc-500">PMS</span>
         </span>
       )}
@@ -700,11 +663,22 @@ export default function AppShell() {
     <>
       <div className="mt-auto border-t border-zinc-100 pt-2">
         {/* on a phone the top bar keeps its room for the property name */}
-        <div className="sm:hidden"><LanguageToggle row /></div>
+        <div className="sm:hidden">
+          {aiOn && (
+            <button type="button"
+              onClick={() => { setNavOpen(false); window.dispatchEvent(new Event("kamra:open-help")) }}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700">
+              <HelpCircle className="size-4 shrink-0" aria-hidden />
+              {t("Help")}
+            </button>
+          )}
+          <LanguageToggle row />
+        </div>
         <AlertSettings />
       </div>
       {build ? (
         <p
+          data-label
           className="px-2.5 pt-2 text-xs text-zinc-500"
           title={t("The Kamra version this site is running")}
         >
@@ -747,25 +721,41 @@ export default function AppShell() {
       {!kiosk && !demoMode && <WhatsNewTour />}
       <div className="flex min-h-0 flex-1">
       {!kiosk && (
-      <aside className={cn(
-        "hidden shrink-0 flex-col border-e border-zinc-200 bg-white py-4 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden",
-        rail ? "w-14 px-2" : "w-60 px-3",
-      )}>
-        <div className={cn("mb-3 flex items-center gap-1", rail && "flex-col gap-2")}>
-          <div className={cn("min-w-0", !rail && "flex-1")}>{rail ? navMark : navBrand}</div>
-          <button
-            type="button"
-            onClick={() => resize(!rail)}
-            aria-label={rail ? t("Expand menu") : t("Shrink menu")}
-            title={rail ? t("Expand menu") : t("Shrink menu")}
-            className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
-          >
-            {rail ? <PanelLeftOpen className="size-4 rtl:rotate-180" aria-hidden /> : <PanelLeftClose className="size-4 rtl:rotate-180" aria-hidden />}
-          </button>
-        </div>
-        <nav aria-label={t("Navigation")} className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 [&_svg]:stroke-[1.75]">{navMenu(false, rail)}</nav>
-        {!rail && navFooter}
-      </aside>
+      // shrunk (by hand, or beside a module's pages) it shows icons, and its names on hover or keyboard focus
+      <div className={cn("relative z-[45] hidden shrink-0 sm:sticky sm:top-0 sm:block sm:h-screen print:hidden", rail || beside ? "w-14" : "w-60")}>
+        <aside className={cn(
+          "h-full overflow-hidden border-e border-zinc-200 bg-white",
+          rail || beside
+            ? "group/rail w-14 transition-[width] delay-75 duration-150 hover:w-60 hover:shadow-lg has-[:focus-visible]:w-60 [&_[data-label]]:overflow-hidden [&_[data-label]]:whitespace-nowrap [&_[data-label]]:opacity-0 hover:[&_[data-label]]:opacity-100 has-[:focus-visible]:[&_[data-label]]:opacity-100"
+            : "w-60",
+        )}>
+          <div className="flex h-full flex-col px-2 py-4">
+            <div className="mb-3 flex h-9 items-center gap-1">
+              <div className="min-w-0 flex-1">{navBrand}</div>
+              {!beside && (
+                <button
+                  type="button"
+                  data-label
+                  onClick={() => resize(!rail)}
+                  aria-label={rail ? t("Expand menu") : t("Shrink menu")}
+                  title={rail ? t("Expand menu") : t("Shrink menu")}
+                  className="grid size-8 shrink-0 place-items-center rounded-lg text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800"
+                >
+                  {rail ? <PanelLeftOpen className="size-4 rtl:rotate-180" aria-hidden /> : <PanelLeftClose className="size-4 rtl:rotate-180" aria-hidden />}
+                </button>
+              )}
+            </div>
+            <nav aria-label={t("Navigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain [scrollbar-width:none] [&_svg]:stroke-[1.75]">{navMenu(false)}</nav>
+            <div data-label>{navFooter}</div>
+          </div>
+        </aside>
+      </div>
+      )}
+      {!kiosk && beside && (
+        <aside className="hidden w-48 shrink-0 flex-col border-e border-zinc-200 bg-white px-3 py-4 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden">
+          <h2 className="mb-3 flex h-9 items-center px-2.5 text-sm font-semibold text-zinc-900">{t(beside.app.name)}</h2>
+          <nav aria-label={t(beside.app.name)} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain">{renderPages(beside.items, beside.app.id, false)}</nav>
+        </aside>
       )}
 
       {/* Phone: same nav as the sticky aside, in a left drawer (aside is sm+ only). */}
@@ -924,7 +914,7 @@ export default function AppShell() {
       )}
       {!kiosk && (
         <Suspense fallback={null}>
-          <HelpPanel />
+          <HelpPanel onReady={setAiOn} />
           <CommandPalette />
         </Suspense>
       )}

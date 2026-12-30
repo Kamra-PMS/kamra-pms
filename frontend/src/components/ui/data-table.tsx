@@ -59,7 +59,7 @@ function raw<R>(c: Column<R>, row: R): string | number | null | undefined {
   return typeof v === "number" || typeof v === "string" ? v : v == null ? null : String(v)
 }
 
-/** A table every list in Kamra can share: centred headers, click a header
+/** A table every list in Kamra can share: headers over their column, click a header
  *  to sort, choose the columns, export what is shown to CSV, and page
  *  through long lists. */
 export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, rowClass, exportName, empty, pageSize = 25 }: Props<R>) {
@@ -101,7 +101,7 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, rowClass, 
     downloadCsv(exportName || id, cols.map((c) => c.label), sorted.map((r) => cols.map((c) => raw(c, r))))
   }
   const alignCls = (c: Column<R>) =>
-    c.align === "right" ? "text-right tabular-nums" : c.align === "center" ? "text-center" : "text-left"
+    c.align === "right" ? "text-end tabular-nums" : c.align === "center" ? "text-center" : "text-start"
 
   return (
     <div className="space-y-2">
@@ -127,12 +127,12 @@ export function DataTable<R>({ id, columns, rows, rowKey, onRowClick, rowClass, 
       </div>
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-xs uppercase text-zinc-400">
+          <thead className="text-xs text-zinc-500">
             <tr>
               {shown.map((c) => (
-                <th key={c.key} className="px-2 py-2 text-center font-medium">
+                <th key={c.key} className={`whitespace-nowrap px-2 py-2 font-medium ${alignCls(c)}`}>
                   {c.noSort || !c.label ? c.label : (
-                    <button type="button" className="inline-flex items-center gap-1 uppercase hover:text-zinc-700"
+                    <button type="button" className="inline-flex items-center gap-1 hover:text-zinc-700"
                       onClick={() => setSort((s) => s?.key === c.key
                         ? (s.dir === 1 ? { key: c.key, dir: -1 } : null) : { key: c.key, dir: 1 })}>
                       {c.label}

@@ -97,6 +97,20 @@ export default function HousekeepingBoard() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [notice, setNotice] = useState<string | null>(null)
   const [failed, setFailed] = useState<{ room: string; error: string }[]>([])
+  // Out of order takes a room off sale: the first tap asks, the second sets it
+  const [confirmOoo, setConfirmOoo] = useState(false)
+  useEffect(() => {
+    setConfirmOoo(false)
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null) }
+    const onDown = (e: PointerEvent) => { if (!(e.target as Element).closest?.("[data-room]")) setOpen(null) }
+    window.addEventListener("keydown", onKey)
+    window.addEventListener("pointerdown", onDown)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("pointerdown", onDown)
+    }
+  }, [open, selecting, selected])
 
   const load = useCallback(() => {
     call<{
@@ -316,10 +330,14 @@ export default function HousekeepingBoard() {
               variant="outline"
              
               disabled={!selected.size || busy === "bulk"}
-              onClick={() => bulk("status", { status: s })}
+              onClick={() => {
+                if (s === "Out of Order" && !confirmOoo) return setConfirmOoo(true)
+                setConfirmOoo(false)
+                void bulk("status", { status: s })
+              }}
             >
               <span className={cn("size-2 rounded-full", dot[s])} aria-hidden />
-              {t("Mark {status}", { status: t(s) })}
+              {s === "Out of Order" && confirmOoo ? t("Tap again to confirm") : t("Mark {status}", { status: t(s) })}
             </Button>
           ))}
           {canSupervise && (
@@ -390,9 +408,6 @@ export default function HousekeepingBoard() {
         ))}
       </div>
 
-      <RoomStatusCases staff={staff} />
-      {canSupervise && <InspectionQuality />}
-
       <Card>
         <CardHeader>
           <CardTitle>{t("Rooms")}</CardTitle>
@@ -460,7 +475,7 @@ export default function HousekeepingBoard() {
                 )}
                 <div className="grid grid-cols-2 gap-2 border-t-2 border-zinc-300 pt-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
                   {list.map((r) => (
-                    <div key={r.name} className="relative">
+                    <div key={r.name} data-room className="relative">
                       <button
                         type="button"
                         disabled={busy === r.name || (selecting && busy === "bulk")}
@@ -543,11 +558,15 @@ export default function HousekeepingBoard() {
                                 key={s}
                                 type="button"
                                 role="menuitem"
-                                onClick={() => setStatus(r.name, s)}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-zinc-50"
+                                onClick={() => {
+                                  if (s === "Out of Order" && !confirmOoo) return setConfirmOoo(true)
+                                  void setStatus(r.name, s)
+                                }}
+                                className={cn("flex w-full items-center gap-2 px-3 py-2 text-start text-sm",
+                                  s === "Out of Order" && confirmOoo ? "bg-rose-600 font-medium text-white hover:bg-rose-700" : "hover:bg-zinc-50")}
                               >
                                 <span className={cn("size-2 rounded-full", dot[s])} aria-hidden />
-                                {t("Mark {status}", { status: t(s) })}
+                                {s === "Out of Order" && confirmOoo ? t("Tap again to confirm") : t("Mark {status}", { status: t(s) })}
                               </button>
                             ))}
                           {canSupervise && r.task && (
@@ -582,6 +601,9 @@ export default function HousekeepingBoard() {
           })}
         </CardContent>
       </Card>
+
+      <RoomStatusCases staff={staff} />
+      {canSupervise && <InspectionQuality />}
     </div>
   )
 }

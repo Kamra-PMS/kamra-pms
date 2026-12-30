@@ -42,9 +42,6 @@ export default function AppLauncher() {
     <div className="space-y-6">
       <header>
         <h1 className="text-xl font-semibold tracking-tight text-zinc-900">{t("All modules")}</h1>
-        <p className="mt-0.5 text-sm text-zinc-500">
-          {t("Pick where you want to work. The menu then shows only that module's pages.")}
-        </p>
       </header>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">

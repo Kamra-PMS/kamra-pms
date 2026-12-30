@@ -1052,7 +1052,7 @@ export function LaundryRatesCard({ property }: { property: string }) {
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
+              <tr className="text-start text-xs text-zinc-500">
                 <th className="py-1.5">{translateUI("Item")}</th><th>{translateUI("Service")}</th>
                 <th className="text-right">{translateUI("Rate")}</th><th className="text-right">{translateUI("Express")}</th><th />
               </tr>
@@ -1189,7 +1189,7 @@ export function HurdleRatesCard({ property }: { property: string }) {
         ) : (
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
+              <tr className="text-start text-xs text-zinc-500">
                 <th className="py-1.5">{translateUI("When occupancy ≥")}</th>
                 <th>{translateUI("Room type")}</th>
                 <th className="text-right">{translateUI("Premium")}</th>
@@ -1271,7 +1271,7 @@ function DemandSimulator({ property, roomTypes }: {
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="text-left text-xs uppercase tracking-wide text-zinc-400">
+              <tr className="text-start text-xs text-zinc-500">
                 <th className="py-1.5">{translateUI("Date")}</th>
                 <th className="text-right">{translateUI("Before tiers")}</th>
                 {sim.levels.map((l) => <th key={l} className="text-right">{translateUI("At {n}%", { n: String(l) })}</th>)}
@@ -1662,7 +1662,7 @@ export function NightAuditScheduleCard({ property }: { property: string }) {
           </div>
           <Link
             to={`/end-of-day/${encodeURIComponent(property)}`}
-            className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:border-brand-300 hover:text-brand-700"
+            className="shrink-0 rounded-lg border border-zinc-300 px-3 py-1.5 text-sm font-medium text-zinc-700 hover:border-brand-600 hover:text-brand-700"
           >
             {t("Run night audit now")}
           </Link>

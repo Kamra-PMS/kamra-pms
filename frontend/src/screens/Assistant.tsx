@@ -5,6 +5,7 @@ import {
   Loader2,
   MessageSquare,
   Minus,
+  Plug,
   Plus,
   Send,
   Trash2,
@@ -30,6 +31,7 @@ import {
 } from "../lib/api"
 import { agentFailureText, fold, isBasketClear, isBasketClose, spokenHitsChoice } from "../lib/agentMatch"
 import { asset } from "../lib/asset"
+import { useAuth } from "../lib/auth"
 import { cn } from "../lib/utils"
 import { cur, moneyLocale } from "../lib/money"
 import { Markdown } from "../lib/markdown"
@@ -173,6 +175,7 @@ export default function Assistant() {
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const voiceRef = useRef<VoiceHandle>(null)
+  const { roles } = useAuth()
   const [aiEnabled, setAiEnabled] = useState<boolean | null>(null)
   const shell = useOutletContext<ShellContext | undefined>()
 
@@ -533,7 +536,8 @@ export default function Assistant() {
             patch((m) => ({ ...m, cards: [...cards] }))
           } else if (event === "error") {
             streamError = String(d.message || "")
-            setNoCredit(d.code === "out_of_credit")
+            // a refused key is fixed in the same place as an empty one
+            setNoCredit(d.code === "out_of_credit" || (d.code === "provider_error" && [401, 403].includes(d.status)))
           }
         }
       }
@@ -640,7 +644,26 @@ export default function Assistant() {
       )}
     </p>
   )
-  const composer = (
+  const canConnect = ["Hotel Admin", "System Manager", "Administrator"].some((x) => roles.includes(x))
+  // no key: say so here, before anyone types a question nothing can answer
+  const composer = chatLocked ? (
+    <div className={cn("flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-start", !home && "m-3")}>
+      <Plug className="size-5 shrink-0 text-amber-800" strokeWidth={1.75} aria-hidden />
+      <div className="min-w-0 flex-1 basis-56">
+        <p className="text-sm font-semibold text-zinc-900">{translate("AI is not connected yet")}</p>
+        <p className="mt-0.5 text-sm text-zinc-600">
+          {canConnect
+            ? translate("Add an AI key to ask in your own words. The tasks below work without it.")
+            : translate("A hotel admin can connect it. The tasks below work without it.")}
+        </p>
+      </div>
+      {canConnect && (
+        <Link to="/settings/ai" className="inline-flex h-9 items-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">
+          {translate("Connect AI")}
+        </Link>
+      )}
+    </div>
+  ) : (
     <form
       // in a chat it stays clear of the round help button in the corner
       className={home ? "text-start" : "p-3 sm:pe-14"}
@@ -659,9 +682,7 @@ export default function Assistant() {
           ref={inputRef}
           className={cn(home ? "basis-full text-base" : "min-w-0 flex-1 text-sm", "bg-transparent py-2 outline-none text-zinc-900 placeholder:text-zinc-500 disabled:cursor-not-allowed")}
           placeholder={
-            chatLocked
-              ? translate("Tap a task. Typing a question needs an AI key.")
-              : (stepNow?.text || translate("Ask anything about the hotel…"))
+            stepNow?.text || translate("Ask anything about the hotel…")
           }
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -744,7 +765,7 @@ export default function Assistant() {
           <span
             className={cn(
               "size-2 rounded-full",
-              aiEnabled === false ? "bg-zinc-300" : "bg-brand-600",
+              aiEnabled === false ? "bg-amber-500" : "bg-brand-600",
             )}
             aria-hidden
           />
@@ -766,14 +787,9 @@ export default function Assistant() {
                 </h2>
                 <p className="mt-2 text-sm text-zinc-500">
                   {aiEnabled === false
-                    ? translate("Tap a task and I'll ask you one thing at a time. Asking in your own words needs an AI key.")
+                    ? translate("Tap a task and I'll ask you one thing at a time.")
                     : translate("Tap a task and I'll ask you one thing at a time. Or just type what you need.")}
                 </p>
-                {aiEnabled === false && (
-                  <Link to="/settings/ai" className="mt-1 inline-flex text-sm font-medium text-brand-700 underline">
-                    {translate("Open AI settings")}
-                  </Link>
-                )}
               </div>
               {composer}
               {failed}
