@@ -504,7 +504,7 @@ export default function GroupBookingDialog(props: {
               </label>
               <label className="block">
                 <span className="mb-1 block text-sm font-medium text-zinc-600">{t("Phone")}</span>
-                <PhoneInput value={g.phone} onChange={(v) => setG({ ...g, phone: v })} />
+                <PhoneInput value={g.phone} country={options?.property?.country} onChange={(v) => setG({ ...g, phone: v })} />
               </label>
             </div>
           ) : step === 2 ? (

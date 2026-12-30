@@ -140,7 +140,7 @@ export default function Payables() {
       </div>
 
       {aging ? (
-        <div className="grid grid-cols-5 overflow-hidden rounded-lg border border-zinc-200 bg-white text-center text-xs">
+        <div className="grid grid-cols-3 overflow-hidden sm:grid-cols-5 rounded-lg border border-zinc-200 bg-white text-center text-xs">
           {([
             ["Not due", aging.not_due],
             ["1 to 30 overdue", aging.d1_30],

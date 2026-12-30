@@ -4027,6 +4027,8 @@
   "Gateway": "بوابة الدفع",
   "Generate API key": "إنشاء مفتاح API",
   "Generate e-invoices": "إنشاء فواتير إلكترونية",
+  "Invoice advances": "إصدار فواتير للدفعات المقدمة",
+  "Makes a tax invoice when an advance on a room or a function is received, and takes it off the final invoice. Ask your accountant before you turn it on.": "ينشئ فاتورة ضريبية عند استلام دفعة مقدمة لغرفة أو مناسبة، ويخصمها من الفاتورة النهائية. استشر محاسبك قبل تفعيله.",
   "Generate invoices & finish": "إنشاء الفواتير والإنهاء",
   "generates fake payment links for demos": "ينشئ روابط دفع وهمية للعروض التجريبية",
   "Generating…": "جارٍ الإنشاء…",

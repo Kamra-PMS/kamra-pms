@@ -692,6 +692,7 @@ def supported_countries() -> list[dict]:
 
 from kamra.localization.fiscal import (
 	emit_fiscal_event,
+	facility_department,
 	handles_fiscal_event,
 	outlet_department,
 )
