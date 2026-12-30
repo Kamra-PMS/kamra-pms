@@ -3331,17 +3331,23 @@ def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
 	if is_alcohol and doc.folio_type in ("Company", "Group"):
 		frappe.throw(_("Alcohol cannot be billed to a company folio."))
 	rate_in = float(orig.gst_rate or 0) if gst_rate in (None, "") else float(gst_rate)
-	_check_charge_amount_and_tax(doc.property, new_amount, rate_in)
-	new_rate = _resolve_charge_gst(doc.property, new_type, new_desc,
-	                               is_alcohol, rate_in)
-	if (new_type, new_desc, round(new_amount, digits), new_rate) == (
+	# a line split across rates stays split unless its type or tax is changed
+	from kamra.tax_split import effective_rate, line_split
+	parts = line_split({"tax_split": orig.get("tax_split")})
+	split = orig.tax_split if parts and new_type == orig.charge_type \
+		and abs(rate_in - float(orig.gst_rate or 0)) < 0.001 else None
+	_check_charge_amount_and_tax(doc.property, new_amount,
+	                             float(parts[0]["rate"]) if split else rate_in)
+	new_rate = float(effective_rate(parts)) if split else _resolve_charge_gst(
+		doc.property, new_type, new_desc, is_alcohol, rate_in)
+	if (new_type, new_desc, round(new_amount, digits), round(new_rate, 6)) == (
 			orig.charge_type, orig.description, round(float(orig.amount), digits),
-			float(orig.gst_rate or 0)):
+			round(float(orig.gst_rate or 0), 6)):
 		frappe.throw(_("Nothing to correct: the line already has these values."))
 	# an extra's levy follows a changed amount, tax or type, not a rewording
 	levies = []
-	if (new_type, round(new_amount, 6), new_rate) != (
-			orig.charge_type, round(float(orig.amount), 6), float(orig.gst_rate or 0)):
+	if (new_type, round(new_amount, 6), round(new_rate, 6)) != (
+			orig.charge_type, round(float(orig.amount), 6), round(float(orig.gst_rate or 0), 6)):
 		from kamra.folio import levy_partners
 		levies = levy_partners(doc, orig)
 	from kamra.business_date import get_business_date
@@ -3359,11 +3365,12 @@ def correct_folio_charge(folio: str, charge_row: str, reason: str = "",
 		"transaction_code": orig.transaction_code, "gl_code": orig.gl_code,
 		"description": f"Reversal: {orig.description}"[:140],
 		"rate": -float(orig.amount), "amount": -float(orig.amount),
-		"gst_rate": float(orig.gst_rate or 0),
+		"gst_rate": float(orig.gst_rate or 0), "tax_split": orig.get("tax_split"),
 	})
 	doc.append("charges", {
 		**common, "charge_type": new_type, "description": new_desc,
 		"rate": new_amount, "amount": new_amount, "gst_rate": new_rate,
+		"tax_split": split,
 		"levy_link": link,
 	})
 	from kamra.folio import _recalculate
@@ -4911,6 +4918,7 @@ def folio_invoice(folio: str):
 	split = loc.tax_split(pack, prop, buyer_tax_id)
 
 	# per-line service codes + a summary of what was actually bought
+	from kamra.tax_split import line_split, split_parts
 	lines, by_rate, by_head = [], {}, {}
 	for c in doc.charges:
 		code = loc.service_code_for(pack, prop, c.charge_type)
@@ -4928,11 +4936,20 @@ def folio_invoice(folio: str):
 			"reservation": c.get("reservation"),
 			"stay_date": str(c.stay_date) if c.get("stay_date") else None,
 			"extra_bed": int(c.get("extra_bed") or 0),
+			"tax_split": c.get("tax_split"),
+			"tax_exempted_rate": c.get("tax_exempted_rate"),
 		})
-		key = float(c.gst_rate or 0)
-		slot = by_rate.setdefault(key, {"taxable": 0.0, "tax": 0.0})
-		slot["taxable"] += float(c.amount or 0)
-		slot["tax"] += float(c.gst_amount or 0)
+		parts = line_split(c)
+		if parts:
+			for rate, taxable, tax in split_parts(c.amount or 0, parts):
+				slot = by_rate.setdefault(float(rate), {"taxable": 0.0, "tax": 0.0})
+				slot["taxable"] += float(taxable)
+				slot["tax"] += float(tax)
+		else:
+			key = float(c.gst_rate or 0)
+			slot = by_rate.setdefault(key, {"taxable": 0.0, "tax": 0.0})
+			slot["taxable"] += float(c.amount or 0)
+			slot["tax"] += float(c.gst_amount or 0)
 		# the guest's bill calls an allowance what it is to them: a discount
 		head_name = "Discount" if c.charge_type == "Allowance" else (c.charge_type or "Other")
 		if c.get("extra_bed") and c.charge_type == "Room":

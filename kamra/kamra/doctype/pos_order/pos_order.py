@@ -66,6 +66,14 @@ class POSOrder(Document):
 		for field in pos_prices.FLAGS:
 			self.set(field, cint(source.get(field)))
 
+	def _line_tax_rate(self, item, outlet_rate) -> float:
+		from kamra.tax_split import effective_rate, parse_split
+		try:
+			parts = parse_split(item.get("tax_split"))
+		except (ValueError, TypeError, KeyError):
+			parts = []
+		return float(effective_rate(parts)) if parts else float(outlet_rate)
+
 	def read_menu_prices(self):
 		"""Where menu prices include tax or the levy, a line is kept before them:
 		`menu_rate` is what the menu says and `rate` is worked from it at the
@@ -82,12 +90,13 @@ class POSOrder(Document):
 				self.set(field, before.get(field))
 			return
 		charges = self.outlet_charges()
-		divisor = pos_prices.divisor(self, charges.gst_rate, charges.levy_percent,
-		                             charges.levy_taxable)
 		menu_subtotal = 0.0
 		for it in self.items:
 			if not flt(it.menu_rate):
 				it.menu_rate = flt(it.rate)  # a new line, priced from the menu
+			divisor = pos_prices.divisor(
+				self, self._line_tax_rate(it, charges.gst_rate),
+				charges.levy_percent, charges.levy_taxable)
 			it.rate = flt(flt(it.menu_rate) / divisor, pos_prices.LINE_DIGITS)
 			if not it.voided:
 				menu_subtotal += float(it.qty or 1) * flt(it.menu_rate)
@@ -106,8 +115,17 @@ class POSOrder(Document):
 			self.menu_tax = self.menu_tax_percent = 0
 		elif not self.charged():
 			rate = 0.0 if self.nc else self.outlet_charges().gst_rate
-			self.menu_tax_percent = rate
-			self.menu_tax = 0.0 if self.nc else pos_prices.tax_inside(self, rate, self.levy_taxable)
+			if self.nc:
+				self.menu_tax_percent = rate
+				self.menu_tax = 0.0
+			elif any((it.get("tax_split") or "").strip() for it in self.items if not it.voided):
+				from kamra.pos import _bill_tax
+				shown, tax = _bill_tax(self, payable=False)
+				self.menu_tax_percent = shown
+				self.menu_tax = tax
+			else:
+				self.menu_tax_percent = rate
+				self.menu_tax = pos_prices.tax_inside(self, rate, self.levy_taxable)
 
 	def give_discount(self, amount):
 		"""A discount as the till types it: money off the bill, at menu prices
@@ -320,10 +338,26 @@ class POSOrder(Document):
 		common = {"posting_date": posting_date, "charge_type": "Food & Beverage",
 		          "reservation": reservation, "qty": 1, "auto_posted": 1,
 		          "is_alcohol": 1 if has_alcohol else 0}
-		lines = [{**common,
-		          "description": f"{where}: {detail} ({self.name})",
-		          "rate": items_total, "amount": items_total,
-		          "gst_rate": float(gst)}]
+		split_lines = [it for it in self.items if not it.voided and (it.get("tax_split") or "").strip()]
+		if split_lines:
+			from kamra.tax_split import effective_rate, parse_split
+			lines = []
+			live = [it for it in self.items if not it.voided]
+			weight = sum(float(it.amount or 0) for it in live) or 1.0
+			for it in live:
+				share = items_total * float(it.amount or 0) / weight
+				raw = (it.get("tax_split") or "").strip()
+				parts = parse_split(raw) if raw else []
+				lines.append({**common,
+				              "description": f"{where}: {it.item_name} ×{int(it.qty)} ({self.name})",
+				              "rate": share, "amount": share,
+				              "gst_rate": float(effective_rate(parts)) if parts else float(gst),
+				              "tax_split": raw or None})
+		else:
+			lines = [{**common,
+			          "description": f"{where}: {detail} ({self.name})",
+			          "rate": items_total, "amount": items_total,
+			          "gst_rate": float(gst)}]
 		if levy > 0:
 			label = self.levy_label or "Service charge"
 			lines.append({**common,
