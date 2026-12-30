@@ -5,9 +5,9 @@ import {
   Loader2,
   MessageSquare,
   Minus,
+  Plug,
   Plus,
   Send,
-  Sparkles,
   Trash2,
   Wrench,
 } from "lucide-react"
@@ -30,10 +30,13 @@ import {
   type Snapshot,
 } from "../lib/api"
 import { agentFailureText, fold, isBasketClear, isBasketClose, spokenHitsChoice } from "../lib/agentMatch"
+import { asset } from "../lib/asset"
+import { useAuth } from "../lib/auth"
 import { cn } from "../lib/utils"
 import { cur, moneyLocale } from "../lib/money"
 import { Markdown } from "../lib/markdown"
 import AgentCards, { type AgentCard, type ConfirmOutcome } from "../components/AgentCards"
+import CloudAIUsage from "../components/CloudAIUsage"
 import {
   flows,
   menuChoices,
@@ -108,9 +111,9 @@ function ThinkingDots() {
   useUILanguage()
   return (
     <span className="inline-flex items-center gap-1.5 text-sm text-zinc-500">{translate("Thinking")}<span className="inline-flex gap-0.5">
-        <span className="size-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:0ms]" />
-        <span className="size-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:150ms]" />
-        <span className="size-1.5 animate-bounce rounded-full bg-zinc-400 [animation-delay:300ms]" />
+        <span className="size-1.5 animate-pulse rounded-full bg-zinc-400 [animation-delay:0ms]" />
+        <span className="size-1.5 animate-pulse rounded-full bg-zinc-400 [animation-delay:150ms]" />
+        <span className="size-1.5 animate-pulse rounded-full bg-zinc-400 [animation-delay:300ms]" />
       </span>
     </span>
   )
@@ -129,10 +132,10 @@ function ChoiceButtons(props: {
       disabled={!props.live || props.busy}
       onClick={() => props.onPick(c)}
       className={cn(
-        "rounded-xl border px-3 py-1.5 text-left text-sm transition disabled:cursor-default",
+        "rounded-lg border px-3 py-1.5 text-start text-sm transition-colors disabled:cursor-default",
         c.goto === "menu"
           ? "border-transparent text-zinc-500 hover:text-zinc-800"
-          : "border-brand-200 bg-white text-zinc-800 shadow-sm hover:border-brand-400 hover:bg-brand-50",
+          : "border-zinc-300 bg-white text-zinc-800 hover:border-brand-600 hover:bg-brand-50",
       )}
     >
       <span className="block font-medium">{c.label}</span>
@@ -152,7 +155,7 @@ function ChoiceButtons(props: {
       {loose.length > 0 && <div className="flex flex-wrap gap-1.5">{loose.map(button)}</div>}
       {groups.map((g) => (
         <div key={g.name}>
-          <div className="mb-1 text-[11px] font-semibold uppercase tracking-wide text-zinc-400">{g.name}</div>
+          <div className="mb-1 text-xs font-medium text-zinc-500">{g.name}</div>
           <div className="flex flex-wrap gap-1.5">{g.items.map(button)}</div>
         </div>
       ))}
@@ -170,9 +173,12 @@ export default function Assistant() {
   const [error, setError] = useState<string | null>(null)
   // the provider refused for money: the error gets a link to the AI settings
   const [noCredit, setNoCredit] = useState(false)
+  // Kamra Cloud: this month's AI questions are used up (the usage line offers packs)
+  const [usedUp, setUsedUp] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const voiceRef = useRef<VoiceHandle>(null)
+  const { roles } = useAuth()
   const [aiEnabled, setAiEnabled] = useState<boolean | null>(null)
   const shell = useOutletContext<ShellContext | undefined>()
 
@@ -429,7 +435,8 @@ export default function Assistant() {
   }, [refreshList])
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
+    // the first screen opens at its heading
+    if (msgs.length) endRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" })
   }, [msgs, busy])
 
   async function openConvo(name: string) {
@@ -532,7 +539,9 @@ export default function Assistant() {
             patch((m) => ({ ...m, cards: [...cards] }))
           } else if (event === "error") {
             streamError = String(d.message || "")
-            setNoCredit(d.code === "out_of_credit")
+            // a refused key is fixed in the same place as an empty one
+            setNoCredit(d.code === "out_of_credit" || (d.code === "provider_error" && [401, 403].includes(d.status)))
+            setUsedUp(d.code === "ai_questions_used_up")
           }
         }
       }
@@ -627,11 +636,94 @@ export default function Assistant() {
   })
   const chatLocked = aiEnabled === false && !flow
 
+  // the first screen leads with the box; in a chat it sits at the bottom
+  const home = msgs.length === 0
+  const failed = error && (
+    <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">
+      {translate(error)}
+      {noCredit && (
+        <Link to="/settings/ai" className="ms-2 font-medium underline">
+          {translate("Open AI settings")}
+        </Link>
+      )}
+    </p>
+  )
+  const canConnect = ["Hotel Admin", "System Manager", "Administrator"].some((x) => roles.includes(x))
+  // no key: say so here, before anyone types a question nothing can answer
+  const composer = chatLocked ? (
+    <div className={cn("flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-4 text-start", !home && "m-3")}>
+      <Plug className="size-5 shrink-0 text-amber-800" strokeWidth={1.75} aria-hidden />
+      <div className="min-w-0 flex-1 basis-56">
+        <p className="text-sm font-semibold text-zinc-900">{translate("AI is not connected yet")}</p>
+        <p className="mt-0.5 text-sm text-zinc-600">
+          {canConnect
+            ? translate("Add an AI key to ask in your own words. The tasks below work without it.")
+            : translate("A hotel admin can connect it. The tasks below work without it.")}
+        </p>
+      </div>
+      {canConnect && (
+        <Link to="/settings/ai" className="inline-flex h-9 items-center rounded-lg bg-brand-600 px-4 text-sm font-medium text-white hover:bg-brand-700">
+          {translate("Connect AI")}
+        </Link>
+      )}
+    </div>
+  ) : (
+    <form
+      // in a chat it stays clear of the round help button in the corner
+      className={home ? "text-start" : "p-3 sm:pe-14"}
+      onSubmit={(e) => {
+        e.preventDefault()
+        // Send is the only way spoken words go out; it ends the listening
+        voiceRef.current?.stop()
+        submit(input)
+      }}
+    >
+      <div className={cn(
+        "flex items-center gap-2 rounded-xl border border-zinc-300 bg-white ps-4 transition-colors focus-within:border-brand-600 focus-within:ring-2 focus-within:ring-brand-100",
+        home ? "flex-wrap justify-end pb-2 pe-2 pt-2" : "py-1 pe-1",
+      )}>
+        <input
+          ref={inputRef}
+          className={cn(home ? "basis-full text-base" : "min-w-0 flex-1 text-sm", "bg-transparent py-2 outline-none text-zinc-900 placeholder:text-zinc-500 disabled:cursor-not-allowed")}
+          placeholder={
+            stepNow?.text || translate("Ask anything about the hotel…")
+          }
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          disabled={busy}
+        />
+        <VoiceButton
+          ref={voiceRef}
+          disabled={busy || stepping}
+          onText={setInput}
+          onError={setError}
+        />
+        <button
+          type="submit"
+          aria-label={translate("Send")}
+          disabled={busy || stepping || !input.trim()}
+          className="flex size-9 items-center justify-center rounded-lg bg-brand-600 text-white transition-colors hover:bg-brand-700 disabled:opacity-40"
+        >
+          {busy ? (
+            <Loader2 className="size-4 animate-spin" />
+          ) : (
+            <Send className="size-4" />
+          )}
+        </button>
+      </div>
+      {!voiceSupported && (
+        <p className="px-1 pt-1.5 text-xs text-zinc-500">
+          {translate("This browser can't use the microphone. Type instead, or open Kamra in Chrome or Safari.")}
+        </p>
+      )}
+    </form>
+  )
+
   return (
     // fills the viewport under the top bar + page header; only panes scroll
     <div className="flex h-[calc(100dvh-11rem)] min-h-[440px] gap-4">
       {/* conversations */}
-      <div className="hidden w-60 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm md:flex">
+      <div className="hidden w-60 shrink-0 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white md:flex">
         <div className="border-b border-zinc-100 p-2">
           <button
             onClick={newChat}
@@ -654,7 +746,7 @@ export default function Assistant() {
               className={cn(
                 "group flex cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm",
                 activeId === c.name
-                  ? "bg-brand-50 text-brand-800"
+                  ? "bg-brand-50 text-brand-700"
                   : "text-zinc-600 hover:bg-zinc-50",
               )}
             >
@@ -662,7 +754,7 @@ export default function Assistant() {
               <button
                 onClick={(e) => removeConvo(c.name, e)}
                 aria-label={translate("Delete conversation")}
-                className="opacity-0 group-hover:opacity-100"
+                className="opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
               >
                 <Trash2 className="size-3.5 text-zinc-400 hover:text-rose-500" />
               </button>
@@ -672,12 +764,12 @@ export default function Assistant() {
       </div>
 
       {/* chat */}
-      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white shadow-sm">
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-xl border border-zinc-200 bg-white">
         <div className="flex items-center gap-2 border-b border-zinc-100 px-4 py-2.5 text-xs text-zinc-500">
           <span
             className={cn(
               "size-2 rounded-full",
-              aiEnabled === false ? "bg-zinc-300" : "bg-brand-600",
+              aiEnabled === false ? "bg-amber-500" : "bg-brand-600",
             )}
             aria-hidden
           />
@@ -690,51 +782,66 @@ export default function Assistant() {
         </div>
 
         <div className="flex-1 space-y-4 overflow-y-auto px-4 py-5">
-          {msgs.length === 0 && (
-            <div className="mx-auto max-w-3xl space-y-3 py-4 text-center">
-              <Sparkles className="mx-auto size-8 text-brand-500" />
-              <h2 className="text-lg font-semibold">{translate("What would you like to do?")}</h2>
-              <p className="text-sm text-zinc-500">
-                {aiEnabled === false
-                  ? translate("Tap a task and I'll ask you one thing at a time. Asking in your own words needs an AI key.")
-                  : translate("Tap a task and I'll ask you one thing at a time. Or just type what you need.")}
-              </p>
-              {aiEnabled === false && (
-                <Link to="/settings/ai" className="inline-flex text-sm font-medium text-brand-700 underline">
-                  {translate("Open AI settings")}
-                </Link>
-              )}
-              <div className="grid grid-cols-2 gap-2 pt-2 sm:grid-cols-3 lg:grid-cols-4">
-                {menuTiles().map((tl) => (
-                  <button
-                    key={tl.id}
-                    onClick={() => startFlow(tl.id, tl.label)}
-                    className="flex items-start gap-2.5 rounded-xl border border-zinc-200 bg-white px-3 py-3 text-left shadow-sm transition hover:border-brand-400 hover:bg-brand-50/40"
-                  >
-                    <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 ring-1 ring-brand-100">
-                      <tl.icon className="size-4 text-brand-600" aria-hidden />
-                    </span>
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium text-zinc-900">{tl.label}</span>
-                      <span className="block text-xs text-zinc-500">{tl.hint}</span>
-                    </span>
-                  </button>
+          {home && (
+            <div className="mx-auto max-w-3xl space-y-6 sm:pt-6">
+              <div className="text-center">
+                <h2 className="flex items-center justify-center gap-3 text-xl font-medium text-zinc-900 sm:text-3xl">
+                  <img src={asset("kamra-mark.svg")} alt="" className="size-6 object-contain sm:size-8" />
+                  {translate("What would you like to do?")}
+                </h2>
+                <p className="mt-2 text-sm text-zinc-500">
+                  {aiEnabled === false
+                    ? translate("Tap a task and I'll ask you one thing at a time.")
+                    : translate("Tap a task and I'll ask you one thing at a time. Or just type what you need.")}
+                </p>
+              </div>
+              {composer}
+              {failed}
+              <div className="grid gap-x-8 gap-y-4 lg:grid-cols-2">
+                {[["Guests"], ["Money", "Rooms"]].map((column) => (
+                  <div key={column[0]} className="min-w-0 space-y-4">
+                    {column.map((group) => (
+                      <section key={group}>
+                        <h3 className="mb-1 text-xs font-medium text-zinc-500">{translate(group)}</h3>
+                        <div className="-mx-2">
+                          {menuTiles().filter((tl) => tl.group === group).map((tl) => (
+                            <button
+                              key={tl.id}
+                              type="button"
+                              title={tl.hint}
+                              onClick={() => startFlow(tl.id, tl.label)}
+                              className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 sm:min-h-9"
+                            >
+                              <tl.icon className="size-4 shrink-0 text-zinc-500" strokeWidth={1.75} aria-hidden />
+                              <span className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
+                                <span className="font-medium text-zinc-900 sm:shrink-0">{tl.label}</span>
+                                <span className="min-w-0 text-[13px] text-zinc-500">{tl.hint}</span>
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </section>
+                    ))}
+                  </div>
                 ))}
               </div>
               {aiEnabled !== false && (
                 <>
-                  <p className="pt-3 text-xs font-medium uppercase tracking-wide text-zinc-400">{translate("Or ask in your own words")}</p>
-                  <div className="grid gap-2 sm:grid-cols-2">
-                    {SUGGESTIONS.map((s) => (
-                      <button
-                        key={s}
-                        onClick={() => send(translate(s))}
-                        className="rounded-lg border border-zinc-200 px-3 py-2 text-left text-sm text-zinc-600 hover:border-brand-400 hover:bg-zinc-50"
-                      >
-                        {translate(s)}
-                      </button>
-                    ))}
-                  </div>
+                  <section className="border-t border-zinc-200 pt-4">
+                    <h3 className="mb-1 text-xs font-medium text-zinc-500">{translate("Or ask in your own words")}</h3>
+                    <div className="-mx-2">
+                      {SUGGESTIONS.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => send(translate(s))}
+                          className="block min-h-10 w-full rounded-lg px-2 py-2 text-start text-sm text-zinc-700 transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 sm:min-h-9"
+                        >
+                          {translate(s)}
+                        </button>
+                      ))}
+                    </div>
+                  </section>
                 </>
               )}
             </div>
@@ -754,16 +861,14 @@ export default function Assistant() {
               )}
             >
               {m.role === "assistant" && (
-                <span className="mb-1 flex size-7 shrink-0 items-center justify-center rounded-full bg-brand-600/10">
-                  <Sparkles className="size-3.5 text-brand-600" aria-hidden />
-                </span>
+                <img src={asset("kamra-mark.svg")} alt="" className="mb-1 size-7 shrink-0 object-contain p-1" />
               )}
               <div
                 className={cn(
-                  "max-w-[75%] rounded-2xl px-4 py-2.5 text-sm shadow-sm",
+                  "max-w-[75%] rounded-xl px-4 py-2.5 text-sm",
                   m.role === "user"
-                    ? "whitespace-pre-wrap rounded-br-md bg-brand-600 text-white"
-                    : "space-y-2 rounded-bl-md border border-zinc-100 bg-white text-zinc-800",
+                    ? "whitespace-pre-wrap rounded-ee-md bg-brand-600 text-white"
+                    : "space-y-2 rounded-es-md border border-zinc-200 bg-white text-zinc-800",
                 )}
               >
                 {m.role === "assistant" ? (
@@ -774,11 +879,11 @@ export default function Assistant() {
                           <span
                             key={j}
                             className={cn(
-                              "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]",
+                              "inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs",
                               a.pending
                                 ? "bg-amber-100 text-amber-800"
                                 : a.ok
-                                  ? "bg-emerald-100 text-emerald-700"
+                                  ? "bg-zinc-100 text-zinc-600"
                                   : "bg-rose-100 text-rose-700",
                             )}
                           >
@@ -825,25 +930,18 @@ export default function Assistant() {
               <ThinkingDots />
             </div>
           )}
-          {error && (
-            <p className="rounded-lg bg-rose-50 px-3 py-2 text-sm text-rose-600">
-              {translate(error)}
-              {noCredit && (
-                <Link to="/settings/ai" className="ms-2 font-medium underline">
-                  {translate("Open AI settings")}
-                </Link>
-              )}
-            </p>
-          )}
+          {!home && failed}
           <div ref={endRef} />
         </div>
 
-        <div className="flex flex-wrap gap-1.5 border-t border-zinc-100 px-3 pt-2.5">
+        <CloudAIUsage usedUp={usedUp} refresh={msgs.length} />
+        {/* the first screen lists every task already */}
+        {!home && <div className="flex flex-wrap gap-1.5 border-t border-zinc-100 px-3 pt-3">
             <button
               type="button"
               disabled={busy || stepping}
               onClick={() => startFlow("menu", translate("All tasks"))}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700 hover:border-brand-300 disabled:opacity-50"
+              className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
             >
               <LayoutGrid className="size-3.5" aria-hidden />
               {translate("All tasks")}
@@ -856,12 +954,12 @@ export default function Assistant() {
                   type="button"
                   disabled={busy || stepping}
                   onClick={() => startFlow(tl.id, tl.label)}
-                  className="shrink-0 rounded-full border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-700 hover:border-brand-300 hover:bg-brand-50 hover:text-brand-700 transition-colors shadow-xs disabled:opacity-50"
+                  className="shrink-0 rounded-lg border border-zinc-200 bg-white px-3 py-1 text-xs font-medium text-zinc-700 transition-colors hover:bg-zinc-100 disabled:opacity-50"
                 >
                   {tl.label}
                 </button>
               ))}
-          </div>
+          </div>}
         {basketLines && (
           <div className="border-t border-zinc-100 px-3 py-2">
             <div className="mb-1 flex items-center justify-between text-sm">
@@ -879,7 +977,7 @@ export default function Assistant() {
                   <span className="min-w-0 flex-1 truncate text-zinc-800">
                     {l.name}
                     {l.price === 0 && (
-                      <span className="ms-2 text-xs text-amber-700">{translate("No price set")}</span>
+                      <span className="ms-2 text-xs text-amber-800">{translate("No price set")}</span>
                     )}
                   </span>
                   <button type="button" aria-label={translate("Less")} disabled={busy || stepping}
@@ -899,69 +997,23 @@ export default function Assistant() {
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" disabled={busy || stepping || basketLines.length === 0}
                 onClick={() => answer(BASKET_DONE, translate("Done"))}
-                className="rounded-full bg-brand-600 px-3 py-1 text-xs font-medium text-white disabled:opacity-40">
+                className="rounded-lg bg-brand-600 px-3 py-1 text-xs font-medium text-white disabled:opacity-40">
                 {translate("Done")}
               </button>
               <button type="button" disabled={busy || stepping || basketLines.length === 0}
                 onClick={sendBasket}
-                className="rounded-full border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800 disabled:opacity-40">
+                className="rounded-lg border border-brand-200 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-800 disabled:opacity-40">
                 {translate("Send to the kitchen")}
               </button>
               <button type="button" disabled={busy || stepping || basketLines.length === 0}
                 onClick={() => answer(BASKET_CLEAR, translate("Clear the order"))}
-                className="rounded-full px-3 py-1 text-xs font-medium text-zinc-500 disabled:opacity-40">
+                className="rounded-lg px-3 py-1 text-xs font-medium text-zinc-500 disabled:opacity-40">
                 {translate("Clear the order")}
               </button>
             </div>
           </div>
         )}
-        <form
-          className="p-3"
-          onSubmit={(e) => {
-            e.preventDefault()
-            // Send is the only way spoken words go out; it ends the listening
-            voiceRef.current?.stop()
-            submit(input)
-          }}
-        >
-          <div className="flex items-center gap-2 rounded-2xl border border-zinc-200 bg-white px-4 py-1.5 shadow-sm transition focus-within:border-brand-400 focus-within:ring-2 focus-within:ring-brand-100">
-            <input
-              ref={inputRef}
-              className="flex-1 bg-transparent py-2 text-sm outline-none text-zinc-900 placeholder:text-zinc-400 disabled:cursor-not-allowed"
-              placeholder={
-                chatLocked
-                  ? translate("Tap a task. Typing a question needs an AI key.")
-                  : (stepNow?.text || translate("Ask anything about the hotel…"))
-              }
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              disabled={busy}
-            />
-            <VoiceButton
-              ref={voiceRef}
-              disabled={busy || stepping}
-              onText={setInput}
-              onError={setError}
-            />
-            <button
-              type="submit"
-              aria-label={translate("Send")}
-              disabled={busy || stepping || !input.trim()}
-              className="flex size-9 items-center justify-center rounded-full bg-brand-600 text-white transition hover:bg-brand-700 disabled:opacity-40"
-            >
-              {busy ? (
-                <Loader2 className="size-4 animate-spin" />
-              ) : (
-                <Send className="size-4" />
-              )}
-            </button>
-          </div>
-          {!voiceSupported && (
-            <p className="px-1 pt-1.5 text-xs text-zinc-500">
-              {translate("This browser can't use the microphone. Type instead, or open Kamra in Chrome or Safari.")}
-            </p>
-          )}
-        </form>
+        {!home && composer}
       </div>
     </div>
   )

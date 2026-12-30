@@ -100,11 +100,10 @@ MODULES: tuple[Module, ...] = (
 				S("invoice_footer", "Invoice footer", "textarea", store=P,
 				  hint="Your own lines at the foot of every invoice - e.g. CIN, bank name, account number and IFSC."),
 			)),
-			Section("menu", "Menu", "", (
-				S("simple_menu", "Simple menu for a small hotel", "check", 0,
-				  hint="On: the side menu shows only the everyday pages: today, bookings, calendar, guests, "
-				       "bills, housekeeping and reports. Everything else stays one click away under More. "
-				       "Today opens without the figures at the top; Customize brings them back."),
+			Section("menu", "Today page", "", (
+				S("simple_menu", "Short Today page", "check", 0,
+				  hint="On: Today opens with arrivals, departures and rooms, without the figures at the top. "
+				       "Customize on the page brings them back."),
 			)),
 			Section("agent_engines", "Built-in engines", "", (
 				S("agent_engines_paused", "Pause all built-in engines", "check", 0,
@@ -1082,6 +1081,7 @@ def settings_schema(property: str) -> dict:
 	roles = _roles()
 	enabled = _enabled_modules(property)
 	from kamra.api import plan_lock
+	from kamra.cloud_billing import hub
 	lock = plan_lock()
 	country = frappe.db.get_value("Property", property, "country")
 	modules = []
@@ -1105,6 +1105,7 @@ def settings_schema(property: str) -> dict:
 		"modules": modules,
 		"enabled_modules": enabled,
 		"unlock_url": lock["unlock_url"],
+		"cloud": bool(hub()),      # Plan and billing exists only on Kamra Cloud
 		"is_admin": bool(roles & set(ADMIN)),
 		"is_it_admin": bool(roles & {"System Manager", "Administrator"}),
 	}

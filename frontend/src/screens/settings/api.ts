@@ -47,6 +47,8 @@ export interface SettingsSchema {
   modules: SettingsModule[]
   enabled_modules: string[]
   unlock_url?: string
+  /** Kamra Cloud site: it has a plan to manage. False when self-hosted. */
+  cloud?: boolean
   is_admin: boolean
   is_it_admin: boolean
 }

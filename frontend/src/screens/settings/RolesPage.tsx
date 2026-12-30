@@ -126,7 +126,7 @@ export function RolesPage() {
                   aria-current={r.role === picked}
                   className={cn(
                     "flex w-full items-center gap-2 px-3 py-2.5 text-start text-sm hover:bg-zinc-50",
-                    r.role === picked && "bg-brand-50 font-medium text-brand-800",
+                    r.role === picked && "bg-brand-50 font-medium text-brand-700",
                   )}
                 >
                   <span className="min-w-0 flex-1 truncate">{t(r.label)}</span>

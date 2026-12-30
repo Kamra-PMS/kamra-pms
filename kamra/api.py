@@ -2626,6 +2626,15 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	if kind in ("Advance", "Security Deposit"):
 		from kamra.webhooks import emit_payment
 		emit_payment("deposit.received", doc, pay)
+	if kind == "Advance" and float(amount) > 0:
+		# money ahead of the bill: some countries invoice it now
+		from kamra import localization as loc
+		loc.emit_fiscal_event(
+			loc.pack_for(doc.property), "advance_received", "Folio", doc.name,
+			property=doc.property, reference=pay.name, department="Front Office",
+			amount=float(amount), mode=mode, reservation=doc.reservation,
+			reservation_status=doc.reservation and frappe.db.get_value(
+				"Reservation", doc.reservation, "status"))
 	if kind == "Advance" and doc.reservation and frappe.db.get_value(
 			"Reservation", doc.reservation, "status") == "Checked In":
 		# an advance taken from a guest already in house pays the stay
@@ -2920,6 +2929,8 @@ def _refund_folio_payment(folio: str, amount: float, mode: str, reason: str,
 		frappe.db.set_value(
 			"Reservation", doc.reservation, "advance_paid",
 			max(0.0, round(paid - float(amount), calc_digits(doc.property))))
+	if release_advance or ledger != "Deposit":  # not a security deposit
+		_tell_pack_refunded(doc, pay, refund_of)
 	if ledger != "Deposit":  # a deposit refund logs itself (kamra.deposit)
 		from kamra.localization import money_text
 		from kamra.savings import log_action
@@ -2990,6 +3001,17 @@ def payment_void_approvers(folio: str):
 	        "has_pin": bool(frappe.db.exists(
 	            "Cashier PIN", {"name": frappe.session.user, "must_reset": 0})),
 	        "approvers": supervisors_for(prop, APPROVE)}
+
+
+def _tell_pack_refunded(doc, row, refund_of: str | None) -> None:
+	"""Money went back on an open folio: a country that invoiced it when it
+	came in has a credit note to issue."""
+	from kamra import localization as loc
+	loc.emit_fiscal_event(
+		loc.pack_for(doc.property), "payment_refunded", "Folio", doc.name,
+		property=doc.property, reference=row.name, department="Front Office",
+		amount=-float(row.amount), mode=row.mode, refund_of=refund_of,
+		reason=row.reference)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -3068,6 +3090,7 @@ def void_folio_payment(folio: str, payment_row: str, reason: str = "",
 		paid = float(frappe.db.get_value("Reservation", doc.reservation, "advance_paid") or 0)
 		frappe.db.set_value("Reservation", doc.reservation, "advance_paid",
 		                    max(0.0, round(paid - amount, calc_digits(doc.property))))
+	_tell_pack_refunded(doc, row, pay.name)
 	# an overseas card's surcharge goes with its payment
 	from kamra.card_surcharge import void_with_payment
 	if void_with_payment(doc.name, pay.name, why):
@@ -5855,16 +5878,12 @@ def _property_scope():
 def my_properties():
 	"""Properties the current user may work with. frappe.get_list applies
 	User Permissions, so a property-restricted user sees only theirs."""
-	from kamra.settings import get_setting
-	rows = frappe.get_list(
+	return frappe.get_list(
 		"Property",
 		filters={"disabled": 0},
 		fields=["name", "property_name", "city"],
 		order_by="property_name asc",
 	)
-	for r in rows:
-		r["simple_menu"] = bool(get_setting(r["name"], "simple_menu"))
-	return rows
 
 
 def _stay_balances(names: list) -> dict:

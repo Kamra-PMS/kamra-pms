@@ -238,7 +238,7 @@ export function StaffPage() {
           />
         </div>
         <select
-          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+          className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100"
           value={roleFilter}
           onChange={(e) => setRoleFilter(e.target.value)}
           aria-label={t("Filter by role")}
@@ -529,7 +529,7 @@ function StaffSheet({
                   key={r.role}
                   className={cn(
                     "flex gap-3 rounded-lg border px-3 py-2.5",
-                    on ? "border-brand-300 bg-brand-50/50" : "border-zinc-200",
+                    on ? "border-brand-600 bg-brand-50/50" : "border-zinc-200",
                     r.assignable ? "cursor-pointer" : "cursor-not-allowed opacity-60",
                   )}
                 >

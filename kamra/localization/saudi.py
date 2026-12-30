@@ -10,9 +10,8 @@ since July 2020. What sits beside VAT is not VAT:
   - tax invoices must quote the 15-digit VAT registration number;
     guest bills to individuals are "Simplified Tax Invoices" (ZATCA)
 
-ZATCA (FATOORA) e-invoicing - QR codes, clearance and reporting - is out
-of scope for the pack; a connected service can wire it later without
-touching this seam.
+ZATCA (FATOORA) e-invoicing lives in kamra.zatca; the pack passes it the
+fiscal events.
 """
 
 from decimal import Decimal
@@ -92,24 +91,50 @@ def locale(prop_doc) -> dict:
 
 # ── ZATCA e-invoicing ────────────────────────────────────────────────────
 
-def on_invoice_issued(folio_name: str):
+FISCAL_EVENTS = ("invoice_issued", "invoice_cancelled", "pos_bill_paid", "pos_refund",
+                 "advance_received", "payment_refunded", "banquet_payment", "banquet_refund")
+
+
+def on_fiscal_event(event: str, source_doctype: str, source_name: str, context: dict):
+	"""An advance is invoiced only where ZATCA Settings says so; the final
+	invoice then takes it off. Memberships and visits sold at the recreation
+	desk are not e-invoiced yet."""
 	from kamra import zatca
-	return zatca.issue_for_folio(folio_name)
+	reason = context.get("reason")
+	if event == "invoice_issued":
+		return zatca.issue_for_folio(source_name)
+	if event == "invoice_cancelled":
+		return zatca.credit_note_for_folio(
+			source_name, context.get("invoice_number"), reason or "")
+	if event == "pos_bill_paid":
+		return zatca.issue_for_pos_order(source_name, float(context.get("tax_rate") or 0))
+	if event == "pos_refund":
+		return zatca.credit_note_for_pos_refund(source_name)
+	if event == "advance_received":
+		return zatca.issue_for_folio_advance(
+			source_name, context.get("reference"), _advance_rate(
+				frappe.db.get_value("Folio", source_name, "property"),
+				context.get("reservation")))
+	if event == "payment_refunded":
+		return zatca.credit_refunded_advances(source_name, reason)
+	if event == "banquet_payment":
+		return zatca.issue_for_banquet_receipt(
+			source_name, context.get("reference"), _advance_rate(
+				frappe.db.get_value("Venue Booking", source_name, "property"), None))
+	if event == "banquet_refund":
+		return zatca.credit_refunded_receipts(source_name, reason)
+	return None
 
 
-def on_invoice_cancelled(folio_name: str, invoice_number: str, reason: str):
-	from kamra import zatca
-	return zatca.credit_note_for_folio(folio_name, invoice_number, reason)
-
-
-def on_pos_bill_paid(order_name: str, tax_rate: float):
-	from kamra import zatca
-	return zatca.issue_for_pos_order(order_name, tax_rate)
-
-
-def on_pos_refund(refund_name: str):
-	from kamra import zatca
-	return zatca.credit_note_for_pos_refund(refund_name)
+def _advance_rate(property: str, reservation: str | None) -> float:
+	"""An advance pays for the room, so it carries the room's VAT."""
+	from kamra import localization as loc
+	if loc.charges_no_tax(property):
+		return 0.0
+	if not reservation:
+		return float(DEFAULT_VAT)
+	from kamra.folio import _room_gst
+	return _room_gst(frappe.get_doc("Reservation", reservation))
 
 
 def invoice_print_block(source_doctype: str, source_name: str,
