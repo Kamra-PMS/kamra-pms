@@ -9677,6 +9677,10 @@ the desk may still book, the enquiry is then marked Room given away.
 The property's enquiries, soonest arrival first: Open (default), one
 other status, or "all". A given-away one says who got the room.
 
+Open and "all" include the enquiry holds, and "On hold" lists only them:
+`name` is then the reservation, and `hold_seconds_left` says when the room
+goes back on sale.
+
 | Param | Required | Default |
 | --- | --- | --- |
 | `property` | yes |  |

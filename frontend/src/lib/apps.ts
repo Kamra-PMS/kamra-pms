@@ -102,6 +102,20 @@ import {
   UtensilsCrossed,
   Wallet,
   Wifi,
+  BadgePercent,
+  BookMarked,
+  Building,
+  CalendarHeart,
+  FileCheck,
+  Gift,
+  Handshake,
+  LayoutGrid,
+  Library,
+  PanelsTopLeft,
+  Rocket,
+  Server,
+  Vault,
+  Wrench,
   Settings as SettingsIcon,
 } from "lucide-react"
 import { useEffect, useState } from "react"
@@ -149,6 +163,25 @@ export interface AppDef {
   /** Shown even when the property's module list does not name this app.
    *  Unit owners are not a module a hotel turns off. */
   always?: boolean
+}
+
+/** The icon of each folding group of a module's pages (AppNavItem.group). */
+export const GROUP_ICONS: Record<string, AppNavItem["icon"]> = {
+  "Room views": LayoutGrid,
+  "Groups and activities": CalendarHeart,
+  "Several properties": Building,
+  "Menu and stock": BookMarked,
+  Setup: Wrench,
+  Rates: BadgePercent,
+  Offers: Gift,
+  "Channels and partners": Handshake,
+  Cashier: Vault,
+  "Bills and audit": FileCheck,
+  Books: Library,
+  "Booking page": PanelsTopLeft,
+  "Rooms and floors": Building,
+  "Getting started": Rocket,
+  System: Server,
 }
 
 const DESK = import.meta.env.PROD ? "" : "http://localhost:8000"
@@ -404,7 +437,7 @@ export const APPS: AppDef[] = [
     ],
     items: [
       // Cashier
-      { to: "/cashier", label: "My Till", icon: Wallet, group: "Cashier" },
+      { to: "/cashier", label: "My Till", icon: Wallet, group: "Cashier", end: true },
       { to: "/cashier/board", label: "All Tills", icon: Store, group: "Cashier" },
       { to: "/cashier/sessions", label: "Sessions", icon: Timer, group: "Cashier" },
       { to: "/cashier/petty-cash", label: "Petty Cash", icon: Banknote, group: "Cashier" },

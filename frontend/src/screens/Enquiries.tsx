@@ -1,13 +1,16 @@
 /** Front Desk → Enquiries: guests who asked about a room but have not booked.
-    The room was never held. Book one (New booking opens filled in and links
+    A saved enquiry never holds the room; one made with Hold as enquiry does,
+    until its time runs out, and is confirmed or released from its reservation.
+    Book one (New booking opens filled in and links
     the booking to it), or drop it. A room someone else booked shows as
     "Room given away" with who got it, so the desk knows to call the guest. */
 import { useCallback, useEffect, useState } from "react"
-import { useOutletContext } from "react-router-dom"
+import { Link, useOutletContext } from "react-router-dom"
 import { MessageSquareText, Phone, RefreshCw } from "lucide-react"
 import type { ShellContext } from "../AppShell"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
+import HoldCountdown from "../components/HoldCountdown"
 import { stayDates } from "../components/EnquiryClashWarning"
 import { dropEnquiry, listEnquiries, type Enquiry, type EnquiryStatus } from "../lib/enquiries"
 import { serverError } from "../lib/resource"
@@ -15,9 +18,10 @@ import { nightsBetween } from "../lib/stay"
 import { useT, t as translate } from "../lib/i18n"
 import { cn } from "../lib/utils"
 
-const TABS: (EnquiryStatus | "all")[] = ["Open", "Room given away", "Booked", "Dropped", "Expired", "all"]
+const TABS: (EnquiryStatus | "all")[] = ["Open", "On hold", "Room given away", "Booked", "Dropped", "Expired", "all"]
 const TONE: Record<EnquiryStatus, "sky" | "amber" | "green" | "zinc"> = {
   Open: "sky",
+  "On hold": "amber",
   "Room given away": "amber",
   Booked: "green",
   Dropped: "zinc",
@@ -76,7 +80,7 @@ export default function Enquiries() {
         <div>
           <h1 className="text-xl font-semibold text-zinc-900">{t("Enquiries")}</h1>
           <p className="mt-0.5 text-sm text-zinc-500">
-            {t("Guests who asked about a room but have not booked. The room is not held: whoever books it is warned first.")}
+            {t("Guests who asked about a room but have not booked. A room on hold is kept until the hold ends. Any other room stays on sale, and whoever books it is warned first.")}
           </p>
         </div>
         <Button variant="outline" className="min-h-10" onClick={load} aria-label={t("Refresh")}>
@@ -109,7 +113,7 @@ export default function Enquiries() {
         !error && <p className="text-sm text-zinc-400">{t("Loading…")}</p>
       ) : rows.length === 0 ? (
         <p className="rounded-xl border border-dashed border-zinc-300 p-8 text-center text-sm text-zinc-500">
-          {t("No enquiries here. Save one from New booking with Save as enquiry.")}
+          {t("No enquiries here. In New booking, use Hold as enquiry or Save as enquiry.")}
         </p>
       ) : (
         <ul className="space-y-2">
@@ -141,6 +145,11 @@ export default function Enquiries() {
                       </span>
                     )}
                   </div>
+                  {e.hold_seconds_left != null && (
+                    <p className="mt-1 text-sm font-medium text-amber-800">
+                      <HoldCountdown key={e.hold_seconds_left} seconds={e.hold_seconds_left} />
+                    </p>
+                  )}
                   {e.given_away && (
                     <p className="mt-1 text-sm font-medium text-amber-800">
                       {t("Room given to {guest} ({ref}{room}). Call the guest to offer another room or dates.", {
@@ -155,6 +164,14 @@ export default function Enquiries() {
                   )}
                   {e.drop_reason && <p className="mt-1 text-sm text-zinc-500">{e.drop_reason}</p>}
                 </div>
+                {e.status === "On hold" && (
+                  <Link
+                    to={`/reservations?open=${encodeURIComponent(e.name)}`}
+                    className="inline-flex min-h-10 shrink-0 items-center rounded-lg border border-zinc-300 px-3 text-sm font-medium text-zinc-800 hover:bg-zinc-50"
+                  >
+                    {t("Confirm or release")}
+                  </Link>
+                )}
                 {(e.status === "Open" || e.status === "Room given away") && (
                   <div className="flex shrink-0 gap-2">
                     {canBook && <Button onClick={() => book(e)}>{t("Book")}</Button>}

@@ -161,8 +161,11 @@ Whatever books the room (the desk, the booking page, a channel, a room
 move), the enquiry changes to **Room given away**, with who got the room,
 so you know to call the guest.
 
-Find enquiries under **Front Desk → Enquiries**:
+Find enquiries under **Front Desk → Enquiries**. **Open** shows the saved
+enquiries and the enquiry holds together; **On hold** shows only the holds.
 
+- A hold shows the time it has left. **Confirm or release** opens its
+  reservation.
 - **Book** opens New booking filled in from the enquiry. Once you confirm,
   the enquiry shows **Booked** with the reservation.
 - **Drop** closes it, with a reason if you give one.
