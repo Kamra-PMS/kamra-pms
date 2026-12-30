@@ -7979,7 +7979,6 @@
   "Details for the form": "Angaben für das Formular",
   "Save the details first": "Zuerst die Angaben speichern",
   "No foreign guest is staying on this booking.": "Bei dieser Buchung wohnt kein ausländischer Gast.",
-<<<<<<< HEAD
   "Simple": "Einfach",
   "Advanced": "Erweitert",
   "Simple or Advanced": "Einfach oder erweitert",
@@ -7989,8 +7988,6 @@
   "For a bigger hotel. The full menu: groups, banquets, revenue, finance and every report. Switch off what you do not use.": "Für ein größeres Hotel. Das volle Menü: Gruppen, Bankette, Revenue, Finanzen und alle Berichte. Schalten Sie ab, was Sie nicht nutzen.",
   "You can change this any time in Settings, under Property.": "Sie können das jederzeit in den Einstellungen unter Objekt ändern.",
   "How do you want to set up?": "Wie möchten Sie einrichten?",
-  "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "Einfach: ein kurzes Menü für ein kleines Hotel mit Buchungen, Housekeeping, Abrechnung, Nachtprüfung und einfachen Berichten. Erweitert: das volle Menü. Beim Wechsel wird nichts gelöscht, und die Suche findet weiterhin jede Seite."
-=======
+  "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "Einfach: ein kurzes Menü für ein kleines Hotel mit Buchungen, Housekeeping, Abrechnung, Nachtprüfung und einfachen Berichten. Erweitert: das volle Menü. Beim Wechsel wird nichts gelöscht, und die Suche findet weiterhin jede Seite.",
   "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "Ausländische Gäste: Das Hotel muss Ihre Pass- und Visumnummer gesetzlich ein Jahr lang aufbewahren, danach werden sie gekürzt."
->>>>>>> feat/india-form-iii
 }
