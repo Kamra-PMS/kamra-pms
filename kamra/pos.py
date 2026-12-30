@@ -2687,14 +2687,28 @@ def _bill_tax_base(doc) -> float:
 	return total
 
 
+def _bill_lines(doc):
+	"""Live lines of a bill. Checkout and other callers pass a get_all row,
+	and on that row `.items` is the dict method, not the order's lines."""
+	lines = doc.get("items") if hasattr(doc, "get") else None
+	if not isinstance(lines, (list, tuple)):
+		name = doc.get("name") if hasattr(doc, "get") else None
+		lines = frappe.get_all(
+			"POS Order Item",
+			filters={"parent": name, "parenttype": "POS Order"},
+			fields=["amount", "voided", "tax_split"],
+		) if name else []
+	return [it for it in lines if not it.get("voided")]
+
+
 def _bill_tax_buckets(doc, gst_rate, gst_amount, taxable) -> list[tuple[float, float]]:
 	"""[(rate, tax)] for the receipt. One bucket unless a line is split."""
 	from kamra.tax_split import parse_split, split_parts
-	if not any((it.get("tax_split") or "").strip() for it in doc.items if not it.voided):
+	live = _bill_lines(doc)
+	if not any((it.get("tax_split") or "").strip() for it in live):
 		return [(float(gst_rate or 0), float(gst_amount or 0))]
 	outlet = float(gst_rate or 0)
-	live = [it for it in doc.items if not it.voided]
-	weights = [float(it.amount or 0) for it in live]
+	weights = [float(it.get("amount") or 0) for it in live]
 	weight = sum(weights) or 1.0
 	buckets: dict[float, float] = {}
 	for it, amount in zip(live, weights):
@@ -2714,11 +2728,11 @@ def _bill_tax_buckets(doc, gst_rate, gst_amount, taxable) -> list[tuple[float, f
 def _split_bill_tax(doc) -> tuple[float, float]:
 	"""Tax when any line carries its own split. Each line is taxed on its
 	share of the bill after discount, at its split or at the outlet rate."""
-	from kamra.tax_split import effective_rate, parse_split, split_tax
+	from kamra.tax_split import parse_split, split_tax
 	outlet = frappe.db.get_value("POS Outlet", doc.outlet, "gst_rate")
 	outlet = 5.0 if outlet is None else float(outlet)
-	live = [it for it in doc.items if not it.voided]
-	weights = [float(it.amount or 0) for it in live]
+	live = _bill_lines(doc)
+	weights = [float(it.get("amount") or 0) for it in live]
 	weight = sum(weights) or 1.0
 	base = _bill_tax_base(doc)
 	tax = 0.0
@@ -2744,7 +2758,7 @@ def _bill_tax(doc, payable: bool = True) -> tuple[float, float]:
 	currency's unit, where the property rounds bill totals."""
 	from kamra.ledger import calc_digits, home_digits, rounding_for, totals_in_units
 	if not doc.nc and any((it.get("tax_split") or "").strip()
-	                      for it in doc.items if not it.voided):
+	                      for it in _bill_lines(doc)):
 		rate, tax = _split_bill_tax(doc)
 		if not payable or not totals_in_units(doc.property):
 			return rate, tax

@@ -71,3 +71,10 @@ class TestTaxSplit(IntegrationTestCase):
 		from kamra.localization.india import tax_split
 		parts = tax_split(frappe._dict(state="Karnataka"), "07AAAAA0000A1Z5")
 		self.assertEqual([label for label, _share in parts], ["cgst", "sgst"])
+
+	def test_a_field_row_does_not_treat_items_as_the_order_lines(self):
+		"""Checkout passes a get_all row. On that row .items is the dict method."""
+		from kamra.pos import _bill_lines
+		row = frappe._dict(name="", order_total=200, nc=0)
+		self.assertTrue(callable(row.items))
+		self.assertEqual(_bill_lines(row), [])

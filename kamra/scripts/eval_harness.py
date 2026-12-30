@@ -9879,6 +9879,42 @@ def t344():
 			"action_type": action, "reference_name": ref, "actor": user}), action
 
 
+@check("checkout context: a split-tax restaurant bill is pending at the split tax")
+def t_checkout_split_tax():
+	from kamra import api, pos
+	from kamra.tax_split import parse_split, split_tax
+	res, _folio = _settle_stay("E344S", "+91 70000 03441")
+	split = '[{"share":70,"rate":5},{"share":30,"rate":18}]'
+	outlet = frappe.get_doc({
+		"doctype": "POS Outlet", "property": P, "outlet_name": "Eval Split Cafe",
+		"outlet_type": "Restaurant", "gst_rate": 5,
+	}).insert(ignore_permissions=True).name
+	mi = frappe.get_doc({
+		"doctype": "Menu Item", "property": P, "outlet": outlet,
+		"item_name": "Eval Split Plate", "category": "Food", "price": 100,
+		"is_veg": 1, "available": 1, "prep_station": "Kitchen",
+		"tax_split": split,
+	}).insert(ignore_permissions=True).name
+	o = pos.create_order(outlet, [{"menu_item": mi, "qty": 2}], room=res.room)
+	doc = frappe.get_doc("POS Order", o["order"])
+	assert (doc.items[0].tax_split or "").strip(), doc.items[0].as_dict()
+	# checkout passes a field row, where .items is the dict method
+	row = frappe.get_all(
+		"POS Order", filters={"name": doc.name},
+		fields=["name", "property", "outlet", "order_total", "nc",
+		        "levy_amount", "levy_taxable", "prices_include_tax",
+		        "menu_tax", "menu_tax_percent"])[0]
+	full_tax = pos._bill_tax(doc)[1]
+	row_tax = pos._bill_tax(row)[1]
+	assert abs(full_tax - row_tax) < 0.001, (full_tax, row_tax)
+	expected = float(split_tax(doc.order_total, parse_split(split)))
+	assert abs(row_tax - expected) < 0.05, (row_tax, expected, doc.order_total)
+	s = api.checkout_context(res.name)
+	bills = [b for b in s["pending_bills"] if b["kind"] == "pos"]
+	assert [b["name"] for b in bills] == [doc.name], s["pending_bills"]
+	assert abs(bills[0]["amount"] - (float(doc.order_total) + row_tax)) < 0.05, bills
+
+
 @check("checkout context: a three-decimal currency is asked to the last baisa, not to the cent")
 def t_checkout_three_decimals():
 	from kamra import api
