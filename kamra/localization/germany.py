@@ -7,7 +7,8 @@ most other guest services stay at the standard 19%. So this pack splits
 rates the same way Malaysia splits SST:
 
   - the room rate comes from the Room Type's tax percent (default 7)
-  - hotel F&B and guest services use the statutory 19%
+  - hotel F&B and guest services use the statutory 19%, unless a meal
+    plan sets a tax split (buffet breakfast is often 70% at 7% and 30% at 19%)
   - city / overnight taxes (Übernachtungssteuer, Beherbergungssteuer,
     Kurtaxe) are municipal levies on the guest, not VAT - post them as
     folio charge lines; the pack only supplies the label
@@ -27,6 +28,10 @@ from decimal import Decimal
 
 DEFAULT_VAT = Decimal("7")    # short-term lodging
 STANDARD_VAT = Decimal("19")  # F&B, spa, laundry, most other services
+# Buffet breakfast sold as one line: food at the reduced rate, drinks and
+# service at the standard rate. A meal plan, menu item or banquet menu can
+# carry this split; the pack does not apply it unless the hotel sets it.
+BREAKFAST_TAX_SPLIT = '[{"share":70,"rate":7},{"share":30,"rate":19}]'
 
 DEFAULT_CURRENCY = "EUR"
 # foreign money guests bring most; Settings, Finance, Exchange rates can change it

@@ -302,7 +302,14 @@ class VenueBooking(Document):
 				row.net_amount = row.gst_amount = row.total = 0.0
 				continue
 			discounted = Decimal(str(row.amount or 0)) * factor
-			rate = Decimal(str(row.gst_rate or 0))
+			from kamra.tax_split import effective_rate, parse_split, split_tax
+			try:
+				parts = parse_split(row.get("tax_split"))
+			except (ValueError, TypeError, KeyError):
+				parts = []
+			rate = effective_rate(parts) if parts else Decimal(str(row.gst_rate or 0))
+			if parts:
+				row.gst_rate = float(rate)
 			inclusive = int(row.get("rates_include_tax") or 0)
 			if inclusive and row.tax_exempt:
 				# the price still contains the tax this customer does not
@@ -313,6 +320,9 @@ class VenueBooking(Document):
 			elif inclusive and rate > 0:
 				net = discounted / (Decimal(1) + rate / Decimal(100))
 				gst = discounted - net
+			elif parts:
+				net = discounted
+				gst = split_tax(net, parts)
 			else:
 				net = discounted
 				gst = net * rate / 100

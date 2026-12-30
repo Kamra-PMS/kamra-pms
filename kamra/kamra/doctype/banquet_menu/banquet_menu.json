@@ -17,6 +17,7 @@
   "rate_per_pax",
   "min_pax",
   "gst_rate",
+  "tax_split",
   "rates_include_tax",
   "sb_courses",
   "courses",
@@ -99,6 +100,12 @@
    "fieldtype": "Percent",
    "label": "GST %",
    "default": "5"
+  },
+  {
+   "description": "Optional. JSON such as [{\"share\":70,\"rate\":7},{\"share\":30,\"rate\":19}]. Shares must add up to 100.",
+   "fieldname": "tax_split",
+   "fieldtype": "Small Text",
+   "label": "Tax Split"
   },
   {
    "default": "0",

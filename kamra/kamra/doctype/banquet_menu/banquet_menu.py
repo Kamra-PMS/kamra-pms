@@ -16,6 +16,8 @@ def assert_dishes_of(property: str, dishes) -> None:
 
 class BanquetMenu(Document):
 	def validate(self):
+		from kamra.tax_split import clean_split
+		self.tax_split = clean_split(self.get("tax_split"), self.property)
 		old = None if self.is_new() else self.get_doc_before_save()
 		kept = {d.dish for d in old.dish_options} if old and old.property == self.property else set()
 		assert_dishes_of(self.property, {d.dish for d in self.dish_options} - kept)

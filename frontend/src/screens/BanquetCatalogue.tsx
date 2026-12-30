@@ -533,6 +533,7 @@ function MenuSheet({
                 rate_per_pax: Number(m.rate_per_pax) || 0,
                 min_pax: Number(m.min_pax) || 0,
                 gst_rate: Number(m.gst_rate) || 0,
+                tax_split: (m.tax_split ?? "").trim() || null,
                 rates_include_tax: m.rates_include_tax ? 1 : 0,
                 inclusions: m.inclusions ?? null,
                 exclusions: m.exclusions ?? null,
@@ -615,6 +616,14 @@ function MenuSheet({
               className={inputCls}
               value={m.gst_rate ?? 5}
               onChange={(e) => set("gst_rate", e.target.value)}
+            />
+          </Field>
+          <Field label={translate("Tax split")} hint={translate("Optional. Shares must add up to 100. Leave blank for the rate above.")}>
+            <input
+              className={inputCls}
+              value={m.tax_split ?? ""}
+              onChange={(e) => set("tax_split", e.target.value)}
+              placeholder='[{"share":70,"rate":7},{"share":30,"rate":19}]'
             />
           </Field>
         </div>
@@ -761,6 +770,7 @@ function ServiceSheet({
                 uom: s.uom,
                 rate: Number(s.rate) || 0,
                 gst_rate: Number(s.gst_rate) || 0,
+                tax_split: (s.tax_split ?? "").trim() || null,
                 rates_include_tax: s.rates_include_tax ? 1 : 0,
                 chargeable: s.chargeable ? 1 : 0,
                 is_alcohol: s.is_alcohol ? 1 : 0,
@@ -811,6 +821,14 @@ function ServiceSheet({
               className={inputCls}
               value={s.gst_rate ?? 18}
               onChange={(e) => set("gst_rate", e.target.value)}
+            />
+          </Field>
+          <Field label={translate("Tax split")} hint={translate("Optional. Shares must add up to 100. Leave blank for the rate above.")}>
+            <input
+              className={inputCls}
+              value={s.tax_split ?? ""}
+              onChange={(e) => set("tax_split", e.target.value)}
+              placeholder='[{"share":70,"rate":7},{"share":30,"rate":19}]'
             />
           </Field>
           <Field label={translate("Units owned")} hint={translate("0 = not counted. Set it and two confirmed functions can't take more than you own at once.")}>

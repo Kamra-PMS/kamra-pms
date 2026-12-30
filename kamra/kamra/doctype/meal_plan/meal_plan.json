@@ -14,6 +14,7 @@
   "column_break_a",
   "price_per_adult",
   "price_per_child",
+  "tax_split",
   "is_default",
   "disabled"
  ],
@@ -59,6 +60,12 @@
    "label": "Price Per Child"
   },
   {
+   "description": "Optional. JSON such as [{\"share\":70,\"rate\":7},{\"share\":30,\"rate\":19}]. Shares must add up to 100. Leave blank to use the property's food-and-drink rate. German buffet breakfast is often 70% at 7% and 30% at 19%.",
+   "fieldname": "tax_split",
+   "fieldtype": "Small Text",
+   "label": "Tax Split"
+  },
+  {
    "default": "0",
    "fieldname": "is_default",
    "fieldtype": "Check",
@@ -74,7 +81,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-07-04 16:01:36.498781",
+ "modified": "2026-12-30 06:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Meal Plan",

@@ -972,7 +972,13 @@ def meal_night_net(property: str, plan, adults, children,
 	price = (int(adults or 0) * _dec(plan.get("price_per_adult"))
 	         + int(children or 0) * _dec(plan.get("price_per_child")))
 	from kamra.folio import _fnb_gst
-	return extra_net(property, price, _fnb_gst(property), reading)
+	from kamra.tax_split import effective_rate, parse_split
+	try:
+		parts = parse_split(plan.get("tax_split") if hasattr(plan, "get") else None)
+	except (ValueError, TypeError, KeyError):
+		parts = []
+	rate = effective_rate(parts) if parts else _fnb_gst(property)
+	return extra_net(property, price, rate, reading)
 
 
 def levy_digits(property: str) -> int:
@@ -1902,7 +1908,16 @@ def quote(
 		mp = frappe.get_doc("Meal Plan", meal_plan)
 		meal_total = billable_nights * meal_night_net(property, mp, adults, children,
 		                                              reading)
-	meal_tax = meal_total * _dec(FNB_GST) / Decimal(100)
+	from kamra.tax_split import effective_rate, parse_split, split_tax
+	try:
+		meal_parts = parse_split(mp.get("tax_split")) if meal_plan else []
+	except (ValueError, TypeError, KeyError):
+		meal_parts = []
+	if meal_parts:
+		meal_tax = split_tax(meal_total, meal_parts)
+		FNB_GST = effective_rate(meal_parts)
+	else:
+		meal_tax = meal_total * _dec(FNB_GST) / Decimal(100)
 
 	subtotal = room_total + meal_total
 
