@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from "react"
 import {
   ArrowLeft,
   ChevronDown,
+  DoorOpen,
   Globe,
   IndianRupee,
   KeyRound,
@@ -901,7 +902,8 @@ export default function AppShell() {
                 cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium", isActive ? "text-brand-700" : "text-zinc-500")
               }
             >
-              <i.icon className="size-5" aria-hidden />
+              {/* named Rooms here, so it gets a door, not the menu's cleaning spray */}
+              {i.to === "/housekeeping-board" ? <DoorOpen className="size-5" aria-hidden /> : <i.icon className="size-5" aria-hidden />}
               <span className="w-full truncate text-center">{i.to === "/housekeeping-board" ? t("Rooms") : t(i.label)}</span>
             </NavLink>
           ))}
