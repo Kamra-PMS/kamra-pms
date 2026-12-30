@@ -45,7 +45,7 @@ def clean_split(raw, property: str) -> str | None:
 	try:
 		parts = parse_split(raw)
 	except (ValueError, TypeError, KeyError) as exc:
-		frappe.throw(_("Tax split: {0}").format(exc))
+		frappe.throw(_("Tax split: {0}").format(str(exc)))
 	from kamra.localization import pack_for
 	allowed = {float(r) for r in pack_for(property).tax_rate_options(property)}
 	for part in parts:
