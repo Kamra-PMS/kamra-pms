@@ -101,6 +101,9 @@ scheduler_events = {
 		# 03:30 - storage limitation (DPDP s.8(7)): erase guests idle past
 		# their property's retention period
 		"30 3 * * *": ["kamra.privacy.apply_retention",
+		               # passport and visa numbers kept for the report on
+		               # foreign guests, once the law's period is over
+		               "kamra.foreign_guests.mask_old_numbers",
 		               # recreation memberships past their last day (#632)
 		               "kamra.recreation.expire_memberships"],
 		# 03:40 - the same for conversations: WhatsApp message text and AI

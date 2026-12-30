@@ -2360,7 +2360,7 @@
   "For a bill posted to the wrong room today. It leaves that guest's bill and goes on the right one.": "Para uma fatura lançada no quarto errado hoje. Ela é estornada da fatura incorreta e transferida para a correta.",
   "For {name}": "Para {name}",
   "For example: 7:00 to 10:30, ground floor restaurant.": "Por exemplo: 7h00 às 10h30, restaurante no térreo.",
-  "for foreign nationals, Form C to the immigration authorities": "para cidadãos estrangeiros, Formulário C às autoridades de imigração",
+  "for foreign nationals, Form III to the immigration authorities": "para cidadãos estrangeiros, Formulário III às autoridades de imigração",
   "for guests under {age} the hotel records only what registration law requires, usually name and age, and never uses it for marketing.": "para hóspedes com idade inferior a {age}, o hotel registra apenas o que a lei de registro exige, geralmente nome e idade, e nunca os utiliza para marketing.",
   "For properties that host weddings, conferences or parties.": "Para propriedades que acolhem casamentos, conferências ou festas.",
   "for your records. We'd love to host you another time -": "para seus registros. Adoraríamos recebê-lo em outra oportunidade -",
@@ -8057,5 +8057,6 @@
   "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "Envie no portal de imigração em até 24 horas da chegada, e a saída em até 24 horas do check-out.",
   "Details for the form": "Dados para o formulário",
   "Save the details first": "Salve os dados primeiro",
-  "No foreign guest is staying on this booking.": "Não há hóspede estrangeiro nesta reserva."
+  "No foreign guest is staying on this booking.": "Não há hóspede estrangeiro nesta reserva.",
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "Hóspedes estrangeiros: a lei obriga o hotel a guardar os números do seu passaporte e visto por um ano; depois eles são cortados."
 }

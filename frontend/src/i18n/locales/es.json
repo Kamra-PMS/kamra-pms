@@ -5581,7 +5581,7 @@
   "finish after check-in": "completar después del registro de entrada",
   "folio ": "folio ",
   "for": "para",
-  "for foreign nationals, Form C to the immigration authorities": "para huéspedes extranjeros, el formulario C dirigido a las autoridades migratorias",
+  "for foreign nationals, Form III to the immigration authorities": "para huéspedes extranjeros, el formulario III dirigido a las autoridades migratorias",
   "for guests under {age} the hotel records only what registration law requires, usually name and age, and never uses it for marketing.": "Para huéspedes menores de {age} años, el hotel registra únicamente los datos exigidos por la ley —por lo general, nombre y edad— y no los utiliza para fines publicitarios.",
   "for your records. We'd love to host you another time -": "para sus registros. Será un gusto recibirle en otra ocasión:",
   "found item": "objeto encontrado",
@@ -8057,5 +8057,6 @@
   "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "Envíelo en el portal de inmigración en las 24 horas siguientes a la llegada, y la salida en las 24 horas siguientes al check-out.",
   "Details for the form": "Datos para el formulario",
   "Save the details first": "Guarde primero los datos",
-  "No foreign guest is staying on this booking.": "No hay huéspedes extranjeros en esta reserva."
+  "No foreign guest is staying on this booking.": "No hay huéspedes extranjeros en esta reserva.",
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "Huéspedes extranjeros: la ley obliga al hotel a conservar los números de su pasaporte y visado durante un año; después se recortan."
 }

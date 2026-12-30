@@ -7083,10 +7083,31 @@ def _mask_id(value: str | None) -> str | None:
 	return "•" * (len(value) - 4) + value[-4:]
 
 
+def _mask_stay_numbers(res, keep=lambda nationality: False, profile: bool = True):
+	"""Cut the ID and visa numbers of everyone on the stay to their last 4
+	digits, except those `keep` says must stay. profile=False leaves the
+	guest's own profile alone."""
+	mine = frappe.parse_json(res.get("precheckin_details") or "{}") or {}
+	guest_row = frappe.db.get_value(
+		"Guest", res.guest, ["nationality", "id_number", "visa_number"], as_dict=True) or {}
+	targets = [("Stay Occupant", o.name, o, o.nationality) for o in res.get("occupants") or []]
+	if profile:
+		targets.append(("Guest", res.guest, guest_row, guest_row.get("nationality")))
+	for doctype, name, row, nationality in targets:
+		masked = {k: _mask_id(row.get(k)) for k in ("id_number", "visa_number") if row.get(k)}
+		if masked and not keep(nationality):
+			frappe.db.set_value(doctype, name, masked, update_modified=False)
+	masked = {k: _mask_id(mine[k]) for k in ("id_number", "visa_number") if mine.get(k)}
+	if masked and not keep(mine.get("nationality") or guest_row.get("nationality")):
+		frappe.db.set_value("Reservation", res.name, "precheckin_details",
+		                    frappe.as_json({**mine, **masked}, indent=None), update_modified=False)
+
+
 def _scrub_stay_ids(res):
 	"""Verify & Discard retention: after checkout, keep only the last 4
 	digits of every ID collected for the stay - and the ID scan itself leaves
-	with the guest.
+	with the guest. Where the law keeps a foreign guest's numbers (India: a
+	year), those are masked when that ends (foreign_guests.mask_old_numbers).
 
 	The scan has to go with the number. Masking the digits while a full
 	photograph of the same Aadhaar sits on disk would make the whole setting
@@ -7094,13 +7115,9 @@ def _scrub_stay_ids(res):
 	if frappe.db.get_value("Property", res.property, "id_retention") \
 			!= "Verify & Discard":
 		return
+	from kamra.foreign_guests import keeps_number
+	_mask_stay_numbers(res, keep=lambda nationality: keeps_number(res.property, nationality))
 	for o in res.get("occupants") or []:
-		if o.id_number:
-			frappe.db.set_value("Stay Occupant", o.name, "id_number",
-			                    _mask_id(o.id_number), update_modified=False)
-		if o.get("visa_number"):
-			frappe.db.set_value("Stay Occupant", o.name, "visa_number",
-			                    _mask_id(o.visa_number), update_modified=False)
 		if o.get("id_file"):
 			# occupant scans leave with the party, like every other ID
 			for f in frappe.get_all("File", filters={
@@ -7111,22 +7128,6 @@ def _scrub_stay_ids(res):
 				                  ignore_permissions=True)
 			frappe.db.set_value("Stay Occupant", o.name, "id_file", None,
 			                    update_modified=False)
-	if res.get("precheckin_details"):
-		mine = frappe.parse_json(res.precheckin_details) or {}
-		held = [k for k in ("id_number", "visa_number") if mine.get(k)]
-		if held:
-			mine.update({k: _mask_id(mine[k]) for k in held})
-			frappe.db.set_value("Reservation", res.name, "precheckin_details",
-			                    frappe.as_json(mine, indent=None), update_modified=False)
-	guest_row = frappe.db.get_value("Guest", res.guest,
-	                                ["id_number", "visa_number"], as_dict=True) or {}
-	if guest_row.get("id_number"):
-		frappe.db.set_value("Guest", res.guest, "id_number",
-		                    _mask_id(guest_row.id_number), update_modified=False)
-	# a visa number is passport-grade PII: same last-four mask as the ID
-	if guest_row.get("visa_number"):
-		frappe.db.set_value("Guest", res.guest, "visa_number",
-		                    _mask_id(guest_row.visa_number), update_modified=False)
 	from kamra.id_documents import discard_id_document
 	discard_id_document(res.name)  # logs and moves on; never breaks checkout
 	from kamra.version_privacy import scrub_doc_versions

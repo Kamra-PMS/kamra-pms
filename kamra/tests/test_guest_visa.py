@@ -102,7 +102,7 @@ class GuestVisaTestCase(AuditTestCase):
 	def test_scrub_masks_visa_number_and_clears_visa_file(self):
 		res = make_reservation(PROP_A, self.rt, TODAY, d(2))
 		checkin.save_guest_details(
-			res.name, nationality="British", visa_type="Visa",
+			res.name, nationality="Indian", visa_type="OCI Card",
 			visa_number="AB9876543", visa_expiry_date="2030-06-01")
 		# as if a desk Attach left a private file URL on the profile
 		frappe.db.set_value("Guest", res.guest, "visa_file", "/private/files/visa-test.jpg")
@@ -210,15 +210,46 @@ class ForeignGuestFormTestCase(AuditTestCase):
 		self.assertEqual(self.values(self.report()["forms"][0])["Visa / OCI number"], "VV777888")
 		self.assertEqual(checkin.checkin_flow(self.res.name)["guest"]["visa_number"], "••••7888")
 
-	def test_checkout_masks_and_erasure_clears(self):
+	def test_foreign_numbers_stay_a_year_then_are_masked(self):
+		self.online(visa_type="Visa", visa_number="VV777888", **TRAVEL)
+		api.update_occupants(self.res.name, [
+			{"full_name": "Paul Dubois", "nationality": "French", "age": 40, "id_type": "Passport", "id_number": "FR999111"},
+			{"full_name": "Asha Rao", "nationality": "Indian", "age": 38, "id_type": "PAN", "id_number": "ABCDE1234F"}])
+		paul, asha = (o.name for o in frappe.get_doc("Reservation", self.res.name).occupants)
+		frappe.db.set_value("Guest", self.res.guest, "id_file", "/private/files/passport-test.jpg")
+		frappe.db.set_value("Property", PROP_A, "id_retention", "Verify & Discard")
+		numbers = lambda: (  # noqa: E731
+			frappe.db.get_value("Guest", self.res.guest, "id_number"),
+			frappe.db.get_value("Guest", self.res.guest, "visa_number"),
+			frappe.db.get_value("Stay Occupant", paul, "id_number"))
+		api._scrub_stay_ids(frappe.get_doc("Reservation", self.res.name))
+		self.assertEqual(numbers(), ("GB1234567", "VV777888", "FR999111"))
+		self.assertEqual(frappe.db.get_value("Stay Occupant", asha, "id_number"), "••••••234F")
+		self.assertFalse(frappe.db.get_value("Guest", self.res.guest, "id_file"))
+
+		def left(days_ago):
+			on = frappe.utils.add_days(frappe.utils.now_datetime(), -days_ago)
+			frappe.db.set_value("Reservation", self.res.name, {
+				"status": "Checked Out", "actual_check_out": on,
+				"check_in_date": frappe.utils.add_days(on, -2).date(), "check_out_date": on.date()})
+			foreign_guests.mask_old_numbers()
+		left(300)
+		self.assertEqual(numbers(), ("GB1234567", "VV777888", "FR999111"))
+		# a newer stay keeps the shared profile; the old stay's own guest is masked
+		newer = make_reservation(PROP_A, self.rt, TODAY, d(2), guest=self.res.guest)
+		frappe.db.set_value("Reservation", newer.name, "check_out_date", frappe.utils.nowdate())
+		left(370)
+		self.assertEqual(numbers(), ("GB1234567", "VV777888", "••••9111"))
+		frappe.db.set_value("Reservation", newer.name, "status", "Cancelled")
+		left(370)
+		self.assertEqual(numbers()[:2], ("•••••4567", "••••7888"))
+
+	def test_erasure_clears_the_form(self):
 		self.online(visa_type="Visa", visa_number="VV777888", **TRAVEL)
 		api.update_occupants(self.res.name, [{"full_name": "Paul Dubois", "nationality": "French", "age": 40}])
 		row = frappe.get_doc("Reservation", self.res.name).occupants[0].name
 		foreign_guests.save_foreign_guest_details(
 			self.res.name, visas={row: {"visa_type": "Visa", "visa_number": "PP123456"}})
-		frappe.db.set_value("Property", PROP_A, "id_retention", "Verify & Discard")
-		api._scrub_stay_ids(frappe.get_doc("Reservation", self.res.name))
-		self.assertEqual(frappe.db.get_value("Stay Occupant", row, "visa_number"), "••••3456")
 		privacy.erase_guest(self.res.guest)
 		self.assertFalse(frappe.db.get_value("Reservation", self.res.name, "foreign_guest_details"))
 		self.assertFalse(frappe.db.get_value("Stay Occupant", row, "visa_number"))
