@@ -1,9 +1,9 @@
 from unittest import TestCase
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import frappe
 
-from kamra import assistant
+from kamra import assistant, cloud_billing
 from kamra.cloud_billing import banner_from
 
 PAY = "https://cloud.kamrapms.com/account"
@@ -39,3 +39,40 @@ class TestCloudAI(TestCase):
 	def test_used_up_message_is_not_about_the_key(self):
 		self.assertEqual(assistant._no_credit(True)["code"], "ai_questions_used_up")
 		self.assertEqual(assistant._no_credit()["code"], "out_of_credit")
+
+
+class TestPlanAndBilling(TestCase):
+	STATE = {"state": "paid", "plan": "Growth", "addons": [], "amount": 2949, "currency": "INR", "pay_url": PAY, "extra": "no"}
+
+	def _plan(self, conf, answer=None, admin=True):
+		frappe.cache().delete_value("kamra-cloud-billing-state")
+		reply = Mock(raise_for_status=lambda: None, json=lambda: {"message": answer})
+		with patch.dict(frappe.local.conf, {"kamra_cloud_hub_url": None, "kamra_cloud_billing_token": None, **conf}), \
+		     patch("kamra.cloud_billing._is_admin", return_value=admin), \
+		     patch("kamra.cloud_billing.requests.post", return_value=reply) as post:
+			try:
+				return cloud_billing.plan(), post
+			finally:
+				frappe.cache().delete_value("kamra-cloud-billing-state")
+
+	CLOUD = {"kamra_cloud_hub_url": "https://hub.example", "kamra_cloud_billing_token": "tok"}
+
+	def test_self_hosted_has_no_plan_and_never_calls_the_hub(self):
+		for conf in ({}, {"kamra_cloud_hub_url": "https://hub.example"}, {"kamra_cloud_billing_token": "tok"}):
+			out, post = self._plan(conf)
+			self.assertIsNone(out)
+			post.assert_not_called()
+
+	def test_cloud_shows_only_the_known_fields(self):
+		out, post = self._plan(self.CLOUD, self.STATE)
+		self.assertEqual((out["plan"], out["amount"]), ("Growth", 2949))
+		self.assertNotIn("extra", out)
+		post.assert_called_once()
+
+	def test_no_answer_or_a_bad_link_is_empty(self):
+		self.assertEqual(self._plan(self.CLOUD, None)[0], {})
+		self.assertEqual(self._plan(self.CLOUD, {**self.STATE, "pay_url": "javascript:alert(1)"})[0], {})
+
+	def test_staff_cannot_see_it(self):
+		with self.assertRaises(frappe.PermissionError):
+			self._plan(self.CLOUD, self.STATE, admin=False)

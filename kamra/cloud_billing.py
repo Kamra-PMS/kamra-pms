@@ -29,7 +29,7 @@ def _ask(method: str, body: dict | None = None, cache_key: str = "", ttl: int = 
 	except (requests.RequestException, ValueError):
 		out = None      # the hub is down or refused: no banner, no usage line, never an error page
 	if cache_key:
-		frappe.cache().set_value(cache_key, out or {}, expires_in_sec=ttl)
+		frappe.cache().set_value(cache_key, out or {}, expires_in_sec=ttl if out else 60)   # a failure is asked again soon
 	return out
 
 
@@ -66,8 +66,30 @@ def banner_from(state: dict | None, today=None) -> dict | None:
 	return {"trial_ends": ends, "failed": bool(state.get("failed")), "pay_url": state["pay_url"]}
 
 
+def _state():
+	return _ask("cloud_billing_state", cache_key="kamra-cloud-billing-state", ttl=600)
+
+
 @frappe.whitelist()
 def autopay_banner():
 	if not _is_admin():
 		return None
-	return banner_from(_ask("cloud_billing_state", cache_key="kamra-cloud-billing-state", ttl=3600))
+	return banner_from(_state())
+
+
+PLAN_KEYS = ("state", "plan", "addons", "billing_cycle", "amount", "currency", "trial_ends", "paid_until",
+             "service_ends", "autopay", "pay_url")
+
+
+@frappe.whitelist()
+def plan():
+	"""What this hotel pays Kamra Cloud, for Settings, Plan and billing. None on a self-hosted site,
+	which has no plan and never asks the hub. {} when the hub did not answer."""
+	if not _is_admin():
+		frappe.throw(frappe._("Only a hotel admin can see the plan."), frappe.PermissionError)
+	if not hub():
+		return None
+	state = _state()
+	if not state or not str(state.get("pay_url") or "").startswith("https://"):
+		return {}
+	return {k: state.get(k) for k in PLAN_KEYS}

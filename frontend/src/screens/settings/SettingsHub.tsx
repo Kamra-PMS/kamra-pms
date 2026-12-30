@@ -61,6 +61,7 @@ import { LanguagesPage } from "./LanguagesPage"
 import { McpAccessPage } from "./McpAccessPage"
 import { ModulePage, Switch, type OptionSources } from "./ModulePage"
 import { UsageReportingPage } from "./UsageReportingPage"
+import { PlanBillingPage } from "./PlanBillingPage"
 import { RolesPage } from "./RolesPage"
 import { ResourceScreen } from "../../components/ResourceScreen"
 import { bookingSourcesConfig } from "../configs"
@@ -96,6 +97,9 @@ interface CustomPage {
 }
 
 const CUSTOM_PAGES: CustomPage[] = [
+  { id: "plan", title: "Plan and billing", group: "organisation", icon: CreditCard,
+    description: "What this hotel pays Kamra Cloud. Guest bills are under Billing.",
+    keywords: "subscription kamra cloud plan add-on addon trial autopay invoice upgrade cancel renew price" },
   { id: "languages", title: "Languages", group: "organisation", icon: Languages,
     description: "Which languages sign-in, the staff app and guest pages offer.",
     keywords: "language idioma español arabic portuguese rtl enable disable locale translation" },
@@ -226,6 +230,7 @@ export default function SettingsHub() {
     const custom = CUSTOM_PAGES.filter((p) => {
       if (p.group === "personal") return true
       if (!schema.is_admin) return false
+      if (p.id === "plan") return !!schema.cloud
       if (p.id === "zatca") return country === "Saudi Arabia"
       if (p.id === "verify") return verifyOn
       return true
@@ -558,6 +563,8 @@ function CustomPageBody({
   onModulesChanged: () => void
 }) {
   switch (id) {
+    case "plan":
+      return <PlanBillingPage />
     case "booking-sources":
       return <ResourceScreen config={bookingSourcesConfig} />
     case "staff":
