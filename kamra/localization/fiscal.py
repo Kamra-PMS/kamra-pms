@@ -2,8 +2,7 @@
 may want to hear about, and one register of what the country pack did
 with each.
 
-A module calls emit_fiscal_event() once the money is final: an invoice
-issued or cancelled, an outlet bill paid, a refund given. The core does
+A module calls emit_fiscal_event() once the money is final. The core does
 not decide whether that moment needs an e-invoice; the property's
 country pack does. What the pack did lands in the Fiscal Event register:
 
@@ -21,7 +20,26 @@ A pack handles events with
 
 or with the older one-function-per-event hooks, which keep working as
 they are: on_invoice_issued(folio), on_invoice_cancelled(folio, number,
-reason), on_pos_bill_paid(order, tax_rate), on_pos_refund(refund).
+reason), on_pos_bill_paid(order, tax_rate), on_pos_refund(refund). The
+events added since reach only on_fiscal_event.
+
+The events, and where each comes from (source, reference):
+
+  invoice_issued     a folio's invoice number        Folio, the number
+  invoice_cancelled  that invoice voided             Folio, the number
+  pos_bill_paid      an outlet bill settled at the till  POS Order
+  pos_refund         money back on a paid outlet bill    POS Refund
+  advance_received   a room advance before arrival   Folio, the payment row
+  membership_sold    a paid recreation membership,   Recreation Membership
+                     new or renewed (context renewal)
+  service_sold       a recreation visit paid at the desk  Recreation Visit
+  banquet_payment    an advance or payment on a function  Venue Booking,
+                                                     the receipt row
+  banquet_refund     money back on a function        Venue Booking, the row
+
+Not events: a refundable security deposit (not revenue), a charge posted
+to a folio (the folio's invoice covers it), a company-billed membership
+(likewise), and advances imported at go-live (the old system issued them).
 
 Returning None means there was nothing to issue (e-invoicing switched
 off, a bill from before it was on): the row is Skipped, and a later emit
@@ -58,7 +76,10 @@ _LEGACY = {
 		name, float(ctx.get("tax_rate") or 0))),
 	"pos_refund": ("on_pos_refund", lambda name, ctx: (name,)),
 }
-EVENTS = tuple(_LEGACY)
+# events only on_fiscal_event receives
+_NEW = ("advance_received", "membership_sold", "service_sold",
+        "banquet_payment", "banquet_refund")
+EVENTS = (*_LEGACY, *_NEW)
 
 # what an outlet's type is, as a department of the hotel
 _OUTLET_DEPARTMENT = {
@@ -74,13 +95,21 @@ def outlet_department(outlet: str | None) -> str:
 	return _OUTLET_DEPARTMENT.get(kind or "", "Other")
 
 
+def facility_department(facility: str | None) -> str:
+	if not facility:
+		return "Recreation"
+	kind = frappe.get_cached_value("Recreation Facility", facility, "category")
+	return "Spa" if kind in ("Spa", "Sauna", "Steam") else "Recreation"
+
+
 def handles_fiscal_event(pack, event: str) -> bool:
 	"""True where the pack does something when `event` happens."""
 	if event not in EVENTS:
 		return False
 	if hasattr(pack, "on_fiscal_event"):
 		return event in getattr(pack, "FISCAL_EVENTS", EVENTS)
-	return hasattr(pack, _LEGACY[event][0])
+	hook = _LEGACY.get(event)
+	return bool(hook) and hasattr(pack, hook[0])
 
 
 def _call(pack, event: str, source_doctype: str, source_name: str, ctx: dict):
