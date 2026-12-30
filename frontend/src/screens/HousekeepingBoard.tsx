@@ -97,6 +97,20 @@ export default function HousekeepingBoard() {
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [notice, setNotice] = useState<string | null>(null)
   const [failed, setFailed] = useState<{ room: string; error: string }[]>([])
+  // Out of order takes a room off sale: the first tap asks, the second sets it
+  const [confirmOoo, setConfirmOoo] = useState(false)
+  useEffect(() => {
+    setConfirmOoo(false)
+    if (!open) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(null) }
+    const onDown = (e: PointerEvent) => { if (!(e.target as Element).closest?.("[data-room]")) setOpen(null) }
+    window.addEventListener("keydown", onKey)
+    window.addEventListener("pointerdown", onDown)
+    return () => {
+      window.removeEventListener("keydown", onKey)
+      window.removeEventListener("pointerdown", onDown)
+    }
+  }, [open, selecting, selected])
 
   const load = useCallback(() => {
     call<{
@@ -242,7 +256,7 @@ export default function HousekeepingBoard() {
               : t("Every room at a glance. You can mark rooms Clean or Dirty.")}
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:flex-1 [&>*]:justify-center [&>*]:whitespace-nowrap sm:[&>*]:flex-none [&>*:last-child]:flex-none">
           <Button
             variant="outline"
             aria-pressed={selecting}
@@ -264,7 +278,7 @@ export default function HousekeepingBoard() {
           </Link>
           <Button variant="outline" onClick={load}>
             <RefreshCw className="size-4" aria-hidden />
-            {t("Refresh")}
+            <span className="sr-only sm:not-sr-only">{t("Refresh")}</span>
           </Button>
         </div>
       </div>
@@ -316,10 +330,14 @@ export default function HousekeepingBoard() {
               variant="outline"
              
               disabled={!selected.size || busy === "bulk"}
-              onClick={() => bulk("status", { status: s })}
+              onClick={() => {
+                if (s === "Out of Order" && !confirmOoo) return setConfirmOoo(true)
+                setConfirmOoo(false)
+                void bulk("status", { status: s })
+              }}
             >
               <span className={cn("size-2 rounded-full", dot[s])} aria-hidden />
-              {t("Mark {status}", { status: t(s) })}
+              {s === "Out of Order" && confirmOoo ? t("Tap again to confirm") : t("Mark {status}", { status: t(s) })}
             </Button>
           ))}
           {canSupervise && (
@@ -351,7 +369,7 @@ export default function HousekeepingBoard() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2" role="toolbar" aria-label={t("Filter rooms")}>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="toolbar" aria-label={t("Filter rooms")}>
         {(
           [
             ["All", rooms.length, "bg-zinc-400"],
@@ -379,19 +397,16 @@ export default function HousekeepingBoard() {
             className={cn(
               "inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-sm",
               filter === f
-                ? "border-brand-600 bg-brand-50 font-medium text-brand-800"
+                ? "border-brand-600 bg-brand-50 font-medium text-brand-700"
                 : "border-zinc-200 bg-white text-zinc-600 hover:border-zinc-300",
             )}
           >
             <span className={cn("size-2 rounded-full", d)} aria-hidden />
             {t(f)}
-            <span className="tabular-nums text-zinc-400">{n}</span>
+            <span className="ms-auto tabular-nums text-zinc-500 sm:ms-0">{n}</span>
           </button>
         ))}
       </div>
-
-      <RoomStatusCases staff={staff} />
-      {canSupervise && <InspectionQuality />}
 
       <Card>
         <CardHeader>
@@ -421,7 +436,7 @@ export default function HousekeepingBoard() {
                   onClick={() => setFloor(f)}
                   className={cn(
                     "rounded-md px-2.5 py-1 text-xs font-medium",
-                    floor === f ? "bg-zinc-900 text-white" : "text-zinc-500 hover:bg-zinc-100",
+                    floor === f ? "bg-brand-50 text-brand-700" : "text-zinc-500 hover:bg-zinc-100",
                   )}
                 >
                   {f === "All" ? t("All Floors") : t("Floor {f}", { f })}
@@ -443,7 +458,7 @@ export default function HousekeepingBoard() {
                 {(g || selecting) && (
                   <div className="mb-2 flex items-center gap-2">
                     {g && (
-                      <p className="text-xs font-semibold uppercase tracking-wide text-zinc-400">
+                      <p className="text-xs font-medium text-zinc-500">
                         {t("Floor {f}", { f: g })}
                       </p>
                     )}
@@ -458,9 +473,9 @@ export default function HousekeepingBoard() {
                     )}
                   </div>
                 )}
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
+                <div className="grid grid-cols-2 gap-2 border-t-2 border-zinc-300 pt-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6">
                   {list.map((r) => (
-                    <div key={r.name} className="relative">
+                    <div key={r.name} data-room className="relative">
                       <button
                         type="button"
                         disabled={busy === r.name || (selecting && busy === "bulk")}
@@ -472,38 +487,40 @@ export default function HousekeepingBoard() {
                             : setOpen(open === r.name ? null : r.name)
                         }
                         className={cn(
-                          "w-full rounded-lg border px-3 py-2.5 text-left transition-colors",
+                          // one height for every room, with or without a guest
+                          "flex h-full min-h-[5.25rem] w-full flex-col rounded-lg border px-3 py-2.5 text-start transition-[filter] duration-150 hover:brightness-95",
                           "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600",
                           isBlocked(r) ? tone["Out of Order"] : tone[r.housekeeping_status],
                           busy === r.name && "opacity-60",
                           selecting && selected.has(r.name) && "ring-2 ring-brand-600 ring-offset-1",
                         )}
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="flex items-center gap-1.5 text-base font-semibold">
+                        <div className="flex w-full items-center justify-between gap-2">
+                          <span className="flex items-center gap-1.5 text-base font-semibold tabular-nums">
                             {selecting &&
                               (selected.has(r.name) ? (
                                 <CheckSquare className="size-4 text-brand-700" aria-hidden />
                               ) : (
                                 <Square className="size-4 opacity-50" aria-hidden />
                               ))}
+                            {!selecting && <span className="size-1.5 rounded-full border border-current bg-white" aria-hidden />}
                             {r.room_number}
                           </span>
                           <span className="flex items-center gap-1">
                             {isBlocked(r) && <Lock className="size-3.5" aria-label={t("Out of service")} />}
                             {r.due_out && (
-                              <LogOut className="size-3.5 text-violet-600" aria-label={t("Due out")} />
+                              <LogOut className="size-3.5 text-violet-600 dark:text-violet-400" aria-label={t("Due out")} />
                             )}
                             {r.occupancy_status === "Occupied" && (
                               <BedDouble className="size-3.5" aria-label={t("Occupied")} />
                             )}
                           </span>
                         </div>
-                        <div className="mt-0.5 text-[11px] font-medium uppercase tracking-wide opacity-80">
+                        <div className="mt-0.5 text-xs font-medium">
                           {isBlocked(r) ? t("Out of service") : t(r.housekeeping_status)}
                         </div>
                         {isBlocked(r) && r.block?.reason && (
-                          <div className="mt-1 truncate text-xs opacity-80" title={t(r.block.reason)}>
+                          <div className="mt-1 w-full truncate text-xs opacity-80" title={t(r.block.reason)}>
                             {t(r.block.reason)}
                           </div>
                         )}
@@ -513,15 +530,15 @@ export default function HousekeepingBoard() {
                           </div>
                         )}
                         {r.guest_name && (
-                          <div className="mt-1 truncate text-xs opacity-80">{r.guest_name}</div>
+                          <div className="mt-1 w-full truncate text-xs opacity-80">{r.guest_name}</div>
                         )}
                         {r.day_use && (
-                          <div className="mt-1 inline-flex items-center gap-1 rounded bg-violet-100/80 px-1.5 py-0.5 text-[11px] font-medium text-violet-800">
+                          <div className="mt-1 inline-flex items-center gap-1 self-start rounded bg-violet-100/80 px-1.5 py-0.5 text-[11px] font-medium text-violet-800">
                             {r.etd ? t("Day use · out {time}", { time: r.etd }) : t("Day use")}
                           </div>
                         )}
                         {r.task && (
-                          <div className="mt-1.5 flex items-center gap-1 truncate rounded bg-white/70 px-1.5 py-0.5 text-[11px] text-zinc-700">
+                          <div className="mt-1.5 flex w-full items-center gap-1 truncate rounded bg-white/70 px-1.5 py-0.5 text-[11px] text-zinc-700">
                             <User className="size-3 shrink-0" aria-hidden />
                             <span className="truncate">
                               {t(r.task.type)} · {r.task.assignee ?? t("Unassigned")}
@@ -541,11 +558,15 @@ export default function HousekeepingBoard() {
                                 key={s}
                                 type="button"
                                 role="menuitem"
-                                onClick={() => setStatus(r.name, s)}
-                                className="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-zinc-50"
+                                onClick={() => {
+                                  if (s === "Out of Order" && !confirmOoo) return setConfirmOoo(true)
+                                  void setStatus(r.name, s)
+                                }}
+                                className={cn("flex w-full items-center gap-2 px-3 py-2 text-start text-sm",
+                                  s === "Out of Order" && confirmOoo ? "bg-rose-600 font-medium text-white hover:bg-rose-700" : "hover:bg-zinc-50")}
                               >
                                 <span className={cn("size-2 rounded-full", dot[s])} aria-hidden />
-                                {t("Mark {status}", { status: t(s) })}
+                                {s === "Out of Order" && confirmOoo ? t("Tap again to confirm") : t("Mark {status}", { status: t(s) })}
                               </button>
                             ))}
                           {canSupervise && r.task && (
@@ -580,6 +601,9 @@ export default function HousekeepingBoard() {
           })}
         </CardContent>
       </Card>
+
+      <RoomStatusCases staff={staff} />
+      {canSupervise && <InspectionQuality />}
     </div>
   )
 }

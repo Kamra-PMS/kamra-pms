@@ -17,10 +17,15 @@ kamra.zatca own the mapping from Kamra documents.
       "payment_means": "10" | "48" | "42" | "1",
       "lines": [{"name", "qty", "net", "rate"}],   # net excl. VAT
       "qr": "<b64>" | None,
+      "advances": [{"rate", "taxable",   # what earlier advance invoices took
+                    "refs": [{"number", "uuid", "date", "time"}]}],
     }
 
 Negative lines (discounts, allowances) cannot be invoice lines under the
 ZATCA rules; they become document-level allowances at their VAT rate.
+Advances already invoiced (type 386) are not lines either: the invoice
+states its full VAT, and each rate's advances come off what is payable, on a
+zero line that names their invoices (XML Implementation Standard, 9.5).
 Amounts are computed here, once, so the XML totals, the QR and the
 stored record always agree.
 """
@@ -43,7 +48,8 @@ CAC, CBC = "{%s}" % NS["cac"], "{%s}" % NS["cbc"]
 FIRST_PIH = ("NWZlY2ViNjZmZmM4NmYzOGQ5NTI3ODZjNmQ2OTZjNzljMmRiYzIzOWRkNGU5MWI0"
              "NjcyOWQ3M2EyN2ZiNTdlOQ==")
 
-TYPE_CODE = {"Invoice": "388", "Credit Note": "381", "Debit Note": "383"}
+TYPE_CODE = {"Invoice": "388", "Advance Invoice": "386", "Credit Note": "381",
+             "Debit Note": "383"}
 KIND_NAME = {"Standard": "0100000", "Simplified": "0200000"}
 
 
@@ -86,7 +92,16 @@ def compute(inv: dict) -> dict:
 	allowance_total = sum((money(a) for a in allowances.values()), Decimal(0))
 	tax_excl = line_ext - allowance_total
 	vat_total = sum((s["tax"] for s in subtotals), Decimal(0))
+	advances = [
+		{"rate": Decimal(str(a["rate"])), "taxable": money(a["taxable"]),
+		 "tax": money(money(a["taxable"]) * Decimal(str(a["rate"])) / 100),
+		 "refs": a["refs"]}
+		for a in inv.get("advances") or []]
+	prepaid = sum((a["taxable"] + a["tax"] for a in advances), Decimal(0))
 	return {
+		"advances": advances,
+		"prepaid": money(prepaid),
+		"payable": money(tax_excl + vat_total) - money(prepaid),
 		"lines": lines,
 		"allowances": {r: money(a) for r, a in allowances.items()},
 		"subtotals": subtotals,
@@ -218,8 +233,8 @@ def build(inv: dict) -> tuple[str, dict]:
 	_el(lmt, CBC + "TaxExclusiveAmount", _fmt(t["tax_exclusive"]), currencyID=cur)
 	_el(lmt, CBC + "TaxInclusiveAmount", _fmt(t["tax_inclusive"]), currencyID=cur)
 	_el(lmt, CBC + "AllowanceTotalAmount", _fmt(t["allowance_total"]), currencyID=cur)
-	_el(lmt, CBC + "PrepaidAmount", "0.00", currencyID=cur)
-	_el(lmt, CBC + "PayableAmount", _fmt(t["tax_inclusive"]), currencyID=cur)
+	_el(lmt, CBC + "PrepaidAmount", _fmt(t["prepaid"]), currencyID=cur)
+	_el(lmt, CBC + "PayableAmount", _fmt(t["payable"]), currencyID=cur)
 
 	for i, ln in enumerate(t["lines"], 1):
 		il = _el(root, CAC + "InvoiceLine")
@@ -234,6 +249,30 @@ def build(inv: dict) -> tuple[str, dict]:
 		_tax_category(item, "ClassifiedTaxCategory", ln["rate"])
 		_el(_el(il, CAC + "Price"), CBC + "PriceAmount", _fmt(ln["price"]),
 		    currencyID=cur)
+
+	for i, adv in enumerate(t["advances"], len(t["lines"]) + 1):
+		il = _el(root, CAC + "InvoiceLine")
+		_el(il, CBC + "ID", i)
+		_el(il, CBC + "InvoicedQuantity", "0.00", unitCode="PCE")
+		_el(il, CBC + "LineExtensionAmount", "0.00", currencyID=cur)
+		for ref in adv["refs"]:
+			dr = _el(il, CAC + "DocumentReference")
+			_el(dr, CBC + "ID", ref["number"])
+			_el(dr, CBC + "UUID", ref["uuid"])
+			_el(dr, CBC + "IssueDate", ref["date"])
+			_el(dr, CBC + "IssueTime", ref["time"])
+			_el(dr, CBC + "DocumentTypeCode", TYPE_CODE["Advance Invoice"])
+		ltt = _el(il, CAC + "TaxTotal")
+		_el(ltt, CBC + "TaxAmount", "0.00", currencyID=cur)
+		_el(ltt, CBC + "RoundingAmount", "0.00", currencyID=cur)
+		st = _el(ltt, CAC + "TaxSubtotal")
+		_el(st, CBC + "TaxableAmount", _fmt(adv["taxable"]), currencyID=cur)
+		_el(st, CBC + "TaxAmount", _fmt(adv["tax"]), currencyID=cur)
+		_tax_category(st, "TaxCategory", adv["rate"])
+		item = _el(il, CAC + "Item")
+		_el(item, CBC + "Name", "Prepayment adjustment")
+		_tax_category(item, "ClassifiedTaxCategory", adv["rate"])
+		_el(_el(il, CAC + "Price"), CBC + "PriceAmount", "0.00", currencyID=cur)
 
 	xml = etree.tostring(root, xml_declaration=True, encoding="UTF-8",
 	                     pretty_print=True).decode("utf-8")

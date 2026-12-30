@@ -13,6 +13,7 @@
   "column_break_a",
   "source_doctype",
   "source_name",
+  "source_row",
   "issued_on",
   "status",
   "sb_totals",
@@ -46,7 +47,7 @@
    "fieldname": "document_type",
    "fieldtype": "Select",
    "label": "Document",
-   "options": "Invoice\nCredit Note",
+   "options": "Invoice\nAdvance Invoice\nCredit Note",
    "default": "Invoice",
    "in_list_view": 1
   },
@@ -88,6 +89,13 @@
    "fieldtype": "Dynamic Link",
    "label": "Source",
    "options": "source_doctype"
+  },
+  {
+   "fieldname": "source_row",
+   "fieldtype": "Data",
+   "label": "Payment row",
+   "description": "The payment an advance invoice was made for.",
+   "search_index": 1
   },
   {
    "fieldname": "issued_on",
@@ -193,7 +201,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-10-30 14:00:00.000000",
+ "modified": "2026-12-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "ZATCA Invoice",

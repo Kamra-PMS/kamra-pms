@@ -125,7 +125,8 @@ class FiscalEventRegisterTestCase(AuditTestCase):
 		with patch("kamra.localization.pack_for", return_value=pack):
 			doc = fiscal.retry_fiscal_event(row.name)
 		self.assertEqual(doc.name, PROP_A)
-		self.assertEqual(pack.calls, [("invoice_issued", PROP_A, {"tax_rate": 15})])
+		self.assertEqual(pack.calls, [
+			("invoice_issued", PROP_A, {"tax_rate": 15, "reference": "INV-1"})])
 		[row] = rows()
 		self.assertEqual((row.status, row.attempts, row.last_error), ("Done", 2, None))
 
@@ -197,3 +198,173 @@ class SaudiFolioTestCase(AuditTestCase):
 			 ("invoice_cancelled", "Done", number, "ZATCA Invoice", f"CN-{number}",
 			  "Front Office")])
 		self.assertEqual(frappe.db.count("ZATCA Invoice", {"source_name": self.folio}), 2)
+
+
+class Recording:
+	"""The generic pack, plus an on_fiscal_event that only records: every
+	tax, payment mode and label stays what the property would get."""
+
+	def __init__(self):
+		self.calls = []
+
+	def __getattr__(self, name):
+		return getattr(generic, name)
+
+	def on_fiscal_event(self, event, source_doctype, source_name, context):
+		self.calls.append((event, source_doctype, source_name, context))
+
+
+class SourcesTestCase(AuditTestCase):
+	"""Each money moment outside folios and outlets reaches the pack once,
+	from the module that took the money."""
+
+	properties = (PROP_A,)
+
+	def setUp(self):
+		super().setUp()
+		self.at(TODAY, "kamra.folio", "kamra.business_date", "kamra.ledger",
+		        "kamra.recreation")
+		from kamra.tests.test_recreation import patch_now
+		self._stack.enter_context(patch_now())
+		make_property(PROP_A, business_date=TODAY)
+		frappe.db.delete("Property Setting", {"property": PROP_A})
+		from kamra.tests.test_billing_approvals_split import set_setting
+		set_setting(PROP_A, "use_cashier_tills", 0)
+		self.pack = Recording()
+		self._stack.enter_context(patch("kamra.localization.pack_for", return_value=self.pack))
+
+	def events(self, event):
+		return [c for c in self.pack.calls if c[0] == event]
+
+	def registered(self, event):
+		return frappe.get_all(fiscal.DOCTYPE, filters={"event": event},
+		                      fields=["source_doctype", "source_name", "reference",
+		                              "department", "status"])
+
+	def test_a_room_advance_before_arrival(self):
+		from kamra import api
+		rt = make_room_type(PROP_A, "STD", base_price=1000)
+		res = make_reservation(PROP_A, rt, d(3), d(5), status="Confirmed")
+		api.record_advance(res.name, 700, "Cash")
+		[(_, dt, folio, ctx)] = self.events("advance_received")
+		self.assertEqual((dt, folio), ("Folio", guest_folio(res.name)))
+		self.assertEqual((ctx["amount"], ctx["mode"], ctx["reservation"]),
+		                 (700, "Cash", res.name))
+		[row] = self.registered("advance_received")
+		self.assertEqual(row.department, "Front Office")
+		self.assertEqual(frappe.db.get_value("Folio Payment", row.reference, "payment_kind"),
+		                 "Advance")
+
+	def test_an_advance_paid_through_a_link_once_however_often_the_gateway_calls(self):
+		from kamra.folio import open_folio
+		from kamra.payments import settle_payment_link
+		rt = make_room_type(PROP_A, "STD", base_price=1000)
+		res = make_reservation(PROP_A, rt, d(3), d(5), status="Confirmed")
+		folio = open_folio(res)
+		self.assertTrue(settle_payment_link(folio, "UT-plink-1", 400))
+		self.assertFalse(settle_payment_link(folio, "UT-plink-1", 400))
+		[(_, _, name, ctx)] = self.events("advance_received")
+		self.assertEqual((name, ctx["amount"], ctx["mode"]), (folio, 400, "Payment Link"))
+
+	def recreation(self, category="Gym"):
+		from kamra import recreation
+		fac = frappe.get_doc({
+			"doctype": "Recreation Facility", "property": PROP_A,
+			"facility_name": f"UT {category}", "category": category, "capacity": 5,
+			"access": "Both", "price": 200, "status": "Open",
+		}).insert(ignore_permissions=True)
+		plan = frappe.get_doc({
+			"doctype": "Recreation Plan", "property": PROP_A,
+			"plan_name": "UT Month", "period": "Month", "price": 3000,
+		}).insert(ignore_permissions=True)
+		who = recreation.register_customer(PROP_A, "UT Walk In")["name"]
+		return recreation, fac, plan, who
+
+	def test_a_membership_sold_and_renewed(self):
+		recreation, _, plan, who = self.recreation()
+		sold = recreation.sell_membership(who, plan.name, starts_on=TODAY, paid=1)
+		recreation.renew_membership(sold["name"], paid=1, mode="Card")
+		calls = self.events("membership_sold")
+		self.assertEqual([(c[3]["amount"], c[3]["mode"], c[3]["renewal"]) for c in calls],
+		                 [(3000, "Cash", False), (3000, "Card", True)])
+		self.assertEqual({r.department for r in self.registered("membership_sold")},
+		                 {"Recreation"})
+
+	def test_an_unpaid_membership_is_not_an_event(self):
+		recreation, _, plan, who = self.recreation()
+		recreation.sell_membership(who, plan.name, starts_on=TODAY, paid=0)
+		self.assertEqual(self.events("membership_sold"), [])
+
+	def test_a_free_membership_is_not_an_event(self):
+		recreation, _, plan, who = self.recreation()
+		plan.db_set("price", 0)
+		recreation.sell_membership(who, plan.name, starts_on=TODAY, paid=1)
+		self.assertEqual(self.events("membership_sold"), [])
+
+	def test_money_back_on_a_bill_but_not_a_security_deposit(self):
+		from kamra import api
+		rt = make_room_type(PROP_A, "STD", base_price=1000)
+		res = make_reservation(PROP_A, rt, d(3), d(5), status="Confirmed")
+		api.record_advance(res.name, 700, "Cash")
+		folio = frappe.get_doc("Folio", guest_folio(res.name))
+		self.assertEqual(self.events("advance_received")[0][3]["reservation_status"],
+		                 "Confirmed")
+		api.refund_folio_payment(folio.name, 200, "Cash", reason="UT part",
+		                         payment_row=folio.payments[0].name)
+		api.record_advance(res.name, 90, "Cash")
+		row = frappe.get_doc("Folio", folio.name).payments[-1].name
+		api.void_folio_payment(folio.name, row, reason="UT twice")
+		self.assertEqual([(c[3]["amount"], c[3]["refund_of"])
+		                  for c in self.events("payment_refunded")],
+		                 [(200, folio.payments[0].name), (90, row)])
+
+	def test_a_spa_visit_paid_at_the_desk(self):
+		recreation, spa, _, who = self.recreation("Spa")
+		visit = recreation.check_in(spa.name, customer=who)
+		[(_, dt, name, ctx)] = self.events("service_sold")
+		self.assertEqual((dt, name, ctx["amount"], ctx["facility"]),
+		                 ("Recreation Visit", visit["name"], 200, spa.name))
+		self.assertEqual(self.registered("service_sold")[0].department, "Spa")
+
+	def test_a_guest_visit_on_the_folio_is_not_an_event(self):
+		recreation, gym, _, _ = self.recreation()
+		rt = make_room_type(PROP_A, "STD", base_price=1000)
+		stay = make_reservation(PROP_A, rt, TODAY, d(2), status="Checked In",
+		                        room=make_room(PROP_A, rt, "G1"))
+		self.assertEqual(recreation.check_in(gym.name, reservation=stay.name)["payment_mode"],
+		                 "Folio")
+		self.assertEqual(self.events("service_sold"), [])
+
+
+class BanquetSourcesTestCase(AuditTestCase):
+	def setUp(self):
+		super().setUp()
+		from kamra.tests.fixtures import PROPERTY, build
+		self.properties = (PROPERTY,)
+		frappe.local.lang = frappe.local.lang or "en"
+		self.f = build()
+		self.pack = Recording()
+		self._stack.enter_context(patch("kamra.localization.pack_for", return_value=self.pack))
+
+	def test_each_receipt_but_the_security_deposit(self):
+		from kamra import banquet as bq
+		from kamra.tests.fixtures import enquiry
+		fn = enquiry(self.f)
+		bq.set_status(fn, "Confirmed")
+		bq.record_receipt(fn, 20000, kind="Advance", mode="Cash")
+		bq.record_receipt(fn, 9000, kind="Security Deposit", mode="Cash")
+		bq.record_receipt(fn, 10000, kind="Payment", mode="Cash")
+		bq.record_receipt(fn, 5000, kind="Refund", mode="Cash")
+		from kamra.banquet_ops import LINK_PREFIX, settle_term_link
+		for _again in range(2):  # the gateway calls twice
+			settle_term_link(f"{LINK_PREFIX}{fn}:none", "UT-plink-2", 700)
+		self.assertEqual(
+			[(c[0], c[2], c[3]["kind"], c[3]["amount"]) for c in self.pack.calls],
+			[("banquet_payment", fn, "Advance", 20000),
+			 ("banquet_payment", fn, "Payment", 10000),
+			 ("banquet_refund", fn, "Refund", 5000),
+			 ("banquet_payment", fn, "Advance", 700)])
+		rows = frappe.get_all(fiscal.DOCTYPE, filters={"source_name": fn},
+		                      fields=["reference", "department"])
+		self.assertEqual(len({r.reference for r in rows}), 4)  # one per receipt row
+		self.assertEqual({r.department for r in rows}, {"Banquet"})

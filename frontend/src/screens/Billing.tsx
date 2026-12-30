@@ -70,11 +70,84 @@ export default function Billing() {
 
   return (
     <div className="space-y-4">
+      <h1 className="text-xl font-semibold text-zinc-900">{t("Billing")}</h1>
+
+      {owing.length ? (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>{t("Guests left owing")}</CardTitle>
+              <p className="mt-0.5 text-xs text-zinc-500">{t("Departed stays with a balance. Open the folio to take the payment or move it to a company.")}</p>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <DataTable<GuestOwing>
+              id="billing.guests_owing" exportName="guests-left-owing" rows={owing} rowKey={(g) => g.folio}
+              onRowClick={(g) => navigate(`/billing/${encodeURIComponent(g.folio)}`)}
+              columns={[
+                { key: "guest_name", label: t("Guest"), render: (g) => <span className="whitespace-nowrap font-medium">{g.guest_name}</span> },
+                { key: "reservation", label: t("Booking"), render: (g) => <span className="whitespace-nowrap font-mono text-xs">{g.reservation}</span> },
+                { key: "check_in_date", label: t("Stay"), render: (g) => <span className="whitespace-nowrap text-xs text-zinc-500">{fmtDate(g.check_in_date)} – {fmtDate(g.check_out_date)}</span> },
+                { key: "status", label: t("Status"), render: (g) => <span className="text-xs">{t(g.status)}</span> },
+                { key: "balance", label: t("Owed"), align: "right", render: (g) => <span className="font-medium">{fmtMoney(g.balance)}</span> },
+              ]}
+            />
+          </CardContent>
+        </Card>
+      ) : null}
+
+      <Card>
+        <CardHeader>
+          <div>
+            <CardTitle>{t("Folios")}</CardTitle>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              {t("Click a folio to post charges, settle and print the GST invoice")}
+            </p>
+          </div>
+        </CardHeader>
+        <CardContent>
+          <DataTable<Row>
+            id="billing.folios" exportName="folios" rows={folios} rowKey={(f) => f.name}
+            onRowClick={(f) => navigate(`/billing/${encodeURIComponent(f.name)}`)}
+            empty={t("No folios yet - they open automatically at check-in.")}
+            columns={[
+              { key: "name", label: t("Folio"), render: (f) => <span className="whitespace-nowrap font-medium">{f.name}</span> },
+              { key: "guest_name", label: t("Guest"), render: (f) => String(f.guest_name ?? "-") },
+              { key: "status", label: t("Status"), render: (f) => (
+                <Badge tone={f.status === "Open" ? "amber" : "green"}>{t(String(f.status))}</Badge>
+              ) },
+              { key: "invoice_number", label: t("Invoice"), render: (f) => <span className="whitespace-nowrap text-zinc-500">{String(f.invoice_number ?? "-")}</span> },
+              { key: "grand_total", label: t("Total {cur}", { cur: cur() }), align: "right", value: (f) => Number(f.grand_total) || 0, render: (f) => inr(f.grand_total) },
+              { key: "payments_total", label: t("Paid {cur}", { cur: cur() }), align: "right", value: (f) => Number(f.payments_total) || 0, render: (f) => inr(f.payments_total) },
+              { key: "balance", label: t("Balance {cur}", { cur: cur() }), align: "right", value: (f) => Number(f.balance) || 0, render: (f) => (
+                <span className={Number(f.balance) > 0 ? "font-medium text-amber-800" : "text-zinc-500"}>{inr(f.balance)}</span>
+              ) },
+            ]}
+          />
+        </CardContent>
+      </Card>
+
+      <HouseAccountsCard />
+
+      <Card>
+        <CardHeader className="pb-5">
+          <div>
+            <CardTitle>{t("Cashier till")}</CardTitle>
+            <p className="mt-0.5 text-xs text-zinc-500">
+              {t("Open your till, reconcile cash and close the session under Finance → Cashier. Collections live there now.")}
+            </p>
+          </div>
+          <Button variant="outline" onClick={() => navigate("/cashier")}>
+            {t("Open My Till")}
+          </Button>
+        </CardHeader>
+      </Card>
+
       <Card>
         <CardHeader>
           <div>
             <CardTitle>{t("Night Audit")}</CardTitle>
-            <p className="mt-0.5 text-xs text-zinc-400">
+            <p className="mt-0.5 text-xs text-zinc-500">
               {t("Clear what is open, post room and tax, roll the business date and print the audit pack. Runs automatically every night at the time set in Settings.")}
             </p>
           </div>
@@ -84,9 +157,9 @@ export default function Billing() {
           </Button>
         </CardHeader>
         {auditRuns.length > 0 && (
-          <CardContent className="pt-0">
+          <CardContent>
             <div className="mb-1.5 flex items-center justify-between">
-              <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">
+              <span className="text-xs font-medium text-zinc-500">
                 {t("Recent runs")}
               </span>
               <button type="button" className="text-xs text-brand-700 hover:underline" onClick={() => navigate("/end-of-day")}>
@@ -99,7 +172,7 @@ export default function Billing() {
                   key={r.name}
                   className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 py-1.5"
                 >
-                  <span className="w-28 font-medium">
+                  <span className="w-full font-medium sm:w-28">
                     {fmtDate(r.business_date)}
                   </span>
                   <span className="flex-1 text-zinc-500">
@@ -113,7 +186,7 @@ export default function Billing() {
                     {Number(r.exceptions) > 0 &&
                       ` · ${t("{n} exception(s)", { n: Number(r.exceptions) })}`}
                   </span>
-                  <span className="text-xs text-zinc-400">
+                  <span className="text-xs text-zinc-500">
                     {t("ran {when}", { when: fmtWhen(r.creation) })}
                   </span>
                   {r.has_pack ? (
@@ -125,115 +198,13 @@ export default function Billing() {
                       {t("View audit pack")}
                     </button>
                   ) : (
-                    <span className="text-xs text-zinc-300">{t("No pack")}</span>
+                    <span className="text-xs text-zinc-500">{t("No pack")}</span>
                   )}
                 </li>
               ))}
             </ul>
           </CardContent>
         )}
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>{t("Cashier till")}</CardTitle>
-            <p className="mt-0.5 text-xs text-zinc-400">
-              {t("Open your till, reconcile cash and close the session under Finance → Cashier. Collections live there now.")}
-            </p>
-          </div>
-          <Button variant="outline" onClick={() => navigate("/cashier")}>
-            {t("Open My Till")}
-          </Button>
-        </CardHeader>
-      </Card>
-
-      {owing.length ? (
-        <Card>
-          <CardHeader>
-            <div>
-              <CardTitle>{t("Guests left owing")}</CardTitle>
-              <p className="mt-0.5 text-xs text-zinc-400">{t("Departed stays with a balance. Open the folio to take the payment or move it to a company.")}</p>
-            </div>
-          </CardHeader>
-          <CardContent>
-            <DataTable<GuestOwing>
-              id="billing.guests_owing" exportName="guests-left-owing" rows={owing} rowKey={(g) => g.folio}
-              onRowClick={(g) => navigate(`/billing/${encodeURIComponent(g.folio)}`)}
-              columns={[
-                { key: "guest_name", label: t("Guest"), render: (g) => <span className="font-medium">{g.guest_name}</span> },
-                { key: "reservation", label: t("Booking"), render: (g) => <span className="font-mono text-xs">{g.reservation}</span> },
-                { key: "check_in_date", label: t("Stay"), render: (g) => <span className="text-xs text-zinc-500">{g.check_in_date} → {g.check_out_date}</span> },
-                { key: "status", label: t("Status"), render: (g) => <span className="text-xs">{t(g.status)}</span> },
-                { key: "balance", label: t("Owed"), align: "right", render: (g) => <span className="font-medium">{fmtMoney(g.balance)}</span> },
-              ]}
-            />
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <HouseAccountsCard />
-
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("Folios")}</CardTitle>
-          <span className="text-xs text-zinc-400">
-            {t("Click a folio to post charges, settle and print the GST invoice")}
-          </span>
-        </CardHeader>
-        <CardContent>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-zinc-200 text-left text-xs font-medium uppercase tracking-wider text-zinc-500">
-                  <th className="py-2 pr-4">{t("Folio")}</th>
-                  <th className="py-2 pr-4">{t("Guest")}</th>
-                  <th className="py-2 pr-4">{t("Status")}</th>
-                  <th className="py-2 pr-4">{t("Invoice")}</th>
-                  <th className="py-2 pr-4">{t("Total {cur}", { cur: cur() })}</th>
-                  <th className="py-2 pr-4">{t("Paid {cur}", { cur: cur() })}</th>
-                  <th className="py-2 pr-4">{t("Balance {cur}", { cur: cur() })}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100">
-                {folios.map((f) => (
-                  <tr
-                    key={f.name}
-                    className="cursor-pointer hover:bg-zinc-50"
-                    onClick={() => navigate(`/billing/${encodeURIComponent(f.name)}`)}
-                  >
-                    <td className="py-2.5 pr-4 font-medium">{f.name}</td>
-                    <td className="py-2.5 pr-4">{String(f.guest_name ?? "-")}</td>
-                    <td className="py-2.5 pr-4">
-                      <Badge tone={f.status === "Open" ? "amber" : "green"}>
-                        {t(String(f.status))}
-                      </Badge>
-                    </td>
-                    <td className="py-2.5 pr-4 text-zinc-500">
-                      {String(f.invoice_number ?? "-")}
-                    </td>
-                    <td className="py-2.5 pr-4">{cur()}{inr(f.grand_total)}</td>
-                    <td className="py-2.5 pr-4">{cur()}{inr(f.payments_total)}</td>
-                    <td className="py-2.5 pr-4 font-medium">
-                      {Number(f.balance) > 0 ? (
-                        <span className="text-amber-600">{cur()}{inr(f.balance)}</span>
-                      ) : (
-                        <span className="text-emerald-600">{cur()}0</span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-                {folios.length === 0 && (
-                  <tr>
-                    <td colSpan={7} className="py-6 text-center text-zinc-400">
-                      {t("No folios yet - they open automatically at check-in.")}
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-            </table>
-          </div>
-        </CardContent>
       </Card>
     </div>
   )

@@ -4,7 +4,7 @@ import { Store } from "lucide-react"
 
 import { useAuth } from "../lib/auth"
 import type { ShellContext } from "../AppShell"
-import { APP_TILE, useConnectedApps, visibleApps, type AppDef } from "../lib/apps"
+import { APP_TILE, EVERYDAY_PAGES, useConnectedApps, visibleApps, type AppDef } from "../lib/apps"
 import ConnectedAppIcon from "../components/ConnectedAppIcon"
 import UnlockButton from "../components/UnlockButton"
 import { call } from "../lib/api"
@@ -33,17 +33,15 @@ export default function AppLauncher() {
   const locked = lock?.locked.length ? visibleApps(roles, undefined, can).filter((a) => lock.locked.includes(a.id)) : []
 
   const open = (app: AppDef) => {
-    const first = app.items.find((i) => i.to)
+    // its own first page: an everyday one would land on the main menu again
+    const first = app.items.find((i) => i.to && !EVERYDAY_PAGES.includes(i.to)) ?? app.items.find((i) => i.to)
     if (first?.to) navigate(first.to, { state: { app: app.id } })
   }
 
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-xl font-semibold tracking-tight text-zinc-900">{t("Your apps")}</h1>
-        <p className="mt-0.5 text-sm text-zinc-500">
-          {t("Everything Kamra does, one room at a time. Pick where you want to work.")}
-        </p>
+        <h1 className="text-xl font-semibold tracking-tight text-zinc-900">{t("All modules")}</h1>
       </header>
 
       <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
