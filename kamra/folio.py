@@ -45,13 +45,10 @@ def _fnb_gst(property):
 
 def _recalculate(folio):
 	charges = tax = Decimal(0)
+	from kamra.tax_split import effective_rate, line_split, split_tax
 	for c in folio.charges:
 		amount = Decimal(str(c.amount or 0))
-		from kamra.tax_split import effective_rate, parse_split, split_tax
-		try:
-			parts = parse_split(c.get("tax_split"))
-		except (ValueError, TypeError, KeyError):
-			parts = []
+		parts = line_split(c)
 		if parts:
 			line_tax = split_tax(amount, parts)
 			c.gst_rate = float(effective_rate(parts))
@@ -1203,12 +1200,16 @@ def post_room_night(reservation, date, folios=None) -> bool:
 		reading = booking_reading(reservation)
 		if locked is not None:
 			meal_amount = float(locked.meal_amount or 0)
+			meal_split = locked.get("meal_tax_split")
 		else:
 			from kamra.pricing import meal_night_net
+			from kamra.tax_split import meal_split as split_of
+			meal_split = split_of(reservation.property, mp)
 			meal_amount = round(float(meal_night_net(
 				reservation.property, mp, reservation.adults or 1,
 				reservation.children, reading)), 6)
 		if meal_amount:
+			from kamra.tax_split import meal_rate
 			_append_extra(folios, reservation, "Meal Plan", {
 				"posting_date": date,
 				"charge_type": "Meal Plan",
@@ -1217,8 +1218,8 @@ def post_room_night(reservation, date, folios=None) -> bool:
 				"qty": 1,
 				"rate": meal_amount,
 				"amount": meal_amount,
-				"gst_rate": _fnb_gst(reservation.property),
-				"tax_split": mp.get("tax_split") or None,
+				"gst_rate": float(meal_rate(reservation.property, meal_split)),
+				"tax_split": meal_split or None,
 				"auto_posted": 1,
 			}, reading)
 

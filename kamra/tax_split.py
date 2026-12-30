@@ -4,6 +4,10 @@ A bundled supply can be split across rates: German buffet breakfast is the
 usual case, 70% at the reduced rate and 30% at the standard rate. The line
 stays one line. The tax on it is the sum of the parts, and the invoice tax
 summary groups those parts under each rate.
+
+A share is a share of the price the guest pays, tax included: a EUR 20
+breakfast is EUR 14 at 7% and EUR 6 at 19%. A line holds its amount before
+tax, so the shares are turned into shares of that amount first.
 """
 
 from __future__ import annotations
@@ -21,8 +25,8 @@ def parse_split(raw) -> list[dict]:
 		if not raw:
 			return []
 		raw = json.loads(raw)
-	if not isinstance(raw, list) or len(raw) < 2:
-		raise ValueError("A tax split needs at least two rates.")
+	if not isinstance(raw, list) or not raw:
+		raise ValueError("A tax split needs at least one rate.")
 	parts = []
 	for row in raw:
 		share = Decimal(str(row.get("share")))
@@ -62,11 +66,44 @@ def dump_split(parts: list[dict]) -> str:
 	)
 
 
+def line_split(row) -> list[dict]:
+	"""The split a stored line is taxed by. [] when it has none, or when the
+	line is billed at 0% for a tax-exempt guest."""
+	if float(row.get("tax_exempted_rate") or 0):
+		return []
+	try:
+		return parse_split(row.get("tax_split"))
+	except (ValueError, TypeError, KeyError, AttributeError, ArithmeticError):
+		return []
+
+
+def meal_split(property: str, plan) -> str | None:
+	"""The split a meal plan is sold with: the plan's own, else the one its
+	country sets for a meal with drinks. None is the food and drink rate."""
+	from kamra.localization import charges_no_tax, pack_for
+	if charges_no_tax(property):
+		return None
+	return (plan.get("tax_split") or "").strip() \
+		or getattr(pack_for(property), "MEAL_TAX_SPLIT", None)
+
+
+def meal_rate(property: str, split: str | None) -> Decimal:
+	"""The one rate that gives a meal line's tax."""
+	from kamra.folio import _fnb_gst
+	parts = line_split({"tax_split": split})
+	return effective_rate(parts) if parts else Decimal(str(_fnb_gst(property)))
+
+
+def _net_weights(parts: list[dict]) -> list[Decimal]:
+	"""What each share comes to before tax, out of 100 paid."""
+	return [p["share"] / (1 + p["rate"] / Decimal(100)) for p in parts]
+
+
 def effective_rate(parts: list[dict]) -> Decimal:
 	"""The single rate that produces the same tax as the split."""
 	if not parts:
 		return Decimal(0)
-	return sum((p["share"] * p["rate"] for p in parts), Decimal(0)) / Decimal(100)
+	return (Decimal(100) / sum(_net_weights(parts)) - 1) * Decimal(100)
 
 
 def split_parts(amount, parts: list[dict]) -> list[tuple[Decimal, Decimal, Decimal]]:
@@ -75,11 +112,12 @@ def split_parts(amount, parts: list[dict]) -> list[tuple[Decimal, Decimal, Decim
 	amount = Decimal(str(amount or 0))
 	out = []
 	used = Decimal(0)
+	weights = _net_weights(parts)
 	for i, part in enumerate(parts):
 		if i == len(parts) - 1:
 			taxable = amount - used
 		else:
-			taxable = (amount * part["share"] / Decimal(100)).quantize(
+			taxable = (amount * weights[i] / sum(weights)).quantize(
 				Decimal("0.000001"), rounding=ROUND_HALF_UP)
 			used += taxable
 		tax = taxable * part["rate"] / Decimal(100)

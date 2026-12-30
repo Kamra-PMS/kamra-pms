@@ -3259,7 +3259,8 @@ def t46():
 	assert gctx["split"][0][0] == "mwst", gctx
 	from kamra.tax_split import parse_split, split_tax
 	parts = parse_split('[{"share":70,"rate":7},{"share":30,"rate":19}]')
-	assert float(split_tax(20, parts)) == 2.12, split_tax(20, parts)
+	# EUR 20 with tax inside is 14 at 7% and 6 at 19%
+	assert round(float(split_tax(18.126135, parts)), 2) == 1.87, split_tax(18.126135, parts)
 
 
 @check("generic pack: currency symbol comes from the Currency master")

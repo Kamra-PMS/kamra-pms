@@ -370,7 +370,7 @@ export const mealPlansConfig: ScreenConfig = {
     { field: "label", label: "Label", type: "data" },
     { field: "price_per_adult", label: "Price per adult / night", type: "currency" },
     { field: "price_per_child", label: "Price per child / night", type: "currency" },
-    { field: "tax_split", label: "Tax split", type: "data", hint: "Optional. Example for a German breakfast: [{\"share\":70,\"rate\":7},{\"share\":30,\"rate\":19}]. Shares must add up to 100. Leave blank for the food-and-drink rate." },
+    { field: "tax_split", label: "Tax split", type: "data", hint: "Optional. Example for a German breakfast: [{\"share\":70,\"rate\":7},{\"share\":30,\"rate\":19}]. Shares must add up to 100. Leave blank for the usual rate of the country." },
     { field: "is_default", label: "Default", type: "check" },
     { field: "disabled", label: "Disabled", type: "check" },
   ],

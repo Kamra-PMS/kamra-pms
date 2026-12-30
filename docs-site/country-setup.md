@@ -14,11 +14,17 @@ create the property selects its *localization pack*, and the pack decides:
 Packs today: **Argentina, Brazil, China (payment methods only), Germany, India, Indonesia, Laos, Malaysia, Nicaragua,
 Philippines, Samoa, Saudi Arabia, Singapore, Thailand, the United Arab Emirates, the United States and Vietnam**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
-Germany charges 7% MwSt on short-term lodging and 19% on food, drink and
-other guest services. A meal plan, a POS menu item or a banquet menu can
-split one line across those rates. Set Tax split to
-`[{"share":70,"rate":7},{"share":30,"rate":19}]` for a buffet breakfast.
-The bill keeps one line, and the tax summary shows both rates. Invoices
+Germany charges 7% MwSt on short-term lodging and 19% on drinks and other
+guest services. A meal plan is taxed 70% at 7% for the food and 30% at 19%
+for the drinks, the share the finance ministry accepts for a price that
+includes both. The shares are of the price the guest pays: a €20 breakfast
+is €14 at 7% and €6 at 19%. The bill keeps one line, and the tax summary
+shows both rates. If a plan includes no drinks, set its Tax split to
+`[{"share":100,"rate":7}]`. Food and drink that staff post by hand is taxed
+at 19%. A restaurant uses the tax rate set on its POS outlet, and a POS menu
+item or a banquet menu can carry a Tax split of its own. Bookings made before
+this change keep their price: nights not yet billed move to the new split,
+and nights already billed stay as they are. Invoices
 use MwSt wording and the USt-IdNr. The pack does not file DATEV and does
 not cover the small-business exemption (Kleinunternehmer).
 
