@@ -8057,5 +8057,15 @@
   "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "Envíelo en el portal de inmigración en las 24 horas siguientes a la llegada, y la salida en las 24 horas siguientes al check-out.",
   "Details for the form": "Datos para el formulario",
   "Save the details first": "Guarde primero los datos",
-  "No foreign guest is staying on this booking.": "No hay huéspedes extranjeros en esta reserva."
+  "No foreign guest is staying on this booking.": "No hay huéspedes extranjeros en esta reserva.",
+  "Simple": "Simple",
+  "Advanced": "Avanzado",
+  "Simple or Advanced": "Simple o avanzado",
+  "All modules": "Todos los módulos",
+  "How much of Kamra do you need?": "¿Cuánto de Kamra necesita?",
+  "For a small hotel, guesthouse or villa. A short menu: bookings, housekeeping, billing, night audit and basic reports.": "Para un hotel pequeño, una casa de huéspedes o una villa. Un menú corto: reservas, limpieza, facturación, auditoría nocturna e informes básicos.",
+  "For a bigger hotel. The full menu: groups, banquets, revenue, finance and every report. Switch off what you do not use.": "Para un hotel más grande. El menú completo: grupos, banquetes, ingresos, finanzas y todos los informes. Desactive lo que no use.",
+  "You can change this any time in Settings, under Property.": "Puede cambiarlo cuando quiera en Configuración, en Alojamiento.",
+  "How do you want to set up?": "¿Cómo quiere hacer la configuración?",
+  "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "Simple: un menú corto para un hotel pequeño, con reservas, limpieza, facturación, auditoría nocturna e informes básicos. Avanzado: el menú completo. No se borra nada al cambiarlo y la búsqueda sigue encontrando todas las páginas."
 }

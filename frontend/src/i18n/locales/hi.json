@@ -7998,5 +7998,15 @@
   "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "इसे आगमन के 24 घंटे के भीतर इमिग्रेशन पोर्टल पर भेजें, और प्रस्थान चेक-आउट के 24 घंटे के भीतर।",
   "Details for the form": "फ़ॉर्म के लिए विवरण",
   "Save the details first": "पहले विवरण सहेजें",
-  "No foreign guest is staying on this booking.": "इस बुकिंग में कोई विदेशी मेहमान नहीं है।"
+  "No foreign guest is staying on this booking.": "इस बुकिंग में कोई विदेशी मेहमान नहीं है।",
+  "Simple": "सरल",
+  "Advanced": "उन्नत",
+  "Simple or Advanced": "सरल या उन्नत",
+  "All modules": "सभी मॉड्यूल",
+  "How much of Kamra do you need?": "आपको Kamra का कितना हिस्सा चाहिए?",
+  "For a small hotel, guesthouse or villa. A short menu: bookings, housekeeping, billing, night audit and basic reports.": "छोटे होटल, गेस्टहाउस या विला के लिए। छोटा मेनू: बुकिंग, हाउसकीपिंग, बिलिंग, नाइट ऑडिट और बुनियादी रिपोर्ट।",
+  "For a bigger hotel. The full menu: groups, banquets, revenue, finance and every report. Switch off what you do not use.": "बड़े होटल के लिए। पूरा मेनू: ग्रुप, बैंक्वेट, रेवेन्यू, फाइनेंस और हर रिपोर्ट। जो इस्तेमाल न हो उसे बंद कर दें।",
+  "You can change this any time in Settings, under Property.": "इसे कभी भी सेटिंग्स में प्रॉपर्टी के अंदर बदल सकते हैं।",
+  "How do you want to set up?": "आप सेटअप कैसे करना चाहते हैं?",
+  "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "सरल: छोटे होटल के लिए छोटा मेनू, जिसमें बुकिंग, हाउसकीपिंग, बिलिंग, नाइट ऑडिट और बुनियादी रिपोर्ट हैं। उन्नत: पूरा मेनू। बदलने पर कुछ भी नहीं मिटता, और खोज में हर पेज मिलता है।"
 }

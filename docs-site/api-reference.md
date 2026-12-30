@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **756 endpoints**, generated from the source
+the UI and the AI use. **757 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -44,6 +44,18 @@ modules it leaves locked, and where the owner unlocks them.
 Which parts of Kamra this property runs. Empty setting = all of
 them, so an existing property keeps working untouched. Capped at the
 Kamra Cloud plan (plan_modules).
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `property` | yes |  |
+
+### `kamra.api.hotel_mode`
+
+**GET/POST** · permission: `Property: view_modules` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Housekeeping`, `Kamra Agent`, `Housekeeping Supervisor`, `Night Auditor`, `F&B Manager`
+
+Simple (a short menu for a small hotel) or Advanced (the full menu).
+It only shapes the menu and Today: access and data stay the same.
+Changed in Settings, Property.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -220,7 +232,8 @@ One-call property onboarding - the wizard's submit button and the
 migration agent's tool. payload = {property:{property_name, city,
 gstin?, phone?, ...}, room_types:[{code,name,base_price,adults?,
 extra_adult_price?,tax_percent?}], rooms:[{room_type_code,
-numbers:["101","102"]}], meal_plans:[{code,label?,price_per_adult}]}
+numbers:["101","102"]}], meal_plans:[{code,label?,price_per_adult}],
+mode?: "Simple"|"Advanced" (Advanced when left out)}
 
 | Param | Required | Default |
 | --- | --- | --- |

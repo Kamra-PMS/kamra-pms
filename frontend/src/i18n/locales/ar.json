@@ -8008,5 +8008,15 @@
   "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "أرسله عبر بوابة الهجرة خلال 24 ساعة من الوصول، وأرسل المغادرة خلال 24 ساعة من تسجيل الخروج.",
   "Details for the form": "بيانات النموذج",
   "Save the details first": "احفظ البيانات أولًا",
-  "No foreign guest is staying on this booking.": "لا يوجد ضيف أجنبي في هذا الحجز."
+  "No foreign guest is staying on this booking.": "لا يوجد ضيف أجنبي في هذا الحجز.",
+  "Simple": "بسيط",
+  "Advanced": "متقدم",
+  "Simple or Advanced": "بسيط أو متقدم",
+  "All modules": "كل الوحدات",
+  "How much of Kamra do you need?": "ما مقدار ما تحتاجه من Kamra؟",
+  "For a small hotel, guesthouse or villa. A short menu: bookings, housekeeping, billing, night audit and basic reports.": "لفندق صغير أو بيت ضيافة أو فيلا. قائمة قصيرة: الحجوزات والتدبير المنزلي والفواتير والتدقيق الليلي والتقارير الأساسية.",
+  "For a bigger hotel. The full menu: groups, banquets, revenue, finance and every report. Switch off what you do not use.": "لفندق أكبر. القائمة الكاملة: المجموعات والحفلات والإيرادات والمالية وكل التقارير. أوقف ما لا تستخدمه.",
+  "You can change this any time in Settings, under Property.": "يمكنك تغيير ذلك في أي وقت من الإعدادات، ضمن العقار.",
+  "How do you want to set up?": "كيف تريد الإعداد؟",
+  "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "بسيط: قائمة قصيرة لفندق صغير، فيها الحجوزات والتدبير المنزلي والفواتير والتدقيق الليلي والتقارير الأساسية. متقدم: القائمة الكاملة. لا يُحذف شيء عند التغيير، ويظل البحث يجد كل صفحة."
 }

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Check, Plus, Trash2, Zap, ListChecks } from "lucide-react"
 import { InfoTip } from "../components/InfoTip"
 import { toFullPath } from "../lib/routing"
-import { call, setCurrentProperty } from "../lib/api"
+import { call, setCurrentProperty, type HotelMode } from "../lib/api"
 import { serverError } from "../lib/resource"
 import { Badge } from "../components/ui/badge"
 import { Button } from "../components/ui/button"
@@ -90,8 +90,16 @@ export default function Setup() {
   // How much to ask: quick (region + name, defaults for the rest) or guided
   const [mode, setMode] = useState<"choose" | "quick" | "guided">("choose")
   const [modules, setModules] = useState<string[]>([
-    "front-desk", "housekeeping", "operations", "revenue", "finance", "booking-engine", "admin",
+    "front-desk", "housekeeping", "revenue", "finance", "booking-engine", "admin",
   ])
+  // Simple or Advanced, chosen once here and changed later in Settings
+  const [hotelMode, setHotelMode] = useState<HotelMode>("Simple")
+  function chooseHotelMode(next: HotelMode) {
+    setHotelMode(next)
+    setModules((cur) =>
+      next === "Simple" ? cur.filter((m) => !["operations", "fnb", "events"].includes(m)) : [...new Set([...cur, "operations"])],
+    )
+  }
   const [wantsChannel, setWantsChannel] = useState(false)
   const [outlets, setOutlets] = useState<{ name: string; type: string }[]>([{ name: "Restaurant", type: "Restaurant" }])
   const [stations, setStations] = useState<string[]>(["Kitchen"])
@@ -194,6 +202,7 @@ export default function Setup() {
     try {
       const payload = {
         inventory_topology: isStr ? topology : "rooms",
+        mode: hotelMode,
         // guided setup only; quick leaves every module on, as before
         ...(mode === "guided"
           ? {
@@ -283,6 +292,7 @@ export default function Setup() {
       const res = await call<{ property: string }>("kamra.api.setup_property", {
         payload: {
           inventory_topology: isStr ? "whole_property" : "rooms",
+          mode: hotelMode,
           property: {
             country: prop.country,
             ...(prop.currency ? { currency: prop.currency } : {}),
@@ -340,6 +350,33 @@ export default function Setup() {
       </p>
 
       {mode === "choose" && (
+        <>
+        <fieldset className="mb-6">
+          <legend className="mb-2 text-sm font-semibold text-zinc-900">{t("How much of Kamra do you need?")}</legend>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {([
+              ["Simple", t("For a small hotel, guesthouse or villa. A short menu: bookings, housekeeping, billing, night audit and basic reports.")],
+              ["Advanced", t("For a bigger hotel. The full menu: groups, banquets, revenue, finance and every report. Switch off what you do not use.")],
+            ] as const).map(([value, blurb]) => (
+              <label
+                key={value}
+                className={cn(
+                  "flex cursor-pointer items-start gap-3 rounded-xl border bg-white p-4",
+                  hotelMode === value ? "border-brand-600 ring-1 ring-brand-600" : "border-zinc-200 hover:border-zinc-300",
+                )}
+              >
+                <input type="radio" name="hotel-mode" className="mt-1 size-4 accent-brand-600"
+                  checked={hotelMode === value} onChange={() => chooseHotelMode(value)} />
+                <span>
+                  <span className="block text-base font-semibold text-zinc-900">{t(value)}</span>
+                  <span className="mt-1 block text-sm leading-relaxed text-zinc-500">{blurb}</span>
+                </span>
+              </label>
+            ))}
+          </div>
+          <p className="mt-2 text-xs text-zinc-500">{t("You can change this any time in Settings, under Property.")}</p>
+        </fieldset>
+        <h2 className="mb-2 text-sm font-semibold text-zinc-900">{t("How do you want to set up?")}</h2>
         <div className="grid gap-3 sm:grid-cols-2">
           <button
             type="button"
@@ -366,6 +403,7 @@ export default function Setup() {
             <p className="mt-2 text-xs text-zinc-400">{t("Ten to fifteen minutes")}</p>
           </button>
         </div>
+        </>
       )}
 
       {mode === "quick" && (
@@ -929,7 +967,7 @@ export default function Setup() {
               <p className="text-sm text-zinc-500">
                 {t("Switch on what you need. You can change this any time in Settings.")}
               </p>
-              {MODULE_CHOICES.filter((m) => !(isStr && m.hotelOnly)).map((m) => {
+              {MODULE_CHOICES.filter((m) => !(isStr && m.hotelOnly) && !(hotelMode === "Simple" && ["events", "operations"].includes(m.id))).map((m) => {
                 const on = m.locked || modules.includes(m.id)
                 return (
                   <label
@@ -1082,6 +1120,7 @@ export default function Setup() {
               </p>
               <div className="flex flex-wrap gap-1.5">
                 <Badge tone="brand">{t(kind)}</Badge>
+                <Badge tone="zinc">{t(hotelMode)}</Badge>
                 {isStr && (
                   <Badge tone="zinc">
                     {topology === "whole_property" ? t("Entire place") : t("Individual units")}

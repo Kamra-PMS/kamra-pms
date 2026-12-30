@@ -62,6 +62,7 @@ class Module:
 
 
 P = "property"
+HOTEL_MODES = ("Simple", "Advanced")
 SLA_HINT = "Minutes from creation until the task counts as overdue."
 
 MODULES: tuple[Module, ...] = (
@@ -99,6 +100,12 @@ MODULES: tuple[Module, ...] = (
 				  hint="Short-term rental permit or city register number - shown on the public booking page."),
 				S("invoice_footer", "Invoice footer", "textarea", store=P,
 				  hint="Your own lines at the foot of every invoice - e.g. CIN, bank name, account number and IFSC."),
+			)),
+			Section("mode", "Simple or Advanced", "", (
+				S("hotel_mode", "Mode", "select", "Advanced", options=HOTEL_MODES,
+				  hint="Simple: a short menu for a small hotel, with bookings, housekeeping, billing, "
+				       "the night audit and basic reports. Advanced: the full menu. Nothing is deleted "
+				       "when you change it, and search still finds every page."),
 			)),
 			Section("menu", "Today page", "", (
 				S("simple_menu", "Short Today page", "check", 0,
