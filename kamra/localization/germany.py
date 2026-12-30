@@ -2,12 +2,14 @@
 (github.com/Kamra-PMS/kamra-pms/issues/623, @andreasnewuser).
 
 German hotel accommodation is a reduced-rate VAT supply (7% MwSt /
-Umsatzsteuer) under §12 Abs. 2 Nr. 11 UStG. Breakfast, minibar, spa and
-most other guest services stay at the standard 19%. So this pack splits
+Umsatzsteuer) under §12 Abs. 2 Nr. 11 UStG. Minibar, spa and most other
+guest services stay at the standard 19%. So this pack splits
 rates the same way Malaysia splits SST:
 
   - the room rate comes from the Room Type's tax percent (default 7)
-  - hotel F&B and guest services use the statutory 19%
+  - a meal plan is split 70% at 7% (food) and 30% at 19% (drinks); a plan
+    can set its own split, e.g. 100% at 7% where no drinks are included
+  - other hotel F&B and guest services use the statutory 19%
   - city / overnight taxes (Übernachtungssteuer, Beherbergungssteuer,
     Kurtaxe) are municipal levies on the guest, not VAT - post them as
     folio charge lines; the pack only supplies the label
@@ -21,12 +23,18 @@ a follow-up can wire them without changing the seam.
 Sources (checked 2026-11-18):
 - §12 Abs. 2 Nr. 11 UStG (reduced rate for short-term lodging)
 - §12 Abs. 1 UStG (standard 19%)
+- BMF 22.12.2025, III C 2 - S 7220/00023/014/027, Abschnitt 10.1 Abs. 12
+  UStAE (food at 7% from 1 January 2026; 30% of a food and drinks package
+  may be taken as the drinks share) - checked 2026-12-30
 """
 
 from decimal import Decimal
 
 DEFAULT_VAT = Decimal("7")    # short-term lodging
 STANDARD_VAT = Decimal("19")  # F&B, spa, laundry, most other services
+# A meal plan that does not set its own split (kamra.tax_split.meal_split):
+# food at the reduced rate, drinks at the standard rate.
+MEAL_TAX_SPLIT = '[{"share":70,"rate":7},{"share":30,"rate":19}]'
 
 DEFAULT_CURRENCY = "EUR"
 # foreign money guests bring most; Settings, Finance, Exchange rates can change it
@@ -54,8 +62,8 @@ def calculate_room_tax(property, room_type_doc, nightly_rate) -> Decimal:
 
 
 def fnb_tax_rate(property) -> float:
-	"""Breakfast and restaurant supplies stay at the standard 19% -
-	deliberately NOT the room rate."""
+	"""Food and drink posted by hand, where the bill does not say which part
+	is drinks: 19%. Meal plans use MEAL_TAX_SPLIT."""
 	return float(STANDARD_VAT)
 
 

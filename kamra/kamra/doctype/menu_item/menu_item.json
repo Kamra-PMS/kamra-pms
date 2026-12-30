@@ -14,6 +14,7 @@
   "column_break_a",
   "category",
   "price",
+  "tax_split",
   "is_veg",
   "is_alcohol",
   "available",
@@ -69,6 +70,12 @@
    "label": "Price",
    "reqd": 1,
    "description": "Leave this at 0 only for a complimentary dish. Sending it to the kitchen asks the captain to confirm."
+  },
+  {
+   "description": "Optional. JSON such as [{\"share\":70,\"rate\":7},{\"share\":30,\"rate\":19}]. Shares must add up to 100. Leave blank to use the outlet rate.",
+   "fieldname": "tax_split",
+   "fieldtype": "Small Text",
+   "label": "Tax Split"
   },
   {
    "default": "0",

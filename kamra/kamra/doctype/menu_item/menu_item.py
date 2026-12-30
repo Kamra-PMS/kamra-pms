@@ -9,6 +9,8 @@ from frappe.utils import flt
 
 class MenuItem(Document):
 	def validate(self):
+		from kamra.tax_split import clean_split
+		self.tax_split = clean_split(self.get("tax_split"), self.property)
 		self.check_modifier_groups()
 		self.keep_own_stock()
 		# a recipe draws on this property's ingredients only (any way it is saved)

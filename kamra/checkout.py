@@ -353,7 +353,7 @@ def _pending_bills(res, modes: list[str]) -> list[dict]:
 				         "posted_to_folio": 0, "paid": 0},
 				fields=["name", "property", "outlet", "status", "order_total", "nc",
 				        "room_unverified",
-				        # what _bill_tax reads
+				        # what _bill_tax reads; it loads the lines itself
 				        "levy_amount", "levy_taxable", "prices_include_tax",
 				        "menu_tax", "menu_tax_percent"],
 				order_by="creation asc"):

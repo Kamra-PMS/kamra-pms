@@ -21,6 +21,7 @@
   "rate",
   "amount",
   "gst_rate",
+  "tax_split",
   "tax_exempted_rate",
   "extra_bed",
   "gst_amount",
@@ -140,6 +141,13 @@
    "fieldtype": "Percent",
    "in_list_view": 1,
    "label": "GST %"
+  },
+  {
+   "description": "When set, this line's tax is split across these rates. The line itself stays one line.",
+   "fieldname": "tax_split",
+   "fieldtype": "Small Text",
+   "label": "Tax Split",
+   "read_only": 1
   },
   {
    "fieldname": "tax_exempted_rate",
