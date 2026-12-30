@@ -43,8 +43,13 @@ class TestRazorpayConnect(AuditTestCase):
 		nonce = self._start()
 		sent = []
 		with patch.object(rc, "_hub_post", side_effect=lambda m, b: sent.append((m, b)) or dict(TOKENS)):
-			with patch.object(frappe.session, "user", "someone.else@example.com"):
+			# frappe.session is a dict-like Local, so patch.object cannot swap .user
+			saved_user = frappe.session.user
+			frappe.session.user = "someone.else@example.com"
+			try:
 				self.assertRaises(frappe.PermissionError, rc.finish, nonce=nonce, handoff="h1")
+			finally:
+				frappe.session.user = saved_user
 			self.assertFalse(sent, "nothing goes to the hub for another user")
 			nonce = self._start()
 			verifier = frappe.cache.get_value(rc.PENDING + nonce)["verifier"]
