@@ -52,6 +52,8 @@ scheduler_events = {
 		# (and post-stay / win-back messages, off unless a property turns them on)
 		"0 9 * * *": ["kamra.prearrival.run_prearrival_outreach",
 		              "kamra.statements.run_payment_reminders",
+		              # balance due before arrival, with a payment link (off unless turned on)
+		              "kamra.payments.run_payment_requests",
 		              "kamra.guest_outreach.run_guest_outreach",
 		              # recreation members whose membership ends soon (#877)
 		              "kamra.recreation.send_expiry_notices",

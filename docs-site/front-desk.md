@@ -388,6 +388,33 @@ Good to know:
 - Close the bills at check-out (the **Check out** dialog does this when your
   till is open), so the invoice is ready when the thank-you goes out.
 
+## Ask for payment before arrival
+
+Kamra can send guests a payment link before they arrive, for all of the stay
+or a share of it. It is off until you turn it on, and it needs a live online
+payment gateway.
+
+1. Go to **Settings → Front Desk → Payment requests**.
+2. Tick **Payment request by email**, **on WhatsApp** or both.
+3. Set **Ask for this share of the stay**. 100% asks for everything still
+   owed.
+4. Set how many days before arrival to ask, and a reminder if you want one.
+   Click **Save**.
+
+To ask guests from one source differently, open **Settings → Booking sources**
+and set **Payment link before arrival** on it: **Ask for a share** with its own
+%, or **Do not ask**.
+
+- Requests go out at 09:00, once per booking, with at most one reminder. A
+  booking made after 09:00 is asked the next morning.
+- What the guest has already paid counts. If it covers the share, nothing is
+  sent.
+- Bookings an OTA has collected, company bookings and group bookings are
+  never asked.
+- When the guest pays, the money is on the booking as an advance. Kamra does
+  not cancel a booking that is not paid.
+- The booking shows the date the guest was asked.
+
 ## Complete the registration card
 
 Every stay has a printable guest registration card (GRC). Open it from

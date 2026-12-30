@@ -1535,6 +1535,7 @@ def _deposit_state(res) -> dict:
 	"""What the booking should have secured it with (its advance %, the
 	figure the quote promised), what has come in before arrival, and any
 	link already out with the guest."""
+	from kamra.payments import payment_requests_sent
 	from kamra.pricing import advance_amount
 	total = float(res.amount_after_tax or 0)
 	pct = booking_advance_percent(res)
@@ -1549,6 +1550,8 @@ def _deposit_state(res) -> dict:
 		"link_url": link.get("payment_link_url"),
 		"link_amount": float(link.get("payment_link_amount") or 0) or None,
 		"can_take": res.status in _DEPOSIT_STATUSES,
+		# the automatic payment requests the guest was sent (kamra.payments)
+		"requested": payment_requests_sent(res.name) if res.get("name") else [],
 	}
 
 
