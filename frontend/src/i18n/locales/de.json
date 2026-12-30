@@ -7961,5 +7961,22 @@
   "{entered} of {total} guests entered": "{entered} von {total} Gästen eingetragen",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Tragen Sie alle anderen in Ihrem Zimmer ein. Jede Person braucht Name, Geschlecht, Geburtsdatum, Staatsangehörigkeit und Adresse.",
   "Still needed: {fields}": "Noch erforderlich: {fields}",
-  "New total {to}, was {from}": "Neue Summe {to}, vorher {from}"
+  "New total {to}, was {from}": "Neue Summe {to}, vorher {from}",
+  "Arrived from": "Angereist aus",
+  "Previous place of stay": "Vorherige Unterkunft",
+  "Next destination": "Nächstes Reiseziel",
+  "Other details or remarks": "Weitere Angaben oder Bemerkungen",
+  "Tourism": "Tourismus",
+  "Employment": "Beschäftigung",
+  "Student": "Studium",
+  "Others": "Sonstiges",
+  "Passport number": "Reisepassnummer",
+  "Visa and travel": "Visum und Reise",
+  "The hotel must report every foreign guest's stay to the immigration authorities.": "Das Hotel muss den Aufenthalt jedes ausländischen Gastes der Einwanderungsbehörde melden.",
+  "The hotel must report every foreign guest's stay to the immigration authorities. You can also give these at the desk.": "Das Hotel muss den Aufenthalt jedes ausländischen Gastes der Einwanderungsbehörde melden. Sie können diese Angaben auch an der Rezeption machen.",
+  "Report on foreigners accommodated (earlier Form C)": "Meldung untergebrachter Ausländer (früher Form C)",
+  "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "Innerhalb von 24 Stunden nach Anreise im Einwanderungsportal senden, die Abreise innerhalb von 24 Stunden nach dem Check-out.",
+  "Details for the form": "Angaben für das Formular",
+  "Save the details first": "Zuerst die Angaben speichern",
+  "No foreign guest is staying on this booking.": "Bei dieser Buchung wohnt kein ausländischer Gast."
 }

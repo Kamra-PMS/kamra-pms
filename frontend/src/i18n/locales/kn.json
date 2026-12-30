@@ -8077,5 +8077,22 @@
   "{entered} of {total} guests entered": "{total} ಅತಿಥಿಗಳಲ್ಲಿ {entered} ನಮೂದಿಸಲಾಗಿದೆ",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "ನಿಮ್ಮ ಕೊಠಡಿಯಲ್ಲಿರುವ ಉಳಿದವರನ್ನು ಸೇರಿಸಿ. ಪ್ರತಿಯೊಬ್ಬರಿಗೂ ಹೆಸರು, ಲಿಂಗ, ಹುಟ್ಟಿದ ದಿನಾಂಕ, ರಾಷ್ಟ್ರೀಯತೆ ಮತ್ತು ವಿಳಾಸ ಬೇಕು.",
   "Still needed: {fields}": "ಇನ್ನೂ ಬೇಕು: {fields}",
-  "New total {to}, was {from}": "ಹೊಸ ಒಟ್ಟು {to}, ಹಿಂದೆ {from}"
+  "New total {to}, was {from}": "ಹೊಸ ಒಟ್ಟು {to}, ಹಿಂದೆ {from}",
+  "Arrived from": "ಎಲ್ಲಿಂದ ಬಂದಿರಿ",
+  "Previous place of stay": "ಹಿಂದಿನ ವಾಸ್ತವ್ಯದ ಸ್ಥಳ",
+  "Next destination": "ಮುಂದಿನ ಸ್ಥಳ",
+  "Other details or remarks": "ಇತರೆ ವಿವರಗಳು ಅಥವಾ ಟಿಪ್ಪಣಿ",
+  "Tourism": "ಪ್ರವಾಸ",
+  "Employment": "ಉದ್ಯೋಗ",
+  "Student": "ವಿದ್ಯಾರ್ಥಿ",
+  "Others": "ಇತರೆ",
+  "Passport number": "ಪಾಸ್‌ಪೋರ್ಟ್ ಸಂಖ್ಯೆ",
+  "Visa and travel": "ವೀಸಾ ಮತ್ತು ಪ್ರಯಾಣ",
+  "The hotel must report every foreign guest's stay to the immigration authorities.": "ಪ್ರತಿ ವಿದೇಶಿ ಅತಿಥಿಯ ವಾಸ್ತವ್ಯವನ್ನು ಹೋಟೆಲ್ ವಲಸೆ ಅಧಿಕಾರಿಗಳಿಗೆ ವರದಿ ಮಾಡಬೇಕು.",
+  "The hotel must report every foreign guest's stay to the immigration authorities. You can also give these at the desk.": "ಪ್ರತಿ ವಿದೇಶಿ ಅತಿಥಿಯ ವಾಸ್ತವ್ಯವನ್ನು ಹೋಟೆಲ್ ವಲಸೆ ಅಧಿಕಾರಿಗಳಿಗೆ ವರದಿ ಮಾಡಬೇಕು. ಇವುಗಳನ್ನು ಡೆಸ್ಕ್‌ನಲ್ಲಿಯೂ ನೀಡಬಹುದು.",
+  "Report on foreigners accommodated (earlier Form C)": "ತಂಗಿರುವ ವಿದೇಶಿಯರ ವರದಿ (ಹಿಂದಿನ Form C)",
+  "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "ಆಗಮನದ 24 ಗಂಟೆಗಳೊಳಗೆ ವಲಸೆ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಕಳುಹಿಸಿ, ನಿರ್ಗಮನವನ್ನು ಚೆಕ್-ಔಟ್ ಆದ 24 ಗಂಟೆಗಳೊಳಗೆ ಕಳುಹಿಸಿ.",
+  "Details for the form": "ಫಾರ್ಮ್‌ಗಾಗಿ ವಿವರಗಳು",
+  "Save the details first": "ಮೊದಲು ವಿವರಗಳನ್ನು ಉಳಿಸಿ",
+  "No foreign guest is staying on this booking.": "ಈ ಬುಕಿಂಗ್‌ನಲ್ಲಿ ವಿದೇಶಿ ಅತಿಥಿ ಇಲ್ಲ."
 }

@@ -15,7 +15,7 @@ import frappe
 
 # Shown in the history as a change, never as the value itself.
 REDACT = frozenset({
-	"signature", "precheckin_signature", "precheckin_details",
+	"signature", "precheckin_signature", "precheckin_details", "foreign_guest_details",
 	"date_of_birth", "address_line", "city", "postcode", "country",
 	"id_file", "photo", "id_document",
 })

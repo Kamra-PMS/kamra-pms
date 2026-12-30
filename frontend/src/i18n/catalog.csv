@@ -8756,3 +8756,20 @@ Zero-rate and complimentary rooms,Zero-rate and complimentary rooms,غرف بس�
 Zero-rated on purpose,Zero-rated on purpose,خاضع لنسبة صفرية عمدًا,Tasa cero aplicada intencionalmente,Classificação zero propositalmente,确认为零税率,screens/BanquetFunction.tsx,,translated
 Zone,Zone,,,,,screens/phones/CallRates.tsx; screens/phones/PhoneCalls.tsx,,needs_translation
 Zone and country,Zone and country,,,,,screens/phones/CallRates.tsx,,needs_translation
+Arrived from,Arrived from,قادم من,Procedencia,Procedência,来自何处,,,translated
+Previous place of stay,Previous place of stay,مكان الإقامة السابق,Alojamiento anterior,Hospedagem anterior,上一住宿地,,,translated
+Next destination,Next destination,الوجهة التالية,Próximo destino,Próximo destino,下一目的地,,,translated
+Other details or remarks,Other details or remarks,تفاصيل أو ملاحظات أخرى,Otros datos u observaciones,Outros dados ou observações,其他信息或备注,,,translated
+Tourism,Tourism,سياحة,Turismo,Turismo,旅游,,,translated
+Employment,Employment,توظيف,Empleo,Emprego,就业,,,translated
+Student,Student,دراسة,Estudiante,Estudante,学生,,,translated
+Others,Others,أخرى,Otros,Outros,其他,,,translated
+Passport number,Passport number,رقم جواز السفر,Número de pasaporte,Número do passaporte,护照号码,,,translated
+Visa and travel,Visa and travel,التأشيرة والسفر,Visado y viaje,Visto e viagem,签证与行程,,,translated
+The hotel must report every foreign guest's stay to the immigration authorities.,The hotel must report every foreign guest's stay to the immigration authorities.,يجب على الفندق إبلاغ سلطات الهجرة بإقامة كل ضيف أجنبي.,El hotel debe informar a las autoridades de inmigración de la estancia de cada huésped extranjero.,O hotel deve informar às autoridades de imigração a estadia de cada hóspede estrangeiro.,酒店必须向移民机关申报每位外籍客人的住宿。,,,translated
+The hotel must report every foreign guest's stay to the immigration authorities. You can also give these at the desk.,The hotel must report every foreign guest's stay to the immigration authorities. You can also give these at the desk.,يجب على الفندق إبلاغ سلطات الهجرة بإقامة كل ضيف أجنبي. يمكنك أيضًا تقديم هذه البيانات في الاستقبال.,El hotel debe informar a las autoridades de inmigración de la estancia de cada huésped extranjero. También puede dar estos datos en recepción.,O hotel deve informar às autoridades de imigração a estadia de cada hóspede estrangeiro. Você também pode informar estes dados na recepção.,酒店必须向移民机关申报每位外籍客人的住宿。您也可以在前台提供这些信息。,,,translated
+Report on foreigners accommodated (earlier Form C),Report on foreigners accommodated (earlier Form C),تقرير عن الأجانب المقيمين (نموذج C سابقًا),Informe de extranjeros alojados (antes formulario C),Relatório de estrangeiros hospedados (antigo Formulário C),外籍住客报告（原 Form C）,,,translated
+"Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.","Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.",أرسله عبر بوابة الهجرة خلال 24 ساعة من الوصول، وأرسل المغادرة خلال 24 ساعة من تسجيل الخروج.,"Envíelo en el portal de inmigración en las 24 horas siguientes a la llegada, y la salida en las 24 horas siguientes al check-out.","Envie no portal de imigração em até 24 horas da chegada, e a saída em até 24 horas do check-out.",请在抵达后 24 小时内通过移民门户提交，并在退房后 24 小时内提交离店信息。,,,translated
+Details for the form,Details for the form,بيانات النموذج,Datos para el formulario,Dados para o formulário,表格信息,,,translated
+Save the details first,Save the details first,احفظ البيانات أولًا,Guarde primero los datos,Salve os dados primeiro,请先保存信息,,,translated
+No foreign guest is staying on this booking.,No foreign guest is staying on this booking.,لا يوجد ضيف أجنبي في هذا الحجز.,No hay huéspedes extranjeros en esta reserva.,Não há hóspede estrangeiro nesta reserva.,此预订没有外籍客人入住。,,,translated

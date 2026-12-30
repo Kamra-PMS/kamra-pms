@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **754 endpoints**, generated from the source
+the UI and the AI use. **756 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -4562,6 +4562,39 @@ delete_id_picture.
 | --- | --- | --- |
 | `guest` | yes |  |
 | `kind` | yes |  |
+
+
+## Report on foreign guests (India: Form III)
+
+> The country pack decides the questions and the printed layout. Kamra fills in the form; the hotel sends it to the authorities.
+
+### `kamra.foreign_guests.foreign_guest_report`
+
+**GET/POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+The country's report on foreign guests (India: Form III), filled in
+from the stay, one form per foreign guest, ready to print or copy to the
+government portal. None when the stay has no foreign guest or the country
+has no such form.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+
+### `kamra.foreign_guests.save_foreign_guest_details`
+
+**POST** · permission: `Reservation: handle_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+Save the report's travel answers for the stay, and each foreign
+guest's visa. visas = {occupant row, or "" for the main guest:
+{visa_type, visa_number}}. Only what is passed changes; an empty visa
+number keeps the one on file.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `reservation` | yes |  |
+| `answers` | no | `None` |
+| `visas` | no | `None` |
 
 
 ## Kitchen printers (routing, print stations, print queue)
@@ -10129,6 +10162,8 @@ Correct the primary guest's contact and ID details at the desk, or
 keep what an ID scan read. Only what is passed changes; an ID type must
 be one the country recognises. A foreign guest's visa (or India OCI
 card) is kept beside the ID  -  types come from the country pack.
+foreign_details holds the answers to the country's report on foreign
+guests (India: Form III): see kamra.foreign_guests.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -10146,6 +10181,7 @@ card) is kept beside the ID  -  types come from the country pack.
 | `visa_type` | no | `None` |
 | `visa_number` | no | `None` |
 | `visa_expiry_date` | no | `None` |
+| `foreign_details` | no | `None` |
 
 ### `kamra.checkin.confirm_billing`
 
@@ -11141,6 +11177,7 @@ Retry a MariaDB snapshot conflict (1020), as create_booking does.
 | `date_of_birth` | no | `''` |
 | `postcode` | no | `''` |
 | `country` | no | `''` |
+| `foreign_details` | no | `''` |
 
 ### `kamra.public_api.precheckin_upload_id` <Badge type='tip' text='public' />
 

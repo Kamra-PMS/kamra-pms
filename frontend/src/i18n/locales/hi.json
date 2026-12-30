@@ -7981,5 +7981,22 @@
   "{entered} of {total} guests entered": "{total} में से {entered} मेहमान भरे गए",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "कमरे में ठहरने वाले बाकी सभी लोगों को जोड़ें। हर व्यक्ति का नाम, लिंग, जन्म तिथि, राष्ट्रीयता और पता चाहिए।",
   "Still needed: {fields}": "अभी चाहिए: {fields}",
-  "New total {to}, was {from}": "नया टोटल {to}, पहले {from}"
+  "New total {to}, was {from}": "नया टोटल {to}, पहले {from}",
+  "Arrived from": "कहाँ से आए",
+  "Previous place of stay": "पिछला ठहरने का स्थान",
+  "Next destination": "अगला गंतव्य",
+  "Other details or remarks": "अन्य विवरण या टिप्पणी",
+  "Tourism": "पर्यटन",
+  "Employment": "रोज़गार",
+  "Student": "छात्र",
+  "Others": "अन्य",
+  "Passport number": "पासपोर्ट नंबर",
+  "Visa and travel": "वीज़ा और यात्रा",
+  "The hotel must report every foreign guest's stay to the immigration authorities.": "होटल को हर विदेशी मेहमान के ठहरने की सूचना आव्रजन अधिकारियों को देनी होती है।",
+  "The hotel must report every foreign guest's stay to the immigration authorities. You can also give these at the desk.": "होटल को हर विदेशी मेहमान के ठहरने की सूचना आव्रजन अधिकारियों को देनी होती है। आप ये जानकारी डेस्क पर भी दे सकते हैं।",
+  "Report on foreigners accommodated (earlier Form C)": "ठहरे विदेशियों की रिपोर्ट (पहले Form C)",
+  "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "इसे आगमन के 24 घंटे के भीतर इमिग्रेशन पोर्टल पर भेजें, और प्रस्थान चेक-आउट के 24 घंटे के भीतर।",
+  "Details for the form": "फ़ॉर्म के लिए विवरण",
+  "Save the details first": "पहले विवरण सहेजें",
+  "No foreign guest is staying on this booking.": "इस बुकिंग में कोई विदेशी मेहमान नहीं है।"
 }

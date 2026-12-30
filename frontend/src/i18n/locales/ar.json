@@ -7991,5 +7991,22 @@
   "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "في Mercado Pago، افتح عمليات التكامل ← Webhooks، وفعّل حدث Order (Mercado Pago) وأدخل هذا العنوان:",
   "Then copy the secret signature it shows into Webhook secret.": "ثم انسخ التوقيع السري الظاهر إلى سر Webhook.",
   "Guests need an email on their profile to receive a Mercado Pago link.": "يحتاج الضيوف إلى بريد إلكتروني في ملفهم لتلقي رابط Mercado Pago.",
-  "New total {to}, was {from}": "الإجمالي الجديد {to}، كان {from}"
+  "New total {to}, was {from}": "الإجمالي الجديد {to}، كان {from}",
+  "Arrived from": "قادم من",
+  "Previous place of stay": "مكان الإقامة السابق",
+  "Next destination": "الوجهة التالية",
+  "Other details or remarks": "تفاصيل أو ملاحظات أخرى",
+  "Tourism": "سياحة",
+  "Employment": "توظيف",
+  "Student": "دراسة",
+  "Others": "أخرى",
+  "Passport number": "رقم جواز السفر",
+  "Visa and travel": "التأشيرة والسفر",
+  "The hotel must report every foreign guest's stay to the immigration authorities.": "يجب على الفندق إبلاغ سلطات الهجرة بإقامة كل ضيف أجنبي.",
+  "The hotel must report every foreign guest's stay to the immigration authorities. You can also give these at the desk.": "يجب على الفندق إبلاغ سلطات الهجرة بإقامة كل ضيف أجنبي. يمكنك أيضًا تقديم هذه البيانات في الاستقبال.",
+  "Report on foreigners accommodated (earlier Form C)": "تقرير عن الأجانب المقيمين (نموذج C سابقًا)",
+  "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "أرسله عبر بوابة الهجرة خلال 24 ساعة من الوصول، وأرسل المغادرة خلال 24 ساعة من تسجيل الخروج.",
+  "Details for the form": "بيانات النموذج",
+  "Save the details first": "احفظ البيانات أولًا",
+  "No foreign guest is staying on this booking.": "لا يوجد ضيف أجنبي في هذا الحجز."
 }

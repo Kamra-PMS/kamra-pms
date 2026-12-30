@@ -1366,6 +1366,7 @@ def _stay_money(res):
 @require_perm("Reservation", "handle_stays")
 def registration_card(reservation: str):
 	"""Everything the printed GRC (guest registration card) needs."""
+	from kamra.foreign_guests import report as foreign_report
 	res = frappe.get_doc("Reservation", reservation)
 	guest = frappe.get_doc("Guest", res.guest)
 	prop = frappe.get_doc("Property", res.property)
@@ -1427,6 +1428,8 @@ def registration_card(reservation: str):
 			"precheckin_status": res.get("precheckin_status"),
 		},
 		"guest": _registration_guest(res, guest),
+		# India: Form III. None for a stay with no foreign guest
+		"foreign_report": foreign_report(res),
 		"occupants": [
 			{"row": o.name, "full_name": o.full_name, "age": o.age or None,
 			 "guest_stated_age": o.get("guest_stated_age") or None,
@@ -1464,6 +1467,7 @@ def _registration_guest(res, guest) -> dict:
 		"full_name": guest.full_name, "phone": guest.phone,
 		"email": guest.email, "nationality": guest.nationality,
 		"id_type": guest.id_type, "id_number": guest.id_number,
+		"visa_type": guest.get("visa_type"), "visa_number": guest.get("visa_number"),
 		"id_file": guest.get("id_file"),
 		"address_proof_file": guest.get("address_proof_file"),
 		"guest_id": guest.name,
@@ -1474,7 +1478,7 @@ def _registration_guest(res, guest) -> dict:
 	mine = _stay_precheckin_details(res)
 	if not mine:
 		return out
-	for key in ("nationality", "id_type", "id_number", "gender"):
+	for key in ("nationality", "id_type", "id_number", "gender", "visa_type", "visa_number"):
 		if mine.get(key):
 			out[key] = mine[key]
 	if mine.get("date_of_birth"):
@@ -3543,7 +3547,8 @@ def update_occupants(reservation: str, occupants):
 	existing_photos = {o.name: o.get("photo")
 	                   for o in (doc.get("occupants") or [])}
 	carried = ("full_name", "age", "gender", "nationality", "id_type", "id_number", "phone",
-	           "date_of_birth", "address_line", "city", "postcode", "country", "signature")
+	           "date_of_birth", "address_line", "city", "postcode", "country", "signature",
+	           "visa_type", "visa_number")
 	existing_rows = {o.name: {k: o.get(k) for k in carried}
 	                 for o in (doc.get("occupants") or [])}
 	# who arrived (or left) when: kept for rows the client sends back without
@@ -3590,6 +3595,8 @@ def update_occupants(reservation: str, occupants):
 			"phone": o.get("phone") or "",
 			"date_of_birth": o.get("date_of_birth") or None,
 			**{k: o.get(k) or "" for k in ("address_line", "city", "postcode", "country")},
+			# written on the foreign guest form only, never by this list
+			"visa_type": prev.get("visa_type") or "", "visa_number": prev.get("visa_number") or "",
 			# signed by the guest online: the desk never writes it
 			"signature": prev.get("signature") or None,
 			# an uploaded ID survives a register edit
@@ -3606,7 +3613,8 @@ def update_occupants(reservation: str, occupants):
 		if is_minor(pack, row["age"]):
 			# a child's phone is never needed; ID only where the register asks
 			trim = {"phone": ""} if minor_id_kept(pack, nationality) else \
-			       {"phone": "", "id_type": "", "id_number": "", "id_file": None}
+			       {"phone": "", "id_type": "", "id_number": "", "id_file": None,
+			        "visa_type": "", "visa_number": ""}
 			if any(row[k] for k in trim):
 				minors_trimmed += 1
 				if row["id_file"] and "id_file" in trim:
@@ -5477,6 +5485,8 @@ def change_booking_guest(reservation: str, guest: str | None = None,
 	# a save would copy the passport number and email into the booking history.
 	if res.get("precheckin_details"):
 		res.db_set("precheckin_details", None, update_modified=False)
+	if res.get("foreign_guest_details"):
+		res.db_set("foreign_guest_details", None, update_modified=False)
 	if res.get("booked_by_email"):
 		res.db_set("booked_by_email", None, update_modified=False)
 	res.precheckin_link_sent = None
@@ -7088,6 +7098,9 @@ def _scrub_stay_ids(res):
 		if o.id_number:
 			frappe.db.set_value("Stay Occupant", o.name, "id_number",
 			                    _mask_id(o.id_number), update_modified=False)
+		if o.get("visa_number"):
+			frappe.db.set_value("Stay Occupant", o.name, "visa_number",
+			                    _mask_id(o.visa_number), update_modified=False)
 		if o.get("id_file"):
 			# occupant scans leave with the party, like every other ID
 			for f in frappe.get_all("File", filters={
@@ -7100,8 +7113,9 @@ def _scrub_stay_ids(res):
 			                    update_modified=False)
 	if res.get("precheckin_details"):
 		mine = frappe.parse_json(res.precheckin_details) or {}
-		if mine.get("id_number"):
-			mine["id_number"] = _mask_id(mine["id_number"])
+		held = [k for k in ("id_number", "visa_number") if mine.get(k)]
+		if held:
+			mine.update({k: _mask_id(mine[k]) for k in held})
 			frappe.db.set_value("Reservation", res.name, "precheckin_details",
 			                    frappe.as_json(mine, indent=None), update_modified=False)
 	guest_row = frappe.db.get_value("Guest", res.guest,

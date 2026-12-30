@@ -197,6 +197,14 @@ MODULES: tuple[Module, ...] = (
 				S("access_instructions", "Access instructions", "textarea", store=P,
 				  hint="Door codes, parking, Wi-Fi. Released only after payment, deposit and (if set) pre-check-in."),
 			)),
+			Section("foreign_guests", "Foreign guests",
+			        "For Form III, the report on foreign guests (earlier Form C).", (
+				S("precheckin_foreign_details", "Ask in online check-in", "select", "Optional",
+				  options=("Off", "Optional", "Required"),
+				  hint="A guest with a foreign nationality is asked for their visa, where they came from and "
+				       "the purpose of the visit. Optional: they may leave it for the desk. Required: they "
+				       "cannot finish online check-in without it."),
+			), countries=("India",)),
 			Section("guest_messages", "Guest messages",
 			        "Sent by themselves at each step of the stay, once per stay on each channel. "
 			        "In the text you can use {guest_name}, {property_name}, {booking_ref}, {check_in}, "

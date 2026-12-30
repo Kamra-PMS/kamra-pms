@@ -82,8 +82,8 @@ def erase_guest(guest: str, reason: str = "request") -> dict:
 	companions = set()
 	for r in reservations:
 		for o in frappe.get_all("Stay Occupant", filters={"parent": r, "parenttype": "Reservation"},
-		                        fields=["full_name", "id_number", "phone"]):
-			companions.update(s for s in (o.full_name, o.id_number, o.phone) if s and len(s) >= 4)
+		                        fields=["full_name", "id_number", "visa_number", "phone"]):
+			companions.update(s for s in (o.full_name, o.id_number, o.visa_number, o.phone) if s and len(s) >= 4)
 	counts = {"files": 0, "messages": 0, "occupants": 0}
 
 	# 1. the profile itself, photos included
@@ -108,13 +108,13 @@ def erase_guest(guest: str, reason: str = "request") -> dict:
 	for r in reservations:
 		res = frappe.get_doc("Reservation", r)
 		changes = {"booked_by_phone": "", "booked_by_email": "", "precheckin_signature": None,
-		           "precheckin_details": None}
+		           "precheckin_details": None, "foreign_guest_details": None}
 		if res.get("booked_by_name") and res.booked_by_name in secrets:
 			changes["booked_by_name"] = alias
 		frappe.db.set_value("Reservation", r, {k: v for k, v in changes.items() if res.meta.has_field(k)},
 		                    update_modified=False)
 		for o in res.get("occupants") or []:
-			oc = {"id_number": _mask(o.id_number), "phone": "", "signature": None,
+			oc = {"id_number": _mask(o.id_number), "visa_type": "", "visa_number": "", "phone": "", "signature": None,
 			      "date_of_birth": None, "address_line": "", "city": "", "postcode": "",
 			      "country": ""}
 			if o.get("id_file"):
@@ -185,7 +185,7 @@ def export_guest_data(guest: str) -> dict:
 		scope["property"] = ("in", sorted(allowed) or [""])
 	stays = frappe.get_all("Reservation", filters=scope,
 	                       fields=["name", "property", "check_in_date", "check_out_date", "status",
-	                               "adults", "children", "source"], order_by="check_in_date desc")
+	                               "adults", "children", "source", "foreign_guest_details"], order_by="check_in_date desc")
 	folios = frappe.get_all("Folio", filters=scope,
 	                        fields=["name", "reservation", "status", "grand_total", "balance"])
 	messages = frappe.get_all("WhatsApp Message", filters=scope,

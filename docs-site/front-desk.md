@@ -388,6 +388,34 @@ Good to know:
 - Close the bills at check-out (the **Check out** dialog does this when your
   till is open), so the invoice is ready when the thank-you goes out.
 
+## Report foreign guests (Form III)
+
+For hotels in India. Since 1 September 2025 Form C is called **Form III**
+(Immigration and Foreigners Rules, 2025, rule 17). It covers every foreign
+guest, OCI cardholders included.
+
+1. **Online check-in** asks a guest with a foreign nationality for their visa
+   or OCI card, where they arrived from, the purpose of the visit, the previous
+   place of stay and the next destination. Indian guests never see it.
+2. **At the desk**, the same questions are in the check-in, under the visa.
+3. Open the **Registration card** and click **Form III**. Add what is still
+   missing, including the visa of each other foreign guest in the room, and
+   click **Save**.
+4. Click **Print**. One page prints for each foreign guest.
+
+Kamra does not send the form. Enter it on the government's immigration portal
+within 24 hours of arrival, and the departure within 24 hours of check-out.
+
+Under *Settings → Front Desk → Foreign guests*, **Ask in online check-in** is
+**Optional** (the guest may leave it for the desk), **Required** or **Off**.
+
+::: warning Print before check-out
+With *Settings → Privacy & data → Guest ID retention* on **Verify & Discard**,
+passport and visa numbers keep only their last 4 digits after check-out. The
+rules ask you to keep the record for at least one year, so print or save the
+form first.
+:::
+
 ## Complete the registration card
 
 Every stay has a printable guest registration card (GRC). Open it from

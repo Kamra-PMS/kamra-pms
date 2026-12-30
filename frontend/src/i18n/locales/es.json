@@ -8040,5 +8040,22 @@
   "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "En Mercado Pago, abra Tus integraciones → Webhooks, active el evento Order (Mercado Pago) e ingrese esta dirección:",
   "Then copy the secret signature it shows into Webhook secret.": "Luego copie la clave secreta que muestra en Secreto del webhook.",
   "Guests need an email on their profile to receive a Mercado Pago link.": "Los huéspedes deben tener un email en su perfil para recibir un enlace de Mercado Pago.",
-  "New total {to}, was {from}": "Nuevo total {to}, antes {from}"
+  "New total {to}, was {from}": "Nuevo total {to}, antes {from}",
+  "Arrived from": "Procedencia",
+  "Previous place of stay": "Alojamiento anterior",
+  "Next destination": "Próximo destino",
+  "Other details or remarks": "Otros datos u observaciones",
+  "Tourism": "Turismo",
+  "Employment": "Empleo",
+  "Student": "Estudiante",
+  "Others": "Otros",
+  "Passport number": "Número de pasaporte",
+  "Visa and travel": "Visado y viaje",
+  "The hotel must report every foreign guest's stay to the immigration authorities.": "El hotel debe informar a las autoridades de inmigración de la estancia de cada huésped extranjero.",
+  "The hotel must report every foreign guest's stay to the immigration authorities. You can also give these at the desk.": "El hotel debe informar a las autoridades de inmigración de la estancia de cada huésped extranjero. También puede dar estos datos en recepción.",
+  "Report on foreigners accommodated (earlier Form C)": "Informe de extranjeros alojados (antes formulario C)",
+  "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "Envíelo en el portal de inmigración en las 24 horas siguientes a la llegada, y la salida en las 24 horas siguientes al check-out.",
+  "Details for the form": "Datos para el formulario",
+  "Save the details first": "Guarde primero los datos",
+  "No foreign guest is staying on this booking.": "No hay huéspedes extranjeros en esta reserva."
 }

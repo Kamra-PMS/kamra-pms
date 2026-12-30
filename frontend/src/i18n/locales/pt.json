@@ -8040,5 +8040,22 @@
   "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "No Mercado Pago, abra Suas integrações → Webhooks, ative o evento Order (Mercado Pago) e informe este endereço:",
   "Then copy the secret signature it shows into Webhook secret.": "Depois copie a assinatura secreta exibida para o Segredo do webhook.",
   "Guests need an email on their profile to receive a Mercado Pago link.": "Os hóspedes precisam de um e-mail no perfil para receber um link do Mercado Pago.",
-  "New total {to}, was {from}": "Novo total {to}, antes {from}"
+  "New total {to}, was {from}": "Novo total {to}, antes {from}",
+  "Arrived from": "Procedência",
+  "Previous place of stay": "Hospedagem anterior",
+  "Next destination": "Próximo destino",
+  "Other details or remarks": "Outros dados ou observações",
+  "Tourism": "Turismo",
+  "Employment": "Emprego",
+  "Student": "Estudante",
+  "Others": "Outros",
+  "Passport number": "Número do passaporte",
+  "Visa and travel": "Visto e viagem",
+  "The hotel must report every foreign guest's stay to the immigration authorities.": "O hotel deve informar às autoridades de imigração a estadia de cada hóspede estrangeiro.",
+  "The hotel must report every foreign guest's stay to the immigration authorities. You can also give these at the desk.": "O hotel deve informar às autoridades de imigração a estadia de cada hóspede estrangeiro. Você também pode informar estes dados na recepção.",
+  "Report on foreigners accommodated (earlier Form C)": "Relatório de estrangeiros hospedados (antigo Formulário C)",
+  "Send it on the immigration portal within 24 hours of arrival, and the departure within 24 hours of check-out.": "Envie no portal de imigração em até 24 horas da chegada, e a saída em até 24 horas do check-out.",
+  "Details for the form": "Dados para o formulário",
+  "Save the details first": "Salve os dados primeiro",
+  "No foreign guest is staying on this booking.": "Não há hóspede estrangeiro nesta reserva."
 }
