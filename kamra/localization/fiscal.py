@@ -16,6 +16,7 @@ country pack does. What the pack did lands in the Fiscal Event register:
 A pack handles events with
 
   on_fiscal_event(event, source_doctype, source_name, context) -> Document | None
+                                 context carries the reference below too
   FISCAL_EVENTS = (...)          optional: only these events; default all
 
 or with the older one-function-per-event hooks, which keep working as
@@ -29,7 +30,10 @@ The events, and where each comes from (source, reference):
   invoice_cancelled  that invoice voided             Folio, the number
   pos_bill_paid      an outlet bill settled at the till  POS Order
   pos_refund         money back on a paid outlet bill    POS Refund
-  advance_received   a room advance before arrival   Folio, the payment row
+  advance_received   a room advance, before arrival or in house (context
+                     reservation_status tells which)  Folio, the payment row
+  payment_refunded   money back on an open folio, refunded or voided
+                                                     Folio, the new row
   membership_sold    a paid recreation membership,   Recreation Membership
                      new or renewed (context renewal)
   service_sold       a recreation visit paid at the desk  Recreation Visit
@@ -37,7 +41,8 @@ The events, and where each comes from (source, reference):
                                                      the receipt row
   banquet_refund     money back on a function        Venue Booking, the row
 
-Not events: a refundable security deposit (not revenue), a charge posted
+Not events: a refundable security deposit (not revenue), money back out of
+one, a free membership or visit, a charge posted
 to a folio (the folio's invoice covers it), a company-billed membership
 (likewise), and advances imported at go-live (the old system issued them).
 
@@ -77,8 +82,8 @@ _LEGACY = {
 	"pos_refund": ("on_pos_refund", lambda name, ctx: (name,)),
 }
 # events only on_fiscal_event receives
-_NEW = ("advance_received", "membership_sold", "service_sold",
-        "banquet_payment", "banquet_refund")
+_NEW = ("advance_received", "payment_refunded", "membership_sold",
+        "service_sold", "banquet_payment", "banquet_refund")
 EVENTS = (*_LEGACY, *_NEW)
 
 # what an outlet's type is, as a department of the hotel
@@ -194,7 +199,8 @@ def _run(pack, row, context: dict):
 	attempt = {"attempts": int(row.attempts or 0) + 1,
 	           "last_attempt_on": now_datetime()}
 	try:
-		doc = _call(pack, row.event, row.source_doctype, row.source_name, context)
+		doc = _call(pack, row.event, row.source_doctype, row.source_name,
+		            {**context, "reference": row.reference})
 	except (frappe.QueryDeadlockError, frappe.QueryTimeoutError):
 		raise  # the transaction is gone: let the whole request be retried
 	except Exception as exc:

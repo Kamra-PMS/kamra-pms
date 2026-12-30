@@ -220,6 +220,8 @@ export const TIMEZONES = [
 const ZATCA_SPECS: Spec[] = [
   { field: "enabled", label: "Generate e-invoices", type: "check",
     hint: "QR code, UBL XML and hash chain on every invoice, credit note and paid outlet bill." },
+  { field: "invoice_advances", label: "Invoice advances", type: "check",
+    hint: "Makes a tax invoice when an advance on a room or a function is received, and takes it off the final invoice. Ask your accountant before you turn it on." },
   { field: "seller_name", label: "Seller name (as registered)" },
   { field: "vat_number", label: "VAT registration number", hint: "15 digits, starts and ends with 3." },
   { field: "cr_number", label: "Commercial Registration (CRN)" },

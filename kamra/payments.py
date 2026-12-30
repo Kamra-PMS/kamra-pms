@@ -117,7 +117,7 @@ def settle_payment_link(folio_name: str, link_id: str, amount: float) -> bool:
 			loc.pack_for(folio.property), "advance_received", "Folio", folio.name,
 			property=folio.property, reference=folio.payments[-1].name,
 			department="Front Office", amount=float(amount), mode="Payment Link",
-			reservation=res.name)
+			reservation=res.name, reservation_status=res.status)
 		if res.status in ("Pending Payment", "Held"):
 			from kamra.api import _confirm_status
 			res.reload()  # the set_value above changed its modified stamp: saving the old copy is refused
