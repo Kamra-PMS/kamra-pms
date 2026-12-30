@@ -841,9 +841,8 @@ def _llm(s) -> tuple[str, str, dict, bool] | None:
 	if not (h := hub()):
 		return None
 	base = f"{h[0]}/api/method/kamra_hub.api.cloud_chat"   # Frappe drops the /chat/completions we add
-	headers = chat_headers(base, h[1])
-	headers["X-Kamra-Question"] = frappe.generate_hash(length=20)
-	return base, "kamra", headers, True
+	# never Authorization: the hub's Frappe answers 401 to a bearer token that is not its own
+	return base, "kamra", {"X-Kamra-Connect-Key": h[1], "X-Kamra-Question": frappe.generate_hash(length=20)}, True
 
 
 def _turn_settings(property: str):

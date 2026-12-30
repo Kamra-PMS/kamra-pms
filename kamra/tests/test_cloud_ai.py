@@ -31,7 +31,8 @@ class TestCloudAI(TestCase):
 			self.assertEqual((base, cloud), ("https://api.openai.com/v1", False))
 			base, model, headers, cloud = assistant._llm(assistant._CLOUD_DEFAULTS)
 			self.assertTrue(cloud and base == "https://hub.example/api/method/kamra_hub.api.cloud_chat")
-			self.assertEqual(headers["Authorization"], "Bearer tok")
+			self.assertEqual(headers["X-Kamra-Connect-Key"], "tok")
+			self.assertNotIn("Authorization", headers)      # Frappe on the hub refuses it before our code runs
 			self.assertTrue(headers["X-Kamra-Question"])
 		with patch("kamra.cloud_billing.hub", return_value=None):
 			self.assertIsNone(assistant._llm(assistant._CLOUD_DEFAULTS))
