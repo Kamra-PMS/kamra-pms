@@ -44,11 +44,11 @@ class TestTaxSplit(IntegrationTestCase):
 		co = str(add_days(nowdate(), 4))
 		from kamra.api import create_booking
 		booked = create_booking(
-			property=prop, room_type=rt, check_in=ci, check_out=co,
+			property=prop, room_type=rt, check_in_date=ci, check_out_date=co,
 			guest_name="Split Guest", adults=1, meal_plan=plan.name,
 			room=frappe.db.get_value("Room", {"property": prop, "room_number": "101"}),
 		)
-		res_name = booked["reservation"] if isinstance(booked, dict) else booked
+		res_name = booked["reservation"]
 		from kamra.folio import open_folio
 		res = frappe.get_doc("Reservation", res_name)
 		folio_name = open_folio(res)
@@ -64,7 +64,10 @@ class TestTaxSplit(IntegrationTestCase):
 		rates = {row["rate"]: row for row in inv["tax_summary"]}
 		self.assertIn(7.0, rates)
 		self.assertIn(19.0, rates)
-		self.assertAlmostEqual(rates[7.0]["taxable"], 14, places=2)
+		# the room night is also 7% in Germany; the breakfast adds its 70% share
+		room_taxable = sum(float(c.amount or 0) for c in folio.charges
+		                   if c.charge_type == "Room")
+		self.assertAlmostEqual(rates[7.0]["taxable"], room_taxable + 14, places=2)
 		self.assertAlmostEqual(rates[19.0]["taxable"], 6, places=2)
 
 	def test_india_still_names_cgst_and_sgst(self):
