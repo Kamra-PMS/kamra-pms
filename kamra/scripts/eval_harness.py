@@ -3257,6 +3257,9 @@ def t46():
 	gctx = germany.invoice_context(frappe.get_doc("Property", "EVAL Berlin Hotel"))
 	assert gctx["tax_id_label"] == "USt-IdNr.", gctx
 	assert gctx["split"][0][0] == "mwst", gctx
+	from kamra.tax_split import parse_split, split_tax
+	parts = parse_split('[{"share":70,"rate":7},{"share":30,"rate":19}]')
+	assert float(split_tax(20, parts)) == 2.12, split_tax(20, parts)
 
 
 @check("generic pack: currency symbol comes from the Currency master")

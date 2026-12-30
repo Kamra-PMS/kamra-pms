@@ -15,9 +15,18 @@ Packs today: **Argentina, Brazil, China (payment methods only), Germany, India, 
 Philippines, Samoa, Saudi Arabia, Singapore, Thailand, the United Arab Emirates, the United States and Vietnam**. Any
 other country runs on a simple flat-tax pack with the currency you enter.
 Germany charges 7% MwSt on short-term lodging and 19% on food, drink and
-other guest services. Invoices use MwSt wording and the USt-IdNr. The pack
-does not file DATEV and does not cover the small-business exemption
-(Kleinunternehmer).
+other guest services. A meal plan, a POS menu item or a banquet menu can
+split one line across those rates. Set Tax split to
+`[{"share":70,"rate":7},{"share":30,"rate":19}]` for a buffet breakfast.
+The bill keeps one line, and the tax summary shows both rates. Invoices
+use MwSt wording and the USt-IdNr. The pack does not file DATEV and does
+not cover the small-business exemption (Kleinunternehmer).
+
+India already splits each GST rate into CGST and SGST on the hotel folio,
+the POS bill and the banquet invoice. That is half of one rate, not two
+rates on parts of the price. Hotel accommodation stays CGST + SGST even
+when the company paying is in another state, because the place of supply
+is the hotel. IGST is not charged on those bills.
 
 China adds **Alipay** and **WeChat Pay** as payment methods for folios,
 deposits and the POS; the till counts them apart from drawer cash. Record

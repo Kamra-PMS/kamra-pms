@@ -136,7 +136,7 @@ def _load_items(rows):
 	for r in rows:
 		mi = frappe.db.get_value(
 			"Menu Item", r.get("menu_item"),
-			["item_name", "price", "available"], as_dict=True)
+			["item_name", "price", "available", "tax_split"], as_dict=True)
 		if not mi or not mi.available:
 			continue
 		chosen, extra = menu_modifiers.resolve(
@@ -149,6 +149,7 @@ def _load_items(rows):
 			"modifiers": menu_modifiers.dump(chosen),
 			"modifier_total": extra,
 			"instructions": (r.get("instructions") or "")[:140] or None,
+			"tax_split": mi.get("tax_split") or None,
 			"kot_status": "New",
 		})
 	return out
@@ -2686,6 +2687,55 @@ def _bill_tax_base(doc) -> float:
 	return total
 
 
+def _bill_tax_buckets(doc, gst_rate, gst_amount, taxable) -> list[tuple[float, float]]:
+	"""[(rate, tax)] for the receipt. One bucket unless a line is split."""
+	from kamra.tax_split import parse_split, split_parts
+	if not any((it.get("tax_split") or "").strip() for it in doc.items if not it.voided):
+		return [(float(gst_rate or 0), float(gst_amount or 0))]
+	outlet = float(gst_rate or 0)
+	live = [it for it in doc.items if not it.voided]
+	weights = [float(it.amount or 0) for it in live]
+	weight = sum(weights) or 1.0
+	buckets: dict[float, float] = {}
+	for it, amount in zip(live, weights):
+		share = float(taxable or 0) * amount / weight
+		try:
+			parts = parse_split(it.get("tax_split"))
+		except (ValueError, TypeError, KeyError):
+			parts = []
+		if parts:
+			for rate, _taxable, tax in split_parts(share, parts):
+				buckets[float(rate)] = buckets.get(float(rate), 0.0) + float(tax)
+		else:
+			buckets[outlet] = buckets.get(outlet, 0.0) + share * outlet / 100
+	return sorted(buckets.items())
+
+
+def _split_bill_tax(doc) -> tuple[float, float]:
+	"""Tax when any line carries its own split. Each line is taxed on its
+	share of the bill after discount, at its split or at the outlet rate."""
+	from kamra.tax_split import effective_rate, parse_split, split_tax
+	outlet = frappe.db.get_value("POS Outlet", doc.outlet, "gst_rate")
+	outlet = 5.0 if outlet is None else float(outlet)
+	live = [it for it in doc.items if not it.voided]
+	weights = [float(it.amount or 0) for it in live]
+	weight = sum(weights) or 1.0
+	base = _bill_tax_base(doc)
+	tax = 0.0
+	for it, amount in zip(live, weights):
+		share = base * amount / weight
+		try:
+			parts = parse_split(it.get("tax_split"))
+		except (ValueError, TypeError, KeyError):
+			parts = []
+		if parts:
+			tax += float(split_tax(share, parts))
+		else:
+			tax += share * outlet / 100
+	rate = (tax / base * 100) if base else 0.0
+	return rate, tax
+
+
 def _bill_tax(doc, payable: bool = True) -> tuple[float, float]:
 	"""The outlet's tax rate on this bill and the tax amount, as the bill
 	prints it. The guest pays order_total plus this tax. Where the menu prices
@@ -2693,6 +2743,14 @@ def _bill_tax(doc, payable: bool = True) -> tuple[float, float]:
 	bill reads like any other). `payable` rounds what the guest pays to the
 	currency's unit, where the property rounds bill totals."""
 	from kamra.ledger import calc_digits, home_digits, rounding_for, totals_in_units
+	if not doc.nc and any((it.get("tax_split") or "").strip()
+	                      for it in doc.items if not it.voided):
+		rate, tax = _split_bill_tax(doc)
+		if not payable or not totals_in_units(doc.property):
+			return rate, tax
+		total = Decimal(str(doc.order_total or 0))
+		tax += float(rounding_for(doc.property, total + Decimal(str(tax))))
+		return rate, round(tax, 6)
 	included = bool(doc.get("prices_include_tax") and not doc.nc
 	                and doc.get("status") != "Cancelled")
 	if included:
@@ -2736,15 +2794,23 @@ def bill_data(order: str):
 	split = loc.tax_split(pack, prop_doc, None)
 	from kamra.ledger import calc_digits
 	digits = calc_digits(doc.property)
+	# India names each rate as CGST and SGST. A line split across rates
+	# contributes its own tax to each of those rates first.
+	buckets = _bill_tax_buckets(doc, gst_rate, gst_amount, taxable)
+	tax_parts = []
+	for rate, tax in buckets:
+		for label, share in loc.tax_parts(pack, prop_doc, None, rate):
+			tax_parts.append({
+				"label": label.upper(),
+				"rate": round(rate * float(share), 4),
+				"amount": round(tax * float(share), digits),
+			})
 	return {
 		"tax_label": tax_label,
 		"money_digits": digits,
 		# no tax lines on a bill that carries no tax (a 0% outlet, a hotel in
 		# a country without hotel tax); both printers print what is here
-		"tax_parts": [
-			{"label": label.upper(), "rate": round(gst_rate * float(share), 4),
-			 "amount": round(gst_amount * float(share), digits)}
-			for label, share in split] if gst_amount else [],
+		"tax_parts": tax_parts if gst_amount else [],
 		"statutory": loc.invoice_print_block(pack, "POS Order", doc.name)
 		             if doc.paid else None,
 		"order": doc.name, "kot_no": doc.kot_no, "status": doc.status,

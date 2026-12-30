@@ -133,7 +133,7 @@ def banquet_catalogue(property: str):
 		filters={"property": property, "disabled": 0},
 		fields=["name", "menu_name", "menu_code", "meal_period", "food_type",
 		        "service_style", "cuisine", "rate_per_pax", "min_pax",
-		        "gst_rate", "rates_include_tax", "inclusions", "exclusions"],
+		        "gst_rate", "tax_split", "rates_include_tax", "inclusions", "exclusions"],
 		order_by="meal_period, rate_per_pax")
 	for m in menus:
 		m["courses"] = frappe.get_all(
@@ -143,7 +143,7 @@ def banquet_catalogue(property: str):
 	services = frappe.get_all(
 		"Banquet Service Item",
 		filters={"property": property, "disabled": 0},
-		fields=["name", "item_name", "category", "uom", "rate", "gst_rate",
+		fields=["name", "item_name", "category", "uom", "rate", "gst_rate", "tax_split",
 		        "rates_include_tax", "chargeable", "is_alcohol",
 		        "on_pack_list", "description", "stock_qty"],
 		order_by="category, item_name")
@@ -207,7 +207,7 @@ def save_banquet_menu(property: str, menu_name: str, rate_per_pax: float,
 		"rate_per_pax": float(rate_per_pax),
 	})
 	for field in ("menu_code", "meal_period", "food_type", "service_style",
-	              "cuisine", "min_pax", "gst_rate", "rates_include_tax",
+	              "cuisine", "min_pax", "gst_rate", "tax_split", "rates_include_tax",
 	              "inclusions", "exclusions", "disabled"):
 		if field in kw and kw[field] is not None:
 			doc.set(field, kw[field])
@@ -252,7 +252,7 @@ def save_service_item(property: str, item_name: str, category: str,
 		"property": property, "item_name": item_name.strip()[:140],
 		"category": category, "rate": float(rate or 0), "uom": uom,
 	})
-	for field in ("gst_rate", "rates_include_tax", "chargeable", "is_alcohol",
+	for field in ("gst_rate", "tax_split", "rates_include_tax", "chargeable", "is_alcohol",
 	              "on_pack_list", "description", "disabled", "stock_qty"):
 		if field in kw and kw[field] is not None:
 			doc.set(field, kw[field])
@@ -595,6 +595,7 @@ def add_menu(function: str, menu: str, qty=None, rate=None, chargeable: int = 1,
 		"cost_rate": _default_menu_cost(m),
 		"chargeable": 1 if int(chargeable or 0) else 0,
 		"gst_rate": float(m.gst_rate or 0),
+		"tax_split": m.get("tax_split") or None,
 		"rates_include_tax": 1 if m.get("rates_include_tax") else 0,
 		"notes": notes,
 	})
@@ -632,6 +633,7 @@ def add_service(function: str, service_item: str, qty=None, rate=None,
 		"is_alcohol": 1 if s.is_alcohol else 0,
 		"on_pack_list": 1 if s.on_pack_list else 0,
 		"gst_rate": float(s.gst_rate or 0),
+		"tax_split": s.get("tax_split") or None,
 		"rates_include_tax": 1 if s.get("rates_include_tax") else 0,
 		"notes": notes,
 	})
@@ -1682,8 +1684,21 @@ def _tax_summary(doc):
 	"""GST grouped by rate - what the invoice has to show line by rate. The
 	service charge sits on the function rather than on a line, and is taxed at
 	the rate of what it was charged on, so it is added to that rate."""
-	taxed = [(float(r.gst_rate or 0), float(r.net_amount or 0),
-	          float(r.gst_amount or 0)) for r in doc.items if r.chargeable]
+	from kamra.tax_split import parse_split, split_parts
+	taxed = []
+	for r in doc.items:
+		if not r.chargeable:
+			continue
+		try:
+			parts = parse_split(r.get("tax_split"))
+		except (ValueError, TypeError, KeyError):
+			parts = []
+		if parts:
+			for rate, taxable, tax in split_parts(r.net_amount or 0, parts):
+				taxed.append((float(rate), float(taxable), float(tax)))
+		else:
+			taxed.append((float(r.gst_rate or 0), float(r.net_amount or 0),
+			              float(r.gst_amount or 0)))
 	service, service_rate = _service_charge_on(doc, doc.items)
 	if service:
 		taxed.append((service_rate, service, service * service_rate / 100))

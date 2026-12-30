@@ -47,11 +47,21 @@ def _recalculate(folio):
 	charges = tax = Decimal(0)
 	for c in folio.charges:
 		amount = Decimal(str(c.amount or 0))
-		rate = Decimal(str(c.gst_rate or 0))
-		c.gst_amount = float(amount * rate / 100)
-		c.total = float(amount + amount * rate / 100)
+		from kamra.tax_split import effective_rate, parse_split, split_tax
+		try:
+			parts = parse_split(c.get("tax_split"))
+		except (ValueError, TypeError, KeyError):
+			parts = []
+		if parts:
+			line_tax = split_tax(amount, parts)
+			c.gst_rate = float(effective_rate(parts))
+		else:
+			rate = Decimal(str(c.gst_rate or 0))
+			line_tax = amount * rate / 100
+		c.gst_amount = float(line_tax)
+		c.total = float(amount + line_tax)
 		charges += amount
-		tax += amount * rate / 100
+		tax += line_tax
 	paid = sum(Decimal(str(p.amount or 0)) for p in folio.payments)
 	raw = charges + tax
 	# the bill is a whole number of the currency's unit; the difference is its
@@ -1208,6 +1218,7 @@ def post_room_night(reservation, date, folios=None) -> bool:
 				"rate": meal_amount,
 				"amount": meal_amount,
 				"gst_rate": _fnb_gst(reservation.property),
+				"tax_split": mp.get("tax_split") or None,
 				"auto_posted": 1,
 			}, reading)
 
@@ -1655,6 +1666,7 @@ def move_charges(src, dst, charge_rows: list, reservation: str | None = None,
 			"rate": row.rate,
 			"amount": row.amount,
 			"gst_rate": row.gst_rate,
+			"tax_split": row.get("tax_split"),
 			# moved onto a taxed bill, a line billed 0% for an exemption is taxed again
 			"tax_exempted_rate": row.get("tax_exempted_rate"),
 			"auto_posted": row.auto_posted,
@@ -1773,6 +1785,7 @@ def _split_line(from_folio: str, charge_row: str, to_folio: str,
 		"rate": float(part),
 		"amount": float(part),
 		"gst_rate": row.gst_rate,
+		"tax_split": row.get("tax_split"),
 		"tax_exempted_rate": row.get("tax_exempted_rate"),
 		"auto_posted": row.auto_posted,
 		"is_alcohol": row.get("is_alcohol"),
@@ -2118,6 +2131,7 @@ def void_charge(folio_name: str, charge_row: str, reason: str = "",
 		"rate": -float(row.rate or 0),
 		"amount": -float(row.amount or 0),
 		"gst_rate": row.gst_rate,
+		"tax_split": row.get("tax_split"),
 		"auto_posted": row.auto_posted,
 		"is_alcohol": row.get("is_alcohol"),
 		"reversal_of": row.name,

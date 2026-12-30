@@ -4913,10 +4913,21 @@ def folio_invoice(folio: str):
 			"stay_date": str(c.stay_date) if c.get("stay_date") else None,
 			"extra_bed": int(c.get("extra_bed") or 0),
 		})
-		key = float(c.gst_rate or 0)
-		slot = by_rate.setdefault(key, {"taxable": 0.0, "tax": 0.0})
-		slot["taxable"] += float(c.amount or 0)
-		slot["tax"] += float(c.gst_amount or 0)
+		from kamra.tax_split import parse_split, split_parts
+		try:
+			parts = parse_split(c.get("tax_split"))
+		except (ValueError, TypeError, KeyError):
+			parts = []
+		if parts:
+			for rate, taxable, tax in split_parts(c.amount or 0, parts):
+				slot = by_rate.setdefault(float(rate), {"taxable": 0.0, "tax": 0.0})
+				slot["taxable"] += float(taxable)
+				slot["tax"] += float(tax)
+		else:
+			key = float(c.gst_rate or 0)
+			slot = by_rate.setdefault(key, {"taxable": 0.0, "tax": 0.0})
+			slot["taxable"] += float(c.amount or 0)
+			slot["tax"] += float(c.gst_amount or 0)
 		# the guest's bill calls an allowance what it is to them: a discount
 		head_name = "Discount" if c.charge_type == "Allowance" else (c.charge_type or "Other")
 		if c.get("extra_bed") and c.charge_type == "Room":
