@@ -36,6 +36,7 @@ import { cn } from "../lib/utils"
 import { cur, moneyLocale } from "../lib/money"
 import { Markdown } from "../lib/markdown"
 import AgentCards, { type AgentCard, type ConfirmOutcome } from "../components/AgentCards"
+import CloudAIUsage from "../components/CloudAIUsage"
 import {
   flows,
   menuChoices,
@@ -172,6 +173,8 @@ export default function Assistant() {
   const [error, setError] = useState<string | null>(null)
   // the provider refused for money: the error gets a link to the AI settings
   const [noCredit, setNoCredit] = useState(false)
+  // Kamra Cloud: this month's AI questions are used up (the usage line offers packs)
+  const [usedUp, setUsedUp] = useState(false)
   const endRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
   const voiceRef = useRef<VoiceHandle>(null)
@@ -538,6 +541,7 @@ export default function Assistant() {
             streamError = String(d.message || "")
             // a refused key is fixed in the same place as an empty one
             setNoCredit(d.code === "out_of_credit" || (d.code === "provider_error" && [401, 403].includes(d.status)))
+            setUsedUp(d.code === "ai_questions_used_up")
           }
         }
       }
@@ -930,6 +934,7 @@ export default function Assistant() {
           <div ref={endRef} />
         </div>
 
+        <CloudAIUsage usedUp={usedUp} refresh={msgs.length} />
         {/* the first screen lists every task already */}
         {!home && <div className="flex flex-wrap gap-1.5 border-t border-zinc-100 px-3 pt-3">
             <button

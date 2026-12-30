@@ -23,6 +23,7 @@ import {
 } from "lucide-react"
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom"
 import UpdateNag from "./components/UpdateNag"
+import AutopayBanner from "./components/AutopayBanner"
 import ErrorBoundary from "./components/ErrorBoundary"
 import SetupNag from "./components/SetupNag"
 import WhatsNewTour from "./components/WhatsNewTour"
@@ -717,6 +718,7 @@ export default function AppShell() {
         </div>
       )}
       {!kiosk && !demoMode && <UpdateNag />}
+      {!kiosk && !demoMode && <AutopayBanner />}
       {!kiosk && !demoMode && properties.some((p) => p.name === property) && <SetupNag />}
       {!kiosk && !demoMode && <WhatsNewTour />}
       <div className="flex min-h-0 flex-1">

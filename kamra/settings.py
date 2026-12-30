@@ -1081,6 +1081,7 @@ def settings_schema(property: str) -> dict:
 	roles = _roles()
 	enabled = _enabled_modules(property)
 	from kamra.api import plan_lock
+	from kamra.cloud_billing import hub
 	lock = plan_lock()
 	country = frappe.db.get_value("Property", property, "country")
 	modules = []
@@ -1104,6 +1105,7 @@ def settings_schema(property: str) -> dict:
 		"modules": modules,
 		"enabled_modules": enabled,
 		"unlock_url": lock["unlock_url"],
+		"cloud": bool(hub()),      # Plan and billing exists only on Kamra Cloud
 		"is_admin": bool(roles & set(ADMIN)),
 		"is_it_admin": bool(roles & {"System Manager", "Administrator"}),
 	}
