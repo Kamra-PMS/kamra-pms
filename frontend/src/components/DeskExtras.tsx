@@ -225,7 +225,7 @@ export function LoyaltyPoints(props: {
 
   return (
     <div className="mt-1 w-full border-t border-zinc-100 pt-3 text-sm">
-      <div className="mb-2 text-xs font-medium uppercase tracking-wider text-zinc-400">
+      <div className="mb-2 text-xs font-medium text-zinc-500">
         {t("Loyalty points")}
         {acc && (
           <span className="ml-1.5 normal-case tracking-normal text-zinc-600">

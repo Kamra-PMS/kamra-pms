@@ -12,7 +12,6 @@ import {
   AlarmClock,
   ArrowLeftRight,
   BadgeCheck,
-  BadgePercent,
   Banknote,
   BarChart3,
   BedDouble,
@@ -31,8 +30,6 @@ import {
   Carrot,
   ChartGantt,
   ChartLine,
-  ChefHat,
-  CircleDollarSign,
   ClipboardCheck,
   ClipboardList,
   Code2,
@@ -45,7 +42,6 @@ import {
   ExternalLink,
   Eye,
   FileSpreadsheet,
-  FileText,
   FileUp,
   Globe,
   HandCoins,
@@ -54,6 +50,7 @@ import {
   HelpCircle,
   History,
   Home,
+  House,
   Hotel,
   Hourglass,
   Inbox,
@@ -61,14 +58,12 @@ import {
   Landmark,
   Layers,
   LayoutDashboard,
-  Library,
   Link2,
   ListChecks,
   ListOrdered,
   ListTodo,
   Lock,
   Luggage,
-  Map,
   MessageCircle,
   MoonStar,
   Network,
@@ -84,23 +79,20 @@ import {
   Plus,
   Printer,
   Receipt,
-  Rocket,
   Scale,
   ScrollText,
   Search,
-  Server,
   Shapes,
   Share2,
   ShieldCheck,
   Shirt,
   Siren,
   Smartphone,
-  Sparkles,
+  MessagesSquare,
   SprayCan,
   Store,
   Sun,
   Tags,
-  Tent,
   Ticket,
   TicketPercent,
   Timer,
@@ -110,9 +102,7 @@ import {
   UtensilsCrossed,
   Wallet,
   Wifi,
-  Wrench,
   Settings as SettingsIcon,
-  type LucideIcon,
 } from "lucide-react"
 import { useEffect, useState } from "react"
 
@@ -141,8 +131,6 @@ export interface AppNavItem {
   group?: string
   /** Other words search (Ctrl/Cmd+K) finds this page by. */
   keywords?: string[]
-  /** Drawn as a highlighted entry in the sidebar (Kamra Agent). */
-  featured?: boolean
 }
 
 export interface AppDef {
@@ -175,7 +163,7 @@ export const APPS: AppDef[] = [
     roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/", label: "Today", icon: Home },
-      { to: "/assistant", label: "Kamra Agent", icon: Sparkles, featured: true,
+      { to: "/assistant", label: "Kamra Agent", icon: MessagesSquare,
         keywords: ["AI", "Assistant", "Copilot", "Ask"] },
       { to: "/in-house", label: "In House", icon: BedDouble,
         keywords: ["Arrivals", "Departures", "In-house guests", "Who is in", "Due out"] },
@@ -545,7 +533,7 @@ export const APPS: AppDef[] = [
   {
     id: "unit-owners",
     name: "My units",
-    icon: Building2,
+    icon: House,
     tint: APP_TILE,
     description: "Occupancy, bookings and revenue for the units you own.",
     roles: ["Owner"],
@@ -611,25 +599,6 @@ export const appPerm = (id: string) => `app_${id.replace(/-/g, "_")}`
 export function itemVisible(item: AppNavItem, roles: string[], can: Can = null): boolean {
   if (item.perm) return hasPerm(can, roles, item.perm[0], item.perm[1], item.roles)
   return !item.roles || item.roles.some((r) => roles.includes(r))
-}
-
-/** A folding group has its own icon, never one of its pages' (menu:check). */
-export const GROUP_ICONS: Record<string, LucideIcon> = {
-  "Room views": Map,
-  "Groups and activities": Tent,
-  "Several properties": Building2,
-  "Menu and stock": ChefHat,
-  Setup: Wrench,
-  Rates: CircleDollarSign,
-  Offers: BadgePercent,
-  "Channels and partners": Network,
-  Cashier: Calculator,
-  "Bills and audit": FileText,
-  Books: Library,
-  "Booking page": Globe,
-  "Rooms and floors": DoorOpen,
-  "Getting started": Rocket,
-  System: Server,
 }
 
 /** The main menu by department, in the order the day uses the pages. */

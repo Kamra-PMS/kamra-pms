@@ -7,6 +7,7 @@ import type { LucideIcon } from "lucide-react"
 import {
   BedDouble,
   CalendarClock,
+  CalendarDays,
   CalendarPlus,
   ConciergeBell,
   LogIn,
@@ -14,7 +15,6 @@ import {
   Moon,
   Receipt,
   Search,
-  Sparkles,
   UserPlus,
   UtensilsCrossed,
   Wallet,
@@ -127,38 +127,40 @@ export interface Tile {
   label: string
   hint: string
   icon: LucideIcon
+  /** the heading it sits under on the agent's first screen */
+  group: "Guests" | "Money" | "Rooms"
 }
 
 /** Everything the agent can walk someone through, in desk order. */
 export function menuTiles(): Tile[] {
   return [
-    { id: "walkin", icon: UserPlus, label: translate("Walk-in check-in"),
+    { id: "walkin", group: "Guests", icon: UserPlus, label: translate("Walk-in check-in"),
       hint: translate("A guest is at the desk with no booking") },
-    { id: "checkin", icon: LogIn, label: translate("Check in"),
+    { id: "checkin", group: "Guests", icon: LogIn, label: translate("Check in"),
       hint: translate("Someone arriving today") },
-    { id: "checkout", icon: LogOut, label: translate("Check out"),
+    { id: "checkout", group: "Guests", icon: LogOut, label: translate("Check out"),
       hint: translate("Settle the bill and free the room") },
-    { id: "booking", icon: CalendarPlus, label: translate("New booking"),
+    { id: "booking", group: "Guests", icon: CalendarPlus, label: translate("New booking"),
       hint: translate("Reserve a room for later") },
-    { id: "find", icon: Search, label: translate("Find a booking"),
+    { id: "find", group: "Guests", icon: Search, label: translate("Find a booking"),
       hint: translate("By name, room or booking number") },
-    { id: "change", icon: CalendarClock, label: translate("Change a stay"),
+    { id: "change", group: "Guests", icon: CalendarClock, label: translate("Change a stay"),
       hint: translate("Extra night, new dates, another room") },
-    { id: "payment", icon: Wallet, label: translate("Take a payment"),
+    { id: "payment", group: "Money", icon: Wallet, label: translate("Take a payment"),
       hint: translate("Cash, UPI, card or bank") },
-    { id: "order", icon: UtensilsCrossed, label: translate("Food order"),
+    { id: "order", group: "Money", icon: UtensilsCrossed, label: translate("Food order"),
       hint: translate("Room service or a table, straight to the kitchen") },
-    { id: "charge", icon: Receipt, label: translate("Add a charge"),
+    { id: "charge", group: "Money", icon: Receipt, label: translate("Add a charge"),
       hint: translate("Food, laundry, minibar…") },
-    { id: "cancel", icon: XCircle, label: translate("Cancel a booking"),
+    { id: "cancel", group: "Guests", icon: XCircle, label: translate("Cancel a booking"),
       hint: translate("Shows the fee before anything happens") },
-    { id: "request", icon: ConciergeBell, label: translate("Guest request"),
+    { id: "request", group: "Guests", icon: ConciergeBell, label: translate("Guest request"),
       hint: translate("Towels, a fault, a complaint") },
-    { id: "today", icon: Sparkles, label: translate("Today at a glance"),
+    { id: "today", group: "Rooms", icon: CalendarDays, label: translate("Today at a glance"),
       hint: translate("Arrivals, departures, rooms") },
-    { id: "housekeeping", icon: BedDouble, label: translate("Housekeeping"),
+    { id: "housekeeping", group: "Rooms", icon: BedDouble, label: translate("Housekeeping"),
       hint: translate("Which rooms are ready") },
-    { id: "audit", icon: Moon, label: translate("Night audit check"),
+    { id: "audit", group: "Money", icon: Moon, label: translate("Night audit check"),
       hint: translate("What stops the day closing") },
   ]
 }

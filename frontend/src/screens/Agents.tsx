@@ -7,7 +7,6 @@ import {
   Loader2,
   MessageSquare,
   Plug,
-  Sparkles,
 } from "lucide-react"
 import { call, getCurrentProperty } from "../lib/api"
 import { useRealtime } from "../lib/realtime"
@@ -149,46 +148,30 @@ export default function Agents() {
     <div className="space-y-4">
       <header className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <Sparkles className="size-5 text-brand-600" aria-hidden />
-            <h1 className="text-xl font-semibold tracking-tight">{translate("Kamra Agent")}</h1>
-          </div>
+          <h1 className="text-xl font-semibold text-zinc-900">{translate("Kamra Agent")}</h1>
           <p className="mt-0.5 text-sm text-zinc-500">{translate("Chat here, or connect your AI provider. Either way it acts as you, within your role.")}</p>
         </div>
-        <div className="ml-auto flex shrink-0 items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto [&>*]:flex-1 [&>*]:justify-center [&>*]:whitespace-nowrap sm:[&>*]:flex-none">
           {panel !== "none" && (
-            <button
-              onClick={() => setPanel("none")}
-              className="flex items-center gap-1.5 rounded-full bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              <MessageSquare className="size-4" aria-hidden />{translate("Back to chat")}</button>
+            <Button onClick={() => setPanel("none")}>
+              <MessageSquare className="size-4" aria-hidden />{translate("Back to chat")}</Button>
           )}
           {canSeeDecisions && (
-            <button
+            <Button
+              variant="outline"
+              aria-pressed={panel === "decisions"}
               onClick={() => setPanel((p) => (p === "decisions" ? "none" : "decisions"))}
               title={translate("What Kamra's built-in engines recommend, and how far each may act")}
-              className={
-                "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm " +
-                (panel === "decisions"
-                  ? "border-brand-400 bg-brand-50 text-brand-700"
-                  : "border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700")
-              }
             >
-              <ClipboardCheck className="size-4" aria-hidden />{translate("Recommendations")}</button>
+              <ClipboardCheck className="size-4" aria-hidden />{translate("Recommendations")}</Button>
           )}
-          <button
-            onClick={() =>
-              setPanel((p) => (p === "connect" ? "none" : "connect"))
-            }
+          <Button
+            variant="outline"
+            aria-pressed={panel === "connect"}
+            onClick={() => setPanel((p) => (p === "connect" ? "none" : "connect"))}
             title={translate("Connect your AI provider to this hotel over MCP - scoped to your role")}
-            className={
-              "flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm " +
-              (panel === "connect"
-                ? "border-brand-400 bg-brand-50 text-brand-700"
-                : "border-zinc-200 text-zinc-500 hover:bg-zinc-50 hover:text-zinc-700")
-            }
           >
-            <Plug className="size-4" aria-hidden />{translate("AI Provider")}</button>
+            <Plug className="size-4" aria-hidden />{translate("AI Provider")}</Button>
         </div>
       </header>
 

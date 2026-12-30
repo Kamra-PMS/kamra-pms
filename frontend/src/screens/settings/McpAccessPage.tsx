@@ -202,7 +202,7 @@ export function McpAccessPage() {
                   <Badge tone="brand">{t("Full access (admin)")}</Badge>
                 ) : (
                   <select
-                    className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:opacity-60"
+                    className="rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 disabled:opacity-60"
                     value={s.level}
                     disabled={!s.editable || s.is_self || busy === s.user}
                     aria-label={t("AI access for {name}", { name: s.full_name || s.email })}

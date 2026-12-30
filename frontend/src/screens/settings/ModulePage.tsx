@@ -15,7 +15,7 @@ import { saveSettings, type SettingSpec, type SettingsModule } from "./api"
 
 export const inputCls =
   "w-full rounded-lg border border-zinc-300 bg-white px-3 py-1.5 text-sm " +
-  "focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100 " +
+  "focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-100 " +
   "disabled:cursor-not-allowed disabled:bg-zinc-50 disabled:text-zinc-500"
 
 /** Money amounts carry the property currency instead of a unit. */
@@ -170,7 +170,7 @@ function SettingRow({
           <button
             type="button"
             onClick={() => onChange(spec.default)}
-            className="mt-1.5 inline-flex items-center gap-1 text-xs text-zinc-400 hover:text-brand-700"
+            className="mt-1.5 inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-brand-700"
           >
             <RotateCcw className="size-3" aria-hidden />
             {t("Reset to default ({value})", { value: fmtDefault(spec.default) })}
@@ -241,7 +241,7 @@ export function ModulePage({
   }
 
   return (
-    <div className="space-y-6 pb-24">
+    <div className="space-y-8 pb-24">
       {readOnly && (
         <p className="flex items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
           <Lock className="size-4 text-zinc-400" aria-hidden />
@@ -251,7 +251,7 @@ export function ModulePage({
 
       {module.sections.map((sec) => (
         <section key={sec.id} aria-labelledby={`sec-${module.id}-${sec.id}`}>
-          <div className="mb-2 px-1">
+          <div className="mb-3">
             <h3 id={`sec-${module.id}-${sec.id}`} className="text-sm font-semibold text-zinc-900">
               {t(sec.title)}
             </h3>
@@ -282,13 +282,13 @@ export function ModulePage({
 
       {module.related.length > 0 && (
         <section>
-          <h3 className="mb-2 px-1 text-sm font-semibold text-zinc-900">{t("Managed on their own screens")}</h3>
+          <h3 className="mb-3 text-sm font-semibold text-zinc-900">{t("Managed on their own screens")}</h3>
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {module.related.map((r) => (
               <Link
                 key={r.to}
                 to={r.to}
-                className="group flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-700 shadow-sm hover:border-brand-300 hover:text-brand-700"
+                className="group flex items-center justify-between rounded-xl border border-zinc-200 bg-white px-4 py-3 text-sm font-medium text-zinc-700 shadow-sm hover:border-brand-600 hover:text-brand-700"
               >
                 {t(r.label)}
                 <ArrowUpRight className="size-4 text-zinc-400 group-hover:text-brand-600" aria-hidden />
