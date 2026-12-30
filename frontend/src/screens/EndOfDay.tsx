@@ -127,19 +127,8 @@ export default function EndOfDay() {
             <CardHeader>
               <div className="min-w-0 flex-1">
                 <CardTitle>{r.property_name}</CardTitle>
-                <p className="mt-0.5 text-xs text-zinc-500">
-                  {t("Business date {bd} · property time {now}", {
-                    bd: fmtDay(r.business_date),
-                    now: r.property_now.slice(11, 16),
-                  })}
-                </p>
-                <p className="text-xs text-zinc-500 first-letter:uppercase">
-                  {r.next_auto_run
-                    ? t("next automatic audit {at}", { at: `${fmtDay(r.next_auto_run.slice(0, 10))} ${r.next_auto_run.slice(11, 16)}` })
-                    : t("automatic audit off")}
-                </p>
               </div>
-              <span className="shrink-0 self-start">
+              <span className="shrink-0">
               {r.stuck_date ? (
                 <Badge tone="rose">
                   <TriangleAlert className="me-1 size-3" aria-hidden />
@@ -162,6 +151,19 @@ export default function EndOfDay() {
                 </Badge>
               )}
               </span>
+              <div className="-mt-1 basis-full">
+                <p className="text-xs text-zinc-500">
+                  {t("Business date {bd} · property time {now}", {
+                    bd: fmtDay(r.business_date),
+                    now: r.property_now.slice(11, 16),
+                  })}
+                </p>
+                <p className="text-xs text-zinc-500 first-letter:uppercase">
+                  {r.next_auto_run
+                    ? t("next automatic audit {at}", { at: `${fmtDay(r.next_auto_run.slice(0, 10))} ${r.next_auto_run.slice(11, 16)}` })
+                    : t("automatic audit off")}
+                </p>
+              </div>
             </CardHeader>
             <CardContent className="flex flex-1 flex-col">
               {r.stuck_date && (
@@ -190,7 +192,7 @@ export default function EndOfDay() {
                     : t("No audit run yet")}
                   {r.last_run?.run_trigger ? ` · ${t(r.last_run.run_trigger)}` : ""}
                 </span>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:flex-1 [&>*]:justify-center [&>*]:whitespace-nowrap sm:[&>*]:flex-none">
                   {r.stuck_date && (
                     <Button
                       variant="outline"

@@ -151,7 +151,7 @@ export default function Agents() {
           <h1 className="text-xl font-semibold text-zinc-900">{translate("Kamra Agent")}</h1>
           <p className="mt-0.5 text-sm text-zinc-500">{translate("Chat here, or connect your AI provider. Either way it acts as you, within your role.")}</p>
         </div>
-        <div className="ms-auto flex shrink-0 items-center gap-2">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:ms-auto sm:w-auto [&>*]:flex-1 [&>*]:justify-center [&>*]:whitespace-nowrap sm:[&>*]:flex-none">
           {panel !== "none" && (
             <Button onClick={() => setPanel("none")}>
               <MessageSquare className="size-4" aria-hidden />{translate("Back to chat")}</Button>

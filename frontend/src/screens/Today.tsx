@@ -116,7 +116,7 @@ function OccupancyForecast({ days }: { days: ForecastDay[] }) {
   const cols = { gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }
   const summary = spans.map((s) => t("{n} days {pct}%", s)).join(", ")
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white px-4 py-3">
+    <div className="rounded-xl border border-zinc-200 bg-white px-5 py-3">
       <div className="mb-3 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
         <h2 className="text-sm font-semibold text-zinc-900">
           {t("Occupancy on the books, next 90 days")}
@@ -236,14 +236,14 @@ function ReservationList(props: {
 }) {
   const { t, tn } = useT()
   if (props.rows.length === 0) {
-    return <p className="px-1 py-3 text-sm text-zinc-400">{translate(props.empty)}</p>
+    return <p className="py-3 text-sm text-zinc-500">{translate(props.empty)}</p>
   }
   return (
     <ul className="divide-y divide-zinc-100">
       {props.rows.map((row) => (
-        <li key={row.name} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-2.5 sm:flex-nowrap">
+        <li key={row.name} className="flex flex-wrap items-start gap-x-3 gap-y-2 py-3 sm:flex-nowrap sm:items-center sm:py-2.5">
           {props.onToggle && (
-            <input type="checkbox" className="size-4 shrink-0 accent-brand-600"
+            <input type="checkbox" className="mt-1 size-4 shrink-0 accent-brand-600 sm:mt-0"
               checked={props.selected?.includes(row.name) ?? false}
               onChange={() => props.onToggle?.(row.name)}
               aria-label={t("Select {name}", { name: row.guest_name })} />
@@ -252,11 +252,12 @@ function ReservationList(props: {
             {row.room ? roomNo(row) : undefined}
           </RoomTag>
           <div className="min-w-0 flex-1 basis-40">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="truncate text-sm font-medium">
+            <div className="flex min-h-6 items-center gap-2 sm:flex-wrap sm:gap-y-1">
+              <span className="min-w-0 break-words text-sm font-medium">
                 {row.guest_name}
               </span>
-              <SourceBadge row={row} />
+              {/* on a phone the tags share one column at the end */}
+              <span className="ms-auto shrink-0 sm:ms-0"><SourceBadge row={row} /></span>
               {row.precheckin_status === "Submitted" && (
                 <Badge tone="green">{t("Pre-checked-in")}</Badge>
               )}
@@ -957,7 +958,7 @@ export default function Today() {
       <div className="space-y-px overflow-hidden rounded-xl border border-zinc-200 bg-zinc-200">
         <div className="flex flex-wrap gap-px">
           {(figures ? headline : [...headline, ...bookings]).map((m) => (
-            <Link key={m.label} to={m.to} className={cn(cell, "flex-1 basis-32 px-4 py-3 transition-colors hover:bg-zinc-50")}>
+            <Link key={m.label} to={m.to} className={cn(cell, "flex-1 basis-32 px-5 py-3 transition-colors hover:bg-zinc-50")}>
               <div className="text-[13px] text-zinc-500">{m.label}</div>
               <div className="mt-1 text-2xl font-semibold tabular-nums text-zinc-900">{m.value}</div>
               {m.sub && <div className="mt-1 text-xs text-zinc-500">{m.sub}</div>}
@@ -971,7 +972,7 @@ export default function Today() {
               { name: t("Money"), rows: moneyTiles.slice(0, 3) },
               { name: t("Month to date"), rows: moneyTiles.slice(3) },
             ].map((g) => (
-              <div key={g.name} className="bg-white px-2 py-3">
+              <div key={g.name} className="bg-white px-3 py-3">
                 <h2 className="px-2 pb-1 text-xs font-medium text-zinc-500">{g.name}</h2>
                 {g.rows.map((m: { label: string; value: string | number; to: string; tone?: string }) => (
                   <Link key={m.label} to={m.to}
@@ -1070,7 +1071,7 @@ export default function Today() {
           </span>
         </CardHeader>
         <CardContent>
-          <div className="mb-3 flex flex-wrap gap-1 border-b border-zinc-100">
+          <div className="mb-3 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-zinc-100">
             {["All", ...floors].map((f) => (
               <button
                 key={f}
@@ -1084,18 +1085,18 @@ export default function Today() {
               >
                 {f === "All" ? t("All Floors") : ordinalFloor(f, t, lang)}
                 {floor === f && (
-                  <span className="absolute inset-x-3 -bottom-px h-0.5 bg-brand-600" />
+                  <span className="absolute inset-x-3 bottom-0 h-0.5 bg-brand-600" />
                 )}
               </button>
             ))}
           </div>
           <div className="space-y-3">
             {shownFloors.map((fl) => (
-              <div key={fl} className="flex items-start gap-3">
-                <div className="w-16 shrink-0 text-xs font-medium text-zinc-500">
+              <div key={fl} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+                <div className="shrink-0 text-xs sm:w-16 font-medium text-zinc-500">
                   {ordinalFloor(fl, t, lang)}
                 </div>
-                <div className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 border-t-2 border-zinc-300 pt-2">
+                <div className="grid grid-cols-2 sm:flex-1 sm:grid-cols-[repeat(auto-fill,minmax(6.5rem,1fr))] gap-2 border-t-2 border-zinc-300 pt-2">
                   {allRooms
                     .filter((r) => floorOf(r) === fl)
                     .map((room) => renderRoom(room))}

@@ -289,20 +289,20 @@ function AccountMenu({
 }
 
 /** Language beside the account menu: switches every screen at once. */
-function LanguageToggle() {
+function LanguageToggle({ row = false }: { row?: boolean }) {
   const { t, lang } = useT()
   const langs = useOfferedLanguages()
   return (
     <label
       title={t("Language")}
-      className="relative flex shrink-0 items-center gap-1 rounded-lg p-1.5 text-zinc-400 hover:bg-zinc-100 hover:text-zinc-700"
+      className={cn("relative shrink-0 items-center rounded-lg py-1.5 text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700", row ? "flex gap-2 px-2.5" : "hidden gap-1 px-1.5 sm:flex")}
     >
       <Globe className="size-4 shrink-0" aria-hidden />
       <select
         aria-label={t("Language")}
         value={lang}
         onChange={(e) => setLang(e.target.value)}
-        className="absolute inset-0 cursor-pointer opacity-0 sm:static sm:max-w-[6rem] sm:bg-transparent sm:text-xs sm:opacity-100 sm:outline-none"
+        className={cn("cursor-pointer bg-transparent text-xs outline-none", row ? "min-w-0 flex-1 font-medium" : "max-w-[6rem]")}
       >
         {langs.map((l) => (
           <option key={l.code} value={l.code}>
@@ -531,7 +531,8 @@ export default function AppShell() {
   const rowCls = (touch: boolean, small = false) =>
     cn(
       "flex w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-start font-medium",
-      touch ? "h-11 text-[15px]" : "h-8 text-[13px]",
+      // a long name takes a second line, it is never cut
+      touch ? "min-h-11 py-1.5 text-[15px] leading-5" : "min-h-8 py-1.5 text-[13px] leading-4",
       small && "justify-center px-0",
     )
 
@@ -541,7 +542,7 @@ export default function AppShell() {
     const body = (
       <>
         <item.icon className="size-4 shrink-0" aria-hidden />
-        <span className={cn("min-w-0 flex-1 truncate", small && "sr-only")}>{label}</span>
+        <span className={cn("min-w-0 flex-1 break-words", small && "sr-only")}>{label}</span>
       </>
     )
     return item.href ? (
@@ -591,7 +592,7 @@ export default function AppShell() {
             className={cn(rowCls(touch), "hover:bg-zinc-100 hover:text-zinc-900", at === g ? "text-brand-700" : "text-zinc-600")}
           >
             <GroupIcon className="size-4 shrink-0" aria-hidden />
-            <span className="min-w-0 flex-1 truncate">{t(g)}</span>
+            <span className="min-w-0 flex-1 break-words">{t(g)}</span>
             <ChevronDown className={cn("size-3.5 shrink-0 text-zinc-400 transition-transform", !open && "-rotate-90 rtl:rotate-90")} aria-hidden />
           </button>
           {open && (
@@ -618,7 +619,7 @@ export default function AppShell() {
                 className={cn(rowCls(touch), "text-zinc-500 hover:bg-zinc-100 hover:text-zinc-900")}
               >
                 <ArrowLeft className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
-                <span className="truncate">{t("Main menu")}</span>
+                <span>{t("Main menu")}</span>
               </button>
               <div className="px-2.5 pb-2 pt-4 text-sm font-semibold text-zinc-900">{t(module.app.name)}</div>
             </>
@@ -653,7 +654,7 @@ export default function AppShell() {
               className={cn(rowCls(touch, small), "bg-brand-50 text-brand-700")}
             >
               <here.app.icon className="size-4 shrink-0" aria-hidden />
-              <span className={cn("min-w-0 flex-1 truncate", small && "sr-only")}>{t(here.app.name)}</span>
+              <span className={cn("min-w-0 flex-1 break-words", small && "sr-only")}>{t(here.app.name)}</span>
             </button>
           )}
         </div>
@@ -698,6 +699,8 @@ export default function AppShell() {
   const navFooter = (
     <>
       <div className="mt-auto border-t border-zinc-100 pt-2">
+        {/* on a phone the top bar keeps its room for the property name */}
+        <div className="sm:hidden"><LanguageToggle row /></div>
         <AlertSettings />
       </div>
       {build ? (
@@ -793,7 +796,7 @@ export default function AppShell() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {!kiosk && (
-        <header className="sticky top-0 z-40 flex min-w-0 items-center gap-2 border-b border-zinc-200 bg-white/90 px-4 py-2.5 backdrop-blur print:hidden">
+        <header className="sticky top-0 z-40 flex min-w-0 items-center gap-1 border-b border-zinc-200 bg-white/90 px-4 sm:gap-2 py-2.5 backdrop-blur print:hidden">
           <button
             type="button"
             className={cn("grid size-9 shrink-0 place-items-center rounded-md text-zinc-500 hover:bg-zinc-100 hover:text-zinc-800 sm:hidden", !floor && "hidden")}
@@ -806,7 +809,7 @@ export default function AppShell() {
           </button>
           {properties.length > 1 ? (
             <select
-              className="min-w-0 max-w-[40vw] truncate rounded-lg border border-zinc-200 bg-white px-2.5 py-1.5 text-sm font-medium focus:outline-2 focus:outline-brand-600 lg:max-w-xs"
+              className="min-w-0 max-w-[55vw] truncate rounded-lg border border-zinc-200 bg-white px-2 py-1.5 text-[13px] font-medium focus:outline-2 sm:px-2.5 sm:text-sm focus:outline-brand-600 lg:max-w-xs"
               value={location.pathname === "/all-properties" ? "__all__" : property}
               onChange={(e) => switchProperty(e.target.value)}
               aria-label={t("Property")}
@@ -817,7 +820,8 @@ export default function AppShell() {
               {properties.map((p) => (
                 <option key={p.name} value={p.name}>
                   {p.property_name}
-                  {p.city ? ` · ${p.city}` : ""}
+                  {/* the city only where two properties share a name */}
+                  {p.city && properties.some((q) => q !== p && q.property_name === p.property_name) ? ` · ${p.city}` : ""}
                 </option>
               ))}
             </select>
@@ -826,7 +830,7 @@ export default function AppShell() {
               {properties[0]?.property_name ?? ""}
             </span>
           )}
-          <div className="flex min-w-0 flex-1 justify-center px-2">
+          <div className="flex flex-1 justify-center lg:min-w-0 lg:px-2">
             <div className="hidden w-full max-w-md lg:block">
               <SearchShortcut />
             </div>
@@ -899,22 +903,22 @@ export default function AppShell() {
               to={i.to!}
               end={i.to === "/"}
               className={({ isActive }) =>
-                cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium", isActive ? "text-brand-700" : "text-zinc-500")
+                cn("flex min-w-0 flex-auto flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium", isActive ? "text-brand-700" : "text-zinc-500")
               }
             >
               {/* named Rooms here, so it gets a door, not the menu's cleaning spray */}
               {i.to === "/housekeeping-board" ? <DoorOpen className="size-5" aria-hidden /> : <i.icon className="size-5" aria-hidden />}
-              <span className="w-full truncate text-center">{i.to === "/housekeeping-board" ? t("Rooms") : t(i.label)}</span>
+              <span className="w-full break-words text-center leading-4">{i.to === "/housekeeping-board" ? t("Rooms") : t(i.label)}</span>
             </NavLink>
           ))}
           <button
             type="button"
             onClick={() => setNavOpen(true)}
             aria-expanded={navOpen}
-            className={cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium", bar.some((i) => i.to === location.pathname) ? "text-zinc-500" : "text-brand-700")}
+            className={cn("flex min-w-0 flex-auto flex-col items-center gap-0.5 px-1 py-2 text-[11px] font-medium", bar.some((i) => i.to === location.pathname) ? "text-zinc-500" : "text-brand-700")}
           >
             <Menu className="size-5" aria-hidden />
-            <span className="w-full truncate text-center">{t("Menu")}</span>
+            <span className="w-full break-words text-center leading-4">{t("Menu")}</span>
           </button>
         </nav>
       )}

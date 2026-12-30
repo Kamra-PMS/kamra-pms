@@ -142,21 +142,21 @@ export function InspectionQuality() {
         </select>
       </CardHeader>
       <CardContent>
-        <div className="overflow-x-auto">
-        <table className="w-full text-start text-sm">
-          <thead className="text-xs text-zinc-500 [&_th]:font-medium">
-            <tr>
-              <th className="py-1.5 pe-3 text-start">{by === "attendant" ? t("Attendant") : t("Room type")}</th>
+        {/* a phone puts the name above its four numbers, so none is cut off */}
+        <table className="block w-full text-start text-sm sm:table">
+          <thead className="block text-xs text-zinc-500 sm:table-header-group [&_th]:font-medium">
+            <tr className="grid grid-cols-4 items-end sm:table-row">
+              <th className="hidden py-1.5 pe-3 text-start sm:table-cell">{by === "attendant" ? t("Attendant") : t("Room type")}</th>
               <th className="py-1.5 pe-3 text-end">{t("Inspected")}</th>
               <th className="py-1.5 pe-3 text-end">{t("Pass rate")}</th>
               <th className="py-1.5 pe-3 text-end">{t("Checkout cleans")}</th>
               <th className="py-1.5 text-end">{t("Average turn")}</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="block sm:table-row-group">
             {rows.map((r) => (
-              <tr key={r.key ?? "-"} className="border-t border-zinc-100">
-                <td className="py-1.5 pe-3">{r.label || t("Unassigned")}</td>
+              <tr key={r.key ?? "-"} className="grid grid-cols-4 border-t border-zinc-100 sm:table-row">
+                <td className="col-span-4 pt-2 font-medium sm:py-1.5 sm:pe-3 sm:font-normal">{r.label || t("Unassigned")}</td>
                 <td className="py-1.5 pe-3 text-end tabular-nums">{r.inspected}</td>
                 <td className="py-1.5 pe-3 text-end tabular-nums">{r.pass_rate == null ? "-" : `${r.pass_rate}%`}</td>
                 <td className="py-1.5 pe-3 text-end tabular-nums">{r.cleans}</td>
@@ -167,7 +167,6 @@ export function InspectionQuality() {
             ))}
           </tbody>
         </table>
-        </div>
       </CardContent>
     </Card>
   )

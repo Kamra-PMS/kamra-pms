@@ -790,11 +790,13 @@ export default function Assistant() {
                               type="button"
                               title={tl.hint}
                               onClick={() => startFlow(tl.id, tl.label)}
-                              className="flex h-10 w-full items-center gap-2.5 rounded-lg px-2 text-start text-sm transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 sm:h-9"
+                              className="flex min-h-10 w-full items-center gap-2.5 rounded-lg px-2 py-1.5 text-start text-sm transition-colors hover:bg-zinc-100 focus-visible:outline-2 focus-visible:outline-brand-600 sm:min-h-9"
                             >
                               <tl.icon className="size-4 shrink-0 text-zinc-500" strokeWidth={1.75} aria-hidden />
-                              <span className="shrink-0 font-medium text-zinc-900">{tl.label}</span>
-                              <span className="min-w-0 truncate text-[13px] text-zinc-500">{tl.hint}</span>
+                              <span className="flex min-w-0 flex-col sm:flex-row sm:items-baseline sm:gap-2.5">
+                                <span className="font-medium text-zinc-900 sm:shrink-0">{tl.label}</span>
+                                <span className="min-w-0 text-[13px] text-zinc-500">{tl.hint}</span>
+                              </span>
                             </button>
                           ))}
                         </div>

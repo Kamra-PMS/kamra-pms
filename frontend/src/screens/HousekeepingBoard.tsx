@@ -242,7 +242,7 @@ export default function HousekeepingBoard() {
               : t("Every room at a glance. You can mark rooms Clean or Dirty.")}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2 [&>*]:whitespace-nowrap">
+        <div className="flex w-full flex-wrap gap-2 sm:w-auto [&>*]:flex-1 [&>*]:justify-center [&>*]:whitespace-nowrap sm:[&>*]:flex-none [&>*:last-child]:flex-none">
           <Button
             variant="outline"
             aria-pressed={selecting}
@@ -264,7 +264,7 @@ export default function HousekeepingBoard() {
           </Link>
           <Button variant="outline" onClick={load}>
             <RefreshCw className="size-4" aria-hidden />
-            {t("Refresh")}
+            <span className="sr-only sm:not-sr-only">{t("Refresh")}</span>
           </Button>
         </div>
       </div>
@@ -351,7 +351,7 @@ export default function HousekeepingBoard() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2" role="toolbar" aria-label={t("Filter rooms")}>
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap" role="toolbar" aria-label={t("Filter rooms")}>
         {(
           [
             ["All", rooms.length, "bg-zinc-400"],
@@ -385,7 +385,7 @@ export default function HousekeepingBoard() {
           >
             <span className={cn("size-2 rounded-full", d)} aria-hidden />
             {t(f)}
-            <span className="tabular-nums text-zinc-500">{n}</span>
+            <span className="ms-auto tabular-nums text-zinc-500 sm:ms-0">{n}</span>
           </button>
         ))}
       </div>
