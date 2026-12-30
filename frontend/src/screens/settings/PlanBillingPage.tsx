@@ -52,7 +52,7 @@ export function PlanBillingPage() {
     ? new Intl.NumberFormat(moneyLocale(), { style: "currency", currency: p.currency || "INR", maximumFractionDigits: 2, trailingZeroDisplay: "stripIfInteger" } as Intl.NumberFormatOptions).format(p.amount)
     : ""
   const status = {
-    trial: { tone: "amber", label: t("Free trial") },
+    trial: { tone: "amber", label: t("Trial") },
     paid: { tone: "green", label: t("Paid") },
     failed: { tone: "rose", label: t("Payment failed") },
     paused: { tone: "rose", label: t("Paused") },
