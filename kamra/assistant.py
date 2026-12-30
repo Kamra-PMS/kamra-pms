@@ -834,7 +834,7 @@ def _llm(s) -> tuple[str, str, dict, bool] | None:
 	The question id goes on every call of the question, so the hub counts it once."""
 	from kamra.cloud_billing import hub
 
-	key = s.get_password("api_key", raise_exception=False) if getattr(s, "name", None) else None
+	key = None if s is _CLOUD_DEFAULTS else s.get_password("api_key", raise_exception=False)
 	if key:
 		base = (s.base_url or "https://api.openai.com/v1").rstrip("/")
 		return base, s.model or "gpt-4o-mini", chat_headers(base, key), False
