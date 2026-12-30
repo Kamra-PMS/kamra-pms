@@ -2626,6 +2626,13 @@ def add_folio_payment(folio: str, mode: str, amount: float,
 	if kind in ("Advance", "Security Deposit"):
 		from kamra.webhooks import emit_payment
 		emit_payment("deposit.received", doc, pay)
+	if kind == "Advance" and float(amount) > 0:
+		# money for a stay not yet given: some countries invoice it now
+		from kamra import localization as loc
+		loc.emit_fiscal_event(
+			loc.pack_for(doc.property), "advance_received", "Folio", doc.name,
+			property=doc.property, reference=pay.name, department="Front Office",
+			amount=float(amount), mode=mode, reservation=doc.reservation)
 	if kind == "Advance" and doc.reservation and frappe.db.get_value(
 			"Reservation", doc.reservation, "status") == "Checked In":
 		# an advance taken from a guest already in house pays the stay

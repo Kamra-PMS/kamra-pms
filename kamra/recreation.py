@@ -419,6 +419,12 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None, voucher_code
 		doc.db_set("company_folio", _bill_company(doc))
 	elif doc.paid:
 		_take(doc.property, doc.amount, doc.payment_mode, f"Membership {doc.name}")
+		from kamra import localization as loc
+		loc.emit_fiscal_event(
+			loc.pack_for(doc.property), "membership_sold", "Recreation Membership",
+			doc.name, property=doc.property, department="Recreation",
+			amount=flt(doc.amount), mode=doc.payment_mode, plan=plan,
+			renewal=bool(renewed_from))
 	from kamra.localization import money_text
 	log_row("membership_renewed" if renewed_from else "membership_sold", "Recreation Membership", doc.name,
 	        doc.property, f"{doc.customer_name}: {doc.plan_name} to {doc.ends_on}, "
@@ -633,8 +639,16 @@ def _enter(facility, reservation=None, customer=None, complimentary=0,
 	if mode == "Cash":
 		from kamra.ledger import calc_digits
 		frappe.db.set_value("Recreation Visit", visit.name, "paid_by", pay_by)
-		_take(fac.property, flt(amount + tax + rounding, calc_digits(fac.property)), pay_by,
-		      f"Recreation {visit.name}")
+		paid = flt(amount + tax + rounding, calc_digits(fac.property))
+		_take(fac.property, paid, pay_by, f"Recreation {visit.name}")
+		if paid > 0:
+			from kamra import localization as loc
+			loc.emit_fiscal_event(
+				loc.pack_for(fac.property), "service_sold", "Recreation Visit",
+				visit.name, property=fac.property,
+				department=loc.facility_department(fac.name),
+				amount=flt(amount), tax=flt(tax), rounding=flt(rounding),
+				mode=pay_by, facility=fac.name, treatment=treatment)
 	if booking:
 		frappe.db.set_value("Recreation Booking", booking.name,
 		                    {"status": "Checked In", "visit": visit.name})
