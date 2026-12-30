@@ -95,7 +95,7 @@ import {
   Shirt,
   Siren,
   Smartphone,
-  Sparkles,
+  MessagesSquare,
   SprayCan,
   Store,
   Sun,
@@ -141,8 +141,6 @@ export interface AppNavItem {
   group?: string
   /** Other words search (Ctrl/Cmd+K) finds this page by. */
   keywords?: string[]
-  /** Drawn as a highlighted entry in the sidebar (Kamra Agent). */
-  featured?: boolean
 }
 
 export interface AppDef {
@@ -175,7 +173,7 @@ export const APPS: AppDef[] = [
     roles: ["Front Desk", "Night Auditor", "Hotel Admin", "System Manager", "Administrator"],
     items: [
       { to: "/", label: "Today", icon: Home },
-      { to: "/assistant", label: "Kamra Agent", icon: Sparkles, featured: true,
+      { to: "/assistant", label: "Kamra Agent", icon: MessagesSquare,
         keywords: ["AI", "Assistant", "Copilot", "Ask"] },
       { to: "/in-house", label: "In House", icon: BedDouble,
         keywords: ["Arrivals", "Departures", "In-house guests", "Who is in", "Due out"] },

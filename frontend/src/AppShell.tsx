@@ -115,13 +115,13 @@ function SearchShortcut() {
   return (
     <button
       onClick={() => window.dispatchEvent(new Event("kamra:open-palette"))}
-      title={t("Search: find a guest or booking, or jump anywhere - press {combo}", { combo: isMac ? "⌘ Command" : "Ctrl" + " + K" })}
+      title={t("Search: find a guest or booking, or jump anywhere - press {combo}", { combo: (isMac ? "⌘ Command" : "Ctrl") + " + K" })}
       aria-label={t("Open search")}
-      className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-400 hover:bg-zinc-100 hover:text-zinc-600"
+      className="flex w-full items-center gap-2 rounded-lg border border-zinc-200 bg-zinc-50/70 px-3 py-2 text-sm text-zinc-500 hover:bg-zinc-100 hover:text-zinc-700"
     >
       <Search className="size-4 shrink-0" aria-hidden />
-      <span className="truncate whitespace-nowrap">{t("Search guests, bookings, screens, settings…")}</span>
-      <kbd className="ml-auto hidden rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-zinc-500 md:inline">
+      <span className="truncate whitespace-nowrap">{t("Search")}</span>
+      <kbd className="ms-auto hidden rounded border border-zinc-200 bg-white px-1.5 py-0.5 text-[11px] font-medium text-zinc-500 md:inline">
         {combo}
       </kbd>
     </button>
@@ -529,8 +529,8 @@ export default function AppShell() {
   /** `touch`: the phone's drawer, with rows a thumb can hit. */
   const rowCls = (touch: boolean, small = false) =>
     cn(
-      "flex w-full items-center gap-2.5 rounded-lg px-2.5 text-start font-medium",
-      touch ? "min-h-11 text-[15px]" : "min-h-8 text-[13px]",
+      "flex w-full shrink-0 items-center gap-2.5 rounded-lg px-2.5 text-start font-medium",
+      touch ? "h-11 text-[15px]" : "h-8 text-[13px]",
       small && "justify-center px-0",
     )
 
@@ -539,11 +539,8 @@ export default function AppShell() {
     const label = t(item.label)
     const body = (
       <>
-        <item.icon className={cn("size-4 shrink-0", item.featured && "text-brand-600")} aria-hidden />
+        <item.icon className="size-4 shrink-0" aria-hidden />
         <span className={cn("min-w-0 flex-1 truncate", small && "sr-only")}>{label}</span>
-        {item.featured && !small && (
-          <span className="rounded-full bg-brand-100 px-1.5 text-[10px] font-semibold text-brand-700">{t("AI")}</span>
-        )}
       </>
     )
     return item.href ? (
@@ -585,7 +582,7 @@ export default function AppShell() {
       const open = openGroup === g
       const GroupIcon = GROUP_ICONS[g] ?? item.icon
       return (
-        <div key={g}>
+        <div key={g} className="flex flex-col gap-0.5">
           <button
             type="button"
             onClick={() => setGroup(open ? null : g)}
@@ -597,7 +594,7 @@ export default function AppShell() {
             <ChevronDown className={cn("size-3.5 shrink-0 text-zinc-400 transition-transform", !open && "-rotate-90 rtl:rotate-90")} aria-hidden />
           </button>
           {open && (
-            <div className="ms-[1.1rem] border-s border-zinc-200 ps-2">
+            <div className="ms-[18px] flex flex-col gap-0.5 border-s border-zinc-200 ps-2">
               {items.filter((x) => x.group === g).map((x) => renderItem(x, { app, touch }))}
             </div>
           )}
@@ -622,7 +619,7 @@ export default function AppShell() {
                 <ArrowLeft className="size-4 shrink-0 rtl:rotate-180" aria-hidden />
                 <span className="truncate">{t("Main menu")}</span>
               </button>
-              <div className="px-2.5 pb-1.5 pt-3 text-sm font-semibold text-zinc-900">{t(module.app.name)}</div>
+              <div className="px-2.5 pb-2 pt-4 text-sm font-semibold text-zinc-900">{t(module.app.name)}</div>
             </>
           )}
           {renderPages(module.items, module.app.id, touch)}
@@ -635,14 +632,14 @@ export default function AppShell() {
       <>
         {everyday.map((i) => renderItem(i, { touch, small }))}
         {/* no front desk (finance, revenue): their modules are the menu */}
-        {everyday.length === 0 && modulesMenu.map(({ app, items }) => renderItem({ ...items[0], label: app.name, icon: app.icon, featured: false }, { app: app.id, touch, small }))}
+        {everyday.length === 0 && modulesMenu.map(({ app, items }) => renderItem({ ...items[0], label: app.name, icon: app.icon }, { app: app.id, touch, small }))}
         {everyday.length > 0 && recent.length > 0 && (
-          <div className="mt-2 border-t border-zinc-100 pt-2">
-            {!small && <div className="px-2.5 pb-1 text-xs font-medium text-zinc-500">{t("Recent")}</div>}
+          <div className="mt-3 flex flex-col gap-0.5 border-t border-zinc-100 pt-3">
+            {!small && <div className="px-2.5 pb-1.5 text-xs font-medium text-zinc-500">{t("Recent")}</div>}
             {recent.map((i) => renderItem(i, { touch, small }))}
           </div>
         )}
-        <div className="mt-2 border-t border-zinc-100 pt-2">
+        <div className="mt-3 flex flex-col gap-0.5 border-t border-zinc-100 pt-3">
           {everyday.length > 0 && renderItem({ to: "/apps", label: "All modules", icon: LayoutGrid }, { touch, small })}
           {everyday.length > 0 && here && (
             <button
@@ -687,14 +684,11 @@ export default function AppShell() {
       {brand.name ? (
         <span className="min-w-0 leading-tight">
           <span className="block truncate text-sm font-semibold text-zinc-900">{brand.name}</span>
-          <span className="block text-[10px] font-semibold tracking-[0.2em] text-brand-600">KAMRA PMS</span>
+          <span className="block text-xs text-zinc-500">Kamra PMS</span>
         </span>
       ) : (
         <span className="text-lg font-semibold tracking-tight text-zinc-900">
-          kamra
-          <span className="ml-1 align-middle text-[10px] font-semibold tracking-[0.2em] text-brand-600">
-            PMS
-          </span>
+          kamra <span className="font-normal text-zinc-500">PMS</span>
         </span>
       )}
     </NavLink>
@@ -707,7 +701,7 @@ export default function AppShell() {
       </div>
       {build ? (
         <p
-          className="px-2.5 pt-2 text-[11px] text-zinc-400"
+          className="px-2.5 pt-2 text-xs text-zinc-500"
           title={t("The Kamra version this site is running")}
         >
           Kamra v{build}
@@ -751,7 +745,7 @@ export default function AppShell() {
       {!kiosk && (
       <aside className={cn(
         "hidden shrink-0 flex-col border-e border-zinc-200 bg-white py-4 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden",
-        rail ? "w-14 px-2" : "w-56 px-3",
+        rail ? "w-14 px-2" : "w-60 px-3",
       )}>
         <div className={cn("mb-3 flex items-center gap-1", rail && "flex-col gap-2")}>
           <div className={cn("min-w-0", !rail && "flex-1")}>{rail ? navMark : navBrand}</div>
@@ -765,7 +759,7 @@ export default function AppShell() {
             {rail ? <PanelLeftOpen className="size-4 rtl:rotate-180" aria-hidden /> : <PanelLeftClose className="size-4 rtl:rotate-180" aria-hidden />}
           </button>
         </div>
-        <nav aria-label={t("Navigation")} className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1">{navMenu(false, rail)}</nav>
+        <nav aria-label={t("Navigation")} className="-mx-1 flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain px-1 [&_svg]:stroke-[1.75]">{navMenu(false, rail)}</nav>
         {!rail && navFooter}
       </aside>
       )}
@@ -790,7 +784,7 @@ export default function AppShell() {
                 <X className="size-5" aria-hidden />
               </button>
             </div>
-                <nav aria-label={t("Navigation")} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">{navMenu(true)}</nav>
+            <nav aria-label={t("Navigation")} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain [&_svg]:stroke-[1.75]">{navMenu(true)}</nav>
             {navFooter}
           </aside>
         </div>
@@ -904,7 +898,7 @@ export default function AppShell() {
               to={i.to!}
               end={i.to === "/"}
               className={({ isActive }) =>
-                cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium tracking-tight", isActive ? "text-brand-700" : "text-zinc-500")
+                cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium", isActive ? "text-brand-700" : "text-zinc-500")
               }
             >
               <i.icon className="size-5" aria-hidden />
@@ -915,7 +909,7 @@ export default function AppShell() {
             type="button"
             onClick={() => setNavOpen(true)}
             aria-expanded={navOpen}
-            className={cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium tracking-tight", bar.some((i) => i.to === location.pathname) ? "text-zinc-500" : "text-brand-700")}
+            className={cn("flex min-w-0 flex-1 flex-col items-center gap-0.5 py-2 text-xs font-medium", bar.some((i) => i.to === location.pathname) ? "text-zinc-500" : "text-brand-700")}
           >
             <Menu className="size-5" aria-hidden />
             <span className="w-full truncate text-center">{t("Menu")}</span>
