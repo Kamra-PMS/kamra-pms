@@ -2360,7 +2360,7 @@
   "For a bill posted to the wrong room today. It leaves that guest's bill and goes on the right one.": "Para uma fatura lançada no quarto errado hoje. Ela é estornada da fatura incorreta e transferida para a correta.",
   "For {name}": "Para {name}",
   "For example: 7:00 to 10:30, ground floor restaurant.": "Por exemplo: 7h00 às 10h30, restaurante no térreo.",
-  "for foreign nationals, Form C to the immigration authorities": "para cidadãos estrangeiros, Formulário C às autoridades de imigração",
+  "for foreign nationals, Form III to the immigration authorities": "para cidadãos estrangeiros, Formulário III às autoridades de imigração",
   "for guests under {age} the hotel records only what registration law requires, usually name and age, and never uses it for marketing.": "para hóspedes com idade inferior a {age}, o hotel registra apenas o que a lei de registro exige, geralmente nome e idade, e nunca os utiliza para marketing.",
   "For properties that host weddings, conferences or parties.": "Para propriedades que acolhem casamentos, conferências ou festas.",
   "for your records. We'd love to host you another time -": "para seus registros. Adoraríamos recebê-lo em outra oportunidade -",
@@ -8058,6 +8058,7 @@
   "Details for the form": "Dados para o formulário",
   "Save the details first": "Salve os dados primeiro",
   "No foreign guest is staying on this booking.": "Não há hóspede estrangeiro nesta reserva.",
+<<<<<<< HEAD
   "Simple": "Simples",
   "Advanced": "Avançado",
   "Simple or Advanced": "Simples ou avançado",
@@ -8068,4 +8069,7 @@
   "You can change this any time in Settings, under Property.": "Você pode mudar isso quando quiser em Configurações, em Propriedade.",
   "How do you want to set up?": "Como você quer fazer a configuração?",
   "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "Simples: um menu curto para um hotel pequeno, com reservas, governança, faturamento, fechamento de dia e relatórios básicos. Avançado: o menu completo. Nada é apagado ao mudar, e a busca continua encontrando todas as páginas."
+=======
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "Hóspedes estrangeiros: a lei obriga o hotel a guardar os números do seu passaporte e visto por um ano; depois eles são cortados."
+>>>>>>> feat/india-form-iii
 }

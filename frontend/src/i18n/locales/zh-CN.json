@@ -2580,7 +2580,7 @@
   "For a bill posted to the wrong room today. It leaves that guest's bill and goes on the right one.": "用于处理当日挂错房账的账单，将其从原宾客账单转至正确账单。",
   "For every room of the group, on one group bill. Each guest pays their own extras; liquor always stays with the guest.": "团队所有客房合并一张团队账单。额外消费各宾客自付；酒水始终由宾客承担。",
   "For example: 7:00 to 10:30, ground floor restaurant.": "例如：7:00 至 10:30，一楼餐厅。",
-  "for foreign nationals, Form C to the immigration authorities": "外籍宾客：向移民机关报送 Form C",
+  "for foreign nationals, Form III to the immigration authorities": "外籍宾客：向移民机关报送 Form III",
   "for guests under {age} the hotel records only what registration law requires, usually name and age, and never uses it for marketing.": "对于 {age} 岁以下的宾客，酒店仅记录登记法规要求的内容（通常为姓名与年龄），且绝不用于营销。",
   "For properties that host weddings, conferences or parties.": "适用于承办婚礼、会议或派对的酒店。",
   "For the whole stay": "全部住宿期间",
@@ -8001,6 +8001,7 @@
   "Details for the form": "表格信息",
   "Save the details first": "请先保存信息",
   "No foreign guest is staying on this booking.": "此预订没有外籍客人入住。",
+<<<<<<< HEAD
   "Simple": "简洁",
   "Advanced": "高级",
   "Simple or Advanced": "简洁或高级",
@@ -8011,4 +8012,7 @@
   "You can change this any time in Settings, under Property.": "您可以随时在“设置”的“酒店”中更改。",
   "How do you want to set up?": "您想如何设置？",
   "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "简洁：适合小型酒店的精简菜单，包含预订、客房部、账单、夜审和基本报表。高级：完整菜单。切换时不会删除任何内容，搜索仍可找到所有页面。"
+=======
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "外籍宾客：法律要求酒店将您的护照号和签证号保留一年，之后仅保留部分数字。"
+>>>>>>> feat/india-form-iii
 }

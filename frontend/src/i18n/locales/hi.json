@@ -2356,7 +2356,7 @@
   "For a bill posted to the wrong room today. It leaves that guest's bill and goes on the right one.": "आज गलत कमरे में पोस्ट हुए बिल के लिए। यह उस गेस्ट के बिल से हटकर सही बिल पर जाता है।",
   "For {name}": "{name} के लिए",
   "For example: 7:00 to 10:30, ground floor restaurant.": "उदाहरण: 7:00 से 10:30, भूतल रेस्टोरेंट।",
-  "for foreign nationals, Form C to the immigration authorities": "विदेशी नागरिकों के लिए, इमिग्रेशन अधिकारियों को Form C",
+  "for foreign nationals, Form III to the immigration authorities": "विदेशी नागरिकों के लिए, इमिग्रेशन अधिकारियों को Form III",
   "for guests under {age} the hotel records only what registration law requires, usually name and age, and never uses it for marketing.": "{age} से कम उम्र के गेस्ट के लिए होटल केवल वही दर्ज करता है जो रजिस्ट्रेशन कानून के लिए ज़रूरी है, आमतौर पर नाम और उम्र, और इसका उपयोग कभी मार्केटिंग के लिए नहीं करता।",
   "For properties that host weddings, conferences or parties.": "उन प्रॉपर्टी के लिए जो शादियाँ, कॉन्फ़्रेंस या पार्टियाँ आयोजित करती हैं।",
   "for your records. We'd love to host you another time -": "आपके रिकॉर्ड के लिए। हमें फिर कभी आपकी मेज़बानी करके खुशी होगी -",
@@ -7999,6 +7999,7 @@
   "Details for the form": "फ़ॉर्म के लिए विवरण",
   "Save the details first": "पहले विवरण सहेजें",
   "No foreign guest is staying on this booking.": "इस बुकिंग में कोई विदेशी मेहमान नहीं है।",
+<<<<<<< HEAD
   "Simple": "सरल",
   "Advanced": "उन्नत",
   "Simple or Advanced": "सरल या उन्नत",
@@ -8009,4 +8010,7 @@
   "You can change this any time in Settings, under Property.": "इसे कभी भी सेटिंग्स में प्रॉपर्टी के अंदर बदल सकते हैं।",
   "How do you want to set up?": "आप सेटअप कैसे करना चाहते हैं?",
   "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "सरल: छोटे होटल के लिए छोटा मेनू, जिसमें बुकिंग, हाउसकीपिंग, बिलिंग, नाइट ऑडिट और बुनियादी रिपोर्ट हैं। उन्नत: पूरा मेनू। बदलने पर कुछ भी नहीं मिटता, और खोज में हर पेज मिलता है।"
+=======
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "विदेशी मेहमान: कानून के अनुसार होटल को आपके पासपोर्ट और वीज़ा नंबर एक साल तक रखने होते हैं, उसके बाद उन्हें छोटा कर दिया जाता है।"
+>>>>>>> feat/india-form-iii
 }

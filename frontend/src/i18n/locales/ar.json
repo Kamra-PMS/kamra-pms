@@ -2307,7 +2307,7 @@
   "eZee export": "تصدير eZee",
   "elapsed": "منقضي",
   "express": "مستعجل",
-  "for foreign nationals, Form C to the immigration authorities": "للأجانب، النموذج C إلى سلطات الهجرة",
+  "for foreign nationals, Form III to the immigration authorities": "للأجانب، النموذج III إلى سلطات الهجرة",
   "for guests under {age} the hotel records only what registration law requires, usually name and age, and never uses it for marketing.": "للنزلاء دون {age} عامًا يسجّل الفندق فقط ما يتطلبه نظام التسجيل، وعادةً الاسم والعمر، ولا يستخدمه أبدًا للتسويق.",
   "from": "من",
   "from {date}": "من {date}",
@@ -8009,6 +8009,7 @@
   "Details for the form": "بيانات النموذج",
   "Save the details first": "احفظ البيانات أولًا",
   "No foreign guest is staying on this booking.": "لا يوجد ضيف أجنبي في هذا الحجز.",
+<<<<<<< HEAD
   "Simple": "بسيط",
   "Advanced": "متقدم",
   "Simple or Advanced": "بسيط أو متقدم",
@@ -8019,4 +8020,7 @@
   "You can change this any time in Settings, under Property.": "يمكنك تغيير ذلك في أي وقت من الإعدادات، ضمن العقار.",
   "How do you want to set up?": "كيف تريد الإعداد؟",
   "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "بسيط: قائمة قصيرة لفندق صغير، فيها الحجوزات والتدبير المنزلي والفواتير والتدقيق الليلي والتقارير الأساسية. متقدم: القائمة الكاملة. لا يُحذف شيء عند التغيير، ويظل البحث يجد كل صفحة."
+=======
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "الضيوف الأجانب: يُلزم القانون الفندق بالاحتفاظ برقمي جواز سفرك وتأشيرتك لمدة سنة، ثم يُختصران."
+>>>>>>> feat/india-form-iii
 }

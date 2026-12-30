@@ -409,12 +409,12 @@ within 24 hours of arrival, and the departure within 24 hours of check-out.
 Under *Settings → Front Desk → Foreign guests*, **Ask in online check-in** is
 **Optional** (the guest may leave it for the desk), **Required** or **Off**.
 
-::: warning Print before check-out
-With *Settings → Privacy & data → Guest ID retention* on **Verify & Discard**,
-passport and visa numbers keep only their last 4 digits after check-out. The
-rules ask you to keep the record for at least one year, so print or save the
-form first.
-:::
+The rules ask you to keep the record for at least one year. With *Settings →
+Privacy & data → Guest ID retention* on **Verify & Discard**, Kamra keeps a
+foreign guest's passport and visa numbers for one year after check-out, then
+cuts them to the last 4 digits. ID photos are deleted at check-out, and Indian
+guests' numbers are cut at check-out, as before. Erasing a guest's data clears
+the form too, so print it first if the year is not over.
 
 ## Complete the registration card
 
@@ -763,7 +763,7 @@ happens to those nights:
 | Guest messages (confirmation, pre-arrival, check-in welcome, check-out thank-you) | Settings → Front Desk → Guest messages | Email off; WhatsApp confirmation on for a Meta WhatsApp line, the rest off | See [Send guest messages automatically](#send-guest-messages-automatically). |
 | Send links this far ahead | Settings → Front Desk → Guest messages | 2 days | How far ahead of arrival the pre-arrival message goes out. |
 | Require pre-check-in before access details | Settings → Front Desk → Arrivals | Off | Holds back the **Access instructions** (door codes, Wi-Fi) until the guest has checked in online. |
-| Guest ID retention | Settings → Privacy & data | Verify & Discard | Verify & Discard masks ID numbers to the last 4 digits and deletes ID photos at check-out. Store keeps them. |
+| Guest ID retention | Settings → Privacy & data | Verify & Discard | Verify & Discard masks ID numbers to the last 4 digits and deletes ID photos at check-out. In India, foreign guests' numbers are kept for one year first. Store keeps them. |
 | When a stay's rate changes after nights are charged | Settings → Stay policies → Rate changes in house | Keep charged nights | See [Change the rate of a guest in house](#change-the-rate-of-a-guest-in-house). |
 | Security deposit | Settings → Stay policies → Deposits | 0 | A refundable amount to hold during the stay. When set, check-in has a **Deposit and advance** step. While it is held, the booking warns you before check-out. |
 | Check-in steps | Settings → Front Desk → Check-in steps | See [The steps](#the-steps) | Which check-in steps are required. Required steps cannot be skipped and block the check-in until done. |

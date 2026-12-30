@@ -203,7 +203,7 @@ export default function Setup() {
       const payload = {
         inventory_topology: isStr ? topology : "rooms",
         mode: hotelMode,
-        // guided setup only; quick leaves every module on, as before
+        // guided setup only; in a quick one the mode decides (kamra.api.setup_property)
         ...(mode === "guided"
           ? {
               modules,

@@ -5658,7 +5658,7 @@
   "finish after check-in": "nach dem Check-in abschließen",
   "folio ": "Gästekonto ",
   "for": "für",
-  "for foreign nationals, Form C to the immigration authorities": "für ausländische Staatsangehörige Formular C an die Einwanderungsbehörde",
+  "for foreign nationals, Form III to the immigration authorities": "für ausländische Staatsangehörige Formular III an die Einwanderungsbehörde",
   "for guests under {age} the hotel records only what registration law requires, usually name and age, and never uses it for marketing.": "für Gäste unter {age} erfasst das Hotel nur, was das Meldegesetz verlangt, in der Regel Name und Alter, und nutzt es nie für Marketing.",
   "for your records. We'd love to host you another time -": "zur Dokumentation. Wir würden uns freuen, wieder Gastgeber sein zu dürfen –",
   "found item": "Fundsache",
@@ -7979,6 +7979,7 @@
   "Details for the form": "Angaben für das Formular",
   "Save the details first": "Zuerst die Angaben speichern",
   "No foreign guest is staying on this booking.": "Bei dieser Buchung wohnt kein ausländischer Gast.",
+<<<<<<< HEAD
   "Simple": "Einfach",
   "Advanced": "Erweitert",
   "Simple or Advanced": "Einfach oder erweitert",
@@ -7989,4 +7990,7 @@
   "You can change this any time in Settings, under Property.": "Sie können das jederzeit in den Einstellungen unter Objekt ändern.",
   "How do you want to set up?": "Wie möchten Sie einrichten?",
   "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "Einfach: ein kurzes Menü für ein kleines Hotel mit Buchungen, Housekeeping, Abrechnung, Nachtprüfung und einfachen Berichten. Erweitert: das volle Menü. Beim Wechsel wird nichts gelöscht, und die Suche findet weiterhin jede Seite."
+=======
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "Ausländische Gäste: Das Hotel muss Ihre Pass- und Visumnummer gesetzlich ein Jahr lang aufbewahren, danach werden sie gekürzt."
+>>>>>>> feat/india-form-iii
 }

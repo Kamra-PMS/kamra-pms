@@ -2356,7 +2356,7 @@
   "For a bill posted to the wrong room today. It leaves that guest's bill and goes on the right one.": "ಇಂದು ತಪ್ಪು ರೂಮ್‌ಗೆ ಪೋಸ್ಟ್ ಆದ ಬಿಲ್‌ಗಾಗಿ. ಅದು ಆ ಅತಿಥಿಯ ಬಿಲ್‌ನಿಂದ ತೆಗೆದು ಸರಿಯಾದ ಬಿಲ್‌ಗೆ ಹೋಗುತ್ತದೆ.",
   "For {name}": "{name} ಗಾಗಿ",
   "For example: 7:00 to 10:30, ground floor restaurant.": "ಉದಾಹರಣೆಗೆ: 7:00 ರಿಂದ 10:30, ನೆಲ ಮಹಡಿಯ ರೆಸ್ಟೋರೆಂಟ್.",
-  "for foreign nationals, Form C to the immigration authorities": "ವಿದೇಶಿ ಪ್ರಜೆಗಳಿಗೆ, ವಲಸೆ ಅಧಿಕಾರಿಗಳಿಗೆ Form C",
+  "for foreign nationals, Form III to the immigration authorities": "ವಿದೇಶಿ ಪ್ರಜೆಗಳಿಗೆ, ವಲಸೆ ಅಧಿಕಾರಿಗಳಿಗೆ Form III",
   "for guests under {age} the hotel records only what registration law requires, usually name and age, and never uses it for marketing.": "{age} ಕ್ಕಿಂತ ಕಡಿಮೆ ವಯಸ್ಸಿನ ಅತಿಥಿಗಳಿಗೆ ಹೋಟೆಲ್ ನೋಂದಣಿ ಕಾನೂನು ಕೇಳುವಷ್ಟನ್ನು ಮಾತ್ರ (ಸಾಮಾನ್ಯವಾಗಿ ಹೆಸರು ಮತ್ತು ವಯಸ್ಸು) ದಾಖಲಿಸುತ್ತದೆ, ಮಾರ್ಕೆಟಿಂಗ್‌ಗೆ ಎಂದೂ ಬಳಸುವುದಿಲ್ಲ.",
   "For properties that host weddings, conferences or parties.": "ಮದುವೆ, ಸಮ್ಮೇಳನ ಅಥವಾ ಪಾರ್ಟಿಗಳನ್ನು ನಡೆಸುವ ಪ್ರಾಪರ್ಟಿಗಳಿಗೆ.",
   "for your records. We'd love to host you another time -": "ನಿಮ್ಮ ದಾಖಲೆಗಾಗಿ. ಇನ್ನೊಮ್ಮೆ ನಿಮ್ಮನ್ನು ಸ್ವಾಗತಿಸಲು ನಮಗೆ ಸಂತೋಷ -",
@@ -8095,6 +8095,7 @@
   "Details for the form": "ಫಾರ್ಮ್‌ಗಾಗಿ ವಿವರಗಳು",
   "Save the details first": "ಮೊದಲು ವಿವರಗಳನ್ನು ಉಳಿಸಿ",
   "No foreign guest is staying on this booking.": "ಈ ಬುಕಿಂಗ್‌ನಲ್ಲಿ ವಿದೇಶಿ ಅತಿಥಿ ಇಲ್ಲ.",
+<<<<<<< HEAD
   "Simple": "ಸರಳ",
   "Advanced": "ಸುಧಾರಿತ",
   "Simple or Advanced": "ಸರಳ ಅಥವಾ ಸುಧಾರಿತ",
@@ -8105,4 +8106,7 @@
   "You can change this any time in Settings, under Property.": "ಇದನ್ನು ಯಾವಾಗ ಬೇಕಾದರೂ ಸೆಟ್ಟಿಂಗ್‌ಗಳಲ್ಲಿ, ಪ್ರಾಪರ್ಟಿ ಅಡಿಯಲ್ಲಿ ಬದಲಾಯಿಸಬಹುದು.",
   "How do you want to set up?": "ನೀವು ಹೇಗೆ ಸೆಟಪ್ ಮಾಡಲು ಬಯಸುತ್ತೀರಿ?",
   "Simple: a short menu for a small hotel, with bookings, housekeeping, billing, the night audit and basic reports. Advanced: the full menu. Nothing is deleted when you change it, and search still finds every page.": "ಸರಳ: ಸಣ್ಣ ಹೋಟೆಲ್‌ಗೆ ಚಿಕ್ಕ ಮೆನು, ಬುಕಿಂಗ್, ಹೌಸ್‌ಕೀಪಿಂಗ್, ಬಿಲ್ಲಿಂಗ್, ನೈಟ್ ಆಡಿಟ್ ಮತ್ತು ಮೂಲ ವರದಿಗಳೊಂದಿಗೆ. ಸುಧಾರಿತ: ಪೂರ್ಣ ಮೆನು. ಬದಲಾಯಿಸಿದಾಗ ಏನೂ ಅಳಿಸುವುದಿಲ್ಲ, ಹುಡುಕಾಟದಲ್ಲಿ ಎಲ್ಲಾ ಪುಟಗಳು ಸಿಗುತ್ತವೆ."
+=======
+  "Foreign guests: the law makes the hotel keep your passport and visa numbers for one year, then they are cut.": "ವಿದೇಶಿ ಅತಿಥಿಗಳು: ಕಾನೂನಿನ ಪ್ರಕಾರ ಹೋಟೆಲ್ ನಿಮ್ಮ ಪಾಸ್‌ಪೋರ್ಟ್ ಮತ್ತು ವೀಸಾ ಸಂಖ್ಯೆಗಳನ್ನು ಒಂದು ವರ್ಷ ಇಟ್ಟುಕೊಳ್ಳಬೇಕು, ನಂತರ ಅವುಗಳನ್ನು ಕಡಿತಗೊಳಿಸಲಾಗುತ್ತದೆ."
+>>>>>>> feat/india-form-iii
 }

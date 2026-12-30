@@ -9,7 +9,7 @@ travel together. The passport and visa are each person's own."""
 
 import frappe
 from frappe import _
-from frappe.utils import cstr
+from frappe.utils import add_days, cstr, now_datetime
 
 from kamra.activity import log_row
 from kamra.authz import require_perm
@@ -82,7 +82,7 @@ def desk_block(res) -> dict | None:
 	form = foreign_guest_form(pack_for(res.property))
 	if not form:
 		return None
-	return {k: form[k] for k in ("title", "subtitle", "hint", "fields")} | {"answers": answers(res)}
+	return {k: form[k] for k in ("title", "subtitle", "fields")} | {"answers": answers(res)}
 
 
 # ── online check-in ──────────────────────────────────────────────────────
@@ -127,6 +127,42 @@ def read_online(property: str, nationality: str, raw) -> tuple[dict, dict]:
 		if missing:
 			frappe.throw(_("Still needed: {0}").format(", ".join(missing)))
 	return {k: v for k, v in visa.items() if v}, given
+
+
+# ── how long the numbers stay ────────────────────────────────────────────
+
+def keeps_number(property: str, nationality: str | None) -> bool:
+	"""Must this guest's passport and visa numbers outlive check-out? The
+	report is a record the law keeps (India: a year), so Verify & Discard
+	leaves them to mask_old_numbers. Photos are still deleted at check-out."""
+	pack = pack_for(property)
+	return bool((foreign_guest_form(pack) or {}).get("keep_days")) \
+		and is_foreign_national(pack, nationality)
+
+
+def mask_old_numbers() -> int:
+	"""Daily: on Verify & Discard, cut the numbers kept for the report to their
+	last 4 digits once the country's period is over."""
+	from kamra.api import _mask_stay_numbers
+	done = 0
+	for prop in frappe.get_all("Property", filters={"id_retention": "Verify & Discard"}, pluck="name"):
+		days = (foreign_guest_form(pack_for(prop)) or {}).get("keep_days")
+		if not days:
+			continue
+		until = add_days(now_datetime(), -days)
+		# ponytail: looks back 60 days, so up to that long an outage is caught up;
+		# masking a masked number changes nothing
+		for name in frappe.get_all("Reservation", pluck="name", filters={
+				"property": prop, "status": "Checked Out",
+				"actual_check_out": ("between", [add_days(until, -60), until])}):
+			res = frappe.get_doc("Reservation", name)
+			# the profile is shared: a later stay still needs its number
+			later = frappe.db.exists("Reservation", {
+				"guest": res.guest, "name": ("!=", name),
+				"status": ("not in", ("Cancelled", "No Show")), "check_out_date": (">", until)})
+			_mask_stay_numbers(res, profile=not later)
+			done += 1
+	return done
 
 
 # ── the form ─────────────────────────────────────────────────────────────
@@ -195,7 +231,7 @@ def report(res) -> dict | None:
 		})
 	return {
 		**{k: form[k] for k in ("title", "subtitle", "hint", "fields")},
-		"reservation": res.name, "status": res.status, "answers": given, "missing": missing,
+		"reservation": res.name, "answers": given, "missing": missing,
 		"visa_types": visa_labels(pack)["types"], "forms": forms,
 	}
 

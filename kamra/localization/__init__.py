@@ -38,8 +38,10 @@ and the accessors refuse rather than fall back to another country's:
 
 Optional report on foreign guests (India's Form III): FOREIGN_GUEST_FORM =
 {title, subtitle, hint, fields: [{key, label, required, options}],
-print: [(heading, [(label, value key)])]}. kamra.foreign_guests asks, stores
-and prints it; a pack without one never shows it.
+print: [(heading, [(label, value key)])], keep_days}. kamra.foreign_guests
+asks, stores and prints it; a pack without one never shows it. keep_days is how
+long the law keeps the passport and visa numbers: Verify & Discard masks them
+then, not at check-out.
 
 Optional withholding taxes a company payer deducts from a bill (#521):
   WITHHOLDING_TAXES = [{"code", "label", "rates": [...]}]
@@ -481,6 +483,7 @@ def privacy_terms(pack) -> dict:
 		"privacy_authority": getattr(pack, "PRIVACY_AUTHORITY", None)
 		                     or "your local data protection authority",
 		"guest_report": getattr(pack, "GUEST_REPORT", None),
+		"foreign_ids_kept": bool((foreign_guest_form(pack) or {}).get("keep_days")),
 		"adult_age": adult_age(pack),
 		# languages a guest may read the notice in besides the page's own
 		"notice_languages": list(getattr(pack, "NOTICE_LANGUAGES", None) or []),

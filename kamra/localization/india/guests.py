@@ -18,7 +18,7 @@ ID_TYPE_HINTS = {"Aadhaar": "A masked Aadhaar (last 4 digits showing) is fine."}
 REGISTRATION_CARD_REQUIRED = True
 
 # named in the guest privacy notice
-GUEST_REPORT = "for foreign nationals, Form C to the immigration authorities"
+GUEST_REPORT = "for foreign nationals, Form III to the immigration authorities"
 
 # the visa or OCI card a foreign national entered on
 VISA_TYPES = ["Visa", "e-Visa", "OCI Card"]
@@ -29,6 +29,8 @@ VISA_PHOTO_LABEL = "Photograph the visa or OCI card"
 
 FOREIGN_GUEST_FORM = {
 	"title": "Form III",
+	# the hotel keeps the record at least a year, whatever its ID retention
+	"keep_days": 366,
 	"subtitle": "Report on foreigners accommodated (earlier Form C)",
 	"hint": "Send it on the immigration portal within 24 hours of arrival, and the "
 	        "departure within 24 hours of check-out.",
