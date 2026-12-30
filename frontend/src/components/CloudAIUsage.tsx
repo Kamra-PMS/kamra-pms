@@ -2,6 +2,7 @@ import { useEffect, useState } from "react"
 import { call } from "../lib/api"
 import { useAuth } from "../lib/auth"
 import { useT } from "../lib/i18n"
+import { moneyLocale } from "../lib/money"
 
 type Usage = {
   used: number
@@ -9,6 +10,7 @@ type Usage = {
   wallet_questions: number
   resets_on: string
   packs: { questions: number; price: number }[]
+  currency?: string
 }
 
 const ADMIN_ROLES = ["Hotel Admin", "System Manager", "Administrator"]
@@ -65,7 +67,10 @@ export default function CloudAIUsage({ usedUp, refresh }: { usedUp: boolean; ref
               onClick={() => buy(p.questions)}
               className="rounded-full border border-brand-200 bg-brand-50 px-2.5 py-0.5 font-medium text-brand-700 hover:border-brand-300 disabled:opacity-50"
             >
-              {t("{n} for Rs {price}", { n: String(p.questions), price: p.price.toLocaleString("en-IN") })}
+              {t("{n} for {price}", {
+                n: String(p.questions),
+                price: new Intl.NumberFormat(moneyLocale(), { style: "currency", currency: u.currency || "INR", maximumFractionDigits: 0 }).format(p.price),
+              })}
             </button>
           ))}
         </div>
