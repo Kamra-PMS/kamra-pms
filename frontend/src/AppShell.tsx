@@ -31,6 +31,7 @@ import { Avatar } from "./components/ui/avatar"
 import { Button } from "./components/ui/button"
 import {
   appForPath,
+  GROUP_ICONS,
   itemVisible,
   everydayItems,
   useConnectedApps,
@@ -583,18 +584,18 @@ export default function AppShell() {
   const small = rail || !!beside
   const tip = (label: string, wide: boolean) => (small && !wide ? undefined : label)
 
-  /** `plain`: a module's page, named without an icon. */
-  const renderItem = (item: AppNavItem, o: { app?: string; touch?: boolean; plain?: boolean }) => {
-    const { app, touch = false, plain = false } = o
+  /** `page`: a module's page, always shown with its name. */
+  const renderItem = (item: AppNavItem, o: { app?: string; touch?: boolean; page?: boolean }) => {
+    const { app, touch = false, page = false } = o
     const label = t(item.label)
     const body = (
       <>
-        {!plain && <item.icon className="size-4 shrink-0" aria-hidden />}
+        <item.icon className={cn("size-4 shrink-0", page && !here(item) && "text-zinc-400")} aria-hidden />
         <span data-label className="min-w-0 flex-1 break-words">{label}</span>
       </>
     )
     return item.href ? (
-      <a key={item.href} href={item.href} target="_blank" rel="noreferrer" title={tip(label, touch || plain)} data-tip={label} className={cn(rowCls(touch), quiet)}>
+      <a key={item.href} href={item.href} target="_blank" rel="noreferrer" title={tip(label, touch || page)} data-tip={label} className={cn(rowCls(touch), quiet)}>
         {body}
       </a>
     ) : (
@@ -604,7 +605,7 @@ export default function AppShell() {
         state={app ? { app } : undefined}
         onClick={open(item.to!, app)}
         aria-current={here(item) ? "page" : undefined}
-        title={tip(label, touch || plain)}
+        title={tip(label, touch || page)}
         data-tip={label}
         data-tour={`nav-${item.to!.slice(1).replace(/\//g, "-")}`}
         className={cn(rowCls(touch), here(item) ? "bg-brand-50 text-brand-700" : quiet)}
@@ -620,16 +621,18 @@ export default function AppShell() {
     const at = items.filter((i) => under(i.to)).sort((a, b) => b.to!.length - a.to!.length)[0]?.group
     return items.map((item, i) => {
       const g = item.group
-      if (!g) return renderItem(item, { app, touch, plain: true })
+      if (!g) return renderItem(item, { app, touch, page: true })
       if (items.findIndex((x) => x.group === g) !== i) return null // drawn with the group's first page
+      const GroupIcon = GROUP_ICONS[g]
       return (
         <details key={`${g}-${at === g}`} open={at === g} className="group/fold">
           <summary className={cn(rowCls(touch), quiet, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}>
+            <GroupIcon className="size-4 shrink-0 text-zinc-400" aria-hidden />
             <span className="min-w-0 flex-1 break-words">{t(g)}</span>
             <ChevronDown className="size-3.5 shrink-0 -rotate-90 text-zinc-400 transition-transform group-open/fold:rotate-0 rtl:rotate-90 rtl:group-open/fold:rotate-0" aria-hidden />
           </summary>
           <div className="ms-2.5 flex flex-col gap-0.5 border-s border-zinc-200 ps-1.5">
-            {items.filter((x) => x.group === g).map((x) => renderItem(x, { app, touch, plain: true }))}
+            {items.filter((x) => x.group === g).map((x) => renderItem(x, { app, touch, page: true }))}
           </div>
         </details>
       )
@@ -831,7 +834,7 @@ export default function AppShell() {
       </aside>
       )}
       {!kiosk && beside && (
-        <aside className="hidden w-46 shrink-0 flex-col border-e border-zinc-200 bg-white px-3 py-4 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden">
+        <aside className="hidden w-54 shrink-0 flex-col border-e border-zinc-200 bg-white px-3 py-4 sm:sticky sm:top-0 sm:flex sm:h-screen print:hidden">
           <h2 className="mb-3 flex h-9 items-center px-2.5 text-sm font-semibold text-zinc-900">{t(beside.app.name)}</h2>
           <nav aria-label={t(beside.app.name)} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-y-auto overscroll-contain">{renderPages(beside.items, beside.app.id, false)}</nav>
         </aside>
