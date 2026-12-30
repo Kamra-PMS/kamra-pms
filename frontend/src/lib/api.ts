@@ -693,8 +693,6 @@ export interface PropertyRow {
   name: string
   property_name: string
   city: string | null
-  /** Settings → Property → Menu: show only the everyday pages (simpleItems). */
-  simple_menu?: boolean
 }
 
 export const myProperties = () =>

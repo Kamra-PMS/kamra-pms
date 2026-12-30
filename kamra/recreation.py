@@ -419,12 +419,13 @@ def _sell(customer, plan, starts_on, paid, mode, renewed_from=None, voucher_code
 		doc.db_set("company_folio", _bill_company(doc))
 	elif doc.paid:
 		_take(doc.property, doc.amount, doc.payment_mode, f"Membership {doc.name}")
-		from kamra import localization as loc
-		loc.emit_fiscal_event(
-			loc.pack_for(doc.property), "membership_sold", "Recreation Membership",
-			doc.name, property=doc.property, department="Recreation",
-			amount=flt(doc.amount), mode=doc.payment_mode, plan=plan,
-			renewal=bool(renewed_from))
+		if flt(doc.amount) > 0:  # a voucher can make it free: nothing was sold
+			from kamra import localization as loc
+			loc.emit_fiscal_event(
+				loc.pack_for(doc.property), "membership_sold", "Recreation Membership",
+				doc.name, property=doc.property, department="Recreation",
+				amount=flt(doc.amount), mode=doc.payment_mode, plan=plan,
+				renewal=bool(renewed_from))
 	from kamra.localization import money_text
 	log_row("membership_renewed" if renewed_from else "membership_sold", "Recreation Membership", doc.name,
 	        doc.property, f"{doc.customer_name}: {doc.plan_name} to {doc.ends_on}, "

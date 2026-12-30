@@ -264,6 +264,29 @@ Kamra creates a *ZATCA Invoice* record with:
 Records are append-only. Finance can download any document's XML from the
 API (`zatca_invoice_xml`).
 
+### Advances
+
+VAT can fall due when an advance is received, before the final bill. Turn on
+*Invoice advances* in *Settings → ZATCA e-invoicing* and Kamra also makes:
+
+- an **advance invoice** (type 386) for each advance on a room and each
+  receipt on a function, at the desk or by payment link;
+- a **credit note** when that money is refunded or voided;
+- a **final invoice** that states the whole sale and takes the advances off
+  what is payable, naming their invoices, so the same money is not taxed
+  twice. If the advance is more than the final invoice charges at that VAT
+  rate, the difference is credited.
+
+It is off by default. Agree the start date with your accountant: advances
+taken before you turn it on have no advance invoice, so the final invoice
+does not take them off. Security deposits are not invoiced. Payments taken as
+*Payment* instead of *Advance* on a room bill are covered by the final
+invoice. Memberships and visits sold at the recreation desk are not
+e-invoiced yet.
+
+Advance invoices are kept as *ZATCA Invoice* records. Kamra does not print
+them yet; the XML and QR code are on the record.
+
 ### Setting it up
 
 1. Set the property's country to **Saudi Arabia** and its **VAT No.**

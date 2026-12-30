@@ -1115,14 +1115,7 @@ def record_receipt(function: str, amount: float, mode: str = "Bank Transfer",
 		term.reference = reference or term.reference
 	doc.save(ignore_permissions=True)
 	copy_to_bill(doc)
-	if kind != "Security Deposit":  # held to give back: not revenue
-		from kamra import localization as loc
-		loc.emit_fiscal_event(
-			loc.pack_for(doc.property),
-			"banquet_refund" if kind == "Refund" else "banquet_payment",
-			"Venue Booking", doc.name, property=doc.property,
-			reference=doc.receipts[-1].name, department="Banquet",
-			amount=float(amount), mode=mode, kind=kind, receipt_date=str(rd))
+	tell_pack_of_receipt(doc, doc.receipts[-1])
 	from kamra.savings import log_action
 	log_action("banquet_receipt", "Venue Booking", doc.name, doc.property,
 	           rationale=f"{kind} {money_text(doc.property, float(amount))} ({mode}) for "
@@ -2012,6 +2005,19 @@ def _service_charge_on(doc, rows) -> tuple[float, float]:
 	part = Decimal(str(float(doc.service_charge) * share))
 	return (float(part.quantize(Decimal(1).scaleb(-digits))),
 	        max(float(r.gst_rate or 0) for r in everything))
+
+
+def tell_pack_of_receipt(doc, row) -> None:
+	"""The fiscal event for one receipt, however the money came in."""
+	if row.kind == "Security Deposit":  # held to give back: not revenue
+		return
+	from kamra import localization as loc
+	loc.emit_fiscal_event(
+		loc.pack_for(doc.property),
+		"banquet_refund" if row.kind == "Refund" else "banquet_payment",
+		"Venue Booking", doc.name, property=doc.property,
+		reference=row.name, department="Banquet", amount=float(row.amount),
+		mode=row.mode, kind=row.kind, receipt_date=str(row.receipt_date))
 
 
 def copy_to_bill(doc, ignore_permissions: bool = False) -> None:

@@ -92,7 +92,7 @@ def _property_layout(property: str | None):
 
 
 def _built_in(property: str | None) -> dict:
-	"""The classic Today. With the property's simple menu on, the figures
+	"""The classic Today. With the property's short Today on, the figures
 	strip starts hidden: arrivals, departures and rooms come first."""
 	from kamra.settings import get_setting
 	layout = normalize(DEFAULT_LAYOUT)

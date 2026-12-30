@@ -7,6 +7,7 @@
  "field_order": [
   "property",
   "enabled",
+  "invoice_advances",
   "column_break_a",
   "environment",
   "sb_seller",
@@ -48,6 +49,13 @@
    "label": "Enabled",
    "default": "1",
    "description": "Generate ZATCA e-invoice data (QR, XML, hash chain) for every invoice and credit note."
+  },
+  {
+   "fieldname": "invoice_advances",
+   "fieldtype": "Check",
+   "label": "Invoice advances",
+   "default": "0",
+   "description": "Make a tax invoice when an advance on a room or a function is received, and take it off the final invoice."
   },
   {
    "fieldname": "column_break_a",
@@ -188,7 +196,7 @@
  ],
  "index_web_pages_for_search": 0,
  "links": [],
- "modified": "2026-09-28 16:30:00.000000",
+ "modified": "2026-12-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "ZATCA Settings",

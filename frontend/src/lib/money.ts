@@ -168,6 +168,13 @@ export const fmtAmount = (n: unknown, currency?: string | null) => {
   const d = moneyDigits(currency || undefined)
   return Number(n ?? 0).toLocaleString(cache.locale, { minimumFractionDigits: d, maximumFractionDigits: d })
 }
+/** fmtAmount cut before its decimals ("2,14,118" and ".11"), for a large figure
+ *  that shows them smaller. */
+export const amountParts = (n: unknown): [string, string] => {
+  const s = fmtAmount(n)
+  const d = moneyDigits()
+  return d ? [s.slice(0, -d - 1), s.slice(-d - 1)] : [s, ""]
+}
 /** fmtAmount with the currency symbol in front. */
 export const fmtMoney = (n: unknown) => cache.currency_symbol + fmtAmount(n)
 export const taxRates = () => cache.tax_rates

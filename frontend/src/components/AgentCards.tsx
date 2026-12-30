@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react"
 import { useNavigate, useOutletContext } from "react-router-dom"
-import { BedDouble, CalendarDays, Receipt, ShieldCheck } from "lucide-react"
+import { CalendarDays, Receipt, ShieldCheck } from "lucide-react"
 
 import { call, reservationDetail, type ReservationDetail } from "../lib/api"
 import { cur, moneyLocale } from "../lib/money"
@@ -8,6 +8,7 @@ import { useT, t as translate, uiDateLocale } from "../lib/i18n"
 import { serverError } from "../lib/resource"
 import { Badge } from "./ui/badge"
 import { Button } from "./ui/button"
+import { RoomTag } from "./ui/room-tag"
 import CheckInDialog from "./CheckInDialog"
 import CheckOutDialog from "./CheckOutDialog"
 import type { ShellContext } from "../AppShell"
@@ -100,7 +101,7 @@ function StayCard({ reservation }: { reservation: string }) {
       </div>
     )
   if (!stay)
-    return <div className="h-24 animate-pulse rounded-xl border border-zinc-100 bg-zinc-50" />
+    return <div className="h-24 rounded-xl border border-zinc-100 bg-zinc-50" />
 
   const due = Number(stay.money?.due || 0)
   const dep = stay.security_deposit
@@ -122,15 +123,14 @@ function StayCard({ reservation }: { reservation: string }) {
   }
 
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
+    <div className="rounded-xl border border-zinc-200 bg-white p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold text-zinc-900">{stay.guest?.full_name}</div>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-zinc-500">
-            <span className="inline-flex items-center gap-1">
-              <BedDouble className="size-3.5" aria-hidden />
-              {stay.room_number ? t("Room {n}", { n: stay.room_number }) : stay.room_type_name || t("No room yet")}
-            </span>
+            {stay.room_number
+              ? <RoomTag title={t("Room {n}", { n: stay.room_number })}>{stay.room_number}</RoomTag>
+              : <span>{stay.room_type_name || t("No room yet")}</span>}
             <span className="inline-flex items-center gap-1">
               <CalendarDays className="size-3.5" aria-hidden />
               {day(stay.check_in_date)} - {day(stay.check_out_date)}
@@ -142,7 +142,7 @@ function StayCard({ reservation }: { reservation: string }) {
       </div>
 
       <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
-        <span className={due > 0 ? "font-medium text-amber-700" : "text-zinc-500"}>
+        <span className={due > 0 ? "font-medium text-amber-800" : "text-zinc-500"}>
           {due > 0 ? t("{amount} due", { amount: money(due) }) : t("Nothing due")}
         </span>
         {dep && dep.status !== "None" && (
@@ -240,7 +240,7 @@ function QuoteCard({ card }: { card: Extract<AgentCard, { type: "quote" }> }) {
   const { t } = useT()
   const shell = useOutletContext<ShellContext | undefined>()
   return (
-    <div className="rounded-xl border border-zinc-200 bg-white p-3 shadow-sm">
+    <div className="rounded-xl border border-zinc-200 bg-white p-3">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="text-sm font-semibold text-zinc-900">{card.room_type}</div>
@@ -315,7 +315,7 @@ function ConfirmCard({ card, onOutcome }: {
   }
 
   return (
-    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 shadow-sm">
+    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3">
       <div className="text-sm font-semibold text-zinc-900">{card.tool.replace(/_/g, " ")}</div>
       <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-xs text-zinc-600">
         {Object.entries(card.args || {}).map(([k, v]) => (

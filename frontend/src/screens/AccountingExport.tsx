@@ -163,10 +163,10 @@ export default function AccountingExport() {
 
   return (
     <div className="space-y-5">
-      <header className="flex items-center gap-2">
+      <header className="flex flex-wrap items-center gap-2">
         <FileSpreadsheet className="size-5 text-brand-600" aria-hidden />
         <h1 className="text-xl font-semibold tracking-tight">{translate("Accounting Export")}</h1>
-        <p className="ml-2 text-sm text-zinc-500">{translate("Closed invoices, ready to import into your books.")}</p>
+        <p className="w-full text-sm text-zinc-500 sm:ms-2 sm:w-auto">{translate("Closed invoices, ready to import into your books.")}</p>
       </header>
 
       <Card>

@@ -77,4 +77,9 @@ for (const incomplete of ["+5058888123", "+505888812345", "+99912345678", "+505"
   assert.equal(phone.isPhoneComplete(incomplete, "Nicaragua"), false, `Invalid number accepted: ${incomplete}`)
 }
 assert.equal(phone.splitPhone("+99912345678", "Nicaragua").dial, "")
+// digits typed before the hotel's country is known never pick a country themselves
+assert.equal(phone.joinPhone("", "99641 88684"), "9964188684")
+assert.deepEqual(phone.splitPhone("9964188684", undefined), { dial: "", local: "9964188684" })
+assert.deepEqual(phone.splitPhone("9964188684", "India"), { dial: "91", local: "9964188684" })
+assert.equal(phone.isPhoneComplete("9964188684", undefined), false)
 console.log(`Phone checks passed: ${countries.length} countries/territories, ${expectedDialCodes.length} calling codes, hotel defaults, foreign guests, paste, lengths and significant zeros`)
