@@ -23458,7 +23458,7 @@
         "kamra.enquiries.list_enquiries"
        ]
       },
-      "description": "The property's enquiries, soonest arrival first: Open (default), one\nother status, or \"all\". A given-away one says who got the room.",
+      "description": "The property's enquiries, soonest arrival first: Open (default), one\nother status, or \"all\". A given-away one says who got the room.\n\nOpen and \"all\" include the enquiry holds, and \"On hold\" lists only them:\n`name` is then the reservation, and `hold_seconds_left` says when the room\ngoes back on sale.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"property\": \"Your Property\",\n  \"status\": \"OPEN\"\n}",
