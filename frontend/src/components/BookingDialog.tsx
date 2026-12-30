@@ -919,7 +919,7 @@ export function BookingDialog(props: {
         ...(hold ? { status: "Held" as const, hold_hours: hours } : {}),
       })
       await addOthers(res.reservation)
-      if (props.initial.enquiry && !hold) {
+      if (props.initial.enquiry) {
         await markEnquiryBooked(props.initial.enquiry, res.reservation).catch((e) =>
           setError(t("Booked, but the enquiry was not closed: {v0}", { v0: shortErr(e) })),
         )

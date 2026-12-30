@@ -166,8 +166,9 @@ enquiries and the enquiry holds together; **On hold** shows only the holds.
 
 - A hold shows the time it has left. **Confirm or release** opens its
   reservation.
-- **Book** opens New booking filled in from the enquiry. Once you confirm,
-  the enquiry shows **Booked** with the reservation.
+- **Book** opens New booking filled in from the enquiry. Once you confirm
+  or hold it, the enquiry shows **Booked** with the reservation. If that hold
+  is released or runs out, the enquiry is open again.
 - **Drop** closes it, with a reason if you give one.
 - An enquiry whose arrival date has passed closes as **Expired** the next
   morning.
