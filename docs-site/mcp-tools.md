@@ -255,7 +255,8 @@ Read-only: the property's check-in steps for a stay (ID, who
 pays, room, deposit, registration card, keys...), which are done
 and by whom, and which REQUIRED steps are still open. check_in is
 refused until those are done by the front desk in the guided
-check-in; an agent cannot do or skip them.
+check-in; an agent cannot do or skip them. Accepts reservation ID,
+guest name, CPF/ID, phone, email, OTA ref, or room number.
 
 Endpoint: `kamra.checkin.check_in_readiness`.
 Classification: **Read**.
@@ -267,6 +268,8 @@ Refused while a required check-in step is open; call
 check_in_readiness first and tell the desk what is missing.
 Also refused while the night audit is overdue: tell the desk to
 close the day in End of Day or have a supervisor approve it there.
+Accepts reservation ID (RES-...), guest name, CPF/government ID,
+phone, email, OTA ref, or room number (prefers today's Confirmed arrival).
 
 Endpoint: `kamra.api.check_in`.
 Classification: **Write**.
@@ -352,10 +355,10 @@ Classification: **Read**.
 
 ### `find_reservations(query, status, limit)`
 
-Find reservations by guest name, room number, or reference  -
-optionally filtered by status (Confirmed, Checked In, Checked Out,
-Cancelled, No Show, Waitlisted). Resolve a room or name to a
-reservation before acting.
+Find reservations by reservation ID, guest name (accent/typo-tolerant),
+CPF/government ID, visa number, phone, email, OTA booking ref, or room
+number - optionally filtered by status (Confirmed, Checked In, Checked Out,
+Cancelled, No Show, Waitlisted).
 
 Endpoint: `kamra.api.find_reservations`.
 Classification: **Read**.
@@ -364,6 +367,8 @@ Classification: **Read**.
 
 Full detail for one reservation: dates, room, guest + stay history,
 folio balance (paid/due), booker, and which actions are available.
+Accepts reservation ID, guest name, CPF/government ID, phone, email,
+OTA ref, or room number.
 
 Endpoint: `kamra.api.reservation_detail`.
 Classification: **Read**.
@@ -451,7 +456,7 @@ Mutating - logged to the activity ledger.
 
 ### `guest_lookup(search)`
 
-Find guests by name or phone, with stay stats and lifetime value.
+Find guests by name (accent/typo-tolerant), CPF/government ID, visa number, phone, email, or guest ID, with stay stats and lifetime value.
 
 Endpoint: `kamra.api.guests_with_stats`.
 Classification: **Read**.
@@ -731,7 +736,7 @@ Mutating - logged to the activity ledger.
 
 ### `get_folio(reservation)`
 
-The guest's bill: charge lines, payments, GST, balance.
+The guest's bill: charge lines, payments, GST, balance. Accepts reservation ID, guest name, CPF/government ID, phone, email, OTA ref, or room number.
 
 Endpoint: `kamra.api.get_folio`.
 Classification: **Read**.

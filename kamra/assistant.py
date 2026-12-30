@@ -516,18 +516,19 @@ TOOLS = {
 		 "booked_by_phone": {"type": "string"}, **DAY_USE_PARAMS}, True, True),
 	"find_reservations": (
 		"find_reservations",
-		"Find reservations by guest name, room number, or reference - optionally "
-		"filtered by status (Confirmed, Checked In, Checked Out, Cancelled, No "
-		"Show). Use this to resolve a room number or a name to a reservation "
-		"before acting, or to list stays by status (e.g. who checked out).",
+		"Find reservations by reservation ID, guest name (accent/typo-tolerant), "
+		"CPF/government ID, visa number, phone, email, OTA ref, or room number - "
+		"optionally filtered by status (Confirmed, Checked In, Checked Out, "
+		"Cancelled, No Show).",
 		{"query": {"type": "string"}, "status": {"type": "string"},
 		 "limit": {"type": "integer"}}, True, False),
 	"stay_detail": (
 		"reservation_detail",
 		"Full detail for one reservation: dates, room, guest + stay history, "
 		"folio balance so far (paid/due), booker, and which actions are "
-		"available. Not the check-out amount: use checkout_context for that.",
-		{"reservation": {"type": "string"}}, False, False),
+		"available. Accepts reservation ID, guest name, CPF/ID, phone, email, "
+		"OTA ref, or room number.",
+		{"reservation": {"type": "string"}}, True, False),
 	"waitlist_ready": (
 		"waitlist_ready",
 		"Waitlisted stays that can now be booked - a room freed for their "
@@ -615,21 +616,21 @@ TOOLS = {
 	),
 	"check_in": (
 		"check_in",
-		"Check a reservation in (optionally into a specific room).",
-		{"reservation": {"type": "string"}, "room": {"type": "string"}}, False, True),
+		"Check a reservation in (optionally into a specific room). Accepts reservation ID, guest name, CPF/ID, phone, email, OTA ref, or room number.",
+		{"reservation": {"type": "string"}, "room": {"type": "string"}}, True, True),
 	"checkout_context": (
 		"checkout_context",
 		"Read-only: what check-out will ask for. Balances per folio after the "
 		"nights check-out still posts, the total the guest owes, a held "
-		"security deposit, open restaurant bills and every blocker. Call it "
-		"before collecting a balance or checking out.",
-		{"reservation": {"type": "string"}}, False, False),
+		"security deposit, open restaurant bills and every blocker. Accepts "
+		"reservation ID, guest name, CPF/ID, phone, email, OTA ref, or room number.",
+		{"reservation": {"type": "string"}}, True, False),
 	"check_out": (
 		"check_out",
 		"Check a reservation out. Call checkout_context first and settle what "
-		"it says is owed. If it shows room_check, call request_room_check and "
-		"check out once housekeeping has saved the count; you cannot skip it.",
-		{"reservation": {"type": "string"}}, False, True),
+		"it says is owed. Accepts reservation ID, guest name, CPF/ID, phone, "
+		"email, OTA ref, or room number.",
+		{"reservation": {"type": "string"}}, True, True),
 	"request_room_check": (
 		"room_assets.request_room_check",
 		"Ask housekeeping to count the room's items before check-out. Use it "
@@ -637,8 +638,8 @@ TOOLS = {
 		{"reservation": {"type": "string"}}, False, True),
 	"get_folio": (
 		"get_folio",
-		"The stay's bill: charges, payments, GST, balance.",
-		{"reservation": {"type": "string"}}, False, False),
+		"The stay's bill: charges, payments, GST, balance. Accepts reservation ID, guest name, CPF/ID, phone, email, OTA ref, or room number.",
+		{"reservation": {"type": "string"}}, True, False),
 	"post_charge": (
 		"post_stay_charge",
 		"Post a charge to a stay; billing rules pick the folio. Alcohol never bills to a company.",

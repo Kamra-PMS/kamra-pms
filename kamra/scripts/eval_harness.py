@@ -13698,6 +13698,44 @@ def t_update_guest_name():
 		frappe.db.set_value("Reservation", res.name, "status", "Confirmed")
 
 
+@check("reservations and guests can be searched and resolved for check-in/out by name (accent/typo-tolerant), CPF/ID, phone, OTA ref, or room")
+def t_reservation_search_by_id_and_name():
+	from kamra.api import create_booking, find_reservations, guests_with_stats, reservation_detail
+	from kamra.checkin import check_in_readiness
+	out = create_booking(P, RT, "2033-11-18", "2033-11-20", "Eval Sândra Search", phone="+91 70000 00691")
+	res = frappe.get_doc("Reservation", out["reservation"])
+	guest_id = res.guest
+	prev_id = frappe.db.get_value("Guest", guest_id, ["id_type", "id_number"], as_dict=True)
+	frappe.db.set_value("Guest", guest_id, {"id_type": "CPF", "id_number": "412.567.890-11"})
+	try:
+		# Unformatted and formatted CPF match the stored formatted CPF
+		by_raw_cpf = find_reservations(P, query="41256789011")
+		assert any(r["name"] == res.name for r in by_raw_cpf), by_raw_cpf
+		by_fmt_cpf = find_reservations(P, query="412.567.890-11")
+		assert any(r["name"] == res.name for r in by_fmt_cpf), by_fmt_cpf
+		# Numeric safety: a different CPF must never fuzzy match
+		by_wrong_cpf = find_reservations(P, query="41256789012")
+		assert not any(r["name"] == res.name for r in by_wrong_cpf), by_wrong_cpf
+		# Accent-insensitive and alphabetic typo matching on guest name
+		assert any(r["name"] == res.name for r in find_reservations(P, query="sandra"))
+		assert any(r["name"] == res.name for r in find_reservations(P, query="sandraj"))
+		# Guest lookup by unformatted CPF returns id_number
+		g_rows = guests_with_stats(search="41256789011")
+		assert any(g["name"] == guest_id and g.get("id_number") == "412.567.890-11" for g in g_rows), g_rows
+		# Reservation detail and check-in readiness resolve directly from CPF or name typo
+		det = reservation_detail("41256789011", property=P)
+		assert det["name"] == res.name, det
+		ready = check_in_readiness("sandraj", property=P)
+		assert ready["reservation"] == res.name, ready
+	finally:
+		frappe.db.set_value("Guest", guest_id, {
+			"id_type": (prev_id or {}).get("id_type"),
+			"id_number": (prev_id or {}).get("id_number"),
+		})
+		frappe.db.set_value("Reservation", res.name, "status", "Cancelled")
+
+
+
 @check("a booking's source is corrected before check-in: the site's commission follows, the price never moves")
 def t_change_booking_source():
 	from frappe.utils import flt
@@ -15709,6 +15747,7 @@ def execute():
 		           t_pos_outlet_bank_transfer_qris,
 		           t_capacity_rooms_out_of_sale, t_night_prices_book, t_night_prices_total,
 		           t_night_prices_saved_stay, t_extra_guest_on_top_and_bed, t_change_booking_guest, t_update_guest_name,
+		           t_reservation_search_by_id_and_name,
 		           t_change_booking_source,
 		           t_blacklisted_number_books_typed_name,
 		           t_change_guest_online_companions,

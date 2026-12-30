@@ -641,6 +641,7 @@ Folio for a reservation - opens one if the guest is checked in.
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+| `property` | no | `None` |
 
 ### `kamra.api.add_folio_charge`
 
@@ -1384,7 +1385,9 @@ only the user's India properties are included.
 
 **GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
-Guest list with stay stats - the CRM index.
+Guest list with stay stats - the CRM index. Searches by name
+(accent/typo-tolerant), phone, email, guest ID, CPF/government ID, and
+visa number (punctuation-insensitive).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1394,7 +1397,8 @@ Guest list with stay stats - the CRM index.
 
 **GET/POST** · permission: `Guest: handle_guests` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
-Typeahead for attaching a booking to an existing profile.
+Typeahead for attaching a booking to an existing profile (name, phone,
+email, guest ID, CPF/government ID, or visa number).
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1569,9 +1573,9 @@ Everything the front desk needs for one day, in one call.
 
 **GET/POST** · permission: `Reservation: view_stays` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Finance`, `Revenue Manager`, `Kamra Agent`
 
-Search reservations by guest name, room number, or reference - optionally
-filtered by status. The way to resolve a room number or a name to an actual
-reservation before acting on it.
+Search reservations by reservation ID, guest name (accent/typo-tolerant),
+CPF/government ID, visa number, phone, email, OTA booking ref, or room
+number - optionally filtered by status.
 
 | Param | Required | Default |
 | --- | --- | --- |
@@ -1640,6 +1644,7 @@ booker and the actions currently available. Powers the reservation drawer.
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+| `property` | no | `None` |
 
 ### `kamra.api.upload_id_document`
 
@@ -1723,6 +1728,10 @@ suggestion plus every room the desk may hand over instead.
 
 Check the guest in: the last step of the guided check-in.
 
+Accepts an exact reservation ID (``RES-...``) or resolves a guest name,
+CPF/government ID, phone, email, OTA ref, or room number within the
+property (preferring ``Confirmed`` arrivals due today).
+
 Hard gate: a room must be assigned (or passed here). Soft-required
 steps (ID, deposit, registration card, …) may still be open  -  the desk
 is warned and finishes them later. kamra.checkin.check_in_readiness
@@ -1753,6 +1762,7 @@ property setting block_check_in_audit_pending turns this off.
 | `confirm_price` | no | `0` |
 | `supervisor` | no | `None` |
 | `supervisor_pin` | no | `None` |
+| `property` | no | `None` |
 
 ### `kamra.api.walk_in`
 
@@ -1948,6 +1958,7 @@ Safe to call again and again: opening the sheet writes nothing.
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+| `property` | no | `None` |
 
 ### `kamra.api.reverse_check_in`
 
@@ -2012,6 +2023,7 @@ under "All Nights" every booked night is billed as before.
 | `early_fee` | no | `None` |
 | `group_bill_override_reason` | no | `None` |
 | `room_check_skip_reason` | no | `None` |
+| `property` | no | `None` |
 
 ### `kamra.api.early_departure`
 
@@ -10085,11 +10097,13 @@ what each step screen needs.
 Read-only: which check-in steps are done, whether check_in would go
 through now (room assigned), and which soft-required steps are still
 open to finish later. Agents read this; they cannot do the desk's
-steps for it.
+steps for it. Accepts a reservation ID, guest name, CPF/government ID,
+phone, email, OTA ref, or room number.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | yes |  |
+| `property` | no | `None` |
 
 ### `kamra.checkin.complete_checkin_step`
 
