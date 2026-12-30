@@ -5862,16 +5862,12 @@ def _property_scope():
 def my_properties():
 	"""Properties the current user may work with. frappe.get_list applies
 	User Permissions, so a property-restricted user sees only theirs."""
-	from kamra.settings import get_setting
-	rows = frappe.get_list(
+	return frappe.get_list(
 		"Property",
 		filters={"disabled": 0},
 		fields=["name", "property_name", "city"],
 		order_by="property_name asc",
 	)
-	for r in rows:
-		r["simple_menu"] = bool(get_setting(r["name"], "simple_menu"))
-	return rows
 
 
 def _stay_balances(names: list) -> dict:

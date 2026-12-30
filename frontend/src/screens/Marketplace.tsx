@@ -248,10 +248,10 @@ export default function Marketplace() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-center gap-2">
+      <header className="flex flex-wrap items-center gap-2">
         <Store className="size-5 text-brand-600" aria-hidden />
         <h1 className="text-xl font-semibold tracking-tight">{t("Marketplace")}</h1>
-        <p className="ml-2 text-sm text-zinc-500">
+        <p className="w-full text-sm text-zinc-500 sm:ms-2 sm:w-auto">
           {t("Your Kamra apps, plus the AI, channels, payments, accounting and country packs you can plug in.")}
         </p>
       </header>
