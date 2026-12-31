@@ -1754,11 +1754,13 @@ def withhold_security_deposit(reservation: str, amount: float, reason: str,
 @require_perm("Security Deposit", "refund_deposit")
 def refund_security_deposit(reservation: str, amount: float | None = None,
                             mode: str | None = None, note: str | None = None,
-                            pin: str | None = None):
+                            pin: str | None = None,
+                            idempotency_key: str | None = None):
 	"""Refund what is still held (all of it by default) through the folio
 	refund path - till, folio and a Deposit-ledger debit. Cashier PIN."""
 	from kamra.deposit import refund_deposit
-	return refund_deposit(reservation, amount, mode=mode, note=note, pin=pin)
+	return refund_deposit(reservation, amount, mode=mode, note=note, pin=pin,
+	                      idempotency_key=idempotency_key)
 
 
 @frappe.whitelist()
@@ -8941,8 +8943,6 @@ def _stay_prices_blocker(res) -> str | None:
 	from kamra.pricing import negotiated_rate_plan
 	if res.status not in ("Confirmed", "Checked In"):
 		return _("Prices can be changed on a confirmed or in-house booking only.")
-	if str(res.check_in_date) == str(res.check_out_date):
-		return _("A day-use stay is priced by its time slot, not night by night.")
 	if not res.get("night_rates"):
 		return _("This booking has no nightly rates to change.")
 	if not cint(res.get("auto_price")) and not any(

@@ -264,11 +264,6 @@ class NightPricesBookingTestCase(IntegrationTestCase):
 			night_prices=frappe.as_json([{"date": self.ci, "price": 1200}])))
 		self.assertTrue(q["nightly"][0]["hand_set"])
 
-	def test_a_day_use_stay_has_no_nights_to_type(self):
-		from kamra.pricing import quote
-		with self.assertRaises(frappe.ValidationError):
-			quote(self.property, self.room_type, self.ci, self.ci,
-			      night_prices=[{"date": self.ci, "price": 1200}])
 
 	# -- after a change ---------------------------------------------------
 
@@ -298,3 +293,43 @@ class NightPricesBookingTestCase(IntegrationTestCase):
 		self.assertTrue(pv["reprices"])
 		self.assertAlmostEqual(pv["new_amount"], 3200, places=1)  # 1200 + 1000 + 1000
 		self.assertTrue(pv["needs_confirmation"])
+
+	# -- day use ------------------------------------------------------------
+
+	def day_use(self, price=None, **kw):
+		return create_booking(
+			self.property, self.room_type, self.ci, self.ci, "Day Guest",
+			check_in_time="10:00", check_out_time="14:00",
+			night_prices=[{"date": self.ci, "price": price}] if price else None, **kw)
+
+	def test_a_day_use_price_is_booked_and_billed_as_typed(self):
+		q = get_quote(self.property, self.room_type, self.ci, self.ci,
+		              night_prices=[{"date": self.ci, "price": 580}])
+		self.assertAlmostEqual(q["amount_after_tax"], 580, places=2)
+		res = frappe.get_doc("Reservation", self.day_use(580)["reservation"])
+		self.assertEqual((res.is_day_use, round(res.amount_after_tax, 2)), (1, 580))
+		# a later save keeps it
+		res.special_requests = "Quiet room"
+		res.save(ignore_permissions=True)
+		self.assertAlmostEqual(res.amount_after_tax, 580, places=2)
+		from kamra.folio import open_folio, post_room_night
+		folio = open_folio(res)
+		post_room_night(res, self.ci)
+		post_room_night(res, self.ci)
+		lines = [c for c in frappe.get_doc("Folio", folio).charges if c.charge_type == "Room"]
+		self.assertEqual(len(lines), 1)
+		self.assertAlmostEqual(lines[0].total, 580, places=2)
+
+	def test_a_day_use_price_can_be_changed_on_the_booking(self):
+		from kamra.api import set_stay_prices, stay_prices_preview, stay_rates
+		name = self.day_use()["reservation"]
+		self.assertTrue(stay_rates(name)["editable"])
+		new = [{"date": self.ci, "price": 450}]
+		total = stay_prices_preview(name, new)["new_amount"]
+		self.assertAlmostEqual(total, 450, places=2)
+		self.assertAlmostEqual(set_stay_prices(name, new, expected_total=total)["amount_after_tax"], 450, places=2)
+
+	def test_a_day_use_price_is_for_its_own_date_only(self):
+		with self.assertRaises(frappe.ValidationError):
+			get_quote(self.property, self.room_type, self.ci, self.ci,
+			          night_prices=[{"date": self.d2, "price": 580}])

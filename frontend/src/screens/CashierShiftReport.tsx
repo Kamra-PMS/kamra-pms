@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { call, getCurrentProperty } from "../lib/api"
 import { serverError } from "../lib/resource"
@@ -54,48 +54,52 @@ export default function CashierShiftReport() {
 
   const selected = params.get("session")
 
-  const load = useCallback(async () => {
-    try {
-      const out = await call<{
-        business_date: string
-        sessions: SessionRow[]
-        journal: { kind: string; mode: string; txns: number; total: number }[]
-      }>("kamra.cashier.shift_report", {
-        property: getCurrentProperty(),
-        business_date: date || undefined,
-        to_date: toDate || undefined,
-      })
-      setReport(out)
-      if (!date) setDate(out.business_date)
-      const pick =
-        selected ||
-        out.sessions?.find((s) => s.status === "Open")?.name ||
-        out.sessions?.[0]?.name
-      if (pick && !selected) {
-        setParams({ session: String(pick) }, { replace: true })
-        return
+  useEffect(() => {
+    let live = true // a reply for a date or till no longer shown is ignored
+    setErr(null)
+    setSessionDetail(null)
+    const load = async () => {
+      try {
+        const out = await call<{
+          business_date: string
+          sessions: SessionRow[]
+          journal: { kind: string; mode: string; txns: number; total: number }[]
+        }>("kamra.cashier.shift_report", {
+          property: getCurrentProperty(),
+          business_date: date || undefined,
+          to_date: toDate || undefined,
+        })
+        if (!live) return
+        setReport(out)
+        if (!date) setDate(out.business_date)
+        const pick =
+          selected ||
+          out.sessions?.find((s) => s.status === "Open")?.name ||
+          out.sessions?.[0]?.name
+        if (pick && !selected) {
+          setParams({ session: String(pick) }, { replace: true })
+          return
+        }
+        if (pick) {
+          const d = await call<NonNullable<typeof sessionDetail>>(
+            "kamra.cashier.session_report",
+            { session: pick },
+          )
+          if (live) setSessionDetail(d)
+        }
+      } catch (e) {
+        if (live) setErr(serverError(e))
       }
-      if (pick) {
-        const d = await call<NonNullable<typeof sessionDetail>>(
-          "kamra.cashier.session_report",
-          { session: pick },
-        )
-        setSessionDetail(d)
-      } else {
-        setSessionDetail(null)
-      }
-    } catch (e) {
-      setErr(serverError(e))
+    }
+    void load()
+    return () => {
+      live = false
     }
   }, [date, toDate, selected])
 
-  useEffect(() => {
-    void load()
-  }, [load])
-
   // a till picked on one date is not on the next: a new range starts from its own list
   const newRange = () => {
-    setSessionDetail(null)
+    setReport(null)
     const next = new URLSearchParams(params)
     next.delete("session")
     setParams(next, { replace: true })
@@ -189,7 +193,7 @@ export default function CashierShiftReport() {
                 </tr>
               )
             })}
-            {!report?.sessions?.length ? (
+            {report && !report.sessions?.length ? (
               <tr>
                 <td colSpan={instant ? 6 : 5} className="px-3 py-10 text-center text-zinc-400">
                   {t("No sessions on this date. Open a till on My Till to start a shift.")}
@@ -267,7 +271,7 @@ export default function CashierShiftReport() {
                   <td className="px-3 py-2 tabular-nums">{inr(j.total)}</td>
                 </tr>
               ))}
-              {!report?.journal?.length ? (
+              {report && !report.journal?.length ? (
                 <tr>
                   <td colSpan={4} className="px-3 py-8 text-center text-zinc-400">
                     {t("No journal lines for this date.")}

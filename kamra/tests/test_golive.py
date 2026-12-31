@@ -12,24 +12,25 @@ from unittest.mock import patch
 import frappe
 
 from kamra import golive, migrate
+from kamra.migrate import file_amounts, parse_amount
 
 
 class TestAmounts(unittest.TestCase):
 	def test_formats(self):
-		self.assertEqual(golive._amount("12,600.00"), 12600.0)
-		self.assertEqual(golive._amount("(2,000)"), -2000.0)
-		self.assertEqual(golive._amount("-450.5"), -450.5)
-		self.assertEqual(golive._amount("SAR 300"), 300.0)
-		self.assertEqual(golive._amount("0"), 0.0)
-		self.assertIsNone(golive._amount("  "))
+		self.assertEqual(parse_amount("12,600.00"), 12600.0)
+		self.assertEqual(parse_amount("(2,000)"), -2000.0)
+		self.assertEqual(parse_amount("-450.5"), -450.5)
+		self.assertEqual(parse_amount("SAR 300"), 300.0)
+		self.assertEqual(parse_amount("0"), 0.0)
+		self.assertIsNone(parse_amount("  "))
 
 	def test_garbage_is_refused(self):
 		with self.assertRaises(ValueError):
-			golive._amount("n/a")
+			parse_amount("n/a")
 		with self.assertRaises(ValueError):
-			golive._amount("1.2.3")
+			parse_amount("1.2.3")
 		with self.assertRaises(ValueError):
-			golive._amount("100 / 200")
+			parse_amount("100 / 200")
 
 	def test_decimal_comma(self):
 		for text, want in (
@@ -39,7 +40,7 @@ class TestAmounts(unittest.TestCase):
 			("12.345", 12.345), ("Rs. 1,200", 1200.0), ("(1.250,50)", -1250.5),
 			("5,000/-", 5000.0), ("Rs. 5,000/=", 5000.0), (".50", 0.5), ("-.50", -0.5),
 		):
-			self.assertEqual(golive._amount(text), want, text)
+			self.assertEqual(parse_amount(text), want, text)
 
 
 class TestBookingsFile(unittest.TestCase):
@@ -52,6 +53,25 @@ class TestBookingsFile(unittest.TestCase):
 		                  side_effect=lambda dt, **k: types if dt == "Room Type" else []):
 			_h, _m, rows, issues, _d = migrate._normalize("P", csv_text, "auto")
 		return rows, issues
+
+	def test_a_lone_1_250_is_read_as_the_file_or_the_currency_says(self):
+		for others, digits, dot, comma in (
+			([], 2, 1250, 1250),              # euro, rupee: three decimals are never money
+			([], 0, 1250, 1250),              # rupiah
+			([], 3, 1.25, 1250),              # dinar
+			(["980,50"], 2, 1250, 1.25),      # the comma is this file's decimal
+			(["1.250,5"], 3, 1250, 1.25),
+			(["99.5", "n/a", ""], 2, 1.25, 1250),
+			(["1250.000"], 2, 1.25, 1250),    # a system that prints three decimals
+			(["Rp 1.250.000"], 0, 1250, 1.25),
+			(["12,50,000"], 2, 1.25, 1250),
+			(["1.5", "1,5"], 2, 1250, 1250),  # the file contradicts itself
+		):
+			read = file_amounts([*others, "1.250"], digits)
+			self.assertEqual((read("1.250"), read("EUR 1,250")), (dot, comma), (others, digits))
+			self.assertEqual(read("0.500"), 0.5)
+			self.assertEqual(read("0,500"), 0.5)
+			self.assertEqual(read("1.250,50"), 1250.5)
 
 	def test_decimal_comma_total(self):
 		rows, issues = self.read(
