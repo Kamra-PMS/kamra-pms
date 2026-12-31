@@ -233,6 +233,7 @@ def record_cashier_txn(
 	outlet: str | None = None,
 	card_network: str | None = None,
 	card_last4: str | None = None,
+	idempotency_key: str | None = None,
 ) -> str | None:
 	"""Append a Cashier Transaction. Returns session name (or None)."""
 	from kamra.localization import assert_payment_mode
@@ -264,6 +265,7 @@ def record_cashier_txn(
 		"card_network": card_network,
 		"card_last4": card_last4,
 		"notes": notes,
+		"idempotency_key": (idempotency_key or "").strip() or None,
 		"posted_by": frappe.session.user,
 		"posted_at": now_datetime(),
 	}).insert(ignore_permissions=True)
@@ -556,10 +558,20 @@ def _sync_shift_handover(sess) -> None:
 		}).insert(ignore_permissions=True)
 
 
+def _posted_with(key: str | None, property: str):
+	"""The till entry this key already saved: the desk sends one key per entry,
+	so pressing again after a lost reply is answered, not posted twice."""
+	key = (key or "").strip()
+	return key and frappe.db.get_value(
+		"Cashier Transaction", {"idempotency_key": key, "property": property},
+		["session", "reference"], as_dict=True)
+
+
 @frappe.whitelist(methods=["POST"])
 @require_perm("Cashier Session", "operate_till")
 def post_paid_out(property: str, amount: float, reason: str,
-                  payee: str | None = None, pin: str | None = None):
+                  payee: str | None = None, pin: str | None = None,
+                  idempotency_key: str | None = None):
 	"""Cash leaving the drawer (vendor / guest paid-out)."""
 	if float(amount) <= 0:
 		frappe.throw("Amount must be positive.")
@@ -567,12 +579,15 @@ def post_paid_out(property: str, amount: float, reason: str,
 		frappe.throw("A reason is required.")
 	from kamra.authz import require_cashier_pin
 	require_cashier_pin(property, pin)
+	if done := _posted_with(idempotency_key, property):
+		return session_as_dict(done.session)
 	sess = require_open_session(property, till_only=True)
 	record_cashier_txn(
 		property, "Paid Out", "Cash", -abs(float(amount)),
 		reference=(payee or "")[:80] or None,
 		notes=reason.strip()[:200],
 		session=sess,
+		idempotency_key=idempotency_key,
 	)
 	from kamra.localization import money_text
 	log_row("paid_out", *_till(sess), property,
@@ -583,7 +598,8 @@ def post_paid_out(property: str, amount: float, reason: str,
 @frappe.whitelist(methods=["POST"])
 @require_perm("Cashier Session", "operate_till")
 def cash_drop(property: str, amount: float, location: str | None = None,
-              pin: str | None = None, to_terminal: str | None = None):
+              pin: str | None = None, to_terminal: str | None = None,
+              idempotency_key: str | None = None):
 	"""Move cash from the till to a drop safe / general cashier.
 
 	`to_terminal` names a Cash Office terminal: the drop is then a pending
@@ -593,6 +609,8 @@ def cash_drop(property: str, amount: float, location: str | None = None,
 		frappe.throw("Amount must be positive.")
 	from kamra.authz import require_cashier_pin
 	require_cashier_pin(property, pin)
+	if done := _posted_with(idempotency_key, property):
+		return session_as_dict(done.session)
 	office = None
 	if to_terminal:
 		office = frappe.db.get_value("Cashier Terminal", to_terminal,
@@ -609,6 +627,7 @@ def cash_drop(property: str, amount: float, location: str | None = None,
 		reference=where[:80],
 		notes=f"Cash drop to {where}",
 		session=sess,
+		idempotency_key=idempotency_key,
 	)
 	if office:
 		frappe.get_doc({
@@ -629,7 +648,8 @@ def cash_drop(property: str, amount: float, location: str | None = None,
 @frappe.whitelist(methods=["POST"])
 @require_perm("Cashier Session", "operate_till")
 def post_petty_cash(property: str, amount: float, payee: str, category: str,
-                    reason: str, pin: str | None = None):
+                    reason: str, pin: str | None = None,
+                    idempotency_key: str | None = None):
 	if float(amount) <= 0:
 		frappe.throw("Amount must be positive.")
 	if not (payee or "").strip() or not (reason or "").strip():
@@ -637,6 +657,8 @@ def post_petty_cash(property: str, amount: float, payee: str, category: str,
 	from kamra.authz import assert_property_access, require_cashier_pin
 	assert_property_access(property)
 	require_cashier_pin(property, pin)
+	if done := _posted_with(idempotency_key, property):
+		return {"voucher": done.reference, "session": session_as_dict(done.session)}
 	sess = require_open_session(property, till_only=True)
 	bd = get_business_date(property)
 	voucher = frappe.get_doc({
@@ -657,6 +679,7 @@ def post_petty_cash(property: str, amount: float, payee: str, category: str,
 		reference=voucher.name,
 		notes=f"{payee}: {reason.strip()[:120]}",
 		session=sess,
+		idempotency_key=idempotency_key,
 	)
 	from kamra.localization import money_text
 	log_row("petty_cash", "Petty Cash Voucher", voucher.name, property,

@@ -75,6 +75,9 @@ Tap a tile. The room opens in a panel on the same page, with these tabs.
 - **Back in service** releases the holds that are running now and, if the
   room was **Out of Order**, marks it **Dirty** so it is cleaned before
   anyone sleeps in it.
+- A booking cannot be given a blocked or **Out of Order** room, moved onto a
+  block's nights, or checked in to it. Choose another room, or release the
+  block first.
 
 Taking a room out of service needs the Front Desk role (or Hotel Admin).
 

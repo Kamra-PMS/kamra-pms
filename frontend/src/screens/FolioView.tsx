@@ -1,4 +1,4 @@
-import { Fragment, useCallback, useEffect, useState } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react"
 import { ArrowLeft, ArrowRightLeft, Download, Printer, Trash2, X } from "lucide-react"
 import { invoiceFileName, printAs } from "../lib/invoiceFile"
 import { Link, useNavigate, useParams } from "react-router-dom"
@@ -373,6 +373,8 @@ export default function FolioView() {
   const fxRate = fxRates.find((r) => r.currency === payment.currency)?.buy_rate
   const payModes = fxRate ? PAY_MODES.filter((m) => m === "Cash" || m === "Bank Transfer") : PAY_MODES
   const [refund, setRefund] = useState<{ amount: string; mode: string; reason: string } | null>(null)
+  // one key per refund typed: pressing again after a lost reply doesn't pay twice
+  const refundKey = useMemo(newIdempotencyKey, [refund?.amount, refund?.mode, refund?.reason])
   // the payment link's amount while it is being typed (null = box closed)
   const [linkAmount, setLinkAmount] = useState<string | null>(null)
   // voiding one payment posted in error: the row, why, and who approves
@@ -1713,6 +1715,7 @@ export default function FolioView() {
                       await call("kamra.api.refund_folio_payment", withPin({
                         folio: folio.name, amount: Number(refund.amount),
                         mode: refund.mode, reason: refund.reason,
+                        idempotency_key: refundKey,
                       }))
                       setRefund(null)
                     })}>

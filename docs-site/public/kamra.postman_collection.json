@@ -23532,7 +23532,7 @@
         "kamra.enquiries.mark_enquiry_booked"
        ]
       },
-      "description": "The guest booked: link the enquiry to their reservation. Called after\nNew booking saves a booking opened from the enquiry; booking it may\nalready have marked it Room given away to that same reservation.",
+      "description": "The guest booked: link the enquiry to their reservation. Called after\nNew booking saves a booking or a hold opened from the enquiry; saving it\nmay already have marked it Room given away to that same reservation. A\nhold that is released or runs out opens the enquiry again (_reopen).",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"enquiry\": \"<enquiry>\",\n  \"reservation\": \"RES-2026-00001\"\n}",

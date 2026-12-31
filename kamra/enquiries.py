@@ -239,8 +239,9 @@ def drop_enquiry(enquiry: str, reason: str | None = None) -> dict:
 @require_perm("Room Enquiry", "write", scope={"enquiry": "Room Enquiry", "reservation": "Reservation"})
 def mark_enquiry_booked(enquiry: str, reservation: str) -> dict:
 	"""The guest booked: link the enquiry to their reservation. Called after
-	New booking saves a booking opened from the enquiry; booking it may
-	already have marked it Room given away to that same reservation."""
+	New booking saves a booking or a hold opened from the enquiry; saving it
+	may already have marked it Room given away to that same reservation. A
+	hold that is released or runs out opens the enquiry again (_reopen)."""
 	doc = frappe.get_doc("Room Enquiry", enquiry)
 	assert_property_access(doc.property)
 	res = frappe.db.get_value("Reservation", reservation, ["property"], as_dict=True)
@@ -262,7 +263,12 @@ def mark_enquiry_booked(enquiry: str, reservation: str) -> dict:
 
 def on_reservation_change(doc, method=None):
 	"""A stay took a room: mark the open enquiries it took it from as Room
-	given away. Never breaks the booking - a failure is only logged."""
+	given away. A hold that ends without a booking opens its enquiry again.
+	Never breaks the booking - a failure is only logged."""
+	before = doc.get_doc_before_save()
+	if doc.status == "Cancelled" and before and before.status == "Held":
+		_reopen(doc.name)
+		return
 	if doc.status not in HOLDS_A_ROOM or not doc.room_type \
 			or not doc.check_in_date or not doc.check_out_date:
 		return
@@ -271,6 +277,13 @@ def on_reservation_change(doc, method=None):
 	except Exception:
 		frappe.log_error(title="Room enquiry check failed",
 		                 reference_doctype="Reservation", reference_name=doc.name)
+
+
+def _reopen(reservation: str) -> None:
+	"""The guest never confirmed the hold: they are an open enquiry again, so
+	the desk can still call them. A past arrival expires as usual."""
+	frappe.db.set_value("Room Enquiry", {"booked_as": reservation, "status": BOOKED}, {
+		"status": OPEN, "booked_as": None, "closed_by": None, "closed_on": None})
 
 
 def _give_away(doc) -> None:
