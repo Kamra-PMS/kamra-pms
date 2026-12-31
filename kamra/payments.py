@@ -131,6 +131,134 @@ def settle_payment_link(folio_name: str, link_id: str, amount: float) -> bool:
 	return True
 
 
+# ── payment requests before arrival ──────────────────────────────────────
+# Settings -> Front Desk -> Payment requests: each morning, guests arriving
+# within N days who still owe something get a payment link for a share of the
+# stay (the property's, or the booking source's own), once per booking
+# (a Stay Message row per channel, kamra.guest_messages), and optionally one
+# reminder closer to arrival. Nothing is cancelled for not paying.
+
+def owed_before_arrival(res) -> float:
+	"""What to ask the guest for now: the share of the stay not paid yet. 0
+	where the OTA collected it or a company or group pays."""
+	from frappe.utils import flt
+
+	from kamra.checkin import _billing
+	b = _billing(res)
+	if b["payer"] not in ("Guest", "OTA, guest pays here"):
+		return 0.0
+	owed = max(0.0, flt(b["balance_due"], 2))
+	pct = _share_to_ask(res)
+	if pct >= 100:
+		return owed
+	from kamra.pricing import advance_amount
+	return min(owed, max(0.0, flt(
+		advance_amount(res.property, flt(b["stay_total"]), pct) - flt(b["advance_paid"]), 2)))
+
+
+def _share_to_ask(res) -> float:
+	"""The % of the stay to ask for: the booking source's own, 0 where that
+	source is not asked, else the property's."""
+	from frappe.utils import flt
+
+	from kamra.booking_sources import find
+	from kamra.settings import get_setting
+	src = find(res.get("channel")) or find(res.get("direct_source")) or find(res.get("source")) or {}
+	if src.get("payment_request") == "Do not ask":
+		return 0.0
+	if src.get("payment_request") == "Ask for a share":
+		return flt(src.get("payment_request_pct"))
+	return flt(get_setting(res.property, "payreq_pct"))
+
+
+def balance_link(res) -> dict:
+	"""{amount_due, payment_link} for the message: the bill's last link when
+	it is unpaid and for the same amount (the other channel, the reminder),
+	else a new one."""
+	from kamra.folio import open_folio
+	from kamra.localization import money_text
+	due = owed_before_arrival(res)
+	folio = open_folio(res)
+	f = frappe.db.get_value("Folio", folio, ["payment_link_id", "payment_link_url", "payment_link_amount"],
+	                        as_dict=True)
+	paid = f.payment_link_id and frappe.db.exists(
+		"Folio Payment", {"reference": f.payment_link_id, "mode": "Payment Link"})
+	url = f.payment_link_url if f.payment_link_url and not paid and \
+		abs(float(f.payment_link_amount or 0) - due) < 0.005 else \
+		create_payment_link(folio, amount=due, purpose="Balance before arrival")["url"]
+	return {"amount_due": money_text(res.property, due), "payment_link": url}
+
+
+def _live_gateway(prop: str) -> bool:
+	"""A gateway a guest can really pay through (not test mode)."""
+	from kamra import localization as loc
+	test = frappe.db.get_value("Payment Gateway Settings",
+	                           {"property": prop, "enabled": 1}, "test_mode")
+	return test is not None and not int(test) and bool(loc.payment_gateways(loc.pack_for(prop)))
+
+
+def run_payment_requests() -> dict:
+	"""09:00, every property that turned payment requests on."""
+	from frappe.utils import add_days, cint, flt, getdate, nowdate
+
+	from kamra.guest_messages import channels, send_all
+	from kamra.localization import money_text
+	from kamra.savings import log_action
+	from kamra.settings import get_setting
+
+	today = getdate(nowdate())
+	sent = 0
+	for prop in frappe.get_all("Property", filters={"disabled": 0}, pluck="name"):
+		chans = channels(prop, "Payment request")
+		if not chans or not _live_gateway(prop):
+			continue
+		days = cint(get_setting(prop, "payreq_days"))
+		remind = cint(get_setting(prop, "payreq_reminder_days"))
+		minimum = flt(get_setting(prop, "payreq_min_amount"))
+		no_deposit_only = get_setting(prop, "payreq_bookings") == "Bookings with no deposit"
+		arrivals = frappe.get_all(
+			"Reservation", fields=["name", "check_in_date", "advance_paid"],
+			filters={"property": prop, "status": "Confirmed",
+			         "check_in_date": ("between", [today, add_days(today, max(days, remind))])})
+		asked = set(frappe.get_all(
+			"Stay Message", pluck="reservation",
+			filters={"reservation": ("in", [r.name for r in arrivals] or [""]),
+			         "event": "Payment request", "status": "Sent"}))
+		for r in arrivals:
+			if r.name in asked:
+				event = "Payment reminder" if remind and \
+					getdate(r.check_in_date) <= add_days(today, remind) else None
+			elif getdate(r.check_in_date) <= add_days(today, days) and \
+					not (no_deposit_only and flt(r.advance_paid) > 0):
+				event = "Payment request"
+			else:
+				event = None
+			if not event:
+				continue
+			due = owed_before_arrival(frappe.get_doc("Reservation", r.name))
+			if due <= 0 or due < minimum:
+				continue
+			n = send_all(r.name, event, chans)
+			if n:
+				log_action("payment_request", "Reservation", r.name, prop,
+				           minutes_saved=3, agent_name="Payments", channel="API",
+				           rationale=f"{event}: {money_text(prop, due)} sent to the guest")
+				sent += n
+	return {"processed": sent}
+
+
+def payment_requests_sent(reservation: str) -> list[dict]:
+	"""[{event, on}]: when the guest was asked, and reminded, for the deposit
+	panel on the reservation."""
+	first = {}
+	for m in frappe.get_all(
+			"Stay Message", fields=["event", "creation"], order_by="creation asc",
+			filters={"reservation": reservation, "status": "Sent",
+			         "event": ("in", ["Payment request", "Payment reminder"])}):
+		first.setdefault(m.event, str(m.creation)[:10])
+	return [{"event": e, "on": d} for e, d in first.items()]
+
+
 def handle_webhook(gateway: str, payload: bytes, headers: dict,
                    query: dict | None = None) -> dict:
 	"""Settle a gateway's "link paid" event. Idempotent: a retried event

@@ -250,6 +250,29 @@ MODULES: tuple[Module, ...] = (
 				  "Hello {guest_name},\n\nThank you for staying with us at {property_name}. We hope to "
 				  "welcome you again soon."),
 			)),
+			Section("payment_requests", "Payment requests",
+			        "Asks the guest for what is still owed before arrival, with a payment link, once per "
+			        "booking, by email or WhatsApp. Needs an online payment gateway. OTA prepaid, company "
+			        "and group bookings are skipped. In the text you can use {amount_due} and "
+			        "{payment_link} besides the guest message placeholders. On a Meta WhatsApp line, the "
+			        "payment request template is sent.", (
+				S("msg_payreq_email", "Payment request by email", "check", 0),
+				S("msg_payreq_whatsapp", "Payment request on WhatsApp", "check", 0),
+				S("payreq_pct", "Ask for this share of the stay", "number", 100, min=1, max=100, unit="%",
+				  hint="100 = everything still owed. A booking source can have its own share, in "
+				       "Settings > Booking sources."),
+				S("payreq_days", "Ask this many days before arrival", "number", 3, min=1, max=60, unit="days"),
+				S("payreq_bookings", "Ask on", "select", "All bookings",
+				  options=("All bookings", "Bookings with no deposit")),
+				S("payreq_min_amount", "Only when at least this much is owed", "number", 0, min=0),
+				S("payreq_reminder_days", "Remind once more this many days before arrival", "number", 0,
+				  min=0, max=60, unit="days", hint="0 = no reminder. Sent only if it is still unpaid."),
+				S("msg_payreq_subject", "Payment request: subject",
+				  default="Your stay at {property_name}: {amount_due} to pay"),
+				S("msg_payreq_text", "Payment request: text", "textarea",
+				  "Hello {guest_name},\n\nWe look forward to welcoming you on {check_in}. "
+				  "Please pay {amount_due} for booking {booking_ref} online here: {payment_link}"),
+			)),
 			Section("recreation_members", "Recreation members",
 			        "A reminder to members before their recreation membership ends, once per "
 			        "membership. In the text you can use {customer_name}, {plan_name}, {ends_on} "

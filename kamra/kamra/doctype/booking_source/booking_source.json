@@ -10,6 +10,8 @@
   "source_type",
   "commission_pct",
   "ar_account",
+  "payment_request",
+  "payment_request_pct",
   "disabled"
  ],
  "fields": [
@@ -49,6 +51,20 @@
    "options": "Corporate Account"
   },
   {
+   "default": "As in Settings",
+   "description": "Used when payment requests are on in Settings > Front Desk.",
+   "fieldname": "payment_request",
+   "fieldtype": "Select",
+   "label": "Payment link before arrival",
+   "options": "As in Settings\nAsk for a share\nDo not ask"
+  },
+  {
+   "depends_on": "eval:doc.payment_request=='Ask for a share'",
+   "fieldname": "payment_request_pct",
+   "fieldtype": "Percent",
+   "label": "Share of the stay to ask for %"
+  },
+  {
    "default": "0",
    "description": "Not offered on new bookings. Old bookings keep it.",
    "fieldname": "disabled",
@@ -59,7 +75,7 @@
  ],
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-28 12:00:00.000000",
+ "modified": "2026-12-30 12:00:00.000000",
  "modified_by": "Administrator",
  "module": "Kamra",
  "name": "Booking Source",
