@@ -19,11 +19,13 @@ jobs:
     # The release train rebuilds kamra/public/frontend once; a PR that ships
     # its own copy churns ~200 hashed files and conflicts with every other PR.
     # Exempt: release/* branches of this repo (a fork can name a branch
-    # release/x, so the head repo must be ours) and the develop -> main train.
+    # release/x, so the head repo must be ours), the develop -> main train,
+    # and the main -> develop back-merge that carries that rebuilt bundle.
     if: >-
       github.event_name == 'pull_request' &&
       !(github.event.pull_request.head.repo.full_name == github.repository &&
-        (startsWith(github.head_ref, 'release/') || github.base_ref == 'main'))
+        (startsWith(github.head_ref, 'release/') || github.base_ref == 'main' ||
+         (github.head_ref == 'main' && github.base_ref == 'develop')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
