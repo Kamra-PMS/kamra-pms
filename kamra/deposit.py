@@ -390,9 +390,18 @@ def apply_held_to_bill(res) -> float:
 
 def refund_deposit(reservation: str, amount: float | None = None,
                    mode: str | None = None, note: str | None = None,
-                   pin: str | None = None) -> dict:
-	"""Give back what is still held, through the folio's refund writer."""
+                   pin: str | None = None,
+                   idempotency_key: str | None = None) -> dict:
+	"""Give back what is still held, through the folio's refund writer. A retry
+	with the same idempotency_key returns the first refund."""
 	res = _reservation(reservation)
+	key = (idempotency_key or "").strip()
+	if key:
+		# one refund of a stay at a time, so a double submit sees the first
+		frappe.db.get_value("Reservation", res.name, "name", for_update=True)
+		if frappe.db.exists("Folio Payment", {"deposit_reservation": res.name,
+		                                      "idempotency_key": ("like", f"{key}:%")}):
+			return deposit_state(res)
 	dep = _get(res.name)
 	bal = flt(dep.balance)
 	amt = flt(amount) if amount not in (None, "", 0, "0") else bal
@@ -433,7 +442,8 @@ def refund_deposit(reservation: str, amount: float | None = None,
 	from kamra.api import _refund_folio_payment
 	for folio, part in parts:
 		_refund_folio_payment(folio, part, mode, text[:140], pin=pin,
-		                      ledger="Deposit", deposit_reservation=res.name)
+		                      ledger="Deposit", deposit_reservation=res.name,
+		                      idempotency_key=f"{key}:{folio}" if key else None)
 
 	dep.refunded_amount = flt(dep.refunded_amount) + amt
 	dep.refund_reference = text[:140]

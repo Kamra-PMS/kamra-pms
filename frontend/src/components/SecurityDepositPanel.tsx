@@ -6,7 +6,7 @@
     is asked for where money moves, as on the folio. Used in the
     reservation drawer, which is also where check-out happens. */
 
-import { useState } from "react"
+import { useMemo, useState } from "react"
 import { ShieldCheck } from "lucide-react"
 import { call, newIdempotencyKey } from "../lib/api"
 import { useAuth } from "../lib/auth"
@@ -95,6 +95,7 @@ export default function SecurityDepositPanel(props: {
   const [error, setError] = useState<string | null>(null)
   // one key per Collect press; reused on retry (#550)
   const [collectKey, setCollectKey] = useState(newIdempotencyKey)
+  const refundKey = useMemo(newIdempotencyKey, [mode, amount, payMode, text])
 
   const allowed = (m: Mode) => may(PERMS[m][0], PERMS[m][1], GATES[m])
   const away = (d.held_on ?? []).filter((h) => !h.own)
@@ -137,7 +138,7 @@ export default function SecurityDepositPanel(props: {
         Object.assign(args, { amount: Number(amount), reason: text.trim() })
       } else {
         method = "kamra.api.refund_security_deposit"
-        Object.assign(args, { amount: Number(amount), mode: payMode, note: text.trim() || undefined })
+        Object.assign(args, { amount: Number(amount), mode: payMode, note: text.trim() || undefined, idempotency_key: refundKey })
       }
       await call(method, args)
       if (mode === "collect") setCollectKey(newIdempotencyKey())
