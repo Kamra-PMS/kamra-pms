@@ -880,7 +880,9 @@ class Reservation(Document):
 		as the {date, price} list the quote takes (price as the desk typed it)."""
 		if not self.check_in_date or not self.check_out_date:
 			return []
-		first, last = getdate(self.check_in_date), getdate(self.check_out_date)
+		first = getdate(self.check_in_date)
+		# a day-use stay is billed as one night, on its date
+		last = max(getdate(self.check_out_date), getdate(add_days(first, 1)))
 		rows = [{"date": str(getdate(r.stay_date)), "price": flt(r.hand_price)}
 		        for r in self.get("night_rates") or []
 		        if flt(r.get("hand_price")) > 0

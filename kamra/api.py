@@ -8926,8 +8926,6 @@ def _stay_prices_blocker(res) -> str | None:
 	from kamra.pricing import negotiated_rate_plan
 	if res.status not in ("Confirmed", "Checked In"):
 		return _("Prices can be changed on a confirmed or in-house booking only.")
-	if str(res.check_in_date) == str(res.check_out_date):
-		return _("A day-use stay is priced by its time slot, not night by night.")
 	if not res.get("night_rates"):
 		return _("This booking has no nightly rates to change.")
 	if not cint(res.get("auto_price")) and not any(
