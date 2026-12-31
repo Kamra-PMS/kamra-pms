@@ -466,6 +466,7 @@ class Reservation(Document):
 		self.validate_no_overlap()
 		self.validate_itinerary_leg()
 		self.validate_room_vacant()
+		self.validate_room_in_service()
 		self.validate_villa_lockout()
 		self.validate_type_capacity()
 		self.validate_cancellation_path()
@@ -1683,6 +1684,50 @@ class Reservation(Document):
 				title=_("Room still occupied"),
 				exc=InventoryRefused,
 			)
+
+	def validate_room_in_service(self):
+		"""A blocked or Out of Order room takes no guest. Checked when the room
+		is taken, the dates move or the guest checks in, so other edits of a
+		stay already sitting in such a room still save."""
+		live = ("Confirmed", "Checked In", "Held", "Pending Payment")
+		if not self.room or self.status not in live:
+			return
+		before = self.get_doc_before_save()
+		takes_room = (not before or before.room != self.room or before.status not in live
+		              or (self.status == "Checked In" and before.status != "Checked In"))
+		moves_dates = before and (
+			getdate(before.check_in_date) != getdate(self.check_in_date)
+			or getdate(before.check_out_date) != getdate(self.check_out_date))
+		if not (takes_room or moves_dates):
+			return
+		# the same row lock a Room Block takes, so the two can't both get through
+		room = frappe.db.get_value("Room", self.room, ["room_number", "housekeeping_status"],
+		                           as_dict=True, for_update=True)
+		# Out of Order has no dates: it stops the room being taken, not a guest
+		# already in it from staying another night
+		if takes_room and room.housekeeping_status == "Out of Order":
+			frappe.throw(_("Room {0} is Out of Order. Choose another room, or put it "
+			               "back in service first.").format(room.room_number),
+			             title=_("Room not available"), exc=InventoryRefused)
+		block = frappe.db.sql(
+			"""
+			SELECT from_date, to_date FROM `tabRoom Block`
+			WHERE room = %(room)s AND block_status = 'Active'
+			  AND from_date < GREATEST(%(check_out)s, DATE_ADD(%(check_in)s, INTERVAL 1 DAY))
+			  AND to_date > %(check_in)s
+			LIMIT 1
+			LOCK IN SHARE MODE
+			""",
+			{"room": self.room, "check_in": self.check_in_date,
+			 "check_out": self.check_out_date},
+			as_dict=True,
+		)
+		if block:
+			frappe.throw(_("Room {0} is blocked from {1} to {2}. Choose another room, or "
+			               "release the block first.").format(
+				room.room_number, frappe.format(block[0].from_date, "Date"),
+				frappe.format(block[0].to_date, "Date")),
+				title=_("Room not available"), exc=InventoryRefused)
 
 	def validate_villa_lockout(self):
 		if self.status in (
