@@ -18289,10 +18289,47 @@
         "kamra.guest_inbox.reservation_messages"
        ]
       },
-      "description": "A stay's channel messages, oldest first (or one unlinked thread's).",
+      "description": "A stay's channel messages, oldest first (or one unlinked thread's).\n`attachments` is how many files a message has (message_attachment reads\nthem); `details` is what an enquiry asks for (dates, guests, payout); a\nmessage whose sender is `system` comes from the site, not from a person.",
       "body": {
        "mode": "raw",
        "raw": "{\n  \"reservation\": \"RES-2026-00001\",\n  \"property\": \"Your Property\"\n}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      }
+     }
+    },
+    {
+     "name": "message_attachment",
+     "request": {
+      "method": "POST",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       },
+       {
+        "key": "Authorization",
+        "value": "token {{api_key}}:{{api_secret}}"
+       }
+      ],
+      "url": {
+       "raw": "{{base_url}}/api/method/kamra.guest_inbox.message_attachment",
+       "host": [
+        "{{base_url}}"
+       ],
+       "path": [
+        "api",
+        "method",
+        "kamra.guest_inbox.message_attachment"
+       ]
+      },
+      "description": "One file of a channel message (n counts from 0), read from the channel\nmanager when it is opened. Kamra keeps the link, not a copy.",
+      "body": {
+       "mode": "raw",
+       "raw": "{\n  \"message\": \"<message>\",\n  \"n\": 0\n}",
        "options": {
         "raw": {
          "language": "json"

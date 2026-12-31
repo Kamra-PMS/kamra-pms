@@ -8077,5 +8077,7 @@
   "{entered} of {total} guests entered": "{total} விருந்தினர்களில் {entered} பேர் உள்ளிடப்பட்டனர்",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "உங்கள் அறையில் தங்கும் மற்ற அனைவரையும் சேர்க்கவும். ஒவ்வொருவருக்கும் பெயர், பாலினம், பிறந்த தேதி, தேசியம் மற்றும் முகவரி தேவை.",
   "Still needed: {fields}": "இன்னும் தேவை: {fields}",
-  "New total {to}, was {from}": "புதிய மொத்தம் {to}, முன்பு {from}"
+  "New total {to}, was {from}": "புதிய மொத்தம் {to}, முன்பு {from}",
+  "Attachment {n}": "இணைப்பு {n}",
+  "Infants": "கைக்குழந்தைகள்"
 }

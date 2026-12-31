@@ -7956,5 +7956,7 @@
   "{entered} of {total} guests entered": "Đã nhập {entered}/{total} khách",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Thêm mọi người khác trong phòng. Mỗi người cần họ tên, giới tính, ngày sinh, quốc tịch và địa chỉ.",
   "Still needed: {fields}": "Còn thiếu: {fields}",
-  "New total {to}, was {from}": "Tổng mới {to}, trước đây {from}"
+  "New total {to}, was {from}": "Tổng mới {to}, trước đây {from}",
+  "Attachment {n}": "Tệp đính kèm {n}",
+  "Infants": "Em bé"
 }

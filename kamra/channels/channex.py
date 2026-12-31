@@ -343,28 +343,83 @@ def reply_review(conn, external_id: str, text: str) -> None:
 
 def _message(attrs: dict, thread_id=None, booking_id=None) -> dict:
 	sender = (attrs.get("sender") or "guest").lower()
+	enquiry = (attrs.get("meta") or {}).get("booking_details") or {}
+	links = [a if isinstance(a, str) else (a or {}).get("url") for a in attrs.get("attachments") or []]
 	return {"external_id": str(attrs.get("id") or ""), "thread_id": thread_id,
 	        "booking_id": booking_id, "sender": sender,
 	        "content": attrs.get("message") or "",
+	        "attachments": [a for a in links if a],
+	        "details": _enquiry(enquiry), "guest_name": enquiry.get("guest_name") or "",
 	        "sent_at": attrs.get("inserted_at")}
 
 
-def fetch_messages(conn, known: dict | None = None) -> list[dict]:
-	"""New guest messages, normalized. `known` is {thread_id: messages already
-	stored}; a thread whose message_count is not above it is not read again."""
-	known = known or {}
-	out = []
-	for thread in _all_pages(conn, "message_threads", {}):
-		if not _ours(conn, thread):
-			continue
-		tid = str(thread.get("id"))
-		count = (thread.get("attributes") or {}).get("message_count")
-		if count is not None and int(count) <= known.get(tid, 0):
-			continue
-		booking = _rel_id(thread, "booking")
-		out += [_message(_attributes(m), tid, booking)
-		        for m in _all_pages(conn, f"message_threads/{tid}/messages", {})]
-	return out
+def _enquiry(d: dict) -> dict:
+	"""What a guest asks for before booking (Airbnb), under our own names."""
+	out = {"check_in": d.get("checkin_date"), "check_out": d.get("checkout_date"),
+	       "nights": d.get("nights"), "adults": d.get("number_of_adults"),
+	       "children": d.get("number_of_children"), "infants": d.get("number_of_infants"),
+	       "pets": d.get("number_of_pets"), "listing": d.get("listing_name"),
+	       "payout": d.get("expected_payout_amount_accurate") or d.get("payout_amount"),
+	       "currency": d.get("currency")}
+	return {k: v for k, v in out.items() if v not in (None, "", 0)}
+
+
+def _thread(item: dict) -> dict:
+	attrs = item.get("attributes") or {}
+	return {"thread_id": str(item.get("id")), "booking_id": _rel_id(item, "booking"),
+	        "guest_name": attrs.get("title") or "", "channel": attrs.get("provider") or "",
+	        "count": attrs.get("message_count")}
+
+
+def fetch_threads(conn) -> list[dict]:
+	"""The property's conversations: guest, site, booking, number of messages."""
+	return [_thread(t) for t in _all_pages(conn, "message_threads", {}) if _ours(conn, t)]
+
+
+def fetch_thread(conn, thread_id: str) -> dict:
+	return _thread(_request(conn, "GET", f"message_threads/{thread_id}").get("data") or {})
+
+
+def fetch_messages(conn, thread: dict) -> list[dict]:
+	"""Every message of one conversation from fetch_threads, normalized."""
+	tid = thread["thread_id"]
+	return [_message(_attributes(m), tid, thread.get("booking_id"))
+	        for m in _all_pages(conn, f"message_threads/{tid}/messages", {})]
+
+
+MAX_ATTACHMENT = 15 * 1024 * 1024
+
+
+def fetch_attachment(conn, link: str) -> tuple[bytes, str]:
+	"""(content, content type) of a message attachment. Channex gives a link
+	relative to its API; the API key goes to that address only, never to
+	another site the link names or forwards to."""
+	import requests
+
+	from kamra.webhooks import safe_request, validate_target_url
+	base = (conn.endpoint or DEFAULT_ENDPOINT).rstrip("/") + "/"
+	url = link if link.startswith(("https://", "http://")) else base + link.lstrip("/")
+	try:
+		for _hop in range(4):
+			headers = {}
+			if url.startswith(base):
+				headers["user-api-key"] = conn.get_password("api_key", raise_exception=False) or ""
+			else:
+				validate_target_url(url)
+			res = safe_request("GET", url, headers=headers, timeout=20, stream=True, allow_redirects=False)
+			if res.status_code not in (301, 302, 303, 307, 308):
+				break
+			url = requests.compat.urljoin(url, res.headers.get("location") or "")
+		if res.status_code != 200:
+			raise ChannexError(res.status_code, "attachment not available")
+		data = b""
+		for chunk in res.iter_content(64 * 1024):
+			data += chunk
+			if len(data) > MAX_ATTACHMENT:
+				raise ChannexError(0, "attachment is too large")
+	except requests.RequestException as exc:
+		raise ChannexError(0, type(exc).__name__) from None
+	return data, (res.headers.get("content-type") or "").split(";")[0].strip().lower()
 
 
 def send_message(conn, text: str, thread_id: str | None = None,
@@ -382,8 +437,9 @@ def booking_reference(conn, booking_id: str) -> str | None:
 
 
 def parse_inbox_webhook(conn, payload) -> tuple[str, dict] | None:
-	"""A `message`, `review` or `updated_review` webhook -> ("message" |
-	"review", normalized item); None for any other event."""
+	"""A `message`, `review`, `updated_review` or
+	`message_thread_booking_assigned` webhook -> ("message" | "review" |
+	"thread", normalized item); None for any other event."""
 	if not isinstance(payload, dict):
 		return None
 	event, body = payload.get("event"), payload.get("payload") or {}
@@ -395,6 +451,8 @@ def parse_inbox_webhook(conn, payload) -> tuple[str, dict] | None:
 		return "message", item
 	if event in ("review", "updated_review"):
 		return "review", _review(body)
+	if event == "message_thread_booking_assigned" and body.get("message_thread_id") and body.get("booking_id"):
+		return "thread", {"thread_id": str(body["message_thread_id"]), "booking_id": str(body["booking_id"])}
 	return None
 
 

@@ -8756,3 +8756,5 @@ Zero-rate and complimentary rooms,Zero-rate and complimentary rooms,غرف بس�
 Zero-rated on purpose,Zero-rated on purpose,خاضع لنسبة صفرية عمدًا,Tasa cero aplicada intencionalmente,Classificação zero propositalmente,确认为零税率,screens/BanquetFunction.tsx,,translated
 Zone,Zone,,,,,screens/phones/CallRates.tsx; screens/phones/PhoneCalls.tsx,,needs_translation
 Zone and country,Zone and country,,,,,screens/phones/CallRates.tsx,,needs_translation
+Attachment {n},Attachment {n},المرفق {n},Archivo adjunto {n},Anexo {n},附件 {n},screens/GuestInbox.tsx,n,translated
+Infants,Infants,الرضّع,Bebés,Bebés,婴儿,screens/GuestInbox.tsx,,translated

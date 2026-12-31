@@ -7956,5 +7956,7 @@
   "{entered} of {total} guests entered": "Wageni {entered} kati ya {total} wamejazwa",
   "Add everyone else in your room. Each person needs their name, gender, date of birth, nationality and address.": "Ongeza kila mtu mwingine katika chumba chako. Kila mtu anahitaji jina, jinsia, tarehe ya kuzaliwa, uraia na anwani.",
   "Still needed: {fields}": "Bado inahitajika: {fields}",
-  "New total {to}, was {from}": "Jumla mpya {to}, ilikuwa {from}"
+  "New total {to}, was {from}": "Jumla mpya {to}, ilikuwa {from}",
+  "Attachment {n}": "Kiambatisho {n}",
+  "Infants": "Watoto wachanga"
 }

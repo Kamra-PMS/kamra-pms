@@ -8040,5 +8040,7 @@
   "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "No Mercado Pago, abra Suas integrações → Webhooks, ative o evento Order (Mercado Pago) e informe este endereço:",
   "Then copy the secret signature it shows into Webhook secret.": "Depois copie a assinatura secreta exibida para o Segredo do webhook.",
   "Guests need an email on their profile to receive a Mercado Pago link.": "Os hóspedes precisam de um e-mail no perfil para receber um link do Mercado Pago.",
-  "New total {to}, was {from}": "Novo total {to}, antes {from}"
+  "New total {to}, was {from}": "Novo total {to}, antes {from}",
+  "Attachment {n}": "Anexo {n}",
+  "Infants": "Bebés"
 }

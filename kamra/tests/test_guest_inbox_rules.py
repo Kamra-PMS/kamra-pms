@@ -44,11 +44,29 @@ class GuestInboxRulesTest(unittest.TestCase):
 		self.assertEqual(self.api.calls[1], ("POST", "message_threads/th-1/messages", {"message": {"message": "Hello"}}))
 		self.assertEqual((sent["external_id"], sent["thread_id"], sent["sender"]), ("m-1", "th-1", "property"))
 
-	def test_known_threads_are_not_read_again(self):
-		self.api.messages["th-1"] = [{"id": "m-1", "message": "Hi", "sender": "guest"}]
+	def test_threads_and_their_messages(self):
+		self.api.messages["th-1"] = [{"id": "m-1", "message": "", "sender": "guest", "attachments": ["attachments/a1"]}]
 		with patch("kamra.webhooks.safe_request", self.api):
-			self.assertEqual(len(channex.fetch_messages(self.conn)), 1)
-			self.assertEqual(channex.fetch_messages(self.conn, {"th-1": 1}), [])
+			thread = channex.fetch_threads(self.conn)[0]
+			self.assertEqual(channex.fetch_messages(self.conn, thread)[0]["attachments"], ["attachments/a1"])
+		self.assertEqual((thread["thread_id"], thread["booking_id"], thread["count"]), ("th-1", "bk-1", 1))
+
+	def test_the_api_key_goes_to_channex_only(self):
+		sent = []
+
+		def web(method, url, headers=None, **kwargs):
+			sent.append((url, headers))
+			if "channex" in url:
+				r = fake.FakeResponse(302, {})
+				r.headers = {"location": "https://files.example.com/a1.jpg"}
+				return r
+			r = fake.FakeResponse(200, {})
+			r.headers, r.iter_content = {"content-type": "image/jpeg"}, lambda size: [b"jpg"]
+			return r
+		with patch("kamra.webhooks.safe_request", web), patch("kamra.webhooks.validate_target_url"):
+			self.assertEqual(channex.fetch_attachment(self.conn, "attachments/a1"), (b"jpg", "image/jpeg"))
+		self.assertEqual(sent, [("https://app.channex.io/api/v1/attachments/a1", {"user-api-key": "key"}),
+		                        ("https://files.example.com/a1.jpg", {})])
 
 	def test_inbox_webhooks(self):
 		msg = {"event": "message", "timestamp": "2026-12-01T11:00:00Z", "payload": {

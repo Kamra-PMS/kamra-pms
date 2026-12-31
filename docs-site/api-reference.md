@@ -5,7 +5,7 @@ outline: 2
 # REST API reference
 
 Every endpoint below is a whitelisted function - the same governed layer
-the UI and the AI use. **754 endpoints**, generated from the source
+the UI and the AI use. **755 endpoints**, generated from the source
 (`docs-site/gen_api.py`), so this page always matches the code.
 
 ## Calling convention
@@ -7658,12 +7658,27 @@ message and when. Messages not yet linked to a stay are grouped by thread.
 **GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
 
 A stay's channel messages, oldest first (or one unlinked thread's).
+`attachments` is how many files a message has (message_attachment reads
+them); `details` is what an enquiry asks for (dates, guests, payout); a
+message whose sender is `system` comes from the site, not from a person.
 
 | Param | Required | Default |
 | --- | --- | --- |
 | `reservation` | no | `None` |
 | `thread_id` | no | `None` |
 | `property` | no | `None` |
+
+### `kamra.guest_inbox.message_attachment`
+
+**GET/POST** · permission: `OTA Message: read` · default roles: `System Manager`, `Hotel Admin`, `Front Desk`, `Kamra Agent`
+
+One file of a channel message (n counts from 0), read from the channel
+manager when it is opened. Kamra keeps the link, not a copy.
+
+| Param | Required | Default |
+| --- | --- | --- |
+| `message` | yes |  |
+| `n` | no | `0` |
 
 ### `kamra.guest_inbox.send_reservation_message`
 

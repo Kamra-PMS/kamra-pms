@@ -7991,5 +7991,7 @@
   "In Mercado Pago, open Your integrations → Webhooks, turn on the Order (Mercado Pago) event and enter this address:": "في Mercado Pago، افتح عمليات التكامل ← Webhooks، وفعّل حدث Order (Mercado Pago) وأدخل هذا العنوان:",
   "Then copy the secret signature it shows into Webhook secret.": "ثم انسخ التوقيع السري الظاهر إلى سر Webhook.",
   "Guests need an email on their profile to receive a Mercado Pago link.": "يحتاج الضيوف إلى بريد إلكتروني في ملفهم لتلقي رابط Mercado Pago.",
-  "New total {to}, was {from}": "الإجمالي الجديد {to}، كان {from}"
+  "New total {to}, was {from}": "الإجمالي الجديد {to}، كان {from}",
+  "Attachment {n}": "المرفق {n}",
+  "Infants": "الرضّع"
 }
